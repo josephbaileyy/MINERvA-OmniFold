@@ -1,0 +1,10 @@
+[1] RC11 77b637843e16915d...; build_rc.py 94497cb4ca4f2cb9... (git 9e116f55); subset 1c5072b3f2f55303...; check_subset.py f104f969849acf04...
+[2] data/twod/result_2d.npz: 8 keys renamed (Q_R->V_2D, Q_R_systematic->V_2D_systematic, Q_R_statistical->V_2D_statistical, Q_R_training_seed->V_2D_training_seed, Q_R_run_period->V_2D_run_period, Q_R_without_run_period->V_2D_without_run_period, C_model_fractional->V_prior_fractional, C_model_abs->V_prior_abs); all 12 members' bytes are RC11's
+[3] code/figs/make_figs.py: RC11's lines kept in order except 2 edited; 13 lines added
+[3] code/verify_rc.py: RC11's lines kept in order except 0 edited; 25 lines added
+[3] code/twod_numbers.py = RC11's with the 4 listed substitutions; README.md replaced
+[3b] expected/values.tex = docs/analysis-note/values.tex at main ffc7cdf6b3387d029ab0cb9f49b15f7225de55e9 (sha256 b90a4f2d3f687849c4ece55fde032a12189f03da81eca2ff68babe52afbcc909): RC11's 154 macros unchanged; added ['tuneVoneTot']
+[4] check_subset.py --parent RC11's data/figs/fig_arrays.npz: SUBSET CHECK: OK (8 keys: W_edges eavail_edges gen_GENIE+MEC gen_GENIE-CV gen_GiBUU gen_NuWro hData2D hGenCV2D)
+[5] 30 members byte-identical to RC11's; changed ['README.md', 'code/figs/make_figs.py', 'code/twod_numbers.py', 'code/verify_rc.py', 'data/twod/result_2d.npz', 'expected/values.tex']; added ['code/figs/check_subset.py', 'data/figs/fig_arrays_fig2fig3.npz']
+[6] two builds byte-identical: 7b6ce69f4a40935c683b5d0521f1013c28014dcae9a95c7f09cbfdb34c6acd80; read back: 49 members, RC11's metadata where RC11 had them
+minerva-omnifold-article-release-rc12.tar.gz 7b6ce69f4a40935c683b5d0521f1013c28014dcae9a95c7f09cbfdb34c6acd80 18224212 bytes

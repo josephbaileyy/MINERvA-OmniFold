@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Negative controls for check_rc12.py: each mutant must FAIL, and only at the check named for it.
+
+usage: python3 -I negctl_rc12.py RC11_PKG RC12_PKG REPO SCRATCH
+SCRATCH must not exist; mutant packages are copies of RC12_PKG written there (removed at the end). A package mutant's
+SHA256SUMS is regenerated, so the check that catches it is the one named, not [2]. Prints one line per mutant and
+"NEGCTL RC12: PASS" if every mutant fails at exactly its check, and the unmutated inputs pass.
+"""
+import hashlib
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import rc12_names as rn  # noqa: E402
+
+CHECK = HERE / "check_rc12.py"
+sha = lambda b: hashlib.sha256(b).hexdigest()
+
+
+def run(p11, p12, repo, *extra):
+    r = subprocess.run([sys.executable, "-I", str(CHECK), str(p11), str(p12), str(repo), *extra],
+                       capture_output=True, text=True)
+    return r.returncode, [ln[5:] for ln in r.stdout.splitlines() if ln.startswith("FAIL ")]
+
+
+def resum(d: Path):
+    names = ["README.md"] + sorted(str(p.relative_to(d)) for p in d.rglob("*")
+                                   if p.is_file() and p.name != "SHA256SUMS" and str(p.relative_to(d)) != "README.md")
+    (d / "SHA256SUMS").write_text("".join(f"{sha((d / n).read_bytes())}  {n}\n" for n in names))
+
+
+def main(argv):
+    if len(argv) != 5:
+        print(__doc__)
+        return 2
+    p11, p12, repo, scratch = (Path(a) for a in argv[1:])
+    if scratch.exists():
+        raise SystemExit(f"{scratch} exists")
+    scratch.mkdir(parents=True)
+    table = rn.TABLE.read_text().splitlines(keepends=True)
+    tex = subprocess.run(["git", "-C", str(repo), "show", f"{__import__('check_rc12').D3_COMMIT}:{rn.APPD}"],
+                         check=True, capture_output=True, text=True).stdout
+    results = []
+
+    def expect(name, tag, rc_fails):
+        rc, fails = rc_fails
+        tags = tag if isinstance(tag, tuple) else (tag,)
+        ok = rc == 1 and bool(fails) and all(f.startswith(tags) for f in fails) and all(any(f.startswith(t) for f in fails) for t in tags)
+        results.append(ok)
+        print(f"[{'ok' if ok else 'BAD'}] {name}: rc={rc}, {len(fails)} FAIL lines, all {'/'.join(tags)}: "
+              f"{fails[0][:150] if fails else '(none)'}")
+
+    rc, fails = run(p11, p12, repo)
+    base_ok = rc == 0 and not fails
+    results.append(base_ok)
+    print(f"[{'ok' if base_ok else 'BAD'}] unmutated: rc={rc}, {len(fails)} FAIL lines")
+
+    def table_without(pred):
+        t = scratch / f"t{len(results)}.tsv"
+        t.write_text("".join(table[:1] + [ln for ln in table[1:] if not pred(ln.rstrip("\n").split("\t"))]))
+        return t
+
+    expect("a D.3 pair missing from the table (C_Z)", "[1]",
+           run(p11, p12, repo, "--table", str(table_without(lambda c: c[0] == "$C_Z$"))))
+    expect("a renamed array missing from the table (Q_R_systematic, package)", "[4]",
+           run(p11, p12, repo, "--table", str(table_without(lambda c: c[3].startswith("pkg:") and c[4] == "Q_R_systematic"))))
+    t12 = scratch / "tex12.tex"
+    t12.write_text(tex.replace(", and $C_{EW}$ is $V_{EW}$", ", $C_{EW}$ is $V_{EW}$, and $C_X$ is $V_X$", 1))
+    expect("D.3 with a 12th pair", "[1]", run(p11, p12, repo, "--tex", str(t12)))
+
+    def pkg_mutant(name, fn):
+        d = scratch / f"pkg{len(results)}"
+        shutil.copytree(p12, d)
+        fn(d)
+        resum(d)
+        r = run(p11, d, repo)
+        shutil.rmtree(d)
+        return r
+
+    def add_member(d):
+        f = d / "sixteen-cell/sixteen_cell.npz"
+        m = rn.npz_members(f.read_bytes())
+        m["extra.npy"] = m["V_5D.npy"]
+        f.write_bytes(rn.write_npz(m))
+
+    def flip_member(d):
+        f = d / "sixteen-cell/sixteen_cell.npz"
+        m = rn.npz_members(f.read_bytes())
+        b, c = m["V_5D.npy"]
+        m["V_5D.npy"] = (b[:-1] + bytes([b[-1] ^ 1]), c)
+        f.write_bytes(rn.write_npz(m))
+
+    def flip_csv(d):
+        f = d / "sixteen-cell/V_5D.csv"
+        b = f.read_bytes()
+        f.write_bytes(b[:-2] + bytes([b[-2] ^ 1]) + b[-1:])
+
+    expect("an extra array in sixteen_cell.npz", "[4]", pkg_mutant("extra", add_member))
+    expect("one bit changed in V_5D's .npy bytes", "[4]", pkg_mutant("flip", flip_member))
+    expect("one bit changed in sixteen-cell/V_5D.csv", "[3]", pkg_mutant("csv", flip_csv))
+    expect("an extra file in the package", "[3]", pkg_mutant("file", lambda d: (d / "sixteen-cell/extra.csv").write_text("x\n")))
+    expect("an old name left as a file (V_5D.csv also as C_rep.csv)", ("[3]", "[6]"),
+           pkg_mutant("old", lambda d: shutil.copyfile(d / "sixteen-cell/V_5D.csv", d / "sixteen-cell/C_rep.csv")))
+    shutil.rmtree(scratch)
+    ok = all(results)
+    print("NEGCTL RC12:", "PASS" if ok else "FAIL", f"({sum(results)}/{len(results)})")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
