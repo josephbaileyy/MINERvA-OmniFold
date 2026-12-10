@@ -1,0 +1,9 @@
+binding 2 AMENDMENT 2: the final local receipts (eav139).
+Run by scratchpad refill-receipts.sh at head 7cbf4d1715d4cd507dd67f07cb62a65c65a33831 (tree clean before and after,
+run-head.txt; 11:01:03Z to 11:41:46Z), miniconda python 3.12.2, nice 19, BLAS threads 1, per-run TMPDIR under
+DARWIN_USER_TEMP_DIR removed at exit.
+Results: job 131, cexact 20, closure 5, fill 60, refill 15, connect_code 8, connect 57, binding-u1 connect_uc 29: all OK.
+Mutants 223/223 killed, none INVALID, every control rc 0 (mutants-b2.json.txt), including the new makerefill target's
+A2_S8_DUMPS_FOLLOWS_RUN_2 (section 9.5).
+An earlier run at the merge head 5280e28af was red (test_refill_b2: section 8's login had moved to its run 2's PW; the
+mutant control then stopped the runner). It is not committed; 7cbf4d171 is the fix.
