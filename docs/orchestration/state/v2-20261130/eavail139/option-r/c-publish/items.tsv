@@ -77,6 +77,9 @@ fived16:with:recov	generator	rec-thr rec-{g,w1,w2,w3}-{n,opp,part,over,fmed,near
 fived16:with:ibusd	generator	ibusd-k{5,10}-{ref,sig}	-	-	-	-	UNAFFECTED	S/ibu-chi2-20261123/tier1/signed/readout.json	-	-	-
 fived16:with:t3	generator	t3-{kmax,rho-mo-gibuu,rho-b0-gibuu,dmax-gibuu,rho-b0-q3,rho-op-q3}	-	-	D400	-	LABEL-135	FD/tier3-20261110/run-20261121/cluster/read/readout.json	-	-	-
 fived16:with:fdstab	generator	b4-{ctl,b2,b3a,b3b}-{mmed,mmax} b4-b2-nworse-word	-	-	D399	-	LABEL-135	FD/receipts-stab-a1r/readout/readout-2/fd_stab.json	-	-	-
+fived16:with:defratio	generator	ascdef-{lo,hi} ascdef-corr-{lo,hi}	-	-	D392	-	LABEL-135	S/v2-20261130/eavail139/defratio-20261208/receipts/fetch-20261209/defratio.json	-	-	Q1 (note-exec 2026-12-09): Sec. 5.2's definition-ratio passage; R = sigma_v1/sigma_asc per cell, on v1's 135 MeV definition
+fived16:with:ascfig	generator	ascdef-corr-{lo,hi}	-	-	D392	-	LABEL-135	S/2d-closeout/stageF/methods/note-figpass-20261119/runs/f4fix/arm1/capture/f4fix/ascencio_fullcov_compare_central.pdf.npz	-	-	Q1 (note-exec 2026-12-09): Sec. 5.2's definition-ratio passage; the measured offsets at full precision (the printed 9.2 and 6.0, literal:09)
+fived16:with:re1asc	generator	ascdef-corr-{lo,hi}	-	-	D392	-	LABEL-135	S/2d-closeout/stageF/methods/re1/run2/f/new/f_redraw4d.log	-	-	Q1 (note-exec 2026-12-09): Sec. 5.2's definition-ratio passage; RE-1 configuration (e)'s printed log, the capture's cross-check
 fived16:nopl:f0b	generator	f0b-* trig-{z,p} f0b-stage0c_gibuu-zmax-nopl f0b-*-nopl trig-{z,p}-nopl	-	-	D405	-	LABEL-135	FD/with-vf/readout/vf-nopl-S/fd_f0b_readout.json	-	-	-
 fived16:nopl:f1	generator	f1-*-nopl f1-tune-{g18,ar23}-nopl	-	-	D406	-	LABEL-135	FD/with-vf/readout/vf-nopl-S/fd_f1_readout.json	-	-	codex tokens that name no macro (dropped): f1
 fived16:nopl:g0	generator	gs-* gs-*-nopl	-	-	D389	-	LABEL-135	FD/with-vf/readout/vf-nopl-S/fd_g_readout.json	-	-	DECISION-20261206: v1 keeps 135 throughout (was REBUILD)
@@ -152,6 +155,9 @@ fived16:nopl:recov	generator	-	-	-	D397	-	LABEL-135	-	-	-	inherits its with-arm 
 fived16:nopl:ibusd	generator	-	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
 fived16:nopl:t3	generator	-	-	-	D400	-	LABEL-135	-	-	-	inherits its with-arm row
 fived16:nopl:fdstab	generator	-	-	-	D399	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:defratio	generator	-	-	-	D392	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:ascfig	generator	-	-	-	D392	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:re1asc	generator	-	-	-	D392	-	LABEL-135	-	-	-	inherits its with-arm row
 landed:-:ar23	generator	cov2d-ar23-{joint,kjoint,ndf,chi2ndf,chi2ndf-se,size,flagged,nflagged} cov2d-ar23-{29,56}-{count,kc,sc,pullmean,pullsd} cov2d-size-max	-	-	-	-	UNAFFECTED	FD/receipts-cov2d/g2r/readout/AR23/score_g2r_AR23.json	-	-	-
 landed:-:g18	generator	cov2d-g18-{joint,kjoint,ndf,chi2ndf,chi2ndf-se,size,flagged,nflagged} cov2d-g18-29-{count,kc,sc,pullmean,pullsd} cov2d-size-max	-	-	-	-	UNAFFECTED	FD/receipts-cov2d/g2r/readout/G18/score_g2r_G18.json	-	-	-
 landed:-:t2aar23	generator	t2a-r1 t2a-r2	-	-	-	-	UNAFFECTED	FD/receipts-cov2d/g2r/t2a/run/t2a_g2r_AR23.json	-	-	-
