@@ -100,6 +100,20 @@ output re-hashes to the committed `tables/SHA256SUMS`: `ll5d-launch.json` `d1bbe
 - So the pilot part must run them once in its preflight, by CALLING `run_ll5d_launch`'s own functions (production
   code, no re-typed checks). Each `ll5d_b` attempt then takes the verdict exactly as production does. Proposed;
   LR's owner read covers it.
+- **The member verdict, too (found 2026-12-10).** `run_ll5d_launch.member_checks` (`:729-760`) is production's
+  per-member verdict. For a rerun-set member it adds four checks:
+  - `exact_products`;
+  - `side_controls` against the run record;
+  - **C-RERUN:** `ens_ll5d_b.py rerun-check --remade OUT --saved REFS/<ref_dir> --manifest <rerun manifest>
+    --pins-old/--pins-new --relocation-verdict`, which must report `n_checked == 1`;
+  - zip-member equality with the saved reference.
+  Members 8, 9 and the extra are all in set `rerun`. pilot-c's `ens-stdout` rule (`run_pilot_c.py` `read_record`)
+  covers none of these, so each `ll5d_b` attempt's verdict in this package is `ens-stdout` AND `member_checks`,
+  called from `run_ll5d_launch`.
+- **Inputs these calls need:** `world_argv` and `writer_argv` (`:~495-512`) and `step_cmd` (`:514-529`) are pure, and
+  build the commands from the class table with `{W}`/`{PROD}`/`{REF}`/`{OUT}` placeholders. So the generator can
+  emit the rows. The clipmean extra's argv adds `--clip-prep` and `--expect-clip-prep-sha256` from
+  `clip_prep.ar23`.
 
 ## C-LAT and C-SURR in the job: option (A') (the director, 2026-12-10)
 
