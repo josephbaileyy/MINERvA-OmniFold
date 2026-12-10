@@ -1,0 +1,16 @@
+ORIGINS mutants on a detached mirror at f174acc5279a273729e906c807ca1d58c7167645; class Origins only; nice 19, BLAS 1
+baseline: OK
+O1 KILLED
+    FAIL: test_a_vacuous_check_fails (__main__.Origins.test_a_vacuous_check_fails)
+O2 KILLED
+    FAIL: test_the_wrapper_set_must_be_exact (__main__.Origins.test_the_wrapper_set_must_be_exact)
+O3 KILLED
+    FAIL: test_an_error_or_a_missing_result_fails (__main__.Origins.test_an_error_or_a_missing_result_fails)
+O4 KILLED
+    FAIL: test_the_tree_has_exactly_these_wrappers (__main__.Origins.test_the_tree_has_exactly_these_wrappers)
+O5 KILLED
+    FAIL: test_the_stub_is_a_committed_checkout_with_the_pvl_layout (__main__.Origins.test_the_stub_is_a_committed_checkout_with_the_pvl_layout)
+O6 KILLED
+    FAIL: test_the_stub_is_a_committed_checkout_with_the_pvl_layout (__main__.Origins.test_the_stub_is_a_committed_checkout_with_the_pvl_layout)
+mirror clean=True
+mirror removed

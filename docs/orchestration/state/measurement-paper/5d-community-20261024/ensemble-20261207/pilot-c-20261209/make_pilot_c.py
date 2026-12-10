@@ -51,7 +51,7 @@ REL, PREL = HERE.relative_to(REPO).as_posix(), PILOT.relative_to(REPO).as_posix(
 ENTRY = "{W}/nd-unfolding/ensemble/ensemble_data.py"
 ROSTER_SUBMIT = "m1-float32,m1-float64,m2-float32,m3-float32,m4-float32,m5,m6,m7"
 ROSTER_SMOKE = "m1-float32,m5,m6,m7"
-PW_SUBMIT, PW_SMOKE = "ensemble-pilot-c-20261209", "ensemble-pilot-c-smoke-20261210"
+PW_SUBMIT, PW_SMOKE = "ensemble-pilot-c-20261209", "ensemble-pilot-c-resmoke-20261210"
 #: pscratch work dirs a pilot-c login already created: the login STOPs on an existing PW (login_c.sh "STOP $PW exists"),
 #: so a mode may never be given one of these again. Each is kept untouched as its run's evidence.
 USED_PW = {
@@ -59,6 +59,10 @@ USED_PW = {
     # logs/enspilotcs_main_62927881.out (receipts/pilot-c-smoke-20261209 @ 2c663f18,
     # pilot-c-run-20261209/fetch-smoke-20261209T205425Z/s.out)
     "ensemble-pilot-c-smoke-20261209",
+    # re-smoke 62939309/62939311 (2026-12-10, FAIL on m7's origins_after): its fetch lists
+    # /pscratch/sd/j/josephrb/ensemble-pilot-c-smoke-20261210/logs/enspilotcs_main_62939309.out (receipts/pilot-c-smoke-20261209
+    # @ 6dd9dc35, pilot-c-run-20261209/refetch-20261210T015702Z/s.out)
+    "ensemble-pilot-c-smoke-20261210",
 }
 J_SUBMIT, J_SMOKE = "enspilotc", "enspilotcs"
 OUTROOT = "/Users/josephbailey/ibu-chi-data/ensemble-pilot-c"
