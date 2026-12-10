@@ -175,8 +175,10 @@ class CentralArgv(unittest.TestCase):
         self.assertEqual(self.derive(lines[1], m1), json.loads((HERE / "tables/central/argv.json").read_text()))
 
 
-def fake_fence(root):
+def fake_fence(root, real=None):
     roots = [f"/fenced/root{i}" for i in range(36)]
+    if real is not None:
+        roots[7] = str(real)
     p = root / "fence.json"
     p.write_text(json.dumps({"cov2d_protected_paths": roots}))
     return {"path": "fence.json", "sha256": sha(p.read_bytes())}
@@ -254,6 +256,19 @@ class Gates(unittest.TestCase):
                      self.rows[:9]):
             with self.assertRaises(rpp.Refused):
                 self.run_gates(rows=rows)
+
+    def test_a_real_endpoint_under_a_protected_path_is_refused_by_the_fence(self):
+        """Only the fence can refuse this row: the file exists, is regular and re-hashes to the manifest."""
+        prot = self.d / "prot"
+        f = prot / "sub" / "e0.union.npz"
+        f.parent.mkdir(parents=True)
+        f.write_bytes(b"endpoint 0")
+        rows = [{**self.rows[0], "path": str(f)}, *self.rows[1:]]
+        self.assertEqual(rows[0]["sha256"], sha(f.read_bytes()))
+        self.run_gates(rows=rows)  # the same row passes when its directory is not protected
+        self.fence = fake_fence(self.d, real=prot)
+        with self.assertRaisesRegex(rpp.Refused, r"^endpoint E0_0: .* lies under a cov2d protected path$"):
+            self.run_gates(rows=rows)
 
 
 class Record(unittest.TestCase):
