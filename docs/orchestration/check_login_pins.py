@@ -52,6 +52,7 @@ class Repo:
                 mode, kind, oid = meta.split()
                 self.tree[path] = (mode, kind, oid)
         self._blobs = {}
+        self._batch = None
 
     def git(self, *args: str) -> str:
         p = subprocess.run(["git", "-C", str(self.root), *args], capture_output=True, text=True)
@@ -65,11 +66,31 @@ class Repo:
         if ent is None or ent[1] != "blob" or ent[0] not in ("100644", "100755"):
             return None
         if path not in self._blobs:
-            p = subprocess.run(["git", "-C", str(self.root), "cat-file", "blob", ent[2]], capture_output=True)
-            if p.returncode:
-                raise SystemExit("FAIL git cat-file %s" % ent[2])
-            self._blobs[path] = p.stdout
+            self._blobs[path] = self._read(ent[2])
         return self._blobs[path]
+
+    def close(self) -> None:
+        if self._batch is not None:
+            self._batch.stdin.close()
+            self._batch.stdout.close()
+            self._batch.wait()
+            self._batch = None
+
+    def _read(self, oid: str) -> bytes:
+        """One object through a single ``git cat-file --batch`` process."""
+        if self._batch is None:
+            self._batch = subprocess.Popen(["git", "-C", str(self.root), "cat-file", "--batch"],
+                                           stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self._batch.stdin.write(oid.encode() + b"\n")
+        self._batch.stdin.flush()
+        head = self._batch.stdout.readline().split()
+        if len(head) != 3 or head[0].decode() != oid or head[1] != b"blob":
+            raise SystemExit("FAIL git cat-file --batch %s: %r" % (oid, head))
+        size = int(head[2])
+        data = self._batch.stdout.read(size)
+        if len(data) != size or self._batch.stdout.read(1) != b"\n":
+            raise SystemExit("FAIL git cat-file --batch %s: short read" % oid)
+        return data
 
     def sha(self, path: str) -> str | None:
         b = self.blob(path)
@@ -201,6 +222,13 @@ def covered(path: str, frozen: list) -> bool:
 
 def run(root: Path, rev: str = "HEAD", list_path: str = LIST) -> tuple[list, list]:
     repo = Repo(root, rev)
+    try:
+        return _run(repo, list_path)
+    finally:
+        repo.close()
+
+
+def _run(repo: Repo, list_path: str) -> tuple[list, list]:
     fails, report = [], []
     active, frozen = read_list(repo, list_path, fails)
     logins = set()
