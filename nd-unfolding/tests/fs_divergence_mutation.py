@@ -44,6 +44,14 @@ MUTANTS = [
      "the submit script reads a protected original"),
     ("sbatch_fs2.sh", "#SBATCH --export=ALL,HOME=/global/homes/j/josephrb",
      "#SBATCH --export=ALL,HOME=/global/homes/j/josephrb\n# scratch /pscratch/sd/j/josephrb", "the job names an ancestor of a protected path"),
+    (CONNECT + "fs2_submit.sh", "sbatch --time=$TLIMIT --qos=$QOS --job-name", "sbatch --time=$TLIMIT --job-name",
+     "the real sbatch drops the debug QOS"),
+    (CONNECT + "fs2_submit.sh", 'if [ "$tl" != "$TLIMIT" ] || [ "$qos_ok" != 1 ]; then', 'if [ "$tl" != "$TLIMIT" ]; then',
+     "the QOS readback is not enforced"),
+    (CONNECT + "fs2_launch.sh", '[[ $TOKEN =~ ^ACK-COV2D-[A-Za-z0-9-]{1,80}$ ]] || { echo', '[[ $TOKEN =~ ^ACK-COV2D- ]] || { echo',
+     "the launcher accepts a malformed token"),
+    (CONNECT + "fs2_submit.sh", '[[ $TOKEN =~ ^ACK-COV2D-[A-Za-z0-9-]{1,80}$ ]] || { rm -f', '[[ -n x ]] || { rm -f',
+     "the submit script runs without a window token"),
 ]
 
 

@@ -1,0 +1,49 @@
+node login34 nproc=244 loadavg 26.00 24.36 23.23
+2026-12-10T01:01:35Z
+connect script sha256 08d3a1a70285e6b847baffcfb77bca04c165bbb72e33dd2e7123c546be44afd2
+== COV2D fence
+FENCE: no cov2d-* job queued or running
+== iris
+Project      Charged(user)    Allocated(user)     Charged    Allocated
+---------  ---------------  -----------------  ----------  -----------
+m3246               2640.8            10000.0     19947.5      20000.0
+balance_node_h=52.5 half=26.2 price=0.34
+== stat, then the sha256 of each input, read O_NOATIME (system python3 -I)
+/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz size=1548438020 mtime=2026-12-08 01:48:24.000000000 -0800 atime=2026-12-09 12:15:54.000000000 -0800
+/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz size=16017201 mtime=2026-12-08 01:48:25.000000000 -0800 atime=2026-12-09 12:15:54.000000000 -0800
+/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j-.npz size=184432 mtime=2026-11-07 16:14:56.000000000 -0800 atime=2026-11-07 19:13:26.000000000 -0800
+sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz
+/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz atime=2026-12-09 12:15:54.000000000 -0800 (after)
+sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz
+/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz atime=2026-12-09 12:15:54.000000000 -0800 (after)
+sha256 fd9f4b353915916a4af97e9594ce0c6507ebc9698c31519a5488a0eb635af7b8 /pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j-.npz
+/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j-.npz atime=2026-11-07 19:13:26.000000000 -0800 (after)
+== the clone
+deploy at 93efb0d26a27bee3ef0ba1b21d54f7f9c5444f95; porcelain --ignored lines: 0
+M 93efb0d26a27bee3ef0ba1b21d54f7f9c5444f95 is on origin/main (93efb0d26a27bee3ef0ba1b21d54f7f9c5444f95)
+blobs: 13 checked, 0 mismatches; declaration 1ac714959105b9faca4d8d9f270648f3187bd1e5603ee3e9cd7cf175d754880f
+== the queue
+{"tasks": 5, "unfolds": 5}
+queue.tsv 847aff9fba11fafdb28473e84b5a6f033ff372616407f0cbbfcaedf15e091c4b
+== the analysis entry point under the deploy's environment (an import check, no read)
+usage: fs_divergence_analyze.py [-h] --runs RUNS [--rs1-source RS1_SOURCE]
+                                --rs1-base RS1_BASE --rs1-base-sha256
+                                RS1_BASE_SHA256 [--threads THREADS] --out OUT
+== the environment
+python 3.11.14 lightgbm 4.6.0 scipy 1.16.3 numpy 1.26.4
+== the smoke: sbatch --test-only (no job)
+test-only rc=0
+sbatch: Job 62939334 to start at 2026-12-11T09:55:07 a using 256 processors on nodes nid006678 in partition regular_milan_ss11
+2026-12-10T01:03:07Z
+sbatch rc=0
+Submitted batch job 62939335
+fs2 job 62939335
+scontrol TimeLimit=00:20:00 (declared 00:20:00)
+62939335 fs2_div PENDING 0:00 20:00 1 regular_1 m3246
+deploy porcelain --ignored after: 0
+fs2 submit rc=0
+2026-12-10T01:03:16Z
+== done: 0
+== jobid 62939335
+62939335 fs2_div PENDING 0:00 20:00 1 N/A Priority
+62939335|fs2_div|PENDING|2026-12-09T17:03:07|Unknown|00:00:00|00:20:00
