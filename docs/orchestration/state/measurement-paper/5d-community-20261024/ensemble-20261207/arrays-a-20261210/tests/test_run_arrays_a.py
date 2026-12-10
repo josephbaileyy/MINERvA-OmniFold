@@ -461,13 +461,15 @@ class Plan(Base):
         with mock.patch.object(ra, "debug_gate", lambda *a, **k: {"pass": True}):
             return ra.check_plan(plan, CLS, self.members, {"sha256": "t"}, {}, self.t, "R")
 
-    def test_the_committed_plan_refuses_until_the_go(self):
+    def test_the_committed_plan_passes_with_its_real_basis_and_pilot_gate(self):
+        """The plan as committed (filled at the director's ruling, 6decb706): every field bound, the basis and the pilot
+        verdict re-hash in the repository, held 19.5 node-h of 11 tasks within the 20.0 reservation and cap."""
         plan = json.loads(PLAN_FILE.read_text())
-        plan["classes"][CLS]["basis"] = self.basis
-        plan["gates"] = {"pilot_pass": self.basis}
-        e = self.refuses(self.check, plan, contains="UNBOUND")
-        for k in ("cap_node_h", "array_max_concurrent", "scratch_need_kib"):
-            self.assertIn(k, str(e))
+        with mock.patch.object(ra, "debug_gate", lambda *a, **k: {"pass": True}):
+            out = ra.check_plan(plan, CLS, self.members, {"sha256": "t"}, {}, REPO, "R")
+        self.assertEqual((out["n_tasks"], out["held_node_h"]), (11, 19.5))
+        self.assertTrue(out["gates"]["pilot_pass"]["pass"])
+        self.assertEqual([k for k in ra.SET_FIELDS if plan["classes"][CLS][k] is None], [])
 
     def test_a_filled_plan_holds_the_full_limits_of_eleven_tasks(self):
         out = self.check(self.plan())
@@ -602,6 +604,21 @@ class Reads(Base):
         never fence-checked (the cov2d substring rule binding 2 adopted, 2026-12-09, refuses it)."""
         p = str(self.prot / "p7" / "x.npz")
         self.refuses(self.check, self.member(cmd=["{W}/e.py", f"--in={p}"]), contains="protected")
+
+    def test_a_protected_path_inside_a_list_value_refuses(self):
+        """FINDING F2b (6decb706): fence_hit's embedded rule takes a root only before '/' or the end, so a root ended by
+        ',', ':', ';', whitespace or a quote (a list value) is missed; binding 2's rule (cov2d, 2026-12-09) refuses
+        all of these."""
+        p = str(self.prot / "p7")
+        for tok in (f"--in={p},/other", f"--in={p}:/other", f"--in={p};x", f"--in='{p}'", f'"{p}"', f"a {p} b",
+                    f"{p},", f"{p}:"):
+            with self.subTest(tok=tok):
+                self.refuses(self.check, self.member(cmd=["{W}/e.py", tok]), contains="protected")
+
+    def test_a_sibling_name_of_a_root_is_not_a_hit(self):
+        for tok in (str(self.prot / "p1x" / "y"), f"--in={self.prot / 'p1x'}", str(self.prot / "p1") + "x", "/OUT/x"):
+            with self.subTest(tok=tok):
+                self.assertEqual(self.check(self.member(cmd=["{W}/e.py", tok])), 1)
 
     def test_a_token_that_only_starts_like_a_dummy_is_still_checked(self):
         """FINDING F3 (66732ff3): the dummy exclusion is a string prefix, not a path component: an absolute token
