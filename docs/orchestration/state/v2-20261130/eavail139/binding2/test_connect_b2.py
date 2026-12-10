@@ -420,6 +420,10 @@ class TestSubmit(RigCase):
         self.assertEqual(rc, 0, out)
         self.assertEqual(r.sublog.read_text(), f"12345 7200 {NAME}\n")
         self.assertEqual((r.t / "OUT" / "jobid.txt").read_text().strip(), "12345")
+        # cov2d's release (2026-12-10): one committed line naming the id AND name, copied from the log
+        self.assertEqual((r.t / "OUT" / "eav139-log-line.txt").read_text().splitlines(),
+                         [f"source: {r.sublog}", f"command: grep -x -F -- '12345 7200 {NAME}' {r.sublog}",
+                          f"12345 7200 {NAME}"])
         calls = r.calls()
         self.assertTrue(any("sbatch --parsable" in c for c in calls))
         self.assertFalse(any("/global/cfs" in c for c in calls), "a login call touched a CFS path")

@@ -333,6 +333,13 @@ sys.exit(0 if held <= left - 20 else "the job holds %.2f node-h > remaining %.1f
   echo "submitted job $jid"
   echo "$jid $LIMIT_S $NAME" >> "$LOG" || refuse 7 "job $jid is submitted but the log append failed: log it before any connect"
   echo "$jid" > "$OUT/jobid.txt"
+  # >>> log-line receipt (cov2d's release, 2026-12-10: one committed line naming the job id AND name, copied from the
+  # log, with its source and command): exactly one whole-line match, or refuse; the job is already logged above
+  ll="$jid $LIMIT_S $NAME"
+  n=$(grep -c -x -F -- "$ll" "$LOG") && [ "$n" = 1 ] || refuse 7 "job $jid is logged, but '$ll' is in the log $n times, not once"
+  { printf 'source: %s\n' "$LOG"; printf "command: grep -x -F -- '%s' %s\n" "$ll" "$LOG"; grep -x -F -- "$ll" "$LOG"; } \
+      > "$OUT/eav139-log-line.txt" || refuse 7 "job $jid is logged, but eav139-log-line.txt could not be written"
+  # <<< log-line receipt
   ;;
 fetch)
   "${SSH[@]}" "$HOST" "${RB[*]} \"sacct -X -n -P -j $JID -o JobID,JobName,State,ExitCode,ElapsedRaw,AllocTRES,QOS,Account,MaxRSS\"" \

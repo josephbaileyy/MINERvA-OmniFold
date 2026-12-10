@@ -271,6 +271,10 @@ MUTANTS = [
     ('connect', 'R2C_SYMLINK_MODE_ACCEPTED', '([b"100644", b"blob"], [b"100755", b"blob"])', '([b"100644", b"blob"], [b"100755", b"blob"], [b"120000", b"blob"])', 'test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m'),
     ('connect', 'R2C_TREE_NAME_UNCOMPARED', 'if name != p.encode() or meta', 'if meta', 'test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m'),
     ('connect', 'R2C_CODE_PROTECTED_UNCHECKED', ' or any(rel(p, q) for q in prot)]', ']', 'test_the_code_list_is_literal_files_under_deploy_unrelated_to_protected'),
+    # cov2d's release (2026-12-10): the submit's log-line receipt, run from the template text
+    ('connect', 'R5L_LOG_LINE_NOT_WRITTEN', '      > "$OUT/eav139-log-line.txt" || refuse 7', '      > /dev/null || refuse 7', 'test_the_receipt_holds_the_logs_one_line_with_its_source_and_command'),
+    ('connect', 'R5L_LINE_COUNT_UNCHECKED', '"$LOG") && [ "$n" = 1 ] || refuse 7', '"$LOG") && true || refuse 7', 'test_a_line_missing_from_the_log_or_there_twice_refuses'),
+    ('connect', 'R5L_SUBSTRING_MATCH', 'n=$(grep -c -x -F -- "$ll"', 'n=$(grep -c -F -- "$ll"', 'test_the_receipt_holds_the_logs_one_line_with_its_source_and_command'),
     ('refill', 'RF_SHA_UNCHECKED', '        if hashlib.sha256(body).hexdigest() != digest:\n', '        if False:\n', 'test_a_body_other_than_its_printed_sha_refuses'),
     ('refill', 'RF_CLOSING_NEWLINE_UNCHECKED', ' or data[h.end() + n:h.end() + n + 1] != b"\\n"', '', 'test_a_block_without_its_closing_newline_refuses'),
     ('refill', 'RF_MISSING_ENDPOINT_ACCEPTED', '    if missing:\n', '    if False:\n', 'test_a_missing_endpoint_refuses'),
