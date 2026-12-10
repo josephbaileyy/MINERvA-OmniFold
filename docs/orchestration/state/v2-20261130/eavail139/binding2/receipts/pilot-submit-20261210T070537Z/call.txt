@@ -1,0 +1,11 @@
+call start 2026-12-10T07:05:37Z
+local gates passed: phase pilot, 6 binding files at their shas, M 2e859a6b6eaec33c666f53d3918f40d0272e6572, ack ACK-COV2D-EAV139B2PIL-20261210T070452Z, GO DIR-GO-EAV139B2PIL-20261210
+power: AC
+cert: 50089 s left
+fence clear at 07:05:47Z
+pscratch used 87.6%; 1 endpoint(s) keep 3125732408 bytes each, deploy 2001541374; room left under 90%: 512742702900 bytes; PAR 1 (no stage)
+m3246 CPU: allocated 20000.0, charged 19950.3, remaining 49.7 node-h; this job holds 2.00 (limit x 1 node(s)); reserve 20
+submitted job 62948219
+eav139_b2pil submit OK: 2026-12-10T07:05:39Z to 2026-12-10T07:08:33Z
+rc=0
+call end 2026-12-10T07:08:33Z
