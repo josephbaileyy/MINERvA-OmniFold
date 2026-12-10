@@ -26,6 +26,7 @@ REPO = HERE.parents[6]
 REL = HERE.relative_to(REPO)
 RUN, GEN, LOGIN, JOB, CONN, FETCH = ("run_latredump.py", "make_latredump_tables.py", "latredump_login.sh",
                                      "sbatch_latredump.sh", "connect_latredump.sh", "latredump_fetch.sh")
+CHK = "check_packing.py"
 
 MUTANTS = [
     # --- the driver
@@ -151,6 +152,32 @@ MUTANTS = [
      '"--table", str(table_path)]'),
     ("IR4 the repeat's input root names another directory", RUN,
      'roots.append(Path(a.main_root).resolve() / "inputs")', 'roots.append(Path(a.main_root).resolve() / "nonesuch")'),
+    # --- the GPU step launcher (job 62951480: steps without --gres=none took all four GPUs and ran one at a time)
+    ("P1 the default GPU launcher lacks --gres=none", RUN,
+     'SRUN_GPU = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G", GRES_NONE]',
+     'SRUN_GPU = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G"]'),
+    ("P2 parse accepts a GPU launcher without --gres=none", RUN,
+     "    if a.srun_gpu and GRES_NONE not in a.srun_gpu:", "    if False:"),
+    # --- the fetch's packing check
+    ("K1 a step holding GPUs passes", CHK, 'if "gres/gpu" in r["AllocTRES"]:', "if False:"),
+    ("K2 tolerance 6 s", CHK, "TOL_S = 5", "TOL_S = 6"),
+    ("K3 a partial wave passes", CHK, "if len(present) != len(members):", "if False:"),
+    ("K4 a missing wave passes in an ended job", CHK, "if state not in LIVE:", "if False:"),
+    ("K11 a partial wave in a live job always counts as starting", CHK,
+     "if state in LIVE and all(young(steps[m]) for m in present):", "if state in LIVE:"),
+    ("K12 a partial wave in an ended job counts as starting", CHK,
+     "if state in LIVE and all(young(steps[m]) for m in present):", "if all(young(steps[m]) for m in present):"),
+    ("K13 every step is young", CHK, 'return 0 <= int(row.get("ElapsedRaw", "")) <= TOL_S', "return True"),
+    ("K14 a FAILED job's missing wave is not reached", CHK, 'LIVE = ("RUNNING", "COMPLETING",',
+     'LIVE = ("FAILED", "RUNNING", "COMPLETING",'),
+    ("J12 the job script empties the GPU launcher", JOB, '--pass main --wrapper "$W"',
+     "--pass main --srun-gpu-json '[]' --wrapper \"$W\""),
+    ("K5 nothing checked is a pass", CHK, "if ok and not checked:", "if False:"),
+    ("K6 a foreign step passes", CHK, "for extra in sorted(set(steps) - expected):", "for extra in []:"),
+    ("K7 lane count 5", CHK, "LANES = 4  ", "LANES = 5  "),
+    ("K8 a spread equal to the tolerance fails", CHK, "good = spread <= TOL_S", "good = spread < TOL_S"),
+    ("K9 a running job is skipped", CHK, 'PENDING = ("PENDING",)', 'PENDING = ("PENDING", "RUNNING")'),
+    ("K10 the table steps are not checked", CHK, '"enslat_main": ("table-", "")', '"enslat_main": ("",)'),
     # --- the generator
     ("G1 no fence check", GEN, '            if path.startswith("/") and fenced(path, roots):', "            if False:"),
     ("G2 fence digest not checked", GEN, "if hashlib.sha256(raw).hexdigest() != FENCE_SHA:", "if False:"),
