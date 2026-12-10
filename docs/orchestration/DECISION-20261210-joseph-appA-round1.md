@@ -36,6 +36,11 @@ The C-PUBLISH manifest edit is under the laptop director's OK of the same day.
 5. **Also in this round:** Sec. 5's high-available-energy ratio prints 1.31 (Fig. 7's [3,100) GeV, W < 1.1 GeV cell;
    the release log's 22.64-30.58% at W < 1.1 GeV); the replay is RC12 in both bibliographies.
 
+6. **No pointers to internal records** (Joseph: "yes are there any other pointers to internal records or my github?"):
+   A.3 drops its `JointTestRecovery2026` citation, and `ReleaseCandidate2026` and `AnaTuplePreservation2026` keep only
+   their Zenodo-deposit locators (their repository-record URLs go). The code repository link in App. A's "Code"
+   subsection stays (it is the analysis code). App. A also uses no semicolons, like the rest of the body.
+
 ## Consequences in the checks
 
 - `check_sec4_receipts.py`: the App. A rows of B4-3, B4-17, B4-18 and B5-2 are retired (comments in place), with their
