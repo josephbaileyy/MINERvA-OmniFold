@@ -1,0 +1,3 @@
+# HEAD a618ee2d523adc582ee2c4da4a365c6ee6bbf976, clean tree (git status --porcelain empty); Python 3.12.2
+final-members: OK
+rc=0

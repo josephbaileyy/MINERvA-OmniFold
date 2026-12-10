@@ -1,0 +1,38 @@
+# HEAD a618ee2d523adc582ee2c4da4a365c6ee6bbf976, clean tree
+test_bash_parses (__main__.DerivedDiffs.test_bash_parses) ... ok
+test_bound_rows_are_the_files (__main__.DerivedDiffs.test_bound_rows_are_the_files) ... ok
+test_fetch_and_login_know_every_mode (__main__.DerivedDiffs.test_fetch_and_login_know_every_mode) ... ok
+test_launcher_pins_the_login_and_fetch (__main__.DerivedDiffs.test_launcher_pins_the_login_and_fetch) ... ok
+test_node_code_is_pilot_cs (__main__.DerivedDiffs.test_node_code_is_pilot_cs) ... ok
+test_only_allowlisted_lines_differ (__main__.DerivedDiffs.test_only_allowlisted_lines_differ) ... ok
+test_check_is_ok_and_p_files_absent (__main__.Generator.test_check_is_ok_and_p_files_absent) ... ok
+test_rosters_are_the_directors (__main__.Generator.test_rosters_are_the_directors) ... ok
+test_work_dirs_and_prefixes_are_fresh_and_distinct (__main__.Generator.test_work_dirs_and_prefixes_are_fresh_and_distinct) ... ok
+test_carrier_carries_the_five (__main__.InputRoots.test_carrier_carries_the_five) ... ok
+test_five_roots_refuse_pilot_cs_four (__main__.InputRoots.test_five_roots_refuse_pilot_cs_four) ... ok
+test_a_staged_digest_off_the_spec_refuses (__main__.PeriodTables.test_a_staged_digest_off_the_spec_refuses) ... ok
+test_code_digest_off_the_deploy_refuses (__main__.PeriodTables.test_code_digest_off_the_deploy_refuses) ... ok
+test_every_roster_loads (__main__.PeriodTables.test_every_roster_loads) ... ok
+test_five_root_check_passes_this_jobs_tables (__main__.PeriodTables.test_five_root_check_passes_this_jobs_tables) ... ok
+test_input_pins_off_the_meta_refuse (__main__.PeriodTables.test_input_pins_off_the_meta_refuse) ... ok
+test_p_argv_is_the_launchers_child (__main__.PeriodTables.test_p_argv_is_the_launchers_child)
+Independent anchor: the B-roster's literal child line (drafts/B-roster.txt:27), RP/... re-pointed. ... ok
+test_p_reads_and_reference_are_inside_the_fifth_root (__main__.PeriodTables.test_p_reads_and_reference_are_inside_the_fifth_root) ... ok
+test_table_producer_is_deployed (__main__.Producers.test_table_producer_is_deployed)
+The guard: a table entry's producer is deployed even when no attempt runs at it. In these rosters m6 runs ... ok
+test_carrier_has_no_attempts (__main__.Separable.test_carrier_has_no_attempts) ... ok
+test_p_modes_stop_without_a_receipt (__main__.Separable.test_p_modes_stop_without_a_receipt) ... ok
+test_smoke_is_one_wave (__main__.Separable.test_smoke_is_one_wave) ... ok
+test_submit_and_smoke_load_without_p (__main__.Separable.test_submit_and_smoke_load_without_p) ... ok
+test_another_m_or_uncommitted_refuses (__main__.SmokeGate.test_another_m_or_uncommitted_refuses) ... ok
+test_each_submit_needs_its_smokes (__main__.SmokeGate.test_each_submit_needs_its_smokes) ... ok
+test_smokes_need_no_pass (__main__.SmokeGate.test_smokes_need_no_pass) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 7.309s
+
+OK
+input roots: 1 ensemble_data entries carry the 5 stage roots; 2 named paths inside
+REFUSED: input roots: pilot-members.json: the table step: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods']
+input roots: 3 ensemble_data entries carry the 5 stage roots; 8 named paths inside
+rc=0
