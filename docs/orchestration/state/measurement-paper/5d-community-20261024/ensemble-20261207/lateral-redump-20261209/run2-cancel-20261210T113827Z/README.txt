@@ -1,0 +1,1 @@
+GO DIR-GO-LATREDUMP2-CANCEL-20261210 (compute-director uds 28388); window ACK-COV2D-LATREDUMP2CANCEL-20261210T113827Z; ssh -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 saul.nersc.gov <command.txt> </dev/null
