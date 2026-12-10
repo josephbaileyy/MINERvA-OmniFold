@@ -1,0 +1,26 @@
+cov2d window token ACK-COV2D-FS4T0FULL-20261210T164733Z
+login22
+ignored_after_smoke=3
+products.tsv: OK
+queue.tsv: OK
+shard-1-0.tsv: OK
+shard-8-0.tsv: OK
+shard-8-1.tsv: OK
+shard-8-2.tsv: OK
+shard-8-3.tsv: OK
+shard-8-4.tsv: OK
+shard-8-5.tsv: OK
+shard-8-6.tsv: OK
+shard-8-7.tsv: OK
+smoke.tsv: OK
+truth-control.tsv: OK
+07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz ok
+2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz ok
+Submitted batch job 62963719
+sbatch_rc=0
+JobId=62963719
+JobName=fs4_t0_full
+QOS=regular_1
+TimeLimit=00:45:00
+NumNodes=8-8
+62963719|fs4_t0_full|PENDING|Priority|N/A|regular_1|45:00|8
