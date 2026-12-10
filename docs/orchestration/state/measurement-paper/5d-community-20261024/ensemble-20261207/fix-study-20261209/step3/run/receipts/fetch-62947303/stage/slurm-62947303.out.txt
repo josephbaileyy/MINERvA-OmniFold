@@ -1,0 +1,3 @@
+[pfb] job=62947303 host=nid006660 pin=2741a8b0556c94ae7ce159655cc903d6acb58ae1 start=2026-12-10T06:48:04Z
+[pfb] round 1 wall 977s
+[pfb] INCOMPLETE: the wall projection stops the run

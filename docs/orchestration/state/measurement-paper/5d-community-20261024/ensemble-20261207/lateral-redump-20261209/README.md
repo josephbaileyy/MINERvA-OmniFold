@@ -191,7 +191,7 @@ The 35-mutant run at `fa1f8277`: baseline PASS, 35 of 35 killed (`mutants-latred
 
 ## Layout on NERSC
 
-`PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261209`, reserved by an exclusive `mkdir`:
+`PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210`, reserved by an exclusive `mkdir`:
 - `deploy/wrapper`: a clone at M, porcelain empty, with the bound blobs (`bound.sha256`);
 - `deploy/producer-c1cba7bf…`: one detached worktree at the producer commit, clean;
 - `job/sbatch_latredump.sh`: the private, verified copy of the job script that Slurm runs;
@@ -253,7 +253,7 @@ Reads, on compute only:
 - `/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root`;
 - `/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz` (the login preflight also `lstat`s it).
 
-Writes: everything under `PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261209/`. `setup_salloc_env.sh` also sets
+Writes: everything under `PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210/`. `setup_salloc_env.sh` also sets
 `TMPDIR=$SCRATCH/tmp` (`/pscratch/sd/j/josephrb/tmp`) for the job steps.
 
 Environment, read: `/global/homes/j/josephrb/.conda/envs/root_6_28/` (the login preflight's Python and the jobs'
@@ -288,3 +288,45 @@ eav139's fetch must land within the scratch retention window.
 The inventory delta is ruled (above). The `test_hash_bindings.py` change is PENDING the director's ruling, as rulings
 (a) and the second ruling were for the pilot. The enumeration and
 the power tests are in `binding-delta.txt`.
+
+## Run 1 stopped; the --input-root fix and run 2 (2026-12-10)
+
+**Run 1** was submitted at M `40cd9479`, with `PW=…/ensemble-latredump-20261209`.
+- The dump job 62943841 PASSED: 10/10 steps rc 0, 20 dumps.
+- The main job 62943843 then exited 3:0 after 57 s. All ten `table-<E>` steps exited 8 with `ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): …/dump/dumps/lat_<E>.npz`.
+- Receipts: `fetch-20261210T051307Z/` and `fetch-20261210T075901Z/` on `run/latredump-submit-40cd9479`.
+
+**Cause.** ensemble_data's allowed-roots guard (177549ab2) lets a step read only under:
+- its `--out-root`;
+- the wrapper and the producer;
+- the `--table` directory;
+- each `--input-root`.
+
+`run_latredump.wrapper_cmd` passed no `--input-root`. Two kinds of read were therefore refused:
+- the dumps each argv names (`--npz`, `--bkg`, under `PW/dump/dumps`);
+- on the repeat, main's `argv.json` (under `PW/main/inputs`).
+
+The tests missed it because `test_latredump.py` ran a fake wrapper that never made that check.
+
+**Fix.**
+- `input_roots(a)` adds `--input-root PW/dump/dumps` to every wrapper command. On the repeat it also adds `--input-root PW/main/inputs`.
+- `test_latredump.RealWrapperRoots` runs the whole chain on the fake world and records each argv the driver handed the wrapper. It then replays each argv through the REAL `ensemble_data.main`, with `ess.PROTECTED` set to the world, until its `check_reads_within` returns.
+  - It was RED at 40cd9479: 30/30 argvs. The 20 main argvs stopped on the dumps and the 10 repeat argvs on main's argv.json (`inputroot-fix-20261210/red-at-40cd9479.txt`, made by `red_mirror.py`).
+  - It is GREEN at the fix.
+- Mutants IR1–IR4: 4/4 killed, each by RealWrapperRoots (`mutants-latredump-inputroot-run1.txt`; the run started before commit 0607b3c9, and the files it tested are unchanged in that commit).
+
+**Run 2** runs in a NEW `PW=…/ensemble-latredump-20261210` (the director's ruling, option A): a full dump → main → repeat. The run-1 PW is left untouched: eav139 binding 2 reads its dumps, and the hold above still applies to it.
+
+**Sweep (the director's ruling).** `inputroot-fix-20261210/sweep_real_roots.py` replays every committed ensemble_data command on main through the real check, in a mapped `/pscratch` tree (`sweep-real-roots-run2.txt`, hardened after read 1).
+- pilot-c: all 8 entries PASS (`pilot-members.json`: the table step and m1–m4; `smoke-members.json`: the table step and m1).
+- The FROZEN pre-guard tables STOP as jobs 62899491/2 did (`pilot-20261208`, `repilot-lr`'s table step). This shows the replay catches the defect.
+- The `ens_*` wrappers (m5–m7) are not ensemble_data entries: they install no read guard.
+
+**Read 1 (codex-school2, gpt-6.2-sol, high): NOT READY, on the evidence, not the fix.** The report is `inputroot-fix-20261210/read-1/`. The reader found the roots covered for the table step, the main member and the repeat member, and no missing-directory race. Its remaining points, and what was done:
+- *Run-time opens under the installed audit hook are not proven by a replay that stops at the static check.* This is accepted as a residual. Its only evidence is from a real node: pilot-c re-smoke 2 (jobs 62944610/62944612, `smoke-pass.txt`) ran the same `ensemble_data.py` blob (`cbf4d99c…`) and the same `setup_salloc_env.sh` (`ea3c6998…`, TMPDIR on /pscratch), with writer s5p_numerics, under the guard, to PASS in both passes.
+  - Its producer differs from §8's (`abdc88c5`, against `c1cba7bf`), but `s5c_unfold.py` is identical (`510d749a…`).
+  - §8's `s5p_numerics.main` reads only `--npz` and `--bkg` (both now roots). It gets no `--eavail-ratio`.
+  - If run 2's main still stops, it stops at once, before any GPU work, and the job is not retried.
+- *Gaps in the sweep's mapping and counting* (bare `/pscratch`; `/global/cfs` as protected; `--opt={W}/…`; the working tree against HEAD; zero ACTIVE replays counting as success; other ensemble_data spellings). All are fixed in the sweep script and re-run as run2: the results are unchanged.
+- *`red_mirror.py` did not enforce its own result.* It now exits 0 only if 30/30 subtests fail on the roots STOP.
+- Mutants IR1–IR4: 4/4 killed, each by RealWrapperRoots (`mutants-latredump-inputroot-run1.txt`; the run started before commit 0607b3c9, and the files it tested are unchanged in that commit).
