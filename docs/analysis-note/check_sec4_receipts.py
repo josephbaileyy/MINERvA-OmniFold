@@ -62,13 +62,43 @@ CANONICAL = HERE.name == "analysis-note" and HERE.parent.name == "docs"
 STATE = HERE.parents[1] / "docs/orchestration/state" if CANONICAL else HERE / ".no-receipts-outside-the-canonical-layout"
 
 
+# Q1b (note-exec, 2026-12-09): the self-test evaluates the same records about a thousand times. Each parse below is
+# cached on the CONTENT it parses (the text or bytes read on this call), never on a path: a plant that rewrites a file
+# or a source string in place is a different key and is parsed afresh. A cached JSON object is shared between callers,
+# who only read it (plants deep-copy first); test_check_sec4_receipts.py checks after a full self-test that every cached
+# object still equals a fresh parse of its key.
+_JSON_CACHE: dict = {}
+
+
+def _json(raw):
+    """json.loads(raw) for a str or bytes, cached on that content."""
+    hit = _JSON_CACHE.get(raw)
+    if hit is None:
+        if len(_JSON_CACHE) >= 1024:
+            _JSON_CACHE.clear()
+        hit = _JSON_CACHE[raw] = json.loads(raw)
+    return hit
+
+
+@functools.lru_cache(maxsize=1024)
+def _ws(s: str) -> str:
+    """re.sub(r"\\s+", " ", s), cached on the string's content."""
+    return re.sub(r"\s+", " ", s)
+
+
+@functools.lru_cache(maxsize=256)
+def _wsj(s: str) -> str:
+    """" ".join(s.split()), cached on the string's content."""
+    return " ".join(s.split())
+
+
 def receipt(rel: str) -> dict:
     """A committed JSON receipt; a `.json.gz` one (the Stage F rebuild commits its budget gzipped) is read by suffix."""
     path = STATE / rel
     if path.suffix == ".gz":
         with gzip.open(path, "rt", encoding="utf-8") as fh:
             return json.load(fh)
-    return json.loads(path.read_text())
+    return _json(path.read_text())
 
 
 # Q_R, the refined 2D covariance adopted with E_R (DECISION-20261024-joseph-adopt-re2-2d-refined.md item 1): RE-2 part C's
@@ -365,11 +395,17 @@ def evw5d_sentinel() -> dict:
 
 def _edges_from_source(src: str) -> dict[str, list[float]]:
     """PT_EDGES and PZ_EDGES as unfold_2d_omnifold_unbinned.py assigns them (read with ast, not imported)."""
+    return {k: list(v) for k, v in _edges_parsed(src)}
+
+
+@functools.lru_cache(maxsize=16)
+def _edges_parsed(src: str) -> tuple[tuple[str, tuple[float, ...]], ...]:
+    """_edges_from_source's parse, cached on the source's content (Q1b)."""
     out = {}
     for node in ast.parse(src).body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and getattr(node.targets[0], "id", "") in ("PT_EDGES", "PZ_EDGES"):
-            out[node.targets[0].id] = [float(x) for x in ast.literal_eval(node.value)]
-    return out
+            out[node.targets[0].id] = tuple(float(x) for x in ast.literal_eval(node.value))
+    return tuple(out.items())
 
 
 def evw5d_outside_axes(d: dict, sources: dict[str, str]) -> bool:
@@ -978,9 +1014,19 @@ def oofvc() -> dict:
 
 
 def _fv(sources: dict[str, str], name: str) -> str:
-    """A values_fived16.tex macro's printed value."""
-    m = re.findall(r"\\@namedef\{fv@" + re.escape(name) + r"\}\{([^}]*)\}", sources["values_fived16.tex"])
+    """A values_fived16.tex macro's printed value ("<missing>" unless it is defined exactly once)."""
+    m = _fv_table(sources["values_fived16.tex"]).get(name, ())
     return m[0] if len(m) == 1 else "<missing>"
+
+
+@functools.lru_cache(maxsize=64)
+def _fv_table(t: str) -> dict[str, tuple[str, ...]]:
+    """Every \\@namedef{fv@<name>}{<value>} of one values_fived16.tex content: name -> its values, in file order
+    (Q1b; before, _fv ran one findall over the whole file per lookup, 1.6 million times per self-test)."""
+    out: dict[str, tuple[str, ...]] = {}
+    for k, v in re.findall(r"\\@namedef\{fv@([^}]*)\}\{([^}]*)\}", t):
+        out[k] = out.get(k, ()) + (v,)
+    return out
 
 
 def oofvc_ok(d: dict) -> bool:
@@ -1647,13 +1693,13 @@ THREED_OVERRIDE = None  # the self-test plants altered records here
 def threed() -> dict:
     if THREED_OVERRIDE is not None:
         return THREED_OVERRIDE
-    vt = json.loads((STATE / RE2C_DIR / "values_table.json").read_text())["rows"]
-    return {"numbers": json.loads((STATE / RE1_DIR / "run2/f/numbers.json").read_text()),
-            "extras": json.loads((STATE / RE1_DIR / "run2/readouts/report2_extras.json").read_text()),
+    vt = _json((STATE / RE2C_DIR / "values_table.json").read_text())["rows"]
+    return {"numbers": _json((STATE / RE1_DIR / "run2/f/numbers.json").read_text()),
+            "extras": _json((STATE / RE1_DIR / "run2/readouts/report2_extras.json").read_text()),
             "report": (STATE / RE1_DIR / "RE1-REPORT-2.md").read_text(),
             "log": (STATE / RE1_DIR / "run2/f/new/f_redraw3d.log").read_text(),
             "vt": {r["id"]: r for r in vt},
-            "partc": json.loads((STATE / RE2C_DIR / "partc_numbers.json").read_text())}
+            "partc": _json((STATE / RE2C_DIR / "partc_numbers.json").read_text())}
 
 
 def _report_row(d: dict, head: str) -> str:
@@ -2089,7 +2135,7 @@ AUDIT2_FILES = {"cov2d": "docs/orchestration/state/measurement-paper/5d-communit
 def audit2() -> dict:
     if AUDIT2_OVERRIDE is not None:
         return AUDIT2_OVERRIDE
-    return {k: " ".join((STATE.parents[2] / v).read_text().split()) for k, v in AUDIT2_FILES.items()}
+    return {k: _wsj((STATE.parents[2] / v).read_text()) for k, v in AUDIT2_FILES.items()}
 
 
 def _a2_has(d: dict, key: str, *phrases: str) -> bool:
@@ -2430,19 +2476,24 @@ def b3w() -> dict:
     if B3W_OVERRIDE is not None:
         return B3W_OVERRIDE
     root = HERE.parents[1]
-    d = {k: re.sub(r"\s+", " ", (root / p).read_text()) if k in ("decl", "gencmp_e") else (root / p).read_text()
+    d = {k: _ws((root / p).read_text()) if k in ("decl", "gencmp_e") else (root / p).read_text()
          for k, p in B3W_FILES.items()}
     for k, (p, sha) in B3W_JSON.items():
         raw = (STATE / p).read_bytes()
-        d[k] = json.loads(raw) if sha is None or hashlib.sha256(raw).hexdigest().startswith(sha) else None
+        d[k] = _json(raw) if sha is None or hashlib.sha256(raw).hexdigest().startswith(sha) else None
     d["log"] = threed()["log"]
     return d
 
 
+@functools.lru_cache(maxsize=64)
+def _b3w_values_t(fv: str, lr: str) -> tuple[tuple[str, str], ...]:
+    """The fv@ and lr@ macros of two source texts, in order, cached on the texts' content."""
+    return (tuple(re.findall(r"\\@namedef\{fv@([^{}]+)\}\{([^{}]*)\}", fv))
+            + tuple(re.findall(r"\\@namedef\{lr@([^{}]+)\}\{([^{}]*)\}", lr)))
+
+
 def _b3w_values(sources: dict[str, str]) -> dict[str, str]:
-    v = dict(re.findall(r"\\@namedef\{fv@([^{}]+)\}\{([^{}]*)\}", sources["values_fived16.tex"]))
-    v.update(re.findall(r"\\@namedef\{lr@([^{}]+)\}\{([^{}]*)\}", sources["values_landed.tex"]))
-    return v
+    return dict(_b3w_values_t(sources["values_fived16.tex"], sources["values_landed.tex"]))
 
 
 def _b3w_hidden(d: dict) -> bool:
@@ -3044,7 +3095,7 @@ def a4() -> dict:
                                      text=True).stdout if blob == A4_TAG_BLOBS.get(p[4:]) else ""
             else:
                 raw = (root / p).read_text()
-            d[p] = re.sub(r"\s+", " ", raw)
+            d[p] = _ws(raw)
     d["tilt_py"] = (root / "2d-unfolding/uq/closure/closure_truth_reweight.py").read_text()
     d["mv_py"] = (root / "docs/analysis-note/make_values_fived16.py").read_text()
     return d
@@ -5128,6 +5179,12 @@ GAP1_CLAIMS = (
 GAP1_VERSIONS = "gap 1: every printed GiBUU and NuWro version is its record's (GiBUU 2019, NuWro 21.09) in every note source"
 
 
+@functools.lru_cache(maxsize=256)
+def _gap1_versions(t: str) -> tuple[tuple[str, str], ...]:
+    """GAP1_VERSION.findall(t), cached on the text's content."""
+    return tuple(GAP1_VERSION.findall(t))
+
+
 def gap1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     d = gap1()
     out = []
@@ -5137,7 +5194,7 @@ def gap1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
         out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
     found: dict[str, set] = {}
     for f in sorted(k for k in sources if k.endswith(".tex")):
-        for g, v in GAP1_VERSION.findall(text(f, sources)):
+        for g, v in _gap1_versions(text(f, sources)):
             found.setdefault(g, set()).add(v)
     good = {g: sorted(v) for g, v in found.items()} == {g: [v] for g, v in GAP1_EXPECT.items()} and _g1_nuwro(d, sources) \
         and _g1_gibuu(d, sources)
@@ -5493,7 +5550,7 @@ def ibub_verified(tune: str) -> dict:
             if ln.split()[1:] == [f"out-{tune}/ibub_{tune}.json"]]  # the fetch recorded it under out-<tune>/
     if len(want) != 1 or hashlib.sha256(raw).hexdigest() != want[0]:
         raise ValueError(f"IBUB readout {tune} is not the recorded file")
-    return json.loads(raw)
+    return _json(raw)
 
 
 def ibub() -> dict:
