@@ -1,0 +1,25 @@
+# PILOT-FB-S (fix study step (iii)) ONE RERUN, after job 62947303 read INCOMPLETE (the round-1 wall projection).
+# The deploy (/pscratch/sd/j/josephrb/pfbs-20261209-deploy at M=2741a8b0556c94ae7ce159655cc903d6acb58ae1) and the stage
+# (/pscratch/sd/j/josephrb/pfbs-20261209-stage) are reused unchanged: no new deploy, smoke or copy. Two connects, each in
+# its own cov2d window, in this order. Any non-zero rc or STOP line is a STOP, with no retry; report to cov2d and the
+# compute-director. Before each: an unpiped ssh-keygen -L cert check and a curl of the NERSC status.
+# Every ssh: ssh -o ControlPath=none -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 saul.nersc.gov '<REMOTE>' < <stdin> > <local file> 2>&1
+## R1 PLACE + SBATCH (reserve cpu=1.25 node-h, regular, 1 node exclusive, --time=1:15:00 from the script; release --register).
+## stdin = nd-unfolding/sbatch_pfb_s_rerun.sh at this commit (sha256 below). Writes only the new runner dir; sbatch.
+set -u; echo "cov2d window token <TOKEN>"; hostname; [ -z "${SLURM_JOB_ID-}" ] || { echo "STOP: inside a job"; exit 3; }; N=/pscratch/sd/j/josephrb/pfbs-20261210; DIR=/pscratch/sd/j/josephrb/pfbs-20261210-runner; F=$DIR/sbatch_pfb_s_rerun.sh; for p in "$N" "$DIR"; do [ ! -e "$p" ] || { echo "STOP: $p exists"; exit 3; }; done; umask 022; mkdir "$DIR" && cat > "$F" && chmod 755 "$F" || { echo "STOP: placing the runner"; exit 4; }; s=$(sha256sum "$F" | cut -c1-64); echo "runner_sha256=$s"; [ "$s" = 8169301059ecfb81153645acf739ca57684fda0be107ea83429d790afa834961 ] || { echo "STOP: the runner's sha256"; exit 4; }; out=$(/usr/bin/env -i HOME=/global/homes/j/josephrb PATH=/usr/bin:/bin sbatch "$F" /pscratch/sd/j/josephrb/pfbs-20261209-deploy 2741a8b0556c94ae7ce159655cc903d6acb58ae1 /pscratch/sd/j/josephrb/pfbs-20261209-stage "$N" 2>&1); rc=$?; echo "$out"; echo "sbatch_rc=$rc"; id=$(printf '%s\n' "$out" | sed -n 's/^Submitted batch job \([0-9][0-9]*\)$/\1/p'); [ -n "$id" ] && { scontrol show job "$id" | head -1; scontrol show job "$id" | grep -o 'TimeLimit=[^ ]*\|QOS=[^ ]*'; squeue -h -j "$id" -o '%i|%j|%T|%r|%S|%q|%l'; }
+## PASS = sbatch_rc=0, a JobId line with JobName=pfbs_run, TimeLimit=01:15:00. Then ONE message to cov2d: the job id
+## plus a pushed COMMIT:PATH of that line; cov2d releases with --register.
+## R2 READ + WITNESS + FETCH, after the job ENDs: its exact line is fetch-62947303's (06b35380) pattern, sent for the
+## compute-director's OK on its sha with cov2d's FENCE CLEAR, like that one. It places fb_pilot_s_rerun_read.py
+## (sha256 below) in the runner dir from stdin and checks its sha. It runs `read` (the bound analyzer with the
+## rerun's root; --out pfbs-20261210/pfbs-read-<id>.json) and `witness --old pfbs-20261209 --new pfbs-20261210`,
+## writing that witness JSON to stderr. It then tars, fail closed. A witness STOP makes the readout STOP, whatever the
+## outcome.
+# sha256 at this commit:
+#   8169301059ecfb81153645acf739ca57684fda0be107ea83429d790afa834961  nd-unfolding/sbatch_pfb_s_rerun.sh
+#   b535c9e9a8214951d1d5ce3fdf4a1cda833d3dd6aced3cd2bf4f3e1598dedfc9  nd-unfolding/fb_pilot_s_rerun_read.py
+#   70f85fb71d75361321a90dbfe646a06255da4aecebad9d4f755edec60ccdf772  nd-unfolding/tests/pfb_s_rerun_derived.py
+#   fdcc1d47766a293f08634ffc9cc658368e47276d96473a484a13b097040f0b21  nd-unfolding/tests/test_pfb_s_rerun.py
+#   8161c4ae2c954c48cd51d6ea9fe23c1fd752f9e816cc4a37845b377c92ad0f53  nd-unfolding/tests/pfb_s_rerun_mutation.py
+#   fc13560691759bf5c8088fcaecf9dd620751020fa8d0ded7d8173003d74cffa0  nd-unfolding/sbatch_pfb_s.sh
+#   47b72e400a9ff2323ded0b5a0007dfcaf18056a3a71fe49e50016e4dd0ec8a4f  nd-unfolding/fb_pilot_s_analyze.py
