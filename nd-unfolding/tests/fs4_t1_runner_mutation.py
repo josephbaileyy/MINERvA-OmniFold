@@ -25,7 +25,7 @@ import fs4_t0_mutation as M0  # noqa: E402
 
 ND = HERE.parent
 T = "test_fs4_t1_runner"
-EXPECTED_TESTS = 36
+EXPECTED_TESTS = 41
 JOB, PARENT, DER, QU = "sbatch_fs4_t1.sh", "sbatch_fs4_t0.sh", "tests/fs4_t1_derived.py", "fs4_t1_queue.py"
 EXEMPT: dict[str, str] = {}
 MUTATIONS = [
@@ -142,6 +142,28 @@ MUTATIONS = [
      "test_the_readout_refuses_t0s_files_off_their_sha"),
     ("a failed readout exits 0", JOB, '    [ "$(cat "$L/READOUT")" = 0 ] || exit 1\n    exit 0\n', "    exit 0\n",
      "test_a_failed_readout_fails_the_job"),
+    # 6. serial: the charge guard (the compute-director's ruling)
+    ("the charge guard never refuses", JOB, "'BEGIN { exit !(c + n * t / 3600 <= s) }'", "'BEGIN { exit 0 }'",
+     "test_prep_refuses_unless_its_own_bound_fits_step_left"),
+    ("the job's own bound dropped", JOB, "'BEGIN { exit !(c + n * t / 3600 <= s) }'", "'BEGIN { exit !(c <= s) }'",
+     "test_prep_refuses_unless_its_own_bound_fits_step_left"),
+    ("earlier jobs' charge ignored", JOB, 'print c + a[2] * a[3] / 3600 }', 'print c }',
+     "test_a_run_job_adds_the_charge_before_it_to_its_own_bound"),
+    ("only the last earlier job is charged", JOB, 'print c + a[2] * a[3] / 3600 }', 'print a[2] * a[3] / 3600 }',
+     "test_the_readout_sums_every_earlier_jobs_charge"),
+    ("a sacct failure reads as no charge", JOB,
+     '|| { echo "[stab] refusing: sacct gives job $id no ended charge (${row:-none})" >&2; exit 2; }',
+     '|| row="COMPLETED|0|0"', "test_the_charge_guard_fails_closed"),
+    ("a running job's partial charge accepted", JOB,
+     "^(COMPLETED|FAILED|TIMEOUT|CANCELLED[^|]*|NODE_FAIL|OUT_OF_MEMORY|PREEMPTED|BOOT_FAIL|DEADLINE)[|]",
+     "^([A-Z_]+)[|]", "test_the_charge_guard_fails_closed"),
+    ("a log with no job id is skipped", JOB,
+     '|| { echo "[stab] refusing: $j holds no job id" >&2; exit 2; }', "|| continue",
+     "test_the_charge_guard_fails_closed"),
+    ("STEP_LEFT not checked as a decimal", JOB, "[[ $STEP_LEFT =~ ^[0-9]+(\\.[0-9]+)?$ ]] && ", "",
+     "test_step_left_is_a_positive_decimal"),
+    ("a job does not record its id", JOB, 'echo "$SLURM_JOB_ID" > "$L/JOB"\n', "",
+     "test_prep_then_every_run_job_then_the_readout"),
 ]
 
 

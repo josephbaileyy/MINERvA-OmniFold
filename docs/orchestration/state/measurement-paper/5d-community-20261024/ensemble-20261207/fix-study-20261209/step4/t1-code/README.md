@@ -20,13 +20,13 @@ W-T1e, is fs4-readout's (#1987). This package authorizes no compute; the compute
 
 ## The runner (W-T1d, erratum E2)
 
-`sbatch_fs4_t1.sh MODE <deploy> <pin> <ROOT> <CAP_LEFT> [ARG] [T0 root, its two sha256]`. Every mode is debug 0:30 and
+`sbatch_fs4_t1.sh MODE <deploy> <pin> <ROOT> <CAP_LEFT> <STEP_LEFT> [ARG] [T0 root, its two sha256]`. Every mode is debug 0:30 and
 in the job family `fs4t1_`. It runs on the nodes its shard files name: 8 rows per node, on 8 lanes, in one srun step
 per node, under the bound gate at CAP_LEFT/n, as in T0.
 
 | mode | rows | nodes | refuses unless | writes |
 |---|---|---|---|---|
-| `prep` | `prep.tsv`: 60 member preps. S reuses step (iii)'s set in place (`--reuse-step3`); 59 build. | 8 | (every mode) clean deploy at the pin; QOS `debug`/`debug_*` and TimeLimit 00:30:00 read back; the cap fits the limit less time spent and the mode's reserve, at start and at T0; the queue files are `fs4_t1_queue.sha256`'s; the log does not exist | `log-prep/`: SHA256SUMS of `sets/` and `prep/`. Then the serial `fs4_t1_entry.py members` compose writes `members.json`, and DONE records its sha256 and SHA256SUMS's. |
+| `prep` | `prep.tsv`: 60 member preps. S reuses step (iii)'s set in place (`--reuse-step3`); 59 build. | 8 | (every mode) clean deploy at the pin; QOS `debug`/`debug_*` and TimeLimit 00:30:00 read back; the cap fits the limit less time spent and the mode's reserve, at start and at T0; the serial charge guard (below); the queue files are `fs4_t1_queue.sha256`'s; the log does not exist | `log-prep/`: SHA256SUMS of `sets/` and `prep/`. Then the serial `fs4_t1_entry.py members` compose writes `members.json`, and DONE records its sha256 and SHA256SUMS's. |
 | `run K` | `job-K.tsv`, K = 0–3 (64, 64, 64, 10 rows) or `fallback` (20) | 8, 8, 8, 2; fallback 3 | prep's DONE (no STOP, no FAILED, its task count, every prep task's end) and `members.json` at the sha256 that DONE records; at most 64 rows | `log-run-K/`: SHA256SUMS of its own rows' products (`products.tsv`), a count that must equal its rows; DONE with `run`, `members_sha256`, `sums_sha256`. **No run job writes READOUT.** |
 | `readout main\|fallback` | none (no lanes, no gate) | 1 | as `run`, plus: prep's SHA256SUMS is the one its DONE records and its files are unchanged; every run job of the set (0–3; plus `fallback` for the fallback set) has DONE with its task count and prep's members sha256, no STOP or FAILED (node STOPs included), SHA256SUMS at DONE's sha256, and every product unchanged; T0's `read/fs4-manifest-full.json` and `read/fs4-readout-full.json` at the sha256s the GO passes | `fs4_t1_queue.py list`, then `fs4t1_manifest.py build`, then `fs4t1_readout.py t1`; READOUT holds their rc; an rc other than 0 fails the job. |
 <!-- absence-ok: the table states when the job refuses (a log that already exists), not that a result does not exist -->
@@ -35,6 +35,25 @@ The readout job is submitted with `--dependency=afterok:<every run job id of its
 ruling). The scheduler does the ordering; a failed run job leaves it DependencyNeverSatisfied, never run. The
 dependency is in the chain plan's sbatch line and its readback, not in the job.
 <!-- absence-ok: Slurm's afterok semantics (a dependent job whose dependency fails is never started), not a claim that a result does not exist -->
+
+**Serial, with a charge guard (the compute-director's ruling).** Each job is `afterok` on the one before. `afterok`
+stops the chain only on a failure, so each job also refuses at its start unless the measured charge so far plus its
+own bound fits what step (iv) has left:
+
+- `STEP_LEFT` (sixth argument, a positive decimal) is the node-hours step (iv) has left before the chain's first job.
+  The GO measures it by sacct: 15 − (iii)'s 1.4 − every step (iv) job charged so far (T0 smoke and full, the probes).
+- Each job writes its Slurm id to its log's `JOB` as soon as the log exists.
+- At start, before anything is written, the job reads every `log-*/JOB` under the root, takes each job's
+  `State|ElapsedRaw|NNodes` from `sacct -j <id> -X -n -P`, and sums ElapsedRaw × NNodes / 3600. It then refuses
+  unless that sum plus its own nodes × TimeLimit (8 × 0.5 = 4.0 node-h for an 8-node job) is at most STEP_LEFT.
+- It fails closed: a log with no numeric `JOB`, a sacct failure, or a row whose state is not an ended state
+  (COMPLETED, FAILED, TIMEOUT, CANCELLED…, NODE_FAIL, OUT_OF_MEMORY, PREEMPTED, BOOT_FAIL, DEADLINE) refuses.
+- The refusal reads "STOP to the compute-director". It is a STOP and a reprice, never a row trim.
+
+So the whole chain's charge is at most STEP_LEFT, plus at most one start-time refusal. A job refused at start leaves no
+log, so it is not in the sum, but it charges only the seconds to refuse, and its refusal stops the `afterok` chain.
+Any resubmission is a new GO with STEP_LEFT measured again.
+<!-- absence-ok: describes the guard's refusals (a log with no job id), not a claim that a result does not exist -->
 
 **The allowlist, in code.** `test_fs4_t1_runner.T1Derived` rebuilds the job from the parent, read at its sha256, and
 the table, and requires the result to equal the file byte for byte. Every table row carries classes, and each must be
@@ -48,6 +67,7 @@ in `ALLOWED`:
 | `root-family` | E2 class 4: the job family `fs4t1_` (SLURM_JOB_NAME); the root is the GO's `<ROOT>` argument |
 | `names` | E2 class 5: `fs4_t1_entry.py`, `fs4t1_manifest.py`, `fs4t1_readout.py`, `fs4_t1_queue.sha256` |
 | `readout-job` | the compute-director's condition: the separate readout job and its refusals |
+| `charge-guard` | the compute-director's serial ruling: the STEP_LEFT argument, the `JOB` record and the start-time guard above |
 | `docs` | comments describing the above. A row whose only class is `docs` may change comment lines only, and the test enforces it |
 
 A row outside the classes, a docs row that changes code, or any unlisted change to the job fails the test, and each
@@ -82,9 +102,17 @@ bound); step (iii)'s one wave of 8, 976 s; prep at most 609 s per set.
 | **main line** | | **8.4–9.3** | 17.5 |
 | fallback (only if the credit fails) + its readout | 3 + 1 | 0.9 + ≤ 0.1 | 2.0 |
 
-The guard is 15 − 1.4 − T0's measured charge. With T0's smoke at 0.161 and the full run's expected 2.2–2.5, that is
-about 10.9–11.2. The main line fits; the main line plus the fallback, 9.4–10.3, fits with under 1 node-h spare. **The
-TimeLimit bound does not fit**, as it did not in T0 (6.0 against CAP_LEFT 4.2). See open point 1.
+STEP_LEFT is 15 − 1.4 − step (iv)'s measured charge so far. With T0's smoke at 0.161 and the full run's expected
+2.2–2.5, it is about 10.9–11.2. The main line fits; the main line plus the fallback, 9.4–10.3, fits with under 1
+node-h spare. The sum of the TimeLimit bounds (17.5) does not fit, so **the charge guard is the chain's bound**: each
+job starts only if the measured charge before it plus its own TimeLimit bound fits STEP_LEFT. At the expected rates:
+
+- run job 2 starts at about 1.6 + 2 × 2.34 + 4.0 = 10.3;
+- run job 3 at about 9.6;
+- the main readout at about 9.2 + 0.5 = 9.7.
+
+The fallback job (3 × 0.5) could start at about 10.8 against 10.9–11.2, so it may refuse. That refusal is a STOP to
+the compute-director.
 
 CAP_LEFT per job (the gate's cap, CAP_LEFT/n per node, must fit 1800 s less the time spent and the reserve): prep and
 run jobs 0.3 per node (2.4 at 8 nodes, 0.6 at 2, 0.9 at 3); readout 0.3 (reserve 600 s).
@@ -121,26 +149,33 @@ scancel and STOP to the compute-director. The job itself also refuses a node cou
 
 | job | sbatch options (after `--qos=debug --time=00:30:00`) | arguments after `sbatch_fs4_t1.sh` | readback |
 |---|---|---|---|
-| prep | `--nodes=8 --job-name=fs4t1_prep` | `prep "$D" "$M" "$ROOT" 2.4` | NumNodes 8 |
-| run K = 0, 1, 2 | `--nodes=8 --job-name=fs4t1_run<K> --dependency=afterok:<prep>` | `run "$D" "$M" "$ROOT" 2.4 K` | NumNodes 8, Dependency afterok:<prep> |
-| run 3 | `--nodes=2 --job-name=fs4t1_run3 --dependency=afterok:<prep>` | `run "$D" "$M" "$ROOT" 0.6 3` | NumNodes 2 |
-| readout main | `--nodes=1 --job-name=fs4t1_readout_main --dependency=afterok:<run0>:<run1>:<run2>:<run3>` | `readout "$D" "$M" "$ROOT" 0.3 main "$T0OUT" <T0 manifest sha256> <T0 readout sha256>` | NumNodes 1, Dependency lists all four run jobs |
-| run fallback | `--nodes=3 --job-name=fs4t1_runfallback --dependency=afterok:<prep>` | `run "$D" "$M" "$ROOT" 0.9 fallback` | NumNodes 3 |
-| readout fallback | `--nodes=1 --job-name=fs4t1_readout_fallback --dependency=afterok:<run0>:...:<run3>:<runfallback>` | `readout ... 0.3 fallback ...` | NumNodes 1, all five |
+| prep | `--nodes=8 --job-name=fs4t1_prep` | `prep "$D" "$M" "$ROOT" 2.4 "$STEP"` | NumNodes 8 |
+| run 0 | `--nodes=8 --job-name=fs4t1_run0 --dependency=afterok:<prep>` | `run "$D" "$M" "$ROOT" 2.4 "$STEP" 0` | NumNodes 8, Dependency afterok:<prep> |
+| run K = 1, 2 | `--nodes=8 --job-name=fs4t1_run<K> --dependency=afterok:<run K−1>` | `run "$D" "$M" "$ROOT" 2.4 "$STEP" K` | NumNodes 8, Dependency afterok:<run K−1> |
+| run 3 | `--nodes=2 --job-name=fs4t1_run3 --dependency=afterok:<run2>` | `run "$D" "$M" "$ROOT" 0.6 "$STEP" 3` | NumNodes 2, Dependency afterok:<run2> |
+| readout main | `--nodes=1 --job-name=fs4t1_readout_main --dependency=afterok:<run3>` | `readout "$D" "$M" "$ROOT" 0.3 "$STEP" main "$T0OUT" <T0 manifest sha256> <T0 readout sha256>` | NumNodes 1, Dependency afterok:<run3> |
+| run fallback | `--nodes=3 --job-name=fs4t1_runfallback` (a later GO, after the main readout is read) | `run "$D" "$M" "$ROOT" 0.9 "$STEP" fallback` | NumNodes 3 |
+| readout fallback | `--nodes=1 --job-name=fs4t1_readout_fallback --dependency=afterok:<runfallback>` | `readout "$D" "$M" "$ROOT" 0.3 "$STEP" fallback ...` | NumNodes 1, Dependency afterok:<runfallback> |
+
+`$STEP` is the one STEP_LEFT for the whole chain, measured before prep is submitted. The guard subtracts every
+earlier job's measured charge itself, so the same value is passed to every job. The fallback's GO measures it again.
+The readout job checks every run job's DONE itself, so its single dependency on run 3 suffices: run 3 can start
+only after runs 0–2 have succeeded.
 
 **debug's limits** (spec §6: 2 running, 5 submitted per user). prep, the four run jobs and the readout are 6, so the
 plan cannot submit them all at once.
-- It submits prep and run jobs 0–3 (5 jobs).
-- It submits the readout once a run job has ended. Then 4 are queued, and every run job id is still known to the
-  scheduler.
-- With open point 1's serial order, each run job is afterok on the one before, and the count stays within 5.
+- It submits prep and run jobs 0–3 (5 jobs), each afterok on the one before.
+- It submits the readout main (afterok on run 3) once prep has ended, when 4 are queued.
+- The serial order runs one job at a time, within the 2-running limit.
 
 ## Open points for the binding read
 
-1. **The TimeLimit bound exceeds the cap's remainder** (17.5 node-h for the main line, against about 11). The gate
-   cannot close it, because every shard is one wave. The chain plan could submit the run jobs one after another,
-   each `afterok` on the one before; then a measured overrun on job 0 stops the rest, and the overrun is bounded by
-   one job (4.0). The compute-director rules.
+1. **The TimeLimit bound exceeds the cap's remainder** (17.5 node-h for the main line, against about 11).
+   **Resolved by the compute-director's serial ruling.** Each job is afterok on the one before, and the charge guard
+   (above) refuses any job whose measured charge before it plus its own TimeLimit bound would pass STEP_LEFT. Tests:
+   `test_prep_refuses_unless_its_own_bound_fits_step_left`, `test_a_run_job_adds_the_charge_before_it_to_its_own_bound`,
+   `test_the_readout_sums_every_earlier_jobs_charge`, `test_the_charge_guard_fails_closed`,
+   `test_step_left_is_a_positive_decimal`, with 9 mutants.
 2. **The `docs` class.** E2 lists five classes and no class for comments. The table's comment rows are classed
    `docs`, and the test holds them to comment lines only.
 3. **The smoke's truth control goes with the smoke mode** (class `prep-mode`). T1 has no truth-control row.

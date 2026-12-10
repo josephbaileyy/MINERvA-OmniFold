@@ -238,6 +238,8 @@ class T3Job(unittest.TestCase):
     """sbatch_fs4_t1.sh run locally on a stand-in deploy, through the chain prep -> run jobs -> readout. The chain is
     run once (setUpClass); each test starts from a copy of the root at one of its stages, at the same path."""
     CAPS = {"prep": 2.4, "run": 2.4, "readout": 0.3}
+    STEP = "11"  # STEP_LEFT for the chain: step (iv)'s node-hours left
+    ELAPSED = 600  # every stand-in job's sacct ElapsedRaw: 600 s x its nodes
 
     @classmethod
     def setUpClass(cls):
@@ -274,6 +276,10 @@ class T3Job(unittest.TestCase):
                     'while [ "${1#--}" != "$1" ]; do\n  case "$1" in --cpus-per-task=*) c="${1#*=}";; esac; shift\ndone\n'
                     'export SLURM_CPUS_PER_TASK="$c"\nexec "$@"\n',
             "nproc": '#!/bin/bash\necho 16\n',
+            # the accounting readback: -j <id> prints the row job_ recorded for it (State|ElapsedRaw|NNodes);
+            # FS4_SACCT_FAIL makes it fail, FS4_SACCT_STATE overrides the state
+            "sacct": '#!/bin/bash\n[ -z "$FS4_SACCT_FAIL" ] || exit 1\n[ "$1" = -j ] || exit 1\n'
+                     'r=$(cat "$FS4_SACCT_DIR/$2") || exit 1\necho "${FS4_SACCT_STATE:-${r%%|*}}|${r#*|}"\n',
         }
         for name, text in stubs.items():
             (b / name).write_text(text)
@@ -291,7 +297,9 @@ class T3Job(unittest.TestCase):
             (cls.T0OUT / "read" / n).write_text(json.dumps({"t0": n}))
         cls.t0_shas = [esp.sha256_path(cls.T0OUT / "read" / n) for n in ("fs4-manifest-full.json",
                                                                           "fs4-readout-full.json")]
-        cls.env0 = {**os.environ, "STAB_TIME_BIN": str(b / "fake_time"), "PATH": f"{b}:{os.environ['PATH']}"}
+        (r / "sacct").mkdir()
+        cls.env0 = {**os.environ, "STAB_TIME_BIN": str(b / "fake_time"), "PATH": f"{b}:{os.environ['PATH']}",
+                    "FS4_SACCT_DIR": str(r / "sacct")}
         cls.tpl = {}
         cls.tpl["empty"] = cls.snapshot("empty")
         cls.chain = {"prep": cls.job_(cls, "prep", 8)}
@@ -319,20 +327,24 @@ class T3Job(unittest.TestCase):
         shutil.copytree(self.tpl[stage], self.OUT, symlinks=True)
 
     @staticmethod
-    def job_(self, mode, nodes, arg=None, cap=None, qos=None, tl=None, name=None, t0=None, env=None):
+    def job_(self, mode, nodes, arg=None, cap=None, qos=None, tl=None, name=None, t0=None, env=None, step=None):
+        """One job: a fresh job id, and afterwards the sacct row of an ended job of ``nodes`` x ELAPSED s."""
         script = os.environ.get("FS4_SBATCH", str(ND / "sbatch_fs4_t1.sh"))  # the harness's mutant
-        srun = self.r / f"srun-{mode}-{arg}-{len(list(self.r.glob('srun-*')))}"
+        jid = str(100 + len(list(self.r.glob("srun-*"))))
+        srun = self.r / f"srun-{mode}-{arg}-{jid}"
         srun.mkdir()
-        e = {**(env if env is not None else self.env0), "SLURM_JOB_NUM_NODES": str(nodes), "SLURM_JOB_ID": "1",
+        e = {**(env if env is not None else self.env0), "SLURM_JOB_NUM_NODES": str(nodes), "SLURM_JOB_ID": jid,
              "SLURM_JOB_NAME": name or f"fs4t1_{mode}", "FS4_QOS": qos or "debug", "FS4_TL": tl or "00:30:00",
              "FS4_SRUN_LOG": str(srun)}
         extra = [] if arg is None else [arg]
         if mode == "readout":
             extra += t0 if t0 is not None else [str(self.T0OUT), *self.t0_shas]
         p = subprocess.run(["bash", script, mode, str(self.D), self.pin, str(self.OUT),
-                            str(self.CAPS[mode] if cap is None else cap)] + extra,
+                            str(self.CAPS[mode] if cap is None else cap), self.STEP if step is None else step] + extra,
                            capture_output=True, text=True, env=e, timeout=900)
         p.srun = [f.read_text().split("\x1f")[:-1] for f in sorted(srun.iterdir())]
+        p.jid = jid
+        (self.r / "sacct" / jid).write_text(f"COMPLETED|{self.ELAPSED}|{nodes}")
         return p
 
     def job(self, *a, **kw):
@@ -358,6 +370,9 @@ class T3Job(unittest.TestCase):
         for k in range(8):
             self.assertEqual(sorted(x.stem for x in (P / f"node-{k}").glob("*.end")),
                              sorted(self.ids(f"prep-node-{k}.tsv")), f"prep node {k} ran its shard")
+        self.assertEqual({j.name: (j / "JOB").read_text().strip() for j in self.OUT.glob("log-*")},
+                         {("log-prep" if k == "prep" else f"log-{k}"): p.jid for k, p in self.chain.items()},
+                         "every job records its own id in its log's JOB")
         steps = [c for c in self.chain["prep"].srun if "bash" in c]
         self.assertEqual(sorted(int(c[5].split("=")[1]) for c in steps), list(range(8)), "one lane step per node")
         self.assertEqual({c[-1] for c in steps}, {"0.3"}, "each node's gate cap is CAP_LEFT/8")
@@ -459,10 +474,55 @@ class T3Job(unittest.TestCase):
         subprocess.run(g + ["commit", "-qam", "y"], check=True)
         pin = subprocess.run(["git", "-C", str(D2), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         script = os.environ.get("FS4_SBATCH", str(ND / "sbatch_fs4_t1.sh"))
-        e = {**self.env, "SLURM_JOB_NUM_NODES": str(-(-len(rows) // 8)), "SLURM_JOB_ID": "1",
+        e = {**self.env, "SLURM_JOB_NUM_NODES": str(-(-len(rows) // 8)), "SLURM_JOB_ID": "99",
              "SLURM_JOB_NAME": "fs4t1_run", "FS4_SRUN_LOG": str(self.r)}
-        return subprocess.run(["bash", script, "run", str(D2), pin, str(self.OUT), "2.4", "9"], capture_output=True,
+        return subprocess.run(["bash", script, "run", str(D2), pin, str(self.OUT), "2.4", self.STEP, "9"],
+                              capture_output=True,
                               text=True, env=e, timeout=900)
+
+    # ------------------------------------------- serial: earlier jobs' measured charge + its own bound fit STEP_LEFT
+    # Every stand-in job is charged 600 s x its nodes: prep 8/6, run jobs 0-2 8/6 each, run job 3 2/6 node-h.
+    def test_prep_refuses_unless_its_own_bound_fits_step_left(self):
+        p = self.job("prep", 8, step="3.99")  # 8 x 0:30 = 4.0
+        self.refused(p, "log-prep")
+        self.assertIn("STOP to the compute-director", p.stderr)
+        self.assertEqual(self.job("prep", 8, step="4.0").returncode, 0)
+
+    def test_a_run_job_adds_the_charge_before_it_to_its_own_bound(self):
+        for step, rc in (("5.33", 2), ("5.34", 0)):  # prep's 1.333 + run job 0's 8 x 0:30
+            with self.subTest(step=step):
+                self.at("prep")
+                p = self.job("run", 8, "0", cap=2.4, step=step)
+                self.assertEqual(p.returncode, rc, p.stderr[-2000:])
+                self.assertEqual((self.OUT / "log-run-0").exists(), rc == 0)
+
+    def test_the_readout_sums_every_earlier_jobs_charge(self):
+        for step, rc in (("6.16", 2), ("6.17", 0)):  # prep + run jobs 0-3 = 17/3 node-h, + 1 x 0:30
+            with self.subTest(step=step):
+                self.at("run")
+                p = self.job("readout", 1, "main", step=step)
+                self.assertEqual(p.returncode, rc, p.stderr[-2000:])
+
+    def test_the_charge_guard_fails_closed(self):
+        for case in ("sacct fails", "a job still running", "a log with no job id"):
+            with self.subTest(case=case):
+                self.at("prep")
+                if case == "sacct fails":
+                    self.env["FS4_SACCT_FAIL"] = "1"
+                elif case == "a job still running":
+                    self.env["FS4_SACCT_STATE"] = "RUNNING"
+                else:
+                    (self.OUT / "log-prep" / "JOB").unlink()
+                p = self.job("run", 8, "0", cap=2.4)
+                self.refused(p, "log-run-0")
+                self.env = dict(self.env0)
+        self.at("prep")
+        self.assertEqual(self.job("run", 8, "0", cap=2.4).returncode, 0, "the same job runs when sacct answers")
+
+    def test_step_left_is_a_positive_decimal(self):
+        for step in ("", "0", "1e9", "-3", "11 "):
+            with self.subTest(step=step):
+                self.refused(self.job("prep", 8, step=step), "log-prep")
 
     # ------------------------------------------------------------------------------------- the job's own limits
     def test_the_node_count_is_the_shard_files(self):
