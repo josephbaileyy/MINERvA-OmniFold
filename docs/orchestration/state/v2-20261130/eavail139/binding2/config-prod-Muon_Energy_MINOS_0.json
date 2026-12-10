@@ -1,14 +1,8 @@
 {
  "cfs_dir": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged",
  "code": {
-  "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy-hist/2d-unfolding/unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
-  "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy-hist/nd-unfolding/flux_universe.py": "75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c",
-  "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy-hist/nd-unfolding/s5p_input_dumps.py": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
-  "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy-hist/nd-unfolding/seed_offset_policy.py": "2161e7ca3c5bbacdac69b6b59456c8a5d5fba2e4b9c3047a531d6467f01b6d22",
-  "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy-hist/nd-unfolding/unfold_nd_omnifold_unbinned.py": "8a9bc84ecea206a8f3f59913a18e41fab31b47ebdbeac83cc7bb16f25b75c9c4",
-  "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy-hist/nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5",
   "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
-  "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py": "2241a8be39a8e503e0b27c6eebf6a37b840ce135f429f723139e4e84b6ed19f8",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py": "90304c851087da8f7b63a906c0956c797bee52ddb19c896229e4d5c26892e6cc",
   "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
   "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/nd-unfolding/eavail139_patch.py": "5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7",
   "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/nd-unfolding/eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
@@ -19,7 +13,6 @@
  },
  "compute_host_prefix": "nid",
  "deploy": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy",
- "deploy_hist": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy-hist",
  "endpoint": "Muon_Energy_MINOS_0",
  "env": {
   "MKL_NUM_THREADS": "1",
@@ -28,7 +21,6 @@
   "PYTHONDONTWRITEBYTECODE": "1"
  },
  "env_prefix": "/global/homes/j/josephrb/.conda/envs/root_6_28",
- "hist": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
  "ns": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0",
  "out": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out",
  "pilot": false,
@@ -82,108 +74,44 @@
    "docs/orchestration/state/eavail-switch-pricing-20261031/step0/eavail_step0.py",
    "measurement-paper/phase1/mp2/mp2_s1_dump.py"
   ],
-  "mcfile": [
-   "docs/orchestration/state/2d-closeout/stageB/evidence/b-flux/flux_files.json",
-   "docs/orchestration/state/2d-closeout/stageF/methods/re1/run2/launch/re1_env.sh"
-  ],
-  "ofi": "docs/orchestration/state/2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt"
+  "s8": {
+   "docs/orchestration/state/v2-20261130/eavail139/binding2/s8-records/Muon_Energy_MINOS_0.json": "fe4aa93c5dd6387882d33f91789dcd0432091ec95cc08ad10262888bafbe47c9"
+  }
  },
  "root_opener": "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)",
+ "s8_dump_dir": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps",
  "schema": "eavail139-b2/1",
- "stage_dir": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage",
  "steps": [
   {
-   "argv": [
-    "copy",
-    "--src",
-    "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
-    "--dst",
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/of_inputs_5d.npz",
-    "--sha256",
-    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
-    "--protected-list",
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt"
-   ],
-   "inputs": [
-    "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz"
-   ],
-   "kind": "tool",
-   "name": "copy-cv",
-   "out_field": "sha256",
-   "outputs": [
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/of_inputs_5d.npz"
-   ],
-   "protected_reads": [
-    "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz"
-   ],
-   "receipt": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/of_inputs_5d.npz.eavail139.json",
-   "tool": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/nd-unfolding/eavail139_patch.py",
-   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/nd-unfolding"
-  },
-  {
-   "argv": [
-    "copy",
-    "--src",
-    "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
-    "--dst",
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/runEventLoopMC_MEFHC.root",
-    "--sha256",
-    "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
-    "--protected-list",
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt"
-   ],
-   "inputs": [
-    "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root"
-   ],
-   "kind": "tool",
-   "name": "copy-mc",
-   "out_field": "sha256",
-   "outputs": [
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/runEventLoopMC_MEFHC.root"
-   ],
-   "protected_reads": [
-    "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root"
-   ],
-   "receipt": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/runEventLoopMC_MEFHC.root.eavail139.json",
-   "tool": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/nd-unfolding/eavail139_patch.py",
-   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/nd-unfolding"
-  },
-  {
    "argv": [],
-   "dst": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
-   "kind": "stage",
-   "name": "stage-Muon_Energy_MINOS_0",
-   "outputs": [
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root"
-   ],
+   "kind": "verify",
+   "name": "verify-Muon_Energy_MINOS_0",
    "sha256": "f105f68193cc80d125fe272588d3223e9df57cd2e9f720e0853dbd712f52a87a",
    "src": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root"
   },
   {
-   "argv": [
-    "lateral",
-    "--omnifile",
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
-    "--cv-npz",
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/of_inputs_5d.npz",
-    "--mcfile",
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/runEventLoopMC_MEFHC.root",
-    "--out",
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0.npz",
-    "--out-bkg",
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_bkg.npz"
-   ],
-   "inputs": [
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root"
-   ],
-   "kind": "dump",
-   "name": "dump-Muon_Energy_MINOS_0",
+   "argv": [],
+   "dst": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0.npz",
+   "kind": "consume",
+   "name": "consume-npz-Muon_Energy_MINOS_0",
    "outputs": [
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0.npz",
+    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0.npz"
+   ],
+   "role": "npz",
+   "sha256": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+   "src": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINOS_0.npz"
+  },
+  {
+   "argv": [],
+   "dst": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_bkg.npz",
+   "kind": "consume",
+   "name": "consume-bkg-Muon_Energy_MINOS_0",
+   "outputs": [
     "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_bkg.npz"
    ],
-   "tool": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy-hist/nd-unfolding/s5p_input_dumps.py",
-   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy-hist/nd-unfolding"
+   "role": "bkg",
+   "sha256": "3d4966584888e3b6e77aab73fcc0c2b9781839f41b250ef5fd6873fdf0faffbd",
+   "src": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINOS_0_bkg.npz"
   },
   {
    "argv": [],
@@ -209,7 +137,7 @@
     "--dump",
     "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0.npz",
     "--omnifile",
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
     "--rows",
     "current",
     "--out",
@@ -220,11 +148,11 @@
     "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/pins-patch-Muon_Energy_MINOS_0.json"
    ],
    "exempt_root_inputs": [
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root"
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root"
    ],
    "inputs": [
     "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0.npz",
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root"
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root"
    ],
    "kind": "tool",
    "name": "patch-Muon_Energy_MINOS_0",
@@ -243,7 +171,7 @@
   {
    "argv": [
     "--lateral",
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
     "--cv",
     "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
     "--cv-sha256",
@@ -252,7 +180,7 @@
     "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/cexact-Muon_Energy_MINOS_0.json"
    ],
    "inputs": [
-    "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
     "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root"
    ],
    "kind": "tool",
@@ -261,13 +189,6 @@
    "require_verdict": "EQUAL",
    "tool": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py",
    "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2"
-  },
-  {
-   "argv": [],
-   "kind": "unstage",
-   "name": "unstage-Muon_Energy_MINOS_0",
-   "of_step": "stage-Muon_Energy_MINOS_0",
-   "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/stage/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root"
   },
   {
    "argv": [
