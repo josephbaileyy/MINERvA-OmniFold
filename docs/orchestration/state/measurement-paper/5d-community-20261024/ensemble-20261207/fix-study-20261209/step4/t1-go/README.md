@@ -52,6 +52,37 @@ completed, and sent, after T0's smoke passes.
   Any inequality blocks the credit. The readout records the compared fields per `j`, so "shown" is an artifact, not
   a pass bit.
 
+### T1 spec erratum E1: E_sig's edge set (the limitation-resolver's ruling, accepted by the compute-director before any T1 product existed)
+
+- **The gap.** E_sig is the signal-only closure (T0 W2): no background and no refinement, so its base construction
+  has n_tmpl = 0. Step (iii)'s placement rule cannot build the ref role, because `fb_pilot_s.place_s` raises
+  Infeasible on an empty reference population (`fb_pilot_s.py:89-90`). The bound gates would read PREMISE FAILED with
+  missing role "ref". Spec §2 assumed every member builds all four roles.
+- **The ruling.**
+  - E_sig's member set builds the three loop roles (clf1, clf2, reg) by the bound rule. Its ref role is recorded as
+    "not fitted: signal-only, n_tmpl 0".
+  - The T1 gate wrapper accepts `missing_roles == ["ref"]` **exactly**, only on a row whose role is E_sig, and only
+    when T0's signal-only witness held (builds 1, `pseudo_background_events` 0.0, `refinement.ran` False,
+    `n_template_rows` 0).
+  - Every existing gate entry (G2, G3(a)–(c) and identity on clf1, clf2 and reg) must still pass. Every other row
+    keeps the bound rule: all four roles present.
+  - Each part has a test, and a mutant the test kills: the exception widened to any row; a superset check in place of
+    the exact list; the signal-only witness dropped.
+- **Rejected:**
+  - (b) E_sig using the nominal closure's set: their observed rows differ, so it breaks the member rule.
+  - (c) dropping E_sig from T1: G4(c)'s b_bkg = X(E_bkg)/X(E_sig) − 1 needs E_sig in both T1 cells.
+- **Also accepted, with no erratum:** the T1 S rows j21–j51 fall outside PILOT-FB's E1 pair list (base + 1–20).
+  W-T1a widens only the pair check, to base + 1–51, with a test, a "widened to any" mutant, and a test that j21–j51
+  use the same jitter definition as 1–20. Every other RS1 rule stays bound.
+
+### Prep
+
+- The compute-director's direction: measure prep's threading on the real set build before W-T1d, and design for
+  parallel prep, 8 per node, in its own debug job if it fits.
+- **The risk it answers:** 60 member sets (S, 18 B, E_sig, 40 C3) at step (iii)'s measured ~203 s per set cost about
+  3.4 node-h if built serially on one node, against about 0.4 at 8 per node.
+- A projection over 15 is a STOP to the compute-director, as ruled.
+
 ## Reads for cov2d's fence (collected as the code lands)
 
 - **G4(b)'s absolute sigma** (W-T1e, fs4-readout): exactly
