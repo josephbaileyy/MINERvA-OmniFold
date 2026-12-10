@@ -99,7 +99,7 @@ class Generation(unittest.TestCase):
                      '"$JOB" "$PW" "$M" repeat "$ROSTER" "$CT" "$EP" $TABLES)'):
             self.assertEqual(login.count(line), 1, line)
         self.assertLess(login.index('mkdir -m 0700 "$SEALED"'), login.index("git clone"))
-        self.assertLess(login.index("sha256sum -c \"$W/$HPP/tables/SHA256SUMS\""), login.index("--pass preflight"))
+        self.assertLess(login.index("sha256sum -c \"$W/$HPP/tables/SHA256SUMS\""), login.index('"$W/$HPP/run_pilot_part.py" --pass preflight'))
         for line in ('stop "$s is not <PW>/tables/...:<sha256>"', '[ -d "$PW.sealed" ] && [ ! -L "$PW.sealed" ] || stop',
                      'PW=$1; M=$2; PASS=$3; ROSTER=$4; CT=$5; EP=$6; shift 6'):
             self.assertEqual(sbatch.count(line), 1, line)
