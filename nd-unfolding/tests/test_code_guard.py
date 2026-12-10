@@ -282,15 +282,25 @@ class ProducerRootTwoDirs(unittest.TestCase):
     ``mods["_producer_root"]``. These tests call the code at its pre-fix signature where it has no root, so they are
     RED at 5b3316d5 for the bug itself, not for a signature."""
 
+    # Stand-ins for every module the four wrappers' load_modules import, with the module-object links each
+    # wrapper's identity checks require (ens_pvl_unfold.py, ens_ll5d_b.py, ens_s5n_pseudo.py, ens_s5p_nullexp.py).
     STUBS = {
         "nd-unfolding/omnifold_nn_core.py": "ONC = 1\n",
+        "nd-unfolding/ll5d.py": "LL5D = 1\n",
         "nd-unfolding/s5c_unfold.py": "S5C = 1\n",
-        "nd-unfolding/s5n_pseudo.py": "S5N = 1\n",
+        "nd-unfolding/s5n_pseudo.py": "import s5c_unfold\n",
         "nd-unfolding/s5e_trace.py": "import s5n_pseudo\n\n\ndef flat_index(*a):\n    return a\n",
+        "nd-unfolding/s5e_candidate.py": "import s5n_pseudo\n",
+        "nd-unfolding/s5p_numerics.py": "import s5c_unfold\nimport s5e_trace\n",
+        "nd-unfolding/s5p_nullexp.py": "import s5c_unfold\nimport s5n_pseudo\nimport s5p_numerics\n",
+        "nd-unfolding/ll5d_b.py": "import s5n_pseudo\n",
+        "nd-unfolding/fd_1b_mc.py": "import s5n_pseudo\n",
         "nd-unfolding/pv-ladder/pvl_lib.py": "L = 1\n",
         "nd-unfolding/pv-ladder/pvl_unfold.py": ("import omnifold_nn_core as onc\nimport pvl_lib as L\n"
                                                  "import s5c_unfold\n\n\ndef main(argv):\n    return 0\n"),
     }
+    WRAPPERS = {"ens_pvl_unfold": ("nd-unfolding/pv-ladder", "nd-unfolding"), "ens_ll5d_b": ("nd-unfolding",),
+                "ens_s5n_pseudo": ("nd-unfolding",), "ens_s5p_nullexp": ("nd-unfolding",)}
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -318,15 +328,16 @@ class ProducerRootTwoDirs(unittest.TestCase):
     def after(dirs, root):
         return cap.origins_after(dirs, None, **({"root": root} if root is not None else {}))
 
-    def test_the_pvl_wrappers_load_records_the_explicit_root_and_origins_after_passes(self):
-        import ens_pvl_unfold as pvl
-        mods = pvl.load_modules(self.prod)
-        self.assertEqual(mods["_producer_dirs"][:2], [(self.prod / d).resolve()
-                                                      for d in ("nd-unfolding/pv-ladder", "nd-unfolding")])
-        rec = self.after(mods["_producer_dirs"], mods.get("_producer_root"))
-        self.assertNotIn("error", rec)                   # 5b3316d5: "... prod/nd-unfolding is not its own git top level"
-        self.assertTrue(rec["pass"], rec)
-        self.assertEqual(Path(mods["_producer_root"]).resolve(), self.prod.resolve())
+    def test_each_wrappers_load_records_the_explicit_root_and_origins_after_passes(self):
+        import importlib
+        for name, subdirs in self.WRAPPERS.items():
+            with self.subTest(wrapper=name):
+                mods = importlib.import_module(name).load_modules(self.prod)
+                self.assertEqual(list(mods["_producer_dirs"]), [(self.prod / d).resolve() for d in subdirs])
+                rec = self.after(mods["_producer_dirs"], mods.get("_producer_root"))
+                self.assertNotIn("error", rec)           # pvl at 5b3316d5: "... prod/nd-unfolding is not its own git top level"
+                self.assertTrue(rec["pass"], rec)
+                self.assertEqual(Path(mods.get("_producer_root", "")).resolve(), self.prod.resolve())
 
     def test_the_two_dir_shape_still_fails_on_an_untracked_module(self):
         dirs = cap.producer_first(self.prod, ("nd-unfolding/pv-ladder", "nd-unfolding"))
