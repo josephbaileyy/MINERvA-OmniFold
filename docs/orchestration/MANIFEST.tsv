@@ -36450,6 +36450,12 @@ docs/orchestration/state/sentinel-trace-20261210/imd-query/test_connect_imd.py	t
 docs/orchestration/state/sentinel-trace-20261210/imd-query/test_imd.py	tracked	MACHINE	state-artifact	sentinel-trace-20261210		generated		exact-path-only	yes
 docs/orchestration/state/sentinel-trace-20261210/imd-threshold.txt	tracked	MACHINE	state-artifact	sentinel-trace-20261210		generated		exact-path-only	yes
 docs/orchestration/state/sentinel-trace-20261210/populations-console.txt	tracked	MACHINE	state-artifact	sentinel-trace-20261210		generated		exact-path-only	yes
+docs/orchestration/state/sentinel-trace-20261210/ref7-imd/README.md	tracked	MACHINE	state-artifact	sentinel-trace-20261210		generated		exact-path-only	yes
+docs/orchestration/state/sentinel-trace-20261210/ref7-imd/read-r1/DISPOSITIONS.md	tracked	MACHINE	state-artifact	sentinel-trace-20261210		generated		exact-path-only	yes
+docs/orchestration/state/sentinel-trace-20261210/ref7-imd/read-r1/prompt.txt	tracked	MACHINE	state-artifact	sentinel-trace-20261210		generated		exact-path-only	yes
+docs/orchestration/state/sentinel-trace-20261210/ref7-imd/read-r1/report.txt	tracked	MACHINE	state-artifact	sentinel-trace-20261210		generated		exact-path-only	yes
+docs/orchestration/state/sentinel-trace-20261210/ref7-imd/read-r1/usage.json	tracked	MACHINE	state-artifact	sentinel-trace-20261210		generated		exact-path-only	yes
+docs/orchestration/state/sentinel-trace-20261210/ref7-imd/ref7-excerpts.txt	tracked	MACHINE	state-artifact	sentinel-trace-20261210		generated		exact-path-only	yes
 docs/orchestration/state/sentinel-trace-20261210/sentinel_populations.py	tracked	MACHINE	state-artifact	sentinel-trace-20261210		generated		exact-path-only	yes
 docs/orchestration/state/sessions.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/ssplit5d-cpu36-20261030/sacct-session.txt	tracked	MACHINE	state-artifact	ssplit5d-cpu36-20261030		generated		exact-path-only	yes
