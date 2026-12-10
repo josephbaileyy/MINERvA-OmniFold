@@ -117,14 +117,24 @@ mkdir "$PW/logs" "$PW/job" "$PW/tables" || stop "mkdir under $PW"
 CLOG=$PW/logs/cancel.txt
 exec 3>&1                                       # the connection itself, for relayed() below
 exec > >(tee -a "$PW/logs/login.log"; echo "$?" > "$PW/logs/tee.rc") 2>&1
-relayed() {   # at the end: close the tee's input, wait (30 s at most) for its own exit status, and report it straight to
-  # the connection, so every line before it reached the laptop's OUT (read 2, r1 #5; portable, no wait on a pid)
+TRC=
+publish() {   # publish <SUBMITTED line>: the LAST act before DONE (reads 2 and 3, r1 #5). The tee is closed and drained
+  # first (30 s at most, its own exit status; portable, no wait on a pid), so every earlier line has reached the
+  # connection; then the SUBMITTED line is written STRAIGHT to the connection, its status checked: a failed write
+  # stops and cancels (DONE is not yet set). It is appended to login.log too.
   exec 1>&3 2>&3
-  local i trc=
+  local i
   for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
-    [ -s "$PW/logs/tee.rc" ] && { trc=$(cat "$PW/logs/tee.rc"); break; }; sleep 1
+    [ -s "$PW/logs/tee.rc" ] && { TRC=$(cat "$PW/logs/tee.rc"); break; }; sleep 1
   done
-  echo "RELAYED tee_rc=${trc:-none}$([ "$trc" = 0 ] || echo ' (the tee did not end cleanly: login.log or this output may be short)')"
+  echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  echo "$1" >> "$PW/logs/login.log" || echo "WARNING login.log append failed (this output is the receipt)"
+}
+finish() {   # after DONE: rc 0, or rc 4 if the tee did not end cleanly (the submit stands; login.log may be short)
+  [ "$TRC" = 0 ] && exit 0
+  echo "AFTER SUBMITTED: the jobs stay queued; the login.log tee ended [${TRC:-none}], so login.log may be short"
+  exit 4
 }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE class=$CLS pid=$$"
 if [ "$MODE" = debug ]; then
@@ -140,8 +150,8 @@ cat > "$PW/bound.sha256" <<'SUMS'
 cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
 06f62884442a2291a1ea3a3d91581796f55c08b63de6891d4b3c9511a8989878  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 107cdb3eea0796ff72356e16df0a7737f96df4ead1c5b4e6ced440b6c87b5268  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-4d540f26ac5a2bda51835186ed413d80793bb3a3d0ad331543dcc9f0abbac99f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
-0a5fbc2633797cecdb18553517452c3974f39d2cf5dfe60b4cac3470ac33dbba  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
+c35c6e23281739f5157a7b93cac66d6e925372686b6ff103b3675b214e492b7d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
+7b548e4a19e69a71060bcd00cf0b2b9ac2141b96d0ea74dd055dea38eef0d382  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 c5d5e263e7ca8598dbd301d310af4516db70075e34f64ba61989b49291e776fb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json
 7c1b94e542d08f12be435906165a06c4a33cf0aa6fb2aa3542b1609d5ddb4967  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py
@@ -212,14 +222,14 @@ row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iri
 # exactly one m3246_g row; its used and allocated fields plain decimals; compared in exact decimal arithmetic,
 # unrounded (reads 1 and 2: a rounded or float balance could admit or refuse at the boundary)
 bal=$("$PYL" -I -B -c 'import re, sys
-from decimal import Decimal
+from fractions import Fraction
 rows = [l.split() for l in sys.stdin.read().splitlines() if l.split()[:1] == ["m3246_g"]]
 dec = re.compile(r"\d+(\.\d+)?")
 assert len(rows) == 1 and len(rows[0]) >= 5 and dec.fullmatch(rows[0][3]) and dec.fullmatch(rows[0][4]), rows
 assert dec.fullmatch(sys.argv[1]), sys.argv[1]
-b = Decimal(rows[0][4]) - Decimal(rows[0][3])
-print(b)
-sys.exit(0 if Decimal(sys.argv[1]) <= b / 2 else 3)' "$THIS" <<< "$ir"); brc=$?
+b = Fraction(rows[0][4]) - Fraction(rows[0][3])
+print(f"{rows[0][4]} - {rows[0][3]}")   # the exact fields, never a rounded display
+sys.exit(0 if Fraction(sys.argv[1]) <= b / 2 else 3)' "$THIS" <<< "$ir"); brc=$?
 echo "balance_node_h=$bal this=$THIS rc=$brc"
 [ "$brc" = 0 ] || stop "iris: this submit's $THIS node-h is above half the m3246_g balance [$bal], or iris is unreadable (rc $brc)"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
@@ -267,10 +277,10 @@ if [ "$MODE" = debug ]; then
   sqs=$(squeue -j "$dbg" --start -o '%i %T %r %S' 2>&1); sqrc=$?
   echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
   scontrol show job "$dbg" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|OverSubscribe|TresPerNode)=[^ ]*" | tr '\n' ' '; echo
-  echo "SUBMITTED debug=$dbg PW=$PW receipt=$PW/debug/debug-run.json"
   echo "end=$(date -u +%FT%TZ)"
-  DONE=1; relayed
-  exit 0
+  publish "SUBMITTED debug=$dbg PW=$PW receipt=$PW/debug/debug-run.json"
+  DONE=1
+  finish
 fi
 ARR=0-$((NT - 1))%$CONC
 first=$(sbatch --parsable --hold "${SB[@]}" -q regular -t "$FTL" -J "${J}_first_$TAG" -o "$PW/logs/%x_%j.out" \
@@ -296,6 +306,7 @@ depcheck() {   # depcheck <job id> <type> <on job id>: the WHOLE Dependency fiel
   local sj kv dep
   sj=$(scontrol show job "$1") || stop "scontrol show $1"
   kv=" ${sj//$'\n'/ } "
+  [ "$(grep -o ' Dependency=' <<< "$kv" | wc -l)" -eq 1 ] || stop "job $1 shows not exactly one Dependency field (read 3)"
   [[ $kv =~ \ Dependency=([^ ]*)\  ]] || stop "job $1 shows no Dependency field"
   dep=${BASH_REMATCH[1]}
   [[ $dep =~ ^$2:$3(_\*)?(\((unfulfilled|fulfilled)\))?$ ]] || stop "job $1's dependency is [$dep], not exactly $2:$3"
@@ -307,12 +318,13 @@ fk=$(scontrol show job "$first") || stop "scontrol show $first"; fk=" ${fk//$'\n
 scontrol release "$first" || stop "release $first"
 sqs=$(squeue -j "$first,$main,$rep" --start -o '%i %T %r %S' 2>&1); sqrc=$?
 echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
-# SUBMITTED is printed BEFORE DONE: if it cannot reach the log (SIGPIPE), the jobs are cancelled; once it is out, the
-# submit is complete and nothing cancels (ll5d_login.sh, #1916 delta read, BLOCKER 1). The read-backs below are records.
-echo "SUBMITTED first=$first main=$main repeat=$rep array=$ARR PW=$PW"
-DONE=1
+# The read-backs below are records. SUBMITTED is published LAST, before DONE (publish): if it cannot reach the
+# connection, the jobs are cancelled; once it is out, the submit is complete and nothing cancels (ll5d_login.sh, #1916
+# delta read, BLOCKER 1; reads 2 and 3 of this package, r1 #5).
 for j in "$first" "$main" "$rep"; do
   scontrol show job "$j" | grep -oE "(JobId|ArrayJobId|ArrayTaskId|ArrayTaskThrottle|JobName|JobState|Reason|Dependency|TimeLimit|Partition|QOS|NumNodes|Account|OverSubscribe|TresPerNode)=[^ ]*" | sort -u | tr '\n' ' '; echo
 done
 echo "end=$(date -u +%FT%TZ)"
-relayed
+publish "SUBMITTED first=$first main=$main repeat=$rep array=$ARR PW=$PW"
+DONE=1
+finish

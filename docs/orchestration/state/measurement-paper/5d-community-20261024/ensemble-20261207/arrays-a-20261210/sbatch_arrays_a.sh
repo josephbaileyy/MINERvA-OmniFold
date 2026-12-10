@@ -83,6 +83,23 @@ p3=$(command -v python3) && p3=$(readlink -f "$p3") && want=$(readlink -f "$PY")
 pv=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])') || stop "environment did not activate (python3 did not run)"
 [ "$pv" = 3.11 ] || stop "environment did not activate (python $pv, not 3.11)"
 python3 -c 'import ROOT' > /dev/null 2>&1 || stop "PyROOT does not import (the Flux universes read a ROOT file)"
+# no interpreter startup hook from outside the environment (read 3, #8): a sitecustomize or usercustomize must come
+# from the environment's own prefix, and no user-site .pth may execute code. Plain user-site paths are logged.
+hooks=$(python3 -c 'import importlib.util as u, os, site, sys
+pre = os.path.realpath(sys.prefix) + os.sep
+for n in ("sitecustomize", "usercustomize"):
+    s = u.find_spec(n)
+    if s is not None and not os.path.realpath(s.origin or "").startswith(pre):
+        print(f"{n}={s.origin}")
+us = site.getusersitepackages()
+print(f"user-site enabled={site.ENABLE_USER_SITE} {us}", file=sys.stderr)
+if site.ENABLE_USER_SITE and os.path.isdir(us):
+    for f in sorted(os.listdir(us)):
+        if f.endswith(".pth"):
+            for line in open(os.path.join(us, f)):
+                if line.startswith(("import ", "import\t")):
+                    print(f"{f}: {line.strip()}")') || stop "the startup-hook check did not run"
+[ -z "$hooks" ] || stop "a Python startup hook from outside the environment: $hooks"
 # No thread variables are set, as in the pilot's job script (C-BIND is bitwise).
 export PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 A=(--pass "$PASS" --class "$CLS" --pw "$PW" --wrapper "$W" --producer "$PROD" --table "$TABLE")

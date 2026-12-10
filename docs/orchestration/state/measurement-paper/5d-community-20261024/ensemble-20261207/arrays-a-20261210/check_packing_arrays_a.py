@@ -94,9 +94,7 @@ def young(row):
 def bound_plan(files):
     """(members_per_task, n_members, n_tasks) from the COMMITTED plan and table beside this checker (read 2, #4: never
     from the driver's own summary), and the fetched preflight.json's plan_summary must agree with them."""
-    here = Path(__file__).resolve().parent
-    s = json.loads((here / "plan.json").read_bytes())["classes"]["universes"]
-    n, total = s["members_per_task"], len(json.loads((here / "tables" / "arrays-a-universes.json").read_bytes())["members"])
+    n, total = bound_names()[0], len(bound_names()[1])
     if not (isinstance(n, int) and not isinstance(n, bool) and n >= 1 and total >= 1):
         raise Unreadable(f"the committed plan's members_per_task {n!r} / the table's {total} members")
     tasks = -(-total // n)
@@ -104,6 +102,23 @@ def bound_plan(files):
     if pre is not None and (pre.get("members_per_task"), pre.get("n_members"), pre.get("n_tasks")) != (n, total, tasks):
         raise Unreadable(f"the fetched preflight's plan summary {pre} is not the committed plan's ({n}, {total}, {tasks})")
     return n, total, tasks
+
+
+def bound_names():
+    """(members_per_task, the roster's member names in table order) from the committed plan and table."""
+    here = Path(__file__).resolve().parent
+    s = json.loads((here / "plan.json").read_bytes())["classes"]["universes"]
+    names = [m["name"] for m in json.loads((here / "tables" / "arrays-a-universes.json").read_bytes())["members"]]
+    return s["members_per_task"], names
+
+
+def roster_slice(job_id, kind, files):
+    """The names a production task must run, in launch order, from the committed roster (read 3, #5): main task K
+    runs names[K*n:(K+1)*n], its repeat that slice's first member."""
+    n, _, _ = bound_plan(files)
+    k = int(job_id.split("_", 1)[1])
+    names = bound_names()[1][k * n:(k + 1) * n]
+    return names[:1] if kind == "repeat" else names
 
 
 def pending_ids(job_id):
@@ -147,12 +162,13 @@ def expected(job_id, kind, files, tag=None):
         if kind == "debug":
             if set(names) != DEBUG_NAMES.get(tag, set()) or len(names) != len(set(names)):
                 raise Unreadable(f"{path}: the smoke ran {names}, not {sorted(DEBUG_NAMES.get(tag, set()))}")
-        elif len(names) != plan_count(job_id, kind, files):
-            raise Unreadable(f"{path}: {len(names)} members, the plan's {plan_count(job_id, kind, files)}")
+        elif names != roster_slice(job_id, kind, files):
+            raise Unreadable(f"{path}: members {names[:3]}... are not the roster's slice for {kind} task {job_id}")
         return names, len(names), path
     if kind == "debug":
         return None, None, None
-    return None, plan_count(job_id, kind, files), None
+    want = roster_slice(job_id, kind, files)
+    return want, len(want), None
 
 
 def check(text):
@@ -182,7 +198,13 @@ def check(text):
             lines.append(f"FAIL {kind}: arrays {sorted(arr)} with plan n_tasks {n_tasks!r} (one array, a preflight)")
             continue
         a_id = arr.pop()
-        pending = set().union(*[pending_ids(r["JobID"]) for r in rows if r["JobID"].startswith(f"{a_id}_[")])
+        brackets = [r for r in rows if r["JobID"].startswith(f"{a_id}_[")]
+        pending = set().union(*[pending_ids(r["JobID"]) for r in brackets])
+        if any(r["State"] != "PENDING" for r in brackets) or not pending <= set(range(n_tasks)):
+            ok = False                                      # read 3, #5: only PENDING rows of the plan's tasks excuse
+            lines.append(f"FAIL {kind}: grouped rows {[(r['JobID'], r['State']) for r in brackets]} are not PENDING "
+                         f"rows of tasks 0..{n_tasks - 1}")
+            pending = set()
         for k in range(n_tasks):
             if f"{a_id}_{k}" not in jobs:
                 if k in pending:
@@ -238,18 +260,36 @@ def check(text):
             if not group:
                 if live:
                     lines.append(f"--   {label}: not reached ({state})")
+                    prev_end = "unknown"
                 else:
                     ok = False
                     lines.append(f"FAIL {label}: no step in a job that ended {state}")
+                continue
+            # every observed start is checked against the previous wave BEFORE a live partial wave is allowed
+            # (read 3, #5)
+            try:
+                early = min(datetime.fromisoformat(r["Start"]) for r in group)
+            except ValueError:
+                early = None
+            if early is not None and prev_end == "unknown":
+                ok = False
+                lines.append(f"FAIL {label}: started while a step of the previous wave has no End (still running?)")
+                continue
+            if early is not None and prev_end is not None and early < prev_end:
+                ok = False
+                lines.append(f"FAIL {label}: starts {early.isoformat()} before the previous wave ended "
+                             f"{prev_end.isoformat()} (waves overlap)")
                 continue
             if size is None and len(group) < LANES and w == n_waves - 1:
                 if live:
                     lines.append(f"--   {label}: open ({len(group)} steps; the member count is in the record, not yet "
                                  "written)")
+                    prev_end = "unknown"
                     continue
             elif size is not None and len(group) < size:
                 if live and all(young(r) for r in group):
                     lines.append(f"--   {label}: starting ({len(group)} of {size}, each <= {TOL_S} s old)")
+                    prev_end = "unknown"                    # no later wave may have started yet
                     continue
                 ok = False
                 lines.append(f"FAIL {label}: only {len(group)} of {size} steps started: "
@@ -263,13 +303,6 @@ def check(text):
                 continue
             spread = (max(starts) - min(starts)).total_seconds()
             good = spread <= TOL_S
-            if prev_end == "unknown":
-                good = False                                # read 2, #4: an End-less step must not hide an overlap
-                lines.append(f"FAIL {label}: started while a step of the previous wave has no End (still running?)")
-            elif prev_end is not None and min(starts) < prev_end:
-                good = False
-                lines.append(f"FAIL {label}: starts {min(starts).isoformat()} before the previous wave ended "
-                             f"{prev_end.isoformat()} (waves overlap)")
             try:
                 prev_end = max(datetime.fromisoformat(r["End"]) for r in group)
             except ValueError:
