@@ -27,9 +27,9 @@ nothing.
 | file | is |
 |---|---|
 | `nd-unfolding/fs4_t1_prep_probe.py` | `run` starts N `child` copies at once and writes `<root>/probe.json`. |
-| `nd-unfolding/sbatch_fs4_t1_prep_probe.sh` | One debug node, 0:30, 8 copies. Before anything is read, it refuses: outside Slurm; on a QOS other than debug/debug_*; on a TimeLimit other than 00:30:00; on another pin or a modified deploy; on an existing root; when the reference INDEX is not at its sha256. It reads only the staged inputs (`ensemble-stage-20261208/inputs`). |
-| `nd-unfolding/tests/test_fs4_t1_prep_probe.py` | 16 tests. On step (iii)'s synthetic experiment: the E1-only build equals a full build's E1 files; every role and feature is timed; the rebindings are restored; the copies run concurrently; a failed copy fails the run. On the job: each refusal, with stubs. |
-| `nd-unfolding/tests/fs4_t1_prep_probe_mutation.py` | 17 mutants. 16 are killed by their named test. 1 is exempt with its reason: a failed `git status` reads as dirty, which is the T0 job's form. |
+| `nd-unfolding/sbatch_fs4_t1_prep_probe.sh` | One debug node, 0:30, 8 copies. Before anything is read, it refuses: outside Slurm; on a QOS other than debug/debug_*; on a TimeLimit other than 00:30:00; on another pin or a modified or untracked file in the deploy; on an existing root; when the reference INDEX is not at its sha256. It reads only the staged inputs (`ensemble-stage-20261208/inputs`). |
+| `nd-unfolding/tests/test_fs4_t1_prep_probe.py` | 20 tests. On step (iii)'s synthetic experiment: the E1-only build equals a full build's E1 files; every role and feature is timed; the rebindings are restored; the digest, load and construction are timed; the copies run concurrently; a failed or unequal copy fails the run; a reference INDEX not at its pin fails the comparison. On the job: each refusal, with stubs, including an untracked file. |
+| `nd-unfolding/tests/fs4_t1_prep_probe_mutation.py` | 25 mutants. 24 are killed by their named test. 1 is exempt with its reason: a failed `git status` reads as dirty, which is the T0 job's form. |
 
 **Cost and fence (for the GO request, after this merges at M).**
 - Cost: 1 debug node, `--time=00:30:00`, so at most 0.5 node-h. Step (iii)'s 609 s for 3 sets suggests about 10–15
@@ -40,13 +40,23 @@ nothing.
   start+10 status, then the fetch of `probe.json`, the children's records and the `.out`) is committed to its run
   branch before C1.
 
-## Receipts (clean clone at `33adeed0`, `receipts.sh`)
+## Receipts (clean clone at `a4f557bf`, `receipts.sh`)
 
 | file | result |
 |---|---|
-| `tests_lightgbm.txt` | 16 tests OK, LightGBM 4.6.0 |
-| `tests_laptop.txt` | 16 tests OK |
-| `mutation.txt` | `MUTATION CHECK :: PASS (17 mutations)` |
+| `tests_lightgbm.txt` | 20 tests OK, LightGBM 4.6.0 |
+| `tests_laptop.txt` | 20 tests OK |
+| `mutation.txt` | `MUTATION CHECK :: PASS (25 mutations)` |
 | `tests_s1_inventory.txt` | 237 OK (2 skipped). `sbatch_fs4_t1_prep_probe.sh` is classified OUT-OF-SCOPE; OUT-OF-SCOPE goes 127 → 128, NEITHER 335 → 336 |
 | `syntax.txt` | `bash -n` on the job; 3 files parsed at the 3.9 grammar; clone status 0 lines |
 | `pycache.txt` | 0 `__pycache__` directories |
+
+## The second read
+
+One read: Copilot CLI, model `gpt-6-luna` (from its usage record), of the probe at `0478efce`. The prompt, the report
+and the run record are in `read-copilot-1/`. It found 3 MAJOR and 3 MINOR; each is fixed with a test and a mutant, or
+documented (the nested timings). See `DISPOSITIONS.txt`.
+
+- The run passes only if every copy compared equal with the reference, and the comparison is required.
+- Untracked files in the deploy refuse.
+- Each copy checks the reference INDEX against its pin, on the same bytes it compares with.
