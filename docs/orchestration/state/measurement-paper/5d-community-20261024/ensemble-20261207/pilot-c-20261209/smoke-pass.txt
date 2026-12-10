@@ -1,0 +1,5 @@
+smoke PASS M=66426a732dbca29ceb69644159c53cfccecf0f2b
+Ruling: the director, 2026-12-10, pilot-c RE-SMOKE 2 = PASS (jobs 62944610 main, 62944612 repeat).
+Evidence: receipts/pilot-c-smoke-20261209 @ ca91685d348a82f189a067e40b4072bbc9b96d06, pilot-c-run-20261209/
+resmoke2-verdict-20261210.txt, read from re2fetch-20261210T051040Z/s.out after its unread commit c77c5909.
+connect_c.sh reads only line 1 (connect_c.sh:149-154); a submit at another M is refused (exit 8).
