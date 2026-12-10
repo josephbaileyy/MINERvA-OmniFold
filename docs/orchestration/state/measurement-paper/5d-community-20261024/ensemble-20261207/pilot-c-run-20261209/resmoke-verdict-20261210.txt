@@ -1,0 +1,28 @@
+pilot-c RE-SMOKE VERDICT: FAIL (2026-12-10). Jobs 62939309 (main), 62939311 (repeat) at M 5b3316d546bdb71bc08b827c3324cf249e11523a.
+Evidence: refetch-20261210T015702Z/s.out (this branch), read after its unread commit 6dd9dc35.
+
+Rule (stated in the GO request): PASS only if, in BOTH passes, the table step, wave 1 and wave 2 complete within 30 min,
+C-REPEAT passes, and check_packing.py exits 0.
+
+- Timing: main 01:03:19-01:26:38Z (1399 s), repeat 01:28:33-01:49:33Z (1260 s): both within 0:30. Waves complete.
+- Packing (check_packing.py, rc 0): PACKING PASS (below). The --gres=none fix works.
+- Members: m1-float32, m5, m6 rc 0, verdict PASS, both passes; C-REPEAT PASS for each (bit-identical union/column files).
+- m7: rc 9 (wrapper STOP) in BOTH passes, after the writer succeeded (writer_rc 0, complete 1/1, refused null,
+  seconds_unfold 715.897 / 704.333). Its union side file is bit-identical across passes (35561654...).
+  C-REPEAT m7: "both steps must exit 0 with verdict PASS". So run_pilot_c.py:462 returns 3 in both passes.
+
+CAUSE: m7's RUN record has module_origins_after = {"pass": false, "error": "Refused: the producer checkout
+/pscratch/sd/j/josephrb/ensemble-pilot-c-smoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding
+is not its own git top level"}. nd-unfolding/ensemble/ens_capture.py:775 (origins_after) scans
+producer_tree_scan(Path(dirs[0]).resolve().parent, dirs), deriving the producer root from dirs[0]. ens_pvl_unfold.py:58 gives
+dirs = producer_first(repo, ("nd-unfolding/pv-ladder", "nd-unfolding")), so the derived root is <repo>/nd-unfolding and
+producer_tree_scan (ens_capture.py:634-636) refuses. producer_first (ens_capture.py:682-694) scans with the explicit root
+(correct, before-run check passed). m5/m6 pass because their dirs are ("nd-unfolding",) (ens_s5p_nullexp.py:68,
+ens_s5n_pseudo.py:130). The line came in ef599627 (2026-12-09), already in the first M 34f11696; that smoke never reached
+m7. The only origins_after test (nd-unfolding/tests/test_code_guard.py:247) uses ("nd-unfolding",).
+== check_packing.py refetch-20261210T015702Z/s.out tables/smoke-members.json tables/smoke-lr-members.json (rc 0)
+ok   enspilotcs_main wave 1: starts spread 0 s (tolerance 5 s): m1-float32 2026-12-09T17:04:53, m7 2026-12-09T17:04:53
+ok   enspilotcs_main wave 2: starts spread 0 s (tolerance 5 s): m5 2026-12-09T17:19:11, m6 2026-12-09T17:19:11
+ok   enspilotcs_repeat wave 1: starts spread 0 s (tolerance 5 s): m1-float32 2026-12-09T17:29:11, m7 2026-12-09T17:29:11
+ok   enspilotcs_repeat wave 2: starts spread 0 s (tolerance 5 s): m5 2026-12-09T17:42:10, m6 2026-12-09T17:42:10
+PACKING PASS
