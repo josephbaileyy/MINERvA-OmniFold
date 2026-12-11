@@ -1,29 +1,96 @@
-# test_refree_leg.py on a clean detached mirror at 3de0daf46edd117e03fcbe82c4eb70a6fc4d9986 (miniconda python 3.12.2, nice 19, BLAS 1 thread)
-...............................................................resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w
-resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py
-resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json
-resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs
-resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w
-resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py
-resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json
-resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs
-resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w
-resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py
-resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json
-resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs
-resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w
-resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py
-resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json
-resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs
-..resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+# test_refree_leg.py on a clean detached mirror at 304eee1deae11465c7815699306f488050995620 (miniconda python 3.12.2, nice 19, BLAS 1 thread), 2026-12-11T11:12:52Z
+test_a_limit_too_short_or_a_reserve_not_2x_tl_fails (test_refree_leg.CapGate.test_a_limit_too_short_or_a_reserve_not_2x_tl_fails) ... ok
+test_a_missing_wave_line_is_refused (test_refree_leg.CapGate.test_a_missing_wave_line_is_refused) ... ok
+test_a_repeated_or_partial_wave_line_is_refused (test_refree_leg.CapGate.test_a_repeated_or_partial_wave_line_is_refused) ... ok
+test_both_passes_missing_one_member_is_refused (test_refree_leg.CapGate.test_both_passes_missing_one_member_is_refused) ... ok
+test_committed_record_is_the_gate_and_passes (test_refree_leg.CapGate.test_committed_record_is_the_gate_and_passes) ... ok
+test_measured_numbers_are_the_verdicts (test_refree_leg.CapGate.test_measured_numbers_are_the_verdicts) ... ok
+test_the_gate_reads_only_the_pinned_verdict (test_refree_leg.CapGate.test_the_gate_reads_only_the_pinned_verdict) ... ok
+test_the_login_reserves_what_the_gate_checked (test_refree_leg.CapGate.test_the_login_reserves_what_the_gate_checked) ... ok
+test_the_repeat_is_budgeted_from_its_own_pass (test_refree_leg.CapGate.test_the_repeat_is_budgeted_from_its_own_pass) ... ok
+test_check_is_clean (test_refree_leg.Generator.test_check_is_clean) ... ok
+test_every_inner_pin_is_the_blob_at_head (test_refree_leg.Generator.test_every_inner_pin_is_the_blob_at_head) ... ok
+test_every_mutant_anchor_matches_once (test_refree_leg.Generator.test_every_mutant_anchor_matches_once) ... ok
+test_run_refree_is_run_pilot_c_but_for_the_allowlist (test_refree_leg.Generator.test_run_refree_is_run_pilot_c_but_for_the_allowlist) ... ok
+test_the_bound_set_holds_the_node_code_tables_and_receipts (test_refree_leg.Generator.test_the_bound_set_holds_the_node_code_tables_and_receipts) ... ok
+test_the_launcher_differs_only_in_names_out_root_and_blinding_dirs (test_refree_leg.Generator.test_the_launcher_differs_only_in_names_out_root_and_blinding_dirs) ... ok
+test_the_login_differs_only_in_the_allowlisted_places (test_refree_leg.Generator.test_the_login_differs_only_in_the_allowlisted_places) ... ok
+test_the_other_derived_files_are_their_sources_but_for_the_allowlist (test_refree_leg.Generator.test_the_other_derived_files_are_their_sources_but_for_the_allowlist) ... ok
+test_work_dirs_and_job_names_are_new (test_refree_leg.Generator.test_work_dirs_and_job_names_are_new) ... ok
+test_a_changed_bound_table_refuses (test_refree_leg.Launcher.test_a_changed_bound_table_refuses) ... ok
+test_a_tape_path_in_a_bound_table_refuses (test_refree_leg.Launcher.test_a_tape_path_in_a_bound_table_refuses) ... ok
+test_modes_pins_and_blinding (test_refree_leg.Launcher.test_modes_pins_and_blinding) ... ok
+test_sends_the_login_and_the_fetch (test_refree_leg.Launcher.test_sends_the_login_and_the_fetch) ... ok
+test_a_stale_inner_pin_stops_before_sbatch (test_refree_leg.Login.test_a_stale_inner_pin_stops_before_sbatch) ... ok
+test_nersc_pymon_on_pythonpath_is_removed_before_every_python (test_refree_leg.Login.test_nersc_pymon_on_pythonpath_is_removed_before_every_python) ... ok
+test_other_mode_queued_jobs_and_a_failed_preflight (test_refree_leg.Login.test_other_mode_queued_jobs_and_a_failed_preflight) ... ok
+test_smoke (test_refree_leg.Login.test_smoke) ... ok
+test_submit (test_refree_leg.Login.test_submit) ... ok
+test_the_135_inputs_are_pilot_c_m1s (test_refree_leg.Pins.test_the_135_inputs_are_pilot_c_m1s) ... ok
+test_the_139_input (test_refree_leg.Pins.test_the_139_input) ... ok
+test_the_producer_code_pins_are_its_blobs (test_refree_leg.Pins.test_the_producer_code_pins_are_its_blobs) ... ok
+test_the_validation_records_are_the_fetched_ones (test_refree_leg.Pins.test_the_validation_records_are_the_fetched_ones) ... ok
+test_ua_references_and_dumps (test_refree_leg.Pins.test_ua_references_and_dumps) ... ok
+test_a_changed_or_unpinned_read_is_refused (test_refree_leg.Resolved.test_a_changed_or_unpinned_read_is_refused) ... ok
+test_a_deploy_path_resolves_inside_its_deploy (test_refree_leg.Resolved.test_a_deploy_path_resolves_inside_its_deploy) ... ok
+test_a_file_replaced_after_its_hash_is_hashed_again (test_refree_leg.Resolved.test_a_file_replaced_after_its_hash_is_hashed_again) ... ok
+test_a_link_onto_the_fence_is_refused (test_refree_leg.Resolved.test_a_link_onto_the_fence_is_refused) ... ok
+test_a_link_out_of_the_roots_is_refused (test_refree_leg.Resolved.test_a_link_out_of_the_roots_is_refused) ... ok
+test_a_parsed_option_has_one_spelling_and_one_definition (test_refree_leg.Resolved.test_a_parsed_option_has_one_spelling_and_one_definition) ... ok
+test_a_pin_is_hashed_once_at_its_resolved_target (test_refree_leg.Resolved.test_a_pin_is_hashed_once_at_its_resolved_target) ... ok
+test_a_read_inside_passes_and_is_printed (test_refree_leg.Resolved.test_a_read_inside_passes_and_is_printed) ... ok
+test_a_read_is_bound_to_the_root_of_its_role (test_refree_leg.Resolved.test_a_read_is_bound_to_the_root_of_its_role) ... ok
+test_a_read_on_a_tape_path_is_refused (test_refree_leg.Resolved.test_a_read_on_a_tape_path_is_refused) ... ok
+test_a_receipted_read_must_be_a_regular_file (test_refree_leg.Resolved.test_a_receipted_read_must_be_a_regular_file) ... ok
+test_a_root_must_lie_in_the_scratch_tree_as_written_and_resolved (test_refree_leg.Resolved.test_a_root_must_lie_in_the_scratch_tree_as_written_and_resolved) ... ok
+test_a_root_that_is_a_link_is_refused (test_refree_leg.Resolved.test_a_root_that_is_a_link_is_refused) ... ok
+test_a_same_size_rewrite_with_its_mtime_restored_is_hashed_again (test_refree_leg.Resolved.test_a_same_size_rewrite_with_its_mtime_restored_is_hashed_again) ... ok
+test_each_committed_table_step_declares_exactly_its_argvs_reads (test_refree_leg.Resolved.test_each_committed_table_step_declares_exactly_its_argvs_reads) ... ok
+test_no_declared_root (test_refree_leg.Resolved.test_no_declared_root) ... ok
+test_one_path_resolved_to_two_targets_refuses (test_refree_leg.Resolved.test_one_path_resolved_to_two_targets_refuses) ... ok
+test_the_argv_file_options_are_the_wrappers (test_refree_leg.Resolved.test_the_argv_file_options_are_the_wrappers) ... ok
+test_the_committed_rows_declare_their_roots_and_pin_every_139_read (test_refree_leg.Resolved.test_the_committed_rows_declare_their_roots_and_pin_every_139_read) ... ok
+test_the_scratch_tree_is_the_logins (test_refree_leg.Resolved.test_the_scratch_tree_is_the_logins) ... ok
+test_the_scratch_tree_may_be_reached_through_a_link_above_it (test_refree_leg.Resolved.test_the_scratch_tree_may_be_reached_through_a_link_above_it) ... ok
+test_the_validation_directory_is_a_root (test_refree_leg.Resolved.test_the_validation_directory_is_a_root) ... ok
+test_a_139_entry_with_the_135_roots_or_none (test_refree_leg.Roots.test_a_139_entry_with_the_135_roots_or_none) ... ok
+test_a_producer_path_outside_its_definitions_roots (test_refree_leg.Roots.test_a_producer_path_outside_its_definitions_roots) ... ok
+test_a_reference_or_a_validation_elsewhere (test_refree_leg.Roots.test_a_reference_or_a_validation_elsewhere) ... ok
+test_a_table_step_is_checked_and_a_pilot_table_entry_refused (test_refree_leg.Roots.test_a_table_step_is_checked_and_a_pilot_table_entry_refused) ... ok
+test_committed_tables_pass (test_refree_leg.Roots.test_committed_tables_pass) ... ok
+test_a_link_in_a_producer_clone_may_not_leave_it (test_refree_leg.Runner.test_a_link_in_a_producer_clone_may_not_leave_it) ... ok
+test_a_link_retargeted_during_a_pass_fails_it (test_refree_leg.Runner.test_a_link_retargeted_during_a_pass_fails_it) ... ok
+test_a_members_receipted_read_is_resolved_before_its_lstat (test_refree_leg.Runner.test_a_members_receipted_read_is_resolved_before_its_lstat) ... ok
+test_a_placeholder_with_digits_must_be_filled (test_refree_leg.Runner.test_a_placeholder_with_digits_must_be_filled) ... ok
+test_a_table_steps_reads_are_resolved_and_checked (test_refree_leg.Runner.test_a_table_steps_reads_are_resolved_and_checked) ... ok
+test_an_argv_read_that_is_not_declared_is_refused (test_refree_leg.Runner.test_an_argv_read_that_is_not_declared_is_refused) ... resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/w.py
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/argv.json
+resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/inputs
+resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/w.py
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/argv.json
+resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/inputs
+resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/w.py
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/argv.json
+resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/inputs
+resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/w.py
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/w/argv.json
+resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-domwz7fv/inputs
+ok
+test_an_attempt_directory_is_a_directory_at_its_place_off_tape (test_refree_leg.Runner.test_an_attempt_directory_is_a_directory_at_its_place_off_tape) ... ok
+test_nersc_pymon_is_refused_by_the_gate_and_passes_once_the_launch_clears_it (test_refree_leg.Runner.test_nersc_pymon_is_refused_by_the_gate_and_passes_once_the_launch_clears_it) ... ok
+test_no_launch_directory_lies_on_or_contains_a_protected_path (test_refree_leg.Runner.test_no_launch_directory_lies_on_or_contains_a_protected_path) ... resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/2d-unfolding -> /Users/josephbailey/local-research/wt-refree-pp-mirror/2d-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/evw5d -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/evw5d
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python312.zip -> /Users/josephbailey/miniconda3/lib/python312.zip
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12 -> /Users/josephbailey/miniconda3/lib/python3.12
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload -> /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload
@@ -32,15 +99,15 @@ resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/sit
 resolved environment: sys.path /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src -> /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/2d-unfolding -> /Users/josephbailey/local-research/wt-refree-pp-mirror/2d-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/evw5d -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/evw5d
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python312.zip -> /Users/josephbailey/miniconda3/lib/python312.zip
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12 -> /Users/josephbailey/miniconda3/lib/python3.12
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload -> /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload
@@ -49,15 +116,15 @@ resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/sit
 resolved environment: sys.path /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src -> /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/2d-unfolding -> /Users/josephbailey/local-research/wt-refree-pp-mirror/2d-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/evw5d -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/evw5d
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python312.zip -> /Users/josephbailey/miniconda3/lib/python312.zip
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12 -> /Users/josephbailey/miniconda3/lib/python3.12
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload -> /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload
@@ -66,21 +133,21 @@ resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/sit
 resolved environment: sys.path /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src -> /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor
-resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/pp/pkg/ok.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/okfile
-resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/pp/pkg/ok.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/okfile
-resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/pp/pkg/ok.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/okfile
-resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/pp/linked -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/via
-resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/pp/pkg/ok.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/okfile
-resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/via/loop -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/pp
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
-resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-s8p0v6an/w/pp/pkg/ok.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-s8p0v6an/w/okfile
+resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-s8p0v6an/w/pp/pkg/ok.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-s8p0v6an/w/okfile
+resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-s8p0v6an/w/pp/pkg/ok.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-s8p0v6an/w/okfile
+resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-s8p0v6an/w/pp/linked -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-s8p0v6an/w/via
+resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-s8p0v6an/w/pp/pkg/ok.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-s8p0v6an/w/okfile
+resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-s8p0v6an/w/via/loop -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-s8p0v6an/w/pp
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/2d-unfolding -> /Users/josephbailey/local-research/wt-refree-pp-mirror/2d-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/evw5d -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/evw5d
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-refree-pp-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-refree-pp-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python312.zip -> /Users/josephbailey/miniconda3/lib/python312.zip
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12 -> /Users/josephbailey/miniconda3/lib/python3.12
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload -> /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload
@@ -89,9 +156,45 @@ resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/sit
 resolved environment: sys.path /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src -> /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg
 resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor
-..................................
+ok
+test_packing_check_reads_these_tables (test_refree_leg.Runner.test_packing_check_reads_these_tables) ... ok
+test_table_steps_are_checked (test_refree_leg.Runner.test_table_steps_are_checked) ... ok
+test_the_launch_directories_are_checked_before_any_read (test_refree_leg.Runner.test_the_launch_directories_are_checked_before_any_read) ... ok
+test_the_preflight_ends_with_the_recheck (test_refree_leg.Runner.test_the_preflight_ends_with_the_recheck) ... ok
+test_the_preflight_refuses_a_changed_or_escaping_input (test_refree_leg.Runner.test_the_preflight_refuses_a_changed_or_escaping_input) ... ok
+test_the_receipt_names_every_resolved_path (test_refree_leg.Runner.test_the_receipt_names_every_resolved_path) ... ok
+test_the_repeat_compares_only_files_inside_the_passes (test_refree_leg.Runner.test_the_repeat_compares_only_files_inside_the_passes) ... ok
+test_the_repeat_compares_only_products_inside_the_passes (test_refree_leg.Runner.test_the_repeat_compares_only_products_inside_the_passes) ... ok
+test_the_repeat_globs_no_link_that_leaves_an_attempt_directory (test_refree_leg.Runner.test_the_repeat_globs_no_link_that_leaves_an_attempt_directory) ... ok
+test_the_repeat_launches_the_table_it_checked (test_refree_leg.Runner.test_the_repeat_launches_the_table_it_checked) ... ok
+test_the_repeat_refuses_a_changed_main_table (test_refree_leg.Runner.test_the_repeat_refuses_a_changed_main_table) ... ok
+test_the_repeat_refuses_a_main_pass_that_did_not_pass (test_refree_leg.Runner.test_the_repeat_refuses_a_main_pass_that_did_not_pass) ... ok
+test_the_repeat_refuses_a_main_root_holding_a_protected_path (test_refree_leg.Runner.test_the_repeat_refuses_a_main_root_holding_a_protected_path) ... ok
+test_the_repeat_refuses_a_main_table_directory_that_is_a_link (test_refree_leg.Runner.test_the_repeat_refuses_a_main_table_directory_that_is_a_link) ... ok
+test_the_repeat_refuses_a_main_table_on_tape_and_sees_its_bytes_change (test_refree_leg.Runner.test_the_repeat_refuses_a_main_table_on_tape_and_sees_its_bytes_change) ... ok
+test_the_repeat_refuses_a_redirected_attempt_directory (test_refree_leg.Runner.test_the_repeat_refuses_a_redirected_attempt_directory) ... ok
+test_the_repeat_resolves_a_main_table_inside_main_table (test_refree_leg.Runner.test_the_repeat_resolves_a_main_table_inside_main_table) ... ok
+test_two_tables_main_and_repeat (test_refree_leg.Runner.test_two_tables_main_and_repeat) ... ok
+test_a_fresh_clone_writes_only_allowed_config_keys (test_refree_leg.Shell.test_a_fresh_clone_writes_only_allowed_config_keys) ... ok
+test_syntax_and_fetch_kind (test_refree_leg.Shell.test_syntax_and_fetch_kind) ... ok
+test_the_job_script_clears_pythonpath_around_its_environment_and_before_its_first_python (test_refree_leg.Shell.test_the_job_script_clears_pythonpath_around_its_environment_and_before_its_first_python) ... ok
+test_the_job_script_follows_no_link_under_pw (test_refree_leg.Shell.test_the_job_script_follows_no_link_under_pw) ... ok
+test_the_job_script_lists_nothing_before_its_link_guard (test_refree_leg.Shell.test_the_job_script_lists_nothing_before_its_link_guard) ... ok
+test_r1_r2_are_ua_task_argv (test_refree_leg.UA.test_r1_r2_are_ua_task_argv) ... ok
+test_r3_is_r1s_argv_at_another_pair (test_refree_leg.UA.test_r3_is_r1s_argv_at_another_pair) ... ok
+test_stems_by_the_producers_own_naming (test_refree_leg.UA.test_stems_by_the_producers_own_naming) ... ok
+test_the_ua_code_is_the_validations_set (test_refree_leg.UA.test_the_ua_code_is_the_validations_set) ... ok
+test_a_validation_at_another_wrapper_is_refused (test_refree_leg.Validation.test_a_validation_at_another_wrapper_is_refused) ... ok
+test_the_done_chain_and_validation_code_pass_at_this_wrapper (test_refree_leg.Validation.test_the_done_chain_and_validation_code_pass_at_this_wrapper) ... ok
+test_each_table_step_makes_its_definitions_table (test_refree_leg.Wrapper.test_each_table_step_makes_its_definitions_table) ... ok
+test_every_member_parses_in_its_mode_and_definition (test_refree_leg.Wrapper.test_every_member_parses_in_its_mode_and_definition) ... ok
+test_the_anchor_roster_binds_each_reference (test_refree_leg.Wrapper.test_the_anchor_roster_binds_each_reference) ... ok
+test_the_input_manifests_match_every_read_and_cite_tracked_receipts (test_refree_leg.Wrapper.test_the_input_manifests_match_every_read_and_cite_tracked_receipts) ... ok
+test_the_refree_roster_binds_each_argv_and_c_noref_holds (test_refree_leg.Wrapper.test_the_refree_roster_binds_each_argv_and_c_noref_holds) ... ok
+
 ----------------------------------------------------------------------
-Ran 99 tests in 17.789s
+Ran 102 tests in 22.961s
 
 OK
-rc=0
+# exit 0
+# mirror status after: 0 lines

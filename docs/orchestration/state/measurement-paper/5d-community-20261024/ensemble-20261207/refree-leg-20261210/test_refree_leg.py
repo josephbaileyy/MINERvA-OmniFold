@@ -170,13 +170,16 @@ class Generator(unittest.TestCase):
         allowed_new |= {"+" + l for l in block} | {
             '+  bgit -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"',
             '+  st=$(bgit -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(bgit -C "$DD/producer-$c" rev-parse HEAD) || stop "git rev-parse $c"'}
+        unset_block = mrl.unset_pythonpath(mrl.UNSET_LOGIN).splitlines()             # the director, 2026-12-11: inserted after the pid line
+        allowed_new |= {"+" + l for l in unset_block}
         self.assertEqual([l for l in ours.splitlines() if re.search(r"(^|[^b])git -C|^git |[;&|] *git ", l)], [])
         added = [l for l in changed if l.startswith("+")]
         removed = [l for l in changed if l.startswith("-")]
         self.assertEqual(sorted(set(added) - allowed_new), [])
         self.assertEqual(len(added), len(allowed_new))
-        # 3 header lines replace 2; +1 the refs line dropped; read 13: 12 bounded-git lines replace pilot-c's 4
-        self.assertEqual(len(removed), len(allowed_new) - 3 + 1 - 12 + 4)
+        # 3 header lines replace 2; +1 the refs line dropped; read 13: 12 bounded-git lines replace pilot-c's 4; the
+        # PYTHONPATH unset (2026-12-11) is inserted, replacing nothing
+        self.assertEqual(len(removed), len(allowed_new) - 3 + 1 - 12 + 4 - len(unset_block))
         self.assertIn('-(cd "$PW" && "$PYL" -I -B "$W/$HERE/pilot_refs.py" "${RT[@]}" --dest "$PW/refs" '
                       '--work "$PW/refs-tar") || stop "the tape references"', removed)
 
@@ -219,6 +222,9 @@ class Generator(unittest.TestCase):
 
     def test_work_dirs_and_job_names_are_new(self):
         self.assertFalse({mrl.PW_SUBMIT, mrl.PW_SMOKE} & mrl.USED_PW)
+        # the director, 2026-12-11: the first smoke's login created this work dir before its preflight STOPped; it is
+        # recorded as used, so no later mode or rename takes it again
+        self.assertIn("ensemble-refree-smoke-20261211", mrl.USED_PW)
         pc = (PC / "make_pilot_c.py").read_text()
         for used in re.findall(r'"(ensemble-pilot[A-Za-z0-9-]*-2026[0-9]{4})"', pc):
             self.assertIn(used, mrl.USED_PW | {"ensemble-pilot-c-resmoke-20261210"})
@@ -911,6 +917,24 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
             self.assertEqual((after["pass"], after["changed"]), (True, {}), p)
             self.assertGreater(after["paths"], 0)
 
+    def test_nersc_pymon_is_refused_by_the_gate_and_passes_once_the_launch_clears_it(self):
+        # the director, 2026-12-11: KEEP the gate, which refused the first smoke's preflight on NERSC's login
+        # environment, and CLEAR the variable: the launch's own unset text leaves an environment the gate passes
+        a = types.SimpleNamespace(wrapper=self.w, producers=self.d / "pw/producers", refs=None, root=None, main_root=None)
+        fence = [str(self.d / "fenced0")]
+        with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": "/opt/nersc/pymon"}):
+            with self.assertRaisesRegex(rr.Refused, r"^the environment's PYTHONPATH entry /opt/nersc/pymon resolves to "
+                                                    r"/opt/nersc/pymon, outside the declared roots \["):
+                rr.check_launch_fence(a, fence)
+        out = self.d / "env0"
+        r = subprocess.run(["bash", "-c", mrl.unset_pythonpath(mrl.UNSET_LOGIN) + 'env -0 > "$1"', "_", str(out)], capture_output=True,
+                           text=True, env=dict(os.environ, PYTHONPATH="/opt/nersc/pymon"))
+        self.assertEqual((r.returncode, r.stdout), (0, f"PYTHONPATH removed {mrl.UNSET_LOGIN}: [/opt/nersc/pymon]\n"), r.stderr)
+        cleared = dict(kv.split("=", 1) for kv in out.read_text().split("\0") if "=" in kv)
+        self.assertNotIn("PYTHONPATH", cleared)
+        with unittest.mock.patch.dict(os.environ, cleared, clear=True), contextlib.redirect_stdout(io.StringIO()):
+            rr.check_launch_fence(a, fence)                           # passes
+
     def test_no_launch_directory_lies_on_or_contains_a_protected_path(self):
         # read 5 (2026-12-11, D1): checked right after the pinned fence is read
         for opt in ("wrapper", "producers", "root"):
@@ -1457,7 +1481,8 @@ case "$*" in *_main*) echo 101;; *) echo 102;; esac''')
 [ "$1" = show ] && echo "JobId=$3 TimeLimit=${{T_TL}} JobState=PENDING"; exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}')
         fake_bin(self.d, "hostname", "echo login01")
-        fake_bin(self.d, "fakepy", f'''case "$*" in
+        fake_bin(self.d, "fakepy", f'''[ -n "${{PYTHONPATH+x}}" ] && echo "PYTHONPATH-SEEN [$PYTHONPATH] $*" >> {log}
+case "$*" in
   *check_roots_refree.py*) echo "inputroots $*" >> {log} ;;
   *run_refree.py*) echo "preflight $*" >> {log}; [ -n "${{T_PREFLIGHT_FAIL:-}}" ] && exit 2; exit 0 ;;
   *run_pilot_c.py*|*run_pilot.py*|*check_input_roots.py*) echo "WRONG-DRIVER $*" >> {log}; exit 9 ;;
@@ -1526,6 +1551,29 @@ exec {sys.executable} "$@"''')
         self.assertEqual(r.returncode, 2)
         self.assertIn("STOP the preflight", r.stdout)
         self.assertNotIn("sbatch", self.calls())
+
+    def test_nersc_pymon_on_pythonpath_is_removed_before_every_python(self):
+        # the director, 2026-12-11: the first smoke STOPped at its preflight on NERSC's PYTHONPATH=/opt/nersc/pymon;
+        # the login clears the variable, prints what it removed, and every python it starts runs without it
+        fake = self.d / "bin/fakepy"                                     # control: the fake sees a planted value
+        subprocess.run([str(fake), "x/run_refree.py"], env=dict(os.environ, PYTHONPATH="/control"), check=True)
+        self.assertIn("PYTHONPATH-SEEN [/control]", self.calls())
+        self.log.unlink()
+        r = self.go("smoke", PYTHONPATH="/opt/nersc/pymon")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"PYTHONPATH removed {mrl.UNSET_LOGIN}: [/opt/nersc/pymon]\n", r.stdout)
+        self.assertIn(f"SUBMITTED mode=smoke", r.stdout)
+        calls = self.calls()
+        self.assertIn("inputroots ", calls)
+        self.assertIn("preflight ", calls)
+        self.assertNotIn("PYTHONPATH-SEEN", calls)
+        self.assertLess(r.stdout.index("PYTHONPATH removed"), r.stdout.index("input roots:"))
+        env = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", T_TL=mrl.TL_SMOKE)
+        env.pop("PYTHONPATH", None)
+        shutil.rmtree(self.d / "ps" / mrl.PW_SMOKE)
+        r = subprocess.run(["bash", str(self.script), self.M, "smoke"], capture_output=True, text=True, env=env, timeout=180)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"PYTHONPATH removed {mrl.UNSET_LOGIN}: none\n", r.stdout)
 
     def test_a_stale_inner_pin_stops_before_sbatch(self):
         (self.clone_src / "nd-unfolding/ensemble/ensemble_data.py").write_bytes(b"# another revision\n")
@@ -1780,6 +1828,44 @@ class Shell(unittest.TestCase):
         text = "\n".join(body)                                       # read 9: and no command reads a file
         self.assertEqual(set(re.findall(r"\$\(([^)]*)\)", text)), {"hostname", "date -u +%FT%TZ"}, text)
         self.assertFalse(set(text) & set("`<"), text)
+
+    def test_the_job_script_clears_pythonpath_around_its_environment_and_before_its_first_python(self):
+        # the director, 2026-12-11: every job python runs without PYTHONPATH (NERSC's pymon is on it). Read 19: the
+        # environment's conda activation is a python too, so the script clears it before sourcing the environment,
+        # and again after (which could set it again), before the version check, the probe and the runner
+        lines = (HERE / "sbatch_refree.sh").read_text().splitlines()
+        src = lines.index('source "$W/setup_salloc_env.sh" > "$PW/logs/env-$PASS.log" 2>&1')
+        before = mrl.unset_pythonpath(mrl.UNSET_BEFORE_ENV).splitlines()
+        after = mrl.unset_pythonpath(mrl.UNSET_AFTER_ENV).splitlines()
+        self.assertEqual(lines[src - len(before):src], before)
+        self.assertEqual(lines[src + 1:src + 1 + len(after)], after)
+        unset = src + len(after)
+        self.assertEqual(lines[unset], "unset PYTHONPATH")
+        code = [n for n, l in enumerate(lines) if "python" in l and not l.lstrip().startswith("#")]
+        self.assertGreater(min(code), unset)
+        for f, n in (("sbatch_refree.sh", 2), ("login_refree.sh", 1)):  # nothing sets it again, in either script
+            text = (HERE / f).read_text()
+            self.assertEqual(text.count("unset PYTHONPATH\n"), n, f)
+            self.assertEqual(re.findall(r"PYTHONPATH=|export[^\n]*PYTHONPATH", text), [], f)
+        with tempfile.TemporaryDirectory() as d:                         # the script's own lines, first unset to second
+            d = Path(d)
+            (d / "logs").mkdir()
+            (d / "setup_salloc_env.sh").write_text(           # a stand-in environment: records what its activation
+                'echo "activation sees: ${PYTHONPATH-unset}" > "$PW/seen.txt"\n'   # sees, then sets it again
+                "export PYTHONPATH=/opt/nersc/pymon\n")
+            snippet = "\n".join(lines[src - len(before):unset + 1]) + \
+                '\npython3 -c "import os; print(os.environ.get(\'PYTHONPATH\'))"\n'
+            for planted, shown in (("/opt/nersc/pymon", "[/opt/nersc/pymon]"), ("", "[]"), ("a b[c]\\n", "[a b[c]\\n]")):
+                r = subprocess.run(["bash", "-c", snippet], capture_output=True, text=True,
+                                   env=dict(os.environ, PYTHONPATH=planted, W=str(d), PW=str(d), PASS="main"))
+                self.assertEqual(r.stdout, f"PYTHONPATH removed {mrl.UNSET_BEFORE_ENV}: {shown}\n"
+                                           f"PYTHONPATH removed {mrl.UNSET_AFTER_ENV}: [/opt/nersc/pymon]\nNone\n",
+                                 (planted, r.stderr))
+                self.assertEqual((d / "seen.txt").read_text(), "activation sees: unset\n", planted)
+            env = dict(os.environ, W=str(d), PW=str(d), PASS="main")
+            env.pop("PYTHONPATH", None)
+            r = subprocess.run(["bash", "-c", snippet], capture_output=True, text=True, env=env)
+            self.assertEqual(r.stdout.splitlines()[0], f"PYTHONPATH removed {mrl.UNSET_BEFORE_ENV}: none", r.stderr)
 
     def test_a_fresh_clone_writes_only_allowed_config_keys(self):
         # read 12 (D1): the job script refuses a wrapper config key outside its allowlist; the keys `git clone` and

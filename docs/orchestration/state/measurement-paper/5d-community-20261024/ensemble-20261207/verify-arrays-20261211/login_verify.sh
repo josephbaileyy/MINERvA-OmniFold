@@ -17,8 +17,16 @@
 #      gres/gpu:4, held), then released.
 # SUBMITTED is published LAST (arrays-a's publish: the tee drained, then the line written straight to the connection,
 # its status checked, DONE at once). Any way out before DONE cancels the job. Writes only under VDIR.
+# SECOND-READER mode (§7 item 2 on a verified class; ibu-chi and LR, 2026-12-11; the director's plan rev 2):
+#   bash -s <M'> second-reader <class> <PW name> <earlier VDIR name> <manifest sha256> <table file name> <table sha256>
+# The same steps, with these changes:
+# - before the mkdir (so a refusal leaves no new directory in the PW), the earlier VDIR's out/class-manifest.tsv must be
+#   a plain single-link file with that sha256, and first/table/<table> a plain single-link file;
+# - the job is named ensvrfy_sr;
+# - the job runs verify_guard.py --mode second-reader with those inputs. The guard re-checks them after its lock and
+#   census, hashing the table too.
 # Not under set -u.
-M=$1; MODE=$2; CLS=$3; PWN=${4:-}
+M=$1; MODE=$2; CLS=$3; PWN=${4:-}; MV=${5:-}; MSHA=${6:-}; TN=${7:-}; TSHA=${8:-}
 J=ensvrfy
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
@@ -73,7 +81,13 @@ trap 'stop "signal HUP"' HUP
 trap 'trap "" PIPE; exec >> "${CLOG:-/dev/null}" 2>&1; echo "SIGPIPE: the console is gone; the rest is here"
       stop "SIGPIPE (the log tee or the connection is gone)"' PIPE
 trap 'relock_pending; [ -n "$DONE" ] || cancel_all' EXIT
-[ "$MODE" = verify ] && [ "$#" -eq 4 ] || { echo "STOP usage: <M'> verify <class> <PW name>"; exit 2; }
+{ [ "$MODE" = verify ] && [ "$#" -eq 4 ]; } || { [ "$MODE" = second-reader ] && [ "$#" -eq 8 ]; } \
+  || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <manifest sha256> <table> <table sha256>"; exit 2; }
+if [ "$MODE" = second-reader ]; then
+  [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exit 2; }
+  [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 2; }
+  [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit 2; }
+fi
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
 [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
 SUPPORTED=" universes "                     # the classes class_manifest_arrays_a.py accepts; extend with it
@@ -145,6 +159,20 @@ sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo 
 cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") \
   || { echo "STOP could not read sacct's rows"; exit 2; }
 [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+SRARGS=(); JN=${J}_$TAG
+if [ "$MODE" = second-reader ]; then        # before the mkdir: a refusal here leaves no new directory in the PW
+  for f in "$PW/$MV" "$PW/$MV/out" "$PW/first" "$PW/first/table"; do
+    [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  done
+  MANP=$PW/$MV/out/class-manifest.tsv; TABP=$PW/first/table/$TN
+  for f in "$MANP" "$TABP"; do
+    [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link file"; exit 2; }
+  done
+  got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  echo "second-reader inputs: manifest $MANP sha256 $got (the GO's); table $TABP present (the job's guard hashes it)"
+  SRARGS=(second-reader "$MV" "$MSHA" "$TN" "$TSHA"); JN=${J}_sr
+fi
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 VDIR=$PW/verify-$TS
 # A PW that an earlier verification locked (verify_guard.py's write lock: no write bits) gets its ROOT reopened for
@@ -195,10 +223,12 @@ echo "clone porcelain=[$st] head=$h"
 cat > "$VDIR/bound.sha256" <<'SUMS'
 1c3e0a596f91df467b9e82c1efe5e0d4c12f15d4507fb28a58eadd46fe8a56ed  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
-fc424e6225f57d105ddde8789967922b059368199438fe63121f9fedfdfeb7d4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
-282f696750f6d8c9bb3467dd9353d910e1650e08b959356aabfa8ab6254db30c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+234fff2064ba915e0b14c23385f9d41c0ddd55cb18cea55ed833583e67258df4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
+91f85077b2f41ed7010cb9625f742d27cf68f04642e237fc822910a54e32e326  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
+be418769f7c6e0f89576c2a9e32f388e15d4bd25710901dd6e8b12f7878be19a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
+b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  nd-unfolding/pv-ladder/readouts/h2_definition.json
 SUMS
 # --- end BOUND
 [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run)"
@@ -279,12 +309,12 @@ assert "ArrayJobId" not in vals and "ArrayTaskId" not in vals, "an array"
 print("record parsed:", " ".join(f"{k}={kv[k]}" for k in CHECKED))' "$1" "$2" "$3" "$4" <<< "$sj" \
     || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
 }
-NAMES=("${J}_$TAG")
+NAMES=("$JN")
 [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
 # the job's WorkDir is set explicitly (read 8), never the login's current directory: a plain path without whitespace
 [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
-vj=$(sbatch --parsable --hold "${SB[@]}" -q debug -t "$TL" -J "${J}_$TAG" --chdir "$VDIR" -o "$VDIR/job-%j.out" \
-     "$JOB" "$PW" "$M" "$CLS" "$VDIR") || stop "sbatch verify"
+vj=$(sbatch --parsable --hold "${SB[@]}" -q debug -t "$TL" -J "$JN" --chdir "$VDIR" -o "$VDIR/job-%j.out" \
+     "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
 if [[ ! $vj =~ ^[0-9]+$ ]]; then
   if [[ $vj =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]]; then
     NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>"
@@ -292,10 +322,11 @@ if [[ ! $vj =~ ^[0-9]+$ ]]; then
   stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
 fi
 JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
-jobcheck "$vj" debug "$TL" "${J}_$TAG"
+jobcheck "$vj" debug "$TL" "$JN"
 scontrol release "$vj" || stop "release $vj"
 sqs=$(squeue -j "$vj" --start -o '%i %T %r %S' 2>&1); sqrc=$?
 echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
 echo "end=$(date -u +%FT%TZ)"
-publish "SUBMITTED verify=$vj PW=$PW VDIR=$VDIR"
+if [ "$MODE" = second-reader ]; then publish "SUBMITTED second-reader=$vj PW=$PW VDIR=$VDIR"
+else publish "SUBMITTED verify=$vj PW=$PW VDIR=$VDIR"; fi
 finish
