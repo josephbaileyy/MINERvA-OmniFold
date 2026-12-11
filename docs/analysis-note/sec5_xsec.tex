@@ -50,14 +50,14 @@ The 4D result is above MINERvA's low-recoil measurement~\cite{MINERvA:2022incl}.
 
 \phantomsection\label{sec:4d}\label{sec:eavailw}\label{sec:eavailw-map} At fixed available energy, momentum transfer and hadronic mass show where the excess goes. At intermediate available energy, the ratio to the prior falls to 0.66 at low $q_3$ and rises toward larger $q_3$ (Fig.~\ref{fig:q3excess}). Under the simulated response, adding hadronic mass places the low-recoil excess mainly at \mbox{$W<1.1~\mathrm{GeV}$}, where the ratio to the prior is 1.23 to 1.26 below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$ (Fig.~\ref{fig:available-energy-hadronic-mass}). At high available energy, the largest ratio, 1.31, is again at \mbox{$W<1.1~\mathrm{GeV}$}.
 
-\begin{figure}[H]
+\begin{figure}[!tbp]
   \centering
   \includegraphics[width=\textwidth]{figures/q3_excess_projection.pdf}
   \caption{At intermediate $E_{\mathrm{avail}}$, the ratio of the purity-subtracted 4D unfolding to the MINERvA Tune v1 prior falls to 0.66 at low $q_3$ and rises toward larger $q_3$. The upper panel shows the joint $E_{\mathrm{avail}}$--$q_3$ projection, with kinematically empty cells left blank. The lower panels show the $q_3$ and $E_{\mathrm{avail}}$ marginals.}
   \label{fig:q3excess}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!tbp]
   \centering
   % The source file stacks the panels. Display its upper and lower halves side by side to preserve the left/right references in the caption.
   \sbox{0}{\includegraphics{figures/paper_fig2_joint.pdf}}%
@@ -74,7 +74,7 @@ The 4D result is above MINERvA's low-recoil measurement~\cite{MINERvA:2022incl}.
 
 \phantomsection\label{sec:3d-2p2h} Adding 2p2h to the model closes about half of the low-recoil gap. Below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$, the data exceed GENIE 2.12.10 by $8\%$ to $36\%$, and adding the Valencia 2p2h contribution closes about half of this gap (Fig.~\ref{fig:modedecomp}). The largest remaining gap is at $0.10\leq E_{\mathrm{avail}}<0.20~\mathrm{GeV}$. The tested pion final-state-interaction variations move the prediction there by less than $1\%$, so the origin of the rest is undetermined.
 
-\begin{figure}[H]
+\begin{figure}[!t]
   \centering
   \includegraphics[width=\textwidth]{figures/mode_decomp_mec_eavail_central.pdf}
   \caption{Adding the Valencia 2p2h contribution to GENIE 2.12.10 closes about half of the gap between the refined 3D projection and the central prediction below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$. The stacked gray histograms show quasielastic, resonant, coherent, and deep-inelastic contributions to the central prediction. The orange histogram adds the Valencia meson-exchange current (MEC) contribution, which supplies two-particle--two-hole (2p2h) strength. The red points show the refined 3D result. The outline marks the difference between the refined 3D result and the central prediction before adding 2p2h. The $[3,100]~\mathrm{GeV}$ bin, which holds 21\% of the refined 3D cross section, lies beyond the plotted range.}
@@ -86,14 +86,14 @@ The 4D result is above MINERvA's low-recoil measurement~\cite{MINERvA:2022incl}.
 
 \phantomsection\label{sec:sixteen-cell-results}\label{sec:fived16}\label{sec:fived16-result} The sixteen-cell result joins all five observables in one cross section, and unlike the 3D and 4D results it comes with a covariance. Each muon quadrant is split into four cells in the hadronic observables (Table~\ref{tab:five-dimensional-regions}). The integrals span a factor of about $\fpeval{round(\fvval{f-R14}/\fvval{f-R07},0)}$, from $\fvval{f-R07}$ in R07 to $\fvval{f-R14}$ in R14, in units of $\fvval{f-unit}\,\mathrm{cm}^2$ per nucleon (Table~\ref{tab:sixteen-cell-cross-sections}, Fig.~\ref{fig:fived16-headline}). How the cross section divides among the hadronic cells depends on the muon kinematics. At low $p_T$ and low $p_\parallel$, it splits about equally between the low-recoil cell R00 and the high-$q_3$, high-$W$ cell R01. At low $p_T$ and high $p_\parallel$, the low-recoil cell R04 holds about five times as much as the next. Section~\ref{sec:closure-interval-diagnostics} gives the limits on using these uncertainties.
 
-\begin{figure}[H]
+\begin{figure}[!tbp]
   \centering
   \includegraphics[width=\linewidth]{figures/fived16_headline.pdf}
   \caption{The sixteen unfolded cell integrals range from $\fvval{f-R07}$ (R07) to $\fvval{f-R14}$ (R14) in units of $\fvval{f-unit}\,\mathrm{cm}^2$ per nucleon. The bars are $\sqrt{(\CrepFiveD)_{ii}}$ on a logarithmic axis. The covariance has no bias term and is too small for the deviations from truth at held-out tunes (Secs.~\ref{sec:closure-interval-diagnostics} and~\ref{sec:result-validity}). The points are grouped by muon quadrant, with alternate quadrants shaded. The rows below the axis give each cell's $E_{\mathrm{avail}}$, $q_3$, and $W$ range, with \emph{any} denoting the full interval in Table~\ref{tab:five-dimensional-regions}.}
   \label{fig:fived16-headline}
 \end{figure}
 
-\begin{table}[H]
+\begin{table}[!tbp]
   \centering\footnotesize
   \caption{Cell-integrated cross sections $f_i$ in units of $\fvval{f-unit}\,\mathrm{cm}^2$ per nucleon and, in the column Reported, total fractional standard deviations $100\sqrt{(\CrepFiveD)_{ii}}/f_i$ in percent. The cell definitions are given in Table~\ref{tab:five-dimensional-regions}. Section~\ref{sec:closure-interval-diagnostics} gives the limits on these uncertainties.}
   \label{tab:sixteen-cell-cross-sections}
@@ -122,7 +122,7 @@ Once the overall normalization is divided out, the result's shares are within tw
 
 \phantomsection\label{sec:sixteen-cell-generator-comparison}\label{sec:fived16-gen}\label{sec:fived16-gen-descriptive} In central value, every hydrocarbon prediction falls below the data in every high-$p_T$ cell (Fig.~\ref{fig:sixteen-cell-generator-residuals}). GENIE 2.12.10~\cite{Andreopoulos:2009rq}, with and without the Valencia meson-exchange-current (MEC) contribution~\cite{Nieves:2011pp}, and the prior all miss R08 and R14 by more than twice the per-cell uncertainty, used here as a scale rather than a test. Adding Valencia MEC improves agreement in several cells but increases the excess in R02 and R06, the low-$p_T$ cells with high available energy and low mass. NuWro 21.09~\cite{Golan:2012wx} and GiBUU 2019~\cite{Buss:2011mx} are generated on carbon, and GiBUU only below $p_\parallel=\fvval{h2-mid-pz}~\mathrm{GeV}/c$, in eight cells holding $\fpeval{round(100*(\fvval{cr-QA-s16}+\fvval{cr-QC-s16})/(\fvval{cr-QA-s16}+\fvval{cr-QB-s16}+\fvval{cr-QC-s16}+\fvval{cr-QD-s16}),0)}\%$ of the cross section.
 
-\begin{figure}[H]
+\begin{figure}[!tbp]
   \centering
   % Series targets and the GiBUU cell count verified against inputs2/fived16_genresidual_values.json.
   \includegraphics[width=\linewidth]{figures/fived16_genresidual.pdf}
