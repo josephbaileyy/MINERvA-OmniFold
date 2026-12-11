@@ -494,6 +494,34 @@ The report is `read-codex-school2-4-closure/report.txt`, at `022daaf1`.
    The clean case is 0 on GNU find. On macOS's BSD find, pilot-c's manifest line (`find -printf`) is the one
    expected error, and the test says so. New mutant: `fetchscan`. `fetchlink` now removes the gate.
 
+## Read 5, the closure of read 4 (codex-school2 gpt-6.2-sol, medium, 2026-12-11): NOT CLOSED, then fixed
+
+The report is `read-codex-school2-5-closure/report.txt`, at `897de5ab`. Read 4's findings 1 and 2 close for every log
+and record reader behind the gate. The reader found two readers left before or outside it, both inherited from pilot-c:
+
+1. **MAJOR, the job-id reader and a linked PW. FIXED.**
+   - A linked `<PW>` is a STOP (exit 2) before anything under it is touched.
+   - A linked `main.jobid` or `repeat.jobid` is a FETCH-ERROR and is not read.
+   - Mutants: `fetchpwlink` and `fetchjobid`.
+2. **MAJOR, the manifest's tab-split list. FIXED.** pilot-c's manifest read `find -printf '%P\t%s\n'` back with a tab
+   split. So a regular file named `refs/x<TAB>y` was hashed as `refs/x`, and if that was a link, its target's bytes
+   were hashed. Its status was also `cut`'s.
+   - Now `find -print0 | sort -z` feeds each path, exactly as found, to `sha256sum <` and `wc -c <`. None of those
+     paths crosses a link: `find -P` descends no linked directory, and `-type f` lists no link.
+   - A name holding a tab or a newline is a FETCH-ERROR and is shown `%q`-escaped, unhashed.
+   - Each failure (find, sort, a hash, a size) prints a FETCH-ERROR line inside the substitution, and any such line
+     makes RC 3. macOS's bash 3.2, which the tests run, has no `lastpipe`.
+   - This also drops the GNU-only `-printf`, so the clean-tree test now exits 0 on both platforms.
+   - Mutant: `fetchmantab`.
+3. **MINOR, the tests. FIXED.**
+   - Each link case asserts its own path in the listing. New cases: a directory link inside an attempt, a linked PW
+     and a linked job id.
+   - The failed link scan, the failed `tail` and the failed hash are stubbed with PATH shims, not `chmod 0`, which a
+     privileged runner ignores.
+   - No test output may carry the sealed bytes, their sha256, or the linked job id's digits.
+4. **MINOR, the BSD-branch comment.** Moot: the manifest no longer needs GNU `find`. `show`'s `stat -c` still writes
+   to stderr on macOS, without changing RC. On NERSC it is GNU `stat`.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made

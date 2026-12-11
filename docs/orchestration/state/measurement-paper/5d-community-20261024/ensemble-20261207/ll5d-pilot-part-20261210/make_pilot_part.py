@@ -963,6 +963,42 @@ def s7_refs_src():
     ], "pilot_refs.py")
 
 
+#: read 5 (codex-school2), finding 1: a linked PW, or a linked <pass>.jobid, is read through by nothing
+FETCH_PW = ('[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }\n',
+            '[ -L "$PW" ] && { echo "STOP $PW is a link: nothing under it is read"; exit 2; }\n'
+            '[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }\n')
+FETCH_JOBID = ('  id=$(cat "$PW/$k.jobid" 2>/dev/null)\n',
+               '  id=\n'
+               '  if [ -L "$PW/$k.jobid" ]; then fail "$k.jobid is a link; not read"\n'
+               '  elif [ -f "$PW/$k.jobid" ]; then id=$(cat "$PW/$k.jobid" 2>/dev/null); fi\n')
+#: read 5, finding 2: the manifest hashes find's own NUL-delimited paths, as they are. None crosses a link: find -P
+#: descends no linked directory, and -type f lists no link. A name holding a tab or a newline is refused, shown
+#: escaped; every failure (find, sort, a hash, a size) is a FETCH-ERROR line, and any such line makes RC 3
+FETCH_MANIFEST = (r"""list=$(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\n') || fail "find rc $?"
+while IFS=$'\t' read -r rel size; do
+  [ -n "$rel" ] || continue
+  d=$(sha256sum "$PW/$rel" | cut -d' ' -f1) || fail "sha256sum $rel"
+  printf '%s\t%s\t%s\n' "$d" "$size" "$rel"
+done <<< "$(printf '%s\n' "$list" | sort)"
+""", r"""man=$(
+  find "$PW" -path "$PW/deploy" -prune -o -type f -print0 | sort -z | while IFS= read -r -d '' p; do
+    rel=${p#"$PW"/}
+    if [[ $rel == *$'\t'* || $rel == *$'\n'* ]]; then
+      printf 'FETCH-ERROR a file name holds a tab or a newline, not hashed: %q\n' "$rel"; continue
+    fi
+    d=$(sha256sum < "$p") || { echo "FETCH-ERROR sha256sum $rel"; continue; }
+    s=$(wc -c < "$p") || { echo "FETCH-ERROR size $rel"; continue; }
+    printf '%s\t%s\t%s\n' "${d%% *}" "${s//[[:space:]]/}" "$rel"
+  done
+  st=("${PIPESTATUS[@]}")
+  [ "${st[0]}" = 0 ] || echo "FETCH-ERROR find rc ${st[0]}"
+  [ "${st[1]}" = 0 ] || echo "FETCH-ERROR sort rc ${st[1]}"
+)
+printf '%s\n' "$man"
+printf '%s\n' "$man" | grep -q '^FETCH-ERROR' && RC=3
+""")
+
+
 def fetch_src():
     return subst((PILOT_C / "fetch_c.sh").read_text(), [
         ("# The COMBINED re-pilot's fetch (saul), sent on stdin by connect_c.sh as `bash -s fetch submit|smoke`. GENERATED\n"
@@ -1009,6 +1045,7 @@ def fetch_src():
          "    fi\n"
          "  done\n"
          "  [ -f \"$PW/$pass/logs-table/make-table.err\" ]", 1),
+        (*FETCH_PW, 1), (*FETCH_JOBID, 1), (*FETCH_MANIFEST, 1),
     ], "fetch_c.sh")
 
 

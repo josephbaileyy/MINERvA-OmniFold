@@ -14,13 +14,16 @@ case "$2" in
   smoke)  PW=/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-smoke-20261210 ;;
   *) echo "STOP the kind must be submit or smoke"; exit 2 ;;
 esac
+[ -L "$PW" ] && { echo "STOP $PW is a link: nothing under it is read"; exit 2; }
 [ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 RC=0
 fail() { echo "FETCH-ERROR $*"; RC=3; }
 ids=
 for k in main repeat; do
-  id=$(cat "$PW/$k.jobid" 2>/dev/null)
+  id=
+  if [ -L "$PW/$k.jobid" ]; then fail "$k.jobid is a link; not read"
+  elif [ -f "$PW/$k.jobid" ]; then id=$(cat "$PW/$k.jobid" 2>/dev/null); fi
   if [[ $id =~ ^[0-9]+$ ]]; then ids=${ids:+$ids,}$id; echo "$k job $id"; else echo "$k job: none recorded (partial submit)"; fi
 done
 if [ -n "$ids" ]; then
@@ -65,11 +68,21 @@ for pass in main repeat; do
 done
 fi
 echo "== MANIFEST (every file under PW except the deploy)"
-list=$(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\n') || fail "find rc $?"
-while IFS=$'\t' read -r rel size; do
-  [ -n "$rel" ] || continue
-  d=$(sha256sum "$PW/$rel" | cut -d' ' -f1) || fail "sha256sum $rel"
-  printf '%s\t%s\t%s\n' "$d" "$size" "$rel"
-done <<< "$(printf '%s\n' "$list" | sort)"
+man=$(
+  find "$PW" -path "$PW/deploy" -prune -o -type f -print0 | sort -z | while IFS= read -r -d '' p; do
+    rel=${p#"$PW"/}
+    if [[ $rel == *$'\t'* || $rel == *$'\n'* ]]; then
+      printf 'FETCH-ERROR a file name holds a tab or a newline, not hashed: %q\n' "$rel"; continue
+    fi
+    d=$(sha256sum < "$p") || { echo "FETCH-ERROR sha256sum $rel"; continue; }
+    s=$(wc -c < "$p") || { echo "FETCH-ERROR size $rel"; continue; }
+    printf '%s\t%s\t%s\n' "${d%% *}" "${s//[[:space:]]/}" "$rel"
+  done
+  st=("${PIPESTATUS[@]}")
+  [ "${st[0]}" = 0 ] || echo "FETCH-ERROR find rc ${st[0]}"
+  [ "${st[1]}" = 0 ] || echo "FETCH-ERROR sort rc ${st[1]}"
+)
+printf '%s\n' "$man"
+printf '%s\n' "$man" | grep -q '^FETCH-ERROR' && RC=3
 echo "end=$(date -u +%FT%TZ) rc=$RC"
 exit $RC
