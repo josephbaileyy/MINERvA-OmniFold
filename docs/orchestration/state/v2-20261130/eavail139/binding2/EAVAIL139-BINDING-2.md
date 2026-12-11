@@ -783,3 +783,80 @@ fixed, each with a test in `test_cexact_diag_b2.py`:
 - **MINOR 2.** A NaN row against a finite one could put a bare `NaN` in the report. Fix: non-finite values are written
   as "nan", "inf" or "-inf", and the report is dumped with `allow_nan=False`. The test parses the report with a
   `parse_constant` that refuses.
+
+### 10.8 The diag result (job 62991871, 2026-12-11)
+
+- **The run.** It ran at M `1e0e650b` under GO DIR-GO-EAV139B2DIAG-20261211, with one submit and one fetch.
+  - sacct: COMPLETED 0:0, ElapsedRaw 1,483 s on 1 node (`receipts/diag-fetch-20261211T044301Z/sacct-job.txt`).
+  - Both configs exited 0 with a `RESULT ok` line; STOP-LINES.txt is empty.
+  - Both endpoints show EVIDENCE OK and SUMS OK, `atime_changed` [], and `protected-end.json` unchanged.
+- **The gate passes.** Every number in this section comes from `receipts/diag-analysis-20261211/analysis.txt`. That
+  file is the output of `analyze_diag.py.txt`, run on the committed receipts.
+  - In both trees of both endpoints, the report reproduces production's CV digest `79c6b75c…` and the lateral digests
+    `f362f8ed…` (MINOS_0) and `5ba0824a…` (MINOS_1), on 32,849,103 rows.
+  - These are checked against production's own STOP lines, not against values typed into the doc. So the per-column
+    findings below count.
+- **Only `w_truth` differs.** In both trees of both endpoints:
+  - `MC`, `MC_pz`, `MC_eavail`, `MC_q3`, `MC_W` and `MC_npip` are equal **row for row** on all 32,849,103 rows
+    (`row_alignment`). Their NaN rows match: `MC_W` 1,474 and `MC_q3` 1,327 in both files.
+  - `w_truth` differs on 30,245,258 rows (92.07%), the same COUNT in both endpoints; the report records counts, not row indices. It has no NaN.
+  - The lateral/CV ratio of `w_truth`:
+
+    | endpoint | min | median | max | largest relative change |
+    | --- | --- | --- | --- | --- |
+    | MINOS_0 | 0.94131 | 0.99270 | 1.04851 | 5.9% |
+    | MINOS_1 | 0.98190 | 0.99670 | 1.02213 | 2.2% |
+
+  - The two trees' `w_truth` summaries differ only in their examples, which are the first rows by position.
+- **What this rules out.**
+  - The files are not corrupt or truncated: each lateral was hashed in place against ACTIVE's sha before the read.
+  - The event population did not change: row count, order and every kinematic column are identical.
+  - A NaN-handling artefact is ruled out.
+  - So the DIFFER is a per-event **weight** difference on the same events, in the same order.
+- **Where the weight comes from (code, fact).** In active-universe mode the truth loop writes
+  `w_truth = model.GetWeight(*truthCV, evt)` with the active lateral universe in place of the CV
+  (`MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp:595`). The model is MnvTune v1: Flux+CV, GENIE,
+  LowRecoil2p2h, **MINOSEfficiency** and RPA (`:1745-1750`).
+- **The mechanism (a HYPOTHESIS, not verified against the MAT source, which is not in this repo).**
+  `MINOSEfficiencyReweighter` corrects the MINOS matching efficiency as a function of the MINOS muon momentum.
+  `2d-unfolding/2D_OMNIFOLD_REFERENCE.md` calls it an "intensity-dependent data/MC matching efficiency, few-%".
+  If the Muon_Energy_MINOS universes shift that momentum, the weight moves while the truth kinematics do not. Three
+  measured facts are consistent with this:
+  - only the two MINOS bands DIFFER, while Muon_Energy_MINERvA_0/1, MuonResolution_0/1 and BeamAngle* were EQUAL in
+    production (§10.1);
+  - the change is a few percent;
+  - no kinematic column moves.
+
+  A decisive test would read the MAT `GetMinosEfficiencyWeight` source, or per-reweighter weights of one lateral
+  (`dumpComponents`, `:596-600`, if those files carry them). Neither is in this record.
+  Search: `git grep -l "GetMinosEfficiencyWeight\|MINOSEfficiencyReweighter"` @ 1e0e650b finds callers only (`event/CVUniverse.h`, the `runEventLoop*.cpp` files, `2d-unfolding/2D_OMNIFOLD_REFERENCE.md`, `oofvc_dump.cpp`, two history-cuts files), no MAT source; `mdfind -name MINOSEfficiencyReweighter.h` on this machine: none.
+- **What it means for C-EXACT.** The declaration's §4 C-EXACT puts `w_truth` in the 7-tuple. Its lateral rule is
+  that each endpoint's multiset equals the CV's.
+  - Under the MINOS bands the event loop does not keep `w_truth` constant, by construction.
+  - The two MINOS laterals therefore fail C-EXACT as written, whatever their event content.
+  - The same files are identical to the CV row for row on the six kinematic columns, including `MC_npip` and
+    `MC_eavail`, the columns MP-2's count rests on.
+  - Whether that suffices for containment is a decision on the declaration, not on the data. Rerunning production
+    unchanged would reproduce the STOP, because the inputs are hash-verified and C-EXACT is deterministic.
+- **Nothing here goes to the note.**
+
+### 10.9 Sizing a MINOS_0/1-only production rerun (an ESTIMATE from measured steps)
+
+- **Cap.** SPENT = 759 + 1,202 + 1,901 + 1,483 = 5,345 node-s of 7,848, so 2,503 remain.
+- **Wall.** The rerun would run production's two MINOS configs, PAR 2, in one wave.
+  - Low: pilot 2's PAR-1 driver plus overhead, 1,202 s.
+  - High: 1,682 s. That is the slowest MINOS driver's measured PAR-9 steps (verify 132.3, consume and records 7.6,
+    patch 853.4), plus C-EXACT and the check as BeamAngleX_0 measured at PAR 9 (632.6 and 9.2), plus 49.7 s of
+    overhead.
+  - Production's whole PAR-9 job took 1,901 s.
+- **LIMIT.**
+
+  | LIMIT | total charged | node-s left |
+  | --- | --- | --- |
+  | 00:30:00 | 7,145 | 703 |
+  | 00:35:00 | 7,445 | 403 |
+  | 00:40:00 | 7,745 | 103 |
+
+  00:35:00 covers the high estimate with about 400 s of margin.
+- **Precondition.** A rerun is useful only after a ruling on C-EXACT's lateral rule (§10.8). Without one, it STOPs
+  the same way.
