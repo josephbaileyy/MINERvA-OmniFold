@@ -1,0 +1,7 @@
+$ /usr/bin/python3 -I -B check_smoke_receipt_f.py <top> 6fa01821e12133f9769b73e874a4f004080287e7 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-run-20261211/production-pass.txt submit 07d8a932f1511d632035bf8e659b518098e0bfb7 enspilotf /pscratch/sd/j/josephrb/ensemble-final-20261211 m5,m6,m7,m7b,m7g $TABLES_SUBMIT
+checker sha256=b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7 (connect_f pin b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7)
+smoke submit: PASS at M=07d8a932f1511d632035bf8e659b518098e0bfb7 (receipt at 6fa01821e12133f9769b73e874a4f004080287e7 bound to its jobs) jobs=63004281,63004282
+rc=0
+# planted negative: the smoke kind against the production pass file must REFUSE (no smoke line there)
+REFUSED: smoke: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-run-20261211/production-pass.txt at 6fa01821e12133f9769b73e874a4f004080287e7 has 0 line(s) beginning [smoke PASS M=07d8a932f1511d632035bf8e659b518098e0bfb7]; need one well formed
+rc=1

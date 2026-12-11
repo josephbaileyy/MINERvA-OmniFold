@@ -1,0 +1,10 @@
+warning: The last gc run reported the following. Please correct the root cause
+and remove /Users/josephbailey/local-research/MINERvA-OmniFold/.git/worktrees/wt-eav139-relgo/gc.log
+Automatic cleanup will not be performed until the file is removed.
+
+warning: There are too many unreachable loose objects; run 'git prune' to remove them.
+
+local gates passed: phase release, 20 binding files at their shas, M bd53e32ba3f2936c1d22d1b1588bac7df3a3fe2d, ack ACK-COV2D-EAV139B2RELFETCH-20261211T102917Z, GO DIR-GO-EAV139-B2-RELFETCH-20261211
+power: AC
+cert: 63529 s left
+check-only: every local gate passed; no connect made

@@ -1,0 +1,4 @@
+release memory: PAR 2 <= floor(0.80 * MEM_node 511497469952 B / RSS_diag 14876041216 B) = 27
+release cap: 5345 node-s spent + 1200 s limit <= 7848 s cap (1303 node-s would remain)
+REGEN OK: every config and protected-list.txt is the generator's bytes (pilot, prod, diag, release)
+FILL-CHECK OK: /Users/josephbailey/wt-eav139-relgo/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect_release.sh sha256 9ee288fc4afc4aa41b6a07feb42ea9973bbe930c858389419b3a893747945b68
