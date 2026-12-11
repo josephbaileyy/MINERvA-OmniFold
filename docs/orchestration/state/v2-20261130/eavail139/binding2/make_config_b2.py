@@ -324,12 +324,14 @@ def withheld(repo):
     if not tracked(repo, PROD_KEPT):
         sys.exit(f"REFUSED: {PROD_KEPT} is not tracked")
     with open(os.path.join(repo, PROD_KEPT)) as f:
-        for line in f:
-            w = line.split()
-            if w[:1] == ["WITHHELD"]:
-                if len(w) < 5 or w[3] != "sha256" or not re.fullmatch(r"[0-9a-f]{64}", w[4]) or w[1] in got:
-                    sys.exit(f"REFUSED: {PROD_KEPT}: a WITHHELD line is not 'WITHHELD E PATH sha256 HEX': {line!r}")
-                got[w[1]] = (w[2], w[4])
+        for line in f:                                # data rows are indented; the section header is not
+            if not line.startswith("  WITHHELD "):
+                continue
+            m = re.fullmatch(r"  WITHHELD (\S+)  (\S+)  sha256 ([0-9a-f]{64})  C-EXACT DIFFER .*\n", line)
+            if not m or m.group(1) in got:
+                sys.exit(f"REFUSED: {PROD_KEPT}: a WITHHELD row is not '  WITHHELD E  PATH  sha256 HEX  C-EXACT "
+                         f"DIFFER ...' (or repeats an endpoint): {line!r}")
+            got[m.group(1)] = (m.group(2), m.group(3))
     if sorted(got) != sorted(RELEASE_ENDPOINTS):
         sys.exit(f"REFUSED: {PROD_KEPT} withholds {sorted(got)}, not {sorted(RELEASE_ENDPOINTS)}")
     for e, (path, _) in got.items():
