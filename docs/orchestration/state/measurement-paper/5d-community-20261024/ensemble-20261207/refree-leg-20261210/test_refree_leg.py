@@ -929,8 +929,19 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
                 with self.assertRaisesRegex(rr.Refused, f"PYTHONPATH entry {pp}: its link {pp}/pkg/sitecustomize.py resolves"):
                     rr.check_launch_fence(a, [str(fz)])
             (pp / "pkg/sitecustomize.py").unlink()
-        with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": str(pp)}), contextlib.redirect_stdout(io.StringIO()):
+        (pp / "sitecustomize").mkdir()                                  # read 14: a package whose __init__.py is a link
+        (pp / "sitecustomize/__init__.py").symlink_to(fz / "lib/x.py")
+        with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": str(pp)}):
+            with self.assertRaisesRegex(rr.Refused, f"its link {pp}/sitecustomize/__init__.py resolves"):
+                rr.check_launch_fence(a, [str(fz)])
+        (pp / "sitecustomize/__init__.py").unlink()
+        (pp / "sitecustomize/__init__.py").symlink_to(self.d / "pw")
+        rr.RESOLVED.clear()
+        with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": str(pp)}), contextlib.redirect_stdout(io.StringIO()) as out:
             rr.check_launch_fence(a, [str(fz)])                         # off the fence, links included: passes
+        for q in (pp / "pkg/ok.py", pp / "sitecustomize/__init__.py"):  # and each link is receipted with its target
+            self.assertEqual(rr.RESOLVED[str(q)], os.path.realpath(q))
+            self.assertIn(f"resolved environment: PYTHONPATH link {q} -> {os.path.realpath(q)}", out.getvalue())
         with unittest.mock.patch.object(sys, "path", [*sys.path, f"{fz}/lib"]):
             with self.assertRaisesRegex(rr.Refused, "the environment's sys.path .* on a cov2d protected path"):
                 rr.check_launch_fence(a, [str(fz)])

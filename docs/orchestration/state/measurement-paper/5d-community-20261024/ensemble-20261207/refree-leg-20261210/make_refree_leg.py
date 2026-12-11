@@ -374,6 +374,9 @@ def check_launch_fence(a, fence):
                 if os.path.islink(q) and (fenced(t, fence) or any(f.startswith(t + "/") for f in fence)):
                     raise Refused(f"the environment's PYTHONPATH entry {p}: its link {q} resolves to {t}, on or "
                                   f"containing a cov2d protected path")
+                if os.path.islink(q):                # read 14 (D1): every link below an entry, with its target,
+                    note(q, t)                       # is in the receipt (the inventory, as walk_links prints it)
+                    print(f"resolved environment: PYTHONPATH link {q} -> {t}", flush=True)
         env.append(("PYTHONPATH", p or os.getcwd()))
     env += [("sys.path", p) for p in sys.path]
     for name, path in env:

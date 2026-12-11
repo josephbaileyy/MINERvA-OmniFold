@@ -159,7 +159,8 @@ replicas validated against pilot-c's set-A m1:
   pre-submit preflight and in each pass before any member starts (read 12). `BASH_ENV` and `ENV` must be literal
   absolute paths, because bash expands them and opens a relative one from its own directory. A PYTHONPATH entry
   may not contain a protected path either, and no link below it may resolve onto or above one, because a
-  member's python imports from below it (read 13). The login's own shell startup over ssh, and the system git
+  member's python imports from below it (read 13). Each such link is printed with its target and recorded in the
+  receipt (read 14). The login's own shell startup over ssh, and the system git
   config at its clone, are this class too.
 - Tests: class Resolved and class Runner.
   - Resolved covers: a link escaping the roots; a link onto the fence or onto `.tape`; a root outside the scratch
@@ -176,7 +177,7 @@ replicas validated against pilot-c's set-A m1:
     script on a real clone and producer worktree, through every check to the main pass's repeat-id check, and
     with each guarded path linked, a pre-existing `<PW>/main`, a producer gitfile pointing to another checkout, and
     a linked producer. It also checks that the guard's list holds no glob and that nothing before it opens a file.
-  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ, UA–UX and VA–VE. Read 5 dropped RD and SQ: their guards can no longer be
+  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ, UA–UX and VA–VF. Read 5 dropped RD and SQ: their guards can no longer be
     reached, because earlier checks (the root and fence checks, the `--opt=` refusal) refuse first.
 
 ## Two kinematics tables (D3)
@@ -276,3 +277,5 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 - `read-12/`: the read of read 11's fixes (codex-school2 gpt-6.2-sol, high) at ee325c62, and its dispositions.
 - `read-13/`: the gap-closure read of read 12's fixes (codex-school2 gpt-6.2-sol, medium, the director's floor) at
   22a8dcf2, and its dispositions.
+- `read-14/`: the gap-closure read of read 13's fixes (codex-school2 gpt-6.2-sol, medium) at f261a859. The
+  provider's content filter stopped it with no report; its last probe lines and the dispositions are kept.

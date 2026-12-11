@@ -319,6 +319,9 @@ MUTANTS = [
     ("VE the login's git status reads the account's config", GEN,
      '''st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit''',
      '''st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(bgit'''),
+    # read 14 (codex-school2, medium, 2026-12-11; stopped by the provider's filter, see read-14/)
+    ("VF a link below a PYTHONPATH entry is not receipted", GEN,
+     "                    note(q, t)                       # is in the receipt", "                    pass                             # is in the receipt"),
     ("UK the producers directory is listed before the fence check", GEN,
      '    for spec in a.tables:\n        path = spec.rpartition(":")[0]\n',
      '    sorted(Path(a.producers).glob("producer-*"))\n    for spec in a.tables:\n        path = spec.rpartition(":")[0]\n'),
