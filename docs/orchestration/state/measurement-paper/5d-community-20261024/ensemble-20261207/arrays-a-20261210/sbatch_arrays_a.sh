@@ -74,6 +74,16 @@ cp_=$(readlink -f "${CONDA_PREFIX:-/nonexistent-}"); wcp=$(readlink -f "${PY%/bi
 [ -n "${MINERVA_PREFIX:-}" ] && [ "$mp" = "$wmp" ] && [ -n "${CONDA_PREFIX:-}" ] && [ "$cp_" = "$wcp" ] \
   || stop "environment did not activate (the setup script did not run to its end: MINERVA_PREFIX=[${MINERVA_PREFIX:-}], CONDA_PREFIX=[${CONDA_PREFIX:-}])"
 [ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set after the environment's setup script"
+# an EMPTY element of the setup's PYTHONPATH means the working directory (a setup's "X:$PYTHONPATH" after the
+# unsets above leaves one): dropped, so no member searches its cwd; the same cleaned path is what the probe checks
+# (read 5, #2)
+if [ -n "${PYTHONPATH+x}" ]; then
+  cl=; IFS=: read -r -a pp <<< "$PYTHONPATH"
+  for e in "${pp[@]}"; do [ -n "$e" ] && cl=${cl:+$cl:}$e; done
+  [ "$cl" = "$PYTHONPATH" ] || echo "PYTHONPATH [$PYTHONPATH]: empty elements dropped -> [$cl]"
+  # a plain assignment keeps the variable's own export attribute: an unexported one stays unexported (read 6)
+  if [ -n "$cl" ]; then PYTHONPATH=$cl; else unset PYTHONPATH; fi
+fi
 for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do
   [ -z "${!v+x}" ] || echo "after the setup at M: $v=[${!v}]"
 done

@@ -125,7 +125,8 @@ COMPLETED debug-QOS sacct job of the receipt's PW.
     could not be submitted.
 - **Debug receipt:** a PASS of this class, table, producer, code, deploy M and committed plan. Every member step must
   be under 999 s, the plan's confirmation. Each step's time is its own: a wave's steps are polled for their end
-  (every second), so no lane's checks are counted in another's time. At preflight, its sacct job must be a COMPLETED debug-QOS job of the
+  (every second), so no lane's checks are counted in another's time. The clock starts before the launch, so a
+  recorded time is an upper bound on the step. At preflight, its sacct job must be a COMPLETED debug-QOS job of the
   receipt's PW.
 - **Member verdict:** rc 0, and the wrapper's `ensemble_data.done` (schema `ensemble-data/1`, verdict PASS).
   - Its products must be EXACTLY four: `run.json` (PASS), `product/<reference name>`, one column and one union file.
@@ -143,13 +144,15 @@ COMPLETED debug-QOS sacct job of the receipt's PW.
     token, of any step (the table step's included), must be an absolute plain committed file of the deploy. This is
     checked before any byte of it is read.
 - **Python environment:** the job clears inherited `PYTHONPATH`, `PYTHONHOME`, `PYTHONSTARTUP`, `PYTHONUSERBASE`,
-  `PYTHONINSPECT` and `PYTHONEXECUTABLE` before its setup script, and logs what the bound setup at M sets. Then,
+  `PYTHONINSPECT` and `PYTHONEXECUTABLE` before its setup script, and logs what the bound setup at M sets, with
+  empty `PYTHONPATH` elements (the working directory) dropped. Then,
   before any other `python3` runs, an isolated (`-I`) probe searches the setup's `PYTHONPATH`, the user site and
   the interpreter's path. It refuses a `sitecustomize`/`usercustomize` from outside the environment's prefix, and
   any `.pth` file in the user site.
 
-The launcher refuses an inherited `ENS_DRY_RUN`. It also re-scans every bound package file and the login snapshot for
-a `.tape` path before it connects (exit 6).
+The launcher refuses an inherited `ENS_DRY_RUN`. It also re-scans every bound package file and the login snapshot
+with its `TAPE_RE` before it connects (exit 6). `fill_arrays_a_pins.py` (fill and `--check`) runs the same scan, so a
+bound file whose text matches fails at fill time, not at launch.
 
 The login reads back, before it releases the first job:
 - each job's name, account, QOS, time limit and ONE node;
@@ -163,8 +166,9 @@ exact rational arithmetic.
 The Dependency read-back must find exactly one `Dependency=` field.
 
 SUBMITTED is published LAST, before DONE. The login first drains its log's tee and prints `RELAYED tee_rc=<rc>`,
-then writes the SUBMITTED line straight to the connection with its status checked. A failed write cancels. After
-DONE, the exit is rc 0, or rc 4 if the tee did not end cleanly (the jobs stay queued).
+then writes the SUBMITTED line straight to the connection with its status checked. A failed write cancels. DONE is
+set at once after that write, so nothing later can cancel. The exit is rc 0, or rc 4 if the tee did not end cleanly
+(the jobs stay queued).
 
 ## The launch sequence (each step on its own GO)
 

@@ -331,7 +331,7 @@ def check_reads(table: dict, members: list[dict], wrapper: Path, producer: Path)
     rp.check_blinding("table", tcmd, [], wrapper)
     for p in [*tcmd, *tjson]:                                     # the table step is a read too (read 2, #1)
         if rp.names_tape(p):                     # every decoded string, whatever file it came from (read 4, #1)
-            raise Refused(f"the table step: {p} names the staged root's .tape (the blinding rule)")
+            raise Refused(f"the table step: {p} names a blinded staged path (the blinding rule)")
         if fence_hit(p, roots):
             raise Refused(f"the table step: {p} names a cov2d protected path")
     for m in members:
@@ -344,7 +344,7 @@ def check_reads(table: dict, members: list[dict], wrapper: Path, producer: Path)
             raise Refused(f"{m['name']}: read_pins is a {type(pins).__name__}, not a map")
         for p in [*reads, *pins, *cmd, *mjson]:
             if rp.names_tape(p):
-                raise Refused(f"{m['name']}: {p} names the staged root's .tape (the blinding rule)")
+                raise Refused(f"{m['name']}: {p} names a blinded staged path (the blinding rule)")
             if fence_hit(p, roots):
                 raise Refused(f"{m['name']}: {p} names a cov2d protected path")
         for p, row in sorted(reads.items()):
@@ -674,11 +674,12 @@ def run_members(g: dict, a, root: Path, members: list[dict], table_path: Path, r
         for m in members[w0:w0 + rp.LANES]:
             out = root / m["name"]
             cmd = step_cmd(m, g["wrapper"], a.producer, table_path, out, root)
+            started = time.monotonic()          # BEFORE the launch: the recorded time is an upper bound (read 5)
             proc, argv, files = launch(cmd, logs / m["name"], a.srun, a.python, m["name"])
             record["attempts"][m["name"]] = {"member": m["name"], "wave": w0 // rp.LANES + 1, "argv": argv,
                                              "argv_sha256": hashlib.sha256(json.dumps(argv).encode()).hexdigest(),
                                              "start_utc": now()}
-            running.append((m, out, proc, files, time.monotonic()))
+            running.append((m, out, proc, files, started))
         ended = {}                    # each step's own end, polled (read 2, #6): no lane's checks delay another's time
         while len(ended) < len(running):
             for i, (m, out, proc, files, started) in enumerate(running):

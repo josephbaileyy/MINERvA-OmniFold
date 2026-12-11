@@ -118,7 +118,7 @@ CLOG=$PW/logs/cancel.txt
 exec 3>&1                                       # the connection itself, for relayed() below
 exec > >(tee -a "$PW/logs/login.log"; echo "$?" > "$PW/logs/tee.rc") 2>&1
 TRC=
-publish() {   # publish <SUBMITTED line>: the LAST act before DONE (reads 2 and 3, r1 #5). The tee is closed and drained
+publish() {   # publish <SUBMITTED line>: the act that sets DONE (reads 2, 3 and 5, r1 #5). The tee is closed and drained
   # first (30 s at most, its own exit status; portable, no wait on a pid), so every earlier line has reached the
   # connection; then the SUBMITTED line is written STRAIGHT to the connection, its status checked: a failed write
   # stops and cancels (DONE is not yet set). It is appended to login.log too.
@@ -129,6 +129,7 @@ publish() {   # publish <SUBMITTED line>: the LAST act before DONE (reads 2 and 
   done
   echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
   echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  DONE=1                                        # at once: nothing after the checked write may cancel (read 5)
   echo "$1" >> "$PW/logs/login.log" || echo "WARNING login.log append failed (this output is the receipt)"
 }
 finish() {   # after DONE: rc 0, or rc 4 if the tee did not end cleanly (the submit stands; login.log may be short)
@@ -150,15 +151,15 @@ cat > "$PW/bound.sha256" <<'SUMS'
 cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
 06f62884442a2291a1ea3a3d91581796f55c08b63de6891d4b3c9511a8989878  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 107cdb3eea0796ff72356e16df0a7737f96df4ead1c5b4e6ced440b6c87b5268  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-8b7f722ae919d49c77a8aeab91ff03564e82e8f0ceecdf84c34a3b6eebf7aab9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
-180f8d0c7df91de671894056fa5caa735b8734c8e9c27da67b7de836059095bd  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
+59e8facf0a38ab08fe8a5a3aabb16f9cdca5b3d936828b10ef489cd9fe4dee44  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
+3d9f283ae5d619e20f998af2783ea18e18262d4b81e927a2ebc590c08a43a983  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 c5d5e263e7ca8598dbd301d310af4516db70075e34f64ba61989b49291e776fb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json
 7c1b94e542d08f12be435906165a06c4a33cf0aa6fb2aa3542b1609d5ddb4967  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py
 108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
 fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5  nd-unfolding/ensemble/ens_capture.py
 5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f  nd-unfolding/ensemble/ens_ll5d_b.py
-4b9748877d13c21dc4750ad0f33c031fbdf335c71bfb2f7e3d6286648c9e1f83  nd-unfolding/ensemble/ens_ll5d_lat.py
+a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60  nd-unfolding/ensemble/ens_ll5d_lat.py
 4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b  nd-unfolding/ensemble/ens_pvl_unfold.py
 313e8dcdfc43cbfc8f0cd8a3f7ffec37fd4620319d4f73ade4856cb4e392d255  nd-unfolding/ensemble/ens_s5n_pseudo.py
 c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee  nd-unfolding/ensemble/ens_s5p_nullexp.py
@@ -279,7 +280,6 @@ if [ "$MODE" = debug ]; then
   scontrol show job "$dbg" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|OverSubscribe|TresPerNode)=[^ ]*" | tr '\n' ' '; echo
   echo "end=$(date -u +%FT%TZ)"
   publish "SUBMITTED debug=$dbg PW=$PW receipt=$PW/debug/debug-run.json"
-  DONE=1
   finish
 fi
 ARR=0-$((NT - 1))%$CONC
@@ -326,5 +326,4 @@ for j in "$first" "$main" "$rep"; do
 done
 echo "end=$(date -u +%FT%TZ)"
 publish "SUBMITTED first=$first main=$main repeat=$rep array=$ARR PW=$PW"
-DONE=1
 finish

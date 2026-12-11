@@ -29,7 +29,8 @@ end-of-job fetch, where the record is required).
     python3 -I -B check_packing.py FETCH_S_OUT
 
 Prints a line per job and wave, then PACKING PASS or PACKING FAIL. Exit 0 on PASS, 1 on FAIL, 2 on an unreadable input
-or when no wave could be checked.
+or when nothing failed but no wave could be checked. A production fetch whose planned tasks are missing (all still
+pending, with no member job) FAILs first, rc 1 (eav139's NIT).
 """
 import json
 import re
@@ -200,6 +201,11 @@ def check(text):
             lines.append(f"FAIL {kind}: arrays {sorted(arr)} with plan n_tasks {n_tasks!r} (one array, a preflight)")
             continue
         a_id = arr.pop()
+        past = sorted({r["JobID"] for r in rows if (mm := re.fullmatch(rf"{a_id}_(\d+)(\..*)?", r["JobID"]))
+                       and int(mm[1]) >= n_tasks})
+        if past:                                            # whatever its state (read 5)
+            ok = False
+            lines.append(f"FAIL {kind}: rows {past} name tasks outside the plan's 0..{n_tasks - 1}")
         brackets = [r for r in rows if r["JobID"].startswith(f"{a_id}_[")]
         pending = set().union(*[pending_ids(r["JobID"]) for r in brackets])
         if any(r["State"] != "PENDING" for r in brackets) or not pending <= set(range(n_tasks)):

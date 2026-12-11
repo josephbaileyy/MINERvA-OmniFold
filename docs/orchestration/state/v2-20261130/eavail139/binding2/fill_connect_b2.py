@@ -36,6 +36,10 @@ Read b2-r2 additions:
   in it. SPENT (AMENDMENT 2) is the node-seconds of binding 2's earlier jobs on the same cap, each ElapsedRaw x node=
   from its committed sacct row (SPENT_RECEIPTS); the pilot being priced may not be one of them. The pilot's own
   limit (one node) must fit too: SPENT + pilot LIMIT_S <= CAP_S, or the pilot fill refuses.
+- The director (2026-12-10, prod pricing): the pricing pilot (pilot 2) is charged once, through the pilot term, and
+  is not a spent job; cap_gate refuses unless SPENT + pilot elapsed + LIMIT_S <= CAP_S with LIMIT_S a positive
+  whole number of minutes, at pilot_par and again on the value the anchors write. prod never fills the
+  template's unpriced 06:00:00.
 - M15: ENV_SHA is 'none' for the pilot and the pilot's preflight env_sha256 for prod (the job refuses any other set).
 - M18: the configs are exactly the roster's endpoints (make_config_b2.ENDPOINTS: the pilot, or the other nine), each
   named config-<phase>-<endpoint>.json, with its schema, pilot flag, endpoint, namespace, env prefix and protected-list
@@ -171,7 +175,8 @@ def pilot_par(bdir, pilot_out):
     if limit_s <= 0 or want > limit_s:
         sys.exit(f"REFUSED: prod needs ~{want:.0f} s at PAR {par} (pilot {elapsed} s) but only {limit_s} s remain "
                  f"under the {CAP_S} s cap ({spent} node-s already spent)")
-    return {"par": par, "env_sha": env_sha, "limit_s": limit_s, "spent_s": spent,
+    cap_gate(spent, elapsed, limit_s)
+    return {"par": par, "env_sha": env_sha, "limit_s": limit_s, "spent_s": spent, "elapsed": elapsed,
             "evidence": [(f"{pilot_out}/{n}", hashlib.sha256(raw[n]).hexdigest()) for n in need] + spent_pins}
 
 
@@ -293,6 +298,21 @@ def regen_check(bdir, s8):
     return len(outs)
 
 
+def cap_gate(spent, elapsed, limit_s):
+    """The director (2026-12-10, prod pricing): fail closed unless prod's wall fits the 2.18 node-hour cap with every
+    charged job and the pricing pilot, SPENT + pilot elapsed + LIMIT_S <= CAP_S (one exclusive node per job), and
+    LIMIT_S is a positive whole number of minutes. pilot_par derives LIMIT_S to fit; this re-checks the value the
+    fill writes, so a pricing change that would pass the cap refuses instead of reaching the connect."""
+    if not (type(limit_s) is int and limit_s > 0 and limit_s % 60 == 0):
+        sys.exit(f"REFUSED: prod LIMIT_S {limit_s!r} is not a positive whole number of minutes")
+    if not (type(spent) is int and type(elapsed) is int and spent >= 0 and elapsed > 0):
+        sys.exit(f"REFUSED: the cap gate needs whole node-seconds (spent {spent!r}, pilot elapsed {elapsed!r})")
+    total = spent + elapsed + limit_s
+    if total > CAP_S:
+        sys.exit(f"REFUSED: prod LIMIT_S {limit_s} s with {spent} node-s spent and the pilot's {elapsed} s is {total} "
+                 f"node-s, over the {CAP_S} s cap")
+
+
 def deploy_bytes():
     """read b3-p-r1 (ported): the deploy clone, a DERIVED BOUND from receipts/local-20261204/deploy-size.txt:
     (size-pack + size) KiB + the HEAD tree's blob bytes, for the deploy at M (AMENDMENT 1: no deploy-hist)."""
@@ -307,6 +327,8 @@ def deploy_bytes():
 def anchors(phase, configs, files_sha, par, env_sha="none", limit_s=None):
     import make_config_b2 as mk
     v = dict(PHASES[phase], PAR=str(par))
+    if phase == "prod" and limit_s is None:          # never the template default (06:00:00) for prod: it is unpriced
+        sys.exit("REFUSED: prod has no priced LIMIT_S")
     if limit_s is not None:
         v.update(LIMIT=f"{limit_s // 3600:02d}:{limit_s % 3600 // 60:02d}:00", LIMIT_S=str(limit_s))
     return {
@@ -353,6 +375,7 @@ def build(phase, bdir, pilot_out):
             sys.exit("REFUSED: prod needs --pilot-out DIR (the committed pilot fetch); PAR is computed from it")
         pp = pilot_par(bdir, pilot_out)
         par, evidence, env_sha, limit_s = pp["par"], pp["evidence"], pp["env_sha"], pp["limit_s"]
+        cap_gate(pp["spent_s"], pp["elapsed"], limit_s)          # again at the value the anchors write
     files = ([(f"{B}/{n}", hashlib.sha256(raw[n]).hexdigest() if n in raw else sha256(os.path.join(bdir, n)))
               for n in FIXED + configs] + [(f"{B}/{n}", h) for n, h in evidence] + s8_files(bdir, configs, parsed))
     tmpl = open(os.path.join(bdir, "eavail139_b2_connect.template.sh")).read().split("\n")
