@@ -51,8 +51,9 @@ unfolds | `SHA256SUMS.pvl_products:13-18`; `pv-ladder/tasks.tsv:26-31` | `pvl_un
 | `login_ms.sh`, `fetch_ms.sh`, `connect_ms.sh` | final-members' login, fetch and launcher, made by the same functions. Modes `submit` and `smoke`; the period modes and their lines are removed |
 | `check_input_roots_f.py` | final-members' five-root check, made by the same function |
 | `check_presubmit_f.py`, `check_smoke_receipt_f.py` | final-members' files, byte for byte. The login runs the first from this directory, and the launcher pins the second |
-| `test_ms.py`, `tests.txt` | 21 tests, and their output at the commit |
-| `binding-delta.txt` | the hash-binding inventory bump this package causes, 383 -> 384 (the table's `from` pin, final-members.json), with its power test. PENDING the director at PR:head |
+| `test_ms.py`, `tests.txt` | 36 tests, and their output at the commit |
+| `mutants_ms.py` | the mutation check of `test_ms.py`: 39 planted defects over `make_ms.py`'s derivation and refusal lines; the whole suite's exit status decides each case (ops GO 2026-12-11, hub VM) |
+| `binding-delta.txt` | the hash-binding inventory bump this package causes, 383 -> 384 (the table's `from` pin, final-members.json), with its power test. APPROVED by director-bailey 2026-12-11 (count taken from merged main) |
 
 **On the node:** pilot-c's code runs UNCHANGED, as in final-members (`run_pilot_c.py`, `sbatch_c.sh`,
 `pilot_refs.py`). The rows' writer is `ens_pvl_unfold.py`, the wrapper m7b and m7g passed with.
@@ -79,6 +80,6 @@ unfolds | `SHA256SUMS.pvl_products:13-18`; `pv-ladder/tasks.tsv:26-31` | `pvl_un
 
 - The class verifier hook (`ensemble-class-manifest/2` from the submit PW's records) is not part of this package.
   The class manifest of these 6 is built after the submit's fetch.
-- **No mutant campaign has run.** A mutation pass of `make_ms.py` and the tests waits on an ops SLOT, which is
-  requested at PR:head.
+- **The mutant campaign** (`mutants_ms.py`) runs on the hub VM under ops' GO (2026-12-11). Its result is committed
+  as `mutants.txt` when it ends.
 - It does not make the 139 table (see above).

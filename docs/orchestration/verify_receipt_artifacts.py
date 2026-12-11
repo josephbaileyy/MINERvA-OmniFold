@@ -227,8 +227,8 @@ ENSEMBLE_FINAL_LR_TOKENS = ("L-5D-PV_e_nuwro.npz", ".union.npz")
 #: (C-REPEAT's bitwise pattern, not rewritten). A cluster product under a pilot $PW, not a deliverable. Pinned at the
 #: table's bytes only.
 ENSEMBLE_FINAL_SMOKE_TOKENS = (".union.npz",)
-#: 2026-12-11, the MODEL SPREAD (B) package (limitation-resolver; submitted for the director's approval at PR:head with
-#: its shas, on the reason of the final-members ruling above): make_ms.py's model-spread-b-20261211/tables/
+#: 2026-12-11, the MODEL SPREAD (B) package (limitation-resolver; director-bailey approved the two triples 2026-12-11 with
+#: their shas, on the reason of the final-members ruling above): make_ms.py's model-spread-b-20261211/tables/
 #: model-spread.json and smoke-ms.json derive their rows from final-members.json's m7b and m7g, so each carries the
 #: side-file glob's tail ".union.npz" (C-REPEAT's bitwise pattern, not rewritten). A cluster product under the job's
 #: $PW, not a deliverable. Pinned at each table's bytes only.

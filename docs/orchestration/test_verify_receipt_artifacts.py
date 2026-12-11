@@ -404,7 +404,7 @@ SMOKE_FINAL_PINS = frozenset(
 
 
 # 2026-12-11, the model-spread (B) job (limitation-resolver's submission with its shas, on the FINAL-MEMBERS smoke
-# precedent; pending director-bailey's approval): the job's member table and its smoke table carry the side-file glob's
+# precedent; director-bailey approved them 2026-12-11): the job's member table and its smoke table carry the side-file glob's
 # tail ".union.npz" (C-REPEAT's bitwise pattern), pinned at each table's bytes only.
 MS_DIR = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/tables/"
 MS_PINS = frozenset(

@@ -5,6 +5,7 @@
 Each check is computed from committed records independently of make_ms.py's own code where it can be: the
 roster, the archive manifest lines, the prep digests and run_pilot's LANES are re-read here, not imported.
 """
+import contextlib
 import copy
 import csv
 import difflib
@@ -85,6 +86,11 @@ class Generated(unittest.TestCase):
                     self.assertEqual(hashlib.sha256((REPO / path).read_bytes()).hexdigest(), digest, path)
         self.assertNotIn("final-members-20261210/tables/period-members.json", src)
         self.assertNotIn("submit-p", src.split("# --- TABLES")[1])
+        for name in ("TABLES_SUBMITP=", "TABLES_PONLY=", "TABLES_SMOKEP="):
+            self.assertFalse(any(ln.startswith(name) for ln in src.splitlines()), name)
+
+    def test_the_blinding_scan_covers_this_packages_tables(self):
+        self.assertIn('index($2, "/model-spread-b-20261211/tables/")', (HERE / "connect_ms.sh").read_text())
 
 
 class DerivedDiffs(unittest.TestCase):
@@ -285,6 +291,8 @@ class Refusals(unittest.TestCase):
 
     def test_a_read_in_the_fence(self):
         ms = load_ms()
+        real = ms.mft.mpt.fenced            # mpt is a shared module: restore it for the later cases
+        self.addCleanup(setattr, ms.mft.mpt, "fenced", real)
         ms.mft.mpt.fenced = lambda path, roots: path.endswith("/gibuu.json")
         self.refuses(ms)
 
@@ -301,6 +309,126 @@ class Refusals(unittest.TestCase):
         m["smoke"] = (m["smoke"][0], "ensemble-final-smoke-20261211", *m["smoke"][2:])
         ms.MODES = m
         self.refuses(ms, "build")
+
+    def _tasks_with(self, ms, edit):
+        lines = ms.TASKS_TSV.read_text().splitlines(keepends=True)
+        edit(lines)
+        d = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(d))
+        p = Path(d) / "tasks.tsv"
+        p.write_text("".join(lines))
+        ms.TASKS_TSV = p
+
+    def test_a_tasks_row_of_another_arm(self):
+        ms = load_ms()
+        self._tasks_with(ms, lambda ls: ls.__setitem__(26, ls[26].replace("\tL-5D-PV\te\tall\t", "\tL-5D-PV\tc\tall\t", 1)))
+        self.refuses(ms)
+
+    def test_a_tasks_row_of_another_job(self):
+        ms = load_ms()
+        self._tasks_with(ms, lambda ls: ls.__setitem__(26, ls[26].replace("\tdata\tJ5\t", "\tdata\tJ2\t", 1)))
+        self.refuses(ms)
+
+    def test_a_tasks_row_whose_name_is_not_its_vertex(self):
+        ms = load_ms()
+        self._tasks_with(ms, lambda ls: ls.__setitem__(27, ls[27].replace("\tall\tnuwro\tdata\t", "\tall\tgibuu\tdata\t", 1)))
+        self.refuses(ms)
+
+    def _final_with(self, ms, edit):
+        doc = json.loads(ms.FINAL.read_text())
+        edit({a["attempt"]: a for a in doc["attempts"]})
+        d = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(d))
+        p = Path(d) / "final-members.json"
+        p.write_text(json.dumps(doc))
+        ms.FINAL = p
+
+    def test_a_template_of_another_producer(self):
+        ms = load_ms()
+        self._final_with(ms, lambda by: by["m7b"].__setitem__("producer_commit", "0" * 40))
+        self.refuses(ms)
+
+    def test_a_closure_template_without_closure(self):
+        ms = load_ms()
+        self._final_with(ms, lambda by: by["m7b"].__setitem__("cmd", [t for t in by["m7b"]["cmd"] if t != "--closure"]))
+        self.refuses(ms)
+
+    def test_a_template_ratio_read_off_its_prep_digest(self):
+        ms = load_ms()
+
+        def bend(by):
+            k = next(p for p in by["m7g"]["reads"] if p.endswith("/genie_mec.json"))
+            by["m7g"]["reads"][k] = "0" * 64
+        self._final_with(ms, bend)
+        self.refuses(ms)
+
+    def test_a_template_naming_its_task_a_third_time(self):
+        ms = load_ms()
+        self._final_with(ms, lambda by: by["m7g"]["cmd"].extend(["--note", "L-5D-PV_e_genie_mec"]))
+        self.refuses(ms)
+
+    def test_an_archive_log_without_the_tar(self):
+        ms = load_ms()
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(d))
+        (d / "manifests").mkdir()
+        (d / "cluster/logs").mkdir(parents=True)
+        for n in ("SHA256SUMS.pvl_products", "stat.pvl_products.tsv"):
+            (d / "manifests" / n).write_bytes((ARCHIVE / "manifests" / n).read_bytes())
+        (d / "cluster/logs/htar-pvl_products.log.txt").write_text("HTAR: nothing\n")
+        ms.mft.ARCHIVE = str(d)
+        self.refuses(ms)
+
+    def test_a_roster_that_lacks_a_task(self):
+        ms = load_ms()
+        ms.TASKS = ms.TASKS + ("L-5D-PV_e_extra",)
+        self.refuses(ms, "roster")
+
+    def test_references_off_the_roster(self):
+        ms = load_ms()
+        real = ms.roster
+
+        def bent():
+            r = dict(real())
+            k = "L-5D-PV_e_gibuu.npz"
+            r[k] = (r[k][0], r[k][1] + 1, r[k][2])
+            return r
+        ms.roster = bent
+        self.refuses(ms)
+
+    def test_a_wave_over_the_lanes(self):
+        ms = load_ms()
+        ms.LANES = 3
+        self.refuses(ms)
+
+    def test_a_smoke_roster_out_of_table_order(self):
+        ms = load_ms()
+        ms.SMOKE_ROSTER = ("ms_closure_tune_v1", "ms_tune_v1")
+        self.refuses(ms)
+
+    def test_a_login_without_three_empty_period_lines_or_one_submit_p_line(self):
+        ms = load_ms()
+        base = re.sub(r'^(TABLES_(?:SUBMITP|PONLY|SMOKEP))=".*"$', r'\1=""', (FM / "login_f.sh").read_text(), flags=re.M)
+        self.assertNotIn("TABLES_SUBMITP=", ms.post_login(base))     # the control: final-members' login, P emptied
+        with self.assertRaises(ms.Refused):
+            ms.post_login(base.replace('TABLES_SMOKEP=""', 'TABLES_SMOKEP="x:0"', 1))
+        with self.assertRaises(ms.Refused):
+            ms.post_login("".join(ln for ln in base.splitlines(keepends=True)
+                                  if not ln.startswith('[ "$MODE" = submit-p ]')))
+
+    def test_check_reports_a_drifted_copy(self):
+        ms = load_ms()
+        d = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(d))
+        src = Path(d) / "check_presubmit_f.py"        # the copy's source moved: --check must see the drift
+        src.write_bytes(b"# not the copy\n")
+        dst = HERE / "check_presubmit_f.py"
+        before = dst.read_bytes()
+        ms.COPIES = {dst: src}
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            rc = ms.main(["--check"])
+        self.assertEqual((rc, out.getvalue().strip()), (1, "model-spread: DRIFT in check_presubmit_f.py"))
+        self.assertEqual(dst.read_bytes(), before)
 
 
 if __name__ == "__main__":
