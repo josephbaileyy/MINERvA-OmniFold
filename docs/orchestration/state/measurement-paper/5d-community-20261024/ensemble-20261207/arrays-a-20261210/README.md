@@ -18,8 +18,9 @@ inside a cov2d window.
 - **Producer:** the universes code set `4231b14de5ea693e92cb31b1358a816b5c2f6625`, which the table records as
   `producer_commit`.
 - **Definition:** DEF 135, the wrapper's default (`ensemble_data.py` `DEFAULT_DEFINITION`; no `--definition` in any
-  cmd). This is a **reproduction**: C-REPEAT against the stored references, NOT a v2 (139) number. The 139 universes
-  wait on S1 admission and step 2b (ENSEMBLE-DECLARATION.md:169). The committed universes table is left byte-identical
+  cmd), on the 135 inputs (`of_inputs_5d.npz` `07fccc1a…`, `bank/`). This is a **reproduction**: C-REPEAT against the
+  stored references, NOT a v2 (139) number. The 139 universes' inputs exist (binding 1, ENSEMBLE-DECLARATION.md:170);
+  their runs do not: ":169: Seeds and the other 168 universes wait on S1 admission and step 2b". The committed universes table is left byte-identical
   (it ran, `../arrays-a-run-20261211/`), so this README states its DEF; the seeds table carries a `definition` field.
 
 ## The class: seeds (the widening delta, 2026-12-11; the director's GO, "SEEDS FIRST")
