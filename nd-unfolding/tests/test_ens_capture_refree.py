@@ -1271,6 +1271,20 @@ class Wrappers(unittest.TestCase):
         with self.assertRaisesRegex(ec.Refused, "0 records"):
             cap.census_dir(census, world.paths["--bank"], "prep", world.entries)
 
+    def test_census_hash_keeps_a_sibling_s_guarded_atimes(self):
+        """LL5D re-smoke 3: dir_census hashes every directory file through O_NOATIME, under a sibling's real guard."""
+        world = self.ll5d_world()
+        files = sorted(q for d in world.dirs for q in Path(d).rglob("*") if q.is_file())
+        self.assertTrue(files)
+        for q in files:
+            st = os.stat(q)
+            os.utime(q, ns=(st.st_mtime_ns - 10 ** 10, st.st_mtime_ns))
+        inv = sibling_guard(files)
+        with noatime_kernel():
+            cap.dir_census("139", world.manifest, ec.sha256_file(world.manifest), world.dirs,
+                           self.root / "census-noatime.json")
+        self.assertEqual(inv.atime_check()["moved"], [])
+
     def test_census_cli(self):
         world = self.ll5d_world()
         out = self.root / "cli-census.json"

@@ -1631,6 +1631,7 @@ class FetchTails(unittest.TestCase):
         (pw / "main/logs-table").mkdir()
         (pw / "main/ll5d_x").mkdir()
         (pw / "main/ll5d_x/run.json").write_text("{}\n")
+        (pw / "main/ll5d_x/atime-ar23-toy-1-2.json").write_text('{"moved": []}\n')   # re-smoke 3: the guard's numbers
         (pw / "main/logs/ll5d_x.err").write_text("x err\n")
         (pw / "main/logs/data-central.err").write_text("err line\n")
         (pw / "main/logs/data-central.out").write_text("the paired out line\n")
@@ -1662,6 +1663,9 @@ class FetchTails(unittest.TestCase):
             self.assertIn("main job 62995317\nrepeat job: none recorded (partial submit)\n", r.stdout)
             self.assertIn(f"== FILE {pw}/main/ll5d_x/run.json sha256={sha(b'{}' + bytes([10]))} bytes=3\n{{}}\n", r.stdout)
             self.assertIn("== TAIL main/logs/ll5d_x.err\nx err\n", r.stdout)
+            atime = b'{"moved": []}\n'
+            self.assertIn(f"== FILE {pw}/main/ll5d_x/atime-ar23-toy-1-2.json sha256={sha(atime)} bytes={len(atime)}\n"
+                          + atime.decode(), r.stdout)
             self.assertIn("== TAIL main/logs/data-central.err (no attempt directory)\nerr line\n", r.stdout)
             self.assertIn("== TAIL main/logs/data-central.out\nthe paired out line\n", r.stdout)
             self.assertIn("== TAIL main/logs-table/make-table.err\ntable err\n", r.stdout)
