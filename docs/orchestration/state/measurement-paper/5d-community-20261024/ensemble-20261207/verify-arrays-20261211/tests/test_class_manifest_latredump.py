@@ -377,12 +377,10 @@ class PastThePins(unittest.TestCase):
             with self.subTest(what):
                 self.refuses(edits)
 
-    @unittest.expectedFailure
     def test_a_marker_must_name_its_own_run_json_and_sums(self):
-        """GAP (reported to ibu-chi, MINOR): a done marker's products["run.json"] and sha256sums_sha256 are not tied to
-        the pinned run.json and SHA256SUMS of its own directory, so main's and repeat's markers swapped (pins moved
-        with them) pass: C-REPEAT's union/column digests are the same in both passes. Unreachable while the pins are
-        the fetch's; this test turns into an unexpected success when the cross-check lands."""
+        """tier3's GAP, closed by ibu-chi's cross-check: a done marker's products["run.json"] and sha256sums_sha256
+        must be its own directory's pinned run.json and SHA256SUMS, so main's and repeat's markers swapped (pins moved
+        with them) refuse, although C-REPEAT's union/column digests are the same in both passes."""
         e = ENDPOINTS[6]
         self.refuses({f"main/{e}/ensemble_data.done": FILES[f"repeat/{e}/ensemble_data.done"],
                       f"repeat/{e}/ensemble_data.done": FILES[f"main/{e}/ensemble_data.done"]})

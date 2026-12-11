@@ -13,13 +13,14 @@ data wrapper `ensemble_data.py`, so each endpoint's output directory has the (A)
 PW must resolve to exactly `PW_PATH`. Every file this hook reads is PINNED to the committed run-3 fetch
 (`FETCH`, its '== FILE' blocks): the three run records (`RECORDS`), the table (`TABLE_SHA`, latredump_login.sh's
 TSPEC) and, for each of the 20 endpoint directories, its done marker, SHA256SUMS and run.json (`ENDPOINT_FILES`).
-Each is read once (`read_pinned`), through descriptors: the PW opened O_DIRECTORY | O_NOFOLLOW, each directory below
-it opened relative to its parent (O_DIRECTORY | O_NOFOLLOW), the leaf O_NOFOLLOW | O_NONBLOCK, which must be a
-regular file with one link; the bytes hashed are the bytes parsed.
+Each is read once (`read_pinned`), through descriptors walked from `/`: every component of the PW and below it is
+opened relative to its parent (O_DIRECTORY | O_NOFOLLOW), the leaf O_NOFOLLOW | O_NONBLOCK, which must be a regular
+file with one link; the bytes hashed are the bytes parsed.
 Then, for each of the table's ten endpoints, in table order:
 - the main and repeat records each name it, with step rc 0 and (iv) PASS, on two different named nodes in the two
   passes' (different, named) Slurm jobs; c-repeat.json's row for it passes, with those nodes and jobs;
-- each pass's run.json names that pass's job and the endpoint's node;
+- each pass's run.json names that pass's job and the endpoint's node, and each done marker names its own directory's
+  pinned run.json and SHA256SUMS digests;
 - each done marker's side file and column are at the digests C-REPEAT compared bitwise (main first, repeat second);
 - its manifest row: member = the table's reference file name, reference_sha256 = its pin, attempt `main/<E>`;
 - its witness row: attempt `repeat/<E>` (every endpoint was repeated, so every member has a witness).
@@ -120,24 +121,32 @@ ENDPOINT_FILES = {   # generated from FETCH's '== FILE' blocks (each re-hashed):
     "repeat/Muon_Energy_MINOS_1/ensemble_data.done": "692332717c9d9b02d0af94c7423731302d63d573f0fdffc427e07cf139ebbf3e",
     "repeat/Muon_Energy_MINOS_1/run.json": "89133b26f75bde1a4d2aa15e8115844eb800a33d7af13db7a1619ddb54da207a",
 }
+#: the directory walk's flags: O_PATH on Linux needs only search permission on each directory, as a path lookup does
+#: (a 0711 ancestor such as /pscratch/sd/<x> stays walkable); O_RDONLY where there is no O_PATH (macOS, the tests)
+DIR_FLAGS = getattr(os, "O_PATH", os.O_RDONLY) | os.O_DIRECTORY
 Refused = cm.Refused
 obj = cm.obj
 
 
 def read_pinned(pw: Path, rel: str, digest: str) -> bytes:
-    """rel's bytes at digest, read through descriptors: the PW is opened once (O_DIRECTORY | O_NOFOLLOW) and every
-    component below it is opened relative to its parent's descriptor (directories O_DIRECTORY | O_NOFOLLOW, the leaf
-    O_NOFOLLOW | O_NONBLOCK, so neither a symlink swapped in at any level nor a FIFO is followed or waited on). The
-    leaf must be a regular file with one link; the bytes hashed are the bytes returned. Read-only opens: the guard's
-    audit hook admits them (it checks dir_fd on write-path events only)."""
+    """rel's bytes at digest, read through descriptors from the filesystem root: every component of the (resolved,
+    absolute) PW and of rel is opened relative to its parent's descriptor (directories O_DIRECTORY | O_NOFOLLOW, the
+    leaf O_NOFOLLOW | O_NONBLOCK), so no symlink at ANY level, even one swapped in mid-read, is followed, and a FIFO is
+    never waited on. The leaf must be a regular file with one link; the bytes hashed are the bytes returned. Every
+    descriptor taken is closed, each close attempted even if another fails. Read-only opens: the guard's audit hook
+    admits them (it checks dir_fd on write-path events only)."""
     parts = rel.split("/")
     if any(p in ("", ".", "..") for p in parts):
         raise Refused(f"{rel} is not a clean relative path")
-    fds = [os.open(pw, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)]
+    if not pw.is_absolute() or any(p in ("", ".", "..") for p in pw.parts[1:]):
+        raise Refused(f"{pw} is not a clean absolute path")
+    dirs = [*pw.parts[1:], *parts[:-1]]
+    fds = [-1] * (len(dirs) + 2)                     # every slot allocated before the first open
     try:
-        for p in parts[:-1]:
-            fds.append(os.open(p, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fds[-1]))
-        fds.append(os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-1]))
+        fds[0] = os.open("/", DIR_FLAGS)
+        for i, p in enumerate(dirs, 1):
+            fds[i] = os.open(p, DIR_FLAGS | os.O_NOFOLLOW, dir_fd=fds[i - 1])
+        fds[-1] = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-2])
         st = os.fstat(fds[-1])
         if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
             raise Refused(f"{pw / rel} is not a regular file with one link")
@@ -149,7 +158,11 @@ def read_pinned(pw: Path, rel: str, digest: str) -> bytes:
             chunks.append(b)
     finally:
         for fd in reversed(fds):
-            os.close(fd)
+            if fd >= 0:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
     raw = b"".join(chunks)
     if hashlib.sha256(raw).hexdigest() != digest:
         raise Refused(f"{pw / rel} is not the file the committed run-3 fetch holds ({digest})")
@@ -178,6 +191,9 @@ def attempt_files(pw: Path, attempt: str, ref_name: str, job: str, node: str, bi
     products = marker.get("products")
     if not isinstance(products, dict) or not all(isinstance(v, str) and cm.HEX.fullmatch(v) for v in products.values()):
         raise Refused(f"{attempt}: the done marker has no products map of sha256s")
+    if (products.get("run.json"), marker.get("sha256sums_sha256")) != (
+            ENDPOINT_FILES[f"{attempt}/run.json"], ENDPOINT_FILES[f"{attempt}/SHA256SUMS"]):
+        raise Refused(f"{attempt}: the done marker does not name its own directory's pinned run.json and SHA256SUMS")
     product, product_sha = cm.one(products, re.escape(f"product/{ref_name}"), "products", attempt)
     sfile, side_sha = cm.one(products, r"product/ensemble-union/[^/]+\.npz", "side files", attempt)
     column, column_sha = cm.one(products, r"product/ensemble-columns/[^/]+\.npz", "columns", attempt)
