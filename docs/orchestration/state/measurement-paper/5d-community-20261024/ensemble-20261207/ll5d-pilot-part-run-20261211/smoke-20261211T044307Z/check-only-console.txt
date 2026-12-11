@@ -1,0 +1,5 @@
+# connect_part.sh ebfeb2af2003fb957ba52d2d43fc699467509215ec68ba8fec198a2111c0b377 ACK-COV2D-LL5DSMOKE-20261211T044235Z smoke 0e13ea209b284bac43c03b1da0e630ffd40d6fe7 --check-only   (2026-12-11T04:42:5xZ, rc=0)
+blinding: 6 bound table files and the login snapshot name no .tape path
+pins: the 68 bound files are their blobs at M
+gates passed: launcher ebfeb2af2003fb957ba52d2d43fc699467509215ec68ba8fec198a2111c0b377, mode smoke, script dbb4acf9f2fe28f90bb53b86a761a640b6fece6060011dcd137269fcd0aedf88, token ACK-COV2D-LL5DSMOKE-20261211T044235Z, AC, cert 84337s
+check-only: no connect made
