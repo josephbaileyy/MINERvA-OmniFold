@@ -47,6 +47,9 @@ TABLE_STEP = "make-table"                   # run_arrays_a.table_step's step nam
 DEBUG_NAMES = {"uni": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"},
                "see": {"S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"}}
 LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
+#: run_arrays_a.job_names' class tag, cls[:3] (the test binds the two)
+CLASS_TAGS = {"universes": "uni", "seeds": "see"}
+ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)(?P<tag>[a-z0-9]{1,16})")
 
 
 class Unreadable(Exception):
@@ -186,8 +189,25 @@ def expected(job_id, kind, files, tag=None):
     return want, len(want), None
 
 
+def one_class(rows, files):
+    """The fetch is ONE class's (read 1 of the seeds widening, MAJOR 2): every fetched record that names a class (the
+    preflight, the debug receipt and marker, each run record) names the same one, of CLASS_TAGS; and every arrays-a
+    job name in the accounting carries that class's tag. A fetch mixing classes, or a job of another class, is
+    unreadable before any wave is checked. Returns the class, or None when no record names one yet (a live fetch);
+    the job tags must then still be one."""
+    classes = {d["class"] for d in files.values() if isinstance(d, dict) and "class" in d}
+    if len(classes) > 1 or not classes <= set(CLASS_TAGS):
+        raise Unreadable(f"the fetched records name the classes {sorted(map(str, classes))}, not one of {sorted(CLASS_TAGS)}")
+    tags = {m["tag"] for r in rows if (m := ANY_JOB.fullmatch(r["JobName"]))}
+    want = {CLASS_TAGS[c] for c in classes}
+    if len(tags) > 1 or (want and tags - want):
+        raise Unreadable(f"the job names carry the class tags {sorted(tags)}, not the records' {sorted(want)}")
+    return classes.pop() if classes else None
+
+
 def check(text):
     rows, files = sacct_rows(text), fetched_files(text)
+    one_class(rows, files)
     jobs = {}
     for r in rows:
         m = JOB.fullmatch(r["JobName"])

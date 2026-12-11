@@ -176,9 +176,16 @@ def committed(wrapper: Path, ref, what: str) -> bytes:
     return raw
 
 
+#: one tables/SHA256SUMS line, exactly as the login checks it (read 1 of the seeds widening, MINOR 3)
+SUMS_LINE = re.compile(r"([0-9a-f]{64})  ([A-Za-z0-9_.+-]+)")
+
+
 def committed_table(wrapper: Path, table_ref: dict, cls: str) -> None:
-    sums = [l.split() for l in (wrapper / PKG / "tables" / "SHA256SUMS").read_text().splitlines() if l.strip()]
-    want = [s[0] for s in sums if len(s) == 2 and s[1] == table_name(cls)]
+    lines = (wrapper / PKG / "tables" / "SHA256SUMS").read_text().splitlines()
+    sums = [SUMS_LINE.fullmatch(l) for l in lines]
+    if not lines or not all(sums) or len({m[2] for m in sums}) != len(sums):
+        raise Refused("tables/SHA256SUMS is not one '<sha256>  <name>' line per table, each name once")
+    want = [m[1] for m in sums if m[2] == table_name(cls)]
     if len(want) != 1 or table_ref["sha256"] != want[0]:
         raise Refused(f"the table {table_ref['sha256']} is not the committed tables/SHA256SUMS' {table_name(cls)} {want}")
 

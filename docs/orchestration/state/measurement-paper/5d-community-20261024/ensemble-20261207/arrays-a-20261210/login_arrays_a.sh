@@ -149,12 +149,12 @@ echo "wrapper porcelain=[$st] head=$h"
 # --- BOUND (written by fill_arrays_a_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
 cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
-56533d0b217a40e6ae28cfa111643b9ac072d34f1ab4cc845c654a3d9803a8e0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
+350ac43824db367370ca972a7b44d59b2389842f5819c1b30c48ec291a39adce  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 7ac77382c20c984c19b95892336ae9c2bcee475d1cdf1900f66cb9ed034a3374  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-e3e1ab705d3e7b34102d2fdc91141368028d623bb2ec931222043c240df5f2ad  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
+5ff656e9fbc77c5e22a8e7cd7fcadd988830dc2e0b1171991f375f1d565b5cb2  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 18020c487a57fbd4294dadb4394e0670114cea72643bc645de8a73cb781ba156  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
-5e4db2df76e00ee4ba28c9f358d7c4a31cb3347658b8cfa9917ef705baa05986  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
-c727a797ed815b53e5711d8136299b2204151e3393e795a8af543beed113da3c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
+2c6c6983d8e435497ba9c5c4fd442adfd0d3f4219a362c2bfa3e9b98d930fea7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
+5a37ad597ab8b6e29f3567e0ace17e0a78e66c7f62370ad0670e66a4ebc335be  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
 0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json
 7c1b94e542d08f12be435906165a06c4a33cf0aa6fb2aa3542b1609d5ddb4967  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py
 108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
@@ -181,8 +181,11 @@ echo "producer $PRODUCER porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$PRODUCER" ] || stop "producer $PRODUCER is not clean at its commit"
 TN=arrays-a-$CLS.json
 cp "$W/$HERE/tables/$TN" "$PW/tables/$TN" && chmod 0400 "$PW/tables/$TN" || stop "copy the class table"
-tsha=$(awk -v t="$TN" '$2 == t {print $1}' "$W/$HERE/tables/SHA256SUMS")
-[ "$(awk -v t="$TN" '$2 == t' "$W/$HERE/tables/SHA256SUMS" | wc -l)" -eq 1 ] || stop "tables/SHA256SUMS names $TN not exactly once"
+SUMS=$W/$HERE/tables/SHA256SUMS   # one '<sha256>  <name>' line per table, each name once (run_arrays_a.SUMS_LINE)
+[ -s "$SUMS" ] && ! grep -q -v -E -x '[0-9a-f]{64}  [A-Za-z0-9_.+-]+' "$SUMS" \
+  && [ -z "$(cut -c67- "$SUMS" | sort | uniq -d)" ] || stop "tables/SHA256SUMS is not one '<sha256>  <name>' line per table"
+tsha=$(awk -v t="$TN" '$2 == t {print $1}' "$SUMS")
+[ "$(awk -v t="$TN" '$2 == t' "$SUMS" | wc -l)" -eq 1 ] || stop "tables/SHA256SUMS names $TN not exactly once"
 (cd "$PW/tables" && printf '%s  %s\n' "$tsha" "$TN" | sha256sum -c -) || stop "the class table is not tables/SHA256SUMS' $TN line"
 [[ $tsha =~ ^[0-9a-f]{64}$ ]] || stop "tables/SHA256SUMS names no $TN"
 tp=$("$PYL" -I -B -c 'import json, sys; print(json.load(open(sys.argv[1]))["producer_commit"])' "$PW/tables/$TN") \
