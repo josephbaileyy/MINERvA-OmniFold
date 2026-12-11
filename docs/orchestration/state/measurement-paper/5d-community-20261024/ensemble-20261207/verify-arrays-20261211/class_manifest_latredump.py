@@ -19,7 +19,8 @@ file with one link; the bytes hashed are the bytes parsed.
 Then, for each of the table's ten endpoints, in table order:
 - the main and repeat records each name it, with step rc 0 and (iv) PASS, on two different named nodes in the two
   passes' (different, named) Slurm jobs; c-repeat.json's row for it passes, with those nodes and jobs;
-- each pass's run.json names that pass's job and the endpoint's node;
+- each pass's run.json names that pass's job and the endpoint's node, and each done marker names its own directory's
+  pinned run.json and SHA256SUMS digests;
 - each done marker's side file and column are at the digests C-REPEAT compared bitwise (main first, repeat second);
 - its manifest row: member = the table's reference file name, reference_sha256 = its pin, attempt `main/<E>`;
 - its witness row: attempt `repeat/<E>` (every endpoint was repeated, so every member has a witness).
@@ -186,6 +187,9 @@ def attempt_files(pw: Path, attempt: str, ref_name: str, job: str, node: str, bi
     products = marker.get("products")
     if not isinstance(products, dict) or not all(isinstance(v, str) and cm.HEX.fullmatch(v) for v in products.values()):
         raise Refused(f"{attempt}: the done marker has no products map of sha256s")
+    if (products.get("run.json"), marker.get("sha256sums_sha256")) != (
+            ENDPOINT_FILES[f"{attempt}/run.json"], ENDPOINT_FILES[f"{attempt}/SHA256SUMS"]):
+        raise Refused(f"{attempt}: the done marker does not name its own directory's pinned run.json and SHA256SUMS")
     product, product_sha = cm.one(products, re.escape(f"product/{ref_name}"), "products", attempt)
     sfile, side_sha = cm.one(products, r"product/ensemble-union/[^/]+\.npz", "side files", attempt)
     column, column_sha = cm.one(products, r"product/ensemble-columns/[^/]+\.npz", "columns", attempt)
