@@ -1,10 +1,10 @@
 # C6 receipt: final-members-20261210/c6/test_c6_roots.py
-# tree base (HEAD before this commit): 0df53e00c36d6d85a2ca713fa03fd3dd78e9f5ff
+# tree base (HEAD before this commit): 0bdaf02d5d6f36a43c65a8aa02c9d0b10870e818
 # test sha256: 12a4f107f6ef73a1918cce5320afdd37847865970dcd45df0354c10e7bd45d96
 # kit sha256: 6abbeddb0744b833916a67a7068bb09d04a44f8bbc9cc2a745eff819e79365f6
 # python: /Users/josephbailey/miniconda3/bin/python3 3.12.2
 # host: Darwin arm64; nice 19; OMP/OPENBLAS/MKL threads 1
-# utc: 2026-12-11T07:34:10Z
+# utc: 2026-12-11T07:36:22Z
 test_the_period_row_reads_lie_inside_the_real_roots (__main__.EnsembleDataRows.test_the_period_row_reads_lie_inside_the_real_roots) ... ok
 test_the_rows_input_roots_are_the_packages_check_list (__main__.EnsembleDataRows.test_the_rows_input_roots_are_the_packages_check_list) ... ok
 test_without_the_periods_root_the_real_check_stops (__main__.EnsembleDataRows.test_without_the_periods_root_the_real_check_stops) ... ok
@@ -12,6 +12,6 @@ test_each_wrapper_row_parses_in_its_real_module (__main__.WrapperRows.test_each_
 F3. Red means a wrapper gained a roots guard: add a K3 roots check for its rows, then move this line. ... ok
 The writer_parse routing matches the modules: only ens_s5n_pseudo defines split_candidate. ... ok
 test_without_out_the_real_parse_exits (__main__.WrapperRows.test_without_out_the_real_parse_exits) ... usage: test_c6_roots.py --out OUT --tag TAG --pseudo-seeds PSEUDO_SEEDS
-Ran 7 tests in 0.250s
+Ran 7 tests in 0.249s
 OK
 rc=0
