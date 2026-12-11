@@ -333,7 +333,7 @@ exit ${{T_DRV:-0}}''')
     def test_refusals(self):
         cases = {
             "M": (self.prod_pw, ("abc", CLS, "first", "T:x", "P:x", "R:x")),
-            "class": (self.prod_pw, (M, "seeds", "first", "T:x", "P:x", "R:x")),
+            "class": (self.prod_pw, (M, "spectators", "first", "T:x", "P:x", "R:x")),
             "pass": (self.prod_pw, (M, CLS, "preflight", "T:x", "P:x", "R:x")),
             "debug with a plan": (self.dbg_pw, (M, CLS, "debug", "T:x", "P:x")),
             "production without the receipt": (self.prod_pw, (M, CLS, "first", "T:x", "P:x")),
@@ -650,7 +650,7 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ("STOP M is not 40 hex", ("abc", "debug", CLS), {}),
             "mode": ("STOP mode must be debug or submit", (M, "fetch", CLS), {}),
-            "class": ("STOP class must be universes", (M, "debug", "seeds"), {}),
+            "class": ("STOP class must be universes or seeds", (M, "debug", "spectators"), {}),
             "debug with a receipt": ("STOP usage: <M> debug <class>", (M, "debug", CLS, rec), {}),
             "submit without one": ("STOP usage: <M> submit", (M, "submit", CLS), {}),
             "a receipt outside a debug PW": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("ensemble-debug-arraysa", "ensemble-arraysa")), {}),
@@ -854,12 +854,14 @@ exec {sys.executable} "$@"''')
     def test_the_cancel_names_reach_no_other_lanes_job(self):
         src = (PKG_DIR / "login_arrays_a.sh").read_text()
         [pat] = re.findall(r"^NAME_RE='([^']+)'", src, flags=re.M)
-        ours = set(ra.job_names(CLS).values())
-        self.assertEqual(ours, {"ensarradbg_uni", *NAMES})
+        ours = {n for c in ra.CLASSES for n in ra.job_names(c).values()}
+        self.assertEqual(ours, {"ensarradbg_uni", *NAMES, "ensarradbg_see", "ensarra_first_see", "ensarra_main_see",
+                                "ensarra_rep_see"})
         self.assertEqual({n for n in ours if re.fullmatch(pat, n)}, ours)
         foreign = {"enspilot_main", "ensrepilot_main", "latredump", "cov2d", "cov2d_writer", "ensll5d_rerun_main",
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",
-                   "ensarra_main_uni2", "xensarra_main_uni", "ensarradbg_see", "fs4_t0_full"}
+                   "ensarra_main_uni2", "xensarra_main_uni", "ensarradbg_spe", "ensarra_main_see2", "ensarra_rep_se",
+                   "ensarra_first_seeds", "fs4_t0_full"}
         listed = subprocess.run(["git", "-C", str(REPO), "ls-files", "*.sh"], capture_output=True, text=True,
                                 check=True).stdout.split()
         for rel in listed:
@@ -1015,7 +1017,7 @@ exec /bin/date "$@"''')
         self.assertEqual(self.go("0" * 64, t, "debug", M, CLS).returncode, 3)
         self.assertEqual(self.go(self.sha, "nope", "debug", M, CLS).returncode, 2)
         self.assertEqual(self.go(self.sha, "ACK-COV2D-T2", "debug", M, CLS).returncode, 3)
-        for bad in (("debug", "abc", CLS), ("debug", M, "seeds"), ("debug", M), ("submit", M, CLS),
+        for bad in (("debug", "abc", CLS), ("debug", M, "spectators"), ("debug", M), ("submit", M, CLS),
                     ("submit", M, CLS, self.rec.replace("-debug", "")),
                     ("submit", M, CLS, self.rec.replace("arraysa-universes", "ll5d-rerun")),
                     ("submit", M, CLS, self.rec + "; rm -rf ~"), ("fetch", "ensemble-arraysa-universes-x"),
