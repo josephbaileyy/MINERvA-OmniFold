@@ -42,6 +42,12 @@ def main(argv=None):
     if PLAN.get("sleep"):
         Path(out.parent / "reader-sleeping").write_text("1")
         time.sleep(PLAN["sleep"])
+    if PLAN.get("ctypes"):
+        try:
+            import ctypes
+            ctypes.CDLL(None)                         # the event numpy's import makes; refused after the load
+        except OSError:
+            pass
     w = PLAN.get("write")
     if w:
         try:
@@ -154,7 +160,10 @@ class SecondReader(unittest.TestCase):
             th.join(timeout=30)
         self.rc = p.returncode
         gj = self.out / "guard.json"
-        self.rec = json.loads(gj.read_text()) if gj.is_file() else None
+        try:
+            self.rec = json.loads(gj.read_text()) if gj.is_file() else None
+        except ValueError:                            # a planted guard.json is not the guard's
+            self.rec = None
         return self.rc
 
     def reader_called(self):
@@ -341,6 +350,14 @@ class SecondReader(unittest.TestCase):
     def test_a_reader_write_to_the_earlier_manifest_is_blocked(self):
         self.assertEqual(self.go({"write": str(self.manifest)}), 4)
         self.assertTrue(any("class-manifest.tsv" in b for b in self.rec["blocked"]), self.rec["blocked"])
+
+    def test_ctypes_after_the_reader_is_loaded_is_blocked(self):
+        self.assertEqual(self.go({"ctypes": True}), 4, self.se)
+        self.assertTrue(any(b.startswith("ctypes.dlopen") for b in self.rec["blocked"]), self.rec["blocked"])
+
+    def test_a_planted_guard_json_makes_the_exit_2(self):
+        self.assertEqual(self.go({"write": str(self.out / "guard.json")}), 2, self.so + self.se)
+        self.assertIn("guard.json not written", self.se)
 
     def test_a_reader_write_to_a_product_is_blocked(self):
         self.assertEqual(self.go({"write": str(self.product)}), 4)

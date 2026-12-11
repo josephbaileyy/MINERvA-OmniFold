@@ -416,7 +416,7 @@ def reader_callee(argv: list):
     except (Exception, SystemExit) as exc:          # noqa: BLE001
         return f"exception {type(exc).__name__} loading the second reader: {exc}"
     finally:
-        LOADING.clear()
+        del LOADING[:]                                # the load window closes (as callees' LOADING.clear())
     rc, _ = call(sr.main, argv)
     return rc
 
@@ -532,8 +532,9 @@ def run(a) -> int:
                     pass
     else:
         why = "out/ was not made by this run"
-    code = (exit_code_sr(rc_m, rec["second_reader_json"], same, written) if sr is not None else
-            exit_code(rc_m, rc_v, same, written))     # recomputed: a blocked guard.json open is a 4, not a 2
+    code = exit_code(rc_m, rc_v, same, written)       # recomputed: a blocked guard.json open is a 4, not a 2
+    if sr is not None:
+        code = exit_code_sr(rc_m, rec["second_reader_json"], same, written)   # the same, in this mode
     summary = {"guard": "PASS" if code == 0 else "NOT PASS", "exit": code, "census_unchanged": same,
                "blocked": len(BLOCKED)}
     summary.update({"mode": "second-reader", "reader_rc": rc_m} if sr is not None else

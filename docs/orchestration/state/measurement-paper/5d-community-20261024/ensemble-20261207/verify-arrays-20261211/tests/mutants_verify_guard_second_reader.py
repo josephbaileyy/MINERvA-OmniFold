@@ -66,6 +66,9 @@ mut("final-exit-uses-verify-code", "if sr is not None else\n            exit_cod
 mut("mode-args-check-dropped", '    if (a.mode == "second-reader") != all(', '    if False and (a.mode == "second-reader") != all(')
 mut("verify-mode-accepts-sr-args", '            (a.mode == "verify" and any(x is not None for x in sr_args)):',
     "            False:")
+mut("sr-load-window-never-closes", "        del LOADING[:]", "        pass")
+mut("sr-exit-not-recomputed", '        code = exit_code_sr(rc_m, rec["second_reader_json"], same, written)',
+    '        code = rec["exit"]')
 # the record
 mut("record-by-vdir-empty", '"write_lock_changed_by_prior_vdir": sr["by_vdir"],', '"write_lock_changed_by_prior_vdir": {},')
 mut("record-keeps-verifier-rc", '("class_manifest", "verifier", "class_manifest_rc", "verifier_rc", "argv_mismatch")',
