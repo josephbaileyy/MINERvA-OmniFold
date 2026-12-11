@@ -276,6 +276,34 @@ class SecondReader(unittest.TestCase):
                 self.assertTrue(any(s in self.se for s in ("allowed shape", "is not inside", "not absolute")),
                                 f"{flag} {val}: refused for another reason: {self.se}")
 
+    def test_real_files_of_the_wrong_shape_refuse_on_shape_alone(self):
+        """Each path exists, is plain and has the given sha, so only the shape rule can refuse it."""
+        os.chmod(self.old / "out", 0o755)
+        wrong_tail = self.old / "out" / "class-repeats.tsv"
+        wrong_tail.write_bytes(self.manifest.read_bytes())
+        os.chmod(self.old / "out", 0o555)
+        os.chmod(self.pw, 0o755)
+        os.chmod(self.pw / "main", 0o755)
+        os.chmod(self.pw / "main" / "task-0", 0o755)
+        wrong_dir = self.pw / "main" / "task-0" / "of_inputs_5d.table.npz"
+        wrong_dir.write_bytes(self.table.read_bytes())
+        for q, m in ((wrong_dir, 0o444), (wrong_tail, 0o644), (self.pw / "main" / "task-0", 0o555),
+                     (self.pw / "main", 0o555), (self.pw, 0o555)):   # relock what was opened; the earlier VDIR stays writable
+            os.chmod(q, m)
+        for flag, path, shaflag in (("--manifest", wrong_tail, "--expect-manifest-sha256"),
+                                    ("--table", wrong_dir, "--expect-table-sha256")):
+            with self.subTest(flag=flag):
+                self.go(argv=self.argv(**{flag: str(path), shaflag: sha(path)}))
+                self.assertRefusedBeforeReader("allowed shape")
+
+    def test_verify_mode_refuses_any_single_second_reader_argument(self):
+        for k in ("--manifest", "--expect-manifest-sha256", "--table", "--expect-table-sha256"):
+            with self.subTest(k=k):
+                argv = ["--pw", str(self.pw), "--class", CLS, "--vdir", str(self.vdir), k,
+                        str(self.manifest) if k in ("--manifest", "--table") else "a" * 64]
+                self.go(argv=argv)
+                self.assertRefusedBeforeReader("takes none of them")
+
     def test_a_manifest_that_is_not_a_regular_file_refuses(self):
         os.chmod(self.old / "out", 0o755)
         self.manifest.unlink()
