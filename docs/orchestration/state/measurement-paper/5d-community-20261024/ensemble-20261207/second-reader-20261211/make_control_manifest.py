@@ -2,7 +2,8 @@
 only from the committed fetch receipt (``pilot-c-run-20261209/submit-fetch-20261210T093229Z/s.out``), whose sha256
 listing gives every product, side file and column with its digest.
 
-It writes the ``ensemble-class-manifest/2`` form that second_reader.py reads. The columns the reader does not use
+It writes the ``ensemble-class-manifest/2`` form that second_reader.py reads, one per kind: control-manifest-A.tsv
+(the 5 data attempts, with columns) and control-manifest-B.tsv (the 3 capture attempts, side-only). The columns the reader does not use
 (reference, done, attempt, rejected_attempts, rerun) are ``-``: this is a control manifest for the reader, not a class
 manifest for the class verifier. It also writes the fetch list: every file the reader will open (the manifest's files
 and the one table), with its sha256, relative to the pass root.
@@ -35,8 +36,8 @@ def listing(text: str) -> dict:
     return out
 
 
-def rows(files: dict) -> tuple[list, dict]:
-    lines, fetch = [], {TABLE: files[TABLE]}
+def rows(files: dict) -> tuple[dict, dict]:
+    lines, fetch = {"A": [], "B": []}, {TABLE: files[TABLE]}
     for a in ATTEMPTS:
         base = f"{a}/product/" if a[:2] in ("m1", "m2", "m3", "m4") else f"{a}/"     # data members write under product/
         sides = [k for k in files if k.startswith(base + "ensemble-union/") and k.endswith(".union.npz")]
@@ -51,7 +52,7 @@ def rows(files: dict) -> tuple[list, dict]:
             raise SystemExit(f"{a}: a column {'without' if has_column else 'missing for'} a data member")
         cells = [a, "-", "-", "-", product, files[product], sides[0], files[sides[0]],
                  column if has_column else "-", files[column] if has_column else "-", "-", "-", "-"]
-        lines.append("\t".join(cells))
+        lines["A" if has_column else "B"].append("\t".join(cells))
         fetch.update({product: files[product], sides[0]: files[sides[0]]})
         if has_column:
             fetch[column] = files[column]
@@ -61,10 +62,11 @@ def rows(files: dict) -> tuple[list, dict]:
 def main(argv) -> int:
     receipt, out = Path(argv[1]), Path(argv[2])
     lines, fetch = rows(listing(receipt.read_text(encoding="utf-8", errors="replace")))
-    (out / "control-manifest.tsv").write_text("# ensemble-class-manifest/2\n" + "\t".join(COLUMNS) + "\n"
-                                              + "".join(x + "\n" for x in lines))
+    for kind, rows_k in sorted(lines.items()):
+        (out / f"control-manifest-{kind}.tsv").write_text("# ensemble-class-manifest/2\n" + "\t".join(COLUMNS) + "\n"
+                                                          + "".join(x + "\n" for x in rows_k))
     (out / "control-fetch.sha256").write_text("".join(f"{s}  {k}\n" for k, s in sorted(fetch.items())))
-    print(f"{len(lines)} members, {len(fetch)} files")
+    print(f"{len(lines['A'])} A + {len(lines['B'])} B members, {len(fetch)} files")
     return 0
 
 

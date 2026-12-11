@@ -1,0 +1,5 @@
+# ensemble-class-manifest/2
+member	reference_sha256	done	done_sha256	product	product_sha256	side	side_sha256	column	column_sha256	attempt	rejected_attempts	rerun_sha256
+m5	-	-	-	m5/cal_GENIE_2_12_10_CV_s1220000.npz	59d4cc47b32118d39ce42301e93fc8e23908717ed97995807d7b15f4852bbad9	m5/ensemble-union/cal_GENIE_2_12_10_CV_s1220000.union.npz	f0780285399119971846d8b0922f1daeb4712c3badd9f51f69936cdb100eddaf	-	-	-	-	-
+m6	-	-	-	m6/nominal_a0_s800000.npz	e21338269cafc3143f413fac8a35eb2bdac65398e1be4ce9afab512b7e178afa	m6/ensemble-union/nominal_a0_s800000.union.npz	7be6eb1d4b099e55621296f0942b81b9b86dc5edf3bafc6f356d2743a10dc0d0	-	-	-	-	-
+m7	-	-	-	m7/L-5D-PV_e_closure_nuwro.npz	eb03eaeedd3f78e6f6227752841974d35e32a74bd3fd7895f3d01e776fa2243b	m7/ensemble-union/L-5D-PV_e_closure_nuwro.union.npz	1ce1d229ada9feb92c93dd6f8aa7df3335da4c9822dd7c8247f27ad29858f914	-	-	-	-	-

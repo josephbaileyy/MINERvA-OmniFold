@@ -6,39 +6,31 @@ Independence. This file imports none of the writers' or graders' cell code (``en
 that. It takes its conventions from ENSEMBLE-DECLARATION.md §3 and §5 and from the stored files themselves:
 
 * the grids. The union pT edges are §3.3's list. Our pT edges are those minus {0.075, 0.325, 0.475}; MINERvA's
-  published pT edges are those minus {0.07, 0.33, 0.47}. The other four axes are the side file's ``union_edges_1..4``.
-  The fine and union edges must hash to the side file's ``fine_edges_sha256`` and ``union_edges_sha256``: sha256 over
-  each axis as float64 little-endian, prefixed by its length as int64 little-endian;
+  published pT edges are those minus {0.07, 0.33, 0.47}. The other four axes are pinned here (FINE_REST). Both grids
+  must also hash to the side file's ``fine_edges_sha256`` and ``union_edges_sha256``;
 * the 16 cells (R00-R15). Each fine cell goes, by its centre, into the one reporting cell whose ``box`` in the H2
-  definition contains it, or into none. The resulting map, as int32 little-endian, must hash to the definition's own
+  definition contains it, or into none. The map, as int32 little-endian, must hash to the definition's own
   ``fine_map_sha256_int32le``. U16 sums value × cell volume over a reporting cell's fine cells;
-* the union histogram (§3.3). A row's fine cell f and union cell u come from its five truth coordinates, binned per
-  axis with each bin [lo, hi) except the last, which also holds its upper edge. φ_f = xsec_flat_f · vol_f / Σ_{r∈f} w_r
-  where xsec_flat_f ≠ 0, and 0 elsewhere. union_xsec_u = Σ_{r∈u} w_r φ_{f(r)} / vol_u;
+* the union histogram (§3.3). Rows are binned per axis, each bin [lo, hi) except the last, which also holds its upper
+  edge. φ_f = xsec_flat_f · vol_f / Σ_{r∈f} w_r where xsec_flat_f ≠ 0, and 0 elsewhere;
+  union_xsec_u = Σ_{r∈u} w_r φ_{f(r)} / vol_u;
 * the published projection: the union density integrated over the three hadronic axes and over the union pT bins
-  inside each published pT bin, divided by ΔpT · Δp∥ (14 × 16); and, per hadronic cell, the 5D grid on the published
-  pT edges (14 × 16 × 7 × 7 × 6).
+  inside each published pT bin, divided by ΔpT · Δp∥ (14 × 16); and its 5D form per hadronic cell;
+* the product identity (§5 C-LINK), recomputed from the product's own arrays and meta.
 
-What it checks, each against a named bound:
-
-* IDENTITY. Every input file's sha256. The column's header (C-ROW, by this file's code): ``n_rows``, ``entry_sha256``
-  (``entry`` as uint32 LE), ``table_sha256`` (the table file), and ``definition`` and ``input_npz_sha256`` equal the
-  table meta's. The column's array dtype equals its meta's ``dtype``. The side file's and the column's
-  ``product_identity_sha256`` are equal.
-* FINE-INDEX. This file's fine index of every row equals the table's ``fine_index`` exactly.
-* UNION-ROWS. The union histogram re-derived from the table and column equals the side file's ``union_xsec`` per cell,
-  to 1e-12 relative (§3.3's re-sum; §5's C-UNION bound). Data classes only: they have a column.
-* CELLS-16. U16 applied to the product's ``xsec_flat``, to the side file's ``union_xsec`` and, with a column, to the
-  re-derived union. All three agree to 1e-12 relative per cell: φ_f re-sums to the fine cell for any row weights.
-  The same holds for ``xtrue_flat`` against ``union_xtrue`` where the product saves one.
-* PUBLISHED. The published projection from the side file and, with a column, from the re-derived union agree per bin to
-  1e-12 relative. Both 2D and 5D are compared. The 2D values are written out for later comparisons (proj5d).
+What it checks, each against 1e-12 in the writers' form max |x/ref − 1| (x exactly 0 where ref is 0), the reference
+being the writer's stored value: C-LINK of the side file; the 16 cells from the side file against the product's (and
+the xtrue pair); and, for (A) members with a column, the column's identity (C-ROW, C-LINK), the table's fine index,
+the union re-derived from the rows against the side file, its 16 cells against the product's, and its published
+projection (2D and 5D) against the side file's. A (B) member has no column: its projection is the side file's own,
+not re-derived, and its record says ``scope: side-only``. See README.md for what a PASS can and cannot cover.
 
 Per class, from the class manifest (``ensemble-class-manifest/2``, the class verifier's, parsed here by this file's
-own code). Every file is checked against its manifest sha256 before it is read. Each column's table is found among
-``--tables`` by the column's ``table_sha256``; a table is read and binned once per class.
+own code). Every file is read once, hashed, and parsed from those bytes; the digest must be the manifest's.
+Each column's table is found among ``--tables`` by the column's ``table_sha256``; a table is read and binned once per
+class.
 
-    python3 -I -B second_reader.py --manifest M.tsv --expect-manifest-sha256 SHA --root DIR \
+    python3 -I -B second_reader.py --manifest M.tsv --expect-manifest-sha256 SHA --root DIR --kind A|B \
         --definition nd-unfolding/pv-ladder/readouts/h2_definition.json [--tables T.npz ...] --out record.json
 
 With ``--verdicts-only`` the record keeps each check's max_rel and verdict and omits the values (the 16 cells and the
@@ -51,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import sys
 from pathlib import Path
@@ -65,6 +58,14 @@ PUBLISHED_ONLY = (0.075, 0.325, 0.475)  # MINERvA's edges that ours do not have
 OUR_PT = tuple(x for x in UNION_PT if x not in PUBLISHED_ONLY)
 PUB_PT = tuple(x for x in UNION_PT if x not in OURS_ONLY)
 AXES = ("pt", "pz", "eavail", "q3", "W")
+#: The fine grid's other four axes (s5p_stage1_inspect.FINE; a test checks they are equal). The fine pT axis is OUR_PT.
+FINE_REST = ((1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 15.0, 20.0, 40.0, 60.0),
+             (0.0, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 100.0),
+             (0.0, 0.2, 0.4, 0.6, 0.8, 1.2, 2.0, 100.0),
+             (0.0, 1.1, 1.4, 1.8, 2.2, 3.0, 100.0))
+#: ENSEMBLE-DECLARATION.md §5, the six per-run fields, removed from a product's meta before its identity is taken.
+PER_RUN = ("slurm_job", "slurm_step", "seconds_load", "seconds_unfold", "refinement.seconds", "peak_rss_kib")
+DEFINITIONS = ("135", "139")
 TRUTH = tuple(f"truth_{a}" for a in AXES)
 DEFINITION_SHA256 = "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
 N_CELLS = 16
@@ -86,16 +87,48 @@ def file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def load_npz(path: Path) -> tuple[dict, dict]:
-    """(arrays, meta) of an npz, with no pickle; meta is the JSON in its 0-d ``meta`` member, or {}."""
-    with np.load(path, allow_pickle=False) as z:
+def load_npz(path: Path, expect_sha256: str | None = None) -> tuple[str, dict, dict]:
+    """(sha256, arrays, meta) of an npz: its bytes are read ONCE, hashed, and parsed from those same bytes, so the
+    digest is of what was parsed. No pickle. arrays keeps the ``meta`` member; meta is its JSON, or {}."""
+    raw = path.read_bytes()
+    sha = hashlib.sha256(raw).hexdigest()
+    if expect_sha256 is not None and sha != expect_sha256:
+        raise Refused(f"{path.name}: sha256 {sha}, expected {expect_sha256}")
+    with np.load(io.BytesIO(raw), allow_pickle=False) as z:
         arrays = {k: z[k] for k in z.files}
+    del raw
     meta = {}
     if "meta" in arrays:
-        meta = json.loads(str(arrays.pop("meta")))
+        meta = json.loads(str(arrays["meta"]))
         if not isinstance(meta, dict):
             raise Refused(f"{path.name}: meta is not a JSON object")
-    return arrays, meta
+    return sha, arrays, meta
+
+
+def drop_dotted(meta: dict, dotted: str) -> None:
+    head, _, rest = dotted.partition(".")
+    if head in meta:
+        if not rest:
+            del meta[head]
+        elif isinstance(meta[head], dict):
+            drop_dotted(meta[head], rest)
+
+
+def product_identity(arrays: dict) -> str:
+    """C-LINK's product identity, by the declaration's definition (§5 C-LINK; the PER_RUN fields): every non-meta array
+    as [name, dtype, shape, byte length] JSON, a NUL and its C-order bytes, in name order; then b"meta\\0" and the
+    meta without the per-run fields as compact sorted JSON."""
+    h = hashlib.sha256()
+    for name in sorted(k for k in arrays if k != "meta"):
+        a = np.ascontiguousarray(arrays[name])
+        raw = a.tobytes()
+        h.update(json.dumps([name, a.dtype.str, list(a.shape), len(raw)]).encode() + b"\0" + raw)
+    if "meta" in arrays:
+        meta = json.loads(str(arrays["meta"]))
+        for f in PER_RUN:
+            drop_dotted(meta, f)
+        h.update(b"meta\0" + json.dumps(meta, sort_keys=True, separators=(",", ":")).encode())
+    return h.hexdigest()
 
 
 def digest_edges(edges) -> str:
@@ -144,6 +177,9 @@ def grids(side_arrays: dict, side_meta: dict) -> tuple[list, list]:
     union = [np.asarray(side_arrays[f"union_edges_{k}"], np.float64) for k in range(5)]
     if not np.array_equal(union[0], np.asarray(UNION_PT)):
         raise Refused("the side file's union pT edges are not §3.3's")
+    for k, want in enumerate(FINE_REST, start=1):
+        if not np.array_equal(union[k], np.asarray(want)):
+            raise Refused(f"the side file's {AXES[k]} edges are not the fine grid's")
     fine = [np.asarray(OUR_PT, np.float64)] + union[1:]
     for name, edges in (("fine", fine), ("union", union)):
         got = digest_edges(edges)
@@ -206,8 +242,9 @@ def sixteen(values_flat: np.ndarray, vol_flat: np.ndarray, cell_of: np.ndarray) 
 
 
 def load_rows(table: Path, fine: list, union: list) -> dict:
-    """A table, read once and binned once onto both grids; shared by every member whose column names its sha256."""
-    arrays, meta = load_npz(table)
+    """A table, read once and binned once onto both grids; shared by every member whose column names its sha256.
+    Its sha256 is of the bytes parsed here."""
+    sha, arrays, meta = load_npz(table)
     entry = np.asarray(arrays["entry"])
     if entry.dtype.kind not in "ui" or (entry.size and (entry.min() < 0 or entry.max() >= 2 ** 32)):
         raise Refused(f"{table.name}: entry is not uint32-representable")
@@ -217,15 +254,16 @@ def load_rows(table: Path, fine: list, union: list) -> dict:
     if np.any((fi >= 0) != (ui >= 0)):
         raise Refused(f"{table.name}: a row is inside one grid and outside the other")
     differ = int(np.count_nonzero(fi != np.asarray(arrays["fine_index"], np.int64)))
-    return {"path": str(table), "sha256": file_sha256(table), "meta": meta, "n_rows": int(entry.size),
+    return {"path": str(table), "sha256": sha, "meta": meta, "n_rows": int(entry.size),
             "entry_sha256": hashlib.sha256(entry.astype("<u4").tobytes()).hexdigest(),
-            "grids_sha256": [digest_edges(fine), digest_edges(union)], "fi": fi, "ui": ui,
+            "grids_sha256": [digest_edges(fine), digest_edges(union)], "fi": fi.astype(np.int32),
+            "ui": ui.astype(np.int32),
             "fine_index": {"rows": int(fi.size), "differ": differ, "pass": differ == 0}}
 
 
 def union_from_rows(rows: dict, w, xsec_flat, fine, union) -> np.ndarray:
     """§3.3's union histogram from the table's rows and a column's weights, by this file's binning."""
-    fi, ui = rows["fi"], rows["ui"]
+    fi, ui = rows["fi"].astype(np.int64), rows["ui"].astype(np.int64)
     if w.shape != fi.shape:
         raise Refused(f"the column has {w.size} rows, the table {fi.size}")
     vol_f = cell_volume(fine).ravel()
@@ -265,36 +303,41 @@ def published_5d(H: np.ndarray, union: list) -> np.ndarray:
     return out / cell_volume([pub] + list(union[1:]))
 
 
-def compare(a, b, rtol=RTOL) -> dict:
-    """Per-element relative difference |a − b| / max(|a|, |b|) over elements where either is non-zero."""
-    a = np.asarray(a, np.float64).ravel()
-    b = np.asarray(b, np.float64).ravel()
-    if a.shape != b.shape:
-        return {"pass": False, "why": f"shapes {a.shape} and {b.shape}"}
-    scale = np.maximum(np.abs(a), np.abs(b))
-    nz = scale > 0
-    rel = np.zeros_like(scale)
-    rel[nz] = np.abs(a - b)[nz] / scale[nz]
-    worst = float(rel.max()) if rel.size else 0.0
-    finite = bool(np.all(np.isfinite(a)) and np.all(np.isfinite(b)))
-    return {"max_rel": worst, "rtol": rtol, "n_nonzero": int(nz.sum()), "pass": finite and worst <= rtol}
+def compare(x, ref, rtol=RTOL) -> dict:
+    """max |x/ref − 1| over elements where the reference is non-zero, the writers' form (evw5d.max_rel); x must be
+    exactly 0 where ref is 0. The reference is the writer's stored value."""
+    x = np.asarray(x, np.float64).ravel()
+    ref = np.asarray(ref, np.float64).ravel()
+    if x.shape != ref.shape:
+        return {"pass": False, "why": f"shapes {x.shape} and {ref.shape}"}
+    nz = ref != 0        # a NaN or inf anywhere makes worst NaN or inf, or is a stray value, and fails
+    stray = int(np.count_nonzero(x[~nz] != 0))
+    worst = float(np.max(np.abs(x[nz] / ref[nz] - 1))) if nz.any() else 0.0
+    return {"max_rel": worst if not stray else float("inf"), "rtol": rtol, "n_nonzero": int(nz.sum()),
+            "nonzero_where_reference_is_zero": stray, "pass": bool(not stray and worst <= rtol)}
 
 
 # ------------------------------------------------------------------------------------------------------- one member
 
 
 def read_member(side: Path, product: Path, definition: Path, column: Path | None = None,
-                tables: dict | None = None) -> dict:
+                tables: dict | None = None, pins: dict | None = None) -> dict:
     """One member. tables maps a table's sha256 to load_rows' result (or to its Path, loaded on first use); the column's
-    meta names its table by table_sha256."""
-    rec = {"schema": SCHEMA, "inputs": {}, "checks": {}, "cells16": {}, "published_2d": {}}
-    for name, p in (("side", side), ("product", product), ("definition", definition), ("column", column)):
-        if p is not None:
-            rec["inputs"][name] = {"path": str(p), "sha256": file_sha256(p)}
+    meta names its table by table_sha256. pins, if given, holds the expected sha256 of side, product and column: each
+    is compared with the digest of the very bytes parsed."""
+    pins = pins or {}
+    rec = {"schema": SCHEMA, "inputs": {}, "checks": {}, "cells16": {}, "published_2d": {},
+           "scope": "rows" if column is not None else "side-only"}
     if column is not None and not tables:
         raise Refused("a column needs its table")
-    s_arr, s_meta = load_npz(side)
-    p_arr, p_meta = load_npz(product)
+    s_sha, s_arr, s_meta = load_npz(side, pins.get("side"))
+    p_sha, p_arr, p_meta = load_npz(product, pins.get("product"))
+    rec["inputs"]["side"] = {"path": str(side), "sha256": s_sha}
+    rec["inputs"]["product"] = {"path": str(product), "sha256": p_sha}
+    rec["inputs"]["definition"] = {"path": str(definition), "sha256": DEFINITION_SHA256}
+    identity = product_identity(p_arr)
+    rec["checks"]["C-LINK side"] = {"product_identity_sha256": identity,
+                                    "pass": s_meta.get("product_identity_sha256") == identity}
     fine, union = grids(s_arr, s_meta)
     fshape = tuple(len(e) - 1 for e in fine)
     ushape = tuple(len(e) - 1 for e in union)
@@ -314,6 +357,7 @@ def read_member(side: Path, product: Path, definition: Path, column: Path | None
     rec["cells16"] = {"product": c_prod.tolist(), "side": c_side.tolist()}
     rec["checks"]["CELLS-16 side vs product"] = compare(c_side, c_prod)
     p_side = published_2d(U, union)
+    # side-only: these are the side file's own values, NOT re-derived (no rows; see the README, read 1's BLOCK)
     rec["published_2d"] = {"pt_edges": list(PUB_PT), "pz_edges": union[1].tolist(), "side": p_side.tolist()}
 
     if "xtrue_flat" in p_arr or "union_xtrue" in s_arr:
@@ -328,7 +372,8 @@ def read_member(side: Path, product: Path, definition: Path, column: Path | None
         rec["published_2d"]["side_xtrue"] = published_2d(Ut, union).tolist()
 
     if column is not None:
-        c_arr, c_meta = load_npz(column)
+        c_sha, c_arr, c_meta = load_npz(column, pins.get("column"))
+        rec["inputs"]["column"] = {"path": str(column), "sha256": c_sha}
         rows = tables.get(c_meta.get("table_sha256"))
         if rows is None:
             raise Refused(f"no table given has the column's table_sha256 {c_meta.get('table_sha256')}")
@@ -337,7 +382,7 @@ def read_member(side: Path, product: Path, definition: Path, column: Path | None
         if rows["grids_sha256"] != [digest_edges(fine), digest_edges(union)]:
             raise Refused("the table was binned on other grids than this side file's")
         rec["inputs"]["table"] = {"path": rows["path"], "sha256": rows["sha256"]}
-        rec["checks"]["IDENTITY column"] = check_column(rows, c_arr, c_meta, s_meta)
+        rec["checks"]["IDENTITY column"] = check_column(rows, c_arr, c_meta, identity)
         w = np.asarray(c_arr["w"], np.float64)
         rec["checks"]["FINE-INDEX"] = rows["fine_index"]
         H = union_from_rows(rows, w, xs, fine, union)
@@ -353,19 +398,21 @@ def read_member(side: Path, product: Path, definition: Path, column: Path | None
     return rec
 
 
-def check_column(rows, c_arr, c_meta, s_meta) -> dict:
-    """C-ROW and C-LINK by this file's code; the column's dtype against its meta."""
-    if set(c_arr) != {"w"}:
+def check_column(rows, c_arr, c_meta, identity: str) -> dict:
+    """C-ROW and C-LINK by this file's code; the column's dtype against its meta. A missing or malformed field fails;
+    two absent fields never compare equal."""
+    if set(c_arr) != {"w", "meta"}:
         raise Refused(f"the column holds {sorted(c_arr)}, not w and meta")
     w, t_meta = c_arr["w"], rows["meta"]
     got = {
         "n_rows": rows["n_rows"] == int(c_meta.get("n_rows", -1)) == int(w.size),
         "entry_sha256": rows["entry_sha256"] == c_meta.get("entry_sha256"),
         "table_sha256": rows["sha256"] == c_meta.get("table_sha256"),
-        "definition": c_meta.get("definition") == t_meta.get("definition"),
-        "input_npz_sha256": c_meta.get("input_npz_sha256") == t_meta.get("input_npz_sha256"),
+        "definition": c_meta.get("definition") in DEFINITIONS and c_meta.get("definition") == t_meta.get("definition"),
+        "input_npz_sha256": (is_hex64(c_meta.get("input_npz_sha256"))
+                             and c_meta.get("input_npz_sha256") == t_meta.get("input_npz_sha256")),
         "dtype": str(w.dtype) == c_meta.get("dtype"),
-        "product_identity_sha256": c_meta.get("product_identity_sha256") == s_meta.get("product_identity_sha256"),
+        "product_identity_sha256": c_meta.get("product_identity_sha256") == identity,
     }
     return {"fields": got, "pass": all(got.values())}
 
@@ -377,19 +424,22 @@ MANIFEST_COLUMNS = ("member", "reference_sha256", "done", "done_sha256", "produc
                     "side_sha256", "column", "column_sha256", "attempt", "rejected_attempts", "rerun_sha256")
 
 
-def is_hex64(x: str) -> bool:
-    return len(x) == 64 and all(c in "0123456789abcdef" for c in x)
+def is_hex64(x) -> bool:
+    return isinstance(x, str) and len(x) == 64 and all(c in "0123456789abcdef" for c in x)
 
 
-def manifest_rows(raw: bytes) -> list[dict]:
-    """The class manifest's rows (the class verifier's format, read by this file's own parser)."""
+def manifest_rows(raw: bytes, kind: str) -> list[dict]:
+    """The class manifest's rows (the class verifier's format, read by this file's own parser). kind "A": every row has
+    a column; "B": none has. A file (by path or by digest) named in two rows is refused."""
+    if kind not in ("A", "B"):
+        raise Refused(f"the kind is {kind!r}, not A or B")
     text = raw.decode("utf-8")
     lines = text.split("\n")
     if not text.endswith("\n") or "\r" in text or lines[0] != f"# {MANIFEST_SCHEMA}":
         raise Refused(f"the manifest does not start with '# {MANIFEST_SCHEMA}' or is not LF-terminated")
     if lines[1] != "\t".join(MANIFEST_COLUMNS):
         raise Refused("the manifest's header is not " + " ".join(MANIFEST_COLUMNS))
-    rows, seen = [], set()
+    rows, seen, files = [], set(), {}
     for n, line in enumerate(lines[2:-1], start=3):
         cells = line.split("\t")
         if len(cells) != len(MANIFEST_COLUMNS):
@@ -404,6 +454,13 @@ def manifest_rows(raw: bytes) -> list[dict]:
         if (row["column"] == "-") != (row["column_sha256"] == "-") or not (
                 row["column_sha256"] == "-" or is_hex64(row["column_sha256"])):
             raise Refused(f"manifest line {n}: column and column_sha256 do not agree")
+        if (row["column"] != "-") != (kind == "A"):
+            raise Refused(f"manifest line {n}: a ({kind}) member {'needs' if kind == 'A' else 'has no'} column")
+        for key in ("product", "side", "column"):
+            for named in (("path", row[key]), ("sha256", row[f"{key}_sha256"])):
+                if named[1] != "-" and named in files:
+                    raise Refused(f"manifest line {n}: its {key} {named[0]} is also line {files[named]}'s")
+                files[named] = n
         rows.append(row)
     if not rows:
         raise Refused("the manifest lists no member")
@@ -425,35 +482,27 @@ def under_root(root: Path, rel: str) -> Path:
     return p
 
 
-def pinned(root: Path, rel: str, sha: str) -> Path:
-    p = under_root(root, rel)
-    got = file_sha256(p)
-    if got != sha:
-        raise Refused(f"{rel}: sha256 {got}, the manifest says {sha}")
-    return p
-
-
 VALUES = ("cells16", "published_2d")
 
 
-def read_class(manifest: Path, expect_sha: str, root: Path, definition: Path, tables: list[Path],
+def read_class(manifest: Path, expect_sha: str, root: Path, definition: Path, tables: list[Path], kind: str,
                verdicts_only: bool = False) -> dict:
     raw = manifest.read_bytes()
     got = hashlib.sha256(raw).hexdigest()
     if got != expect_sha:
         raise Refused(f"the manifest is {got}, not the expected {expect_sha}")
-    rows = manifest_rows(raw)
+    rows = manifest_rows(raw, kind)
     by_sha = {}
     for t in tables:
         by_sha.setdefault(file_sha256(t), t)
     rec = {"schema": SCHEMA + " class", "manifest": {"path": str(manifest), "sha256": got}, "root": str(root),
-           "definition": {"path": str(definition), "sha256": file_sha256(definition)}, "members": {}}
+           "kind": kind, "definition": {"path": str(definition), "sha256": file_sha256(definition)}, "members": {}}
     for row in rows:
         try:
-            column = None if row["column"] == "-" else pinned(root, row["column"], row["column_sha256"])
+            column = None if row["column"] == "-" else under_root(root, row["column"])
+            pins = {k: row[f"{k}_sha256"] for k in ("side", "product", "column") if row[f"{k}_sha256"] != "-"}
             rec["members"][row["member"]] = read_member(
-                pinned(root, row["side"], row["side_sha256"]), pinned(root, row["product"], row["product_sha256"]),
-                definition, column, by_sha)
+                under_root(root, row["side"]), under_root(root, row["product"]), definition, column, by_sha, pins)
             if verdicts_only:
                 for key in VALUES:
                     rec["members"][row["member"]].pop(key)
@@ -462,6 +511,7 @@ def read_class(manifest: Path, expect_sha: str, root: Path, definition: Path, ta
     rec["tables"] = [{"path": v["path"], "sha256": k, "fine_index": v["fine_index"]}
                      for k, v in sorted(by_sha.items()) if isinstance(v, dict)]
     rec["n_members"] = len(rows)
+    rec["scopes"] = {s: sum(m.get("scope") == s for m in rec["members"].values()) for s in ("rows", "side-only")}
     rec["values"] = "omitted (--verdicts-only)" if verdicts_only else "kept"
     rec["failed"] = sorted(k for k, v in rec["members"].items() if not v["pass"])
     rec["pass"] = not rec["failed"]
@@ -474,6 +524,8 @@ def main(argv=None) -> int:
     ap.add_argument("--expect-manifest-sha256", required=True)
     ap.add_argument("--root", type=Path, required=True)
     ap.add_argument("--definition", type=Path, required=True)
+    ap.add_argument("--kind", choices=("A", "B"), required=True,
+                    help="A: every member has a column; B: none has (the class verifier's KIND)")
     ap.add_argument("--tables", type=Path, nargs="*", default=[])
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--verdicts-only", action="store_true",
@@ -483,7 +535,7 @@ def main(argv=None) -> int:
         print(f"REFUSED: {a.out} exists")
         return 2
     try:
-        rec = read_class(a.manifest, a.expect_manifest_sha256, a.root, a.definition, a.tables, a.verdicts_only)
+        rec = read_class(a.manifest, a.expect_manifest_sha256, a.root, a.definition, a.tables, a.kind, a.verdicts_only)
     except (Refused, KeyError, ValueError, OSError) as exc:
         rec = {"schema": SCHEMA + " class", "pass": False, "refused": f"{type(exc).__name__}: {exc}"}
     with open(a.out, "x") as fh:
@@ -493,7 +545,9 @@ def main(argv=None) -> int:
         print(f"second reader: REFUSED {rec['refused']}")
     else:
         print(f"second reader: {'PASS' if rec['pass'] else 'FAIL'} {rec['n_members'] - len(rec['failed'])} of "
-              f"{rec['n_members']} members" + (f" failed {rec['failed']}" if rec["failed"] else ""))
+              f"{rec['n_members']} members ({rec['scopes']['rows']} re-derived from rows, "
+              f"{rec['scopes']['side-only']} side-only: 16 cells only, projection not re-derived)"
+              + (f" failed {rec['failed']}" if rec["failed"] else ""))
     return 0 if rec["pass"] else 1
 
 
