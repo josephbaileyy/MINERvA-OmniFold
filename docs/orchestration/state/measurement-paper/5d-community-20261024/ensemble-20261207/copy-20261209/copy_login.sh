@@ -153,9 +153,9 @@ echo "wrapper porcelain=[$st] head=$h"
 cat > "$PW/bound.sha256" <<'SUMS'
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
 e4a3d479ac939f06c92c7ab4ec08506405ec81c998b0690ee13de92906e34946  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy-specs.json
-8f847dad72208265a89ee23908179d8a8a28ffc88fa988ed2b9d28bbf05f33eb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py
+8461bd04391f9e918cbba98344be1156f9e5671e00c0755bc43952a7ab3bcd27  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py
 ef6f8f589536af7cfaa05b6f2f491c1ce40b088d14244ac56bc139ccc51aea46  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
-f73f715a678bf9e8df5b03d469d7019ba1a8fd87015d0f01530694a9fc713af9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
+d219c5303d231343a540de4c8e4d35a9f3d92c20532cdd416cf9d0f9b44a291d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
 c4a84b2d8b4f33908274bdf76d1ee6eb48b7ad75043ed1b4896b50f714432c16  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.py
 f7c4189f95f57d2cc952c4d66d8fabb2b567c99362083848d5a077d918e51e72  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.sh
 86f544d5d2dd792183367ed4453c42dbf12d3eaa693cf48456368b05ab7fb35c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh

@@ -1,6 +1,6 @@
 """ENSEMBLE §7 item 3, the copy list: every file of one VERIFIED class, for ensemble_copy.py.
 
-    python3 -I -B ensemble_copy_list.py --class K --layout reruns|arrays-a --specs /ABS/copy-specs.json \\
+    python3 -I -B ensemble_copy_list.py --class K --layout reruns|arrays-a|latredump --specs /ABS/copy-specs.json \\
         --expect-specs-sha256 SHA \\
         --stage-root P --stage STAGE \\
         --root ROOT --manifest M.tsv --expect-manifest-sha256 SHA --report R.json --expect-report-sha256 SHA \\
@@ -17,6 +17,10 @@ THE LAYOUT names the class root's shape:
   be WRITE-LOCKED (verify_guard.lock: no write bit on any entry the census enters), so no one but the owner, by first
   restoring a write bit, can add, swap or change an entry while the list is made. Every attempt (accepted, witness or
   rejected) has the shape <main|repeat>/task-N/<name>, so none lies inside another; arrays-a takes no rejected attempt.
+- `latredump`: the arrays-a layout on §8 run 3's PW (ensemble-latredump-20261210b, the laterals class; the
+  director's ruling, 2026-12-11), verified by verify-arrays-20261211's --mode latredump. Everything above holds,
+  except that every attempt has the shape <main|repeat>/<endpoint> (run 3 ran one directory per endpoint and pass;
+  two components each, so none lies inside another). It takes no rejected attempt either.
 - --specs (absolute) and --stage-root (the pscratch root, as the job gives copy_spec.py): the specs file is fenced
   and read like a receipt (below), and the class row must agree with --layout, --stage, --root and every receipt path
   and sha256 given here. It is read before any receipt or marker.
@@ -40,13 +44,13 @@ THE ROWS:
 - `rejected`: every regular file under each rejected attempt's directory, with sha256 "-" (the grader sets them
   aside unread; the copy keeps them).
 - `receipt`: the manifest, the report and the repeats table, at their pinned digests. Each must lie under STAGE.
-- `context` (arrays-a only): a file the row pins by exact path, at its pinned sha256. It is opened O_NOFOLLOW and
+- `context` (arrays-a and latredump only): a file the row pins by exact path, at its pinned sha256. It is opened O_NOFOLLOW and
   O_NONBLOCK and must be a regular file of this uid with one link and the census's identity (ino, dev, size, mtime,
   ctime) before and after it is hashed; the streamed digest must equal the pin.
 
-THE CENSUS: every entry under --root, walked by lstat (no symlink followed), except the arrays-a row's pinned skip
+THE CENSUS: every entry under --root, walked by lstat (no symlink followed), except the arrays-a or latredump row's pinned skip
 names, which are not entered (each must be a real directory, not a link or a file; the skipped names are printed). It must hold only directories and regular files, and its regular files must be EXACTLY the evidence,
-rejected and (arrays-a) context rows. Nothing else is left behind, and nothing unlisted is copied.
+rejected and (arrays-a, latredump) context rows. Nothing else is left behind, and nothing unlisted is copied.
 
 THE FENCE (ensemble_copy.fence): STAGE, --root, the receipts and every row's path are disjoint from cov2d's 36, as
 written and by realpath, with no .tape component. It runs before any file under --root is opened.
@@ -70,8 +74,11 @@ import ensemble_copy as ec  # noqa: E402
 import ensemble_class_verify as v  # noqa: E402
 
 REPORT_SCHEMA = "ensemble-class-verify/1"
-LAYOUTS = ("reruns", "arrays-a")
+LAYOUTS = ("reruns", "arrays-a", "latredump")
 ATTEMPT_ARRAYS_A = re.compile(r"(main|repeat)/task-[0-9]+/[A-Za-z0-9_.+-]+")
+ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/[A-Za-z0-9_+-]+")     # run 3: <pass>/<endpoint>
+PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A, "latredump": ATTEMPT_LATREDUMP}   # ROOT is the PW: skip + context rows
+PW_SHAPES = {"arrays-a": "<main|repeat>/task-N/<name>", "latredump": "<main|repeat>/<endpoint>"}
 
 
 class Refused(Exception):
@@ -296,9 +303,9 @@ def build(a, protected=None):
     if a.layout not in LAYOUTS:
         raise Refused("layout %r is not one of %s" % (a.layout, LAYOUTS))
     stage = plain(a.stage, "--stage")
-    if a.layout == "arrays-a":
+    if a.layout in PW_LAYOUTS:
         if plain(a.root, "--root") != stage:
-            raise Refused("the arrays-a layout's --root is the PW itself, which must be --stage")
+            raise Refused("the %s layout's --root is the PW itself, which must be --stage" % a.layout)
         root_rel = ""
     else:
         root_rel = under(stage, a.root, "--root")
@@ -327,20 +334,20 @@ def build(a, protected=None):
         rec_rows.append(("receipt", rel, len(raws[what]), digest))
     rows = v.manifest_rows(raws["manifest"], kind)
     reps = v.repeats_rows(raws["repeats"], kind, rows) if a.repeats is not None else []
-    if a.layout == "arrays-a":
+    if a.layout in PW_LAYOUTS:
         every = sorted({r["attempt"] for r in rows.values()} | {r["attempt"] for r in reps}
                        | {att for r in rows.values() for att in r["rejected"]})
         for att in every:                    # three components each: no attempt can lie inside another
-            if not ATTEMPT_ARRAYS_A.fullmatch(att):
-                raise Refused("the attempt %s is not <main|repeat>/task-N/<name>" % att)
+            if not PW_LAYOUTS[a.layout].fullmatch(att):
+                raise Refused("the attempt %s is not %s" % (att, PW_SHAPES[a.layout]))
         rej = sorted({att for r in rows.values() for att in r["rejected"]})
         if rej:
-            raise Refused("the arrays-a layout takes no rejected attempts (%s)" % rej[0])
+            raise Refused("the %s layout takes no rejected attempts (%s)" % (a.layout, rej[0]))
     rep = json.loads(raws["report"])
     if not isinstance(rep, dict):
         raise Refused("the report is not a JSON object")
     check_report(rep, a, rows, reps, a.expect_manifest_sha256)
-    arrays = a.layout == "arrays-a"
+    arrays = a.layout in PW_LAYOUTS
     a.skipped = []
     ec.lstat_dirs(root_abs, [], "--root")                                 # no link anywhere on the root's chain
     files = census(root_abs, protected, skip, a.skipped, locked=arrays)    # the write lock before any marker is read

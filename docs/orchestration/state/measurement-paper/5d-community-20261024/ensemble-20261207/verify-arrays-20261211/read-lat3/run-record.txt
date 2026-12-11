@@ -1,0 +1,11 @@
+latredump read 3 (scoped closure of read 2)
+account: codex-school2 (CODEX_HOME=$HOME/.codex-school2)
+model: gpt-6.2-sol
+effort: high (-c model_reasoning_effort=high)
+argv: codex exec --skip-git-repo-check -C <packet dir> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet dir>/last.md "<prompt.txt>" </dev/null
+rc: 0
+response bytes: 3484
+tokens: 39,813
+head read: 7ef4189c (fix2.diff vs c24bfaa8), plus the hook and guard at 7ef4189c, run 3's records and 60 endpoint files
+packet: excerpts only; not committed
+verdict: NOT GO-READY (MAJOR: ancestor symlink before the PW; MINOR: close loop; read-1 #5 disposition REJECTED for want of the baseline source); dispositions in ../README.md, "latredump read 3"

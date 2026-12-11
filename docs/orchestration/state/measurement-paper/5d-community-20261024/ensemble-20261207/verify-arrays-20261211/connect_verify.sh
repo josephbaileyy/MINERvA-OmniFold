@@ -11,6 +11,9 @@
 #   connect_verify.sh <sha256 of this file named in the GO> <cov2d window token> ll5d-rerun <M'> <PW name> <plan sha256>
 #     [--check-only]   (login_verify.sh's ll5d-rerun mode: one GPU debug job giving the LL5D rerun set's class verdict
 #     into a NEW verify-<UTC>/ of an ensemble-ll5d-rerun-<UTC> PW)
+#   connect_verify.sh <sha256 of this file named in the GO> <cov2d window token> latredump <M'> [--check-only]
+#     (login_verify.sh's latredump mode: one GPU debug job verifying the laterals class from §8 run 3's PW
+#     ensemble-latredump-20261210b into a NEW verify-<UTC>/ of it)
 # verify sends login_verify.sh as `bash -s <M'> verify <class> <PW name>` (one GPU debug job verifying that production
 # PW into a NEW <PW>/verify-<UTC>/); fetch sends fetch_verify.sh as `bash -s fetch <PW name> <VDIR name>` (read-only).
 # Each script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is sent. ssh
@@ -43,8 +46,8 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_verify.sh
 SF=$HERE/fetch_verify.sh
-SL_SHA=56d30c399c096f1a042c57434b1d6ae6526587bdc5634c597b857c27729b195d
-SF_SHA=edfae9cb08fd55594bbb33f9cbfb608030b755ba60ff557f595677067da2ae6c
+SL_SHA=248d16c681c31f583e9b2497bd6c2a334c49f8315350cbf3bc1b6e73c7be0f05
+SF_SHA=0bfbd4f3c4721a6ff50b7f8f4abc30cc5f7ff279e295000caf7db3c33268271c
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -71,12 +74,17 @@ case "$MODE" in
           [[ "$PWN" =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production LL5D rerun PW"; exit 2; }
           [[ "$PSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the plan sha256 is not 64 hex"; exit 2; }
           RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M ll5d-rerun rerun $PWN $PSHA" ;;
+  latredump)
+          [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> latredump <M'> [--check-only]"; exit 2; }
+          M=$4; CLS=laterals; PWN=ensemble-latredump-20261210b; FLAG=${5:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800
+          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M' is not 40 hex"; exit 2; }
+          RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M latredump $CLS $PWN" ;;
   fetch)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> <VDIR name> [--check-only]"; exit 2; }
           PWN=$4; VDN=$5; FLAG=${6:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
-          [[ "$PWN" =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production arrays-a or LL5D rerun PW name"; exit 2; }
+          [[ "$PWN" =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ || "$PWN" = ensemble-latredump-20261210b ]] || { echo "REFUSED: not a production arrays-a, LL5D rerun or run-3 latredump PW name"; exit 2; }
           [[ "$VDN" =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a verify-<UTC> name"; exit 2; }
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN $VDN" ;;
-  *) echo "REFUSED: usage: <sha> <token> verify <M'> <class> <PW name> | second-reader <M'> <class> <PW name> <earlier VDIR> <manifest sha256> <table> <table sha256> | ll5d-rerun <M'> <PW name> <plan sha256> | fetch <PW name> <VDIR name> [--check-only]"; exit 2 ;;
+  *) echo "REFUSED: usage: <sha> <token> verify <M'> <class> <PW name> | second-reader <M'> <class> <PW name> <earlier VDIR> <manifest sha256> <table> <table sha256> | ll5d-rerun <M'> <PW name> <plan sha256> | latredump <M'> | fetch <PW name> <VDIR name> [--check-only]"; exit 2 ;;
 esac
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
