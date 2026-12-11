@@ -42,8 +42,8 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_refree.sh
 SF=$HERE/fetch_refree.sh
-SL_SHA=8a74f0dc8c4cdd7f77a2f91ba165b4a41aa29383cdad21ffbbe7758503f739d9
-SF_SHA=4f55f8d63db0b61ddcd46df665cdfe898400e12b972acc0222594539c3f27dd3
+SL_SHA=61b2db6de8fab60f7409a401fffbff8315630d99bd7dc238f0156cf768d0c939
+SF_SHA=026d6d7a86eb42ed07790a6ebcc05b1d7b2e1793aab361707a2aac54f99fcf03
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   submit|smoke) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit|smoke <M> [--check-only]"; exit 2; }

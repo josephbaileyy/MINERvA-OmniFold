@@ -343,6 +343,21 @@ MUTANTS = [
     ("UK the producers directory is listed before the fence check", GEN,
      '    for spec in a.tables:\n        path = spec.rpartition(":")[0]\n',
      '    sorted(Path(a.producers).glob("producer-*"))\n    for spec in a.tables:\n        path = spec.rpartition(":")[0]\n'),
+    # the director, 2026-12-11: the first smoke STOPped at its preflight on NERSC's PYTHONPATH=/opt/nersc/pymon;
+    # KEEP the gate, CLEAR the variable, and a new smoke work dir (change-only mutants)
+    ("VN the login does not clear PYTHONPATH before its first python", GEN,
+     r'''pid=$$"\n' + UNSET_PYTHONPATH, 1),''', r'''pid=$$"\n', 1),'''),
+    ("VO the job script does not clear PYTHONPATH before its first python", GEN,
+     r'''2>&1\n' + UNSET_PYTHONPATH, 1),''', r'''2>&1\n', 1),'''),
+    ("VP the job script clears PYTHONPATH before it sources its environment, which may set it again", GEN,
+     r'''     'source "$W/setup_salloc_env.sh" > "$PW/logs/env-$PASS.log" 2>&1\n' + UNSET_PYTHONPATH, 1),''',
+     r'''     UNSET_PYTHONPATH + 'source "$W/setup_salloc_env.sh" > "$PW/logs/env-$PASS.log" 2>&1\n', 1),'''),
+    ("VQ the unset text prints the receipt but leaves PYTHONPATH set", GEN,
+     r'''    "unset PYTHONPATH\n")''', r'''    "\n")'''),
+    ("VR the receipt line does not name the value removed", GEN,
+     '''echo "PYTHONPATH removed: [$PYTHONPATH]"''', '''echo "PYTHONPATH removed"'''),
+    ("VS the smoke reuses the work dir the first smoke's login created", GEN,
+     '''"ensemble-refree-smoke2-20261211"''', '''"ensemble-refree-smoke-20261211"'''),
     ("CM the main pass's projection omits its second table's hashes", CAP,
      "HASH_S + MAIN_TABLE_HASH_S + member,", "HASH_S + member,"),
 ]
