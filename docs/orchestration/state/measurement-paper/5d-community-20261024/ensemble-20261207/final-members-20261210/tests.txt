@@ -1,4 +1,4 @@
-# HEAD 4047b49cc54e955a42dbaaaa1f12e06904b8c6ed, clean tree
+# HEAD ef7ec0e1da1d5ed0d467c6568703eeb124c81b58, clean tree
 test_bash_parses (__main__.DerivedDiffs.test_bash_parses) ... ok
 test_bound_rows_are_the_files (__main__.DerivedDiffs.test_bound_rows_are_the_files) ... ok
 test_fetch_and_login_know_every_mode (__main__.DerivedDiffs.test_fetch_and_login_know_every_mode) ... ok
@@ -26,6 +26,7 @@ test_the_manifest_order_in_the_c_locale (__main__.FetchFailClosed.test_the_manif
 In the C locale, sort -z orders the records <path>\t<size> bytewise: the rows come in that order. ... ok
 test_the_name_check_is_ascii_in_any_locale (__main__.FetchFailClosed.test_the_name_check_is_ascii_in_any_locale)
 The laptop check's policy is ASCII controls (below 0x20, and 0x7f). Under a UTF-8 login locale, U+0085 is ... ok
+test_the_pilot_c_submit_fetch_layout_fetches_clean (__main__.FetchRealPLayout.test_the_pilot_c_submit_fetch_layout_fetches_clean) ... ok
 test_an_err_without_an_attempt_directory_is_tailed_once (__main__.FetchTails.test_an_err_without_an_attempt_directory_is_tailed_once) ... ok
 test_the_new_tails_parse_in_a_smoke_receipt (__main__.FetchTails.test_the_new_tails_parse_in_a_smoke_receipt)
 The smoke gate's parser (check_smoke_receipt_f.py) accepts a receipt carrying these TAIL sections, as the ... ok
@@ -96,12 +97,12 @@ test_the_receipt_must_be_the_cited_blob_of_head (__main__.SmokeGate.test_the_rec
 test_submit_p_after_submit_refuses (__main__.SubmitPAfterSubmit.test_submit_p_after_submit_refuses) ... ok
 
 ----------------------------------------------------------------------
-Ran 73 tests in 63.130s
+Ran 74 tests in 71.796s
 
 OK
 input roots: 1 ensemble_data entries carry the 5 stage roots; 2 named paths inside
 REFUSED: input roots: pilot-members.json: the table step: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods']
 input roots: 3 ensemble_data entries carry the 5 stage roots; 8 named paths inside
-REFUSED: m7g: read /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/lrsr/tmpfkjmvkt5/root/gone.json: not a regular file (missing, a directory, or a dangling link)
+REFUSED: m7g: read /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/lrsr/tmp_8ibwgsq/root/gone.json: not a regular file (missing, a directory, or a dangling link)
 presubmit: REFUSED (1 tables, roster m7g)
 rc=0
