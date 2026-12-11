@@ -1,0 +1,5 @@
+blinding: 6 bound files and the login snapshot name no .tape path
+gates passed: launcher f9bf749a094bb575741f31ff6935725a6578012141d188fd45b0a3add216da51, mode verify, script e7fbaaf8793c080d925d105543c9f63d1843825e59673ce681bac45c7e1e3aed, token ACK-COV2D-VERIFYUNI-20261211T071406Z, AC, cert 75240s
+OUT=/Users/josephbailey/ibu-chi-data/verify-arrays/verify-20261211T071433Z
+step s ssh_rc=0 (output not shown: commit OUT first)
+rc 0 2026-12-11T07:16:37Z

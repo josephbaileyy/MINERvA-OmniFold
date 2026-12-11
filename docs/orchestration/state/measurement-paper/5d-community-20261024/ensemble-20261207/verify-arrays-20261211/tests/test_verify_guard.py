@@ -241,7 +241,7 @@ def main(argv=None):
     with open(a["--report"], "x") as fh:
         fh.write("{}\n")
     rc = PLAN.get("ver", {}).get("rc", 0)
-    return True if rc == "bool" else rc
+    return True if rc == "bool" else False if rc == "false" else rc
 '''
 
 
@@ -569,12 +569,23 @@ class Sandbox(unittest.TestCase):
 
         def rewrite():
             time.sleep(0.05)
+            locked = stat.S_IMODE(os.lstat(self.product).st_mode)        # as the guard's lock left it
             writable(self.product)
             self.product.write_bytes(b"PRODUCT-BYTEX")                  # same size
-            os.utime(self.product, ns=(st.st_atime_ns, st.st_mtime_ns))  # mtime restored
+            os.chmod(self.product, locked)                                # mode restored (writable() added u+w)
+            os.utime(self.product, ns=(st.st_atime_ns, st.st_mtime_ns))  # mtime restored: only ctime moved
         self.census_change(rewrite)
         rows = self.rec["census_changed_rows"]
         self.assertTrue(all(r.split("\t")[3] == str(st.st_mtime_ns) for r in rows if "unfold.npz" in r), rows)
+        prod = [r.split("\t") for r in rows if "unfold.npz" in r]
+        self.assertEqual(len(prod), 2, rows)                              # before and after: only ctime differs
+        self.assertEqual([i for i in range(len(prod[0])) if prod[0][i] != prod[1][i]], [4], prod)
+
+    def test_a_change_to_the_pw_root_alone_is_a_stop(self):
+        """the root's own row: a mode change on the PW directory, nothing below it touched"""
+        self.census_change(lambda: os.chmod(self.pw, stat.S_IMODE(os.lstat(self.pw).st_mode) ^ 0o004))
+        self.assertTrue(all(r.startswith("'.'\t") for r in self.rec["census_changed_rows"]),
+                        self.rec["census_changed_rows"])
 
     def test_an_out_of_process_new_file_and_removal_are_stops(self):
         for change in (lambda: (writable(self.pw / "main" / "new"), (self.pw / "main" / "new").write_bytes(b"x")),
@@ -602,7 +613,7 @@ class Sandbox(unittest.TestCase):
         self.assertEqual(self.rec["verdict"], "NOT PASS")
 
     def test_a_verifier_refusal_or_odd_return_is_exit_2(self):
-        for rc in (2, 1, 4, "bool", None):
+        for rc in (2, 1, 4, "bool", "false", None):          # False == 0 in Python: only is_int keeps it a 2
             with self.subTest(rc=rc):
                 self.tearDown(); self.setUp()
                 self.assertEqual(self.go(ver={"rc": rc}), 2, self.so + self.se)

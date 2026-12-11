@@ -5,7 +5,8 @@
 # and size line only. Printed: sacct of the jobs named in PW/main.jobid and PW/repeat.jobid (a partial submit is
 # reported as such), the job logs,
 # login.log, both passes' pilot-run.json, c-repeat.json, and per attempt run.json or STOP.json, ensemble_data.done,
-# SHA256SUMS and the last 80 lines of its stderr. Not under set -u.
+# SHA256SUMS and the last 80 lines of its stderr; then every other logs/*.err of the pass (an attempt that stopped
+# before making its directory has only that). Not under set -u.
 [ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }
 case "$2" in
   submit) PW=/pscratch/sd/j/josephrb/ensemble-final-20261211 ;;
@@ -32,14 +33,21 @@ show() { echo "== FILE $1 sha256=$(sha256sum "$1" | cut -d' ' -f1) bytes=$(stat 
 for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/main/pilot-run.json "$PW"/repeat/pilot-run.json "$PW"/repeat/c-repeat.json; do
   [ -f "$f" ] && show "$f"
 done
+TAILED='|'
 for pass in main repeat; do
   for d in "$PW/$pass"/*/; do
     a=${d%/}; a=${a##*/}
     case "$a" in logs|logs-table|table) continue ;; esac
     for f in run.json STOP.json ensemble_data.done SHA256SUMS; do [ -f "$d$f" ] && show "$d$f"; done
     for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done
-    [ -f "$PW/$pass/logs/$a.err" ] && { echo "== TAIL $pass/logs/$a.err"; tail -n 80 "$PW/$pass/logs/$a.err"; }
+    [ -f "$PW/$pass/logs/$a.err" ] && { TAILED="$TAILED$pass/$a|"; echo "== TAIL $pass/logs/$a.err"; tail -n 80 "$PW/$pass/logs/$a.err"; }
     [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "$PW/$pass/logs/$a.out"; }
+  done
+  for f in "$PW/$pass"/logs/*.err; do
+    [ -f "$f" ] || continue; a=${f##*/}; a=${a%.err}
+    case "$TAILED" in *"|$pass/$a|"*) continue ;; esac
+    echo "== TAIL $pass/logs/$a.err (not tailed above)"; tail -n 80 "$f"
+    [ -f "${f%.err}.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "${f%.err}.out"; }
   done
   [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; tail -n 80 "$PW/$pass/logs-table/make-table.err"; }
 done
