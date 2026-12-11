@@ -1,0 +1,53 @@
+I’m tracing the formula, binning, data descriptors, and tests strictly within `in/`.
+
+ ● Read in/unfold_nd-480-515.txt 36 lines read
+
+ ● Read in/ensemble_common-excerpt.txt 153 lines read
+
+ MD Read in/README.md 121 lines read
+
+ ● Read in/evw5d-formula.txt 1 line read
+
+ PY Read in/imd_readout.py 268 lines read
+
+ / Search "*" in ./in 9 files found
+
+ ✗ Read in/ensemble_common-excerpt.txt view_range out of bounds
+
+ ● Read in/crosscheck.txt 12 lines read
+
+ ● Read in/mutants-run2.txt 34 lines read
+
+ {} Read in/imd-term-evw5d-central.json 567 lines read
+
+ PY Read in/test_imd_readout.py 401 lines read
+
+The key remaining check is whether the metadata controls reflect the actual `make_column`/`column_meta` contract and whether the suite has any real oracle gaps.
+
+ ● Read in/ensemble_common-excerpt.txt L1:154 (153 lines read)
+
+ MD Read in/README.md L1:110 (110 lines read)
+
+ / Search "n_rows_present|row_set_sha256|make_column|column_meta|entry_sha256" in *.t… 3 lines found
+
+ ● Read in/ensemble_common-excerpt.txt L150:154 (4 lines read)
+
+ PY Read in/test_imd_readout.py L130:220 (91 lines read)
+
+ PY Read in/test_imd_readout.py L220:300 (81 lines read)
+
+ / Search "completeness|10694|3,217|45 unfolds|1,474|C_resp|run periods" in *.{md,tx… 10 lines found
+
+ / Search "imd-rows.txt|HERE\.parent|HERE\.parents|dtype|n_rows_present|searchsorted… 27 lines found
+
+**VERDICT: READY-WITH-CHANGES**
+
+1. **MAJOR — `imd_readout.py:144-147`**: Float32 truth coordinates are promoted to float64 and compared against decimal float64 edges. Stored float32 values below or above published edges such as `0.325` or `0.475` can select the adjacent bin. The suite only explicitly tests `0.075`, `0.25`, and one p∥ edge; it does not cover all shifted-edge representations (`test_imd_readout.py:198-206`).
+
+2. **MAJOR — `imd_readout.py:188-196`**: Column format mismatch is incomplete. It validates schema, row count, entry digest, row-set digest, and presence count, but not `cmeta["dtype"]` against `w.dtype`. A column with the right row set but deliberately mismatched dtype metadata can pass.
+
+3. **MAJOR — `test_imd_readout.py:219-229`**: The suite is not self-contained within `in/`. It references missing `in/imd-rows.txt` and external `imd-query`/`nd-unfolding` files. The independent per-row oracle is strong, and 32 mutations are killed, but the real-pin and grid-constants tests cannot run from the supplied directory alone.
+
+4. **MINOR — `README.md:18,28,45,67-73`**: Some scope and result claims are not supported by the supplied files, notably the completeness range, W-row count, dumper-class coverage, and CPU/GPU cost estimates.
+
+rc=0

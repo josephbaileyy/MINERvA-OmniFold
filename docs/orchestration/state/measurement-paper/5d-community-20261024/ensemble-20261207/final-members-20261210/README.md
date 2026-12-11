@@ -1,0 +1,355 @@
+# The FINAL-MEMBERS job (limitation-resolver, 2026-12-10)
+
+**What it is.** limitation-resolver's members of ENSEMBLE §6's final same-code pilot:
+- m5, m6, m7, each with `--class closure and coverage (F0, 8,545)`;
+- m7b and m7g, class `model spread`;
+- the run-period member **P**, `5b_ALL_b-_j-`, class `C_PL,5D`.
+
+**Assignment and rulings (the director, 2026-12-10):**
+- R3 assigned the job.
+- R2: P goes through the launcher→child route.
+- P is separable; it can also run alone.
+- The read is codex-school's.
+
+**This job stands between F0, the model spread and the periods and their array GO.** pilot-c already covers
+s5p_numerics and s5p_universe (R1).
+
+## What runs, and what this package adds
+
+**On the node:** pilot-c's code, unchanged:
+- `../pilot-c-20261209/run_pilot_c.py`;
+- `sbatch_c.sh`;
+- the pilot's `pilot_refs.py`;
+- the rows of `../repilot-lr-20261209/tables/final-members.json`, in place.
+
+`make_final_c.py` writes the rest. Each file is derived from a pilot-c file by asserted substitutions, and
+`test_final_c.py` holds every changed line to a per-file allowlist (`DerivedDiffs`).
+
+| file | from | what differs |
+|---|---|---|
+| `tables/carrier-members.json` | pilot-c `tables/pilot-members.json` | no attempts; a fifth `--input-root`. `run_pilot` needs exactly one table entry and one fence per job, and final-members.json has neither. |
+| `tables/smoke-final.json` | `final-members.json` | m5, m6 and m7g only, with m7g moved to wave 2, so the smoke is one wave |
+| `tables/period-members.json`, `tables/attempts/mP/argv.json` | generated only from the committed `period-stage/receipt.txt` | P's attempt and its own table step (below) |
+| `check_input_roots_f.py` | pilot-c `check_input_roots.py` | ROOTS gains `ensemble-stage-20261208/inputs-periods` |
+| `check_presubmit_f.py` | new (hand-written, bound in the login's SUMS) | after the preflight, before any sbatch: every declared `--input-root` a directory, every read of a scheduled attempt a regular file, each outside the cov2d fence as declared and as resolved |
+| `check_smoke_receipt_f.py` | new (hand-written, pinned by sha256 in the launcher) | a submit's smoke gate, per kind: binds the cited fetch receipt to that kind's two jobs at M (Gates) |
+| `login_f.sh` | pilot-c `login_c.sh` | the modes; the tables; the five-root check; producer clones also for each table entry's commit (a guard: m6 already runs at the carrier's producer); the bound heredoc, which now also binds the stage receipt; `FLUX_SCHEDULED=0` in place of pilot-c's per-mode flag (no row of this job schedules the flux addendum, and the generator refuses one that does); `submit-p`'s STOP once `submit` has run; the `check_presubmit_f.py` call after the preflight |
+| `fetch_f.sh` | pilot-c `fetch_c.sh` | the kinds' PWs |
+| `connect_f.sh` | pilot-c `connect_c.sh` | the modes; the smoke gate, now machine-checked against each smoke's committed fetch receipt (below); the blinding scan's table dirs; `OUTROOT=/Users/josephbailey/lr-data/ensemble-final`, where the launcher writes its evidence |
+
+## Modes
+
+| mode | roster | tables | QOS, TL | PW under `/pscratch/sd/j/josephrb/` | needs in `smoke-pass.txt` |
+|---|---|---|---|---|---|
+| `smoke` | m5, m6, m7g (1 wave) | smoke-final + carrier | debug, 0:30 | `ensemble-final-smoke-20261211` | — |
+| `submit` | m5, m6, m7, m7b, m7g | final-members + carrier | regular, 1:00 | `ensemble-final-20261211` | `smoke PASS M=<M>` |
+| `smoke-p` | P | period | debug, 0:30 | `ensemble-final-smoke-p-20261211` | — |
+| `p-only` | P | period | regular, 1:00 | `ensemble-final-ponly-20261211` | `smoke-p PASS M=<M>` |
+| `submit-p` | m5–m7g and P | final-members + period | regular, 1:00 | `ensemble-final-p-20261211` | both lines |
+
+- Job prefixes are `enspilotf*`, so pilot-c's squeue gate, which refuses any queued `enspilot*` job, covers them.
+- The P stage receipt is committed (below), so every mode has its tables. Without a committed receipt the P modes'
+  tables are empty strings and they STOP at login (`Separable.test_p_modes_stop_without_a_receipt`).
+
+**Use `p-only` if `submit` has already passed** (the director), not `submit-p`, which would rerun m5–m7g: the login
+refuses `submit-p` once `submit`'s PW exists.
+
+**Same-M rule (pilot-c's).** A submit needs its smoke(s) at the SAME M. The receipt landed before any smoke ran, so
+every mode runs at the M of this package's final commit. A smoke that must be re-run at a new M needs a fresh PW,
+which takes a regenerated package, as pilot-c's re-smoke did (each mode's PW is refused once it exists).
+
+## P, the run-period member (R2)
+
+- **The route.** P runs `ensemble_data.py --writer s5p_numerics`.
+  - Its class is not a flag. The frozen roster row gives it: `RELEASE-MANIFEST.tsv:334`, C_PL,5D, `573effcb…`,
+    95,555 B.
+  - Its producer argv is the child argv that `fd_ct_period_inputs.run_unfold` itself builds. `make_final_c.py`
+    loads that module from the 5B deploy's blob (`2c960659`), parses the step row
+    `fd/receipts-ct/5b/5b-inputs-steps.tsv:6` with its own `build_args`, and reads HEAD's `check_ALL.json`. Only the
+    function's process and file effects are stubbed.
+  - The argv then gets two changes: the receipt's two inputs are re-pointed to the staged copies, and `--out` becomes
+    `$OUT/product`. The generator refuses unless the result equals, token for token, HEAD's B-roster literal child
+    line (`drafts/B-roster.txt:27`) so re-pointed; the test checks the same against the spec's literal paths.
+- **Its inputs and reference** are staged beside each other in a fresh `ensemble-stage-20261208/inputs-periods`
+  (`PERIOD-STAGE-SPEC.md`, `44ac9a21…`).
+  - cov2d staged them under the director's GO DIR-GO-PERIODSTAGE-20261210 (22:35:57Z). The receipt is
+    `period-stage-20261210/run-20261210T223530Z/RECEIPT.txt` (`e9875c58…`), merged here from
+    `run/period-stage-20261210` @ `ab9fc716` on the director's instruction.
+  - The generator reads the receipt only as HEAD's blob. It refuses an untracked or modified working copy, and any
+    blob other than the pinned `e9875c58…`. The login's SUMS binds the receipt, so the clone at M must carry it.
+  - The wrapper refuses reads outside its allowed roots, and `--reference` counts as a read. So the reference is
+    staged with the inputs, not fetched to `refs/`.
+- **The generator's other refusals.** It refuses P unless:
+  - the receipt's three staged digests are the spec's;
+  - the argv's input pins equal the reference META's (C-PINS);
+  - every `*.py` code digest in META hashes so at `2c960659` (ten files);
+  - the wrapper's make-table code pins (`s5e_trace.py`, `s5p_stage1_inspect.py`, `xsec_nd.py`, against HEAD's
+    `ess_capture.CODE_SHA`) hold at `2c960659`. They do, as they do at the carrier's and m1's producers.
+- **Its table entry** is its own table step, made from P's argv at producer `2c960659`.
+  - The kinematics table follows the input npz, and `lat_ALL.npz` is not m1's `of_inputs_5d.npz`.
+
+## Cost (EST)
+
+Measured basis, pilot-c's submit (job 62947820, sacct): m5 458 s, m6 367 s, m7 792 s, the table step 18 s.
+
+- **`submit`:** wave 2 is {m5, m6, m7}, wave 3 is {m7b, m7g}. That is about 1,620 s a pass, assuming m7b and m7g take
+  about m7's 792 s.
+- **`submit-p`:** P joins wave 2 (4 lanes). Assumed about m1's 770 s, the same input size; this is an assumption,
+  not a measurement.
+- **Margin:** TL 1:00 is about 2.2× either.
+- **Charge:** the reservation is 2 × 1 node × 1 h = 2.0 GPU node-h. The expected charge is about 0.95 GPU node-h.
+- **Smokes:** each smoke is one wave of at most about 800 s under debug's TL 0:30, reserving 1.0 GPU node-h.
+- **The cap gate:** pilot-c's, unchanged. The reservation must be at most half the m3246_g balance (iris).
+
+## Gates
+
+These are pilot-c's, unchanged, in the order its README gives, with these changes:
+- the five-root input check at login;
+- **the smoke gate, machine-checked** (the director's ruling on read 1, finding 2; delta reads 2 to 5). The launcher
+  resolves HEAD once. For each smoke kind a submit needs, it runs `check_smoke_receipt_f.py` (pinned by sha256) on
+  that one commit, with the kind's job prefix, PW, roster and committed tables; the working tree is not read. HEAD's
+  `smoke-pass.txt` must hold exactly one line
+  `<kind> PASS M=<M> RECEIPT=<repo path of the smoke's fetch s.out> SHA256=<its sha256>`, and the cited receipt
+  must be a blob with that sha256. The receipt is parsed in `fetch_f.sh`'s order, each `== FILE … bytes=<n>`
+  section read as exactly `<n>` bytes:
+  1. the host line, then `main job <id>` and `repeat job <id>`, two distinct ids;
+  2. `== sacct <main>,<repeat>`, sacct's column header, then only rows of ten fields belonging to the two jobs or
+     their steps, every one `COMPLETED|0:0` except `.extern`, which can lag (earlier receipts show it RUNNING and
+     CANCELLED). Each job has exactly one top-level row, `<id>|<prefix>_<pass>|…`;
+  3. the leading FILE sections, which must hold both job logs, both `pilot-run.json` and `c-repeat.json`; then the
+     per-attempt FILE and TAIL sections, whose text is free;
+  4. one `== MANIFEST` header (a last TAIL without a final newline runs into it), one row per path, then the last
+     line `end=… rc=0`. `fetch_f.sh`'s `fail()` sets rc 3, so rc 0 means it printed no `FETCH-ERROR`.
+
+  Every FILE section is under the PW, appears once, re-hashes to its sha256, and has that sha256 and size in the
+  MANIFEST. Each log opens with its own job's `job=<id> pass=<pass>` line. Its second line, and its only head line,
+  is `wrapper head=<M> porcelain=[]`. Its wave tokens are exactly the roster, each `<attempt>=rc0`. It has
+  `pilot <pass>: PASS`, one `run_pilot rc=0` line, and no FAIL verdict; the repeat's log also has `C-REPEAT PASS`.
+  Each `pilot-run.json` records its pass and job, `pass_all` true (the boolean), the kind's tables as deployed,
+  and exactly the roster, each attempt at rc 0 with verdict PASS. `c-repeat.json` records pass true, and each
+  attempt pass true for the two jobs with steps exactly `[[0, "PASS"], [0, "PASS"]]` (`false` or `0.0` is not 0). The checker prints the two job ids, and the
+  launcher refuses a job that serves two kinds.
+
+  Positive control on real data: pilot-c's re-smoke 2 fetch (`pilot-c-run-20261209/re2fetch-20261210T051040Z/s.out`)
+  passes with pilot-c's prefix, PW, roster, M and its two tables. It refuses with a short roster or one table
+  missing. Commit the fetch's bytes unchanged: a receipt converted to CRLF refuses. The check cannot tell a genuine
+  fetch from a consistent fabrication; a human commits the receipt unread, as the ruling provides. The check runs
+  on the laptop, where HEAD carries the receipt, not in the login, which clones M, which predates the smoke. The
+  director accepted that placement on 2026-12-11;
+- the P modes' STOP without a receipt, and `submit-p`'s STOP once `submit` has run;
+- `check_presubmit_f.py` before the preflight (delta reads 1 to 6). It runs first because the preflight `lstat`s
+  reads fenced only by their declared spelling. The runner only `lstat`s unreceipted reads, and
+  its fence compares the declared spelling. So the login also requires, for the mode's tables and roster:
+  - every read of a scheduled attempt is a regular file after following links: m7g's `genie_mec.json` (§6's
+    `stat` before the submit), m5's `rho-genie_cv-F.npz`, and the rest. A dangling link fails;
+  - every declared `--input-root`, in either the `--input-root PATH` or the `--input-root=PATH` form, is a
+    directory;
+  - each of those paths lies outside the cov2d fence, both as declared and as resolved. The fence is the job's one
+    `fence` entry, read through the runner's own `fence_roots` and `fenced`, so the script names no protected path.
+    Each fence root counts both as spelled and as resolved.
+
+  Alias spellings outside the fence pass, as the wrapper accepts them. The wrappers resolve, fence and hash what
+  they open.
+
+## Evidence (this directory)
+
+| file | what |
+|---|---|
+| `check.txt` | `make_final_c.py --check`: OK |
+| `tests.txt` | 56 tests, OK |
+| `mutants.txt` | baseline 56 of 56; **83 of 83** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
+| `syntax.txt` | `bash -n` on the three scripts; Python 3.9 parses every `.py` |
+
+These ran at the commit that merged main, on a clean tree (named in each file). The tests call git, so
+they run in the checkout, not in an archive. Four mutants die by ERROR, not FAIL: each is a refusal raised by design
+(`run_pilot_c.load_tables` on a bad roster, or the generator's own refusal under the test's build).
+
+**Off-package change:** `docs/orchestration/verify_receipt_artifacts.py` pins one more bare-token exemption, the
+same kind final-members.json and pilot-c's smoke table carry. It is the pair (`tables/smoke-final.json` at
+`a179bbdf…`, `.union.npz`): the side-file glob's tail, a cluster product, not a deliverable. File sha256
+`1e318d633069bc622563a16fb41766af9337d5f267fad92ff1bb03750a110b1f`. **APPROVED by the director (2026-12-10).** (P's
+table carries `product/ensemble-union/*.union.npz`, which the checker resolves by path; it needs no pin.)
+
+## Second read 1 (codex-school, gpt-6.2-sol, high, at `f5ae5c9a`, on a packet): BLOCK; what changed
+
+The implementer's restatement. Eleven findings:
+
+- **Fixed:**
+  - (4) The receipt was read from the working tree and never bound. It is now HEAD's blob, pinned and bound.
+  - (5) The launcher and `check_ALL.json` were read from the working tree. They are now the deploy's and HEAD's
+    blobs, and the B-roster anchor is a generator refusal, not only a test.
+  - (7) Whether P's table step passes the wrapper's code pins: measured 3 of 3 at `2c960659`, now a refusal.
+  - (9) The suite asserted that P was absent. It now follows the receipt's state.
+  - (10, in part) The reference test now reads the `--reference` the wrapper is given. The flux and carrier tests
+    now die for their stated reason.
+  - (11) FLUX and OUTROOT are documented, and a flux row refuses.
+- **Overtaken:**
+  - (1) A missing fifth root would stop the table step. The stage has since created it.
+  - (3) The same-M collision after a late receipt. The receipt landed before any smoke.
+- **Put to the director:**
+  - (2) The smoke-pass line was a committed attestation only. NOT accepted: it is now machine-checked (Gates).
+  - (6) The queue and balance checks hold no lock across concurrent launches. ACCEPTED as pilot-c's: one launch
+    per GO, and the GO names one mode.
+  - (8) Workers start with `-B`, not `-I`. ACCEPTED as pilot-c's: the validated reference ran so, and a change would
+    break parity.
+  - (7, rest) A dangling `genie_mec.json` link passed `lstat`. Fixed after the delta read (below).
+
+## Delta read 1 (codex-school, gpt-6.2-sol, high, over `f5ae5c9a..f58b6d70`): FIX-BEFORE-SUBMIT; what changed
+
+The implementer's restatement. The reader reproduced P's JSON byte for byte from the packet's inputs, loaded all five
+rosters with the runner, and matched the argv, the staged rows and the ten code digests. Seven findings:
+
+- **Fixed:**
+  - (1) HEAD's step row and B-roster line could drift together. Both texts are now pinned by digest. P's
+    `--config`, `--iters`, `--construction`, `--estimator-seed` and `--threads` must equal the reference META's.
+  - (3) m7g's `genie_mec.json` gets §6's `stat`, with links refused, in `check_presubmit_f.py`.
+  - (4) The carrier's fifth root could be absent at launch. The presubmit check refuses a missing or linked root
+    before any sbatch.
+  - (5) `submit-p` after `submit` reran m5–m7g. The login refuses it.
+- **Not changed:**
+  - (2) An argv changed between the preflight and the table worker. This is inherited: the clone at M is checked
+    against SUMS at login and for `porcelain=[]` at each pass's start, and a change needs the clone edited mid-job.
+  - (6) The pre-stage baseline. The receipt is committed, so that state cannot recur here.
+    `Separable.test_p_modes_stop_without_a_receipt` builds it.
+  - (7) Flux by the gate label only. m5 reads every bank column, `Flux_*` included, so a token rule would refuse
+    m5. No row of this job is a flux member (the director's rosters).
+
+## Files (sha256)
+
+| file | sha256 |
+|---|---|
+| `make_final_c.py` | `e35f1f73fd47565edbb88ee567733a0ac2c683ade1c0f1251ee9cbe40cb9c548` |
+| `test_final_c.py` | `6398614bff1d2c2b0042d4ab58fc83d9c24de721ae5803f9bc3e7ed25b7d4ae0` |
+| `mutants_final_c.py` | `c930084c9b1c2eaf1a27238cb59dfdacf03b9868d19d7a74b3a37cd184cc433c` |
+| `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
+| `check_presubmit_f.py` | `8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a` |
+| `check_smoke_receipt_f.py` | `b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7` |
+| `login_f.sh` | `d7fe6ca78abfb2a07a5049460b130795177940f63564fe95d5510ad0b041a0d9` |
+| `fetch_f.sh` | `16d7078d57f1f7774a17d0b6f79a92751eed3a5e642bf67af8fa5aa3d7f16f80` |
+| `connect_f.sh` (the launcher the GO names) | `c47e8617ea0884fd0b8761a63c97bc7d7676d3207a20c8f274b7a0626f7c8331` |
+| `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
+| `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
+| `tables/period-members.json` | `fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68` |
+| `tables/attempts/mP/argv.json` | `a782092341ce648482a9199c06a0a25d2d610c8c210403ea7f5ec35bc0be3420` |
+| `PERIOD-STAGE-SPEC.md` | `44ac9a21b74fe01681287580e51918ef00cd0c9c10e6f49c39767957725f85a9` |
+| `period-stage-20261210/run-20261210T223530Z/RECEIPT.txt` (cov2d's) | `e9875c582df5a9946ed15ab67d2725a99601b33f07a5a50fdbde573a7e327d6d` |
+
+## Delta read 2 (codex-school, gpt-6.2-sol, high, over `f58b6d70..92ae87eb`): BLOCK; what changed
+
+The implementer's restatement. Seven findings:
+
+- **Fixed:**
+  - (1, BLOCKER) The smoke gate grepped across the whole receipt, so loose verdict lines, a repeat at another M,
+    or one blob serving both kinds could pass. `check_smoke_receipt_f.py` now binds each verdict to its job (Gates).
+    Every way the reader got past the gate is now a refusal case in
+    `SmokeGate.test_the_receipt_binds_each_verdict_to_its_job`. The parser passes pilot-c's real receipt.
+  - (2) The presubmit's realpath equality could refuse alias spellings, which the wrapper accepts. Now only the leaf
+    must not be a link, and roots must be directories.
+  - (4) `submit-p`'s STOP said "submit has run" when only its PW existed. It now says exactly that, and names
+    p-only or a regeneration. Refusing on the PW stays deliberate: it costs no compute, and the director names the
+    mode in each GO.
+- **Not changed** (the reader judged (5) to (7) deferrable):
+  - (3) The carrier declares the fifth root. It exists, and the presubmit stops before any allocation if it ever
+    does not.
+  - (5) The argv re-read: as for delta read 1 (2).
+  - (6) Pre-stage coverage.
+  - (7) Flux by label.
+
+## Delta read 3 (codex-school, gpt-6.2-sol, high, over `92ae87eb..9f6312ba`): BLOCK; what changed
+
+The implementer's restatement. Six findings:
+
+- (1, BLOCKER) Job ids and accounting were matched anywhere in the receipt, so a TAIL could supply them. Fixed:
+  ids come only from the header lines, rows only from the sacct section, exactly one top-level row per id.
+- (2, BLOCKER) A clean head line could be appended to a log at another M. The run records were not read, and a
+  token like `m5=rc1=rc0` passed. Fixed: the head is the log's second line and its only one, both records are
+  checked, and wave tokens must be exactly `<attempt>=rc0`.
+- (3) Payload text could become framing or a fetch error. Fixed: FILE sections are read by their byte counts.
+- (4) The presubmit refused a leaf alias to a regular file, and did not fence resolved paths. Fixed: the alias
+  passes, and each path is fenced as declared and as resolved, through the runner's functions.
+- (5) `submit-p`'s STOP advised p-only on the PW's existence alone. Fixed: the STOP no longer advises.
+- (6) HEAD was resolved once per kind. Fixed: once for the whole gate.
+
+## Delta read 4 (codex-school, gpt-6.2-sol, high, over `9f6312ba..31adb58d`): cut off; what changed
+
+The read printed its probe results, then stopped on the provider's content filter before writing a verdict. The
+implementer's restatement of those results:
+
+- The run records were read only in part. `pass_all: 1` passed, because `1 == True` in Python. A failed attempt
+  inside `pilot-run.json` or `c-repeat.json`, a C-REPEAT for other jobs, and a run on other tables all passed.
+  Fixed: all four refuse.
+- The sacct section was not bounded. A second `== sacct` line could hide a FAILED row, a FILE section could split
+  the rows, and a row could have four fields. Fixed: the receipt is parsed in `fetch_f.sh`'s order.
+- The MANIFEST was not read. Fixed: every FILE section needs its own MANIFEST row, with the same sha256 and size.
+- A required section could come after a TAIL, or after the end line. Fixed: required sections must be among the
+  leading FILE sections, and the end line must be the receipt's last line.
+- A TAIL holding non-UTF-8 bytes, or a `FETCH-ERROR`-looking line, was refused. Fixed: TAIL text is free; rc 0
+  stands for "no FETCH-ERROR".
+
+## Delta read 5 (codex-school, gpt-6.2-sol, high, over `31adb58d..c465c69b`): BLOCK; what changed
+
+The implementer's restatement. Five findings:
+
+- **Fixed:**
+  - (1, BLOCKER) Two receipts, each consistent, could reuse the same two jobs for both kinds. The checker now
+    prints its job ids, and the launcher refuses a job that serves two kinds.
+  - (2, BLOCKER) A FAILED step row in sacct, or a C-REPEAT step at STOP, passed. Every sacct row must now be
+    `COMPLETED|0:0`; pilot-c's real passing smoke has all its step rows so. Each C-REPEAT attempt's steps must be
+    `[[0, "PASS"], [0, "PASS"]]`.
+  - (3, part) A last TAIL without a final newline runs into the MANIFEST header; that receipt was refused, and now
+    passes. A path listed twice in the MANIFEST now refuses.
+  - (4) A fence root that is itself an alias, and `--input-root=PATH`, were not handled. Both are now.
+  - (5) `submit-p`'s STOP now prints the recorded job ids (or none), and leaves the choice to the director's GO.
+- **Not changed:**
+  - (3, rest) A TAIL line that is a literal, well-formed FILE header still frames. The final kinds' jobs print no
+    such line.
+  - A `FETCH-ERROR` line inside the TAIL region with rc 0 cannot come from `fetch_f.sh`, whose `fail()` sets rc 3.
+  - `p-only` is not made to depend on a verified same-M completion: the director names the mode in each GO.
+
+## Delta read 6 (codex-school, gpt-6.2-sol, high, over `c465c69b..08151451`): FIX-BEFORE-SUBMIT; what changed
+
+The implementer's restatement. The reader classed each finding by whether an unedited fetch could hit it:
+
+- **Fixed:**
+  - (1, a real fetch) An `.extern` step row that lags the job refused the receipt. `.extern` is now exempt from
+    the COMPLETED rule; the jobs, `.batch` and the workload steps are not.
+  - (3, a real login) The preflight `lstat`s reads before the presubmit fences their resolved spelling. The
+    presubmit now runs before the preflight. It still resolves links, which `lstat`s the target.
+  - (4, an edited receipt only) A second MANIFEST header now refuses.
+  - (5, an edited receipt only) A C-REPEAT step rc of `false` or `0.0` now refuses.
+- **Not changed:**
+  - (2) A TAIL line that is a literal, well-formed FILE header with a matching byte count still frames. TAIL output
+    has no length to frame by. Nothing on the job side prints `== FILE`: only the fetch scripts and the tests do.
+  - (4, rest) A `FETCH-ERROR` line inside the TAIL region with rc 0: `fetch_f.sh`'s `fail()` sets rc 3.
+
+## Merging main (2026-12-11, `d613a117`): one bound blob moved
+
+Since the last merge (`e43c6d7b`), main changed one of pilot-c's bound blobs: `nd-unfolding/ensemble/ens_ll5d_lat.py`,
+by #2004's C-LAT read-1 fixes (`839f79ba`). The login binds blobs at M, so without the merge a submit would STOP on
+"bound blobs differ". After the merge, the generator refused, because it requires each of pilot-c's bound blobs to
+be its file in the checkout. `make_final_c.py`'s `BOUND_MOVED` now names that one move, from pilot-c's `4b974887…`
+to main's `a9b41ee6…`; any other drift still refuses (`Generator.test_only_the_named_bound_blob_moved`). No
+module on the final roster's path imports `ens_ll5d_lat.py`; it is bound only as part of the deployed wrapper. The
+login's SUMS changed in that one line.
+
+## Registered ACTIVE in `docs/orchestration/login-pins.txt`
+
+`connect_f.sh` is an ACTIVE entry there, so `check_login_pins.py` holds this login's 40 SUMS pins current at every
+commit. A PR that moves a blob this login pins is red until the package is regenerated (`make_final_c.py`, with
+any moved pilot-c blob named in `BOUND_MOVED`), or moved to FROZEN with a reason once the job has run.
+
+## Commands (laptop, from this directory, on the director's GO for the launcher's sha and the mode)
+
+    ./connect_f.sh <sha256 of connect_f.sh> <cov2d window token> smoke <M> [--check-only]
+    ./connect_f.sh <sha256 of connect_f.sh> <cov2d window token> fetch smoke
+    # commit the fetch, then commit smoke-pass.txt with the line
+    #   smoke PASS M=<M> RECEIPT=<repo path of that fetch's s.out> SHA256=<its sha256>
+    # then:
+    ./connect_f.sh <sha256 of connect_f.sh> <cov2d window token> submit <M>
+    # P: the same with smoke-p (its own line), then p-only; submit-p is for a job where submit is not used
+
+## Open
+
+- Delta read 2 (codex-school, gpt-6.2-sol, high) over the smoke-gate ruling and the delta-read-1 fixes.
+- C-COMPLETE on this job's roster, and the class validation it feeds: the reference-free leg (§6) is not part of this
+  package.

@@ -631,3 +631,155 @@ The committed `s8-records/` are run 1's dump job, 62943841. test_refill_b2 had c
 CURRENT login, and it went red after the merge. It now reads the login and fetch at run 1's submit M, which the README
 names (`40cd9479`), and checks that each committed record's dumper wrote into S8_DUMPS. A new mutant target,
 `makerefill`, has one mutant, `A2_S8_DUMPS_FOLLOWS_RUN_2`, which points S8_DUMPS at run 2's PW. It is killed.
+
+### 9.6 Pilot 2 (job 62962198) passed; production is priced from it (2026-12-10)
+
+- **The run.** Connect at M 8f36f0aa, root `eav139-b2-pilot2`, under the director's GO DIR-GO-EAV139B2PIL2-20261210.
+  sacct: COMPLETED 0:0, ElapsedRaw 1,202 s on 1 node, batch MaxRSS 23,958,448 K
+  (`receipts/pilot2-fetch-20261210T161657Z/sacct-job.txt`, `sacct-steps.txt`). job.out has a single `RESULT ok` line for
+  the pilot config, and STOP-LINES.txt is empty.
+- **Steps** (`steps.json`, seconds): verify 75.4, consume 4.5 and 0.1, C-NULL 1.1, bkg record 1.2, patch 666.0,
+  C-EXACT 415.1, check 2.3. C-EXACT took 415 s, under the ≈662 s that §9.4 assumed.
+- **C-EXACT: EQUAL** (`cexact-BeamAngleX_1.json`, exit 0, the declaration's §4 pass). Both trees, `mc_signal_reco` and
+  `mc_truth_denom`, hold 32,849,103 rows whose tuple digests are the same in the CV and the BeamAngleX_1 lateral omnifile.
+  `atime_changed` is []. The check exited 0. `protected-end.json`: complete, `changed` [].
+- **P11 at the start+10 fetch** (`receipts/pilot2-fetch10-20261210T160344Z/`, rc 7 on the RUNNING job, as the GO
+  allowed): C-EXACT ran under `/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python`, python 3.10.19,
+  with numpy 2.2.6 and uproot 5.6.9. The patch and the check ran under root_6_28 (python 3.11.14, numpy 1.26.4, ROOT
+  6.28/12). The executable's realpath is under `/global/u2/…`, and P11's realpath-in-prefix check passed.
+- **The cap (§9.3, the director's ruling of 2026-12-10).** Pilot 2 is production's PRICING pilot. It is charged once,
+  through the pilot term of LIMIT_S = floor((CAP_S − SPENT − pilot elapsed)/60)×60, from its committed sacct row,
+  which the prod connect pins. SPENT_RECEIPTS stays pilot 1 only; `spent_s` still refuses a pricing pilot that is also
+  listed as spent. Pilot 2's row joins SPENT_RECEIPTS only for jobs after production. §9.3's rule "each later job
+  adds its row" is clarified to: each later job except the pricing pilot of the job being priced.
+
+| job | node-s | node-h |
+|---|---|---|
+| pilot 1, 62948219 (STOP in C-EXACT) | 759 | 0.21 |
+| pilot 2, 62962198 (PASS; the pricing pilot) | 1,202 | 0.33 |
+| **charged** | **1,961** | **0.545** |
+| left for production | 5,887 | 1.635 |
+
+<!-- absence-ok: scoping statements that nine concurrent drivers on CFS have no measured wall yet; this is a projection from pilot 2's single-driver run, and production's end report measures it (condition 2) -->
+- **Production's price** (the fill computes it from pilot 2's rows): PAR = min(9, floor(0.80 × 487,802 MiB /
+  23,958,448 KiB)) = min(9, 16) = 9, one wave. LIMIT_S = floor((7,848 − 759 − 1,202)/60)×60 = 5,880 s (01:38:00);
+  it needs ceil(9/9) × 1,202 × 1.25 ≈ 1,503 s. The worst case is 7,841 of 7,848 node-s, a 7 s margin. Expected, if
+  nine concurrent drivers do not slow one another on CFS (unmeasured): ≈1,202 s, or ≈0.88 node-h in total.
+- **The cap gate fails closed (the director's condition 1).** `fill_connect_b2.cap_gate` refuses unless LIMIT_S is a
+  positive whole number of minutes and SPENT + pilot elapsed + LIMIT_S ≤ CAP_S. It runs in `pilot_par` and again on the
+  value the anchors write, and prod never fills the template's unpriced 06:00:00. Tests: TestCapGate. These include
+  pilot 2's real fetch giving PAR 9 and LIMIT_S 5,880 with the 7 s margin, and a priced LIMIT_S one minute past the cap
+  being REFUSED at fill time. Mutants are A3_* (fill target).
+- **Concurrency (the director's condition 2).** PAR 9 on CFS is unmeasured. Production's end report records each
+  driver's wall time (its driver log and steps.json, all nine), so the ≈0.88 node-h estimate can be checked against
+  the actual.
+
+## 10. The diag phase (2026-12-10, eav139): why C-EXACT returned DIFFER on the two MINOS endpoints
+
+### 10.1 Production (job 62979872)
+
+- **The run.** sacct: FAILED 11:0, ElapsedRaw 1,901 s on 1 node
+  (`receipts/prod-fetchend-20261210T235317Z/sacct-job.txt`). The connect's fetch exited 8 (the job STOPped).
+- **Seven endpoints passed.** BeamAngleX_0, BeamAngleY_0, BeamAngleY_1, MuonResolution_0, MuonResolution_1,
+  Muon_Energy_MINERvA_0 and Muon_Energy_MINERvA_1 have C-EXACT EQUAL and a `RESULT ok` line. Their v2 products are
+  KEPT (`receipts/prod-kept-20261210.txt`, which the director accepted).
+- **Two endpoints differ.** C-EXACT returned DIFFER on Muon_Energy_MINOS_0 and Muon_Energy_MINOS_1, so the driver
+  STOPped them. Their v2 products are WITHHELD (same record). The CV's tuple digest is 79c6b75c…; the laterals' are
+  f362f8ed… (MINOS_0) and 5ba0824a… (MINOS_1). Both trees hold 32,849,103 rows in all three files, so the
+  difference is in the values, not the row count. `protected-end.json`: `changed` []; `atime_changed` [].
+- **Nothing about this result goes to the note yet** (the director, 2026-12-10). C-EXACT and its rule do not change,
+  and production is not rerun.
+
+### 10.2 The director's ruling (2026-12-10, route (A))
+
+The director approved a READ-ONLY diagnostic as a third phase of binding 2's own machinery, with these terms:
+
+- a fresh root `eav139-b2-diag`, job name `eav139_b2dg`, PAR 1, LIMIT 00:35:00;
+- each CFS lateral is verified (hashed in place) before it is read, as in production;
+- C-EXACT's reader is imported unchanged;
+- the report must first reproduce production's digests (79c6b75c / f362f8ed / 5ba0824a) before any per-column
+  finding counts;
+- the fill's cap gate counts SPENT as pilot 1 + pilot 2 + prod (1,901 s), and the PR shows that number;
+- a second read by Copilot (routine), with its model recorded.
+
+### 10.3 What implements it
+
+- **`eavail139_cexact_diag.py`** (new). It imports `eavail139_cexact` unchanged and uses its open, stat, sha256,
+  tree-reading, canonical-row and digest functions. For each tree it reports the C-EXACT digest of the CV and of the
+  lateral, which columns differ, and for each such column: a multiset comparison and a positional one, the largest
+  absolute and relative difference, quantiles, five examples, and the ratio quantiles of `w_truth`. Each tree also
+  gets `digest_equal`, because equal column multisets do not imply equal tuples. The report is strict JSON: a NaN or
+  infinity is written as a string, never as a bare NaN (both from the Copilot read, §10.7). It writes only
+  its report (`--out`, O_EXCL), prints one JSON object on stdout, and exits 0 when the report is written or 2 when it
+  refuses. `test_cexact_diag_b2.py` covers it; `diag/cexact-vs-diag.diff.txt` shows what it shares with C-EXACT.
+- **`make_config_b2.py diag`.** It writes one config for each endpoint in `DIAG_ENDPOINTS` (Muon_Energy_MINOS_0 and
+  _1), under `eav139-b2-diag/<E>`. Each config has two steps: `verify-<E>`, which hashes the CFS omnifile in place
+  against ACTIVE's sha as production did, then `diag-<E>`, which runs the diag tool under C-EXACT's interpreter
+  (omnifold_py310, probing numpy and uproot). The tool step declares both omnifiles as inputs and its report as its
+  receipt. There is no consume, patch, C-NULL, C-EXACT or check step, and no product. `ROOTS["diag"]` adds the diag
+  tool to the pinned code. The pilot and prod configs are byte-identical to before (regenerated and compared).
+- **`fill_connect_b2.py fill|check diag`.** PAR 1; NAME, LIMIT and LIMIT_S from `PHASES["diag"]`; ENV_SHA is the
+  pilot's, from `--pilot-out receipts/pilot2-fetch-20261210T161657Z`, whose evidence is pinned as production pins it.
+  `DIAG_SPENT_RECEIPTS` lists the three committed sacct rows, and `diag_cap_gate` refuses unless LIMIT_S is a positive
+  whole number of minutes and SPENT + LIMIT_S ≤ CAP_S. FILES_SHA adds the diag tool and the three spent rows. A file
+  that is both evidence and a spent row (pilot 2's sacct row) is pinned once, and the fill refuses if its two reads
+  differ. Section 8's records are not pinned, because diag consumes no dump.
+- **Three template lines are filled for diag only** (`DIAG_LINES`): the M15 case line, which admits `diag` with a
+  64-hex ENV_SHA, and the fetch's two per-endpoint file lists, which name `diag-$e.json` in place of production's
+  products. The template itself is unchanged, and the pilot and prod connects fill byte-identically
+  (`eavail139_b2_connect_pilot.sh` 382d7268…, `eavail139_b2_connect_prod.sh` 1f6acdd0…, FILL-CHECK OK).
+- **Unchanged:** the driver `eavail139_b2_job.py`, `eavail139_cexact.py`, the sbatch template and the connect
+  template. A diag config is ordinary verify and tool steps.
+
+### 10.4 The cap tally (§9.3, after production)
+
+| job | node-s | node-h |
+|---|---|---|
+| pilot 1, 62948219 (STOP in C-EXACT) | 759 | 0.21 |
+| pilot 2, 62962198 (PASS; production's pricing pilot) | 1,202 | 0.33 |
+| prod, 62979872 (FAILED 11:0; 7 KEPT, 2 WITHHELD) | 1,901 | 0.53 |
+| **spent** | **3,862** | **1.073** |
+| diag's limit, 00:35:00 | 2,100 | 0.583 |
+| **worst case after diag** | **5,962** | **1.656** |
+| left of the 7,848 node-s cap | 1,886 | 0.524 |
+
+The fill prints: `diag cap: 3862 node-s spent + 2100 s limit <= 7848 s cap (1886 node-s would remain)`. TestDiag
+reads the three rows with csv, apart from the fill's parser, and gets the same 3,862.
+
+<!-- absence-ok: the diag tool has no NERSC wall yet; this is a projection from pilot 2's single-driver steps, and the diag job's steps.json measures it -->
+### 10.5 Expected wall (an estimate; the diag job measures it)
+
+At PAR 1 the two endpoints run one after the other. On pilot 2 (one driver), verify took 75.4 s and C-EXACT 415.1 s.
+The diag tool reads the same trees through the same reader, then sorts each differing column (up to 7 columns × 2
+trees × 2 files of 32,849,103 float64 values). If that adds about 100 s, each endpoint takes about 600 s, and the job
+about 1,200–1,300 s with setup: roughly 0.6 of the 2,100 s limit.
+
+### 10.6 Tests and mutants
+
+- `test_fill_b2.py`:
+  - TestDiag: the phase constants; SPENT; PAR, LIMIT and ENV_SHA; the FILES_SHA pins; the diag-only lines; the M15
+    case run in bash; the cap boundary in both directions; a missing or repeated spent row; a pin read twice with
+    different bytes; the roster.
+  - TestDiagConfigs: each config is verify then the tool and loads through the driver's own `load_config`; inputs,
+    argv and receipt; the code pins.
+  - TestProbeImports now includes the diag tool. It finds the modules reachable through C-EXACT, its sibling import,
+    and checks that C-EXACT's file is in the pinned code.
+- `test_connect_b2.py`, TestDiagConnect: the filled diag connect submits `eav139_b2dg` at PAR 1 with 00:35:00 and a
+  64-hex expected env sha. A good fetch of both MINOS configs passes (EVIDENCE OK for each). A missing report, a report
+  outside SHA256SUMS, a missing RESULT line, a changed protected path and a STOP line are each refused.
+- `mutants_eavail139_b2.py`: 20 `D_*` mutants (fill and make targets). Results: `receipts/diag-pkg-20261211/`.
+
+### 10.7 Second read (Copilot, routine, as the director asked)
+
+GitHub Copilot CLI ran with `--model auto`, which its usage file names as gpt-6-luna. It cost 0.75 AI credits and one
+premium request. A named model, gpt-6.1-sol, was refused at the probe. The packet was taken at 283fc15d. The record is
+in `reads/diag-copilot-1/`: the questions, the report, the run record, and the sha and source of each file the prompt
+inlined (no copies). Findings: no BLOCKER and no MAJOR. There were two MINORs, both in the diag tool, and both are
+fixed, each with a test in `test_cexact_diag_b2.py`:
+
+- **MINOR 1.** Column multisets can all be equal while the tuples differ, so `columns_multiset_differ` alone can be
+  empty when the digests differ. Fix: `digest_equal` per tree. The test exchanges one column's values between two
+  rows; the multisets stay equal, while the positional comparison and `digest_equal` show the difference.
+- **MINOR 2.** A NaN row against a finite one could put a bare `NaN` in the report. Fix: non-finite values are written
+  as "nan", "inf" or "-inf", and the report is dumped with `allow_nan=False`. The test parses the report with a
+  `parse_constant` that refuses.

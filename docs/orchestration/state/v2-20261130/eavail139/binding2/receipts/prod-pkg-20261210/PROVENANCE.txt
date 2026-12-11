@@ -1,0 +1,7 @@
+binding 2 prod package: the local receipts (eav139), after the director's prod-pricing ruling (2026-12-10).
+Run by scratchpad refill-receipts.sh at head a222a55a8e24fc17367b6f9e57d4cf8b7adbd062 (tree clean before and after,
+run-head.txt; 20:45:07Z to 21:34:18Z), miniconda python 3.12.2, nice 19, BLAS threads 1, per-run TMPDIR under
+DARWIN_USER_TEMP_DIR removed at exit.
+Results: job 131, cexact 20, closure 5, fill 66 (TestCapGate 6 new), refill 15, connect_code 8, connect 57, binding-u1
+connect_uc 29: all OK. Mutants 228/228 killed, none INVALID, all 9 controls rc 0 (mutants-b2.json.txt), including the
+five A3_* cap-gate mutants (fill target).
