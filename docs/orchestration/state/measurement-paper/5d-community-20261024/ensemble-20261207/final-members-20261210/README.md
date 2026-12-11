@@ -156,11 +156,11 @@ These are pilot-c's, unchanged, in the order its README gives, with these change
 | file | what |
 |---|---|
 | `check.txt` | `make_final_c.py --check`: OK |
-| `tests.txt` | 55 tests, OK |
-| `mutants.txt` | baseline 55 of 55; **82 of 82** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
+| `tests.txt` | 56 tests, OK |
+| `mutants.txt` | baseline 56 of 56; **83 of 83** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
 | `syntax.txt` | `bash -n` on the three scripts; Python 3.9 parses every `.py` |
 
-These ran at the commit that added the delta-read-6 fixes, on a clean tree (named in each file). The tests call git, so
+These ran at the commit that merged main, on a clean tree (named in each file). The tests call git, so
 they run in the checkout, not in an archive. Four mutants die by ERROR, not FAIL: each is a refusal raised by design
 (`run_pilot_c.load_tables` on a bad roster, or the generator's own refusal under the test's build).
 
@@ -218,15 +218,15 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 
 | file | sha256 |
 |---|---|
-| `make_final_c.py` | `bf8b3c68b96296363cb1118f9c8fb52b1777761ef171f64e9ad1f38ef4db389f` |
-| `test_final_c.py` | `2d356dbe851b94da035e71a028f3bcf3334bf15a0c52e2b505697a8dd4a630ff` |
-| `mutants_final_c.py` | `fe14ad4fc7d71fe9261c836b5158f8af56c5dc87bfa0747e620f47e4287ec4de` |
+| `make_final_c.py` | `e35f1f73fd47565edbb88ee567733a0ac2c683ade1c0f1251ee9cbe40cb9c548` |
+| `test_final_c.py` | `6398614bff1d2c2b0042d4ab58fc83d9c24de721ae5803f9bc3e7ed25b7d4ae0` |
+| `mutants_final_c.py` | `c930084c9b1c2eaf1a27238cb59dfdacf03b9868d19d7a74b3a37cd184cc433c` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
 | `check_presubmit_f.py` | `8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a` |
 | `check_smoke_receipt_f.py` | `b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7` |
-| `login_f.sh` | `1003a3df3ceb3124fa3690a7b49a0d4c33681b19d532095aa13cb761f404b272` |
+| `login_f.sh` | `d7fe6ca78abfb2a07a5049460b130795177940f63564fe95d5510ad0b041a0d9` |
 | `fetch_f.sh` | `16d7078d57f1f7774a17d0b6f79a92751eed3a5e642bf67af8fa5aa3d7f16f80` |
-| `connect_f.sh` (the launcher the GO names) | `b2f3b27df0e2f192311d92d5e505c5130998720325139dbeee4b431b88c3dcbf` |
+| `connect_f.sh` (the launcher the GO names) | `c47e8617ea0884fd0b8761a63c97bc7d7676d3207a20c8f274b7a0626f7c8331` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
 | `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
 | `tables/period-members.json` | `fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68` |
@@ -321,6 +321,16 @@ The implementer's restatement. The reader classed each finding by whether an une
   - (2) A TAIL line that is a literal, well-formed FILE header with a matching byte count still frames. TAIL output
     has no length to frame by. Nothing on the job side prints `== FILE`: only the fetch scripts and the tests do.
   - (4, rest) A `FETCH-ERROR` line inside the TAIL region with rc 0: `fetch_f.sh`'s `fail()` sets rc 3.
+
+## Merging main (2026-12-11, `d613a117`): one bound blob moved
+
+Since the last merge (`e43c6d7b`), main changed one of pilot-c's bound blobs: `nd-unfolding/ensemble/ens_ll5d_lat.py`,
+by #2004's C-LAT read-1 fixes (`839f79ba`). The login binds blobs at M, so without the merge a submit would STOP on
+"bound blobs differ". After the merge, the generator refused, because it requires each of pilot-c's bound blobs to
+be its file in the checkout. `make_final_c.py`'s `BOUND_MOVED` now names that one move, from pilot-c's `4b974887…`
+to main's `a9b41ee6…`; any other drift still refuses (`Generator.test_only_the_named_bound_blob_moved`). No
+module on the final roster's path imports `ens_ll5d_lat.py`; it is bound only as part of the deployed wrapper. The
+login's SUMS changed in that one line.
 
 ## Commands (laptop, from this directory, on the director's GO for the launcher's sha and the mode)
 

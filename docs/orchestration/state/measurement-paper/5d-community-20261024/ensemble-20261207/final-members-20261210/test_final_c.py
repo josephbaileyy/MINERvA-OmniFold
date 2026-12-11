@@ -99,6 +99,21 @@ def tables_of(login, key):
 
 
 class Generator(unittest.TestCase):
+    def test_only_the_named_bound_blob_moved(self):
+        """main moved one of pilot-c's bound blobs (#2004, ens_ll5d_lat.py); only that move, to that blob, passes."""
+        self.assertEqual(len(mf.BOUND_MOVED), 1)
+        saved = dict(mf.BOUND_MOVED)
+        try:
+            mf.BOUND_MOVED.clear()
+            with self.assertRaises(SystemExit):
+                mf.bound_rows({})
+            mf.BOUND_MOVED.update({k: "0" * 64 for k in saved})
+            with self.assertRaises(SystemExit):
+                mf.bound_rows({})
+        finally:
+            mf.BOUND_MOVED.clear()
+            mf.BOUND_MOVED.update(saved)
+
     def test_check_is_ok_and_p_files_follow_the_receipt(self):
         """Both stage states (read 1, finding 9): P's files exist exactly when HEAD tracks the receipt."""
         r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "make_final_c.py"), "--check"], capture_output=True, text=True)

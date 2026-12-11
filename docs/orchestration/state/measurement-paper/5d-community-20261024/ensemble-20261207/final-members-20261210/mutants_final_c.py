@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 55
+EXPECTED_TESTS = 56
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 SC = "check_smoke_receipt_f.py"
@@ -180,6 +180,8 @@ MUTATIONS = [
      "fence = sorted(set(fence))", "Presubmit.test_a_fence_root_that_is_an_alias"),
     ("--input-root=PATH is not read", "check_presubmit_f.py", 'roots += [c.split("=", 1)[1] for c in cmd if c.startswith("--input-root=")]',
      "roots += []", "Presubmit.test_the_equals_spelling_of_input_root"),
+    ("a bound blob may drift unnamed", "gen", "        if sha(REPO / path) != digest:\n            raise SystemExit(f\"REFUSED: pilot-c's bound",
+     "        if False:\n            raise SystemExit(f\"REFUSED: pilot-c's bound", "Generator.test_only_the_named_bound_blob_moved"),
     ("the presubmit counts unscheduled attempts", "check_presubmit_f.py",
      'if a["attempt"] in names and not a.get("deferred")]', 'if not a.get("deferred")]',
      "Presubmit.test_only_the_scheduled_roster"),

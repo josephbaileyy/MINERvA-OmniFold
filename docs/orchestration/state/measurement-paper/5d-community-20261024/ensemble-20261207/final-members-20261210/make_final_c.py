@@ -387,6 +387,15 @@ def period(staged):
 
 # --------------------------------------------------------------------------------------------- the scripts
 
+#: pilot-c's bound blobs that main has since moved, each to exactly one named blob; any other drift still refuses.
+#: ens_ll5d_lat.py: #2004's C-LAT read-1 fixes (839f79ba). No module on the final roster's path imports it; it is
+#: bound only as part of the deployed wrapper.
+BOUND_MOVED = {
+    ("nd-unfolding/ensemble/ens_ll5d_lat.py", "4b9748877d13c21dc4750ad0f33c031fbdf335c71bfb2f7e3d6286648c9e1f83"):
+        "a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60",
+}
+
+
 def bound_rows(tables_files):
     """pilot-c's bound list, its generated node files, and this package's tables and scripts."""
     pc_login = (PC / "login_c.sh").read_text()
@@ -396,6 +405,8 @@ def bound_rows(tables_files):
     rows = {}
     for line in m[1].splitlines():
         digest, path = line.split("  ", 1)
+        if (path, digest) in BOUND_MOVED:
+            digest = BOUND_MOVED[(path, digest)]
         if sha(REPO / path) != digest:
             raise SystemExit(f"REFUSED: pilot-c's bound {path} is not its file in this checkout")
         rows[path] = digest
