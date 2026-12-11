@@ -75,7 +75,8 @@ TARGETS = {"job": ("eavail139_b2_job.py", "test_eavail139_b2_job.py"),
            "refill": ("extract_s8_records.py", "test_refill_b2.py"),
            # section 8's run 2 moved to a new PW (2026-12-10): binding 2 must keep reading run 1's dumps
            "makerefill": ("make_config_b2.py", "test_refill_b2.py")}
-SUPPORT = ["eavail139_b2_connect.template.sh", "eavail139_b2.sbatch.template", "protected-list.txt", "b2_fixture.py"]
+SUPPORT = ["eavail139_b2_connect.template.sh", "eavail139_b2.sbatch.template", "protected-list.txt", "b2_fixture.py",
+           "eavail139_cexact_diag.py"]           # the diag phase's tool (the director, 2026-12-10): fill rigs copy it
 # test_fill_b2.py's fixture reads this checkout's committed records (read-only); the copy has no git
 SRC_REPO = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                           check=True).stdout.strip()
@@ -329,6 +330,27 @@ MUTANTS = [
     ('fill', 'A3_CAP_GATE_NOT_AT_THE_ANCHORS', '        cap_gate(pp["spent_s"], pp["elapsed"], limit_s)          # again at the value the anchors write\n', '', 'test_the_fill_refuses_a_priced_limit_past_the_cap'),
     ('fill', 'A3_UNPRICED_PROD_FILLS_THE_DEFAULT', '    if phase == "prod" and limit_s is None:', '    if False:', 'test_prod_never_fills_the_unpriced_default'),
     ('fill', 'A3_PROD_LIMIT_ONE_MINUTE_OVER', '    limit_s = (CAP_S - spent - elapsed) // 60 * 60', '    limit_s = (CAP_S - spent - elapsed) // 60 * 60 + 60', 'test_the_real_pilot_2_prices_prod_inside_the_cap'),
+    # the director (2026-12-10, route (A)): the read-only diag phase, its cap gate over pilot 1 + pilot 2 + prod
+    ('fill', 'D_DIAG_CAP_COMPARISON_OFF', '    if spent + limit_s > CAP_S:\n', '    if False:\n', 'test_the_diag_cap_gate_boundary'),
+    ('fill', 'D_DIAG_CAP_MINUTES_OFF', '    if not (type(limit_s) is int and limit_s > 0 and limit_s % 60 == 0):\n        sys.exit(f"REFUSED: diag', '    if not (type(limit_s) is int and limit_s > 0):\n        sys.exit(f"REFUSED: diag', 'test_the_diag_cap_gate_boundary'),
+    ('fill', 'D_DIAG_SPENT_TYPE_OFF', '    if not (type(spent) is int and spent > 0):\n', '    if False:\n', 'test_the_diag_cap_gate_boundary'),
+    ('fill', 'D_DIAG_GATE_NOT_CALLED', 'room = diag_cap_gate(spent, int(PHASES["diag"]["LIMIT_S"]))', 'room = 0', 'test_a_diag_past_the_cap_refuses_and_the_boundary_fills'),
+    ('fill', 'D_DIAG_SPENT_ONLY_PILOT_1', 'spent, spins = spent_s(bdir, None, DIAG_SPENT_RECEIPTS)', 'spent, spins = spent_s(bdir, None)', 'test_a_diag_past_the_cap_refuses_and_the_boundary_fills'),
+    ('fill', 'D_DIAG_SPENT_DROPS_PROD', ',\n                       "receipts/prod-fetchend-20261210T235317Z/sacct-job.txt"]', ']', 'test_the_diag_spent_is_pilot_1_pilot_2_and_prod'),
+    ('fill', 'D_DIAG_PIN_CONFLICT_OFF', '            if pins.setdefault(n, h) != h:\n', '            if pins.setdefault(n, h) != h and False:\n', 'test_a_pin_read_twice_with_different_bytes_refuses'),
+    ('fill', 'D_DIAG_TOOL_UNPINNED', 'fixed = DIAG_FIXED if phase == "diag" else FIXED', 'fixed = FIXED', 'test_diag_pins_its_tool_its_configs_the_spent_rows_and_no_section_8_record'),
+    ('fill', 'D_DIAG_SPENT_UNPINNED', 'for n, h in [*pp["evidence"], *spins]:', 'for n, h in [*pp["evidence"]]:', 'test_diag_pins_its_tool_its_configs_the_spent_rows_and_no_section_8_record'),
+    ('fill', 'D_DIAG_LINES_OFF', 'extra = dict(DIAG_LINES) if phase == "diag" else {}', 'extra = {}', 'test_only_diag_gets_the_diag_lines'),
+    ('fill', 'D_DIAG_LINES_FOR_EVERY_PHASE', 'extra = dict(DIAG_LINES) if phase == "diag" else {}', 'extra = dict(DIAG_LINES)', 'test_only_diag_gets_the_diag_lines'),
+    ('fill', 'D_DIAG_PAR_PRICED', 'par, env_sha = 1, pp["env_sha"]', 'par, env_sha = pp["par"], pp["env_sha"]', 'test_diag_fills_par_1_its_limit_and_the_pilots_env_sha'),
+    ('fill', 'D_DIAG_ENV_SHA_NONE', 'par, env_sha = 1, pp["env_sha"]', 'par, env_sha = 1, "none"', 'test_diag_fills_par_1_its_limit_and_the_pilots_env_sha'),
+    ('fill', 'D_DIAG_WITHOUT_A_PILOT_OUT', '    elif phase == "diag":\n        if pilot_out is None:\n', '    elif phase == "diag":\n        if False:\n', 'test_diag_needs_a_pilot_out'),
+    ('fill', 'D_DIAG_ROSTER_ONE_ENDPOINT', '"diag": mk.DIAG_ENDPOINTS}.get(phase', '"diag": mk.DIAG_ENDPOINTS[:1]}.get(phase', 'test_diag_fills_par_1_its_limit_and_the_pilots_env_sha'),
+    ('make', 'D_MAKE_DIAG_NO_VERIFY', '        {"name": f"verify-{e}", "kind": "verify", "src": omni, "sha256": sha},\n        {"name": f"diag-{e}"', '        {"name": f"diag-{e}"', 'test_each_diag_config_is_verify_then_the_diag_tool'),
+    ('make', 'D_MAKE_DIAG_TOOL_UNPINNED', '"diag": [*ROOTS_M, DIAG_TOOL]}', '"diag": ROOTS_M}', 'test_the_diag_configs_pin_the_diag_tool_and_c_exact'),
+    ('make', 'D_MAKE_DIAG_PROBE_NO_UPROOT', '"diag": ["numpy", "uproot"]}', '"diag": ["numpy"]}', 'test_each_tools_probe_list_holds_the_modules_it_imports'),
+    ('make', 'D_MAKE_DIAG_CV_UNDECLARED', '"inputs": [omni, CVOMNI], "receipt": report}', '"inputs": [omni], "receipt": report}', 'test_each_diag_config_is_verify_then_the_diag_tool'),
+    ('make', 'D_MAKE_PROD_PINS_THE_DIAG_TOOL', '"prod": ROOTS_M, "diag"', '"prod": [*ROOTS_M, DIAG_TOOL], "diag"', 'test_pilot_and_prod_pin_no_diag_tool'),
     ('job', 'R1_B2_EXEMPT_UNREAD_ACCEPTED', '    miss = [p for p in exempt if p not in seen]', '    miss = []', 'test_b2_an_exempt_input_the_receipt_never_reads_stops'),
 ]
 

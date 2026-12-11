@@ -417,10 +417,14 @@ def build(phase, bdir, pilot_out):
         pp = pilot_par(bdir, pilot_out)              # the pilot's evidence and env sha, pinned as prod pins them
         par, env_sha = 1, pp["env_sha"]
         spent, spins = spent_s(bdir, None, DIAG_SPENT_RECEIPTS)
-        left = diag_cap_gate(spent, int(PHASES["diag"]["LIMIT_S"]))
+        room = diag_cap_gate(spent, int(PHASES["diag"]["LIMIT_S"]))
         print(f"diag cap: {spent} node-s spent + {PHASES['diag']['LIMIT_S']} s limit <= {CAP_S} s cap "
-              f"({left} node-s would remain)", file=sys.stderr)
-        evidence = sorted(dict([*pp["evidence"], *spins]).items())
+              f"({room} node-s would remain)", file=sys.stderr)
+        pins = {}
+        for n, h in [*pp["evidence"], *spins]:       # pilot 2's sacct row is both evidence and spent: one pin
+            if pins.setdefault(n, h) != h:
+                sys.exit(f"REFUSED: {n} was read twice with different bytes")
+        evidence = sorted(pins.items())
     else:
         if pilot_out is None:
             sys.exit("REFUSED: prod needs --pilot-out DIR (the committed pilot fetch); PAR is computed from it")
