@@ -1357,7 +1357,7 @@ class T9Opened(Base):
 
     def test_a_file_opened_outside_the_map_fails(self):
         got = self.problems(lambda m: m["fs4"]["opened"].append(f"{BANK}/extra_bkgw.npy"))
-        self.assertEqual(got, [f"T0R/B/nominal(witness): {BANK}/extra_bkgw.npy has no pinned digest (not a relocation.json entry)"])
+        self.assertEqual(got, [f"T0R/B/nominal(witness): {BANK}/extra_bkgw.npy has no pinned digest (not a relocation.json or ratio-relocation.json entry)"])
 
     def test_a_staged_but_unpinned_file_fails(self):
         got = self.problems(lambda m: m["fs4"]["opened"].append(UNPINNED))
