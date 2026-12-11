@@ -61,11 +61,11 @@ echo "== MANIFEST (every file under VDIR except deploy/; sha256 and size)"
     plain "$VDIR/$rel"; prc=$?
     if [ "$prc" = 0 ]; then
       h=$(sha256sum < "$rel") && h=${h%% *} && s=$(stat -c %s "$rel") || { echo "FETCH-ERROR manifest $rel"; e=3; continue; }
-      printf '%s\t%s\t%s\n' "$h" "$s" "$rel"
+      printf '%s\t%s\t%q\n' "$h" "$s" "$rel" || e=3
     elif [ "$prc" = 2 ]; then
       echo "FETCH-ERROR manifest stat $rel"; e=3
     else
-      printf 'SKIPPED\t-\t%q\n' "$rel"
+      printf 'SKIPPED\t-\t%q\n' "$rel" || e=3
     fi
   done; exit "$e"; } ) || fail "manifest (find, sort or a row failed)"
 echo "end=$(date -u +%FT%TZ) rc=$RC"

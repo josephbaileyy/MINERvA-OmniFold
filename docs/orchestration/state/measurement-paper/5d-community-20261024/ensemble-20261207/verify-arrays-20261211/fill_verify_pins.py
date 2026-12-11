@@ -83,14 +83,16 @@ def main(argv: list[str]) -> int:
     check = argv == ["--check"]
     if argv and not check:
         raise SystemExit("usage: fill_verify_pins.py [--check]")
-    login_old, conn_old = (p.read_bytes().decode() for p in (LOGIN, CONNECT))
-    crlf = [p.name for p in (LOGIN, CONNECT, FETCH) if b"\r" in p.read_bytes()]
+    raw = {p: p.read_bytes() for p in (LOGIN, CONNECT, FETCH)}      # one read each: checked, hashed and compared
+    crlf = [p.name for p, b in raw.items() if b"\r" in b]
     if crlf:
         print(f"fill_verify_pins: carriage returns in {crlf}: the pins hash raw bytes; convert to LF first")
         return 1
+    login_old, conn_old = raw[LOGIN].decode(), raw[CONNECT].decode()
     login_new = filled_login(login_old)
     login_sha = hashlib.sha256(login_new.encode()).hexdigest()
-    conn_new = filled_connect(conn_old, login_sha, sha(FETCH))
+    fetch_sha = hashlib.sha256(raw[FETCH]).hexdigest()
+    conn_new = filled_connect(conn_old, login_sha, fetch_sha)
     drift = [p.name for p, old, new in ((LOGIN, login_old, login_new), (CONNECT, conn_old, conn_new)) if old != new]
     hits = tape_hits(login_new)
     if hits:
@@ -101,7 +103,7 @@ def main(argv: list[str]) -> int:
         return 1 if drift else 0
     LOGIN.write_bytes(login_new.encode())
     CONNECT.write_bytes(conn_new.encode())
-    print(f"bound {len(bound_files())} files; login {login_sha}; fetch {sha(FETCH)}; "
+    print(f"bound {len(bound_files())} files; login {login_sha}; fetch {fetch_sha}; "
           f"launcher {hashlib.sha256(conn_new.encode()).hexdigest()}")
     return 0
 

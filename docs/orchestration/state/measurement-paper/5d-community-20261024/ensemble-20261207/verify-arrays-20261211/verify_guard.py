@@ -8,7 +8,9 @@ Runs, IN THIS PROCESS, ``class_manifest_arrays_a.main`` and then the verifier co
 
 1. Refusals: a debug PW; a PW or VDIR given as a symlink; a VDIR that is not ``verify-<UTC>`` directly inside the PW;
    an existing ``VDIR/out``. Every inherited descriptor above 2 is closed.
-2. A census of the PW: the root and every entry except VDIR, read with lstat (symlinks are not followed). Each row
+2. The write lock (the director's ruling, 2026-12-11): every write bit is cleared on the PW root and on every entry
+   below it except VDIR and symlinks, so native code is refused too (EACCES). It is never restored.
+   Then a census of the PW: the root and every entry except VDIR, read with lstat (symlinks are not followed). Each row
    holds relpath, type, size, mtime_ns, ctime_ns, inode, mode, uid, gid and link count. A scan error is fatal. ctime
    cannot be set from user space, so any write, chmod, link or xattr change to an entry shows, even if mtime is
    restored.
@@ -58,7 +60,7 @@ HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
 CLASS_MANIFEST = ENS / "arrays-a-20261210" / "class_manifest_arrays_a.py"
 VERIFIER = ENS / "class-verifier-20261209" / "ensemble_class_verify.py"
-SCHEMA = "verify-arrays-guard/2"
+SCHEMA = "verify-arrays-guard/3"
 VDIR_RE = re.compile(r"verify-[0-9]{8}T[0-9]{6}Z")
 WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
 PATH_EVENTS = {             # event -> (indexes of its path arguments, indexes of its dir_fd arguments); CPython 3.11
@@ -67,11 +69,14 @@ PATH_EVENTS = {             # event -> (indexes of its path arguments, indexes o
     "os.chmod": ((0,), (2,)), "os.chown": ((0,), (3,)), "os.utime": ((0,), (3,)), "os.truncate": ((0,), ()),
     "shutil.rmtree": ((0,), (1,)),
 }
+FOLLOWING = ("os.chmod", "os.chown", "os.utime", "os.truncate")     # act on the leaf's target: a symlink leaf refuses
 REFUSED_EVENTS = ("os.setxattr", "os.removexattr", "os.chflags", "os.lchflags", "subprocess.Popen", "os.system",
                   "os.exec", "os.posix_spawn", "os.spawn", "os.fork", "os.forkpty", "pty.spawn", "ctypes.")
+LOAD_ALLOWED = ("ctypes.dlopen", (None,))  # numpy's import, observed: the only event the loading window admits
 BLOCKED: list = []
-LOAD_EVENTS: list = []      # ctypes events seen while the callees (and numpy) are imported: allowed then, recorded
+LOAD_EVENTS: list = []      # LOAD_ALLOWED events seen while the callees (and numpy) are imported
 LOADING: list = []          # non-empty only while the callees are imported
+SENTINEL: list = []         # the hook saw "verify_guard.sentinel": it is installed and running
 OUT_ROOT: list = []         # [realpath of VDIR/out], set once before the hook is installed
 
 
@@ -79,15 +84,20 @@ class Refused(Exception):
     pass
 
 
+class CensusError(Exception):
+    pass
+
+
 def entry(p) -> str | None:
-    """The directory entry p names: its resolved parent plus its final name. None for a descriptor or relative path."""
+    """The directory entry p names: its resolved parent plus its final name. None for a descriptor, a relative path, or
+    a path with a ``..`` component (normpath would collapse it before the kernel resolves symlinks)."""
     if isinstance(p, int):
         return None
     try:
         s = os.fsdecode(p)
     except (TypeError, ValueError):
         return None
-    if not os.path.isabs(s):
+    if not os.path.isabs(s) or ".." in s.split(os.sep):
         return None
     head, name = os.path.split(os.path.normpath(s))
     return os.path.join(os.path.realpath(head), name) if name else os.path.realpath(head)
@@ -103,23 +113,29 @@ def block(event, detail):
     raise PermissionError(f"verify_guard: {event} refused: {detail}")
 
 
+def leaf_ok(event, path):
+    """The final entry, if it exists, is not a symlink and (unless a directory) has one link."""
+    try:
+        st = os.lstat(entry(path))
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        block(event, f"{path!r} (lstat {exc})")
+    if stat.S_ISLNK(st.st_mode) or (not stat.S_ISDIR(st.st_mode) and st.st_nlink != 1):
+        block(event, f"{path!r} (a symlink or a multiply linked file)")
+
+
 def hook(event, args):
-    if event == "open":
+    if event == "verify_guard.sentinel":
+        SENTINEL.append(1)
+    elif event == "open":
         path, mode, flags = (tuple(args) + (None, None, None))[:3]
         writing = (isinstance(mode, str) and any(c in mode for c in "wax+")) or \
                   (isinstance(flags, int) and flags & WRITE_FLAGS)
         if writing:
             if not under_out(path):
                 block(event, repr(path))
-            e = entry(path)
-            try:
-                st = os.lstat(e)
-            except FileNotFoundError:
-                return
-            except OSError as exc:
-                block(event, f"{path!r} (lstat {exc})")
-            if stat.S_ISLNK(st.st_mode) or (not stat.S_ISDIR(st.st_mode) and st.st_nlink != 1):
-                block(event, f"{path!r} (a symlink or a multiply linked file)")
+            leaf_ok(event, path)
     elif event in PATH_EVENTS:
         paths, fds = PATH_EVENTS[event]
         for i in fds:
@@ -128,38 +144,93 @@ def hook(event, args):
         for i in paths:
             if i < len(args) and not under_out(args[i]):
                 block(event, repr(args[i]))
+        if event in FOLLOWING:
+            leaf_ok(event, args[0])
     elif event.startswith(REFUSED_EVENTS):
-        if LOADING and event.startswith("ctypes."):           # numpy's import calls ctypes.dlopen(None)
-            LOAD_EVENTS.append(f"{event} {repr(args)[:200]}")
+        if LOADING and (event, tuple(args)) == LOAD_ALLOWED:
+            LOAD_EVENTS.append(f"{event} {tuple(args)!r}")
             return
         block(event, repr(args)[:200])
 
 
+def close_inherited():
+    """Close every open descriptor above 2, enumerated from the kernel's own list (no upper bound to guess)."""
+    d = "/proc/self/fd" if os.path.isdir("/proc/self/fd") else "/dev/fd"
+    for fd in sorted(int(n) for n in os.listdir(d) if n.isdigit()):
+        if fd > 2:
+            try:
+                os.close(fd)
+            except OSError:
+                pass                                  # the listing's own descriptor, already closed
+
+
+def lock(pw: Path, vdir: Path) -> int:
+    """The director's OS layer (2026-12-11): clear every write bit on the PW root and on every entry below it except
+    VDIR (never entered) and symlinks (chmod would follow them). Ordinary permission bits then refuse open-for-write,
+    unlink and rename even from native code, for the owner too. The job never restores them; the products stay
+    read-only as deliverables. Returns the number of entries changed; any error raises Refused (exit 2)."""
+    n = 0
+    try:
+        todo = [str(pw)]
+        while todo:
+            d = todo.pop()
+            with os.scandir(d) as it:
+                names = sorted(e.name for e in it)
+            for name in names:
+                p = os.path.join(d, name)
+                if Path(p) == vdir:
+                    continue
+                s = os.lstat(p)
+                if stat.S_ISLNK(s.st_mode):
+                    continue
+                if s.st_mode & 0o222:
+                    os.chmod(p, stat.S_IMODE(s.st_mode) & ~0o222)
+                    n += 1
+                if stat.S_ISDIR(s.st_mode):
+                    todo.append(p)
+        s = os.lstat(pw)
+        if s.st_mode & 0o222:
+            os.chmod(pw, stat.S_IMODE(s.st_mode) & ~0o222)
+            n += 1
+    except OSError as exc:
+        raise Refused(f"the write lock failed: {type(exc).__name__}: {exc}") from exc
+    return n
+
+
 def census(pw: Path, vdir: Path) -> list:
+    """Rows for PW's root and every entry below it except VDIR, from lstat; recursion follows the lstat type, and
+    any listing or stat error raises CensusError (os.walk could misfile an entry and skip its subtree)."""
     def kind(m):
         return "l" if stat.S_ISLNK(m) else "d" if stat.S_ISDIR(m) else "f" if stat.S_ISREG(m) else "o"
 
     def row(rel, s):
-        return (f"{rel}\t{kind(s.st_mode)}\t{s.st_size}\t{s.st_mtime_ns}\t{s.st_ctime_ns}\t{s.st_ino}\t"
+        return (f"{rel!r}\t{kind(s.st_mode)}\t{s.st_size}\t{s.st_mtime_ns}\t{s.st_ctime_ns}\t{s.st_ino}\t"
                 f"{s.st_mode:o}\t{s.st_uid}\t{s.st_gid}\t{s.st_nlink}")
 
-    def fail(exc):
-        raise exc
-
-    rows = [row(".", os.lstat(pw))]
-    for top, dirs, files in os.walk(pw, followlinks=False, onerror=fail):
-        t = Path(top)
-        if t == pw:
-            dirs[:] = [d for d in dirs if (t / d) != vdir]
-        for name in sorted(dirs) + sorted(files):
-            p = t / name
-            rows.append(row(p.relative_to(pw), os.lstat(p)))
+    rows = []
+    try:
+        rows.append(row(".", os.lstat(pw)))
+        todo = [pw]
+        while todo:
+            d = todo.pop()
+            with os.scandir(d) as it:
+                names = sorted(e.name for e in it)
+            for name in names:
+                p = os.path.join(d, name)
+                if d == str(pw) and p == str(vdir) or Path(p) == vdir:
+                    continue
+                s = os.lstat(p)
+                rows.append(row(os.path.relpath(p, pw), s))
+                if stat.S_ISDIR(s.st_mode):
+                    todo.append(p)
+    except OSError as exc:
+        raise CensusError(f"{type(exc).__name__}: {exc}") from exc
     rows.sort()
     return rows
 
 
 def digest(rows) -> str:
-    return hashlib.sha256("".join(r + "\n" for r in rows).encode()).hexdigest()
+    return hashlib.sha256("".join(r + "\n" for r in rows).encode("utf-8", "surrogateescape")).hexdigest()
 
 
 def sha256(p: Path) -> str:
@@ -189,6 +260,49 @@ def call(fn, argv):
     return rc, buf.getvalue()
 
 
+def callees(a, pw: Path, out: Path) -> tuple:
+    """class_manifest, the argv check, the verifier. Returns (rc_m, rc_v, mismatch); never raises."""
+    rc_v = mismatch = None
+    LOADING.append(1)
+    try:
+        cm, ver = load(CLASS_MANIFEST, "class_manifest_arrays_a"), load(VERIFIER, "ensemble_class_verify")
+    except (Exception, SystemExit) as exc:          # noqa: BLE001
+        return f"exception {type(exc).__name__} loading the callees: {exc}", None, None
+    finally:
+        LOADING.clear()
+    rc_m, printed = call(cm.main, ["--pw", str(pw), "--class", a.cls, "--out", str(out)])
+    if rc_m != 0:
+        return rc_m, None, None
+    man, rep = out / "class-manifest.tsv", out / "class-repeats.tsv"
+    try:
+        ms, rs = sha256(man), sha256(rep)
+        want = ["python3", "-I", "-B", str(VERIFIER), "--class", a.cls, "--manifest", str(man),
+                "--expect-manifest-sha256", ms, "--root", str(pw), "--repeats", str(rep),
+                "--expect-repeats-sha256", rs, "--report", str(out / "class-verify.json")]
+        lines = printed.splitlines()
+        info = json.loads(lines[0]) if lines else None
+        if (len(lines) != 2 or not isinstance(info, dict) or lines[1] != " ".join(want)
+                or info.get("manifest") != f"{man}:{ms}" or info.get("repeats") != f"{rep}:{rs}"):
+            mismatch = f"printed {lines!r}"
+    except Exception as exc:                          # noqa: BLE001
+        mismatch = f"{type(exc).__name__}: {exc}"
+    if mismatch:
+        print(f"STOP: class_manifest's output is not the expected one: {mismatch}", file=sys.stderr)
+        return rc_m, "argv-mismatch", mismatch
+    rc_v, _ = call(ver.main, want[4:])
+    return rc_m, rc_v, None
+
+
+def exit_code(rc_m, rc_v, same: bool, written: bool) -> int:
+    def is_int(x):
+        return isinstance(x, int) and not isinstance(x, bool)
+    return max(0 if rc_m == 0 else 2,
+               ({0: 0, 3: 3}.get(rc_v, 2) if is_int(rc_v) else 2) if rc_m == 0 else 0,
+               0 if written else 2,
+               4 if BLOCKED else 0,
+               0 if same else 5)
+
+
 def run(a) -> int:
     for given in (a.pw, a.vdir):
         if os.path.islink(given) or os.path.islink(str(given).rstrip("/")):
@@ -201,64 +315,45 @@ def run(a) -> int:
     out = vdir / "out"
     if os.path.lexists(out):
         raise Refused(f"{out} exists: every verification gets a new directory")
-    os.closerange(3, 65536)                           # no inherited descriptor can carry a write
-    before = census(pw, vdir)                         # a scan error here refuses before anything runs
+    close_inherited()                                 # no inherited descriptor can carry a write
+    locked = lock(pw, vdir)                           # the OS layer first; the census baseline includes its ctimes
+    before = census(pw, vdir)                         # CensusError: exit 5 before anything runs (main)
     OUT_ROOT.append(str(out))
     sys.addaudithook(hook)
+    sys.audit("verify_guard.sentinel")
+    if not SENTINEL:
+        raise Refused("the audit hook is not running (a prior hook refused its registration)")
     os.mkdir(out)
-    rc_m, rc_v, mismatch = None, None, None
-    LOADING.append(1)
+    rc_m = rc_v = mismatch = None
+    after = census_error = None
     try:
-        cm, ver = load(CLASS_MANIFEST, "class_manifest_arrays_a"), load(VERIFIER, "ensemble_class_verify")
-    except (Exception, SystemExit) as exc:          # noqa: BLE001
-        rc_m = f"exception {type(exc).__name__} loading the callees: {exc}"
+        rc_m, rc_v, mismatch = callees(a, pw, out)
     finally:
-        LOADING.clear()
-    if rc_m is None:
-        rc_m, printed = call(cm.main, ["--pw", str(pw), "--class", a.cls, "--out", str(out)])
-    if rc_m == 0:
-        man, rep = out / "class-manifest.tsv", out / "class-repeats.tsv"
         try:
-            ms, rs = sha256(man), sha256(rep)
-            want = ["python3", "-I", "-B", str(VERIFIER), "--class", a.cls, "--manifest", str(man),
-                    "--expect-manifest-sha256", ms, "--root", str(pw), "--repeats", str(rep),
-                    "--expect-repeats-sha256", rs, "--report", str(out / "class-verify.json")]
-            lines = printed.splitlines()
-            info = json.loads(lines[0]) if lines else {}
-            if (len(lines) != 2 or lines[1] != " ".join(want) or info.get("manifest") != f"{man}:{ms}"
-                    or info.get("repeats") != f"{rep}:{rs}"):
-                mismatch = f"printed {lines!r}"
-        except (OSError, ValueError) as exc:
-            mismatch = f"{type(exc).__name__}: {exc}"
-        if mismatch:
-            print(f"STOP: class_manifest's output is not the expected one: {mismatch}", file=sys.stderr)
-            rc_v = "argv-mismatch"
-        else:
-            rc_v, _ = call(ver.main, want[4:])
-    try:
-        after, census_error = census(pw, vdir), None
-    except OSError as exc:
-        after, census_error = None, f"{type(exc).__name__}: {exc}"
+            after = census(pw, vdir)
+        except CensusError as exc:
+            census_error = str(exc)
     same = after is not None and before == after
     changed = sorted(set(before) ^ set(after))[:40] if after is not None else []
-    code = max(0 if rc_m == 0 else 2,
-               ({0: 0, 3: 3}.get(rc_v, 2) if isinstance(rc_v, int) and not isinstance(rc_v, bool) else 2)
-               if rc_m == 0 else 0,
-               4 if BLOCKED else 0,
-               0 if same else 5)
     rec = {"schema": SCHEMA, "pw": str(pw), "vdir": str(vdir), "class": a.cls,
            "class_manifest": str(CLASS_MANIFEST), "verifier": str(VERIFIER),
+           "write_lock_changed": locked, "python": sys.version.split()[0],
+           "numpy": getattr(sys.modules.get("numpy"), "__version__", None),
            "census_before": {"n": len(before), "sha256": digest(before)},
            "census_after": {"n": len(after), "sha256": digest(after)} if after is not None else None,
            "census_error": census_error, "census_unchanged": same, "census_changed_rows": changed,
            "class_manifest_rc": rc_m, "verifier_rc": rc_v, "argv_mismatch": mismatch,
-           "blocked": BLOCKED, "load_events_allowed": LOAD_EVENTS, "exit": code, "verdict": "PASS" if code == 0 else "NOT PASS"}
+           "blocked": BLOCKED, "load_events_allowed": LOAD_EVENTS,
+           "exit": exit_code(rc_m, rc_v, same, True)}
+    rec["verdict"] = "PASS" if rec["exit"] == 0 else "NOT PASS"
+    written = False
     try:
         with open(out / "guard.json", "x") as fh:
             fh.write(json.dumps(rec, indent=1, sort_keys=True) + "\n")
+        written = True
     except OSError as exc:
         print(f"STOP: could not write guard.json: {exc}", file=sys.stderr)
-        code = max(code, 2)
+    code = exit_code(rc_m, rc_v, same, written)       # recomputed: a blocked guard.json open is a 4, not a 2
     print(json.dumps({"guard": "PASS" if code == 0 else "NOT PASS", "exit": code, "census_unchanged": same,
                       "blocked": len(BLOCKED), "class_manifest_rc": rc_m, "verifier_rc": rc_v}))
     return code
@@ -272,6 +367,9 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     try:
         return run(a)
+    except CensusError as exc:
+        print(f"STOP: the census could not complete: {exc}", file=sys.stderr)
+        return 5
     except (Refused, OSError, ValueError) as exc:
         print(f"STOP: {type(exc).__name__}: {exc}", file=sys.stderr)
         return max(2, 4 if BLOCKED else 0)
