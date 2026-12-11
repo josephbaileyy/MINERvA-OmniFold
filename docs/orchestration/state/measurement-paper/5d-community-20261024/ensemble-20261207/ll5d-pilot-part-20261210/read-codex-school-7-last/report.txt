@@ -1,0 +1,65 @@
+NOT CLOSED
+
+1. **BLOCKER** — `x/A_fetch_part.sh.txt:74–81`. A regular file at `main/<attempt>/ensemble-union` makes both union-record globs silently miss. The manifest hashes the obstructing file and the fetch exits 0. The same gap applies to `product` and `product/ensemble-union`. I reproduced the first case in memory using a regular file from `x/` as the parent. Check that each optional record parent is a directory when present and distinguish an enumeration error from an empty match.
+
+2. **BLOCKER, conditional on Bash 5 `lastpipe`** — `x/A_fetch_part.sh.txt:97–115`. With `lastpipe` enabled and job control off, the final brace group can run in the manifest command substitution itself. If `sort` fails silently, the row loop sees EOF and `exit $bad` exits the substitution with 0 before the `PIPESTATUS` checks run. Use an explicit subshell for the row stage. This is a code-path finding. The supplied launcher does not establish the remote `lastpipe` setting, and the local probe interpreter was Bash 3.2.
+
+3. **MAJOR** — `x/A_fetch_part.sh.txt:31–37`. Bash command substitution drops NUL bytes before the ID check. A regular single-name `main.jobid` containing `12<NUL>34` followed by a newline becomes `1234`. The fetch prints that ID, queries `sacct` for it, and exits 0. The in-memory probe reproduced the wrong query and status. Validate the raw bytes in a checked read before converting them to a Bash string.
+
+4. **MAJOR** — `x/A_fetch_part.sh.txt:48,63,67,105–118`. Output-write errors can leave a successful status on an incomplete report. In-memory failure injection at the manifest row write and at the final manifest write each yielded a manifest heading, zero rows, and `rc=0`. The gate also ignores the formatter’s status, and file and tail headings have unchecked writes. Propagate formatter, row, and final report write failures into the exit status.
+
+5. **MAJOR** — `x/A_fetch_part.sh.txt:65–67`. A tail whose last line has no newline runs directly into the next `== TAIL`, `== FILE`, or manifest heading. I reproduced two tail sections merging with the supplied files. Emit a checked separator after each tail.
+
+6. **MINOR** — `x/C_test_FetchTails.py.txt:1080–1093,1195–1231`. The clean fixture covers the common helpers, but it never creates top-level logs, pass or relocation records, rerun JSON, union records, or attached stdout. It also never asserts the `sacct` stub ran. The fault fixtures omit job-ID `cat`, `wc`, the manifest’s own `find`, and output-write failures. Add focused cases for those paths and findings 1–5. The seal sentinels test stdout disclosure. Verifying whether a target was statted or opened would require a separate assertion.
+
+RESIDUAL — `x/A_fetch_part.sh.txt:23–30`. A pre-existing job-ID symlink into `.sealed` can trigger target metadata lookups through `-e` and `-f` before rejection.
+
+RESIDUAL — `x/A_fetch_part.sh.txt:44–53`. A pre-existing `main` or `repeat` symlink into `.sealed` is rejected at the root, but the later `logs`, `logs-table`, and `rerun` probes can still resolve that linked ancestor and stat descendants.
+
+RESIDUAL — `x/A_fetch_part.sh.txt:59–92,97–107`. An ordinary single-name file already planted in PW with a copy of sealed content passes the file-type and link-count checks. The selected readers can print it, and the manifest can hash it.
+
+RESIDUAL — `x/A_fetch_part.sh.txt:18–19,25–31,44–92,97–107`. A concurrent replacement between checks, enumeration, and opens can redirect a reader, make it block on a FIFO, or make the hash, size, and body describe different versions.
+
+### Read 6 and whole-script check
+
+- **Read 6 dispositions.** #1’s hard-link content reads are fixed. #2’s root check now tests `-L` first, with the remaining metadata lookups listed as residuals. #3 is partial. Nonzero `cat`, `sacct`, `tail`, hash, and size statuses are checked, and wrong-type selected leaves and the six named pass subdirectories are rejected. Findings 1 and 3 remain. #4 now uses pipeline statuses under default Bash settings, but findings 2 and 4 remain. #5’s control-character and escaped-digest cases are fixed. #6 adds the advertised negative fixtures, but the coverage claim remains incomplete as described in finding 6.
+- **Entry and accounting, lines 12–38.** Only the two fixed PW roots can be selected. Bad arguments, a linked PW leaf, and a missing or non-directory PW exit 2. `hostname` and `date` take no PW-derived paths. Their statuses are intentionally decorative. Absent IDs are reported as partial submission. `one()` requires a regular non-symlink and a successful exact-path `find` result with link count one. `sacct` receives one quoted comma-separated decimal argument and a fixed field list.
+- **Gate and readers, lines 41–94.** The recursive `find -P` scans metadata under the three roots and emits NUL-framed names for `%q` formatting. A scan failure sets RC 3 and closes the gate. After the gate, quoted globs and derived attempt basenames stay under PW. `show` checks type, link count, hash, size, and `cat`. `tl` checks type, link count, and `tail`. The orphan loop avoids reprinting attached stderr and reads a paired stdout when present. An orphan `.out` with no `.err` is manifest-only. The supplied job excerpt does not establish whether that state can occur.
+- **Manifest and exit, lines 95–118.** Default `find -P` prunes `deploy`, emits regular files, and does not traverse symlinks. `sort -z` and the NUL-delimited read preserve path boundaries. Control-character paths and files with another name reach no content open. Open, hash, and size failures mark the row stage failed. The final exit uses the accumulated RC, subject to findings 2 and 4. I found no direct path by which the fetch opens the sealed sibling in a static tree without a pre-existing alias or planted copy.
+- **Generated artifact and launcher.** The extracted script passed local `bash -n`. Its body matches `FETCH_BODY` byte for byte, the pilot-c anchor occurs once and its trailer matches the generator guard, and the reconstructed script’s SHA-256 matches `x/D_connect_part.sh.txt:46`. The launcher sends the pinned snapshot, captures stdout and stderr separately, and records and propagates the SSH status at lines 175–186.
+
+### Legitimate tree
+
+`x/D_sbatch_part.sh.txt:45` writes `PW/logs/env-main.log` or `env-repeat.log`. The name and normal redirected regular-file type pass the gate and match the full-log reader. Lines 51–56 pass `PW/main` and `PW/repeat` as the public roots and a separate sibling as `--sealed`. The supplied job body does not show a direct creation of any entry the gate would reject.
+
+Ordinary attempt directories pass and receive their record and attached log readers. `logs`, `logs-table`, `rerun`, and `table` are excluded from attempt enumeration. The first three must be directories when present. `logs-table/make-table.err` is tailed, immediate `rerun/*.json` and the named pass records are shown, and `table` contents are manifest-only. All four subtrees still undergo the recursive gate, so even an unused symlink, multiply linked file, or control-character name there would stop the log and record readers. A `PW/logs/login.log` and Slurm `.out` files under `PW/logs` are shown in full. Their actual destinations are absent from the excerpt.
+
+On Lustre, `find -links 1` tests reported `st_nlink` for the regular file. A normal single-name file passes, and a hard link to an inode with another live name fails. File striping does not add directory names. The recursive hard-link predicate excludes directories, so it does not rely on Lustre directory link counts. Hard-linked staged references outside the gated roots receive an unhashed manifest row. This is a semantics check without an on-Lustre run.
+
+To certify the actual smoke tree, I need the `login_part.sh` lines that create directories, stage references, write IDs, and select Slurm and login log paths. I also need the `setup_salloc_env.sh`, `run_pilot_part.py`, and invoked producer lines that create or stage attempt outputs, `logs`, `logs-table`, `table`, `rerun`, union outputs, and pass records, including any link or hard-link operations.
+
+### Tests and mutants
+
+Each reported kill has a corresponding assertion in the supplied tests.
+
+| Mutant | Assertion that catches the described change |
+|---|---|
+| `fetchpwlink` | Exact linked-PW STOP output and RC 2. |
+| `fetchjobid` | Linked, hard-linked, and directory IDs require refusal and no `sacct`. |
+| `fetchjobnum` | `12a` requires the malformed-ID diagnostic and no `sacct`. |
+| `fetchone` | A hard-linked job ID requires the single-name refusal. |
+| `fetchlink` | Gate fixtures require no `FILE` or `TAIL` sections and RC 3. |
+| `fetchscan` | Nested symlink fixtures require the exact listed path. |
+| `fetchhard` | Hard-linked record and orphan stderr fixtures require gate refusal. |
+| `fetchcntrl` | The control-character fixture requires the escaped path and gate refusal. |
+| `fetchnotdir` | A regular file at `repeat/logs` must be listed and close the gate. |
+| `fetchshowtype` | A directory at `run.json` requires the specific regular-file refusal. |
+| `fetchshowhash` | The hash shim requires the `show` diagnostic with the absolute path. |
+| `fetchtlfail` | Orphan, attached, and table tail failures each require a diagnostic and RC 3. |
+| `fetchtail` | The orphan header and stderr sentinel must appear. |
+| `fetchdup` | The attached stderr sentinel must appear exactly once. |
+| `fetchmanhard` | A hard-linked reference requires `not-hashed` and no sealed digest. |
+| `fetchmantab` | Tab and newline names require escaped refusals and RC 3. |
+| `fetchmanstatus` | Silent sort, hash failure, and odd-name cases require an incomplete manifest and RC 3. |
+
+`x/C_mutants-run10.txt:3–22` records a passing baseline and 17 kills at `2eb0539144ae9692c8a2f8e0e4b4ff7d2841cd1a`. I checked the assertions against the described mutations. Confirming the exact edits and that the run applies unchanged to `d4afff34` requires the 17 definitions in `mutants_pilot_part.py` and the fetch/test diff between those heads. I did not run the file-creating suite. All probes were in memory and no files were created.

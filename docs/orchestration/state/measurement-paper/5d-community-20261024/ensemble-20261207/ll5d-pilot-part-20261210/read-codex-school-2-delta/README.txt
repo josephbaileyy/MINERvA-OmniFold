@@ -31,3 +31,9 @@ ranges:
   nd-unfolding/ensemble/ens_ll5d_b.py main 273 315
   docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py fetch 63 71
   docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py main 98 120
+
+(required fields, added 2026-12-11 per the ops register rule E04/Q05; argv from this session's transcript; $SCRATCH = the lane's scratchpad)
+account: codex-school
+model: gpt-6.2-sol
+effort: high
+argv: CODEX_HOME=~/.codex-school ~/.local/bin/codex exec --skip-git-repo-check -C $SCRATCH/read-delta --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/read-delta/last.md "$(cat $SCRATCH/read-delta/PROMPT.md)" </dev/null > $SCRATCH/read-delta/codex.out 2> $SCRATCH/read-delta/codex.err
