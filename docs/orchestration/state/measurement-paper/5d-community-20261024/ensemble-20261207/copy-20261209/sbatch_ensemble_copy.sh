@@ -6,7 +6,7 @@
 # PW is this phase's new directory, $CR/<class>/<mode>. It checks the deploy (the clone at M, porcelain empty, the bound
 # blobs) and reads the class's row of copy-specs.json (copy_spec.py), then runs one phase:
 #   list: ensemble_copy_list.py on the pscratch stage, against the class verifier's pinned report, to PW/list.tsv
-#         (numpy: see below);
+#         (numpy: see below); a `files` row (no class verifier) passes no receipts: its pinned files are the list;
 #   copy: ensemble_copy.py from the stage to $DEST_PARENT/<dest_name> on CFS, against $CR/<class>/list/list.tsv at the
 #         GO's sha; then COPY.SHA256SUMS and COPY-RECORD.json are copied back to PW (pscratch) at the digests the copy
 #         printed, so that the fetch and the next login never read CFS;
@@ -74,9 +74,11 @@ case "$MODE" in
     echo "numpy $npv"
     rep=()
     [ -n "$S_repeats" ] && rep=(--repeats "$S_repeats" --expect-repeats-sha256 "$S_repeats_sha256")
+    rec=(--manifest "$S_manifest" --expect-manifest-sha256 "$S_manifest_sha256" --report "$S_report" \
+         --expect-report-sha256 "$S_report_sha256")
+    [ "$S_layout" = files ] && rec=()      # a files row pins its files, not a class verifier's receipts
     "$PY" -I -B "$W/$HERE/ensemble_copy_list.py" --class "$C" --layout "$S_layout" --specs "$W/$HERE/copy-specs.json" --expect-specs-sha256 "$SPECS_SHA" --stage-root "${CR%/*}" --stage "$S_stage" --root "$S_root" \
-      --manifest "$S_manifest" --expect-manifest-sha256 "$S_manifest_sha256" --report "$S_report" \
-      --expect-report-sha256 "$S_report_sha256" ${rep[@]+"${rep[@]}"} --out "$PW/list.tsv" > "$out.out" 2> "$out.err"
+      ${rec[@]+"${rec[@]}"} ${rep[@]+"${rep[@]}"} --out "$PW/list.tsv" > "$out.out" 2> "$out.err"
     rc=$?
     [ -f "$PW/list.tsv" ] && sha256sum "$PW/list.tsv" ;;
   copy)

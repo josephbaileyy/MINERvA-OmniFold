@@ -1262,5 +1262,150 @@ class ArraysARealPW(unittest.TestCase):
         self.assertEqual(row["skip"], ["deploy", "verify-20261211T071438Z"])
         self.assertNotIn("deploy", {p.split("/")[0] for p in man})
 
+class Files(unittest.TestCase):
+    """The `files` layout (the 139 inputs with no copy anywhere, the director 2026-12-11): the stage is ANOTHER lane's
+    directory, so there is no census; exactly the row's pinned files are listed, each at its pinned sha256 and size,
+    and the copy takes only those."""
+    KLASS = "inputs139"
+    PINS = {"bank_v2/cv.npz": b"cv " * 1000, "bank_detector_v2/A_denom_nd.npy": b"denom",
+            "bank_detector_v2/B_denom_nd.npy": b"denom"}
+    OTHERS = {"bank_v2/other.npy": b"not ours", "bank_detector_v2/A.npy": b"not ours", "of_inputs.npz": b"x",
+              "stray-dir/f": b"y"}
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="enscopy-files-")).resolve()
+        self.stage = self.d / "eav" / "out"
+        for rel, body in {**self.PINS, **self.OTHERS}.items():
+            (self.stage / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.stage / rel).write_bytes(body)
+        os.mkfifo(self.stage / "a-fifo")                 # not pinned: never looked at (no census)
+        self.protected = [str(self.d / ("protected-%02d" % i)) for i in range(36)]
+        self.row = {"layout": "files", "skip": [],
+                    "context": {rel: {"sha256": sha(b), "size": len(b)} for rel, b in self.PINS.items()},
+                    "stage": str(self.stage), "root": str(self.stage), "manifest": None, "manifest_sha256": None,
+                    "report": None, "report_sha256": None, "repeats": None, "repeats_sha256": None,
+                    "dest_name": "inputs139-x", "cap_bytes": 1 << 30, "hpss_dir": "/home/j/josephrb/e",
+                    "archive_name": "x", "tl": {"list": "00:30:00", "copy": "01:00:00", "hpss": "01:00:00"}}
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def specs(self):
+        f = self.d / "specs.json"
+        f.write_text(json.dumps({"schema": "ensemble-copy-specs/1", "classes": {self.KLASS: self.row}}))
+        return f
+
+    def argv(self, **over):
+        f = self.specs()
+        args = {"--class": self.KLASS, "--layout": "files", "--specs": str(f), "--expect-specs-sha256": sha(f.read_bytes()),
+                "--stage-root": str(self.d), "--stage": str(self.stage), "--root": str(self.stage),
+                "--out": str(self.d / "list.tsv")}
+        args.update(over)
+        return [x for k, val in args.items() if val is not None for x in (k, val)]
+
+    def make(self, expect_rc=0, needle=None, **over):
+        out = self.d / "list.tsv"
+        if out.exists():
+            out.unlink()
+        with mock.patch("sys.stderr", new_callable=_Buf) as err, mock.patch("sys.stdout", new_callable=_Buf) as so:
+            got = ecl.main(self.argv(**over), protected=self.protected)
+        self.assertEqual(got, expect_rc, err.text)
+        if needle:
+            self.assertIn(needle, err.text)
+        return (out if got == 0 else None), so.text
+
+    def test_exactly_the_pinned_files_are_listed_and_copied(self):
+        out, log = self.make()
+        rows = ec.parse_list(out.read_bytes())
+        self.assertEqual(rows, sorted(("context", rel, len(b), sha(b)) for rel, b in self.PINS.items()))
+        self.assertNotIn("skipped", log)
+        (self.d / "cfs").mkdir()
+        argv = ["--stage", str(self.stage), "--list", str(out), "--expect-list-sha256", sha(out.read_bytes()),
+                "--dest-parent", str(self.d / "cfs"), "--dest-name", "inputs139-x", "--cap-bytes", str(1 << 30)]
+        with mock.patch("sys.stdout", new_callable=_Buf) as so:
+            self.assertEqual(ec.main(argv, protected=self.protected), 0, so.text)
+        self.assertIn("ENS-COPY DONE files=3 ", so.text)
+        dest = self.d / "cfs" / "inputs139-x"
+        got = sorted(str(p.relative_to(dest)) for p in dest.rglob("*") if p.is_file())
+        self.assertEqual(got, sorted(list(self.PINS) + ["COPY-RECORD.json", "COPY.SHA256SUMS"]))
+        for rel, body in self.PINS.items():
+            self.assertEqual((dest / rel).read_bytes(), body)
+
+    def test_a_pinned_file_absent_resized_or_at_other_bytes_refuses(self):
+        cv = self.stage / "bank_v2" / "cv.npz"
+        body = cv.read_bytes()
+        cv.write_bytes(body + b"!")
+        self.make(2, "is %d bytes, not the row's %d" % (len(body) + 1, len(body)))
+        cv.write_bytes(body.upper())                       # same size, other bytes
+        self.make(2, "the context file bank_v2/cv.npz is %s, not the row's" % sha(body.upper()))
+        cv.unlink()
+        self.make(2, "the pinned file bank_v2/cv.npz")
+
+    def test_a_linked_pinned_file_or_directory_refuses(self):
+        cv = self.stage / "bank_v2" / "cv.npz"
+        real = self.d / "elsewhere-cv.npz"
+        real.write_bytes(cv.read_bytes())
+        cv.unlink()
+        cv.symlink_to(real)
+        self.make(2, "is not a regular file")
+        cv.unlink()
+        os.link(real, cv)                                 # a hard link: nlink 2
+        self.make(2, "is not a regular file of this uid with one link")
+        cv.unlink()
+        shutil.copyfile(real, cv)
+        det = self.stage / "bank_detector_v2"
+        det.rename(self.d / "det-real")
+        det.symlink_to(self.d / "det-real")
+        self.make(2, "is not a directory, or is a symlink")
+
+    def test_a_pin_or_stage_related_to_a_protected_path_refuses(self):
+        self.protected[0] = str(self.stage / "bank_v2")          # a protected tree inside the stage
+        self.make(2, "FENCE: --stage %s is ABOVE protected %s" % (self.stage, self.protected[0]))
+        self.protected[0] = str(self.d / "eav")                  # the stage inside a protected tree
+        self.make(2, "FENCE: --stage %s is UNDER protected" % self.stage)
+        self.protected[0] = str(self.d / "protected-00")         # a pin that RESOLVES into a protected tree
+        (self.stage / "bank_v2").rename(self.protected[0])
+        (self.stage / "bank_v2").symlink_to(self.protected[0])
+        self.make(2, "FENCE: the pinned file bank_v2/cv.npz %s/cv.npz is UNDER protected" % self.protected[0])
+
+    def test_receipts_or_a_root_other_than_the_stage_refuse(self):
+        self.make(2, "takes no manifest, report or repeats", **{"--manifest": str(self.stage / "of_inputs.npz")})
+        self.make(2, "takes no manifest, report or repeats", **{"--expect-report-sha256": "a" * 64})
+        self.make(2, "--root is the stage itself", **{"--root": str(self.stage / "bank_v2")})
+        self.make(2, "lies inside --root", **{"--out": str(self.stage / "list.tsv")})
+        self.assertFalse((self.stage / "list.tsv").exists())
+
+    def test_the_row_must_be_the_bound_files_row_for_these_arguments(self):
+        self.make(2, "not the bound", **{"--expect-specs-sha256": "0" * 64})
+        self.row["stage"] = self.row["root"] = str(self.d / "eav")
+        self.make(2, "layout, stage and root are not")
+        self.row["stage"] = self.row["root"] = str(self.stage)
+        self.make(2, "not a class name", **{"--class": "Inputs139;x"})
+        self.make(2, "no row for class", **{"--class": "inputs140"})
+
+    def test_a_pinned_file_edited_while_it_is_hashed_refuses(self):
+        real_read = os.read
+        cv = self.stage / "bank_v2" / "cv.npz"
+        hit = []
+
+        def read(fd, n):
+            b = real_read(fd, n)
+            if b and not hit and os.fstat(fd).st_ino == os.lstat(cv).st_ino:
+                hit.append(1)
+                with open(cv, "r+b") as fh:
+                    fh.write(b"X")
+            return b
+        with mock.patch.object(ecl.os, "read", read):
+            self.make(2, "changed while it was hashed")
+
+    def test_the_other_layouts_still_need_their_receipts(self):
+        a = ecl.parse(self.argv(**{"--layout": "reruns"}))
+        with self.assertRaisesRegex(ecl.Refused, "the reruns layout needs --manifest"):
+            ecl.build(a, self.protected)
+        a = ecl.parse(self.argv(**{"--layout": "arrays-a", "--manifest": "/m", "--expect-manifest-sha256": "a" * 64}))
+        with self.assertRaisesRegex(ecl.Refused, "the arrays-a layout needs --report"):
+            ecl.build(a, self.protected)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -4,11 +4,13 @@
 # and the list builder's before it touches the PW (ensemble_copy_list.py row_of; the committed receipts). Each phase
 # (list, copy, hpss) runs it at its own M before its fence; the output goes into that phase's pre-record, committed.
 #   bash gates_local.sh <M, 40 hex> <class> <repo path of the class's committed verify fetch s.out>
+#   bash gates_local.sh <M, 40 hex> <class> -        (a `files` row: no class verifier, so no fetch; J6-J8 are the
+#                                                      pinned files' shapes instead)
 # Run from any checkout of the repo (it reads only `git archive M`). One PASS/FAIL line per gate; exit 0 only when
 # every gate passes, 1 on any FAIL, 2 on a usage or setup error. The live-state gates (window, squeue/sacct, quota,
 # the PW mkdir, the clone, the scontrol readback, the census of the live PW) are NOT here: they run in the window.
 set -u
-[ "$#" -eq 3 ] || { echo "usage: gates_local.sh <M> <class> <verify fetch s.out path>"; exit 2; }
+[ "$#" -eq 3 ] || { echo "usage: gates_local.sh <M> <class> <verify fetch s.out path, or - for a files row>"; exit 2; }
 SHA=$1; C=$2; VFETCH=$3; P=/pscratch/sd/j/josephrb
 PY=${GATES_PY:-$HOME/miniconda3/bin/python3}
 [ -x "$PY" ] || { echo "no python at $PY (set GATES_PY)"; exit 2; }
@@ -52,8 +54,22 @@ os.chdir(os.path.join(T, HERE))
 import ensemble_copy_list as ecl, ensemble_copy as ec
 specs = os.path.realpath(os.path.join(T, HERE, "copy-specs.json"))
 argv = ["--class", C, "--layout", lay, "--specs", specs, "--expect-specs-sha256", ss, "--stage-root", P,
-        "--stage", stage, "--root", root, "--manifest", man, "--expect-manifest-sha256", mansha, "--report", rep,
-        "--expect-report-sha256", repsha, "--out", "/nonexistent/list.tsv"]
+        "--stage", stage, "--root", root, "--out", "/nonexistent/list.tsv"]
+if lay == "files":                                     # the job passes no receipts for a files row
+    assert VFETCH == "-" and not (man or mansha or rep or repsha or rps or rpssha), "a files row takes fetch '-'"
+    a = ecl.parse(argv)
+    skip, pins, recs = ecl.row_of(a, ec.protected_paths())
+    assert not skip and not any(recs.values()), (skip, recs)
+    print("PASS J4 the list's row_of accepts the job's files argv: specs fenced, walked, at the bound digest; no receipts (%d pins)" % len(pins))
+    assert stage == root, (stage, root)
+    print("PASS J5 files: --root is --stage (%s)" % stage)
+    for rel, pin in pins.items():
+        assert ecl.plain(stage + "/" + rel, "pin") == stage + "/" + rel and set(pin) == {"sha256", "size"}, rel
+        ec.fence(stage + "/" + rel, ec.protected_paths(), rel, resolve=False)
+    total = sum(p["size"] for p in pins.values())
+    print("PASS J6 every pinned file is a clean path under the stage, lexically fenced: %d files, %d bytes" % (len(pins), total))
+    sys.exit(0)
+argv += ["--manifest", man, "--expect-manifest-sha256", mansha, "--report", rep, "--expect-report-sha256", repsha]
 if rps:
     argv += ["--repeats", rps, "--expect-repeats-sha256", rpssha]
 a = ecl.parse(argv); a.klass = ecl.resolve_class(a.klass)

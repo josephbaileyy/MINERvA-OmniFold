@@ -151,7 +151,7 @@ class Spec(unittest.TestCase):
         """The universes row (arrays-a layout) names the PW and the class verification's out/ receipts at the digests
         the committed verify fetch printed (verify-arrays-run-20261211/fetch-20261211T074107Z/s.out)."""
         doc = json.loads((HERE / "copy-specs.json").read_text())
-        self.assertEqual(sorted(doc["classes"]), ["universes"])
+        self.assertEqual(sorted(doc["classes"]), ["inputs139", "universes"])
         r = doc["classes"]["universes"]
         pw = "/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z"
         out = pw + "/verify-20261211T071438Z/out"
@@ -162,6 +162,89 @@ class Spec(unittest.TestCase):
             self.assertEqual(r[k], out + "/" + name)
             self.assertIn("== FILE out/%s sha256=%s " % (name, r[k + "_sha256"]), fetch)
         self.assertEqual(copy_spec.row(doc, "universes")["layout"], "arrays-a")
+
+    def test_the_committed_inputs139_row_is_the_verify_receipts_files(self):
+        """The inputs139 row (files layout) pins bank_v2/cv.npz and the 8 recomputed *_denom_nd.npy of eav139's
+        binding-1 out/, each at the sha256 and size EVERY committed U-A/U-C verify step gives it (expect == sha256),
+        and at the sha256 the 139 input manifest (inputs-139.json) gives the same name."""
+        doc = json.loads((HERE / "copy-specs.json").read_text())
+        r = doc["classes"]["inputs139"]
+        stage = "/pscratch/sd/j/josephrb/eav139-b1-run2/out"
+        self.assertEqual((r["layout"], r["stage"], r["root"], r["skip"]), ("files", stage, stage, []))
+        self.assertTrue(all(r[k] is None for k in copy_spec.RECEIPT_KEYS))
+        seen = {}
+        steps = sorted((REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts").glob(
+            "fetch-u[ac]-*/out/lane*/out/steps.json"))
+        self.assertGreaterEqual(len(steps), 8)
+
+        def walk(x):
+            if isinstance(x, dict):
+                p = x.get("path")
+                if isinstance(p, str) and p.startswith(stage + "/") and \
+                        (p.endswith("/bank_v2/cv.npz") or p.endswith("_denom_nd.npy")):
+                    self.assertEqual(x.get("sha256"), x.get("expect"), p)
+                    seen.setdefault(p[len(stage) + 1:], set()).add((x["sha256"], x["size"]))
+                for y in x.values():
+                    walk(y)
+            elif isinstance(x, list):
+                for y in x:
+                    walk(y)
+        for f in steps:
+            walk(json.loads(f.read_text()))
+        self.assertEqual(len(seen), 9)
+        self.assertTrue(all(len(v) == 1 for v in seen.values()), seen)
+        self.assertEqual(r["context"], {p: {"sha256": h, "size": n} for p, ((h, n),) in seen.items()})
+        total = sum(c["size"] for c in r["context"].values())
+        self.assertEqual(total, 2167865456)
+        self.assertLessEqual(total, r["cap_bytes"])
+        inputs = json.loads((HERE.parent / "inputs-139-20261211" / "inputs-139.json").read_text())
+        by = {e["name"]: e["sha256"] for e in inputs["inputs"]}
+        for p, c in r["context"].items():
+            self.assertEqual(by[p], c["sha256"], p)
+        self.assertEqual(copy_spec.row(doc, "inputs139")["layout"], "files")
+
+    def files_doc(self, **over):
+        stage = "/pscratch/sd/j/josephrb/s"
+        r = dict(self.ROW, layout="files", stage=stage, root=stage, manifest=None, manifest_sha256=None, report=None,
+                 report_sha256=None, context={"a/b.npz": {"sha256": "c" * 64, "size": 4}})
+        r.update(over)
+        return {"schema": copy_spec.SCHEMA, "classes": {CLASS: r}}
+
+    def test_a_files_row(self):
+        out = copy_spec.row(self.files_doc(), CLASS)
+        self.assertEqual((out["layout"], out["manifest"], out["report_sha256"], out["root"]),
+                         ("files", "", "", "/pscratch/sd/j/josephrb/s"))
+        copy_spec.row(self.files_doc(cap_bytes=4), CLASS)
+        cases = [
+            (self.files_doc(manifest="/pscratch/sd/j/josephrb/s/m.tsv"), "a files row names no manifest"),
+            (self.files_doc(report_sha256="b" * 64), "a files row names no manifest"),
+            (self.files_doc(repeats="/pscratch/sd/j/josephrb/s/r.tsv", repeats_sha256="b" * 64),
+             "a files row names no manifest"),
+            (self.files_doc(skip=["d"]), "a files row pins no skip"),
+            (self.files_doc(context={}), "context must be a non-empty object for a files row"),
+            (self.files_doc(context=[]), "context must be a non-empty object for a files row"),
+            (self.files_doc(context={"a": "c" * 64}), "is not a clean relative path at {sha256, size}"),
+            (self.files_doc(context={"a": {"sha256": "c" * 64}}), "is not a clean relative path at {sha256, size}"),
+            (self.files_doc(context={"a": {"sha256": "c" * 64, "size": 1, "x": 1}}), "at {sha256, size}"),
+            (self.files_doc(context={"a": {"sha256": "C" * 64, "size": 1}}), "at {sha256, size}"),
+            (self.files_doc(context={"a": {"sha256": "c" * 64, "size": -1}}), "at {sha256, size}"),
+            (self.files_doc(context={"a": {"sha256": "c" * 64, "size": True}}), "at {sha256, size}"),
+            (self.files_doc(context={"a": {"sha256": "c" * 64, "size": "1"}}), "at {sha256, size}"),
+            (self.files_doc(context={"../a": {"sha256": "c" * 64, "size": 1}}), "at {sha256, size}"),
+            (self.files_doc(context={"a/.tape/b": {"sha256": "c" * 64, "size": 1}}), "at {sha256, size}"),
+            (self.files_doc(context={"/a": {"sha256": "c" * 64, "size": 1}}), "at {sha256, size}"),
+            (self.files_doc(root="/pscratch/sd/j/josephrb/s/r"), "a files row's root is its stage"),
+            (self.files_doc(cap_bytes=3), "a files row's pinned sizes exceed its cap_bytes"),
+            (self.doc(manifest=None), "manifest None is not a clean absolute path"),   # other layouts need receipts
+            (self.doc(layout="arrays-a", skip=["d"], context={"a": "c" * 64}, report=None), "not a clean absolute"),
+        ]
+        for doc, needle in cases:
+            with self.subTest(needle=needle):
+                with self.assertRaisesRegex(copy_spec.Refuse, re.escape(needle)):
+                    copy_spec.row(doc, CLASS)
+        q = tec.ec.protected_paths()
+        with self.assertRaisesRegex(copy_spec.Refuse, "is (ABOVE|UNDER|EQUAL) protected"):
+            copy_spec.row(self.files_doc(stage=q[1], root=q[1]), CLASS, stage_root="/pscratch/sd/j/josephrb")
 
     def test_refusals(self):
         cases = [
@@ -419,6 +502,50 @@ class JobArraysA(World):
         rc, out, pw = self.job("list")
         self.assertNotEqual(rc, 0, out)
         self.assertIn("CENSUS: tables/arrays-a-planted.json is neither evidence", (pw / "list.err").read_text())
+
+
+class JobFiles(World):
+    """The job's list phase on a `files` row: no receipts are passed, exactly the pinned files of another lane's
+    directory are listed, and the copy takes only those; a pinned file at other bytes refuses the list."""
+
+    def setUp(self):
+        super().setUp()
+        self.stage = self.d / "eav139-b1-run2" / "out"
+        self.files = {"bank_v2/cv.npz": b"cv" * 500, "bank_detector_v2/G_0_denom_nd.npy": b"denom",
+                      "bank_detector_v2/G_1_denom_nd.npy": b"denom"}
+        for rel, body in dict(self.files, **{"bank_v2/other.npy": b"o", "bank_detector_v2/G_0.npy": b"g"}).items():
+            (self.stage / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.stage / rel).write_bytes(body)
+        self.row.update(layout="files", skip=[], stage=str(self.stage), root=str(self.stage), manifest=None,
+                        manifest_sha256=None, report=None, report_sha256=None, dest_name="inputs139-x",
+                        context={rel: {"sha256": sha(b), "size": len(b)} for rel, b in self.files.items()})
+        self.write_specs()
+
+    def test_list_then_copy_takes_exactly_the_pins(self):
+        rc, out, pw = self.job("list")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("S_layout=files", out)
+        rows = tec.ec.parse_list((pw / "list.tsv").read_bytes())
+        self.assertEqual(rows, sorted(("context", rel, len(b), sha(b)) for rel, b in self.files.items()))
+        lsha = sha((pw / "list.tsv").read_bytes())
+        self.assertIn("ENS-COPY-LIST %s/list.tsv rows=3 sha256=%s" % (pw, lsha), (pw / "list.out").read_text())
+        rc, out, pw = self.job("copy", lsha)
+        self.assertEqual(rc, 0, out)
+        dest = self.cfs / "inputs139-x"
+        got = sorted(str(p.relative_to(dest)) for p in dest.rglob("*") if p.is_file())
+        self.assertEqual(got, sorted(list(self.files) + ["COPY-RECORD.json", "COPY.SHA256SUMS"]))
+        for rel, body in self.files.items():
+            self.assertEqual((dest / rel).read_bytes(), body)
+        self.assertEqual((pw / "COPY.SHA256SUMS").read_bytes(), (dest / "COPY.SHA256SUMS").read_bytes())
+
+    def test_a_pinned_file_at_other_bytes_refuses_the_list(self):
+        cv = self.stage / "bank_v2" / "cv.npz"
+        cv.write_bytes(cv.read_bytes().upper())
+        rc, out, pw = self.job("list")
+        self.assertNotEqual(rc, 0, out)
+        self.assertFalse((pw / "list.tsv").exists())
+        self.assertIn("the context file bank_v2/cv.npz is %s, not the row's" % sha(cv.read_bytes()),
+                      (pw / "list.err").read_text())
 
 
 class Job(World):
