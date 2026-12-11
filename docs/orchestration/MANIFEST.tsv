@@ -38179,6 +38179,8 @@ docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r4/grok/repor
 docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r4/grok/stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r4/grok/version.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r4/inputs-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/DESIGN-NOTES-20261211.md	tracked	MACHINE	state-artifact	v2-20261130	20261211	generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/ORDER3-BINDING.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/EAVAIL139-BINDING-U1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane0.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane1.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
