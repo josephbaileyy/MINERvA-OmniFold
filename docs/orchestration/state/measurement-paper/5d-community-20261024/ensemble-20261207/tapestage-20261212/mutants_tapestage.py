@@ -151,7 +151,7 @@ MUTANTS = [
     ("L30 the state is read from the name's field", L, '{s = $2; n = $0; sub(/^[^ ]+ +[^ ]+ +/, "", n)}',
      "{s = $NF; n = $3}"),
     ("L31 a failed job.jobid write passes", L, '[ "$jrc" = 0 ] || stop', "true || stop"),
-    ("L32 StdOut/StdErr may be anywhere", L, 'grep -qxF -e "$k=$WK/logs/%x_%j.$e" -e "$k=$WK/logs/${J}_$id.$e"', 'grep -q "^$k="'),
+    ("L32 StdOut/StdErr may be anywhere", L, 'END { exit !(ok == 1 && bad == 0) }', "END { exit 0 }"),
     ("L33 a repeated key passes", L, '  one "${kv%%=*}" && printf', "  printf"),
     ("C01 the pins gate is off", C, '[ "${b%% *}" = "$want" ] || { echo "REFUSED: pins:', 'true || { echo "REFUSED: pins:'),
     ("C02 the tape scan is off", C, '[ "$rc" -eq 1 ] || { echo "REFUSED: blinding: $rel names', 'true || { echo "REFUSED: blinding: $rel names'),
