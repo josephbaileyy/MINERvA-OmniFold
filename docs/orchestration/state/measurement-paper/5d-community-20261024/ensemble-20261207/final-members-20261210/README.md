@@ -332,6 +332,12 @@ to main's `a9b41ee6…`; any other drift still refuses (`Generator.test_only_the
 module on the final roster's path imports `ens_ll5d_lat.py`; it is bound only as part of the deployed wrapper. The
 login's SUMS changed in that one line.
 
+## Registered ACTIVE in `docs/orchestration/login-pins.txt`
+
+`connect_f.sh` is an ACTIVE entry there, so `check_login_pins.py` holds this login's 40 SUMS pins current at every
+commit. A PR that moves a blob this login pins is red until the package is regenerated (`make_final_c.py`, with
+any moved pilot-c blob named in `BOUND_MOVED`), or moved to FROZEN with a reason once the job has run.
+
 ## Commands (laptop, from this directory, on the director's GO for the launcher's sha and the mode)
 
     ./connect_f.sh <sha256 of connect_f.sh> <cov2d window token> smoke <M> [--check-only]
