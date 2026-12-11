@@ -42,10 +42,16 @@ for pass in main repeat; do
     [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "$PW/$pass/logs/$a.out"; }
   done
   for f in "$PW/$pass"/logs/*.err; do
-    [ -f "$f" ] || continue; a=${f##*/}; a=${a%.err}
+    { [ -e "$f" ] || [ -L "$f" ]; } || continue; a=${f##*/}; a=${a%.err}; o=${f%.err}.out
     [ -d "$PW/$pass/$a" ] && continue
-    echo "== TAIL $pass/logs/$a.err (no attempt directory)"; tail -n 80 "$f"
-    [ -f "${f%.err}.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "${f%.err}.out"; }
+    if [ -L "$PW/$pass" ] || [ -L "$PW/$pass/logs" ] || [ -L "$f" ] || [ ! -f "$f" ] || [ -L "$o" ]; then
+      fail "$pass/logs/$a: a log or its directory is a link or not a regular file; not read"; continue
+    fi
+    echo "== TAIL $pass/logs/$a.err (no attempt directory)"; tail -n 80 "$f" || fail "tail $pass/logs/$a.err"
+    if [ -e "$o" ]; then
+      [ -f "$o" ] || { fail "$pass/logs/$a.out is not a regular file; not read"; continue; }
+      echo "== TAIL $pass/logs/$a.out"; tail -n 20 "$o" || fail "tail $pass/logs/$a.out"
+    fi
   done
   [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; tail -n 80 "$PW/$pass/logs-table/make-table.err"; }
 done

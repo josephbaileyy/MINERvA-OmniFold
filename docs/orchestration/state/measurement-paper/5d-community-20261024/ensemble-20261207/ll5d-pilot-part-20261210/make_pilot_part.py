@@ -983,10 +983,16 @@ def fetch_src():
         ("  done\n  [ -f \"$PW/$pass/logs-table/make-table.err\" ]",
          "  done\n"
          "  for f in \"$PW/$pass\"/logs/*.err; do\n"
-         "    [ -f \"$f\" ] || continue; a=${f##*/}; a=${a%.err}\n"
+         "    { [ -e \"$f\" ] || [ -L \"$f\" ]; } || continue; a=${f##*/}; a=${a%.err}; o=${f%.err}.out\n"
          "    [ -d \"$PW/$pass/$a\" ] && continue\n"
-         "    echo \"== TAIL $pass/logs/$a.err (no attempt directory)\"; tail -n 80 \"$f\"\n"
-         "    [ -f \"${f%.err}.out\" ] && { echo \"== TAIL $pass/logs/$a.out\"; tail -n 20 \"${f%.err}.out\"; }\n"
+         "    if [ -L \"$PW/$pass\" ] || [ -L \"$PW/$pass/logs\" ] || [ -L \"$f\" ] || [ ! -f \"$f\" ] || [ -L \"$o\" ]; then\n"
+         "      fail \"$pass/logs/$a: a log or its directory is a link or not a regular file; not read\"; continue\n"
+         "    fi\n"
+         "    echo \"== TAIL $pass/logs/$a.err (no attempt directory)\"; tail -n 80 \"$f\" || fail \"tail $pass/logs/$a.err\"\n"
+         "    if [ -e \"$o\" ]; then\n"
+         "      [ -f \"$o\" ] || { fail \"$pass/logs/$a.out is not a regular file; not read\"; continue; }\n"
+         "      echo \"== TAIL $pass/logs/$a.out\"; tail -n 20 \"$o\" || fail \"tail $pass/logs/$a.out\"\n"
+         "    fi\n"
          "  done\n"
          "  [ -f \"$PW/$pass/logs-table/make-table.err\" ]", 1),
     ], "fetch_c.sh")

@@ -1027,6 +1027,31 @@ class FetchTails(unittest.TestCase):
             self.assertIn("== TAIL main/logs/data-central.err (no attempt directory)\n"
                           "ensemble_data: STOP: a named read lies outside\n", r.stdout)
             self.assertEqual(r.stdout.count("an attempt's own err"), 1)      # the attempt loop's tail, not twice
+            self.assertNotIn("FETCH-ERROR main/logs", r.stdout)
+
+    def test_the_orphan_out_is_tailed_and_a_linked_log_is_refused_unread(self):
+        """Read 3 (codex-school2), finding 5: a link must not let the fetch print bytes from outside the run tree."""
+        src = mpp.build()["fetch_part.sh"].decode()
+        line = f"  smoke)  PW=/pscratch/sd/j/josephrb/{mpp.PW_SMOKE} ;;\n"
+        with tempfile.TemporaryDirectory() as t:
+            pw = Path(t).resolve() / "PW"
+            (pw / "main/logs").mkdir(parents=True)
+            (pw / "main/logs/data-central.err").write_text("err line\n")
+            (pw / "main/logs/data-central.out").write_text("the paired out line\n")
+            secret = Path(t).resolve() / "PW.sealed-x"
+            secret.write_text("SEALED BYTES\n")
+            (pw / "repeat/logs").mkdir(parents=True)
+            (pw / "repeat/logs/data-central.err").symlink_to(secret)
+            (pw / "repeat/logs/other.err").write_text("e\n")
+            (pw / "repeat/logs/other.out").symlink_to(secret)
+            r = subprocess.run(["bash", "-s", "fetch", "smoke"], input=src.replace(line, f"  smoke)  PW={pw} ;;\n"),
+                               capture_output=True, text=True, timeout=60)
+            self.assertIn("== TAIL main/logs/data-central.out\nthe paired out line\n", r.stdout)
+            self.assertNotIn("SEALED BYTES", r.stdout)
+            for a in ("data-central", "other"):
+                self.assertIn(f"FETCH-ERROR repeat/logs/{a}: a log or its directory is a link or not a regular file; "
+                              "not read", r.stdout)
+            self.assertNotEqual(r.returncode, 0)
 
 
 if __name__ == "__main__":

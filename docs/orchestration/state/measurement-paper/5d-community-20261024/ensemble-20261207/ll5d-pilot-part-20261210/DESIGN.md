@@ -443,6 +443,35 @@ and the merge into this branch kept those pins unchanged. A third new test class
 
 New mutants: `dataref`, `fetchtail` and `fetchdup`.
 
+## Read 3, the fix round (codex-school2 gpt-6.2-sol, high, 2026-12-11): dispositions
+
+The read covered fixes (a) and (c) and #2027's `member_checks` diff (b), at `a62d6e34`. codex-school failed first with
+"Your workspace is out of credits", a real limit error, so the read went to codex-school2 by the read order. Verdict:
+**READY, 0 blockers.** The report is `read-codex-school2-3-fixround/report.txt`.
+
+1. **NOTE, the rc 8.** The old `{REF}` read explains it. No other named read in the central's argv lies outside the
+   roots. The err file itself is fetched by the next smoke (fix (c)), which confirms or refutes the diagnosis.
+2. **NOTE, the widened root.** `--input-root {REF}` permits reads under `$PW/refs` but selects no other input. The row
+   still names one reference and its sha256. S7's staging is the sibling `$PW/refs-s7`. No change.
+3. **NOTE, the rest of the data path is beyond the excerpts.** The re-smoke exercises it, as the precedent (pilot-c's m1)
+   did on the same `ensemble_data` path. No change.
+4. **NOTE, the fetch loop under bash's defaults.** Sound. No change.
+5. **MAJOR, a linked log in the new fetch loop. FIXED.**
+   - The orphan-log loop now refuses, through `fail`, a `.err` or `.out` that is a link or not a regular file, and a
+     linked pass or logs directory. A failed `tail` is a `fail` too.
+   - New test: `FetchTails.test_the_orphan_out_is_tailed_and_a_linked_log_is_refused_unread`. A linked `.err` and a
+     linked `.out` print FETCH-ERROR and no bytes of their targets, the paired `.out` is tailed, and the exit is not 0.
+   - New mutant: `fetchlink`.
+   - KEPT: the readers pilot-c's fetch already had (the attempt-directory tails and record prints). The job creates
+     every directory and log they read, fresh, exclusively and under `<PW>`. A link there takes a writer other than
+     the job, which is the race class KEPT in read 2 (items 3, 4 and 6).
+6. **NOTE, the one-row manifest keeps C-RERUN.** The exact first-field match equals the full parser's on every case the
+   reader tried, and a duplicate is now refused. `extra` still catches a second product. No change.
+7. **NOTE, the names and the remaining checks.** In smoke 1, `exact_products`, `side_controls` and `zip_members` were
+   true for all three members, so the rerun failure masked no other check. No change.
+8. **MINOR, the tests' reach.** Each test fails when its fix is undone. FetchTails now asserts the paired `.out` and the
+   exit status (5). The real producer and tape paths are the re-smoke's to exercise.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made
