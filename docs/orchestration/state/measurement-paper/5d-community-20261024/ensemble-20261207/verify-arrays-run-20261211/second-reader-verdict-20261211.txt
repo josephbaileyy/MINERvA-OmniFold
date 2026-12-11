@@ -1,0 +1,40 @@
+Universes class, §7 item 2 second reader: verdict record (2026-12-11)
+
+RULED by the director (2026-12-11), superseding the same day's earlier ruling that recorded a scope limit:
+§7.2 universes = PASS 175/175.
+
+The ruling's wording, verbatim:
+  Universes (A): C-UNION(b) xsec content independently re-derived from rows by the second reader (175/175, max_rel
+  0.0); writer-attested-only applies to (B) side-only members (director 12-11).
+
+The (B) limit stays as declared (ENSEMBLE-DECLARATION.md §7 item 2, erratum 4.7). It is a capture-side matter, not a
+reader one. No printed claim is affected: no note source names C-UNION.
+
+Run. Launcher connect_verify.sh d59922e63f18a809fd3d0a2f2c611ef7fa921d52113df7dc3ea8e9e49cec33c5, --mode
+second-reader, reader second_reader.py 234fff2064ba915e0b14c23385f9d41c0ddd55cb18cea55ed833583e67258df4, table
+of_inputs_5d.table.npz 217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b. Job 63016867 ensvrfy_sr
+(COMPLETED 0:0, sacct ElapsedRaw 249 s). Window tokens ACK-COV2D-VERIFYSR-20261211T134408Z (connect) and
+ACK-COV2D-VERIFYSRFETCH-20261211T141644Z (fetch). Both OUTs were committed unread, then read:
+  connect OUT  02129f6ab5e715660c2c8bb04e10cf72b202b567  second-reader-20261211T134458Z/
+  fetch OUT    6b9655b70cb6eb4a92e95040aabbe12c6d23d517  fetch-20261211T141704Z/
+
+Verdict lines, verbatim from fetch-20261211T141704Z/s.out:
+  :13  second reader: PASS 175 of 175 members (175 re-derived from rows, 0 side-only: 16 cells re-derived, C-UNION(b) attested by writer, not re-derived)
+  :14  {"guard": "PASS", "exit": 0, "census_unchanged": true, "blocked": 0, "mode": "second-reader", "reader_rc": 0}
+
+Why the ruling's wording, and not :13's, describes this class. In s.out (17,135 lines):
+  "kind": "A" (:122); "scope": "rows" 175 times; "scope": "side-only" 0 times;
+  "PUBLISHED-2D rows vs side" 175 times; "PUBLISHED-5D rows vs side" 175 times;
+  the string "attested" once, on :13; the string "xtrue" 0 times.
+  Member S1_2p2h_0 (:177-190): PUBLISHED-2D max_rel 0.0 over 205 nonzero bins, PUBLISHED-5D max_rel 0.0 over 10697
+  nonzero bins, both at rtol 1e-12.
+For a rows-scope member the reader rebuilds the union from the table's rows and the stored column, by its own code,
+then projects it onto MINERvA's published 2D grid and onto the 5D grid per hadronic cell, and compares both with the
+side file's projection (second_reader.py with sha256 234fff20…, lines 399-408). The union pT edges nest the published ones, so
+this is the sum C-UNION (b) makes (declaration §5 table): the xsec half of C-UNION (b), re-derived. The truth half
+does not apply. These products carry no xtrue_flat and no union_xtrue, and the reader refuses a member that has
+only one of the two.
+
+:13's last clause was fixed text in that reader (sha256 234fff20…): it described what a side-only member gets, and printed even with 0
+side-only members. On this branch the clause prints only when at least one member is side-only (second_reader.py,
+README "The summary line").
