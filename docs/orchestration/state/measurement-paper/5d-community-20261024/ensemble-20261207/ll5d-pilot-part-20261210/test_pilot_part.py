@@ -943,6 +943,70 @@ class RealDataRoots(unittest.TestCase):
             self.roots_check(self.argv(Path(t).resolve(), cmd))
 
 
+class RealMemberChecks(unittest.TestCase):
+    """S5 through the REAL code: ll5d_member_checks -> rll.member_checks -> ens_ll5d_b.py rerun-check ->
+    ens_capture.rerun_member_set, on this package's layout (each attempt's OUT is <root>/<attempt>, one product), with
+    the committed 1662-row class manifest. Smoke 1 (62995317) stopped every ll5d_b member here with
+    member_set.missing = 1661; #2027 gives rerun-check the member's own row. The fixture reference replaces only the
+    member's own sha256 (the real reference is on tape); every other manifest row is the committed one."""
+
+    MANIFEST = HERE.parent / "ll5d-launch-20261209" / "tables" / "rerun-manifest.tsv"
+    OLD, NEW = "a" * 64, "b" * 64
+
+    def setUp(self):
+        import numpy as np
+        self.np = np
+        self.tmp = tempfile.TemporaryDirectory()
+        self.t = Path(self.tmp.name)
+        self.rows = self.MANIFEST.read_text().splitlines()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def npz(self, path, pins):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "wb") as fh:
+            self.np.savez(fh, x=self.np.zeros(3), meta=self.np.array(json.dumps({"pins_sha256": pins})))
+
+    def check(self, name):
+        product = name + ".npz"
+        saved = self.t / "refs" / "refdir" / product
+        self.npz(saved, self.OLD)
+        mine = [r for r in self.rows if r.split("\t")[0] == product]
+        self.assertEqual(len(mine), 1, product)
+        manifest = self.t / "class-manifest.tsv"
+        manifest.write_text("".join((f"{product}\t{sha(saved.read_bytes())}" if r in mine else r) + "\n"
+                                    for r in self.rows))
+        root = self.t / "main"
+        out = root / name
+        self.npz(out / product, self.NEW)
+        truth, role, _ = rll.mlt.parse_product(product)
+        controls = {k: {"pass": True} for k in (*rll.RESULT_CONTROLS, *rll.TRUTH_CONTROLS)}
+        (out / "ensemble-union").mkdir()
+        (out / "ensemble-union" / f"RUN-{truth}-{role}-a-b.json").write_text(
+            json.dumps({"side_files": [{"product": product, "controls": controls}]}))
+        member = {"name": name, "set": "rerun", "product": product}
+        g = {"table": {"ref_dir": "refdir", "rerun_manifest": str(manifest),
+                       "pins_pair": {"old": self.OLD, "new": self.NEW}},
+             "wrapper": HERE.parents[6],                     # the repo: the real ens_ll5d_b.py
+             "relocation_verdict": "PASS", "members": [member]}
+        ns = argparse.Namespace(python=sys.executable, refs=self.t / "refs")
+        a = argparse.Namespace(ll5d=(g, ns))
+        res = rpp.ll5d_member_checks(a, {"attempt": name}, out, root)
+        doc = json.loads((root / "rerun" / f"{name}.json").read_text())
+        return res, doc
+
+    def test_the_class_manifest_is_the_committed_one(self):
+        self.assertEqual(len(self.rows), 1662)
+
+    def test_each_ll5d_member_passes_the_real_rerun_check(self):
+        for name in ("ll5d_ar23_central_T", mpp.EXTRA):
+            with self.subTest(member=name):
+                res, doc = self.check(name)
+                self.assertEqual(doc["member_set"], {"missing": [], "extra": []})
+                self.assertEqual((res["rerun"]["rc"], res["rerun"]["n_checked"], res["pass"]), (0, 1, True), res)
+
+
 class FetchTails(unittest.TestCase):
     """fetch_part.sh, run by bash on a local PW: an attempt that stopped before making its directory still has its
     logs/<attempt>.err tailed (smoke 62995317's data-central.err was not fetched)."""
