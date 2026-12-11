@@ -980,14 +980,28 @@ def fetch_src():
          "    case \"$a\" in logs|logs-table|table|rerun) continue ;; esac\n", 1),
         # an attempt that stops before making its directory leaves only logs/<attempt>.err (smoke 62995317's
         # data-central): every logs/*.err is tailed, here the ones the loop above did not reach (the director's (c))
+        # read 4 (codex-school2), findings 1-2: no reader follows a link. Before any log or record is read, a link AT
+        # PW, logs, main or repeat, or anywhere inside the last three (find -P follows none), is listed by path only
+        # and is a FETCH-ERROR, and then no log or record is read at all; sacct and the manifest (-type f) still run
+        ("show() {",
+         "links=\n"
+         "for r in \"$PW\" \"$PW/logs\" \"$PW/main\" \"$PW/repeat\"; do [ -L \"$r\" ] && links=\"$links$r\"$'\\n'; done\n"
+         "for r in logs main repeat; do\n"
+         "  { [ -d \"$PW/$r\" ] && [ ! -L \"$PW/$r\" ]; } || continue\n"
+         "  l=$(find -P \"$PW/$r\" -type l) || { fail \"the link scan of $r failed\"; l=\"(the scan of $r failed)\"; }\n"
+         "  links=\"$links${l:+$l$'\\n'}\"\n"
+         "done\n"
+         "if [ -n \"$links\" ]; then\n"
+         "  fail \"links under the read set (paths below): no log or record is read\"; printf '%s' \"$links\"\n"
+         "else\n"
+         "show() {", 1),
+        ("done\necho \"== MANIFEST", "done\nfi\necho \"== MANIFEST", 1),
         ("  done\n  [ -f \"$PW/$pass/logs-table/make-table.err\" ]",
          "  done\n"
          "  for f in \"$PW/$pass\"/logs/*.err; do\n"
          "    { [ -e \"$f\" ] || [ -L \"$f\" ]; } || continue; a=${f##*/}; a=${a%.err}; o=${f%.err}.out\n"
          "    [ -d \"$PW/$pass/$a\" ] && continue\n"
-         "    if [ -L \"$PW/$pass\" ] || [ -L \"$PW/$pass/logs\" ] || [ -L \"$f\" ] || [ ! -f \"$f\" ] || [ -L \"$o\" ]; then\n"
-         "      fail \"$pass/logs/$a: a log or its directory is a link or not a regular file; not read\"; continue\n"
-         "    fi\n"
+         "    [ -f \"$f\" ] || { fail \"$pass/logs/$a.err is not a regular file; not read\"; continue; }\n"
          "    echo \"== TAIL $pass/logs/$a.err (no attempt directory)\"; tail -n 80 \"$f\" || fail \"tail $pass/logs/$a.err\"\n"
          "    if [ -e \"$o\" ]; then\n"
          "      [ -f \"$o\" ] || { fail \"$pass/logs/$a.out is not a regular file; not read\"; continue; }\n"

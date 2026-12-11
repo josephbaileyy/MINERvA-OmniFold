@@ -27,6 +27,16 @@ if [ -n "$ids" ]; then
   echo "== sacct $ids"
   sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
 fi
+links=
+for r in "$PW" "$PW/logs" "$PW/main" "$PW/repeat"; do [ -L "$r" ] && links="$links$r"$'\n'; done
+for r in logs main repeat; do
+  { [ -d "$PW/$r" ] && [ ! -L "$PW/$r" ]; } || continue
+  l=$(find -P "$PW/$r" -type l) || { fail "the link scan of $r failed"; l="(the scan of $r failed)"; }
+  links="$links${l:+$l$'\n'}"
+done
+if [ -n "$links" ]; then
+  fail "links under the read set (paths below): no log or record is read"; printf '%s' "$links"
+else
 show() { echo "== FILE $1 sha256=$(sha256sum "$1" | cut -d' ' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }
 for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/main/pilot-run.json "$PW"/repeat/pilot-run.json "$PW"/repeat/c-repeat.json "$PW"/main/relocation.json "$PW"/repeat/relocation.json \
          "$PW"/main/rerun/*.json "$PW"/repeat/rerun/*.json; do
@@ -44,9 +54,7 @@ for pass in main repeat; do
   for f in "$PW/$pass"/logs/*.err; do
     { [ -e "$f" ] || [ -L "$f" ]; } || continue; a=${f##*/}; a=${a%.err}; o=${f%.err}.out
     [ -d "$PW/$pass/$a" ] && continue
-    if [ -L "$PW/$pass" ] || [ -L "$PW/$pass/logs" ] || [ -L "$f" ] || [ ! -f "$f" ] || [ -L "$o" ]; then
-      fail "$pass/logs/$a: a log or its directory is a link or not a regular file; not read"; continue
-    fi
+    [ -f "$f" ] || { fail "$pass/logs/$a.err is not a regular file; not read"; continue; }
     echo "== TAIL $pass/logs/$a.err (no attempt directory)"; tail -n 80 "$f" || fail "tail $pass/logs/$a.err"
     if [ -e "$o" ]; then
       [ -f "$o" ] || { fail "$pass/logs/$a.out is not a regular file; not read"; continue; }
@@ -55,6 +63,7 @@ for pass in main repeat; do
   done
   [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; tail -n 80 "$PW/$pass/logs-table/make-table.err"; }
 done
+fi
 echo "== MANIFEST (every file under PW except the deploy)"
 list=$(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\n') || fail "find rc $?"
 while IFS=$'\t' read -r rel size; do

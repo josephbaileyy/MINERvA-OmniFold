@@ -456,21 +456,43 @@ The read covered fixes (a) and (c) and #2027's `member_checks` diff (b), at `a62
 3. **NOTE, the rest of the data path is beyond the excerpts.** The re-smoke exercises it, as the precedent (pilot-c's m1)
    did on the same `ensemble_data` path. No change.
 4. **NOTE, the fetch loop under bash's defaults.** Sound. No change.
-5. **MAJOR, a linked log in the new fetch loop. FIXED.**
-   - The orphan-log loop now refuses, through `fail`, a `.err` or `.out` that is a link or not a regular file, and a
-     linked pass or logs directory. A failed `tail` is a `fail` too.
-   - New test: `FetchTails.test_the_orphan_out_is_tailed_and_a_linked_log_is_refused_unread`. A linked `.err` and a
-     linked `.out` print FETCH-ERROR and no bytes of their targets, the paired `.out` is tailed, and the exit is not 0.
-   - New mutant: `fetchlink`.
-   - KEPT: the readers pilot-c's fetch already had (the attempt-directory tails and record prints). The job creates
-     every directory and log they read, fresh, exclusively and under `<PW>`. A link there takes a writer other than
-     the job, which is the race class KEPT in read 2 (items 3, 4 and 6).
+5. **MAJOR, a linked log in the new fetch loop. FIXED, and widened by read 4 (below).** The fetch now has one
+   gate in front of every log and record reader. A failed `tail` is a `fail`.
 6. **NOTE, the one-row manifest keeps C-RERUN.** The exact first-field match equals the full parser's on every case the
    reader tried, and a duplicate is now refused. `extra` still catches a second product. No change.
 7. **NOTE, the names and the remaining checks.** In smoke 1, `exact_products`, `side_controls` and `zip_members` were
    true for all three members, so the rerun failure masked no other check. No change.
 8. **MINOR, the tests' reach.** Each test fails when its fix is undone. FetchTails now asserts the paired `.out` and the
    exit status (5). The real producer and tape paths are the re-smoke's to exercise.
+
+## Read 4, the closure of read 3's finding 5 (codex-school2 gpt-6.2-sol, medium, 2026-12-11): NOT CLOSED, then fixed
+
+The report is `read-codex-school2-4-closure/report.txt`, at `022daaf1`.
+
+1. **MAJOR, the glob runs before the directory checks. FIXED.** `logs/*.err` expanded through a linked pass or logs
+   directory before the loop tested either. With no orphan under it, no check ran and RC stayed 0.
+2. **MAJOR, the readers kept from pilot-c follow a link that is already in place. FIXED, not KEPT.** The reader
+   accepted read 3's race-class disposition for a change during the fetch. It did not accept it for a link already in
+   the tree, which takes no concurrent writer. One gate now covers both findings:
+   - It runs before any log or record reader.
+   - It lists every link AT `<PW>`, `logs`, `main` or `repeat`, and every link INSIDE the last three. It uses
+     `find -P`, which follows none, and prints paths only.
+   - Any link is a FETCH-ERROR, and then no log or record is read at all. sacct and the manifest (`-type f`, file
+     digests only) still run.
+   - The orphan loop keeps only its not-a-regular-file checks.
+   - The job creates no link in these trees. Smoke 1's tree under them held only the attempt directories, `logs`,
+     `logs-table`, `rerun`, `table` and the pass records. Neither `sbatch_part.sh` nor `login_part.sh` makes a link. A
+     link would mean someone other than the job wrote there, so the fetch reports it and reads nothing.
+3. **NOTE, check-then-open.** A path replaced by a link between the gate and a read is read 2's race class: it needs
+   a writer running during the fetch. KEPT.
+4. **MINOR, the tests. FIXED.** FetchTails now covers these, each with an exact exit status:
+   - a clean tree;
+   - nine link placements: a log, a record, deep in an attempt, a dangling link, a linked logs directory with and
+     without an orphan, a linked pass directory with an attempt, and the top logs directory;
+   - a non-regular `.err` and `.out`;
+   - a deterministic failed `tail`.
+   The clean case is 0 on GNU find. On macOS's BSD find, pilot-c's manifest line (`find -printf`) is the one
+   expected error, and the test says so. New mutant: `fetchscan`. `fetchlink` now removes the gate.
 
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
