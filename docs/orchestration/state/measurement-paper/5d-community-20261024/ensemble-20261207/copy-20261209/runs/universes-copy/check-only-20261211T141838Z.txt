@@ -1,0 +1,3 @@
+gates passed: launcher cf92525841f5b0f5ecf173fdd49af38d66c9e6a096bea5c306abb61aa2de6ea8, submit universes copy, script ba07389215e3ad426c15ebed5a29141b59a940ac2e7ff80c5fa8e8db7d4c1411, token ACK-COV2D-COPYCOPY-20261211T141816Z, AC, cert 49795s
+check-only: no connect made
+rc=0
