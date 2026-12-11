@@ -1,0 +1,40 @@
+# account: codex-school (CODEX_HOME ~/.codex-school)
+# model: gpt-6.2-sol
+# effort: medium (-c model_reasoning_effort=medium; the director's ruling: a MEDIUM read scoped to the diff)
+# argv: CODEX_HOME=$HOME/.codex-school codex exec -m gpt-6.2-sol -c model_reasoning_effort=medium --sandbox read-only --skip-git-repo-check -C <packet> -o <out>/read21-last.md "$(cat <packet>/PROMPT.md)" </dev/null
+# packet: git archive of 87582bd73a3f050f6a4d06e10767f795f1ad2d3a (the package's launch files, generator, tests, mutants, README, pilot-c's sbatch_c.sh and login_c.sh, setup_salloc_env.sh), the diff 44a6adc4..87582bd7 of the package, the first smoke's s.out (29ded244) and the pymon fetch README; started 2026-12-11T11:02:58Z
+# OpenAI Codex v0.172.0
+# --------
+# workdir: /private/tmp/claude-501/s/214275408380/scratchpad/read-refree-21
+# model: gpt-6.2-sol
+# provider: openai
+# approval: on-request
+# sandbox: read-only
+# reasoning effort: medium
+# reasoning summaries: none
+# session id: 01a264c5-428e-7c23-b30a-4a26b4d51335
+# --------
+# user
+# tokens used: 59,159
+
+NO BLOCKER
+
+Reviewed `44a6adc4` → `87582bd7` from the supplied files. I did not rerun the suite or contact the cluster.
+
+### MAJOR
+
+- **Q1–2. The explicit Python calls are covered, but activation runs before the batch unset.** The login clears `PYTHONPATH` before all three `$PYL` calls, including preflight. Before the unset it runs shell utilities and site commands, including `iris`. The packet does not establish whether the installed `iris` or another site wrapper starts Python. The batch script’s version check, including its failure-path retry, ROOT probe, and both runner invocations follow the unset. But the preceding setup invokes the Conda Python CLI for its shell hook and activation, and sources two more scripts whose bodies are absent. If batch startup restores `PYTHONPATH`, Conda can read it before the unset. Clear and receipt the variable before activation as well, retain the post-activation clear, and test the activation boundary with an instrumented Conda stand-in. If the login guarantee must also cover site wrappers, clear it before the first such command. `login_refree.sh:56–81,131–144`; `sbatch_refree.sh:80–97`; `src/setup_salloc_env.sh:10–21`.
+
+- **Q2. Normal inheritance carries the cleared environment through `sbatch` and `srun`.** Both submissions follow the login unset, so default export carries no `PYTHONPATH` from the login. `BASH_ENV` can run before either script’s body and restore the variable or launch Python itself. The runner checks the hook’s path, not its contents. After the batch unset there is no further explicit `source`. The runner uses `Popen` with an argument list, no shell, and no replacement environment, for both members and table steps. Default `srun` export carries that environment to `python -B`. Installed startup hooks or site launchers could still modify it. To enforce the guarantee at the step boundary, launch the step’s Python through `env -u PYTHONPATH` on the task side and keep the existing fence. `login_refree.sh:81,153–159`; `sbatch_refree.sh:85–98`; `README.md:165–175`; `run_refree.py:325–340,602–609,669,824`.
+
+### MINOR
+
+- **Q3. The receipt distinguishes unset from empty.** Neither script enables `set -u`, and `${PYTHONPATH+x}` guards the expansion even under nounset. An absent variable prints `PYTHONPATH removed: none`, an empty value prints `PYTHONPATH removed: []`, and quoting preserves spaces and brackets inside the outer brackets. With Bash’s `xpg_echo` enabled, backslash escapes can alter the logged value. Use `printf 'PYTHONPATH removed: [%s]\n' "$PYTHONPATH"` for literal output. `login_refree.sh:26,80–81`; `sbatch_refree.sh:15,84–85`; `make_refree_leg.py:818–823`.
+
+- **Q4. The tests pin the reported failure and the handoff order.** They check fence refusal and acceptance, observe the fake login interpreter’s environment, and check batch placement plus an isolated shell snippet. VN–VS cover omitted or misplaced clears, receipt loss, and the retired work directory. A one-line change from `${PYTHONPATH+x}` to `${PYTHONPATH:-}` in the generator’s condition would still pass these checks after regeneration but would log an exported empty value as `none`. Add a receipt assertion for an exported empty value. `test_refree_leg.py:223–227,921–936,1555–1576,1832–1850`; `mutants_refree_leg.py:348–360`; `make_refree_leg.py:822`.
+
+### Verified and pending
+
+- **Q5. The work-directory change is consistent in the supplied material.** Login and fetch generation both use `PW_SMOKE`, and the supplied fetch diff selects `ensemble-refree-smoke2-20261211`. Connect generation selects the login/fetch scripts and pins their hashes. The README and tests use the old name for history or the reuse guard. The standalone generated fetch and connect files were absent, so I verified their changes from the generator and diff. `login_refree.sh:47`; `make_refree_leg.py:91–99,951,1024–1025,1054–1069,1077–1079`; `README.md:254–268`; `test_refree_leg.py:223–227,1804–1806`.
+
+- **Q6. Clearing the path can change a computation through import resolution or startup side effects.** The pymon evidence shows a per-process environment change (`NERSC_PYMON_UUID`), with no demonstrated numerical effect. Pinned code and inputs do not establish bitwise equivalence across the startup change. Keep C-BIND against the original U-A dumps. The smoke tests r1 against its anchor, and r2’s comparison remains pending until it runs. `README.md:25–40`; `make_refree_leg.py:89,212–215`; `evidence/pymon-fetch-README.txt:34–52`.

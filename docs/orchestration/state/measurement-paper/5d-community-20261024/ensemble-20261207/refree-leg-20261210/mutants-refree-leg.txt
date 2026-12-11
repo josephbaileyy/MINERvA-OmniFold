@@ -137,3 +137,19 @@ mirror /Users/josephbailey/local-research/wt-ens-refree-mirror base 3de0daf46edd
 BASELINE rc=0 OK
 RB the declared roots are not resolved: KILLED (rc=1; FAILED (failures=2, errors=1); failed: test_every_inner_pin_is_the_blob_at_head, test_every_mutant_anchor_matches_once, test_the_scratch_tree_may_be_reached_through_a_link_above_it)
 SUMMARY 1/1 killed; mirror restored to 3de0daf46edd117e03fcbe82c4eb70a6fc4d9986 clean=True
+
+# The PYTHONPATH fix after the first smoke's preflight STOP (2026-12-11): the change-only run the director set, VN-VT
+# with its baseline, on a clean detached mirror at 304eee1deae11465c7815699306f488050995620 (ops-director's SLOT GO; nice 19, BLAS 1 thread, one at a time).
+# The full campaign above (at b1fd97e8, then RB at 3de0daf4) covers every mutant up to VM. This fix inserts the unset text,
+# changes the sbatch header comment and the smoke work dir, and replaces no line an earlier mutant anchors on: each anchor
+# still matches its file exactly once (Generator.test_every_mutant_anchor_matches_once, in tests-at-head.txt).
+mirror /Users/josephbailey/local-research/wt-refree-pp-mirror base 304eee1deae11465c7815699306f488050995620; mutants: 7 of 131 (--only VN,VO,VP,VQ,VR,VS,VT)
+BASELINE rc=0 OK
+VN the login does not clear PYTHONPATH before its first python: KILLED (rc=1; FAILED (failures=4); failed: test_every_mutant_anchor_matches_once, test_nersc_pymon_on_pythonpath_is_removed_before_every_python, test_the_job_script_clears_pythonpath_around_its_environment_and_before_its_first_python, test_the_login_differs_only_in_the_allowlisted_places)
+VO the job script does not clear PYTHONPATH after its environment, before its first python: KILLED (rc=1; FAILED (failures=3); failed: test_every_inner_pin_is_the_blob_at_head, test_every_mutant_anchor_matches_once, test_the_job_script_clears_pythonpath_around_its_environment_and_before_its_first_python)
+VP the job script's environment activation (conda, a python) runs with PYTHONPATH set: KILLED (rc=1; FAILED (failures=3); failed: test_every_inner_pin_is_the_blob_at_head, test_every_mutant_anchor_matches_once, test_the_job_script_clears_pythonpath_around_its_environment_and_before_its_first_python)
+VQ the unset text prints the receipt but leaves PYTHONPATH set: KILLED (rc=1; FAILED (failures=5); failed: test_every_inner_pin_is_the_blob_at_head, test_every_mutant_anchor_matches_once, test_nersc_pymon_is_refused_by_the_gate_and_passes_once_the_launch_clears_it, test_nersc_pymon_on_pythonpath_is_removed_before_every_python, test_the_job_script_clears_pythonpath_around_its_environment_and_before_its_first_python)
+VR the receipt line does not name the value removed: KILLED (rc=1; FAILED (failures=5); failed: test_every_inner_pin_is_the_blob_at_head, test_every_mutant_anchor_matches_once, test_nersc_pymon_is_refused_by_the_gate_and_passes_once_the_launch_clears_it, test_nersc_pymon_on_pythonpath_is_removed_before_every_python, test_the_job_script_clears_pythonpath_around_its_environment_and_before_its_first_python)
+VT an exported empty PYTHONPATH is receipted as none: KILLED (rc=1; FAILED (failures=3); failed: test_every_inner_pin_is_the_blob_at_head, test_every_mutant_anchor_matches_once, test_the_job_script_clears_pythonpath_around_its_environment_and_before_its_first_python)
+VS the first smoke's work dir is not recorded as used: KILLED (rc=1; FAILED (failures=2); failed: test_every_mutant_anchor_matches_once, test_work_dirs_and_job_names_are_new)
+SUMMARY 7/7 killed; mirror restored to 304eee1deae11465c7815699306f488050995620 clean=True

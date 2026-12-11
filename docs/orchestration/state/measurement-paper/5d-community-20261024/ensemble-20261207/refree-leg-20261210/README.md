@@ -4,8 +4,23 @@ This is the small package that ENSEMBLE-DECLARATION.md §6 names "the reference-
 is the reference-free mode's first run, after the mode was bound on main (`ef599627`). The director assigned it to
 fs4-readout on 2026-12-10, outranking the fix study (Joseph agreed). ens-build reads this package for wrapper parity.
 
-Status: **package only. Nothing has run.** The smoke, the submit and their fetches each need a GO from the director
+Status: **package only. No job has run.** The smoke, the submit and their fetches each need a GO from the director
 and a cov2d window.
+
+**The first smoke (2026-12-11, GO DIR-GO-REFREE-SMOKE-20261211 at M 44a6adc4) STOPped at the login's preflight,
+before any sbatch: nothing was charged.** cov2d's OUT is `receipts/smoke-20261211T104056Z/` on branch
+`receipts/refree-smoke-20261211` (commit 29ded244, committed unread). Its STOP, verbatim: "the environment's
+PYTHONPATH entry /opt/nersc/pymon resolves to /opt/nersc/pymon, outside the declared roots [...]". NERSC's login
+environment puts its pymon usage monitor on PYTHONPATH (see also `fd/rpd-reco/pymon-fetch-20261107/README.txt`,
+which found it there after `setup_salloc_env.sh` too). The local tests never ran in that environment.
+The director's ruling (2026-12-11): KEEP the gate and CLEAR the variable. Do not allowlist `/opt/nersc/pymon`,
+because nothing in the job needs it, and a work dir the first smoke's login created is not reused:
+- the login unsets PYTHONPATH before its first python. The job script unsets it before it sources its environment,
+  whose conda activation is a python (read 19), and again after, before its first python. Each prints the value it
+  removed, literally, into the receipt (`PYTHONPATH removed at the login: [...]`, `... before the environment: ...`,
+  `... after the environment: ...`, or `none`);
+- the smoke's work dir is now `ensemble-refree-smoke2-20261211`. The first one stays in place, and the generator
+  refuses its name (`USED_PW`).
 
 ## Members (D1, accepted by the director 2026-12-10)
 
@@ -165,7 +180,9 @@ replicas validated against pilot-c's set-A m1:
   - PYTHONPATH entries are taken as CPython builds them. An empty value adds none, and each component is made
     absolute and normalized with `os.path.abspath` (an empty one is the working directory; read 17).
   - Each entry must lie inside a declared root: the wrapper, or the interpreter's `sys.prefix` or
-    `sys.base_prefix`. That is where `setup_salloc_env.sh` puts everything it sources (read 16).
+    `sys.base_prefix` (read 16). The launch clears PYTHONPATH before any python starts (above), so on the real
+    launch the gate sees no entry. `setup_salloc_env.sh` leaves NERSC's `/opt/nersc/pymon` on it, which the
+    first smoke's preflight refused.
   - No entry may contain a protected path. Every link below an entry, through linked directories too (each walked
     once), must resolve inside a declared root and neither onto nor above a protected path. Each link is
     recorded in the receipt with its target (reads 13-15).
@@ -185,7 +202,7 @@ replicas validated against pilot-c's set-A m1:
     script on a real clone and producer worktree, through every check to the main pass's repeat-id check, and
     with each guarded path linked, a pre-existing `<PW>/main`, a producer gitfile pointing to another checkout, and
     a linked producer. It also checks that the guard's list holds no glob and that nothing before it opens a file.
-  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ, UA–UX and VA–VM. Each anchor must match its file
+  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ, UA–UX and VA–VT. Each anchor must match its file
     exactly once (a test), and the campaign fails on one that does not. Read 5 dropped RD and SQ: their guards
     can no longer be reached, because earlier checks (the root and fence checks, the `--opt=` refusal) refuse first.
 
@@ -238,8 +255,9 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 
 ## Work directories
 
-`ensemble-refree-smoke-20261211` (smoke) and `ensemble-refree-leg-20261211` (submit), both under
-`/pscratch/sd/j/josephrb/`. The generator refuses a name that pilot-c already used.
+`ensemble-refree-smoke2-20261211` (smoke) and `ensemble-refree-leg-20261211` (submit), both under
+`/pscratch/sd/j/josephrb/`. The generator refuses a name that pilot-c already used, and the first smoke's
+`ensemble-refree-smoke-20261211`.
 
 ## Commands
 
@@ -262,8 +280,10 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 
 ## Evidence
 
-- `test_refree_leg.py`: the suite (99 tests). Its result is recorded in `tests-at-head.txt`.
-- `mutants-refree-leg.txt`: every mutant in `mutants_refree_leg.py`, run on a clean mirror.
+- `test_refree_leg.py`: the suite (102 tests). Its result is recorded in `tests-at-head.txt`.
+- `mutants-refree-leg.txt`: every mutant in `mutants_refree_leg.py` up to VM, run on a clean mirror. Then the
+  change-only run of VN–VT (the PYTHONPATH unsets and the new smoke work dir) with its baseline, on a clean mirror
+  at the fix's commit. The director set change-only for this fix.
 - Both receipts name, in their first line, the commit they ran at. Commits after it change only this README,
   the `read-*/` records and the receipts themselves (`git diff --stat <that commit> HEAD -- .`).
 - `capgate.json`: the cap gate's record.
@@ -297,3 +317,6 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
   dispositions.
 - `read-18/`: the gap-closure read of read 17's fixes (codex-school2 gpt-6.2-sol, medium) at bce29a1b: no new
   blocker; one item put to the director (the login's ssh-shell `BASH_ENV`); its dispositions.
+- `read-19/`: the MEDIUM read of the PYTHONPATH fix after the first smoke's STOP (codex-school gpt-6.2-sol,
+  medium) at 87582bd7: NO BLOCKER; the clear before the environment's activation, printf, and the empty-value
+  test (mutants VP, VT) came from it; its dispositions.
