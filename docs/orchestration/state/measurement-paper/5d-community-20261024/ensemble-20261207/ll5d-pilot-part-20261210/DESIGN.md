@@ -404,6 +404,35 @@ Its three notes, no change asked:
   This is the same race class as Read 2's KEPT items 3 and 4.
 - **N3.** Run 4 is at 694719ff. The `..` guard is covered by run 5 at 2746c655, which matches the head's package.
 
+## Smoke 1 (2026-12-11, M 0e13ea20): two defects, and the fixes (the director's ruling)
+
+Jobs 62995317 (main) and 62995318 (repeat) both ended FAILED 3:0. The fetch is
+`../ll5d-pilot-part-run-20261211/fetch-smoke-20261211T055152Z/`, and check_packing gives PACKING PASS. Exit 3 is
+`pass_all = false`. It is not LR's N1: S7 skipped itself because an attempt failed. The two defects behaved the same
+in both passes:
+
+1. **The three LL5D members: rerun-check fails on a one-member directory. Fix (b) is LR's.** Each member exits 0 with
+   stdout PASS and record_rule true, but `rll.member_checks` gets rc 9 from rerun-check. The row itself passes. Its
+   `member_set.missing` lists 1661 names, because `member_checks` passes the whole class manifest and, since 3305e3b0f,
+   `ens_capture.rerun_member_set` requires the directory to hold exactly the manifest's products.
+2. **The data central: its staged reference is outside ensemble_data's roots. Fix (a), here.** `ensemble_data` exits 8
+   (`RC_STOP`) before `create_out`, so no attempt directory is made. `allowed_roots` admits out-root, the wrapper, the
+   producer and each `--input-root`, and the read guard is held to those roots. The row's `--reference {REF}/…`, the tape
+   copy staged under `$PW/refs`, lay outside all of them. The row now adds `--input-root {REF}`.
+3. **The fetch missed that err file. Fix (c), here.** `fetch_part.sh` tailed `logs/<attempt>.err` only for attempts that
+   made a directory. It now also tails every other `logs/*.err` in each pass. The data central's own line is fetched by
+   the next smoke, not by a separate window (the director).
+
+**The test-environment lesson.** The package tests ran the driver against a fake wrapper, which hid both defects. Two
+new test classes now use the real code on local fixtures:
+- `RealDataRoots` runs the data central's generated row through the REAL `ensemble_data.parse_cli`, `cli_paths`,
+  `allowed_roots` and `check_reads_within`. Without the `{REF}` root it stops exactly as the smoke did.
+- `FetchTails` runs the generated `fetch_part.sh` in bash on a local PW.
+
+The real `member_checks` → `ens_capture` rerun-check path gets its test against LR's fix (b).
+
+New mutants: `dataref`, `fetchtail` and `fetchdup`.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made

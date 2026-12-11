@@ -41,6 +41,12 @@ for pass in main repeat; do
     [ -f "$PW/$pass/logs/$a.err" ] && { echo "== TAIL $pass/logs/$a.err"; tail -n 80 "$PW/$pass/logs/$a.err"; }
     [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "$PW/$pass/logs/$a.out"; }
   done
+  for f in "$PW/$pass"/logs/*.err; do
+    [ -f "$f" ] || continue; a=${f##*/}; a=${a%.err}
+    [ -d "$PW/$pass/$a" ] && continue
+    echo "== TAIL $pass/logs/$a.err (no attempt directory)"; tail -n 80 "$f"
+    [ -f "${f%.err}.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "${f%.err}.out"; }
+  done
   [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; tail -n 80 "$PW/$pass/logs-table/make-table.err"; }
 done
 echo "== MANIFEST (every file under PW except the deploy)"

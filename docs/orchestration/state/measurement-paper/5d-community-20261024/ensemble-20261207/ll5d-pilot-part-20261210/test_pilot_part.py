@@ -883,5 +883,87 @@ class S7Bound(unittest.TestCase):
                 rpp.s7_modules(REPO)
 
 
+class RealDataRoots(unittest.TestCase):
+    """The data central's row against the REAL ensemble_data root check (parse_cli, cli_paths, allowed_roots,
+    check_reads_within), on a local fixture. Smoke 62995317 stopped there (rc 8, RC_STOP before create_out) because
+    the package tests had only a fake wrapper: the staged reference under {REF} was outside every allowed root."""
+
+    STAGE = "/pscratch/sd/j/josephrb/ensemble-stage-20261208"
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(mpp.REPO / "nd-unfolding/ensemble"))
+        import ensemble_data
+        cls.ed = ensemble_data
+        cls.row = [a for a in json.loads(mpp.build()["tables/pilot-part-members.json"])["attempts"]
+                   if a["attempt"] == "data-central"][0]
+
+    def argv(self, t, cmd):
+        """The row's cmd with its placeholders filled under t, and the staged roots moved under t/stage (the
+        producer argv JSON with them, into the out-root): the same paths, rooted where this machine has them."""
+        for d in ("refs", "root/table", "prod", *(f"stage/{n}" for n in ("inputs", "bank", "bank_detector",
+                                                                          "inputs-flux"))):
+            (t / d).mkdir(parents=True, exist_ok=True)
+        argv_src = [c for i, c in enumerate(cmd) if i and cmd[i - 1] == "--argv-json"][0]
+        moved = t / "root/argv.json"
+        moved.write_text((mpp.REPO / argv_src.replace("{W}/", "")).read_text().replace(self.STAGE, str(t / "stage")))
+        vals = {"{W}": str(mpp.REPO), "{REF}": str(t / "refs"), "{OUT}": str(t / "root/data-central"),
+                "{ROOT}": str(t / "root"), "{TABLE}": str(t / "root/table/of_inputs_5d.table.npz"),
+                "{PROD}": str(t / "prod")}
+        out = []
+        for i, c in enumerate(cmd[1:], 1):
+            if cmd[i - 1] == "--argv-json":
+                c = str(moved)
+            for k, v in vals.items():
+                c = c.replace(k, v)
+            out.append(c.replace(self.STAGE, str(t / "stage")))
+        return out
+
+    def roots_check(self, argv):
+        ed = self.ed
+        a = ed.parse_cli(argv)
+        ed.cli_paths(a)
+        roots = ed.allowed_roots(a.out_root, a.producer_repo, [*a.input_root, Path(os.path.abspath(a.table)).parent], ())
+        ed.check_reads_within(a, roots, ())
+        return a
+
+    def test_the_data_central_reads_lie_inside_ensemble_datas_roots(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t).resolve()
+            a = self.roots_check(self.argv(t, self.row["cmd"]))
+            self.assertTrue(str(a.reference).startswith(str(t / "refs") + "/"))
+            self.assertIn(t / "refs", a.input_root)
+
+    def test_without_ref_as_a_root_the_real_check_stops_as_the_smoke_did(self):
+        cmd = list(self.row["cmd"])
+        k = [i for i in range(len(cmd) - 1) if cmd[i] == "--input-root" and cmd[i + 1] == "{REF}"]
+        self.assertEqual(len(k), 1)
+        del cmd[k[0]:k[0] + 2]
+        with tempfile.TemporaryDirectory() as t, self.assertRaisesRegex(self.ed.Stop, r"outside the allowed roots.*/refs/pscratch/"):
+            self.roots_check(self.argv(Path(t).resolve(), cmd))
+
+
+class FetchTails(unittest.TestCase):
+    """fetch_part.sh, run by bash on a local PW: an attempt that stopped before making its directory still has its
+    logs/<attempt>.err tailed (smoke 62995317's data-central.err was not fetched)."""
+
+    def test_an_err_without_an_attempt_directory_is_tailed(self):
+        src = mpp.build()["fetch_part.sh"].decode()
+        with tempfile.TemporaryDirectory() as t:
+            pw = Path(t).resolve() / "PW"
+            (pw / "main/logs").mkdir(parents=True)
+            (pw / "main/logs/data-central.err").write_text("ensemble_data: STOP: a named read lies outside\n")
+            (pw / "main/logs/data-central.out").write_text("")
+            (pw / "main/ll5d_x").mkdir()
+            (pw / "main/logs/ll5d_x.err").write_text("an attempt's own err\n")
+            line = f"  smoke)  PW=/pscratch/sd/j/josephrb/{mpp.PW_SMOKE} ;;\n"
+            self.assertEqual(src.count(line), 1)
+            r = subprocess.run(["bash", "-s", "fetch", "smoke"], input=src.replace(line, f"  smoke)  PW={pw} ;;\n"),
+                               capture_output=True, text=True, timeout=60)
+            self.assertIn("== TAIL main/logs/data-central.err (no attempt directory)\n"
+                          "ensemble_data: STOP: a named read lies outside\n", r.stdout)
+            self.assertEqual(r.stdout.count("an attempt's own err"), 1)      # the attempt loop's tail, not twice
+
+
 if __name__ == "__main__":
     unittest.main()

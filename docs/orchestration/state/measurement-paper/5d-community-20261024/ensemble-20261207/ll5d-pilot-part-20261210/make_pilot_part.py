@@ -265,6 +265,11 @@ def central_row(argv_rel, argv_sha, ref):
         (json.dumps(old_ref), json.dumps("{REF}/" + ref["member"]), 1),
         (json.dumps(m1[0]["reference_sha256"]), json.dumps(ref["sha256"]), 2),   # the cmd's and the field
         ('"--pairs=1:101"', '"--pairs=-:-"', 1),                                 # producer_argv
+        # ensemble_data.allowed_roots admits out-root, the wrapper, the producer and each --input-root only, and its
+        # guard confines plain reads to them: the staged tape copy under {REF} is a root of its own (smoke 62995317,
+        # data-central rc 8 = RC_STOP before create_out; the director's fix (a), 2026-12-11).
+        ('"--input-root", "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux"',
+         '"--input-root", "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux", "--input-root", "{REF}"', 1),
     ], "pilot-c m1-float32 row")
     row = json.loads(text)
     row.update({"attempt": "data-central", "member": "data-central", "name": CENTRAL, "wave": 1,
@@ -973,6 +978,17 @@ def fetch_src():
          '         "$PW"/main/rerun/*.json "$PW"/repeat/rerun/*.json; do', 1),
         ("    case \"$a\" in logs|logs-table|table) continue ;; esac\n",
          "    case \"$a\" in logs|logs-table|table|rerun) continue ;; esac\n", 1),
+        # an attempt that stops before making its directory leaves only logs/<attempt>.err (smoke 62995317's
+        # data-central): every logs/*.err is tailed, here the ones the loop above did not reach (the director's (c))
+        ("  done\n  [ -f \"$PW/$pass/logs-table/make-table.err\" ]",
+         "  done\n"
+         "  for f in \"$PW/$pass\"/logs/*.err; do\n"
+         "    [ -f \"$f\" ] || continue; a=${f##*/}; a=${a%.err}\n"
+         "    [ -d \"$PW/$pass/$a\" ] && continue\n"
+         "    echo \"== TAIL $pass/logs/$a.err (no attempt directory)\"; tail -n 80 \"$f\"\n"
+         "    [ -f \"${f%.err}.out\" ] && { echo \"== TAIL $pass/logs/$a.out\"; tail -n 20 \"${f%.err}.out\"; }\n"
+         "  done\n"
+         "  [ -f \"$PW/$pass/logs-table/make-table.err\" ]", 1),
     ], "fetch_c.sh")
 
 
