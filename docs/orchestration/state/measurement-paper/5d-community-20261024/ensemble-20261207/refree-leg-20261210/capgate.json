@@ -5,12 +5,14 @@
  },
  "central_projection_s": {
   "main": 980.0,
-  "repeat": 944.0
+  "repeat": 945.0
  },
  "measured": {
   "m1_float32_max_s": 796,
   "main_elapsed_s": 1618,
   "overhead_s": 38,
+  "repeat_elapsed_s": 1634,
+  "repeat_overhead_s": 39,
   "table_s": 18,
   "waves_s": {
    "main 1": {
@@ -64,7 +66,7 @@
  "pass": true,
  "projection_s": {
   "main": 1378.0,
-  "repeat": 1342.0
+  "repeat": 1343.0
  },
  "schema": "ensemble-refree-capgate/1",
  "verdict_file": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/submit-verdict-20261210.txt"

@@ -510,6 +510,64 @@ class Resolved(unittest.TestCase):
             n = rr.check_resolved(att, filled or {}, [str(self.d / "fenced")], {"W": "/w"})
         return n, out.getvalue()
 
+    def test_a_read_is_bound_to_the_root_of_its_role(self):
+        # second read 2 (2026-12-11): an input may not resolve into the validation directory, nor a record elsewhere
+        val = self.d / "val"
+        val.mkdir()
+        (val / "x.npz").write_bytes(b"input")
+        (val / "run.json").write_bytes(b"rec")
+        (self.root / "sub/x.npz").symlink_to(val / "x.npz")
+        extra = ("--validation", str(val / "done"))
+        n, out = self.go(self.att({str(val / "run.json"): sha(b"rec")}, extra))
+        self.assertEqual(n, 1)
+        self.assertIn(f"resolved x: root {val} -> {val}", out)
+        with self.assertRaisesRegex(rr.Refused, "outside its declared roots"):
+            self.go(self.att({str(self.root / "sub/x.npz"): sha(b"input")}, extra))
+
+    def test_a_deploy_path_resolves_inside_its_deploy(self):
+        w = self.d / "w"
+        (w / "sub").mkdir(parents=True)
+        (w / "e.json").write_text("{}")
+        (self.d / "outside/x.json").write_text("{}")
+        (w / "link.json").symlink_to(self.d / "outside/x.json")
+        hashed = {str(self.f): sha(b"input")}
+
+        def go(tok):
+            att = {"attempt": "x", "cmd": ["{W}/" + tok, "--input-root", str(self.root)], "reads_hashed": hashed}
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                rr.check_resolved(att, {}, [str(self.d / "fenced")], {"W": w})
+            return out.getvalue()
+        out = go("e.json")
+        self.assertIn(f"resolved x: {{W}} {w} -> {w}", out)
+        self.assertIn(f"resolved x: {w}/e.json -> {w}/e.json", out)
+        for tok in ("link.json", "sub/../e.json", "../outside/x.json"):
+            with self.assertRaisesRegex(rr.Refused, "outside its {W}"):
+                go(tok)
+        (self.d / "fenced/w2").mkdir()
+        with self.assertRaisesRegex(rr.Refused, "fenced or names .tape"):
+            rr.check_resolved({"attempt": "x", "cmd": ["{W}/e.json", "--input-root", str(self.root)],
+                               "reads_hashed": hashed}, {}, [str(self.d / "fenced")], {"W": self.d / "fenced/w2"})
+
+    def test_a_read_on_a_tape_path_is_refused(self):
+        (self.root / ".tape").mkdir()
+        (self.root / ".tape/t.npz").write_bytes(b"t")
+        with self.assertRaisesRegex(rr.Refused, "names the staged root's .tape"):
+            self.go(self.att({str(self.root / ".tape/t.npz"): sha(b"t")}))
+
+    def test_a_pin_is_hashed_once_at_its_resolved_target(self):
+        (self.root / "alias.npz").symlink_to(self.f)
+        n, out = self.go(self.att({str(self.f): sha(b"input"), str(self.root / "alias.npz"): sha(b"input")}))
+        self.assertEqual(n, 2)
+        self.assertEqual(sorted(rr._HASHED), [os.path.realpath(self.f)])
+
+    def test_the_argv_file_options_are_the_wrappers(self):
+        self.assertEqual(rr.ARGV_FILE_OPTIONS, ed.FILE_OPTIONS)
+        self.assertEqual(rr.argv_reads(["--npz", "/a", "--bkg=/b", "--iters", "5", "--eavail-ratio=/c"]),
+                         {"/a", "/b", "/c"})
+        with self.assertRaisesRegex(rr.Refused, "has no value"):
+            rr.argv_reads(["--iters", "5", "--npz"])
+
     def test_a_read_inside_passes_and_is_printed(self):
         n, out = self.go(self.att({str(self.f): sha(b"input")}))
         self.assertEqual(n, 1)
@@ -717,6 +775,19 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         self.assertEqual(rc, 2)
         self.assertIn("the main pass's table TABLE139 is not the one its record names", err)
 
+    def test_the_repeat_resolves_a_main_table_inside_main_table(self):
+        # second read 2 (2026-12-11): a same-byte copy outside main/table may not become the members' table
+        self.assertEqual(self.run_pass("main", "n1", "11")[0], 0)
+        t = self.d / "main/table/table139.npz"
+        (self.d / "copy.npz").write_bytes(t.read_bytes())
+        t.unlink()
+        t.symlink_to(self.d / "copy.npz")
+        rc, out, err = self.run_pass("repeat", "n2", "12")
+        self.assertEqual(rc, 2)
+        self.assertIn("resolves to", err)
+        self.assertIn("outside", err)
+        self.assertFalse((self.d / "repeat/c-repeat.json").exists())
+
     def test_the_preflight_refuses_a_changed_or_escaping_input(self):
         (self.root_in / "in.npz").write_bytes(b"changed")
         rc, out, err = self.run_pass("preflight", "n0", "0")
@@ -773,6 +844,9 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         att = {"attempt": "x", "cmd": ["{W}/w.py", "--argv-json", "{W}/argv.json", "--input-root", str(self.root_in)],
                "reads_hashed": {str(self.root_in / "in.npz"): sha(b"in")}}
         fence = [f"{self.d}/fenced{i}" for i in range(36)]
+        with self.assertRaisesRegex(rr.Refused, "its argv reads .*bk.npz.*which it does not declare"):
+            rr.check_resolved(att, {}, fence, {"W": self.w})
+        argv.write_text(json.dumps(["--npz", str(self.root_in / "in.npz"), f"--bkg={self.root_in / 'bk.npz'}"]))
         with self.assertRaisesRegex(rr.Refused, "its argv reads .*bk.npz.*which it does not declare"):
             rr.check_resolved(att, {}, fence, {"W": self.w})
         with contextlib.redirect_stdout(io.StringIO()):
@@ -983,11 +1057,34 @@ esac''')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual((self.d / "stdin").read_bytes(), (HERE / "fetch_refree.sh").read_bytes())
 
-    def test_a_tape_path_in_a_bound_table_refuses(self):
+    def test_a_changed_bound_table_refuses(self):
         p = self.d / "repo" / REL / "rosters/refree.tsv"
-        p.write_text(p.read_text() + "# /x/.tape/y\n")
+        p.write_text(p.read_text() + "# a change\n")
         r = self.go("smoke", self.M, "--check-only")
         self.assertEqual(r.returncode, 6, r.stdout)
+        self.assertIn("rosters/refree.tsv is ", r.stdout)
+        self.assertIn(", not the bound ", r.stdout)
+
+    def test_a_tape_path_in_a_bound_table_refuses(self):
+        # second read 2 (2026-12-11): re-pin the changed file in the login copy and the login in the connect copy, so
+        # the digest gate passes and the refusal can only come from the tape scan
+        rel = f"{REL}/rosters/refree.tsv"
+        p = self.d / "repo" / rel
+        old = sha(p.read_bytes())
+        p.write_text(p.read_text() + "# /x/.tape/y\n")
+        login = self.pkg / "login_refree.sh"
+        text = login.read_text()
+        self.assertEqual(text.count(f"{old}  {rel}\n"), 1)
+        lold = sha(login.read_bytes())
+        login.write_text(text.replace(f"{old}  {rel}\n", f"{sha(p.read_bytes())}  {rel}\n"))
+        c = (self.pkg / "connect_refree.sh").read_text()
+        self.assertEqual(c.count(lold), 1)
+        c = c.replace(lold, sha(login.read_bytes()))
+        (self.pkg / "connect_refree.sh").write_text(c)
+        self.sha = sha(c.encode())
+        r = self.go("smoke", self.M, "--check-only")
+        self.assertEqual(r.returncode, 6, r.stdout)
+        self.assertIn("rosters/refree.tsv names a .tape path", r.stdout)
 
 
 class CapGate(unittest.TestCase):
@@ -1018,6 +1115,25 @@ class CapGate(unittest.TestCase):
         self.assertNotEqual(bad, self.text)
         with self.assertRaises(SystemExit):
             self.cg.measured(bad)
+
+    def test_a_repeated_or_partial_wave_line_is_refused(self):
+        line = re.search(r"^  main   wave 1: .*$", self.text, re.M)[0]
+        for bad in (self.text.replace(line, line + "\n" + line.replace("770", "100"), 1),
+                    self.text.replace(line, line.replace(", m2-float32 758", ", m2-float32"), 1),
+                    self.text.replace(line, line.replace("m2-float32 758", "m1-float32 758"), 1)):
+            self.assertNotEqual(bad, self.text)
+            with self.assertRaises(SystemExit):
+                self.cg.measured(bad)
+
+    def test_the_repeat_is_budgeted_from_its_own_pass(self):
+        m = self.cg.measured(self.text)
+        rep = int(re.search(r"repeat [0-9:]+-[0-9:]+ \(([0-9]+) s\)", self.text)[1])
+        lines = [ln for ln in self.text.splitlines() if re.match(r"^ +(main|repeat)? *wave [12]: ", ln)]
+        nums = [[int(v) for v in re.findall(r" ([0-9]+)(?:,|$)", ln)] for ln in lines]
+        self.assertEqual(m["repeat_overhead_s"], rep - max(nums[2]) - max(nums[3]))
+        g = self.cg.gate()
+        self.assertEqual(g["projection_s"]["repeat"],
+                         round(m["repeat_overhead_s"] + self.cg.HASH_S + self.cg.MEMBER_FACTOR * m["m1_float32_max_s"], 1))
 
     def test_a_limit_too_short_or_a_reserve_not_2x_tl_fails(self):
         # a 20-minute smoke with its reserve kept at 2 x TL: only the projection (1378 s > 1200 s) can fail it

@@ -279,40 +279,96 @@ def attempt_roots(att, values):
 
 
 _HASHED = {}
+#: the wrapper's file arguments (ensemble_data.FILE_OPTIONS; a test holds them equal)
+ARGV_FILE_OPTIONS = ("--npz", "--bkg", "--bank", "--weights-dir", "--flux-universe-file", "--eavail-ratio")
+
+
+def argv_reads(argv):
+    """Every value the producer argv gives a file option, in either spelling (--opt VALUE or --opt=VALUE)."""
+    out = set()
+    for j, u in enumerate(argv):
+        k, eq, v = str(u).partition("=")
+        if k in ARGV_FILE_OPTIONS:
+            if not eq and j + 1 >= len(argv):
+                raise Refused(f"the argv's {k} has no value")
+            out.add(v if eq else argv[j + 1])
+    return out
+
+
+def check_deploy(att, cmd, values, fence):
+    """Every cmd token under the deploy ({W}, the wrapper clone) or the producer checkout ({PROD}) resolves inside it,
+    has no '..' component, is off the fence and names no .tape path (second read 2, 2026-12-11); each is printed."""
+    bases = {k: os.path.realpath(str(values[k])) for k in ("W", "PROD") if k in values}
+    for k, real in sorted(bases.items()):
+        if fenced(str(values[k]), fence) or fenced(real, fence) or names_tape(real):
+            raise Refused(f"{att['attempt']}: the deploy {{{k}}} ({real}) is fenced or names .tape")
+        print(f"resolved {att['attempt']}: {{{k}}} {values[k]} -> {real}", flush=True)
+    for tok in cmd:
+        tok = tok.split("=", 1)[-1]
+        for k, base in sorted(bases.items()):
+            if tok.startswith(str(values[k]).rstrip("/") + "/"):
+                real = os.path.realpath(tok)
+                if ".." in Path(tok).parts or not real.startswith(base + "/"):
+                    raise Refused(f"{att['attempt']}: {tok} resolves to {real}, outside its {{{k}}} {base}")
+                if fenced(real, fence) or names_tape(real):
+                    raise Refused(f"{att['attempt']}: {tok} ({real}) is fenced or names .tape")
+                print(f"resolved {att['attempt']}: {tok} -> {real}", flush=True)
 
 
 def check_resolved(att, filled, fence, values):
     """Every read the attempt names (reads, reads_receipted, reads_hashed), with every symlink resolved, lies inside
-    one of its declared roots (each also resolved) and, as written or resolved, under no cov2d protected path (each
-    also resolved); each reads_hashed file hashes to its pin (hashed once per path). Each resolved path is printed,
-    so the login's OUT records it (the director, 2026-12-10: cov2d answered for the path lists, not link targets).
-    Every --npz and --bkg in the attempt's --argv-json (the producer's own reads) must be among the checked reads."""
-    roots = [os.path.realpath(r) for r in attempt_roots(att, values)]
+    the roots of its role (a record in a --validation directory: that directory; any other read: an --input-root;
+    each root also resolved and printed) and, as written or resolved, under no cov2d protected path (each also
+    resolved) and on no .tape path; each reads_hashed file hashes to its pin at its resolved target (hashed once per
+    target). Each resolved path is printed, so the login's OUT records it (the director, 2026-12-10: cov2d answered
+    for the path lists, not link targets). Every file option of the attempt's --argv-json (the producer's own reads,
+    either spelling) must be among the checked reads, and every deploy path in its cmd inside its deploy root."""
+    attempt_roots(att, values)                           # an attempt with no absolute declared root refuses
     fence = [*fence, *(os.path.realpath(r) for r in fence)]
     hashed = att.get("reads_hashed") or {}
     cmd = fill(att["cmd"], {**BLIND_DUMMIES, **values})
+    check_deploy(att, cmd, values, fence)
+    inputs = [cmd[i + 1] for i, t in enumerate(cmd[:-1]) if t == "--input-root"]
+    vdirs = {os.path.dirname(cmd[i + 1]) for i, t in enumerate(cmd[:-1]) if t == "--validation"}
+    for r in sorted({*inputs, *vdirs}):
+        print(f"resolved {att['attempt']}: root {r} -> {os.path.realpath(r)}", flush=True)
+    inputs, checked = [os.path.realpath(r) for r in inputs], {*filled.values(), *hashed}
     for i, t in enumerate(cmd[:-1]):
-        if t == "--argv-json":                         # the producer's own reads (second read 1, 2026-12-11)
-            argv = json.loads(Path(cmd[i + 1]).read_bytes())
-            named = {argv[j + 1] for j, u in enumerate(argv[:-1]) if u in ("--npz", "--bkg")}
-            if not named or not named <= {*filled.values(), *hashed}:
-                raise Refused(f"{att['attempt']}: its argv reads {sorted(named - {*filled.values(), *hashed})}, "
-                              "which it does not declare")
-    for path in sorted({*filled.values(), *hashed}):
+        if t == "--argv-json":                         # the producer's own reads (second reads 1 and 2, 2026-12-11)
+            named = argv_reads(json.loads(Path(cmd[i + 1]).read_bytes()))
+            if not named or not named <= checked:
+                raise Refused(f"{att['attempt']}: its argv reads {sorted(named - checked)}, which it does not declare")
+    real_of = {}
+    for path in sorted(checked):
         real = os.path.realpath(path)
+        roots = [os.path.realpath(d) for d in vdirs] if os.path.dirname(path) in vdirs else inputs
         if not any(real == r or real.startswith(r + "/") for r in roots):
             raise Refused(f"{att['attempt']}: {path} resolves to {real}, outside its declared roots {roots}")
         if fenced(path, fence) or fenced(real, fence):
             raise Refused(f"{att['attempt']}: {path} ({real}) lies under a cov2d protected path")
+        if names_tape(path) or names_tape(real):
+            raise Refused(f"{att['attempt']}: {path} ({real}) names the staged root's .tape (the blinding rule)")
+        real_of[path] = real
         print(f"resolved {att['attempt']}: {path} -> {real}", flush=True)
     for path, digest in sorted(hashed.items()):
         if not HEX64.fullmatch(str(digest)):
             raise Refused(f"{att['attempt']}: {path} has no sha256 pin")
-        if path not in _HASHED:
-            _HASHED[path] = sha256_file(path)
-        if _HASHED[path] != digest:
-            raise Refused(f"{att['attempt']}: {path} is {_HASHED[path]}, not its pin {digest}")
+        real = real_of[path]
+        if real not in _HASHED:
+            _HASHED[real] = sha256_file(real)
+        if _HASHED[real] != digest:
+            raise Refused(f"{att['attempt']}: {path} ({real}) is {_HASHED[real]}, not its pin {digest}")
     return len(hashed)
+
+
+def check_main_table(path, main_root, fence):
+    """The repeat's read of a main-pass table: resolved inside MAIN_ROOT/table and off the fence, before it is hashed
+    (second read 2, 2026-12-11); returns the resolved path, which the members then read."""
+    real, base = os.path.realpath(path), os.path.realpath(Path(main_root) / "table")
+    if not real.startswith(base + "/") or fenced(real, [*fence, *(os.path.realpath(r) for r in fence)]):
+        raise Refused(f"the main pass's table {path} resolves to {real}, outside {base} or onto the fence")
+    print(f"resolved main table: {path} -> {real}", flush=True)
+    return Path(real)
 
 
 def check_step_reads(s, values, fence):
@@ -374,8 +430,10 @@ REPEAT_OLD = '''            table = a.main_root / rel
 REPEAT_NEW = '''            made = main_rec.get("table")
             if not isinstance(made, dict) or sorted(made) != sorted(s["key"] for s in spec):
                 raise Refused("the main pass's record names other table steps")
+            fence_list = fence_roots(wrapper, fence)
             for s in spec:
-                if sha256_file(a.main_root / s["path"]) != made[s["key"]]["sha256"]:
+                table = check_main_table(a.main_root / s["path"], a.main_root, fence_list)
+                if sha256_file(table) != made[s["key"]]["sha256"]:
                     raise Refused(f"the main pass's table {s['key']} is not the one its record names")
 '''
 BUILD_OLD = '''        if a.which == "main":

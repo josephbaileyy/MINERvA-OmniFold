@@ -6,7 +6,8 @@ jobs 62947820/62947821, read from their sacct); nothing is typed. The projection
     wall = overhead + tables + hash + slowest member
 
 * overhead: pilot-c's main ElapsedRaw minus its table step and its two waves' slowest steps (the job script, the
-  deploy checks, the environment, the preflight's lstat reads, the records);
+  deploy checks, the environment, the preflight's lstat reads, the records); the repeat's from the repeat pass's
+  own elapsed time (it re-hashes the table and runs C-REPEAT's comparisons);
 * tables: the measured 135 table step, twice (this leg builds 135 and 139 on the main pass, none on the repeat);
 * hash: ASSUMPTION (not measured; the smoke measures it): the preflight at each pass's start hashes the 1.55 GB 139
   input once, the two U-A dumps and the small records, at >= 20 MB/s, so at most HASH_S;
@@ -41,18 +42,36 @@ def hms(tl):
 
 
 def measured(text):
-    main = int(re.search(r"main [0-9:]+-[0-9:]+ \(ElapsedRaw ([0-9]+) s\)", text)[1])
-    table = int(re.search(r"make-table COMPLETED 0:0 in ([0-9]+) s", text)[1])
+    """The verdict's timings. Fails closed (second read 2, 2026-12-11): one line per pass and wave, every token of a
+    wave line a `<member> <seconds>` pair, no member twice in a pass, each pass's waves within its ElapsedRaw."""
+    one = lambda pat: [int(x) for x in re.findall(pat, text)]  # noqa: E731
+    main, rep, table = (one(r"main [0-9:]+-[0-9:]+ \(ElapsedRaw ([0-9]+) s\)"),
+                        one(r"repeat [0-9:]+-[0-9:]+ \(([0-9]+) s\)"), one(r"make-table COMPLETED 0:0 in ([0-9]+) s"))
+    if not (len(main) == len(rep) == len(table) == 1):
+        raise SystemExit(f"REFUSED: the verdict names {len(main)} main, {len(rep)} repeat and {len(table)} table timings")
+    elapsed = {"main": main[0], "repeat": rep[0]}
     waves, pass_ = {}, None
     for word, w, body in re.findall(r"^  (main|repeat)? *wave ([12]): (.*)$", text, re.M):
         pass_ = word or pass_                     # an unlabelled wave line belongs to the pass above it
-        waves[(pass_, int(w))] = {k: int(v) for k, v in re.findall(r"(\S+) ([0-9]+)", body)}
+        if pass_ is None or (pass_, int(w)) in waves:
+            raise SystemExit(f"REFUSED: the verdict's wave {w} line for pass {pass_} is unlabelled or repeated")
+        if not re.fullmatch(r"\S+ [0-9]+(, \S+ [0-9]+)*", body.strip()):
+            raise SystemExit(f"REFUSED: the verdict's {pass_} wave {w} line is not <member> <s>, ...: {body!r}")
+        waves[(pass_, int(w))] = re.findall(r"(\S+) ([0-9]+)", body)
     if sorted(waves) != [("main", 1), ("main", 2), ("repeat", 1), ("repeat", 2)]:
         raise SystemExit(f"REFUSED: the verdict's wave lines parse to {sorted(waves)}")
-    main_waves = [waves[("main", 1)], waves[("main", 2)]]
+    for p in ("main", "repeat"):
+        names = [k for w in (1, 2) for k, _ in waves[(p, w)]]
+        if len(names) != len(set(names)):
+            raise SystemExit(f"REFUSED: a member appears twice in the {p} pass")
+    waves = {k: {n: int(v) for n, v in w} for k, w in waves.items()}
+    slowest = {p: sum(max(waves[(p, w)].values()) for w in (1, 2)) for p in ("main", "repeat")}
+    overhead = {"main": elapsed["main"] - table[0] - slowest["main"], "repeat": elapsed["repeat"] - slowest["repeat"]}
+    if min(overhead.values()) < 0:
+        raise SystemExit(f"REFUSED: the waves exceed their pass's elapsed time: {overhead}")
     m1 = max(v for w in waves.values() for k, v in w.items() if k == "m1-float32")
-    overhead = main - table - sum(max(w.values()) for w in main_waves)
-    return {"main_elapsed_s": main, "table_s": table, "m1_float32_max_s": m1, "overhead_s": overhead,
+    return {"main_elapsed_s": elapsed["main"], "repeat_elapsed_s": elapsed["repeat"], "table_s": table[0],
+            "m1_float32_max_s": m1, "overhead_s": overhead["main"], "repeat_overhead_s": overhead["repeat"],
             "waves_s": {f"{p} {w}": v for (p, w), v in sorted(waves.items())}}
 
 
@@ -61,7 +80,7 @@ def gate():
     def project(factor):
         member = factor * m["m1_float32_max_s"]
         return {"main": m["overhead_s"] + 2 * m["table_s"] + HASH_S + member,
-                "repeat": m["overhead_s"] + HASH_S + member}
+                "repeat": m["repeat_overhead_s"] + HASH_S + member}   # its own measured overhead, C-REPEAT included
     passes, central = project(MEMBER_FACTOR), project(1.0)
     out = {"schema": "ensemble-refree-capgate/1", "verdict_file": VERDICT.relative_to(mrl.REPO).as_posix(),
            "measured": m, "assumptions": {"hash_s": HASH_S, "member_factor": MEMBER_FACTOR},

@@ -9,8 +9,9 @@ and a cov2d window.
 
 ## Members (D1, accepted by the director 2026-12-10)
 
-All four use writer `s5p_numerics` at producer `abdc88c5` through `nd-unfolding/ensemble/ensemble_data.py`, class
-`C_stat set A`:
+All four use writer `s5p_numerics` at producer `abdc88c5` through `nd-unfolding/ensemble/ensemble_data.py`. The
+anchor roster's class is `central (CV) result` for r1 and `C_stat set A` for r2. r3 and r4 are `C_stat set A`
+replicas validated against pilot-c's set-A m1:
 
 | id | definition | mode | product | inputs | anchor |
 |----|-----------|------|---------|--------|--------|
@@ -49,15 +50,19 @@ All four use writer `s5p_numerics` at producer `abdc88c5` through `nd-unfolding/
 - Implemented as `check_resolved` in `run_refree.py`. The preflight calls it for every attempt before any member
   runs and before any of the attempt's reads is stat'ed (pilot-c's as-written fence check still comes first):
   - every read path and every sha-pinned read is resolved with `realpath`;
-  - each must equal or lie under one of its attempt's resolved declared roots (`--input-root`, the `--reference`'s
-    directory and the `--validation`'s directory);
+  - each must equal or lie under a resolved root OF ITS ROLE. A record in a `--validation` directory must lie in
+    that directory; every other read must lie under an `--input-root`. Each root's resolved target is printed;
   - neither the path as written nor the resolved path may lie on the fence. The fence is pilot-c's pinned fence,
     `production-config.ready.json` `f92d034d`: 36 protected paths, with the fence's own entries also resolved;
   - each line `resolved <attempt>: <path> -> <real>` goes into the job's OUT, which the fetch records;
-  - every `--npz` and `--bkg` in the attempt's `--argv-json` (the producer's own reads) must be among the checked
-    reads, or the attempt is refused;
-  - each sha-pinned read (the 139 npz, the dumps, the U-A references, the validation records) is then hashed once
-    against its pin. The login re-hashes the same set before the submit (the director: "refuses on any mismatch").
+  - every file option in the attempt's `--argv-json`, in either spelling (`--opt V` or `--opt=V`), must be among the
+    checked reads, or the attempt is refused. These are the producer's own reads, and the options are the wrapper's
+    `FILE_OPTIONS`;
+  - no read may name a `.tape` path, as written or resolved;
+  - every cmd token under the deploy (`{W}`) or a producer checkout (`{PROD}`) must resolve inside it, hold no `..`,
+    and lie off the fence. The deploy roots and each such path are printed with their targets;
+  - each sha-pinned read (the 139 npz, the dumps, the U-A references, the validation records) is then hashed once,
+    at its resolved target, against its pin. The login re-hashes the same set before the submit (the director: "refuses on any mismatch").
   - The 135 stage inputs (r4) are receipted reads, checked by size and mtime_ns as in pilot-c, and the producer
     itself refuses them on its argv's `--expect-npz-sha256` / `--expect-bkg-sha256`.
 - Each table step declares its reads too (exactly its argv's `--npz` and `--bkg`, copied from that member's row).
@@ -65,7 +70,11 @@ All four use writer `s5p_numerics` at producer `abdc88c5` through `nd-unfolding/
   reads the 135 inputs that the 135 table step reads.
 - Files under the deploy (`{W}`: the wrapper clone at M, its rosters, manifests, argv and fence) and the producer
   worktrees (`{PROD}`) are not input reads. The login builds them fresh under PW and checks them by sha256 (the
-  bound blobs, `inputs_sha256`, `code_sha256`).
+  bound blobs, `inputs_sha256`, `code_sha256`). Their paths are resolved and recorded, as above.
+- The repeat resolves each main-pass table inside `MAIN_ROOT/table` and off the fence before it hashes the table.
+- What a static check cannot close: a file swapped between the check and its use. Every input is still bound at
+  use by its sha256: the producer's `--expect-npz-sha256` / `--expect-bkg-sha256`, and the wrapper's
+  `--expect-reference-sha256`, `--expect-validation-sha256` and its table re-derivation.
 - Tests: class Resolved (a link escaping the roots, a link onto the fence, a root that is itself a link, a pinned
   read off its pin, the resolved lines printed) and class Runner (a table step's escaping, fenced or changed read; a
   member's escaping receipted read refused before its stat; an argv read not declared). Mutants RA–RG, SA–SF.
@@ -96,8 +105,9 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
   - the slowest m1-float32 step is 796 s;
   - ASSUMPTION: the preflight's hashing takes ≤ 110 s (1.6 GB at 20 MB/s, plus 30 s). The smoke measures it;
   - ASSUMPTION: each member takes ≤ 1.5 × 796 s.
-  - Bounded projection: main 1378 s, repeat 1342 s. That gives margin 1.96 on the submit's 2700 s and 1.31 on the
-    smoke's 1800 s. The central projection (1.0 × 796 s) is 980 s main and 944 s repeat.
+  - the repeat's overhead is its own pass's: 39 s = repeat 1634 s − its two waves' slowest steps (796 s, 799 s);
+  - Bounded projection: main 1378 s, repeat 1343 s. That gives margin 1.96 on the submit's 2700 s and 1.31 on the
+    smoke's 1800 s. The central projection (1.0 × 796 s) is 980 s main and 945 s repeat.
   - The login's THIS must equal 2 × TL for each mode (class CapGate; mutants CA–CC).
 - The login's own balance gate (THIS ≤ half the balance) is pilot-c's, unchanged.
 - If the smoke's members need more than 30 min, it ends in TIMEOUT. That shows the debug window is too short, not that
@@ -123,8 +133,9 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 
 1. This package is merged, with hosted record-checks SUCCESS at its head.
 2. The director's GO names M, the connect script's sha256 and the mode. A cov2d window token is open.
-3. Smoke first. The submit only after the smoke's fetch shows every control PASS. That verdict goes into
-   `smoke-pass.txt` (OPEN: written after the smoke, not part of this package).
+3. Smoke first. The submit comes only after the smoke's fetch shows every control PASS and pilot-c's
+   `check_packing.py` prints PACKING PASS on it (`check_packing.py <fetch s.out> tables/smoke-members.json`). That
+   verdict goes into `smoke-pass.txt` (OPEN: written after the smoke, not part of this package).
 4. A status check is scheduled for each job's start plus 10 minutes (decl §6).
 
 ## Evidence
@@ -132,5 +143,6 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 - `test_refree_leg.py`: the suite. Its result at the package head is recorded in `tests-at-head.txt`.
 - `mutants-refree-leg.txt`: every mutant in `mutants_refree_leg.py` on a clean mirror at the package head.
 - `capgate.json`: the cap gate's record.
-- `read-1/`: the second read and its dispositions. codex-school stopped at its credit limit with no report. Grok was
-  at its free limit. Copilot CLI read the resolved-path check (the critical function).
+- `read-1/`: the first second read and its dispositions. codex-school stopped at its credit limit with no report.
+  Grok was at its free limit. Copilot CLI read the resolved-path check (the critical function).
+- `read-2/`: the full-packet read (codex-school2 gpt-6.2-sol) at f16f6958, and its dispositions.

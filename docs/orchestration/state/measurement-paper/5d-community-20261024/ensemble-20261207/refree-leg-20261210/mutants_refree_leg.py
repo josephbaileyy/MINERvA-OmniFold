@@ -4,7 +4,7 @@ Each mutant edits make_refree_leg.py (the source of every generated file) by an 
 asserted), regenerates the package in the mirror (so the generated files ARE the mutant, and the generator's --check
 cannot be what kills it), runs test_refree_leg.py, and resets the mirror to its base. Nothing is committed. A mutant of
 a bound file always fails the HEAD-pin test, so that test does not count: a mutant is KILLED only if another test
-fails. The baseline runs first and must pass. The log names every failing test.
+fails. A mutant the generator refuses to build is reported but NOT counted as killed (no behavioural test ran). The baseline runs first and must pass. The log names every failing test.
 
     python3 -B mutants_refree_leg.py <mirror worktree, clean, detached> <output file> [--only PREFIX,PREFIX,...]
 """
@@ -17,6 +17,7 @@ from pathlib import Path
 PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210"
 GEN = f"{PKG}/make_refree_leg.py"
 CAP = f"{PKG}/capgate.py"
+PCCONNECT = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/connect_c.sh"
 
 MUTANTS = [
     # the cap gate
@@ -31,14 +32,14 @@ MUTANTS = [
      '        if not any(real == r or real.startswith(r + "/") for r in roots):\n',
      "        if False:\n"),
     ("RB the declared roots are not resolved", GEN,
-     "    roots = [os.path.realpath(r) for r in attempt_roots(att, values)]\n",
-     "    roots = list(attempt_roots(att, values))\n"),
+     "    inputs, checked = [os.path.realpath(r) for r in inputs], {*filled.values(), *hashed}\n",
+     "    inputs, checked = list(inputs), {*filled.values(), *hashed}\n"),
     ("RC a read compared as written, not resolved", GEN,
      "        real = os.path.realpath(path)\n", "        real = os.path.abspath(path)\n"),
     ("RD a read resolving onto the fence passes", GEN,
      "        if fenced(path, fence) or fenced(real, fence):\n", "        if fenced(path, fence):\n"),
     ("RE a pinned read's digest is not compared", GEN,
-     "        if _HASHED[path] != digest:\n", "        if False:\n"),
+     "        if _HASHED[real] != digest:\n", "        if False:\n"),
     ("RF the preflight never runs check_resolved", GEN,
      r'"        checked += check_resolved(att, filled, roots, values)\n"' + "\n" +
      r'     "        for path, row in sorted(reads.items()):\n            st = os.lstat(filled[path])\n", 1),',
@@ -46,7 +47,7 @@ MUTANTS = [
     ("SA the table steps' reads are not checked", GEN,
      "            checked += check_step_reads(s, values, fence_roots(wrapper, fence))\n", ""),
     ("SB an argv's --npz/--bkg need not be declared", GEN,
-     "            if not named or not named <= {*filled.values(), *hashed}:\n", "            if False:\n"),
+     "            if not named or not named <= checked:\n", "            if False:\n"),
     ("SC a table step's receipted read is not compared", GEN,
      "            raise Refused(f\"{att['attempt']}: {path} is not the receipted file (size or mtime_ns differs)\")\n"
      "        checked += 1\n    return checked\n",
@@ -62,6 +63,31 @@ MUTANTS = [
      "    for path, row in sorted(receipted.items()):\n        st = os.lstat(path)\n",
      "    checked = 0\n    for path, row in sorted(receipted.items()):\n        st = os.lstat(path)\n"
      "        checked += check_resolved(att, {path: path}, fence, values) if False else 0\n"),
+    # second read 2 (codex-school2, 2026-12-11)
+    ("SG an argv's --opt=value read is not seen", GEN,
+     '        k, eq, v = str(u).partition("=")\n', '        k, eq, v = str(u), "", ""\n'),
+    ("SH a read may resolve into any role's root", GEN,
+     "        roots = [os.path.realpath(d) for d in vdirs] if os.path.dirname(path) in vdirs else inputs\n",
+     "        roots = [*inputs, *(os.path.realpath(d) for d in vdirs)]\n"),
+    ("SI the deploy paths are not resolved", GEN, "    check_deploy(att, cmd, values, fence)\n", ""),
+    ("SJ a deploy path may hold '..'", GEN,
+     '                if ".." in Path(tok).parts or not real.startswith(base + "/"):\n',
+     '                if not real.startswith(base + "/"):\n'),
+    ("SK a read on a .tape path passes", GEN,
+     "        if names_tape(path) or names_tape(real):\n", "        if False:\n"),
+    ("SL the validation records lose their role", GEN,
+     '    vdirs = {os.path.dirname(cmd[i + 1]) for i, t in enumerate(cmd[:-1]) if t == "--validation"}\n',
+     "    vdirs = set()\n"),
+    ("SM the repeat reads a main table without resolving it", GEN,
+     '                table = check_main_table(a.main_root / s["path"], a.main_root, fence_list)\n',
+     '                table = a.main_root / s["path"]\n'),
+    ("SN the cap gate keeps a repeated wave line", CAP,
+     "        if pass_ is None or (pass_, int(w)) in waves:\n", "        if pass_ is None:\n"),
+    ("SO the cap gate budgets the repeat from the main pass", CAP,
+     '                "repeat": m["repeat_overhead_s"] + HASH_S + member}', '                "repeat": m["overhead_s"] + HASH_S + member}'),
+    ("SP the connect script's tape scan is gone", PCCONNECT,
+     '    [ "$rc" -eq 1 ] || { echo "REFUSED: blinding: $rel names a .tape path or cannot be scanned (grep rc $rc): ${hit:0:300}"; exit 6; }\n',
+     "    :\n"),
     ("SF the committed table steps declare no reads", GEN,
      '        step["reads_receipted"] = {k: v for k, v in rows[src]["reads_receipted"].items() if k in named}\n',
      '        step["reads_receipted"] = {}\n'),
@@ -69,7 +95,7 @@ MUTANTS = [
      '    roots += [os.path.dirname(cmd[i + 1]) for i, t in enumerate(cmd[:-1]) if t == "--validation"]\n', ""),
     # the two table steps
     ("RH the repeat does not re-hash the main pass's tables", GEN,
-     '                if sha256_file(a.main_root / s["path"]) != made[s["key"]]["sha256"]:\n',
+     '                if sha256_file(table) != made[s["key"]]["sha256"]:\n',
      "                if False:\n"),
     ("RI only the first table step is built", GEN,
      '        for s in spec:\n            key = s["key"]\n', '        for s in spec[:1]:\n            key = s["key"]\n'),
@@ -172,9 +198,8 @@ def main():
                 continue
             f.write_text(src.replace(old, new))
             err = regenerate(mirror)
-            if err:
-                lines.append(f"{name}: KILLED at generation ({err})")
-                killed += 1
+            if err:                          # a refusal by the generator is not a behavioural kill (second read 2)
+                lines.append(f"{name}: REFUSED AT GENERATION, NOT COUNTED ({err})")
             else:
                 rc, summary, failed = run_tests(mirror)
                 hit = [t for t in failed if t != PIN_TEST]
