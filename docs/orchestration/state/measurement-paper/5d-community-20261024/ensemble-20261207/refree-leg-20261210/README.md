@@ -47,16 +47,23 @@ replicas validated against pilot-c's set-A m1:
 - **The director's ruling (2026-12-10):** "every input path, with symlinks RESOLVED (realpath), must lie inside the
   declared roots and outside the protected list. Refuse on any escape, and record the resolved paths in the
   receipt."
-- Before any file is read, `authorize_launch` checks the launch itself. The wrapper, the producers directory, the
-  refs and the pass roots must lie inside the scratch tree `/pscratch/sd/j/josephrb`, both as written (absolute, no
-  `..`) and resolved. Each producer clone must be a directory, not a link, directly inside the producers directory.
-  Every `--tables` file must resolve inside the wrapper. So a deploy that is a link elsewhere cannot approve itself.
-  The wrapper's own files are the clean checkout at M that the job script verifies (`git status`, `bound.sha256`),
-  and none of the commit's 244 tracked links leaves the tree.
+- Before any file is read, `authorize_launch` checks the launch itself.
+  - The wrapper, the producers directory, the refs and the pass roots must lie inside the scratch tree
+    `/pscratch/sd/j/josephrb`. Each is written in normal form and must resolve to its own place under the scratch
+    tree's target. A link ABOVE the scratch tree is followed; a link below it is refused (`inside_scratch`).
+  - Each producer clone must be a directory, not a link, directly inside the producers directory.
+  - Every `--tables` file must resolve inside the wrapper.
+  - Every link in the deploy (`.git` aside) must resolve inside it. The count is printed.
+  - So a deploy that is a link elsewhere cannot approve itself. The wrapper's own files are the clean checkout at M
+    that the job script verifies (`git status`, `bound.sha256`), and none of the commit's 244 tracked links leaves the
+    tree.
 - Implemented as `check_resolved` in `run_refree.py`. The preflight calls it for every attempt before any member
   runs and before any of the attempt's reads is stat'ed (pilot-c's as-written fence check still comes first):
+  - every option the checks parse (`--argv-json`, `--input-root`, `--validation`, `--definition`) is two tokens,
+    never `--opt=VALUE`, and no value token holds an `=`. A row's `definition` must equal its cmd's `--definition`;
   - every declared root (each `--input-root`, and the `--validation` directory) must lie inside the scratch tree,
-    as written and resolved. A root may be a link only to a target inside that tree;
+    with no link below it (`inside_scratch`), and may neither lie on nor contain a protected path (the wrapper
+    refuses such a root too);
   - every read path and every sha-pinned read is resolved with `realpath`;
   - each must equal or lie under a resolved root OF ITS ROLE. A record in a `--validation` directory must lie in
     that directory; every other read must lie under an `--input-root`. Each root's resolved target is printed;
@@ -71,9 +78,11 @@ replicas validated against pilot-c's set-A m1:
     inside it, hold no `..`, and lie off the fence. Only an `--option=VALUE` token is split at its `=`, since a file
     name may hold one. The deploy roots and each such path are printed with their targets;
   - each sha-pinned read (the 139 npz, the dumps, the U-A references, the validation records) is then hashed at its
-    resolved target, against its pin, once per file identity (path, device, inode, size, mtime). A file replaced
-    after its hash is hashed again. The login re-hashes the same set before the submit (the director: "refuses on any
-    mismatch").
+    resolved target, against its pin. The hash reads through one open file, whose fstat (device, inode, size, mtime,
+    ctime) is the cache key. So a file replaced after its hash, or rewritten in place with its mtime restored, is
+    hashed again. The login re-hashes the same set before the submit (the director: "refuses on any mismatch").
+  - every path resolved in a pass keeps its target (`RESOLVED`). If the same path resolves elsewhere later in the
+    pass (another attempt, a table step), the pass refuses at once.
   - The 135 stage inputs (r4) are receipted reads, checked by size and mtime_ns as in pilot-c. Since that compare
     uses lstat, each must be a regular file, not a link. The producer itself also refuses them on its argv's
     `--expect-npz-sha256` / `--expect-bkg-sha256`.
@@ -83,20 +92,35 @@ replicas validated against pilot-c's set-A m1:
 - Files under the deploy (`{W}`: the wrapper clone at M, its rosters, manifests, argv and fence) and the producer
   worktrees (`{PROD}`) are not input reads. The login builds them fresh under PW and checks them by sha256 (the
   bound blobs, `inputs_sha256`, `code_sha256`). Their paths are resolved and recorded, as above.
-- The repeat resolves each main-pass table inside `MAIN_ROOT/table`, which must not itself be a link, and off the
-  fence before it hashes the table. The members then read that resolved path, the one that was hashed. The record
-  gives both the path and its target.
-- At each pass's end, `recheck_resolved` resolves every path again. If any target changed (a link retargeted during
-  the pass), the pass FAILS, and `pilot-run.json` records `resolved_after` with the changed paths.
-- What this still cannot close: a link retargeted and restored within one pass. Every input is still bound at use by
-  its sha256: the producer's `--expect-npz-sha256` / `--expect-bkg-sha256`, and the wrapper's
-  `--expect-reference-sha256`, `--expect-validation-sha256` and its table re-derivation.
-- Tests: class Resolved and class Runner. Resolved covers a link escaping the roots, a link onto the fence or onto
-  `.tape`, a root outside the scratch tree or linked out of it, a pinned read off its pin, a file replaced after its
-  hash, a receipted read that is a link, and the resolved lines printed. Runner covers a table step's escaping,
-  fenced or changed read; a member's escaping receipted read, refused before its stat; an argv read not declared, or
-  unpinned on 139; the launch directories; a link retargeted mid-pass; and the repeat's table directory and handoff.
-  Mutants RA–RG, SA–SM, SQ–SZ and TA.
+- The repeat refuses a main record that is not a PASS (`pass_all` and `resolved_after`), or that is a link or lies
+  outside `MAIN_ROOT`. It resolves each main-pass table inside `MAIN_ROOT/table`, which must not itself be a link,
+  off the fence and off `.tape`, before it hashes the table. The members then read that resolved path, the one that
+  was hashed; the record gives both the path and its target. C-REPEAT compares only regular files, not links, that
+  lie inside their pass's attempt directory.
+- At each pass's end, `recheck_resolved` resolves every path again, and the repeat re-hashes its tables. If any target
+  or table changed, the pass FAILS, and `pilot-run.json` records `resolved_after` with what changed. The login's
+  preflight ends with the same recheck.
+- **Residual, accepted (the director, 2026-12-11):** a check/use race on this single-user scratch launch. That covers
+  a file or link swapped between two syscalls of one job, or retargeted and restored within one pass. The members
+  run with the declared spellings, because the wrapper's C-INPUT matches them. The defence the acceptance rests on is
+  that the bytes are bound AT USE by sha256:
+  - `nd-unfolding/ensemble/ensemble_data.py:1043` (`verify_pins(pins)`, reference-free) and `:928` (reproduction)
+    hash every pinned read before the writer runs. `:1143` hashes them again, with the code, the records, the table
+    and the product, after it ran. `hash_pin` is at `:104`;
+  - the producer `nd-unfolding/s5p_numerics.py:159-162` at `abdc88c5` hashes its `--npz` and `--bkg` against
+    `--expect-npz-sha256` / `--expect-bkg-sha256` before it loads them;
+  - the table is re-derived and checked against its definition and input sha (`ensemble_data.py:658-663`).
+- Tests: class Resolved and class Runner.
+  - Resolved covers: a link escaping the roots; a link onto the fence or onto `.tape`; a root outside the scratch
+    tree or linked within it; a pinned read off its pin; a file replaced after its hash, or rewritten with its mtime
+    restored; a receipted read that is a link; one path at two targets; the `--opt=VALUE` spellings and a
+    definition mismatch; and the resolved lines printed.
+  - Runner covers: a table step's escaping, fenced or changed read; a root containing a protected path; a member's
+    escaping receipted read, refused before its stat; an argv read not declared, or unpinned on 139; the launch
+    directories, and links in the deploy, refused before any table is loaded; a link retargeted mid-pass; the
+    preflight's recheck; and in the repeat: a failed main, the record as a link, a product as a link, a table on
+    `.tape` or changed mid-pass, and the table directory and handoff (through a link above the scratch tree).
+  - Mutants RA–RG, SA–SM, SQ–SU, SW–SZ, TA–TL and TN.
 
 ## Two kinematics tables (D3)
 
@@ -128,9 +152,10 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
   - Bounded projection: main 1378 s, repeat 1343 s. That gives margin 1.96 on the submit's 2700 s and 1.31 on the
     smoke's 1800 s. The central projection (1.0 × 796 s) is 980 s main and 945 s repeat.
   - The login's THIS must equal 2 × TL for each mode (class CapGate; mutants CA–CC).
-  - The verdict's parse fails closed. It refuses a repeated or partial wave line, a wave other than 1 or 2, a pass
-    whose waves time a different number of members than the preflight's attempts, a wave with different members in
-    the two passes, and clock times that disagree with a pass's elapsed seconds (mutants SN, CD–CF).
+  - The gate reads only the pinned verdict (sha256 `59a2479f`). Its parse also fails closed. It refuses a repeated,
+    partial or unparseable wave line, a wave other than 1 or 2, conflicting preflight counts, a pass whose waves time
+    a different number of members than the preflight's attempts, a wave with different members in the two passes,
+    an invalid clock field, and clock times that disagree with a pass's elapsed seconds (mutants SN, CD–CJ).
 - The login's own balance gate (THIS ≤ half the balance) is pilot-c's, unchanged.
 - If the smoke's members need more than 30 min, it ends in TIMEOUT. That shows the debug window is too short, not that
   the code is wrong: report it, and do not resubmit without the director.
@@ -162,7 +187,7 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 
 ## Evidence
 
-- `test_refree_leg.py`: the suite (77 tests). Its result at the package head is recorded in `tests-at-head.txt`.
+- `test_refree_leg.py`: the suite (86 tests). Its result at the package head is recorded in `tests-at-head.txt`.
 - `mutants-refree-leg.txt`: every mutant in `mutants_refree_leg.py` on a clean mirror at the package head.
 - `capgate.json`: the cap gate's record.
 - `read-1/`: the first second read and its dispositions. codex-school stopped at its credit limit with no report.
@@ -170,3 +195,5 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 - `read-2/`: the full-packet read (codex-school2 gpt-6.2-sol) at f16f6958, and its dispositions.
 - `read-3/`: the closure read of read 2's fixes (codex-school gpt-6.2-sol, medium) at 885ef2d6, and its
   dispositions.
+- `read-4/`: the read of read 3's answer (codex-school gpt-6.2-sol, high) at 9826c135, and its dispositions,
+  including the residual race class the director accepted.

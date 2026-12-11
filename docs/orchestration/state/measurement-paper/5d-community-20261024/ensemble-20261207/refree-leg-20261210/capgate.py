@@ -21,6 +21,7 @@ submit GO re-checks this projection against the smoke's numbers. ``--check`` exi
 
     python3 -I -B capgate.py [--check]
 """
+import hashlib
 import json
 import re
 import sys
@@ -28,6 +29,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 VERDICT = HERE.parent / "pilot-c-run-20261209/submit-verdict-20261210.txt"
+#: the measured record, pinned (read 4, A6: the parse below cannot tell a consistent edit from the record)
+VERDICT_SHA256 = "59a2479f2ee5c1c94666f5c831b1432a6c26f9e7eb298ee6f03a914bc9c03265"
 OUT = HERE / "capgate.json"
 sys.path.insert(0, str(HERE))
 import make_refree_leg as mrl  # noqa: E402
@@ -37,8 +40,11 @@ MEMBER_FACTOR = 1.5
 
 
 def hms(tl):
-    h, m, s = (int(x) for x in tl.split(":"))
-    return 3600 * h + 60 * m + s
+    """HH:MM:SS (hours 00-23, minutes and seconds 00-59) in seconds; anything else refuses (read 4, A6)."""
+    m = re.fullmatch(r"([01][0-9]|2[0-3]):([0-5][0-9]):([0-5][0-9])", tl)
+    if not m:
+        raise SystemExit(f"REFUSED: {tl!r} is not a clock time HH:MM:SS")
+    return 3600 * int(m[1]) + 60 * int(m[2]) + int(m[3])
 
 
 def measured(text):
@@ -56,9 +62,14 @@ def measured(text):
         if (hms(end) - hms(start)) % 86400 != int(secs):
             raise SystemExit(f"REFUSED: the {p} pass ran {start}-{end}, not {secs} s")
         elapsed[p] = int(secs)
-    attempts = {int(n) for n in re.findall(r"preflight: ([0-9]+) attempts, 0 deferred", text)}
-    if len(attempts) != 1:
-        raise SystemExit(f"REFUSED: the verdict's preflight lines name {sorted(attempts)} attempts, not one count")
+    counts = set(re.findall(r"preflight: ([0-9]+) attempts, ([0-9]+) deferred", text))
+    if len(counts) != 1 or next(iter(counts))[1] != "0":
+        raise SystemExit(f"REFUSED: the verdict's preflight lines name {sorted(counts)} (attempts, deferred), not one")
+    attempts = {int(next(iter(counts))[0])}
+    for line in text.splitlines():                # every wave-like timing line parses, or the gate refuses (A6)
+        if re.match(r"^ +(main|repeat)? *wave\b", line) and not re.fullmatch(
+                r"  (main|repeat)? *wave [0-9]+: \S+ [0-9]+(, \S+ [0-9]+)*", line):
+            raise SystemExit(f"REFUSED: the verdict's timing line {line!r} does not parse")
     waves, pass_ = {}, None
     for word, w, body in re.findall(r"^  (main|repeat)? *wave ([0-9]+): (.*)$", text, re.M):
         pass_ = word or pass_                     # an unlabelled wave line belongs to the pass above it
@@ -90,7 +101,10 @@ def measured(text):
 
 
 def gate():
-    m = measured(VERDICT.read_text())
+    raw = VERDICT.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != VERDICT_SHA256:
+        raise SystemExit(f"REFUSED: {VERDICT.name} is not the pinned verdict {VERDICT_SHA256[:8]}")
+    m = measured(raw.decode())
     def project(factor):
         member = factor * m["m1_float32_max_s"]
         return {"main": m["overhead_s"] + 2 * m["table_s"] + HASH_S + member,

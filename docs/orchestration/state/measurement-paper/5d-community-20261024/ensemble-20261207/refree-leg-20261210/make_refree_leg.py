@@ -277,16 +277,52 @@ RESOLVED = {}
 _HASHED = {}
 #: the wrapper's file arguments (ensemble_data.FILE_OPTIONS; a test holds them equal)
 ARGV_FILE_OPTIONS = ("--npz", "--bkg", "--bank", "--weights-dir", "--flux-universe-file", "--eavail-ratio")
+#: the cmd options these checks parse: each must be two tokens, never --opt=VALUE (read 4, A2)
+PARSED_OPTIONS = ("--argv-json", "--input-root", "--validation", "--definition")
+
+
+def note(path, real):
+    """Keep ``path``'s resolved target for recheck_resolved; a path that resolved elsewhere before refuses (read 4,
+    A3: two attempts may not see one spelling at two targets)."""
+    path = str(path)
+    if RESOLVED.setdefault(path, real) != real:
+        raise Refused(f"{path} resolves to {real} now and to {RESOLVED[path]} before")
+    return real
 
 
 def inside_scratch(path, what):
-    """``path`` as written (absolute, no '..' component) and resolved lies strictly inside SCRATCH; its target."""
-    path, base = str(path), os.path.realpath(SCRATCH)
+    """``path``, written in normal form (absolute, no '.' or '..', no doubled '/'), lies strictly inside SCRATCH and
+    resolves to the same place under SCRATCH's own target: a link ABOVE the scratch tree is followed, none below it
+    (read 4, D3: a root may not alias another tree, even inside the scratch tree). Returns the target."""
+    path, base = str(path).rstrip("/"), os.path.realpath(SCRATCH)
     real = os.path.realpath(path)
-    if (not path.startswith(SCRATCH.rstrip("/") + "/") or ".." in Path(path).parts
-            or not real.startswith(base + "/")):
-        raise Refused(f"{what} {path} resolves to {real}, outside the scratch tree {SCRATCH} ({base})")
-    return real
+    if (path != os.path.normpath(path) or not path.startswith(SCRATCH.rstrip("/") + "/")
+            or real != base + path[len(SCRATCH.rstrip("/")):]):
+        raise Refused(f"{what} {path} resolves to {real}, not to its own place in the scratch tree {SCRATCH} ({base})")
+    return note(path, real)
+
+
+def check_inside(path, base):
+    """A file the repeat reads from a pass's directory: a regular file, not a link, resolving inside ``base`` and on
+    no .tape path (read 4, A4); returns its target."""
+    real, root = os.path.realpath(path), os.path.realpath(base)
+    if os.path.islink(path) or not os.path.isfile(path) or not real.startswith(root + "/") or names_tape(real):
+        raise Refused(f"{path} is a link, not a file, outside {root} or on a .tape path ({real})")
+    return Path(note(path, real))
+
+
+def hash_pinned(real):
+    """The sha256 of ``real``, read through ONE open file whose fstat is the cache key (read 4, A5: a replaced file,
+    or one rewritten in place with its mtime restored, which still moves its ctime, is hashed again)."""
+    with open(real, "rb") as fh:
+        st = os.fstat(fh.fileno())
+        key = (real, st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+        if key not in _HASHED:
+            h = hashlib.sha256()
+            for block in iter(lambda: fh.read(1 << 22), b""):
+                h.update(block)
+            _HASHED[key] = h.hexdigest()
+    return _HASHED[key]
 
 
 def authorize_launch(a):
@@ -303,11 +339,24 @@ def authorize_launch(a):
     for d in sorted(Path(a.producers).glob("producer-*")):
         if d.is_symlink() or not d.is_dir() or os.path.realpath(d) != os.path.join(prods, d.name):
             raise Refused(f"the producer clone {d} is a link, not a directory, or outside {prods}")
+        note(d, os.path.realpath(d))
     for spec in a.tables:
         path = spec.rpartition(":")[0]
         if not os.path.realpath(path).startswith(wrapper + "/"):
             raise Refused(f"--tables {path} resolves to {os.path.realpath(path)}, outside the wrapper {wrapper}")
-    print(f"resolved launch: --wrapper {a.wrapper} -> {wrapper}, --producers {a.producers} -> {prods}", flush=True)
+        note(path, os.path.realpath(path))
+    links = 0
+    for d, dirs, files in os.walk(wrapper):          # every link in the deploy resolves inside it (read 4, D1)
+        dirs[:] = [x for x in dirs if x != ".git"]
+        for name in [*dirs, *files]:
+            p = os.path.join(d, name)
+            if os.path.islink(p):
+                links += 1
+                if not os.path.realpath(p).startswith(wrapper + "/"):
+                    raise Refused(f"the deploy's link {p} resolves to {os.path.realpath(p)}, outside {wrapper}")
+    print(f"resolved launch: --wrapper {a.wrapper} -> {wrapper} ({links} links, all inside), "
+          f"--producers {a.producers} -> {prods}", flush=True)
+    return wrapper
 
 
 def attempt_roots(att, values):
@@ -337,7 +386,7 @@ def check_deploy(att, cmd, values, fence):
     resolves inside it, has no '..' component, is off the fence and names no .tape path (second read 2, 2026-12-11);
     each is printed. Only an --option=VALUE token is split at its first '=' (closure read 3, N1: a file name may hold
     one)."""
-    bases = {k: os.path.realpath(str(values[k])) for k in ("W", "PROD", "REF") if k in values}
+    bases = {k: note(values[k], os.path.realpath(str(values[k]))) for k in ("W", "PROD", "REF") if k in values}
     for k, real in sorted(bases.items()):
         if fenced(str(values[k]), fence) or fenced(real, fence) or names_tape(real):
             raise Refused(f"{att['attempt']}: the deploy {{{k}}} ({real}) is fenced or names .tape")
@@ -364,17 +413,28 @@ def check_resolved(att, filled, fence, values):
     records it, and kept for recheck_resolved. Every file option of the attempt's --argv-json (the producer's own reads,
     either spelling) must be among the checked reads, and on definition 139 among the PINNED reads (closure read 3, D2);
     every deploy path in its cmd lies inside its deploy root."""
+    cmd = fill(att["cmd"], {**BLIND_DUMMIES, **values})
+    for tok in cmd:                                      # read 4 (A2 and its NIT): one spelling the checks parse
+        if "=" in tok and tok.split("=", 1)[0] in PARSED_OPTIONS:
+            raise Refused(f"{att['attempt']}: {tok} must be written as two tokens")
+        if not tok.startswith("--") and "=" in tok:
+            raise Refused(f"{att['attempt']}: the value {tok} holds an '='")
     roots = attempt_roots(att, values)                   # an attempt with no absolute declared root refuses
     fence = [*fence, *(os.path.realpath(r) for r in fence)]
     hashed = att.get("reads_hashed") or {}
-    cmd = fill(att["cmd"], {**BLIND_DUMMIES, **values})
+    defs = [cmd[i + 1] for i, t in enumerate(cmd[:-1]) if t == "--definition"]
+    if len(defs) > 1 or (defs and att.get("definition") not in (None, defs[0])):
+        raise Refused(f"{att['attempt']}: its cmd's --definition {defs} is not its row's {att.get('definition')!r}")
+    definition = defs[0] if defs else att.get("definition")
     check_deploy(att, cmd, values, fence)
     inputs = [cmd[i + 1] for i, t in enumerate(cmd[:-1]) if t == "--input-root"]
     vdirs = {os.path.dirname(cmd[i + 1]) for i, t in enumerate(cmd[:-1]) if t == "--validation"}
     vroots = [r for r in roots if r in vdirs]            # a record's roots, as attempt_roots declares them
     for r in sorted({*inputs, *vdirs}):
-        RESOLVED[r] = inside_scratch(r, f"{att['attempt']}: the root")
-        print(f"resolved {att['attempt']}: root {r} -> {RESOLVED[r]}", flush=True)
+        real = inside_scratch(r, f"{att['attempt']}: the root")
+        if fenced(real, fence) or any(f.startswith(real + "/") for f in fence):
+            raise Refused(f"{att['attempt']}: the root {r} ({real}) lies on or contains a cov2d protected path")
+        print(f"resolved {att['attempt']}: root {r} -> {real}", flush=True)
     inputs, checked = [os.path.realpath(r) for r in inputs], {*filled.values(), *hashed}
     receipted = {filled.get(p, p) for p in att.get("reads_receipted") or {}}
     for i, t in enumerate(cmd[:-1]):
@@ -382,9 +442,9 @@ def check_resolved(att, filled, fence, values):
             named = argv_reads(json.loads(Path(cmd[i + 1]).read_bytes()))
             if not named or not named <= checked:
                 raise Refused(f"{att['attempt']}: its argv reads {sorted(named - checked)}, which it does not declare")
-            if str(att.get("definition")) not in ("135", "139"):
+            if str(definition) not in ("135", "139"):
                 raise Refused(f"{att['attempt']}: an attempt with an --argv-json names no definition 135 or 139")
-            if str(att["definition"]) == "139" and not named <= set(hashed):
+            if str(definition) == "139" and not named <= set(hashed):
                 raise Refused(f"{att['attempt']}: its definition-139 argv reads {sorted(named - set(hashed))} "
                               "with no sha256 pin")
     real_of = {}
@@ -399,18 +459,15 @@ def check_resolved(att, filled, fence, values):
             raise Refused(f"{att['attempt']}: {path} ({real}) names the staged root's .tape (the blinding rule)")
         if path in receipted and (os.path.islink(path) or not os.path.isfile(path)):
             raise Refused(f"{att['attempt']}: the receipted read {path} is not a regular file (it is compared by lstat)")
-        real_of[path] = RESOLVED[path] = real
+        real_of[path] = note(path, real)
         print(f"resolved {att['attempt']}: {path} -> {real}", flush=True)
     for path, digest in sorted(hashed.items()):
         if not HEX64.fullmatch(str(digest)):
             raise Refused(f"{att['attempt']}: {path} has no sha256 pin")
         real = real_of[path]
-        st = os.stat(real)
-        key = (real, st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)   # closure read 3, N2: a replaced file rehashes
-        if key not in _HASHED:
-            _HASHED[key] = sha256_file(real)
-        if _HASHED[key] != digest:
-            raise Refused(f"{att['attempt']}: {path} ({real}) is {_HASHED[key]}, not its pin {digest}")
+        got = hash_pinned(real)
+        if got != digest:
+            raise Refused(f"{att['attempt']}: {path} ({real}) is {got}, not its pin {digest}")
     return len(hashed)
 
 
@@ -428,9 +485,10 @@ def check_main_table(path, main_root, fence):
     real, base = os.path.realpath(path), os.path.realpath(Path(main_root) / "table")
     if base != os.path.join(os.path.realpath(main_root), "table"):
         raise Refused(f"the main pass's table directory resolves to {base}, not inside {main_root}")
-    if not real.startswith(base + "/") or fenced(real, [*fence, *(os.path.realpath(r) for r in fence)]):
-        raise Refused(f"the main pass's table {path} resolves to {real}, outside {base} or onto the fence")
-    RESOLVED[str(path)] = real
+    if (not real.startswith(base + "/") or fenced(real, [*fence, *(os.path.realpath(r) for r in fence)])
+            or names_tape(real)):
+        raise Refused(f"the main pass's table {path} resolves to {real}, outside {base}, onto the fence or .tape")
+    note(path, real)
     print(f"resolved main table: {path} -> {real}", flush=True)
     return Path(real)
 
@@ -492,7 +550,9 @@ REPEAT_OLD = '''            table = a.main_root / rel
             if sha256_file(table) != main_rec["table"]["sha256"]:
                 raise Refused("the main pass's table is not the one its record names")
 '''
-REPEAT_NEW = '''            made = main_rec.get("table")
+REPEAT_NEW = '''            if main_rec.get("pass_all") is not True or (main_rec.get("resolved_after") or {}).get("pass") is not True:
+                raise Refused("the main pass's record is not a PASS (pass_all, resolved_after)")   # read 4, A3
+            made = main_rec.get("table")
             if not isinstance(made, dict) or sorted(made) != sorted(s["key"] for s in spec):
                 raise Refused("the main pass's record names other table steps")
             fence_list, checked_tables = fence_roots(wrapper, fence), {}
@@ -578,10 +638,24 @@ RUN_PAIRS = [
     (REPEAT_OLD, REPEAT_NEW, 1),
     (BUILD_OLD, BUILD_NEW, 1),
     ("        attempts, tables, spec, fence = load_tables(a.tables, a.roster)\n",
-     "        authorize_launch(a)\n        attempts, tables, spec, fence = load_tables(a.tables, a.roster)\n", 1),
+     "        wrapper_real = authorize_launch(a)\n        attempts, tables, spec, fence = load_tables(a.tables, a.roster)\n", 1),
+    ("        wrapper = a.wrapper.resolve()\n", "        wrapper = Path(wrapper_real)       # the target authorize_launch checked\n", 1),
+    ('        if a.which == "preflight":\n            return 0\n',
+     "        changed = recheck_resolved()                 # read 4 (A1): the login's preflight ends with the recheck\n"
+     "        if changed:\n"
+     "            raise Refused(f\"resolved paths changed during the preflight: {changed}\")\n"
+     '        if a.which == "preflight":\n            return 0\n', 1),
+    ('            main_rec = json.loads((a.main_root / "pilot-run.json").read_text())\n',
+     '            main_rec = json.loads(check_inside(a.main_root / "pilot-run.json", a.main_root).read_text())\n', 1),
+    ("                for rel in p1:\n",
+     "                for rel in p1:\n                    check_inside(first / rel, first), check_inside(again / rel, again)   # read 4, A4\n", 2),
     ("        ok = run_waves(attempts, values, a, root, record)\n",
      "        ok = run_waves(attempts, values, a, root, record)\n"
      "        changed = recheck_resolved()                 # closure read 3 (D4, D9): no link retargeted mid-pass\n"
+     "        if a.which == \"repeat\":                       # read 4 (D9): the tables' bytes, at the pass's end\n"
+     "            for k, t in sorted(checked_tables.items()):\n"
+     "                if sha256_file(t) != made[k][\"sha256\"]:\n"
+     "                    changed[str(t)] = \"its bytes changed during the pass\"\n"
      "        record[\"resolved_after\"] = {\"pass\": not changed, \"paths\": len(RESOLVED), \"changed\": changed}\n"
      "        if changed:\n"
      "            print(f\"STOP: resolved paths changed during the pass: {changed}\", file=sys.stderr)\n"
