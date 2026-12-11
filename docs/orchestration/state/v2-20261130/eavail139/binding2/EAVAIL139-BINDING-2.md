@@ -1053,7 +1053,43 @@ measures the three items §10.11 leaves "still to measure before release".
   - `fill_connect_b2.py check release` regenerates every phase's configs and compares them byte for byte (REGEN OK).
     The pilot, prod and diag connects still fill byte-identically.
 - **Tests and mutants.**
-  - Tests: `test_fill_b2.py` (TestRelease 10, TestMakeRelease 7) and `test_release_ratio_b2.py` (18).
-  - Mutants: 42 release mutants in `mutants_eavail139_b2.py` (fill 18, make 13, ratio 11).
-- **Before any submit:** a first read at HIGH (the ops-director's policy), a cov2d window token, and a director GO
-  naming the package sha.
+  - Tests: `test_fill_b2.py` (TestRelease 13, TestMakeRelease 8) and `test_release_ratio_b2.py` (18).
+  - Mutants: 42 release mutants in `mutants_eavail139_b2.py` (fill 18, make 13, ratio 11), all killed, plus 17 for
+    the read fixes (RL1–RL4: fill 11, make 3, ratio 3).
+- **Before any submit:** the reads below, a cov2d window token, and a director GO naming the package sha.
+
+#### 10.12.1 The reads of the release package, and one accepted residual (2026-12-11)
+
+Four reads on codex-school2 (gpt-6.2-sol): read 1 HIGH (the first read of a launch package), reads 2–4 MEDIUM
+(follow-up rounds). Each returned REVISE. Every finding in the package is fixed, with a test and a mutant. The
+records are in `reads/release-read-{1,2,3,4}/`.
+
+- **Read 1:**
+  - BLOCKER: the ratio tool read and counted the npz before the reproduction gate, and computed ratios on
+    misaligned rows. Both are now gated.
+  - MAJOR: the memory rule took any job's rows and any MaxRSS row. It now takes job 62991871, one node, its single
+    `.batch` row.
+  - MAJOR: a refilled config could widen `ok_rc` or move `pins_file`.
+  - MINOR: a complex `w_truth` refuses.
+  - MINOR: the diag report's CV is checked.
+- **Read 2:**
+  - MAJOR: the step checks of read 1 still accepted a changed digest, extreme or product sha.
+  - MINOR: a zero MaxRSS divided by zero; it now refuses.
+- **Read 3:** MAJOR: an added `env.LD_PRELOAD` passed. After three rounds of field-by-field findings, the fill now
+  requires each release config to EQUAL `make_config_b2.release_cfg(repo, e, pl_sha)`, the function `main` writes
+  them with. A test checks `main`'s output against it byte for byte.
+- **Read 4:**
+  - MAJOR: `--pilot-out` is filled into shell source; it is now restricted to `[A-Za-z0-9._/-]+`.
+  - MINOR: the comparison is canonical JSON per key (null ≠ absent, 0 ≠ false).
+  - MINOR: `release_cfg` refuses untracked code or records.
+  - MAJOR, ACCEPTED as residual (below).
+- **ACCEPTED RESIDUAL. The director (director-bailey) ruled at 2026-12-11T08:11Z.**
+  - The finding: `eavail139_b2.sbatch.template` runs the conda shell hook and activates `root_6_28` before any
+    verification. An activation hook could set `LD_PRELOAD` or `LD_LIBRARY_PATH`, which reach step 9 and the ratio
+    tool. The M15 env sha covers only the `conda-meta/*.json` names.
+  - The ruling's grounds: it is the same toolchain class the director accepted for fs4-readout and ibu-chi, reads
+    of the INSTALLED env in the account's own home under the single-user condition. It is also the same env and
+    template the four completed binding-2 jobs used. Exit-3 handling is intact: read 4 injected rc 3 on both
+    endpoints and got STOP 11.
+  - Approved post-v2 hardening, also on tier3's launcher-library list as a C2 preamble item: a preflight that
+    refuses a non-empty `LD_PRELOAD`, and the env's `activate.d` scripts hashed into the env sha.
