@@ -142,13 +142,20 @@ def pinned():
             out.append({{"arg": a, "ok": ok}})
     return out
 def log(kind, **extra):
-    rec.update(kind=kind, pinned=pinned(), **extra)
-    with open(cfg["log"], "a") as f:
-        f.write(json.dumps(rec) + "\n")
-    try:  # orders this call against the xtrace (same open file as bash's trace fd)
-        os.write({xfd}, b"+@STUBCALL@\n")
+    # A call made straight from the login's bash inherits the trace fd and writes one mark into the trace, which
+    # orders it against the stop. A call nested in a child that closed the fd (git under PYL) is unmarked: it belongs
+    # to the marked call before it in this (chronological) log. Only an fd that IS the trace file is written to.
+    marked = False
+    try:
+        st, tr = os.fstat({xfd}), os.stat(cfg["trace"])
+        if (st.st_dev, st.st_ino) == (tr.st_dev, tr.st_ino):
+            os.write({xfd}, b"+@STUBCALL@\n")
+            marked = True
     except OSError:
         pass
+    rec.update(kind=kind, pinned=pinned(), marked=marked, **extra)
+    with open(cfg["log"], "a") as f:
+        f.write(json.dumps(rec) + "\n")
 def match(rule):
     return all(any(tok in a for a in argv) for tok in rule.get("argv_has", []))
 def answer(rule):
@@ -221,7 +228,27 @@ sys.exit(97)
 '''
 
 
-def make_clone_source(repo: str, dest: str, plants: list[dict], base: str, refs_from: str = "advertised") -> str:
+def advertised_heads(repo: str) -> list:
+    """(oid, head) pairs `git ls-remote --heads <URL>` advertises now; REFUSES if one of them is not in the local objects."""
+    adv = run(["git", "-C", repo, "ls-remote", "--heads", URL])
+    pairs = [tuple(x) for x in ((o, n[len("refs/heads/"):]) for o, n in (l.split("\t", 1) for l in adv.splitlines()))]
+    if not pairs:
+        raise Refused("ls-remote %s advertised no heads" % URL)
+    miss = subprocess.run(["git", "-C", repo, "cat-file", "--batch-check"], input="".join(o + "\n" for o, _ in pairs),
+                          capture_output=True, text=True, check=True).stdout
+    missing = [l.split()[0] for l in miss.splitlines() if l.endswith(" missing")]
+    if missing:
+        raise Refused("%d advertised heads are not in the local objects (git fetch origin first): %s"
+                      % (len(missing), ", ".join(missing[:3])))
+    return sorted(pairs)
+
+
+def heads_digest(pairs: list) -> str:
+    return hashlib.sha256("".join("%s %s\n" % p for p in sorted(pairs)).encode()).hexdigest()
+
+
+def make_clone_source(repo: str, dest: str, plants: list[dict], base: str, refs_from: str = "advertised",
+                      heads: list | None = None) -> str:
     """A bare repo whose heads are the clone URL's heads (objects through alternates). Returns M or a planted commit.
 
     refs_from "advertised" (default): the heads `git ls-remote <URL>` advertises NOW, so a commit that only a stale
@@ -232,17 +259,8 @@ def make_clone_source(repo: str, dest: str, plants: list[dict], base: str, refs_
     run(["git", "init", "-q", "--bare", dest])
     with open(os.path.join(dest, "objects/info/alternates"), "w") as f:
         f.write(os.path.join(common, "objects") + "\n")
-    if refs_from == "advertised":
-        adv = run(["git", "-C", repo, "ls-remote", "--heads", URL])
-        pairs = [(o, n[len("refs/heads/"):]) for o, n in (l.split("\t", 1) for l in adv.splitlines())]
-        if not pairs:
-            raise Refused("ls-remote %s advertised no heads" % URL)
-        miss = subprocess.run(["git", "-C", repo, "cat-file", "--batch-check"], input="".join(o + "\n" for o, _ in pairs),
-                              capture_output=True, text=True, check=True).stdout
-        missing = [l.split()[0] for l in miss.splitlines() if l.endswith(" missing")]
-        if missing:
-            raise Refused("%d advertised heads are not in the local objects (git fetch origin first): %s"
-                          % (len(missing), ", ".join(missing[:3])))
+    if refs_from == "advertised":   # one snapshot per --all-cases run (heads), so a push mid-run cannot split it
+        pairs = heads if heads is not None else advertised_heads(repo)
     else:
         refs = run(["git", "-C", repo, "for-each-ref", "refs/remotes/origin", "--format=%(objectname) %(refname:lstrip=3)"])
         pairs = [tuple(l.split(" ", 1)) for l in refs.splitlines()]
@@ -368,7 +386,12 @@ def _replay(a, spec, stub, sha, bash, bv, T) -> dict:
         raise Refused("root rewrites %s, the spec says %s" % (counts, want))
     report["rewrites"] = counts
     plants = [dict(p) for p in spec.get("plants", []) + [p for c in a.plant for p in spec["cases"][c]["plants"]]]
-    m = make_clone_source(a.repo, os.path.join(T, "src.git"), plants, sha, a.refs_from)
+    heads = getattr(a, "heads", None)
+    if a.refs_from == "advertised" and heads is None:
+        heads = advertised_heads(a.repo)
+    m = make_clone_source(a.repo, os.path.join(T, "src.git"), plants, sha, a.refs_from, heads)
+    if heads is not None:
+        report["heads_served"] = {"count": len(heads), "sha256": heads_digest(heads)}
     report["M"] = m
     report["refs_from"] = a.refs_from
     served = run(["git", "-C", os.path.join(T, "src.git"), "for-each-ref", "--contains", sha, "--format=%(refname)",
@@ -401,7 +424,8 @@ def _replay(a, spec, stub, sha, bash, bv, T) -> dict:
     cfg = {"log": os.path.join(T, "stubs.jsonl"), "watch": stub["watch"], "root": root, "url": URL,
            "clone_source": os.path.join(T, "src.git"), "real_git": shutil.which("git"), "real_python": a.python,
            "answers": answers, "terminal": list(TERMINAL_CMDS), "slurm": spec.get("slurm", "emulate"),
-           "slurm_state": os.path.join(T, "slurm.json"), "unroot": spec.get("unroot", [])}
+           "slurm_state": os.path.join(T, "slurm.json"), "unroot": spec.get("unroot", []),
+           "trace": os.path.join(T, "trace.txt")}
     if cfg["slurm"] == "terminal":
         cfg["terminal"] += list(SLURM_CMDS)
     wr(os.path.join(T, "stubs.json"), json.dumps(cfg))
@@ -450,7 +474,7 @@ def _replay(a, spec, stub, sha, bash, bv, T) -> dict:
     for c in calls:
         c["argv"] = [x.replace(root, "{ROOT}").replace(T, "{T}") for x in c["argv"]]  # whole: call_checks match on it
         c["env"] = {k: v.replace(root, "{ROOT}").replace(T, "{T}") for k, v in c.get("env", {}).items()}
-    report["stub_calls"] = [{k: c[k] for k in ("cmd", "kind", "argv", "env") if k in c} for c in calls]
+    report["stub_calls"] = [{k: c[k] for k in ("cmd", "kind", "argv", "env", "marked") if k in c} for c in calls]
     # trace -> executed lines, the stop
     executed, stop_line, n_marks, calls_before_stop = set(), None, 0, None
     with open(trace_path, errors="replace") as f:
@@ -497,13 +521,18 @@ def _replay(a, spec, stub, sha, bash, bv, T) -> dict:
     report["c_not_run"] = c_skipped
     g_by = {g["line"]: g for g in gates}
     # only calls made BEFORE the stop can make it live: an exit trap's unanswered squeue must not (found 12-11)
-    report["call_order_ok"] = order_ok = n_marks == len(calls)
-    upto = calls if calls_before_stop is None else calls[:calls_before_stop]
+    marked_at = [i for i, c in enumerate(calls) if c.get("marked")]
+    report["call_order_ok"] = order_ok = n_marks == len(marked_at)
+    if calls_before_stop is None or calls_before_stop >= len(marked_at):
+        upto = calls
+    else:   # up to the first marked call made after the stop, so nested calls stay with their parent
+        upto = calls[:marked_at[calls_before_stop]]
     last_live = next((c for c in reversed(upto) if c["kind"] in ("UNANSWERED", "TERMINAL")), None)
     if timed_out:
         v, why = "FAIL", "timeout after %ss" % a.timeout
     elif not order_ok:
-        v, why = "FAIL", "the stub calls (%d) could not be ordered against the trace (%d marks)" % (len(calls), n_marks)
+        v, why = "FAIL", "the marked stub calls (%d) could not be ordered against the trace (%d marks)" % (
+            len(marked_at), n_marks)
     elif leaks:
         v, why = "FAIL", "watched variable reached a forbidden call"
     elif tree_changed:
@@ -600,6 +629,13 @@ def all_cases(a) -> int:
     """Every case of the spec against its own "expect"; one SUMMARY line each; exit 1 if any is not met."""
     spec = jload(a.spec)
     rows, bad = [], 0
+    if a.refs_from == "advertised":
+        try:
+            a.heads = advertised_heads(a.repo)
+        except (Refused, subprocess.CalledProcessError) as e:
+            print("ALL-CASES REFUSED %s" % e)
+            return 2
+        print("HEADS advertised=%d sha256=%s (one snapshot for every case)" % (len(a.heads), heads_digest(a.heads)))
     for name, case in spec["cases"].items():
         b = argparse.Namespace(**vars(a))
         b.case, b.plant = name, [name]

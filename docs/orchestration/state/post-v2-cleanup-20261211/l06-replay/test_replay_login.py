@@ -53,6 +53,10 @@ echo "SUBMITTED toy=$id"
 '''.replace("@ASHA@", hashlib.sha256(b"print('check_a ok')\n").hexdigest())
 
 
+# check_b runs git from python (close_fds): a NESTED stub call, which cannot write a trace mark
+CHECK_B = "import subprocess\nsubprocess.run(['git', '--version'], check=True, capture_output=True)\nprint('check_b ok')\n"
+
+
 def write(path, body):
     with open(path, "w") as f:
         f.write(body)
@@ -83,7 +87,7 @@ class ToyReplay(unittest.TestCase):
         os.chmod(cls.T, 0o700)
         cls.repo = os.path.join(cls.T, "repo")
         os.makedirs(os.path.join(cls.repo, PKG))
-        files = {"login.sh": LOGIN, "check_a.py": "print('check_a ok')\n", "check_b.py": "print('check_b ok')\n",
+        files = {"login.sh": LOGIN, "check_a.py": "print('check_a ok')\n", "check_b.py": CHECK_B,
                  "preflight.py": "import os, sys\nsys.exit(0 if os.path.exists('/nonexistent-staged-input') else 3)\n",
                  "job.sh": "#!/bin/bash\necho job\n"}
         for n, body in files.items():
@@ -231,6 +235,12 @@ class ToyReplay(unittest.TestCase):
         self.assertEqual((r["verdict"], r["verdict_line"]), ("FAIL", self.line("time limit")))
         self.assertTrue(r["call_order_ok"])
         self.assertEqual(r["stub_calls"][-1]["kind"], "UNANSWERED")   # the trap's squeue, after the stop
+
+    def test_m4_nested_unmarked_calls_keep_the_order_check_green(self):
+        rc, r = self.run_kit(self.spec())
+        self.assertEqual((r["verdict"], r["call_order_ok"]), ("COMPLETE", True))
+        nested = [c for c in r["stub_calls"] if not c["marked"]]
+        self.assertTrue(nested and nested[0]["cmd"] == "git" and nested[0]["argv"] == ["--version"], nested[:1])
 
     def test_m4_a_printed_stop_that_was_not_traced_is_not_complete(self):
         s = self.spec(cases={"p": {"plants": [], "answers": {"pyl": [{"argv_has": ["check_b.py"], "rc": 0,
