@@ -1,0 +1,26 @@
+# targeted run at the head with the new tests (verbatim scorer output below)
+# command: TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)e139 (mode drwx------), threads 1, nice -n 19 ~/miniconda3/bin/python3 -B tests/mutants_arrays_a.py --rev 9ac7d468ce5f524dc259937a6e86bafad4ac0c43 R-blind-member-off R-blind-table-off GT-table-regular-off GT-plan-regular-off CK-tol-wider CM-bound-hash-off CN-self-sha-off CN-snapcheck-off CN-lock-off CN-blind-sha-off CN-tape-off
+# start 2026-12-11T01:36:03Z  end 2026-12-11T01:40:00Z  rc=0
+rev 9ac7d468ce5f524dc259937a6e86bafad4ac0c43
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED R-blind-member-off [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_a_relocation_key_naming_the_tape_refuses_by_the_frozen_rule (__main__.Reads.test_a_relocation_key_naming_the_tape_refuses_by_the_frozen_rule)
+KILLED R-blind-table-off [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_a_relocation_key_naming_the_tape_refuses_by_the_frozen_rule (__main__.Reads.test_a_relocation_key_naming_the_tape_refuses_by_the_frozen_rule)
+KILLED GT-table-regular-off [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_a_table_or_plan_with_a_second_link_refuses_before_any_read (__main__.Plan.test_a_table_or_plan_with_a_second_link_refuses_before_any_read) (link='the table', which='debug')
+KILLED GT-plan-regular-off [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_a_table_or_plan_with_a_second_link_refuses_before_any_read (__main__.Plan.test_a_table_or_plan_with_a_second_link_refuses_before_any_read)
+KILLED CK-tol-wider [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: FAIL: test_the_start_tolerance_is_the_readmes (__main__.Binding.test_the_start_tolerance_is_the_readmes)
+KILLED CM-bound-hash-off [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_table_and_plan_are_rehashed (__main__.Hook.test_the_table_and_plan_are_rehashed) (what='plan', bad='another sha')
+KILLED CN-self-sha-off [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-snapcheck-off [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-lock-off [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-blind-sha-off [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_blinding (__main__.Launcher.test_blinding)
+KILLED CN-tape-off [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_a_tape_line_in_a_bound_file_at_its_bound_sha_refuses (__main__.Launcher.test_a_tape_line_in_a_bound_file_at_its_bound_sha_refuses)
+controls survived 3 of 3; killed 11 of 11
