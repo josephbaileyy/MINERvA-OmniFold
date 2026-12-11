@@ -811,9 +811,10 @@ class Record(unittest.TestCase):
         self.assertEqual(self.gate(d, record, self.names(8, 9)), {"pass": True, "attempts": self.names(8, 9)})
 
     def test_run_waves_ends_every_guarded_member_before_the_central_starts(self):
-        """Rule L07 inside the job: every attempt of a wave ends before the next wave launches. Real child processes,
-        each ll5d_b row sleeping longest, stamp their end; the data central (wave 2) must launch after the last stamp,
-        so its plain reads come after every member's atime guard has run (re-smoke 2, main 63020952)."""
+        """Rule L07 inside the job: every attempt of a wave has EXITED before the next wave launches (read 12 D3: process
+        exit is the guarantee; a member that reaches its atime guard runs it before exiting). Real child processes, each
+        ll5d_b row sleeping longest, stamp their end; the data central (wave 2) must launch after the last stamp and
+        after every wave-1 process has exited (re-smoke 2, main 63020952)."""
         waves = {a["attempt"]: a["wave"] for a in self.attempts}
         guarded = [a["attempt"] for a in self.attempts if a.get("writer") == "ll5d_b"]
         plain = [a["attempt"] for a in self.attempts if a.get("writer") != "ll5d_b"]
@@ -871,15 +872,17 @@ class AtimeOrder(unittest.TestCase):
     a strictly later wave (the director's ruling and rule L07, 2026-12-11; re-smoke 2, main 63020952)."""
 
     ROOT = "/s"
+    WRAPPER = "nd-unfolding/ensemble/ens_ll5d_b.py"
 
     def row(self, name, wave, writer="s5p_numerics", cmd=(), **kw):
-        return {"attempt": name, "wave": wave, "writer": writer, "cmd": ["{W}/x.py", *cmd], **kw}
+        head = [f"{{W}}/{self.WRAPPER}"] if writer == "ll5d_b" else ["{W}/x.py"]
+        return {"attempt": name, "wave": wave, "writer": writer, "cmd": [*head, *cmd], **kw}
 
     def guard(self, wave=1, cmd=("--npz", "/s/inputs/a.npz", "--bank", "/s/bank")):
         return self.row("g", wave, "ll5d_b", cmd)
 
     def check(self, *rows):
-        mpp.atime_order(list(rows), self.ROOT, "ll5d_b")
+        mpp.atime_order(list(rows), self.ROOT, "ll5d_b", self.WRAPPER)
 
     def refused(self, *rows):
         with self.assertRaisesRegex(SystemExit, "REFUSED: atime order"):
@@ -896,7 +899,8 @@ class AtimeOrder(unittest.TestCase):
                   for q in mpp.staged_paths(g, root) if mpp.shares(p, q)}
         for f in ("inputs/of_inputs_5d.npz", "inputs/bkg_dump.npz"):        # the two files re-smoke 2 tripped on
             self.assertIn(f"{root}/{f}", shared)
-        mpp.atime_order(atts, root, "ll5d_b")
+        mpp.atime_order(atts, root, "ll5d_b", rll.WRAPPER)
+        self.assertEqual(rll.WRAPPER, self.WRAPPER)
 
     def test_the_generator_refuses_the_central_back_in_wave_1(self):
         real = mpp.central_row
@@ -925,8 +929,19 @@ class AtimeOrder(unittest.TestCase):
                       self.row("p", 1, producer_argv=["--npz", "/s/inputs/a.npz"]),  # the writer's argv (read 12 D1)
                       self.row("p", 1, cmd=("--npz", "/s/other/../inputs/a.npz")),  # spellings normalized
                       self.row("p", 1, cmd=("--npz", "/s//inputs/./a.npz")),
-                      self.row("p", 1, cmd=("--input-root", "/s"))):                 # the staging root itself
+                      self.row("p", 1, cmd=("--input-root", "/s")),                  # the staging root itself
+                      self.row("p", 1, cmd=("--npz", "//s/inputs/a.npz")),           # two leading slashes (read 13 F1)
+                      self.row("p", 1, cmd=("--npz", "///s/inputs/a.npz"))):
             self.refused(self.guard(), plain)
+        self.refused(self.guard(cmd=("--npz", "//s/inputs/a.npz")), self.row("p", 1, cmd=("--npz", "/s/inputs/a.npz")))
+
+    def test_a_row_labelled_guarded_must_run_the_guarded_wrapper_alone(self):
+        """Read 13 F2: the label alone would exempt a plain reader relabelled ll5d_b."""
+        plain_cmd = ["{W}/nd-unfolding/ensemble/ensemble_data.py", "--writer", "s5p_numerics", "--npz", "/s/inputs/a.npz"]
+        for cmd in (plain_cmd, [f"{{W}}/{self.WRAPPER}", *plain_cmd[1:]],
+                    [f"{{W}}/{self.WRAPPER}", "--writer=s5p_numerics", "--npz", "/s/inputs/a.npz"]):
+            with self.assertRaisesRegex(SystemExit, "labelled ll5d_b but its cmd does not run"):
+                self.check(self.guard(), {"attempt": "p", "wave": 1, "writer": "ll5d_b", "cmd": cmd})
 
     def test_every_guarded_row_is_checked_not_only_the_first(self):
         late = self.row("g2", 2, "ll5d_b", ("--x", "/s/b.npz"))

@@ -932,3 +932,28 @@ both SOUND. The reader ran the extracted check against the regenerated table.
   in `run_waves` leaves the function before wave 2, so neither path can launch wave 2 early.
 - **D3. The guarantee is process exit, not "the guard ran".** The wording under "Re-smoke 2" is corrected. A member that
   exits before its guard is a failed attempt in any case.
+
+## Read 13 (codex-school2 gpt-6.2-sol HIGH, the LAST read for this PR; ops under E06): REVISE; the fixes
+
+The reader replayed the check on the regenerated table: it passes, and the central in wave 1 is refused. The reader
+then found two fail-opens in the generator check. Both are now FIXED, each with a test and a mutant.
+
+- **F1. Exactly two leading slashes.** `posixpath.normpath` keeps a `//` prefix (POSIX leaves it
+  implementation-defined), and Linux reads it as `/`. So `//pscratch/...` fell outside the staging-root filter.
+  `staged_paths` now collapses the leading slashes to one, on the root and on every key.
+  - Test: `//` and `///` on the plain row, and `//` on the guarded row. Mutant: `atimelead`.
+  - The guarded-row form could not reach a launch anyway. The driver's preflight requires each `ll5d_b` row's cmd to
+    equal the class table's `step_cmd` (`run_pilot_part.py` `ll5d_gates`). The plain-row form, however, is checked
+    only here.
+- **F2. The writer label was trusted.** A plain reader relabelled `ll5d_b` was exempt from the check. `atime_order` now
+  refuses a row labelled `ll5d_b` unless its cmd runs `rll.WRAPPER` (`nd-unfolding/ensemble/ens_ll5d_b.py`) and names
+  no other `--writer`.
+  - The preflight would also refuse such a row, because it is not a class-table row.
+  - Test: `test_a_row_labelled_guarded_must_run_the_guarded_wrapper_alone`. Mutant: `atimelabel`.
+- **Read 12 D1 (the rest), and deferral and exceptions in the `run_waves` test: HYPOTHETICAL.** None of these occurs in
+  this roster: a symlink into the stage, a relative path or a placeholder that resolves into it, another token form,
+  drift between `producer_argv` and the argv file, or the table step (which runs before every wave). The `run_waves`
+  control flow launches no process for a deferred row and leaves the function on an exception. Recorded as
+  KNOWN_ISSUES row 110.
+- **DOC.** The process test's docstring now claims process exit, and the read 12 wording stands. `atimecall` and
+  `atimenorm` are re-anchored on the new lines.
