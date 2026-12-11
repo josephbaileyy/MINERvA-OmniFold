@@ -68,14 +68,17 @@ PROD_TASKS = f"{PAPER}/s1/tasks-prod.tsv"
 SEED_TASKS = f"{PAPER}/s1/tasks-seed.tsv"
 SEED_LINES = range(2, 10)                           # ENSEMBLE §1: `s1/tasks-seed.tsv:2-9`
 #: the director (2026-12-11): every class table states its DEF. The seeds run the wrapper's default 135 (no
-#: --definition in cmd): a REPRODUCTION, C-REPEAT against the stored S1 references; NOT the 139 production, whose seeds
+#: --definition in cmd): a REPRODUCTION, C-BIND against the stored S1 references; NOT the 139 production, whose seeds
 #: wait on S1 admission and step 2b (ENSEMBLE-DECLARATION.md:169)
-SEEDS_DEFINITION = {"def": "135", "run": "reproduction: C-REPEAT against the stored S1 references (not a v2 number)",
+SEEDS_DEFINITION = {"def": "135", "run": "reproduction: C-BIND against the stored S1 references (not a v2 number)",
                     "not_139_because": "ENSEMBLE-DECLARATION.md:169: the 139 seeds wait on S1 admission and step 2b"}
 #: ENSEMBLE §1: `s1/tasks-pilot.tsv:3-9`, `s1/tasks-prod.tsv:2-17` (line 2 of tasks-pilot is CV: not a universe)
 ROSTER_LINES = ((mpt.UNI_TASKS, range(3, 10)), (PROD_TASKS, range(2, 18)))
 #: pilot-c's stage namespace, as separate pairs in this order (pilot-c's check_input_roots)
 INPUT_ROOTS = tuple(f"{mpt.S}/{d}" for d in ("inputs", "bank", "bank_detector", "inputs-flux"))
+#: seeds read only the staged central npz and background dump, both under inputs/ (read 1 of the seeds widening,
+#: MAJOR 1: a universes-only root would make a seeds run depend on directories it never reads)
+SEED_INPUT_ROOTS = (f"{mpt.S}/inputs",)
 Refused = mpt.Refused
 
 
@@ -216,9 +219,16 @@ def roster_seeds(repo, commit) -> list[tuple[str, int, str, str, list[str]]]:
     out, seen = [], set()
     for line in SEED_LINES:
         argv = mpt.task_argv(repo, commit, SEED_TASKS, line, SEEDS["writer"])
+        # the wrapper's option rules (ensemble_data.producer_args): no repeated option (as --x or --x=v) and no '--'
+        # (read 1 of the seeds widening, MINOR 4)
+        opts = [t.partition("=")[0] for t in argv if t.startswith("--")]
+        if "--" in opts or len(opts) != len(set(opts)):
+            raise Refused(f"{SEED_TASKS}:{line}: a repeated option or '--'")
         tag = mpt.option(argv, "--tag")
         if not re.fullmatch(r"S1seed[0-9]+", tag) or mpt.option(argv, "--construction") != "data":
             raise Refused(f"{SEED_TASKS}:{line}: tag {tag!r} or construction is not a data seed line")
+        if tag != f"S1seed{mpt.option(argv, '--estimator-seed')}":
+            raise Refused(f"{SEED_TASKS}:{line}: --tag {tag} does not name its --estimator-seed")
         pairs = [t for t in argv if t.startswith("--pairs=")]
         if len(pairs) != 1:
             raise Refused(f"{SEED_TASKS}:{line}: --pairs= occurs {len(pairs)} times")
@@ -263,7 +273,7 @@ def build_seeds(repo, commit, producer):
         cmd = [f"{{W}}/{mpt.WRAPPER}", "--writer", writer, "--argv-json", f"{{W}}/{base}/argv.json",
                "--reference", f"{{W}}/{ref_path}", "--expect-reference-sha256", ref_sha,
                "--table", "{TABLE}", "--dtype", DTYPE, "--out", "{OUT}", "--out-root", "{ROOT}"]
-        for r in INPUT_ROOTS:
+        for r in SEED_INPUT_ROOTS:
             cmd += ["--input-root", r]
         cmd += ["--producer-repo", "{PROD}"]
         files.update({k: json.dumps(v, indent=1, sort_keys=True) + "\n" for k, v in inputs.items()})
@@ -280,11 +290,11 @@ def build_seeds(repo, commit, producer):
     first = members[0]
     make_table = [f"{{W}}/{mpt.WRAPPER}", "--writer", writer, "--argv-json", f"{{W}}/{HERE}/tables/attempts/{first['name']}/argv.json",
                   "--table", "{TABLE}", "--make-table", "--out-root", "{ROOT}"]
-    for r in INPUT_ROOTS:
+    for r in SEED_INPUT_ROOTS:
         make_table += ["--input-root", r]
     make_table += ["--producer-repo", "{PROD}"]
     return {"schema": SCHEMA, "class": SEEDS["class"], "writer": writer, "dtype": DTYPE, "commit": commit,
-            "producer_commit": producer, "staging_root": mpt.S, "input_roots": list(INPUT_ROOTS),
+            "producer_commit": producer, "staging_root": mpt.S, "input_roots": list(SEED_INPUT_ROOTS),
             "receipt": mpt.RECEIPT, "flux_receipt": None,
             "manifest": {"path": MANIFEST, "sha256": MANIFEST_SHA},
             "fence": {"path": mpt.FENCE, "sha256": mpt.FENCE_SHA},

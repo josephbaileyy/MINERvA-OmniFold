@@ -18,7 +18,7 @@ inside a cov2d window.
 - **Producer:** the universes code set `4231b14de5ea693e92cb31b1358a816b5c2f6625`, which the table records as
   `producer_commit`.
 - **Definition:** DEF 135, the wrapper's default (`ensemble_data.py` `DEFAULT_DEFINITION`; no `--definition` in any
-  cmd), on the 135 inputs (`of_inputs_5d.npz` `07fccc1a…`, `bank/`). This is a **reproduction**: C-REPEAT against the
+  cmd), on the 135 inputs (`of_inputs_5d.npz` `07fccc1a…`, `bank/`). This is a **reproduction**: C-BIND against the
   stored references, NOT a v2 (139) number. The 139 universes' inputs exist (binding 1, ENSEMBLE-DECLARATION.md:170);
   their runs do not: ":169: Seeds and the other 168 universes wait on S1 admission and step 2b". The committed universes table is left byte-identical
   (it ran, `../arrays-a-run-20261211/`), so this README states its DEF; the seeds table carries a `definition` field.
@@ -31,11 +31,13 @@ inside a cov2d window.
   all in git.
 - **Argv:** `s1/tasks-seed.tsv:2-9` (ENSEMBLE §1), each line's `--pairs=` CUT to one `b:j` (`one_pair`: §1 "One member
   per run", pilot-c's m1 rule); the member name is `<--tag>_b<b>_j<j>`. Reads: the staged central npz (`07fccc1a…`) and
-  background dump (`2addac8f…`), each a staging RECEIPT row; no bank, relocation or read pins.
+  background dump (`2addac8f…`), each a staging RECEIPT row; no bank, relocation or read pins. Its only
+  `--input-root` is the stage's `inputs/` (`SEED_INPUT_ROOTS`); the generator refuses a repeated option or a `--tag`
+  that does not name its `--estimator-seed`.
 - **Producer:** `4231b14de5ea693e92cb31b1358a816b5c2f6625`, the universes' code set: the seed references' meta code
   digests are reproduced there (`code_set` OK on S1seed45_b1_j101, S1seed48_b11_j111, S1seed54_b20_j120), and NOT at
   pilot-c m1's `abdc88c5`. So the login's single `PRODUCER` pin holds both classes.
-- **Definition:** DEF 135 (the table's `definition` field), a **reproduction**: C-REPEAT against the stored S1
+- **Definition:** DEF 135 (the table's `definition` field), a **reproduction**: C-BIND against the stored S1
   references, NOT a v2 number. The 139 seeds wait on S1 admission and step 2b (ENSEMBLE-DECLARATION.md:169).
 - **Plan:** the universes' time limits and basis (pilot-c's data member m1 took 770/796 s, inside the 799 s basis);
   80 / 16 = 5 tasks; held 0.25 + 5 × 1.25 + 5 × 0.5 = 9.0 node-h (cap and reservation 9.5); scratch 1.25 × (85 outputs
@@ -238,7 +240,7 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
 - **Tables:** `python3 -I -B make_arrays_a_tables.py --class <universes|seeds> --repo <wt> --commit <C> --producer 4231b14de5ea693e92cb31b1358a816b5c2f6625 --out <empty dir>`,
   then copy into `tables/` and append the sha256 line. universes at C = `c524ea25…` prints
   `0d4963ac…  members=175 files=450` (two runs byte-identical; re-checked after `--class`, 2026-12-11); seeds at
-  C = `628df344…` prints `c727a797…  members=80 files=80`. The generator refuses an out dir that already holds the
+  C = `628df344…` prints `5a37ad59…  members=80 files=80` (after read 1 of the seeds widening). The generator refuses an out dir that already holds the
   table or `attempts/`.
 - **Pins:** `python3 -B fill_arrays_a_pins.py`, then `--check`.
 - **Diff:** for each pair (connect_ll5d.sh, connect_arrays_a.sh), (ll5d_login.sh, login_arrays_a.sh),

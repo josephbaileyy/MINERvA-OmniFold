@@ -55,7 +55,7 @@
 -SF_SHA=8848af732f89a4003c901ac28766711e94c1250c3d7ce52fb9437cbc1a49fbff
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=ecb43b985c2ef8f5bb510b336354de898eb3d6755a879e493bc2c5f8588bbb75
++SL_SHA=25081439b188aac7963a9d619f5c7d6cb120714eff61da5d38426b1e0dd98f94
 +SF_SHA=a3882712153553932552cc95d60ea932cce51bb451468ec79397f59f913904d8
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -317,18 +317,18 @@
 -04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv
 -c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
 +cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
-+56533d0b217a40e6ae28cfa111643b9ac072d34f1ab4cc845c654a3d9803a8e0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
++350ac43824db367370ca972a7b44d59b2389842f5819c1b30c48ec291a39adce  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 +7ac77382c20c984c19b95892336ae9c2bcee475d1cdf1900f66cb9ed034a3374  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-+e3e1ab705d3e7b34102d2fdc91141368028d623bb2ec931222043c240df5f2ad  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
++5ff656e9fbc77c5e22a8e7cd7fcadd988830dc2e0b1171991f375f1d565b5cb2  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 +18020c487a57fbd4294dadb4394e0670114cea72643bc645de8a73cb781ba156  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
-+5e4db2df76e00ee4ba28c9f358d7c4a31cb3347658b8cfa9917ef705baa05986  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
-+c727a797ed815b53e5711d8136299b2204151e3393e795a8af543beed113da3c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
++2c6c6983d8e435497ba9c5c4fd442adfd0d3f4219a362c2bfa3e9b98d930fea7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
++5a37ad597ab8b6e29f3567e0ace17e0a78e66c7f62370ad0670e66a4ebc335be  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
 +0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json
 +7c1b94e542d08f12be435906165a06c4a33cf0aa6fb2aa3542b1609d5ddb4967  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py
  108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
  fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5  nd-unfolding/ensemble/ens_capture.py
  5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f  nd-unfolding/ensemble/ens_ll5d_b.py
-@@ -155,26 +172,30 @@
+@@ -155,26 +172,33 @@
  ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
  SUMS
  # --- end BOUND
@@ -348,8 +348,11 @@
 -TABLE=$PW/tables/ll5d-launch.json:$tsha
 +TN=arrays-a-$CLS.json
 +cp "$W/$HERE/tables/$TN" "$PW/tables/$TN" && chmod 0400 "$PW/tables/$TN" || stop "copy the class table"
-+tsha=$(awk -v t="$TN" '$2 == t {print $1}' "$W/$HERE/tables/SHA256SUMS")
-+[ "$(awk -v t="$TN" '$2 == t' "$W/$HERE/tables/SHA256SUMS" | wc -l)" -eq 1 ] || stop "tables/SHA256SUMS names $TN not exactly once"
++SUMS=$W/$HERE/tables/SHA256SUMS   # one '<sha256>  <name>' line per table, each name once (run_arrays_a.SUMS_LINE)
++[ -s "$SUMS" ] && ! grep -q -v -E -x '[0-9a-f]{64}  [A-Za-z0-9_.+-]+' "$SUMS" \
++  && [ -z "$(cut -c67- "$SUMS" | sort | uniq -d)" ] || stop "tables/SHA256SUMS is not one '<sha256>  <name>' line per table"
++tsha=$(awk -v t="$TN" '$2 == t {print $1}' "$SUMS")
++[ "$(awk -v t="$TN" '$2 == t' "$SUMS" | wc -l)" -eq 1 ] || stop "tables/SHA256SUMS names $TN not exactly once"
 +(cd "$PW/tables" && printf '%s  %s\n' "$tsha" "$TN" | sha256sum -c -) || stop "the class table is not tables/SHA256SUMS' $TN line"
 +[[ $tsha =~ ^[0-9a-f]{64}$ ]] || stop "tables/SHA256SUMS names no $TN"
 +tp=$("$PYL" -I -B -c 'import json, sys; print(json.load(open(sys.argv[1]))["producer_commit"])' "$PW/tables/$TN") \
@@ -368,7 +371,7 @@
    echo "$pf"
    vals=$(printf '%s\n' "$pf" | "$PYL" -I -B -c 'import json, re, sys
  d = [json.loads(l) for l in sys.stdin if l.startswith("{\"preflight\"")]
-@@ -182,32 +203,47 @@
+@@ -182,32 +206,47 @@
  d = d[0]
  tl = re.compile(r"\d{1,2}:[0-5]\d:[0-5]\d")
  assert all(isinstance(d[k], int) and not isinstance(d[k], bool) and d[k] >= 1 for k in ("n_tasks", "array_max_concurrent", "scratch_need_kib"))
@@ -430,7 +433,7 @@
  [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
  SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)
  jobcheck() {   # jobcheck <job id> <qos> <time limit> <job name> [<array range> <throttle>]: read back, ONE record
-@@ -220,6 +256,7 @@
+@@ -220,6 +259,7 @@
    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
@@ -438,7 +441,7 @@
    if [ "$#" -eq 4 ]; then
      [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
      return 0
-@@ -229,55 +266,66 @@
+@@ -229,55 +269,66 @@
    if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
    [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
    [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [$t], not $5"
@@ -868,7 +871,7 @@
  """
  import json
  import re
-@@ -35,7 +40,12 @@
+@@ -35,8 +40,16 @@
  
  TOL_S = 5
  LANES = 4                                   # run_pilot.LANES (the test binds the two)
@@ -880,9 +883,13 @@
 +DEBUG_NAMES = {"uni": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"},
 +               "see": {"S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"}}
  LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
++#: run_arrays_a.job_names' class tag, cls[:3] (the test binds the two)
++CLASS_TAGS = {"universes": "uni", "seeds": "see"}
++ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)(?P<tag>[a-z0-9]{1,16})")
  
  
-@@ -48,7 +58,7 @@
+ class Unreadable(Exception):
+@@ -48,7 +61,7 @@
      if not m:
          raise Unreadable("no '== sacct' block with a JobID| header")
      head = m[1].split("|")
@@ -891,7 +898,7 @@
          if col not in head:
              raise Unreadable(f"the sacct header has no {col} column")
      rows = []
-@@ -83,13 +93,78 @@
+@@ -83,13 +96,78 @@
          return False
  
  
@@ -972,7 +979,7 @@
      if recs:
          path, rec = recs[0]
          names = rec.get("members")
-@@ -99,16 +174,16 @@
+@@ -99,31 +177,86 @@
          want = {n: i // LANES + 1 for i, n in enumerate(names)}
          if waves != want:
              raise Unreadable(f"{path}: its attempts' waves {waves} are not its members {LANES} at a time")
@@ -995,8 +1002,29 @@
 +    return want, len(want), None
  
  
++def one_class(rows, files):
++    """The fetch is ONE class's (read 1 of the seeds widening, MAJOR 2): every fetched record that names a class (the
++    preflight, the debug receipt and marker, each run record) names the same one, of CLASS_TAGS; and every arrays-a
++    job name in the accounting carries that class's tag. A fetch mixing classes, or a job of another class, is
++    unreadable before any wave is checked. Returns the class, or None when no record names one yet (a live fetch);
++    the job tags must then still be one."""
++    named = [d["class"] for d in files.values() if isinstance(d, dict) and "class" in d]
++    if not all(isinstance(c, str) for c in named):         # a list or number is refused, never hashed (a crash)
++        raise Unreadable(f"a fetched record's class is not a string: {named}")
++    classes = set(named)
++    if len(classes) > 1 or not classes <= set(CLASS_TAGS):
++        raise Unreadable(f"the fetched records name the classes {sorted(map(str, classes))}, not one of {sorted(CLASS_TAGS)}")
++    tags = {m["tag"] for r in rows if (m := ANY_JOB.fullmatch(r["JobName"]))}
++    want = {CLASS_TAGS[c] for c in classes}
++    if len(tags) > 1 or (want and tags - want):
++        raise Unreadable(f"the job names carry the class tags {sorted(tags)}, not the records' {sorted(want)}")
++    return classes.pop() if classes else None
++
++
  def check(text):
-@@ -117,13 +192,48 @@
+     rows, files = sacct_rows(text), fetched_files(text)
++    one_class(rows, files)
+     jobs = {}
      for r in rows:
          m = JOB.fullmatch(r["JobName"])
          if m and re.fullmatch(r"\d+(_\d+)?", r["JobID"]):
@@ -1047,7 +1075,7 @@
      for job, (row, kind) in sorted(jobs.items()):
          name, words = row["JobName"], row["State"].split()
          state = words[0] if words else ""
-@@ -137,7 +247,16 @@
+@@ -137,7 +270,16 @@
              if "gres/gpu" in r["AllocTRES"]:
                  ok = False
                  lines.append(f"FAIL {name} {job} step {r['JobID']} ({r['JobName']}) holds GPUs: {r['AllocTRES']}")
@@ -1065,7 +1093,7 @@
          live = state in LIVE
          if not live and rec is None:
              ok = False
-@@ -146,6 +265,7 @@
+@@ -146,6 +288,7 @@
              ok = False
              lines.append(f"FAIL {name} {job}: {len(steps)} steps, {count} members")
          n_waves = -(-count // LANES) if count is not None else -(-len(steps) // LANES)
@@ -1073,7 +1101,7 @@
          for w in range(n_waves):
              group = steps[w * LANES:(w + 1) * LANES]
              size = min(LANES, count - w * LANES) if count is not None else None
-@@ -160,18 +280,39 @@
+@@ -160,18 +303,39 @@
              if not group:
                  if live:
                      lines.append(f"--   {label}: not reached ({state})")
@@ -1113,7 +1141,7 @@
                      continue
                  ok = False
                  lines.append(f"FAIL {label}: only {len(group)} of {size} steps started: "
-@@ -185,6 +326,10 @@
+@@ -185,6 +349,10 @@
                  continue
              spread = (max(starts) - min(starts)).total_seconds()
              good = spread <= TOL_S
