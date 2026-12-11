@@ -311,6 +311,21 @@ def check_launch_fence(a, fence):
             real = os.path.realpath(path)
             if fenced(real, fence) or any(f.startswith(real + "/") for f in fence):
                 raise Refused(f"--{opt.replace('_', '-')} {real} lies on or contains a cov2d protected path")
+    #: read 12 (D1): the files the environment names for a process's startup (bash's BASH_ENV, sh's ENV, python's
+    #: path variables, and this interpreter's sys.path, which each member's `python -B` also starts from) lie on no
+    #: protected path, and the receipt records them. The installed toolchain itself is a ruled residual (the
+    #: director, 2026-12-11). An empty PYTHONPATH entry is the working directory.
+    env = [(name, os.environ.get(name, "")) for name in ("BASH_ENV", "ENV", "PYTHONHOME", "PYTHONUSERBASE")]
+    if "PYTHONPATH" in os.environ:
+        env += [("PYTHONPATH", p or os.getcwd()) for p in os.environ["PYTHONPATH"].split(os.pathsep)]
+    env += [("sys.path", p) for p in sys.path]
+    for name, path in env:
+        if path:
+            real = os.path.realpath(path)
+            if fenced(real, fence):
+                raise Refused(f"the environment's {name} {path} resolves to {real}, on a cov2d protected path")
+            note(path, real)
+            print(f"resolved environment: {name} {path} -> {real}", flush=True)
 
 
 def hash_pinned(real):

@@ -62,7 +62,10 @@ replicas validated against pilot-c's set-A m1:
     is what the login's `git worktree add` writes, and the shell twin of the wrapper's later `check_git_dirs`
     (reads 6-9, D1). Every git call in the job script runs as the wrapper's `bounded_git()` does
     (`ensemble_data.py:374-393`): no inherited `GIT_*` variable, no system or global config, an empty `HOME`, so
-    no account `~/.gitconfig` can include another file or run a hook before the runner (read 11).
+    no account `~/.gitconfig` can include another file or run a hook before the runner (read 11). The wrapper's
+    `.git/config` may hold only the keys a fresh `git clone` and `git worktree add` write (an allowlist of
+    `core.*` format keys, `remote.origin.url/fetch`, `branch.*.remote/merge`), so it names no outside file, such as
+    a `core.excludesFile` (read 12). The ROOT probe before the runner runs as `python3 -I`, reading no PYTHONPATH.
   - The job script's own git and hash steps (pilot-c's order) still come before the runner's fence check. The login
     runs the same `check_launch_fence` in its preflight on the same `--wrapper`, `--producers` and `--refs`, after
     reserving `<PW>` by an exclusive mkdir and cloning the deploy fresh into it, and before it submits either job.
@@ -143,6 +146,14 @@ replicas validated against pilot-c's set-A m1:
   - the producer `nd-unfolding/s5p_numerics.py:159-162` at `abdc88c5` hashes its `--npz` and `--bkg` against
     `--expect-npz-sha256` / `--expect-bkg-sha256` before it loads them;
   - the table is re-derived and checked against its definition and input sha (`ensemble_data.py:658-663`).
+- **Residual, accepted (the director, 2026-12-11): the toolchain class.** That covers reads of the INSTALLED
+  environment by bash, python and git: the interpreter, its stdlib, site-packages and their `.pth` files, and the
+  modulefiles that the bound `setup_salloc_env.sh` activates. It also covers `BASH_ENV` at the job's own bash
+  startup, which the login checks before it submits. As mitigation, `check_launch_fence` also resolves the files
+  the environment names for a process's startup: `BASH_ENV`, `ENV`, `PYTHONHOME`, `PYTHONUSERBASE`, each
+  `PYTHONPATH` entry (an empty one is the working directory) and every `sys.path` entry. It refuses any that lies
+  on a protected path, and records each in the receipt (`resolved environment:`). It runs at the login's
+  pre-submit preflight and in each pass before any member starts (read 12).
 - Tests: class Resolved and class Runner.
   - Resolved covers: a link escaping the roots; a link onto the fence or onto `.tape`; a root outside the scratch
     tree or linked within it; a pinned read off its pin; a file replaced after its hash, or rewritten with its mtime
@@ -158,7 +169,7 @@ replicas validated against pilot-c's set-A m1:
     script on a real clone and producer worktree, through every check to the main pass's repeat-id check, and
     with each guarded path linked, a pre-existing `<PW>/main`, a producer gitfile pointing to another checkout, and
     a linked producer. It also checks that the guard's list holds no glob and that nothing before it opens a file.
-  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ and UA–UT. Read 5 dropped RD and SQ: their guards can no longer be
+  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ and UA–UX. Read 5 dropped RD and SQ: their guards can no longer be
     reached, because earlier checks (the root and fence checks, the `--opt=` refusal) refuse first.
 
 ## Two kinematics tables (D3)
@@ -234,7 +245,7 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 
 ## Evidence
 
-- `test_refree_leg.py`: the suite (96 tests). Its result at the package head is recorded in `tests-at-head.txt`.
+- `test_refree_leg.py`: the suite (97 tests). Its result at the package head is recorded in `tests-at-head.txt`.
 - `mutants-refree-leg.txt`: every mutant in `mutants_refree_leg.py` on a clean mirror at the package head.
 - `capgate.json`: the cap gate's record.
 - `read-1/`: the first second read and its dispositions. codex-school stopped at its credit limit with no report.
@@ -255,3 +266,4 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
   rule) at b1ef9e33, and its dispositions.
 - `read-11/`: the read of read 10's fixes (codex-school2 gpt-6.2-sol, high, after codex-school ran out of credits)
   at e8ce37a6, and its dispositions.
+- `read-12/`: the read of read 11's fixes (codex-school2 gpt-6.2-sol, high) at ee325c62, and its dispositions.

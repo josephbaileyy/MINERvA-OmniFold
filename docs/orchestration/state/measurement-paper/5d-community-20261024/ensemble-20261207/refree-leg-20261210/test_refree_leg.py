@@ -883,6 +883,31 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
                     rr.check_launch_fence(a, [entry])
             rr.check_launch_fence(a, [str(self.d / "fenced0")])
         a = types.SimpleNamespace(wrapper=self.w, producers=self.d / "pw/producers", refs=None, root=None, main_root=None)
+        fz = self.d / "fenced0"                                         # read 12 (D1): the environment's startup files
+        (fz / "lib").mkdir(parents=True)
+        for name, value in (("BASH_ENV", f"{fz}/env.sh"), ("ENV", str(fz)), ("PYTHONHOME", f"{fz}/lib"),
+                            ("PYTHONUSERBASE", str(fz)), ("PYTHONPATH", f"/usr/lib:{fz}/lib")):
+            with unittest.mock.patch.dict(os.environ, {name: value}):
+                with self.assertRaisesRegex(rr.Refused, f"the environment's {name} .* on a cov2d protected path"):
+                    rr.check_launch_fence(a, [str(fz)])
+        cwd = os.getcwd()
+        try:
+            os.chdir(fz / "lib")
+            with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": "/usr/lib:"}):  # an empty entry: the cwd
+                with self.assertRaisesRegex(rr.Refused, "the environment's PYTHONPATH .* on a cov2d protected path"):
+                    rr.check_launch_fence(a, [str(fz)])
+        finally:
+            os.chdir(cwd)
+        with unittest.mock.patch.object(sys, "path", [*sys.path, f"{fz}/lib"]):
+            with self.assertRaisesRegex(rr.Refused, "the environment's sys.path .* on a cov2d protected path"):
+                rr.check_launch_fence(a, [str(fz)])
+        rr.RESOLVED.clear()
+        with unittest.mock.patch.dict(os.environ, {"BASH_ENV": f"{self.d}/env.sh"}), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            rr.check_launch_fence(a, [str(fz)])                         # off the fence: recorded and printed
+        self.assertEqual(rr.RESOLVED[f"{self.d}/env.sh"], os.path.realpath(f"{self.d}/env.sh"))
+        self.assertIn(f"resolved environment: BASH_ENV {self.d}/env.sh -> ", out.getvalue())
+        self.assertIn("resolved environment: sys.path ", out.getvalue())
         for entry in ("bound.sha256", "repeat.jobid", "logs/x"):    # read 10 (D1): <PW>'s own files, beside deploy
             with self.assertRaisesRegex(rr.Refused, f"--launch directory {self.d}/pw lies on or contains"):
                 rr.check_launch_fence(a, [str(self.d / "pw" / entry)])
@@ -1635,6 +1660,33 @@ class Shell(unittest.TestCase):
         self.assertEqual(set(re.findall(r"\$\(([^)]*)\)", text)), {"hostname", "date -u +%FT%TZ"}, text)
         self.assertFalse(set(text) & set("`<"), text)
 
+    def test_a_fresh_clone_writes_only_allowed_config_keys(self):
+        # read 12 (D1): the job script refuses a wrapper config key outside its allowlist; the keys `git clone` and
+        # `git worktree add` write (as the login runs them) all pass it, so the real launch is not refused
+        text = (HERE / "sbatch_refree.sh").read_text()
+        ok = [l for l in text.splitlines() if l.startswith(("ok=", "ok+="))]
+        self.assertEqual(len(ok), 2, ok)
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d).resolve()
+            env = {"PATH": os.environ["PATH"], "HOME": str(d), "GIT_CONFIG_NOSYSTEM": "1"}
+            git = lambda *a: subprocess.run(["git", *a], env=env, check=True, capture_output=True, text=True).stdout  # noqa: E731
+            git("init", "-q", str(d / "src"))
+            (d / "src/f").write_text("x\n")
+            git("-C", str(d / "src"), "add", "f")
+            git("-C", str(d / "src"), "-c", "user.name=t", "-c", "user.email=t@t.invalid", "commit", "-q", "-m", "t")
+            git("clone", "--quiet", str(d / "src"), str(d / "w"))
+            git("-C", str(d / "w"), "worktree", "add", "--quiet", "--detach", str(d / "p"), "HEAD")
+            keys = git("config", "--file", str(d / "w/.git/config"), "--name-only", "--list").split()
+            self.assertIn("remote.origin.url", keys)
+            check = "\n".join([*ok, 'for k in "$@"; do [[ $k =~ $ok ]] || { echo "BAD $k"; exit 1; }; done; echo ALL'])
+            r = subprocess.run(["bash", "-c", check, "_", *keys], capture_output=True, text=True)
+            self.assertEqual(r.stdout.strip(), "ALL", r.stdout)
+            r = subprocess.run(["bash", "-c", check, "_", "core.excludesfile"], capture_output=True, text=True)
+            self.assertEqual(r.stdout.strip(), "BAD core.excludesfile")
+        probe = [l for l in text.splitlines() if "import ROOT" in l and not l.startswith("#")]
+        self.assertEqual(len(probe), 1, probe)
+        self.assertTrue(probe[0].startswith("python3 -I -c 'import ROOT'"), probe)    # read 12: no PYTHONPATH read
+
     def test_the_job_script_follows_no_link_under_pw(self):
         # reads 6-8 (2026-12-11, D1): before its first read, no link at <PW>, the deploy, the wrapper, its .git,
         # bound.sha256, repeat.jobid or logs (no glob before those checks); <PW>/<pass> is new; each producer is no
@@ -1715,6 +1767,10 @@ class Shell(unittest.TestCase):
             (w / ".git/config").write_text(cfg + f"[include]\n\tpath = {other}/.git/config\n")
             r = run()
             self.assertIn("includes another file, sets a worktree or an fsmonitor", r.stdout)
+            (w / ".git/config").write_text(cfg + f"[core]\n\texcludesFile = {other}/ignore\n")   # read 12: a key a
+            r = run()                                                  # fresh clone does not write
+            self.assertIn("sets core.excludesfile, a key a fresh clone does not write", r.stdout)
+            self.assertNotIn("wrapper head=", r.stdout)
             (w / ".git/config").write_text(cfg)
             (w / ".git/config.worktree").write_text(f"[include]\n\tpath = {other}/.git/config\n")   # read 10
             r = run()
@@ -1735,16 +1791,21 @@ class Shell(unittest.TestCase):
             (d / "fsm.sh").chmod(0o755)
             (d / "inc").write_text(f"[core]\n\tfsmonitor = {d}/fsm.sh\n")
             (home / ".gitconfig").write_text(f"[include]\n\tpath = {d}/inc\n")
-            hostile = {**env, "HOME": str(home), "GIT_DIR": str(other / ".git")}
-            del hostile["GIT_CONFIG_NOSYSTEM"]
-            r = subprocess.run(["bash", str(HERE / "sbatch_refree.sh"), str(pw), m, "main", "r1", "t.json"],
-                               capture_output=True, text=True, env=hostile)
+            job = lambda e: subprocess.run(["bash", str(HERE / "sbatch_refree.sh"), str(pw), m, "main", "r1", "t.json"],  # noqa: E731
+                                           capture_output=True, text=True, env=e)
+            hostile = {k: v for k, v in env.items() if k != "GIT_CONFIG_NOSYSTEM"} | {"HOME": str(home)}
+            r = job(hostile)                                           # read 12: the account's config alone (US)
+            self.assertIn(f"producer {m} head={m}", r.stdout, r.stdout + r.stderr)
+            self.assertFalse(mark.exists(), "the job script's git ran the account's fsmonitor")
+            subprocess.run(["git", "-C", str(w), "status", "--porcelain"], capture_output=True, env=hostile)
+            self.assertTrue(mark.exists(), "plain git must run the hostile fsmonitor, or this case tests nothing")
+            mark.unlink()
+            r = job({**env, "GIT_DIR": str(other / ".git")})          # an inherited GIT_* variable alone (UT)
             self.assertIn(f"wrapper head={m} porcelain=[]", r.stdout, r.stdout + r.stderr)
             self.assertIn(f"producer {m} head={m}", r.stdout)
-            self.assertFalse(mark.exists(), "the job script's git ran the account's fsmonitor")
-            subprocess.run(["git", "-C", str(w), "status", "--porcelain"], capture_output=True,   # the control
-                           env={**hostile, "GIT_DIR": str(w / ".git")})
-            self.assertTrue(mark.exists(), "plain git must run the hostile fsmonitor, or this case tests nothing")
+            control = subprocess.run(["git", "-C", str(w), "rev-parse", "HEAD"], capture_output=True, text=True,
+                                     env={**env, "GIT_DIR": str(other / ".git")})
+            self.assertNotEqual(control.stdout.strip(), m, "GIT_DIR must redirect plain git, or this case tests nothing")
             prod.rename(d / "prod-real")                               # a linked producer directory
             prod.symlink_to(d / "prod-real")
             r = run()
