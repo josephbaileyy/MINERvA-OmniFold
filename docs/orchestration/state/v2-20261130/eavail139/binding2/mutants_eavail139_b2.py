@@ -424,7 +424,7 @@ MUTANTS = [
     ('fill', 'RL2_ZERO_RSS_DIVIDES', '    if not mem or not rss[0]:', '    if not mem:', 'test_the_memory_rows_are_the_diag_jobs_batch_step'),
     ('job', 'R1_B2_EXEMPT_UNREAD_ACCEPTED', '    miss = [p for p in exempt if p not in seen]', '    miss = []', 'test_b2_an_exempt_input_the_receipt_never_reads_stops'),
     # the MINOS_0 rerun (the director, 2026-12-11, EAVAIL139-BINDING-2.md 10.13)
-    ('fill', 'RR_CAP_NOT_RAISED', '    if spent + limit_s > RERUN_CAP_S:\n', '    if spent + limit_s > CAP_S:\n', 'test_rerun_fills_par_1_its_limit_keep_bytes_and_the_pilots_env_sha'),
+    ('fill', 'RR_CAP_NOT_RAISED', '    if spent + limit_s + RERUN_OVERRUN_S > RERUN_CAP_S:\n', '    if spent + limit_s + RERUN_OVERRUN_S > CAP_S:\n', 'test_rerun_fills_par_1_its_limit_keep_bytes_and_the_pilots_env_sha'),
     ('fill', 'RR_RELEASE_JOB_NOT_CHARGED', 'RERUN_SPENT_RECEIPTS = [*RELEASE_SPENT_RECEIPTS, f"{RELEASE_JOB}/sacct-job.txt"]', 'RERUN_SPENT_RECEIPTS = list(RELEASE_SPENT_RECEIPTS)', 'test_a_rerun_past_the_raised_cap_refuses_and_the_boundary_fills'),
     ('fill', 'RR_LSTAT_TOOL_UNPINNED', 'RERUN_FIXED = [*RELEASE_FIXED, "eavail139_lstat.py"]', 'RERUN_FIXED = list(RELEASE_FIXED)', 'test_rerun_pins_both_tools_its_config_and_every_spent_row'),
     ('fill', 'RR_SHAPE_NOT_CHECKED', '        if phase == "rerun":\n            release_cfg_ok(c, e, mk, bdir, "rerun")', '        if False:\n            release_cfg_ok(c, e, mk, bdir, "rerun")', 'test_a_rerun_config_outside_the_rerun_shape_refuses'),
@@ -459,6 +459,7 @@ MUTANTS = [
     ('fill', 'RR_STDOUT_NOT_REQUIRED', '\'"lstat-after-$e.json" "lstat-before-$e.stdout.txt" \'', '\'"lstat-after-$e.json" \'', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
     ('fill', 'RR_FC_FIRST_SAMPLE_PARTIAL', '"before": lst, "after": lst, "atime_changed": False,', '"before": rows[0]["before"], "after": lst, "atime_changed": rows[0]["atime_changed"],', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
     ('fill', 'RR_STDERR_NOT_REQUIRED', """'"lstat-after-$e.stdout.txt" "lstat-before-$e.stderr.txt" '""", """'"lstat-after-$e.stdout.txt" '""", 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_NO_OVERRUN_ROOM', '    if spent + limit_s + RERUN_OVERRUN_S > RERUN_CAP_S:\n', '    if spent + limit_s > RERUN_CAP_S:\n', 'test_the_rerun_spent_is_every_job_so_far_and_needs_the_raised_cap'),
     ('fill', 'RR_SUMS_WITHOUT_STEPS_JSON', '''"sys.exit(1 if bad else 0)' steps.json preflight.json"))''', '''"sys.exit(1 if bad else 0)' preflight.json"))''', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
     ('fill', 'RR_ROW_NOT_THE_PRICED_BYTES', '        if dict(spins).get(rel_row) != hashlib.sha256(data).hexdigest():', '        if False:', 'test_the_release_row_is_checked_on_the_bytes_that_were_priced'),
 ]

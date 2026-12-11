@@ -1181,9 +1181,10 @@ records are in `reads/release-read-{1,2,3,4}/`.
     ratio receipt or `steps.json`. It is the race class under the single-user condition, the same ruling as the
     consumes interval. The gap is pre-existing in release's fetch, under which MINOS_1 was RELEASED. A real pin or
     step failure still STOPs the driver before `RESULT ok`. The director restates it in the GO.
-  - **Post-v2 hardening (director 12-11), every phase:** the fetch cross-checks the evidence records against each
-    other (pins-check digest vs the config, the ratio receipt's npz identity vs the lstat receipts, steps.json vs
-    the RESULT line).
+  - **Post-v2 hardening, NOT in this package (director 12-11), every phase:** make the fetch cross-check the
+    evidence records against each other (pins-check digest vs the config, the ratio receipt's npz identity vs the
+    lstat receipts, steps.json vs the RESULT line). Today `EVIDENCE OK` checks receipt structure, the out_field
+    digests and the RESULT line against the config's step names only; it does NOT do these cross-checks (read rr0-8).
   - The rerun fetch's SHA256SUMS check also requires `steps.json` (read rr0-5), both stdout transcripts (rr0-6) and
     both stderr transcripts (rr0-7).
   - Both receipts and both stdout transcripts are fetched (`lstat-{before,after}-<E>.json`,
@@ -1194,12 +1195,16 @@ records are in `reads/release-read-{1,2,3,4}/`.
   - LIMIT 00:50:00 (3000 s), sized from release 63009841's measured MINOS_0 verify, 1092.0 s (its driver log):
     1092 + 6 (check) + 885 (the diag's ratio bound) = 1983 s; × 1.4 = 2776 s; rounded up to 3000 s, a 51% margin.
   - Cap: pilot 1 + pilot 2 + prod + diag + release (1220) = 6565 node-s spent. The release row is checked to be job
-    63009841's (eav139_b2rl) on the same bytes that were priced and pinned. Reserved: 6565 + 3000 = 9565 ≤ RERUN_CAP_S 9600, the binding cap the director raised for this rerun
-    (from 7848; first to 9565, then to 9600 so the overrun below cannot breach it, the director 2026-12-11). `rerun_cap_gate` refuses one node-second over. The old cap cannot hold it, and a test checks that.
-  - The CHARGED time can pass the reservation. Slurm ended the release job 20 s past its limit (1220 for 1200), so a
-    rerun that hits its own limit would be charged about 3020 s, for a total near 9585, inside the 9600 cap (35 node-s
-    of room after the reservation). The 35 s is an estimate of the overrun from one observed TIMEOUT; the gate bounds
-    the reservation only. A charge over 3035 s (more than 35 s past the limit) would pass 9600 (read rr0-5).
+    63009841's (eav139_b2rl) on the same bytes that were priced and pinned. Reserved: 6565 + 3000 = 9565 node-s, plus
+    RERUN_OVERRUN_S = 120 s of termination overrun = 9685 ≤ RERUN_CAP_S 9900. The cap history: the director raised
+    it 7848 → 9565 → 9600 (2026-12-11); eav139 raised it to 9900 after read rr0-8 (caps are runaway guards that we
+    raise ourselves, Joseph 12-10; the director is informed at PR:head). `rerun_cap_gate` refuses one node-second
+    over (limit + overrun room). The old cap cannot hold it, and a test checks that.
+  - The CHARGED time can pass the limit. Slurm ended the release job 20 s past its limit (1220 for 1200), and its
+    kill wait can add 30 s more. Read rr0-8 (BLOCKER) showed that 9600 left only 35 s, so a 36 s overrun would have
+    breached it. The gate now ENFORCES 120 s of overrun room (20 observed + 30 kill wait + margin). The 335 node-s
+    left after the limit cover an overrun up to 335 s. The cost is about 0.08 CPU node-h over 9600. The connect's
+    iris gate still checks the held node-h against m3246's balance at submit.
   - Memory: release's own gate (PAR 2 ≤ 27 on the diag job's measured MaxRSS), so PAR 1 fits.
   - The fetch lists the two lstat receipts as well as `ratio-<E>.json` and `pins-check.json`.
 - **Release's outputs are unchanged.** `check release` still fills 9ee288fc…, `check diag` still fills 11914cce…, and
@@ -1251,8 +1256,17 @@ records are in `reads/release-read-{1,2,3,4}/`.
       equal its lstat exactly. Mutant: RR_FC_FIRST_SAMPLE_PARTIAL.
     - MAJOR 2: inside the class the director then RULED (above).
     - MINOR, fixed: the stderr transcripts are required. Mutant: RR_STDERR_NOT_REQUIRED.
-  - read 8 (HIGH) is the LAST read (director 12-11). Both ruled classes are out of its scope; only a BLOCKER outside
-    them sends the package back.
+  - read 8 (codex-school2, HIGH) was the LAST read (director 12-11; ops E06), with both ruled classes out of scope.
+    It returned REVISE:
+    - BLOCKER, fixed: the 9600 cap left 35 s for termination overrun. Now the cap is 9900 with 120 s of overrun room
+      enforced; there is a test, and the mutant RR_NO_OVERRUN_ROOM.
+    - MINOR, fixed: RR_CAP_NOT_RAISED would score INVALID on a SystemExit in the positive assertion; the test now
+      FAILs instead.
+    - MINOR, fixed: the post-v2 cross-checks read as shipped; they are now marked NOT in this package.
+    - MINOR: the read packet's checksum list held its own (empty-at-hash-time) entry. This is a packet defect, not a
+      repo one, and is recorded in the read's run.txt.
+    Under the stopping rule, a real fail-open found by the last read gets a fix, a test and a killed mutant, with no
+    further read.
 - **Before the submit:** a GO from a HIGH read of the full rerun diff at the final code head (the director's floor; reads
   2–4 at MEDIUM do not count), PR:head, cov2d's re-fence at the new M, a window token, and a director GO naming the
   sha. That GO restates both ruled race classes (the consumes interval; out/ before the driver's hash).

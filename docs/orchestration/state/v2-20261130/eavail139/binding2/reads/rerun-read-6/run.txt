@@ -1,3 +1,4 @@
+read: 6
 account: codex-school2
 model: gpt-6.2-sol
 effort: high

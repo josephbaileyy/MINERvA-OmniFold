@@ -1,3 +1,4 @@
+read: 1
 account: codex-school
 model: gpt-6.2-sol
 effort: medium
