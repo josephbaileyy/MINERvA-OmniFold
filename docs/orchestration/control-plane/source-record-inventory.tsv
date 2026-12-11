@@ -3,7 +3,7 @@ OI-200	active	NOW	declared	47422eb803029d25e992843ddd3f5fb92e65a55556c46b9273653
 OI-201	active	NOW	declared	032a6afe297e4ab4fad780a4b84a688c711dfc34951eed3bf4cf28c0907f96dc	ACTIVE — 1B staged method coverage, stage 1: the redesign's gate, decided 2026-11-04, awaits its amendment
 OI-202	active	NOW	declared	db628e17dfa7c421ecd1a0da1694ddadc2f6b626a4eda3b9afb21e92461661cc	ACTIVE — REF-G1, the 16-cell binned head-to-head: addendum A1 BOUND at M' 0bb9a1bf (#814); its run sequence is under lim
 OI-203	active	NOW	declared	438df267299e90ac0e618685993f55f261c33a97989e55efe3ce4e28f87dc316	ACTIVE — REF-C2C1, the 2D binned cross-check (c2) and the joint-test estimator (c1): step two COMPLETE 2026-11-06; read
-OI-204	active	NOW	declared	d156ee1a17151a8ca6051258449c35845ad16e509600b83671eb28d2a0ce23f3	WAITING ON A RULING — RPD-RECO, the run-period follow-ups d1 and d2: d2 STOPPED at C-E3 twice and ended there (the direc
+OI-204	retired	-	declared	e4040c59b31a07cb3038eac3382c4cb75275cf2c2c7c91e179140936e59ecf36	CLOSED 2026-12-11 — on d2's C-E3 STOP, with d1 not run (director-bailey 12-11, docs/orchestration/state/measurement-pape
 OI-205	retired	-	declared	3d377345716294770636488d86ad27120f8b3d7a89da4f31b75f474439a419c2	CLOSED 2026-11-17 — Joseph answered the framing: measurement (docs/orchestration/DECISION-20261117-joseph-note-measureme
 OI-210	deferred	-	declared	c7148ebb6c16db3ec8745a2ed87f4ec26d092fa88714e5356338907ed2d061b8	OPEN — EAVAIL139: v1 keeps every truth-E_avail result at 135 MeV (LABEL-135; DECISION-20261206-eavail139-v1-stays-135-o5
 OI-190	retired	-	declared	e214d52d14a140d0d82a31fd62930d02d508e67ba26293a2f7556450d2ed730b	CLOSED 2026-09-25
