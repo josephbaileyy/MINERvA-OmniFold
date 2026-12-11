@@ -15,6 +15,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 import shutil
 import tempfile
@@ -29,7 +30,7 @@ sys.path.insert(0, str(PKG_DIR))
 import run_arrays_a as ra  # noqa: E402
 
 CLS = "universes"
-TABLE_FILE = PKG_DIR / "tables" / ra.TABLE_NAME
+TABLE_FILE = PKG_DIR / "tables" / ra.table_name(CLS)
 PLAN_FILE = PKG_DIR / "plan.json"
 N_MEMBERS = 175
 
@@ -122,10 +123,32 @@ class Layout(Base):
 
     def test_the_class_is_frozen(self):
         self.assertEqual(ra.CLASSES, {CLS: {"n_members": N_MEMBERS, "writer": "s5p_universe",
-                                            "manifest_ensemble": "universes"}})
+                                            "manifest_ensemble": "universes"},
+                                      "seeds": {"n_members": 80, "writer": "s5p_numerics", "manifest_ensemble": "C_seed"}})
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
+
+    def test_each_class_has_its_table_and_debug_members(self):
+        for cls, spec in ra.CLASSES.items():
+            with self.subTest(cls=cls):
+                self.assertEqual(ra.table_name(cls), f"arrays-a-{cls}.json")
+                table = json.loads((PKG_DIR / "tables" / ra.table_name(cls)).read_text())
+                names = [m["name"] for m in table["members"]]
+                self.assertEqual((table["class"], len(names)), (cls, spec["n_members"]))
+                dbg = ra.DEBUG_MEMBERS[cls]
+                self.assertEqual(len(dbg), 4)
+                self.assertEqual(len(set(dbg)), 4)
+                self.assertTrue(set(dbg) <= set(names), set(dbg) - set(names))
+        # seeds: one debug member per estimator seed (tasks-seed.tsv: 4 seeds x 2 lines)
+        seeds = [re.fullmatch(r"S1seed(\d+)_b\d+_j\d+", n).group(1) for n in ra.DEBUG_MEMBERS["seeds"]]
+        self.assertEqual(sorted(seeds), ["45", "48", "51", "54"])
+
+    def test_seeds_job_names_end_see_and_differ_from_universes(self):
+        see, uni = ra.job_names("seeds"), ra.job_names(CLS)
+        self.assertEqual(see, {"debug": "ensarradbg_see", "first": "ensarra_first_see", "main": "ensarra_main_see",
+                               "repeat": "ensarra_rep_see"})
+        self.assertFalse(set(see.values()) & set(uni.values()))
 
     def test_job_names_are_four_distinct_names_of_a_new_family(self):
         names = ra.job_names(CLS)
@@ -139,19 +162,49 @@ class Layout(Base):
 # ---------------------------------------------------------------------------------------- the committed table
 
 class CommittedTable(Base):
-    def test_the_table_is_the_one_line_of_SHA256SUMS(self):
+    def test_each_class_table_is_its_one_line_of_SHA256SUMS(self):
         lines = [l.split() for l in (PKG_DIR / "tables" / "SHA256SUMS").read_text().splitlines() if l.strip()]
-        self.assertEqual(len(lines), 1)
-        table, ref = real_table()
-        self.assertEqual(lines[0], [ref["sha256"], ra.TABLE_NAME])
-        ra.committed_table(REPO, ref)
-        self.refuses(ra.committed_table, REPO, {**ref, "sha256": "0" * 64})
+        self.assertEqual(sorted(n for _, n in lines), sorted(ra.table_name(c) for c in ra.CLASSES))
+        for cls in ra.CLASSES:
+            with self.subTest(cls=cls):
+                raw = (PKG_DIR / "tables" / ra.table_name(cls)).read_bytes()
+                ref = {"sha256": sha(raw)}
+                self.assertIn([ref["sha256"], ra.table_name(cls)], lines)
+                ra.committed_table(REPO, ref, cls)
+                self.refuses(ra.committed_table, REPO, {"sha256": "0" * 64}, cls)
+                other = next(c for c in ra.CLASSES if c != cls)       # the other class's line never stands in
+                self.refuses(ra.committed_table, REPO, ref, other)
 
     def test_a_second_line_for_the_table_refuses(self):
         table, ref = real_table()
         put(self.t, f"{ra.PKG}/tables/SHA256SUMS",
-            f"{ref['sha256']}  {ra.TABLE_NAME}\n{'1' * 64}  {ra.TABLE_NAME}\n".encode())
-        self.refuses(ra.committed_table, self.t, ref)
+            f"{ref['sha256']}  {ra.table_name(CLS)}\n{'1' * 64}  {ra.table_name(CLS)}\n".encode())
+        self.refuses(ra.committed_table, self.t, ref, CLS)
+
+    def test_the_sums_file_is_one_strict_line_per_table(self):
+        """read 1 (MINOR 3): every line is '<sha256>  <name>', each name once, as the login checks it"""
+        table, ref = real_table()
+        good = (PKG_DIR / "tables" / "SHA256SUMS").read_text()
+        rel = f"{ra.PKG}/tables/SHA256SUMS"
+        put(self.t, rel, good.encode())
+        ra.committed_table(self.t, ref, CLS)
+        oline = next(l for l in good.splitlines() if not l.endswith(ra.table_name(CLS)))
+        mine = f"{ref['sha256']}  {ra.table_name(CLS)}"
+        for what, text in {"a trailing field": good.replace(mine, mine + " x"),
+                           "a one-space separator": good.replace(mine, mine.replace("  ", " ")),
+                           "the other class's line twice": good + oline + "\n",
+                           "a blank line": good.replace("\n", "\n\n", 1),
+                           "a tab separator": good.replace(mine, mine.replace("  ", "\t")),
+                           "an upper-case digest": good.replace(oline, oline.upper().replace("  ARRAYS", "  arrays")),
+                           "an empty file": ""}.items():
+            with self.subTest(what):
+                put(self.t, rel, text.encode())
+                self.refuses(ra.committed_table, self.t, ref, CLS)
+
+    def test_no_line_for_the_class_refuses(self):
+        table, ref = real_table()
+        put(self.t, f"{ra.PKG}/tables/SHA256SUMS", f"{ref['sha256']}  {ra.table_name('seeds')}\n".encode())
+        self.refuses(ra.committed_table, self.t, ref, CLS)
 
     def test_load_named_needs_path_sha_and_schema(self):
         table, ref = real_table()
@@ -606,7 +659,10 @@ class Parse(Base):
 
     def test_an_unknown_class_or_pass_is_a_usage_error(self):
         b = self.base()
-        self.usage_error(["--pass", "debug", *[x if x != CLS else "seeds" for x in b]])
+        self.usage_error(["--pass", "debug", *[x if x != CLS else "spectators" for x in b]])
+        with mock.patch.dict(os.environ, {}):
+            os.environ.pop("SLURM_ARRAY_TASK_ID", None)
+            self.assertEqual(ra.parse(["--pass", "debug", *[x if x != CLS else "seeds" for x in b]]).cls, "seeds")
         self.usage_error(["--pass", "fetch", *b])
         self.usage_error(["--pas", "debug", *b])                                  # no abbreviations
 
@@ -746,11 +802,11 @@ class Plan(Base):
         seen = []
         self.P.mkdir(parents=True, exist_ok=True)
         pw = self.t / "ps" / "pw"
-        for f in (pw / "tables" / ra.TABLE_NAME, self.W / ra.PKG / "plan.json"):
+        for f in (pw / "tables" / ra.table_name(CLS), self.W / ra.PKG / "plan.json"):
             if not f.exists() and not f.parent.is_symlink():
                 f.parent.mkdir(parents=True, exist_ok=True)
                 f.write_text("{}")
-        tp = table_path or pw / "tables" / ra.TABLE_NAME
+        tp = table_path or pw / "tables" / ra.table_name(CLS)
         pp = plan_path or self.W / ra.PKG / "plan.json"
 
         def load(spec, schema):
@@ -795,8 +851,8 @@ class Plan(Base):
         """5821e766: --table must be <pw>/tables/<TABLE_NAME> (the login's copy); off the debug pass --plan must be
         <wrapper>/<PKG>/plan.json (the deploy's committed plan)."""
         for which in ("debug", "preflight", "first", "main", "repeat"):
-            for tp in (self.t / "elsewhere" / ra.TABLE_NAME, self.t / "ps" / "pw" / "tables" / "other.json",
-                       self.t / "ps" / "pw" / ra.TABLE_NAME, self.t / "ps" / "pw2" / "tables" / ra.TABLE_NAME):
+            for tp in (self.t / "elsewhere" / ra.table_name(CLS), self.t / "ps" / "pw" / "tables" / "other.json",
+                       self.t / "ps" / "pw" / ra.table_name(CLS), self.t / "ps" / "pw2" / "tables" / ra.table_name(CLS)):
                 with self.subTest(which=which, table=str(tp)):
                     call, seen = self.gates_world(table_path=tp)
                     self.refuses(call, which, contains="table")
@@ -810,7 +866,7 @@ class Plan(Base):
         # 97cc04d2 (read 2): checked by path BEFORE any read; a symlink at or below either base refuses
         call, seen = self.gates_world()
         self.assertIsNotNone(call("debug", receipt=None))
-        tab = self.t / "ps" / "pw" / "tables" / ra.TABLE_NAME
+        tab = self.t / "ps" / "pw" / "tables" / ra.table_name(CLS)
         (self.t / "elsewhere.json").write_text("{}")
         tab.unlink()
         tab.symlink_to(self.t / "elsewhere.json")
@@ -831,7 +887,7 @@ class Plan(Base):
         plan.write_text("{}")
         tables = self.t / "ps" / "pw" / "tables"
         (self.t / "real-tables").mkdir()
-        tab.rename(self.t / "real-tables" / ra.TABLE_NAME)
+        tab.rename(self.t / "real-tables" / ra.table_name(CLS))
         tables.rmdir()
         tables.symlink_to(self.t / "real-tables")            # a symlinked tables/ dir
         call, seen = self.gates_world()
@@ -843,7 +899,7 @@ class Plan(Base):
         its base (its bytes can change through the other name); it refuses before any read."""
         call, seen = self.gates_world()
         self.assertIsNotNone(call("debug", receipt=None))
-        tab = self.t / "ps" / "pw" / "tables" / ra.TABLE_NAME
+        tab = self.t / "ps" / "pw" / "tables" / ra.table_name(CLS)
         os.link(tab, self.t / "table-2nd-link")
         for which in ("debug", "first"):
             with self.subTest(link="the table", which=which):
@@ -1270,7 +1326,7 @@ class DebugReceipt(Base):
     def submit_line(pw, m="m" * 40, tsha="t" * 64, q="debug", name="ensarradbg_uni", script=None, pas="debug"):
         return (f"sbatch --parsable -A m3246_g -C gpu -N 1 --exclusive --no-requeue -q {q} -t 00:30:00 -J {name} "
                 f"-o {pw}/logs/%x_%j.out {script or f'{pw}/job/sbatch_arrays_a.sh'} {pw} {m} {CLS} {pas} "
-                f"{pw}/tables/{ra.TABLE_NAME}:{tsha}")
+                f"{pw}/tables/{ra.table_name(CLS)}:{tsha}")
 
     def row(self, **over):
         return [[{**self.ROW, **over}[k] for k in ra.SACCT_FIELDS]]
@@ -1354,7 +1410,7 @@ class DebugReceipt(Base):
                      "plan": None, "plan_ref": None, "wrapper": self.t, "debug_plan": dplan, "n_reads": 0,
                      "members": [{"name": n} for n in ra.DEBUG_MEMBERS[CLS]]}
                 argv = ["--pass", "debug", "--class", CLS, "--pw", str(pw), "--wrapper", str(self.t), "--producer",
-                        str(self.t), "--table", f"{pw}/tables/{ra.TABLE_NAME}:{'t' * 64}"]
+                        str(self.t), "--table", f"{pw}/tables/{ra.table_name(CLS)}:{'t' * 64}"]
                 with mock.patch.object(ra, "gates", lambda a: g), mock.patch.object(ra, "mode_guard", lambda a: None), \
                         mock.patch.object(ra, "code_digests", lambda w: self.CODE), \
                         mock.patch.object(ra, "deploy_head", lambda w: "m" * 40), \
