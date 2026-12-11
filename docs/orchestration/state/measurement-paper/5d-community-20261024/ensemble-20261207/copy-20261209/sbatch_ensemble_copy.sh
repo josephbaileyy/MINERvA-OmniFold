@@ -53,9 +53,11 @@ got=$(awk 'NF == 2 && $1 ~ /^[0-9a-f]+$/ && length($1) == 64 {print $2; next} {p
       | LC_ALL=C sort | tr '\n' ' ') || stop "reading bound.sha256"
 [ "$got" = "$(printf '%s\n' $BOUND_NAMES | LC_ALL=C sort | tr '\n' ' ')" ] || stop "bound.sha256 does not list exactly the 9 bound files"
 (cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop "bound blobs differ"
+SPECS_SHA=$(awk -v f="$HERE/copy-specs.json" '$2 == f {print $1}' "$PW/bound.sha256") || stop "reading the specs digest"
+[[ $SPECS_SHA =~ ^[0-9a-f]{64}$ ]] || stop "no bound digest for copy-specs.json"
 [ -x "$PY" ] || stop "no $PY"
 spec=$("$PY" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "${CR%/*}") || stop "the class row (copy_spec.py)"
-S_stage=; S_root=; S_manifest=; S_manifest_sha256=; S_report=; S_report_sha256=; S_repeats=; S_repeats_sha256=
+S_layout=; S_stage=; S_root=; S_manifest=; S_manifest_sha256=; S_report=; S_report_sha256=; S_repeats=; S_repeats_sha256=
 S_dest_name=; S_cap_bytes=; S_hpss_dir=; S_archive_name=
 while IFS= read -r line; do
   [[ $line =~ ^S_[a-z0-9_]+=[A-Za-z0-9._/:+-]*$ ]] || stop "an unsafe spec line: $line"
@@ -72,7 +74,7 @@ case "$MODE" in
     echo "numpy $npv"
     rep=()
     [ -n "$S_repeats" ] && rep=(--repeats "$S_repeats" --expect-repeats-sha256 "$S_repeats_sha256")
-    "$PY" -I -B "$W/$HERE/ensemble_copy_list.py" --class "$C" --stage "$S_stage" --root "$S_root" \
+    "$PY" -I -B "$W/$HERE/ensemble_copy_list.py" --class "$C" --layout "$S_layout" --specs "$W/$HERE/copy-specs.json" --expect-specs-sha256 "$SPECS_SHA" --stage-root "${CR%/*}" --stage "$S_stage" --root "$S_root" \
       --manifest "$S_manifest" --expect-manifest-sha256 "$S_manifest_sha256" --report "$S_report" \
       --expect-report-sha256 "$S_report_sha256" ${rep[@]+"${rep[@]}"} --out "$PW/list.tsv" > "$out.out" 2> "$out.err"
     rc=$?
