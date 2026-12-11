@@ -814,26 +814,36 @@ class Record(unittest.TestCase):
         """Rule L07 inside the job: every attempt of a wave ends before the next wave launches. Real child processes,
         each ll5d_b row sleeping longest, stamp their end; the data central (wave 2) must launch after the last stamp,
         so its plain reads come after every member's atime guard has run (re-smoke 2, main 63020952)."""
-        stamps = tempfile.TemporaryDirectory()
-        self.addCleanup(stamps.cleanup)
-        started = {}
         waves = {a["attempt"]: a["wave"] for a in self.attempts}
-
-        def spawn(name):
-            started[name] = time.time()
-            nap = 0.8 if waves[name] == 1 else 0.05
-            end = str(Path(stamps.name) / name)
-            return subprocess.Popen([sys.executable, "-I", "-c",
-                                     f"import time; time.sleep({nap}); open({end!r}, 'w').write(repr(time.time()))"])
-
-        d, record = self.run_driver(spawn=spawn)
-        self.assertTrue(record["pass_all"])
         guarded = [a["attempt"] for a in self.attempts if a.get("writer") == "ll5d_b"]
         plain = [a["attempt"] for a in self.attempts if a.get("writer") != "ll5d_b"]
-        self.assertEqual((len(guarded), len(plain)), (3, 1))
-        last_end = max(float((Path(stamps.name) / n).read_text()) for n in guarded)
-        self.assertGreater(min(started[n] for n in plain), last_end)
-        self.assertEqual(sorted(started), sorted(waves))
+        self.assertEqual((len(guarded), len(plain), {waves[n] for n in guarded}, {waves[n] for n in plain}),
+                         (3, 1, {1}, {2}))
+        for failing_rc in (0, 3):           # a member that exits nonzero (read 12 D2) still ends before wave 2
+            with self.subTest(failing_rc=failing_rc):
+                stamps = tempfile.TemporaryDirectory()
+                self.addCleanup(stamps.cleanup)
+                procs, started, exited_at_launch = {}, {}, {}
+
+                def spawn(name):
+                    started[name] = time.time()
+                    if waves[name] == 2:    # the instant wave 2 launches: has every wave-1 process EXITED?
+                        exited_at_launch[name] = {n: procs[n].poll() for n in guarded}
+                    nap = 0.8 if waves[name] == 1 else 0.05
+                    rc = failing_rc if name == guarded[0] else 0
+                    end = str(Path(stamps.name) / name)
+                    procs[name] = subprocess.Popen([sys.executable, "-I", "-c", f"import time, sys; time.sleep({nap}); "
+                                                    f"open({end!r}, 'w').write(repr(time.time())); sys.exit({rc})"])
+                    return procs[name]
+
+                d, record = self.run_driver(spawn=spawn)
+                self.assertEqual(record["pass_all"], failing_rc == 0)
+                self.assertEqual(record["attempts"][guarded[0]]["rc"], failing_rc)
+                self.assertEqual(sorted(started), sorted(waves))
+                self.assertEqual(exited_at_launch, {plain[0]: {n: (failing_rc if n == guarded[0] else 0)
+                                                               for n in guarded}})
+                last_end = max(float((Path(stamps.name) / n).read_text()) for n in guarded)
+                self.assertGreater(min(started[n] for n in plain), last_end)
 
     def test_the_real_gate_refuses_the_extra_in_place_of_a_member(self):
         d, record = self.run_driver()
@@ -911,12 +921,23 @@ class AtimeOrder(unittest.TestCase):
                       self.row("p", 1, cmd=("--npz=/s/inputs/a.npz",)),              # a --flag=PATH value
                       self.row("p", 1, reads_receipted={"/s/inputs/a.npz": {}}),    # a recorded read only
                       self.row("p", 1, reads_hashed={"/s/bank/cv.npz": "0" * 64}),  # under the guarded row's dir
-                      self.row("p", 1, reads={"/s/inputs/a.npz": "0" * 64})):
+                      self.row("p", 1, reads={"/s/inputs/a.npz": "0" * 64}),
+                      self.row("p", 1, producer_argv=["--npz", "/s/inputs/a.npz"]),  # the writer's argv (read 12 D1)
+                      self.row("p", 1, cmd=("--npz", "/s/other/../inputs/a.npz")),  # spellings normalized
+                      self.row("p", 1, cmd=("--npz", "/s//inputs/./a.npz")),
+                      self.row("p", 1, cmd=("--input-root", "/s"))):                 # the staging root itself
             self.refused(self.guard(), plain)
+
+    def test_every_guarded_row_is_checked_not_only_the_first(self):
+        late = self.row("g2", 2, "ll5d_b", ("--x", "/s/b.npz"))
+        self.refused(self.guard(), late, self.row("p", 2, cmd=("--x", "/s/b.npz")))
+        self.check(self.guard(), late, self.row("p", 3, cmd=("--x", "/s/b.npz")))
 
     def test_disjoint_reads_and_a_sibling_prefix_are_not_shared(self):
         self.check(self.guard(), self.row("p", 1, cmd=("--npz", "/s/other/b.npz", "--input-root", "/s/inputs-flux",
                                                        "--x", "/elsewhere/inputs/a.npz")))
+        # the boundary is a path separator: /s/inputs does not hold /s/inputs-flux/f.npz (read 12 D2)
+        self.check(self.guard(cmd=("--x", "/s/inputs-flux/f.npz")), self.row("p", 1, cmd=("--input-root", "/s/inputs")))
 
     def test_a_guarded_row_without_a_staged_path_or_no_guarded_row_is_refused(self):
         self.refused(self.guard(cmd=("--npz", "/elsewhere/a.npz")), self.row("p", 2))

@@ -58,6 +58,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -285,13 +286,19 @@ def central_row(argv_rel, argv_sha, ref):
 
 
 def staged_paths(att, root):
-    """Every path under the staging root that an attempt names: each absolute token of its cmd (a --flag=PATH's value
-    too) and each key of its recorded reads. A directory stands for everything under it (an --input-root admits its
-    whole tree to the reader)."""
-    keys = [t.split("=", 1)[1] if t.startswith("--") and "=" in t else t for t in att["cmd"]]
+    """Every path under the staging root that an attempt names: each absolute token of its cmd and of its
+    producer_argv (the writer's argv behind --argv-json), a --flag=PATH's value included, and each key of its recorded
+    reads, spelled by posixpath.normpath (a `..`, `.` or `//` spelling, a trailing slash). A directory stands for
+    everything under it (an --input-root admits its whole tree to the reader). Not seen (read 12 D1; none occurs in
+    these tables): a symlink into the stage, a relative path or a placeholder that resolves into it, a path inside
+    another token form (-I/path, a comma list)."""
+    toks = [*att["cmd"], *(att.get("producer_argv") or ())]
+    keys = [t.split("=", 1)[1] if t.startswith("--") and "=" in t else t for t in toks]
     for field in ("reads", "reads_hashed", "reads_receipted"):
         keys += list(att.get(field) or ())
-    return {k.rstrip("/") for k in keys if k == root or k.startswith(root + "/")}
+    root = posixpath.normpath(root)
+    keys = [posixpath.normpath(k) for k in keys if k.startswith("/")]
+    return {k for k in keys if k == root or k.startswith(root + "/")}
 
 
 def shares(p, q):

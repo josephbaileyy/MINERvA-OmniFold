@@ -861,8 +861,9 @@ Smoke 1 never showed this class, because its data-central stopped after 7 s, bef
 **Fix (the director's ruling).** Option (1) plus a cov2d window rule. Rejected: relaxing the guard. Not chosen now:
 private staged copies, because they need a new NERSC staging write and a new fenced copy.
 - **In the job:** data-central moves to wave 2. `run_waves` launches a wave and waits on every one of its attempts
-  before it starts the next wave. Each member's guard runs inside its own process before that process exits. So every
-  guard has closed before data-central's first read.
+  before it starts the next wave. What it guarantees is process EXIT (read 12 D3): every member process has exited
+  before data-central launches. A member that reached its guard ran it with no plain reader of this job open; a member
+  that exits before its guard is a failed attempt in any case.
 - **`atime_order` (generator):** it REFUSES the tables when a row without the atime guard shares a staged path with an
   `ll5d_b` row and is not in a strictly later wave. It also refuses when a guarded row names no staged path, or when no
   row is guarded.
@@ -901,3 +902,33 @@ fetched sacct of smoke 1 (`fetch-smoke-20261211T055152Z`) and smoke 2:
 - Mutants: `centralwave` is INVALID by design (the generator refuses). The others are `atimecall`, `atimeorder`,
   `atimesame`, `atimeprefix`, `atimereads`, `atimeflag`, `atimevacuous` and `atimenone`, with `usedpw` and
   `usedpwbypass` re-anchored on re-smoke 3.
+
+## Read 12 (codex-school2 gpt-6.2-sol MEDIUM, the atime fix at 87819d0c): REVISE; the fixes
+
+Q1, the barrier in `run_waves`, and Q2, the check catching the real overlap and refusing the central in wave 1, were
+both SOUND. The reader ran the extracted check against the regenerated table.
+
+- **D1. Path spellings the check could miss.** None of them occurs in these tables: data-central's two files are also
+  named by literal keys of its `reads_receipted` and under its `--input-root`. Two are now closed:
+  - `staged_paths` reads `producer_argv`. That is the writer's argv behind `--argv-json`, where data-central's
+    `--npz`/`--bkg` actually live.
+  - It normalizes each path with `posixpath.normpath`, which handles `..`, `.`, `//` and trailing slashes.
+
+  Still not seen, and HYPOTHETICAL here:
+  - a symlink into the stage, which can't be resolved at generation time because the paths are on NERSC;
+  - a relative path or a placeholder that resolves into the stage (`{REF}` expands to `<PW>/refs`, outside it);
+  - a path inside another token form (`-I/path`, a comma list).
+
+  None of these is in this roster. Against a reader outside the job, the guard is the cov2d window rule (L07).
+- **D2. Behaviours the reader asked to pin.** Each now has a killing test and a mutant:
+  - the path-separator boundary (`/s/inputs` does not hold `/s/inputs-flux/f.npz`; mutant `atimeslash`);
+  - every guarded row is checked, not only the first (`atimefirst`);
+  - the staging root itself counts (`atimerootself`);
+  - spellings are normalized (`atimenorm`);
+  - `producer_argv` is read (`atimeargv`).
+
+  The `run_waves` test now asserts `poll()` at the instant wave 2 launches: every wave-1 process has EXITED, with its
+  rc. It runs both with every member at rc 0 and with one member exiting 3. Deferral launches no process. An exception
+  in `run_waves` leaves the function before wave 2, so neither path can launch wave 2 early.
+- **D3. The guarantee is process exit, not "the guard ran".** The wording under "Re-smoke 2" is corrected. A member that
+  exits before its guard is a failed attempt in any case.
