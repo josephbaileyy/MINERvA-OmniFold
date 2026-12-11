@@ -2,7 +2,7 @@
  "package": "copy-20261209",
  "login": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh",
  "connect": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/connect_ensemble_copy.sh",
- "login_digest": "ba07389215e3ad426c15ebed5a29141b59a940ac2e7ff80c5fa8e8db7d4c1411",
+ "login_digest": "6b970879e0d873b327c35543f13646a5fadbab3773b64d2d5a8cc6519742bdc4",
  "argv": [
   "{M}",
   "universes",
@@ -26,51 +26,60 @@
   }
  ],
  "gates": {
-  "31": "N the body of the multi-line stop() (its echo), not a gate",
-  "38": "C list mode: argument count",
-  "39": "C copy mode: argument count",
-  "40": "C hpss mode: argument count",
-  "41": "C mode is list/copy/hpss",
-  "43": "C M is 40 hex",
-  "44": "C the class is a class name",
-  "45": "C the list sha256 is 64 hex (copy/hpss)",
-  "46": "C the sums sha256 is 64 hex (hpss)",
-  "50": "S pdir: no symlink, a directory (live pscratch; local fixture)",
-  "51": "S pfile: no symlink, a regular file (live pscratch; local fixture)",
-  "53": "S CR and CR/class are not symlinks (live pscratch)",
-  "56": "S PW is new (live pscratch)",
-  "60": "S hash the list phase's list.tsv (fixture)",
-  "61": "S the list.tsv is at the GO's list sha (fixture)",
-  "65": "S hash the copy phase's COPY.SHA256SUMS (fixture)",
-  "66": "S COPY.SHA256SUMS is at the GO's sums sha (fixture)",
-  "67": "S read the copy phase's copy.out (fixture)",
-  "68": "S copy.out ends in DONE at the sums sha (fixture)",
-  "70": "S squeue",
-  "72": "S awk on squeue",
-  "73": "S no enscopy_ job: logic on the stub queue",
-  "74": "S sacct",
-  "76": "S awk on sacct",
-  "77": "S no unended cov2d job: logic on the stub sacct",
-  "78": "S lfs quota",
-  "81": "S quota parse on the OUT's lfs line",
-  "82": "S headroom rule on the OUT's lfs line",
-  "83": "S mkdir -p CR/class",
-  "84": "S PW mkdir",
-  "85": "S mkdir under PW",
-  "88": "S clone: the URL is served by the local origin/* mirror",
-  "89": "C git status/rev-parse of the clone at M",
-  "91": "C the clone is clean at M",
-  "103": "C the bound block is not empty",
-  "104": "C bound blobs (sha256sum -c) at M",
-  "105": "C copy_spec.py reads the class row",
-  "108": "C the class row has a time limit for the mode",
-  "110": "C copy the job script",
-  "112": "C the job script copy is the bound one",
-  "117": "S sbatch (emulated)",
-  "118": "S sbatch's printed id",
-  "119": "S <mode>.jobid written",
-  "120": "S scontrol show job (emulated record)",
-  "122": "S TimeLimit read back from the emulated record"
+  "80": "N the body of stop() (its echo), not a gate",
+  "86": "N the SIGPIPE trap's string (a stop call inside a trap), not a gate",
+  "89": "C list mode: argument count",
+  "90": "C copy mode: argument count",
+  "91": "C hpss mode: argument count",
+  "92": "C mode is list/copy/hpss",
+  "94": "C M is 40 hex",
+  "95": "C the class is a class name",
+  "96": "C the list sha256 is 64 hex (copy/hpss)",
+  "97": "C the sums sha256 is 64 hex (hpss)",
+  "99": "S no Slurm input variable in the login env (logic on the stub env; plant-slurm-var)",
+  "108": "S pdir: no symlink, a directory (live pscratch; local fixture)",
+  "109": "S pfile: no symlink, a regular file (live pscratch; local fixture)",
+  "111": "S CR and CR/class are not symlinks (live pscratch)",
+  "114": "S PW is new (live pscratch)",
+  "118": "S hash the list phase's list.tsv (fixture)",
+  "119": "S the list.tsv is at the GO's list sha (fixture)",
+  "123": "S hash the copy phase's COPY.SHA256SUMS (fixture)",
+  "124": "S COPY.SHA256SUMS is at the GO's sums sha (fixture)",
+  "125": "S read the copy phase's copy.out (fixture)",
+  "126": "S copy.out ends in DONE at the sums sha (fixture)",
+  "128": "S squeue under timeout -k 5",
+  "130": "S awk on squeue",
+  "131": "S no enscopy_ job: logic on the stub queue",
+  "132": "S sacct under timeout -k 5",
+  "134": "S awk on sacct",
+  "135": "S no unended cov2d job: logic on the stub sacct",
+  "136": "S lfs quota",
+  "139": "S quota parse on the OUT's lfs line",
+  "140": "S headroom rule on the OUT's lfs line",
+  "141": "S mkdir -p CR/class",
+  "142": "S PW mkdir",
+  "143": "S mkdir under PW",
+  "145": "C PW is a plain absolute path (P is committed; the class is the GO's)",
+  "149": "S clone: the URL is served by the local origin/* mirror",
+  "150": "C git status/rev-parse of the clone at M",
+  "152": "C the clone is clean at M",
+  "164": "C the bound block is not empty",
+  "165": "C bound blobs (sha256sum -c) at M",
+  "166": "C copy_spec.py reads the class row",
+  "169": "C the class row has a time limit for the mode",
+  "171": "C copy the job script",
+  "173": "C the job script copy is the bound one",
+  "179": "S scontrol show job under timeout (emulated record)",
+  "229": "S the parsed record: held, name, account, QOS, TimeLimit, one node, no array, WorkDir=PW, Licenses scratch:N (emulated record)",
+  "232": "C the job name matches NAME_RE",
+  "239": "S end line written to the connection (fd 3: the replay's pipe)",
+  "240": "S RELAYED line written to the connection (fd 3)",
+  "241": "S SUBMITTED written to the connection (fd 3)",
+  "250": "S sbatch rc (emulated)",
+  "251": "S not a cluster-routed id (emulated prints a bare id)",
+  "252": "S sbatch printed a bare job id (emulated)",
+  "253": "S <mode>.jobid written",
+  "255": "S scontrol release under timeout (emulated)"
  },
  "cases": {
   "list": {
@@ -91,7 +100,8 @@
     {
      "argv_has": [
       "-J",
-      "enscopy_list"
+      "enscopy_list",
+      "--hold"
      ],
      "flags": {
       "-q": "xfer",
@@ -101,9 +111,9 @@
     }
    ],
    "c_not_run_ok": [
-    39,
-    40,
-    41
+    90,
+    91,
+    92
    ]
   },
   "copy": {
@@ -133,7 +143,8 @@
     {
      "argv_has": [
       "-J",
-      "enscopy_copy"
+      "enscopy_copy",
+      "--hold"
      ],
      "flags": {
       "-q": "xfer",
@@ -143,9 +154,9 @@
     }
    ],
    "c_not_run_ok": [
-    38,
-    40,
-    41
+    89,
+    91,
+    92
    ]
   },
   "hpss": {
@@ -188,7 +199,8 @@
     {
      "argv_has": [
       "-J",
-      "enscopy_hpss"
+      "enscopy_hpss",
+      "--hold"
      ],
      "flags": {
       "-q": "xfer",
@@ -198,9 +210,9 @@
     }
    ],
    "c_not_run_ok": [
-    38,
-    39,
-    41
+    89,
+    90,
+    92
    ]
   },
   "plant-bound-blob": {
@@ -210,7 +222,7 @@
      "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py"
     }
    ],
-   "expect": "FAIL@L104",
+   "expect": "FAIL@L165",
    "note": "a bound file changed without a re-pin"
   },
   "plant-wrong-list-sha": {
@@ -228,7 +240,7 @@
      "content": "replay fixture list\n"
     }
    ],
-   "expect": "FAIL@L61",
+   "expect": "FAIL@L119",
    "note": "the list on pscratch is not at the GO's sha"
   },
   "plant-bad-class": {
@@ -238,7 +250,7 @@
     "list"
    ],
    "plants": [],
-   "expect": "FAIL@L44",
+   "expect": "FAIL@L95",
    "note": "the class is not a class name"
   },
   "plant-no-class-row": {
@@ -248,7 +260,7 @@
     "list"
    ],
    "plants": [],
-   "expect": "FAIL@L105",
+   "expect": "FAIL@L166",
    "note": "copy_spec.py has no row for the class"
   },
   "plant-bash-env": {
@@ -273,7 +285,7 @@
     "bogus"
    ],
    "plants": [],
-   "expect": "FAIL@L41",
+   "expect": "FAIL@L92",
    "note": "the mode/usage branch refuses"
   },
   "plant-copy-argc": {
@@ -283,7 +295,7 @@
     "copy"
    ],
    "plants": [],
-   "expect": "FAIL@L39",
+   "expect": "FAIL@L90",
    "note": "copy without the list sha"
   },
   "plant-hpss-argc": {
@@ -294,7 +306,7 @@
     "0000000000000000000000000000000000000000000000000000000000000000"
    ],
    "plants": [],
-   "expect": "FAIL@L40",
+   "expect": "FAIL@L91",
    "note": "hpss without the sums sha"
   },
   "plant-list-argc": {
@@ -305,8 +317,16 @@
     "x"
    ],
    "plants": [],
-   "expect": "FAIL@L38",
+   "expect": "FAIL@L89",
    "note": "list with an extra argument"
+  },
+  "plant-slurm-var": {
+   "env": {
+    "SBATCH_ACCOUNT": "m0000"
+   },
+   "plants": [],
+   "expect": "FAIL@L99",
+   "note": "a Slurm input variable in the login env (the siblings' gate, new in #2056)"
   }
  }
 }

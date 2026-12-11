@@ -36158,6 +36158,7 @@ docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/env-stub-nersc-logi
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/l05_env_dump.sh	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/copy.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/coverage.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/laptop-copy-781a22a0.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/ll5d-part.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/meta.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/refree.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes

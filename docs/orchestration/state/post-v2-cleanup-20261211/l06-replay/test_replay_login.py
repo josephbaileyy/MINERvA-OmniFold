@@ -336,10 +336,70 @@ class Scan(unittest.TestCase):
         text = "x \\\n  && y \\\n  || stop q\n"
         self.assertEqual(rl.scan_gates(text)[0]["span"], [1, 3])
 
+    def test_a_multi_line_quoted_command_spans_back_to_its_first_line(self):
+        # xtrace reports such a command at its FIRST line (copy_login L184-L229 at #2056's head)
+        text = ("# it's a comment, not a quote\n"
+                "f() {\n"
+                "  \"$PYL\" -c 'import sys\n"
+                "print(\"a\")' \"$1\" <<< \"$x\" \\\n"
+                "    || stop \"parse\"\n"
+                "}\n"
+                "echo \"${#A[@]} $# done\" || stop b\n")
+        self.assertEqual([(g["line"], g["span"]) for g in rl.scan_gates(text)], [(5, [3, 5]), (7, [7, 7])])
+
     def test_root_rewrite_skips_embedded_paths(self):
         s = 'P=/pscratch/a; S=$PW/refs-s7/pscratch/b; "/global/x"'
         out, n = rl.ROOT_RE["/pscratch/"].subn("R/pscratch/", s)
         self.assertEqual((n, "refs-s7/pscratch/b" in out), (1, True))
+
+
+class SlurmEmulator(unittest.TestCase):
+    """The emulated sbatch/scontrol records, run as the stubs a replay writes (no bash needed)."""
+
+    def setUp(self):
+        self.T = tempfile.mkdtemp(prefix="l06emu")
+        self.addCleanup(shutil.rmtree, self.T, True)
+        cfg = {"log": os.path.join(self.T, "stubs.jsonl"), "watch": [], "root": self.T, "url": rl.URL,
+               "clone_source": "", "real_git": "", "real_python": sys.executable, "answers": {}, "terminal": [],
+               "slurm": "emulate", "slurm_state": os.path.join(self.T, "slurm.json"), "unroot": [],
+               "trace": os.path.join(self.T, "trace.txt")}
+        rl.wr(os.path.join(self.T, "stubs.json"), json.dumps(cfg))
+        for name in ("sbatch", "scontrol"):
+            rl.write_exec(os.path.join(self.T, name), rl.STUB.format(py=sys.executable, xfd=rl.XFD, name=name,
+                                                                     cfg=os.path.join(self.T, "stubs.json")))
+
+    def call(self, name, *argv):
+        r = subprocess.run([os.path.join(self.T, name)] + list(argv), capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def record(self, *sbatch_argv):
+        jid = self.call("sbatch", "--parsable", *sbatch_argv).strip()
+        return jid, self.call("scontrol", "show", "job", jid)
+
+    def test_an_xfer_record_is_shaped_as_nersc_prints_it(self):
+        jid, rec = self.record("--hold", "-A", "m3246", "-q", "xfer", "--licenses=SCRATCH", "-t", "00:30:00",
+                               "-J", "enscopy_list", "--chdir", "/pscratch/x/pw", "job.sh")
+        lines = [l.strip() for l in rec.strip().split("\n")]
+        self.assertTrue(all(lines), "a blank line inside the record")
+        self.assertTrue(lines[0].startswith("JobId=%s " % jid))
+        toks = " ".join(l for l in lines if not l.startswith(("AdminComment=", "WorkDir=", "StdOut="))).split()
+        self.assertEqual([t for t in toks if t.startswith("Licenses=")], ["Licenses=scratch:1,u2:1,hpss:1"])
+        for t in ("JobState=PENDING", "Reason=JobHeldUser", "QOS=xfer", "Partition=cron", "NumNodes=1",
+                  "TimeLimit=00:30:00", "JobName=enscopy_list", "Account=m3246"):
+            self.assertIn(t, toks)
+        admin = [l for l in lines if l.startswith("AdminComment=")]
+        self.assertEqual(len(admin), 1)
+        self.assertEqual(json.loads(admin[0][len("AdminComment="):])["licenses"], "scratch:1,u2:1,hpss:1")
+        self.assertIn("WorkDir=/pscratch/x/pw", lines)
+
+    def test_a_gpu_record_has_no_blank_line_and_no_licenses_unless_asked(self):
+        _, rec = self.record("--hold", "-A", "m3246_g", "-q", "debug", "-C", "gpu", "-t", "00:30:00", "-J", "t", "j.sh")
+        lines = [l.strip() for l in rec.strip().split("\n")]
+        self.assertTrue(all(lines), "a blank line inside the record")
+        self.assertNotIn("Licenses=", rec)
+        self.assertNotIn("AdminComment=", rec)
+        self.assertIn("NumNodes=1-1", rec)
 
 
 if __name__ == "__main__":

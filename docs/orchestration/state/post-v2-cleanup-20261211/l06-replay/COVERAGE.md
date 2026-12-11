@@ -98,6 +98,34 @@ now L173 (`check_input_roots_p.py --ref-root "$PW/refs"`), and it PASSES where L
 (L186 tape, L189 preflight, L194 `pilot_refs.py`, and L192 Flux, which is unreachable with `FLUX_SCHEDULED=0`). The job-script
 gates (now L196/L198) are COVERED. Not modelled: the login's USED_PW list.
 
+## copy after #2056 (PRE-MERGE: PR head `781a22a046c23d4bda647677c25fc0e835439105`)
+
+#2056 rewrites copy_login.sh (`ba073892` -> `6b970879`): a Slurm-input env gate, `sbatch --hold`, a parsed
+`scontrol` record (held, name, account, QOS xfer, TimeLimit, one node, no array, WorkDir = PW, Licenses `scratch:N`),
+`scontrol release`, and a cancel by id and by this PW's workdir. The spec was re-pinned to that login. 37 gate classes
+carry over by identical line text, and 17 new lines were classified by hand: N L80 and L86, C L145 and L232, and S
+for the rest. Every `FAIL@L` and `c_not_run_ok` line was remapped the same way. The positive cases now also require
+`--hold` on the sbatch call. There is one new plant, `plant-slurm-var` (`SBATCH_ACCOUNT` set, FAIL@L99).
+
+Three kit changes were needed. Each has a test that is red on the kit before it (`2d9cbf3d`):
+- the emulated record has no whitespace-only line (Slurm prints none, and the new parse refuses one);
+- an xfer job's record is shaped as NERSC prints it: `Partition=cron`, `NumNodes=1`, the requested licence in lower
+  case plus `u2:1,hpss:1`, and an `AdminComment` JSON on its own line. The sources are the copy job 63018083's submit
+  `s.out` and the raw record quoted in copy-20261209's `test_nerscs_real_xfer_record_fields_pass`;
+- a gate's span now runs back over lines that begin inside a multi-line quote, because xtrace reports such a command
+  at its first line. Without this, copy L229 (the end of the `python -c` record parse that starts at L184) showed
+  NOT-RUN although the record parsed. The same widening applies to refree L136, ll5d-part L177 and verify-arrays
+  L82/L122/L153/L310. Each now starts at its command's first line, and no gate line moved.
+
+Laptop receipt (conda-forge bash 5.3, gawk 5.4.2), `receipts/laptop-copy-781a22a0.txt`: 13/13 MET, ALL-CASES PASS.
+list, copy and hpss are COMPLETE (held -> record parsed -> released -> SUBMITTED, tee_rc=0). Totals: C 17 COVERED + 1
+COVERED-NEG (L92, a bad mode), S 34 COVERED, none uncovered. This is advisory and pre-merge: the binding run is at
+#2056's merge M, on the VM.
+Not modelled: the real xfer record's licence order and spacing beyond the quoted record, the cancel path's
+`squeue -o '%i|%j|%T|%Z'` answer (no positive case reaches it), and a real hold or release.
+Open: verify-arrays' login changed on main (`88190fc9` -> `4947dca3`, the second-reader mode, #2052/#2054). Its spec
+still pins `88190fc9` (true at `ea6d4e4c`). It needs a re-pin before the kit can pre-fence the next verify launch.
+
 ## Read 9 (ens-build, 1121e7ab): how the kit closes B1, B3, M4, M5
 
 - **B1, a replay over a tree that is not M's.**

@@ -1,0 +1,934 @@
+HEADS advertised=238 sha256=a25169bf6d19e3b230f9c3593d0e125a7d31761e1ff89e7f017321ea91a95606 (one snapshot for every case)
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY copy-20261209 case=list sha=781a22a046c23d4bda647677c25fc0e835439105 M=781a22a046c23d4bda647677c25fc0e835439105 argv=781a22a046c23d4bda647677c25fc0e835439105 universes list
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh sha256 6b970879e0d873b3; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 15.1s rc 0
+  K0 PASS connect pins this login: SL_SHA=6b970879e0d873b3
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L89   C PASS    list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;
+  GATE L90   C NOT-RUN copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;
+  GATE L91   C NOT-RUN hpss) [ "$#" -eq 5 ] || { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>"; exit 2; } ;;
+  GATE L92   C NOT-RUN *) echo "STOP mode must be list, copy or hpss"; exit 2 ;;
+  GATE L94   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L95   C PASS    [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
+  GATE L96   C PASS    [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
+  GATE L97   C PASS    [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+  GATE L99   S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L108  S NOT-RUN pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a dire
+  GATE L109  S NOT-RUN pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a reg
+  GATE L111  S PASS    [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
+  GATE L114  S PASS    { [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }
+  GATE L118  S NOT-RUN s=$(sha256sum < "$CR/$C/list/list.tsv") || { echo "STOP cannot hash the list phase's list.tsv"; exit 2; }
+  GATE L119  S NOT-RUN [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; }
+  GATE L123  S NOT-RUN s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || { echo "STOP cannot hash the copy phase's COPY.SHA256SUMS"; 
+  GATE L124  S NOT-RUN [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"; ex
+  GATE L125  S NOT-RUN last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
+  GATE L126  S NOT-RUN [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] || { echo "STOP the copy phase did not end DONE at $SS
+  GATE L128  S PASS    sq=$($TO 20 squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L130  S PASS    nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeu
+  GATE L131  S PASS    [ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
+  GATE L132  S PASS    sa=$($TO 60 sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L134  S PASS    || stop "awk on sacct"
+  GATE L135  S PASS    [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L136  S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L139  S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L140  S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L141  S PASS    mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
+  GATE L142  S PASS    mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L143  S PASS    mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L145  C PASS    [[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
+  GATE L149  S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L150  C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L152  C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L164  C PASS    [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+  GATE L165  C PASS    (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L166  C PASS    spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (c
+  GATE L169  C PASS    [[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] || stop "no time limit for $MODE in the class row"
+  GATE L171  C PASS    cp "$W/$HERE/sbatch_ensemble_copy.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L173  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L179  S PASS    sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
+  GATE L229  S PASS    || stop "job $1's parsed record is not the requested held xfer job"
+  GATE L232  C PASS    [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L239  S PASS    echo "end=$(date -u +%FT%TZ)" || stop "the connection is gone (end)"
+  GATE L240  S PASS    echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L241  S PASS    echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L250  S PASS    [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
+  GATE L251  S PASS    [ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (scancel -M on its cluster: see the cance
+  GATE L252  S PASS    [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
+  GATE L253  S PASS    echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
+  GATE L255  S PASS    $TO 20 scontrol release "$id" || stop "release $id"
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/ensemb  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/list/deploy/wrapper checkout --qui  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/list/deploy/wrapper status --porce  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/list/deploy/wrapper rev-parse HEAD  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU-UNROOTED pyl        -I -B -S {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/list/deploy/wrapper/docs/orc  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  sbatch     --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 00:30:00 -J enscopy_list --chd  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   show job 990000001  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+jid, tl, name, pw = sys.argv[1:5]
+WHOLE = {"Command", "SubmitLine", "WorkDir  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   release 990000001  env{PYTHONPATH=/opt/nersc/pymon}
+  console tail:
+    | S_tl_copy=02:00:00
+    | S_tl_hpss=02:00:00
+    | S_tl_list=00:30:00
+    | JobId=990000001 JobName=enscopy_list Account=m3246 QOS=xfer JobState=PENDING Reason=JobHeldUser Partition=cron TimeLimit=00:30:00 NumNodes=1 Licenses=scratch:1,u2:1,hpss:1 
+    | record parsed: JobId=990000001 JobState=PENDING Reason=JobHeldUser JobName=enscopy_list Account=m3246 QOS=xfer TimeLimit=00:30:00 NumNodes=1 WorkDir={ROOT}/pscratch/sd/j/josephrb/ensemble-copy-2026120
+    | end=2026-12-11T15:52:01Z
+    | RELAYED tee_rc=0
+    | SUBMITTED list=990000001
+VERDICT COMPLETE (SUBMITTED printed, rc 0)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY copy-20261209 case=copy sha=781a22a046c23d4bda647677c25fc0e835439105 M=781a22a046c23d4bda647677c25fc0e835439105 argv=781a22a046c23d4bda647677c25fc0e835439105 universes copy 2a8a2b4a8cf3256650abb899e60daccce4f911d3d42792c988fe0cac2fbbc05c
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh sha256 6b970879e0d873b3; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 11.0s rc 0
+  K0 PASS connect pins this login: SL_SHA=6b970879e0d873b3
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L89   C NOT-RUN list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;
+  GATE L90   C PASS    copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;
+  GATE L91   C NOT-RUN hpss) [ "$#" -eq 5 ] || { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>"; exit 2; } ;;
+  GATE L92   C NOT-RUN *) echo "STOP mode must be list, copy or hpss"; exit 2 ;;
+  GATE L94   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L95   C PASS    [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
+  GATE L96   C PASS    [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
+  GATE L97   C PASS    [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+  GATE L99   S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L108  S PASS    pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a dire
+  GATE L109  S PASS    pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a reg
+  GATE L111  S PASS    [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
+  GATE L114  S PASS    { [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }
+  GATE L118  S PASS    s=$(sha256sum < "$CR/$C/list/list.tsv") || { echo "STOP cannot hash the list phase's list.tsv"; exit 2; }
+  GATE L119  S PASS    [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; }
+  GATE L123  S NOT-RUN s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || { echo "STOP cannot hash the copy phase's COPY.SHA256SUMS"; 
+  GATE L124  S NOT-RUN [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"; ex
+  GATE L125  S NOT-RUN last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
+  GATE L126  S NOT-RUN [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] || { echo "STOP the copy phase did not end DONE at $SS
+  GATE L128  S PASS    sq=$($TO 20 squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L130  S PASS    nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeu
+  GATE L131  S PASS    [ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
+  GATE L132  S PASS    sa=$($TO 60 sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L134  S PASS    || stop "awk on sacct"
+  GATE L135  S PASS    [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L136  S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L139  S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L140  S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L141  S PASS    mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
+  GATE L142  S PASS    mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L143  S PASS    mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L145  C PASS    [[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
+  GATE L149  S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L150  C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L152  C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L164  C PASS    [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+  GATE L165  C PASS    (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L166  C PASS    spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (c
+  GATE L169  C PASS    [[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] || stop "no time limit for $MODE in the class row"
+  GATE L171  C PASS    cp "$W/$HERE/sbatch_ensemble_copy.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L173  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L179  S PASS    sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
+  GATE L229  S PASS    || stop "job $1's parsed record is not the requested held xfer job"
+  GATE L232  C PASS    [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L239  S PASS    echo "end=$(date -u +%FT%TZ)" || stop "the connection is gone (end)"
+  GATE L240  S PASS    echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L241  S PASS    echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L250  S PASS    [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
+  GATE L251  S PASS    [ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (scancel -M on its cluster: see the cance
+  GATE L252  S PASS    [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
+  GATE L253  S PASS    echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
+  GATE L255  S PASS    $TO 20 scontrol release "$id" || stop "release $id"
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/ensemb  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/copy/deploy/wrapper checkout --qui  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/copy/deploy/wrapper status --porce  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/copy/deploy/wrapper rev-parse HEAD  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU-UNROOTED pyl        -I -B -S {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/copy/deploy/wrapper/docs/orc  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  sbatch     --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 02:00:00 -J enscopy_copy --chd  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   show job 990000001  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+jid, tl, name, pw = sys.argv[1:5]
+WHOLE = {"Command", "SubmitLine", "WorkDir  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   release 990000001  env{PYTHONPATH=/opt/nersc/pymon}
+  console tail:
+    | S_tl_copy=02:00:00
+    | S_tl_hpss=02:00:00
+    | S_tl_list=00:30:00
+    | JobId=990000001 JobName=enscopy_copy Account=m3246 QOS=xfer JobState=PENDING Reason=JobHeldUser Partition=cron TimeLimit=02:00:00 NumNodes=1 Licenses=scratch:1,u2:1,hpss:1 
+    | record parsed: JobId=990000001 JobState=PENDING Reason=JobHeldUser JobName=enscopy_copy Account=m3246 QOS=xfer TimeLimit=02:00:00 NumNodes=1 WorkDir={ROOT}/pscratch/sd/j/josephrb/ensemble-copy-2026120
+    | end=2026-12-11T15:52:17Z
+    | RELAYED tee_rc=0
+    | SUBMITTED copy=990000001
+VERDICT COMPLETE (SUBMITTED printed, rc 0)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY copy-20261209 case=hpss sha=781a22a046c23d4bda647677c25fc0e835439105 M=781a22a046c23d4bda647677c25fc0e835439105 argv=781a22a046c23d4bda647677c25fc0e835439105 universes hpss 2a8a2b4a8cf3256650abb899e60daccce4f911d3d42792c988fe0cac2fbbc05c 24c6e77396de14692e2adc611c7ab76bb9cb59c0b4c79670e9bb11e23468ec46
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh sha256 6b970879e0d873b3; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 11.2s rc 0
+  K0 PASS connect pins this login: SL_SHA=6b970879e0d873b3
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L89   C NOT-RUN list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;
+  GATE L90   C NOT-RUN copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;
+  GATE L91   C PASS    hpss) [ "$#" -eq 5 ] || { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>"; exit 2; } ;;
+  GATE L92   C NOT-RUN *) echo "STOP mode must be list, copy or hpss"; exit 2 ;;
+  GATE L94   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L95   C PASS    [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
+  GATE L96   C PASS    [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
+  GATE L97   C PASS    [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+  GATE L99   S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L108  S PASS    pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a dire
+  GATE L109  S PASS    pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a reg
+  GATE L111  S PASS    [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
+  GATE L114  S PASS    { [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }
+  GATE L118  S PASS    s=$(sha256sum < "$CR/$C/list/list.tsv") || { echo "STOP cannot hash the list phase's list.tsv"; exit 2; }
+  GATE L119  S PASS    [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; }
+  GATE L123  S PASS    s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || { echo "STOP cannot hash the copy phase's COPY.SHA256SUMS"; 
+  GATE L124  S PASS    [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"; ex
+  GATE L125  S PASS    last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
+  GATE L126  S PASS    [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] || { echo "STOP the copy phase did not end DONE at $SS
+  GATE L128  S PASS    sq=$($TO 20 squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L130  S PASS    nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeu
+  GATE L131  S PASS    [ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
+  GATE L132  S PASS    sa=$($TO 60 sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L134  S PASS    || stop "awk on sacct"
+  GATE L135  S PASS    [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L136  S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L139  S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L140  S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L141  S PASS    mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
+  GATE L142  S PASS    mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L143  S PASS    mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L145  C PASS    [[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
+  GATE L149  S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L150  C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L152  C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L164  C PASS    [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+  GATE L165  C PASS    (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L166  C PASS    spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (c
+  GATE L169  C PASS    [[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] || stop "no time limit for $MODE in the class row"
+  GATE L171  C PASS    cp "$W/$HERE/sbatch_ensemble_copy.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L173  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L179  S PASS    sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
+  GATE L229  S PASS    || stop "job $1's parsed record is not the requested held xfer job"
+  GATE L232  C PASS    [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L239  S PASS    echo "end=$(date -u +%FT%TZ)" || stop "the connection is gone (end)"
+  GATE L240  S PASS    echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L241  S PASS    echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L250  S PASS    [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
+  GATE L251  S PASS    [ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (scancel -M on its cluster: see the cance
+  GATE L252  S PASS    [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
+  GATE L253  S PASS    echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
+  GATE L255  S PASS    $TO 20 scontrol release "$id" || stop "release $id"
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/ensemb  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/hpss/deploy/wrapper checkout --qui  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/hpss/deploy/wrapper status --porce  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/hpss/deploy/wrapper rev-parse HEAD  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU-UNROOTED pyl        -I -B -S {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/hpss/deploy/wrapper/docs/orc  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  sbatch     --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 02:00:00 -J enscopy_hpss --chd  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   show job 990000001  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+jid, tl, name, pw = sys.argv[1:5]
+WHOLE = {"Command", "SubmitLine", "WorkDir  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   release 990000001  env{PYTHONPATH=/opt/nersc/pymon}
+  console tail:
+    | S_tl_copy=02:00:00
+    | S_tl_hpss=02:00:00
+    | S_tl_list=00:30:00
+    | JobId=990000001 JobName=enscopy_hpss Account=m3246 QOS=xfer JobState=PENDING Reason=JobHeldUser Partition=cron TimeLimit=02:00:00 NumNodes=1 Licenses=scratch:1,u2:1,hpss:1 
+    | record parsed: JobId=990000001 JobState=PENDING Reason=JobHeldUser JobName=enscopy_hpss Account=m3246 QOS=xfer TimeLimit=02:00:00 NumNodes=1 WorkDir={ROOT}/pscratch/sd/j/josephrb/ensemble-copy-2026120
+    | end=2026-12-11T15:52:33Z
+    | RELAYED tee_rc=0
+    | SUBMITTED hpss=990000001
+VERDICT COMPLETE (SUBMITTED printed, rc 0)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY copy-20261209 case=plant-bound-blob sha=781a22a046c23d4bda647677c25fc0e835439105 M=3b713bbce1e738028678de637d6e93be23fe4cb7 argv=3b713bbce1e738028678de637d6e93be23fe4cb7 universes list
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh sha256 6b970879e0d873b3; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 9.5s rc 2
+  K0 PASS connect pins this login: SL_SHA=6b970879e0d873b3
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L89   C PASS    list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;
+  GATE L90   C NOT-RUN copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;
+  GATE L91   C NOT-RUN hpss) [ "$#" -eq 5 ] || { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>"; exit 2; } ;;
+  GATE L92   C NOT-RUN *) echo "STOP mode must be list, copy or hpss"; exit 2 ;;
+  GATE L94   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L95   C PASS    [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
+  GATE L96   C PASS    [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
+  GATE L97   C PASS    [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+  GATE L99   S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L108  S NOT-RUN pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a dire
+  GATE L109  S NOT-RUN pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a reg
+  GATE L111  S PASS    [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
+  GATE L114  S PASS    { [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }
+  GATE L118  S NOT-RUN s=$(sha256sum < "$CR/$C/list/list.tsv") || { echo "STOP cannot hash the list phase's list.tsv"; exit 2; }
+  GATE L119  S NOT-RUN [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; }
+  GATE L123  S NOT-RUN s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || { echo "STOP cannot hash the copy phase's COPY.SHA256SUMS"; 
+  GATE L124  S NOT-RUN [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"; ex
+  GATE L125  S NOT-RUN last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
+  GATE L126  S NOT-RUN [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] || { echo "STOP the copy phase did not end DONE at $SS
+  GATE L128  S PASS    sq=$($TO 20 squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L130  S PASS    nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeu
+  GATE L131  S PASS    [ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
+  GATE L132  S PASS    sa=$($TO 60 sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L134  S PASS    || stop "awk on sacct"
+  GATE L135  S PASS    [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L136  S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L139  S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L140  S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L141  S PASS    mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
+  GATE L142  S PASS    mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L143  S PASS    mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L145  C PASS    [[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
+  GATE L149  S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L150  C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L152  C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L164  C PASS    [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+  GATE L165  C STOP    (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L166  C NOT-RUN spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (c
+  GATE L169  C NOT-RUN [[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] || stop "no time limit for $MODE in the class row"
+  GATE L171  C NOT-RUN cp "$W/$HERE/sbatch_ensemble_copy.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L173  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L179  S NOT-RUN sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
+  GATE L229  S NOT-RUN || stop "job $1's parsed record is not the requested held xfer job"
+  GATE L232  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L239  S NOT-RUN echo "end=$(date -u +%FT%TZ)" || stop "the connection is gone (end)"
+  GATE L240  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L241  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L250  S NOT-RUN [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
+  GATE L251  S NOT-RUN [ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (scancel -M on its cluster: see the cance
+  GATE L252  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
+  GATE L253  S NOT-RUN echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
+  GATE L255  S NOT-RUN $TO 20 scontrol release "$id" || stop "release $id"
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/ensemb  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/list/deploy/wrapper checkout --qui  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/list/deploy/wrapper status --porce  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/list/deploy/wrapper rev-parse HEAD  env{PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [90, 91, 92, 166, 169, 171, 173, 232]
+  console tail:
+    | docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py: OK
+    | docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.py: OK
+    | docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.sh: OK
+    | docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh: OK
+    | nd-unfolding/ensemble/ensemble_common.py: OK
+    | sha256sum: WARNING: 1 computed checksum did NOT match
+    | STOP bound blobs differ
+    | end=2026-12-11T15:52:47Z
+VERDICT FAIL@L165 (C gate refused: (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ")
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY copy-20261209 case=plant-wrong-list-sha sha=781a22a046c23d4bda647677c25fc0e835439105 M=781a22a046c23d4bda647677c25fc0e835439105 argv=781a22a046c23d4bda647677c25fc0e835439105 universes copy 0000000000000000000000000000000000000000000000000000000000000000
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh sha256 6b970879e0d873b3; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=6b970879e0d873b3
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L89   C NOT-RUN list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;
+  GATE L90   C PASS    copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;
+  GATE L91   C NOT-RUN hpss) [ "$#" -eq 5 ] || { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>"; exit 2; } ;;
+  GATE L92   C NOT-RUN *) echo "STOP mode must be list, copy or hpss"; exit 2 ;;
+  GATE L94   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L95   C PASS    [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
+  GATE L96   C PASS    [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
+  GATE L97   C PASS    [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+  GATE L99   S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L108  S PASS    pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a dire
+  GATE L109  S PASS    pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a reg
+  GATE L111  S PASS    [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
+  GATE L114  S PASS    { [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }
+  GATE L118  S PASS    s=$(sha256sum < "$CR/$C/list/list.tsv") || { echo "STOP cannot hash the list phase's list.tsv"; exit 2; }
+  GATE L119  S STOP    [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; }
+  GATE L123  S NOT-RUN s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || { echo "STOP cannot hash the copy phase's COPY.SHA256SUMS"; 
+  GATE L124  S NOT-RUN [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"; ex
+  GATE L125  S NOT-RUN last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
+  GATE L126  S NOT-RUN [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] || { echo "STOP the copy phase did not end DONE at $SS
+  GATE L128  S NOT-RUN sq=$($TO 20 squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L130  S NOT-RUN nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeu
+  GATE L131  S NOT-RUN [ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
+  GATE L132  S NOT-RUN sa=$($TO 60 sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L134  S NOT-RUN || stop "awk on sacct"
+  GATE L135  S NOT-RUN [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L136  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L139  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L140  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L141  S NOT-RUN mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
+  GATE L142  S NOT-RUN mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L143  S NOT-RUN mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L145  C NOT-RUN [[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
+  GATE L149  S NOT-RUN git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L150  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L152  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L164  C NOT-RUN [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+  GATE L165  C NOT-RUN (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L166  C NOT-RUN spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (c
+  GATE L169  C NOT-RUN [[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] || stop "no time limit for $MODE in the class row"
+  GATE L171  C NOT-RUN cp "$W/$HERE/sbatch_ensemble_copy.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L173  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L179  S NOT-RUN sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
+  GATE L229  S NOT-RUN || stop "job $1's parsed record is not the requested held xfer job"
+  GATE L232  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L239  S NOT-RUN echo "end=$(date -u +%FT%TZ)" || stop "the connection is gone (end)"
+  GATE L240  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L241  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L250  S NOT-RUN [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
+  GATE L251  S NOT-RUN [ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (scancel -M on its cluster: see the cance
+  GATE L252  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
+  GATE L253  S NOT-RUN echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
+  GATE L255  S NOT-RUN $TO 20 scontrol release "$id" || stop "release $id"
+  C-NOT-RUN [89, 91, 92, 145, 150, 152, 164, 165, 166, 169, 171, 173, 232]
+  console tail:
+    | env PYTHONPATH is set (ignored: every python here runs -I)
+    | host=DN0a1f6423.SUNet start=2026-12-11T15:52:54Z M=781a22a046c23d4bda647677c25fc0e835439105 class=universes mode=copy
+    | STOP the list phase's list.tsv is 2a8a2b4a8cf3256650abb899e60daccce4f911d3d42792c988fe0cac2fbbc05c, not the GO's 0000000000000000000000000000000000000000000000000000000000000000
+VERDICT FAIL@L119 (S gate refused: [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; })
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY copy-20261209 case=plant-bad-class sha=781a22a046c23d4bda647677c25fc0e835439105 M=781a22a046c23d4bda647677c25fc0e835439105 argv=781a22a046c23d4bda647677c25fc0e835439105 Universes list
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh sha256 6b970879e0d873b3; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=6b970879e0d873b3
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L89   C PASS    list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;
+  GATE L90   C NOT-RUN copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;
+  GATE L91   C NOT-RUN hpss) [ "$#" -eq 5 ] || { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>"; exit 2; } ;;
+  GATE L92   C NOT-RUN *) echo "STOP mode must be list, copy or hpss"; exit 2 ;;
+  GATE L94   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L95   C STOP    [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
+  GATE L96   C NOT-RUN [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
+  GATE L97   C NOT-RUN [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+  GATE L99   S NOT-RUN [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L108  S NOT-RUN pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a dire
+  GATE L109  S NOT-RUN pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a reg
+  GATE L111  S NOT-RUN [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
+  GATE L114  S NOT-RUN { [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }
+  GATE L118  S NOT-RUN s=$(sha256sum < "$CR/$C/list/list.tsv") || { echo "STOP cannot hash the list phase's list.tsv"; exit 2; }
+  GATE L119  S NOT-RUN [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; }
+  GATE L123  S NOT-RUN s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || { echo "STOP cannot hash the copy phase's COPY.SHA256SUMS"; 
+  GATE L124  S NOT-RUN [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"; ex
+  GATE L125  S NOT-RUN last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
+  GATE L126  S NOT-RUN [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] || { echo "STOP the copy phase did not end DONE at $SS
+  GATE L128  S NOT-RUN sq=$($TO 20 squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L130  S NOT-RUN nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeu
+  GATE L131  S NOT-RUN [ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
+  GATE L132  S NOT-RUN sa=$($TO 60 sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L134  S NOT-RUN || stop "awk on sacct"
+  GATE L135  S NOT-RUN [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L136  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L139  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L140  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L141  S NOT-RUN mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
+  GATE L142  S NOT-RUN mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L143  S NOT-RUN mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L145  C NOT-RUN [[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
+  GATE L149  S NOT-RUN git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L150  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L152  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L164  C NOT-RUN [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+  GATE L165  C NOT-RUN (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L166  C NOT-RUN spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (c
+  GATE L169  C NOT-RUN [[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] || stop "no time limit for $MODE in the class row"
+  GATE L171  C NOT-RUN cp "$W/$HERE/sbatch_ensemble_copy.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L173  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L179  S NOT-RUN sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
+  GATE L229  S NOT-RUN || stop "job $1's parsed record is not the requested held xfer job"
+  GATE L232  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L239  S NOT-RUN echo "end=$(date -u +%FT%TZ)" || stop "the connection is gone (end)"
+  GATE L240  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L241  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L250  S NOT-RUN [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
+  GATE L251  S NOT-RUN [ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (scancel -M on its cluster: see the cance
+  GATE L252  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
+  GATE L253  S NOT-RUN echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
+  GATE L255  S NOT-RUN $TO 20 scontrol release "$id" || stop "release $id"
+  C-NOT-RUN [90, 91, 92, 96, 97, 145, 150, 152, 164, 165, 166, 169, 171, 173, 232]
+  console tail:
+    | STOP the class is not a class name
+VERDICT FAIL@L95 (C gate refused: [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; })
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY copy-20261209 case=plant-no-class-row sha=781a22a046c23d4bda647677c25fc0e835439105 M=781a22a046c23d4bda647677c25fc0e835439105 argv=781a22a046c23d4bda647677c25fc0e835439105 nosuchclass list
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh sha256 6b970879e0d873b3; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 9.5s rc 2
+  K0 PASS connect pins this login: SL_SHA=6b970879e0d873b3
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L89   C PASS    list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;
+  GATE L90   C NOT-RUN copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;
+  GATE L91   C NOT-RUN hpss) [ "$#" -eq 5 ] || { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>"; exit 2; } ;;
+  GATE L92   C NOT-RUN *) echo "STOP mode must be list, copy or hpss"; exit 2 ;;
+  GATE L94   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L95   C PASS    [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
+  GATE L96   C PASS    [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
+  GATE L97   C PASS    [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+  GATE L99   S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L108  S NOT-RUN pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a dire
+  GATE L109  S NOT-RUN pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a reg
+  GATE L111  S PASS    [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
+  GATE L114  S PASS    { [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }
+  GATE L118  S NOT-RUN s=$(sha256sum < "$CR/$C/list/list.tsv") || { echo "STOP cannot hash the list phase's list.tsv"; exit 2; }
+  GATE L119  S NOT-RUN [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; }
+  GATE L123  S NOT-RUN s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || { echo "STOP cannot hash the copy phase's COPY.SHA256SUMS"; 
+  GATE L124  S NOT-RUN [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"; ex
+  GATE L125  S NOT-RUN last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
+  GATE L126  S NOT-RUN [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] || { echo "STOP the copy phase did not end DONE at $SS
+  GATE L128  S PASS    sq=$($TO 20 squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L130  S PASS    nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeu
+  GATE L131  S PASS    [ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
+  GATE L132  S PASS    sa=$($TO 60 sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L134  S PASS    || stop "awk on sacct"
+  GATE L135  S PASS    [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L136  S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L139  S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L140  S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L141  S PASS    mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
+  GATE L142  S PASS    mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L143  S PASS    mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L145  C PASS    [[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
+  GATE L149  S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L150  C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L152  C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L164  C PASS    [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+  GATE L165  C PASS    (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L166  C STOP    spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (c
+  GATE L169  C NOT-RUN [[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] || stop "no time limit for $MODE in the class row"
+  GATE L171  C NOT-RUN cp "$W/$HERE/sbatch_ensemble_copy.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L173  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L179  S NOT-RUN sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
+  GATE L229  S NOT-RUN || stop "job $1's parsed record is not the requested held xfer job"
+  GATE L232  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L239  S NOT-RUN echo "end=$(date -u +%FT%TZ)" || stop "the connection is gone (end)"
+  GATE L240  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L241  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L250  S NOT-RUN [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
+  GATE L251  S NOT-RUN [ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (scancel -M on its cluster: see the cance
+  GATE L252  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
+  GATE L253  S NOT-RUN echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
+  GATE L255  S NOT-RUN $TO 20 scontrol release "$id" || stop "release $id"
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/ensemb  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/nosuchclass/list/deploy/wrapper checkout --q  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/nosuchclass/list/deploy/wrapper status --por  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/nosuchclass/list/deploy/wrapper rev-parse HE  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU-UNROOTED pyl        -I -B -S {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/nosuchclass/list/deploy/wrapper/docs/o  env{PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [90, 91, 92, 169, 171, 173, 232]
+  console tail:
+    | docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py: OK
+    | docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.py: OK
+    | docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.sh: OK
+    | docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh: OK
+    | nd-unfolding/ensemble/ensemble_common.py: OK
+    | COPY-SPEC REFUSED: no row for class nosuchclass
+    | STOP the class row (copy_spec.py)
+    | end=2026-12-11T15:53:06Z
+VERDICT FAIL@L166 (C gate refused: spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (copy_spec.py)")
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY copy-20261209 case=plant-bash-env sha=781a22a046c23d4bda647677c25fc0e835439105 M=781a22a046c23d4bda647677c25fc0e835439105 argv=781a22a046c23d4bda647677c25fc0e835439105 universes list
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh sha256 6b970879e0d873b3; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 11.3s rc 0
+  K0 PASS connect pins this login: SL_SHA=6b970879e0d873b3
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L89   C PASS    list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;
+  GATE L90   C NOT-RUN copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;
+  GATE L91   C NOT-RUN hpss) [ "$#" -eq 5 ] || { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>"; exit 2; } ;;
+  GATE L92   C NOT-RUN *) echo "STOP mode must be list, copy or hpss"; exit 2 ;;
+  GATE L94   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L95   C PASS    [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
+  GATE L96   C PASS    [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
+  GATE L97   C PASS    [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+  GATE L99   S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L108  S NOT-RUN pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a dire
+  GATE L109  S NOT-RUN pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a reg
+  GATE L111  S PASS    [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
+  GATE L114  S PASS    { [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }
+  GATE L118  S NOT-RUN s=$(sha256sum < "$CR/$C/list/list.tsv") || { echo "STOP cannot hash the list phase's list.tsv"; exit 2; }
+  GATE L119  S NOT-RUN [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; }
+  GATE L123  S NOT-RUN s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || { echo "STOP cannot hash the copy phase's COPY.SHA256SUMS"; 
+  GATE L124  S NOT-RUN [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"; ex
+  GATE L125  S NOT-RUN last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
+  GATE L126  S NOT-RUN [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] || { echo "STOP the copy phase did not end DONE at $SS
+  GATE L128  S PASS    sq=$($TO 20 squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L130  S PASS    nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeu
+  GATE L131  S PASS    [ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
+  GATE L132  S PASS    sa=$($TO 60 sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L134  S PASS    || stop "awk on sacct"
+  GATE L135  S PASS    [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L136  S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L139  S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L140  S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L141  S PASS    mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
+  GATE L142  S PASS    mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L143  S PASS    mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L145  C PASS    [[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
+  GATE L149  S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L150  C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L152  C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L164  C PASS    [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+  GATE L165  C PASS    (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L166  C PASS    spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (c
+  GATE L169  C PASS    [[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] || stop "no time limit for $MODE in the class row"
+  GATE L171  C PASS    cp "$W/$HERE/sbatch_ensemble_copy.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L173  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L179  S PASS    sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
+  GATE L229  S PASS    || stop "job $1's parsed record is not the requested held xfer job"
+  GATE L232  C PASS    [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L239  S PASS    echo "end=$(date -u +%FT%TZ)" || stop "the connection is gone (end)"
+  GATE L240  S PASS    echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L241  S PASS    echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L250  S PASS    [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
+  GATE L251  S PASS    [ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (scancel -M on its cluster: see the cance
+  GATE L252  S PASS    [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
+  GATE L253  S PASS    echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
+  GATE L255  S PASS    $TO 20 scontrol release "$id" || stop "release $id"
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/ensemb  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/list/deploy/wrapper checkout --qui  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/list/deploy/wrapper status --porce  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/list/deploy/wrapper rev-parse HEAD  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU-UNROOTED pyl        -I -B -S {ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/list/deploy/wrapper/docs/orc  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  sbatch     --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 00:30:00 -J enscopy_list --chd  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   show job 990000001  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+jid, tl, name, pw = sys.argv[1:5]
+WHOLE = {"Command", "SubmitLine", "WorkDir  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   release 990000001  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [90, 91, 92]
+  console tail:
+    | S_tl_copy=02:00:00
+    | S_tl_hpss=02:00:00
+    | S_tl_list=00:30:00
+    | JobId=990000001 JobName=enscopy_list Account=m3246 QOS=xfer JobState=PENDING Reason=JobHeldUser Partition=cron TimeLimit=00:30:00 NumNodes=1 Licenses=scratch:1,u2:1,hpss:1 
+    | record parsed: JobId=990000001 JobState=PENDING Reason=JobHeldUser JobName=enscopy_list Account=m3246 QOS=xfer TimeLimit=00:30:00 NumNodes=1 WorkDir={ROOT}/pscratch/sd/j/josephrb/ensemble-copy-2026120
+    | end=2026-12-11T15:53:22Z
+    | RELAYED tee_rc=0
+    | SUBMITTED list=990000001
+VERDICT COMPLETE (SUBMITTED printed, rc 0)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY copy-20261209 case=plant-bad-mode sha=781a22a046c23d4bda647677c25fc0e835439105 M=781a22a046c23d4bda647677c25fc0e835439105 argv=781a22a046c23d4bda647677c25fc0e835439105 universes bogus
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh sha256 6b970879e0d873b3; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=6b970879e0d873b3
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L89   C NOT-RUN list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;
+  GATE L90   C NOT-RUN copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;
+  GATE L91   C NOT-RUN hpss) [ "$#" -eq 5 ] || { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>"; exit 2; } ;;
+  GATE L92   C STOP    *) echo "STOP mode must be list, copy or hpss"; exit 2 ;;
+  GATE L94   C NOT-RUN [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L95   C NOT-RUN [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
+  GATE L96   C NOT-RUN [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
+  GATE L97   C NOT-RUN [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+  GATE L99   S NOT-RUN [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L108  S NOT-RUN pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a dire
+  GATE L109  S NOT-RUN pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a reg
+  GATE L111  S NOT-RUN [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
+  GATE L114  S NOT-RUN { [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }
+  GATE L118  S NOT-RUN s=$(sha256sum < "$CR/$C/list/list.tsv") || { echo "STOP cannot hash the list phase's list.tsv"; exit 2; }
+  GATE L119  S NOT-RUN [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; }
+  GATE L123  S NOT-RUN s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || { echo "STOP cannot hash the copy phase's COPY.SHA256SUMS"; 
+  GATE L124  S NOT-RUN [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"; ex
+  GATE L125  S NOT-RUN last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
+  GATE L126  S NOT-RUN [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] || { echo "STOP the copy phase did not end DONE at $SS
+  GATE L128  S NOT-RUN sq=$($TO 20 squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L130  S NOT-RUN nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeu
+  GATE L131  S NOT-RUN [ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
+  GATE L132  S NOT-RUN sa=$($TO 60 sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L134  S NOT-RUN || stop "awk on sacct"
+  GATE L135  S NOT-RUN [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L136  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L139  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L140  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L141  S NOT-RUN mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
+  GATE L142  S NOT-RUN mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L143  S NOT-RUN mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L145  C NOT-RUN [[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
+  GATE L149  S NOT-RUN git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L150  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L152  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L164  C NOT-RUN [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+  GATE L165  C NOT-RUN (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L166  C NOT-RUN spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (c
+  GATE L169  C NOT-RUN [[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] || stop "no time limit for $MODE in the class row"
+  GATE L171  C NOT-RUN cp "$W/$HERE/sbatch_ensemble_copy.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L173  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L179  S NOT-RUN sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
+  GATE L229  S NOT-RUN || stop "job $1's parsed record is not the requested held xfer job"
+  GATE L232  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L239  S NOT-RUN echo "end=$(date -u +%FT%TZ)" || stop "the connection is gone (end)"
+  GATE L240  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L241  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L250  S NOT-RUN [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
+  GATE L251  S NOT-RUN [ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (scancel -M on its cluster: see the cance
+  GATE L252  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
+  GATE L253  S NOT-RUN echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
+  GATE L255  S NOT-RUN $TO 20 scontrol release "$id" || stop "release $id"
+  C-NOT-RUN [89, 90, 91, 94, 95, 96, 97, 145, 150, 152, 164, 165, 166, 169, 171, 173, 232]
+  console tail:
+    | STOP mode must be list, copy or hpss
+VERDICT FAIL@L92 (C gate refused: *) echo "STOP mode must be list, copy or hpss"; exit 2 ;;)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY copy-20261209 case=plant-copy-argc sha=781a22a046c23d4bda647677c25fc0e835439105 M=781a22a046c23d4bda647677c25fc0e835439105 argv=781a22a046c23d4bda647677c25fc0e835439105 universes copy
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh sha256 6b970879e0d873b3; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=6b970879e0d873b3
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L89   C NOT-RUN list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;
+  GATE L90   C STOP    copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;
+  GATE L91   C NOT-RUN hpss) [ "$#" -eq 5 ] || { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>"; exit 2; } ;;
+  GATE L92   C NOT-RUN *) echo "STOP mode must be list, copy or hpss"; exit 2 ;;
+  GATE L94   C NOT-RUN [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L95   C NOT-RUN [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
+  GATE L96   C NOT-RUN [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
+  GATE L97   C NOT-RUN [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+  GATE L99   S NOT-RUN [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L108  S NOT-RUN pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a dire
+  GATE L109  S NOT-RUN pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a reg
+  GATE L111  S NOT-RUN [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
+  GATE L114  S NOT-RUN { [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }
+  GATE L118  S NOT-RUN s=$(sha256sum < "$CR/$C/list/list.tsv") || { echo "STOP cannot hash the list phase's list.tsv"; exit 2; }
+  GATE L119  S NOT-RUN [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; }
+  GATE L123  S NOT-RUN s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || { echo "STOP cannot hash the copy phase's COPY.SHA256SUMS"; 
+  GATE L124  S NOT-RUN [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"; ex
+  GATE L125  S NOT-RUN last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
+  GATE L126  S NOT-RUN [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] || { echo "STOP the copy phase did not end DONE at $SS
+  GATE L128  S NOT-RUN sq=$($TO 20 squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L130  S NOT-RUN nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeu
+  GATE L131  S NOT-RUN [ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
+  GATE L132  S NOT-RUN sa=$($TO 60 sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L134  S NOT-RUN || stop "awk on sacct"
+  GATE L135  S NOT-RUN [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L136  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L139  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L140  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L141  S NOT-RUN mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
+  GATE L142  S NOT-RUN mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L143  S NOT-RUN mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L145  C NOT-RUN [[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
+  GATE L149  S NOT-RUN git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L150  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L152  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L164  C NOT-RUN [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+  GATE L165  C NOT-RUN (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L166  C NOT-RUN spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (c
+  GATE L169  C NOT-RUN [[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] || stop "no time limit for $MODE in the class row"
+  GATE L171  C NOT-RUN cp "$W/$HERE/sbatch_ensemble_copy.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L173  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L179  S NOT-RUN sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
+  GATE L229  S NOT-RUN || stop "job $1's parsed record is not the requested held xfer job"
+  GATE L232  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L239  S NOT-RUN echo "end=$(date -u +%FT%TZ)" || stop "the connection is gone (end)"
+  GATE L240  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L241  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L250  S NOT-RUN [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
+  GATE L251  S NOT-RUN [ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (scancel -M on its cluster: see the cance
+  GATE L252  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
+  GATE L253  S NOT-RUN echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
+  GATE L255  S NOT-RUN $TO 20 scontrol release "$id" || stop "release $id"
+  C-NOT-RUN [89, 91, 92, 94, 95, 96, 97, 145, 150, 152, 164, 165, 166, 169, 171, 173, 232]
+  console tail:
+    | STOP usage: <M> <class> copy <list sha256>
+VERDICT FAIL@L90 (C gate refused: copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY copy-20261209 case=plant-hpss-argc sha=781a22a046c23d4bda647677c25fc0e835439105 M=781a22a046c23d4bda647677c25fc0e835439105 argv=781a22a046c23d4bda647677c25fc0e835439105 universes hpss 0000000000000000000000000000000000000000000000000000000000000000
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh sha256 6b970879e0d873b3; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=6b970879e0d873b3
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L89   C NOT-RUN list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;
+  GATE L90   C NOT-RUN copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;
+  GATE L91   C STOP    hpss) [ "$#" -eq 5 ] || { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>"; exit 2; } ;;
+  GATE L92   C NOT-RUN *) echo "STOP mode must be list, copy or hpss"; exit 2 ;;
+  GATE L94   C NOT-RUN [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L95   C NOT-RUN [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
+  GATE L96   C NOT-RUN [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
+  GATE L97   C NOT-RUN [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+  GATE L99   S NOT-RUN [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L108  S NOT-RUN pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a dire
+  GATE L109  S NOT-RUN pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a reg
+  GATE L111  S NOT-RUN [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
+  GATE L114  S NOT-RUN { [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }
+  GATE L118  S NOT-RUN s=$(sha256sum < "$CR/$C/list/list.tsv") || { echo "STOP cannot hash the list phase's list.tsv"; exit 2; }
+  GATE L119  S NOT-RUN [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; }
+  GATE L123  S NOT-RUN s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || { echo "STOP cannot hash the copy phase's COPY.SHA256SUMS"; 
+  GATE L124  S NOT-RUN [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"; ex
+  GATE L125  S NOT-RUN last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
+  GATE L126  S NOT-RUN [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] || { echo "STOP the copy phase did not end DONE at $SS
+  GATE L128  S NOT-RUN sq=$($TO 20 squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L130  S NOT-RUN nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeu
+  GATE L131  S NOT-RUN [ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
+  GATE L132  S NOT-RUN sa=$($TO 60 sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L134  S NOT-RUN || stop "awk on sacct"
+  GATE L135  S NOT-RUN [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L136  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L139  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L140  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L141  S NOT-RUN mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
+  GATE L142  S NOT-RUN mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L143  S NOT-RUN mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L145  C NOT-RUN [[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
+  GATE L149  S NOT-RUN git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L150  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L152  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L164  C NOT-RUN [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+  GATE L165  C NOT-RUN (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L166  C NOT-RUN spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (c
+  GATE L169  C NOT-RUN [[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] || stop "no time limit for $MODE in the class row"
+  GATE L171  C NOT-RUN cp "$W/$HERE/sbatch_ensemble_copy.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L173  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L179  S NOT-RUN sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
+  GATE L229  S NOT-RUN || stop "job $1's parsed record is not the requested held xfer job"
+  GATE L232  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L239  S NOT-RUN echo "end=$(date -u +%FT%TZ)" || stop "the connection is gone (end)"
+  GATE L240  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L241  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L250  S NOT-RUN [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
+  GATE L251  S NOT-RUN [ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (scancel -M on its cluster: see the cance
+  GATE L252  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
+  GATE L253  S NOT-RUN echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
+  GATE L255  S NOT-RUN $TO 20 scontrol release "$id" || stop "release $id"
+  C-NOT-RUN [89, 90, 92, 94, 95, 96, 97, 145, 150, 152, 164, 165, 166, 169, 171, 173, 232]
+  console tail:
+    | STOP usage: <M> <class> hpss <list sha256> <sums sha256>
+VERDICT FAIL@L91 (C gate refused: hpss) [ "$#" -eq 5 ] || { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>"; exit 2; } ;;)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY copy-20261209 case=plant-list-argc sha=781a22a046c23d4bda647677c25fc0e835439105 M=781a22a046c23d4bda647677c25fc0e835439105 argv=781a22a046c23d4bda647677c25fc0e835439105 universes list x
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh sha256 6b970879e0d873b3; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=6b970879e0d873b3
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L89   C STOP    list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;
+  GATE L90   C NOT-RUN copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;
+  GATE L91   C NOT-RUN hpss) [ "$#" -eq 5 ] || { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>"; exit 2; } ;;
+  GATE L92   C NOT-RUN *) echo "STOP mode must be list, copy or hpss"; exit 2 ;;
+  GATE L94   C NOT-RUN [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L95   C NOT-RUN [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
+  GATE L96   C NOT-RUN [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
+  GATE L97   C NOT-RUN [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+  GATE L99   S NOT-RUN [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L108  S NOT-RUN pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a dire
+  GATE L109  S NOT-RUN pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a reg
+  GATE L111  S NOT-RUN [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
+  GATE L114  S NOT-RUN { [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }
+  GATE L118  S NOT-RUN s=$(sha256sum < "$CR/$C/list/list.tsv") || { echo "STOP cannot hash the list phase's list.tsv"; exit 2; }
+  GATE L119  S NOT-RUN [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; }
+  GATE L123  S NOT-RUN s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || { echo "STOP cannot hash the copy phase's COPY.SHA256SUMS"; 
+  GATE L124  S NOT-RUN [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"; ex
+  GATE L125  S NOT-RUN last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
+  GATE L126  S NOT-RUN [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] || { echo "STOP the copy phase did not end DONE at $SS
+  GATE L128  S NOT-RUN sq=$($TO 20 squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L130  S NOT-RUN nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeu
+  GATE L131  S NOT-RUN [ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
+  GATE L132  S NOT-RUN sa=$($TO 60 sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L134  S NOT-RUN || stop "awk on sacct"
+  GATE L135  S NOT-RUN [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L136  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L139  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L140  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L141  S NOT-RUN mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
+  GATE L142  S NOT-RUN mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L143  S NOT-RUN mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L145  C NOT-RUN [[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
+  GATE L149  S NOT-RUN git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L150  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L152  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L164  C NOT-RUN [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+  GATE L165  C NOT-RUN (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L166  C NOT-RUN spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (c
+  GATE L169  C NOT-RUN [[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] || stop "no time limit for $MODE in the class row"
+  GATE L171  C NOT-RUN cp "$W/$HERE/sbatch_ensemble_copy.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L173  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L179  S NOT-RUN sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
+  GATE L229  S NOT-RUN || stop "job $1's parsed record is not the requested held xfer job"
+  GATE L232  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L239  S NOT-RUN echo "end=$(date -u +%FT%TZ)" || stop "the connection is gone (end)"
+  GATE L240  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L241  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L250  S NOT-RUN [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
+  GATE L251  S NOT-RUN [ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (scancel -M on its cluster: see the cance
+  GATE L252  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
+  GATE L253  S NOT-RUN echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
+  GATE L255  S NOT-RUN $TO 20 scontrol release "$id" || stop "release $id"
+  C-NOT-RUN [90, 91, 92, 94, 95, 96, 97, 145, 150, 152, 164, 165, 166, 169, 171, 173, 232]
+  console tail:
+    | STOP usage: <M> <class> list
+VERDICT FAIL@L89 (C gate refused: list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY copy-20261209 case=plant-slurm-var sha=781a22a046c23d4bda647677c25fc0e835439105 M=781a22a046c23d4bda647677c25fc0e835439105 argv=781a22a046c23d4bda647677c25fc0e835439105 universes list
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh sha256 6b970879e0d873b3; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=6b970879e0d873b3
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L89   C PASS    list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;
+  GATE L90   C NOT-RUN copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;
+  GATE L91   C NOT-RUN hpss) [ "$#" -eq 5 ] || { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>"; exit 2; } ;;
+  GATE L92   C NOT-RUN *) echo "STOP mode must be list, copy or hpss"; exit 2 ;;
+  GATE L94   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L95   C PASS    [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
+  GATE L96   C PASS    [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
+  GATE L97   C PASS    [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+  GATE L99   S STOP    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L108  S NOT-RUN pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a dire
+  GATE L109  S NOT-RUN pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a reg
+  GATE L111  S NOT-RUN [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
+  GATE L114  S NOT-RUN { [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }
+  GATE L118  S NOT-RUN s=$(sha256sum < "$CR/$C/list/list.tsv") || { echo "STOP cannot hash the list phase's list.tsv"; exit 2; }
+  GATE L119  S NOT-RUN [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; }
+  GATE L123  S NOT-RUN s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || { echo "STOP cannot hash the copy phase's COPY.SHA256SUMS"; 
+  GATE L124  S NOT-RUN [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"; ex
+  GATE L125  S NOT-RUN last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
+  GATE L126  S NOT-RUN [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] || { echo "STOP the copy phase did not end DONE at $SS
+  GATE L128  S NOT-RUN sq=$($TO 20 squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L130  S NOT-RUN nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeu
+  GATE L131  S NOT-RUN [ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
+  GATE L132  S NOT-RUN sa=$($TO 60 sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L134  S NOT-RUN || stop "awk on sacct"
+  GATE L135  S NOT-RUN [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L136  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L139  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L140  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L141  S NOT-RUN mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
+  GATE L142  S NOT-RUN mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L143  S NOT-RUN mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L145  C NOT-RUN [[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
+  GATE L149  S NOT-RUN git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L150  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L152  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L164  C NOT-RUN [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+  GATE L165  C NOT-RUN (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L166  C NOT-RUN spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (c
+  GATE L169  C NOT-RUN [[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] || stop "no time limit for $MODE in the class row"
+  GATE L171  C NOT-RUN cp "$W/$HERE/sbatch_ensemble_copy.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L173  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L179  S NOT-RUN sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
+  GATE L229  S NOT-RUN || stop "job $1's parsed record is not the requested held xfer job"
+  GATE L232  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L239  S NOT-RUN echo "end=$(date -u +%FT%TZ)" || stop "the connection is gone (end)"
+  GATE L240  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L241  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L250  S NOT-RUN [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
+  GATE L251  S NOT-RUN [ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (scancel -M on its cluster: see the cance
+  GATE L252  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
+  GATE L253  S NOT-RUN echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
+  GATE L255  S NOT-RUN $TO 20 scontrol release "$id" || stop "release $id"
+  C-NOT-RUN [90, 91, 92, 145, 150, 152, 164, 165, 166, 169, 171, 173, 232]
+  console tail:
+    | STOP Slurm input variables in the login environment: SBATCH_ACCOUNT
+VERDICT FAIL@L99 (S gate refused: [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; })
+
+SUMMARY copy-20261209 sha=781a22a046c23d4bda647677c25fc0e835439105
+CASE list               MET  expect COMPLETE             got COMPLETE             15.1s
+CASE copy               MET  expect COMPLETE             got COMPLETE             11.0s
+CASE hpss               MET  expect COMPLETE             got COMPLETE             11.2s
+CASE plant-bound-blob   MET  expect FAIL@L165            got FAIL@L165            9.5s
+CASE plant-wrong-list-sha MET  expect FAIL@L119            got FAIL@L119            0.0s
+CASE plant-bad-class    MET  expect FAIL@L95             got FAIL@L95             0.0s
+CASE plant-no-class-row MET  expect FAIL@L166            got FAIL@L166            9.5s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             11.3s
+CASE plant-bad-mode     MET  expect FAIL@L92             got FAIL@L92             0.0s
+CASE plant-copy-argc    MET  expect FAIL@L90             got FAIL@L90             0.0s
+CASE plant-hpss-argc    MET  expect FAIL@L91             got FAIL@L91             0.0s
+CASE plant-list-argc    MET  expect FAIL@L89             got FAIL@L89             0.0s
+CASE plant-slurm-var    MET  expect FAIL@L99             got FAIL@L99             0.0s
+ALL-CASES PASS

@@ -92,9 +92,49 @@ def run(cmd, **kw):
 
 
 # --------------------------------------------------------------------------- static gate scan
+def quoted_starts(lines: list[str]) -> list[bool]:
+    """For each line, whether it begins inside a quote opened on an earlier line ('...', $'...' or "...").
+
+    xtrace gives a multi-line command the LINENO of its first line, so a gate whose command opens a quote (a
+    `python -c '...'` body) must span back to it. Heredoc bodies are skipped; a `#` that starts a word ends the line.
+    """
+    out, st, here = [], "N", None
+    for raw in lines:
+        out.append(st != "N")
+        if here is not None:
+            if raw == here:
+                here = None
+            continue
+        i, n = 0, len(raw)
+        while i < n:
+            c = raw[i]
+            if st == "S":
+                st = "N" if c == "'" else st
+            elif st in ("A", "D"):
+                if c == "\\":
+                    i += 1
+                elif c == ("'" if st == "A" else '"'):
+                    st = "N"
+            elif c == "\\":
+                i += 1
+            elif c == "'":
+                st = "A" if i and raw[i - 1] == "$" else "S"
+            elif c == '"':
+                st = "D"
+            elif c == "#" and (i == 0 or raw[i - 1] in " \t;|&("):
+                break
+            i += 1
+        m = re.search(r"<<-?\s*'?\"?([A-Za-z_][A-Za-z0-9_]*)'?\"?\s*$", raw)
+        if st == "N" and m and "<<<" not in raw:
+            here = m.group(1)
+    return out
+
+
 def scan_gates(text: str) -> list[dict]:
-    """Every gate line (1-based) with its span: the line, extended up over backslash continuations."""
+    """Every gate line (1-based) with its span: the line, extended up over backslash continuations and over lines
+    that begin inside a multi-line quote, to the line xtrace reports."""
     lines = text.split("\n")
+    inq = quoted_starts(lines)
     in_here = None
     gates = []
     for i, raw in enumerate(lines, 1):
@@ -106,7 +146,7 @@ def scan_gates(text: str) -> list[dict]:
         code = raw.split(" #", 1)[0] if not raw.lstrip().startswith("#") else ""
         if code and GATE_RE.search(code) and not re.match(r"\s*stop\(\)", code):
             s = i
-            while s > 1 and lines[s - 2].rstrip().endswith("\\"):
+            while s > 1 and (lines[s - 2].rstrip().endswith("\\") or inq[s - 1]):
                 s -= 1
             gates.append({"line": i, "span": [s, i], "text": raw.strip()[:160]})
         if m and "<<<" not in raw:
@@ -201,20 +241,36 @@ if cfg["slurm"] == "emulate" and (NAME in ("sbatch", "scontrol", "scancel") or (
         jobs[jid] = {{"name": opt("-J", "--job-name"), "account": opt("-A", "--account"), "qos": opt("-q", "--qos"),
                       "tl": opt("-t", "--time"), "nodes": opt("-N", "--nodes") or "1", "held": held,
                       "gpn": opt("--gpus-per-node"), "dep": opt("--dependency"), "chdir": opt("--chdir"),
-                      "out": opt("-o", "--output"), "constraint": opt("-C", "--constraint")}}
+                      "out": opt("-o", "--output"), "constraint": opt("-C", "--constraint"),
+                      "lic": opt("-L", "--licenses")}}
         json.dump(jobs, open(st, "w")); log("EMULATED", job=jid)
         print(jid); sys.exit(0)
     if NAME == "scontrol" and argv[:2] == ["show", "job"] and argv[2:3] and argv[2] in jobs:
         j = jobs[argv[2]]; log("EMULATED", job=argv[2])
         reason = "JobHeldUser" if j["held"] else ("Dependency" if j["dep"] else "Priority")
-        tres = "TresPerNode=gres/gpu:%s" % j["gpn"] if j["gpn"] else ""
+        # no whitespace-only line: Slurm never prints one inside a record (copy_login's parse refuses it)
+        tres = "\n   TresPerNode=gres/gpu:%s" % j["gpn"] if j["gpn"] else ""
         qos = ("gpu_" + j["qos"]) if j["constraint"] == "gpu" and j["qos"] else j["qos"]
+        # Licenses: printed only when sbatch asked for one, as NERSC prints it (lower case, ':1' when no count;
+        # scontrol-pending-59645304.txt has Licenses=scratch:1)
+        lic = j.get("lic")
+        lic = ",".join(x.lower() if ":" in x else x.lower() + ":1" for x in lic.split(",")) if lic else None
+        # an xfer job as NERSC records it (the copy job 63018083: its submit s.out has Partition=cron NumNodes=1; the
+        # raw record quoted in copy-20261209's test_nerscs_real_xfer_record_fields_pass adds u2:1,hpss:1 to the
+        # licenses and prints an AdminComment JSON on a line of its own)
+        xfer = j["qos"] == "xfer"
+        part, nodes = ("cron", j["nodes"]) if xfer else ("gpu_ss11", "%s-%s" % (j["nodes"], j["nodes"]))
+        if xfer and lic:
+            lic += ",u2:1,hpss:1"
+        admin = ('\n   AdminComment={{"jobAccount":"%s","jobQos":"xfer","licenses":"%s","qos":"xfer","partition":"cron"}}'
+                 % (j["account"], lic or "")) if xfer else ""
         print("JobId=%s JobName=%s\n   UserId=josephrb(0) GroupId=josephrb(0) MCS_label=N/A\n"
               "   Priority=0 Nice=0 Account=%s QOS=%s\n   JobState=PENDING Reason=%s Dependency=%s\n"
-              "   Partition=gpu_ss11 OverSubscribe=NO\n"
-              "   TimeLimit=%s TimeMin=N/A\n   NumNodes=%s-%s NumCPUs=1 NumTasks=1 CPUs/Task=1\n   %s\n"
-              "   WorkDir=%s\n   StdOut=%s" % (argv[2], j["name"], j["account"], qos, reason,
-              j["dep"] or "(null)", j["tl"], j["nodes"], j["nodes"], tres, j["chdir"] or "/", j["out"] or "/"))
+              "   Partition=%s OverSubscribe=NO\n"
+              "   TimeLimit=%s TimeMin=N/A\n   NumNodes=%s NumCPUs=1 NumTasks=1 CPUs/Task=1%s%s\n"
+              "   WorkDir=%s\n   StdOut=%s%s" % (argv[2], j["name"], j["account"], qos, reason,
+              j["dep"] or "(null)", part, j["tl"], nodes, tres,
+              ("\n   Licenses=%s LicensesAlloc=(null)" % lic) if lic else "", j["chdir"] or "/", j["out"] or "/", admin))
         sys.exit(0)
     if NAME == "scontrol" and argv[:1] == ["release"] and argv[1:2] and argv[1] in jobs:
         jobs[argv[1]]["held"] = False; json.dump(jobs, open(st, "w")); log("EMULATED", job=argv[1]); sys.exit(0)
