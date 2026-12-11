@@ -267,6 +267,24 @@ Fixed:
 Accepted residuals added above: the login's python checks under site start-up; a forged but self-consistent
 preflight.
 
+## Read 5 (codex-school gpt-6.2-sol, high, at ec28f8de): NOT GO-READY (one MAJOR). Dispositions
+
+Fixed:
+- **the GPU gate (MAJOR):** a record without `TresPerNode` whose Comment carried the token could pass. The read-back
+  now refuses any record that carries a `Comment`, `AdminComment` or `SystemComment` field: this package never sets
+  one, and the real committed record (ibub run 61924744) shows none when unset. It also still requires
+  `TresPerNode=gres/gpu:4` exactly once. The remaining fields are this package's own job name (regex-bound) and
+  paths (built from regex-bound names);
+- only a well-formed cluster-suffixed reply (`<id>;<cluster>`) clears the name-based cancel; any other malformed
+  reply keeps it;
+- the report's temporary file is removed only if this run created it; the no-overwrite check runs just before the
+  rename (one writer per VDIR, stated in the guard's docstring);
+- the argv-mismatch diagnosis goes through the guarded writer (it is also in `guard.json` as `argv_mismatch`);
+  argparse usage errors pass through the same flush-and-exit path.
+
+Accepted: a job log that vanishes between the fetch's glob and its read is omitted silently. The fetch runs after
+the job has ENDED, when nothing writes VDIR.
+
 ## Tests
 
 eav139 writes the tests and mutants (fixture PW, a planted write for each hook event, an out-of-process census

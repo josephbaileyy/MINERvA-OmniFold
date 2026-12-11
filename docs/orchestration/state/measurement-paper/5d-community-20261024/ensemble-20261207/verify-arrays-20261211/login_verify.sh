@@ -196,7 +196,7 @@ cat > "$VDIR/bound.sha256" <<'SUMS'
 1c3e0a596f91df467b9e82c1efe5e0d4c12f15d4507fb28a58eadd46fe8a56ed  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
 fc424e6225f57d105ddde8789967922b059368199438fe63121f9fedfdfeb7d4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
-06fa8edba9e2cd2e1647de3e37e419e1ec40a4222dec15f7e43c126d23085d07  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+0b5925cfef50a9072334109543a6c53824a870329a9a3c8fbf31b3e18b5e2f8a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 SUMS
@@ -242,6 +242,11 @@ jobcheck() {   # arrays-a's jobcheck, non-array form, plus id/GPU/held: <job id>
   # the same ONE record (read 3): its own id, the GPU request, and still held; each key exactly once (read 4: a
   # free-text field such as Comment cannot supply a token)
   local key
+  # No free-text field may be present at all: this package never sets a comment, and a real committed record
+  # (ibub run 61924744) carries none when unset (read 5). The remaining fields are this package's own names and paths.
+  for key in Comment AdminComment SystemComment; do
+    [[ $kv != *" $key="* ]] || stop "job $1's record carries a $key field"
+  done
   for key in JobId TresPerNode JobState Reason JobName Account QOS TimeLimit NumNodes; do
     [ "$(grep -o " $key=" <<< "$kv" | wc -l)" -eq 1 ] || stop "job $1's record shows ' $key=' not exactly once"
   done
@@ -253,7 +258,7 @@ NAMES=("${J}_$TAG")
 [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
 vj=$(sbatch --parsable --hold "${SB[@]}" -q debug -t "$TL" -J "${J}_$TAG" -o "$VDIR/job-%j.out" \
      "$JOB" "$PW" "$M" "$CLS" "$VDIR") || stop "sbatch verify"
-[[ $vj =~ ^[0-9]+$ ]] || { NAMES=(); stop "sbatch verify printed [$vj], not a bare job id: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>"; }
+[[ $vj =~ ^[0-9]+$ ]] || { [[ $vj =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]] && NAMES=(); stop "sbatch verify printed [$vj], not a bare job id: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>"; }
 JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
 jobcheck "$vj" debug "$TL" "${J}_$TAG"
 scontrol release "$vj" || stop "release $vj"

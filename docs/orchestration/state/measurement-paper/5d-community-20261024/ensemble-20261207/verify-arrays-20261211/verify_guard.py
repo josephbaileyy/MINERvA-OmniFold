@@ -32,7 +32,8 @@ Runs, IN THIS PROCESS, ``class_manifest_arrays_a.main`` and then the verifier co
 5. The census again. A difference, or a census that cannot complete, is a STOP.
 6. out/guard.json, published atomically (a temporary name in out, fsync, one rename; never over an existing report,
    and only into an out this run made): both censuses' sha256 and counts, the changed rows, both return codes, the
-   blocked events and the exit. The exit is computed before any diagnostic is printed.
+   blocked events and the exit. The exit is computed before any diagnostic is printed. (One writer per VDIR: the
+   no-overwrite check runs just before the rename.)
 
 Exit codes:
 - 0: both callees returned 0, nothing was blocked, the census is unchanged, and guard.json was written;
@@ -295,7 +296,7 @@ def callees(a, pw: Path, out: Path) -> tuple:
     except Exception as exc:                          # noqa: BLE001
         mismatch = f"{type(exc).__name__}: {exc}"
     if mismatch:
-        print(f"STOP: class_manifest's output is not the expected one: {mismatch}", file=sys.stderr)
+        _say(f"STOP: class_manifest's output is not the expected one: {mismatch}")
         return rc_m, "argv-mismatch", mismatch
     rc_v, _ = call(ver.main, want[4:])
     return rc_m, rc_v, None
@@ -362,10 +363,12 @@ def run(a) -> int:
     written, why = False, None
     if made_out:                                      # atomic: a temporary name in out, then one rename into place
         tmp, final = out / ".guard.json.tmp", out / "guard.json"
+        made_tmp = False
         try:
-            if os.path.lexists(final):
+            if os.path.lexists(final):                # one writer per VDIR: checked just before the rename
                 raise FileExistsError(f"{final} exists")
             with open(tmp, "x") as fh:
+                made_tmp = True
                 fh.write(json.dumps(rec, indent=1, sort_keys=True) + "\n")
                 fh.flush()
                 os.fsync(fh.fileno())
@@ -373,10 +376,11 @@ def run(a) -> int:
             written = True
         except Exception as exc:                      # noqa: BLE001 - status first, diagnostics after
             why = f"{type(exc).__name__}: {exc}"
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
+            if made_tmp:                              # only a temporary name this run created
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
     else:
         why = "out/ was not made by this run"
     code = exit_code(rc_m, rc_v, same, written)       # recomputed: a blocked guard.json open is a 4, not a 2
@@ -417,7 +421,10 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    rc = main()
+    try:
+        rc = main()
+    except SystemExit as exc:                         # argparse usage errors: still through the flush below
+        rc = exc.code if isinstance(exc.code, int) and not isinstance(exc.code, bool) else 2
     for stream in (sys.stdout, sys.stderr):           # a lost stream must not turn the exit into 120 at shutdown
         try:
             stream.flush()
