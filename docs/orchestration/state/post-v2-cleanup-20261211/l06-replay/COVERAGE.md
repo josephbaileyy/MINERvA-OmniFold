@@ -121,6 +121,10 @@ Laptop receipt (conda-forge bash 5.3, gawk 5.4.2), `receipts/laptop-copy-781a22a
 list, copy and hpss are COMPLETE (held -> record parsed -> released -> SUBMITTED, tee_rc=0). Totals: C 17 COVERED + 1
 COVERED-NEG (L92, a bad mode), S 34 COVERED, none uncovered. This is advisory and pre-merge: the binding run is at
 #2056's merge M, on the VM.
+VM regression at kit `cdbd7fb3` (`receipts/vm-regress-cdbd7fb3.txt`, vm_campaign l06-regress-cdbd7fb3, 605 s): toy
+34/34 green, and all 4 specs ALL-CASES PASS, 42/42 MET. refree and ll5d-part ran at main `117e8dd4`, verify-arrays at
+`ea6d4e4c` (its pinned login) and copy at `781a22a0`. The totals did not change, except that the wider spans moved two
+verify-arrays S gates from COVERED-NEG to COVERED (S 47 + 4 NEG became 49 + 2 NEG).
 Not modelled: the real xfer record's licence order and spacing beyond the quoted record, the cancel path's
 `squeue -o '%i|%j|%T|%Z'` answer (no positive case reaches it), and a real hold or release.
 Open: verify-arrays' login changed on main (`88190fc9` -> `4947dca3`, the second-reader mode, #2052/#2054). Its spec
