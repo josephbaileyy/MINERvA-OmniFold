@@ -1531,7 +1531,7 @@ class TestRerun(Case):
         self.assertEqual(fill.rerun_cap_gate(9900 - 3000 - 120, 3000), 120)
         with self.assertRaises(SystemExit):
             fill.diag_cap_gate(spent, 3000)              # the old cap cannot hold it
-        self.assertEqual(fill.rerun_cap_gate(spent, 3180), 35)   # the largest whole-minute limit that fits
+        self.assertEqual(fill.rerun_cap_gate(spent, 3180), 155)  # the largest whole-minute limit that fits (120 inside)
         for bad in (3240, 2999, 0, "3000"):               # 3240: 6565 + 3240 + 120 = 9925 > 9900
             with self.subTest(limit=bad), self.assertRaises(SystemExit):
                 fill.rerun_cap_gate(spent, bad)
