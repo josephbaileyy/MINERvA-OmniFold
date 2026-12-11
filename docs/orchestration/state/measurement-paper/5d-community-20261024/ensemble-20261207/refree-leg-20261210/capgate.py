@@ -42,16 +42,25 @@ def hms(tl):
 
 
 def measured(text):
-    """The verdict's timings. Fails closed (second read 2, 2026-12-11): one line per pass and wave, every token of a
-    wave line a `<member> <seconds>` pair, no member twice in a pass, each pass's waves within its ElapsedRaw."""
-    one = lambda pat: [int(x) for x in re.findall(pat, text)]  # noqa: E731
-    main, rep, table = (one(r"main [0-9:]+-[0-9:]+ \(ElapsedRaw ([0-9]+) s\)"),
-                        one(r"repeat [0-9:]+-[0-9:]+ \(([0-9]+) s\)"), one(r"make-table COMPLETED 0:0 in ([0-9]+) s"))
+    """The verdict's timings. Fails closed (second read 2 and closure read 3, 2026-12-11): one line per pass and wave
+    (waves 1 and 2 only), every token of a wave line a `<member> <seconds>` pair, no member twice in a pass, the same
+    members in each wave of both passes and as many as the preflight's attempts, each pass's clock times equal to its
+    elapsed seconds, and each pass's waves within them."""
+    one = lambda pat: re.findall(pat, text)  # noqa: E731
+    main, rep, table = (one(r"main ([0-9:]+)-([0-9:]+) \(ElapsedRaw ([0-9]+) s\)"),
+                        one(r"repeat ([0-9:]+)-([0-9:]+) \(([0-9]+) s\)"), one(r"make-table COMPLETED 0:0 in ([0-9]+) s"))
     if not (len(main) == len(rep) == len(table) == 1):
         raise SystemExit(f"REFUSED: the verdict names {len(main)} main, {len(rep)} repeat and {len(table)} table timings")
-    elapsed = {"main": main[0], "repeat": rep[0]}
+    elapsed, table = {}, [int(table[0])]
+    for p, (start, end, secs) in (("main", main[0]), ("repeat", rep[0])):
+        if (hms(end) - hms(start)) % 86400 != int(secs):
+            raise SystemExit(f"REFUSED: the {p} pass ran {start}-{end}, not {secs} s")
+        elapsed[p] = int(secs)
+    attempts = {int(n) for n in re.findall(r"preflight: ([0-9]+) attempts, 0 deferred", text)}
+    if len(attempts) != 1:
+        raise SystemExit(f"REFUSED: the verdict's preflight lines name {sorted(attempts)} attempts, not one count")
     waves, pass_ = {}, None
-    for word, w, body in re.findall(r"^  (main|repeat)? *wave ([12]): (.*)$", text, re.M):
+    for word, w, body in re.findall(r"^  (main|repeat)? *wave ([0-9]+): (.*)$", text, re.M):
         pass_ = word or pass_                     # an unlabelled wave line belongs to the pass above it
         if pass_ is None or (pass_, int(w)) in waves:
             raise SystemExit(f"REFUSED: the verdict's wave {w} line for pass {pass_} is unlabelled or repeated")
@@ -64,6 +73,11 @@ def measured(text):
         names = [k for w in (1, 2) for k, _ in waves[(p, w)]]
         if len(names) != len(set(names)):
             raise SystemExit(f"REFUSED: a member appears twice in the {p} pass")
+        if len(names) != min(attempts):
+            raise SystemExit(f"REFUSED: the {p} pass's waves time {len(names)} members, not the {min(attempts)} attempts")
+    for w in (1, 2):
+        if {k for k, _ in waves[("main", w)]} != {k for k, _ in waves[("repeat", w)]}:
+            raise SystemExit(f"REFUSED: wave {w} times other members in the main and the repeat pass")
     waves = {k: {n: int(v) for n, v in w} for k, w in waves.items()}
     slowest = {p: sum(max(waves[(p, w)].values()) for w in (1, 2)) for p in ("main", "repeat")}
     overhead = {"main": elapsed["main"] - table[0] - slowest["main"], "repeat": elapsed["repeat"] - slowest["repeat"]}

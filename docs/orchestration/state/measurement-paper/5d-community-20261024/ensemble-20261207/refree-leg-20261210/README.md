@@ -47,8 +47,16 @@ replicas validated against pilot-c's set-A m1:
 - **The director's ruling (2026-12-10):** "every input path, with symlinks RESOLVED (realpath), must lie inside the
   declared roots and outside the protected list. Refuse on any escape, and record the resolved paths in the
   receipt."
+- Before any file is read, `authorize_launch` checks the launch itself. The wrapper, the producers directory, the
+  refs and the pass roots must lie inside the scratch tree `/pscratch/sd/j/josephrb`, both as written (absolute, no
+  `..`) and resolved. Each producer clone must be a directory, not a link, directly inside the producers directory.
+  Every `--tables` file must resolve inside the wrapper. So a deploy that is a link elsewhere cannot approve itself.
+  The wrapper's own files are the clean checkout at M that the job script verifies (`git status`, `bound.sha256`),
+  and none of the commit's 244 tracked links leaves the tree.
 - Implemented as `check_resolved` in `run_refree.py`. The preflight calls it for every attempt before any member
   runs and before any of the attempt's reads is stat'ed (pilot-c's as-written fence check still comes first):
+  - every declared root (each `--input-root`, and the `--validation` directory) must lie inside the scratch tree,
+    as written and resolved. A root may be a link only to a target inside that tree;
   - every read path and every sha-pinned read is resolved with `realpath`;
   - each must equal or lie under a resolved root OF ITS ROLE. A record in a `--validation` directory must lie in
     that directory; every other read must lie under an `--input-root`. Each root's resolved target is printed;
@@ -57,27 +65,38 @@ replicas validated against pilot-c's set-A m1:
   - each line `resolved <attempt>: <path> -> <real>` goes into the job's OUT, which the fetch records;
   - every file option in the attempt's `--argv-json`, in either spelling (`--opt V` or `--opt=V`), must be among the
     checked reads, or the attempt is refused. These are the producer's own reads, and the options are the wrapper's
-    `FILE_OPTIONS`;
+    `FILE_OPTIONS`. On definition 139, each must also be a sha-pinned read;
   - no read may name a `.tape` path, as written or resolved;
-  - every cmd token under the deploy (`{W}`) or a producer checkout (`{PROD}`) must resolve inside it, hold no `..`,
-    and lie off the fence. The deploy roots and each such path are printed with their targets;
-  - each sha-pinned read (the 139 npz, the dumps, the U-A references, the validation records) is then hashed once,
-    at its resolved target, against its pin. The login re-hashes the same set before the submit (the director: "refuses on any mismatch").
-  - The 135 stage inputs (r4) are receipted reads, checked by size and mtime_ns as in pilot-c, and the producer
-    itself refuses them on its argv's `--expect-npz-sha256` / `--expect-bkg-sha256`.
+  - every cmd token under the deploy (`{W}`), a producer checkout (`{PROD}`) or the refs (`{REF}`) must resolve
+    inside it, hold no `..`, and lie off the fence. Only an `--option=VALUE` token is split at its `=`, since a file
+    name may hold one. The deploy roots and each such path are printed with their targets;
+  - each sha-pinned read (the 139 npz, the dumps, the U-A references, the validation records) is then hashed at its
+    resolved target, against its pin, once per file identity (path, device, inode, size, mtime). A file replaced
+    after its hash is hashed again. The login re-hashes the same set before the submit (the director: "refuses on any
+    mismatch").
+  - The 135 stage inputs (r4) are receipted reads, checked by size and mtime_ns as in pilot-c. Since that compare
+    uses lstat, each must be a regular file, not a link. The producer itself also refuses them on its argv's
+    `--expect-npz-sha256` / `--expect-bkg-sha256`.
 - Each table step declares its reads too (exactly its argv's `--npz` and `--bkg`, copied from that member's row).
   `check_step_reads` gives them the same checks on every pass, before either table is built. In the smoke, no member
   reads the 135 inputs that the 135 table step reads.
 - Files under the deploy (`{W}`: the wrapper clone at M, its rosters, manifests, argv and fence) and the producer
   worktrees (`{PROD}`) are not input reads. The login builds them fresh under PW and checks them by sha256 (the
   bound blobs, `inputs_sha256`, `code_sha256`). Their paths are resolved and recorded, as above.
-- The repeat resolves each main-pass table inside `MAIN_ROOT/table` and off the fence before it hashes the table.
-- What a static check cannot close: a file swapped between the check and its use. Every input is still bound at
-  use by its sha256: the producer's `--expect-npz-sha256` / `--expect-bkg-sha256`, and the wrapper's
+- The repeat resolves each main-pass table inside `MAIN_ROOT/table`, which must not itself be a link, and off the
+  fence before it hashes the table. The members then read that resolved path, the one that was hashed. The record
+  gives both the path and its target.
+- At each pass's end, `recheck_resolved` resolves every path again. If any target changed (a link retargeted during
+  the pass), the pass FAILS, and `pilot-run.json` records `resolved_after` with the changed paths.
+- What this still cannot close: a link retargeted and restored within one pass. Every input is still bound at use by
+  its sha256: the producer's `--expect-npz-sha256` / `--expect-bkg-sha256`, and the wrapper's
   `--expect-reference-sha256`, `--expect-validation-sha256` and its table re-derivation.
-- Tests: class Resolved (a link escaping the roots, a link onto the fence, a root that is itself a link, a pinned
-  read off its pin, the resolved lines printed) and class Runner (a table step's escaping, fenced or changed read; a
-  member's escaping receipted read refused before its stat; an argv read not declared). Mutants RA–RG, SA–SF.
+- Tests: class Resolved and class Runner. Resolved covers a link escaping the roots, a link onto the fence or onto
+  `.tape`, a root outside the scratch tree or linked out of it, a pinned read off its pin, a file replaced after its
+  hash, a receipted read that is a link, and the resolved lines printed. Runner covers a table step's escaping,
+  fenced or changed read; a member's escaping receipted read, refused before its stat; an argv read not declared, or
+  unpinned on 139; the launch directories; a link retargeted mid-pass; and the repeat's table directory and handoff.
+  Mutants RA–RG, SA–SM, SQ–SZ and TA.
 
 ## Two kinematics tables (D3)
 
@@ -109,6 +128,9 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
   - Bounded projection: main 1378 s, repeat 1343 s. That gives margin 1.96 on the submit's 2700 s and 1.31 on the
     smoke's 1800 s. The central projection (1.0 × 796 s) is 980 s main and 945 s repeat.
   - The login's THIS must equal 2 × TL for each mode (class CapGate; mutants CA–CC).
+  - The verdict's parse fails closed. It refuses a repeated or partial wave line, a wave other than 1 or 2, a pass
+    whose waves time a different number of members than the preflight's attempts, a wave with different members in
+    the two passes, and clock times that disagree with a pass's elapsed seconds (mutants SN, CD–CF).
 - The login's own balance gate (THIS ≤ half the balance) is pilot-c's, unchanged.
 - If the smoke's members need more than 30 min, it ends in TIMEOUT. That shows the debug window is too short, not that
   the code is wrong: report it, and do not resubmit without the director.
@@ -140,9 +162,11 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 
 ## Evidence
 
-- `test_refree_leg.py`: the suite (69 tests). Its result at the package head is recorded in `tests-at-head.txt`.
+- `test_refree_leg.py`: the suite (77 tests). Its result at the package head is recorded in `tests-at-head.txt`.
 - `mutants-refree-leg.txt`: every mutant in `mutants_refree_leg.py` on a clean mirror at the package head.
 - `capgate.json`: the cap gate's record.
 - `read-1/`: the first second read and its dispositions. codex-school stopped at its credit limit with no report.
   Grok was at its free limit. Copilot CLI read the resolved-path check (the critical function).
 - `read-2/`: the full-packet read (codex-school2 gpt-6.2-sol) at f16f6958, and its dispositions.
+- `read-3/`: the closure read of read 2's fixes (codex-school gpt-6.2-sol, medium) at 885ef2d6, and its
+  dispositions.

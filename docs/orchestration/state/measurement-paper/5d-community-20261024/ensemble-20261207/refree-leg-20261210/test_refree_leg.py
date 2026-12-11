@@ -496,10 +496,13 @@ class Resolved(unittest.TestCase):
         self.f = self.root / "sub/in.npz"
         self.f.write_bytes(b"input")
         rr._HASHED.clear()
+        self.scratch, rr.SCRATCH = rr.SCRATCH, str(self.d.parent)     # the stand-in scratch tree
 
     def tearDown(self):
         shutil.rmtree(self.d)
         rr._HASHED.clear()
+        rr.RESOLVED.clear()
+        rr.SCRATCH = self.scratch
 
     def att(self, hashed, extra=()):
         return {"attempt": "x", "cmd": ["{W}/e.py", "--input-root", str(self.root), *extra], "reads_hashed": hashed}
@@ -541,7 +544,7 @@ class Resolved(unittest.TestCase):
         out = go("e.json")
         self.assertIn(f"resolved x: {{W}} {w} -> {w}", out)
         self.assertIn(f"resolved x: {w}/e.json -> {w}/e.json", out)
-        for tok in ("link.json", "sub/../e.json", "../outside/x.json"):
+        for tok in ("link.json", "sub/../e.json", "../outside/x.json", "../outside/x=y.json"):   # closure read 3, N1
             with self.assertRaisesRegex(rr.Refused, "outside its {W}"):
                 go(tok)
         (self.d / "fenced/w2").mkdir()
@@ -554,12 +557,54 @@ class Resolved(unittest.TestCase):
         (self.root / ".tape/t.npz").write_bytes(b"t")
         with self.assertRaisesRegex(rr.Refused, "names the staged root's .tape"):
             self.go(self.att({str(self.root / ".tape/t.npz"): sha(b"t")}))
+        (self.root / "t.npz").symlink_to(self.root / ".tape/t.npz")       # closure read 3: a link onto it
+        with self.assertRaisesRegex(rr.Refused, "names the staged root's .tape"):
+            self.go(self.att({str(self.root / "t.npz"): sha(b"t")}))
 
     def test_a_pin_is_hashed_once_at_its_resolved_target(self):
         (self.root / "alias.npz").symlink_to(self.f)
         n, out = self.go(self.att({str(self.f): sha(b"input"), str(self.root / "alias.npz"): sha(b"input")}))
         self.assertEqual(n, 2)
-        self.assertEqual(sorted(rr._HASHED), [os.path.realpath(self.f)])
+        self.assertEqual([k[0] for k in rr._HASHED], [os.path.realpath(self.f)])
+
+    def test_a_file_replaced_after_its_hash_is_hashed_again(self):
+        # closure read 3 (2026-12-11, N2): an alias of a hashed name, read after the file there was replaced
+        (self.root / "alias.npz").symlink_to(self.f)
+        self.assertEqual(self.go(self.att({str(self.f): sha(b"input")}))[0], 1)
+        self.f.unlink()
+        self.f.write_bytes(b"other")
+        with self.assertRaisesRegex(rr.Refused, "not its pin"):
+            self.go(self.att({str(self.root / "alias.npz"): sha(b"input")}))
+
+    def test_a_root_must_lie_in_the_scratch_tree_as_written_and_resolved(self):
+        # closure read 3 (2026-12-11, D3): a declared root that is a link elsewhere does not approve itself
+        s = self.d / "s"
+        s.mkdir()
+        (s / "alias").symlink_to(self.root)
+        (s / "in").mkdir()
+        rr.SCRATCH = str(s)
+        for root in (self.root, s / "alias", s / "in/../alias"):
+            att = {"attempt": "x", "cmd": ["--input-root", str(root)], "reads_hashed": {}}
+            with self.assertRaisesRegex(rr.Refused, "outside the scratch tree"):
+                self.go(att)
+        self.assertEqual(self.go({"attempt": "x", "cmd": ["--input-root", str(s / "in")], "reads_hashed": {}})[0], 0)
+
+    def test_the_scratch_tree_is_the_logins(self):
+        self.assertEqual(self.scratch, mrl.P)
+        self.assertIn(f"\nP={mrl.P}\n", (HERE / "login_refree.sh").read_text())
+        for name in ("refree-members.json", "smoke-members.json"):
+            for row in [*table(name)["attempts"], *table(name)["tables"]]:
+                for r in rr.attempt_roots(row, {"W": "/w", "PROD": "/p"}):
+                    self.assertTrue(r.startswith(mrl.P + "/"), (name, r))
+
+    def test_a_receipted_read_must_be_a_regular_file(self):
+        # closure read 3 (2026-12-11, D5): a receipted read is compared by lstat, so a link to it may not stand in
+        (self.root / "link.npz").symlink_to(self.f)
+        link = str(self.root / "link.npz")
+        with self.assertRaisesRegex(rr.Refused, "is not a regular file"):
+            self.go({**self.att({}), "reads_receipted": {link: {}}}, {link: link})
+        self.assertEqual(self.go({**self.att({}), "reads_receipted": {str(self.f): {}}}, {str(self.f): str(self.f)})[0],
+                         0)
 
     def test_the_argv_file_options_are_the_wrappers(self):
         self.assertEqual(rr.ARGV_FILE_OPTIONS, ed.FILE_OPTIONS)
@@ -663,6 +708,9 @@ from pathlib import Path
 import numpy as np
 a = sys.argv[1:]
 val = lambda k: a[a.index(k) + 1]
+if os.environ.get("T_RETARGET") and "--make-table" not in a:
+    src, dst = os.environ["T_RETARGET"].split(":")
+    os.unlink(src); os.symlink(dst, src)
 if "--make-table" in a:
     Path(val("--table")).parent.mkdir(parents=True, exist_ok=True)
     Path(val("--table")).write_bytes(("table " + val("--definition")).encode())
@@ -709,6 +757,7 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         fake_bin(self.d, "srun", "printf '%s\\n' \"$*\" >> " + str(rec) + "\n"
                  "while [ \"$#\" -gt 0 ] && [ \"$1\" != \"$T_PY\" ]; do shift; done\nexec \"$@\"")
         rr._HASHED.clear()
+        self.scratch, rr.SCRATCH = rr.SCRATCH, str(self.d.parent)     # the stand-in scratch tree
 
     def row(self, name, key):
         return {"attempt": name, "wave": 1, "producer_commit": self.commit, "code_sha256": {"f.py": sha(b"x = 1\n")},
@@ -720,13 +769,15 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
 
     def write_tables(self, doc):
         raw = json.dumps(doc).encode()
-        p = self.d / f"t-{sha(raw)[:8]}.json"
+        p = self.w / f"t-{sha(raw)[:8]}.json"                         # the job reads its tables in the wrapper
         p.write_bytes(raw)
         return f"{p}:{sha(raw)}"
 
     def tearDown(self):
         shutil.rmtree(self.d)
         rr._HASHED.clear()
+        rr.RESOLVED.clear()
+        rr.SCRATCH = self.scratch
 
     def run_pass(self, which, node, job, tables=None, extra=()):
         argv = ["--pass", which, "--wrapper", str(self.w), "--producers", str(self.d / "producers"),
@@ -767,6 +818,68 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         self.assertEqual(json.loads((self.d / "repeat/pilot-run.json").read_text())["table"]["TABLE139"]["from"],
                          "main pass")
         self.assertEqual(len((self.d / "srun-argv.txt").read_text().splitlines()), 6)   # no table step on repeat
+        for p in ("main", "repeat"):
+            after = json.loads((self.d / p / "pilot-run.json").read_text())["resolved_after"]
+            self.assertEqual((after["pass"], after["changed"]), (True, {}), p)
+            self.assertGreater(after["paths"], 0)
+
+    def test_the_launch_directories_are_checked_before_any_read(self):
+        # closure read 3 (2026-12-11, D1): the wrapper, the producers and the tables cannot approve themselves
+        with unittest.mock.patch.object(rr, "SCRATCH", str(self.d / "nowhere")):
+            rc, out, err = self.run_pass("preflight", "n0", "0")
+        self.assertEqual(rc, 2)
+        self.assertIn(f"--wrapper {self.w} resolves to", err)
+        self.assertIn("outside the scratch tree", err)
+        p = self.d / "producers" / f"producer-{self.commit}"
+        p.rename(self.d / "prod-real")
+        p.symlink_to(self.d / "prod-real")
+        rc, out, err = self.run_pass("preflight", "n0", "0")
+        self.assertEqual(rc, 2)
+        self.assertIn("is a link, not a directory, or outside", err)
+        p.unlink()
+        (self.d / "prod-real").rename(p)
+        path, _, digest = self.tables.rpartition(":")
+        shutil.copy(path, self.d / "t-out.json")
+        rc, out, err = self.run_pass("preflight", "n0", "0", tables=f"{self.d / 't-out.json'}:{digest}")
+        self.assertEqual(rc, 2)
+        self.assertIn("outside the wrapper", err)
+        self.assertEqual(self.run_pass("preflight", "n0", "0")[0], 0)
+
+    def test_a_link_retargeted_during_a_pass_fails_it(self):
+        # closure read 3 (2026-12-11, D4): the recheck at the pass's end sees a read whose link moved
+        (self.root_in / "real.npz").write_bytes(b"in")
+        (self.root_in / "copy.npz").write_bytes(b"in")
+        (self.root_in / "in.npz").unlink()
+        (self.root_in / "in.npz").symlink_to(self.root_in / "real.npz")
+        with unittest.mock.patch.dict(os.environ, {"T_RETARGET": f"{self.root_in / 'in.npz'}:{self.root_in / 'copy.npz'}"}):
+            rc, out, err = self.run_pass("main", "n1", "11")
+        self.assertEqual(rc, 3, out + err)
+        self.assertIn("resolved paths changed during the pass", err)
+        after = json.loads((self.d / "main/pilot-run.json").read_text())["resolved_after"]
+        self.assertFalse(after["pass"])
+        self.assertEqual(after["changed"][str(self.root_in / "in.npz")],
+                         [str(self.root_in / "real.npz"), str(self.root_in / "copy.npz")])
+
+    def test_the_repeat_launches_the_table_it_checked(self):
+        # closure read 3 (2026-12-11, D9): the members read the resolved path check_main_table hashed
+        self.assertEqual(self.run_pass("main", "n1", "11")[0], 0)
+        (self.d / "mainalias").symlink_to(self.d / "main")
+        rc, out, err = self.run_pass("repeat", "n2", "12", extra=("--main-root", str(self.d / "mainalias")))
+        self.assertEqual(rc, 0, out + err)
+        rec = json.loads((self.d / "repeat/pilot-run.json").read_text())["table"]["TABLE139"]
+        self.assertEqual(rec["resolved"], str(self.d / "main/table/table139.npz"))
+        lines = (self.d / "srun-argv.txt").read_text().splitlines()[4:]
+        self.assertTrue(any(f"--table {self.d}/main/table/table139.npz " in f"{l} " for l in lines), lines)
+        self.assertFalse(any("mainalias" in l for l in lines), lines)
+
+    def test_the_repeat_refuses_a_main_table_directory_that_is_a_link(self):
+        # closure read 3 (2026-12-11, D9): MAIN_ROOT/table itself may not be redirected
+        self.assertEqual(self.run_pass("main", "n1", "11")[0], 0)
+        (self.d / "main/table").rename(self.d / "tables-elsewhere")
+        (self.d / "main/table").symlink_to(self.d / "tables-elsewhere")
+        rc, out, err = self.run_pass("repeat", "n2", "12")
+        self.assertEqual(rc, 2)
+        self.assertIn("the main pass's table directory resolves to", err)
 
     def test_the_repeat_refuses_a_changed_main_table(self):
         self.assertEqual(self.run_pass("main", "n1", "11")[0], 0)
@@ -842,7 +955,7 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         argv = self.w / "argv.json"
         argv.write_text(json.dumps(["--npz", str(self.root_in / "in.npz"), "--bkg", str(self.root_in / "bk.npz")]))
         att = {"attempt": "x", "cmd": ["{W}/w.py", "--argv-json", "{W}/argv.json", "--input-root", str(self.root_in)],
-               "reads_hashed": {str(self.root_in / "in.npz"): sha(b"in")}}
+               "reads_hashed": {str(self.root_in / "in.npz"): sha(b"in")}, "definition": "135"}
         fence = [f"{self.d}/fenced{i}" for i in range(36)]
         with self.assertRaisesRegex(rr.Refused, "its argv reads .*bk.npz.*which it does not declare"):
             rr.check_resolved(att, {}, fence, {"W": self.w})
@@ -851,6 +964,15 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
             rr.check_resolved(att, {}, fence, {"W": self.w})
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(rr.check_resolved(att, {"b": str(self.root_in / "bk.npz")}, fence, {"W": self.w}), 1)
+        # closure read 3 (2026-12-11, D2): on definition 139 every argv read is a PINNED read; no definition refuses
+        with self.assertRaisesRegex(rr.Refused, "definition-139 argv reads .*bk.npz.* with no sha256 pin"):
+            rr.check_resolved({**att, "definition": "139"}, {"b": str(self.root_in / "bk.npz")}, fence, {"W": self.w})
+        with self.assertRaisesRegex(rr.Refused, "names no definition"):
+            rr.check_resolved({**att, "definition": None}, {"b": str(self.root_in / "bk.npz")}, fence, {"W": self.w})
+        with contextlib.redirect_stdout(io.StringIO()):
+            pinned = {**att, "definition": "139", "reads_hashed": {**att["reads_hashed"],
+                                                                   str(self.root_in / "bk.npz"): sha(b"bk")}}
+            self.assertEqual(rr.check_resolved(pinned, {}, fence, {"W": self.w}), 2)
 
     def test_table_steps_are_checked(self):
         doc = json.loads(Path(self.tables.rpartition(":")[0]).read_text())
@@ -1120,7 +1242,11 @@ class CapGate(unittest.TestCase):
         line = re.search(r"^  main   wave 1: .*$", self.text, re.M)[0]
         for bad in (self.text.replace(line, line + "\n" + line.replace("770", "100"), 1),
                     self.text.replace(line, line.replace(", m2-float32 758", ", m2-float32"), 1),
-                    self.text.replace(line, line.replace("m2-float32 758", "m1-float32 758"), 1)):
+                    self.text.replace(line, line.replace("m2-float32 758", "m1-float32 758"), 1),
+                    self.text.replace(line, line.replace(", m4-float32 748", ""), 1),          # closure read 3, D10
+                    re.sub(r"^(         wave 2: m1-float64 770.*)$", r"\1\n         wave 3: m8 900", self.text, 1, re.M),
+                    self.text.replace("(ElapsedRaw 1618 s)", "(ElapsedRaw 1619 s)", 1),
+                    self.text.replace("00:43:36-01:10:50 (1634 s)", "00:43:36-01:10:51 (1634 s)", 1)):
             self.assertNotEqual(bad, self.text)
             with self.assertRaises(SystemExit):
                 self.cg.measured(bad)
