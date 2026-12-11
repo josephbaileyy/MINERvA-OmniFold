@@ -1,0 +1,15 @@
+You are a second reader of a NERSC launch package for a physics analysis: read 4, a MEDIUM follow-up, SCOPED TO READ
+3's FINDINGS. Read-only: do not run anything that writes outside your sandbox, and do not contact any network.
+
+The packet is a git archive at 3eef062dc943ae024f2cc36161030d19b63aa87f of the changed binding-2 files, with
+READ-3-REPORT.md (read 3's findings at 257fd85b, VERDICT: REVISE, doc only, no new runtime defect),
+FIXES-257fd85b-to-head.diff (the doc and test changes since), and SECTION-10.14.md (the committed section).
+
+For each read-3 finding, say whether the change closes it or records it accurately as a residual for the director.
+Check the counts in SECTION-10.14.md against the packet: TestRerun 13, TestMakeRerun 4, test_lstat_b2 14; 23 new mutants
+(fill 8, make 5, lstat 10); 305 of the 307 earlier mutants keep their anchors (mutants_eavail139_b2.py before the rerun
+had 307 entries; the two re-anchored are A1_FILL_S8_NOT_PINNED and RL_S8_DEMANDED). Do not reopen a finding that is
+recorded as a residual for the director's explicit acceptance unless the record is inaccurate.
+
+Report findings as BLOCKER / MAJOR / MINOR / NIT, each with file:line and a concrete failure scenario. Do not report
+style. End with exactly one line: "VERDICT: GO", "VERDICT: GO WITH NITS" or "VERDICT: REVISE".

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """EAVAIL139 binding 2: fill the connect template for one phase, line-anchored, every sha by command.
 
-Usage: fill_connect_b2.py fill  {pilot|prod|diag|release} BINDING_DIR [--pilot-out DIR]   writes BINDING_DIR/eavail139_b2_connect_<phase>.sh
-       fill_connect_b2.py check {pilot|prod|diag|release} BINDING_DIR --s8 DIR [--pilot-out DIR]
+Usage: fill_connect_b2.py fill  {pilot|prod|diag|release|rerun} BINDING_DIR [--pilot-out DIR]   writes BINDING_DIR/eavail139_b2_connect_<phase>.sh
+       fill_connect_b2.py check {pilot|prod|diag|release|rerun} BINDING_DIR --s8 DIR [--pilot-out DIR]
                                      regenerates every config and refills in memory; compares both byte for byte
 
 diag (the director, 2026-12-10, after prod 62979872's C-EXACT DIFFER on Muon_Energy_MINOS_0 and _1): the READ-ONLY
@@ -21,6 +21,15 @@ memory gate (the director): RELEASE_PAR <= floor(0.80 * MEM_node / RSS_diag), ME
 job's committed sacct rows (the batch step's MaxRSS, which holds the diag tool reading both omnifiles: the ratio
 tool's reads), all rows of that one job. KEEP_BYTES is the phase's own measured bound (RELEASE_KEEP_BYTES). The ratio
 tool joins FILES_SHA; the same three template lines as diag are anchored for release only.
+
+rerun (the director, 2026-12-11, EAVAIL139-BINDING-2.md 10.13, after release 63009841 ended TIMEOUT 00:20:20 with
+MINOS_0's verify at 1092.0 s, a single-file CFS slow read): make_config_b2.RERUN_ENDPOINTS' one config (release's steps
+plus lstat-before/after of the kept npz), PAR 1 (RERUN_PAR), LIMIT 00:50:00 (3000 s: the measured 1092 s verify + 6 s
+check + the diag's 885 s ratio bound = 1983 s, x 1.4 = 2776 s, rounded up), NAME eav139_b2r0, root eav139-b2-rr0.
+Its cap gate (rerun_cap_gate): SPENT over RERUN_SPENT_RECEIPTS (release's and the release job) + LIMIT_S <= RERUN_CAP_S,
+the binding cap raised for it (7848 -> 9600 by the director, -> 9900 by eav139 after read rr0-8). Its memory gate is release's own (PAR 2 fits the
+diag job's measured memory, so PAR 1 does). The lstat tool joins FILES_SHA; release's anchored lines are anchored for
+rerun, naming rerun and also fetching the two lstat receipts. Release's own code paths are unchanged.
 
 check's regeneration (the director, 2026-12-05, closing M18 of read b2-r4): make_config_b2.py runs for EVERY phase on
 the binding's repository (clean, at HEAD) with --s8 (binding 2 AMENDMENT 1: the REPO-relative directory of ENSEMBLE
@@ -77,6 +86,7 @@ PHASES = {
     "prod": {"NAME": "eav139_b2prd", "LIMIT": "06:00:00", "LIMIT_S": "21600"},
     "diag": {"NAME": "eav139_b2dg", "LIMIT": "00:35:00", "LIMIT_S": "2100"},     # the director, 2026-12-10
     "release": {"NAME": "eav139_b2rl", "LIMIT": "00:20:00", "LIMIT_S": "1200"},  # the director, 2026-12-11
+    "rerun": {"NAME": "eav139_b2r0", "LIMIT": "00:50:00", "LIMIT_S": "3000"},    # the director, 2026-12-11 (10.13)
 }
 # G2 (read b2-r1) and the director's 2026-12-04 rule that both be MEASURED sizes with their source lines. binding 2
 # AMENDMENT 1 stages nothing (the CFS omnifiles are read in place) and copies neither the CV npz nor the MC file, so
@@ -107,7 +117,19 @@ RELEASE_PAR = 2                                   # the director, 2026-12-11 (tw
 # whole out.tar, 153,600 B for BOTH endpoints' kept files (DIAG_JOB/out.tar, ls -l), taken per endpoint: release keeps
 # the same kinds of file plus pins-check.json, and its report is smaller than the diag's.
 RELEASE_KEEP_BYTES = "153600"
-COUNT = {"pilot": 1, "prod": 9, "diag": 2, "release": 2}
+# the director (2026-12-11, 10.13): the rerun is charged after every job so far, the release job 63009841 included,
+# against the binding cap raised for it: 5345 + 1220 spent + 3000 = 9565 node-s reserved. The director raised the cap
+# to 9600 for a TIMEOUT's ~20 s overrun past the limit (release: 1220 for 1200); read rr0-8 (BLOCKER) showed a longer
+# termination (Slurm's kill wait is 30 s more) could still pass 9600, so eav139 raised it to 9900 (caps are runaway
+# guards: Joseph 12-10) and the gate now REFUSES unless RERUN_OVERRUN_S of termination overrun also fits.
+RELEASE_JOB = "receipts/release-fetch-20261211T102940Z"
+RELEASE_JOB_ID = "63009841"                       # that fetch's job (read rr0-1, MINOR: the row charged is this job's)
+RERUN_SPENT_RECEIPTS = [*RELEASE_SPENT_RECEIPTS, f"{RELEASE_JOB}/sacct-job.txt"]
+RERUN_FIXED = [*RELEASE_FIXED, "eavail139_lstat.py"]
+RERUN_PAR = 1
+RERUN_CAP_S = 9900
+RERUN_OVERRUN_S = 120                             # 20 s observed + 30 s kill wait + margin
+COUNT = {"pilot": 1, "prod": 9, "diag": 2, "release": 2, "rerun": 1}
 
 
 def sha256(p):
@@ -249,6 +271,8 @@ def check_configs(bdir, phase, configs, parsed=None):
     import make_config_b2 as mk
     eps = {"pilot": [mk.PILOT], "diag": mk.DIAG_ENDPOINTS, "release": mk.RELEASE_ENDPOINTS}.get(
         phase, [e for e in mk.ENDPOINTS if e != mk.PILOT])
+    if phase == "rerun":
+        eps = mk.RERUN_ENDPOINTS
     want_names = sorted(f"config-{phase}-{e}.json" for e in eps)
     if sorted(configs) != want_names:
         sys.exit(f"REFUSED: the {phase} configs are {sorted(configs)}, not the roster's {want_names}")
@@ -265,20 +289,22 @@ def check_configs(bdir, phase, configs, parsed=None):
             sys.exit(f"REFUSED: config-{phase}-{e}.json has {got}, not {want}")
         if phase == "release":
             release_cfg_ok(c, e, mk, bdir)
+        if phase == "rerun":
+            release_cfg_ok(c, e, mk, bdir, "rerun")
 
 
-def release_cfg_ok(c, e, mk, bdir):
+def release_cfg_ok(c, e, mk, bdir, phase="release"):
     """reads r1-r3 (MAJOR): a release config is, whole, what make_config_b2.release_cfg writes from the committed
     records (the active list, the CV records, prod-kept, the diag reports, the protected list, the code closure).
     No field is checked by hand, so no exit code, path, digest, extreme, product sha or environment variable can
     differ from the generator's."""
     repo = subprocess.run(["git", "-C", bdir, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                           check=True).stdout.strip()
-    want = json.loads(json.dumps(mk.release_cfg(repo, e, sha256(os.path.join(bdir, "protected-list.txt")))))
+    want = json.loads(json.dumps(mk.release_cfg(repo, e, sha256(os.path.join(bdir, "protected-list.txt")), phase)))
     canon = lambda v: json.dumps(v, sort_keys=True)   # read r4: null is not absent, 0 is not false
     differ = sorted(k for k in {*c, *want} if k not in c or k not in want or canon(c[k]) != canon(want[k]))
     if differ:
-        sys.exit(f"REFUSED: config-release-{e}.json is not what make_config_b2.py writes from the committed records: "
+        sys.exit(f"REFUSED: config-{phase}-{e}.json is not what make_config_b2.py writes from the committed records: "
                  f"{differ} differ")
 
 
@@ -364,6 +390,19 @@ def diag_cap_gate(spent, limit_s):
     return CAP_S - spent - limit_s
 
 
+def rerun_cap_gate(spent, limit_s):
+    """The director (2026-12-11, 10.13): the rerun's limit fits the binding cap the director raised for it, after every
+    binding 2 job so far (the release job 63009841 included)."""
+    if not (type(limit_s) is int and limit_s > 0 and limit_s % 60 == 0):
+        sys.exit(f"REFUSED: rerun LIMIT_S {limit_s!r} is not a positive whole number of minutes")
+    if type(spent) is not int or spent <= 0:
+        sys.exit(f"REFUSED: the rerun cap gate needs whole node-seconds spent ({spent!r})")
+    if spent + limit_s + RERUN_OVERRUN_S > RERUN_CAP_S:
+        sys.exit(f"REFUSED: rerun LIMIT_S {limit_s} s with {spent} node-s spent and {RERUN_OVERRUN_S} s of termination "
+                 f"overrun is {spent + limit_s + RERUN_OVERRUN_S} node-s, over the {RERUN_CAP_S} s raised cap")
+    return RERUN_CAP_S - spent - limit_s
+
+
 def cap_gate(spent, elapsed, limit_s):
     """The director (2026-12-10, prod pricing): fail closed unless prod's wall fits the 2.18 node-hour cap with every
     charged job and the pricing pilot, SPENT + pilot elapsed + LIMIT_S <= CAP_S (one exclusive node per job), and
@@ -413,6 +452,70 @@ _QUOTA_LINE = ('  "${SSH[@]}" "$HOST" \'showquota\' < /dev/null > "$OUT/showquot
 RELEASE_LINES[_QUOTA_LINE] = (_QUOTA_LINE + '; "${SSH[@]}" "$HOST" \'du -sb /pscratch/sd/j/josephrb/eav139-b2-diag\' '
                               '< /dev/null > "$OUT/du-diag.txt" 2>&1 '
                               '|| echo "du rc $? (recorded, not a gate)" >> "$OUT/du-diag.txt"')
+#: rerun ONLY: release's lines, naming rerun, and the fetch lists the two lstat receipts as well; the sums check also
+#: requires steps.json (read rr0-5, MINOR)
+RERUN_LINES = {
+    k: (v.replace("release:*)", "rerun:*)").replace("release's ENV_SHA", "rerun's ENV_SHA")
+         .replace('"ratio-$e.json" pins-check.json', '"ratio-$e.json" pins-check.json "lstat-before-$e.json" '
+                                                     '"lstat-after-$e.json" "lstat-before-$e.stdout.txt" '
+                                                     '"lstat-after-$e.stdout.txt" "lstat-before-$e.stderr.txt" '
+                                                     '"lstat-after-$e.stderr.txt"')   # stdout rr0-6, stderr rr0-7
+         .replace("sys.exit(1 if bad else 0)' preflight.json", "sys.exit(1 if bad else 0)' steps.json preflight.json"))
+    for k, v in RELEASE_LINES.items()}
+#: read rr0-5 + rr0-6 (MAJOR): the fetch checks the two hash-verified lstat receipts. Each must be the receipt its own
+#: config step writes: mode lstat, the config's path, the config's --before (none for the before step), no difference,
+#: one sample row whose two samples both EQUAL its top-level lstat (every field, atime and regular included: a good
+#: run's two back-to-back lstats are identical; read rr0-7), and the one JSON line the tool printed (the driver's
+#: <step>.stdout.txt, fetched and hash-verified too). The two must then agree on all seven identity fields. So a
+#: receipt swapped for the other one, or for one inconsistent with its own samples or its stdout, refuses.
+#: (A writer who forges a consistent receipt AND stdout in the job's own out/ is the director's ruled race class.)
+#: The code holds no single quote: it sits inside a single-quoted bash argument.
+LSTAT_FETCH_CHECK = """
+import json, os, sys
+I = ("ino", "dev", "size", "mtime_ns", "ctime_ns", "mode", "nlink")
+bad, L = [], {}
+try:
+    c = json.load(open(sys.argv[3]))
+    ls = [s for s in c["steps"] if s["name"].startswith("lstat-")]
+    st = {s["name"].split("-")[1]: s for s in ls}
+    if sorted(st) != ["after", "before"] or len(ls) != 2:
+        raise ValueError("the config has not exactly one before and one after lstat step")
+    def arg(s, k):
+        a = s["argv"]
+        return a[a.index(k) + 1] if k in a else None
+    for w, fn in (("before", sys.argv[1]), ("after", sys.argv[2])):
+        s = st[w]
+        r = json.load(open(fn))
+        lst = r["lstat"]
+        rows = r["reads"]
+        if not (r["mode"] == "lstat" and r["path"] == arg(s, "--path") and r["before_receipt"] == arg(s, "--before")
+                and arg(s, "--out") == s["receipt"] and os.path.basename(s["receipt"]) == fn):
+            bad.append("%s: mode, path, before_receipt or name is not its config step" % w)
+        if not (r["differ"] == [] and r["atime_changed"] == []):
+            bad.append("%s: reports a difference" % w)
+        if not (isinstance(lst, dict) and lst.get("regular") is True and all(k in lst for k in I)):
+            bad.append("%s: lstat is not a regular file with every identity field" % w)
+        elif rows != [{"path": r["path"], "before": lst, "after": lst, "atime_changed": False,
+                       "opener": "lstat only, never opened"}]:
+            bad.append("%s: its sample row is not two samples equal to its lstat" % w)
+        out = open(s["name"] + ".stdout.txt").read().splitlines()
+        if not (len(out) == 1 and json.loads(out[0]) == {"out": s["receipt"], "atime_changed": [], "lstat": lst,
+                                                         "differ": []}):
+            bad.append("%s: is not what the tool printed (%s.stdout.txt)" % (w, s["name"]))
+        L[w] = lst
+    if not bad and any(L["before"][k] != L["after"][k] for k in I):
+        bad.append("before and after differ on %s" % [k for k in I if L["before"][k] != L["after"][k]])
+except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as e:
+    bad.append("malformed: %r" % (e,))
+print("LSTAT REFUSED %s" % bad if bad else "LSTAT OK (before == after on %d fields)" % len(I))
+sys.exit(1 if bad else 0)
+"""
+assert chr(39) not in LSTAT_FETCH_CHECK
+RERUN_SUMS_ANCHOR = '        || refuse 7 "SHA256SUMS of $e does not verify locally"'
+RERUN_LINES[RERUN_SUMS_ANCHOR] = (
+    RERUN_SUMS_ANCHOR + '; (cd "$OUT/out/$e/out" && python3 -I -B -c ' + chr(39) + LSTAT_FETCH_CHECK + chr(39)
+    + ' "lstat-before-$e.json" "lstat-after-$e.json" "$R/$B/$c" > "../../../lstat-check-$e.txt" 2>&1)'
+    + ' || refuse 7 "the lstat receipts of $e disagree; see lstat-check-$e.txt"')
 
 
 def release_par(bdir):
@@ -465,6 +568,8 @@ def anchors(phase, configs, files_sha, par, env_sha="none", limit_s=None):
     if limit_s is not None:
         v.update(LIMIT=f"{limit_s // 3600:02d}:{limit_s % 3600 // 60:02d}:00", LIMIT_S=str(limit_s))
     extra = dict(DIAG_LINES) if phase == "diag" else dict(RELEASE_LINES) if phase == "release" else {}
+    if phase == "rerun":
+        return rerun_anchors(anchors("release", configs, files_sha, par, env_sha, limit_s))
     return {
         **extra,
         "# EAVAIL139 binding 2: the connects for one phase (__PHASE__: pilot = BeamAngleX_1; prod = the other nine), per":
@@ -481,6 +586,22 @@ def anchors(phase, configs, files_sha, par, env_sha="none", limit_s=None):
         'CONFIGS="__CONFIGS__"': f'CONFIGS="{" ".join(configs)}"',
         'FILES_SHA="__FILES_SHA__"': 'FILES_SHA="' + "\n".join(f"{s} {r}" for r, s in files_sha) + '"',
     }
+
+
+def rerun_anchors(rel):
+    """rerun's anchors: release's (filled from rerun's own configs, files and PAR, with release's KEEP_BYTES bound), with
+    PHASES["rerun"]'s values and RERUN_LINES in place of release's"""
+    import make_config_b2 as mk
+    v = PHASES["rerun"]
+    out = {k: x for k, x in rel.items() if k not in RELEASE_LINES}
+    out.update(RERUN_LINES)
+    out["# EAVAIL139 binding 2: the connects for one phase (__PHASE__: pilot = BeamAngleX_1; prod = the other nine), per"] = \
+        "# EAVAIL139 binding 2: the connects for one phase (rerun: pilot = BeamAngleX_1; prod = the other nine), per"
+    out.update({"PHASE=__PHASE__": "PHASE=rerun",
+                "ROOT=/pscratch/sd/j/josephrb/eav139-b2-__PHASE__": f"ROOT={P_BASE}{mk.ROOT_NAMES['rerun']}",
+                "NAME=__NAME__": f"NAME={v['NAME']}", "LIMIT=__LIMIT__": f"LIMIT={v['LIMIT']}",
+                "LIMIT_S=__LIMIT_S__": f"LIMIT_S={v['LIMIT_S']}"})
+    return out
 
 
 def build(phase, bdir, pilot_out):
@@ -534,6 +655,32 @@ def build(phase, bdir, pilot_out):
             if pins.setdefault(n, h) != h:
                 sys.exit(f"REFUSED: {n} was read twice with different bytes")
         evidence = sorted(pins.items())
+    elif phase == "rerun":
+        if pilot_out is None:
+            sys.exit("REFUSED: rerun needs --pilot-out DIR (the committed pilot fetch): its ENV_SHA is the pilot's")
+        pp = pilot_par(bdir, pilot_out)
+        par, env_sha = RERUN_PAR, pp["env_sha"]
+        mpins = release_par(bdir)                    # release's memory gate: PAR 2 fits, so the rerun's PAR 1 does
+        spent, spins = spent_s(bdir, None, RERUN_SPENT_RECEIPTS)
+        rel_row = f"{RELEASE_JOB}/sacct-job.txt"
+        try:
+            data = open(os.path.join(bdir, rel_row), "rb").read()
+        except OSError as x:
+            sys.exit(f"REFUSED: the release job's row: {x}")
+        # read rr0-2 (MINOR): the identity is checked on the bytes spent_s priced and pinned, not on a second read
+        if dict(spins).get(rel_row) != hashlib.sha256(data).hexdigest():
+            sys.exit(f"REFUSED: {rel_row} changed between the pricing and the identity check")
+        row = data.decode(errors="replace").split("|")
+        if row[:2] != [RELEASE_JOB_ID, "eav139_b2rl"]:
+            sys.exit(f"REFUSED: {RELEASE_JOB}/sacct-job.txt is {row[:2]}, not the release job {RELEASE_JOB_ID} eav139_b2rl")
+        room = rerun_cap_gate(spent, int(PHASES["rerun"]["LIMIT_S"]))
+        print(f"rerun cap: {spent} node-s spent + {PHASES['rerun']['LIMIT_S']} s limit + {RERUN_OVERRUN_S} s overrun room "
+              f"<= {RERUN_CAP_S} s raised cap ({room} node-s would remain after the limit)", file=sys.stderr)
+        pins = {}
+        for n, h in [*spins, *mpins, *pp["evidence"]]:
+            if pins.setdefault(n, h) != h:
+                sys.exit(f"REFUSED: {n} was read twice with different bytes")
+        evidence = sorted(pins.items())
     else:
         if pilot_out is None:
             sys.exit("REFUSED: prod needs --pilot-out DIR (the committed pilot fetch); PAR is computed from it")
@@ -541,9 +688,11 @@ def build(phase, bdir, pilot_out):
         par, evidence, env_sha, limit_s = pp["par"], pp["evidence"], pp["env_sha"], pp["limit_s"]
         cap_gate(pp["spent_s"], pp["elapsed"], limit_s)          # again at the value the anchors write
     fixed = {"diag": DIAG_FIXED, "release": RELEASE_FIXED}.get(phase, FIXED)
+    if phase == "rerun":
+        fixed = RERUN_FIXED
     files = ([(f"{B}/{n}", hashlib.sha256(raw[n]).hexdigest() if n in raw else sha256(os.path.join(bdir, n)))
               for n in fixed + configs] + [(f"{B}/{n}", h) for n, h in evidence]
-             + ([] if phase in ("diag", "release") else s8_files(bdir, configs, parsed)))
+             + ([] if phase in ("diag", "release", "rerun") else s8_files(bdir, configs, parsed)))
     tmpl = open(os.path.join(bdir, "eavail139_b2_connect.template.sh")).read().split("\n")
     amap = anchors(phase, configs, files, par, env_sha, limit_s)
     hits = {a: [i for i, l in enumerate(tmpl) if l == a] for a in amap}

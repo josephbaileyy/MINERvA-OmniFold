@@ -1132,3 +1132,144 @@ records are in `reads/release-read-{1,2,3,4}/`.
     of the MINOS_0 kept npz before and after. Step 9's pin covers its content; the lstat covers its metadata.
   - Then a MEDIUM read scoped to the diff, PR:head, and cov2d's re-fence at the new M.
 - **Ledger:** `receipts/release-ledger.txt`.
+
+### 10.14 The MINOS_0 rerun package (phase `rerun`, the director's approval of 2026-12-11, §10.13)
+
+- **What runs.** One config, `config-rerun-Muon_Energy_MINOS_0.json`, in a fresh root `eav139-b2-rr0`. Its steps:
+  1. `lstat-before-Muon_Energy_MINOS_0`
+  2. verify
+  3. check (step 9, pinned to prod-kept's 5e091b83…)
+  4. ratio (pinned to the diag's digests and extremes, 0.94131 / 1.04851)
+  5. `lstat-after-Muon_Energy_MINOS_0`
+
+  Steps 2–4 are release's, unchanged: apart from its root and the two lstat steps, the config is exactly the committed
+  `config-release-Muon_Energy_MINOS_0.json`. A test checks this.
+- **The director's addition: an lstat of the kept npz.** `eavail139_lstat.py` (new) lstats
+  `eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_v2.npz`. It never opens the file. Its receipt is in
+  the driver's read-row form, and the driver checks it like any tool receipt.
+  - Each step takes two lstats, and both must be of a regular file with the same identity.
+  - The after step `consumes` the before step, so the driver re-hashes the before receipt and checks that it names the
+    npz. The tool then opens the receipt with O_NOFOLLOW, refuses a baseline of another path, and compares ino, dev,
+    size, mtime_ns, ctime_ns, mode and nlink. It exits 3 on any difference: a STOP.
+  - Neither receipt's directory may hold a link when the tool checks it (read rr0-1). O_NOFOLLOW guards the final
+    component of each receipt path. A swap of `out/` for a link after that check is in the residual below.
+  - **Ruled race class (director 12-11; read rr0-2, MAJOR partly closed):** the driver re-hashes the before receipt
+    immediately before the after step, and the tool then reopens it. A same-account process that swaps a same-path
+    receipt into this job's own `out/` in that interval could supply a false baseline. This is the driver's existing
+    `consumes` contract (the patch step's receipts have the same shape). Closing it in-job would change the driver,
+    which every phase pins. The same applies to a swap of the fresh, mode-0700 `out/` directory for a link between
+    the tool's directory check and its receipt open. Both need a concurrent same-account writer inside this job's own
+    root while the job runs. The director ACCEPTED it (2026-12-11) and restates it in the GO: the race class already
+    ruled under the single-user condition, the existing consumes contract, and step 9's pin re-checks the npz's
+    content in the same job.
+  - atime between the BEFORE and AFTER steps is recorded but not compared, since the check and ratio steps open the
+    file. WITHIN one step, the two back-to-back lstats must not see an atime change. lstat itself never moves it, so a
+    change there means a concurrent reader, and the driver's receipt check STOPs on it (exit 11, read rr0-5).
+  - The fetch (rerun only) runs `fill_connect_b2.LSTAT_FETCH_CHECK` on the two hash-verified receipts, writing
+    `lstat-check-<E>.txt` (reads rr0-5 and rr0-6, MAJOR). Each receipt must be the one its own config step writes:
+    - mode lstat, the config's path and `--out`, and the config's `--before` (none for the before step);
+    - no reported difference;
+    - a regular file with all seven identity fields;
+    - one sample row whose two samples both EQUAL the top-level lstat, in every field, atime and `regular` included
+      (a good run's back-to-back lstats are identical; read rr0-7);
+    - the one JSON line the tool printed, in the driver's `<step>.stdout.txt`.
+    Then the two must agree on all seven fields. A receipt swapped for the other step's, or for one inconsistent with
+    its own samples or its stdout, refuses.
+  - **Ruled race class (director 12-11, after read rr0-7):** "a concurrent same-account writer modifying files in
+    the job's own `out/` after a step wrote them and before the driver hashes `out/`" is accepted as a residual. That
+    covers a consistent forged lstat receipt and stdout, and read rr0-7's MAJOR 2: a replaced `pins-check.json`,
+    ratio receipt or `steps.json`. It is the race class under the single-user condition, the same ruling as the
+    consumes interval. The gap is pre-existing in release's fetch, under which MINOS_1 was RELEASED. A real pin or
+    step failure still STOPs the driver before `RESULT ok`. The director restates it in the GO.
+  - **Post-v2 hardening, NOT in this package (director 12-11), every phase:** make the fetch cross-check the
+    evidence records against each other (pins-check digest vs the config, the ratio receipt's npz identity vs the
+    lstat receipts, steps.json vs the RESULT line). Today `EVIDENCE OK` checks receipt structure, the out_field
+    digests and the RESULT line against the config's step names only; it does NOT do these cross-checks (read rr0-8).
+  - The rerun fetch's SHA256SUMS check also requires `steps.json` (read rr0-5), both stdout transcripts (rr0-6) and
+    both stderr transcripts (rr0-7).
+  - Both receipts and both stdout transcripts are fetched (`lstat-{before,after}-<E>.json`,
+    `lstat-{before,after}-<E>.stdout.txt`).
+  - Step 9's pin covers the file's content; the lstat covers its metadata.
+- **Fill** (`fill_connect_b2.py fill rerun`, connect sha256 cfa014fb…):
+  - NAME `eav139_b2r0`, PAR 1, ENV_SHA the pilot's, KEEP_BYTES release's 153,600.
+  - LIMIT 00:50:00 (3000 s), sized from release 63009841's measured MINOS_0 verify, 1092.0 s (its driver log):
+    1092 + 6 (check) + 885 (the diag's ratio bound) = 1983 s; × 1.4 = 2776 s; rounded up to 3000 s, a 51% margin.
+  - Cap: pilot 1 + pilot 2 + prod + diag + release (1220) = 6565 node-s spent. The release row is checked to be job
+    63009841's (eav139_b2rl) on the same bytes that were priced and pinned. Reserved: 6565 + 3000 = 9565 node-s, plus
+    RERUN_OVERRUN_S = 120 s of termination overrun = 9685 ≤ RERUN_CAP_S 9900. The cap history: the director raised
+    it 7848 → 9565 → 9600 (2026-12-11); eav139 raised it to 9900 after read rr0-8 (caps are runaway guards that we
+    raise ourselves, Joseph 12-10; the director is informed at PR:head). `rerun_cap_gate` refuses one node-second
+    over (limit + overrun room). The old cap cannot hold it, and a test checks that.
+  - The CHARGED time can pass the limit. Slurm ended the release job 20 s past its limit (1220 for 1200), and its
+    kill wait can add 30 s more. Read rr0-8 (BLOCKER) showed that 9600 left only 35 s, so a 36 s overrun would have
+    breached it. The gate now ENFORCES 120 s of overrun room (20 observed + 30 kill wait + margin). The 335 node-s
+    left after the limit cover an overrun up to 335 s. The cost is about 0.08 CPU node-h over 9600. The connect's
+    iris gate still checks the held node-h against m3246's balance at submit.
+  - Memory: release's own gate (PAR 2 ≤ 27 on the diag job's measured MaxRSS), so PAR 1 fits.
+  - The fetch lists the two lstat receipts as well as `ratio-<E>.json` and `pins-check.json`.
+- **Release's outputs are unchanged.** `check release` still fills 9ee288fc…, `check diag` still fills 11914cce…, and
+  the release configs regenerate byte for byte. REGEN covers all five phases. In the source, rerun is added beside
+  release. Three release lines are generalized, not left as they were:
+  - `release_cfg` takes a mode, so its root and closure lines read `job_root(mode)` and `ROOTS[mode]`;
+  - `release_cfg_ok` takes a phase;
+  - the fill's s8 line names rerun.
+  305 of the 307 mutants that existed before the rerun keep their anchors unchanged. The two on the s8 line are
+  re-anchored and re-run (read rr0-1 corrected the "byte-identical source" claim).
+- **Tests:**
+  - `test_fill_b2.py` TestRerun (14) and TestMakeRerun (4);
+  - `test_lstat_b2.py` (14), including an open-spy test (builtins.open, io.open, os.open) that fails on an open of the
+    npz, whatever the mount's atime mode;
+  - not re-tested here: the driver's STOP when a tool step exits non-zero (no later step runs, no `RESULT ok`). That is
+    the driver's own contract for every tool step, unchanged, and its suite covers it
+    (`test_a_non_zero_tool_exit_stops_even_with_good_json`; mutant TOOL_RC_OFF). Read rr0-3 confirmed it in memory for
+    both lstat steps.
+  - TestProbeImports, which holds the lstat tool's probe list to its own imports.
+- **Mutants:**
+  - 34 new: fill 19, make 5, lstat 10 (341 in all);
+  - the 2 fill mutants on the one shared line (the s8 line), re-anchored;
+  - run on the hub VM (vm_campaign.sh, the >30-minute rule);
+  - receipts in `receipts/rerun-mutants-20261211/` (README): **all 36 KILLED**, none EXPECTED. mut9 at 3610fa5f ran
+    the full set: 34 killed, plus RR_CAP_NOT_RAISED INVALID (read rr0-8's MINOR). At 5d85359b, the three mutants
+    whose named tests changed there were re-run and killed: RR_CAP_NOT_RAISED and RR_NO_OVERRUN_ROOM in mut10,
+    RR_RELEASE_JOB_NOT_CHARGED locally while the VM was held for the awk switch.
+- **Reads** (`reads/rerun-read-{1,2,...}/`, MEDIUM, scoped to the diff):
+  - read 1 (codex-school): REVISE, 2 MAJOR, fixed;
+  - read 2 (codex-school2; codex-school was out of credits): REVISE. The release-row check and the no-read test were
+    fixed. The receipt reopen race is the residual above;
+  - read 3 (codex-school2): REVISE on the doc only, with no new runtime defect. The counts were corrected, the `out/`
+    swap was added to the residual, the spy now covers io.open, and the STOP coverage is stated.
+  - read 4 (codex-school2): **GO**. Every read-3 finding is closed, or recorded accurately as a residual for the
+    director's explicit acceptance.
+  - read 5 (codex-school2, **HIGH**, the full rerun diff; the director's floor after reads that found defects):
+    REVISE, with 2 MAJOR, both fixed:
+    - the fetch accepted contradictory lstat receipts; it now runs the lstat check;
+    - RRM_RELEASE_ROOT scored INVALID on a test KeyError; that test now fails instead.
+    The MINORs were fixed too: steps.json joins the sums check, and the atime and cap-buffer statements and the
+    checklist were corrected.
+  - read 6 (codex-school2, HIGH; the first attempt hit the account's 5-hour window and was retried after its reset):
+    REVISE, with 2 MAJOR, both fixed:
+    - the fetch accepted one receipt in place of the other, and a receipt whose samples contradicted it. The check
+      now ties each receipt to its config step, its sample row and the tool's stdout.
+    - RR_FETCH_LSTAT_CHECK_OFF and RR_RELEASE_LINES would score INVALID on a regex AttributeError. The test now
+      asserts the check's text first, so a missing check FAILs.
+    MINOR, fixed: the stdout transcripts are required and verified. Six mutants were added for the new clauses; a
+    spot check in a temp copy had all nine fetch-check mutants FAIL their named test, with no ERROR.
+  - read 7 (codex-school2, HIGH): REVISE.
+    - MAJOR 1, fixed: a first sample whose atime moved, or that was not regular, passed. The sample row must now
+      equal its lstat exactly. Mutant: RR_FC_FIRST_SAMPLE_PARTIAL.
+    - MAJOR 2: inside the class the director then RULED (above).
+    - MINOR, fixed: the stderr transcripts are required. Mutant: RR_STDERR_NOT_REQUIRED.
+  - read 8 (codex-school2, HIGH) was the LAST read (director 12-11; ops E06), with both ruled classes out of scope.
+    It returned REVISE:
+    - BLOCKER, fixed: the 9600 cap left 35 s for termination overrun. Now the cap is 9900 with 120 s of overrun room
+      enforced; there is a test, and the mutant RR_NO_OVERRUN_ROOM.
+    - MINOR, fixed: RR_CAP_NOT_RAISED would score INVALID on a SystemExit in the positive assertion; the test now
+      FAILs instead.
+    - MINOR, fixed: the post-v2 cross-checks read as shipped; they are now marked NOT in this package.
+    - MINOR: the read packet's checksum list held its own (empty-at-hash-time) entry. This is a packet defect, not a
+      repo one, and is recorded in the read's run.txt.
+    Under the stopping rule, a real fail-open found by the last read gets a fix, a test and a killed mutant, with no
+    further read.
+- **Before the submit:** a GO from a HIGH read of the full rerun diff at the final code head (the director's floor; reads
+  2–4 at MEDIUM do not count), PR:head, cov2d's re-fence at the new M, a window token, and a director GO naming the
+  sha. That GO restates both ruled race classes (the consumes interval; out/ before the driver's hash).

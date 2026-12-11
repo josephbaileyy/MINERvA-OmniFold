@@ -2,7 +2,7 @@
 """EAVAIL139 binding 2: write a job config (pilot or production) and protected-list.txt from committed records,
 every sha by command, never typed.
 
-Usage: make_config_b2.py {pilot|prod|diag|release} REPO S8_RECORDS OUTDIR
+Usage: make_config_b2.py {pilot|prod|diag|release|rerun} REPO S8_RECORDS OUTDIR
   REPO        a clean checkout at the binding's commit M (driver, patch tool, C-EXACT tool, records)
   S8_RECORDS  REPO-relative: the directory of ENSEMBLE section 8's fetched dump records, <E>.json, committed in REPO
   OUTDIR      must not exist
@@ -36,6 +36,12 @@ root, and the kept v2 product is read IN PLACE in eav139-b2-prod. Steps:
   digests (the reproduction gate) and ratio extremes, and to the v2 sha256; exit 3 (FAIL) is a STOP.
 Pins come from committed receipts, by command: the v2 paths and sha256 from receipts/prod-kept-20261210.txt's WITHHELD
 lines; the digests and extremes from the diag fetch's reports (DIAG_REPORTS). The section 8 records are not read.
+
+rerun (the director, 2026-12-11, EAVAIL139-BINDING-2.md 10.13, after release 63009841 ended TIMEOUT with MINOS_0's
+ratio still reading): the release check of RERUN_ENDPOINTS (Muon_Energy_MINOS_0 only), in its own namespace under
+eav139-b2-rr0, with release's three steps unchanged and two more, the director's addition: lstat-before-<E> first and
+lstat-after-<E> last (eavail139_lstat.py), an lstat of the kept v2 npz in the job's own receipts (its root,
+eav139-b2-prod, is not in the protected list); the after step exits 3 (a STOP) if an identity field moved.
 """
 import ast
 import hashlib
@@ -58,6 +64,7 @@ CX_PYTHON = CX_ENV_PREFIX + "/bin/python"
 # imports of its local closure (test_fill_b2's TestProbeImports holds these to an AST scan of the code)
 PROBE = {"patch": ["numpy", "ROOT"], "cexact": ["numpy", "uproot"], "diag": ["numpy", "uproot"],
          "ratio": ["numpy", "uproot"]}
+PROBE["lstat"] = ["json", "os", "stat", "sys"]     # the rerun's lstat tool: stdlib only (its own imports, exactly)
 ND = f"{P}/MINERvA-OmniFold/nd-unfolding"
 CVOMNI = f"{ND}/runEventLoopOmniFold_5D_MEFHC.root"
 S8_DUMPS = f"{P}/ensemble-latredump-20261209/dump/dumps"     # ENSEMBLE section 8's dump directory (PR #1898)
@@ -75,10 +82,13 @@ PILOT = "BeamAngleX_1"            # the first line of s3-latdump-tasks.tsv, a c1
 # AMENDMENT 2 (the director, 2026-12-10): a fresh pilot root; eav139-b2-pilot stays as job 62948219's incident record
 ROOT_NAMES = {"pilot": "eav139-b2-pilot2", "prod": "eav139-b2-prod", "diag": "eav139-b2-diag",
               "release": "eav139-b2-rel"}
+ROOT_NAMES["rerun"] = "eav139-b2-rr0"            # the director, 2026-12-11 (10.13): a fresh root for the rerun
 #: the director (2026-12-10): the two endpoints whose C-EXACT returned DIFFER in prod 62979872
 DIAG_ENDPOINTS = ["Muon_Energy_MINOS_0", "Muon_Energy_MINOS_1"]
 #: the director (2026-12-11): the two WITHHELD bands whose release is checked
 RELEASE_ENDPOINTS = list(DIAG_ENDPOINTS)
+#: the director (2026-12-11, 10.13): the band release 63009841 left unchecked (TIMEOUT in its ratio step)
+RERUN_ENDPOINTS = ["Muon_Energy_MINOS_0"]
 PROD_KEPT = f"{BINDING}/receipts/prod-kept-20261210.txt"
 DIAG_REPORTS = f"{BINDING}/receipts/diag-fetch-20261211T044301Z/out"      # <E>/out/diag-<E>.json
 
@@ -91,8 +101,10 @@ def job_root(mode):
 ROOTS_M = ["nd-unfolding/eavail139_patch.py", f"{BINDING}/eavail139_cexact.py", f"{BINDING}/eavail139_b2_job.py"]
 DIAG_TOOL = f"{BINDING}/eavail139_cexact_diag.py"
 RATIO_TOOL = f"{BINDING}/eavail139_release_ratio.py"
+LSTAT_TOOL = f"{BINDING}/eavail139_lstat.py"
 #: the code each phase's configs pin (diag and release add their tool; pilot and prod are unchanged)
 ROOTS = {"pilot": ROOTS_M, "prod": ROOTS_M, "diag": [*ROOTS_M, DIAG_TOOL], "release": [*ROOTS_M, RATIO_TOOL]}
+ROOTS["rerun"] = [*ROOTS_M, RATIO_TOOL, LSTAT_TOOL]
 
 
 def root_opener(repo):
@@ -368,8 +380,9 @@ def diag_pins(repo, e, omni, cv_sha):
     return digests, ["--expect-extremes", *ext.pop()], rel, sha256(os.path.join(repo, rel))
 
 
-def make_release_cfg(repo, e, root, prot, pl_sha, code, opener, active, cvomni_sha, kept):
-    """One release config: verify-<E>, check-<E> (step 9, the v2 pinned to prod-kept), ratio-<E>."""
+def make_release_cfg(repo, e, root, prot, pl_sha, code, opener, active, cvomni_sha, kept, lstat=False):
+    """One release config: verify-<E>, check-<E> (step 9, the v2 pinned to prod-kept), ratio-<E>; with lstat (rerun),
+    lstat-before-<E> first and lstat-after-<E> last."""
     deploy = f"{root}/deploy"
     ns = f"{root}/{e}"
     out = f"{ns}/out"
@@ -391,6 +404,18 @@ def make_release_cfg(repo, e, root, prot, pl_sha, code, opener, active, cvomni_s
                   *digests, *ext, "--out", report],
          "inputs": [omni, CVOMNI, v2], "receipt": report},
     ]
+    if lstat:
+        lst = f"{deploy}/{LSTAT_TOOL}"
+        before, after = f"{out}/lstat-before-{e}.json", f"{out}/lstat-after-{e}.json"
+        steps = [{"name": f"lstat-before-{e}", "kind": "tool", "tool": lst, "tool_cwd": f"{deploy}/{BINDING}",
+                  "probe_imports": list(PROBE["lstat"]), "argv": ["--path", v2, "--out", before],
+                  "inputs": [v2], "receipt": before},
+                 *steps,
+                 {"name": f"lstat-after-{e}", "kind": "tool", "tool": lst, "tool_cwd": f"{deploy}/{BINDING}",
+                  "probe_imports": list(PROBE["lstat"]), "argv": ["--path", v2, "--out", after, "--before", before],
+                  # read rr0-1 (MAJOR): the driver re-hashes the before receipt and checks it names v2 first
+                  "consumes": [{"step": f"lstat-before-{e}", "field": "path", "out": v2}],
+                  "inputs": [v2], "receipt": after}]
     return {"schema": "eavail139-b2/1", "pilot": False, "endpoint": e,
             "python": PYTHON, "env_prefix": ENV_PREFIX, "python_version": "3.11.14", "compute_host_prefix": "nid",
             "pscratch_root": P, "ns": ns, "out": out, "cfs_dir": CFSDIR, "s8_dump_dir": S8_DUMPS, "deploy": deploy,
@@ -402,23 +427,26 @@ def make_release_cfg(repo, e, root, prot, pl_sha, code, opener, active, cvomni_s
                         "prod_kept": {PROD_KEPT: sha256(os.path.join(repo, PROD_KEPT))}, "diag": {drel: dsha}}}
 
 
-def release_cfg(repo, e, pl_sha):
+def release_cfg(repo, e, pl_sha, mode="release"):
     """One release config, whole, exactly as main writes it (main calls this); the fill requires each release config
     to equal it (reads r2, r3), so no field (steps, records, env, ...) can hold a value the generator would not write.
-    pl_sha is the sha256 of the protected-list.txt written beside the configs."""
-    root = job_root("release")
-    cl = closure(repo, ROOTS["release"])
+    pl_sha is the sha256 of the protected-list.txt written beside the configs. mode "rerun" writes the rerun config
+    (its own root and closure, and the two lstat steps)."""
+    if mode not in ("release", "rerun"):
+        sys.exit(f"REFUSED: release_cfg mode {mode!r}")
+    root = job_root(mode)
+    cl = closure(repo, ROOTS[mode])
     untracked = [r for r in (*cl, ACTIVE, STEP0, MP2, LATUNF, PROTECTED_JSON) if not tracked(repo, r)]
     if untracked:                                     # read r4 (MINOR): only tracked code and records shape a config
         sys.exit(f"REFUSED: the release config would read untracked files: {untracked}")
     active, _, cvomni_sha = records(repo)
     code = {f"{root}/deploy/{r}": sha256(os.path.join(repo, r)) for r in cl}
     return make_release_cfg(repo, e, root, protected(repo), pl_sha, code, root_opener(repo), active, cvomni_sha,
-                            withheld(repo))
+                            withheld(repo), lstat=mode == "rerun")
 
 
 def main(argv):
-    if len(argv) != 4 or argv[0] not in ("pilot", "prod", "diag", "release"):
+    if len(argv) != 4 or argv[0] not in ("pilot", "prod", "diag", "release", "rerun"):
         sys.exit(__doc__)
     mode, repo, s8_dir, outdir = argv
     clean_at(repo)
@@ -436,9 +464,11 @@ def main(argv):
     deploy = f"{root}/deploy"
     eps = {"pilot": [PILOT], "diag": DIAG_ENDPOINTS, "release": RELEASE_ENDPOINTS}.get(
         mode, [e for e in ENDPOINTS if e != PILOT])
+    if mode == "rerun":
+        eps = RERUN_ENDPOINTS
     # the BIND-TIME C-NULL, before anything is written (diag and release consume no dump and read no section 8 record)
-    s8 = None if mode in ("diag", "release") else s8_records(repo, s8_dir, eps, ref)
-    kept = withheld(repo) if mode == "release" else None
+    s8 = None if mode in ("diag", "release", "rerun") else s8_records(repo, s8_dir, eps, ref)
+    kept = withheld(repo) if mode in ("release", "rerun") else None
     if kept:
         for e, (v2, _) in kept.items():
             for q in prot:
@@ -456,6 +486,8 @@ def main(argv):
             cfg = make_diag_cfg(e, root, prot, sha256(plf), code, opener, active, cvomni_sha)
         elif mode == "release":
             cfg = release_cfg(repo, e, sha256(plf))
+        elif mode == "rerun":
+            cfg = release_cfg(repo, e, sha256(plf), "rerun")
         else:
             cfg = make_cfg(mode, e, root, prot, sha256(plf), code, opener, active, ref, cvomni_sha, s8)
         name = f"config-{mode}-{e}.json"
