@@ -1,3 +1,4 @@
+read: 10
 reader: codex-school2 (the director: read 10 is HIGH, read 9 having found new BLOCKERs; scope = the read-9 fixes + the (a) NERSC-side diff since main)
 before this: codex-school at 2026-12-11T12:37:10Z failed 'ERROR: Your workspace is out of credits. Ask your workspace owner to refill in order to continue.' (rc=1; a real limit error; read order)
 started: 2026-12-11T12:37:14Z  rc=0; report non-empty; no limit error in the err tail

@@ -1,3 +1,4 @@
+read: 9
 reader: codex-school2 (the director: the closure of read 8 is HIGH, read 8 having found new BLOCKERs)
 why school2: codex-school at 2026-12-11T12:06:38Z failed 'ERROR: Your workspace is out of credits. Ask your workspace owner to refill in order to continue.' (rc=1; a real limit error; read order)
 started: 2026-12-11T12:06:46Z  rc=1

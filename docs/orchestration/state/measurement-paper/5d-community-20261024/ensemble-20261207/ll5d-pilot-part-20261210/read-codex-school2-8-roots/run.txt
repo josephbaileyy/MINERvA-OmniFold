@@ -1,3 +1,4 @@
+read: 8
 reader: codex-school2 (the director's ruling: HIGH, the first read of the new login gate check_input_roots_p.py)
 why school2: codex-school at 2026-12-11T11:37:55Z failed 'ERROR: Your workspace is out of credits. Ask your workspace owner to refill in order to continue.' (rc=1; a real limit error; read order)
 started: 2026-12-11T11:38:08Z  rc=0
