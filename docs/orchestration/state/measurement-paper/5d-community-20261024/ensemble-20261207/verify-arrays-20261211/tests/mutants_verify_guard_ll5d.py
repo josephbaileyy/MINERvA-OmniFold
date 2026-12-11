@@ -70,7 +70,10 @@ mut("l5-scope-unchecked", ' and rec.get("scope_limit") == L5_SCOPE[0]):', "):")
 mut("l5-scope-none-accepted", 'if not (L5_SCOPE and isinstance(L5_SCOPE[0], str) and L5_SCOPE[0] and rec.get',
     'if not (L5_SCOPE and rec.get')
 mut("l5-table-unchecked", ' or not SHA_RE.fullmatch(rec["table_sha256"]) or \\', " or \\")
-mut("l5-code-unchecked", '                not isinstance(rec.get("code"), dict) or not rec["code"]:', "                False:")
+mut("l5-code-unchecked", '                not isinstance(code, dict) or not code or \\', "                \\")
+mut("l5-code-values-unchecked", '                not all(isinstance(v, str) and SHA_RE.fullmatch(v) for v in code.values()) or \\', "                \\")
+mut("l5-producer-commit-unchecked",
+    ' or not COMMIT_RE.fullmatch(rec["producer_commit"]):', ":")
 mut("l5-classes-unchecked", "if not isinstance(classes, dict) or sorted(classes) != list(LL5D_SLUGS):",
     "if not isinstance(classes, dict):")
 mut("l5-class-files-unchecked", "                if not isinstance(classes[slug], dict) or classes[slug].get(key) != got:",

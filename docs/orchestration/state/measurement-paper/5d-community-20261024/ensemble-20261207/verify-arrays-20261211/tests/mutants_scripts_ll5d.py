@@ -42,6 +42,11 @@ mut("login-preflight-plan-unchecked", L, ' and d["plan"].get("sha256") == psha\n
 mut("login-preflight-set-unchecked", L, '    assert d.get("set") == "rerun" and isinstance', "    assert isinstance")
 mut("login-preflight-class-in-ll5d", L, 'if mode == "ll5d-rerun":                     # run_ll5d_launch.base_record',
     'if mode == "never":                     # run_ll5d_launch.base_record')
+mut("login-preflight-schema-unchecked", L, '    assert d.get("schema") == "ensemble-ll5d-run/1"\n', "")
+mut("login-ll5d-capped-at-1000", L, "x >= 1 for x in (n, m, k))\n", "x >= 1 for x in (n, m, k)) and n <= 1000\n")
+mut("login-verify-cap-dropped", L, '    assert d.get("class") == cls and n <= 1000\n', '    assert d.get("class") == cls\n')
+mut("fetch-show-digest-of-another-file", FETCH, '  h=$(sha256sum < "$1") &&', '  h=$(sha256sum < "$VDIR/out/guard.json") &&')
+mut("fetch-hard-link-shown", FETCH, '  [ "$n" = 1 ]\n}', '  true\n}')
 mut("login-preflight-args-shifted", L, '''print(n)' "$PF" "$MODE" "$CLS" "$PSHA")''', '''print(n)' "$PF" "$CLS" "$MODE" "$PSHA")''')
 # login: sacct
 mut("login-sacct-names-ignored", L, "want = {first: jf, main: jm, rep: jr}",

@@ -13,6 +13,7 @@ import io
 import json
 import os
 import shutil
+import signal
 import sys
 import tempfile
 import unittest
@@ -39,6 +40,9 @@ MEMBERS = [("ll5d_g18_toy_all_1.npz", "LL5D toys"), ("ll5d_ar23_toy_minus1_2.npz
            ("ll5d_data_control_1.npz", "LL5D extras"), ("ll5d_g18_toy_all_3.npz", "LL5D toys")]
 PER = 3
 JOB = "63000001"
+IDS = {"first": "63000002", "main": "63000003", "repeat": "63000004"}
+sys.path.insert(0, str(LAUNCH_PKG))
+import run_ll5d_launch as rll  # noqa: E402
 
 
 def sha(b):
@@ -47,6 +51,17 @@ def sha(b):
 
 def fsha(p):
     return sha(Path(p).read_bytes())
+
+
+def driver_pass_all(d):
+    """run_ll5d_launch.run_members' rule: pass_all is every attempt rc 0 with verdict PASS."""
+    d["pass_all"] = all(r.get("rc") == 0 and r.get("verdict") == "PASS" for r in d["attempts"].values())
+
+
+def unit_codes():
+    """A side code map with every SIDE_REQUIRED file and a launch map naming the SHARED_REQUIRED ones alike."""
+    side = {f: f"{i:x}" * 64 for i, f in enumerate(vl.SIDE_REQUIRED, 1)}
+    return side, {"nd-unfolding/ensemble/" + f: side[f] for f in vl.SHARED_REQUIRED}
 
 
 def dump(path, doc):
@@ -59,10 +74,9 @@ class Fixture:
         self.d, self.per, self.members = d, per, members
         self.pw = d / "ensemble-ll5d-rerun-20261211T150000Z"
         self.pw.mkdir()
-        self.launch_code = {f"nd-unfolding/ensemble/{f}": fsha(ENSDIR / f)
-                            for f in ("ens_ll5d_b.py", "ens_capture.py", "ensemble_common.py", "ensemble_data.py")}
-        self.launch_code[f"{vl.ENS.relative_to(REPO)}/ll5d-launch-20261209/run_ll5d_launch.py"] = \
-            fsha(LAUNCH_PKG / "run_ll5d_launch.py")
+        self.launch_code = rll.code_digests(REPO)   # the driver's own CODE_FILES map (read 1, finding 8)
+        for step, i in IDS.items():
+            (self.pw / f"{step}.jobid").write_text(i + "\n")
         self.side_code = cap.code_digests({"ens_ll5d_b.py": ENSDIR / "ens_ll5d_b.py"})
         self.refs = {p: sha(f"reference {p}".encode()) for p, _ in members}
         self.write_roster()
@@ -77,7 +91,8 @@ class Fixture:
               "plan_summary": {"n_tasks": self.n_tasks}})
         self.pf = {"pass": True, "job": JOB}
         dump(self.pw / "first" / "launch-run.json", {**self.ident, "preflight": self.pf, "pass": "first",
-                                                     "task": None, "pass_all": True})
+                                                     "task": None, "pass_all": True, "slurm_job": IDS["first"],
+                                                     "array_job": None})
         for k in range(self.n_tasks):
             self.write_task(k)
 
@@ -155,23 +170,31 @@ class Fixture:
         for j, (product, _) in enumerate(task):
             name = product[:-4]
             p_sha = self.write_member(root / name, product, k * self.per + j, f"nid{1000 + k:06d}")
-            attempts[name] = {"member": name, "rc": 0, "verdict": "PASS",
-                              "checks": {"exact_products": True, "zip_members": True, "pass": True,
-                                         "side_controls": {"pass": True, "required": self.controls(product),
-                                                           "failed_or_missing": []},
-                                         "rerun": {"rc": 0, "n_checked": 1, "pass": True, "stdout": ""}}}
+            attempts[name] = self.attempt_row(name, product)
             dump(root / "rerun" / f"{name}.json",
                  {"schema": "ensemble-rerun/1", "pass": True, "n_checked": 1,
                   "member_set": {"missing": [], "extra": []},
                   "rows": [{"product": product, "pass": True, "saved_sha256": self.refs[product],
                             "remade_sha256": p_sha}]})
         dump(root / "launch-run.json", {**self.ident, "preflight": self.pf, "pass": "main", "task": k,
-                                        "members": [p[:-4] for p, _ in task], "attempts": attempts, "pass_all": True})
+                                        "members": [p[:-4] for p, _ in task], "attempts": attempts, "pass_all": True,
+                                        "slurm_job": str(63000100 + k), "array_job": IDS["main"]})
         first = task[0][0]
         rroot = self.pw / "repeat" / f"task-{k}"
         self.write_member(rroot / first[:-4], first, k * self.per, f"nid{2000 + k:06d}", source=root / first[:-4])
         dump(rroot / "launch-run.json", {**self.ident, "preflight": self.pf, "pass": "repeat", "task": k,
-                                         "members": [first[:-4]], "pass_all": True, "c_repeat": {"pass": True}})
+                                         "members": [first[:-4]], "pass_all": True,
+                                         "attempts": {first[:-4]: self.attempt_row(first[:-4], first)},
+                                         "c_repeat": {"pass": True, "attempts": {first[:-4]: {"jobs": ["a", "b"]}}},
+                                         "slurm_job": str(63000200 + k), "array_job": IDS["repeat"]})
+
+    def attempt_row(self, name, product):
+        """run_ll5d_launch.run_members' row: member, rc, verdict and member_checks' checks."""
+        return {"member": name, "rc": 0, "verdict": "PASS",
+                "checks": {"exact_products": True, "zip_members": True, "pass": True,
+                           "side_controls": {"pass": True, "required": self.controls(product),
+                                             "failed_or_missing": []},
+                           "rerun": {"rc": 0, "n_checked": 1, "pass": True, "stdout": ""}}}
 
     # ------------------------------------------------------------------ edits and running
     def edit(self, rel, fn):
@@ -244,19 +267,36 @@ class Clean(Base):
     def test_class_gate_accepts_the_record(self):
         """run_ll5d_launch.class_gate, the consumer, reads this record as a PASS of set rerun on this table, producer
         and code (C-SAMECODE across sets)."""
-        sys.path.insert(0, str(LAUNCH_PKG))
-        import run_ll5d_launch as rll
-        rec = self.verdict("PASS")
-        wrapper = self.d / "wrapper"
+        self.verdict("PASS")
+        wrapper = self.d / "wrapper"        # a deploy holding the driver's CODE_FILES, as the wrapper clone does
+        for f in rll.CODE_FILES:            # (read 1, finding 8: no mock; class_gate hashes these itself)
+            (wrapper / f).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REPO / f, wrapper / f)
         rel = "class/ll5d-class.json"
         (wrapper / "class").mkdir(parents=True)
         shutil.copyfile(self.d / "out" / "ll5d-class.json", wrapper / rel)
         ref = {"path": rel, "sha256": fsha(wrapper / rel)}
-        with mock.patch.object(rll, "code_digests", return_value=rec["code"]):
-            self.assertEqual({"pass": True}, rll.class_gate(ref, wrapper, {"producer_commit": "c" * 40},
-                                                            {"sha256": self.f.table_ref["sha256"]}))
-            with self.assertRaises(rll.Refused):
-                rll.class_gate(ref, wrapper, {"producer_commit": "f" * 40}, {"sha256": self.f.table_ref["sha256"]})
+        tref = {"sha256": self.f.table_ref["sha256"]}
+        self.assertEqual({"pass": True}, rll.class_gate(ref, wrapper, {"producer_commit": "c" * 40}, tref))
+        with self.assertRaises(rll.Refused):
+            rll.class_gate(ref, wrapper, {"producer_commit": "f" * 40}, tref)
+        with self.assertRaises(rll.Refused):
+            rll.class_gate(ref, wrapper, {"producer_commit": "c" * 40}, {"sha256": "0" * 64})
+        changed = wrapper / "nd-unfolding/ensemble/ensemble_data.py"
+        changed.write_bytes(changed.read_bytes() + b"\n")
+        with self.assertRaises(rll.Refused):          # another code set than the record's: C-SAMECODE across sets
+            rll.class_gate(ref, wrapper, {"producer_commit": "c" * 40}, tref)
+
+    def test_the_constants_are_the_drivers_and_the_producers(self):
+        """The copies this verifier holds (read 1, finding 8): XTRUE_ROLES, the controls, the product pattern."""
+        import ens_ll5d_b
+        import make_launch_tables as mlt
+        self.assertEqual(rll.XTRUE_ROLES, vl.XTRUE_ROLES)
+        self.assertEqual(ens_ll5d_b.XTRUE_ROLES, vl.XTRUE_ROLES)
+        self.assertEqual(rll.RESULT_CONTROLS, vl.RESULT_CONTROLS)
+        self.assertEqual(rll.TRUTH_CONTROLS, vl.TRUTH_CONTROLS)
+        self.assertEqual(mlt.PRODUCT.pattern, vl.PRODUCT_RE.pattern)
+        self.assertEqual(rll.HEX64.pattern, vl.HEX.pattern)
 
     def test_the_summary_prints_only_clauses_that_apply(self):
         rec = self.verdict("PASS")
@@ -439,7 +479,7 @@ class Verdicts(Base):
 
     def test_a_member_whose_driver_check_failed_fails(self):
         self.f.edit("main/task-0/launch-run.json",
-                    lambda d: d["attempts"]["ll5d_g18_toy_all_1"].update(verdict="STOP"))
+                    lambda d: (d["attempts"]["ll5d_g18_toy_all_1"].update(verdict="STOP"), driver_pass_all(d)))
         rec = self.verdict("FAIL")
         self.assertEqual({"ll5d_g18_toy_all_1.npz": ["verdict 'STOP'"]}, rec["driver_attested"]["failed"])
         self.assertEqual(["ll5d_g18_toy_all_1.npz"], rec["C-REPEAT"]["witness_dropped"])   # task 0's first member
@@ -450,10 +490,9 @@ class Verdicts(Base):
         b = {"driver_failed": {}, "rerun_failed": {}, "member_refused": {}, "witness_dropped": ["x.npz"],
              "n_witnesses": 0}
         rep = {"C-COMPLETE": {"pass": True, "n_missing": 0, "n_failed": 0},
-               "C-REPEAT": {"pass": True, "witnesses": []}, "code_sha256": {"ens_capture.py": "1" * 64,
-                                                                           "ensemble_common.py": "2" * 64},
+               "C-REPEAT": {"pass": True, "witnesses": []}, "code_sha256": unit_codes()[0],
                "code_uniform": True, "members": {"m": {}}}
-        code = {"nd-unfolding/ensemble/ens_capture.py": "1" * 64, "nd-unfolding/ensemble/ensemble_common.py": "2" * 64}
+        code = unit_codes()[1]
         self.assertEqual("FAIL", vl.verdict_of(b, {"toys": rep}, {"toys": 0}, code)[0])
         b["witness_dropped"] = []
         self.assertEqual("PASS", vl.verdict_of(b, {"toys": rep}, {"toys": 0}, code)[0])
@@ -497,6 +536,7 @@ class Verdicts(Base):
                     for p in parts[:-1]:
                         cur = cur[p]
                     cur[parts[-1]] = value
+                    driver_pass_all(d)
                 f.edit("main/task-0/launch-run.json", set_)
                 rc, rec, msg = f.run()
                 self.assertEqual((3, "FAIL"), (rc, rec["verdict"]), msg)
@@ -587,9 +627,9 @@ class Verdicts(Base):
         b = {"driver_failed": {}, "rerun_failed": {}, "member_refused": {}, "witness_dropped": [], "n_witnesses": 1}
         rep = {"C-COMPLETE": {"pass": True, "n_missing": 0, "n_failed": 0},
                "C-REPEAT": {"pass": True, "witnesses": [{"member": "m"}]},
-               "code_sha256": {"ens_capture.py": "1" * 64, "ensemble_common.py": "2" * 64},
+               "code_sha256": unit_codes()[0],
                "code_uniform": True, "members": {"m": {}}}
-        code = {"nd-unfolding/ensemble/ens_capture.py": "1" * 64, "nd-unfolding/ensemble/ensemble_common.py": "2" * 64}
+        code = unit_codes()[1]
         self.assertEqual("PASS", vl.verdict_of(b, {"toys": rep}, {"toys": 0}, code)[0])
         return b, rep, code
 
@@ -614,6 +654,171 @@ class Verdicts(Base):
             self.f.edit(rel, lambda d: d.update(code=code))
         rec = self.verdict("FAIL")
         self.assertNotIn("ensemble_common.py", rec["C-SAMECODE"]["shared_files"])
+
+
+class ReadOne(Base):
+    """Each read-1 (ll5d-rerun read 1, 2026-12-11) finding fixed in the verifier, planted once."""
+
+    # finding 1: the PW binding, symlinked parents, the Slurm ids
+    def test_a_symlinked_task_directory_refuses(self):
+        real = self.d / "elsewhere"
+        shutil.move(self.f.pw / "main" / "task-1", real)
+        (self.f.pw / "main" / "task-1").symlink_to(real)
+        self.refused("main/task-1 is a symlink")
+
+    def test_a_table_outside_the_pw_refuses(self):
+        copy = self.d / "ll5d-launch.json"
+        shutil.copyfile(self.f.pw / "tables" / "ll5d-launch.json", copy)
+        self.f.edit("preflight/preflight.json", lambda d: d.update(table={**d["table"], "path": str(copy)}))
+        self.refused("is not a path inside the PW")
+
+    def test_a_table_path_climbing_out_of_the_pw_refuses(self):
+        self.f.edit("preflight/preflight.json",
+                    lambda d: d.update(table={**d["table"], "path": str(self.f.pw / "tables" / ".." / ".." / "x")}))
+        self.refused("is not a path inside the PW")
+
+    def test_a_dotdot_path_that_normalizes_inside_the_pw_refuses(self):
+        """The walk checks the normalized path but the open would take the raw one: '..' after a symlinked directory
+        lands outside, so any '..' refuses."""
+        p = self.f.pw / "deploy" / ".." / "tables" / "ll5d-launch.json"
+        self.f.edit("preflight/preflight.json", lambda d: d.update(table={**d["table"], "path": str(p)}))
+        self.refused("is not a path inside the PW")
+
+    def test_read_regular_refuses_a_symlink_leaf_without_a_pw(self):
+        """The class reports are read with no PW walk: O_NOFOLLOW alone refuses a symlinked leaf."""
+        link = self.d / "link.json"
+        link.symlink_to(self.f.pw / "first" / "launch-run.json")
+        with self.assertRaises(vl.Refused):
+            vl.read_regular(link)
+
+    def test_a_first_record_of_another_job_refuses(self):
+        self.f.edit("first/launch-run.json", lambda d: d.update(slurm_job="63009999"))
+        self.refused("is not first.jobid's 63000002")
+
+    def test_a_main_record_of_another_array_refuses(self):
+        self.f.edit("main/task-2/launch-run.json", lambda d: d.update(array_job="63009999"))
+        self.refused("is not main.jobid's 63000003")
+
+    def test_a_repeat_record_of_another_array_refuses(self):
+        self.f.edit("repeat/task-0/launch-run.json", lambda d: d.update(array_job="63009999"))
+        self.refused("the repeat array 63000004")
+
+    def test_a_jobid_that_is_not_decimal_refuses(self):
+        (self.f.pw / "main.jobid").write_text("63000003_1\n")
+        self.refused("main.jobid holds '63000003_1', not a job id")
+
+    def test_two_equal_jobids_refuse(self):
+        (self.f.pw / "repeat.jobid").write_text(IDS["main"] + "\n")
+        self.refused("three job ids are not distinct")
+
+    def test_a_missing_jobid_refuses(self):
+        (self.f.pw / "repeat.jobid").unlink()
+        self.refused("repeat.jobid")
+
+    # finding 4: a record that contradicts itself
+    def test_a_main_record_missing_an_attempt_refuses(self):
+        self.f.edit("main/task-1/launch-run.json",
+                    lambda d: (d["attempts"].pop("ll5d_ar23_seed_T"), driver_pass_all(d)))
+        self.refused("its attempts are not exactly its members")
+
+    def test_an_attempt_naming_another_member_refuses(self):
+        self.f.edit("main/task-1/launch-run.json",
+                    lambda d: d["attempts"]["ll5d_ar23_seed_T"].update(member="ll5d_g18_stat_7"))
+        self.refused("its attempts are not exactly its members")
+
+    def test_pass_all_false_over_passing_attempts_refuses(self):
+        self.f.edit("main/task-1/launch-run.json", lambda d: d.update(pass_all=False))
+        self.refused("pass_all False contradicts its attempts")
+
+    def test_a_repeat_whose_own_attempt_failed_refuses(self):
+        self.f.edit("repeat/task-1/launch-run.json",
+                    lambda d: d["attempts"]["ll5d_g18_stat_7"].update(verdict="STOP"))
+        self.refused("is not a passing C-REPEAT of main task 1")
+
+    def test_a_repeat_whose_c_repeat_names_another_member_refuses(self):
+        self.f.edit("repeat/task-1/launch-run.json",
+                    lambda d: d["c_repeat"].update(attempts={"ll5d_ar23_seed_T": {"jobs": ["a", "b"]}}))
+        self.refused("is not a passing C-REPEAT of main task 1")
+
+    # finding 5: no members at all is missing evidence, not a code failure
+    def test_no_main_record_at_all_is_incomplete(self):
+        for k in range(self.f.n_tasks):
+            shutil.rmtree(self.f.pw / "main" / f"task-{k}")
+            shutil.rmtree(self.f.pw / "repeat" / f"task-{k}")
+        rec = self.verdict("INCOMPLETE")
+        self.assertEqual(list(range(self.f.n_tasks)), rec["tasks_missing"])
+        self.assertEqual(0, sum(rec["classes"][s]["C-COMPLETE"]["n_verified"] for s in vl.CLASSES))
+        self.assertFalse(rec["C-SAMECODE"]["pass"])     # no side code: not passed, but not a FAIL either
+
+    # finding 7: a FIFO cannot block the read
+    def test_a_fifo_record_refuses_without_blocking(self):
+        p = self.f.pw / "first" / "launch-run.json"
+        p.unlink()
+        os.mkfifo(p)
+
+        class Hung(Exception):
+            pass
+
+        def hung(*_):
+            raise Hung("the open blocked on the FIFO")
+        old = signal.signal(signal.SIGALRM, hung)
+        signal.alarm(20)
+        try:
+            self.refused("is not a regular file")
+        except Hung as exc:
+            self.fail(str(exc))
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old)
+
+    def test_a_repeat_record_not_pass_all_refuses(self):
+        self.f.edit("repeat/task-1/launch-run.json", lambda d: d.update(pass_all=False))
+        self.refused("is not a passing C-REPEAT of main task 1")
+
+    def test_a_repeat_record_with_an_extra_attempt_refuses(self):
+        self.f.edit("repeat/task-1/launch-run.json",
+                    lambda d: d["attempts"].update(ll5d_ar23_seed_T={**d["attempts"]["ll5d_g18_stat_7"],
+                                                                     "member": "ll5d_ar23_seed_T"}))
+        self.refused("is not a passing C-REPEAT of main task 1")
+
+    # finding 2: an omission from either code set is a C-SAMECODE failure
+    def test_a_side_code_set_without_a_required_file_fails(self):
+        b = {"driver_failed": {}, "rerun_failed": {}, "member_refused": {}, "witness_dropped": [], "n_witnesses": 1}
+        side, code = unit_codes()
+        for f in vl.SIDE_REQUIRED:
+            with self.subTest(f=f):
+                rep = {"C-COMPLETE": {"pass": True, "n_missing": 0, "n_failed": 0},
+                       "C-REPEAT": {"pass": True, "witnesses": [{"member": "m"}]},
+                       "code_sha256": {k: v for k, v in side.items() if k != f}, "code_uniform": True,
+                       "members": {"m": {}}}
+                verdict, same = vl.verdict_of(b, {"toys": rep}, {"toys": 0}, code)
+                self.assertEqual("FAIL", verdict)
+                self.assertFalse(same["side_files_complete"] and same["shared_files_agree"])
+
+    def test_a_launch_code_set_without_a_shared_file_fails(self):
+        b = {"driver_failed": {}, "rerun_failed": {}, "member_refused": {}, "witness_dropped": [], "n_witnesses": 1}
+        side, code = unit_codes()
+        rep = {"C-COMPLETE": {"pass": True, "n_missing": 0, "n_failed": 0},
+               "C-REPEAT": {"pass": True, "witnesses": [{"member": "m"}]},
+               "code_sha256": side, "code_uniform": True, "members": {"m": {}}}
+        for f in vl.SHARED_REQUIRED:
+            with self.subTest(f=f):
+                verdict, same = vl.verdict_of(b, {"toys": rep}, {"toys": 0},
+                                              {k: v for k, v in code.items() if not k.endswith("/" + f)})
+                self.assertEqual(("FAIL", False), (verdict, same["shared_files_agree"]))
+
+    def test_zero_members_with_disagreeing_code_is_incomplete_not_fail(self):
+        b = {"driver_failed": {}, "rerun_failed": {}, "member_refused": {}, "witness_dropped": [], "n_witnesses": 0}
+        rep = {"C-COMPLETE": {"pass": False, "n_missing": 3, "n_failed": 0}, "C-REPEAT": {"pass": True, "witnesses": []},
+               "code_sha256": {}, "code_uniform": False, "members": {}}
+        self.assertEqual("INCOMPLETE", vl.verdict_of(b, {"toys": rep}, {"toys": 3}, unit_codes()[1])[0])
+
+    def test_the_required_sets_are_the_drivers_and_the_wrappers(self):
+        """SHARED_REQUIRED is within the driver's CODE_FILES, SIDE_REQUIRED within what the wrapper keys."""
+        launch = {p.rsplit("/", 1)[1] for p in rll.code_digests(REPO) if p.startswith(vl.ENSEMBLE_DIR)}
+        self.assertLessEqual(set(vl.SHARED_REQUIRED), launch)
+        self.assertLessEqual(set(vl.SIDE_REQUIRED), set(self.f.side_code))
+        self.assertLessEqual(set(vl.SHARED_REQUIRED), set(vl.SIDE_REQUIRED))
 
 
 if __name__ == "__main__":

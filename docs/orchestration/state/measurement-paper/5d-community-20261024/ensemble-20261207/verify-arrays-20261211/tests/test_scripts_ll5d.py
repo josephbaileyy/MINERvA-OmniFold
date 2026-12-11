@@ -12,6 +12,7 @@ text cut from the shipped scripts under bash, with stubs:
 from __future__ import annotations
 
 import json
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -107,7 +108,8 @@ class LoginPreflight(Shell):
         return self.bash(script)
 
     def good(self, **over):
-        d = {"pass": "preflight", "pass_all": True, "set": "rerun", "plan": {"path": "/x", "sha256": PSHA},
+        d = {"schema": "ensemble-ll5d-run/1", "pass": "preflight", "pass_all": True, "set": "rerun",
+             "plan": {"path": "/x", "sha256": PSHA},
              "plan_summary": {"n_tasks": 3, "n_members": 8, "members_per_task": 3}}
         d.update(over)
         return d
@@ -120,15 +122,30 @@ class LoginPreflight(Shell):
         cases = [self.good(set="new"), self.good(plan={"sha256": "cd" * 32}), self.good(plan=PSHA),
                  self.good(pass_all=False), self.good(**{"pass": "first"}),
                  self.good(plan_summary={"n_tasks": 2, "n_members": 8, "members_per_task": 3}),
-                 self.good(plan_summary={"n_tasks": 3, "n_members": 8, "members_per_task": None})]
-        d = self.good()
-        del d["set"]
-        cases.append(d)
+                 self.good(plan_summary={"n_tasks": 3, "n_members": 8, "members_per_task": None}),
+                 self.good(schema="ensemble-pilot-run/1")]
+        for key in ("set", "schema"):
+            d = self.good()
+            del d[key]
+            cases.append(d)
         for doc in cases:
             with self.subTest(doc=doc):
                 rc, so, _ = self.go(doc)
                 self.assertEqual(rc, 2, so)
                 self.assertIn("STOP the PW's preflight record", so)
+
+    def test_ll5d_mode_has_no_1000_task_cap_and_verify_mode_keeps_it(self):
+        """run_ll5d_launch derives n_tasks from the table with no cap: 1662 members one per task is 1662 tasks."""
+        big = {"n_tasks": 1662, "n_members": 1662, "members_per_task": 1}
+        rc, so, se = self.go(self.good(plan_summary=big))
+        self.assertEqual((rc, so.strip()), (0, "NT=1662"), se)
+        doc = self.good(**{"class": "universes", "plan_summary": {"n_tasks": 1001, "n_members": 1001,
+                                                                  "members_per_task": 1}})
+        rc, so, _ = self.go(doc, mode="verify", cls="universes", psha="")
+        self.assertEqual(rc, 2, so)
+        doc["plan_summary"] = {"n_tasks": 1000, "n_members": 1000, "members_per_task": 1}
+        rc, so, _ = self.go(doc, mode="verify", cls="universes", psha="")
+        self.assertEqual((rc, so.strip()), (0, "NT=1000"))
 
     def test_a_wrong_go_plan_sha_stops(self):
         rc, so, _ = self.go(self.good(), psha="cd" * 32)
@@ -290,6 +307,41 @@ class FetchName(Shell):
             with self.subTest(pwn=pwn):
                 rc, so, _ = self.go(pwn)
                 self.assertEqual(rc == 0, ok, so)
+
+    def test_the_file_loop_prints_each_ll5d_file_with_its_digest_and_bytes(self):
+        """The real FILE loop (plain, show, fail and the for loop, cut from fetch_verify.sh) over a planted LL5D VDIR:
+        every class file is printed once with the sha256 and size of its bytes; a hard-linked one is SKIPPED."""
+        import hashlib
+        from test_scripts_verify import func
+        vdir = self.t / PWN / "verify-20261211T170000Z"
+        want = {}
+        for i, rel in enumerate(["out/guard.json", "out/ll5d/ll5d-class.json",
+                                 *[f"out/ll5d/{c}/{n}" for c in ("toys", "null-roles", "extras")
+                                   for n in ("class-verify.json", "class-manifest.tsv", "class-repeats.tsv")]]):
+            p = vdir / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            b = f"{rel} {i}\n".encode()
+            p.write_bytes(b)
+            want[rel] = (hashlib.sha256(b).hexdigest(), len(b), b.decode())
+        os.link(vdir / "out/ll5d/extras/class-repeats.tsv", self.t / "second-link")
+        import shutil
+        real = shutil.which("sha256sum", path="/usr/bin:/bin:/sbin:/usr/sbin:/usr/local/bin:/opt/homebrew/bin")
+        if real is None:
+            self.skipTest("no sha256sum on this host")
+        os.symlink(real, self.bin / "sha256sum")
+        loop = span(FETCH, 'for f in "$VDIR"/job-*.out', "done")
+        script = (f"VDIR={q(str(vdir))}\nRC=0\n" + line(FETCH, "fail() {") + func(FETCH, "plain") + func(FETCH, "show")
+                  + loop + 'echo "RC=$RC"\n')
+        rc, so, se = self.bash(script)
+        self.assertEqual(rc, 0, se)
+        self.assertTrue(so.rstrip().endswith("RC=0"), so)
+        for rel, (h, n, text) in want.items():
+            with self.subTest(rel=rel):
+                if rel == "out/ll5d/extras/class-repeats.tsv":
+                    self.assertIn(f"== SKIPPED {rel} (not a plain file)", so)
+                    self.assertNotIn(text, so)
+                else:
+                    self.assertEqual(1, so.count(f"== FILE {rel} sha256={h} bytes={n}\n{text}"), so)
 
     def test_fetch_prints_the_ll5d_class_files(self):
         self.assertIn('"$VDIR"/out/ll5d/ll5d-class.json', FETCH)

@@ -29,7 +29,8 @@
 #   bash -s <M'> ll5d-rerun rerun <PW name> <plan sha256>
 # The same steps, with these changes:
 # - the PW is $P/ensemble-ll5d-rerun-<UTC> (ll5d-launch's set rerun); its jobs are ensll5d_rerun_first/main/repeat;
-# - its preflight record is a PASS of set rerun whose plan sha256 is the GO's (the record has no class field);
+# - its preflight record is an ensemble-ll5d-run/1 PASS of set rerun whose plan sha256 is the GO's (the record has
+#   no class field), with no 1000-task cap (run_ll5d_launch sets none);
 # - the job is named ensvrfy_l5r and runs verify_guard.py --mode ll5d-rerun --expect-plan-sha256 <plan sha256>.
 # Not under set -u.
 M=$1; MODE=$2; CLS=$3; PWN=${4:-}; MV=${5:-}; MSHA=${6:-}; TN=${7:-}; TSHA=${8:-}
@@ -137,11 +138,12 @@ ps = d["plan_summary"]
 n, m, k = ps["n_tasks"], ps["n_members"], ps["members_per_task"]
 mode, cls, psha = sys.argv[2:5]
 assert d.get("pass") == "preflight" and d.get("pass_all") is True
-if mode == "ll5d-rerun":                     # run_ll5d_launch.base_record: set and plan, no class field
+if mode == "ll5d-rerun":                     # run_ll5d_launch.base_record: schema, set and plan, no class field
+    assert d.get("schema") == "ensemble-ll5d-run/1"
     assert d.get("set") == "rerun" and isinstance(d.get("plan"), dict) and d["plan"].get("sha256") == psha
-else:
-    assert d.get("class") == cls
-assert all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in (n, m, k)) and n <= 1000
+else:                                        # arrays-a caps its arrays at 1000; run_ll5d_launch sets no cap (ll5d read 1)
+    assert d.get("class") == cls and n <= 1000
+assert all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in (n, m, k))
 assert n == -(-m // k), f"n_tasks {n} is not ceil({m} / {k})"
 print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan $PSHA) with a consistent plan_summary.n_tasks"; exit 2; }
 echo "PW preflight: PASS, n_tasks=$nt"
@@ -249,10 +251,10 @@ echo "clone porcelain=[$st] head=$h"
 cat > "$VDIR/bound.sha256" <<'SUMS'
 1c3e0a596f91df467b9e82c1efe5e0d4c12f15d4507fb28a58eadd46fe8a56ed  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
-dcc083ecc0b8e90b830e8c7262737258078958ec5fe4c2e82b1fb06accd884f0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
+05ecd131ccb9fd661f519617aa19e7d2cbe681b866cf82b3a9365cf5babeb644  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
 5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
 57b6cec69dcb21ac23ac5cb6b7519b3cb1d67c4cb66774d5f598853129620d7a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
-e4bf1238239372ad05211454cdd1ce499eb8da73aacf0e3c284a5ddb9c068413  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+f25b72735695d206935cd8bc30b0d5eb555d5cf595000d739b36821c3faebe19  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  nd-unfolding/pv-ladder/readouts/h2_definition.json

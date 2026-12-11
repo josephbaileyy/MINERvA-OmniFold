@@ -88,7 +88,7 @@ plan's sha256, named in the GO. Steps 1, 2, 3, 5 and 6 are the same as in verify
 - After the second census, ll5d-class.json is read once (O_NOFOLLOW) and must be the record of THAT argv: schema
   ensemble-ll5d-class/1, set rerun, a verdict of PASS, INCOMPLETE or FAIL that agrees with the return code (PASS with
   0, otherwise 3), the GO's plan sha256, this PW's name, the callee's own SCOPE_LIMIT line, a 64-hex table sha256, a
-  code set, and exactly the three classes. The manifest, repeats and report sha256 of each class must re-hash from the
+  40-hex producer commit, a code set of 64-hex values (the fields class_gate compares), and exactly the three classes. The manifest, repeats and report sha256 of each class must re-hash from the
   files in out/ll5d/<slug>/. guard.json (schema verify-arrays-guard-ll5d-rerun/1) records the argv, the return code
   and the sha256 of ll5d-class.json (the bytes run_ll5d_launch.class_gate reads once committed).
 - Exit 0: the callee returned 0 and wrote that record. 3: it returned 3 (INCOMPLETE or FAIL). 2: any other return or an
@@ -129,6 +129,7 @@ LL5D_FILES = (("class-manifest.tsv", "manifest_sha256"), ("class-repeats.tsv", "
               ("class-verify.json", "report_sha256"))
 VDIR_RE = re.compile(r"verify-[0-9]{8}T[0-9]{6}Z")
 SHA_RE = re.compile(r"[0-9a-f]{64}")
+COMMIT_RE = re.compile(r"[0-9a-f]{40}")
 TABLE_RE = re.compile(r"[A-Za-z0-9_.-]+\.table\.npz")
 WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
 PATH_EVENTS = {             # event -> (indexes of its path arguments, indexes of its dir_fd arguments); CPython 3.11
@@ -624,9 +625,12 @@ def ll5d_problem(root: Path, pw: Path, a, rc) -> tuple:
                 return f"its {k} is {rec.get(k)!r}, not {want[k]!r}", None
         if not (L5_SCOPE and isinstance(L5_SCOPE[0], str) and L5_SCOPE[0] and rec.get("scope_limit") == L5_SCOPE[0]):
             return "its scope_limit is not the callee's SCOPE_LIMIT", None
+        code = rec.get("code")                         # read 1, finding 3: the fields class_gate compares, well formed
         if not isinstance(rec.get("table_sha256"), str) or not SHA_RE.fullmatch(rec["table_sha256"]) or \
-                not isinstance(rec.get("code"), dict) or not rec["code"]:
-            return "its table_sha256 or code is not what run_ll5d_launch.class_gate compares", None
+                not isinstance(code, dict) or not code or \
+                not all(isinstance(v, str) and SHA_RE.fullmatch(v) for v in code.values()) or \
+                not isinstance(rec.get("producer_commit"), str) or not COMMIT_RE.fullmatch(rec["producer_commit"]):
+            return "its table_sha256, producer_commit or code is not what run_ll5d_launch.class_gate compares", None
         classes = rec.get("classes")
         if not isinstance(classes, dict) or sorted(classes) != list(LL5D_SLUGS):
             return f"its classes are not {list(LL5D_SLUGS)}", None

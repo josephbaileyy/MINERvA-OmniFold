@@ -289,14 +289,19 @@ class StubCallee(Sandbox):
 
     # ------------------------------------------------------------------------------------------ the record
     def test_each_planted_record_fault_is_exit_2_with_its_reason(self):
+        CG = "is not what run_ll5d_launch.class_gate compares"
         cases = [({"report": {"schema": "ensemble-ll5d-class/0"}}, "not an ensemble-ll5d-class/1 record"),
                  ({"report": {"set": "new"}}, "of set rerun"),
                  ({"report": {"plan_sha256": "cd" * 32}}, "its plan_sha256"),
                  ({"report": {"pw": "ensemble-ll5d-rerun-20261211T000000Z"}}, "its pw"),
                  ({"report": {"scope_limit": "SCOPE: another line"}}, "scope_limit"),
                  ({"report": {"scope_limit": None}}, "scope_limit"),
-                 ({"report": {"table_sha256": "X" * 64}}, "table_sha256 or code"),
-                 ({"report": {"code": {}}}, "table_sha256 or code"),
+                 ({"report": {"table_sha256": "X" * 64}}, CG),
+                 ({"report": {"code": {}}}, CG),
+                 ({"report": {"code": {"nd-unfolding/ensemble/ensemble_common.py": "e" * 63}}}, CG),
+                 ({"report": {"code": {"nd-unfolding/ensemble/ensemble_common.py": 7}}}, CG),
+                 ({"report": {"producer_commit": "c" * 39}}, CG),
+                 ({"report": {"producer_commit": None}}, CG),
                  ({"report": {"classes": {"toys": {}, "null-roles": {}}}}, "its classes"),
                  ({"rewrite": ["toys/class-verify.json"]}, "toys report_sha256"),
                  ({"rewrite": ["extras/class-manifest.tsv"]}, "extras manifest_sha256"),

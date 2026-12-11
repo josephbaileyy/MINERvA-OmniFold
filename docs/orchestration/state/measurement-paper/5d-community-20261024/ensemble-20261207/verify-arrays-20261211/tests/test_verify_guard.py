@@ -112,7 +112,7 @@ def act(stage, out, pw):
             elif op == "ctypes":
                 import ctypes; ctypes.CDLL(None)
             elif op == "lazy_import_ctypes_user":
-                import ctypes.util; ctypes.util.find_library("c"); import ctypes; ctypes.CDLL(None)
+                import ctypes.util; import ctypes; ctypes.CDLL(None)     # no find_library: see the test docstring
             elif op == "setxattr": os.setxattr(prod, "user.x", b"1")
             elif op == "out_dotdot":
                 os.mkdir(Path(out) / "sub"); open(f"{out}/sub/../x", "w").close()
@@ -501,6 +501,9 @@ class Sandbox(unittest.TestCase):
                 self.check_blocked(op, contains=ev)
 
     def test_ctypes_after_the_load_is_blocked_but_during_the_load_is_recorded(self):
+        """The stub must not call ctypes.util.find_library: on Linux it runs ldconfig through subprocess (opening
+        /dev/null read-write) and then gcc through tempfile, whose temp-dir probes the guard refuses first. The stub
+        then raises before CDLL, no ctypes event is recorded, and the test fails on Linux only (macOS uses dyld)."""
         self.check_blocked("lazy_import_ctypes_user", contains="ctypes.")
         self.assertTrue(any(e.startswith("ctypes.") for e in self.rec["load_events_allowed"]),
                         self.rec["load_events_allowed"])            # numpy's import, inside the load window

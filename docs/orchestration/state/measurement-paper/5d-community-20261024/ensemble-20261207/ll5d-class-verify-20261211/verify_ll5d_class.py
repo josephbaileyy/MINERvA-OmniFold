@@ -12,15 +12,21 @@ plan's sha256, named in the GO. DIR must not exist. The tool writes, exclusively
 - DIR/ll5d-class.json, ``ensemble-ll5d-class/1``: the fields ``run_ll5d_launch.class_gate`` reads (schema, set,
   verdict, table_sha256, producer_commit, code), the per-check counts, and SCOPE_LIMIT.
 
-It reads only the driver's records, the members' done markers and their C-RERUN results in PW. The class verifier
-hashes every file a manifest names. The checks:
+It reads only the driver's records, the members' done markers and their C-RERUN results in PW. Every read path lies
+inside PW with no symlink at any component below its root (the table and plan too: ll5d_login.sh puts them under
+PW), opened O_NOFOLLOW and O_NONBLOCK (read 1, findings 1 and 7). The class verifier hashes every file a manifest
+names. The checks:
 
 1. RECORDS. ``preflight/preflight.json`` and ``first/launch-run.json`` pass, for set rerun, on the table and plan the
    preflight names (each re-hashed; the plan's sha256 must be SHA). The task count is derived from the PLAN's
    ``members_per_task``: a null field refuses ("n_tasks unknown"), it is never guessed. It must equal the preflight's
    own ``plan_summary.n_tasks``. Every main and repeat record carries the PW's one table, plan, preflight, producer
    commit, deploy commit, code set and relocation verdict PASS. A main task's ``members`` are exactly its slice of the
-   table's rerun members, in order. A missing main record leaves its members out (INCOMPLETE).
+   table's rerun members, in order. A missing main record leaves its members out (INCOMPLETE). The records are bound
+   to the jobs login_verify.sh checked in sacct (read 1, finding 1): the first record's ``slurm_job`` is
+   ``first.jobid``'s id, every main record's ``array_job`` is ``main.jobid``'s, every repeat record's is
+   ``repeat.jobid``'s. A main record agrees with itself (read 1, finding 4): its attempts are exactly its members, each
+   naming itself, and ``pass_all`` is exactly "every attempt rc 0 with verdict PASS" (run_members' rule).
 2. C-COMPLETE: ``ensemble_class_verify.py`` per class, against the frozen roster.
 3. C-RERUN. The class verifier only checks that ``rerun_sha256`` is 64 hex. Here each member's
    ``main/task-K/rerun/<name>.json`` is hashed and read: ``ensemble-rerun/1``, pass, n_checked 1, no missing or
@@ -30,12 +36,16 @@ hashes every file a manifest names. The checks:
    ``exact_products``, ``zip_members``, the rerun check, and the side controls (RESULT_CONTROLS on every member,
    TRUTH_CONTROLS too on an XTRUE role), as ``run_ll5d_launch.member_checks`` records them.
 5. C-REPEAT: each main task with a record has ``repeat/task-K/launch-run.json``, a passing ``c_repeat`` of the task's
-   FIRST member (a missing or failing one refuses, as in arrays-a's hook). Its witness row goes to that member's
+   FIRST member (a missing or failing one refuses, as in arrays-a's hook): ``pass_all`` and ``c_repeat.pass`` true,
+   its attempt and ``c_repeat.attempts`` exactly that member, and the attempt driver-attested as in 4. Its witness row
+   goes to that member's
    class, where the class verifier checks it on another node, bit for bit. A witness whose member was not accepted
    above is dropped from the repeats (the verifier refuses a witness outside its manifest) and FAILS the class.
 6. C-SAMECODE: one launch code set over every record; each class report ``code_uniform`` with one side-file code set
-   across the three classes; on the nd-unfolding/ensemble/ files both sets name (by file name; at least SHARED_MIN),
-   they agree.
+   across the three classes, holding every SIDE_REQUIRED file (ens_capture.code_digests always keys them); on the
+   nd-unfolding/ensemble/ files both sets name (by file name), they agree, and SHARED_REQUIRED are all among them
+   (read 1, finding 2: an omission is a failure, not only a mismatch). With no member in any class there is no side
+   code to compare: that is INCOMPLETE, not a code failure (read 1, finding 5).
 
 Verdict PASS only if every check passes; INCOMPLETE if members are missing and nothing failed; FAIL otherwise.
 Exit 0 PASS; 3 INCOMPLETE or FAIL; 2 refused (inputs wrong, or a class verifier refusal).
@@ -66,7 +76,12 @@ XTRUE_ROLES = ("central", "seed", "block", "toy", "clipmean")              # run
 RESULT_CONTROLS = ("result_idx", "result_union_a", "result_union_b", "link")
 TRUTH_CONTROLS = ("truth_idx", "truth_union_a", "truth_union_b")
 ENSEMBLE_DIR = "nd-unfolding/ensemble/"
-SHARED_MIN = ("ens_capture.py", "ensemble_common.py")    # in both code sets on every deploy
+# ens_capture.code_digests always keys these (its own, ensemble_common, UNION_B_FILES, the wrapper ens_ll5d_b.py);
+# run_ll5d_launch.CODE_FILES holds the four nd-unfolding/ensemble ones, which must therefore be in both maps and agree
+SIDE_REQUIRED = ("ens_capture.py", "ensemble_common.py", "ensemble_data.py", "evw5d.py", "ess_capture.py",
+                 "ens_ll5d_b.py")
+SHARED_REQUIRED = ("ens_capture.py", "ensemble_common.py", "ensemble_data.py", "ens_ll5d_b.py")
+JOBS = ("first", "main", "repeat")             # ll5d_login.sh writes PW/<step>.jobid for each
 IDENTITY = ("schema", "set", "table", "plan", "producer_commit", "code", "deploy_commit", "relocation_verdict")
 PW_RE = re.compile(r"ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z")
 PRODUCT_RE = re.compile(r"ll5d_(g18|ar23|data)_(central|seed|block|stat|toy|clipmean|control)_([A-Za-z0-9_+-]+)\.npz")   # make_launch_tables.PRODUCT
@@ -91,10 +106,30 @@ def sha256_bytes(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def read_regular(path: Path) -> bytes:
-    """A regular file read once through an O_NOFOLLOW descriptor (a symlink leaf refuses)."""
+def below(pw: Path, path: Path) -> None:
+    """``path`` lies in the PW with no symlink at any component below the PW root (read 1, finding 1: a symlinked
+    directory would let the census see the link while the reads see its target)."""
+    norm = Path(os.path.normpath(path))
+    if not norm.is_absolute() or ".." in Path(path).parts or not norm.is_relative_to(pw) or norm == pw:
+        raise Refused(f"{path} is not a path inside the PW {pw}")
+    q = pw
+    for name in norm.relative_to(pw).parts:
+        q = q / name
+        try:
+            st = os.lstat(q)
+        except OSError as exc:
+            raise Refused(f"{q}: {exc.strerror}") from None
+        if stat.S_ISLNK(st.st_mode):
+            raise Refused(f"{q} is a symlink")
+
+
+def read_regular(path: Path, pw: Path | None = None) -> bytes:
+    """A regular file read once through an O_NOFOLLOW, O_NONBLOCK descriptor (a symlink leaf refuses; a FIFO cannot
+    block the open). Given the PW, no component below it may be a symlink either."""
+    if pw is not None:
+        below(pw, path)
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except OSError as exc:
         raise Refused(f"{path}: {exc.strerror}") from None
     try:
@@ -111,8 +146,8 @@ def read_regular(path: Path) -> bytes:
         os.close(fd)
 
 
-def load_json(path: Path) -> tuple[dict, str]:
-    raw = read_regular(path)
+def load_json(path: Path, pw: Path | None = None) -> tuple[dict, str]:
+    raw = read_regular(path, pw)
     doc = json.loads(raw)
     if not isinstance(doc, dict):
         raise Refused(f"{path} is not a JSON object")
@@ -123,10 +158,10 @@ def obj(x) -> dict:
     return x if isinstance(x, dict) else {}
 
 
-def bound(ref, what: str, schema: str) -> dict:
+def bound(ref, what: str, schema: str, pw: Path) -> dict:
     if not (isinstance(ref, dict) and isinstance(ref.get("path"), str) and HEX.fullmatch(str(ref.get("sha256")))):
         raise Refused(f"the preflight's {what} {ref!r} is not a path with a sha256")
-    doc, digest = load_json(Path(ref["path"]))
+    doc, digest = load_json(Path(ref["path"]), pw)
     if digest != ref["sha256"]:
         raise Refused(f"the preflight's {what} {ref['path']} is {digest}, not {ref['sha256']}")
     if doc.get("schema") != schema:
@@ -147,7 +182,20 @@ def roster_classes(v) -> dict:
     return out
 
 
-def identity_of(pw: Path, pre: dict, table: dict) -> dict:
+def job_ids(pw: Path) -> dict:
+    """The three Slurm ids ll5d_login.sh recorded (the ones login_verify.sh checked in sacct): distinct, decimal."""
+    ids = {}
+    for step in JOBS:
+        raw = read_regular(pw / f"{step}.jobid", pw).decode("ascii", "replace").strip()
+        if not re.fullmatch(r"[0-9]+", raw):
+            raise Refused(f"{step}.jobid holds {raw!r}, not a job id")
+        ids[step] = raw
+    if len(set(ids.values())) != len(JOBS):
+        raise Refused("the PW's three job ids are not distinct")
+    return ids
+
+
+def identity_of(pw: Path, pre: dict, table: dict, ids: dict) -> dict:
     """The identity every first, main and repeat record must carry, from the PW's own preflight and first records."""
     job = obj(obj(obj(pre.get("gates")).get("debug_run")).get("job"))
     if not (job.get("pass") is True and isinstance(job.get("job"), str) and job["job"]):
@@ -163,9 +211,11 @@ def identity_of(pw: Path, pre: dict, table: dict) -> dict:
         raise Refused("the preflight records no code set")
     if not (isinstance(want["deploy_commit"], str) and re.fullmatch(r"[0-9a-f]{40}", want["deploy_commit"])):
         raise Refused("the preflight records no deploy commit")
-    first, _ = load_json(pw / "first" / "launch-run.json")
+    first, _ = load_json(pw / "first" / "launch-run.json", pw)
     if not (first.get("pass") == "first" and first.get("pass_all") is True):
         raise Refused("the first step's record is not a PASS")
+    if first.get("slurm_job") != ids["first"]:
+        raise Refused(f"the first record's slurm_job {first.get('slurm_job')!r} is not first.jobid's {ids['first']}")
     check_identity(first, want, "first")
     return want
 
@@ -209,7 +259,7 @@ def attempt_files(pw: Path, attempt: str, product: str) -> dict:
     markers = sorted(n for n in os.listdir(d) if n.endswith(".done") and n != ".done")
     if len(markers) != 1:
         raise Refused(f"{attempt} holds {len(markers)} done markers, not one")
-    raw = read_regular(d / markers[0])
+    raw = read_regular(d / markers[0], pw)
     marker = json.loads(raw)
     products = obj(obj(marker).get("products"))
     if not products or not all(isinstance(x, str) and HEX.fullmatch(x) for x in products.values()):
@@ -224,9 +274,9 @@ def attempt_files(pw: Path, attempt: str, product: str) -> dict:
             "column": "-", "column_sha256": "-", "attempt": attempt}
 
 
-def rerun_result(path: Path, product: str, reference: str, product_sha: str) -> tuple[str, list[str]]:
+def rerun_result(path: Path, product: str, reference: str, product_sha: str, pw: Path) -> tuple[str, list[str]]:
     """C-RERUN, re-read: (its sha256, failures)."""
-    doc, digest = load_json(path)
+    doc, digest = load_json(path, pw)
     bad = []
     rows = doc.get("rows")
     ms = obj(doc.get("member_set"))
@@ -248,12 +298,12 @@ def rerun_result(path: Path, product: str, reference: str, product_sha: str) -> 
 
 
 def build(pw: Path, expect_plan_sha256: str, classes: dict) -> dict:
-    pre, _ = load_json(pw / "preflight" / "preflight.json")
+    pre, _ = load_json(pw / "preflight" / "preflight.json", pw)
     if not (pre.get("schema") == RUN_SCHEMA and pre.get("pass") == "preflight" and pre.get("set") == SET
             and pre.get("pass_all") is True):
         raise Refused("the preflight record is not a passing set rerun preflight")
-    table = bound(pre.get("table"), "table", TABLE_SCHEMA)
-    plan = bound(pre.get("plan"), "plan", PLAN_SCHEMA)
+    table = bound(pre.get("table"), "table", TABLE_SCHEMA, pw)
+    plan = bound(pre.get("plan"), "plan", PLAN_SCHEMA, pw)
     if pre["plan"]["sha256"] != expect_plan_sha256:
         raise Refused(f"the preflight's plan is {pre['plan']['sha256']}, not the GO's {expect_plan_sha256}")
     per = obj(obj(plan.get("sets")).get(SET)).get("members_per_task")
@@ -281,7 +331,8 @@ def build(pw: Path, expect_plan_sha256: str, classes: dict) -> dict:
         names.append(name)
     if len(set(names)) != len(names):
         raise Refused("the table names a rerun member twice")
-    want = identity_of(pw, pre, table)
+    ids = job_ids(pw)
+    want = identity_of(pw, pre, table, ids)
     by_name = {m["name"]: m for m in members}
     out = {"rows": {s: [] for s in CLASSES}, "repeats": {s: [] for s in CLASSES}, "driver_failed": {},
            "rerun_failed": {}, "member_refused": {}, "tasks_missing": [], "witness_dropped": [],
@@ -292,13 +343,22 @@ def build(pw: Path, expect_plan_sha256: str, classes: dict) -> dict:
         if not os.path.lexists(rec_path):
             out["tasks_missing"].append(k)             # its members are left out: the verifier reports them missing
             continue
-        rec, _ = load_json(rec_path)
+        rec, _ = load_json(rec_path, pw)
         if rec.get("pass") != "main" or rec.get("task") != k:
             raise Refused(f"{rec_path} is not main task {k}")
         check_identity(rec, want, f"main task {k}")
+        if rec.get("array_job") != ids["main"]:
+            raise Refused(f"{rec_path}: its array_job {rec.get('array_job')!r} is not main.jobid's {ids['main']}")
         if rec.get("members") != names[k * per:(k + 1) * per]:
             raise Refused(f"{rec_path}: its members are not the table's slice for task {k}")
         attempts = obj(rec.get("attempts"))
+        # read 1, finding 4: the record must agree with itself, as run_ll5d_launch.run_members writes it
+        if sorted(attempts) != sorted(rec["members"]) or any(obj(attempts[n]).get("member") != n for n in attempts):
+            raise Refused(f"{rec_path}: its attempts are not exactly its members, each naming itself")
+        driver_ok = all(obj(attempts[n]).get("rc") == 0 and obj(attempts[n]).get("verdict") == "PASS"
+                        for n in rec["members"])
+        if rec.get("pass_all") is not driver_ok:
+            raise Refused(f"{rec_path}: pass_all {rec.get('pass_all')!r} contradicts its attempts")
         for name in rec["members"]:
             m = by_name[name]
             bad = attested(attempts.get(name), m)
@@ -309,7 +369,7 @@ def build(pw: Path, expect_plan_sha256: str, classes: dict) -> dict:
             try:
                 row = attempt_files(pw, f"main/task-{k}/{name}", m["product"])
                 rerun_sha, rbad = rerun_result(pw / "main" / f"task-{k}" / "rerun" / f"{name}.json", m["product"],
-                                               classes[m["product"]][1], row["product_sha256"])
+                                               classes[m["product"]][1], row["product_sha256"], pw)
             except (Refused, OSError, ValueError) as exc:
                 out["member_refused"][m["product"]] = str(exc)
                 continue
@@ -325,12 +385,16 @@ def build(pw: Path, expect_plan_sha256: str, classes: dict) -> dict:
         first = rec["members"][0] if rec["members"] else None
         if not os.path.lexists(rep_path):
             raise Refused(f"main task {k} has no repeat record: C-REPEAT is incomplete")
-        rep, _ = load_json(rep_path)
+        rep, _ = load_json(rep_path, pw)
         check_identity(rep, want, f"repeat task {k}")
-        if not (rep.get("pass") == "repeat" and rep.get("task") == k and rep.get("members") == [first]
-                and rep.get("pass_all") is True and obj(rep.get("c_repeat")).get("pass") is True):
-            raise Refused(f"{rep_path} is not a passing C-REPEAT of main task {k}'s first member {first!r}")
         m = by_name[first]
+        ratt, cr = obj(rep.get("attempts")), obj(rep.get("c_repeat"))
+        if not (rep.get("pass") == "repeat" and rep.get("task") == k and rep.get("members") == [first]
+                and rep.get("pass_all") is True and cr.get("pass") is True and sorted(obj(cr.get("attempts"))) == [first]
+                and sorted(ratt) == [first] and obj(ratt[first]).get("member") == first
+                and not attested(ratt[first], m) and rep.get("array_job") == ids["repeat"]):
+            raise Refused(f"{rep_path} is not a passing C-REPEAT of main task {k}'s first member {first!r} "
+                          f"(the repeat array {ids['repeat']}, its attempt and c_repeat rows, each passing)")
         if m["product"] not in accepted:           # the verifier refuses a witness of a member outside its manifest
             out["witness_dropped"].append(m["product"])
             continue
@@ -339,7 +403,7 @@ def build(pw: Path, expect_plan_sha256: str, classes: dict) -> dict:
             {"member": m["product"], **{c: row[c] for c in ("attempt", "done", "done_sha256", "product_sha256",
                                                              "side_sha256", "column_sha256")}})
         out["n_witnesses"] += 1
-    out.update(n_members=len(members), n_tasks=n_tasks, members_per_task=per, identity=want)
+    out.update(n_members=len(members), n_tasks=n_tasks, members_per_task=per, identity=want, jobs=ids)
     return out
 
 
@@ -361,23 +425,28 @@ def verdict_of(b: dict, reports: dict, rcs: dict, launch_code: dict) -> tuple[st
     codes = {json.dumps(r.get("code_sha256"), sort_keys=True) for r in reports.values() if r.get("members")}
     side_code = json.loads(codes.pop()) if len(codes) == 1 else None
     # the side files key the wrapper set by file name (ens_capture.code_digests), the launch records by repository
-    # path (run_ll5d_launch.CODE_FILES): compared on the nd-unfolding/ensemble/ files both name, at least SHARED_MIN
+    # path (run_ll5d_launch.CODE_FILES): compared on the nd-unfolding/ensemble/ files both name, SHARED_REQUIRED at least
     by_base = {p.rsplit("/", 1)[1]: d for p, d in launch_code.items() if p.startswith(ENSEMBLE_DIR)}
     shared = sorted(set(by_base) & set(side_code or {}))
     same = {"launch_code_one_set": True,
             "side_code_uniform": all(r.get("code_uniform") is True for r in reports.values() if r.get("members"))
             and side_code is not None,
+            "side_files_complete": side_code is not None and set(SIDE_REQUIRED) <= set(side_code),
             "shared_files": shared,
-            "shared_files_agree": side_code is not None and set(SHARED_MIN) <= set(shared)
+            "shared_files_agree": side_code is not None and set(SHARED_REQUIRED) <= set(shared)
             and all(by_base[f] == side_code[f] for f in shared)}
-    same["pass"] = same["side_code_uniform"] and same["shared_files_agree"]
+    same["pass"] = same["side_code_uniform"] and same["side_files_complete"] and same["shared_files_agree"]
+    # read 1, finding 5: with no member in any class there is no side code to compare; that is missing evidence
+    # (INCOMPLETE through n_missing), never a code disagreement
+    no_side_evidence = not any(r.get("members") for r in reports.values())
     n_missing = sum(r["C-COMPLETE"]["n_missing"] for r in reports.values())
     n_failed = sum(r["C-COMPLETE"]["n_failed"] for r in reports.values())
     repeat_ok = all(r["C-REPEAT"]["pass"] for r in reports.values())
     n_wit = sum(len(r["C-REPEAT"]["witnesses"]) for r in reports.values())
     failed = (n_failed or b["driver_failed"] or b["rerun_failed"] or b["member_refused"] or b["witness_dropped"]
               or not repeat_ok
-              or n_wit != b["n_witnesses"] or not same["pass"] or any(rc not in (0, 3) for rc in rcs.values()))
+              or n_wit != b["n_witnesses"] or (not same["pass"] and not no_side_evidence)
+              or any(rc not in (0, 3) for rc in rcs.values()))
     complete_ok = all(r["C-COMPLETE"]["pass"] for r in reports.values())
     if not failed and complete_ok and not n_missing and all(rc == 0 for rc in rcs.values()):
         return "PASS", same
@@ -459,7 +528,9 @@ def main(argv=None) -> int:
     try:
         if not HEX.fullmatch(a.expect_plan_sha256):
             raise Refused("--expect-plan-sha256 is not 64 hex")
-        rc, rec = run(a.pw.resolve(), a.expect_plan_sha256, a.out)
+        # absolute but NOT resolved: the records name their paths as ll5d_login.sh wrote them under $PW, and a symlink
+        # above the PW (macOS /var) is no concern; below it, below() refuses every one
+        rc, rec = run(Path(os.path.abspath(a.pw)), a.expect_plan_sha256, a.out)
     except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         print(f"STOP: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
