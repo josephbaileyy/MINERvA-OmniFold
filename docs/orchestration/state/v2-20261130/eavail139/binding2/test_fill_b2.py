@@ -1565,7 +1565,7 @@ class TestRerun(Case):
         self.assertNotIn("release:*)", d)
         for ln in [l for l in d.split("\n") if '"ratio-$e.json" pins-check.json' in l]:
             self.assertIn('"lstat-before-$e.json" "lstat-after-$e.json"', ln)
-        self.assertEqual(d.count('"lstat-before-$e.json" "lstat-after-$e.json"'), 2)
+        self.assertEqual(d.count('"lstat-before-$e.json" "lstat-after-$e.json"'), 3)   # file list, sums, lstat check
         self.assertNotIn("lstat-", texts["release"])
         p = subprocess.run(["bash", "-n"], input=d, text=True, capture_output=True)
         self.assertEqual(p.returncode, 0, p.stderr)
