@@ -1,0 +1,6 @@
+account: codex-school2 (CODEX_HOME=~/.codex-school2; codex-school out until 12-15)
+model: gpt-6.2-sol
+effort: high
+argv: bash -c 'export CODEX_HOME=$HOME/.codex-school2; cd $HOME/second-reads/copy-rev-r1; /Users/josephbailey/.local/bin/codex exec -m gpt-6.2-sol -c model_reasoning_effort=high --skip-git-repo-check --sandbox read-only -C $HOME/second-reads/copy-rev-r1 --output-last-message $HOME/second-reads/copy-rev-r1/last.md "$(cat prompt.txt)" </dev/null > report.txt 2> codex.err'
+read: copy_login revision at a0db28eab15e4705eb30c5484a2fcfb335e6214f vs b48ac6c1 (packet copy-rev-r1, git archive excerpts + diff); started 13:39:31Z
+ended: 05:44 PT (report.txt mtime); verdict NOT READY, 8 BLOCKERS; tokens 150,636
