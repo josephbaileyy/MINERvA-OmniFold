@@ -1170,18 +1170,26 @@ records are in `reads/release-read-{1,2,3,4}/`.
     - mode lstat, the config's path and `--out`, and the config's `--before` (none for the before step);
     - no reported difference;
     - a regular file with all seven identity fields;
-    - one sample row that agrees with the top-level lstat;
+    - one sample row whose two samples both EQUAL the top-level lstat, in every field, atime and `regular` included
+      (a good run's back-to-back lstats are identical; read rr0-7);
     - the one JSON line the tool printed, in the driver's `<step>.stdout.txt`.
     Then the two must agree on all seven fields. A receipt swapped for the other step's, or for one inconsistent with
-    its own samples or its stdout, refuses. The check does not stop a concurrent same-account writer who forges a
-    consistent receipt AND stdout inside the job's own `out/` after the after step ran, before the driver hashes
-    `out/`. That is the same writer as the ruled race class above but a later interval, so it is put to the director
-    to accept explicitly in the GO; it is not yet ruled.
-  - The rerun fetch's SHA256SUMS check also requires `steps.json` (read rr0-5) and both stdout transcripts (rr0-6).
+    its own samples or its stdout, refuses.
+  - **Ruled race class (director 12-11, after read rr0-7):** "a concurrent same-account writer modifying files in
+    the job's own `out/` after a step wrote them and before the driver hashes `out/`" is accepted as a residual. That
+    covers a consistent forged lstat receipt and stdout, and read rr0-7's MAJOR 2: a replaced `pins-check.json`,
+    ratio receipt or `steps.json`. It is the race class under the single-user condition, the same ruling as the
+    consumes interval. The gap is pre-existing in release's fetch, under which MINOS_1 was RELEASED. A real pin or
+    step failure still STOPs the driver before `RESULT ok`. The director restates it in the GO.
+  - **Post-v2 hardening (director 12-11), every phase:** the fetch cross-checks the evidence records against each
+    other (pins-check digest vs the config, the ratio receipt's npz identity vs the lstat receipts, steps.json vs
+    the RESULT line).
+  - The rerun fetch's SHA256SUMS check also requires `steps.json` (read rr0-5), both stdout transcripts (rr0-6) and
+    both stderr transcripts (rr0-7).
   - Both receipts and both stdout transcripts are fetched (`lstat-{before,after}-<E>.json`,
     `lstat-{before,after}-<E>.stdout.txt`).
   - Step 9's pin covers the file's content; the lstat covers its metadata.
-- **Fill** (`fill_connect_b2.py fill rerun`, connect sha256 c69260bc…):
+- **Fill** (`fill_connect_b2.py fill rerun`, connect sha256 cfa014fb…):
   - NAME `eav139_b2r0`, PAR 1, ENV_SHA the pilot's, KEEP_BYTES release's 153,600.
   - LIMIT 00:50:00 (3000 s), sized from release 63009841's measured MINOS_0 verify, 1092.0 s (its driver log):
     1092 + 6 (check) + 885 (the diag's ratio bound) = 1983 s; × 1.4 = 2776 s; rounded up to 3000 s, a 51% margin.
@@ -1212,7 +1220,7 @@ records are in `reads/release-read-{1,2,3,4}/`.
     both lstat steps.
   - TestProbeImports, which holds the lstat tool's probe list to its own imports.
 - **Mutants:**
-  - 31 new: fill 16, make 5, lstat 10 (338 in all);
+  - 33 new: fill 18, make 5, lstat 10 (340 in all);
   - the 2 fill mutants on the one shared line (the s8 line), re-anchored;
   - run on the hub VM (vm_campaign.sh, the >30-minute rule);
   - receipts in `receipts/rerun-mutants-20261211/`.
@@ -1238,6 +1246,13 @@ records are in `reads/release-read-{1,2,3,4}/`.
       asserts the check's text first, so a missing check FAILs.
     MINOR, fixed: the stdout transcripts are required and verified. Six mutants were added for the new clauses; a
     spot check in a temp copy had all nine fetch-check mutants FAIL their named test, with no ERROR.
+  - read 7 (codex-school2, HIGH): REVISE.
+    - MAJOR 1, fixed: a first sample whose atime moved, or that was not regular, passed. The sample row must now
+      equal its lstat exactly. Mutant: RR_FC_FIRST_SAMPLE_PARTIAL.
+    - MAJOR 2: inside the class the director then RULED (above).
+    - MINOR, fixed: the stderr transcripts are required. Mutant: RR_STDERR_NOT_REQUIRED.
+  - read 8 (HIGH) is the LAST read (director 12-11). Both ruled classes are out of its scope; only a BLOCKER outside
+    them sends the package back.
 - **Before the submit:** a GO from a HIGH read of the full rerun diff at the final code head (the director's floor; reads
   2–4 at MEDIUM do not count), PR:head, cov2d's re-fence at the new M, a window token, and a director GO naming the
-  sha. That GO restates the ruled race class.
+  sha. That GO restates both ruled race classes (the consumes interval; out/ before the driver's hash).
