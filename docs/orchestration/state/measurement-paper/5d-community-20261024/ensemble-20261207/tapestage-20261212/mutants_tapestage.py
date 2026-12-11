@@ -140,6 +140,7 @@ MUTANTS = [
     ("S42 an empty trailer reads as a zero marker", S, "trailer_zero = trailer_zero and trailer_bytes >= 1024",
      "trailer_zero = trailer_zero"),
     ("S43 the STOP receipt's cleanup note is dropped", S, '([f"note: {stop_note}"] if stop_note else [])', "[]"),
+    ("S45 the STOP reason is not printed", S, '+ [f"STOP: {exc}"]', "+ []"),
     ("S44 a failing STOP note print escapes", S, "            except (OSError, ValueError):\n                pass\n        return 2",
      "            except ValueError:\n                pass\n        return 2"),
     ("L34 a stray word after the stdio path passes", L, "if (i == n || f[i + 1] ~ /^[A-Za-z][A-Za-z0-9_]*=/) ok++",

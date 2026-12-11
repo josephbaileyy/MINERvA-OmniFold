@@ -21,6 +21,9 @@ a cov2d window whose FAMILIES is `enstape_stage`.
   director checks the window's FAMILIES, the launcher sha, the mode and M at GO.
 - **Read 5** (codex-school2, medium): NOT-READY on one item: a StdOut value followed by a stray word passed. It is
   fixed, with one MINOR. Everything else is closed or accepted. See `read-5/DISPOSITIONS.txt`.
+- **Read 6** (codex-school2, medium): NOT-READY on one item, **accepted, for the director at GO**: the StdOut check
+  can be fooled only by a reported path that itself contains whitespace or a newline. The submitted paths have none,
+  and any changed path without whitespace refuses. Its test-gap MINOR is fixed. See `read-6/DISPOSITIONS.txt`.
 
 ## What it does
 

@@ -416,14 +416,25 @@ exit ${{T_HSI_RC:-0}}''')
     def test_a_failing_stderr_on_a_stop_still_exits_2(self):
         self.table["groups"]["cresp"]["members"][0]["sha256"] = "1" * 64
         self.write_table()
-        class Broken:
+        real = os.unlink
+        def unlink(path, *a, **k):                            # a cleanup note is produced ...
+            if str(path).endswith("RECEIPT.json.tmp"):
+                raise OSError("planted: EIO")
+            return real(path, *a, **k)
+        class Broken:                                         # ... and only its write fails
+            out = []
             def write(self, text):
-                raise OSError("planted: EPIPE")
+                if text.startswith("note:"):
+                    raise OSError("planted: EPIPE")
+                self.out.append(text)
+                return len(text)
             def flush(self):
                 pass
-        with unittest.mock.patch.object(sys, "stderr", Broken()):
+        err = Broken()
+        with unittest.mock.patch.object(os, "unlink", unlink), unittest.mock.patch.object(sys, "stderr", err):
             self.assertEqual(st.main(self.argv()), 2)
         self.assertEqual(self.receipt()["verdict"], "STOP")
+        self.assertIn("STOP: ", "".join(err.out))
 
     def test_a_failed_tmp_cleanup_of_sha256sums_is_listed_in_the_receipt(self):
         real = os.unlink
