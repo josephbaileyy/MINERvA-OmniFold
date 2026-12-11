@@ -502,6 +502,20 @@ class Consistent(unittest.TestCase):
         w[lm.TABLE_REL]["endpoints"][2]["reference"]["sha256"] = "Z" * 64
         self.assertIn("plain .npz name with a sha256", self.refuses(w))
 
+    def test_a_run_json_naming_another_job_or_node_refuses(self):
+        """the marker re-bound to the edited run.json (since read 4 an edit alone is refused by the marker cross-check
+        first, so the single-file cases in PastThePins no longer reach these checks)"""
+        e = ENDPOINTS[6]
+        for what, rel, edit in (("repeat names the main job", f"repeat/{e}/run.json", {"slurm_job": lm.JOBS[0]}),
+                                ("main names the repeat job", f"main/{e}/run.json", {"slurm_job": lm.JOBS[1]}),
+                                ("main on another node", f"main/{e}/run.json", {"node": "nid000001"}),
+                                ("repeat on main's node", f"repeat/{e}/run.json",
+                                 {"node": json.loads(FILES[f"main/{e}/run.json"])["node"]})):
+            with self.subTest(what):
+                w = self.world()
+                w[rel].update(edit)
+                self.assertIn("run.json names job", self.refuses(w))
+
     def test_a_products_value_that_is_not_a_sha256_refuses(self):
         w = self.world()
         w[f"main/{ENDPOINTS[1]}/ensemble_data.done"]["products"]["product/extra.log"] = "not-a-digest"
