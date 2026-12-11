@@ -11,6 +11,7 @@ five subtests of findings F1-F3 fail by design). Each mutant is an exact one-occ
 if a test file prints a FAIL/ERROR line the baseline did not, or does not reach its "Ran N tests" line. A pattern that
 does not occur exactly once is INVALID (a mutant that cannot be applied is never scored killed).
 """
+import os
 import re
 import subprocess
 import sys
@@ -42,7 +43,10 @@ SCRIPTS = "tests/test_arrays_a_scripts.py"
 SCRIPT_CLASSES = {SB: ("JobScript",), LG: ("Login",), CN: ("Launcher",), FT: ("Fetch",)}
 #: the packing check and the class-manifest hook: each runs only its own test file
 CK, CM = "check_packing_arrays_a.py", "class_manifest_arrays_a.py"
-FILE_TESTS = {CK: [["tests/test_check_packing_arrays_a.py"]], CM: [["tests/test_class_manifest_arrays_a.py"]]}
+#: the class-table generator: its tests read the REAL repository's history (git show), named by ARRAYSA_TABLES_REPO
+MT = "make_arrays_a_tables.py"
+FILE_TESTS = {CK: [["tests/test_check_packing_arrays_a.py"]], CM: [["tests/test_class_manifest_arrays_a.py"]],
+              MT: [["tests/test_make_arrays_a_tables.py"]]}
 
 MUTANTS = {
     # --- the cap gate (eav139's file)
@@ -151,7 +155,7 @@ MUTANTS = {
     "DG-bool-ok": ('                                                and not isinstance(r.get("seconds"), bool)\n', "", D),
     "DG-budget-other": ("MEMBER_BUDGET_S = 999", "MEMBER_BUDGET_S = 1200", D),
     "DG-plan-off": ('"plan": plan_sha256 is None or', '"plan": True or', D),
-    "GT-table-not-committed": ("    committed_table(wrapper, table_ref)\n", "", D),
+    "GT-table-not-committed": ("    committed_table(wrapper, table_ref, a.cls)\n", "", D),
     # --- the debug receipt and its Slurm job
     "G-schema-unchecked": ('"schema": d.get("schema") == DEBUG_RECEIPT,', '"schema": True,', D),
     "G-class-unchecked": ('"class": d.get("class") == cls,', '"class": True,', D),
@@ -221,8 +225,8 @@ MUTANTS = {
     "PL-pilot-record-other": ('out = {"pilot_pass": pilot,', 'out = {"pilot_pass": {"pass": True},', D),
     "DP-plan-regular-off": ('    if regular(wrapper, f"{PKG}/plan.json") is None:\n        raise Refused(f"{path} is not a plain',
                             '    if False:\n        raise Refused(f"{path} is not a plain', D),
-    "GT-table-regular-off": ('regular(a.pw, f"tables/{TABLE_NAME}") is None', "False", D),
-    "GT-table-path-off": ('Path(str(a.table).rpartition(":")[0]).resolve() != a.pw / "tables" / TABLE_NAME', "False", D),
+    "GT-table-regular-off": ('regular(a.pw, f"tables/{tn}") is None', "False", D),
+    "GT-table-path-off": ('Path(str(a.table).rpartition(":")[0]).resolve() != a.pw / "tables" / tn', "False", D),
     "GT-plan-regular-off": ('a.plan is not None and (regular(wrapper, f"{PKG}/plan.json") is None', "a.plan is not None and (False", D),
     "GT-plan-path-off": ('Path(str(a.plan).rpartition(":")[0]).resolve() != wrapper / PKG / "plan.json"', "False", D),
     "GT-plan-skip": ('    if a.plan is not None and (', "    if False and (", D),
@@ -349,6 +353,58 @@ MUTANTS = {
     "CH-table-not-rehashed": ('    if rp.sha256_file(path) != ts["sha256"]:', "    if False:", D),
     "WT-none-node": (' or not record.get("node") or main_rec', " or main_rec", D),
     "WT-same-node": ('main_rec["node"] == record["node"]', "False", D),
+    # --- the seeds delta (976e58e0/e5b00ae7): the driver
+    "SD-table-name-fixed": ('return f"arrays-a-{cls}.json"', 'return "arrays-a-universes.json"', D),
+    "SD-seeds-n": ('"seeds": {"n_members": 80,', '"seeds": {"n_members": 81,', D),
+    "SD-seeds-writer": ('"n_members": 80, "writer": "s5p_numerics"', '"n_members": 80, "writer": "s5p_universe"', D),
+    "SD-seeds-ensemble": ('"manifest_ensemble": "C_seed"}', '"manifest_ensemble": "universes"}', D),
+    "SD-debug-seeds-member": ('"S1seed54_b20_j120")}', '"S1seed54_b21_j121")}', D),
+    "SD-sums-class-fixed": ("if m[2] == table_name(cls)]", 'if m[2] == table_name("universes")]', D),
+    "SD-gates-tn-fixed": ("    tn = table_name(a.cls)\n", '    tn = table_name("universes")\n', D),
+    "SD-gates-committed-fixed": ("committed_table(wrapper, table_ref, a.cls)", 'committed_table(wrapper, table_ref, "universes")', D),
+    "SD-smoke-line-fixed": ('f"{pw}/tables/{table_name(cls)}:', """f"{pw}/tables/{table_name('universes')}:""", D),
+    # --- the packing check
+    "CK-see-debug-dropped": (',\n               "see": {"S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"}}',
+                             "}", CK),
+    "CK-fetched-class-unchecked": ('    if not (isinstance(cls, str) and cls in json.loads((here / "plan.json").read_bytes())["classes"]):',
+                                   "    if False:", CK),
+    "CK-fetched-class-fixed": ("    return cls\n\n\ndef bound_names", '    return "universes"\n\n\ndef bound_names', CK),
+    "CK-plan-class-fixed": ('["classes"][cls]', '["classes"]["universes"]', CK),
+    "CK-table-class-fixed": ('f"arrays-a-{cls}.json"', '"arrays-a-universes.json"', CK),
+    "CK-plan-names-fixed": ("n, names = bound_names(fetched_class(files))", 'n, names = bound_names("universes")', CK),
+    "CK-slice-names-fixed": ("names = bound_names(fetched_class(files))[1]", 'names = bound_names("universes")[1]', CK),
+    # --- the class-manifest hook
+    "CM-seeds-choice-dropped": ('choices=("universes", "seeds")', 'choices=("universes",)', CM),
+    # --- the table generator (seeds)
+    "MT-one-pair-multi-ok": ('if len(hits) != 1 or "--pairs" in argv:', 'if not hits or "--pairs" in argv:', MT),
+    "MT-one-pair-bare-ok": ('if len(hits) != 1 or "--pairs" in argv:', "if len(hits) != 1:", MT),
+    "MT-one-pair-keeps-all": ('return [*argv[:hits[0]], f"--pairs={pair}", *argv[hits[0] + 1:]]', "return list(argv)", MT),
+    "MT-seed-tag-any": ('re.fullmatch(r"S1seed[0-9]+", tag)', 're.fullmatch(r"S1seed.*", tag)', MT),
+    "MT-seed-construction-any": (' or mpt.option(argv, "--construction") != "data":', ":", MT),
+    "MT-seed-pairs-count": ('        if len(pairs) != 1:\n            raise Refused(f"{SEED_TASKS}:{line}: --pairs=',
+                            '        if not pairs:\n            raise Refused(f"{SEED_TASKS}:{line}: --pairs=', MT),
+    "MT-seed-repeat-ok": ("if name is None or name in seen:", "if name is None:", MT),
+    "MT-seed-pair-prefix": ('m = re.fullmatch(r"([0-9]+):([0-9]+)", pair)', 'm = re.match(r"([0-9]+):([0-9]+)", pair)', MT),
+    "MT-seed-roster-unchecked": ("""        if roster.get(f"{name}.npz") != ref_sha:\n            raise Refused(f"{name}: not a {SEEDS['ensemble']}""",
+                                 """        if False:\n            raise Refused(f"{name}: not a {SEEDS['ensemble']}""", MT),
+    "MT-seed-pins-unchecked": ('argv = mpt.restage(one_pair(line_argv, pair))\n'
+                               '        npz_pin, bkg_pin = mpt.option(argv, "--expect-npz-sha256"), mpt.option(argv, "--expect-bkg-sha256")\n'
+                               '        if (npz_pin, bkg_pin) != (meta["input_npz_sha256"], meta["bkg_dump_sha256"]):',
+                               'argv = mpt.restage(one_pair(line_argv, pair))\n'
+                               '        npz_pin, bkg_pin = mpt.option(argv, "--expect-npz-sha256"), mpt.option(argv, "--expect-bkg-sha256")\n'
+                               '        if False:', MT),
+    "MT-seed-fence-off": ('        for p in [*reads, *(t for t in argv if t.startswith("/"))]:\n            if mpt.fenced(p, roots):',
+                          '        for p in [*reads, *(t for t in argv if t.startswith("/"))]:\n            if False:', MT),
+    "MT-seed-receipt-off": ('raise Refused(f"{name}: {p} is not a staging RECEIPT row with sha256 {digest}")\n'
+                            '        code = mpt.code_set(repo, commit, producer, meta)\n        base = f"{HERE}/tables/attempts/{name}"\n'
+                            '        inputs = {f"{base}/argv.json": argv}',
+                            'pass\n        code = mpt.code_set(repo, commit, producer, meta)\n        base = f"{HERE}/tables/attempts/{name}"\n'
+                            '        inputs = {f"{base}/argv.json": argv}', MT),
+    "MT-seed-roster-set-off": ("""    if sorted(f"{m['name']}.npz" for m in members) != sorted(roster):\n        raise Refused("the task lines' members""",
+                               """    if False:\n        raise Refused("the task lines' members""", MT),
+    "MT-seed-lines": ("SEED_LINES = range(2, 10)", "SEED_LINES = range(2, 9)", MT),
+    "MT-seed-ensemble": ('"ensemble": "C_seed"}', '"ensemble": "universes"}', MT),
+    "MT-builders-seeds": ('BUILDERS = {"universes": build, "seeds": build_seeds}', 'BUILDERS = {"universes": build, "seeds": build}', MT),
 }
 
 
@@ -387,7 +443,7 @@ SCRIPT_MUTANTS = {
     "LG-queue-off": ('[ "$nq" = 0 ] || stop', 'true || stop', LG),
     "LG-cov2d-off": ('[ -z "$cv" ] || stop', 'true || stop', LG),
     "LG-bound-off": ('(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"', 'true || stop "bound blobs differ"', LG),
-    "LG-table-sums-off": ('(cd "$PW/tables" && sha256sum -c "$W/$HERE/tables/SHA256SUMS") || stop', 'true || stop', LG),
+    "LG-table-sums-off": ("""(cd "$PW/tables" && printf '%s  %s\\n' "$tsha" "$TN" | sha256sum -c -) || stop""", 'true || stop', LG),
     "LG-producer-off": ('[ "$tp" = "$PRODUCER" ] || stop', 'true || stop', LG),
     "LG-headroom-off": ('[ "$head" -ge "$NEED_KIB" ] || stop', 'true || stop', LG),
     "LG-jobcopy-off": ('[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d\' \' -f1)" = "$want" ] || stop', 'true || stop', LG),
@@ -405,7 +461,7 @@ SCRIPT_MUTANTS = {
     "LG-held-state-only": ('[[ $fk == *" JobState=PENDING "* && $fk =~ \\ Reason=Job(Held|HeldUser)\\  ]]', '[[ $fk == *" JobState=PENDING "* ]]', LG),
     "LG-no-hold": ("first=$(sbatch --parsable --hold ", "first=$(sbatch --parsable ", LG),
     "LG-main-afterany": ('--dependency="afterok:$first"', '--dependency="afterany:$first"', LG),
-    "LG-name-re-wide": ("NAME_RE='^ensarra(dbg|_(first|main|rep))_uni$'", "NAME_RE='^ensarra'", LG),
+    "LG-name-re-wide": ("NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see)$'", "NAME_RE='^ensarra'", LG),
     "LG-cancel-by-name-off": ('    timeout 20 scancel -u josephrb -n "$n" || rc=1\n', "", LG),
     # --- 97cc04d2 (read 2)
     "SB-pyvars-kept": ('  unset "$v"\n', "", SB),
@@ -457,6 +513,22 @@ SCRIPT_MUTANTS = {
     "FT-hash-fail-ok": ('echo "FETCH-ERROR sha256sum $rel"; d=error; lrc=3', 'echo "FETCH-ERROR sha256sum $rel"; d=error', FT),
     "FT-hash-form-ok": ('[[ $d =~ ^[0-9a-f]{64}$ ]] || {', 'true || {', FT),
     "FT-loop-rc-ignored": ('[ "${ps[2]}" = 0 ] || fail', 'true || fail', FT),
+    # --- the seeds delta (976e58e0/e5b00ae7): the scripts
+    "SB-seeds-class-dropped": ('case "$CLS" in universes|seeds) ;; *) stop', 'case "$CLS" in universes) ;; *) stop', SB),
+    "LG-seeds-class-dropped": ('case "$CLS" in universes|seeds) ;; *) echo "STOP class', 'case "$CLS" in universes) ;; *) echo "STOP class', LG),
+    "LG-name-re-uni-only": ("_(uni|see)$'", "_uni$'", LG),
+    "LG-sums-count-off": ("""[ "$(awk -v t="$TN" '$2 == t' "$SUMS" | wc -l)" -eq 1 ] || stop""", "true || stop", LG),
+    "LG-sums-whole-file": ("""printf '%s  %s\\n' "$tsha" "$TN" | sha256sum -c -""", 'sha256sum -c "$W/$HERE/tables/SHA256SUMS"', LG),
+    "LG-receipt-any-class": ("^$P/ensemble-debug-arraysa-$CLS-", "^$P/ensemble-debug-arraysa-[a-z]+-", LG),
+    "CN-debug-seeds-dropped": ('^(universes|seeds)$ ]] || { echo "REFUSED: class must be universes or seeds"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug',
+                               '^(universes)$ ]] || { echo "REFUSED: class must be universes or seeds"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', CN),
+    "CN-submit-seeds-dropped": ('^(universes|seeds)$ ]] || { echo "REFUSED: class must be universes or seeds"; exit 2; }\n          [[ "$REC"',
+                                '^(universes)$ ]] || { echo "REFUSED: class must be universes or seeds"; exit 2; }\n          [[ "$REC"', CN),
+    "CN-fetch-seeds-dropped": ('arraysa-(universes|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"',
+                               'arraysa-(universes)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
+    "CN-receipt-any-class": ("ensemble-debug-arraysa-$CLS-[0-9]{8}", "ensemble-debug-arraysa-[a-z]+-[0-9]{8}", CN),
+    "FT-seeds-dropped": ('arraysa-(universes|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name',
+                         'arraysa-(universes)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
 }
 
 
@@ -489,6 +561,7 @@ def main(argv: list[str]) -> int:
                                capture_output=True, text=True, check=True).stdout.strip())
     sha = subprocess.run(["git", "-C", str(repo), "rev-parse", rev], capture_output=True, text=True,
                          check=True).stdout.strip()
+    os.environ["ARRAYSA_TABLES_REPO"] = str(repo)
     with tempfile.TemporaryDirectory(prefix="arraysa-mut-") as tmp:
         tar = Path(tmp) / "copy.tar"
         # every tracked shell script too: the scripts tests read other lanes' job names (cancel-name test)
