@@ -1616,6 +1616,9 @@ class Shell(unittest.TestCase):
         body = [l for l in lines[:i] if l.strip() and not l.lstrip().startswith("#")]
         self.assertEqual([l.split()[0].split("=")[0] for l in body],
                          ["PW", "DD", "RUN", "stop()", 'echo', "[[", "[", "case"], body)
+        text = "\n".join(body)                                       # read 9: and no command reads a file
+        self.assertEqual(set(re.findall(r"\$\(([^)]*)\)", text)), {"hostname", "date -u +%FT%TZ"}, text)
+        self.assertFalse(set(text) & set("`<"), text)
 
     def test_the_job_script_follows_no_link_under_pw(self):
         # reads 6-8 (2026-12-11, D1): before its first read, no link at <PW>, the deploy, the wrapper, its .git,
@@ -1675,6 +1678,30 @@ class Shell(unittest.TestCase):
             self.assertIn(f"STOP {prod}/.git points outside {w}/.git/worktrees", r.stdout)
             self.assertNotIn(f"producer {m} head=", r.stdout)
             (prod / ".git").write_text(good)
+            rel = os.path.relpath(good.split("gitdir: ", 1)[1].strip(), prod)   # read 9: a relative gitfile, as git
+            (prod / ".git").write_text(f"gitdir: {rel}\n")                      # resolves it, from the producer
+            r = run()
+            self.assertIn(f"producer {m} head={m}", r.stdout + r.stderr)
+            (prod / ".git").write_text(good)
+            wt = Path(good.split("gitdir: ", 1)[1].strip())               # read 9: the worktree's commondir
+            keep = (wt / "commondir").read_text()
+            (wt / "commondir").write_text(f"{other}/.git\n")
+            r = run()
+            self.assertIn(f"commondir does not name {w}/.git", r.stdout)
+            self.assertNotIn(f"producer {m} head=", r.stdout)
+            (wt / "commondir").write_text(keep)
+            (w / ".git/objects/info").mkdir(parents=True, exist_ok=True)   # read 9: the wrapper's object store
+            (w / ".git/objects/info/alternates").write_text(f"{other}/.git/objects\n")
+            r = run()
+            self.assertIn("names another git directory or object store", r.stdout)
+            self.assertNotIn("wrapper head=", r.stdout)
+            (w / ".git/objects/info/alternates").unlink()
+            cfg = (w / ".git/config").read_text()
+            (w / ".git/config").write_text(cfg + f"[include]\n\tpath = {other}/.git/config\n")
+            r = run()
+            self.assertIn("includes another file, sets a worktree or an fsmonitor", r.stdout)
+            (w / ".git/config").write_text(cfg)
+            self.assertIn(f"producer {m} head={m}", run().stdout)       # all restored
             prod.rename(d / "prod-real")                               # a linked producer directory
             prod.symlink_to(d / "prod-real")
             r = run()

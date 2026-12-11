@@ -759,14 +759,27 @@ SBATCH_PAIRS = [
      '  [ ! -L "$f" ] || stop "$f is a link"\n'
      'done\n'
      '# read 8 (D1): the receipt at the end hashes only a directory this job\'s runner created\n'
-     '[ ! -e "$PW/$PASS" ] && [ ! -L "$PW/$PASS" ] || stop "$PW/$PASS exists"\n', 1),
+     '[ ! -e "$PW/$PASS" ] && [ ! -L "$PW/$PASS" ] || stop "$PW/$PASS exists"\n'
+     '# read 9 (D1): before any git, the wrapper\'s git metadata names no other git directory, object store or config\n'
+     '# file (the shell twin of ensemble_data.check_git_dirs, which runs later, in the job\'s python)\n'
+     '[ -d "$W/.git" ] && WG=$(realpath "$W/.git") || stop "$W/.git is not a directory"\n'
+     '[ ! -e "$WG/commondir" ] && [ ! -e "$WG/objects/info/alternates" ] || stop "$WG names another git directory or object store"\n'
+     '[ -f "$WG/config" ] && [ ! -L "$WG/config" ] || stop "$WG/config is a link or not a file"\n'
+     '! grep -qiE \'^[[:space:]]*\\[[[:space:]]*include|fsmonitor|^[[:space:]]*worktree[[:space:]]*=\' "$WG/config" \\\n'
+     '  || stop "$WG/config includes another file, sets a worktree or an fsmonitor"\n', 1),
     ('for d in "$DD"/producer-*; do\n  c=${d##*/producer-}; h=$(git -C "$d" rev-parse HEAD)',
      'for d in "$DD"/producer-*; do\n'
      '  # read 7, 8 (D1): before git reads it, a producer is no link, and its .git is a file pointing into the wrapper\'s\n'
      '  # worktrees (as `git worktree add` at the login wrote it)\n'
      '  [ ! -L "$d" ] && [ -f "$d/.git" ] && [ ! -L "$d/.git" ] || stop "$d is a link, or its .git is not a regular file"\n'
-     '  g=$(sed -n \'1s/^gitdir: //p\' "$d/.git")\n'
-     '  case "$(realpath "$g" 2>/dev/null)/" in "$(realpath "$W/.git")/worktrees/"?*) ;; *) stop "$d/.git points outside $W/.git/worktrees ($g)" ;; esac\n'
+     '  g=$(sed -n \'1s/^gitdir: //p\' "$d/.git"); case "$g" in /*) ;; *) g=$d/$g ;; esac   # read 9: as git resolves it\n'
+     '  rg=$(realpath "$g" 2>/dev/null)\n'
+     '  case "$rg/" in "$WG/worktrees/"?*) ;; *) stop "$d/.git points outside $W/.git/worktrees ($g)" ;; esac\n'
+     '  # read 9 (D1): its commondir names the wrapper\'s .git, and it has no worktree config\n'
+     '  [ -f "$rg/commondir" ] && [ ! -L "$rg/commondir" ] || stop "$rg/commondir is a link or not a file"\n'
+     '  cd_=$(cat "$rg/commondir"); case "$cd_" in /*) ;; *) cd_=$rg/$cd_ ;; esac\n'
+     '  [ "$(realpath "$cd_" 2>/dev/null)" = "$WG" ] || stop "$rg/commondir does not name $WG ($cd_)"\n'
+     '  [ ! -e "$rg/config.worktree" ] && [ ! -L "$rg/config.worktree" ] || stop "$rg/config.worktree exists"\n'
      '  c=${d##*/producer-}; h=$(git -C "$d" rev-parse HEAD)', 1),
 ]
 

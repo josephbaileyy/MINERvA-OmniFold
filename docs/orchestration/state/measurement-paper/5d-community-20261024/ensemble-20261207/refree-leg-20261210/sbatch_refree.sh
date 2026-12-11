@@ -26,6 +26,13 @@ for f in "$PW" "$DD" "$W" "$W/.git" "$PW/bound.sha256" "$PW/repeat.jobid" "$PW/l
 done
 # read 8 (D1): the receipt at the end hashes only a directory this job's runner created
 [ ! -e "$PW/$PASS" ] && [ ! -L "$PW/$PASS" ] || stop "$PW/$PASS exists"
+# read 9 (D1): before any git, the wrapper's git metadata names no other git directory, object store or config
+# file (the shell twin of ensemble_data.check_git_dirs, which runs later, in the job's python)
+[ -d "$W/.git" ] && WG=$(realpath "$W/.git") || stop "$W/.git is not a directory"
+[ ! -e "$WG/commondir" ] && [ ! -e "$WG/objects/info/alternates" ] || stop "$WG names another git directory or object store"
+[ -f "$WG/config" ] && [ ! -L "$WG/config" ] || stop "$WG/config is a link or not a file"
+! grep -qiE '^[[:space:]]*\[[[:space:]]*include|fsmonitor|^[[:space:]]*worktree[[:space:]]*=' "$WG/config" \
+  || stop "$WG/config includes another file, sets a worktree or an fsmonitor"
 h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain) || stop "git status"
 echo "wrapper head=$h porcelain=[$st]"
 [ "$h" = "$M" ] && [ -z "$st" ] || stop "the wrapper is not clean at M"
@@ -34,8 +41,14 @@ for d in "$DD"/producer-*; do
   # read 7, 8 (D1): before git reads it, a producer is no link, and its .git is a file pointing into the wrapper's
   # worktrees (as `git worktree add` at the login wrote it)
   [ ! -L "$d" ] && [ -f "$d/.git" ] && [ ! -L "$d/.git" ] || stop "$d is a link, or its .git is not a regular file"
-  g=$(sed -n '1s/^gitdir: //p' "$d/.git")
-  case "$(realpath "$g" 2>/dev/null)/" in "$(realpath "$W/.git")/worktrees/"?*) ;; *) stop "$d/.git points outside $W/.git/worktrees ($g)" ;; esac
+  g=$(sed -n '1s/^gitdir: //p' "$d/.git"); case "$g" in /*) ;; *) g=$d/$g ;; esac   # read 9: as git resolves it
+  rg=$(realpath "$g" 2>/dev/null)
+  case "$rg/" in "$WG/worktrees/"?*) ;; *) stop "$d/.git points outside $W/.git/worktrees ($g)" ;; esac
+  # read 9 (D1): its commondir names the wrapper's .git, and it has no worktree config
+  [ -f "$rg/commondir" ] && [ ! -L "$rg/commondir" ] || stop "$rg/commondir is a link or not a file"
+  cd_=$(cat "$rg/commondir"); case "$cd_" in /*) ;; *) cd_=$rg/$cd_ ;; esac
+  [ "$(realpath "$cd_" 2>/dev/null)" = "$WG" ] || stop "$rg/commondir does not name $WG ($cd_)"
+  [ ! -e "$rg/config.worktree" ] && [ ! -L "$rg/config.worktree" ] || stop "$rg/config.worktree exists"
   c=${d##*/producer-}; h=$(git -C "$d" rev-parse HEAD) || stop "git rev-parse $c"; st=$(git -C "$d" status --porcelain) || stop "git status $c"
   echo "producer $c head=$h porcelain=[$st]"
   [ "$h" = "$c" ] && [ -z "$st" ] || stop "producer $c is not clean at its commit"

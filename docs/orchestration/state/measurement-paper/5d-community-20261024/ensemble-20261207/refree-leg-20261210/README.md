@@ -55,9 +55,17 @@ replicas validated against pilot-c's set-A m1:
   - The job script refuses, before its first read, if `<PW>`, the deploy, the wrapper, the wrapper's `.git`,
     `bound.sha256`, `repeat.jobid` or `logs` is a link (that list holds no glob, which bash would expand before the
     check), or if `<PW>/<pass>` already exists, so its end-of-job receipt hashes only what this job's runner
-    created. Before git runs in a producer directory, the directory must be no link, and its `.git` a regular file
-    whose `gitdir:` resolves into the wrapper's `.git/worktrees/`, as the login's `git worktree add` wrote it
-    (reads 6-8, D1).
+    created. Before git runs in the wrapper, its `.git` must name no common directory, no object alternates, and
+    its config no include, worktree or fsmonitor. Before git runs in a producer directory, the directory must be no
+    link, and its `.git` a regular file whose `gitdir:` (resolved from the producer, as git resolves it) lies in the
+    wrapper's `.git/worktrees/`, with a `commondir` that names the wrapper's `.git` and no `config.worktree`. That
+    is what the login's `git worktree add` writes, and the shell twin of the wrapper's later `check_git_dirs`
+    (reads 6-9, D1).
+  - The job script's own git and hash steps (pilot-c's order) still come before the runner's fence check. The login
+    runs the same `check_launch_fence` in its preflight on the same `--wrapper`, `--producers` and `--refs`, after
+    reserving `<PW>` by an exclusive mkdir and cloning the deploy fresh into it, and before it submits either job.
+    So a job starts on the layout the login checked. A protected entry retargeted onto `<PW>` between that check
+    and the job is a check/use race, in the class the director accepted (read 9).
 - Then the runner reads the `--tables` files and the pinned fence. The fence file must itself be a regular file
   inside the wrapper, not a link (`check_inside`, read 7). Right after it, `check_launch_fence` refuses a wrapper,
   producers directory, refs, root or main root that lies on or contains a protected path (the fence's entries also
@@ -146,7 +154,7 @@ replicas validated against pilot-c's set-A m1:
     script on a real clone and producer worktree, through every check to the main pass's repeat-id check, and
     with each guarded path linked, a pre-existing `<PW>/main`, a producer gitfile pointing to another checkout, and
     a linked producer. It also checks that the guard's list holds no glob and that nothing before it opens a file.
-  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ and UA–UK. Read 5 dropped RD and SQ: their guards can no longer be
+  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ and UA–UO. Read 5 dropped RD and SQ: their guards can no longer be
     reached, because earlier checks (the root and fence checks, the `--opt=` refusal) refuse first.
 
 ## Two kinematics tables (D3)
@@ -238,3 +246,4 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
   attempt was stopped by the provider's content filter with no report. The retry, with the prompt reframed as a
   data-provenance review, completed.
 - `read-8/`: the read of read 7's fixes (codex-school gpt-6.2-sol, high) at 1a7f080a, and its dispositions.
+- `read-9/`: the read of read 8's fixes (codex-school gpt-6.2-sol, high) at 28185833, and its dispositions.
