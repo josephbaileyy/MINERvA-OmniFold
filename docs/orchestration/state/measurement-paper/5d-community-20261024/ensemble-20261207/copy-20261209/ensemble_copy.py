@@ -56,6 +56,7 @@ RECORD_SCHEMA = "ensemble-copy-record/1"
 CHUNK = 8 << 20
 PROGRESS_EVERY = 1 << 30
 NOATIME = getattr(os, "O_NOATIME", 0)
+NEED_NOATIME = sys.platform.startswith("linux")    # where the jobs run: no silent fallback there (parity note N5)
 HEX = set("0123456789abcdef")
 
 # cov2d's 36 protected paths, embedded with their header line exactly as the eavail139 and cov2d HPSS tools embed them.
@@ -113,6 +114,12 @@ ATIME_MOVED = [0]
 
 def end(rc, msg):
     raise Stop(rc, msg)
+
+
+def require_noatime():
+    """On Linux the flag must exist: refuse rather than read a source without it (pfb_s_copy's rule)."""
+    if NEED_NOATIME and not NOATIME:
+        end(3, "this python has no os.O_NOATIME on Linux: refusing rather than move the sources' atime")
 
 
 def say(**k):
@@ -430,6 +437,7 @@ def main(argv=None, protected=None, hook=None):
     WROTE[0], ATIME_MOVED[0] = False, 0
     a = parse(argv)
     try:
+        require_noatime()
         copy(a, protected, hook)
         rc, msg = 1, "copy returned without a verdict"
     except Stop as e:

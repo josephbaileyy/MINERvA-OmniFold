@@ -954,6 +954,6 @@ then found two fail-opens in the generator check. Both are now FIXED, each with 
   this roster: a symlink into the stage, a relative path or a placeholder that resolves into it, another token form,
   drift between `producer_argv` and the argv file, or the table step (which runs before every wave). The `run_waves`
   control flow launches no process for a deferred row and leaves the function on an exception. Recorded as
-  KNOWN_ISSUES row 110.
+  KNOWN_ISSUES row 111.
 - **DOC.** The process test's docstring now claims process exit, and the read 12 wording stands. `atimecall` and
   `atimenorm` are re-anchored on the new lines.
