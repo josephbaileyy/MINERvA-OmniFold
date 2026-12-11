@@ -40615,6 +40615,7 @@ docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/tier3-d
 docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/tier3-design-cond/asc_flux_k.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/tier3-design-cond/env.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/tier3-design-covariance-message.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-order3/ORDER3-PREMISES-20261211.md	tracked	MACHINE	state-artifact	v2-20261130	20261211	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/scoping-order3/ORDER3-SCOPING.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/scoping-order3/eavail139_order3_atime.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/scoping-order3/hpss/eavail139_a9_hpss.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
