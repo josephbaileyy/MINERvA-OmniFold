@@ -223,8 +223,8 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 | file | sha256 |
 |---|---|
 | `make_final_c.py` | `8565e250966b55409086bfa9c17532386850f118e20d655f851d356094915f90` |
-| `test_final_c.py` | `6b210169b6516a12f0c5fd69a059397302ef3e0864841df4cb28430dfe70d736` |
-| `mutants_final_c.py` | `eda0ce2aae5f542959de913fc035c2c511b66270409d5174dfc390bd0d4afc22` |
+| `test_final_c.py` | `0497dcca0949950821315ff22929cd64b42bfc73a24fd07ab291eb68ffeeb920` |
+| `mutants_final_c.py` | `1d936f1a4326390a1665d1f282dd317789af0d401e9bfb16cefa68807bd10ca1` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
 | `check_presubmit_f.py` | `8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a` |
 | `check_smoke_receipt_f.py` | `b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7` |
@@ -417,7 +417,16 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
     `LC_ALL=C`, and the laptop-side compensating check passes it.
   - Each defect case gives its FETCH-ERROR and rc 3. No row or header names a bad file raw.
   - `DerivedDiffs` allowlists exactly the changed lines (`FETCH_ERR_LINES`, `FETCH_F4_LINES`).
-- **Mutants (23 new, 108 in all).** Each reverts one fail-closed line, and its named test kills it. One guard has no
+- **A real P layout (`FetchRealPLayout`; the director asked for it).** The test rebuilds a PW from a committed receipt:
+  pilot-c's submit fetch, `../pilot-c-run-20261209/submit-fetch-20261210T093229Z/s.out` (sha256 pinned in the
+  test).
+  - Every MANIFEST path is planted. FILE sections get their real bytes.
+  - The receipt's m1-* attempts have P's layout: a top-level `run.json` with `product/` beside it, and no nested
+    RUN or STOP.
+  - The new fetch prints no FETCH-ERROR. It prints the same FILE sections with the same digests, and the same
+    MANIFEST paths.
+  - A mutant that restores the first build's nested-RUN/STOP rule is killed by this test.
+- **Mutants (24 new, 109 in all).** Each reverts one fail-closed line, and its named test kills it. One guard has no
   mutant: the missing-rc-record check, since only a killed process substitution can lose the last record.
 
 ### The delta read (codex-school2, gpt-6.2-sol, medium; codex-school was out of credits): NO-GO; what changed

@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 73
+EXPECTED_TESTS = 74
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 SC = "check_smoke_receipt_f.py"
@@ -292,6 +292,10 @@ MUTATIONS = [
      '*$\\\'\\\\n\\\'"$pass/$a"$\\\'\\\\n\\\'*)',
      '*"$pass/$a"*)',
      'FetchFailClosed.test_a_pipe_in_a_name_hides_no_other_tail'),
+    ("rev 1's rule is back: an attempt without a nested RUN or STOP is a FETCH-ERROR", "gen",
+     '         \'    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done\\n\', 1),',
+     '         \'    n=0; for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && { show "$f"; n=$((n+1)); }; done; [ "$n" -gt 0 ] || fail "$pass/$a has no nested RUN or STOP"\\n\', 1),',
+     'FetchRealPLayout.test_the_pilot_c_submit_fetch_layout_fetches_clean'),
 ]
 
 

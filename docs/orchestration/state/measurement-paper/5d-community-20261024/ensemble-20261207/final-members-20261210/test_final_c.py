@@ -1320,5 +1320,72 @@ class FetchFailClosed(unittest.TestCase):
         self.assertIn(b"== TAIL main/logs/a.err (not tailed above)\nthe never-started attempt's err\n", r.stdout)
 
 
+#: a committed pilot-c fetch receipt whose m1-* attempts have P's layout: a top-level run.json with product/ beside
+#: it and no nested RUN-*.json or STOP-*.json (P's record is <attempt>/run.json, "as m1's is"); the director, 2026-12-11
+REAL_RECEIPT = PC.parent / "pilot-c-run-20261209/submit-fetch-20261210T093229Z/s.out"
+REAL_RECEIPT_SHA = "fdfef4ea4f4ae74ea75781213b1335b0853817a31d68221abafd1d997f7546f1"
+REAL_PW = "/pscratch/sd/j/josephrb/ensemble-pilot-c-20261209"
+
+
+def receipt_sections(blob, pw):
+    """(FILE sections {rel: (sha256, bytes, body)}, MANIFEST rows {rel: (sha256, size)}) of a fetch receipt."""
+    files, rows, i = {}, {}, 0
+    hdr = re.compile(rb"== FILE (\S+) sha256=([0-9a-f]{64}) bytes=([0-9]+)")
+    while i < len(blob):
+        nl = blob.index(b"\n", i)
+        line = blob[i:nl]
+        m = hdr.fullmatch(line)
+        if m:
+            n = int(m[3])
+            body = blob[nl + 1:nl + 1 + n]
+            files[os.fsdecode(m[1])[len(pw) + 1:]] = (m[2].decode(), n, body)
+            i = nl + 1 + n + 1
+            continue
+        if line == b"== MANIFEST (every file under PW except the deploy)":
+            for row in blob[nl + 1:].split(b"\n"):
+                if row.startswith(b"end=") or not row:
+                    break
+                d, size, rel = row.split(b"\t")
+                rows[os.fsdecode(rel)] = (d.decode(), int(size))
+            break
+        i = nl + 1
+    return files, rows
+
+
+class FetchRealPLayout(unittest.TestCase):
+    """The new fetch on a PW rebuilt from a COMMITTED receipt (pilot-c's submit fetch, fetch_c.sh): every MANIFEST
+    path is planted, FILE sections with their real bytes. Its m1-* attempts have P's layout. The fetch must print no
+    FETCH-ERROR, the same FILE sections with the same digests, and the same MANIFEST paths (the director, 2026-12-11:
+    a test from a real P attempt layout, not a fixture)."""
+
+    def test_the_pilot_c_submit_fetch_layout_fetches_clean(self):
+        blob = REAL_RECEIPT.read_bytes()
+        self.assertEqual(hashlib.sha256(blob).hexdigest(), REAL_RECEIPT_SHA)
+        files, rows = receipt_sections(blob, REAL_PW)
+        p_like = sorted({rel.rsplit("/", 1)[0] for rel in rows if re.fullmatch(r"(main|repeat)/m1-float(32|64)/run\.json", rel)})
+        self.assertTrue(p_like)
+        for att in p_like:      # P's layout: run.json and product/, no nested RUN or STOP
+            self.assertTrue(any(r.startswith(att + "/product/") for r in rows), att)
+            self.assertFalse(any(re.match(re.escape(att) + r"/(product/)?ensemble-union/(RUN|STOP)-", r) for r in rows), att)
+        ff = FetchFailClosed("run_fetch")
+
+        def plant(pw):
+            shutil.rmtree(pw)
+            pw.mkdir()
+            for rel, (_d, size) in rows.items():
+                (pw / rel).parent.mkdir(parents=True, exist_ok=True)
+                (pw / rel).write_bytes(files[rel][2] if rel in files else b"placeholder\n")
+        r, pw, _e = ff.run_fetch(plant)
+        self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr)
+        self.assertNotIn(b"FETCH-ERROR", r.stdout)
+        got_files, got_rows = receipt_sections(r.stdout, pw)
+        self.assertEqual({k: v[:2] for k, v in got_files.items()}, {k: v[:2] for k, v in files.items()})
+        self.assertEqual(set(got_rows), set(rows))
+        for rel in files:
+            self.assertEqual(got_rows[rel], rows[rel], rel)
+        for att in p_like:
+            self.assertIn(att + "/run.json", got_files)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
