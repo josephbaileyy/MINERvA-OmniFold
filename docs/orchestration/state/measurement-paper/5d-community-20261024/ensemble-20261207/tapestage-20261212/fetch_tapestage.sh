@@ -16,7 +16,7 @@ if [[ $id =~ ^[0-9]+$ ]]; then
   echo "job $id"; echo "== sacct $id"
   sacct -j "$id" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,QOS,AllocTRES || fail "sacct rc $?"
 else
-  echo "job: none recorded (partial submit)"
+  echo "job: no local job id; job.jobid holds [$(printf '%s' "$id" | tr '\n' ';')]"
 fi
 show() {
   local d b

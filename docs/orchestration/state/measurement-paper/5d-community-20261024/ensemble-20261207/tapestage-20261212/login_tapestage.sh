@@ -27,7 +27,7 @@ NEED_KIB_SUBMIT=32343079
 NEED_KIB_CENTRAL=32343225
 write_bound() {
 cat > "$1" <<'SUMS'
-4b8481c93d74b155b34a3ec70496cfe25606ef90b3d6a66c20c1fc2f28554723  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/stage_tape.py
+dc3acdfb1e3369fef39b5e68b78681fc4a186490dd6753eb293b2fc26b4a4441  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/stage_tape.py
 016443d153ee438fbdde35ca5766dce0a47f2bb2ab19585af5f4898059c7dbd7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/sbatch_tapestage.sh
 07a0702bbeed97e3c0ffffbfab712928399911452e5eb782d86f1b78b75cf61f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/tables/stage.json
 SUMS
@@ -51,9 +51,9 @@ for v in $(compgen -e SBATCH_) $(compgen -e SLURM_) $(compgen -e SQUEUE_) $(comp
 done
 echo "cleared:${cleared:- none}"
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE need_kib=$NEED_KIB"
-sq=$(squeue --me -h -t all -o '%i %j %T %l %D') || stop "squeue failed"
+sq=$(squeue --me -h -t all -o '%i %T %j') || stop "squeue failed"      # the name last: it may hold spaces
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
-live=$(printf '%s\n' "$sq" | awk 'index($2, "enstape_") == 1 && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)$/')
+live=$(printf '%s\n' "$sq" | awk '{s = $2; n = $0; sub(/^[^ ]+ +[^ ]+ +/, "", n)} index(n, "enstape_") == 1 && s !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)$/')
 [ -z "$live" ] || stop "an enstape_* job is not ended (any state but a terminal one): $live"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
 echo "== lfs quota"; echo "$q"
@@ -96,19 +96,26 @@ JSHA=$(private sbatch_tapestage.sh 0500) || stop "the job script copy is not the
 SSHA=$(private stage_tape.py 0400) || stop "the stager copy is not the bound one"
 id=$(sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t "$TL" -J "$J" --chdir "$WK" \
      -o "$WK/logs/%x_%j.out" -e "$WK/logs/%x_%j.err" "$JOB" "$TOP" "$M" "$MODE" "$TABLE" "$SSHA" "$JSHA"); src=$?
-printf '%s\n' "$id" > "$WK/job.jobid"                 # as printed, before any check reads it
-[[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")
+[[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")                # in memory first: a STOP cancels it even if the record fails
+printf '%s\n' "$id" > "$WK/job.jobid"; jrc=$?          # as printed, before any check reads it
 if [[ $id =~ ^([0-9]+)\;([A-Za-z0-9_-]+)$ ]]; then
   scancel -M "${BASH_REMATCH[2]}" "${BASH_REMATCH[1]}"; crc=$?
+  echo "scancel -M ${BASH_REMATCH[2]} ${BASH_REMATCH[1]} rc=$crc" >> "$WK/job.jobid"
   [ "$crc" = 0 ] || stop "sbatch printed [$id], a cluster-routed job; scancel -M ${BASH_REMATCH[2]} ${BASH_REMATCH[1]} FAILED rc $crc: the held job may remain (never released)"
   stop "sbatch printed [$id], a cluster-routed job; cancelled on its cluster (rc 0), never released"
 fi
+[ "$jrc" = 0 ] || stop "could not record sbatch's output [$id] in job.jobid (rc $jrc)"
 [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
 [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id"
 sj=$(scontrol show job "$id") || stop "scontrol show $id"
 [ "$(printf '%s\n' "$sj" | grep -oE '(^|[[:space:]])JobId=' | wc -l | tr -d ' ')" = 1 ] || stop "scontrol show job $id printed not exactly one record"
+toks=$(printf '%s\n' "$sj" | tr -s ' \t' '\n\n')     # one key=value per line; each key read must occur once
+one() { [ "$(printf '%s\n' "$toks" | grep -c "^$1=")" = 1 ]; }
 for kv in "JobId=$id" "JobName=$J" "QOS=xfer" "TimeLimit=$TL" "JobState=PENDING" "Reason=JobHeldUser"; do
-  printf '%s\n' "$sj" | grep -qE "(^|[[:space:]])$kv([[:space:]]|$)" || stop "job $id's record lacks $kv"
+  one "${kv%%=*}" && printf '%s\n' "$toks" | grep -qxF "$kv" || stop "job $id's record lacks $kv (exactly once)"
+done
+for k in StdOut StdErr; do                              # prefix only: whether %x/%j print expanded is unrecorded
+  one "$k" && printf '%s\n' "$toks" | grep -q "^$k=$WK/logs/" || stop "job $id's $k is not one path under $WK/logs/"
 done
 printf '%s\n' "$sj" | grep -qE "(^|[[:space:]])Array(JobId|TaskId)=" && stop "job $id is an array job"
 scontrol release "$id" || stop "release $id"

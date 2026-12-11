@@ -12,6 +12,9 @@ a cov2d window whose FAMILIES is `enstape_stage`.
 - **Read 1** (codex-school2, high): NOT-READY with 14 items. Each is fixed or disposed in `read-1/DISPOSITIONS.txt`.
 - **Read 2** (codex-school2, medium): NOT-READY. It closed 3 of read 1's items, accepted 1, and found 7 new ones.
   Each is fixed or disposed in `read-2/DISPOSITIONS.txt`. The shared answer to the same-account races is a 0700 top.
+- **Read 3** (codex-school2, medium): NOT-READY. It accepted the 0700-top argument and found 5 new items, all fixed.
+  Items 5 (stage0's link headers) and 12 (binding the window family and the GO before connecting) are left for the
+  director at GO. Item 6 is now a recorded check, not a gate. See `read-3/DISPOSITIONS.txt`.
 
 ## What it does
 
@@ -93,6 +96,10 @@ The login refuses unless the pscratch soft-quota headroom (`lfs quota`, soft lim
   The stream goes through Python tarfile's `r|` mode; htar is never used (stage0 is a plain tar).
 - Listed members are written to `.partial` (O_EXCL, O_NOFOLLOW) and hashed while written; the inode is recorded.
   Unlisted members are never written.
+- The bytes after the end-of-archive marker (those tarfile buffered, and the rest of the stream) are checked for
+  zeros. The result is recorded as `end_of_archive` and `trailer_zero` per group, but it is **not a gate**:
+  cstat.tar and central.tar are htar archives (`.idx` files, hsi-ls-after.txt:3-4,7-8), and how htar pads its tail
+  is unrecorded. The guarantee is per staged file.
 - The stager refuses (exit 2), promoting nothing, unless:
   - the whole stream's bytes and md5 (and sha256 for stage0) equal the record, end padding included, and hsi exited 0;
   - no member anywhere is a link, device or fifo;
@@ -103,7 +110,9 @@ The login refuses unless the pscratch soft-quota headroom (`lfs quota`, soft lim
     then set 0444;
   - `SHA256SUMS` is written, then the group directories become 0555, then `RECEIPT.json` is written last, 0444.
     Each of the two is written and set 0444 under an exclusive `.tmp` name, then hard-linked to its final name, so a
-    failed write or chmod never leaves the final name. Nothing after the PASS receipt can roll back.
+    failed write or chmod never leaves the final name. A failed `.tmp` cleanup after the link is a leftover, listed
+    in the receipt (SHA256SUMS) or on stderr (RECEIPT.json), never a rollback. Nothing after the PASS receipt can
+    roll back or change the exit code.
 - On a STOP:
   - every name this run promoted is removed again, if it is still the inode the run made (any other is kept and
     listed);
@@ -130,8 +139,9 @@ The login refuses unless the pscratch soft-quota headroom (`lfs quota`, soft lim
      under `work/logs/`. This is the request form copy-20261209's job 63027160 ran with on 12-11. sbatch's output is
      kept in `work/job.jobid` as printed. The job gets both digests and checks its own bytes and all three bound rows
      against them.
-   - It reads the job record back (exactly one record; JobId, JobName, QOS xfer, TimeLimit, PENDING with
-     Reason=JobHeldUser, not an array), then releases the job. A cluster-qualified id is cancelled on its cluster and
+   - It reads the job record back as tokens: exactly one record, and each of JobId, JobName, QOS xfer, TimeLimit,
+     PENDING, Reason=JobHeldUser, StdOut and StdErr exactly once, with StdOut and StdErr under `work/logs/`; not an
+     array. Then it releases the job. If `work/job.jobid` cannot be written, it cancels instead. A cluster-qualified id is cancelled on its cluster and
      never released; a failed cancel is reported with its rc.
 4. Commit the OUT unread. Register the job with cov2d.
 5. After the job ends, in a fetch window: `bash connect_tapestage.sh <sha> <token> fetch`. This is read-only: sacct,

@@ -372,6 +372,91 @@ exit ${{T_HSI_RC:-0}}''')
                 self.assertFalse((self.top / "SHA256SUMS").exists())
         self.assertEqual((len(seen), len(n)), (1, 3))
 
+    def argv(self):
+        return ["--table", self.spec, "--groups", "cstat,cresp", "--dest-top", str(self.top), "--hsi",
+                str(self.d / "bin/hsi")]
+
+    def test_the_stager_writes_owner_only_under_any_inherited_umask(self):
+        old = os.umask(0o022)
+        try:
+            self.assertEqual(st.main(self.argv()), 0)
+        finally:
+            os.umask(old)
+        self.assertEqual(stat.S_IMODE((self.top / "logs-stage").stat().st_mode), 0o700)
+        for p in (self.top / "logs-stage").iterdir():
+            self.assertEqual(stat.S_IMODE(p.stat().st_mode), 0o600, p.name)
+
+    def test_a_failed_tmp_cleanup_after_the_pass_receipt_keeps_the_pass(self):
+        real = os.unlink
+        def unlink(path, *a, **k):
+            if str(path).endswith("RECEIPT.json.tmp"):
+                raise OSError("planted: EIO")
+            return real(path, *a, **k)
+        with unittest.mock.patch.object(os, "unlink", unlink):
+            self.assertEqual(st.main(self.argv()), 0)
+        self.assertEqual(self.receipt()["verdict"], "PASS")
+        self.assertIn("cresp/lateral/lat_em_m1.npz", self.staged())
+        self.assertIn("RECEIPT.json.tmp", self.staged(), "a leftover, never a rollback")
+
+    def test_a_failed_tmp_cleanup_of_sha256sums_is_listed_in_the_receipt(self):
+        real = os.unlink
+        def unlink(path, *a, **k):
+            if str(path).endswith("SHA256SUMS.tmp"):
+                raise OSError("planted: EIO")
+            return real(path, *a, **k)
+        with unittest.mock.patch.object(os, "unlink", unlink):
+            self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        self.assertEqual(rec["verdict"], "PASS")
+        self.assertEqual(len(rec["leftovers"]), 1)
+        self.assertIn("SHA256SUMS.tmp", rec["leftovers"][0])
+
+    def test_an_unreadable_final_name_after_its_link_is_rolled_back(self):
+        real = os.lstat
+        def lstat(path, *a, **k):
+            if str(path).endswith("cstat/data_b22.npz"):
+                raise OSError("planted: lstat fails")
+            return real(path, *a, **k)
+        with unittest.mock.patch.object(os, "lstat", lstat):
+            self.assertEqual(st.main(self.argv()), 2)
+        self.assertIn("planted", self.receipt()["reason"])
+        self.assertEqual([p for p in self.staged() if p.endswith(".npz")], [], "the linked name is removed too")
+
+    def test_a_broken_stdout_after_the_pass_receipt_is_still_a_pass(self):
+        class Broken:                                         # stdout fails at the PASS line, after the commit
+            def write(self, text):
+                if "PASS staged" in text:
+                    raise OSError("planted: EPIPE")
+                return len(text)
+            def flush(self):
+                pass
+        with unittest.mock.patch.object(sys, "stdout", Broken()):
+            rc = st.main(self.argv())
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.receipt()["verdict"], "PASS")
+        self.assertIn("cresp/lateral/lat_em_m1.npz", self.staged())
+
+    def test_the_trailer_after_the_end_marker_is_recorded(self):
+        self.assertEqual(st.main(self.argv()), 0)
+        src = self.receipt()["groups"]["cstat"]["source"]
+        self.assertIs(src["trailer_zero"], True)
+        raw = self.tars["cstat"]
+        self.assertEqual(set(raw[src["end_of_archive"]:]), {0})
+        later = self.d / "later.tar"
+        make_tar(later, {}, [("hidden", tarfile.SYMTYPE, "/etc/passwd")])
+        for name, cut in (("in tarfile's buffer", src["end_of_archive"] + 1024), ("after it", len(raw))):
+            with self.subTest(name=name):
+                self.reset_top()
+                tail = raw[:cut] + later.read_bytes()
+                (self.hpss / "home/cstat.tar").write_bytes(tail)
+                s = self.table["groups"]["cstat"]["source"]
+                s["bytes"], s["md5"] = len(tail), hashlib.md5(tail).hexdigest()
+                self.write_table()
+                self.assertEqual(st.main(self.argv()[:1] + [self.spec] + self.argv()[2:]), 0)
+                got = self.receipt()["groups"]["cstat"]["source"]
+                self.assertIs(got["trailer_zero"], False)
+                self.assertEqual(got["end_of_archive"], src["end_of_archive"])
+
     def test_a_failed_second_link_rolls_back_the_first(self):
         real, n = os.link, []
         def link_once(src, dst, **k):
@@ -725,11 +810,11 @@ case "$1" in
   rev-parse) cat "$dir/.head" ;;
   status) [ -n "${{T_DIRTY:-}}" ] && echo " M x"; exit 0 ;;
 esac''')
-        fake_bin(self.d, "squeue", f'echo "squeue $* SQUEUE_STATES=${{SQUEUE_STATES-unset}}" >> {log}; [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED ${{T_QSTATE:-RUNNING}} 1:00 1"; exit 0')
+        fake_bin(self.d, "squeue", f'echo "squeue $* SQUEUE_STATES=${{SQUEUE_STATES-unset}}" >> {log}; [ -n "${{T_QUEUED:-}}" ] && echo "1 ${{T_QSTATE:-RUNNING}} $T_QUEUED"; exit 0')
         fake_bin(self.d, "lfs", 'printf "%b\\n" "${T_LFS:-/pscratch 18980818016 21474836480 32212254720 - 8011188 10000000 11000000 -}"')
-        fake_bin(self.d, "sbatch", f'echo "sbatch $*" >> {log}; env | grep -E "^(SBATCH|SLURM)_" | sed "s/^/sbatch-env /" >> {log}; echo "${{T_ID:-101}}"; exit ${{T_SB_RC:-0}}')
+        fake_bin(self.d, "sbatch", f'echo "sbatch $*" >> {log}; [ -n "${{T_JOBID_DIR:-}}" ] && mkdir "$T_WK/job.jobid"; env | grep -E "^(SBATCH|SLURM)_" | sed "s/^/sbatch-env /" >> {log}; echo "${{T_ID:-101}}"; exit ${{T_SB_RC:-0}}')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
-[ "$1" = show ] && echo "JobId=${{T_RECID:-$3}} ${{T_REC:-JobName=enstape_stage QOS=xfer TimeLimit=01:00:00 JobState=PENDING Reason=JobHeldUser}}"; exit 0''')
+[ "$1" = show ] && echo "JobId=${{T_RECID:-$3}} ${{T_REC:-JobName=enstape_stage QOS=xfer TimeLimit=01:00:00 JobState=PENDING Reason=JobHeldUser StdErr=$T_WK/logs/enstape_stage_$3.err StdOut=$T_WK/logs/enstape_stage_$3.out}}"; exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SC_RC:-0}}')
         fake_bin(self.d, "hostname", "echo login01")
 
@@ -737,7 +822,8 @@ esac''')
         shutil.rmtree(self.d)
 
     def go(self, mode, **env):
-        e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", GIT_DIR="/nonexistent-inherited", **env)
+        e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", GIT_DIR="/nonexistent-inherited",
+                 T_WK=str(self.top / "work"), **env)
         return subprocess.run(["bash", str(self.script), self.M, mode], capture_output=True, text=True, env=e,
                               timeout=120)
 
@@ -793,6 +879,7 @@ esac''')
                 ("submit", {"T_QUEUED": "enstape_stage", "T_QSTATE": "SUSPENDED"}, "an enstape_* job is not ended"),
                 ("submit", {"T_QUEUED": "enstape_stage", "T_QSTATE": "PENDING"}, "an enstape_* job is not ended"),
                 ("submit", {"T_QUEUED": "enstape_stage", "T_QSTATE": "COMPLETED"}, None),
+                ("submit", {"T_QUEUED": "enstape_retry COMPLETED"}, "an enstape_* job is not ended"),
                 ("submit", {"T_LFS": "/pscratch 1*2* 21474836480 32212254720 - 1 10000000 11000000 -"},
                  "could not read the pscratch quota"),
                 ("submit", {"T_LFS": "/pscratch 1 21474836480 32212254720 - 1*2 10000000 11000000 -"},
@@ -842,7 +929,9 @@ esac''')
         self.assertNotIn("sbatch", self.calls())
 
     def test_a_job_record_that_is_not_the_request_is_cancelled(self):
-        ok = "JobName=enstape_stage QOS=xfer TimeLimit=01:00:00 JobState=PENDING Reason=JobHeldUser"
+        wk = self.top / "work"
+        ok = (f"JobName=enstape_stage QOS=xfer TimeLimit=01:00:00 JobState=PENDING Reason=JobHeldUser "
+              f"StdErr={wk}/logs/enstape_stage_101.err StdOut={wk}/logs/enstape_stage_101.out")
         for rec, msg, env in ((ok.replace("QOS=xfer", "QOS=regular"), "record lacks", {}),
                               (ok.replace("01:00:00", "12:00:00"), "record lacks", {}),
                               (ok.replace("JobName=enstape_stage", "JobName=other"), "record lacks", {}),
@@ -850,6 +939,10 @@ esac''')
                               (ok.replace("Reason=JobHeldUser", "Reason=Priority"), "record lacks", {}),
                               (ok, "record lacks JobId=101", {"T_RECID": "999"}),
                               (ok + " JobId=101", "printed not exactly one record", {}),
+                              (ok.replace("QOS=xfer", "QOS=regular") + " Comment=note QOS=xfer", "record lacks QOS=xfer", {}),
+                              (ok.replace(f"StdOut={wk}/logs/", "StdOut=/elsewhere/"), "StdOut is not one path", {}),
+                              (ok.replace(f"StdErr={wk}/logs/", "StdErr=/elsewhere/"), "StdErr is not one path", {}),
+                              (ok + f" StdOut={wk}/logs/b.out", "StdOut is not one path", {}),
                               (ok + " ArrayJobId=101 ArrayTaskId=0-3", "is an array job", {})):
             with self.subTest(rec=rec, env=env):
                 self.log.unlink(missing_ok=True)
@@ -870,6 +963,18 @@ esac''')
         self.assertIn("a cluster-routed job", r.stdout)
         self.assertIn("scancel -M perlmutter 102", self.calls())
         self.assertNotIn("scontrol release", self.calls())
+        self.assertEqual((self.top / "work/job.jobid").read_text(), "102;perlmutter\nscancel -M perlmutter 102 rc=0\n")
+        shutil.rmtree(self.top)
+        self.log.unlink()
+        r = self.go("submit", T_JOBID_DIR="1")                  # the record cannot be written: cancelled, not released
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("could not record sbatch's output [101] in job.jobid", r.stdout)
+        self.assertIn("scancel 101", self.calls())
+        self.assertNotIn("scontrol", self.calls())
+        shutil.rmtree(self.top)
+        r = self.go("submit", T_JOBID_DIR="1", T_ID="103;perlmutter")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("scancel -M perlmutter 103", self.calls())
         shutil.rmtree(self.top)
         r = self.go("submit", T_ID="102;perlmutter", T_SC_RC="1")
         self.assertEqual(r.returncode, 2)

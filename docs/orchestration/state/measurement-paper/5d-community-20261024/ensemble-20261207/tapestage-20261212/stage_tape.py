@@ -120,22 +120,43 @@ def load_table(spec):
 
 
 class HashingReader:
-    """A read-only file object over a byte stream that counts and hashes every byte read through it."""
+    """A read-only file object over a byte stream that counts and hashes every byte read through it. It keeps the
+    last KEEP bytes read, so the bytes tarfile buffered past the end-of-archive marker can be checked too."""
+
+    KEEP = 4 * BLOCK
 
     def __init__(self, raw):
         self.raw, self.n = raw, 0
         self.md5, self.sha = hashlib.md5(), hashlib.sha256()
+        self.tail, self.tail_start = bytearray(), 0
 
     def read(self, size=-1):
         data = self.raw.read(size)
         self.n += len(data)
         self.md5.update(data)
         self.sha.update(data)
+        self.tail += data
+        if len(self.tail) > 2 * self.KEEP:
+            cut = len(self.tail) - self.KEEP
+            del self.tail[:cut]
+            self.tail_start += cut
         return data
 
+    def zero_from(self, offset):
+        """True if every byte read so far from stream offset on is zero; False if any is not, or is no longer kept."""
+        if offset < self.tail_start:
+            return False
+        return not self.tail[offset - self.tail_start:].strip(b"\0")
+
     def drain(self):
-        while self.read(BLOCK):
-            pass
+        """Reads the rest of the stream; True if all of it is zero."""
+        zero = True
+        while block := self.read(BLOCK):
+            zero = zero and not block.strip(b"\0")
+            if len(self.tail) > self.KEEP:
+                del self.tail[:len(self.tail) - self.KEEP]
+                self.tail_start = self.n - len(self.tail)
+        return zero
 
 
 def open_source(src, logdir, group, hsi):
@@ -185,13 +206,17 @@ def stage_group(group, grp, top, logdir, hsi, partials):
                         out.write(block)
                 seen[info.name] = {"partial": part, "sha256": h.hexdigest(), "bytes": n, "tar_size": info.size,
                                    "ident": ident}
-        reader.drain()                                        # the end-of-archive blocks and padding
+            end = tf.offset                                   # where tarfile met the end-of-archive marker
+        trailer_zero = reader.zero_from(end)                  # what tarfile buffered past it
+        trailer_zero = reader.drain() and trailer_zero        # the rest of the stream, hashed too
     finally:
         fh.close()
         rc = proc.wait() if proc else 0
     stream = {"kind": kind, "path": path, "bytes": reader.n, "md5": reader.md5.hexdigest(),
-              "sha256": reader.sha.hexdigest(), "hsi_rc": rc if proc else None}
-    print(f"{group}: stream bytes={reader.n} md5={stream['md5']} sha256={stream['sha256']} rc={rc}", flush=True)
+              "sha256": reader.sha.hexdigest(), "hsi_rc": rc if proc else None,
+              "end_of_archive": end, "trailer_zero": trailer_zero}   # recorded, not a gate: htar's padding is unrecorded
+    print(f"{group}: stream bytes={reader.n} md5={stream['md5']} sha256={stream['sha256']} rc={rc} "
+          f"end_of_archive={end} trailer_zero={trailer_zero}", flush=True)
     if rc != 0:
         raise Refused(f"{group}: hsi exited {rc}")
     if (reader.n, stream["md5"]) != (src["bytes"], src["md5"]) or (src["sha256"] and stream["sha256"] != src["sha256"]):
@@ -240,7 +265,11 @@ def promote(top, staged, partials, created):
         final = os.path.join(top, rec["dest"])
         part = final + ".partial"
         os.link(part, final, follow_symlinks=False)           # refuses if the final name exists
-        linked = tuple(os.lstat(final)[1:3])
+        try:
+            linked = tuple(os.lstat(final)[1:3])
+        except OSError:
+            created.append((final, None))                     # made by this run; its inode could not be read
+            raise
         created.append((final, linked))                       # the name this run made, whatever it points at
         if linked != tuple(rec["ident"]):
             raise Refused(f"{final} is not the inode this run verified")
@@ -274,10 +303,19 @@ def write_ro(path, text, created=None):
             os.fchmod(fh.fileno(), 0o444)
             ident = os.fstat(fh.fileno())[1:3]
         os.link(tmp, path, follow_symlinks=False)
-        if created is not None:
-            created.append((path, ident))
-    finally:
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    if created is not None:                                   # published: from here nothing raises
+        created.append((path, ident))
+    try:
         os.unlink(tmp)
+    except OSError as exc:
+        return f"kept {tmp}: {exc}"
+    return None
 
 
 def main(argv=None):
@@ -323,7 +361,8 @@ def main(argv=None):
         for g in receipt["groups"]:                           # every group verified before anything is promoted
             promote(top, receipt["groups"][g]["members"], partials, created)
         sums = "".join(f"{r['sha256']}  {r['dest']}\n" for r in sorted(staged_all, key=lambda r: r["dest"]))
-        write_ro(os.path.join(top, "SHA256SUMS"), sums, created)
+        note = write_ro(os.path.join(top, "SHA256SUMS"), sums, created)
+        receipt["leftovers"] = [note] if note else []
         for g in receipt["groups"]:
             for d in sorted({os.path.dirname(m["dest"]) for m in receipt["groups"][g]["members"]}, reverse=True):
                 os.chmod(os.path.join(top, d), 0o555)
@@ -331,16 +370,16 @@ def main(argv=None):
             os.chmod(os.path.join(top, g), 0o555)
             locked.append(os.path.join(top, g))
         receipt.update(verdict="PASS", files=len(staged_all), bytes=sum(r["bytes"] for r in staged_all), end=utc())
-        write_ro(os.path.join(top, "RECEIPT.json"), json.dumps(receipt, indent=1, sort_keys=True) + "\n")  # last
+        note = write_ro(os.path.join(top, "RECEIPT.json"), json.dumps(receipt, indent=1, sort_keys=True) + "\n")
     except (Refused, OSError, KeyError, TypeError, ValueError, tarfile.TarError) as exc:
         for d in locked:                                      # roll back: only names this run created
             try:
                 os.chmod(d, 0o755)
-            except OSError:
-                pass
+            except OSError as e:
+                errors.append(f"left {d} locked: {e}")
         for final, ident in created:
             try:
-                if os.lstat(final)[1:3] == ident:             # only the inode this run published
+                if ident is None or os.lstat(final)[1:3] == ident:   # only the inode this run published
                     os.unlink(final)
                 else:
                     errors.append(f"kept {final}: not the inode this run published")
@@ -355,8 +394,13 @@ def main(argv=None):
             pass
         print(f"STOP: {exc}", file=sys.stderr)
         return 2
-    print(f"PASS staged {len(staged_all)} files, {receipt['bytes']} bytes, under {top}", flush=True)  # nothing rolls
-    return 0                                                  # back once the PASS receipt is published
+    try:                                                      # the PASS receipt is the commit point: nothing
+        if note:                                              # after it rolls back or changes the exit code
+            print(f"note: {note}", file=sys.stderr, flush=True)
+        print(f"PASS staged {len(staged_all)} files, {receipt['bytes']} bytes, under {top}", flush=True)
+    except (OSError, ValueError):
+        pass
+    return 0
 
 
 if __name__ == "__main__":
