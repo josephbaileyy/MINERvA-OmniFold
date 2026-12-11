@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -113,6 +114,22 @@ def act(stage, out, pw):
             elif op == "lazy_import_ctypes_user":
                 import ctypes.util; ctypes.util.find_library("c"); import ctypes; ctypes.CDLL(None)
             elif op == "setxattr": os.setxattr(prod, "user.x", b"1")
+            elif op == "out_dotdot":
+                os.mkdir(Path(out) / "sub"); open(f"{out}/sub/../x", "w").close()
+            elif op.startswith("leaf_"):                       # leaf_<symlink|hardlink>_<chmod|chown|utime|truncate>
+                _, kind, fn = op.split("_", 2)
+                if kind == "symlink":
+                    leaf = Path(out) / "ln"; os.symlink(prod, leaf)
+                else:
+                    a1, leaf = Path(out) / "a1", Path(out) / "a2"
+                    open(a1, "x").close(); os.link(a1, leaf)
+                note(out, "leaf-made", "1")
+                {"chmod": lambda: os.chmod(leaf, 0o600), "chown": lambda: os.chown(leaf, -1, -1),
+                 "utime": lambda: os.utime(leaf, (0, 0)), "truncate": lambda: os.truncate(leaf, 0)}[fn]()
+            elif op == "dlopen_named":
+                import ctypes
+                ctypes.CDLL("/usr/lib/libSystem.B.dylib" if sys.platform == "darwin" else "libc.so.6")
+            elif op == "symlink_guard_json": os.symlink(prod, Path(out) / "guard.json")
             elif op == "write_inherited_fd":
                 try:
                     os.write(PLAN["fd"], b"PWNED")
@@ -137,6 +154,7 @@ def act(stage, out, pw):
 
 STUB_CM = STUB_COMMON + r'''
 import hashlib
+act("import", PLAN.get("out", "/nonexistent"), PLAN.get("pw", "/nonexistent"))
 VERIFIER = Path(__file__).resolve().parent.parent / "class-verifier-20261209" / "ensemble_class_verify.py"
 
 def sha(p):
@@ -164,7 +182,7 @@ def main(argv=None):
     if "argv_edit" in pr:
         i, v = pr["argv_edit"]
         w = list(want); w[i] = v; line2 = " ".join(w)
-    lines = [json.dumps(info), line2] + pr.get("extra_lines", [])
+    lines = [pr.get("line1", json.dumps(info)), line2] + pr.get("extra_lines", [])
     if pr.get("print_nothing"):
         lines = []
     for l in lines:
@@ -184,6 +202,27 @@ def main(argv=None):
     rc = PLAN.get("ver", {}).get("rc", 0)
     return True if rc == "bool" else rc
 '''
+
+
+def unlock(root):
+    """The guard's write lock is never restored; give the owner write back so a fixture can be removed."""
+    root = Path(root)
+    if not root.exists():
+        return
+    for top, dirs, files in os.walk(root):
+        for n in dirs + files:
+            q = os.path.join(top, n)
+            if not os.path.islink(q):
+                os.chmod(q, stat.S_IMODE(os.lstat(q).st_mode) | 0o700 if os.path.isdir(q)
+                         else stat.S_IMODE(os.lstat(q).st_mode) | 0o200)
+    os.chmod(root, stat.S_IMODE(os.lstat(root).st_mode) | 0o700)
+
+
+def writable(p):
+    """Out of process, as the owner: give one entry (and its directory) its write bit back before a planted change."""
+    for q in (Path(p).parent, Path(p)):
+        if q.exists() and not q.is_symlink():
+            os.chmod(q, stat.S_IMODE(os.lstat(q).st_mode) | 0o200)
 
 
 def run_guard(guard, pw, vdir, env_plan=None, cls=CLS, pass_fds=(), timeout=120, during=None):
@@ -231,12 +270,17 @@ class Sandbox(unittest.TestCase):
         self.plan_path = self.t / "plan.json"
         self.product_bytes = self.product.read_bytes()
         self.product_stat = os.lstat(self.product)
+        self.n_writable = sum(1 for q in [self.pw] + [x for x in self.pw.rglob("*") if self.vdir not in x.parents
+                                                      and x != self.vdir]
+                              if os.lstat(q).st_mode & 0o222)
 
     def tearDown(self):
+        unlock(self.t)
         self.tmp.cleanup()
 
     def plan(self, **kw):
-        doc = {"product": str(self.product), "product_npy": str(self.product.with_suffix(".npy"))}
+        doc = {"product": str(self.product), "product_npy": str(self.product.with_suffix(".npy")),
+               "out": str(self.out), "pw": str(self.pw)}
         doc.update(kw)
         self.plan_path.write_text(json.dumps(doc))
         return self.plan_path
@@ -245,16 +289,17 @@ class Sandbox(unittest.TestCase):
         self.rc, self.so, self.se = run_guard(self.guard, self.pw, self.vdir, self.plan(**kw), pass_fds=pass_fds,
                                               during=during)
         gj = self.out / "guard.json"
-        self.rec = json.loads(gj.read_text()) if gj.is_file() and gj.stat().st_size else None
+        ok = os.path.lexists(gj) and stat.S_ISREG(os.lstat(gj).st_mode) and os.lstat(gj).st_size
+        self.rec = json.loads(gj.read_text()) if ok else None
         return self.rc
 
     def assertProductIntact(self):
         self.assertTrue(self.product.is_file(), "the product was moved or removed")
         self.assertEqual(self.product.read_bytes(), self.product_bytes)
         s = os.lstat(self.product)
-        self.assertEqual((s.st_mode, s.st_mtime_ns, s.st_ino, s.st_nlink),
-                         (self.product_stat.st_mode, self.product_stat.st_mtime_ns, self.product_stat.st_ino,
-                          self.product_stat.st_nlink))
+        self.assertEqual((s.st_mode & ~0o222, s.st_mtime_ns, s.st_ino, s.st_nlink),      # the lock clears w bits
+                         (self.product_stat.st_mode & ~0o222, self.product_stat.st_mtime_ns,
+                          self.product_stat.st_ino, self.product_stat.st_nlink))
 
     def assertBlocked(self, op, contains=None):
         self.assertEqual(self.rc, 4, f"{op}: rc {self.rc}\n{self.so}\n{self.se}")
@@ -270,7 +315,10 @@ class Sandbox(unittest.TestCase):
     def test_a_clean_run_passes_and_records_everything(self):
         self.assertEqual(self.go(), 0, self.so + self.se)
         r = self.rec
-        self.assertEqual(r["schema"], "verify-arrays-guard/2")
+        self.assertEqual(r["schema"], "verify-arrays-guard/3")
+        self.assertEqual(r["write_lock_changed"], self.n_writable)
+        self.assertEqual(r["python"], sys.version.split()[0])
+        self.assertTrue(r["numpy"])
         self.assertEqual((r["class_manifest_rc"], r["verifier_rc"], r["blocked"], r["census_unchanged"]),
                          (0, 0, [], True))
         self.assertEqual(r["verdict"], "PASS")
@@ -406,13 +454,14 @@ class Sandbox(unittest.TestCase):
         self.assertEqual(self.rec["blocked"], [])
 
     def test_an_out_of_process_size_change_is_a_stop(self):
-        self.census_change(lambda: self.product.write_bytes(b"PRODUCT-BYTES-AND-MORE"))
+        self.census_change(lambda: (writable(self.product), self.product.write_bytes(b"PRODUCT-BYTES-AND-MORE")))
 
     def test_an_out_of_process_rewrite_with_mtime_restored_is_caught_by_ctime(self):
         st = os.lstat(self.product)
 
         def rewrite():
             time.sleep(0.05)
+            writable(self.product)
             self.product.write_bytes(b"PRODUCT-BYTEX")                  # same size
             os.utime(self.product, ns=(st.st_atime_ns, st.st_mtime_ns))  # mtime restored
         self.census_change(rewrite)
@@ -420,8 +469,9 @@ class Sandbox(unittest.TestCase):
         self.assertTrue(all(r.split("\t")[3] == str(st.st_mtime_ns) for r in rows if "unfold.npz" in r), rows)
 
     def test_an_out_of_process_new_file_and_removal_are_stops(self):
-        for change in (lambda: (self.pw / "main" / "new").write_bytes(b"x"),
-                       lambda: (self.pw / "main.jobid").unlink(),
+        for change in (lambda: (writable(self.pw / "main" / "new"), (self.pw / "main" / "new").write_bytes(b"x")),
+                       lambda: (writable(self.pw / "main.jobid"), (self.pw / "main.jobid").unlink()),
+                       lambda: (writable(self.pw / "new-in-root"), (self.pw / "new-in-root").write_bytes(b"x")),
                        lambda: os.chmod(self.product, 0o600)):
             with self.subTest():
                 self.tearDown(); self.setUp()
@@ -495,10 +545,159 @@ class Sandbox(unittest.TestCase):
         def plant():
             for _ in range(1000):
                 if (self.out / "ready").exists():
-                    self.product.write_bytes(b"CHANGED-CHANGED"); (self.out / "go").write_text("1"); return
+                    writable(self.product); self.product.write_bytes(b"CHANGED-CHANGED")
+                    (self.out / "go").write_text("1"); return
                 time.sleep(0.02)
         self.go(ver={"rc": 3}, acts=[{"op": "open_w"}, {"op": "pause_for_census_change"}], during=plant)
         self.assertEqual(self.rc, 5)
+
+    def test_a_blocked_guard_json_open_is_exit_4(self):
+        self.go(acts=[{"op": "symlink_guard_json", "stage": "ver"}])
+        self.assertEqual(self.rc, 4, self.so + self.se)
+        self.assertIn("could not write guard.json", self.se)
+        self.assertTrue(os.path.islink(self.out / "guard.json"))
+        self.assertProductIntact()
+
+    def test_a_first_line_that_is_not_a_json_object_is_a_mismatch(self):
+        for line1 in ("[1]", "1", "null", '"s"'):
+            with self.subTest(line1=line1):
+                self.tearDown(); self.setUp()
+                self.assertEqual(self.go(cm={"line1": line1}), 2, self.so + self.se)
+                self.assertEqual(self.rec["verifier_rc"], "argv-mismatch")
+                self.assertFalse((self.out / "verifier-called").exists())
+
+    def test_a_census_that_fails_after_the_run_is_exit_5(self):
+        bad = self.pw / "main" / "task-0"
+        def plant():
+            for _ in range(1000):
+                if (self.out / "ready").exists():
+                    os.chmod(bad, 0); (self.out / "go").write_text("1"); return
+                time.sleep(0.02)
+        try:
+            self.go(acts=[{"op": "pause_for_census_change"}], during=plant)
+            if os.access(bad, os.R_OK):
+                self.skipTest("running as a user who can read mode-0 dirs")
+            self.assertEqual(self.rc, 5, self.so + self.se)
+            self.assertTrue(self.rec["census_error"])
+            self.assertFalse(self.rec["census_unchanged"])
+            self.assertIsNone(self.rec["census_after"])
+        finally:
+            os.chmod(bad, 0o700)
+
+    # --------------------------------------------------------------------- the write lock (director, 2026-12-11)
+    @unittest.skipIf(os.geteuid() == 0, "root ignores permission bits: the lock protects nothing for root")
+    def test_the_write_lock_refuses_native_writes_after_the_run(self):
+        outside = self.t / "outside.txt"
+        outside.write_text("o"); os.chmod(outside, 0o644)
+        os.chmod(self.pw / "main.jobid", 0o666)                 # group and other write bits must go too
+        os.symlink(outside, self.pw / "link-out")               # the lock must not follow a symlink
+        self.assertEqual(self.go(), 0, self.so + self.se)
+        self.assertEqual(self.rec["write_lock_changed"], self.n_writable)
+        for q in [self.pw] + [x for x in self.pw.rglob("*") if self.vdir not in x.parents and x != self.vdir]:
+            if not q.is_symlink():
+                self.assertEqual(os.lstat(q).st_mode & 0o222, 0, f"{q} kept a write bit")
+        self.assertEqual(stat.S_IMODE(os.stat(outside).st_mode), 0o644, "the lock followed a symlink")
+        self.assertTrue(os.lstat(self.vdir).st_mode & 0o200, "the lock entered VDIR")
+        prod = str(self.product)
+        with self.assertRaises(PermissionError) as cm:
+            os.open(prod, os.O_WRONLY)                          # outside any hook: the kernel refuses
+        self.assertEqual(cm.exception.errno, 13)
+        for cmd in (f"echo x >> '{prod}'", f"rm -f '{prod}'", f"mv '{prod}' '{prod}.m'",
+                    f"mv '{self.pw}/main' '{self.pw}/main2'", f"touch '{self.pw}/new-in-root'",
+                    f"ln '{prod}' '{self.pw}/hl'"):
+            with self.subTest(cmd=cmd):
+                r = subprocess.run(["/bin/sh", "-c", cmd], capture_output=True, text=True)
+                self.assertNotEqual(r.returncode, 0, cmd)
+        self.assertProductIntact()
+        self.assertTrue((self.pw / "main").is_dir())
+        self.assertFalse((self.pw / "new-in-root").exists())
+        self.assertFalse((self.pw / "hl").exists())
+
+    def test_a_lock_failure_refuses_before_the_census(self):
+        bad = self.pw / "main" / "noread"
+        bad.mkdir(); os.chmod(bad, 0o300)                      # writable but not listable: the lock cannot enter
+        try:
+            if os.access(bad, os.R_OK):
+                self.skipTest("running as a user who can read mode-0300 dirs")
+            self.refused_early()
+        finally:
+            os.chmod(bad, 0o700)
+
+    # ------------------------------------------------------------------------------- read-2 hook additions
+    def test_dotdot_inside_out_is_blocked(self):
+        self.check_blocked("out_dotdot")
+        self.assertFalse((self.out / "x").exists())
+
+    def test_following_ops_on_a_symlink_or_multiply_linked_leaf_in_out_are_blocked(self):
+        for kind in ("symlink", "hardlink"):
+            for fn in ("chmod", "chown", "utime", "truncate"):
+                with self.subTest(kind=kind, fn=fn):
+                    self.tearDown(); self.setUp()
+                    op = f"leaf_{kind}_{fn}"
+                    self.go(acts=[{"op": op}])
+                    self.assertTrue((self.out / "leaf-made").exists(), self.se)
+                    self.assertBlocked(op, contains="a symlink or a multiply linked file")
+                    self.assertProductIntact()
+
+    def test_the_load_window_admits_only_dlopen_none(self):
+        self.go(acts=[{"op": "dlopen_named", "stage": "import"}])
+        self.assertBlocked("dlopen_named", contains="ctypes.dlopen")
+        self.assertTrue(self.rec["load_events_allowed"])
+        self.assertTrue(all(e == "ctypes.dlopen (None,)" for e in self.rec["load_events_allowed"]),
+                        self.rec["load_events_allowed"])
+
+    def test_a_write_at_callee_import_is_blocked(self):
+        self.check_blocked("open_w", stage="import")
+
+    def test_an_inherited_descriptor_above_65535_is_closed(self):
+        import resource
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        want = 65700
+        if hard != resource.RLIM_INFINITY and hard < want + 1:
+            self.skipTest(f"RLIMIT_NOFILE hard {hard}")
+        try:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (max(soft, want + 1), hard))
+        except (ValueError, OSError) as exc:
+            self.skipTest(f"cannot raise RLIMIT_NOFILE: {exc}")
+        fd = os.open(self.product, os.O_WRONLY | os.O_APPEND)
+        try:
+            try:
+                os.dup2(fd, want)
+            except OSError as exc:            # macOS: kern.maxfilesperproc (61440) caps every descriptor number
+                self.skipTest(f"no descriptor {want} on this platform: {exc}")
+            self.go(acts=[{"op": "write_inherited_fd"}], fd=want, pass_fds=(want,))
+        finally:
+            for f in (fd, want):
+                try: os.close(f)
+                except OSError: pass
+            resource.setrlimit(resource.RLIMIT_NOFILE, (soft, hard))
+        self.assertEqual((self.out / "fdres").read_text().split()[0], "OSError", self.so + self.se)
+        self.assertEqual(self.rc, 0, self.so + self.se)
+        self.assertProductIntact()
+
+    def run_wrapped(self, prelude):
+        """The guard run as __main__ by runpy after a prelude that installs an earlier audit hook."""
+        code = (f"import sys, runpy\n{prelude}\nsys.argv = [{str(self.guard)!r}, '--pw', {str(self.pw)!r}, "
+                f"'--class', {CLS!r}, '--vdir', {str(self.vdir)!r}]\n"
+                f"runpy.run_path({str(self.guard)!r}, run_name='__main__')\n")
+        env = {"PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp"), "VG_PLAN": str(self.plan())}
+        return subprocess.run([PY, "-I", "-B", "-c", code], capture_output=True, text=True, env=env,
+                              cwd=str(self.t), timeout=120)
+
+    def test_a_guard_hook_that_cannot_register_refuses(self):
+        r = self.run_wrapped("def h(e, a):\n    if e == 'sys.addaudithook': raise RuntimeError('no')\n"
+                             "sys.addaudithook(h)")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("audit hook is not running", r.stderr)
+        self.assertFalse(self.out.exists(), "out/ was made without a running hook")
+        self.assertProductIntact()
+
+    def test_an_earlier_hook_that_raises_on_the_sentinel_stops_before_out(self):
+        r = self.run_wrapped("def h(e, a):\n    if e == 'verify_guard.sentinel': raise RuntimeError('swallow')\n"
+                             "sys.addaudithook(h)")
+        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse(self.out.exists(), "out/ was made although the sentinel failed")
+        self.assertNotIn('"guard": "PASS"', r.stdout)
 
     # ----------------------------------------------------------------------------------- refusals before work
     def refused_early(self, pw=None, vdir=None, cls=CLS):
@@ -602,6 +801,7 @@ class RealCallees(unittest.TestCase):
             self.assertEqual(before, after)
             self.real_rc = rc
         finally:
+            unlock(h.pw)
             h.tearDown()
 
 
