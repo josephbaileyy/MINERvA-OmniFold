@@ -242,7 +242,7 @@ if cfg["slurm"] == "emulate" and (NAME in ("sbatch", "scontrol", "scancel") or (
                       "tl": opt("-t", "--time"), "nodes": opt("-N", "--nodes") or "1", "held": held,
                       "gpn": opt("--gpus-per-node"), "dep": opt("--dependency"), "chdir": opt("--chdir"),
                       "out": opt("-o", "--output"), "constraint": opt("-C", "--constraint"),
-                      "lic": opt("-L", "--licenses")}}
+                      "lic": opt("-L", "--licenses"), "array": opt("-a", "--array")}}
         json.dump(jobs, open(st, "w")); log("EMULATED", job=jid)
         print(jid); sys.exit(0)
     if NAME == "scontrol" and argv[:2] == ["show", "job"] and argv[2:3] and argv[2] in jobs:
@@ -264,11 +264,19 @@ if cfg["slurm"] == "emulate" and (NAME in ("sbatch", "scontrol", "scancel") or (
             lic += ",u2:1,hpss:1"
         admin = ('\n   AdminComment={{"jobAccount":"%s","jobQos":"xfer","licenses":"%s","qos":"xfer","partition":"cron"}}'
                  % (j["account"], lic or "")) if xfer else ""
-        print("JobId=%s JobName=%s\n   UserId=josephrb(0) GroupId=josephrb(0) MCS_label=N/A\n"
+        # a pending array is ONE record whose first line names it, as NERSC printed arrays-a's main array before its
+        # release (arrays-a-run-20261211/submit-20261211T033146Z/s.out:45: ArrayJobId=62992538 ArrayTaskId=0-10%11
+        # ArrayTaskThrottle=11). Not modelled: an array given no %N throttle, and the per-element records Slurm prints
+        # once elements leave pending (the same OUT's :50, after the release)
+        arr = j.get("array")
+        if arr:
+            arr = " ArrayJobId=%s ArrayTaskId=%s%s" % (argv[2], arr, (" ArrayTaskThrottle=%s" % arr.split("%", 1)[1])
+                                                      if "%" in arr else "")
+        print("JobId=%s%s JobName=%s\n   UserId=josephrb(0) GroupId=josephrb(0) MCS_label=N/A\n"
               "   Priority=0 Nice=0 Account=%s QOS=%s\n   JobState=PENDING Reason=%s Dependency=%s\n"
               "   Partition=%s OverSubscribe=NO\n"
               "   TimeLimit=%s TimeMin=N/A\n   NumNodes=%s NumCPUs=1 NumTasks=1 CPUs/Task=1%s%s\n"
-              "   WorkDir=%s\n   StdOut=%s%s" % (argv[2], j["name"], j["account"], qos, reason,
+              "   WorkDir=%s\n   StdOut=%s%s" % (argv[2], arr or "", j["name"], j["account"], qos, reason,
               j["dep"] or "(null)", part, j["tl"], nodes, tres,
               ("\n   Licenses=%s LicensesAlloc=(null)" % lic) if lic else "", j["chdir"] or "/", j["out"] or "/", admin))
         sys.exit(0)

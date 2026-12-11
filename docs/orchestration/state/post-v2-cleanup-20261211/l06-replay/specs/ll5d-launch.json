@@ -1,0 +1,668 @@
+{
+ "package": "ll5d-launch-20261209",
+ "login": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_login.sh",
+ "connect": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/connect_ll5d.sh",
+ "login_digest": "cf1fa204a1926d33e17d1ec1a041f9e2d5ee3d3153a0ead8afb8c12931047a8b",
+ "argv": [
+  "{M}",
+  "debug",
+  "rerun"
+ ],
+ "pyl": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+ "rewrite_counts": {
+  "/pscratch/": 1,
+  "/global/": 1
+ },
+ "slurm": "emulate",
+ "answers": {
+  "pyl": [
+   {
+    "argv_has": [
+     "run_ll5d_launch.py",
+     "--pass",
+     "preflight"
+    ],
+    "rc": 0,
+    "stdout": "gates: set rerun (REPLAY-ANSWER)\n{\"preflight\": \"PASS\", \"n_tasks\": 4, \"reserved_node_h\": 18.0, \"time_limit\": \"01:30:00\", \"first_time_limit\": \"00:30:00\", \"array_max_concurrent\": 2, \"scratch_need_kib\": 104857600}\n",
+    "why": "SYNTHETIC: plan.json's sets are null at M, so no real preflight can PASS; the line has run_ll5d_launch.py:892's keys"
+   },
+   {
+    "argv_has": [
+     "ll5d_refs.py"
+    ],
+    "rc": 0,
+    "stdout": "REPLAY-ANSWER ll5d_refs.py: tape references (live)\n",
+    "why": "hsi get of the set's reference tars"
+   }
+  ]
+ },
+ "gates": {
+  "81": "N the closing line of stop() (its echo), not a gate",
+  "89": "N the SIGPIPE trap's string, not a gate",
+  "92": "C debug argument count",
+  "93": "C submit argument count",
+  "95": "C the receipt is <a debug PW of this set>/debug/debug-run.json:<sha256>",
+  "96": "C mode",
+  "98": "C M is 40 hex",
+  "99": "C set",
+  "100": "C the table commits are filled (committed constants)",
+  "101": "S ENS_DRY_RUN not in the login env (stub env)",
+  "103": "S no Slurm input variables in the login env (stub env)",
+  "105": "C the debug TL is at most 30 min (committed constant)",
+  "109": "S the PW does not exist (fixture: the UTC-second name)",
+  "111": "S squeue",
+  "113": "S count queued jobs",
+  "114": "S no ensll5d job queued (stub rows)",
+  "115": "S sacct",
+  "117": "S sacct rows",
+  "118": "S no unended cov2d job (stub rows)",
+  "119": "S PW mkdir",
+  "120": "S mkdir under PW",
+  "126": "S debug PW marker written",
+  "128": "S clone: the URL is served by the local origin/* mirror",
+  "129": "C git status/rev-parse of the clone",
+  "131": "C the clone is clean at M",
+  "158": "C bound blobs (sha256sum -c)",
+  "160": "C producer worktree add (commit on origin/*)",
+  "161": "C producer git status/rev-parse",
+  "163": "C the producer is clean at its commit",
+  "165": "C the class table regenerated from the clone at the pinned commits",
+  "166": "C the regenerated tables match tables/SHA256SUMS",
+  "167": "C the regenerated manifest is the committed one",
+  "169": "C SHA256SUMS names ll5d-launch.json",
+  "173": "C hash the plan (submit)",
+  "177": "L preflight (run_ll5d_launch.py --pass preflight): plan, staged inputs, debug receipt; answered",
+  "188": "S parse the preflight's plan values (answer bytes)",
+  "194": "S iris",
+  "195": "S iris rows",
+  "196": "S balance/quota parse",
+  "197": "S balance/quota parse",
+  "199": "S half-balance rule",
+  "200": "S lfs quota",
+  "203": "S balance/quota parse",
+  "204": "S balance/quota parse",
+  "205": "S headroom rule",
+  "207": "L ll5d_refs.py: tape references from HPSS; answered",
+  "209": "C copy the job script",
+  "211": "C the job script copy is the bound one",
+  "215": "S scontrol show job (emulated)",
+  "216": "S record count",
+  "219": "S one record",
+  "220": "S TimeLimit",
+  "221": "S QOS",
+  "222": "S name/account",
+  "224": "S not an array (debug, first)",
+  "227": "S the array shows ArrayTaskId (emulated, docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/submit-20261211T033146Z/s.out:45)",
+  "231": "S ArrayTaskId range",
+  "233": "S the array shows a throttle",
+  "234": "S throttle value",
+  "237": "C the job names are this package's",
+  "240": "S sbatch debug (emulated)",
+  "241": "S sbatch debug printed an id",
+  "242": "S debug.jobid written",
+  "254": "S sbatch first (emulated)",
+  "255": "S sbatch first printed an id",
+  "256": "S first.jobid written",
+  "259": "S sbatch main (emulated)",
+  "260": "S sbatch main printed an id",
+  "261": "S main.jobid written",
+  "264": "S sbatch repeat (emulated)",
+  "265": "S sbatch repeat printed an id",
+  "266": "S repeat.jobid written",
+  "272": "S scontrol release (emulated)"
+ },
+ "cases": {
+  "debug": {
+   "plants": [],
+   "expect": "COMPLETE",
+   "c_not_run_ok": [
+    93,
+    95,
+    96,
+    173
+   ],
+   "call_checks": [
+    {
+     "argv_has": [
+      "-J",
+      "ensll5ddbg_rerun"
+     ],
+     "flags": {
+      "-A": "m3246_g",
+      "-N": "1",
+      "-q": "debug",
+      "-t": "00:30:00"
+     }
+    },
+    {
+     "argv_has": [
+      "ll5d_refs.py"
+     ],
+     "flags": {
+      "--set": "rerun"
+     }
+    },
+    {
+     "argv_has": [
+      "make_launch_tables.py"
+     ],
+     "flags": {
+      "--commit": "bd11b5940010bf7bc1c9d5e40b4b389e8db229df"
+     }
+    }
+   ],
+   "note": "debug smoke of set rerun in a fresh debug PW"
+  },
+  "debug-new": {
+   "plants": [],
+   "expect": "COMPLETE",
+   "c_not_run_ok": [
+    93,
+    95,
+    96,
+    173
+   ],
+   "call_checks": [
+    {
+     "argv_has": [
+      "-J",
+      "ensll5ddbg_new"
+     ],
+     "flags": {
+      "-A": "m3246_g",
+      "-N": "1",
+      "-q": "debug",
+      "-t": "00:30:00"
+     }
+    },
+    {
+     "argv_has": [
+      "ll5d_refs.py"
+     ],
+     "flags": {
+      "--set": "new"
+     }
+    }
+   ],
+   "note": "debug smoke of set new",
+   "argv": [
+    "{M}",
+    "debug",
+    "new"
+   ]
+  },
+  "submit": {
+   "argv": [
+    "{M}",
+    "submit",
+    "rerun",
+    "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json:{sha256:rcpt}"
+   ],
+   "plants": [
+    {
+     "kind": "file",
+     "id": "rcpt",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json",
+     "content": "{\"schema\": \"replay fixture: the debug receipt is only hashed here; the preflight that reads it is answered\"}\n"
+    }
+   ],
+   "expect": "COMPLETE",
+   "c_not_run_ok": [
+    92,
+    96
+   ],
+   "call_checks": [
+    {
+     "argv_has": [
+      "run_ll5d_launch.py",
+      "--pass",
+      "preflight"
+     ],
+     "flags": {
+      "--set": "rerun",
+      "--debug-receipt": "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json:{sha256:rcpt}"
+     }
+    },
+    {
+     "argv_has": [
+      "-J",
+      "ensll5d_rerun_first",
+      "--hold"
+     ],
+     "flags": {
+      "-A": "m3246_g",
+      "-N": "1",
+      "-q": "regular",
+      "-t": "00:30:00"
+     }
+    },
+    {
+     "argv_has": [
+      "-J",
+      "ensll5d_rerun_main",
+      "--array=0-3%2",
+      "--dependency=afterok:990000001",
+      "--kill-on-invalid-dep=yes"
+     ],
+     "flags": {
+      "-A": "m3246_g",
+      "-N": "1",
+      "-q": "regular",
+      "-t": "01:30:00"
+     }
+    },
+    {
+     "argv_has": [
+      "-J",
+      "ensll5d_rerun_repeat",
+      "--array=0-3%2",
+      "--dependency=aftercorr:990000002",
+      "--kill-on-invalid-dep=yes"
+     ],
+     "flags": {
+      "-A": "m3246_g",
+      "-N": "1",
+      "-q": "regular",
+      "-t": "01:30:00"
+     }
+    },
+    {
+     "argv_has": [
+      "ll5d_refs.py"
+     ],
+     "flags": {
+      "--set": "rerun"
+     }
+    }
+   ],
+   "note": "production submit of set rerun: first HELD, main afterok, repeat aftercorr, read back, first released (SYNTHETIC plan values)"
+  },
+  "plant-bad-mode": {
+   "plants": [],
+   "expect": "FAIL@L96",
+   "note": "mode",
+   "argv": [
+    "{M}",
+    "smoke",
+    "rerun"
+   ]
+  },
+  "plant-debug-argc": {
+   "plants": [],
+   "expect": "FAIL@L92",
+   "note": "debug with no set",
+   "argv": [
+    "{M}",
+    "debug"
+   ]
+  },
+  "plant-submit-argc": {
+   "plants": [],
+   "expect": "FAIL@L93",
+   "note": "submit with no receipt",
+   "argv": [
+    "{M}",
+    "submit",
+    "rerun"
+   ]
+  },
+  "plant-receipt-other-set": {
+   "plants": [],
+   "expect": "FAIL@L95",
+   "note": "a set-new debug receipt for set rerun",
+   "argv": [
+    "{M}",
+    "submit",
+    "rerun",
+    "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-new-20261211T120000Z/debug/debug-run.json:{sha256:rcpt}"
+   ]
+  },
+  "plant-bad-set": {
+   "plants": [],
+   "expect": "FAIL@L99",
+   "note": "set both",
+   "argv": [
+    "{M}",
+    "debug",
+    "both"
+   ]
+  },
+  "plant-dry-run-env": {
+   "plants": [],
+   "expect": "FAIL@L101",
+   "note": "ENS_DRY_RUN in the login env",
+   "env": {
+    "ENS_DRY_RUN": "1"
+   }
+  },
+  "plant-slurm-env": {
+   "plants": [],
+   "expect": "FAIL@L103",
+   "note": "SBATCH_ARRAY_INX in the login env",
+   "env": {
+    "SBATCH_ARRAY_INX": "0-1"
+   }
+  },
+  "plant-queued": {
+   "plants": [],
+   "expect": "FAIL@L114",
+   "note": "a queued ensll5d job of the other set",
+   "answers": {
+    "squeue": [
+     {
+      "argv_has": [
+       "--me"
+      ],
+      "stdout": "63000001 ensll5d_new_main PENDING 1:30:00 1\n"
+     }
+    ]
+   }
+  },
+  "plant-cov2d-unended": {
+   "plants": [],
+   "expect": "FAIL@L118",
+   "note": "an unended cov2d job (the login's own cov2d gate)",
+   "answers": {
+    "sacct": [
+     {
+      "argv_has": [
+       "-S",
+       "now-14days"
+      ],
+      "stdout": "63000002|cov2d_g18_bulk|RUNNING\n"
+     }
+    ]
+   }
+  },
+  "plant-cov2d-ended": {
+   "plants": [],
+   "expect": "COMPLETE",
+   "note": "an ENDED cov2d job does not refuse",
+   "answers": {
+    "sacct": [
+     {
+      "argv_has": [
+       "-S",
+       "now-14days"
+      ],
+      "stdout": "63000002|cov2d_g18_bulk|COMPLETED\n63000003|cov2d_g18_bulk|CANCELLED by 112498\n"
+     }
+    ]
+   },
+   "c_not_run_ok": [
+    93,
+    95,
+    96,
+    173
+   ]
+  },
+  "plant-bound-blob": {
+   "plants": [
+    {
+     "kind": "blob",
+     "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py"
+    }
+   ],
+   "expect": "FAIL@L158",
+   "note": "a bound file changed without a re-pin"
+  },
+  "plant-preflight-refuses": {
+   "plants": [
+    {
+     "kind": "file",
+     "id": "rcpt",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json",
+     "content": "{\"schema\": \"replay fixture: the debug receipt is only hashed here; the preflight that reads it is answered\"}\n"
+    }
+   ],
+   "expect": "STOPPED-LIVE@L177",
+   "note": "the preflight refuses (rc 1): no sbatch",
+   "argv": [
+    "{M}",
+    "submit",
+    "rerun",
+    "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json:{sha256:rcpt}"
+   ],
+   "answers_replace": {
+    "pyl": [
+     {
+      "argv_has": [
+       "run_ll5d_launch.py"
+      ],
+      "rc": 1,
+      "stdout": "REFUSED: replay\n"
+     },
+     {
+      "argv_has": [
+       "ll5d_refs.py"
+      ],
+      "rc": 0,
+      "stdout": "REPLAY-ANSWER ll5d_refs.py: tape references (live)\n",
+      "why": "hsi get of the set's reference tars"
+     }
+    ]
+   }
+  },
+  "plant-preflight-bad-values": {
+   "plants": [
+    {
+     "kind": "file",
+     "id": "rcpt",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json",
+     "content": "{\"schema\": \"replay fixture: the debug receipt is only hashed here; the preflight that reads it is answered\"}\n"
+    }
+   ],
+   "expect": "FAIL@L188",
+   "note": "a PASS line with concurrency 0",
+   "argv": [
+    "{M}",
+    "submit",
+    "rerun",
+    "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json:{sha256:rcpt}"
+   ],
+   "answers_replace": {
+    "pyl": [
+     {
+      "argv_has": [
+       "run_ll5d_launch.py",
+       "--pass",
+       "preflight"
+      ],
+      "rc": 0,
+      "stdout": "{\"preflight\": \"PASS\", \"n_tasks\": 4, \"reserved_node_h\": 18.0, \"time_limit\": \"01:30:00\", \"first_time_limit\": \"00:30:00\", \"array_max_concurrent\": 0, \"scratch_need_kib\": 104857600}\n",
+      "why": "SYNTHETIC: plan.json's sets are null at M, so no real preflight can PASS; the line has run_ll5d_launch.py:892's keys"
+     },
+     {
+      "argv_has": [
+       "ll5d_refs.py"
+      ],
+      "rc": 0,
+      "stdout": "REPLAY-ANSWER ll5d_refs.py: tape references (live)\n",
+      "why": "hsi get of the set's reference tars"
+     }
+    ]
+   }
+  },
+  "plant-balance-low": {
+   "plants": [
+    {
+     "kind": "file",
+     "id": "rcpt",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json",
+     "content": "{\"schema\": \"replay fixture: the debug receipt is only hashed here; the preflight that reads it is answered\"}\n"
+    }
+   ],
+   "expect": "FAIL@L199",
+   "note": "the m3246_g balance is under twice this submit",
+   "answers": {
+    "iris": [
+     {
+      "stdout": "m3246_g             1337.8            90000.0    179990.0     180000.0\n"
+     }
+    ]
+   },
+   "argv": [
+    "{M}",
+    "submit",
+    "rerun",
+    "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json:{sha256:rcpt}"
+   ]
+  },
+  "plant-quota-low": {
+   "plants": [],
+   "expect": "FAIL@L205",
+   "note": "pscratch headroom under the debug need",
+   "answers": {
+    "lfs": [
+     {
+      "argv_has": [
+       "quota",
+       "/pscratch"
+      ],
+      "stdout": "      /pscratch 21474000000  21474836480 32212254720       - 7431402  10000000 11000000       -\n"
+     }
+    ]
+   }
+  },
+  "plant-array-throttle": {
+   "plants": [
+    {
+     "kind": "file",
+     "id": "rcpt",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json",
+     "content": "{\"schema\": \"replay fixture: the debug receipt is only hashed here; the preflight that reads it is answered\"}\n"
+    }
+   ],
+   "expect": "FAIL@L234",
+   "note": "the main array reads back at throttle 4, not the plan's 2",
+   "argv": [
+    "{M}",
+    "submit",
+    "rerun",
+    "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json:{sha256:rcpt}"
+   ],
+   "answers": {
+    "scontrol": [
+     {
+      "argv_has": [
+       "show",
+       "job",
+       "990000002"
+      ],
+      "stdout": "JobId=990000002 ArrayJobId=990000002 ArrayTaskId=0-3%4 ArrayTaskThrottle=4 JobName=ensll5d_rerun_main\n   Priority=0 Nice=0 Account=m3246_g QOS=gpu_regular\n   JobState=PENDING Reason=Dependency Dependency=afterok:990000001(unfulfilled)\n   Partition=gpu_ss11 OverSubscribe=NO\n   TimeLimit=01:30:00 TimeMin=N/A\n   NumNodes=1-1 NumCPUs=1 NumTasks=1 CPUs/Task=1\n   TresPerNode=gres/gpu:4\n",
+      "why": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/submit-20261211T033146Z/s.out:45's shape at another throttle"
+     }
+    ]
+   }
+  },
+  "plant-array-range": {
+   "plants": [
+    {
+     "kind": "file",
+     "id": "rcpt",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json",
+     "content": "{\"schema\": \"replay fixture: the debug receipt is only hashed here; the preflight that reads it is answered\"}\n"
+    }
+   ],
+   "expect": "FAIL@L231",
+   "note": "the repeat array reads back as 0-2",
+   "argv": [
+    "{M}",
+    "submit",
+    "rerun",
+    "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json:{sha256:rcpt}"
+   ],
+   "answers": {
+    "scontrol": [
+     {
+      "argv_has": [
+       "show",
+       "job",
+       "990000003"
+      ],
+      "stdout": "JobId=990000003 ArrayJobId=990000003 ArrayTaskId=0-2%2 ArrayTaskThrottle=2 JobName=ensll5d_rerun_repeat\n   Priority=0 Nice=0 Account=m3246_g QOS=gpu_regular\n   JobState=PENDING Reason=Dependency Dependency=aftercorr:990000002_*(unfulfilled)\n   Partition=gpu_ss11 OverSubscribe=NO\n   TimeLimit=01:30:00 TimeMin=N/A\n   NumNodes=1-1 NumCPUs=1 NumTasks=1 CPUs/Task=1\n   TresPerNode=gres/gpu:4\n"
+     }
+    ]
+   }
+  },
+  "plant-first-is-array": {
+   "plants": [
+    {
+     "kind": "file",
+     "id": "rcpt",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json",
+     "content": "{\"schema\": \"replay fixture: the debug receipt is only hashed here; the preflight that reads it is answered\"}\n"
+    }
+   ],
+   "expect": "FAIL@L224",
+   "note": "the first job reads back as an array",
+   "argv": [
+    "{M}",
+    "submit",
+    "rerun",
+    "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json:{sha256:rcpt}"
+   ],
+   "answers": {
+    "scontrol": [
+     {
+      "argv_has": [
+       "show",
+       "job",
+       "990000001"
+      ],
+      "stdout": "JobId=990000001 ArrayJobId=990000001 ArrayTaskId=0%1 ArrayTaskThrottle=1 JobName=ensll5d_rerun_first\n   Priority=0 Nice=0 Account=m3246_g QOS=gpu_regular\n   JobState=PENDING Reason=JobHeldUser Dependency=(null)\n   Partition=gpu_ss11 OverSubscribe=NO\n   TimeLimit=00:30:00 TimeMin=N/A\n   NumNodes=1-1 NumCPUs=1 NumTasks=1 CPUs/Task=1\n   TresPerNode=gres/gpu:4\n"
+     }
+    ]
+   }
+  },
+  "plant-sbatch-main-not-an-id": {
+   "plants": [
+    {
+     "kind": "file",
+     "id": "rcpt",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json",
+     "content": "{\"schema\": \"replay fixture: the debug receipt is only hashed here; the preflight that reads it is answered\"}\n"
+    }
+   ],
+   "expect": "FAIL@L260",
+   "note": "sbatch main prints a sentence, not an id",
+   "argv": [
+    "{M}",
+    "submit",
+    "rerun",
+    "{ROOT}/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261211T120000Z/debug/debug-run.json:{sha256:rcpt}"
+   ],
+   "answers": {
+    "sbatch": [
+     {
+      "argv_has": [
+       "ensll5d_rerun_main"
+      ],
+      "stdout": "Submitted batch job 990000002\n"
+     }
+    ]
+   }
+  },
+  "plant-bash-env": {
+   "plants": [
+    {
+     "kind": "file",
+     "id": "be",
+     "path": "{ROOT}/bash_env.sh",
+     "content": "echo REPLAY-BASH_ENV-SOURCED >&2\n"
+    }
+   ],
+   "env": {
+    "BASH_ENV": "{ROOT}/bash_env.sh"
+   },
+   "expect": "COMPLETE",
+   "note": "observation",
+   "c_not_run_ok": [
+    93,
+    95,
+    96,
+    173
+   ]
+  }
+ }
+}

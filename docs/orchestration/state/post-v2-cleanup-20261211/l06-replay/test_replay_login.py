@@ -426,6 +426,17 @@ class SlurmEmulator(unittest.TestCase):
         jid = self.call("sbatch", "--parsable", *sbatch_argv).strip()
         return jid, self.call("scontrol", "show", "job", jid)
 
+    def test_a_pending_array_is_one_record_shaped_as_nersc_prints_it(self):
+        jid, rec = self.record("-A", "m3246_g", "-C", "gpu", "--gpus-per-node=4", "-q", "regular", "-t", "01:15:00",
+                               "--array=0-10%11", "--dependency=afterok:990000000", "-J", "ensarra_main_uni", "job.sh")
+        first = rec.split("\n")[0]
+        self.assertEqual(first, "JobId=%s ArrayJobId=%s ArrayTaskId=0-10%%11 ArrayTaskThrottle=11 JobName=ensarra_main_uni"
+                         % (jid, jid))
+        self.assertEqual(sum(1 for l in rec.split("\n") if l.startswith("JobId=")), 1)
+        self.assertIn(" Reason=Dependency Dependency=afterok:990000000", rec)
+        _, plain = self.record("-A", "m3246_g", "-q", "regular", "-t", "00:15:00", "-J", "ensarra_first_uni", "job.sh")
+        self.assertNotIn("Array", plain)
+
     def test_an_xfer_record_is_shaped_as_nersc_prints_it(self):
         jid, rec = self.record("--hold", "-A", "m3246", "-q", "xfer", "--licenses=SCRATCH", "-t", "00:30:00",
                                "-J", "enscopy_list", "--chdir", "/pscratch/x/pw", "job.sh")

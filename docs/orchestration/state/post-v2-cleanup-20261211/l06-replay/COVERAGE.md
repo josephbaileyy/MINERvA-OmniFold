@@ -211,3 +211,36 @@ Binding: at #2064's merge M, repin_spec (expect UNCHANGED if the bytes match 19b
 
 - #2064 merged as `40ec3f413ad8e3c3a1e19d90813798f0c2d188fe`. repin_spec printed UNCHANGED for verify (fc7e9387, the same bytes as head 19bb05f8). The VM all-cases ran at the head (`receipts/vm-verify-19bb05f8.txt`) and at M (`receipts/vm-verify-40ec3f41.txt`, vm_campaign l06-verify-2064-merge, kit `b6691258`): 19/19 MET, ALL-CASES PASS, C 18, S 49 + 2 NEG.
 - #2061 merged as `c9e8e3128911b8d52c5f27021c7e8cfbb9409792`. repin_spec printed UNCHANGED for ll5d-part (42e3b3f4, the same bytes as head 29875773), and also for verify, copy and refree. The VM all-cases ran at the head (`receipts/vm-ll5d-29875773.txt`) and at M (`receipts/vm-ll5d-c9e8e312.txt`, l06-ll5d-2061-merge, kit `b6691258`): 9/9 MET, ALL-CASES PASS, C 19 + 1 NEG, L 4, S 25.
+
+## ll5d-launch (LL5D production submit, ll5d_login.sh): new spec, pull-forward before re-smoke 3
+
+`specs/ll5d-launch.json` classifies all 73 scanned gates of ll5d_login.sh (login cf1fa204, unchanged from main 945e90f6 to f8e1f800). The split: 2 N, 23 C, 46 S and 2 L. The two L gates are the run_ll5d_launch.py preflight and the ll5d_refs.py tape fetch, both answered. The class table's regeneration (make_launch_tables.py at the two pinned commits, from the clone) runs for real, as a C gate.
+
+The 23 cases:
+
+- **Positives (COMPLETE):**
+  - `debug` and `debug-new`: the debug smoke of each set, ensll5ddbg_<set> on QOS debug, 00:30:00.
+  - `submit` (set rerun): first HELD; main `--array=0-3%2 --dependency=afterok:<first>`; repeat `--dependency=aftercorr:<main>`; each read back, then first released.
+  - `plant-cov2d-ended`: ended cov2d rows do not refuse.
+  - `plant-bash-env`: observation.
+- **Negatives:**
+  - arguments: mode L96, debug argc L92, submit argc L93, a receipt of the other set L95, set L99;
+  - env: ENS_DRY_RUN L101, SBATCH_ARRAY_INX L103;
+  - queue and cov2d: a queued ensll5d job L114, an unended cov2d job L118;
+  - deploy: a bound blob L158;
+  - preflight: refuses (STOPPED-LIVE@L177, no sbatch call); a PASS line with concurrency 0 L188;
+  - resources: balance under twice this submit L199, scratch headroom L205;
+  - array read-backs: main throttle 4 not 2 L234, repeat range 0-2 L231, first read back as an array L224;
+  - sbatch: sbatch main printing a sentence L260.
+
+Totals: C 21 + 1 NEG, L 2, S 47; none uncovered.
+
+Kit change: the Slurm emulator now prints a pending array as NERSC printed arrays-a's: one record, `JobId=<id> ArrayJobId=<id> ArrayTaskId=<range>%<N> ArrayTaskThrottle=<N>` (arrays-a-run-20261211/submit-20261211T033146Z/s.out:45). Two things are not modelled: an array with no %N, and the per-element records Slurm prints once elements leave pending (the same OUT's :50). No other spec's login passes --array. A new SlurmEmulator test fails on the previous emulator.
+
+**Not modelled, and SYNTHETIC:**
+
+- plan.json's sets are all null on main, so no real preflight can PASS. The preflight's PASS line is synthetic, carrying run_ll5d_launch.py:892's keys (4 tasks, 01:30:00 / 00:30:00, concurrency 2, 18.0 node-h, 100 GiB). When the plan is filled, re-take these values from it and the real smoke receipt.
+- The submit's debug receipt is a planted fixture file; only its sha is checked here.
+- A one-task array (the login's `RANGE=0` branch) is not exercised: Slurm's ArrayTaskId for `0-0%1` has no real OUT.
+- **cov2d window guard rev 13 (FAMILIES, R2 pair exclusions): out of the kit's reach.** It runs on NERSC outside ll5d_login.sh, and its code is under this lane's cov2d read ban. The kit models only the login's own cov2d gate: an unended `cov2d*` sacct row stops the login at L118.
+
