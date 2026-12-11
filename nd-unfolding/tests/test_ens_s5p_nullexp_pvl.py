@@ -106,6 +106,23 @@ class NullExp(unittest.TestCase):
         _, side = ec.read_npz_hashed(out / cap.SIDE_DIR / "cal_sJ_s100.union.npz")
         self.assertIn("union_xtrue", side)
 
+    def test_nullexp_origins_after_gets_the_explicit_producer_root(self):
+        """The pilot-c re-smoke (2026-12-10): run() hands origins_after the wrapper's recorded ``_producer_root``,
+        never a root derived from the directories."""
+        mods = nullexp_mods()
+        root = self.root / "the-explicit-producer-root"
+        mods["_producer_dirs"] = [self.root / "pv" / "nested", self.root / "pv"]
+        mods["_producer_root"] = root
+        seen = {}
+
+        def fake(dirs, pinned=None, **kw):
+            seen.update(kw, dirs=list(dirs))
+            return {"pass": True}
+        with mock.patch.object(cap, "origins_after", fake):
+            wn.run(nargv(self.root / "n"), mods, definition="135")
+        self.assertEqual(seen.get("dirs"), mods["_producer_dirs"])
+        self.assertEqual(seen.get("root"), root)
+
     def test_lazy_import_from_outside_the_producer_stops(self):
         """module_origins_after: a module the writer imports lazily from outside --producer-repo STOPs the run."""
         import types
@@ -114,6 +131,7 @@ class NullExp(unittest.TestCase):
         (prod / "lrlazy_probe.py").write_text("X = 1\n")
         mods = nullexp_mods()
         mods["_producer_dirs"] = [prod]
+        mods["_producer_root"] = prod
         real_main = mods["writer"].main
 
         def main(argv):
@@ -237,6 +255,23 @@ class Pvl(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def test_pvl_origins_after_gets_the_explicit_producer_root(self):
+        """The pilot-c re-smoke (2026-12-10): run() hands origins_after the wrapper's recorded ``_producer_root``,
+        never a root derived from the directories."""
+        mods = pvl_mods()
+        root = self.root / "the-explicit-producer-root"
+        mods["_producer_dirs"] = [self.root / "pv" / "nested", self.root / "pv"]
+        mods["_producer_root"] = root
+        seen = {}
+
+        def fake(dirs, pinned=None, **kw):
+            seen.update(kw, dirs=list(dirs))
+            return {"pass": True}
+        with mock.patch.object(cap, "origins_after", fake):
+            wp.run(pargv(self.root / "p" / "x.npz", "--closure"), mods, definition="135")
+        self.assertEqual(seen.get("dirs"), mods["_producer_dirs"])
+        self.assertEqual(seen.get("root"), root)
 
     def test_closure_has_union_xtrue(self):
         out = self.root / "products" / "L-5D-PV_e_closure_nuwro.npz"

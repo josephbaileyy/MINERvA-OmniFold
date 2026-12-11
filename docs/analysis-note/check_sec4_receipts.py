@@ -62,13 +62,43 @@ CANONICAL = HERE.name == "analysis-note" and HERE.parent.name == "docs"
 STATE = HERE.parents[1] / "docs/orchestration/state" if CANONICAL else HERE / ".no-receipts-outside-the-canonical-layout"
 
 
+# Q1b (note-exec, 2026-12-09): the self-test evaluates the same records about a thousand times. Each parse below is
+# cached on the CONTENT it parses (the text or bytes read on this call), never on a path: a plant that rewrites a file
+# or a source string in place is a different key and is parsed afresh. A cached JSON object is shared between callers,
+# who only read it (plants deep-copy first); test_check_sec4_receipts.py checks after a full self-test that every cached
+# object still equals a fresh parse of its key.
+_JSON_CACHE: dict = {}
+
+
+def _json(raw):
+    """json.loads(raw) for a str or bytes, cached on that content."""
+    hit = _JSON_CACHE.get(raw)
+    if hit is None:
+        if len(_JSON_CACHE) >= 1024:
+            _JSON_CACHE.clear()
+        hit = _JSON_CACHE[raw] = json.loads(raw)
+    return hit
+
+
+@functools.lru_cache(maxsize=1024)
+def _ws(s: str) -> str:
+    """re.sub(r"\\s+", " ", s), cached on the string's content."""
+    return re.sub(r"\s+", " ", s)
+
+
+@functools.lru_cache(maxsize=256)
+def _wsj(s: str) -> str:
+    """" ".join(s.split()), cached on the string's content."""
+    return " ".join(s.split())
+
+
 def receipt(rel: str) -> dict:
     """A committed JSON receipt; a `.json.gz` one (the Stage F rebuild commits its budget gzipped) is read by suffix."""
     path = STATE / rel
     if path.suffix == ".gz":
         with gzip.open(path, "rt", encoding="utf-8") as fh:
             return json.load(fh)
-    return json.loads(path.read_text())
+    return _json(path.read_text())
 
 
 # Q_R, the refined 2D covariance adopted with E_R (DECISION-20261024-joseph-adopt-re2-2d-refined.md item 1): RE-2 part C's
@@ -334,16 +364,48 @@ def evw5d() -> dict:
     return {"run": receipt(f"{EVW5D}/post/evw5d/run.json"), "constants": receipt(f"{EVW5D}/post/evw5d/constants.json"),
             "step0b": receipt("eavail-switch-pricing-20261031/step0/step0b.json"),
             "cells": [(tuple(int(i) for i in idx.split(", ")), float(d)) for idx, d in cells], "c1": float(c1[0]),
-            "code": {k: (HERE.parents[1] / v).read_text() for k, v in EVW5D_CODE.items()}}
+            "code": {k: (HERE.parents[1] / v).read_text() for k, v in EVW5D_CODE.items()}, "sentinel": evw5d_sentinel()}
+
+
+# The 2,801 rows outside the fine grid (printed App. A, appD_reproducibility.tex; corrected 2026-12-10): the sentinel trace (#1974) counts them in the
+# central weights.npz. The older producer stored non-finite truth as -9999 (S0-S1-REPORT.md), which falls below every
+# hadronic fine edge; the sha the trace checked is the one EVW5D-BINDING-3.md pins.
+SENTINEL = "sentinel-trace-20261210/populations-console.txt"
+SENTINEL_DOCS = {"binding": "measurement-paper/5d-community-20261024/fd/evw5d-20261125/EVW5D-BINDING-3.md",
+                 "report": "measurement-paper/phase1/mp2/S0-S1-REPORT.md"}
+
+
+def evw5d_sentinel() -> dict:
+    """populations-console.txt's counts, and the two records the claim leans on. Raises if a line is missing."""
+    con = (STATE / SENTINEL).read_text()
+    pats = {"c0": r"^C0 ok: weights\.npz ([0-9a-f]{64})$",
+            "rows": r"^rows (\d+); q3 sentinel (\d+); W sentinel (\d+); both (\d+); E_avail sentinel (\d+)$",
+            "fine": r"^fine_index<0 (\d+); equal to \(q3 or W sentinel\): (True|False)$",
+            "other": r"^other non-finite or negative truth values: q3<0 & not sentinel (\d+), W<0 & not sentinel (\d+), "
+                     r"non-finite any (\d+)$"}
+    m = {k: re.findall(p, con, re.M) for k, p in pats.items()}
+    if any(len(v) != 1 for v in m.values()):
+        raise ValueError(f"{SENTINEL}: line counts {({k: len(v) for k, v in m.items()})} (expected 1 each)")
+    rows, q3, w, both, eav = (int(x) for x in m["rows"][0])
+    return {"weights_sha256": m["c0"][0], "rows": rows, "q3": q3, "W": w, "both": both, "eavail": eav,
+            "fine_neg": int(m["fine"][0][0]), "fine_equal": m["fine"][0][1] == "True",
+            "other": tuple(int(x) for x in m["other"][0]),
+            **{k: (STATE / v).read_text() for k, v in SENTINEL_DOCS.items()}}
 
 
 def _edges_from_source(src: str) -> dict[str, list[float]]:
     """PT_EDGES and PZ_EDGES as unfold_2d_omnifold_unbinned.py assigns them (read with ast, not imported)."""
+    return {k: list(v) for k, v in _edges_parsed(src)}
+
+
+@functools.lru_cache(maxsize=16)
+def _edges_parsed(src: str) -> tuple[tuple[str, tuple[float, ...]], ...]:
+    """_edges_from_source's parse, cached on the source's content (Q1b)."""
     out = {}
     for node in ast.parse(src).body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and getattr(node.targets[0], "id", "") in ("PT_EDGES", "PZ_EDGES"):
-            out[node.targets[0].id] = [float(x) for x in ast.literal_eval(node.value)]
-    return out
+            out[node.targets[0].id] = tuple(float(x) for x in ast.literal_eval(node.value))
+    return tuple(out.items())
 
 
 def evw5d_outside_axes(d: dict, sources: dict[str, str]) -> bool:
@@ -360,6 +422,23 @@ def evw5d_outside_axes(d: dict, sources: dict[str, str]) -> bool:
             and (e["PT_EDGES"][0], e["PT_EDGES"][-1], e["PZ_EDGES"][0], e["PZ_EDGES"][-1]) == ends
             and all(struct.unpack("f", struct.pack("f", x))[0] == x for x in ends)
             and "last edge inclusive" in code["decl"])
+
+
+def evw5d_undefined_truth(d: dict, sources: dict[str, str]) -> bool:
+    """The 2,801 rows outside the fine grid are exactly the rows with an undefined (non-finite) true q3 or W: they are
+    outside on no muon axis (evw5d_outside_axes), the trace's q3 and W sentinel rows (never both, none on E_avail) are
+    the fine_index < 0 rows and add up to C-FLOW's count, no other negative or non-finite truth value exists, the trace
+    read the bound weights, and the producer's sentinel stands for non-finite truth, in the report that counts exactly
+    these rows (its one "N rows are affected (N NaN q3, N NaN W)" line equals the trace's three counts)."""
+    s, c = d["sentinel"], d["run"]["controls"]
+    return (evw5d_outside_axes(d, sources)
+            and s["rows"] == c["C-KEY"]["n_rows"]
+            and s["q3"] + s["W"] == s["fine_neg"] == c["C-FLOW"]["n_outside_grid"]
+            and s["both"] == 0 and s["eavail"] == 0 and s["fine_equal"] is True and s["other"] == (0, 0, 0)
+            and s["weights_sha256"] in s["binding"]
+            and "stores non-finite truth as −9999.0" in s["report"]
+            and re.findall(r"([0-9,]+) rows are affected \(([0-9,]+) NaN q3, ([0-9,]+) NaN W\)", s["report"])
+            == [tuple(f"{n:,}" for n in (s["q3"] + s["W"], s["q3"], s["W"]))])
 
 
 def evw5d_phase_space(d: dict, sources: dict[str, str]) -> bool:
@@ -416,8 +495,8 @@ EVW5D_CLAIMS = (
     ("EVW5D: one integrated flux (constants.json, every pT bin's within 1e-15)",
      "The flux enters as a single integrated value,",
      lambda d, s: max(f := d["constants"]["flux_per_m2_per_POT_by_pt_bin"]) - min(f) <= 1e-15 * max(f)),
-    ("EVW5D: the rows outside the grid are outside on E_avail, q3 or W only (the selection's limits are the grid's edges)",
-     "lie outside the fine grid's $E_{\\mathrm{avail}}$, $q_3$, or $W$ range and enter no cell integral.", evw5d_outside_axes),
+    ("EVW5D: the rows outside the grid are those with an undefined true q3 or W (sentinel trace #1974; muon limits are the grid's edges)",
+     "have an undefined true $q_3$ or $W$ and enter no cell integral.", evw5d_undefined_truth),
     ("EVW5D: the Sec. 2 truth phase space applies (input npz dumped without --full-phase-space)",
      "Central values can therefore be formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection} "
      "[Eq.~\\eqref{eq:muon-fiducial}], within the fine grid's range.", evw5d_phase_space),
@@ -533,11 +612,12 @@ def evw2d_same_rows(d: dict, sources: dict[str, str]) -> bool:
 def evw2d_deposited(d: dict, sources: dict[str, str]) -> bool:
     """The upload manifest (#1417) lists result_2d.npz as current, and its tie to E_R says the file's 205 central values
     equal references.npz's er bit for bit, through the config and references this run used (evw2d_refs). The deposit
-    is RC11 since 2026-11-29 (Joseph, "rc11"); RC11 carries RC10's result_2d.npz byte for byte, at the same sha256."""
+    is RC12 since 2026-12-09 (the note's symbols as names): RC12's result_2d.npz is RC11's (RC10's) with its keys
+    renamed and every array's bytes unchanged (rc12/check-rc12.log), so its sha256 differs and x is the same."""
     u, m = d["upload"], d["ref_meta"]
     return (evw2d_refs(d) and evw2d_exact(d, "C-EXACT-ER")
-            and "| `package-rc11/result-products-2d/result_2d.npz` | "
-                "`9ab08a9f7d57c786f422f7f03bb7810625c243d804d588ad504bb5b77eaa2e47` | 2,696,218 | current |" in u
+            and "| `package-rc12/result-products-2d/result_2d.npz` | "
+                "`a0c5ef39a507f352381c2fe61252c1e07ba1d4a59cc3b4bf6b7ac8287cd1c701` | 2,696,230 | current |" in u
             and f"`2d-unfolding/evw2d/config.json` (sha256 `{d['config_sha256']}`) pins `references.npz` at "
                 f"`{d['ref_sha256']}`;" in u
             and f"records its `er` vector as `hXSec2D` from `xsec.root` `{m['er']['sha256']}`" in u
@@ -934,9 +1014,19 @@ def oofvc() -> dict:
 
 
 def _fv(sources: dict[str, str], name: str) -> str:
-    """A values_fived16.tex macro's printed value."""
-    m = re.findall(r"\\@namedef\{fv@" + re.escape(name) + r"\}\{([^}]*)\}", sources["values_fived16.tex"])
+    """A values_fived16.tex macro's printed value ("<missing>" unless it is defined exactly once)."""
+    m = _fv_table(sources["values_fived16.tex"]).get(name, ())
     return m[0] if len(m) == 1 else "<missing>"
+
+
+@functools.lru_cache(maxsize=64)
+def _fv_table(t: str) -> dict[str, tuple[str, ...]]:
+    """Every \\@namedef{fv@<name>}{<value>} of one values_fived16.tex content: name -> its values, in file order
+    (Q1b; before, _fv ran one findall over the whole file per lookup, 1.6 million times per self-test)."""
+    out: dict[str, tuple[str, ...]] = {}
+    for k, v in re.findall(r"\\@namedef\{fv@([^}]*)\}\{([^}]*)\}", t):
+        out[k] = out.get(k, ()) + (v,)
+    return out
 
 
 def oofvc_ok(d: dict) -> bool:
@@ -1018,14 +1108,19 @@ OOFVC_CLAIMS = (
                    and "This is an approximation to MINERvA's truth-overflow handling." in d["decl"]
                    and "- (i) νμ CC rows whose true muon is outside the grid stay in the background, as an approximation "
                    "(OOFVC ruling 3);" in ptmc()["decl"])),
-    # Sec. 6 (Conclusions, 2026-12-07) keeps the claim without naming the test: the cause is not identified. The one
-    # tested cause, the reclassification, leaves the OmniFold distance unchanged (r_ER LITTLE CHANGE, controls pass).
-    ("OOFVC in Sec. 6: the 2D shape difference's cause not identified (r_ER LITTLE CHANGE: the tested reclassification "
-     "does not account for it)", "sec6_conclusions.tex",
+    # Sec. 6 (Conclusions, 2026-12-07) kept the claim without naming the test: "whose cause we have not identified".
+    # Q3 (note-exec, 2026-12-09, a draft for director-note): Sec. 5.1 now says the shape difference "depends partly on
+    # the unfolding method" (sec:results-benchmarks), so Sec. 6 says that. The record: ten-iteration IBU differs from
+    # our result beyond the paired bootstrap (c2c1-T above c2c1-q95) and is closer to Ref. [7] (D_IBU_0 < D_ER_0),
+    # while the tested reclassification leaves our distance unchanged (r_ER LITTLE CHANGE, controls pass), so "partly".
+    ("OOFVC in Sec. 6: the 2D shape difference depends partly on the unfolding method (IBU differs beyond the bootstrap "
+     "and is closer, c2c1-T > c2c1-q95 and D_IBU_0 < D_ER_0; r_ER LITTLE CHANGE: the reclassification does not account "
+     "for it)", "sec6_conclusions.tex",
      "A separate unfolding of the two muon momenta alone reproduces the integrated cross section of Ruterbories "
-     "et al.~\\cite{MINERvA:2021owq} to about $1\\%$, with a correlated shape difference whose cause we have not "
-     "identified.",
-     lambda d, s: d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d)),
+     "et al.~\\cite{MINERvA:2021owq} to about $1\\%$, with a correlated shape difference that depends partly on the "
+     "unfolding method.",
+     lambda d, s: (d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d) and _s5r_oofvc_closer(d, s)
+                   and float(_fv(s, "c2c1-T")) > float(_fv(s, "c2c1-q95")))),
 )
 
 
@@ -1603,13 +1698,13 @@ THREED_OVERRIDE = None  # the self-test plants altered records here
 def threed() -> dict:
     if THREED_OVERRIDE is not None:
         return THREED_OVERRIDE
-    vt = json.loads((STATE / RE2C_DIR / "values_table.json").read_text())["rows"]
-    return {"numbers": json.loads((STATE / RE1_DIR / "run2/f/numbers.json").read_text()),
-            "extras": json.loads((STATE / RE1_DIR / "run2/readouts/report2_extras.json").read_text()),
+    vt = _json((STATE / RE2C_DIR / "values_table.json").read_text())["rows"]
+    return {"numbers": _json((STATE / RE1_DIR / "run2/f/numbers.json").read_text()),
+            "extras": _json((STATE / RE1_DIR / "run2/readouts/report2_extras.json").read_text()),
             "report": (STATE / RE1_DIR / "RE1-REPORT-2.md").read_text(),
             "log": (STATE / RE1_DIR / "run2/f/new/f_redraw3d.log").read_text(),
             "vt": {r["id"]: r for r in vt},
-            "partc": json.loads((STATE / RE2C_DIR / "partc_numbers.json").read_text())}
+            "partc": _json((STATE / RE2C_DIR / "partc_numbers.json").read_text())}
 
 
 def _report_row(d: dict, head: str) -> str:
@@ -1836,7 +1931,7 @@ AUDIT1_FILES = {"manifest": "docs/orchestration/state/release-zenodo-20261127/UP
                 "h2code": "nd-unfolding/pv-ladder/h2_definition.py",
                 "h2decl": "docs/orchestration/state/measurement-scoping/pv-ladder/H2-DEFINITION-DECLARATION.md",
                 "genie": "3d-unfolding/genie/setup_genie.sh"}
-RC11_3D = "package-rc11/result-products-3d-projections/"
+RC12_3D = "package-rc12/result-products-3d-projections/"
 
 
 def audit1() -> dict:
@@ -1846,13 +1941,13 @@ def audit1() -> dict:
 
 
 def _a1_release(d: dict) -> bool:
-    """Table 5's Released cell: the RC11 package holds the three 1D projections of the refined 3D result and no other
+    """Table 5's Released cell: the RC12 package holds the three 1D projections of the refined 3D result and no other
     3D or 4D product, the three-axis grid is not deposited, and nothing has been uploaded ("release package")."""
     m = d["manifest"]
-    rows = re.findall(r"^\| `" + re.escape(RC11_3D) + r"([^`]+)` \|[^\n]*`xsec_3d_p3\.root` `c16b622b`", m, re.M)
-    paths = re.findall(r"`(package-rc11/[^`]+)`", m)
+    rows = re.findall(r"^\| `" + re.escape(RC12_3D) + r"([^`]+)` \|[^\n]*`xsec_3d_p3\.root` `c16b622b`", m, re.M)
+    paths = re.findall(r"`(package-rc12/[^`]+)`", m)
     return (sorted(rows) == ["dsigma_dEavail.csv", "dsigma_dpT.csv", "dsigma_dppar.csv", "projections_3d.npz"]
-            and not any(re.search(r"4d|3d(?!-projections)", p, re.I) for p in paths if not p.startswith(RC11_3D))
+            and not any(re.search(r"4d|3d(?!-projections)", p, re.I) for p in paths if not p.startswith(RC12_3D))
             and "the three-axis grid is not deposited" in m and "Local only: nothing was uploaded" in m)
 
 
@@ -1894,7 +1989,7 @@ AUDIT1_CLAIMS = (
     # Gap 3 (2026-12-07, Ben's "avoid large tables"): the table became the prose paragraphs at sec:result-uses; the
     # rows bind the same facts in the prose.
     ("audit 1 item 1: sec:result-uses, 3D/4D released: the three 1D projections in the release package, no full 3D or 4D "
-     "(UPLOAD-MANIFEST.md:3, :24, :146-151)", "sec3_strategy.tex",
+     "(UPLOAD-MANIFEST.md:3, :24, :150-155)", "sec3_strategy.tex",
      "The 3D and 4D unfoldings support normalization and projection checks. They are shown as central values in figures. "
      "The release package includes the three one-dimensional projections of the 3D result. The full 3D and 4D results "
      "are not included.", lambda d, s: _a1_release(d)),
@@ -2045,7 +2140,7 @@ AUDIT2_FILES = {"cov2d": "docs/orchestration/state/measurement-paper/5d-communit
 def audit2() -> dict:
     if AUDIT2_OVERRIDE is not None:
         return AUDIT2_OVERRIDE
-    return {k: " ".join((STATE.parents[2] / v).read_text().split()) for k, v in AUDIT2_FILES.items()}
+    return {k: _wsj((STATE.parents[2] / v).read_text()) for k, v in AUDIT2_FILES.items()}
 
 
 def _a2_has(d: dict, key: str, *phrases: str) -> bool:
@@ -2272,7 +2367,6 @@ _B3_OOFVC_BKG = ("Doing the same brings IBU closer still but moves our result fu
                  "explain the difference.")
 _B3_CT4 = "the joint regions built from the uninflated covariance cover the truth in only"  # Sec. 4 rewrite 2026-12-08
 _B3_CT = "This test asks whether the reported intervals contain the truth when the simulated truth is a held-out GENIE v3 tune"
-_B3_REPLAY = "The replay package~\\cite{ReleaseCandidate2026} in the Zenodo deposit~\\cite{ZenodoDeposit2026} contains"
 
 
 def _b3_ptmc_k10(d: dict) -> bool:
@@ -2332,12 +2426,10 @@ BATCH3_CLAIMS = (
      lambda s: (_r12_follows(s, _R12_TUNES_HEAD, "\\lrval{cov2d-ar23-nflagged}")
                 and _r12_follows(s, _R12_TUNES_HEAD, "\\lrval{cov2d-ar23-joint}")
                 and _b3_follows(s, "sec:coverage-tunes", "sec4_closure.tex", "\\lrval{cov2d-ntoys}"))),
-    ("batch 3: the AI disclosure points to the replay appendix by label, not a hard-coded number (app:release heads the "
-     "replay-package paragraph)", "main_note.tex",
-     "For the scope and limits of result replay, see Appendix~\\ref{app:release}.",
-     lambda s: _b3_follows(s, "app:release", "appD_reproducibility.tex", _B3_REPLAY)),
 )
 
+# The AI disclosure's replay-appendix pointer row (batch 3 "AI") was retired on 2026-12-09: Joseph had the sentence
+# removed ("doesn't really feel like a ai-disclosure fact"), so no pointer is left to bind. Its absent-twin below stays.
 # The hard-coded pointer the label replaced (no section number is a hard pin; Joseph, 2026-12-02, item 7).
 BATCH3_ABSENT = (
     ("batch 3: the hard-coded 'see Appendix D.1' stays out (a \\ref resolves it)", "main_note.tex", "see Appendix D.1"),
@@ -2389,19 +2481,24 @@ def b3w() -> dict:
     if B3W_OVERRIDE is not None:
         return B3W_OVERRIDE
     root = HERE.parents[1]
-    d = {k: re.sub(r"\s+", " ", (root / p).read_text()) if k in ("decl", "gencmp_e") else (root / p).read_text()
+    d = {k: _ws((root / p).read_text()) if k in ("decl", "gencmp_e") else (root / p).read_text()
          for k, p in B3W_FILES.items()}
     for k, (p, sha) in B3W_JSON.items():
         raw = (STATE / p).read_bytes()
-        d[k] = json.loads(raw) if sha is None or hashlib.sha256(raw).hexdigest().startswith(sha) else None
+        d[k] = _json(raw) if sha is None or hashlib.sha256(raw).hexdigest().startswith(sha) else None
     d["log"] = threed()["log"]
     return d
 
 
+@functools.lru_cache(maxsize=64)
+def _b3w_values_t(fv: str, lr: str) -> tuple[tuple[str, str], ...]:
+    """The fv@ and lr@ macros of two source texts, in order, cached on the texts' content."""
+    return (tuple(re.findall(r"\\@namedef\{fv@([^{}]+)\}\{([^{}]*)\}", fv))
+            + tuple(re.findall(r"\\@namedef\{lr@([^{}]+)\}\{([^{}]*)\}", lr)))
+
+
 def _b3w_values(sources: dict[str, str]) -> dict[str, str]:
-    v = dict(re.findall(r"\\@namedef\{fv@([^{}]+)\}\{([^{}]*)\}", sources["values_fived16.tex"]))
-    v.update(re.findall(r"\\@namedef\{lr@([^{}]+)\}\{([^{}]*)\}", sources["values_landed.tex"]))
-    return v
+    return dict(_b3w_values_t(sources["values_fived16.tex"], sources["values_landed.tex"]))
 
 
 def _b3w_hidden(d: dict) -> bool:
@@ -2895,9 +2992,9 @@ A4_PINS = {  # item -> ((path, cited line, quoted text), ...); a path 'tag:<p>' 
         ("docs/orchestration/state/release-zenodo-20261127/rc11/README.md", 22, "Figs. 1-4 are named as the package's own output files."),
     ),
     "B4-7": (
-        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 28, 'the release commit for the README\'s "[fixed release commit]"'),
+        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 32, 'the release commit for the README\'s "[fixed release commit]"'),
         ("docs/analysis-note/appD_reproducibility.tex", 59, "% Cite the repository tag or commit once it exists."),
-        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 111, "## F. Input-file identities"),
+        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 115, "## F. Input-file identities"),
     ),
     "B4-8": (
         ("nd-unfolding/unbinned_gof.py", 13, "on a train split and measure its accuracy on a held-out test split."),
@@ -2926,7 +3023,7 @@ A4_PINS = {  # item -> ((path, cited line, quoted text), ...); a path 'tag:<p>' 
         ("docs/orchestration/RUNBOOK-20260807-gbdt-closeout.md", 95, "two-universe spot check at 1 iter / `hist`"),
     ),
     "B4-16": (
-        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 109, "Its 2D check covers 18 printed values, and against main none differ."),
+        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 113, "Its 2D check covers 18 printed values, and against main none differ."),
         ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 21, "RC10's 2D check recomputes all 18 printed 2D values"),
     ),
     "B4-17": (
@@ -3003,7 +3100,7 @@ def a4() -> dict:
                                      text=True).stdout if blob == A4_TAG_BLOBS.get(p[4:]) else ""
             else:
                 raw = (root / p).read_text()
-            d[p] = re.sub(r"\s+", " ", raw)
+            d[p] = _ws(raw)
     d["tilt_py"] = (root / "2d-unfolding/uq/closure/closure_truth_reweight.py").read_text()
     d["mv_py"] = (root / "docs/analysis-note/make_values_fived16.py").read_text()
     return d
@@ -3064,12 +3161,8 @@ AUDIT4_CLAIMS = (
      "maximum shifts of \\fvval{ens1-median} and \\fvval{ens1-max}. It worsens closure for the GiBUU "
      "$E_{\\mathrm{avail}}$ shape and was therefore not adopted.",
      lambda d, s: _a4_pins(d, "B4-2") and _a4_ens1(d, s)),
-    ("B4-3 appD_reproducibility: OUTCOME-20261109-ens1-stab-pass-bias-worse.md:31; "
-     "OUTCOME-20261109-ens1-stab-pass-bias-worse.md:38; make_values_fived16.py:263",
-     "appD_reproducibility.tex",
-     "Prespecified rounding tolerances and a prespecified rule that closure bias be no worse at all 17"
-     " truths. The averaged fit failed that rule at the GiBUU $E_{\\mathrm{avail}}$ shape.",
-     lambda d, s: _a4_pins(d, "B4-3") and _a4_gibuu(d)),
+    # Retired 2026-12-10 (Joseph, App. A round 1; DECISION-20261210-joseph-appA-round1.md): Table 5 became a short
+    # paragraph of post-comparison changes, so its rows for B4-3 no longer print. The records keep each claim.
     ("B4-4 sec3_strategy: bkg_negweight_state.md:608; bkg_negweight_state.md:631; "
      "unfold_2d_omnifold_unbinned.py:2220",
      "records_r11_trim.tex",
@@ -3085,8 +3178,8 @@ AUDIT4_CLAIMS = (
      "appD_reproducibility.tex",
      "It regenerates the package's $(E_{\\mathrm{avail}},W)$ excess-map figure.",
      lambda d, s: _a4_pins(d, "B4-6")),
-    ("B4-7 appD_reproducibility: UPLOAD-MANIFEST.md:28; appD_reproducibility.tex:59; "
-     "UPLOAD-MANIFEST.md:111",
+    ("B4-7 appD_reproducibility: UPLOAD-MANIFEST.md:32; appD_reproducibility.tex:59; "
+     "UPLOAD-MANIFEST.md:115",
      "appD_reproducibility.tex",
      "The deposit's manifests record the input digests for replay and the five-axis products.",
      lambda d, s: _a4_pins(d, "B4-7")),
@@ -3121,31 +3214,22 @@ AUDIT4_CLAIMS = (
      "two-dimensional unfolding driver on the five-dimensional input file for one run period, with one"
      " unfolding iteration and the scikit-learn histogram-based learner.",
      lambda d, s: _a4_pins(d, "B4-13")),
-    ("B4-16 appD_reproducibility: UPLOAD-MANIFEST.md:109; UPLOAD-MANIFEST.md:21",
+    ("B4-16 appD_reproducibility: UPLOAD-MANIFEST.md:113; UPLOAD-MANIFEST.md:21",
      "appD_reproducibility.tex",
      "It also recomputes 18 of the two-dimensional benchmark values of Sec.~\\ref{sec:part-2d} for the "
      "\\estTwoD{}, from the deposited central values and covariance and the values and covariance of "
      "Ref.~\\cite{MINERvA:2021owq}.",
      lambda d, s: _a4_pins(d, "B4-16")),
-    ("B4-17 appD_reproducibility: OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:63; "
-     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:75; ledger.md:42; "
-     "DECISION-20261025-joseph-r18-history-to-note.md:51",
-     "appD_reproducibility.tex",
-     "The low-capacity recovery test used development seeds. The refined-estimator tests at three "
-     "withheld truth shapes used separate assessment seeds that later entered estimator development.",
-     lambda d, s: _a4_pins(d, "B4-17")),
+    # Retired 2026-12-10 (Joseph, App. A round 1; DECISION-20261210-joseph-appA-round1.md): Table 5 became a short
+    # paragraph of post-comparison changes, so its rows for B4-17 no longer print. The records keep each claim.
     ("B4-18 sec2_datasets: records_r04_higherdim.tex:56; records_r04_higherdim.tex:56; "
      "EAVAIL_DEFINITION.md:131",
      "records_r11_trim.tex",
      "Using the charged-pion mass instead shifts the \\resSixteen{} (Sec.~\\ref{sec:fived16}) by at most"
      " \\fvval{eav-cellmax} standard deviations in any cell, to first order without retraining.",
      lambda d, s: _a4_pins(d, "B4-18")),
-    ("B4-18 appD_reproducibility: records_r04_higherdim.tex:56; records_r04_higherdim.tex:56; "
-     "EAVAIL_DEFINITION.md:131",
-     "appD_reproducibility.tex",
-     "The charged-pion mass would shift the sixteen cells by at most \\fvval{eav-cellmax} standard "
-     "deviations, to first order without retraining.",
-     lambda d, s: _a4_pins(d, "B4-18")),
+    # Retired 2026-12-10 (Joseph, App. A round 1; DECISION-20261210-joseph-appA-round1.md): Table 5 became a short
+    # paragraph of post-comparison changes, so its rows for B4-18 no longer print. The records keep each claim.
     ("B4-19 sec2_datasets: M4-DEFINITIONS.md:24",
      "sec2_datasets.tex",
      "p_T\\le\\SI{4.5}{GeV/c} .",
@@ -3321,14 +3405,8 @@ AUDIT5_CLAIMS = (
      "sixteen-cell estimator passes nominal closure with a pooled pull width of 1.02. The overall "
      "assessment fails on numerical stability on data.",
      lambda d, s: _a4_pins(d, "B5-1b") and _a5_assess(d) and _a5_pull(d)),
-    ("B5-2 appD_reproducibility: OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:77; "
-     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:81; "
-     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:87; KNOWN_ISSUES.md:65",
-     "appD_reproducibility.tex",
-     "The refined estimator passed its prespecified nominal closure criterion and failed its "
-     "prespecified numerical-stability criterion on data. No prespecified criterion governed the "
-     "choices in this row, so they are descriptive.",
-     lambda d, s: _a4_pins(d, "B5-2") and _a5_assess(d)),
+    # Retired 2026-12-10 (Joseph, App. A round 1; DECISION-20261210-joseph-appA-round1.md): Table 5 became a short
+    # paragraph of post-comparison changes, so its rows for B5-2 no longer print. The records keep each claim.
     ("B5-3 sec3_strategy: RE1-REPORT-2.md:141; RE1-REPORT-2.md:149; RE1-REPORT-2.md:176",
      "records_r11_trim.tex",
      "Here $\\sigma_{\\mathrm{stat}}$ is from the purity-based statistical covariance and sets the "
@@ -3781,6 +3859,9 @@ IBUCOV_README = ("measurement-paper/5d-community-20261024/fd/ibu-coverage-f-2026
                  "readout-bulk-20261207T011607Z/README.md")
 IBUCOV_SECTIONS = {"The reading": "34a82e6191959c02e4a2eafaa14c478d8a7078f0f5ab86a4f238a179cf1a84bc",
                    "Comparability and limits": "d8c1d28fcde5b937914fca8855211fc79fac8f9c22dfa871ee25b9b7b0651b36"}
+# IBUCOV-4 re-pinned 2026-12-10: the IBU clause is scoped to the muon cross section and cites Sec. coverage-tunes only;
+# the README's reading covers COV2D's joint criterion, and Sec. closure-interval-diagnostics shows no IBU coverage.
+# The director approved the task; the wording goes to director-note.
 # IBUCOV-2 re-pinned 2026-12-08: 'uses the initial score without' → 'omits'; Joseph in the director-note session: 'yeah I mean this rule seems arbitrary' (director OK)
 IBUCOV_ROWS = (
     ("IBUCOV-1: Sec. 4.1's first IBU comparison sentence (pinned) and the README's reading section (pinned)",
@@ -3790,7 +3871,7 @@ IBUCOV_ROWS = (
     ("IBUCOV-3: Sec. 4.1's closing guard sentence (pinned) and the README's reading section (pinned)",
      "sec4_closure.tex", "e70b7e9f37bf0e59063b2296da4d2cddf85478eb1f51b1349891064200861091", ("The reading",)),
     ("IBUCOV-4: Sec. 6's coverage sentence (pinned) and the README's reading section (pinned)",
-     "sec6_conclusions.tex", "d2b528b61e7e38ea24f8a6aaf58baedb09057071a0d8a5543b719e2a18a3a717", ("The reading",)),
+     "sec6_conclusions.tex", "e898fabf9db11f90a2c95c926854c2b77c72a09f73d2e4a9555ae33b03b1369a", ("The reading",)),
 )
 IBUCOV_README_OVERRIDE = None
 
@@ -3959,12 +4040,17 @@ BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 # blob d93b7767, sec2_datasets blob 94fead50), and removed his notes from Sec. 1. The frozen span is now ALL of
 # sec_intro.tex (which must hold no marker) plus sec2_datasets.tex from its start through the marker line;
 # RECORD-20261209-ben-marker-moved-to-sec2. main_note.tex is unchanged.
+# Re-pinned 2026-12-10 (Joseph's own edit of the frozen span, DECISION-20261210-joseph-abstract-sec1-wording.md): three
+# abstract sentences replaced with his wording, and Sec. 1 cites the NuMI beam paper (Adamson:NuMI2016) for the beam.
+# Was sec_intro d6efaf66..., main_note 3048539d...; sec2_datasets.tex unchanged.
+# Re-pinned 2026-12-10 again (Joseph's own edit, DECISION-20261210-joseph-abstract-release-sentence.md): the abstract's
+# release sentence replaced with his wording. Was main_note 4297fcc1...; sec_intro.tex and sec2_datasets.tex unchanged.
 BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
 BEN_MARKER_FILE = "sec2_datasets.tex"
 BEN_FREEZE_PINS = {
-    "sec_intro.tex": "d6efaf66bbeb35a4575f7df83b8b81217c61f728bf70dd63c527e37bce80ca75",
+    "sec_intro.tex": "a33e99bd65dc4e1a4a4179addac753a8eb0918ff4565b940bd66484ad5fed9fd",
     "sec2_datasets.tex": "f3bc2b9f466fc340fe08acbb5771f5584e64131c4b495d445a1d015550656d44",
-    "main_note.tex": "3048539dbad510f5b52e51d124fe1f243c306023385f594c4d46a77ef3cbe494",
+    "main_note.tex": "7da12fee4ee563114e891d15c748bfd14ed22b9375abf151ccaef2a2a7aaafb9",
 }
 
 
@@ -4014,7 +4100,8 @@ S6_2D_OPEN = ("\\phantomsection \\label{sec:multidimensional-limitations}\\label
               "\\label{sec:execsummary-limitations} Unbinned unfolding does not by itself overcome the information limits of "
               "the measured inputs: agreement in the total rate, the quadrant sums, and the marginal projections did not show "
               "that the unfolding recovers a signal injected into the joint cells of the simulated truth.")
-S6_2D_PREV = ("The sixteen-cell estimates retain part of the starting distribution (Sec.~\\ref{sec:fived16-prr}), and they "
+S6_2D_PREV = ("The sixteen-cell estimates retain part of the starting distribution in the GiBUU hybrid and $q_3$ tilt tests "
+              "(Sec.~\\ref{sec:fived16-prr}), and they "
               "differ from binned iterative Bayesian unfolding on the same inputs by more than their shared variations "
               "explain (Sec.~\\ref{sec:fived16-ibu}).")
 S6_2D_NEXT = None  # the paragraph's last sentence since the Sec. 6 trim
@@ -4601,8 +4688,32 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # Re-pinned 2026-12-08 (Sec. 4.1 joint sentence, Joseph): sec4_closure.tex prints \lrval{cov2d-ntoys} in place of
 # \lrval{cov2d-ar23-joint} and \lrval{cov2d-g18-joint}; the ar23old and g18old rows gain that site, the ar23 and g18
 # rows lose theirs: 2503 sites, unchanged.
-CPUB_SHA = "122738b2ee480e054f5c470e25739a9dc097372e883fe04fad0d23037a5c776f"
-CPUB_NSITES = 2503
+# Re-pinned 2026-12-09 (Q1, Sec. 5.2's definition-ratio passage, note-exec; director-note's rulings of 2026-12-09):
+# make_values_fived16.py gains three readouts (defratio, ascfig, re1asc) and items.tsv their with-arm rows (D392,
+# LABEL-135) and nopl rows. sec5_xsec.tex prints ascdef-lo, ascdef-hi, ascdef-corr-lo and ascdef-corr-hi once each:
+# defratio owns all four sites, ascfig and re1asc the two corr sites: 2503 + 4 + 2 + 2 = 2511. Six rows are added and
+# no earlier row changes (233 -> 239 rows; was sha256 122738b2). build-report.tsv is unchanged.
+# 2026-12-10 (Joseph, App. A round 1; DECISION-20261210-joseph-appA-round1.md; laptop director's OK on the regeneration):
+# Table 5 and App. A's deposit-notation subsection left the note, taking 5 appD sites (fived16:with:eav#public,
+# landed:record:re2partc, literal:23, literal:28, literal:37); manifest rebuilt by build_manifest.py, 2503 -> 2498 sites,
+# nothing added. Was 122738b2ee480e05..., 2503.
+# 2026-12-10 (App. A round 1, records copy): the replaced App. A wording is kept verbatim in records_r14_appA.tex (added
+# to the builder's records list), as in the Sec. 4 and Sec. 5 rounds; items.tsv's literal sites 23, 28 and 37 follow their
+# sentences into it. It carries 6 sites: the 5 that left the note plus the earlier deposit-scope paragraph's second
+# q-ncells print (the reworded A.1 paragraph keeps its own): 2498 + 6 = 2504. Was b4ec5112eb07132040a0650859d889b60226b68fd56f834a68612984232dd38b, 2498.
+# 2026-12-10 (Q1 merged with App. A round 1, note-exec): the rebuilt manifest keeps Q1's six rows and
+# 8 sites and App. A round 1's changes: 2504 + 8 = 2512 sites, 239 rows (build_manifest.py --strict). Was 239db3d7, 2504.
+# 2026-12-10 (caption round, note-exec Q7; director-note's rulings): the earlier captions of Figs. bkg-residual-note,
+# runperiod-steps, muon-projections, fived16-headline and sixteen-cell-generator-residuals are kept verbatim in
+# records_r15_captions.tex (added to the builder's records list). Its copy of the fived16-headline caption prints f-R07,
+# f-R14 and f-unit: fived16:nopl:g gains 3 sites and fived16:with:g 2. Table sixteen-cell-cross-sections' site
+# 'per nucleon and' moves to 'per nucleon and,' (its caption names the Reported column): 2504 + 5 = 2509, 233 rows.
+# Was 239db3d7, 2504.
+# 2026-12-10 (caption round merged with Q1 #1991, note-exec): Q1's six rows and 8 sites (2512, d6b2bbc6) plus
+# this branch's 5 caption-round sites: 2512 + 5 = 2517 sites, 239 rows (build_manifest.py --strict; the rebuild equals the
+# auto-merged file). Was d6b2bbc6, 2512 on main; d6291307, 2509 on this branch.
+CPUB_SHA = "53521a64338193c320967f5bf8ce6456d17eff790964366248eef81aee23368f"
+CPUB_NSITES = 2517
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -4645,7 +4756,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 122738b2, Sec. 4.1 joint sentence 2026-12-08)", m is not None,
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 53521a64, caption round merged with Q1 2026-12-10)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -4806,7 +4917,7 @@ CHECKS = [
      r"per-event OmniFold weights on the \\num\{([0-9]+)\} simulated events that pass the truth selection",
      lambda: float(evw5d()["run"]["controls"]["C-KEY"]["n_rows"]), "round"),
     ("EVW5D rows outside the fine grid (run.json C-FLOW n_outside_grid)", "appD_reproducibility.tex",
-     r"Of these, \\num\{([0-9]+)\} lie outside the fine grid's",
+     r"Of these, \\num\{([0-9]+)\} have an undefined true",
      lambda: float(evw5d()["run"]["controls"]["C-FLOW"]["n_outside_grid"]), "round"),
     ("EVW5D stored completeness: cells off 1, and the largest |c - 1| (run.json C-COMPLETE)", "appD_reproducibility.tex",
      r"The stored completeness differs from 1 in ([0-9]+) fine cells, by at most \\num\{([0-9.]+)e-4\}\.",
@@ -5001,10 +5112,11 @@ def _g1_nuwro_ch(d: dict, s: dict[str, str]) -> bool:
 
 
 def _g1_flux(d: dict, s: dict[str, str]) -> bool:
-    """The generation flux omitted hadron-production weights and stopped at 50 GeV (appD_reproducibility.tex:130;
-    run_gevgen.sh:41, setup_nuwro.sh:15)."""
-    return ("Correct GENIE and NuWro predictions for a generation flux that omitted hadron-production weights, stopped at "
-            "\\SI{50}{GeV}" in text("appD_reproducibility.tex", s) and "-e 0,50 \\" in d["gevgen"]
+    """The generation flux omitted hadron-production weights and stopped at 50 GeV (records_r11_trim.tex; run_gevgen.sh:41,
+    setup_nuwro.sh:15). 2026-12-10 (App. A round 1): Table 5's flux row was removed from the note, so the record's own
+    sentence is what is bound."""
+    return ("The GENIE and NuWro samples were generated with a flux that omitted hadron-production weights and stopped at "
+            "\\SI{50}{GeV}" in text("records_r11_trim.tex", s) and "-e 0,50 \\" in d["gevgen"]
             and "range-restricted to [0.5,50] GeV" in d["nuwro_setup"])
 
 
@@ -5070,7 +5182,7 @@ GAP1_CLAIMS = (
     ("gap 1: the generation flux without hadron-production weights, to 50 GeV (appD:130; run_gevgen.sh:41)",
      "records_r11_trim.tex",
      "The GENIE and NuWro samples were generated with a flux that omitted hadron-production weights and stopped at "
-     "\\SI{50}{GeV}, and their predictions are corrected for it (Appendix~\\ref{app:choices-after-results}).", _g1_flux),
+     "\\SI{50}{GeV}, and their predictions are corrected for it.", _g1_flux),
     ("gap 1: all five predictions enter the joint tests (records r07:370)", "records_r11_trim.tex",
      "All five are compared with the sixteen cells, GiBUU in the eight cells its sample covers, and enter the calibrated "
      "joint tests "
@@ -5084,6 +5196,12 @@ GAP1_CLAIMS = (
 GAP1_VERSIONS = "gap 1: every printed GiBUU and NuWro version is its record's (GiBUU 2019, NuWro 21.09) in every note source"
 
 
+@functools.lru_cache(maxsize=256)
+def _gap1_versions(t: str) -> tuple[tuple[str, str], ...]:
+    """GAP1_VERSION.findall(t), cached on the text's content."""
+    return tuple(GAP1_VERSION.findall(t))
+
+
 def gap1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     d = gap1()
     out = []
@@ -5093,7 +5211,7 @@ def gap1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
         out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
     found: dict[str, set] = {}
     for f in sorted(k for k in sources if k.endswith(".tex")):
-        for g, v in GAP1_VERSION.findall(text(f, sources)):
+        for g, v in _gap1_versions(text(f, sources)):
             found.setdefault(g, set()).add(v)
     good = {g: sorted(v) for g, v in found.items()} == {g: [v] for g, v in GAP1_EXPECT.items()} and _g1_nuwro(d, sources) \
         and _g1_gibuu(d, sources)
@@ -5449,7 +5567,7 @@ def ibub_verified(tune: str) -> dict:
             if ln.split()[1:] == [f"out-{tune}/ibub_{tune}.json"]]  # the fetch recorded it under out-<tune>/
     if len(want) != 1 or hashlib.sha256(raw).hexdigest() != want[0]:
         raise ValueError(f"IBUB readout {tune} is not the recorded file")
-    return json.loads(raw)
+    return _json(raw)
 
 
 def ibub() -> dict:
@@ -5662,9 +5780,9 @@ def _s5r_rho_nearly(s: dict[str, str]) -> bool:
 
 
 def _s5r_shared(s: dict[str, str]) -> bool:
-    """The two results share data and flux: the statement Fig. muon-projections' caption and the records' comparison
+    """The two results share data and much of the flux model: the statement Fig. muon-projections' caption and the records' comparison
     statistics make (text consistency; no number)."""
-    return ("The two results share data and flux.}" in s["sec5_xsec.tex"]
+    return ("The two results share data and much of the flux model.}" in s["sec5_xsec.tex"]
             and "the cross-covariance from the shared data and systematics is unavailable" in text("records_noteapp_statmethods.tex", s))
 
 
@@ -5820,12 +5938,15 @@ def _q2_fig2_low(d: dict) -> bool:
 
 
 def _q2_fig2_high(d: dict) -> bool:
-    """1.30 (figure labels): the largest label of the [1.5, 3) row, alone, in its W < 1.1 GeV cell."""
+    """1.31 (figure labels): the largest label over the two high-E_avail rows, [1.5, 3) and [3, 100), and "again at
+    W < 1.1 GeV": in each of the two rows the W < 1.1 GeV cell is the row's largest label, alone (the [3, 100) row's
+    [3, 100) GeV cell prints 1.30, below it)."""
     f = d["fig2"]
-    if f["x"][:2] != ("0", "1.1") or ("1.5", "3") not in f["y"]:
+    if f["x"][:2] != ("0", "1.1") or ("1.5", "3") not in f["y"] or ("3", "100") not in f["y"]:
         return False
-    row = [float(v) for v in f["cells"][f["y"].index(("1.5", "3"))]]
-    return f"{row[0]:.2f}" == "1.30" and all(row[0] > v for v in row[1:])
+    rows = [[float(v) for v in f["cells"][f["y"].index(k)]] for k in (("1.5", "3"), ("3", "100"))]
+    return (f"{max(max(r) for r in rows):.2f}" == "1.31"
+            and all(r[0] > v for r in rows for v in r[1:]))
 
 
 def _q2_table(d: dict, name: str, ncol: int) -> list[tuple[float, float, list[float]]]:
@@ -5872,6 +5993,79 @@ def _q2_fsi(d: dict) -> bool:
 def _q2(fact):
     return lambda s: fact(q2_records())
 
+
+
+# Q1 (note-exec, 2026-12-09; director-note's brief and rulings of 2026-12-09): Sec. 5.2's definition-ratio passage.
+# R = sigma_v1 / sigma_asc per cell (pz < 20 GeV/c) is the EAVAIL139 definition-ratio run's readout; the measured
+# offsets at full precision are the installed fig:ascencio capture's plotted points, which must round to RE-1
+# configuration (e)'s printed log and to the printed 9.2 and 6.0 (S5R-10's sentence). All three files are pinned by
+# their full sha256; the passage by its digest. The values are recomputed here, apart from make_values_fived16.py's
+# defratio_values(), and must equal the printed macros at their printed precision.
+S5R_DEFR_JSON = "v2-20261130/eavail139/defratio-20261208/receipts/fetch-20261209/defratio.json"
+S5R_DEFR_JSON_SHA = "9e1333b7efec0e8b657408eec5e7afc0122677c9877ef2ecd3124795ed1f434d"
+S5R_DEFR_NPZ = ("2d-closeout/stageF/methods/note-figpass-20261119/runs/f4fix/arm1/capture/f4fix/"
+                "ascencio_fullcov_compare_central.pdf.npz")
+S5R_DEFR_NPZ_SHA = "6223f7d8180798d6eddda7bbd284427aba315509df7d66aae4607669d878ca08"
+S5R_DEFR_LOG = "2d-closeout/stageF/methods/re1/run2/f/new/f_redraw4d.log"
+S5R_DEFR_LOG_SHA = "eb13818682542f4868303050a3d1606ac073fde3f8acf2cab68f9bb9b1900ee0"
+S5R_DEFR_PASSAGE = ('On the same simulated events, under MnvTune-v1, our definition of true $E_{\\mathrm{avail}}$ '
+    'gives a prior population $\\fvval{ascdef-lo}\\%$ and $\\fvval{ascdef-hi}\\%$ below that of Ascencio '
+    "et al.'s Eq.~(1)~\\cite{MINERvA:2022incl} in the two cells, unchanged under the choices their "
+    'Eq.~(1) leaves open. Correcting the offsets for these ratios gives $\\fvval{ascdef-corr-lo}\\%$ '
+    'and $\\fvval{ascdef-corr-hi}\\%$.')
+S5R_DEFR_PASSAGE_SHA = "e79f0a0b1cd744846acc9349992f6f2c136e511fdb0570bd5919a6437c0e0731"
+DEFR_OVERRIDE = None  # the self-test plants altered records here: {"json": dict, "pts": dict, "log": str}
+
+
+def _defr_npz_points(raw: bytes) -> dict:
+    """The capture's four plotted points (ours, Ascencio; lower q3 interval first) by member name, y values only."""
+    import io
+    import struct
+    import zipfile
+    out = {}
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        for n in ("i0.xy.npy", "i2.xy.npy", "i5.xy.npy", "i7.xy.npy"):
+            b = z.read(n)
+            hl = struct.unpack("<H", b[8:10])[0]
+            if b[:8] != b"\x93NUMPY\x01\x00" or "'descr': '<f8'" not in b[10:10 + hl].decode("latin1"):
+                return {}
+            x, y = struct.unpack("<2d", b[10 + hl:10 + hl + 16])
+            out[n] = y if x == 0.2 else float("nan")
+    return out
+
+
+def _defr_records() -> dict:
+    if DEFR_OVERRIDE is not None:
+        return DEFR_OVERRIDE
+    raw = {k: (STATE / f).read_bytes() for k, f in (("json", S5R_DEFR_JSON), ("npz", S5R_DEFR_NPZ), ("log", S5R_DEFR_LOG))}
+    want = {"json": S5R_DEFR_JSON_SHA, "npz": S5R_DEFR_NPZ_SHA, "log": S5R_DEFR_LOG_SHA}
+    if any(hashlib.sha256(raw[k]).hexdigest() != want[k] for k in raw):
+        return {}
+    return {"json": json.loads(raw["json"]), "pts": _defr_npz_points(raw["npz"]), "log": raw["log"].decode()}
+
+
+def _s5r_defr(s: dict[str, str]) -> bool:
+    """R < 1 in each cell, the antibaryon and clamp variants equal to R, the passage's digest, the capture's points
+    rounding to the log's row and to the printed offsets, and the four macros within half a printed unit of
+    100 (1 - R) and 100 (m / R - 1)."""
+    d = _defr_records()
+    if not d or hashlib.sha256(S5R_DEFR_PASSAGE.encode()).hexdigest() != S5R_DEFR_PASSAGE_SHA:
+        return False
+    pr = _s5r_one(r"it is \$([0-9.]+)\\%\$ and \$([0-9.]+)\\%\$ higher for", text("sec5_xsec.tex", s))
+    if len(pr) != 2:
+        return False
+    good = True
+    for k, (cell, q, o, a, tag) in enumerate((("q3_0.4_0.6", "0.4,0.6", "i0.xy.npy", "i2.xy.npy", "lo"),
+                                              ("q3_0.6_1.2", "0.6,1.2", "i5.xy.npy", "i7.xy.npy", "hi"))):
+        r = d["json"]["ratios"]["pz_lt_20"][cell]
+        R = r["v1/asc"]["ratio"]
+        m = d["pts"][o] / d["pts"][a]
+        row = f"[cmp] [{q}) GeV  [0.0,0.4) GeV   {d['pts'][o]:.3e}   {d['pts'][a]:.3e}   {m:.3f}     {100 * (m - 1):+.1f}%"
+        good &= (R < 1 and r["v1/asc_anti"]["ratio"] == R == r["v1/asc_clamp"]["ratio"] and d["log"].count(row) == 1
+                 and _s5r_printed((pr[k],), (100 * (m - 1),))
+                 and _s5r_printed((_fv(s, f"ascdef-{tag}"),), (100 * (1 - R),))
+                 and _s5r_printed((_fv(s, f"ascdef-corr-{tag}"),), (100 * (m / R - 1),)))
+    return bool(good)
 
 
 # (label, sentence in sec5_xsec.tex, fact(sources)); the families' own loaders are called inside the facts
@@ -5963,12 +6157,15 @@ S5R_CLAIMS = (
     ("S5R-29 Sec. 5.1: the shapes agree only if the results are nearly independent (PR #1879 run.txt: shape JOINT N "
      "[0, 0.084], below 0.1 and below rho*)",
      "The shapes agree only if the results are nearly independent:", _s5r_rho_nearly),
-    ("S5R-30 Sec. 5.1: the two results share data and flux, so they are not independent (Fig. muon-projections caption; "
+    ("S5R-30 Sec. 5.1: the two results share data and much of the flux model, so they are not independent (Fig. muon-projections caption; "
      "records comparison statistics)",
-     "The two results share data and flux, so they are not independent.", _s5r_shared),
+     "The two results share data and much of the flux model, so they are not independent.", _s5r_shared),
     ("S5R-27 Sec. 5.3: all three miss R08 and R14, and only those, by more than twice the per-cell uncertainty (R7-S1b)",
      "and the prior all miss R08 and R14 by more than twice the per-cell uncertainty, used here as a scale rather than a "
      "test.", lambda s: _r7_twice()),
+    ("S5R-31 Sec. 5.2: the definitions move each cell's prior population by 0.07% and 0.7%, unchanged by Eq. (1)'s open "
+     "choices (defratio.json); the offsets corrected for R are 9.3% and 6.7% (fig:ascencio capture = RE-1 (e) log)",
+     S5R_DEFR_PASSAGE, _s5r_defr),
     ("S5R-32 Sec. 5.2: the purity-subtracted 4D E_avail marginal is 1.21 times the prior in its lowest bin (q3_arrays.npz r_ea)",
      "In the purity-subtracted 4D check, the lowest $E_{\\mathrm{avail}}$ bin is 1.21 times the prior.", _q2(_q2_lowest)),
     ("S5R-33 Sec. 5.2: the marginal is closest to unity in [0.4,0.8) and 1.16, 1.23 in the two bins above 1.5 GeV "
@@ -5985,10 +6182,9 @@ S5R_CLAIMS = (
      "figure labels, producer npz 72394a2b not in repo)",
      "where the ratio to the prior is 1.23 to 1.26 below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$ "
      "(Fig.~\\ref{fig:available-energy-hadronic-mass}).", _q2(_q2_fig2_low)),
-    ("S5R-37 Sec. 5.2: 1.30, the largest ratio of the [1.5,3) row, at W<1.1 GeV (TEXT == FIGURE AS INSTALLED: "
-     "paper_fig2_joint.pdf figure labels, producer npz 72394a2b not in repo; the [3,100) row prints 1.31, a text item "
-     "director-note holds)",
-     "At high available energy, the largest ratio, 1.30, is again at \\mbox{$W<1.1~\\mathrm{GeV}$}.", _q2(_q2_fig2_high)),
+    ("S5R-37 Sec. 5.2: 1.31, the largest ratio over the [1.5,3) and [3,100) rows, each row's largest at W<1.1 GeV "
+     "(TEXT == FIGURE AS INSTALLED: paper_fig2_joint.pdf figure labels, producer npz 72394a2b not in repo)",
+     "At high available energy, the largest ratio, 1.31, is again at \\mbox{$W<1.1~\\mathrm{GeV}$}.", _q2(_q2_fig2_high)),
     ("S5R-38 Sec. 5.2: the data exceed GENIE by 8% to 36% in the three bins below 0.4 GeV (f_redraw3d.log modedecomp)",
      "Below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$, the data exceed GENIE 2.12.10 by $8\\%$ to $36\\%$,", _q2(_q2_excess)),
     ("S5R-39 Sec. 5.2: the largest gap left after Valencia 2p2h is [0.10,0.20), absolute (all bins) and relative (below "
@@ -6386,31 +6582,28 @@ def _n12_self_test(base: dict[str, str]) -> tuple[int, bool]:
 _A4_MUT = (  # (row index in AUDIT4_CLAIMS, old, new): one meaning change per bound sentence
     (0, "(p_\\parallel/5)^{0.1}", "(p_\\parallel/5)^{0.2}"),
     (1, "with mean median and maximum shifts", "with median and maximum shifts"),
-    (2, "no worse at all 17 truths", "no worse at all 16 truths"),
-    (3, "large excursions in the lowest $p_\\parallel$ bin", "large excursions in the highest $p_\\parallel$ bin"),
-    (4, "nontrivial irreducible backgrounds", "nontrivial reducible backgrounds"),
-    (5, "the package's $(E_{\\mathrm{avail}},W)$ excess-map figure", "the note's $(E_{\\mathrm{avail}},W)$ excess-map figure"),
-    (6, "The deposit's manifests record the input digests", "The deposit's manifests omit the input digests"),
-    (7, "the OmniFold weights were not cross-fitted", "the OmniFold weights were cross-fitted"),
-    (8, "Differences exceed $1\\sigma_{\\mathrm{stat}}$ in 14 bins.", "Differences exceed $1\\sigma_{\\mathrm{stat}}$ in 41 bins."),
-    (9, "This closure is not a coverage test.", "This closure is a coverage test."),
-    (10, "the unbinned learner can respond to background", "the unbinned learner removes background"),
-    (11, "follow this identity depends on the estimator.", "follow this identity is the same for any estimator."),
-    (12, "with one unfolding iteration and the scikit-learn", "with five unfolding iterations and the scikit-learn"),
-    (13, "It also recomputes 18 of the two-dimensional", "It also recomputes 81 of the two-dimensional"),
-    (14, "The low-capacity recovery test used development seeds.", "The low-capacity recovery test used assessment seeds."),
-    (15, "standard deviations in any cell, to first order without retraining.", "standard deviations in any cell, with retraining."),
-    (16, "standard deviations, to first order without retraining.", "standard deviations, after retraining."),
-    (17, "p_T\\le\\SI{4.5}{GeV/c}", "p_T\\le\\SI{5.4}{GeV/c}"),
-    (18, "with more than one dead upstream discriminator pair", "with more than two dead upstream discriminator pairs"),
-    (19, "weight the flux universes equally.", "weight the flux universes by the constraints."),
-    (20, "raised by an absolute mean difference above", "raised by a mean difference above"),
-    (21, "with $w_X=e_X\\sum_Y e_Y^2/(1-\\sum_Y e_Y^2)$", "with $w_X=e_X$"),
-    (22, "below the fine grid are not measured.", "below the fine grid are measured."),
-    (23, "both test versions used below give equal weight to the 100", "both test versions used below apply the constraint weights to the 100"),
-    (24, "of their own uncertainty, in which the flux variations count equally;",
+    (2, "large excursions in the lowest $p_\\parallel$ bin", "large excursions in the highest $p_\\parallel$ bin"),
+    (3, "nontrivial irreducible backgrounds", "nontrivial reducible backgrounds"),
+    (4, "the package's $(E_{\\mathrm{avail}},W)$ excess-map figure", "the note's $(E_{\\mathrm{avail}},W)$ excess-map figure"),
+    (5, "The deposit's manifests record the input digests", "The deposit's manifests omit the input digests"),
+    (6, "the OmniFold weights were not cross-fitted", "the OmniFold weights were cross-fitted"),
+    (7, "Differences exceed $1\\sigma_{\\mathrm{stat}}$ in 14 bins.", "Differences exceed $1\\sigma_{\\mathrm{stat}}$ in 41 bins."),
+    (8, "This closure is not a coverage test.", "This closure is a coverage test."),
+    (9, "the unbinned learner can respond to background", "the unbinned learner removes background"),
+    (10, "follow this identity depends on the estimator.", "follow this identity is the same for any estimator."),
+    (11, "with one unfolding iteration and the scikit-learn", "with five unfolding iterations and the scikit-learn"),
+    (12, "It also recomputes 18 of the two-dimensional", "It also recomputes 81 of the two-dimensional"),
+    (13, "standard deviations in any cell, to first order without retraining.", "standard deviations in any cell, with retraining."),
+    (14, "p_T\\le\\SI{4.5}{GeV/c}", "p_T\\le\\SI{5.4}{GeV/c}"),
+    (15, "with more than one dead upstream discriminator pair", "with more than two dead upstream discriminator pairs"),
+    (16, "weight the flux universes equally.", "weight the flux universes by the constraints."),
+    (17, "raised by an absolute mean difference above", "raised by a mean difference above"),
+    (18, "with $w_X=e_X\\sum_Y e_Y^2/(1-\\sum_Y e_Y^2)$", "with $w_X=e_X$"),
+    (19, "below the fine grid are not measured.", "below the fine grid are measured."),
+    (20, "both test versions used below give equal weight to the 100", "both test versions used below apply the constraint weights to the 100"),
+    (21, "of their own uncertainty, in which the flux variations count equally;",
      "of their own uncertainty, in which the flux variations carry the constraint weights;"),
-    (25, "of their own uncertainty, in which the flux variations count equally.",
+    (22, "of their own uncertainty, in which the flux variations count equally.",
      "of their own uncertainty, in which the flux variations carry the constraint weights."),
 )
 
@@ -6432,7 +6625,7 @@ def _audit4_self_test(base: dict[str, str]) -> tuple[int, bool]:
         else:
             ok = False; print(f"  NOT CAUGHT  audit 4: {what}")
 
-    muts = list(_A4_MUT) + [(22, None, None)]  # the printed kappa macro changed (values_inference.tex)
+    muts = list(_A4_MUT) + [(19, None, None)]  # the printed kappa macro changed (values_inference.tex)
     for i, old, new in muts:
         if old is None:
             f, old, new = "values_inference.tex", "\\newcommand{\\jtMoneKappa}{2}", "\\newcommand{\\jtMoneKappa}{3}"
@@ -6460,17 +6653,12 @@ def _audit4_self_test(base: dict[str, str]) -> tuple[int, bool]:
          lambda d: d.__setitem__("docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md",
                                  d["docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md"].replace("0.7586 (0.0723)", "0.7686 (0.0723)")),
          (1,)),
-        ("B4-3: the failed truth A7_gibuu",
-         lambda d: d.__setitem__("docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md",
-                                 d["docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md"].replace(
-                                     '`worse = ["stage0c_gibuu"]`', '`worse = ["A7_gibuu"]`')),
-         (2,)),
         ("B4-15: the calibration's kappa 3",
          lambda d: d.__setitem__("docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md",
                                  d["docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md"].replace("(kappa = 2;", "(kappa = 3;")),
-         (22,)),
+         (19,)),
         ("B4-4/B4-13: the evidence tag's file has another blob",
-         lambda d: d.__setitem__("tag:2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md", ""), (3, 12)),
+         lambda d: d.__setitem__("tag:2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md", ""), (2, 11)),
     ]
     for what, plant, idx in plants:
         d = copy.deepcopy(rec)
@@ -6492,8 +6680,7 @@ _A5_MUT = (  # (row index in AUDIT5_CLAIMS, old, new)
     (0, "The overall assessment failed on numerical stability on data", "The overall assessment passed on numerical stability on data"),
     (1, "The overall assessment fails on numerical stability on data.", "The overall assessment passes on numerical stability on data."),
     (1, "passes nominal closure with a pooled pull width of 1.02.", "passes nominal closure with a pooled pull width of 1.20."),
-    (2, "and failed its prespecified numerical-stability criterion on data.", "and passed its prespecified numerical-stability criterion on data."),
-    (3, "sets the per-bin threshold of the flag rule set in advance.", "sets both thresholds of the flag rule set in advance."),
+    (2, "sets the per-bin threshold of the flag rule set in advance.", "sets both thresholds of the flag rule set in advance."),
 )
 
 
@@ -6528,10 +6715,10 @@ def _audit5_self_test(base: dict[str, str]) -> tuple[int, bool]:
                (lambda k: lambda d: d.__setitem__(A4_PINS[k][0][0], d[A4_PINS[k][0][0]].replace(
                    re.sub(r"\s+", " ", A4_PINS[k][0][2]), "")))(k),
                tuple(j for j, r in enumerate(AUDIT5_CLAIMS) if r[0].startswith(k + " ")))
-              for k in ("B5-1", "B5-2", "B5-3")]
-    plants += [("s5e: the assessment verdict A_PASS", lambda d: d[A].__setitem__("verdict", "A_PASS"), (0, 1, 2)),
+              for k in ("B5-1", "B5-3")]  # B5-2 retired 2026-12-10 (App. A round 1)
+    plants += [("s5e: the assessment verdict A_PASS", lambda d: d[A].__setitem__("verdict", "A_PASS"), (0, 1)),
                ("s5e: the pooled pull width 1.03", lambda d: d[A]["A2"].__setitem__("pooled_pull_sd", 1.03), (1,)),
-               ("s5e: B0 passes K1 on the same seeds", lambda d: d[K]["K1"]["B0_criterion"].__setitem__("pass", True), (0, 1, 2))]
+               ("s5e: B0 passes K1 on the same seeds", lambda d: d[K]["K1"]["B0_criterion"].__setitem__("pass", True), (0, 1))]
     for what, plant, idx in plants:
         d = copy.deepcopy(rec)
         plant(d)
@@ -6864,7 +7051,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 122738b2, Sec. 4.1 joint sentence 2026-12-08)"
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 53521a64, caption round merged with Q1 2026-12-10)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:
@@ -6990,7 +7177,7 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S5b", s6, "The GiBUU hybrid result points to this transfer.", "The GiBUU hybrid result does not point to this transfer."),
             ("S5b", s6, "transfers weights learned on selected events to missed events", "transfers weights learned on missed events to selected events"),
             ("GONE", s6, "In the five-axis $W$ injection test,", "Adding an observable need not add detector information. In the five-axis $W$ injection test,"),
-            ("GONE", "sec5_xsec.tex", "The two results share data and flux.}", "The two results share data and flux, so the comparison is descriptive.}"),
+            ("GONE", "sec5_xsec.tex", "The two results share data and much of the flux model.}", "The two results share data and much of the flux model, so the comparison is descriptive.}"),
             ("S1c", "sec3_strategy.tex", "The covariance gives no calibrated significance for generator comparisons. The comparison is",
              "The covariance gives calibrated significance for generator comparisons. The comparison is"),
             ("S3c", "records_r12_sec4.tex", "consistent with those two mechanisms, but they do not prove them.", "consistent with those two mechanisms, which they prove."),
@@ -7103,7 +7290,7 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
     import copy
     global AUDIT2_OVERRIDE, OOFVC_OVERRIDE, PTMC_OVERRIDE
     caught, ok = 0, True
-    lab = {k: BATCH3_CLAIMS[i][0] for i, k in enumerate(("N3", "N1", "C1a", "C1b", "A41", "B310", "AI"))}
+    lab = {k: BATCH3_CLAIMS[i][0] for i, k in enumerate(("N3", "N1", "C1a", "C1b", "A41", "B310"))}
 
     def failing(trial) -> set[str]:
         return {r[0] for r in evaluate(trial) if not r[1]}
@@ -7136,9 +7323,7 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("A41", "records_noteapp_statmethods.tex", "each use an ensemble of pseudo-experiments at held-out tunes.", "each use an ensemble of pseudo-experiments at the nominal tune."),
             ("A41", "records_noteapp_statmethods.tex", "The muon cross-section test of Section~\\ref{sec:coverage-tunes}", "The muon cross-section test of Section~\\ref{sec:results-benchmarks}"),
             ("B310", "records_r12_sec4.tex", "gives the per-bin and joint results for the muon cross section.", "gives the per-bin results for the muon cross section."),
-            ("B310", "records_r12_sec4.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin", "Section~\\ref{sec:results-benchmarks} gives the per-bin"),
-            ("AI", "main_note.tex", "see Appendix~\\ref{app:release}.", "see Appendix~\\ref{app:result-package}."),
-            ("AI", "main_note.tex", "For the scope and limits of result replay,", "For the full result replay,")):
+            ("B310", "records_r12_sec4.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin", "Section~\\ref{sec:results-benchmarks} gives the per-bin")):
         trial = edit(f, old, new)
         if trial is None:
             ok = False; print(f"  NOT FOUND   batch 3 mutation {old!r}"); continue
@@ -7148,8 +7333,7 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
              "\\label{app:closure-interval-diagnostics} \\subsection{Planted}", ("N3",)),
             ("C.1's label renamed", "records_noteapp_supplementary.tex", "\\label{app:additional-2d-comparisons}", "\\label{app:planted}", ("N1",)),
             ("a subsubsection between Sec. 3.3's label and its results", "sec4_closure.tex", "\\label{sec:coverage-tunes}",
-             "\\label{sec:coverage-tunes} \\subsubsection{Planted}", ("A41", "B310")),
-            ("app:release removed", "appD_reproducibility.tex", "\\label{app:release}", "", ("AI",))):
+             "\\label{sec:coverage-tunes} \\subsubsection{Planted}", ("A41", "B310"))):
         trial = edit(f, old, new)
         if trial is None:
             ok = False; print(f"  NOT FOUND   batch 3 plant {what}"); continue
@@ -7315,12 +7499,22 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
                "the prior falls to 0.67 at low $q_3$ and rises toward larger $q_3$ (Fig."),
               ("S5R-35", S5, "Tune v1 prior falls to 0.66 at low $q_3$", "Tune v1 prior falls to 0.65 at low $q_3$"),
               ("S5R-36", S5, "is 1.23 to 1.26 below", "is 1.23 to 1.27 below"),
-              ("S5R-37", S5, "the largest ratio, 1.30, is again", "the largest ratio, 1.29, is again"),
+              ("S5R-37", S5, "the largest ratio, 1.31, is again", "the largest ratio, 1.30, is again"),
               ("S5R-38", S5, "by $8\\%$ to $36\\%$,", "by $8\\%$ to $37\\%$,"),
               ("S5R-38", S5, "by $8\\%$ to $36\\%$,", "by $9\\%$ to $36\\%$,"),
               ("S5R-39", S5, "gap is at $0.10\\leq E_", "gap is at $0.20\\leq E_"),
               ("S5R-40", S5, "there by less than $1\\%$,", "there by less than $0.5\\%$,"),
-              ("S5R-P12", S5, "above about 0.1, they differ", "above about 0.3, they differ"))
+              ("S5R-P12", S5, "above about 0.1, they differ", "above about 0.3, they differ"),
+              ("S5R-31", S5, "\\fvval{ascdef-hi}\\%$ below that of Ascencio", "\\fvval{ascdef-hi}\\%$ above that of Ascencio"),
+              ("S5R-31", S5, "in the two cells, unchanged under the choices", "in the two cells, changed under the choices"),
+              ("S5R-31", S5, "the choices their Eq.~(1) leaves open", "the choices Eq.~(1) leaves open"),
+              ("S5R-31", S5, "gives $\\fvval{ascdef-corr-lo}\\%$ and $\\fvval{ascdef-corr-hi}\\%$.",
+               "gives $\\fvval{ascdef-corr-hi}\\%$ and $\\fvval{ascdef-corr-lo}\\%$."),
+              ("S5R-31", S5, "it is $9.2\\%$ and $6.0\\%$ higher", "it is $9.3\\%$ and $6.0\\%$ higher"),
+              ("S5R-31", "values_fived16.tex", "{fv@ascdef-corr-hi}{6.7}", "{fv@ascdef-corr-hi}{6.8}"),
+              ("S5R-31", "values_fived16.tex", "{fv@ascdef-corr-lo}{9.3}", "{fv@ascdef-corr-lo}{9.2}"),
+              ("S5R-31", "values_fived16.tex", "{fv@ascdef-lo}{0.07}", "{fv@ascdef-lo}{0.08}"),
+              ("S5R-31", "values_fived16.tex", "{fv@ascdef-hi}{0.7}", "{fv@ascdef-hi}{0.6}"))
     labs = {r[0].split(" ")[0]: r[0] for r in sec5r_claims(base)}
     for key, f, old_s, new_s in plants:
         if base[f].count(old_s) != 1:
@@ -7376,7 +7570,7 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
         c[row][col] = v
         d["fig2"]["cells"] = tuple(tuple(r) for r in c)
 
-    def _log(d, old, new):
+    def _q2_log(d, old, new):
         if d["log"].count(old) != 1:
             raise ValueError(f"not found once: {old!r}")
         d["log"] = d["log"].replace(old, new)
@@ -7394,10 +7588,12 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
                  ("S5R-34", "ratio_eq [0.8,1.5) third q3 1.1220 -> 0.8000 (no longer rising)", lambda d: _eq(d, 33, 0.8)),
                  ("S5R-36", "fig2 label [0.2,0.4) W<1.1 1.26 -> 1.27", lambda d: _cell(d, 2, 0, "1.27")),
                  ("S5R-37", "fig2 label [1.5,3) W[1.1,1.4) 1.25 -> 1.31", lambda d: _cell(d, 5, 1, "1.31")),
+                 ("S5R-37", "fig2 label [3,100) W<1.1 1.31 -> 1.29", lambda d: _cell(d, 6, 0, "1.29")),
+                 ("S5R-37", "fig2 label [3,100) W[3,100) 1.30 -> 1.32", lambda d: _cell(d, 6, 5, "1.32")),
                  ("S5R-38", "modedecomp [0.10,0.20) CV 1.506e-38 -> 1.480e-38",
-                  lambda d: _log(d, "  1  [0.10,0.20)  2.041e-38 1.506e-38", "  1  [0.10,0.20)  2.041e-38 1.480e-38")),
+                  lambda d: _q2_log(d, "  1  [0.10,0.20)  2.041e-38 1.506e-38", "  1  [0.10,0.20)  2.041e-38 1.480e-38")),
                  ("S5R-39", "mec [0.20,0.40) CV+MEC 1.73e-38 -> 1.43e-38",
-                  lambda d: _log(d, "  2 [0.20, 0.40) 1.84e-38 1.56e-38 1.73e-38", "  2 [0.20, 0.40) 1.84e-38 1.56e-38 1.43e-38")),
+                  lambda d: _q2_log(d, "  2 [0.20, 0.40) 1.84e-38 1.56e-38 1.73e-38", "  2 [0.20, 0.40) 1.84e-38 1.56e-38 1.43e-38")),
                  ("S5R-40", "FrInel_pi [0.10,0.20) +1 sigma 1.563021e-38 -> 1.568000e-38",
                   lambda d: _fsi(d, "FrInel_pi", "1.551660e-38 1.563021e-38", "1.551660e-38 1.568000e-38")))
     rec = q2_records()
@@ -7430,6 +7626,44 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ok = False; print(f"  NOT CAUGHT  S5R Q2: {desc}")
         else:
             caught += 1; print(f"  caught      S5R Q2: {desc}")
+    global DEFR_OVERRIDE
+    rec = _defr_records()
+    lab31 = labs["S5R-31"]
+    if not rec or not dict((r[0], r[1]) for r in sec5r_claims(dict(base)))[lab31]:
+        ok = False; print("  NOT FOUND   S5R-31 records (or the committed passage fails)")
+        rec = {"json": {}, "pts": {}, "log": ""}
+
+    def _clamp(d):
+        d["json"]["ratios"]["pz_lt_20"]["q3_0.4_0.6"]["v1/asc_clamp"]["ratio"] = 0.999
+    def _r_hi(d):
+        d["json"]["ratios"]["pz_lt_20"]["q3_0.6_1.2"]["v1/asc"]["ratio"] = 0.9921
+    def _r_lo(d):
+        for v in ("v1/asc", "v1/asc_anti", "v1/asc_clamp"):
+            d["json"]["ratios"]["pz_lt_20"]["q3_0.4_0.6"][v]["ratio"] = 0.9989
+    def _pt(d):
+        d["pts"]["i5.xy.npy"] = 1.4421e-38
+    def _log(d):
+        d["log"] = d["log"].replace("1.438e-38   1.357e-38   1.060     +6.0%", "1.442e-38   1.357e-38   1.063     +6.3%")
+    def _r_above(d):
+        for v in ("v1/asc", "v1/asc_anti", "v1/asc_clamp"):
+            d["json"]["ratios"]["pz_lt_20"]["q3_0.4_0.6"][v]["ratio"] = 1.000658
+    for what, plant in (("a clamp variant whose R differs", _clamp), ("upper-cell R 0.9921 (0.8 and 6.8)", _r_hi),
+                        ("lower-cell R 0.9989 (0.1 and 9.4)", _r_lo), ("a capture point at the K3 product's 1.442e-38", _pt),
+                        ("RE-1's log with the K3 product's upper row", _log), ("lower-cell R above 1", _r_above)):
+        t2 = json.loads(json.dumps(rec))
+        try:
+            plant(t2)
+        except (KeyError, TypeError):
+            ok = False; print(f"  NOT FOUND   S5R-31 receipt mutation {what}"); continue
+        try:
+            DEFR_OVERRIDE = t2
+            got = dict((r[0], r[1]) for r in sec5r_claims(dict(base)))[lab31]
+        finally:
+            DEFR_OVERRIDE = None
+        if got:
+            ok = False; print(f"  NOT CAUGHT  S5R-31 receipt: {what}")
+        else:
+            caught += 1; print(f"  caught      S5R-31 receipt: {what}")
     return caught, ok
 
 
@@ -7456,7 +7690,7 @@ def self_test() -> int:
                              "per bin with the same metric, $V_{\\mathrm{pub}}$. Ten-iteration IBU gives 0.54 per bin. MINERvA's released"),
                             ("records_r13_sec5.tex", "instead subtracts these events as background.", "instead subtracts these events as signal."),
                             ("records_r13_sec5.tex", "Our production convention instead subtracts", "Our production convention instead keeps"),
-                            ("sec6_conclusions.tex", "whose cause we have not identified.", "whose cause we have identified."),
+                            ("sec6_conclusions.tex", "that depends partly on the unfolding method.", "that depends on the unfolding method."),
                             ("records_r13_sec5.tex", "This reclassification therefore does not account for the 2D shape",
                              "The signal convention of MINERvA's released comparison code therefore does not account for the 2D shape")):
         t = text(f, base)
@@ -7802,7 +8036,8 @@ def self_test() -> int:
                          ("to double-precision rounding.", "to single-precision rounding."),
                          ("the completeness is 1 in any binning.", "the completeness is 1 in the published binning."),
                          ("The flux enters as a single integrated value,", "The flux enters as a binned value,"),
-                         ("$q_3$, or $W$ range and enter", "$q_3$, $W$, $p_T$, or $p_\\parallel$ range and enter"),
+                         ("undefined true $q_3$ or $W$ and enter", "undefined true $q_3$, $W$, or $E_{\\mathrm{avail}}$ and enter"),
+                         ("have an undefined true $q_3$ or $W$", "lie outside the fine grid's $q_3$ or $W$ range"),
                          ("formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection}",
                           "formed in any binning inside the fiducial region of Sec.~\\ref{sec:selection}")):
         t = text("appD_reproducibility.tex", base)
@@ -7856,6 +8091,18 @@ def self_test() -> int:
            lambda d: d["code"].__setitem__("decl", d["code"]["decl"].replace("last edge inclusive", "last edge exclusive")))
     plant5("the dump run with --full-phase-space",
            lambda d: d["code"].__setitem__("sbatch", d["code"]["sbatch"].replace("--axes eavail", "--full-phase-space --axes eavail")))
+    # The 2,801 sentence's correction (2026-12-10): the sentinel trace's counts and the records it leans on
+    plant5("a q3 sentinel row more", lambda d: d["sentinel"].__setitem__("q3", d["sentinel"]["q3"] + 1))
+    plant5("a row with both sentinels", lambda d: d["sentinel"].__setitem__("both", 1))
+    plant5("an E_avail sentinel row", lambda d: d["sentinel"].__setitem__("eavail", 3))
+    plant5("fine_index < 0 not the sentinel rows", lambda d: d["sentinel"].__setitem__("fine_equal", False))
+    plant5("another non-finite truth value", lambda d: d["sentinel"].__setitem__("other", (0, 0, 5)))
+    plant5("the trace read other rows", lambda d: d["sentinel"].__setitem__("rows", d["sentinel"]["rows"] - 1))
+    plant5("the trace read unbound weights", lambda d: d["sentinel"].__setitem__("weights_sha256", "00" + d["sentinel"]["weights_sha256"][2:]))
+    plant5("the producer's sentinel not non-finite",
+           lambda d: d["sentinel"].__setitem__("report", d["sentinel"]["report"].replace("stores non-finite truth as", "stores out-of-range truth as")))
+    plant5("the producer's report counts other rows",
+           lambda d: d["sentinel"].__setitem__("report", d["sentinel"]["report"].replace("(1,327 NaN q3, 1,474 NaN W)", "(1,474 NaN q3, 1,327 NaN W)")))
     plant5("another input npz", lambda d: d["constants"].__setitem__("input_npz_sha256", "00" + d["constants"]["input_npz_sha256"][2:]))
     plant5("no theta_mu gate in the selection",
            lambda d: d["code"].__setitem__("u2d", d["code"]["u2d"].replace("return math.atan2(pt, pz) < MAX_MUON_THETA_RAD", "return True")))
@@ -7906,8 +8153,8 @@ def self_test() -> int:
             caught += 1; print(f"  caught      EVW2D planted: {what}")
     ctl = lambda d, k: d["run"]["controls"][k]
     plant2("controls verdict FAIL", lambda d: d["run"].__setitem__("controls_verdict", "FAIL"))
-    plant2("upload manifest: result_2d.npz stale", lambda d: d.__setitem__("upload", d["upload"].replace("| 2,696,218 | current |", "| 2,696,218 | **STALE** |")))
-    plant2("upload manifest: another result_2d.npz", lambda d: d.__setitem__("upload", d["upload"].replace("`9ab08a9f7d57c786", "`0ab08a9f7d57c786")))
+    plant2("upload manifest: result_2d.npz stale", lambda d: d.__setitem__("upload", d["upload"].replace("| 2,696,230 | current |", "| 2,696,230 | **STALE** |")))
+    plant2("upload manifest: another result_2d.npz", lambda d: d.__setitem__("upload", d["upload"].replace("`a0c5ef39a507f352", "`00c5ef39a507f352")))
     plant2("upload manifest: x not equal to er", lambda d: d.__setitem__("upload", d["upload"].replace("**bit for bit**: yes", "**bit for bit**: no")))
     plant2("upload manifest: er from another xsec.root", lambda d: d.__setitem__("upload", d["upload"].replace("from `xsec.root` `a5c13fc3", "from `xsec.root` `05c13fc3")))
     plant2("upload manifest: config pins other references", lambda d: d.__setitem__("upload", d["upload"].replace("pins `references.npz` at `1b214582", "pins `references.npz` at `0b214582")))
@@ -8490,12 +8737,12 @@ def self_test() -> int:
     def _a1(key, old, new):
         return lambda d: d.__setitem__(key, d[key].replace(old, new))
     for what, edit in (
-            ("a 4D product in the package", _a1("manifest", "| `package-rc11/result-products-5d/masks_5d.npz` |",
-                                                  "| `package-rc11/result-products-4d/xsec_4d.npz` | x |\n| `package-rc11/result-products-5d/masks_5d.npz` |")),
-            ("the full 3D grid in the package", _a1("manifest", "| `package-rc11/result-products-5d/masks_5d.npz` |",
-                                                     "| `package-rc11/result-products-3d/xsec_3d.npz` | x |\n| `package-rc11/result-products-5d/masks_5d.npz` |")),
-            ("a projection missing", _a1("manifest", "| `package-rc11/result-products-3d-projections/dsigma_dpT.csv` |",
-                                         "| `package-rc11/result-products-3d-projections-old/dsigma_dpT.csv` |")),
+            ("a 4D product in the package", _a1("manifest", "| `package-rc12/result-products-5d/masks_5d.npz` |",
+                                                  "| `package-rc12/result-products-4d/xsec_4d.npz` | x |\n| `package-rc12/result-products-5d/masks_5d.npz` |")),
+            ("the full 3D grid in the package", _a1("manifest", "| `package-rc12/result-products-5d/masks_5d.npz` |",
+                                                     "| `package-rc12/result-products-3d/xsec_3d.npz` | x |\n| `package-rc12/result-products-5d/masks_5d.npz` |")),
+            ("a projection missing", _a1("manifest", "| `package-rc12/result-products-3d-projections/dsigma_dpT.csv` |",
+                                         "| `package-rc12/result-products-3d-projections-old/dsigma_dpT.csv` |")),
             ("the projections from another 3D product",
              lambda d: d.__setitem__("manifest", re.sub(r"(dsigma_dppar\.csv` \|[^\n]*?)`xsec_3d_p3\.root` `c16b622b`",
                                                         r"\1`xsec_3d_p3.root` `00000000`", d["manifest"]))),

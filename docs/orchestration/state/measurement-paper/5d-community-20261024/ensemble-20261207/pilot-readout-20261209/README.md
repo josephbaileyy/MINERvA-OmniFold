@@ -98,8 +98,9 @@ A record that is missing where a job should have written one is a FAIL, never NO
 - per wave: whether its steps overlapped. This is read 1's GPU GRES serialization risk;
 - sacct per job and step;
 - queue wait:
-  - from the fetch alone, as UPPER BOUNDS: main is at most its Start minus the login's `end=`; for the repeat, its
-    Start minus main's End;
+  - from the fetch alone, `queue_wait_fallback_s`, which is NOT a bound: main's Start minus the login's `end=`
+    understates its wait, because `end=` comes after the main job's release; the repeat's is its Start minus main's
+    End. Use `queue_wait_s` when it is present;
   - with the rerun OUT, measured: Start minus Eligible, from its `sacct … Submit,Eligible`.
 
 ## The post-fetch C-RERUN connect (ruling (a))

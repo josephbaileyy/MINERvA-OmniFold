@@ -1,0 +1,13 @@
+--- docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/guardfix-20261209/mutants_guard.py	2026-12-10 00:50:20.370384872 +0000
++++ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/guardfix-20261209/portable-20261210/mutants_guard.py	2026-12-10 00:51:16.847398049 +0000
+@@ -8,7 +8,9 @@
+ 
+ MIRROR, OUT = Path(sys.argv[1]), Path(sys.argv[2])
+ F = MIRROR / "nd-unfolding/ensemble/ensemble_data.py"
+-PY = "/Users/josephbailey/miniconda3/bin/python3"
++# Portable copy (rewrite-helper, 2026-12-10): the interpreter is the one this file runs with.
++# Laptop example (today's value): /Users/josephbailey/miniconda3/bin/python3 mutants_guard.py <mirror worktree> <out.txt>
++PY = sys.executable
+ MUTANTS = [
+     ("M1 every --input-root dropped from the roots (the [:0] slice drops the fixed path too)",
+      [("    for root in (out_root, REPO, producer_repo, *input_roots):",

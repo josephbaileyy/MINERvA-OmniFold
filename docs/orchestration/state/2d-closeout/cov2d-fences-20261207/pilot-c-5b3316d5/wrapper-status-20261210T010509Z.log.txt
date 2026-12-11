@@ -1,0 +1,24 @@
+lock block written 2026-12-10T01:05:09Z: /Users/josephbailey/.cov2d/window.lock
+  token=PENDING-ACK-COV2D-STATUS-20261210T010509Z-1768
+  lane=cov2d-pilotc-resmoke-status
+  issued_utc=2026-12-10T01:05:09Z
+  launch_by_utc=2026-12-10T01:35:09Z
+  reserve=cpu=0 gpu=0 pscratch=0 cfs=0
+  fence=37cc3ffbbac1f8661fc70b74429e570add41ea519f791a50804a5641e7c901eb
+busy marker: absent
+registry pairs: 62939309:enspilotcs_main 62939311:enspilotcs_repeat
+local start 2026-12-10T01:05:09Z
+guard host=login13 utc=2026-12-10T01:05:13Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=62939309:enspilotcs_main 62939311:enspilotcs_repeat
+sacct -X -n -P -u josephrb -S 2026-11-25T17:05:13 -E now -o JobID,JobName,State 2>&1
+sacct -X -n -P -j 62939309,62939311 -o JobID,JobName,State 2>&1
+sacct exempt: 62939309|enspilotcs_main|RUNNING
+sacct unended: 62939335|fs2_div|PENDING
+sacct from -j: 62939311|enspilotcs_repeat|PENDING
+sacct exempt: 62939311|enspilotcs_repeat|PENDING
+sacct matching rows: 89
+sacct exempt rows: 2
+sacct rows from the -j query only: 1
+GUARD REFUSED: a job is queued or running and is not an exempt pair, or a row is unclassifiable or malformed
+ssh rc 3; local end 2026-12-10T01:05:13Z
+WINDOW GUARD NOT CLEAR (rc 3, guard utc '2026-12-10T01:05:13Z'); no ack
+lock block removed (PENDING-ACK-COV2D-STATUS-20261210T010509Z-1768)

@@ -1,0 +1,21 @@
+Dispositions: the Copilot CLI second read of #1982 at 0478efce (model gpt-6-luna, by usage.json; read-copilot-1/).
+One read; this is the fix round. Each fix has a test, and a mutant that removes the fix must be killed by that test
+(tests/fs4_t1_prep_probe_mutation.py).
+
+MAJOR1 A failed bitwise comparison could still pass. FIXED: the run passes only if every copy exited 0, recorded, and
+   compared equal. --compare-index and --compare-index-sha256 are required, so there is no run without a comparison.
+   Test test_a_copy_whose_files_differ_from_the_reference_fails_the_run; mutant "a copy that compared unequal passes".
+MAJOR2 Untracked deploy files bypassed the pin check. FIXED: git status --porcelain now counts untracked files (ignored
+   ones stay out, as in a fresh clone). Test test_an_untracked_file_in_the_deploy (a sitecustomize.py); mutant
+   "the job ignores untracked files".
+MAJOR3 The reference INDEX was not pinned when it was used. FIXED: each copy reads the INDEX once, checks those bytes
+   against the pinned sha256 the job passes, and parses the same bytes. Test
+   test_compare_refuses_a_reference_index_not_at_its_pin; mutants "compare takes any reference INDEX" and "the copies
+   are not told the pinned INDEX sha".
+MINOR1 build_edges's seconds include its placements'. DOCUMENTED, not changed: the timings nest by design (the
+   build total and the per-role split are both wanted). The docstring and each child's record ("note") say to sum the
+   place calls by role or take build_edges, never both.
+MINOR2 The digest, load and construction timers were untested. FIXED: test_the_digest_load_and_construction_are_timed,
+   with one mutant per timer.
+MINOR3 The background input was unchecked. FIXED: the inputs test now asserts the BKG path and both expected
+   digests; mutant "the job reads another background input".

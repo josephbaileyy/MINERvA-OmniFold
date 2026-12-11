@@ -1,0 +1,21 @@
+rows 32849103 fine_index<0: 2801  q3==-9999: 1327  W==-9999: 1474  eavail==-9999: 0  q3&W both: 0
+largest |rel| bins: rel, dropped-sentinel share of the bin's unfolded weight, rel if restored (ESTIMATE)
+  pT [0,0.075) x p|| [40,60)       rel -0.4167  dropped share 0.1758  restored-estimate -0.2923
+  pT [0,0.075) x p|| [15,20)       rel -0.3269  dropped share 0.2426  restored-estimate -0.1113
+  pT [0,0.075) x p|| [20,40)       rel -0.2836  dropped share 0.2837  restored-estimate +0.0002
+  pT [0,0.075) x p|| [9,10)        rel +0.2547  dropped share 0.0000  restored-estimate +0.2547
+  pT [0,0.075) x p|| [7,8)         rel +0.2325  dropped share 0.0000  restored-estimate +0.2325
+  pT [0,0.075) x p|| [1.5,2)       rel +0.2232  dropped share 0.0000  restored-estimate +0.2232
+  pT [0.075,0.15) x p|| [40,60)    rel -0.2226  dropped share 0.0518  restored-estimate -0.1801
+  pT [0,0.075) x p|| [8,9)         rel +0.2086  dropped share 0.0000  restored-estimate +0.2086
+  pT [1.5,2.5) x p|| [20,40)       rel +0.1655  dropped share 0.0001  restored-estimate +0.1656
+  pT [1.5,2.5) x p|| [4,4.5)       rel -0.1555  dropped share 0.0007  restored-estimate -0.1548
+bins with dropped share > 1%: 7 of 205
+  pT [0,0.075) x p|| [20,40)       dropped share 0.2837  rel -0.2836
+  pT [0,0.075) x p|| [15,20)       dropped share 0.2426  rel -0.3269
+  pT [0,0.075) x p|| [40,60)       dropped share 0.1758  rel -0.4167
+  pT [0,0.075) x p|| [10,15)       dropped share 0.1459  rel -0.0378
+  pT [0.075,0.15) x p|| [20,40)    dropped share 0.0566  rel -0.0552
+  pT [0.075,0.15) x p|| [40,60)    dropped share 0.0518  rel -0.2226
+  pT [0.075,0.15) x p|| [15,20)    dropped share 0.0110  rel -0.1273
+overall dropped share of unfolded weight: 9.958680060063191e-05

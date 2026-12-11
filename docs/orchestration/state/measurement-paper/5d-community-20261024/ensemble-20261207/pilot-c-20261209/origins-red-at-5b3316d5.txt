@@ -1,0 +1,6 @@
+wrapper_delta_check --origins: tree 5b3316d546bdb71bc08b827c3324cf249e11523a
+ok   ORIGINS ens_ll5d_b: dirs ['nd-unfolding', '2d-unfolding']; after {'pass': True, 'error': None}; control (untracked probe) {'pass': False, 'error': 'Refused: producer tree: {"nd-unfolding/wdc_untracked_probe.py": "untracked, or not its tracked blob"}'}
+FAIL ORIGINS ens_pvl_unfold: dirs ['nd-unfolding/pv-ladder', 'nd-unfolding', '2d-unfolding']; after {'pass': False, 'error': 'Refused: the producer checkout /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/wdc-prod-6a_oyon1/nd-unfolding is not its own git top level'}; control (untracked probe) {'pass': False, 'error': 'Refused: the producer checkout /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/wdc-prod-6a_oyon1/nd-unfolding is not its own git top level'}
+ok   ORIGINS ens_s5n_pseudo: dirs ['nd-unfolding', '2d-unfolding']; after {'pass': True, 'error': None}; control (untracked probe) {'pass': False, 'error': 'Refused: producer tree: {"nd-unfolding/wdc_untracked_probe.py": "untracked, or not its tracked blob"}'}
+ok   ORIGINS ens_s5p_nullexp: dirs ['nd-unfolding', '2d-unfolding']; after {'pass': True, 'error': None}; control (untracked probe) {'pass': False, 'error': 'Refused: producer tree: {"nd-unfolding/wdc_untracked_probe.py": "untracked, or not its tracked blob"}'}
+ORIGINS FAIL (1 failures)

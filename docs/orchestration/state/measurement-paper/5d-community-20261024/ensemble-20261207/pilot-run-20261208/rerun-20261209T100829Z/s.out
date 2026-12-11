@@ -1,0 +1,18 @@
+host=login38 start=2026-12-09T10:08:33Z
+== squeue --me --start
+             JOBID PARTITION     NAME     USER ST          START_TIME  NODES SCHEDNODES           NODELIST(REASON)
+== sacct 62899491,62899492
+JobID|JobName|Submit|Eligible|Start|End|State|ExitCode
+62899491|enspilot_main|2026-12-08T16:58:57|2026-12-08T16:59:05|2026-12-08T17:02:17|2026-12-08T17:03:06|FAILED|2:0
+62899492|enspilot_repeat|2026-12-08T16:58:57|2026-12-08T17:03:34|2026-12-08T17:08:55|2026-12-08T17:09:19|FAILED|2:0
+wrapper head=ac0f44df22db415faf3125430ff83e29bc424ff1 porcelain=[]
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+python 3.11.14 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 numpy 1.26.4
+RERUN-ERROR m5: no remade /pscratch/sd/j/josephrb/ensemble-pilot-20261208/main/m5/cal_GENIE_2_12_10_CV_s1220000.npz
+RERUN-ERROR m6: no remade /pscratch/sd/j/josephrb/ensemble-pilot-20261208/main/m6/nominal_a0_s800000.npz
+RERUN-ERROR m7: no remade /pscratch/sd/j/josephrb/ensemble-pilot-20261208/main/m7/L-5D-PV_e_closure_nuwro.npz
+end=2026-12-09T10:08:45Z rc=3

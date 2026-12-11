@@ -1,5 +1,5 @@
 #!/bin/bash
-# cov2d_condb_guard.sh rev 10.1 (2026-12-08; rev 10 2026-12-08; rev 9 2026-12-06; rev 8b 2026-12-06; rev 8a 2026-12-06; rev 7.1 2026-12-06; rev 7 2026-12-06; rev 6 2026-12-03; rev 5 2026-12-01; rev 4 2026-11-30; rev 3 2026-11-30; rev 2 2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
+# cov2d_condb_guard.sh rev 11.1 (2026-12-09; rev 11 2026-12-09; rev 10.1 2026-12-08; rev 10 2026-12-08; rev 9 2026-12-06; rev 8b 2026-12-06; rev 8a 2026-12-06; rev 7.1 2026-12-06; rev 7 2026-12-06; rev 6 2026-12-03; rev 5 2026-12-01; rev 4 2026-11-30; rev 3 2026-11-30; rev 2 2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
 # before AND immediately after each cov2d atime-snapshot or fence connect. A snapshot counts only if both runs print
 # "GUARD CLEAR". Condition (b), carried from RDX (2026-11-12) through geanttw P0 (2026-11-26): cov2d's atime snapshots
 # refuse while another lane's job that reads cov2d's protected paths is queued or running, because a snapshot taken
@@ -92,6 +92,13 @@ FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoi
 # 'resource cpu=<node-h> gpu=<node-h> pscratch_gib=<GiB> cfs_gib=<GiB> cfs_quota_gib=<GiB>'. Any of them failing or
 # unparsable refuses (the wrapper needs all five). Rows are held to their exact field counts (iris 5 columns, showquota's
 # 7-column pipe table, cfsquota's 7 columns, as captured in ~/cov2d-data/purge-audit/listing-20261206T181445Z/quota.txt).
+# Rev 11.1 (the director, 2026-12-09, after the pilot-c smoke incident): the window listing (-S/-E) omits a job PENDING on
+# a dependency (no EligibleTime), so a registered afterany/afterok job had no row and every window refused. When REG is
+# non-empty, a second read-only query, sacct -X -n -P -j <REG ids> (no -S/-E: Slurm's -j default range), lists the
+# registry ids. Its rows are merged ONLY for JobIDs absent from the window listing (traced as "from -j: <row>") and
+# are classified exactly as window rows (exempt by an exact pair, else unended refuses, malformed refuses). A JobID in
+# both listings whose -j row differs (name or state moved between the queries) refuses; a retry settles it. A pair with
+# no row in EITHER query still refuses; the closed world and the "exactly one exempt row per pair" rule are unchanged.
 EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 eav139_u1c'
 EXEMPT_PAIRS=''
 SELF=${1-}
@@ -134,20 +141,30 @@ user=$(id -un) || { echo "GUARD REFUSED: id -un failed"; fin 3; }
 [ -n "$user" ] || { echo "GUARD REFUSED: empty user"; fin 3; }
 echo "sacct -X -n -P -u $user -S $start -E now -o JobID,JobName,State 2>&1"
 s=$(sacct -X -n -P -u "$user" -S "$start" -E now -o JobID,JobName,State 2>&1) || { echo "GUARD REFUSED: sacct failed"; printf '%s\n' "$s" | sed 's/^/sacct: /'; fin 3; }
+nw=$(printf '%s\n' "$s" | awk 'END { print NR }')
+sj=
+if [ -n "$REG" ]; then   # rev 11.1: the registry ids by -j, merged below only where the window listing has no row
+  jids=; for e in $REG; do jids="$jids${jids:+,}${e%%:*}"; done
+  echo "sacct -X -n -P -j $jids -o JobID,JobName,State 2>&1"
+  sj=$(sacct -X -n -P -j "$jids" -o JobID,JobName,State 2>&1) || { echo "GUARD REFUSED: sacct -j failed"; printf '%s\n' "$sj" | sed 's/^/sacct -j: /'; fin 3; }
+fi
 NE=0; for e in $EXEMPT_PAIRS; do NE=$((NE + 1)); done
-v=$(printf '%s\n' "$s" | awk -F'|' -v pairs="$PAIRS" -v ne="$NE" '
+v=$( { printf '%s\n' "$s"; [ -z "$REG" ] || printf '%s\n' "$sj"; } | awk -F'|' -v pairs="$PAIRS" -v ne="$NE" -v nw="$nw" '
   BEGIN { split("BOOT_FAIL CANCELLED COMPLETED DEADLINE FAILED NODE_FAIL OUT_OF_MEMORY PREEMPTED TIMEOUT", t, " ")
           for (i in t) term[t[i]] = 1
           np = split(pairs, P, " ")
           for (k = 1; k <= np; k++) { split(P[k], q, ":"); xid[k] = q[1]; xname[k] = q[2] } }
   /^$/ { next }
   NF != 3 || $1 !~ /^[0-9]+([_+].*)?$/ { print "malformed: " $0; bad = 1; next }
+  NR <= nw { seen[$1] = 1; wrow[$1] = $0 }
+  NR > nw && ($1 in seen) { if ($0 != wrow[$1]) { print "differs between the two queries: " wrow[$1] " / " $0; bad = 1 }; next }
+  NR > nw { j++; print "from -j: " $0 }
   { n++
     e = 0
     for (k = 1; k <= np; k++) if (xid[k] != "" && ($1 "") == (xid[k] "") && ($2 "") == (xname[k] "")) e = k
     if (e) { x++; hit[e]++; print "exempt: " $0; next }
     split($3, w, " "); if (!(w[1] in term)) { print "unended: " $0; bad = 1 } }
-  END { print "matching rows: " n + 0; print "exempt rows: " x + 0
+  END { print "matching rows: " n + 0; print "exempt rows: " x + 0; print "rows from the -j query only: " j + 0
         for (k = 1; k <= np; k++) if (hit[k] > 1) { print "more than one row for exempt pair " xid[k] ":" xname[k]; bad = 1 }
         for (k = ne + 1; k <= np; k++) if (!hit[k]) { print "no row for registry pair " xid[k] ":" xname[k]; bad = 1 }
         exit bad }')

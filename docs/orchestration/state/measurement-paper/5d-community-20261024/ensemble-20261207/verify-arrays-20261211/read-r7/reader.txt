@@ -1,0 +1,7 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), codex-cli v0.172.0
+model: gpt-6.2-sol
+sandbox: read-only
+reasoning effort: medium
+first attempt: codex-school at 05:53Z ended 'ERROR: Your workspace is out of credits' with no report
+packet: git archive of 52e3e1c96edf954a2b35533d06281590ab703d46 (package only) + delta-r6.diff (79337896..52e3e1c9)
+verdict: NOT GO-READY (GPU read-back PARTIAL); dispositions in ../README.md, section 'Read 7'

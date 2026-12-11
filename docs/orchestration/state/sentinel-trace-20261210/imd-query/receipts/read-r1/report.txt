@@ -1,0 +1,10 @@
+1. **MAJOR — Parent-directory symlinks are followed** (`imd_remote.py:137-145`). `lstat` checks the final component, and `O_NOFOLLOW` protects only that component; both still resolve symlinks in parent directories. If a directory in `s1_dir`’s path points elsewhere, a regular file there with the pinned owner, size, and bytes passes the checks and is opened. The reader itself has no cluster file-write path, and the `O_NOATIME` open is used correctly; the defect is the path/symlink guarantee.
+
+2. **No defect found.** With the pinned inputs, global rows, playlist concatenation, particle gathering by offsets, and non-finite-to-null conversion are consistent with the stated controls.
+
+3. **MAJOR — The reader hash is not bound to the bytes sent** (`connect_imd.sh:57-59, 78-82`). The script hashes the snapshot by pathname, then later opens that pathname for SSH stdin. A concurrent process running as the same user can replace or modify the snapshot between those steps, so the reader-SHA gate can pass while different bytes are sent. The private directory prevents other users from doing this, but not the same user.
+
+4. **MAJOR — The verifier accepts altered output values** (`imd_verify.py:48-57, 82-96`). The reader writes a JSON byte count and SHA-256 to stderr (`imd_remote.py:323-325`), but the verifier checks only the final `IMD-DONE` line and never checks that digest. For example, changing every q3 row’s `mc_incoming` value in `s.out` to `12` preserves the checks the verifier performs; it can still accept the OUT and print a false IMD result.
+
+   **MINOR — The IMD balance can treat missing energy as zero** (`imd_verify.py:124-129`). `None` FS energies are omitted from the sum. If a selected row has a non-finite FS energy, the output correctly represents it as `null`, but the readout can still count that row as satisfying the balance using only the remaining energies. The rule should not count a row whose full FS energy sum is unavailable.
+

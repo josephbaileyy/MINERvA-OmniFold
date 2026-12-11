@@ -1,0 +1,97 @@
+DISPOSITIONS — the delta codex-school read of the ll5d_b launch drivers (#1916), scoped to read 1's B1, B2, M4, M5
+Read: read-codex-school-2/report.txt (gpt-6.2-sol, high, codex-school; run.txt end=2026-12-09T15:40:34Z), at d6f243c8c.
+VERDICT NOT READY for these four: B1, B2, M4 PARTLY CLOSED; M5 CLOSED.
+This was the last read (the director's ruling 4). Everything still open is a RESIDUAL for the director, below.
+Fix commit: 4400a63fa.
+Mutant records (each after a passing baseline, on a clone of the branch at 4400a63fa, never the live tree):
+  mutants-debug.txt              killed 66 of 66
+  mutants-scripts.txt            killed 77 of 77
+  a3-comparator/mutants-a3.txt   killed 12 of 12
+  (each record prints a mutant's first failing case only; B2-preflight-job-any's new case, a job record with
+  its id and pass false, was re-run alone on the clone: FAIL by the check, the other two cases ERROR)
+
+1 BLOCKER, B1: DONE before SUBMITTED; a SIGKILL during the cleanup                        FIXED, part RESIDUAL
+  - SUBMITTED is printed BEFORE DONE=1. A failed write of it (SIGPIPE) cancels every job; once it is out, the
+    submit is complete, and a later STOP prints "AFTER SUBMITTED: ids=[..] stay queued (the submit completed);
+    STOP <reason>" to the console AND logs/cancel.txt (the console may be gone).
+  - The cleanup's scancel and squeue calls are each bounded by `timeout 20` (5 calls at most), inside a remote
+    kill grace raised from 10 s to 150 s (connect_ll5d.sh: timeout -k 150 3000; the laptop's wall is 3300 s).
+  - Found while testing it: on SIGPIPE bash keeps the failed line in its stdout buffer, and the next $(...)
+    flushed it into the queue readback ("still queued=[main 102 array ...]": a CANCEL FAILED for jobs that WERE
+    cancelled). The PIPE trap now ignores PIPE, moves stdout/stderr to logs/cancel.txt, and flushes the buffer
+    there with a plain echo before stop.
+  Tests: test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so, test_a_dead_log_before_SUBMITTED_cancels_everything
+    (the reader's dead tee: the test closes the console's reader while first is held), test_a_TERM_while_the_first_
+    job_is_held_cancels_it; the three ran 5/5 green in a row. Launcher: the pinned commands carry -k 150.
+  Mutants: L2-after-submitted-silent, L2-pipe-no-redirect, L2-pipe-no-flush, C2-kill-grace-short.
+  RESIDUAL R9 (no mutant): the SUBMITTED-before-DONE ORDER itself (a SIGPIPE at exactly that write cannot be timed
+    without a race), the 20 s bounds (no fake hangs), and INT/HUP/EXIT (the same stop path as TERM).
+
+2 BLOCKER, B1: the cancel readback drops COMPLETING and ignores its filter's rc              FIXED
+  - The filter's rc is checked ("(awk failed)" is still queued, CANCEL FAILED); COMPLETING counts as ending, and
+    the WHOLE readback is printed as "queue after=[..]" in both outcomes, so an ending job is reported, not dropped.
+  Tests: test_a_failed_scancel_prints_FAILED_not_cancelled (a failed filter), test_an_ending_job_is_reported_not_
+    dropped. Mutants: L2-cancel-awk-rc-ignored, L2-cancel-queue-unreported (and read 1's L-residual-unchecked).
+
+3 BLOCKER, B2: the preflight hashes a scratch copy; main and repeat skip the preflight     FIXED, part RESIDUAL
+  - The sacct row now includes SubmitLine (Perlmutter's accounting records it: docs/orchestration/state/
+    RECEIPT-20260822-quarantine-member-k000000-stale-replicas.json reads `sacct --format=JobID,SubmitLine`). The smoke's line must be `sbatch ...` ending in
+    `<PW>/job/sbatch_ll5d.sh <PW> <M> <set> debug <PW>/tables/ll5d-launch.json:<table sha>` with `-q debug` and
+    `-J ensll5ddbg_<set>`, M being the receipt's deploy_commit (already gated to the wrapper's clean HEAD). The
+    receipt is thereby tied to a debug job that ran THIS PW's job copy at THIS M, set and table, and that copy
+    is the package's bytes.
+  - Every pass after the preflight records preflight_gate's result; main requires the first pass's record to
+    carry the same one, and repeat requires it of both the first pass's and the main element's records.
+  - B2-preflight-job-any: the preflight test now has a job record WITH its id and pass false, so that mutant is
+    killed by the check, not by a missing key.
+  Tests: test_the_slurm_job_must_be_the_smoke (another script, merge commit, set, table, QOS, job name, not sbatch,
+    an appended argument, empty; options reordered still pass), test_sacct_failing_refuses (the line is the last
+    field and may hold "|"), test_main_and_repeat_need_the_same_preflight_as_the_records_before_them,
+    test_the_first_pass_needs_the_preflights_sacct_pass. Mutants: D2-* (9), B2-*.
+  RESIDUAL R7: SubmitLine binds the script's PATH; the bytes that ran are the spooled copy. Rewriting the 0500 job
+    copy back between submit and preflight needs deliberate action on Joseph's own scratch. (`sacct --batch-script`
+    would give the bytes; whether Perlmutter stores job scripts is unverified.)
+  RESIDUAL R8: SubmitLine's exact form for this job is from committed records of other jobs, not a live readback
+    of a debug job; the smoke is its first live check. A mismatch fails CLOSED (refuses a valid launch).
+
+4 BLOCKER, new: ArrayTaskId=0-41%8 with no ArrayTaskThrottle field fails                     FIXED
+  - The throttle is read from ArrayTaskId's %N, from ArrayTaskThrottle, or both (Perlmutter has printed the field:
+    docs/orchestration/state/gate5-throughput-collapse-20260813.json); at least one must be shown and every one shown must equal CONC.
+  Tests: test_each_job_is_read_back_whole (%N only with another value; the two disagree; neither shown) and the
+    positive control: %N only, the submit completes with SUBMITTED.
+  Mutants: L-throttle-any, L2-throttle-field-required, L2-throttle-pct-ignored, L2-throttle-none-ok.
+
+5 MAJOR, M4: a setup that never ran passes with PY on PATH; the quota parser's rc            FIXED
+  - The batch script unsets MINERVA_PREFIX and CONDA_PREFIX, opens the setup log (a failure stops), checks the
+    source's rc, and requires both variables to resolve to the setup script's values ($W/MINERvA101/opt and PY's
+    environment), so a setup that never ran or stopped early refuses even with inherited values.
+  - The iris row, balance and quota parsers run on here-strings with their own rc checked (a parser that prints a
+    plausible value and then fails stops).
+  Tests: test_the_setup_script_must_run_to_its_end (stopped early; stopped early with the values inherited;
+    returned 3 with the values inherited; an unopenable log with the values inherited), the gate cases for a failed
+    quota, iris and balance parser (33 cases). Mutants: J2-* (4), L2-quota-rc-ignored, L2-iris-rc-ignored,
+    L2-balance-rc-ignored.
+
+Q1  B1, B2, M4: fixed as above, with residuals R7-R9. M5: CLOSED (no change).
+Q2  findings 1 and 4 are fixed. The live sacct field values (R8) and controller behaviour for a mixed-success array
+    (read 1's R2) remain unverified until the smoke and the first submit.
+Q3  newly covered: PIPE (the dead-log test), post-release interruption (TERM after SUBMITTED), a failed readback
+    filter, an ending job, the setup's rc and end, the job's actual submit line, the receipt's continuity through
+    main and repeat. Still untested: R9; the cert's sed failure in isolation (date and ssh-keygen are; R10, MINOR).
+Q4  R4 overstated coverage: corrected here. R9 replaces its trap part; read 1's R1, R2, R3, R5, R6 stand.
+
+Residuals for the director (none is a known way to submit or pass a gate wrongly; R7 and R8 bound B2):
+  R1 different-name logins racing the queue check (the GO serializes connects)
+  R2 controller behaviour for a mixed-success array (C-REPEAT needs both attempts PASS)
+  R3 an ancestor swap on pscratch between resolve and open
+  R5 repilot's launcher has the same certleft pipeline (not this PR)
+  R6 a failed ExcNodeList update stays a WARN (witness_gate is the gate)
+  R7 SubmitLine binds the job script's path, not the spooled bytes
+  R8 SubmitLine/throttle formats come from committed records of other jobs; first live check is the smoke; fails closed
+  R9 untested: the SUBMITTED-before-DONE order at the failing write, the 20 s bounds, INT/HUP/EXIT
+  R10 the cert's sed failure is not isolated by a test (MINOR)
+
+The director's ruling on the residuals (2026-12-09, after this read): ACCEPTED R1, R2, R3, R6, R7, R9, R10.
+R8 accepted on its condition: before the submit GO, SubmitLine and the throttle format are re-checked against the
+smoke's own sacct row, and that row goes into the GO request (README, "Still owed"). R5 accepted for #1916; the
+director relays it to ibu-chi (the combined re-pilot's connect must not carry the certleft pipeline).

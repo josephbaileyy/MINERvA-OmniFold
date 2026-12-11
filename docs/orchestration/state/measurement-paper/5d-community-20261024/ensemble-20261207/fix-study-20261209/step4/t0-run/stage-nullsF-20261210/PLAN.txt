@@ -1,0 +1,17 @@
+fs4 T0 fix, ruling A: STAGE the 4 F-null rho files (cov2d, 2026-12-10)
+READ (exactly 4, by exact name; the dir is never listed): /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/
+  rho-genie_cv-F.npz 37568 124e7261..  rho-genie_mec-F.npz 37982 2945a15a..  rho-nuwro_cv-F.npz 42605 c5e10bd0..
+  rho-gibuu_cv-F.npz 39772 d8f52112..   (full sha256 = the committed F-null JSONs' rho_npz; sizes READOUT.txt:19-22)
+  Under the T0 forbid root s5p-20260926 (it is ABOVE the protected bank_detector); none of the 4 is in the protected 36.
+WRITE (only): /pscratch/sd/j/josephrb/fs4-stage-20261210/{ratios/nullsF/<the 4 names>, .partial/} (tier3's layout).
+  Fresh fs4-stage-<date> namespace; under no forbid root, above/under no protected path, not a symlink (realpath checked).
+HOW: ONE attached ssh to a saul login node; stage_nullsF_login.py on stdin under
+  exec timeout -k 10 600 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -
+  Read route = remote.py 697e3099's stage as carried in stage_bank_dtn.py (main): O_RDONLY|O_NOATIME|O_NOFOLLOW,
+  O_EXCL partial, re-hash, os.link to the final (never replaced), guarded unlink of the partial name only; refuses on
+  a digest mismatch or a moved source atime; python must be 3.6.15 (login, measured). Binding: noatime ruling
+  2026-12-01, pscratch SAFE rows (login x pscratch x remote.py stage).
+RECEIPT: the final listing must be exactly the 4; each final re-hashed (receipt lines); source lstat after.
+  OUT committed unread on a cov2d run branch; branch@sha -> tier3 (STAGED_RATIOS map) + director.
+WINDOW: lane tier3-design, token ACK-COV2D-FS4STAGE-<UTC>, reserve 'cpu=0 gpu=0 pscratch=1 cfs=0', FENCE_OUT below.
+PASS: ssh 0 and last line 'FS4-STAGE-NULLSF DONE files=4 bytes=157927 ...'; else exit 6 = STOP to the director.

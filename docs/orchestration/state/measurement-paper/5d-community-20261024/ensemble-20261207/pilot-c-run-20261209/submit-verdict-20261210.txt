@@ -1,0 +1,34 @@
+pilot-c REAL SUBMIT VERDICT (ibu-chi's reading; the ruling is the director's): PASS by the stated rule (2026-12-10).
+Jobs 62947820 (main), 62947821 (repeat); smoke-pass M 66426a732dbca29ceb69644159c53cfccecf0f2b, launched from M2
+b5840d086a8dd4cb2a6e8f4f039545a3de46954a. Evidence: submit-fetch-20261210T093229Z/s.out (this branch), read after its
+unread commit 98fdc6b9.
+
+Rule (the smoke's, with the submit's TL 1:30): in BOTH passes, the table step, wave 1 and wave 2 complete within the
+limit; C-REPEAT passes; check_packing.py exits 0.
+
+- Timing (sacct, PST): main 23:57:34-00:24:32 (ElapsedRaw 1618 s), repeat 00:43:36-01:10:50 (1634 s), limit 5400 s.
+  Both COMPLETED 0:0. GPU use 3252 s = 0.903 node-h (reserve 3.0).
+- Table step 62947820.0 make-table COMPLETED 0:0 in 18 s; the repeat reads main's table.
+- Steps (s), all COMPLETED 0:0 at cpu=32,mem=56G:
+  main   wave 1: m1-float32 770, m2-float32 758, m3-float32 742, m4-float32 748
+         wave 2: m5 458, m6 367, m7 792, m1-float64 756
+  repeat wave 1: m1-float32 796, m2-float32 770, m3-float32 778, m4-float32 758
+         wave 2: m1-float64 770, m7 799, m6 373, m5 461
+- s.out, both passes: "preflight: 8 attempts, 0 deferred, 768 reads checked"; "wave 1: m1-float32=rc0 m2-float32=rc0
+  m3-float32=rc0 m4-float32=rc0"; "wave 2: m5=rc0 m6=rc0 m7=rc0 m1-float64=rc0"; "pilot main: PASS"; "C-REPEAT PASS";
+  "pilot repeat: PASS"; "run_pilot rc=0" twice. 42 "verdict": "PASS" lines, 0 other verdicts. No "Refused", no Traceback.
+- Origins: the 6 producer_first wrapper RUN records (m5, m6, m7 x 2 passes) have module_origins and module_origins_after
+  pass True, verdict PASS.
+- C-REPEAT (c-repeat.json in s.out): all 8 attempts bit-identical across passes on different nodes (nid003113 /
+  nid003025): m1-float32, m1-float64, m2-float32, m3-float32, m4-float32 (2 files each), m5, m6, m7 (1 file each).
+- Wrapper head 66426a73... porcelain=[] and the 4 producer checkouts at their pinned heads, porcelain=[], in both passes.
+- Projection check (README:164-168): the untimed m2-m4 and m1-float64 took 742-778 s, under the assumed <= 1200 s; the
+  main pass took 1618 s against the projected ~2470 s.
+- Packing: PACKING PASS, check_packing.py rc 0 (below).
+== check_packing.py submit-fetch-20261210T093229Z/s.out tables/pilot-members.json ../pilot-20261208/tables/lr-members.json (at M2 b5840d08)
+ok   enspilotc_main wave 1: starts spread 0 s (tolerance 5 s): m1-float32 2026-12-09T23:58:21, m2-float32 2026-12-09T23:58:21, m3-float32 2026-12-09T23:58:21, m4-float32 2026-12-09T23:58:21
+ok   enspilotc_main wave 2: starts spread 0 s (tolerance 5 s): m1-float64 2026-12-10T00:11:11, m5 2026-12-10T00:11:11, m6 2026-12-10T00:11:11, m7 2026-12-10T00:11:11
+ok   enspilotc_repeat wave 1: starts spread 1 s (tolerance 5 s): m1-float32 2026-12-10T00:44:08, m2-float32 2026-12-10T00:44:08, m3-float32 2026-12-10T00:44:09, m4-float32 2026-12-10T00:44:09
+ok   enspilotc_repeat wave 2: starts spread 0 s (tolerance 5 s): m1-float64 2026-12-10T00:57:24, m5 2026-12-10T00:57:24, m6 2026-12-10T00:57:24, m7 2026-12-10T00:57:24
+PACKING PASS
+rc=0

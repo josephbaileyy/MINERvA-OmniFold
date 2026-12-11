@@ -1,0 +1,7 @@
+token=ACK-COV2D-STATUS-20261210T015552Z
+lane=cov2d-pilotc-resmoke-status
+issued_utc=2026-12-10T01:55:53Z
+launch_by_utc=2026-12-10T02:25:52Z
+reserve=cpu=0 gpu=0 pscratch=0 cfs=0
+fence=37cc3ffbbac1f8661fc70b74429e570add41ea519f791a50804a5641e7c901eb
+RELEASED 2026-12-10T01:56:09Z: token ACK-COV2D-STATUS-20261210T015552Z

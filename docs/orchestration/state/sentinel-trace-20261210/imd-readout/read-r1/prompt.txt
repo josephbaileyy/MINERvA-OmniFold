@@ -1,0 +1,9 @@
+You are an adversarial second reader of a small scientific readout script. Read only ./in/ (do not read outside it).
+Context: in/README.md. The script in/imd_readout.py computes, from per-event unfolded weights, the inverse-muon-decay (IMD) contribution to a 2D muon-kinematics cross section on a published (pT, p_par) grid, using the formula in in/evw5d-formula.txt with completeness 1. Rows are a pinned list of 1,327 event indices. The data formats come from in/ensemble_common-excerpt.txt (make_column, column_meta, entry_sha256). in/unfold_nd-480-515.txt shows the collector that drops non-finite truth rows. in/test_imd_readout.py is its test suite; in/mutants-run2.txt the mutation result; in/crosscheck.txt and in/imd-term-evw5d-central.json the real-data run.
+Check:
+1. Is the per-row formula a faithful reduction of the EVW5D formula to a 2D (pT, p_par) density with completeness 1 (units: cm^2/(GeV/c)^2 per nucleon; 1e4 cm^2/m^2; flux per m^2 per POT; per bin area)? Any factor missing or doubled?
+2. Bin assignment: fine pT bin for the flux vs published bin for the histogram; half-open edges; float32 vs float64 comparisons at edges. Any row that could be misbinned?
+3. Row selection and controls: can a wrong row set, a dumper-class column (rows absent -> zero weights), a mismatched table/column, or a non-finite weight slip through? Is the refusal of columns with n_rows_present < n_rows correct given make_column/column_meta?
+4. Do the tests really test behaviour (independent oracle), and are there obvious untested paths?
+5. Is any README claim not supported by the files?
+Output: VERDICT (READY / READY-WITH-CHANGES / NOT READY) then numbered findings tagged BLOCKER/MAJOR/MINOR with file:line evidence. Be concise.

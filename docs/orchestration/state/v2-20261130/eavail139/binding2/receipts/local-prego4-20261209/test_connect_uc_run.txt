@@ -1,0 +1,41 @@
+head 49a111b20e113c615a9ae6b1c7778885f46f2e3d
+test_a_colliding_ack_id_refuses_with_no_call (__main__.TestAckFieldsAndFence.test_a_colliding_ack_id_refuses_with_no_call) ... ok
+test_a_colliding_pair_refuses_with_no_call (__main__.TestAckFieldsAndFence.test_a_colliding_pair_refuses_with_no_call) ... ok
+test_an_ack_id_ending_in_a_period_matches_exactly (__main__.TestAckFieldsAndFence.test_an_ack_id_ending_in_a_period_matches_exactly) ... ok
+test_punctuation_around_whole_fields_passes (__main__.TestAckFieldsAndFence.test_punctuation_around_whole_fields_passes) ... ok
+test_slash_and_repeated_punctuation_collisions_refuse (__main__.TestAckFieldsAndFence.test_slash_and_repeated_punctuation_collisions_refuse) ... ok
+test_the_fence_pairs_id_and_name_and_keeps_the_suffix (__main__.TestAckFieldsAndFence.test_the_fence_pairs_id_and_name_and_keeps_the_suffix) ... ok
+test_the_fence_refuses_wrong_field_counts_and_takes_any_log_whitespace (__main__.TestAckFieldsAndFence.test_the_fence_refuses_wrong_field_counts_and_takes_any_log_whitespace) ... ok
+test_the_fetch_holds_the_same_ack_gate (__main__.TestAckFieldsAndFence.test_the_fetch_holds_the_same_ack_gate) ... ok
+test_the_real_ack_formats_pass (__main__.TestAckFieldsAndFence.test_the_real_ack_formats_pass) ... ok
+test_the_other_eavail139_connects_are_unchanged (__main__.TestOtherConnectsUnchanged.test_the_other_eavail139_connects_are_unchanged) ... ok
+test_the_ua_phase_still_fills_it_and_from_the_pre_fix_template (__main__.TestOtherConnectsUnchanged.test_the_ua_phase_still_fills_it_and_from_the_pre_fix_template) ... ok
+test_u_a_connect_is_byte_identical_to_the_base (__main__.TestOtherConnectsUnchanged.test_u_a_connect_is_byte_identical_to_the_base) ... ok
+test_a_command_in_the_loop_that_reads_stdin_is_caught_by_the_count (__main__.TestRemoteScripts.test_a_command_in_the_loop_that_reads_stdin_is_caught_by_the_count)
+the ssh-in-a-loop bug: a loop command reading stdin eats paths; CHECKED then falls short of RECEIVED ... ok
+test_a_component_is_never_globbed (__main__.TestRemoteScripts.test_a_component_is_never_globbed)
+set -f: the component [s] is the symlink [s], never the directory s it would glob to ... ok
+test_a_glob_character_is_not_expanded (__main__.TestRemoteScripts.test_a_glob_character_is_not_expanded) ... ok
+test_a_missing_path_fails_the_atime_listing (__main__.TestRemoteScripts.test_a_missing_path_fails_the_atime_listing) ... ok
+test_a_symlink_component_and_a_missing_path_refuse (__main__.TestRemoteScripts.test_a_symlink_component_and_a_missing_path_refuse) ... ok
+test_every_path_is_received_then_checked (__main__.TestRemoteScripts.test_every_path_is_received_then_checked) ... ok
+test_the_atime_listing_names_every_path_after_received (__main__.TestRemoteScripts.test_the_atime_listing_names_every_path_after_received) ... ok
+test_the_filled_connect_holds_the_template_scripts (__main__.TestRemoteScripts.test_the_filled_connect_holds_the_template_scripts) ... ok
+test_the_lists_are_one_path_per_line_and_whitespace_refuses (__main__.TestRemoteScripts.test_the_lists_are_one_path_per_line_and_whitespace_refuses) ... ok
+test_the_remote_hashes_the_bytes_it_read (__main__.TestRemoteScripts.test_the_remote_hashes_the_bytes_it_read)
+read uc-fix r1 BLOCKER: a missing last LF, an extra LF or a NUL changes RECEIVED from the list sent ... ok
+test_a_line_between_received_and_checked_refuses (__main__.TestSubmitDelivery.test_a_line_between_received_and_checked_refuses) ... ok
+test_a_skipped_path_refuses (__main__.TestSubmitDelivery.test_a_skipped_path_refuses) ... ok
+test_an_rc_the_remote_scripts_never_give_is_no_verdict (__main__.TestSubmitDelivery.test_an_rc_the_remote_scripts_never_give_is_no_verdict)
+read uc-fix r1 MINOR: 126 (launcher), 143 (ssh killed) are neither an input verdict nor 255 ... ok
+test_any_change_to_either_stream_in_transit_refuses (__main__.TestSubmitDelivery.test_any_change_to_either_stream_in_transit_refuses)
+read uc-fix r1 BLOCKER: a dropped last byte, an extra LF and a NUL must refuse, not only whole lines ... ok
+test_happy_submit_sends_both_lists_on_stdin_with_bounded_argv (__main__.TestSubmitDelivery.test_happy_submit_sends_both_lists_on_stdin_with_bounded_argv) ... ok
+test_missing_and_symlink_component_keep_their_refusal (__main__.TestSubmitDelivery.test_missing_and_symlink_component_keep_their_refusal) ... ok
+test_transport_rc_255_is_reported_as_transport (__main__.TestSubmitDelivery.test_transport_rc_255_is_reported_as_transport) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 117.271s
+
+OK
+rc=0

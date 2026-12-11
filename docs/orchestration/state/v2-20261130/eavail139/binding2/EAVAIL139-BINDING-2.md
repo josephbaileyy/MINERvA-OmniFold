@@ -518,3 +518,497 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
   ROOT reads another. A swap-and-restore of a directory restores its inode, so no path-snapshot check can see it. It
   needs a writer in josephrb's m3246 CFS tree during the job; the window guard rules out every other job of ours,
   which leaves a hand edit.
+
+## 9. BINDING 2 AMENDMENT 2 (2026-12-10, eav139): C-EXACT on its own interpreter, a pre-flight import probe, the cap tally
+
+> **Amends §5 and §8.4:** the patch is priced at its measured 661.9 s, not ~330 s; the pilot's limit is 01:00:00; every
+> earlier job of binding 2 is charged to the 2.18 node-hour cap before the next one is priced.
+
+### 9.1 Pilot 1 (job 62948219) stopped in C-EXACT
+
+- The connect at M 2e859a6b, root `eav139-b2-pilot`. sacct: FAILED 11:0, ElapsedRaw 759 s on 1 node
+  (`receipts/pilot-fetch-20261210T080522Z/sacct-job.txt`). The submit and fetch receipts are merged into this package
+  from `run/eav139-b2pil-2e859a6b`.
+- The steps before C-EXACT were clean (`steps.json`): verify 71.3 s, consume 4.5 s and 0.1 s, C-NULL 1.1 s at the
+  recorded sha, bkg record 1.2 s, patch 661.9 s (rc 0).
+- C-EXACT exited 1: `ModuleNotFoundError: No module named 'uproot'` (its stderr). root_6_28 has no uproot. The STOP
+  line: `cexact-BeamAngleX_1: exit 1: the outputs are unknown; the namespace is listed in NS-LISTING.json`.
+- `protected-end.json`: complete, `changed` [], 36 rows.
+- The first root stays on pscratch as pilot 1's record. The connect refuses an existing root, so the next pilot runs
+  in a new one, `eav139-b2-pilot2` (`make_config_b2.ROOT_NAMES`; production's root is unchanged).
+
+### 9.2 The director's ruling (2026-12-10) and what implements it
+
+1. **C-EXACT runs under omnifold_py310.** Its step names `python`
+   (`/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python`) and `python_env_prefix`. The login receipt
+   `measurement-paper/5d-community-20261024/fd/gencmp-e/c-r/environment.txt` shows python 3.10.19, numpy 2.2.6 and
+   uproot 5.6.9 there. The driver, the patch and the check stay on root_6_28. Installing uproot into the shared env
+   (option C) is rejected. In the driver:
+   - such a step runs under its own python with no PYTHON* variable except PYTHONNOUSERSITE=1 (read b2-a2-r1: no
+     search path, bytecode cache or startup setting of the driver's env reaches it); every step also loses
+     PYTHONPYCACHEPREFIX and PYTHONSAFEPATH;
+   - its python's realpath must sit inside its prefix. P11 resolves that realpath ONCE, and the step runs the file P11
+     probed, so a link moved after the probe cannot change the interpreter. Residual: the file at that path may be any
+     executable that reports the expected interpreter for `-c` and runs another one for a script; P11 checks only
+     the probe process's report. Placing one needs a writer in our home env;
+   - its prefix's conda-meta names join P10's env sha under a `# <prefix>` header line. A config with no such step
+     hashes the same bytes as before.
+2. **P11, the pre-flight import probe.** On the compute node, before step 1, the driver runs each tool interpreter once.
+   It imports the step's `probe_imports` (patch and check: numpy, ROOT; C-EXACT: numpy, uproot) with the tool
+   script's own directory first on sys.path, as script mode has it, and in the tool's cwd and env. It prints their
+   versions and its realpath. A missing module refuses the job (exit 10) in seconds; a hung import is bounded at
+   300 s per interpreter group. The job refuses if any of these holds:
+   - an import fails;
+   - the realpath is not the configured python's;
+   - a foreign python is outside its prefix;
+   - the probe prints no record.
+
+   The records go to preflight.json `tool_pythons`, and the driver prints one `[b2] P11` line per interpreter. These
+   records are the real receipt for the next pilot; environment.txt is a login receipt. test_fill_b2's
+   `TestProbeImports` requires each tool's probe list to hold, by its full dotted name, every third-party module
+   the tool can reach (read b2-a2-r1, r2): every import in the tool file; in a closure module's import-time code
+   (class bodies, decorators and defaults included; a `__main__` guard's body excluded, its else kept); and in any
+   closure def or class the tool can reach, followed through bare names, `from <local> import <def>` names and
+   module.attr (a reached class is walked whole). The unreachable lazy
+   imports (sklearn, xgboost and lightgbm in unfold_2d's `_make_bkg_classifier`; omnifold in the libraries' `main`)
+   need no probe, and a new reachable one fails the test. A call by a computed getattr name is not followed, and P11
+   imports packages, not each name a `from X import Y` takes. With the test and P11 together, pilot 1 would have
+   refused in seconds: the test requires uproot in C-EXACT's list, and P11 finds that root_6_28 has none.
+3. **Across the uproot version** (`receipts/realchain-a2-20261210/`): the real chain ran C-EXACT under a local
+   `--copies` venv with numpy 2.2.6 and uproot 5.6.9. Its verdicts and both tuple digests are byte-identical to
+   realchain-20261209, which used uproot 5.6.2 and numpy 2.4.4: the pipeline run gives EQUAL and the control gives
+   DIFFER (`COMPARE-uproot.txt`). Some details:
+   - numpy changed with uproot (2.4.4 to 2.2.6, the NERSC pair), so the receipt shows the digests unchanged across
+     the pair, not uproot alone.
+   - The stub ROOT files' bytes differ between the two runs (each run writes new files), so the same digests come
+     from reading different files that hold the same events. Which header fields differ was not checked.
+   - Deviation: the local python is 3.13.7, not 3.10.19.
+   - The verdict is PASS on all five checks, and realchain mutant M4 (C-EXACT's paths not mapped back) is killed.
+4. **Production is priced with the measured patch time** of 661.9 s (§9.4), not §5's ~330 s.
+5. **A fresh pilot root** (§9.1), then the full package: tests, mutants, a second read, hosted green, PR:head, cov2d's
+   fence and a new GO request, pilot first.
+
+### 9.3 The cap tally (2.18 node-h = 7,848 node-s; one exclusive node per job)
+
+| job | node-s | node-h | source |
+|---|---|---|---|
+| pilot 1, 62948219 (STOP in C-EXACT) | 759 | 0.21 | its sacct row: ElapsedRaw 759 × node=1 |
+| **spent** | **759** | **0.21** | |
+| left for pilot 2 and production | 7,089 | 1.97 | |
+
+- In code, `fill_connect_b2.SPENT_RECEIPTS` names each spent job's committed sacct row, and `spent_s()` sums
+  ElapsedRaw × node=. A job is charged once (a repeated JobID refuses), and the pilot being priced may not be one of
+  the spent jobs. Both phases' connects pin those rows in FILES_SHA, as the bytes the fill parsed: each evidence file
+  is read once, and its pin is the sha of those bytes (read b2-a2-r1). The pilot's ElapsedRaw must be digits and its
+  AllocTRES must hold exactly one node= entry, node=1; a spent row must hold exactly one node= entry (read b2-a2-r2).
+- Production's wall is LIMIT_S = floor((7,848 − SPENT − pilot 2's ElapsedRaw) / 60) × 60, with the §5 test
+  (ceil(9 / PAR) × pilot elapsed × 1.25 must fit). At PAR 3 the boundary moves from 1,648 s to 1,488 s.
+- The pilot's limit is now 01:00:00 (was 02:00:00), and the pilot fill refuses unless SPENT + 3,600 ≤ 7,848. At
+  02:00:00 a hung pilot 2 would have taken the total to 2.21 node-h, over the cap. At 01:00:00 the worst case is 1.21
+  node-h.
+- Each later job adds its row here and to SPENT_RECEIPTS once its fetch is committed.
+
+### 9.4 Production pricing (an estimate; pilot 2 measures it)
+
+<!-- absence-ok: scoping statements that C-EXACT, the check and nine concurrent drivers have no NERSC time yet (git grep finds no real-omnifile C-EXACT receipt at 6ce8ddfa); this is a projection, and pilot 2 measures them -->
+- **One endpoint's chain on pilot 1:** 740.1 s of measured steps (verify 71.3, consume 4.6, C-NULL 1.1, bkg 1.2,
+  patch 661.9), plus 18.9 s of pre-flight and setup (759 − 740.1). C-EXACT and the check have no NERSC time yet.
+- **PAR from pilot 1's memory:** its batch step's MaxRSS was 23,894,556 K. min(9, floor(0.80 × 487,802 MiB / 23,894,556
+  KiB)) = min(9, 16) = 9, so production would run in one wave. The fill computes PAR from pilot 2's rows, not these.
+- **The estimate, if C-EXACT takes about as long as the patch** (an assumption; unmeasured):
+  - pilot 2 ≈ 759 + 662 ≈ 1,420 s, about 0.39 node-h;
+  - production, one wave of nine concurrent drivers, ≈ the same wall if they do not slow one another on CFS
+    (unmeasured): about 0.39 node-h. Its limit would be 5,640 s, against a need of 1.25 × 1,420 ≈ 1,780 s;
+  - total ≈ 0.21 + 0.39 + 0.39 ≈ 1.0 node-h of the 2.18 cap.
+- **The prod ENV_SHA** now also covers omnifold_py310's conda-meta set: pilot 2 records it and production must match it.
+
+### 9.5 Section 8's run 2 is in a new PW; binding 2 keeps run 1's dumps
+
+Main's 0607b3c90 moved section 8's login and fetch to `PW=…/ensemble-latredump-20261210` for its run 2 (the
+director's option A). Its README says the run-1 PW is left untouched because binding 2 reads its dumps, and the
+ens-build hold still applies to it. `make_config_b2.S8_DUMPS` stays at run 1's `…/ensemble-latredump-20261209/dump/dumps`.
+The committed `s8-records/` are run 1's dump job, 62943841. test_refill_b2 had compared S8_DUMPS with section 8's
+CURRENT login, and it went red after the merge. It now reads the login and fetch at run 1's submit M, which the README
+names (`40cd9479`), and checks that each committed record's dumper wrote into S8_DUMPS. A new mutant target,
+`makerefill`, has one mutant, `A2_S8_DUMPS_FOLLOWS_RUN_2`, which points S8_DUMPS at run 2's PW. It is killed.
+
+### 9.6 Pilot 2 (job 62962198) passed; production is priced from it (2026-12-10)
+
+- **The run.** Connect at M 8f36f0aa, root `eav139-b2-pilot2`, under the director's GO DIR-GO-EAV139B2PIL2-20261210.
+  sacct: COMPLETED 0:0, ElapsedRaw 1,202 s on 1 node, batch MaxRSS 23,958,448 K
+  (`receipts/pilot2-fetch-20261210T161657Z/sacct-job.txt`, `sacct-steps.txt`). job.out has a single `RESULT ok` line for
+  the pilot config, and STOP-LINES.txt is empty.
+- **Steps** (`steps.json`, seconds): verify 75.4, consume 4.5 and 0.1, C-NULL 1.1, bkg record 1.2, patch 666.0,
+  C-EXACT 415.1, check 2.3. C-EXACT took 415 s, under the ≈662 s that §9.4 assumed.
+- **C-EXACT: EQUAL** (`cexact-BeamAngleX_1.json`, exit 0, the declaration's §4 pass). Both trees, `mc_signal_reco` and
+  `mc_truth_denom`, hold 32,849,103 rows whose tuple digests are the same in the CV and the BeamAngleX_1 lateral omnifile.
+  `atime_changed` is []. The check exited 0. `protected-end.json`: complete, `changed` [].
+- **P11 at the start+10 fetch** (`receipts/pilot2-fetch10-20261210T160344Z/`, rc 7 on the RUNNING job, as the GO
+  allowed): C-EXACT ran under `/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python`, python 3.10.19,
+  with numpy 2.2.6 and uproot 5.6.9. The patch and the check ran under root_6_28 (python 3.11.14, numpy 1.26.4, ROOT
+  6.28/12). The executable's realpath is under `/global/u2/…`, and P11's realpath-in-prefix check passed.
+- **The cap (§9.3, the director's ruling of 2026-12-10).** Pilot 2 is production's PRICING pilot. It is charged once,
+  through the pilot term of LIMIT_S = floor((CAP_S − SPENT − pilot elapsed)/60)×60, from its committed sacct row,
+  which the prod connect pins. SPENT_RECEIPTS stays pilot 1 only; `spent_s` still refuses a pricing pilot that is also
+  listed as spent. Pilot 2's row joins SPENT_RECEIPTS only for jobs after production. §9.3's rule "each later job
+  adds its row" is clarified to: each later job except the pricing pilot of the job being priced.
+
+| job | node-s | node-h |
+|---|---|---|
+| pilot 1, 62948219 (STOP in C-EXACT) | 759 | 0.21 |
+| pilot 2, 62962198 (PASS; the pricing pilot) | 1,202 | 0.33 |
+| **charged** | **1,961** | **0.545** |
+| left for production | 5,887 | 1.635 |
+
+<!-- absence-ok: scoping statements that nine concurrent drivers on CFS have no measured wall yet; this is a projection from pilot 2's single-driver run, and production's end report measures it (condition 2) -->
+- **Production's price** (the fill computes it from pilot 2's rows): PAR = min(9, floor(0.80 × 487,802 MiB /
+  23,958,448 KiB)) = min(9, 16) = 9, one wave. LIMIT_S = floor((7,848 − 759 − 1,202)/60)×60 = 5,880 s (01:38:00);
+  it needs ceil(9/9) × 1,202 × 1.25 ≈ 1,503 s. The worst case is 7,841 of 7,848 node-s, a 7 s margin. Expected, if
+  nine concurrent drivers do not slow one another on CFS (unmeasured): ≈1,202 s, or ≈0.88 node-h in total.
+- **The cap gate fails closed (the director's condition 1).** `fill_connect_b2.cap_gate` refuses unless LIMIT_S is a
+  positive whole number of minutes and SPENT + pilot elapsed + LIMIT_S ≤ CAP_S. It runs in `pilot_par` and again on the
+  value the anchors write, and prod never fills the template's unpriced 06:00:00. Tests: TestCapGate. These include
+  pilot 2's real fetch giving PAR 9 and LIMIT_S 5,880 with the 7 s margin, and a priced LIMIT_S one minute past the cap
+  being REFUSED at fill time. Mutants are A3_* (fill target).
+- **Concurrency (the director's condition 2).** PAR 9 on CFS is unmeasured. Production's end report records each
+  driver's wall time (its driver log and steps.json, all nine), so the ≈0.88 node-h estimate can be checked against
+  the actual.
+
+## 10. The diag phase (2026-12-10, eav139): why C-EXACT returned DIFFER on the two MINOS endpoints
+
+### 10.1 Production (job 62979872)
+
+- **The run.** sacct: FAILED 11:0, ElapsedRaw 1,901 s on 1 node
+  (`receipts/prod-fetchend-20261210T235317Z/sacct-job.txt`). The connect's fetch exited 8 (the job STOPped).
+- **Seven endpoints passed.** BeamAngleX_0, BeamAngleY_0, BeamAngleY_1, MuonResolution_0, MuonResolution_1,
+  Muon_Energy_MINERvA_0 and Muon_Energy_MINERvA_1 have C-EXACT EQUAL and a `RESULT ok` line. Their v2 products are
+  KEPT (`receipts/prod-kept-20261210.txt`, which the director accepted).
+- **Two endpoints differ.** C-EXACT returned DIFFER on Muon_Energy_MINOS_0 and Muon_Energy_MINOS_1, so the driver
+  STOPped them. Their v2 products are WITHHELD (same record). The CV's tuple digest is 79c6b75c…; the laterals' are
+  f362f8ed… (MINOS_0) and 5ba0824a… (MINOS_1). Both trees hold 32,849,103 rows in all three files, so the
+  difference is in the values, not the row count. `protected-end.json`: `changed` []; `atime_changed` [].
+- **Nothing about this result goes to the note yet** (the director, 2026-12-10). C-EXACT and its rule do not change,
+  and production is not rerun.
+
+### 10.2 The director's ruling (2026-12-10, route (A))
+
+The director approved a READ-ONLY diagnostic as a third phase of binding 2's own machinery, with these terms:
+
+- a fresh root `eav139-b2-diag`, job name `eav139_b2dg`, PAR 1, LIMIT 00:35:00;
+- each CFS lateral is verified (hashed in place) before it is read, as in production;
+- C-EXACT's reader is imported unchanged;
+- the report must first reproduce production's digests (79c6b75c / f362f8ed / 5ba0824a) before any per-column
+  finding counts;
+- the fill's cap gate counts SPENT as pilot 1 + pilot 2 + prod (1,901 s), and the PR shows that number;
+- a second read by Copilot (routine), with its model recorded.
+
+### 10.3 What implements it
+
+- **`eavail139_cexact_diag.py`** (new). It imports `eavail139_cexact` unchanged and uses its open, stat, sha256,
+  tree-reading, canonical-row and digest functions. For each tree it reports the C-EXACT digest of the CV and of the
+  lateral, which columns differ, and for each such column: a multiset comparison and a positional one, the largest
+  absolute and relative difference, quantiles, five examples, and the ratio quantiles of `w_truth`. Each tree also
+  gets `digest_equal`, because equal column multisets do not imply equal tuples. The report is strict JSON: a NaN or
+  infinity is written as a string, never as a bare NaN (both from the Copilot read, §10.7). It writes only
+  its report (`--out`, O_EXCL), prints one JSON object on stdout, and exits 0 when the report is written or 2 when it
+  refuses. `test_cexact_diag_b2.py` covers it; `diag/cexact-vs-diag.diff.txt` shows what it shares with C-EXACT.
+- **`make_config_b2.py diag`.** It writes one config for each endpoint in `DIAG_ENDPOINTS` (Muon_Energy_MINOS_0 and
+  _1), under `eav139-b2-diag/<E>`. Each config has two steps: `verify-<E>`, which hashes the CFS omnifile in place
+  against ACTIVE's sha as production did, then `diag-<E>`, which runs the diag tool under C-EXACT's interpreter
+  (omnifold_py310, probing numpy and uproot). The tool step declares both omnifiles as inputs and its report as its
+  receipt. There is no consume, patch, C-NULL, C-EXACT or check step, and no product. `ROOTS["diag"]` adds the diag
+  tool to the pinned code. The pilot and prod configs are byte-identical to before (regenerated and compared).
+- **`fill_connect_b2.py fill|check diag`.** PAR 1; NAME, LIMIT and LIMIT_S from `PHASES["diag"]`; ENV_SHA is the
+  pilot's, from `--pilot-out receipts/pilot2-fetch-20261210T161657Z`, whose evidence is pinned as production pins it.
+  `DIAG_SPENT_RECEIPTS` lists the three committed sacct rows, and `diag_cap_gate` refuses unless LIMIT_S is a positive
+  whole number of minutes and SPENT + LIMIT_S ≤ CAP_S. FILES_SHA adds the diag tool and the three spent rows. A file
+  that is both evidence and a spent row (pilot 2's sacct row) is pinned once, and the fill refuses if its two reads
+  differ. Section 8's records are not pinned, because diag consumes no dump.
+- **Three template lines are filled for diag only** (`DIAG_LINES`): the M15 case line, which admits `diag` with a
+  64-hex ENV_SHA, and the fetch's two per-endpoint file lists, which name `diag-$e.json` in place of production's
+  products. The template itself is unchanged, and the pilot and prod connects fill byte-identically
+  (`eavail139_b2_connect_pilot.sh` 382d7268…, `eavail139_b2_connect_prod.sh` 1f6acdd0…, FILL-CHECK OK).
+- **Unchanged:** the driver `eavail139_b2_job.py`, `eavail139_cexact.py`, the sbatch template and the connect
+  template. A diag config is ordinary verify and tool steps.
+
+### 10.4 The cap tally (§9.3, after production)
+
+| job | node-s | node-h |
+|---|---|---|
+| pilot 1, 62948219 (STOP in C-EXACT) | 759 | 0.21 |
+| pilot 2, 62962198 (PASS; production's pricing pilot) | 1,202 | 0.33 |
+| prod, 62979872 (FAILED 11:0; 7 KEPT, 2 WITHHELD) | 1,901 | 0.53 |
+| **spent** | **3,862** | **1.073** |
+| diag's limit, 00:35:00 | 2,100 | 0.583 |
+| **worst case after diag** | **5,962** | **1.656** |
+| left of the 7,848 node-s cap | 1,886 | 0.524 |
+
+The fill prints: `diag cap: 3862 node-s spent + 2100 s limit <= 7848 s cap (1886 node-s would remain)`. TestDiag
+reads the three rows with csv, apart from the fill's parser, and gets the same 3,862.
+
+<!-- absence-ok: the diag tool has no NERSC wall yet; this is a projection from pilot 2's single-driver steps, and the diag job's steps.json measures it -->
+### 10.5 Expected wall (an estimate; the diag job measures it)
+
+At PAR 1 the two endpoints run one after the other. On pilot 2 (one driver), verify took 75.4 s and C-EXACT 415.1 s.
+The diag tool reads the same trees through the same reader, then sorts each differing column (up to 7 columns × 2
+trees × 2 files of 32,849,103 float64 values). If that adds about 100 s, each endpoint takes about 600 s, and the job
+about 1,200–1,300 s with setup: roughly 0.6 of the 2,100 s limit.
+
+### 10.6 Tests and mutants
+
+- `test_fill_b2.py`:
+  - TestDiag: the phase constants; SPENT; PAR, LIMIT and ENV_SHA; the FILES_SHA pins; the diag-only lines; the M15
+    case run in bash; the cap boundary in both directions; a missing or repeated spent row; a pin read twice with
+    different bytes; the roster.
+  - TestDiagConfigs: each config is verify then the tool and loads through the driver's own `load_config`; inputs,
+    argv and receipt; the code pins.
+  - TestProbeImports now includes the diag tool. It finds the modules reachable through C-EXACT, its sibling import,
+    and checks that C-EXACT's file is in the pinned code.
+- `test_connect_b2.py`, TestDiagConnect: the filled diag connect submits `eav139_b2dg` at PAR 1 with 00:35:00 and a
+  64-hex expected env sha. A good fetch of both MINOS configs passes (EVIDENCE OK for each). A missing report, a report
+  outside SHA256SUMS, a missing RESULT line, a changed protected path and a STOP line are each refused.
+- `mutants_eavail139_b2.py`: 20 `D_*` mutants (fill and make targets). Results: `receipts/diag-pkg-20261211/`.
+
+### 10.7 Second read (Copilot, routine, as the director asked)
+
+GitHub Copilot CLI ran with `--model auto`, which its usage file names as gpt-6-luna. It cost 0.75 AI credits and one
+premium request. A named model, gpt-6.1-sol, was refused at the probe. The packet was taken at 283fc15d. The record is
+in `reads/diag-copilot-1/`: the questions, the report, the run record, and the sha and source of each file the prompt
+inlined (no copies). Findings: no BLOCKER and no MAJOR. There were two MINORs, both in the diag tool, and both are
+fixed, each with a test in `test_cexact_diag_b2.py`:
+
+- **MINOR 1.** Column multisets can all be equal while the tuples differ, so `columns_multiset_differ` alone can be
+  empty when the digests differ. Fix: `digest_equal` per tree. The test exchanges one column's values between two
+  rows; the multisets stay equal, while the positional comparison and `digest_equal` show the difference.
+- **MINOR 2.** A NaN row against a finite one could put a bare `NaN` in the report. Fix: non-finite values are written
+  as "nan", "inf" or "-inf", and the report is dumped with `allow_nan=False`. The test parses the report with a
+  `parse_constant` that refuses.
+
+### 10.8 The diag result (job 62991871, 2026-12-11)
+
+- **The run.** It ran at M `1e0e650b` under GO DIR-GO-EAV139B2DIAG-20261211, with one submit and one fetch.
+  - sacct: COMPLETED 0:0, ElapsedRaw 1,483 s on 1 node (`receipts/diag-fetch-20261211T044301Z/sacct-job.txt`).
+  - Both configs exited 0 with a `RESULT ok` line; STOP-LINES.txt is empty.
+  - Both endpoints show EVIDENCE OK and SUMS OK, `atime_changed` [], and `protected-end.json` unchanged.
+- **The gate passes.** Every number in this section comes from `receipts/diag-analysis-20261211/analysis.txt`. That
+  file is the output of `analyze_diag.py.txt`, run on the committed receipts.
+  - In both trees of both endpoints, the report reproduces production's CV digest `79c6b75c…` and the lateral digests
+    `f362f8ed…` (MINOS_0) and `5ba0824a…` (MINOS_1), on 32,849,103 rows.
+  - These are checked against production's own STOP lines, not against values typed into the doc. So the per-column
+    findings below count.
+- **Only `w_truth` differs.** In both trees of both endpoints:
+  - `MC`, `MC_pz`, `MC_eavail`, `MC_q3`, `MC_W` and `MC_npip` are equal **row for row** on all 32,849,103 rows
+    (`row_alignment`). Their NaN rows match: `MC_W` 1,474 and `MC_q3` 1,327 in both files.
+  - `w_truth` differs on 30,245,258 rows (92.07%), the same COUNT in both endpoints; the report records counts, not row indices. It has no NaN.
+  - The lateral/CV ratio of `w_truth`:
+
+    | endpoint | min | median | max | largest relative change |
+    | --- | --- | --- | --- | --- |
+    | MINOS_0 | 0.94131 | 0.99270 | 1.04851 | 5.9% |
+    | MINOS_1 | 0.98190 | 0.99670 | 1.02213 | 2.2% |
+
+  - The two trees' `w_truth` summaries differ only in their examples, which are the first rows by position.
+- **What this rules out.**
+  - The files are not corrupt or truncated: each lateral was hashed in place against ACTIVE's sha before the read.
+  - The event population did not change: row count, order and every kinematic column are identical.
+  - A NaN-handling artefact is ruled out.
+  - So the DIFFER is a per-event **weight** difference on the same events, in the same order.
+- **Where the weight comes from (code, fact).** In active-universe mode the truth loop writes
+  `w_truth = model.GetWeight(*truthCV, evt)` with the active lateral universe in place of the CV
+  (`MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp:595`). The model is MnvTune v1: Flux+CV, GENIE,
+  LowRecoil2p2h, **MINOSEfficiency** and RPA (`:1745-1750`).
+- **The mechanism (a HYPOTHESIS; REFUTED by the MAT source read in §10.10, kept here as the record of what was proposed).**
+  `MINOSEfficiencyReweighter` corrects the MINOS matching efficiency as a function of the MINOS muon momentum.
+  `2d-unfolding/2D_OMNIFOLD_REFERENCE.md` calls it an "intensity-dependent data/MC matching efficiency, few-%".
+  If the Muon_Energy_MINOS universes shift that momentum, the weight moves while the truth kinematics do not. Three
+  measured facts are consistent with this:
+  - only the two MINOS bands DIFFER, while Muon_Energy_MINERvA_0/1, MuonResolution_0/1 and BeamAngle* were EQUAL in
+    production (§10.1);
+  - the change is a few percent;
+  - no kinematic column moves.
+
+  A decisive test would read the MAT `GetMinosEfficiencyWeight` source, or per-reweighter weights of one lateral
+  (`dumpComponents`, `:596-600`, if those files carry them). Neither is in this record.
+  Search: `git grep -l "GetMinosEfficiencyWeight\|MINOSEfficiencyReweighter"` @ 1e0e650b finds callers only (`event/CVUniverse.h`, the `runEventLoop*.cpp` files, `2d-unfolding/2D_OMNIFOLD_REFERENCE.md`, `oofvc_dump.cpp`, two history-cuts files), no MAT source; `mdfind -name MINOSEfficiencyReweighter.h` on this machine: none.
+- **What it means for C-EXACT.** The declaration's §4 C-EXACT puts `w_truth` in the 7-tuple. Its lateral rule is
+  that each endpoint's multiset equals the CV's.
+  - Under the MINOS bands the event loop does not keep `w_truth` constant, by construction.
+  - The two MINOS laterals therefore fail C-EXACT as written, whatever their event content.
+  - The same files are identical to the CV row for row on the six kinematic columns, including `MC_npip` and
+    `MC_eavail`, the columns MP-2's count rests on.
+  - Whether that suffices for containment is a decision on the declaration, not on the data. Rerunning production
+    unchanged would reproduce the STOP, because the inputs are hash-verified and C-EXACT is deterministic.
+- **Nothing here goes to the note.**
+
+### 10.9 Sizing a MINOS_0/1-only production rerun (an ESTIMATE from measured steps)
+
+- **Cap.** SPENT = 759 + 1,202 + 1,901 + 1,483 = 5,345 node-s of 7,848, so 2,503 remain.
+- **Wall.** The rerun would run production's two MINOS configs, PAR 2, in one wave.
+  - Low: pilot 2's PAR-1 driver plus overhead, 1,202 s.
+  - High: 1,682 s. That is the slowest MINOS driver's measured PAR-9 steps (verify 132.3, consume and records 7.6,
+    patch 853.4), plus C-EXACT and the check as BeamAngleX_0 measured at PAR 9 (632.6 and 9.2), plus 49.7 s of
+    overhead.
+  - Production's whole PAR-9 job took 1,901 s.
+- **LIMIT.**
+
+  | LIMIT | total charged | node-s left |
+  | --- | --- | --- |
+  | 00:30:00 | 7,145 | 703 |
+  | 00:35:00 | 7,445 | 403 |
+  | 00:40:00 | 7,745 | 103 |
+
+  00:35:00 covers the high estimate with about 400 s of margin.
+- **Precondition.** A rerun is useful only after a ruling on C-EXACT's lateral rule (§10.8). Without one, it STOPs
+  the same way.
+
+### 10.10 The MAT source read: what changes `w_truth`, and whether the CV truth weights carry the MINOS efficiency (2026-12-11)
+
+The director asked two questions under ruling (2)(a). Does `MINOSEfficiencyReweighter` give a non-unit weight in the
+TRUTH loop, for the CV and for the laterals? And if it does, does the CV truth denominator carry it?
+
+- **The source read.** Evidence: `receipts/mat-source-20261211/MAT-SOURCE-READ.txt`, with verbatim excerpts, line
+  numbers, and each fetched file's sha256.
+  - The public sources were read at the pins this repo records: MAT `35097b65…` and MAT-MINERvA `50d76314…`
+    (`docs/orchestration/state/mat-upstream-audit-20261124/README.md` §1).
+  - **Caveat:** which source the INSTALLED libraries were built from is NOT CHECKED (that README §1;
+    `2d-closeout/c04-repair/review/VERIFICATION.md:145`).
+- **(a) The MINOS efficiency weight is 1 in the truth loop, for the CV and for every lateral.**
+  - `MINOSEfficiencyReweighter::GetWeight` opens with `if(univ.IsTruth()) return 1.;`
+    (`weighters/MINOSEfficiencyReweighter.h:32`).
+  - `IsTruth()` returns a STATIC flag (`MAT PlotUtils/BaseUniverse.h:23,53-54`). Our truth loop sets it with
+    `CVUniverse::SetTruth(true)` at the top of each entry (`runEventLoopOmniFold.cpp:547`), so it holds for every
+    universe object, CV and lateral alike.
+  - So the CV truth denominator does NOT carry the MINOS efficiency weight, and neither do the laterals'.
+  - The §10.8 hypothesis is refuted.
+- **What does change `w_truth`: a flux factor that MAT attaches to the Muon_Energy_MINOS universe on purpose.**
+  - `Model::GetWeight` returns `weight * univ.GetWeightRatioToCV()` (`weighters/Model.h:66`). `BaseUniverse`'s
+    default for that ratio is 1 (`BaseUniverse.h:42`).
+  - `MuonUniverseMinos` overrides it (`universes/MuonSystematics.h:41`, `.cxx:189-205`). On ME playlists it returns
+    `GetSysUniFluxWeightCorrection(Enu, nu_pdg, "Muon_Energy_MINOS", universe)`, a function of the TRUE neutrino energy
+    and flavour only (`mc_incomingE`, `mc_incoming`). The source comment says "the flux is strongly correlated with the
+    muon energy scale".
+  - Its `GetFluxAndCVWeight` override says why truth is not exempted (`.cxx:166-170`): "So does the efficiency
+    denominator also need this shift in the flux weight? … L. Fields feels it's safest to shift this everywhere",
+    above the disabled line `//if( T::IsTruth() ) return 1;`.
+  - `FluxAndCVReweighter` calls `GetFluxCVWeight` directly, not the universe's override (`FluxAndCVReweighter.h:33`).
+    So the factor enters `w_truth` exactly once, through `GetWeightRatioToCV`.
+  - `MuonUniverseMinerva` has no such override (`MuonSystematics.h:20-28`), and our fork overrides neither function
+    (`event/CVUniverse.h`: no `GetWeightRatioToCV`).
+- **Exactly once, and no other mechanism.** This was added after HIGH read 1 (`reads/mat-read-1/`), which found C4
+  and E2 undecidable from excerpts. The evidence is `MAT-SOURCE-READ.txt` ADDENDUM 1, with whole-tree searches of both
+  repos as tarballs at the pins.
+  - **The weight in both trees is one expression.** In the truth-denominator loop, `w_truth` is
+    `model.GetWeight(*truthCV, evt)` under `SetTruth(true)` (`runEventLoopOmniFold.cpp:547,551,595`). In the
+    signal-reco loop it is `model.GetWeight(*recoCV, evt)`, also under `SetTruth(true)` (`:1131-1132,1146`).
+  - `recoCV` and `truthCV` are the active universes (`:1934-1935`): the CV is `error_bands["cv"]`, a plain
+    `CVUniverse` (`:1807-1808`; upstream `systematics/Systematics.h:25`, UNPINNED), or the band's universe
+    (`:1830-1831`).
+  - **Every universe here re-evaluates the reco-dependent reweighters at `GetWeight` time.**
+    `BaseUniverse::IsVerticalOnly()` defaults to false (`BaseUniverse.h:39`), our `CVUniverse` does not override it,
+    and `MuonUniverseMinos` returns false (`MuonSystematics.h:45`). So `Model::GetWeight` re-runs the reco-dependent
+    reweighters in truth mode (`Model.h:57-60`).
+  - MINOS efficiency is the only reco-dependent reweighter in MnvTune v1: `DependsReco()` is true for it
+    (`MINOSEfficiencyReweighter.h:50`) and false for the other four. `DependsReco` is pure virtual in `Reweighter.h:41`,
+    so every reweighter states it. It returns 1 there in both trees, even where `SetEntry` ran in reco mode
+    (`:1125-1128`): its cached reco-mode value is not used for a non-vertical-only universe (`Model.h:57-60`).
+  - **The truth-only reweighters see no shifted input.** GENIE, LowRecoil2p2h and RPA (`DependsReco` false) are
+    evaluated in `SetEntry` on the active universe. They read only GENIE truth weights and true q0, q3, target Z and
+    flavour. Those getters (`TruthFunctions.h:6-51`, ADDENDUM 3) are non-virtual `CVUniverse` members, through a
+    class-body include (fork `event/CVUniverse.h:25`). They reduce to the branches `mc_incomingE`, `mc_primFSLepton`,
+    `mc_Q2` and `mc_targetZ`, read from the chain at the current entry by the non-virtual `BaseUniverse` accessors
+    (`BaseUniverse.cxx:18-40,77-83`). Neither tree nor the fork overrides any of them, so a MINOS-band universe
+    reads the same truth values as the CV.
+  - `MuonUniverseMinos` overrides only `GetMuonMomentumShiftMinos`, `GetFluxAndCVWeight`, `GetPmuMinos`,
+    `GetWeightRatioToCV`, the names and `IsVerticalOnly` (`MuonSystematics.h:33-46`). None of those reweighters, nor
+    their helpers, calls these. `IsNonResPi` and `GetGenieParReweight` call only `GetVecElem`; `IsCCRes`,
+    `GetLowRecoil2p2hWeight` and `GetRPAWeight` call only `GetInt` (ADDENDUM 2). The one data member a band
+    universe sets differently, `m_nsigma`, is read only by systematic-universe classes, `BaseUniverse` and the
+    histogram wrappers. `FluxAndCVReweighter` calls `flux_reweighter(...).GetFluxCVWeight(...)` directly
+    (`FluxAndCVReweighter.h:32-33`).
+  - **The callers, over the whole trees:**
+    - `GetFluxAndCVWeight(` is called only inside the overrides themselves, chaining to the base
+      (`MuonSystematics.cxx:173,185`; `FluxSystematics.cxx:62`). Our fork calls it nowhere.
+    - `GetWeightRatioToCV()` is called only at `Model.h:66`.
+    - `GetPmuMinos()` feeds only reco quantities (`MuonFunctions.h:109`), the MINOS efficiency weight (1 in truth:
+      `MuonFunctions.h:160`, `MINOSEfficiencyReweighter.h:32`) and the MINOS-efficiency universes.
+  - So for the two MINOS bands, lateral `w_truth` / CV `w_truth` = `GetSysUniFluxWeightCorrection(Enu, nu_pdg,
+    "Muon_Energy_MINOS", universe)` exactly once, with universe index 0 for MINOS_0 (nsigma −1) and 1 for MINOS_1
+    (nsigma +1) (`MuonSystematics.cxx:46-53,198-202`). For every other non-flux band the factor is 1. Both trees and all three
+    files agree with this.
+- **The measured data agree with the source on each point:**
+  - only the two MINOS bands DIFFER, while Muon_Energy_MINERvA, MuonResolution and BeamAngle were EQUAL (§10.1);
+  - only `w_truth` moves, and no kinematic column does (§10.8);
+  - the change is a smooth per-event factor of a few percent (§10.8);
+  - the two trees carry the same factor (§10.8).
+- **Not shown.**
+  - The source read predicts that the ratio is a function of the true neutrino energy and flavour alone. The diag report cannot test that: they are not in
+    the 7-tuple.
+  - Part (b) needs per-reweighter branches, and the existing fetched record has none. The CV omnifile's truth trees
+    hold 9 branches, the 7-tuple plus `MC_nproton` and `MC_hadangle`
+    (`eavail-switch-pricing-20261031/step0/step0-treecheck-transcript.txt:5-6`). `MNV101_DUMP_COMPONENTS`
+    (`runEventLoopOmniFold.cpp:447`) was not set for them.
+- **Consequences.**
+  - No CV-level physics issue follows from the MINOS efficiency weight: it is 1 in the truth loop.
+  - The MINOS laterals' `w_truth` is the band's designed flux shift, applied in truth as MAT's authors chose. It is
+    not a defect in those files.
+  - C-EXACT's 7-tuple rule, written before this was known, cannot hold for this band by construction. How C-EXACT
+    should treat it, and what happens to the two WITHHELD products, is the director's ruling.
+  - Logged as KNOWN_ISSUES 107.
+
+### 10.11 ERRATUM to step 7 (C-EXACT), Muon_Energy_MINOS_0 and _1 only (the director's ruling, 2026-12-11)
+
+- **Scope.** This amends the C-EXACT test (§4 step 7) for the two Muon_Energy_MINOS bands. **Every other band keeps
+  the 7-tuple rule unchanged.**
+- **Why** (§10.10; `receipts/mat-source-20261211/MAT-SOURCE-READ.txt`, MAT `35097b65`, MAT-MINERvA `50d76314`):
+  - `MuonUniverseMinos::GetWeightRatioToCV` returns the Muon_Energy_MINOS flux correction of the true neutrino energy
+    and flavour (`universes/MuonSystematics.cxx:189-205`).
+  - MAT applies it in truth on purpose (`:166-170`).
+  - `Model::GetWeight` multiplies it into the truth weight once (`weighters/Model.h:66`).
+  - The MINOS efficiency weight is 1 in the truth loop: `weighters/MINOSEfficiencyReweighter.h:32`, MAT
+    `PlotUtils/BaseUniverse.h:23,53-54`, and `runEventLoopOmniFold.cpp:547`.
+  - So for these two bands `w_truth` is not the CV's by construction, while every other tuple column is.
+- **The amended test, per tree (`mc_signal_reco`, `mc_truth_denom`):**
+  1. **Exact identity of the six kinematic columns** `MC`, `MC_pz`, `MC_eavail`, `MC_q3`, `MC_W`, `MC_npip`: the
+     lateral equals the CV row for row, NaN pattern included.
+  2. **`w_truth`** must:
+     - be finite and positive in every row;
+     - have a lateral/CV ratio within [0.90, 1.10] in every row;
+     - reproduce the diag's committed per-band ratio summary (`receipts/diag-analysis-20261211/analysis.txt`):
+       MINOS_0 min 0.94131 and max 1.04851; MINOS_1 min 0.98190 and max 1.02213. "Reproduced" means equal after
+       rounding to 5 decimals, the precision `analysis.txt` prints.
+- **What job 62991871's diag already shows for production's two files** (§10.8):
+  - Item 1 holds in both trees: `row_alignment` gives 32,849,103 of 32,849,103 rows equal on all six columns.
+    The NaN counts match (MC_W 1,474, MC_q3 1,327), and `positional_rows_nan_against_a_number` is 0 for each column.
+  - For item 2, `w_truth` has 0 NaN rows in either file. The ratio's extremes are finite and lie inside
+    [0.90, 1.10] for both bands, and they are the summary values above.
+  - **Coverage of that ratio summary:** the 30,245,258 rows where `w_truth` differs, restricted to a non-zero CV
+    value, with non-finite ratios dropped before the quantiles (`eavail139_cexact_diag.py:85,93,114-115`). The other
+    2,603,845 rows have lateral = CV, so their ratio is exactly 1 wherever the CV value is finite and non-zero. Rows with a zero
+    CV value, or a non-finite ratio, are not counted by the report.
+  - **Not shown:** the sign and finiteness of `w_truth` itself. The report records NaN counts and the ratio, not
+    the minimum or the infinite count of `w_truth`. A positive ratio shows only that the lateral and the CV have the
+    same sign in each row. That part of item 2, and the ratio on every row, needs one measurement before release:
+    finite, positive and zero counts of `w_truth` in the lateral AND in the CV, and every row's ratio checked to be
+    finite and inside [0.90, 1.10]. Finite positive operands can still overflow on division, so the ratio is checked
+    directly, not inferred.
+- **The release** of the two WITHHELD products (5e091b83…, e4f5269b…) is approved by the director on two
+  conditions:
+  - an independent HIGH read confirms the MAT reading;
+  - a release check re-hashes the kept files against those shas and `receipts/prod-kept-20261210.txt`.
+- **Open point.** Production STOPped these two endpoints at C-EXACT, so step 9 (`check --target-mev 139.57`) never
+  ran on their v2 files. All seven KEPT products passed it.
+- **The read (condition 1): MET, 2026-12-11.** Four HIGH reads ran on codex-school (gpt-6.2-sol, effort high), each a
+  fresh session on a three-file packet (`reads/mat-read-N/`: prompt, packet SHA256SUMS, run record, report).
+  - Read 1 CONFIRMED C1–C3. C4 and E2 were not decidable.
+  - Read 2 left C1 and C4 open (MINOS efficiency's `DependsReco`; the helpers). It also raised NITs on flavour and
+    the universe index.
+  - Read 3 left C4 open (the bodies of `Getq0True`/`Getq3True`).
+  - Each gap was answered with source at the pins: `MAT-SOURCE-READ.txt` ADDENDUM 1–3 and the §10.10 and §10.11
+    edits above. Read 4 returned **VERDICT: CONFIRMED (all four)**.
+  - Read 4 lists as MINOR the two caveats already stated: the installed build vs the pins (KI 108) and the unpinned
+    `Systematics.h`.
+- **Still to measure before release (the release phase):**
+  - the sha256 recheck against prod-kept;
+  - finite, positive and zero counts of `w_truth` in the lateral and the CV, and a direct per-row ratio check in
+    [0.90, 1.10], in each tree that carries `w_truth`, for both bands;
+  - step 9 `check --target-mev 139.57` on each v2 file.

@@ -1,0 +1,3 @@
+launch_by check at 2026-12-10T15:55:05Z: token ACK-COV2D-IMD-20261210T155436Z; lock line [launch_by_utc=2026-12-10T16:54:36Z]; launch_by epoch [1796921676]; now 1796918105: OK
+check-only rc 0
+call rc 0, ended 2026-12-10T15:55:50Z

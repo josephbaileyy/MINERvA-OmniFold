@@ -1,0 +1,23 @@
+VERDICT: BLOCK
+
+status
+
+new 1 CLOSED. The launcher’s exact `awk` selector returned seven package files. All seven hashes and both launcher script pins matched, and `grep -nE "$TAPE_RE"` found no matches in the seven files or the login script.
+
+new 2 CLOSED. Empty `PYTHONPATH` elements are removed before the probe and member launches. Finding 1 covers a separate regression in that change.
+
+r4 new 2 CLOSED. With a valid wave from the real roster, an extra `100_11 PENDING` or `200_11 PENDING` row now fails packing. The plan permits indices 0 through 10.
+
+r3 #2 RECORDED-OK. The remote write gives no laptop acknowledgement, and the next fetch reads the job IDs written before publication. Moving `DONE` ahead of the log append closes the prior SIGPIPE case. A TERM between the successful write and `DONE=1` can still cancel the jobs, with their IDs available to fetch.
+
+r3 #4 CLOSED. The clock starts before `launch()`. In the modeled reproduction, a 999.2 s step records 999.2 s and fails the strict `< 999` confirmation. Launch and polling delay can still make the check conservative.
+
+r3 #8 RECORDED-NOT-OK. The job checks the resolved Conda prefix and interpreter paths. That establishes their location. A `.pth` inside that prefix can execute code outside it before the `python3 -I` probe body runs. The pilot verdict does not establish the contents of those startup files.
+
+r3 #1, r3 #5, new 1 (r4), F5, NIT CLOSED. The extensionless argv file reaches the blinding check, the linked input is refused before hashing, the known wave-2 start with unknown wave-1 end fails, the inline external roster is refused, all four wrong-type hook cases return `STOP` with rc 2, and a producer resolving into another PW is refused.
+
+New findings
+
+1. MAJOR (a), pkg/sbatch_arrays_a.sh:80–84. The new block tests `[ -n "${PYTHONPATH+x}" ]` and then runs `export PYTHONPATH=$cl`. If setup assigns `PYTHONPATH=/outside` without exporting it, the block makes it visible to every Python child. I reproduced the export and subsequent module resolution with a packet module. With `/outside/ROOT.py` and no `sitecustomize` or `usercustomize`, the startup hook check can pass and the following `import ROOT` can execute code from that directory. Assign `PYTHONPATH=$cl` without `export` to preserve its existing export attribute.
+
+I did not connect, submit, run Bash 5, or inspect the live setup, Conda environment, staged files, or Slurm accounting. I checked the launcher’s file gates against the packet. The live window, certificate, and GO gates, the full wrapper and verifier, the raw pilot fetch, and the repinned blob outside the packet were unverified.

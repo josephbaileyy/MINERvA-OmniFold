@@ -1,0 +1,15 @@
+# GitHub Copilot CLI 1.0.124 (copilot --version, read when this record was written), headless, read-only packet ~/second-reads/fs4-t1-probe-20261210/in (copies of the 4 probe files at 0478efce + bound excerpts), cwd = the packet
+# command: copilot -p "$(cat prompt.txt)" --model auto --usage-output-file usage.json </dev/null > report.txt
+# start/end (UTC): 2026-12-10T11:42:35Z 2026-12-10T11:44:12Z 
+# rc=0
+# model (usage.json modelMetrics): gpt-6-luna ; totalNanoAiu 1337015000 ; premium requests 1
+# packet files sha256:
+#   81abe3a714e6f3083f0c4bb06794a103fe912796f494a383aa2a9914b9fa3c2f  fb_pilot_probe_head.py
+#   a682008a78e399a35bb066a1e41f07ec577fdd0cde74c0ac1bdf4e16ca83182b  fb_pilot_probe_install_excerpt.py
+#   252acd5d9ac9dc9cce74e01b5ca8708d3d205d601b7fe12879184ffa1e4ab11d  fb_pilot_probe_main_excerpt.py
+#   72fafe733e2e2f5a40497ebead904f19b671b1291efb0f4d0fc5fe0b4fa7b6b5  fb_pilot_s.py
+#   45fd6288848610013f05d894fd7eaa4497718a96c89f1dddac152498a9430c75  fs4_t1_prep_probe_mutation.py
+#   ad8eb3bc2073e93f96534cd75df45bd0b820c65c6d9007d2745b237b517c2be4  fs4_t1_prep_probe.py
+#   a3e11b3c4b8ab0358643b7492411f1104fde90aba7f90e371452c79694d5a171  s5p_numerics_main_excerpt.py
+#   9e0b355fce5bfacfb2e27a6b352d873e23e3fda294d79ce62c141887d7ed1f2a  sbatch_fs4_t1_prep_probe.sh
+#   41f9e23a4ed676d5d5423c878cc150c05451e943bd63209ab22d8b075c8f3527  test_fs4_t1_prep_probe.py

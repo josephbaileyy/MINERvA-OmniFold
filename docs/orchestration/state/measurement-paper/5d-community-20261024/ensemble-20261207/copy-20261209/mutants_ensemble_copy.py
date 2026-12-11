@@ -1,0 +1,354 @@
+"""Mutants of the copy package: each removes or weakens one check; the package's three test files must fail on every
+one.
+
+    python3 -B mutants_ensemble_copy.py [--out mutants-ensemble-copy.txt] [--only C1 H4 ...]
+
+It works on a MIRROR, never the live tree: a temp directory holding a copy of this package and of
+../class-verifier-20261209 at their repo paths, the protected-paths source, the worktree's .git file, and a symlink to
+the repo's nd-unfolding. The BASELINE (the mirror unmutated) must pass first. After each mutation, fill_pins.py
+refills the pins IN THE MIRROR, as an author would; otherwise the pins test alone would kill every mutant of a bound
+file. A mutant SURVIVES if all three suites pass. Each line names the tests that failed. One mutant at a time, at
+nice 19.
+"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
+REL = HERE.relative_to(REPO)
+CVREL = REL.parent / "class-verifier-20261209"
+PROTECTED_SOURCE = REL.parent.parent / "fd/rpd-reco/d2s0e1-20261127/production-config.ready.json"
+SUITES = ("test_ensemble_copy.py", "test_ensemble_hpss.py", "test_ensemble_copy_launch.py")
+EC, ECL, EH, EHS = "ensemble_copy.py", "ensemble_copy_list.py", "ensemble_hpss.py", "ensemble_hpss.sh"
+J, L, C, F, S = "sbatch_ensemble_copy.sh", "copy_login.sh", "connect_ensemble_copy.sh", "copy_fetch.sh", "copy_spec.py"
+
+MUTANTS = [
+    # ensemble_copy.py: the fence, the list, pass 1, the copy
+    ("C1 the protected list's sha256 not checked", EC,
+     '    if hashlib.sha256(text.encode()).hexdigest() != digest:\n        end(9, "FENCE: the embedded',
+     '    if False:\n        end(9, "FENCE: the embedded'),
+    ("C2 the protected list's count not checked", EC,
+     'if len(paths) != 36 or len(set(paths)) != 36 or not all(p.startswith("/") for p in paths):', "if False:"),
+    ("C3 ABOVE a protected path accepted", EC, '    if b.startswith(a + "/"):\n        return "ABOVE"',
+     '    if False:\n        return "ABOVE"'),
+    ("C4 UNDER a protected path accepted", EC, '    if a.startswith(b + "/"):\n        return "UNDER"',
+     '    if False:\n        return "UNDER"'),
+    ("C5 '..' components accepted", EC, '        if part in ("", ".", ".."):', '        if part in ("",):'),
+    ("C6 .tape components accepted", EC, '        if part == ".tape":', "        if False:"),
+    ("C7 the realpath not fenced", EC, "    if resolve:\n        check(os.path.realpath(path))", "    if False:\n        pass"),
+    ("C8 the list's sha256 not checked", EC, '    if got != a.expect_list_sha256:\n        end(9, "LIST:',
+     '    if False:\n        end(9, "LIST:'),
+    ("C9 the CFS cap not checked", EC, "    if total > a.cap_bytes:", "    if False:"),
+    ("C10 an existing destination accepted", EC, '    if os.path.lexists(dest):\n        end(9, "DEST:',
+     '    if False:\n        end(9, "DEST:'),
+    ("C11 pass 1: nlink not checked", EC, "s.st_uid != uid or s.st_nlink != 1 or s.st_size != size:\n            end(9,",
+     "s.st_uid != uid or s.st_size != size:\n            end(9,"),
+    ("C12 pass 1: size not checked", EC, "s.st_uid != uid or s.st_nlink != 1 or s.st_size != size:\n            end(9,",
+     "s.st_uid != uid or s.st_nlink != 1:\n            end(9,"),
+    ("C13 pass 1: realpath not checked", EC, "        if os.path.realpath(p) != p:", "        if False:"),
+    ("C14 the key at the open not checked", EC, "            if key(os.fstat(fd)) != key(before[rel]):",
+     "            if False:"),
+    ("C15 the key after the read not checked", EC, "        if key(after) != key(before[rel]):", "        if False:"),
+    ("C16 the copied size not checked", EC, "        if n != size:\n            end(1,", "        if False:\n            end(1,"),
+    ("C17 the copied sha256 not checked", EC, '        if digest != "-" and sha != digest:', "        if False:"),
+    ("C18 the CFS re-read not compared", EC, "        if (back, back_n) != (sha, n):", "        if False:"),
+    ("C19 the last lstat not checked", EC, '        if key(os.lstat(stage + "/" + rel)) != key(before[rel]):',
+     "        if False:"),
+    ("C20 the source opened without O_NOFOLLOW", EC, "os.open(src, os.O_RDONLY | NOATIME | os.O_NOFOLLOW)",
+     "os.open(src, os.O_RDONLY | NOATIME)"),
+    ("C21 an unsorted or repeated list accepted", EC,
+     "    if not rows or paths != sorted(paths) or len(set(paths)) != len(paths):", "    if not rows:"),
+    ("C22 '-' accepted for an evidence file", EC, 'if not (digest == "-" and kind == "rejected") and not',
+     'if not (digest == "-") and not'),
+    ("C23 a stop after a write reported as rc 9", EC, "    if rc == 9 and WROTE[0]:", "    if False:"),
+    ("C24 a linked directory component accepted", EC,
+     '        if not stat.S_ISDIR(s.st_mode):\n            end(9, "PASS 1: %s is not a directory',
+     '        if False:\n            end(9, "PASS 1: %s is not a directory'),
+    ("C25 a dest name with a slash accepted", EC, '    if "/" in a.dest_name:', "    if False:"),
+    # ensemble_copy_list.py
+    ("L1 a report that is not a PASS accepted", ECL,
+     'if cc.get("pass") is not True or cr.get("pass") is not True or rep.get("failed") or rep.get("missing"):',
+     "if False:"),
+    ("L2 the roster sha not checked", ECL, '    if (rep.get("roster") or {}).get("sha256") != v.ROSTER_SHA:', "    if False:"),
+    ("L3 the manifest sha not checked", ECL, '    if (rep.get("manifest") or {}).get("sha256") != manifest_sha:',
+     "    if False:"),
+    ("L4 the report's members not compared", ECL, "    if set(members) != set(rows):", "    if False:"),
+    ("L5 the report's attempts not compared", ECL, '        if members[name].get("attempt") != row["attempt"]:',
+     "        if False:"),
+    ("L6 the witnesses not compared", ECL, "    if witnesses != sorted(", "    if False and witnesses != sorted("),
+    ("L7 an unlisted file in the class root accepted", ECL,
+     '            raise Refused("CENSUS: %s is neither evidence nor under a rejected attempt" % rel)',
+     "            continue"),
+    ("L8 an evidence file missing from the census accepted", ECL,
+     '    if listed:\n        raise Refused("evidence files missing', '    if False:\n        raise Refused("evidence files missing'),
+    ("L9 a special file in the census accepted", ECL,
+     '                raise Refused("CENSUS: %s is neither a directory nor a regular file (mode %o)" % (r, s.st_mode))',
+     "                pass"),
+    ("L10 a receipt not at its pin accepted", ECL, "    if got != digest:\n        raise Refused(",
+     "    if False:\n        raise Refused("),
+    ("L11 a path at two digests accepted", ECL, "                if listed.setdefault(rel, digest) != digest:",
+     "                if False:"),
+    ("L12 a receipt outside the stage accepted", ECL, '    if not p.startswith(stage + "/"):', "    if False:"),
+    ("L13 an existing --out overwritten", ECL, "        if os.path.lexists(a.out):", "        if False:"),
+    # ensemble_hpss.py
+    ("H1 COPY.SHA256SUMS not at its pin accepted", EH, "    if hashlib.sha256(raw).hexdigest() != digest:", "    if False:"),
+    ("H2 sums need not list exactly the list's paths", EH,
+     'if not sums_raw.endswith(b"\\n") or sorted(sums) != [r[1] for r in rows]:', 'if not sums_raw.endswith(b"\\n"):'),
+    ("H3 the sums need not agree with the list", EH, '        if digest != "-" and sums[rel] != digest:', "        if False:"),
+    ("H4 the record's list_sha256 not checked", EH, 'record.get("list_sha256") != a.expect_list_sha256 or ', ""),
+    ("H5 pass 1: nlink not checked", EH, "s.st_uid != uid or s.st_nlink != 1 or s.st_size != size:",
+     "s.st_uid != uid or s.st_size != size:"),
+    ("H6 pass 1: realpath not checked", EH, "        if os.path.realpath(path) != path:", "        if False:"),
+    ("H7 a member's digest not checked in the stream", EH, "            if h.n != size or h.h.hexdigest() != digest:",
+     "            if h.n != size:"),
+    ("H8 the key at the open not checked", EH, "                if key(st0) != keys[name]:", "                if False:"),
+    ("H9a the read-back's stream digest not compared", EH, "    ok = got == man and src.h.hexdigest() == want",
+     "    ok = got == man"),
+    ("H9b the read-back's members not compared", EH, "    ok = got == man and src.h.hexdigest() == want",
+     "    ok = src.h.hexdigest() == want"),
+    ("H10 tar -tvf not compared", EH, '    if got != want:\n        raise Fail("tar -tvf differs',
+     '    if False:\n        raise Fail("tar -tvf differs'),
+    ("H11 a changed member accepted after", EH, '    if changed:\n        raise Fail("a member changed")',
+     '    if False:\n        raise Fail("a member changed")'),
+    # ensemble_hpss.sh
+    ("S1 the code pins not checked", EHS, '  [ "$s" = "${f#*:}" ] || bail', "  true || bail"),
+    ("S2 outside a Slurm job accepted", EHS, '[ -n "$SLURM_JOB_ID" ] || bail', "true || bail"),
+    ("S3 an existing LANE accepted", EHS,
+     'for x in "$LANE" "$LANE.partial"; do [ ! -e "$x" ] && [ ! -L "$x" ] || bail "$x exists"; done', ":"),
+    ("S4 the quota not checked", EHS, '[ $(( used + need )) -le "$quota" ] || bail', "true || bail"),
+    ("S5 an existing archive name accepted", EHS, 'case "$g" in 0) bail "$H already holds an archive or pilot name";;',
+     'case "$g" in 0) echo "held";;'),
+    ("S6 a failed pilot accepted", EHS, '[ "$pr" -eq 0 ] || bail "the hsi put/get pilot failed', 'true || bail "the hsi put/get pilot failed'),
+    ("S7 a failed stream or put accepted", EHS,
+     '[ "${ps[0]}" -eq 0 ] && [ "${ps[1]}" -eq 0 ] && [ -s "$O/stream.sha256" ] || {', "true || {"),
+    ("S8a a failed hashverify accepted", EHS, '[ "$hc" -eq 0 ] && [ "$hv" -eq 0 ] || bad=1', '[ "$hc" -eq 0 ] || bad=1'),
+    ("S8b a failed hashcreate accepted", EHS, '[ "$hc" -eq 0 ] && [ "$hv" -eq 0 ] || bad=1', '[ "$hv" -eq 0 ] || bad=1'),
+    ("S9 a failed read-back accepted", EHS,
+     '[ "${ps[0]}" -eq 0 ] && [ "${ps[1]}" -eq 0 ] && [ "${ps[2]}" -eq 0 ] && [ "$trc" -eq 0 ] || bad=1', "true || bad=1"),
+    ("S10 the tvf step's verdict ignored", EHS, 'step tvf > "$O/tvf-check.txt" 2>&1 || bad=1', 'step tvf > "$O/tvf-check.txt" 2>&1'),
+    ("S11 the after step's verdict ignored", EHS, 'step after > "$O/after.txt" 2>&1 || bad=1', 'step after > "$O/after.txt" 2>&1'),
+    ("S12 an unfilled placeholder accepted", EHS, '  case "$v" in ""|__*__) bail', '  case "$v" in "") bail'),
+    ("S13 any archive name accepted", EHS, "[[ $R =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$ ]] || bail", "true || bail"),
+    ("S14 the dot not escaped in the name check", EHS, "Re=$(printf '%s' \"$R\" | sed 's/[.]/[.]/g')", "Re=$R"),
+    # sbatch_ensemble_copy.sh
+    ("J1 the job's bound blobs not checked", J, '(cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop', "true || stop"),
+    ("J2 the job's wrapper need not be clean", J, '[ "$h" = "$M" ] && [ -z "$st" ] || stop', "true || stop"),
+    ("J3 the copy job's list need not be at the GO's sha", J,
+     '    [ "${s%% *}" = "$LSHA" ] || stop "$L is ${s%% *}, not the GO\'s $LSHA"\n    # one mkdir',
+     '    true\n    # one mkdir'),
+    ("J4 the hpss job's sums need not be at the GO's sha", J,
+     '    [ "${s%% *}" = "$SSHA" ] || stop "the copy phase\'s COPY.SHA256SUMS', '    true || stop "the copy phase\'s COPY.SHA256SUMS'),
+    ("J5 the job runs outside Slurm", J, '[ -n "$SLURM_JOB_ID" ] || stop "not inside a Slurm job"', "true"),
+    ("J6 PW need not be the phase's directory", J, '[ "$PW" = "$CR/$C/$MODE" ] || stop', "true || stop"),
+    ("J7 the job's argument count not checked", J, '  list) [ "$#" -eq 4 ] || stop', "  list) true || stop"),
+    # copy_login.sh
+    ("G1 the login's list need not be at the GO's sha", L,
+     '  [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase\'s list.tsv is', '  true || { echo "STOP the list phase\'s list.tsv is'),
+    ("G2 the login's sums need not be at the GO's sha", L,
+     '  [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase\'s COPY.SHA256SUMS is', '  true || { echo "STOP the copy phase\'s COPY.SHA256SUMS is'),
+    ("G3 the copy phase need not have ended DONE", L, "  [[ $last =~ ^ENS-COPY\\ DONE\\ .*\\ sums_sha256=$SSHA\\  ]] || {",
+     "  true || {"),
+    ("G4 a queued enscopy_ job accepted", L, '[ "$nq" = "0" ] || stop', "true || stop"),
+    ("G5 an unended cov2d job accepted", L, '[ -z "$cv" ] || stop', "true || stop"),
+    ("G6 the pscratch headroom not checked", L, '[ "$head" -ge "$NEED_KIB" ] || stop', "true || stop"),
+    ("G7 an existing PW accepted", L, '{ [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }', ":"),
+    ("G8 the login's bound blobs not checked", L, '(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop', "true || stop"),
+    ("G9 the job script copy not checked", L,
+     '[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d\' \' -f1)" = "$want" ] || stop', "true || stop"),
+    ("G10 the time limit not read back", L, '[ "$got" = "TimeLimit=$tl" ] || stop', "true || stop"),
+    ("G11 the job is not xfer", L, "-A m3246 -q xfer --licenses=SCRATCH", "-A m3246 -q regular --licenses=SCRATCH"),
+    ("G12 a submitted job not cancelled on failure", L, 'JOBS+=("$id");', ":;"),
+    # connect_ensemble_copy.sh
+    ("K1 the GO sha not checked", C, '[ "${l%% *}" = "$GOSHA" ] || {', "true || {"),
+    ("K2 the snapshot pin not checked", C, '  [ "${s%% *}" = "$3" ] || {', "  true || {"),
+    ("K3 the window token not checked", C, '[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || {', "true || {"),
+    ("K4 battery power accepted", C, 'case "$batt" in "Now drawing from \'AC Power\'"*) ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac',
+     ":"),
+    ("K5 a short cert accepted", C, '[ "$left" -ge $(( WALL + 900 )) ] || {', "true || {"),
+    ("K6 a control socket used", C, "-o ControlPath=none", "-o ControlPath=auto"),
+    ("K7 a non-hex sums sha passed on", C, '[ "$#" -eq 8 ] && [[ "$7" =~ $HEX64 ]] && [[ "$8" =~ $HEX64 ]] ||',
+     '[ "$#" -eq 8 ] && [[ "$7" =~ $HEX64 ]] ||'),
+    ("K8 --check-only connects", C, '[ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }', ":"),
+    # copy_fetch.sh
+    ("F1 a failed sacct not reported", F, '|| fail "sacct rc $?"', "|| true"),
+    ("F2 the manifest sorted by the locale", F, "export LC_ALL=C ", "export LC_ALL=en_US.UTF-8 "),
+    # copy_spec.py
+    ("P1 '..' and .tape in a row path accepted", S, 'any(p in (".", "..", ".tape") for p in v.split("/")[1:])', "False"),
+    ("P2 a receipt outside the stage accepted", S, '        if not (out[k] + "/").startswith(out["stage"] + "/"):',
+     "        if False:"),
+    ("P3 half a repeats pair accepted", S, '    if (out["repeats"] == "") != (out["repeats_sha256"] == ""):', "    if False:"),
+    ("P4 a non-int cap accepted", S, "    if type(c) is not int or c <= 0:", "    if c <= 0:"),
+    ("P5 unknown or missing keys accepted", S, "    if set(r) != set(KEYS):", "    if False:"),
+    ("D1 DEST_PARENT back at .../josephrb (ABOVE protected; cov2d B1)", J,
+     "DEST_PARENT=/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209 ", "DEST_PARENT=/global/cfs/cdirs/m3246/josephrb "),
+    ("D2 the login's CR at the user's pscratch root", L, "CR=$P/ensemble-copy-20261209\n", "CR=$P\n"),
+    ("D3 the fetch's CR at the user's pscratch root", F, "CR=/pscratch/sd/j/josephrb/ensemble-copy-20261209\n",
+     "CR=/pscratch/sd/j/josephrb\n"),
+    ("D4 the class row's paths not fenced", S, "    fenced(out, ec.protected_paths() if protected is None else protected)\n", ""),
+    ("D5 DEST_PARENT never created", J,
+     '    if [ ! -e "$DEST_PARENT" ] && [ ! -L "$DEST_PARENT" ]; then mkdir "$DEST_PARENT" || stop "mkdir $DEST_PARENT"; fi\n', ""),
+    # read 1 (codex-school, abe194e3): one mutant per fix
+    ("R1 F1 a receipt opened following symlinks", ECL,
+     '    ec.lstat_dirs(stage, rel.split("/")[:-1], what)\n    raw = ec.read_regular(stage + "/" + rel, what)',
+     '    raw = open(stage + "/" + rel, "rb").read()'),
+    ("R2 F1 a '..' spelling folded, not refused", ECL,
+     '    if not p.startswith("/") or os.path.normpath(p) != p:\n        raise Refused("%s %r is not an absolute, normalized',
+     '    p = os.path.normpath(os.path.abspath(p))\n    if False:\n        raise Refused("%s %r is not an absolute, normalized'),
+    ("R3 F1 --out not fenced", ECL, '        ec.fence(plain(a.out, "--out"), protected, "--out", resolve=False)\n', ""),
+    ("R4 F2 a census directory not fenced", ECL,
+     '        ec.fence(here, protected, "the census directory " + (rel or "."))\n', ""),
+    ("R5 F3 realpath before the lexical fence", EC, "    check(path)                                   # as written",
+     "    check(os.path.realpath(path))\n    check(path)                                   # as written"),
+    ("R6 F3 --list opened following a symlink", EC, '    raw = read_regular(a.list, "--list")',
+     '    raw = open(a.list, "rb").read()'),
+    ("R7 F4 a symlinked --dest accepted", EH, '    ec.lstat_dirs(dest, (), "--dest")', '    pass'),
+    ("R8 F4 the record's dest not checked", EH, '\\\n            or record.get("dest") != dest or record.get("files") != len(rows):',
+     ':'),
+    ("R9 F5 '..' or .tape in the HPSS dir accepted", EHS,
+     'case "/$H/" in */./*|*/../*|*/.tape/*) bail', 'case "/$H/" in */NEVER/*) bail'),
+    ("R10 F6 copy_spec realpath()s a row value on the login", S, "ec.fence(out[k], protected, k, resolve=False)",
+     "ec.fence(out[k], protected, k)"),
+    ("R11 F6 a stage outside the pscratch root accepted", S,
+     '    if not out["stage"].startswith(stage_root + "/"):\n        raise Refuse("stage',
+     '    if False:\n        raise Refuse("stage'),
+    ("R12 F6 the login reads a symlinked list.tsv", L, '  pdir "$CR/$C/list"; pfile "$CR/$C/list/list.tsv"\n', ""),
+    ("R13 F6 the login follows a symlinked class directory", L,
+     '  [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }\n', ""),
+    ("R14 F6 the hpss login reads a symlinked COPY.SHA256SUMS", L,
+     '  pdir "$CR/$C/copy"; pfile "$CR/$C/copy/COPY.SHA256SUMS"; pfile "$CR/$C/copy/copy.out"\n', ""),
+    ("R15 F6 the fetch checks only PW for symlinks", F, 'for d in "$CR" "$CR/$C" "$PW"; do            # top-down',
+     'for d in "$PW"; do            # top-down'),
+    ("R16 F6 the fetch walks a .tape directory", F, '-o -name .tape -printf \'/TAPE\\t%P\\n\' -prune ', ''),
+    ("R16b F6 the fetch's .tape report dropped", F, '  [ "$rel" = /TAPE ] && { fail ".tape directory $size: not walked"; continue; }\n', ''),
+    ("R17 F6 the fetch follows a symlinked jobid", F,
+     '[ ! -L "$PW/$MODE.jobid" ] && [ -f "$PW/$MODE.jobid" ] && id=$(cat', '[ -f "$PW/$MODE.jobid" ] && id=$(cat'),
+    ("R18 F6 the job follows a symlinked class directory", J, 'for d in "$CR" "$CR/$C" "$PW"; do pdir "$d"; done\n', ""),
+    ("R19 F6 the copy job reads a symlinked list.tsv", J, '    L=$CR/$C/list/list.tsv\n    pdir "$CR/$C/list"; pfile "$L"\n',
+     '    L=$CR/$C/list/list.tsv\n'),
+    ("R20 F7 a shortened bound.sha256 accepted", J,
+     '| LC_ALL=C sort | tr \'\\n\' \' \')" ] || stop "bound.sha256 does not list exactly', ' | LC_ALL=C sort | tr \'\\n\' \' \')" ] || true "bound.sha256 does not list exactly'),
+    ("R21 F7 a symlinked CFS record exported", J,
+     '      for x in COPY.SHA256SUMS COPY-RECORD.json; do pfile "$D/$x"; done\n', ""),
+    ("R22 F7 the job overwrites files in PW", J, "set -o noclobber                  # every file", ":                  # every file"),
+    ("R23 F8 a launch slug not resolved", ECL, "    a.klass = resolve_class(a.klass)\n", ""),
+    # read 2 (delta, codex-school): N1-N3
+    ("R24 N1 the login's pfile stats a link's target first", L,
+     'pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a regular file"; exit 2; }; }',
+     'pfile() { [ -f "$1" ] || { echo "STOP $1 is not a regular file"; exit 2; }; [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; }'),
+    ("R25 N1 the login's pdir stats a link's target first", L,
+     'pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a directory"; exit 2; }; }',
+     'pdir() { [ -d "$1" ] || { echo "STOP $1 is not a directory"; exit 2; }; [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; }'),
+    ("R26 N1 the job's pfile stats a link's target first", J,
+     'pfile() { [ -L "$1" ] && stop "$1 is a symlink"; [ -f "$1" ] || stop "$1 is not a regular file"; }',
+     'pfile() { [ -f "$1" ] || stop "$1 is not a regular file"; [ -L "$1" ] && stop "$1 is a symlink"; }'),
+    ("R27 N1 the job's pdir stats a link's target first", J,
+     'pdir() { [ -L "$1" ] && stop "$1 is a symlink"; [ -d "$1" ] || stop "$1 is not a directory"; }',
+     'pdir() { [ -d "$1" ] || stop "$1 is not a directory"; [ -L "$1" ] && stop "$1 is a symlink"; }'),
+    ("R28 N1 the fetch stats a link's target first", F,
+     '  [ -L "$d" ] && { echo "STOP no $PW ($d is a symlink)"; exit 2; }\n  [ -d "$d" ] || { echo "STOP no $PW ($d is not a directory)"; exit 2; }',
+     '  [ -d "$d" ] || { echo "STOP no $PW ($d is not a directory)"; exit 2; }\n  [ -L "$d" ] && { echo "STOP no $PW ($d is a symlink)"; exit 2; }'),
+    ("R29 N2 the fetch globs a linked logs/", F,
+     'if [ -L "$PW/logs" ]; then fail "logs is a symlink: not read"; else files+=("$PW"/logs/*); fi', 'files+=("$PW"/logs/*)'),
+    ("R29b N2 the fetch globs a linked lane/hpss/", F,
+     'if [ -L "$PW/lane" ] || [ -L "$PW/lane/hpss" ]; then fail "lane/hpss is a symlink: not read"; else files+=("$PW"/lane/hpss/*); fi',
+     'files+=("$PW"/lane/hpss/*)'),
+    ("R30 N2 the fetch hashes a record without its lstat walk", F,
+     '  plain "$rel" || { fail "$rel: a symlinked component, or not a regular file: not hashed"; continue; }\n', ""),
+    ("R31 N2 the .tape marker is a name a file can have", F, '  [ "$rel" = /TAPE ] && {', '  [ "${rel#/}" = TAPE ] && {'),
+    ("R32 N3 --out's directory not lstat'd", ECL,
+     '        ec.lstat_dirs(os.path.dirname(a.out), (), "--out\'s directory")     # no link followed, no realpath()\n', ""),
+    ("R33 N3 the copy's --list directory not lstat'd", EC,
+     '    lstat_dirs(os.path.dirname(a.list), (), "--list\'s directory")\n', ""),
+    ("R34 N3 the hpss --list directory not lstat'd", EH,
+     '    ec.lstat_dirs(os.path.dirname(a.list), (), "--list\'s directory")\n', ""),
+    ("R35 N3 the hpss --dest realpath()ed before its lexical fence", EH,
+     '    ec.fence(dest, protected, "--dest", resolve=False)        # lexically first',
+     '    ec.fence(dest, protected, "--dest")        # lexically first'),
+    ("R36 N3 --out realpath()ed before its existence check", ECL,
+     'ec.fence(plain(a.out, "--out"), protected, "--out", resolve=False)', 'ec.fence(plain(a.out, "--out"), protected, "--out")'),
+    ("R37 N3 the copy's --list realpath()ed before its O_NOFOLLOW open", EC,
+     '    fence(a.list, protected, "--list", resolve=False)', '    fence(a.list, protected, "--list")'),
+    ("P6 any name accepted", S, 'NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")', 'NAME = re.compile(r"^.+$")'),
+]
+
+
+def mirror(root):
+    dst = root / "repo"
+    for rel in (REL, CVREL):
+        (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(REPO / rel, dst / rel, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt", "read-*"))
+    (dst / PROTECTED_SOURCE).parent.mkdir(parents=True)
+    shutil.copy(REPO / PROTECTED_SOURCE, dst / PROTECTED_SOURCE)
+    shutil.copy(REPO / ".git", dst / ".git") if (REPO / ".git").is_file() else os.symlink(REPO / ".git", dst / ".git")
+    os.symlink(REPO / "nd-unfolding", dst / "nd-unfolding")
+    return dst / REL
+
+
+def run(pkg):
+    env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
+    fails, tails, ok = [], [], True
+    for suite in SUITES:
+        t = subprocess.run(["nice", "-n", "19", sys.executable, "-B", str(pkg / suite)], capture_output=True, text=True,
+                           timeout=1800, env=env)
+        ok = ok and t.returncode == 0
+        fails += [l.split(" (")[0] for l in t.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))]
+        tails += ["%s %s" % (suite, " ".join(l for l in t.stderr.splitlines() if l.startswith(("Ran ", "OK", "FAILED"))))]
+    return ok, "; ".join(fails + tails)
+
+
+def one(tmp, i, mutant):
+    name, rel, old, new = mutant
+    pkg = mirror(tmp / ("m%d" % i))
+    try:
+        f = pkg / rel
+        src = f.read_text()
+        if src.count(old) != 1:
+            return name, None, "NOT APPLIED (%d matches)" % src.count(old)
+        f.write_text(src.replace(old, new))
+        p = subprocess.run([sys.executable, "-B", str(pkg / "fill_pins.py")], capture_output=True, text=True)
+        if p.returncode != 0:
+            return name, None, "NOT APPLIED (fill_pins rc %d: %s)" % (p.returncode, p.stderr.strip()[-200:])
+        return (name,) + run(pkg)
+    finally:
+        shutil.rmtree(tmp / ("m%d" % i))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", type=Path, default=HERE / "mutants-ensemble-copy.txt")
+    ap.add_argument("--only", nargs="+", help="run only these mutants (their first token, e.g. C1)")
+    a = ap.parse_args(argv)
+    chosen = [m for m in MUTANTS if not a.only or m[0].split()[0] in a.only]
+    if a.only and len(chosen) != len(set(a.only)):
+        ap.error("--only names %s, which are not mutants" % sorted(set(a.only) - {m[0].split()[0] for m in chosen}))
+    head = subprocess.run(["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
+    st = subprocess.run(["git", "-C", str(HERE), "status", "--porcelain", "--", "."], capture_output=True, text=True,
+                        check=True)
+    only = " only=%s" % " ".join(a.only) if a.only else ""
+    lines, survived = ["HEAD %s package porcelain=[%s]%s" % (head.stdout.strip(), st.stdout.strip(), only)], 0
+    with tempfile.TemporaryDirectory(prefix="enscopy-mut-") as tmp:
+        tmp = Path(tmp)
+        ok, info = run(mirror(tmp / "base"))
+        lines.append("BASELINE %s  %s" % ("PASS" if ok else "FAIL", info))
+        print(lines[-1], flush=True)
+        if not ok:
+            a.out.write_text("\n".join(lines) + "\n")
+            return 2
+        for i, m in enumerate(chosen):
+            name, ok, info = one(tmp, i, m)
+            survived += ok is not False
+            lines.append("%s: %s  %s" % (name, "NOT APPLIED" if ok is None else "SURVIVED" if ok else "killed", info))
+            print(lines[-1], flush=True)
+    lines.append("mutants=%d survived_or_unapplied=%d" % (len(chosen), survived))
+    a.out.write_text("\n".join(lines) + "\n")
+    print(lines[-1])
+    return 1 if survived else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

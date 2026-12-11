@@ -1,0 +1,45 @@
+Read b2-a2-r1 (codex-school, gpt-6.2-sol, high): VERDICT REVISE, 5 MAJOR + 2 MINOR, no BLOCKER. Every finding is
+fixed in 21a2dd4b2 (tests + mutants named there); configs regenerated and the pilot connect refilled after it.
+
+MAJOR 1  P11 can pass while the step runs differently (sys.path[0]; argument-dependent launcher; link retargeted)
+  FIXED. The probe takes the tool's script directory and puts it first on sys.path (it refuses unless -c's sys.path[0]
+  is the cwd entry), and groups by it. A foreign python's realpath is resolved once at P11 and the step runs that file
+  (cfg["_p11_resolved"]). Tests: test_p11_imports_from_the_tools_directory_not_the_working_directory,
+  test_the_step_runs_the_interpreter_p11_resolved_even_if_its_link_moves. Mutants: A2_PROBE_SCRIPT_DIR_IGNORED,
+  A2_STEP_RUNS_UNRESOLVED_PYTHON, A2_PROBE_UNRESOLVED.
+  RESIDUAL (stated in section 9): a native launcher inside our own env that behaves differently for -c and a script.
+  It needs a writer in josephrb's home conda env, the same class as cov2d's accepted Q3 residual.
+MAJOR 2  the import inventory misses reachable lazy imports; submodules; section 9 overstated it
+  FIXED. TestProbeImports now follows calls from the tool into its closure (bare names and module.attr), excludes
+  __main__ blocks, and requires full dotted names. Today it reaches only numpy, ROOT and uproot. The sklearn,
+  xgboost, lightgbm and omnifold imports are unreachable (_make_bkg_classifier; main). A synthetic test pins the
+  walk. uproot's pin is its own test, so the scan alone kills A2_CEXACT_PROBE_WITHOUT_UPROOT and
+  A2_PATCH_PROBE_WITHOUT_ROOT. Section 9 states the scope.
+  RESIDUAL: a call by a computed getattr name; a 'from X import Y' where Y is a submodule that X does not import.
+  load_config's free-form probe_imports is bound by the generator tests (TestEndpointChain asserts each generated
+  step's list equals mk.PROBE).
+MAJOR 3  PYTHONPYCACHEPREFIX (and other PYTHON* settings) reach the foreign env
+  FIXED. A foreign step keeps no PYTHON* variable but PYTHONNOUSERSITE=1; SCRUB adds PYTHONPYCACHEPREFIX and
+  PYTHONSAFEPATH for every step (a config may not restore them: P9). Test:
+  test_a_foreign_step_gets_no_python_variable_but_nousersite. Mutants: A2_FOREIGN_STARTUP_VARS_KEPT,
+  A2_PYCACHEPREFIX_NOT_SCRUBBED. Probe timeout 600 -> 300 s; section 9 states the bound.
+MAJOR 4  the cap is priced from different bytes than the connect pins; the pilot pins no spent row
+  FIXED. pilot_par and spent_s read each evidence file once; the connect pins the sha of the bytes parsed. The pilot
+  connect pins the spent row it was priced on. Tests: test_the_pins_are_the_bytes_that_were_priced (both phases; the
+  files change right after the read), test_the_pilot_connect_pins_the_spent_receipt. Mutants: A2_EVIDENCE_REHASHED,
+  A2_PILOT_SPENT_NOT_PINNED.
+MAJOR 5  a signed ElapsedRaw; a pilot not on one node; one job in two spent receipts
+  FIXED. The pilot's ElapsedRaw must be digits, its AllocTRES node=1; a JobID repeated across SPENT_RECEIPTS refuses.
+  Tests: test_a_signed_pilot_elapsed_refuses, test_a_pilot_not_on_one_node_refuses,
+  test_one_job_in_two_spent_receipts_is_refused. Mutants: A2_PILOT_ELAPSED_SIGN_OK, A2_PILOT_NODES_UNCHECKED,
+  A2_SPENT_DUPLICATE_OK.
+MINOR 1  mutant kills establish less than their names; receipts were at 42e6f668
+  FIXED as above (the uproot pin split out). The generated-plan test's runtime part uses FAKE_TOOL by design; the real
+  PyROOT and uproot imports are the real-chain receipts' (realchain-a2-20261210, rerun on the fixed driver as
+  realchain-a2b-20261210, PASS). The receipt run is redone at the final head.
+MINOR 2  the log-line receipt counts one read and writes another; the printed command does not quote the log path
+  FIXED. One grep read: the receipt's line is the match that was checked (it must equal the line exactly). The command
+  prints the path with %q. Test: test_the_recorded_command_replays_for_a_log_path_with_a_space. Mutant:
+  R5L_LOG_PATH_UNQUOTED; R5L_LINE_COUNT_UNCHECKED and R5L_SUBSTRING_MATCH re-pointed.
+Also noted by the reader, and stated in section 9: numpy changed with uproot in the version receipt (the NERSC pair),
+so the receipt shows the digests unchanged across the pair. Which ROOT header fields differ was not checked.

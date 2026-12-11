@@ -1,0 +1,3 @@
+[1] rc11: 38 files match its SHA256SUMS (e3f0833f3d928929...)
+[2] replay: minerva-omnifold-article-release-rc12.tar.gz ce1b58595bd0b49f..., named by RC12-SHA256SUMS.txt; replaces replay/minerva-omnifold-article-release-rc11.tar.gz, replay/RC11-SHA256SUMS.txt
+[3] /Users/josephbailey/codex-reports/note-measurement/zenodo-draft/package-rc12: 32 rc11 files byte for byte (14 of them renamed), 3 npz with keys renamed, README.md and the replay pair replaced; SHA256SUMS 21f3cfad0bf275ef563f308f69c35404c4619b93854eaac5e692f7402b17b628

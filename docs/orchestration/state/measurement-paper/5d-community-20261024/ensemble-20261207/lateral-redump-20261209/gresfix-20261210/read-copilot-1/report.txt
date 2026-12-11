@@ -1,0 +1,6 @@
+- **MAJOR — `run_latredump.py:769`:** The guard skips an empty GPU launcher. Passing `--srun-gpu-json '[]'` is accepted, and `waves()` then launches each command without `srun` or `--gres=none`. The test explicitly accepts this case, and no mutant exercises it, so a GPU-node run can bypass the safeguard.
+- **MAJOR — `check_packing.py:85-90`:** Missing waves in a FAILED or CANCELLED job are treated as “not reached.” If such a job has one complete packed wave, `checked > 0` and `ok` remains true, so the checker exits 0 and prints `PACKING PASS` despite the incomplete failed run. No test covers that outcome.
+- **MINOR — `check_packing.py:91-94`:** A fetch during wave startup can report a partial-wave failure: `waves()` starts children sequentially, so sacct may show only the first step before the remaining lanes are launched. This is a transient false failure, not a false pass.
+
+The default launcher is shared by the main and repeat passes, and the tests check logged invocations for their steps; the dump launcher is separate as described. The sacct parser handles `Unknown` starts as failures and ignores batch/extern rows. **Verdict: NOT READY.**
+

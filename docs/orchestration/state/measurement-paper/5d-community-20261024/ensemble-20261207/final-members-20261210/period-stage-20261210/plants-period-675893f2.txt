@@ -1,0 +1,15 @@
+OK   baseline                             rc=0 RESULT: CLEAR
+OK   table sha edited                     rc=3 RESULT: NOT CLEAR (2 finding(s))
+OK   bkg swapped for MP-1 lat_zero_bkg    rc=3 RESULT: NOT CLEAR (2 finding(s))
+OK   D moved                              rc=3 RESULT: NOT CLEAR (2 finding(s))
+OK   S on a protected tree                rc=3 RESULT: NOT CLEAR (2 finding(s))
+OK   tar md5 off record                   rc=3 RESULT: NOT CLEAR (1 finding(s))
+OK   member changed                       rc=3 RESULT: NOT CLEAR (1 finding(s))
+OK   carried stage_one edited             rc=3 RESULT: NOT CLEAR (1 finding(s))
+OK   meta reads a protected file          rc=3 RESULT: NOT CLEAR (1 finding(s))
+OK   RCMD timeout raised                  rc=3 RESULT: NOT CLEAR (1 finding(s))
+OK   unpinned baseline (pins current)
+OK   script edited, driver NOT re-pinned rc=3
+OK   spec commit without the spec rc=3
+OK   prot 35 lines rc=3
+PLANTS: ALL TRIPPED (0 problems)

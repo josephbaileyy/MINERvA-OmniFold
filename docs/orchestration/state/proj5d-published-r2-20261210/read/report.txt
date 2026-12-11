@@ -1,0 +1,21 @@
+TASK 1: CONFIRMED
+
+1. My independently derived densities match `ours-per-bin.json` in all **205 reported bins**. The maximum relative difference is \(6.55\times10^{-14}\), with **0** above \(10^{-9}\).
+2. Against the supplied published text table, the median of ours/published − 1 is **+0.3350%** and the median absolute difference is **2.4850%**. The maximum is **41.5505% low** at \(p_T=[0,0.075)\), \(p_\parallel=[40,60)\) GeV/c. Of the 205 bins, **103**, **142**, and **180** are within **2.5%**, **5%**, and **10%**, respectively. The integrals are **\(3.06495544\times10^{-38}\)** ours and **\(3.03879058\times10^{-38}\)** published in cm²/nucleon, a ratio of **1.00861029**. These statistics use the text table’s values. The lane JSON’s `pub` values differ from them by up to **0.351%**.
+3. I read the formula as assigning each row \(10^4w_{\rm unfolded}/(c_f\Phi_{p_T(f)}N\,\mathrm{POT})\) cm²/nucleon in a valid fine cell \(f\). The fine-cell volume cancels when converting the five-dimensional density to a row contribution. I summed these contributions by truth \(p_T,p_\parallel\) on the published edges, then divided by the published bin area. Rebinning the five truth coordinates independently matched every saved fine-cell index and reproduced the **10,694** nonzero fine-cell cross sections to a maximum relative difference of **\(1.93\times10^{-14}\)**. Zero cells matched too.
+4. No rows were outside the published muon grid or in masked fine cells. The 19 unreported bins had zero yield. Hadronic underflows removed **2,801** rows carrying **651.984 of 6,546,895.126** in unfolded weight, or **0.009959%** overall. The loss is concentrated in some bins. At \(p_T=[0,0.075)\), \(p_\parallel=[20,40)\) GeV/c, 386 omitted rows carry **28.37%** of the bin’s pre-mask unfolded weight.
+
+TASK 2: PARTLY
+
+1. Both collectors require finite truth values for \(E_{\rm avail},q_3,W\), a condition absent from the quoted published signal. Neither collector applies a hadronic threshold or topology cut. `collect_truth_denom_nd` checks finite observables, valid weight, and muon phase space before appending the extra axes (lines **381–391**). `collect_signal_nd` checks weights and finite truth observables, then records truth and reco acceptance separately (lines **488–512**, **516**, **528**). The export consists of `pass_truth` rows.
+2. All three hadronic axes span **0–100 GeV**. There were **0** \(E_{\rm avail}\) underflows, **1,327** \(q_3\) underflows carrying **0.004411%** of total unfolded weight, and **1,474** \(W\) underflows carrying **0.005548%**. Every underflow was a finite **−9999** sentinel. The two underflow sets were disjoint, and there were no overflows.
+3. The note gives \(\theta_\mu<20^\circ\), \(1.5<p_\parallel<60\) GeV/c, \(p_T\le4.5\) GeV/c, and a tracker fiducial volume with \(5980<z<8422\) mm and an 850 mm apothem (`sec2_datasets.tex`, lines **35–39**). Every saved row satisfies the muon bounds. The largest angle inferred from \(p_T,p_\parallel\) is **19.9999979°**. The available arrays contain no vertices to verify the fiducial cut.
+
+TASK 3: CONFIRMED
+
+1. The fine intervals **[0.07, 0.15)**, **[0.25, 0.33)**, and **[0.47, 0.55)** straddle the published edges **0.075**, **0.325**, and **0.475** GeV/c, respectively. They feed one-based published \(p_T\) bin pairs **(1, 2)**, **(4, 5)**, and **(6, 7)**. Both sides contain rows in all 16 \(p_\parallel\) bins, for **96 affected reported bins**. The edge record gives the same mapping in zero-based indices (lines **8–12**).
+2. Per-row placement exactly rebins the saved weighted rows. The correction is exact for the underlying yield if the unfolded weights describe the distribution within each fine cell and the cell’s completeness applies separately on both sides of the split. Saved completeness ranges from **0.999590 to 1.000367** in valid cells, so I used the saved values. The method excerpt states \(c\equiv1\) (line **175**).
+
+**Blockers**
+
+The supplied excerpts omit the phase-space helper and upstream fiducial selection, and the arrays cannot show how many events were rejected before export for nonfinite truth values. The saved completeness arrays also cannot verify completeness separately on each side of a split cell.

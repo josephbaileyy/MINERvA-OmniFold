@@ -3777,13 +3777,32 @@ class SubstitutionFenceS1(unittest.TestCase):
                          "inventory rows no longer in NEITHER (removed, renamed, hooked or fenced): update "
                          "tests/s1_neither_inventory.tsv")
         self.assertEqual(collections.Counter(inventory.values()),
-                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 122}),
+                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 130}),
                          "the inventory's composition moved: review the change, then re-pin it with its cause")
         # 340 -> 330 on 2026-12-01: Lane A round 4 (family A4c, DECISION-20261201-lane-a4-compaction.md) moved the
         # 10 OUT-OF-SCOPE launchers under pet/runtime_runs/20260910 and pet/source_audit_runs/20260910* to the
         # evidence tag evidence/lane-a4-2026-12-01-6717315f. A scope change, not a reclassification: their rows left
         # tests/s1_neither_inventory.tsv with them, and OUT-OF-SCOPE went 132 -> 122.
-        self.assertEqual(len(neither), 330,
+        # 330 -> 331 on 2026-12-09: nd-unfolding/sbatch_fs2.sh (the fix study's step (ii) runner, PR #1941) was added and
+        # classified OUT-OF-SCOPE in tests/s1_neither_inventory.tsv: it writes only under its required $OUT argument.
+        # OUT-OF-SCOPE went 122 -> 123.
+        # 331 -> 333 on 2026-12-09: fix study step (iii) (STEP3-INTERFACE-SPEC.md, the compute-director's ruling (b))
+        # added two derived launchers, sbatch_pfb_s.sh and pfb_s_smoke_prep.sh, each reviewed and OUT-OF-SCOPE like
+        # its bound parent (rows in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 123 -> 125.
+        # 333 -> 334 on 2026-12-10: fix study step (iii)'s stage copy (STEP3-INTERFACE-SPEC-ERRATUM-2.md) added the
+        # derived launcher pfb_s_copy_launch.sh, reviewed and OUT-OF-SCOPE like its bound parent pfb_copy_launch.sh
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 125 -> 126.
+        # 334 -> 335 on 2026-12-10: fix study step (iii)'s ONE rerun (the compute-director's ruling, after job 62947303
+        # read INCOMPLETE) added the derived launcher sbatch_pfb_s_rerun.sh, reviewed and OUT-OF-SCOPE like its bound
+        # parent sbatch_pfb_s.sh (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 126 -> 127.
+        # 335 -> 336 on 2026-12-10: fix study step (iv)'s T0 job (STEP4-T0-INTERFACE-SPEC.md, AMENDMENT-1) added the
+        # derived job sbatch_fs4_t0.sh, reviewed and OUT-OF-SCOPE like its bound parent sbatch_fd_stab.sh
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 127 -> 128.
+        # 336 -> 337 on 2026-12-10: fix study step (iv)'s T1 prep-cost probe (the compute-director's direction to measure prep's threading before the T1 runner) added sbatch_fs4_t1_prep_probe.sh, reviewed and OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 128 -> 129.
+        # 337 -> 338 on 2026-12-10: fix study step (iv)'s P1 read-only probe launcher (STEP4-T0-INTERFACE-SPEC.md section 5) added fs4_p1_launch.sh, reviewed and OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 129 -> 130.
+        self.assertEqual(len(neither), 338,
                          "if this moved, a launcher was added or removed and needs classifying as "
                          "hooked, fenced, or explicitly out of scope. The reviewed compaction moved "
                          "47 unreferenced launchers to the evidence tag; exact inventory sha256 "
@@ -3824,12 +3843,29 @@ class SubstitutionFenceS1(unittest.TestCase):
         #     - 10           = OUT-OF-SCOPE launchers removed 2026-12-01 with family A4c, to the evidence tag
         #                      evidence/lane-a4-2026-12-01-6717315f (DECISION-20261201-lane-a4-compaction.md)
         #     = 350
+        #     + 1            = nd-unfolding/sbatch_fs2.sh, added 2026-12-09 (PR #1941) and classified OUT-OF-SCOPE
+        #                      in tests/s1_neither_inventory.tsv
+        #     + 2            = classified OUT-OF-SCOPE on 2026-12-09: fix study step (iii)'s derived launchers
+        #                      sbatch_pfb_s.sh and pfb_s_smoke_prep.sh (rows in tests/s1_neither_inventory.tsv)
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-10: fix study step (iii)'s derived copy launcher
+        #                      pfb_s_copy_launch.sh (STEP3-INTERFACE-SPEC-ERRATUM-2.md; row in tests/s1_neither_inventory.tsv)
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-10: fix study step (iii)'s rerun launcher
+        #                      sbatch_pfb_s_rerun.sh (step3/rerun/README.md; row in tests/s1_neither_inventory.tsv)
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-10: fix study step (iv)'s derived T0 job sbatch_fs4_t0.sh
+        #                      (STEP4-T0-INTERFACE-SPEC.md, AMENDMENT-1; row in tests/s1_neither_inventory.tsv)
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-10: sbatch_fs4_t1_prep_probe.sh
+        #                      (fix study step (iv)'s T1 prep-cost probe (the compute-director's direction to measure prep's threading before the T1 runner); row in tests/s1_neither_inventory.tsv)
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-10: fs4_p1_launch.sh
+        #                      (fix study step (iv)'s P1 read-only probe launcher (STEP4-T0-INTERFACE-SPEC.md section 5); row in tests/s1_neither_inventory.tsv)
+        #     = 358
         REVIEWED_LAUNCHER_FAMILY = 216
         UNEXPLAINED_EXCESS = 12
         CLASSIFIED_SINCE = 132
         REMOVED_WITH_A4C = 10
+        CLASSIFIED_AFTER_A4C = 8
         self.assertEqual(len(hooked) + len(fenced) + len(both) + len(neither),
-                         REVIEWED_LAUNCHER_FAMILY + UNEXPLAINED_EXCESS + CLASSIFIED_SINCE - REMOVED_WITH_A4C,
+                         REVIEWED_LAUNCHER_FAMILY + UNEXPLAINED_EXCESS + CLASSIFIED_SINCE - REMOVED_WITH_A4C
+                         + CLASSIFIED_AFTER_A4C,
                          "216 LAUNCHERS = the pre-compaction 263 minus the reviewed 47-path "
                          "unreferenced-launcher family, plus a 12-file excess that is MEASURED AND "
                          "UNEXPLAINED. If this moved, either the excess changed -- which needs "

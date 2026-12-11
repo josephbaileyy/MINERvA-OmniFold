@@ -13,6 +13,7 @@ import contextlib
 import os
 import platform
 import socket
+import subprocess
 import sys
 import tempfile
 import textwrap
@@ -93,6 +94,9 @@ FAKE_TOOL = textwrap.dedent('''
         sys.exit(5)
     elif mode == "envdump":
         print(json.dumps({"atime_changed": [], "env": {k: v for k, v in os.environ.items() if k.startswith("PYTHON")}}))
+    elif mode == "whoami":
+        print(json.dumps({"atime_changed": [], "executable": os.path.realpath(sys.executable),
+                          "env": {k: v for k, v in os.environ.items() if k.startswith("PYTHON")}}))
     else:   # cexact
         out = arg("--out")
         verdict = sc.get("verdict", "EQUAL")
@@ -155,7 +159,10 @@ def make_s8(d, sc):
 
 class Rig:
     def __init__(self, scenario=None):
-        self.root = Path(tempfile.mkdtemp()).resolve()
+        # the director (2026-12-09): a bare mkdtemp leaked one dir per Rig; the TemporaryDirectory is removed when the
+        # Rig is collected (and at interpreter exit at the latest)
+        self._td = tempfile.TemporaryDirectory(prefix="eav139-rig-", ignore_cleanup_errors=True)
+        self.root = Path(self._td.name).resolve()
         r = self.root
         self.ns = r / "ns"
         for d in ("out", "deploy"):
@@ -176,6 +183,9 @@ class Rig:
 
     def cfg(self, steps, pilot=True):
         ns = str(self.ns)
+        for st in steps:                # AMENDMENT 2: every tool step names its probe imports (stdlib json in the rig)
+            if st.get("kind") == "tool":
+                st.setdefault("probe_imports", ["json"])
         return {"schema": "eavail139-b2/1", "pilot": pilot, "python": os.path.realpath(sys.executable),
                 "python_version": platform.python_version(), "compute_host_prefix": "nid",
                 "pscratch_root": str(self.root), "ns": ns, "out": f"{ns}/out",
@@ -184,6 +194,23 @@ class Rig:
                 "protected_list_sha256": sha(self.pl), "root_opener": "ROOT",
                 "code": {str(self.tool): sha(self.tool)}, "steps": steps, "env": {},
                 "endpoint": "E", "env_prefix": str(self.root / "env")}
+
+    def foreign_env(self, name="cxenv", wrapper=False):
+        """AMENDMENT 2: a second env whose python binary lies inside it (venv --copies; the base's site packages, so
+        numpy imports) with a conda-meta listing. wrapper=True makes bin/python a script that execs the base python,
+        so the interpreter that runs is not the configured one."""
+        d = self.root / name
+        subprocess.run([sys.executable, "-m", "venv", "--copies", "--without-pip", "--system-site-packages", str(d)],
+                       check=True)
+        (d / "conda-meta").mkdir()
+        for n in ("numpy-1.26.4-py310.json", "uproot-5.6.9-py310.json"):
+            (d / "conda-meta" / n).write_text("{}")
+        py = d / "bin" / "python"
+        if wrapper:
+            py.unlink()
+            py.write_text(f"#!/bin/sh\nexec {os.path.realpath(sys.executable)} \"$@\"\n")
+            py.chmod(0o755)
+        return str(py), str(d)
 
     def env_sha(self):
         return hashlib.sha256(("\n".join(sorted(os.listdir(self.root / "env" / "conda-meta"))) + "\n").encode()).hexdigest()
@@ -942,6 +969,16 @@ class TestEndpointChain(unittest.TestCase):
         base = r.cfg([])
         cfg.update({k: base[k] for k in ("python", "python_version", "env_prefix", "compute_host_prefix")})
         cfg["pscratch_root"] = str(r.root)
+        # AMENDMENT 2: the plan names C-EXACT's own interpreter and every tool's probe imports
+        tools = {x["name"]: x for x in cfg["steps"] if x["kind"] == "tool"}
+        self.assertEqual({n: (x.get("python"), x.get("python_env_prefix"), x["probe_imports"]) for n, x in tools.items()},
+                         {"patch-E": (None, None, mk.PROBE["patch"]), "check": (None, None, mk.PROBE["patch"]),
+                          "cexact-E": (mk.CX_PYTHON, mk.CX_ENV_PREFIX, mk.PROBE["cexact"])})
+        # repointed like the NERSC roots: C-EXACT's env is a rig venv (numpy and uproot import from the base, as its
+        # probe list asks); the rig's python has no ROOT, so the patch's probe keeps numpy only
+        tools["cexact-E"]["python"], tools["cexact-E"]["python_env_prefix"] = r.foreign_env()
+        for n in ("patch-E", "check"):
+            tools[n]["probe_imports"] = ["numpy"]
         self.assertEqual([s["kind"] for s in cfg["steps"]],
                          ["verify", "consume", "consume", "cnull", "bkgrec", "tool", "tool", "tool"])
         rc, out = said(lambda: job.main([r.write_cfg(cfg)], env=r.env(), host=HOST))
@@ -963,6 +1000,174 @@ class TestEndpointChain(unittest.TestCase):
                          ["verify-E", "consume-npz-E", "consume-bkg-E", "cnull-E", "bkg-E", "patch-E", "cexact-E"])
         self.assertTrue(r.cfs.is_file())
 
+
+
+class TestAmendment2(unittest.TestCase):
+    """AMENDMENT 2 (the director, 2026-12-10; pilot 62948219 STOPped in C-EXACT on "No module named 'uproot'"): a tool
+    step may run under its own interpreter in its own env, and P11 imports every tool's probe list on the node before
+    step 1."""
+
+    def tool(self, r, name="t", argv=("whoami",), **kw):
+        return dict({"name": name, "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.ns / "deploy"),
+                     "argv": list(argv)}, **kw)
+
+    def test_p11_a_module_the_interpreter_lacks_refuses_before_any_step(self):
+        r = Rig()
+        rc, out = said(lambda: r.run([r.verify_step(), self.tool(r, probe_imports=["json", "no_such_module_b2x"])]))
+        self.assertEqual(rc, job.PREFLIGHT, out)
+        self.assertIn("P11", out)
+        self.assertIn("no_such_module_b2x", out)
+        self.assertEqual(os.listdir(r.ns / "out"), [])          # refused before out/ is touched: no step ran
+
+    def test_p11_records_each_interpreter_and_its_modules(self):
+        r = Rig()
+        py, prefix = r.foreign_env()
+        steps = [self.tool(r, "a", probe_imports=["json"]),
+                 self.tool(r, "b", probe_imports=["numpy"], python=py, python_env_prefix=prefix)]
+        rc, out = said(lambda: r.run(steps))
+        self.assertEqual(rc, 0, out + r.stop())
+        pf = json.loads((r.ns / "out" / "preflight.json").read_text())
+        got = {x["python"]: (x["steps"], sorted(x["modules"])) for x in pf["tool_pythons"]}
+        self.assertEqual(got, {os.path.realpath(sys.executable): (["a"], ["json"]), py: (["b"], ["numpy"])})
+        import numpy
+        self.assertEqual([x for x in pf["tool_pythons"] if x["python"] == py][0]["modules"]["numpy"], numpy.__version__)
+        self.assertIn(f"[b2] P11 {py}", out)
+
+    def test_a_step_with_its_own_python_runs_under_it_without_the_drivers_pythonpath(self):
+        r = Rig()
+        py, prefix = r.foreign_env()
+        inside = r.root / "env" / "lib"
+        inside.mkdir()
+        os.environ["PYTHONPATH"] = str(inside)                  # a search path of the driver's env (P9 allows it)
+        try:
+            rc = r.run([self.tool(r, "own", python=py, python_env_prefix=prefix), self.tool(r, "drv")])
+        finally:
+            del os.environ["PYTHONPATH"]
+        self.assertEqual(rc, 0, r.stop())
+        own = json.loads((r.ns / "out" / "own.stdout.txt").read_text())
+        drv = json.loads((r.ns / "out" / "drv.stdout.txt").read_text())
+        self.assertEqual(own["executable"], os.path.realpath(py))
+        self.assertEqual(drv["executable"], os.path.realpath(sys.executable))
+        self.assertNotIn("PYTHONPATH", own["env"])
+        self.assertEqual(drv["env"].get("PYTHONPATH"), str(inside))
+
+    def test_p11_imports_from_the_tools_directory_not_the_working_directory(self):
+        """read b2-a2-r1: script mode puts the script's directory first, not the cwd; the probe must do the same"""
+        r = Rig()
+        wd = r.root / "wd"
+        wd.mkdir()
+        (wd / "b2x_cwd_only.py").write_text("")
+        rc, out = said(lambda: r.run([self.tool(r, tool_cwd=str(wd), probe_imports=["json", "b2x_cwd_only"])]))
+        self.assertEqual(rc, job.PREFLIGHT, out)
+        self.assertIn("b2x_cwd_only", out)
+        r2 = Rig()
+        (r2.tool.parent / "b2x_by_the_script.py").write_text("")
+        wd2 = r2.root / "wd"
+        wd2.mkdir()
+        rc, out = said(lambda: r2.run([self.tool(r2, tool_cwd=str(wd2), probe_imports=["json", "b2x_by_the_script"])]))
+        self.assertEqual(rc, 0, out + r2.stop())
+
+    def test_p11_imports_its_own_modules_only_after_the_path_is_the_scripts(self):
+        """read b2-a2-r2: a json.py in the cwd (not by the script) must not be what the probe imports"""
+        r = Rig()
+        wd = r.root / "wd"
+        wd.mkdir()
+        (wd / "json.py").write_text("raise ImportError('the cwd json.py was imported')\n")
+        rc, out = said(lambda: r.run([self.tool(r, tool_cwd=str(wd), probe_imports=["json"])]))
+        self.assertEqual(rc, 0, out + r.stop())
+
+    def test_a_foreign_step_gets_no_python_variable_but_nousersite(self):
+        """read b2-a2-r1: PYTHONPYCACHEPREFIX (and any PYTHON* setting) never reaches a foreign env; the driver's own
+        steps lose the scrubbed ones only"""
+        r = Rig()
+        py, prefix = r.foreign_env()
+        cache = r.root / "pyc"
+        cache.mkdir()
+        set_ = {"PYTHONPYCACHEPREFIX": str(cache), "PYTHONWARNINGS": "ignore", "PYTHONSAFEPATH": "1"}
+        os.environ.update(set_)
+        try:
+            rc = r.run([self.tool(r, "own", python=py, python_env_prefix=prefix), self.tool(r, "drv")])
+        finally:
+            for k in set_:
+                del os.environ[k]
+        self.assertEqual(rc, 0, r.stop())
+        own = json.loads((r.ns / "out" / "own.stdout.txt").read_text())["env"]
+        drv = json.loads((r.ns / "out" / "drv.stdout.txt").read_text())["env"]
+        self.assertEqual(own, {"PYTHONNOUSERSITE": "1"})
+        self.assertNotIn("PYTHONPYCACHEPREFIX", drv)
+        self.assertNotIn("PYTHONSAFEPATH", drv)
+        self.assertEqual(drv.get("PYTHONWARNINGS"), "ignore")
+
+    def test_the_step_runs_the_interpreter_p11_resolved_even_if_its_link_moves(self):
+        """read b2-a2-r1: bin/python is a link; retargeted after P11 it must not change what the step runs"""
+        r = Rig()
+        py, prefix = r.foreign_env()
+        real = Path(prefix) / "bin" / "python-real"
+        os.rename(py, real)
+        os.symlink("python-real", py)
+        orig = job.subprocess.run
+        calls = []
+
+        def run(argv, *a, **kw):
+            calls.append(list(argv))
+            res = orig(argv, *a, **kw)
+            if "-c" in argv and os.path.islink(py):              # right after the probe: move the link elsewhere
+                os.unlink(py)
+                os.symlink(os.path.realpath(sys.executable), py)
+            return res
+        job.subprocess.run = run
+        try:
+            rc = r.run([self.tool(r, "own", python=py, python_env_prefix=prefix)])
+        finally:
+            job.subprocess.run = orig
+        self.assertEqual(rc, 0, r.stop())
+        own = json.loads((r.ns / "out" / "own.stdout.txt").read_text())
+        self.assertEqual(own["executable"], str(real))
+        self.assertTrue(any(c[0] == str(real) and "-c" in c for c in calls), calls)
+        self.assertTrue(any(c[0] == str(real) and str(r.tool) in c for c in calls), calls)
+
+    def test_p11_a_python_outside_its_env_refuses(self):
+        r = Rig()
+        _, prefix = r.foreign_env()
+        rc, out = said(lambda: r.run([self.tool(r, python=os.path.realpath(sys.executable), python_env_prefix=prefix)]))
+        self.assertEqual(rc, job.PREFLIGHT, out)
+        self.assertIn("is not inside its env", out)
+
+    def test_p11_an_interpreter_that_runs_another_python_refuses(self):
+        r = Rig()
+        py, prefix = r.foreign_env(wrapper=True)
+        rc, out = said(lambda: r.run([self.tool(r, python=py, python_env_prefix=prefix)]))
+        self.assertEqual(rc, job.PREFLIGHT, out)
+        self.assertIn("the probe ran", out)
+
+    def test_p10_a_foreign_env_joins_the_package_set(self):
+        r = Rig()
+        py, prefix = r.foreign_env()
+        rc = r.run([self.tool(r, python=py, python_env_prefix=prefix)])
+        self.assertEqual(rc, 0, r.stop())
+        pf = json.loads((r.ns / "out" / "preflight.json").read_text())
+        names = sorted(os.listdir(r.root / "env" / "conda-meta"))
+        more = sorted(os.listdir(Path(prefix) / "conda-meta"))
+        want = hashlib.sha256(("\n".join(names) + "\n" + f"# {prefix}\n" + "\n".join(more) + "\n").encode()).hexdigest()
+        self.assertEqual((pf.get("env_sha256"), pf.get("env_packages")), (want, len(names) + len(more)))
+        self.assertNotEqual(pf.get("env_sha256"), r.env_sha())        # the foreign env changes the set; prod must match it
+
+    def test_the_config_names_interpreters_on_tool_steps_only(self):
+        r = Rig()
+        py, prefix = r.foreign_env()
+        bad = [self.tool(r, probe_imports=[]), self.tool(r, probe_imports=["json", "json"]),
+               self.tool(r, probe_imports=["no space"]), self.tool(r, python=py),
+               self.tool(r, python_env_prefix=prefix), self.tool(r, python="rel/python", python_env_prefix=prefix),
+               dict(r.verify_step(), python=py, python_env_prefix=prefix), dict(r.verify_step(), probe_imports=["json"])]
+        for st in bad:
+            cfg = r.cfg([st])
+            rc, out = said(lambda: job.main([r.write_cfg(cfg)], env=r.env(), host=HOST))
+            self.assertEqual(rc, job.USAGE, (st, out))
+        st = self.tool(r)
+        cfg = r.cfg([st])
+        del cfg["steps"][0]["probe_imports"]
+        rc, out = said(lambda: job.main([r.write_cfg(cfg)], env=r.env(), host=HOST))
+        self.assertEqual(rc, job.USAGE, out)
 
 
 class TestReadA1R1(unittest.TestCase):
@@ -997,6 +1202,23 @@ class TestReadA1R1(unittest.TestCase):
         self.assertEqual(rc, job.PREFLIGHT)
         self.assertIn("related to a protected path", out)
         self.assertNotIn(str(r.prot), opened)
+
+    def test_b1_relative_operands_after_eq_or_colon_refuse(self):
+        """the pre-GO item 4 (2026-12-09): a relative protected path after '=' or ':' is seen by that parser alone (the
+        whole word resolves elsewhere and holds no absolute protected path); the step must refuse at pre-flight and the
+        protected file stay as it was"""
+        for form in ("--src={}", "x:{}"):
+            r = Rig()
+            cwd = str(r.ns / "deploy")
+            word = form.format(os.path.relpath(r.prot, cwd))
+            st = {"name": "t", "kind": "tool", "tool": str(r.tool), "tool_cwd": cwd, "argv": ["copy", word]}
+            before = os.stat(r.prot)
+            rc, out = self.said(lambda: r.run([st]))
+            self.assertEqual(rc, job.PREFLIGHT, (word, out))
+            self.assertIn("related to a protected path", out, word)
+            after = os.stat(r.prot)
+            self.assertEqual((r.prot.read_bytes(), after.st_mtime_ns, after.st_ino), (b"protected", before.st_mtime_ns,
+                                                                                    before.st_ino))
 
     def test_b1_protected_operands_in_any_spelling_refuse(self):
         def variants(r):
@@ -1661,6 +1883,23 @@ class TestReadA1R2(unittest.TestCase):
                 setattr(mod, name, f)
         self.assertEqual(rc, 0, r.stop())
         self.assertEqual(calls, [])
+
+class TestRigLeavesNoDirectory(unittest.TestCase):
+    def test_one_rig_lifecycle_leaves_the_temp_dir_empty(self):
+        """the director (2026-12-09): ~57,800 leaked rig dirs filled the laptop; a Rig built, run and dropped under a
+        private tempfile.tempdir must leave that dir empty"""
+        import gc
+        saved = tempfile.tempdir
+        with tempfile.TemporaryDirectory(prefix="eav139-noleak-") as private:
+            tempfile.tempdir = private
+            try:
+                r = Rig()
+                self.assertEqual(r.run(input_steps(r)), 0, r.stop())
+                del r
+                gc.collect()
+            finally:
+                tempfile.tempdir = saved
+            self.assertEqual(sorted(os.listdir(private)), [])
 
 
 if __name__ == "__main__":
