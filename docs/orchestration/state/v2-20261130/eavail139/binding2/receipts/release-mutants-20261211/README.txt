@@ -6,4 +6,10 @@ by name (subset.py.txt, run as: python3 -B subset.py BINDING_DIR TARGET OUT.json
   - two crash-shaped cases.
   All are fixed at 235aac85.
 - subset2 (at 235aac85): the 11 that subset1 did not kill: ratio 5/5, make 6/6 killed.
-- The fill subset (24) follows in fill.json when it completes.
+- subset3 (at 96a56b18): fill, 24 (the 18 release mutants and the 6 diag anchors moved by the release edit): 22/24
+  killed. Both misses were test defects, fixed at the next commit:
+  - RL_TOOL_UNPINNED survived because the test looped over RELEASE_FIXED, the list the mutant edits; the test now
+    names the ratio tool;
+  - RL_SPENT_DROPS_DIAG errored because the rig copied the diag row only through the mutated list.
+- subset4: those 2, both killed.
+Totals: ratio 11/11, make 15/15, fill 24/24 killed.
