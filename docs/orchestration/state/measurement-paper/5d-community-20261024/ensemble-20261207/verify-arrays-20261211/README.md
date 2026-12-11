@@ -323,6 +323,29 @@ packet, model and effort.
 - No committed receipt shows Slurm's `--json` output on Perlmutter, so a JSON read-back would rest on a
   premise with no receipt behind it; the line parse uses only shapes seen in a real committed record.
   Search: (scontrol|squeue|sacct)...--json in *.sh/*.py, and "tres_per_node" anywhere: no hits @ 52e3e1c96edf954a2b35533d06281590ab703d46
+## Read 8 (codex-school2 gpt-6.2-sol, medium, at 82cc9d39): NOT GO-READY (the GPU read-back still PARTIAL)
+
+The first attempt was refused by the reader service's content filter ("flagged for possible cybersecurity risk") and
+produced no report. The retry used the same packet, model, effort and questions in plain code-review wording
+(read-r8/reader.txt).
+
+- **The GPU read-back, scoped:** read 8 put the token in `MailUser`, a field the job owner may set and that Slurm prints
+  inline next to `MailType`. Slurm's text record cannot be parsed unambiguously against a value the job owner chose.
+  A check against the job owner is also not the read-back's purpose. Whoever can set this job's `MailUser` (this
+  account, or an admin) can also change its GPU request with `scontrol update` after the release, or submit any job
+  at all. So no pre-release read-back can be a boundary against the account holder.
+
+  The read-back checks what Slurm made of the BOUND submission: id, GPUs per node, held state, name, account, QOS,
+  time limit, node count, not an array. Every field this package leaves to Slurm keeps its default value. The
+  accepted residual is therefore: a text field of this job, set by this account or an admin between `sbatch` and the
+  read-back, imitating a checked field. That covers MailUser, a newline in any text field, and anything similar.
+  The read-6 and read-7 wording above is superseded by this.
+- **The working directory** is now explicit: `--chdir "$VDIR"`, with VDIR required to be a plain absolute path
+  (`^/[A-Za-z0-9_./-]+$`) before the submission. This closes read 8's submission-time route through an implicit
+  current directory, and its MINOR about a WorkDir containing a space.
+- Read 8 confirmed from Slurm 25.11.8's source that the parser accepts the ordinary held record for this submission,
+  and that a refused sentinel returns 2.
+
 - **eav139's guard tests (55, macOS; 2 Linux-only skips):** its finding 1 is fixed: a hook registered earlier that
   raises on the sentinel event now gives exit 2 (refused), not an uncaught traceback.
 

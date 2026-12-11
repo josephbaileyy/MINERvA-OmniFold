@@ -281,7 +281,9 @@ print("record parsed:", " ".join(f"{k}={kv[k]}" for k in CHECKED))' "$1" "$2" "$
 }
 NAMES=("${J}_$TAG")
 [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
-vj=$(sbatch --parsable --hold "${SB[@]}" -q debug -t "$TL" -J "${J}_$TAG" -o "$VDIR/job-%j.out" \
+# the job's WorkDir is set explicitly (read 8), never the login's current directory: a plain path without whitespace
+[[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+vj=$(sbatch --parsable --hold "${SB[@]}" -q debug -t "$TL" -J "${J}_$TAG" --chdir "$VDIR" -o "$VDIR/job-%j.out" \
      "$JOB" "$PW" "$M" "$CLS" "$VDIR") || stop "sbatch verify"
 if [[ ! $vj =~ ^[0-9]+$ ]]; then
   if [[ $vj =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]]; then
