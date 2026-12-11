@@ -1,0 +1,20 @@
+You are an independent second reader of a launch package for a physics analysis on NERSC (Perlmutter, Slurm). Read ONLY the files in this directory (in/). Do not run anything that writes, submits or connects; you may run python to inspect files. Give your report ONLY as your final message (do not write a report file).
+
+WHAT THE PACKAGE DOES (in/pkg/, README.md is the overview; run_arrays_a.py's module docstring is the contract):
+It runs one "class" of an ensemble, 175 "universes" members, as Slurm arrays. A laptop launcher (connect_arrays_a.sh) sends a login script (login_arrays_a.sh) over ssh. In debug mode, the login submits ONE debug-QOS smoke job that runs the table step plus 4 real members in a fresh debug PW. In submit mode it submits: a held "first" job (the table step), a main array (11 tasks x 16 members, afterok), and a repeat array (aftercorr; each element re-runs main task K's first member on another node, C-REPEAT). Every job runs sbatch_arrays_a.sh, which runs the driver run_arrays_a.py. The driver imports pilot/run_pilot.py (frozen, already run on NERSC). Members run the data wrapper ensemble_data.py (excerpts in in/ref/). After the arrays, class_manifest_arrays_a.py writes the manifest that class-verifier ensemble_class_verify.py (header excerpt in in/ref/) consumes. fetch_arrays_a.sh is a read-only fetch. check_packing_arrays_a.py checks a fetch. fill_arrays_a_pins.py writes the login's BOUND sha256 block and the launcher's script pins.
+The package is derived from a sibling package (ll5d-launch) that has had several reads. pkg/scripts-vs-ll5d.diff is the whole difference of the shell scripts and packing check from that sibling. Spend most effort on the DIFFERENCES and on the driver and hook.
+Governing spec excerpts: in/ref/declaration-excerpts.md (§1, §4-§7). Plan basis: in/ref/pilot-c-submit-verdict.txt.
+
+RULES THE PACKAGE MUST KEEP (from the director):
+1. Nothing reads under the staged root's .tape, nor any of the 36 cov2d-protected paths in the pinned fence (in/ref/fence.json), including a path embedded in an --opt=value or another word.
+2. The smoke runs REAL members (no dry run; ENS_DRY_RUN must be refused everywhere). It goes through the same entrypoint, job script and member command as production, at the SAME merge commit M as the submit. Its outputs stay in the debug PW, and production never reads a debug PW.
+3. The held GPU node-h (full time limits x tasks) stays within the plan's reservation and cap, and within half the iris balance. Every plan field is bound (no null) before M.
+4. Any failure path after the first sbatch cancels this run's jobs and only this run's jobs.
+5. Every member's verdict needs rc 0, a PASS run record, exactly its reference-named product, and its column and union side files. Nothing is retried or substituted.
+6. The class manifest and the repeats TSV must be accepted by ensemble_class_verify.py (its exact format), and must never name debug-PW outputs.
+
+QUESTION: is there any way this package, as written, submits or runs something wrong? For example: it spends more than it says; it runs unpinned code or a table other than the committed one; it reads a fenced or .tape path; it mixes debug and production; it fails open on a gate; it mis-packs member steps (each must be --gres=none, in waves of 4); it miscounts tasks or array ranges; it produces a manifest the verifier would refuse; or a fetch or packing check misjudges a run.
+
+FINAL MESSAGE FORMAT (plain text):
+VERDICT: BLOCK | FIX-BEFORE-SUBMIT | READY
+Then numbered findings, each with: severity (BLOCKER/MAJOR/MINOR), file:line, the concrete failure (inputs/state -> wrong outcome), and the fix. Quote the lines you rely on. Last, say what you did not check.

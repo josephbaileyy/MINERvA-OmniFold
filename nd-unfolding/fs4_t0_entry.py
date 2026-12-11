@@ -26,6 +26,12 @@ No bound file is edited. For one invocation this module rebinds names the bound 
   or under an original input or its directory (the FD-STAB queue's own lines), as named or with symlinks resolved; a
   listing by an unreadable descriptor refuses. Those strings are built here, never written here, and the list fails
   closed (each input named once, every entry absolute).
+* **The staged fine ratios** (the T0 fix of 2026-12-10). A generator F null (schema s5p-fine-ratio/1) names its
+  ``rho_npz`` on the cluster under an original root, so the bound ``s5p_truths.load_fine_rho`` would open an original
+  (job 62963719's six failures). ``ratio-relocation.json`` (pinned below) gives, per F null, the staged copy and its
+  sha256; ``s5p_truths.load_fine_rho`` is rebound to read the staged copy, whose sha256 must be the hypothesis file's
+  (the bound loader checks it). The hypothesis files are unchanged; their originals are read from them, never written
+  here. The staged ratio root is the third of ``opened_roots``, and every file opened under it is recorded.
 * **The truth control** runs under ``--audit-only``: the same hook, no rebinding, and a record of what it opened.
 
 The audit hook sees what Python opens (``open``, ``os.open``, ``np.load``); a file a C library opens itself is not
@@ -53,6 +59,8 @@ RELOCATION_SHA256 = "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab2
 FDSTAB_QUEUE = f"{PKG}/fd/receipts-stab-a1r/connect/queue.tsv"
 FDSTAB_QUEUE_SHA256 = "d391858c1f5f2655f9fbc9d38beff29d9a4ae830ea7b3cf9365a2d2f4958bfeb"
 STAGED_INPUTS = {"npz": "inputs/of_inputs_5d.npz", "bkg": "inputs/bkg_dump.npz"}  # under relocation's stage_root
+RATIO_RELOCATION = f"{PKG}/ensemble-20261207/fix-study-20261209/step4/t0-fix/ratio-relocation.json"
+RATIO_RELOCATION_SHA256 = "827679e265e38c70d75ee2a6e2bfcca6f833225000a90f59cbd9aadbcf155212"
 PROBE, S5E = "estimator_stability_probe.py", "s5e_candidate.py"
 PATH_EVENTS = {"open": 0, "os.scandir": 0, "os.listdir": 0, "glob.glob": 0, "os.chdir": 0}  # event: path arg index
 
@@ -99,14 +107,48 @@ def forbidden(rel: dict, queue_text: str) -> list[str]:
     return out
 
 
+def staged_ratios(repo: Path, forbid: list[str]) -> tuple[str, dict]:
+    """(the staged ratio root, {original rho_npz path: (staged path, sha256)}) from ratio-relocation.json. Fails
+    closed: each hypothesis file at its pin and of the fine schema, the staged copy's basename and sha256 its rho_npz's,
+    every staged path under the root, and the root under no original root."""
+    return ratio_map(json.loads(_pinned(repo, RATIO_RELOCATION, RATIO_RELOCATION_SHA256).read_text()), repo, forbid)
+
+
+def ratio_map(doc: dict, repo: Path, forbid: list[str]) -> tuple[str, dict]:
+    """staged_ratios on a ratio-relocation document (fs4-ratio-relocation/1)."""
+    root = doc["stage_root"].rstrip("/")
+    if not os.path.isabs(root) or os.path.normpath(root) != root or touches(root, forbid):
+        raise Refusal(f"the staged ratio root {root} is not an absolute path outside every original root")
+    out = {}
+    for f in doc["files"]:
+        hyp = json.loads(_pinned(repo, f["hypothesis"], f["hypothesis_sha256"]).read_text())
+        rho = hyp.get("rho_npz") or {}
+        if hyp.get("schema") != "s5p-fine-ratio/1" or not rho.get("path"):
+            raise Refusal(f"{f['hypothesis']} is not a fine ratio with a rho_npz")
+        staged = os.path.normpath(f["staged"])
+        if (os.path.dirname(staged) != root or os.path.basename(staged) != os.path.basename(rho["path"])
+                or f["sha256"] != rho["sha256"] or touches(staged, forbid)):
+            raise Refusal(f"{f['hypothesis']}: its staged rho_npz is not {root}/<its basename> at its sha256")
+        if rho["path"] in out:
+            raise Refusal(f"{f['hypothesis']}: a second entry for one rho_npz")
+        out[rho["path"]] = (staged, f["sha256"])
+    return root, out
+
+
 def roots(repo: Path) -> dict:
     """The staged paths a row must name and the original paths no row may touch, from the bound records."""
     rel = json.loads(_pinned(repo, RELOCATION, RELOCATION_SHA256).read_text())
     stage = rel["stage_root"].rstrip("/")
     forbid = forbidden(rel, _pinned(repo, FDSTAB_QUEUE, FDSTAB_QUEUE_SHA256).read_text())
+    ratio_root, ratios = staged_ratios(repo, forbid)
     return {"npz": f"{stage}/{STAGED_INPUTS['npz']}", "bkg": f"{stage}/{STAGED_INPUTS['bkg']}",
             "bank": rel["bank"][1].rstrip("/"), "detector_dir": rel["detector_dir"][1].rstrip("/"),
-            "forbid": forbid}
+            "ratios_root": ratio_root, "ratios": ratios, "forbid": forbid}
+
+
+def opened_roots(staged: dict) -> dict:
+    """The roots under which every opened file is recorded (meta["fs4"]["opened_roots"])."""
+    return {"bank": staged["bank"], "detector_dir": staged["detector_dir"], "ratios": staged["ratios_root"]}
 
 
 def under(path: str, root: str) -> bool:
@@ -153,8 +195,10 @@ def touches(p: str, forbid: list[str]) -> bool:
 
 def audit_hook(staged: dict, st: dict):
     """The audit hook: refuses any open, listing or chdir at or under an original root, and records into st["opened"]
-    every file opened under the staged bank and detector roots. It acts while st["live"] holds (default true): the
-    entry clears it when its runner returns, since an audit hook cannot be removed and a test process outlives it."""
+    every file opened under the staged bank, detector and ratio roots. It acts while st["live"] holds (default true):
+    the entry clears it when its runner returns, since an audit hook cannot be removed and a test process outlives it."""
+    recorded = [staged["bank"], staged["detector_dir"]] + ([staged["ratios_root"]] if staged.get("ratios_root") else [])
+
     def hook(event, args):
         if event not in PATH_EVENTS or not args or not st.get("live", True):
             return
@@ -168,7 +212,7 @@ def audit_hook(staged: dict, st: dict):
         if touches(p, staged["forbid"]):
             st["forbidden"].append([event, p])
             raise PermissionError(f"fs4: {event} of an original path is refused")
-        if event == "open" and (under(p, staged["bank"]) or under(p, staged["detector_dir"])):
+        if event == "open" and any(under(p, r) for r in recorded):
             st["opened"].add(p)
     return hook
 
@@ -207,8 +251,9 @@ def audit_only(argv: list[str], repo: Path) -> int:
         st["live"] = False
         record.write_text(json.dumps({
             "schema": "fs4-t0-audit/1", "entry": "probe-truth-control", "rc": rc, "opened": sorted(st["opened"]),
-            "forbidden": st["forbidden"], "opened_roots": {"bank": staged["bank"], "detector_dir": staged["detector_dir"]},
-            "code_sha256": {"fs4_t0_entry.py": here, "relocation.json": RELOCATION_SHA256}}, indent=1) + "\n")
+            "forbidden": st["forbidden"], "opened_roots": opened_roots(staged),
+            "code_sha256": {"fs4_t0_entry.py": here, "relocation.json": RELOCATION_SHA256,
+                            "ratio-relocation.json": RATIO_RELOCATION_SHA256}}, indent=1) + "\n")
     return 2 if st["forbidden"] else rc
 
 
@@ -268,6 +313,7 @@ def run(argv: list[str], repo: Path) -> int:
     closure = entry == PROBE and rest[2] == "closure"
     import s5e_candidate
     import s5n_pseudo
+    import s5p_truths
     here = sha256_path(Path(__file__).resolve())
     st = {"install_calls": 0, "builds": 0, "parsed": 0, "writes": 0, "opened": set(), "forbidden": [], "fits": []}
 
@@ -325,12 +371,26 @@ def run(argv: list[str], repo: Path) -> int:
             raise RuntimeError(f"fs4: refusing to write: {why}")
         block = {"schema": SCHEMA, "install": install, "install_calls": st["install_calls"],
                  "refine_fits": list(st["fits"]), "signal_only": signal_only, "opened": sorted(st["opened"]),
-                 "opened_roots": {"bank": staged["bank"], "detector_dir": staged["detector_dir"]},
+                 "opened_roots": opened_roots(staged),
                  "entry": entry_kind(entry, rest),
-                 "code_sha256": {"fs4_t0_entry.py": here, "relocation.json": RELOCATION_SHA256}}
+                 "code_sha256": {"fs4_t0_entry.py": here, "relocation.json": RELOCATION_SHA256,
+                                 "ratio-relocation.json": RATIO_RELOCATION_SHA256}}
         st["fits"].clear()
         st["writes"] += 1
         return orig_write(out, arrays, {**meta, "fs4": block})
+
+    orig_load_rho = s5p_truths.load_fine_rho
+
+    def load_fine_rho(ratio):
+        """The fine ratio's staged copy: the bound loader on it, with the hypothesis file's own sha256."""
+        rho = ratio.get("rho_npz") or {}
+        if rho.get("path") not in staged["ratios"]:
+            raise RuntimeError(f"fs4: the fine ratio {os.path.basename(str(rho.get('path')))} has no staged copy")
+        path, sha = staged["ratios"][rho["path"]]
+        if rho.get("sha256") != sha:
+            raise RuntimeError(f"fs4: the staged {os.path.basename(path)} is pinned {sha}, the hypothesis file says "
+                               f"{rho.get('sha256')}")
+        return orig_load_rho({**ratio, "rho_npz": {"path": path, "sha256": sha}})
 
     orig_parse = argparse.ArgumentParser.parse_args
 
@@ -347,7 +407,7 @@ def run(argv: list[str], repo: Path) -> int:
     sys.addaudithook(hook)  # cannot be removed; one row per process
     names = [(s5e_candidate, "install", rebound_install), (s5n_pseudo, "recorded_classifier", recorded_classifier),
              (s5n_pseudo, "build_pseudo", build_pseudo), (s5n_pseudo, "write_product", write_product),
-             (argparse.ArgumentParser, "parse_args", parse_args)]
+             (argparse.ArgumentParser, "parse_args", parse_args), (s5p_truths, "load_fine_rho", load_fine_rho)]
     saved = [(m, k, getattr(m, k)) for m, k, _ in names]
     for m, k, v in names:
         setattr(m, k, v)

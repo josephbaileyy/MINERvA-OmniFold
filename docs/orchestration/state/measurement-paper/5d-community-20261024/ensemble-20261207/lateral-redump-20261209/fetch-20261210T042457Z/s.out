@@ -1,0 +1,92 @@
+host=login25 start=2026-12-10T04:24:59Z
+dump job 62943841
+main job 62943843
+repeat job 62943844
+== sacct 62943841,62943843,62943844
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES
+62943841|enslat_dump|RUNNING|0:0|2026-12-09T20:14:27|Unknown|633|nid005987||billing=256,cpu=256,mem=487802M,node=1
+62943841.batch|batch|RUNNING|0:0|2026-12-09T20:14:27|Unknown|633|nid005987||cpu=256,mem=487802M,node=1
+62943841.extern|extern|RUNNING|0:0|2026-12-09T20:14:27|Unknown|633|nid005987||billing=256,cpu=256,mem=487802M,node=1
+62943841.0|BeamAngleY_0|RUNNING|0:0|2026-12-09T20:14:46|Unknown|614|nid005987||cpu=64,mem=110G,node=1
+62943841.1|BeamAngleX_0|RUNNING|0:0|2026-12-09T20:14:46|Unknown|614|nid005987||cpu=64,mem=110G,node=1
+62943841.2|BeamAngleX_1|RUNNING|0:0|2026-12-09T20:14:46|Unknown|614|nid005987||cpu=64,mem=110G,node=1
+62943841.3|BeamAngleY_1|RUNNING|0:0|2026-12-09T20:14:46|Unknown|614|nid005987||cpu=64,mem=110G,node=1
+62943843|enslat_main|PENDING|0:0|Unknown|Unknown|0|None assigned||
+62943844|enslat_repeat|PENDING|0:0|Unknown|Unknown|0|None assigned||
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261209/logs/enslat_dump_62943841.out sha256=63b70cd404e274840ed522bc9b1fcf71145e7f6cc7cff95101095ed26f4ebedf bytes=308
+host=nid005987 node=nid005987 job=62943841 pass=dump start=2026-12-10T04:14:30Z
+wrapper head=40cd9479c74c7757a03caef61f81defac10fe0b8 porcelain=[]
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[]
+pyroot ok
+preflight: 10 endpoints, 350 paths fenced
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261209/logs/env-dump.log sha256=d029db72977b549315a3059067eb6bd1b928eb743cabafc75815443b7216f47b bytes=444
+/pscratch/sd/j/josephrb/ensemble-latredump-20261209/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-latredump-20261209/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-latredump-20261209/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-latredump-20261209/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261209/logs/login.log sha256=d1568a22845ab5a361b8d75ae3d08bfac3b92d57876dbe725178029532042f30 bytes=2101
+host=login23 start=2026-12-10T03:30:48Z M=40cd9479c74c7757a03caef61f81defac10fe0b8 pid=2058709
+wrapper porcelain=[] head=40cd9479c74c7757a03caef61f81defac10fe0b8
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/sbatch_latredump.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[] head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f
+preflight: 10 endpoints, 350 paths fenced
+dump 62943841 (held)
+main 62943843 (after 62943841)
+repeat 62943844 (after 62943843)
+62943841 TimeLimit=01:15:00
+62943843 TimeLimit=01:30:00
+62943844 TimeLimit=01:30:00
+JobId=62943841 JobName=enslat_dump Account=m3246 QOS=regular_1 JobState=PENDING Reason=Priority Dependency=(null) TimeLimit=01:15:00 Partition=regular_milan_ss11 NumNodes=1-1 OverSubscribe=NO 
+JobId=62943843 JobName=enslat_main Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=Dependency Dependency=afterany:62943841(unfulfilled) TimeLimit=01:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+JobId=62943844 JobName=enslat_repeat Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=Dependency Dependency=afterany:62943843(unfulfilled) TimeLimit=01:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+SUBMITTED dump=62943841 main=62943843 repeat=62943844
+end=2026-12-10T03:32:37Z
+
+== TAIL dump/logs/BeamAngleX_0.dumper.err
+== TAIL dump/logs/BeamAngleX_1.dumper.err
+== TAIL dump/logs/BeamAngleY_0.dumper.err
+== TAIL dump/logs/BeamAngleY_1.dumper.err
+== TAIL dump/steps/BeamAngleX_0.err
+== TAIL dump/steps/BeamAngleX_1.err
+== TAIL dump/steps/BeamAngleY_0.err
+== TAIL dump/steps/BeamAngleY_1.err
+== MANIFEST (every file under PW except the deploy)
+56177f1aea2cc8b6f554310cad595cf3ba3a151925873d6f46076b131db2b4cd	1803	bound.sha256
+0de4c65fdc5e896654bb6792e914046e924aa6737522dc0695806f3c7cf86eb1	9	dump.jobid
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/logs/BeamAngleX_0.dumper.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/logs/BeamAngleX_0.dumper.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/logs/BeamAngleX_1.dumper.err
+f69b1b3c15957703fbd151b54dd634072509b52c3f3d20fc8c00742552d877c3	96	dump/logs/BeamAngleX_1.dumper.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/logs/BeamAngleY_0.dumper.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/logs/BeamAngleY_0.dumper.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/logs/BeamAngleY_1.dumper.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/logs/BeamAngleY_1.dumper.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/BeamAngleX_0.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/BeamAngleX_0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/BeamAngleX_1.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/BeamAngleX_1.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/BeamAngleY_0.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/BeamAngleY_0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/BeamAngleY_1.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/BeamAngleY_1.out
+dcedb4f6741c71c1b4a7bacba477a8d5318bc897e8dd2cf1bd20e57f9e206830	4588	job/sbatch_latredump.sh
+63b70cd404e274840ed522bc9b1fcf71145e7f6cc7cff95101095ed26f4ebedf	308	logs/enslat_dump_62943841.out
+d029db72977b549315a3059067eb6bd1b928eb743cabafc75815443b7216f47b	444	logs/env-dump.log
+d1568a22845ab5a361b8d75ae3d08bfac3b92d57876dbe725178029532042f30	2101	logs/login.log
+ee1c8256a54dc932a6f257c58e071eed5f87e4ea1d2ffb88d438353937dd956e	9	main.jobid
+66848b99dedd2763cd8f2fafcac889f5a8bba123655ea6bf7c594ab3a9748601	9	repeat.jobid
+end=2026-12-10T04:25:00Z rc=0
