@@ -353,6 +353,39 @@ class Scan(unittest.TestCase):
         self.assertEqual((n, "refs-s7/pscratch/b" in out), (1, True))
 
 
+class Repin(unittest.TestCase):
+    """repin_spec.repin: carry classes and case lines by identical unique text; refuse what needs a hand review."""
+    OLD = b"a=1\n[ -n \"$a\" ] || stop one\nb=2 || stop two\n"
+    SPEC = {"login_digest": "x", "gates": {"2": "C one", "3": "C two"},
+            "cases": {"p": {"expect": "FAIL@L3", "c_not_run_ok": [2]}, "q": {"expect": "COMPLETE"}}}
+
+    def test_moved_lines_are_carried_and_cases_remapped(self):
+        import repin_spec
+        new = b"# new comment\na=1\n[ -n \"$a\" ] || stop one\nb=2 || stop two\n"
+        out, problems, moved = repin_spec.repin(self.SPEC, self.OLD, new)
+        self.assertEqual(problems, [])
+        self.assertEqual(out["gates"], {"3": "C one", "4": "C two"})
+        self.assertEqual(out["cases"]["p"], {"expect": "FAIL@L4", "c_not_run_ok": [3]})
+        self.assertEqual(out["login_digest"], hashlib.sha256(new).hexdigest())
+        self.assertEqual(moved, {2: 3, 3: 4})
+
+    def test_a_new_or_changed_gate_refuses(self):
+        import repin_spec
+        new = b"a=1\n[ -n \"$a\" ] || stop one\nb=3 || stop two\nc || stop three\n"
+        _, problems, _ = repin_spec.repin(self.SPEC, self.OLD, new)
+        self.assertTrue(any("old gate L3" in p for p in problems), problems)
+        self.assertTrue(any("new gate L3 is unclassified" in p for p in problems), problems)
+        self.assertTrue(any("new gate L4 is unclassified" in p for p in problems), problems)
+        self.assertTrue(any("case line L3" in p for p in problems), problems)
+
+
+    def test_a_gate_whose_text_now_occurs_twice_refuses(self):
+        import repin_spec
+        new = b"a=1\n[ -n \"$a\" ] || stop one\nb=2 || stop two\nb=2 || stop two\n"
+        _, problems, _ = repin_spec.repin(self.SPEC, self.OLD, new)
+        self.assertTrue(any(p.startswith("old gate L3 (2 matches") for p in problems), problems)
+
+
 class SlurmEmulator(unittest.TestCase):
     """The emulated sbatch/scontrol records, run as the stubs a replay writes (no bash needed)."""
 

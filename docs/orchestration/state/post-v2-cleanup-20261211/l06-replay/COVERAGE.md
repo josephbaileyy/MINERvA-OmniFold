@@ -130,6 +130,14 @@ Not modelled: the real xfer record's licence order and spacing beyond the quoted
 Open: verify-arrays' login changed on main (`88190fc9` -> `4947dca3`, the second-reader mode, #2052/#2054). Its spec
 still pins `88190fc9` (true at `ea6d4e4c`). It needs a re-pin before the kit can pre-fence the next verify launch.
 
+## verify-arrays re-pinned to `4947dca3` (main `117e8dd4`)
+
+This login changes one line from `88190fc9`: the `second_reader.py` pin in the SUMS block (#2054). `repin_spec.py`
+carried all 68 gates; none moved, and only `login_digest` changed. The tool has 3 tests, and each of its 3 planted
+mutants is killed. Applied to copy's old spec at #2056's head, it reproduces the hand re-pin above: it carries 37
+gates and refuses the same 17 new lines. The local `second-reader` case is COMPLETE. The VM receipt is below this
+section once it lands. LR's ll5d-rerun mode will change this login again: re-pin at its merge M with the same tool.
+
 ## Read 9 (ens-build, 1121e7ab): how the kit closes B1, B3, M4, M5
 
 - **B1, a replay over a tree that is not M's.**

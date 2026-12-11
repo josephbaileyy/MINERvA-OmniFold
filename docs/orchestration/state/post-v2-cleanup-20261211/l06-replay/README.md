@@ -12,6 +12,7 @@ shell stubs are generated at run time into a temporary directory.
 | `env-stub-nersc-login.json` | The NERSC login env and the stub answers, every value cited to a committed OUT (L05) |
 | `specs/<pkg>.json` | Per package: the login and connect paths, the login's sha256 pin, the argv, the re-root counts, the live answers, a class for EVERY gate (C/S/L/N) and the cases with their expected verdicts |
 | `test_replay_login.py` | Tests on a toy package: every verdict, every refusal path, and each read-9 check |
+| `repin_spec.py` | Re-pins a spec to a changed login: carries gate classes and case lines by identical unique text, and refuses (exit 2, printing the lines) whatever needs a hand review |
 | `coverage_table.py` | The coverage table from `--all-cases --json <dir>` reports |
 | `l05_env_dump.sh` | A draft dump block for cov2d's STATUS window: names of every exported variable, values only for an allowlist (not for any package login) |
 | `test_l05_env_dump.py` | Its tests: planted tokens, sockets and a line-forging value are never printed |
@@ -109,4 +110,7 @@ These limits are stated in every report header and in COVERAGE.md:
 2. Fill `rewrite_counts` from the refusal message, the `answers` for the L calls, `unroot` only for committed code
    that compares an argument textually with a `/pscratch` path, and the cases (a positive one per mode, and a plant
    per gate family).
-3. A login change (new sha256) refuses the spec until the gate map is re-reviewed.
+3. A login change (new sha256) refuses the spec until the gate map is re-reviewed. Run
+   `python3 -I $K/repin_spec.py --spec $K/specs/<pkg>.json --sha <new M>`. Its output shows what can be carried and
+   what it refuses; classify the refused lines by hand. Use `--write` only when the run shows no refusal. Then run one
+   case locally, and run the VM.
