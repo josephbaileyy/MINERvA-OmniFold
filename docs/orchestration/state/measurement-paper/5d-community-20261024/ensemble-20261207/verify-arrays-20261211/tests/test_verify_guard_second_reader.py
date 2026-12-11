@@ -325,6 +325,19 @@ class SecondReader(unittest.TestCase):
         self.go()
         self.assertRefusedBeforeReader("H2 definition")
 
+    def test_a_symlinked_definition_dir_refuses(self):
+        rd = self.definition.parent
+        os.rename(rd, rd.with_name("readouts-real"))
+        rd.symlink_to(rd.with_name("readouts-real"))
+        self.go()
+        self.assertRefusedBeforeReader("H2 definition path has a symlink")
+
+    def test_a_definition_that_is_not_a_regular_file_refuses(self):
+        self.definition.unlink()
+        self.definition.mkdir()
+        self.go()
+        self.assertRefusedBeforeReader("is not a regular file in the clone")
+
     def test_mode_argument_sets_are_exact(self):
         self.go(argv=self.argv(**{"--table": None}))
         self.assertRefusedBeforeReader("takes exactly")

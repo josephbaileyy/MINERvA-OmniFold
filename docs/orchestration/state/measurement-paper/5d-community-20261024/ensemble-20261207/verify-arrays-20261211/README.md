@@ -427,7 +427,7 @@ about 2–3 min against the 30-min TL: at most 0.5 GPU node-h reserved, about 0.
   is HIGH.
 
 **Tests and mutants (this mode).**
-- `tests/test_verify_guard_second_reader.py`: 25 tests. They include the REAL second_reader.py on a fixture PW
+- `tests/test_verify_guard_second_reader.py`: 29 tests. They include the REAL second_reader.py on a fixture PW
   written by the reader's own test helper (PASS 2/2; a changed product gives exit 3).
 - `tests/test_scripts_second_reader.py`: 14 tests, on the real text of the login, sbatch and connect blocks.
 - `tests/mutants_verify_guard_second_reader.py`: 31 guard mutants.
@@ -435,6 +435,12 @@ about 2–3 min against the 30-min TL: at most 0.5 GPU node-h reserved, about 0.
     recheck killed 3 of 3.
   - The expected survivor is O_NOFOLLOW: the lstat walk refuses a symlink first.
   - Receipts: `tests/mutants-sr-guard-*.tsv`.
+  - Since then (eb3485c2 onward), on ibu-chi's review of 6b4acc68:
+    - eav139's anchors are restored verbatim, so its 103 guard mutants apply again;
+    - the inputs are opened O_NONBLOCK with an fstat identity check (NIT 2);
+    - the H2 definition gets an lstat walk (NIT 3).
+    - Mutants were added for each change: 35 in all, the fstat identity one an expected race-only survivor.
+    - The full re-run receipt is `tests/mutants-sr-guard-results-20261211-rerun.tsv`.
 - `tests/mutants_scripts_second_reader.py`: the shell mutants (receipt `tests/mutants-sr-scripts-*.tsv`).
 
 ## Tests

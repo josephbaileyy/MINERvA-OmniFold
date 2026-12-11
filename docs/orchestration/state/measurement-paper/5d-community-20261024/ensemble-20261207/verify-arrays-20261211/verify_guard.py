@@ -381,7 +381,11 @@ def pinned_input(pw: Path, given: Path, want_sha: str, shape: str, vdir: Path) -
             raise Refused(f"the {shape} path has a symlink at {q}")
     if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
         raise Refused(f"the {shape} {q} is not a regular file with one link")
-    fd = os.open(q, os.O_RDONLY | os.O_NOFOLLOW)
+    fd = os.open(q, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)    # a FIFO swapped in cannot block the open
+    fs = os.fstat(fd)
+    if not stat.S_ISREG(fs.st_mode) or fs.st_nlink != 1 or (fs.st_ino, fs.st_dev) != (st.st_ino, st.st_dev):
+        os.close(fd)
+        raise Refused(f"the {shape} {q} changed between its lstat and its open (ibu-chi's review NIT 2)")
     h = hashlib.sha256()
     with os.fdopen(fd, "rb") as fh:
         for b in iter(lambda: fh.read(1 << 20), b""):
@@ -396,8 +400,16 @@ def definition_path() -> Path:
         root = ENS.parents[5]
     except IndexError as exc:
         raise Refused(f"no clone root above {ENS}") from exc
-    d = root.joinpath(*DEFINITION_REL)
-    if os.path.islink(d) or not d.is_file():
+    d = root
+    for name in DEFINITION_REL:                       # an lstat walk from the clone root (ibu-chi's review NIT 3)
+        d = d / name
+        try:
+            st = os.lstat(d)
+        except OSError as exc:
+            raise Refused(f"the H2 definition {d}: {exc}") from exc
+        if stat.S_ISLNK(st.st_mode):
+            raise Refused(f"the H2 definition path has a symlink at {d}")
+    if not stat.S_ISREG(st.st_mode):
         raise Refused(f"the H2 definition {d} is not a regular file in the clone")
     return d
 
