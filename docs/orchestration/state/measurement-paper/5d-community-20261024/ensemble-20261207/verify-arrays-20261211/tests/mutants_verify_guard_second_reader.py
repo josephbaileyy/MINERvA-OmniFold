@@ -40,7 +40,7 @@ mut("input-not-inside-pw-allowed", "    if not norm.is_relative_to(pw):", "    i
 mut("input-symlink-walk-dropped", "        if stat.S_ISLNK(st.st_mode):\n            raise Refused(f\"the {shape} path",
     "        if False:\n            raise Refused(f\"the {shape} path")
 mut("input-regular-check-dropped", "    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:", "    if False:")
-mut("input-nofollow-dropped", "os.open(q, os.O_RDONLY | os.O_NOFOLLOW)", "os.open(q, os.O_RDONLY)")
+mut("input-nofollow-dropped", "os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK", "os.O_RDONLY | os.O_NONBLOCK")
 mut("manifest-may-be-in-this-vdir", " and parts[0] != vdir.name and parts[1:] ==", " and parts[1:] ==")
 mut("manifest-any-tail", '("out", "class-manifest.tsv")) if shape', 'parts[1:]) if shape')
 mut("manifest-any-top-dir", "len(parts) == 3 and VDIR_RE.fullmatch(parts[0])", "len(parts) == 3 and parts[0]")
