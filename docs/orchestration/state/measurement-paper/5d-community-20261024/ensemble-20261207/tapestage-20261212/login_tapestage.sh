@@ -8,8 +8,12 @@
 #   3. TOP and TOP/work are created exclusively (two concurrent submits cannot share them);
 #   4. the deploy: a fresh clone at M, clean, the bound blobs (the stager, the job script, the table) and the table's
 #      digest;
-#   5. sbatch of a PRIVATE copy of the job script whose sha256 is the bound one: HELD, its id written at once, its
-#      record read back (JobName, QOS xfer, TimeLimit), then released. Any failure after an id exists cancels it.
+#   5. sbatch of a PRIVATE copy of the job script whose sha256 is the bound one (the stager's private copy is checked
+#      the same way, and the job is handed its digest): HELD, its id written at once, its record read back (JobId,
+#      JobName, QOS xfer, TimeLimit, PENDING held, not an array), then released. Any failure after an id exists
+#      cancels it; a cluster-qualified id is cancelled on its cluster.
+# Every inherited SBATCH_*, SLURM_*, SQUEUE_* and SACCT_* variable is cleared first: none can change the request or
+# hide a queued job.
 # Writes only under TOP. Reads no HPSS (the job does). Not under set -u.
 M=$1; MODE=$2
 TOP=/pscratch/sd/j/josephrb/ensemble-tapestage-20261212
@@ -23,8 +27,8 @@ NEED_KIB_SUBMIT=32343079
 NEED_KIB_CENTRAL=32343225
 write_bound() {
 cat > "$1" <<'SUMS'
-416b771b5997839fa5e8525d4c3e1a1501ce689ad2d58624a0418748fb369575  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/stage_tape.py
-a30ff3224c5ece82c1ed24b1d51700daf3befa7b876b2530c59f165ea3dd534b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/sbatch_tapestage.sh
+5625e4638d8416d54cb66dd599689ece481e2861e17b0618d83f07aacecd0c78  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/stage_tape.py
+23481c800a9e377c18864e0048f255c9071dd30d531be6b84eba7b45394d75bf  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/sbatch_tapestage.sh
 07a0702bbeed97e3c0ffffbfab712928399911452e5eb782d86f1b78b75cf61f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/tables/stage.json
 SUMS
 }
@@ -40,14 +44,21 @@ esac
 [[ $NEED_KIB =~ ^[1-9][0-9]*$ ]] || { echo "STOP NEED_KIB is not filled"; exit 2; }
 [[ ${TABLE##*:} =~ ^[0-9a-f]{64}$ && ${TABLE%:*} == "$HC/tables/stage.json" ]] || { echo "STOP the table spec is not filled"; exit 2; }
 [ -e "$TOP" ] || [ -L "$TOP" ] && { echo "STOP $TOP exists"; exit 2; }
+cleared=
+for v in $(compgen -e SBATCH_) $(compgen -e SLURM_) $(compgen -e SQUEUE_) $(compgen -e SACCT_); do
+  cleared="$cleared $v"; unset "$v"
+done
+echo "cleared:${cleared:- none}"
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE need_kib=$NEED_KIB"
 sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
 [ "$(printf '%s\n' "$sq" | awk 'index($2, "enstape_") == 1' | wc -l | tr -d ' ')" = "0" ] || stop "an enstape_* job is queued or running"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
 echo "== lfs quota"; echo "$q"
-head=$(echo "$q" | awk 'NR==1 && NF>=7 {u=$2; gsub(/\*/,"",u); if ($3 ~ /^[0-9]+$/ && $3 > 0 && u ~ /^[0-9]+$/) print $3-u}')
-fhead=$(echo "$q" | awk 'NR==1 && NF>=7 {u=$6; gsub(/\*/,"",u); if ($7 ~ /^[0-9]+$/ && $7 > 0 && u ~ /^[0-9]+$/) print $7-u}')
+row=$(echo "$q" | awk '$1 == "/pscratch"')
+[ "$(printf '%s\n' "$row" | grep -c .)" = 1 ] || stop "lfs quota printed not exactly one /pscratch row"
+head=$(echo "$row" | awk 'NF>=7 {u=$2; gsub(/\*/,"",u); if ($3 ~ /^[0-9]+$/ && $3 > 0 && u ~ /^[0-9]+$/) print $3-u}')
+fhead=$(echo "$row" | awk 'NF>=7 {u=$6; gsub(/\*/,"",u); if ($7 ~ /^[0-9]+$/ && $7 > 0 && u ~ /^[0-9]+$/) print $7-u}')
 [[ $head =~ ^-?[0-9]+$ && $fhead =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
 echo "headroom_kib=$head need_kib=$NEED_KIB files_headroom=$fhead"
 [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB (1.5 x the staged bound)"
@@ -71,20 +82,31 @@ echo "wrapper porcelain=[$st] head=$h"
 write_bound "$WK/bound.sha256" || stop "bound.sha256"
 (cd "$W" && sha256sum -c "$WK/bound.sha256") || stop "bound blobs differ"
 [ "$(cd "$W" && sha256sum "${TABLE%:*}" | cut -d' ' -f1)" = "${TABLE##*:}" ] || stop "${TABLE%:*} is not ${TABLE##*:}"
+private() {   # private <file in the package> <mode>: a copy under WK whose sha256 is the bound one; prints the sha
+  local want got
+  cp "$W/$HC/$1" "$WK/$1" && chmod "$2" "$WK/$1" || return 1
+  want=$(awk -v f="$HC/$1" '$2 == f {print $1}' "$WK/bound.sha256")
+  got=$(sha256sum "$WK/$1") || return 1
+  [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "${got%% *}" = "$want" ] && echo "$want"
+}
 JOB=$WK/sbatch_tapestage.sh
-cp "$W/$HC/sbatch_tapestage.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
-want=$(awk -v f="$HC/sbatch_tapestage.sh" '$2 == f {print $1}' "$WK/bound.sha256")
-[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
+private sbatch_tapestage.sh 0500 > /dev/null || stop "the job script copy is not the bound one"
+SSHA=$(private stage_tape.py 0400) || stop "the stager copy is not the bound one"
 id=$(sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t "$TL" -J "$J" --chdir "$WK" \
-     -o "$WK/logs/%x_%j.out" "$JOB" "$TOP" "$M" "$MODE" "$TABLE"); src=$?
+     -o "$WK/logs/%x_%j.out" -e "$WK/logs/%x_%j.err" "$JOB" "$TOP" "$M" "$MODE" "$TABLE" "$SSHA"); src=$?
 [[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")
+if [[ $id =~ ^([0-9]+)\;([A-Za-z0-9_-]+)$ ]]; then
+  scancel -M "${BASH_REMATCH[2]}" "${BASH_REMATCH[1]}"; echo "cancel -M ${BASH_REMATCH[2]} ${BASH_REMATCH[1]} rc=$?"
+  stop "sbatch printed [$id]: a cluster-routed job (cancelled on its cluster; never released)"
+fi
 [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
 [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id"
 echo "$id" > "$WK/job.jobid" || stop "job.jobid"
 sj=$(scontrol show job "$id") || stop "scontrol show $id"
-for kv in "JobName=$J" "QOS=xfer" "TimeLimit=$TL" "JobState=PENDING"; do
+for kv in "JobId=$id" "JobName=$J" "QOS=xfer" "TimeLimit=$TL" "JobState=PENDING" "Reason=JobHeldUser"; do
   printf '%s\n' "$sj" | grep -qE "(^|[[:space:]])$kv([[:space:]]|$)" || stop "job $id's record lacks $kv"
 done
+printf '%s\n' "$sj" | grep -qE "(^|[[:space:]])Array(JobId|TaskId)=" && stop "job $id is an array job"
 scontrol release "$id" || stop "release $id"
 scontrol show job "$id" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|Licenses)=[^ ]*" | tr '\n' ' '; echo
 echo "SUBMITTED mode=$MODE job=$id"

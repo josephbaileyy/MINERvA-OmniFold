@@ -46,7 +46,7 @@ BOUND = ("stage_tape.py", "sbatch_tapestage.sh", "tables/stage.json")
 
 
 def text(rel):
-    return (REPO / rel).read_text()
+    return (REPO / rel).read_bytes().decode()
 
 
 def one(found, what):
@@ -147,7 +147,7 @@ def need_kib(table, mode):
 
 
 def fill(path, begin, end, body):
-    src = path.read_text()
+    src = path.read_bytes().decode()
     pat = re.compile(rf"(?ms)^{re.escape(begin)}\n.*?^{re.escape(end)}$")
     if len(pat.findall(src)) != 1:
         raise SystemExit(f"make_tapestage: {path.name} has not exactly one {begin!r} block")
@@ -161,7 +161,7 @@ def generate():
     out = {"tables/stage.json": tb.decode()}
     bound = []
     for rel in BOUND:
-        data = tb if rel == "tables/stage.json" else (HERE / rel).read_bytes()
+        data = tb if rel == "tables/stage.json" else (HERE / rel).read_bytes()   # stager, job script: raw bytes
         bound.append(f"{sha(data)}  {PKG}/{rel}\n")
     body = (f'TABLE="{PKG}/tables/stage.json:{sha(tb)}"\n'
             f"NEED_KIB_SUBMIT={need_kib(table, 'submit')}\n"
@@ -183,7 +183,7 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args(argv)
     out = generate()
-    drift = [rel for rel, new in out.items() if not (HERE / rel).exists() or (HERE / rel).read_text() != new]
+    drift = [rel for rel, new in out.items() if not (HERE / rel).exists() or (HERE / rel).read_bytes() != new.encode()]
     if a.check:
         for rel in drift:
             print(f"DRIFT {PKG}/{rel}")
@@ -191,7 +191,7 @@ def main(argv=None):
         return 1 if drift else 0
     for rel in drift:
         (HERE / rel).parent.mkdir(parents=True, exist_ok=True)
-        (HERE / rel).write_text(out[rel])
+        (HERE / rel).write_bytes(out[rel].encode())
         print(f"wrote {PKG}/{rel}")
     return 0
 

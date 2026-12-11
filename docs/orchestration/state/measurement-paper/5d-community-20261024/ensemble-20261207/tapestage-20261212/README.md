@@ -3,6 +3,14 @@
 Status: **package built, not run.** It runs only on the director's GO for the connect's sha, its mode and M, inside
 a cov2d window whose FAMILIES is `enstape_stage`.
 
+- **cov2d's fence answers (2026-12-11):**
+  - no archive member or destination overlaps the protected set;
+  - streaming is fine;
+  - htar must not be used;
+  - the destination is clear;
+  - the family name must be `[a-z0-9_]+`, hence `enstape_stage`.
+- **Read 1** (codex-school2, high): NOT-READY with 14 items. Each is fixed or disposed in `read-1/DISPOSITIONS.txt`.
+
 ## What it does
 
 One xfer job (`enstape_stage`) streams three HPSS tars and stages the pinned members to a NEW pscratch top,
@@ -62,10 +70,16 @@ The login refuses unless the pscratch soft-quota headroom (`lfs quota`, soft lim
 
 ## The fail-closed points (stage_tape.py)
 
-- The table is pinned by sha256 and parsed from the hashed bytes. Member and dest paths must be relative, with no
-  `.` or `..`. Each dest lies under its group's directory.
+- The table is pinned by sha256 and parsed from the hashed bytes. Every member carries a sha256 and a positive size;
+  the stage0 source carries a sha256.
+- Member and dest paths must be relative, with no `.`, `..` or `.tape` component. Each dest lies under its group's
+  directory.
+- The tar paths must be absolute paths of `[A-Za-z0-9_.+-]` components, so nothing in them can be read by hsi as a
+  second command, and they may have no `.`, `..` or `.tape` component. A pscratch copy is read only if its resolved
+  path has no `.tape` component.
 - The login creates the top (exclusive `mkdir`) and refuses if it exists. The stager creates `logs-stage/`
-  exclusively before anything else, so no two runs share the top. Every group directory is created exclusively.
+  exclusively before anything else, so no two runs share the top. Every group directory is created exclusively,
+  one component at a time; each component must be a real directory (not a link) resolving inside the top.
 - Each tar is read ONCE as a stream:
   - from its pscratch copy, if the table names one and it is a regular file (not a link) of exactly the record's
     size. Only stage0 has one: `/pscratch/sd/j/josephrb/fd-ct-preserve-20261028/stage0-inputs.tar`, kept on the
@@ -74,15 +88,21 @@ The login refuses unless the pscratch soft-quota headroom (`lfs quota`, soft lim
     `runs/universes-hpss/universes-hpss-fetch-20261211T190357Z/s.out:72`.
 
   The stream goes through Python tarfile's `r|` mode; htar is never used (stage0 is a plain tar).
-- Listed members are written to `.partial` (O_EXCL) and hashed while written. Unlisted members are never written.
+- Listed members are written to `.partial` (O_EXCL, O_NOFOLLOW) and hashed while written; the inode is recorded.
+  Unlisted members are never written.
 - The stager refuses (exit 2), promoting nothing, unless:
   - the whole stream's bytes and md5 (and sha256 for stage0) equal the record, end padding included, and hsi exited 0;
   - no member anywhere is a link, device or fifo;
   - every listed member appears exactly once, as a regular file of its pinned size;
-  - its sha256, while written and re-read from disk, is its pin.
-- Promotion happens only after EVERY requested group passes: hard-link to the final name (refuses if it exists),
-  then 0444; group directories become 0555. `SHA256SUMS` and `RECEIPT.json` are written last, 0444. On a STOP,
-  RECEIPT.json gives the reason and every `.partial` becomes `.REFUSED`.
+  - its sha256, while written and re-read from disk (O_NOFOLLOW, the same inode), is its pin.
+- Promotion happens only after EVERY requested group passes:
+  - each file is hard-linked to its final name (refuses if the name exists; the link must be the verified inode),
+    then set 0444;
+  - `SHA256SUMS` is written, then the group directories become 0555, then `RECEIPT.json` is written last, 0444.
+- On a STOP:
+  - every name this run promoted is removed again;
+  - RECEIPT.json gives the reason;
+  - every `.partial` becomes `.REFUSED`, never replacing an existing name.
 - `lat_zero.npz` (INVENTORY:22) and W2b's `lat_w2b_rrzero.npz` (INVENTORY:39) have the same sha256 but different
   inodes (eavail139 inventory, 12-01), so the tar should hold no hard link between them. If it does, the stager
   STOPs (any link member refuses) and writes nothing.
@@ -96,9 +116,13 @@ The login refuses unless the pscratch soft-quota headroom (`lfs quota`, soft lim
    plus 33.12 GB of pscratch.
 3. ONE connect from this checkout at M:
    `bash connect_tapestage.sh <sha> <token> submit <M>` (or `submit-central <M>` on the director's bind).
-   - The login gates, clones at M, checks the bound blobs, and submits ONE held xfer job
-     (`-A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 01:00:00 -J enstape_stage`).
-   - It reads the job record back (JobName, QOS, TimeLimit, PENDING), then releases the job.
+   - The login clears every inherited `SBATCH_*`, `SLURM_*`, `SQUEUE_*` and `SACCT_*` variable, gates, clones at M,
+     and checks the bound blobs.
+   - It copies the job script and the stager privately (each checked against its pin), and submits ONE held xfer
+     job: `-A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 01:00:00 -J enstape_stage`, with stdout and stderr
+     under `work/logs/`. This is the request form copy-20261209's job 63027160 ran with on 12-11.
+   - It reads the job record back (JobId, JobName, QOS xfer, TimeLimit, PENDING with Reason=JobHeldUser, not an
+     array), then releases the job. A cluster-qualified id is cancelled on its cluster and never released.
 4. Commit the OUT unread. Register the job with cov2d.
 5. After the job ends, in a fetch window: `bash connect_tapestage.sh <sha> <token> fetch`. This is read-only: sacct,
    the logs, RECEIPT.json, SHA256SUMS, and a manifest re-hashing every staged file on the login. Commit it unread,
@@ -106,6 +130,10 @@ The login refuses unless the pscratch soft-quota headroom (`lfs quota`, soft lim
 
 Exits: 2 usage, 3 gates, 4 cert, 6 blinding (a `.tape` path or a changed table), 7 pins (a bound file is not M's
 blob).
+
+**A retry needs a decision.** The login refuses while the top exists, and a STOPped run leaves the top (logs, the
+receipt, `.REFUSED` files). Before another submit, the director rules either to remove the top, by a GO naming its
+path, or to use a new top name, which needs a new table and pins.
 
 ## Files
 

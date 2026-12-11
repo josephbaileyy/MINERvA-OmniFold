@@ -18,15 +18,21 @@ if [[ $id =~ ^[0-9]+$ ]]; then
 else
   echo "job: none recorded (partial submit)"
 fi
-show() { echo "== FILE ${1#$TOP/} sha256=$(sha256sum "$1" | cut -d' ' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }
-for f in "$WK"/logs/*.out "$WK"/logs/*.log "$TOP"/RECEIPT.json "$TOP"/SHA256SUMS "$TOP"/logs-stage/*.err; do
+show() {
+  local d b
+  d=$(sha256sum "$1") || { fail "sha256sum $1"; return; }
+  b=$(stat -c %s "$1") || { fail "stat $1"; return; }
+  echo "== FILE ${1#$TOP/} sha256=${d%% *} bytes=$b"; cat "$1" || fail "cat $1"; echo
+}
+for f in "$WK"/logs/*.out "$WK"/logs/*.err "$WK"/logs/*.log "$TOP"/RECEIPT.json "$TOP"/SHA256SUMS "$TOP"/logs-stage/*.err; do
   [ -f "$f" ] && [ ! -L "$f" ] && show "$f"
 done
 echo "== MANIFEST (every entry under TOP except the deploy: mode, bytes, sha256, path)"
 list=$(find "$TOP" -path "$WK/deploy" -prune -o ! -type d -printf '%M\t%s\t%P\n') || fail "find rc $?"
 while IFS=$'\t' read -r mode size rel; do
   [ -n "$rel" ] || continue
-  if [ -f "$TOP/$rel" ] && [ ! -L "$TOP/$rel" ]; then d=$(sha256sum "$TOP/$rel" | cut -d' ' -f1) || fail "sha256sum $rel"
+  if [ -f "$TOP/$rel" ] && [ ! -L "$TOP/$rel" ]; then
+    if d=$(sha256sum "$TOP/$rel"); then d=${d%% *}; else fail "sha256sum $rel"; d=unreadable; fi
   else d=not-a-regular-file; fi
   printf '%s\t%s\t%s\t%s\n' "$mode" "$size" "$d" "$rel"
 done <<< "$(printf '%s\n' "$list" | sort -t$'\t' -k3)"

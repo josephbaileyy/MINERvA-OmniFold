@@ -17,11 +17,16 @@ included, is counted and hashed. The step refuses (exit 2, nothing promoted) unl
 - the stream's byte count and md5 (and sha256, where the record has one) equal the tar's record, and hsi exited 0;
 - no member anywhere in the tar is a symlink, hard link, device or fifo;
 - every listed member was seen exactly once, as a regular file, of its recorded size where one is recorded;
-- each .partial's sha256 while written AND re-read from disk equals its pin.
+- each .partial's sha256 while written AND re-read from disk (opened without following links, and the same inode
+  this run created) equals its pin, and its size is the pinned size.
 
-Only then is each .partial hard-linked to its final name (which must not exist) and unlinked, and set 0444; group
-directories become 0555. SHA256SUMS (dest-relative paths) and RECEIPT.json are written last, 0444. On a refusal,
-RECEIPT.json says STOP with the reason, and every .partial is renamed .REFUSED. DIR is the table's dest_top; the
+Only then is each .partial hard-linked to its final name (which must not exist; the link must be the verified inode)
+and unlinked, and set 0444; then SHA256SUMS (dest-relative paths), the group directories 0555, and RECEIPT.json last,
+0444. Directories are made one component at a time, each a real directory (not a link) resolving inside DIR. The
+table's tar paths are absolute paths of plain characters (no space, quote or ';': nothing hsi could read as another
+command) with no '.', '..' or '.tape' component; no member or dest names a '.tape' component, and a pscratch copy is
+read only if its resolved path has none. On a refusal, every name this run promoted is removed again, RECEIPT.json
+says STOP with the reason, and every .partial is renamed .REFUSED (never replacing a name that exists). DIR is the table's dest_top; the
 login creates it (and work/ under it) exclusively. Here DIR must be a directory, not a link; DIR/logs-stage is created
 exclusively before anything else, so no two runs share DIR; and every group directory is created exclusively.
 Writes only under DIR.
@@ -33,6 +38,7 @@ import os
 import platform
 import re
 import socket
+import stat
 import subprocess
 import sys
 import tarfile
@@ -42,6 +48,8 @@ HEX64 = re.compile(r"[0-9a-f]{64}")
 HEX32 = re.compile(r"[0-9a-f]{32}")
 COMPONENT = re.compile(r"[A-Za-z0-9_.+-]+")
 GROUPS = ("cstat", "central", "cresp")          # the staging order: the small tars first
+SHA_REQUIRED = {"cresp"}                        # the at-risk tars' records hold an md5 only
+TAR_PATH = re.compile(r"(/[A-Za-z0-9_.+-]+)+\.tar")   # absolute; no space, quote, ';' or other hsi syntax
 BLOCK = 1 << 20
 
 
@@ -61,6 +69,13 @@ def safe_rel(name, what):
     return name
 
 
+def no_tape(path, what):
+    """The director's blinding rule (2026-12-08): nothing here may name or reach a .tape path component."""
+    if ".tape" in str(path).split("/"):
+        raise Refused(f"{what} {path!r} has a .tape component")
+    return path
+
+
 def load_table(spec):
     path, _, digest = spec.rpartition(":")
     with open(path, "rb") as fh:
@@ -74,26 +89,29 @@ def load_table(spec):
     for g in GROUPS:
         grp = table["groups"][g]
         src = grp["source"]
-        if not (isinstance(src.get("hpss"), str) and src["hpss"].startswith("/")
+        if not (isinstance(src.get("hpss"), str) and TAR_PATH.fullmatch(src["hpss"])
                 and isinstance(src.get("bytes"), int) and src["bytes"] > 0 and HEX32.fullmatch(str(src.get("md5")))):
-            raise Refused(f"{g}: the source needs an absolute hpss path, bytes and md5")
-        if src.get("sha256") is not None and not HEX64.fullmatch(str(src["sha256"])):
-            raise Refused(f"{g}: a malformed source sha256")
+            raise Refused(f"{g}: the source needs an hpss path matching {TAR_PATH.pattern}, bytes and md5")
+        no_tape(safe_rel(src["hpss"][1:], "hpss"), "hpss")
+        if (src.get("sha256") is not None or g in SHA_REQUIRED) and not HEX64.fullmatch(str(src.get("sha256"))):
+            raise Refused(f"{g}: a missing or malformed source sha256")
         copy = src.get("pscratch_copy")
-        if copy is not None and not (isinstance(copy, str) and copy.startswith("/")):
-            raise Refused(f"{g}: pscratch_copy must be absolute or null")
+        if copy is not None and not (isinstance(copy, str) and TAR_PATH.fullmatch(copy)):
+            raise Refused(f"{g}: pscratch_copy must match {TAR_PATH.pattern} or be null")
+        if copy is not None:
+            no_tape(safe_rel(copy[1:], "pscratch_copy"), "pscratch_copy")
         if not grp.get("members"):
             raise Refused(f"{g}: no members")
         names = set()
         for m in grp["members"]:
-            safe_rel(m["member"], "member")
-            dest = safe_rel(m["dest"], "dest")
+            no_tape(safe_rel(m["member"], "member"), "member")
+            dest = no_tape(safe_rel(m["dest"], "dest"), "dest")
             if dest.split("/")[0] != g or dest.endswith((".partial", ".REFUSED")):
                 raise Refused(f"{dest}: a dest must lie under {g}/ and not end .partial or .REFUSED")
             if not HEX64.fullmatch(str(m.get("sha256"))):
                 raise Refused(f"{m['member']}: no sha256 pin")
-            if m.get("bytes") is not None and not (isinstance(m["bytes"], int) and m["bytes"] > 0):
-                raise Refused(f"{m['member']}: bytes must be a positive integer or null")
+            if not (isinstance(m.get("bytes"), int) and not isinstance(m["bytes"], bool) and m["bytes"] > 0):
+                raise Refused(f"{m['member']}: bytes must be a positive integer")
             if m["member"] in names or dest in dests or dest in ("SHA256SUMS", "RECEIPT.json"):
                 raise Refused(f"{m['member']} -> {dest}: listed twice")
             names.add(m["member"])
@@ -124,7 +142,9 @@ def open_source(src, logdir, group, hsi):
     """Returns (kind, path, file object, process or None)."""
     copy = src.get("pscratch_copy")
     if copy and os.path.isfile(copy) and not os.path.islink(copy) and os.stat(copy).st_size == src["bytes"]:
-        return "pscratch-copy", copy, open(copy, "rb"), None
+        no_tape(os.path.realpath(copy), "the pscratch copy, resolved,")
+        fd = os.open(copy, os.O_RDONLY | os.O_NOFOLLOW)
+        return "pscratch-copy", copy, os.fdopen(fd, "rb"), None
     err = open(os.path.join(logdir, f"hsi-{group}.err"), "xb")
     proc = subprocess.Popen([hsi, "-q", f"get - : {src['hpss']}"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=err)
@@ -149,12 +169,13 @@ def stage_group(group, grp, top, logdir, hsi, partials):
                     continue                                  # read past by tarfile; never written
                 if info.name in seen:
                     raise Refused(f"{group}: {info.name} appears twice")
-                if not info.isfile() or (m["bytes"] is not None and info.size != m["bytes"]):
+                if not info.isfile() or info.size != m["bytes"]:
                     raise Refused(f"{group}: {info.name} is not a regular file of {m['bytes']} bytes "
                                   f"(size {info.size})")
                 part = os.path.join(top, m["dest"] + ".partial")
-                fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
                 partials.append(part)
+                ident = os.fstat(fd)[1:3]                     # (ino, dev): promotion is bound to this inode
                 h, n = hashlib.sha256(), 0
                 data_in = tf.extractfile(info)
                 with os.fdopen(fd, "wb") as out:
@@ -162,7 +183,8 @@ def stage_group(group, grp, top, logdir, hsi, partials):
                         h.update(block)
                         n += len(block)
                         out.write(block)
-                seen[info.name] = {"partial": part, "sha256": h.hexdigest(), "bytes": n, "tar_size": info.size}
+                seen[info.name] = {"partial": part, "sha256": h.hexdigest(), "bytes": n, "tar_size": info.size,
+                                   "ident": ident}
         reader.drain()                                        # the end-of-archive blocks and padding
     finally:
         fh.close()
@@ -182,24 +204,57 @@ def stage_group(group, grp, top, logdir, hsi, partials):
     for name, m in want.items():
         s = seen[name]
         h = hashlib.sha256()
-        with open(s["partial"], "rb") as f:
+        with open_nofollow(s["partial"]) as f:
+            if os.fstat(f.fileno())[1:3] != s["ident"]:
+                raise Refused(f"{group}: {s['partial']} is not the file this run wrote")
             for block in iter(lambda: f.read(BLOCK), b""):
                 h.update(block)
-        if s["sha256"] != m["sha256"] or h.hexdigest() != m["sha256"]:
+        if s["sha256"] != m["sha256"] or h.hexdigest() != m["sha256"] or s["bytes"] != m["bytes"]:
             raise Refused(f"{group}: {name} hashes to {s['sha256']} (re-read {h.hexdigest()}), not {m['sha256']}")
         out.append({"member": name, "dest": m["dest"], "sha256": m["sha256"], "bytes": s["bytes"],
-                    "bytes_pinned": m["bytes"], "pin": m.get("pin")})
+                    "bytes_pinned": m["bytes"], "pin": m.get("pin"), "ident": list(s["ident"])})
     return stream, out
 
 
-def promote(top, staged, partials):
+def open_nofollow(path):
+    """Opens path for reading; refuses (ELOOP) if its last component is a link. Overridable in tests."""
+    return os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb")
+
+
+def make_dirs(top, rel):
+    """Creates top/rel one component at a time; each must end up a real directory (no link) inside top."""
+    cur = top
+    for part in rel.split("/"):
+        cur = os.path.join(cur, part)
+        if not os.path.lexists(cur):
+            os.mkdir(cur, 0o755)
+        st_ = os.lstat(cur)
+        if not stat.S_ISDIR(st_.st_mode):
+            raise Refused(f"{cur} is not a directory, or is a link")
+    if os.path.realpath(cur) != os.path.join(os.path.realpath(top), rel):
+        raise Refused(f"{cur} resolves outside {top}")
+
+
+def promote(top, staged, partials, created):
     for rec in staged:
         final = os.path.join(top, rec["dest"])
         part = final + ".partial"
-        os.link(part, final)                                  # refuses if the final name exists
+        os.link(part, final, follow_symlinks=False)           # refuses if the final name exists
+        created.append(final)
+        if os.lstat(final)[1:3] != tuple(rec["ident"]):
+            raise Refused(f"{final} is not the inode this run verified")
         os.unlink(part)
         partials.remove(part)
         os.chmod(final, 0o444)
+
+
+def set_aside(path, new):
+    """Renames path to new without replacing anything; leaves path as it is if new is taken."""
+    try:
+        os.link(path, new, follow_symlinks=False)
+        os.unlink(path)
+    except OSError:
+        pass
 
 
 def write_ro(path, text):
@@ -219,7 +274,7 @@ def main(argv=None):
     top = a.dest_top
     receipt = {"schema": "tapestage-receipt/1", "start": utc(), "host": socket.gethostname(),
                "python": platform.python_version(), "table": a.table, "dest_top": top, "groups": {}}
-    partials = []
+    partials, created, locked = [], [], []
     try:
         groups = a.groups.split(",")
         if not groups or len(set(groups)) != len(groups) or not set(groups) <= set(GROUPS) \
@@ -241,28 +296,41 @@ def main(argv=None):
         for g in GROUPS:
             if g not in groups:
                 continue
+            if os.path.lexists(os.path.join(top, g)):
+                raise Refused(f"{os.path.join(top, g)} exists")
             for d in sorted({os.path.dirname(m["dest"]) for m in table["groups"][g]["members"]}):
-                os.makedirs(os.path.join(top, d), 0o755)
+                make_dirs(top, d)
             stream, staged = stage_group(g, table["groups"][g], top, logdir, a.hsi, partials)
             receipt["groups"][g] = {"source": stream, "members": staged}
             staged_all += staged
         for g in receipt["groups"]:                           # every group verified before anything is promoted
-            promote(top, receipt["groups"][g]["members"], partials)
+            promote(top, receipt["groups"][g]["members"], partials, created)
+        sums = "".join(f"{r['sha256']}  {r['dest']}\n" for r in sorted(staged_all, key=lambda r: r["dest"]))
+        write_ro(os.path.join(top, "SHA256SUMS"), sums)
+        created.append(os.path.join(top, "SHA256SUMS"))
+        for g in receipt["groups"]:
             for d in sorted({os.path.dirname(m["dest"]) for m in receipt["groups"][g]["members"]}, reverse=True):
                 os.chmod(os.path.join(top, d), 0o555)
+                locked.append(os.path.join(top, d))
             os.chmod(os.path.join(top, g), 0o555)
-        write_ro(os.path.join(top, "SHA256SUMS"),
-                 "".join(f"{r['sha256']}  {r['dest']}\n" for r in sorted(staged_all, key=lambda r: r["dest"])))
+            locked.append(os.path.join(top, g))
         receipt.update(verdict="PASS", files=len(staged_all), bytes=sum(r["bytes"] for r in staged_all), end=utc())
         write_ro(os.path.join(top, "RECEIPT.json"), json.dumps(receipt, indent=1, sort_keys=True) + "\n")
         print(f"PASS staged {len(staged_all)} files, {receipt['bytes']} bytes, under {top}", flush=True)
         return 0
     except (Refused, OSError, KeyError, TypeError, ValueError, tarfile.TarError) as exc:
-        for part in list(partials):
+        for d in locked:                                      # roll back: only names this run created
             try:
-                os.rename(part, part[: -len(".partial")] + ".REFUSED")
+                os.chmod(d, 0o755)
             except OSError:
                 pass
+        for final in created:
+            try:
+                os.unlink(final)
+            except OSError:
+                pass
+        for part in list(partials):
+            set_aside(part, part[: -len(".partial")] + ".REFUSED")
         receipt.update(verdict="STOP", reason=str(exc), end=utc())
         try:
             write_ro(os.path.join(top, "RECEIPT.json"), json.dumps(receipt, indent=1, sort_keys=True) + "\n")

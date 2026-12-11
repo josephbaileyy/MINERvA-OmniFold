@@ -16,6 +16,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -108,7 +109,7 @@ exit ${{T_HSI_RC:-0}}''')
                          "members": [{"member": n, "dest": f"{g}/{n.split('/')[-2]}/{n.split('/')[-1]}"
                                       if g == "cresp" else f"{g}/{n.split('/')[-1]}",
                                       "sha256": sha(members[n]),
-                                      "bytes": None if "unf" in n else len(members[n]), "pin": f"rec:{i}"}
+                                      "bytes": len(members[n]), "pin": f"rec:{i}"}
                                      for i, n in enumerate(listed, 1) if n not in skip]}
         self.table = {"schema": "tapestage/1", "dest_top": str(self.top), "quota_factor": 1.5, "groups": groups}
         if mutate:
@@ -183,7 +184,7 @@ exit ${{T_HSI_RC:-0}}''')
         calls = self.log.read_text().splitlines()
         self.assertEqual(calls, [f"hsi -q get - : /home/{g}.tar" for g in ("cstat", "central", "cresp")])
         unf = [m for m in rec["groups"]["cresp"]["members"] if "unf" in m["dest"]][0]
-        self.assertEqual((unf["bytes"], unf["bytes_pinned"]), (1200, None))
+        self.assertEqual((unf["bytes"], unf["bytes_pinned"]), (1200, 1200))
 
     def test_default_groups_leave_central_out(self):
         r = self.run_stage(groups="cstat,cresp")
@@ -260,6 +261,142 @@ exit ${{T_HSI_RC:-0}}''')
         self.assertIn("cresp/lateral/lat_em_m1.npz.REFUSED", refused)
         self.assertIn("cstat/data_b21.npz.REFUSED", refused, "an earlier group's verified members are not promoted")
 
+    def test_the_member_is_re_read_from_disk_after_it_is_written(self):
+        # a file whose bytes change on disk after the write-time hash: only the re-read can catch it
+        real = st.open_nofollow
+        def changed_in_place(path):                        # same inode, other bytes
+            if str(path).endswith("lat_em_m1.npz.partial"):
+                with open(path, "r+b") as f:
+                    f.write(b"X")
+            return real(path)
+        argv = ["--table", self.spec, "--groups", "cstat,cresp", "--dest-top", str(self.top), "--hsi",
+                str(self.d / "bin/hsi")]
+        with unittest.mock.patch.object(st, "open_nofollow", changed_in_place):
+            rc = st.main(argv)
+        self.assertEqual(rc, 2)
+        rec = self.receipt()
+        self.assertEqual(rec["verdict"], "STOP")
+        self.assertIn("(re-read ", rec["reason"])
+        self.assertNotIn("is not the file this run wrote", rec["reason"])
+        self.assertEqual([p for p in self.staged() if p.endswith(".npz")], [])
+
+    def test_a_partial_replaced_by_another_inode_stops(self):
+        real = st.open_nofollow
+        def swapped(path):
+            if str(path).endswith("lat_em_m1.npz.partial"):
+                data = Path(path).read_bytes()
+                os.unlink(path)
+                Path(path).write_bytes(data)                  # the same bytes, a new inode
+            return real(path)
+        argv = ["--table", self.spec, "--groups", "cstat,cresp", "--dest-top", str(self.top), "--hsi",
+                str(self.d / "bin/hsi")]
+        with unittest.mock.patch.object(st, "open_nofollow", swapped):
+            self.assertEqual(st.main(argv), 2)
+        self.assertIn("is not the file this run wrote", self.receipt()["reason"])
+        self.assertEqual([p for p in self.staged() if p.endswith(".npz")], [])
+
+    def test_a_partial_swapped_after_verification_is_not_promoted(self):
+        real = st.stage_group
+        def swap_after(group, *a):
+            out = real(group, *a)
+            if group == "cresp":
+                p = self.top / "cresp/lateral/lat_em_m1.npz.partial"
+                data = p.read_bytes()
+                p.unlink()
+                p.write_bytes(data)                           # the verified bytes, a new inode
+            return out
+        argv = ["--table", self.spec, "--groups", "cstat,cresp", "--dest-top", str(self.top), "--hsi",
+                str(self.d / "bin/hsi")]
+        with unittest.mock.patch.object(st, "stage_group", swap_after):
+            self.assertEqual(st.main(argv), 2)
+        self.assertIn("is not the inode this run verified", self.receipt()["reason"])
+        self.assertEqual([p for p in self.staged() if p.endswith(".npz")], [])
+
+    def test_a_partial_that_is_a_link_stops(self):
+        real = st.open_nofollow
+        def linked(path):
+            if str(path).endswith("lat_em_m1.npz.partial"):
+                os.rename(path, str(path) + ".moved")
+                os.symlink(str(path) + ".moved", path)
+            return real(path)
+        argv = ["--table", self.spec, "--groups", "cstat,cresp", "--dest-top", str(self.top), "--hsi",
+                str(self.d / "bin/hsi")]
+        with unittest.mock.patch.object(st, "open_nofollow", linked):
+            self.assertEqual(st.main(argv), 2)
+        self.assertEqual(self.receipt()["verdict"], "STOP")
+        self.assertEqual([p for p in self.staged() if p.endswith(".npz")], [])
+
+    def test_a_failure_after_promotion_rolls_back_every_promoted_name(self):
+        real = st.write_ro
+        def fail_receipt(path, text):
+            if path.endswith("RECEIPT.json") and '"PASS"' in text:
+                raise OSError("planted: the receipt cannot be written")
+            return real(path, text)
+        argv = ["--table", self.spec, "--groups", "cstat,cresp", "--dest-top", str(self.top), "--hsi",
+                str(self.d / "bin/hsi")]
+        with unittest.mock.patch.object(st, "write_ro", fail_receipt):
+            self.assertEqual(st.main(argv), 2)
+        rec = self.receipt()
+        self.assertEqual(rec["verdict"], "STOP")
+        self.assertIn("planted", rec["reason"])
+        self.assertEqual([p for p in self.staged() if p.endswith(".npz")], [], "promoted names are removed")
+        self.assertFalse((self.top / "SHA256SUMS").exists())
+        self.assertEqual(stat.S_IMODE((self.top / "cstat").stat().st_mode), 0o755)
+
+    def test_a_failed_second_link_rolls_back_the_first(self):
+        real, n = os.link, []
+        def link_once(src, dst, **k):
+            n.append(dst)
+            if len(n) == 2:
+                raise OSError("planted: the second link fails")
+            return real(src, dst, **k)
+        argv = ["--table", self.spec, "--groups", "cstat,cresp", "--dest-top", str(self.top), "--hsi",
+                str(self.d / "bin/hsi")]
+        with unittest.mock.patch.object(st.os, "link", link_once):
+            self.assertEqual(st.main(argv), 2)
+        self.assertEqual([p for p in self.staged() if p.endswith(".npz")], [])
+
+    def test_an_existing_refused_name_is_not_replaced(self):
+        self.table["groups"]["cresp"]["members"][0]["sha256"] = "1" * 64
+        self.write_table()
+        real = st.stage_group
+        def plant(group, *a):
+            if group == "cresp":
+                (self.top / "cresp/lateral/lat_em_m1.npz.REFUSED").write_bytes(b"sentinel")
+            return real(group, *a)
+        argv = ["--table", self.spec, "--groups", "cstat,cresp", "--dest-top", str(self.top), "--hsi",
+                str(self.d / "bin/hsi")]
+        with unittest.mock.patch.object(st, "stage_group", plant):
+            self.assertEqual(st.main(argv), 2)
+        self.assertEqual((self.top / "cresp/lateral/lat_em_m1.npz.REFUSED").read_bytes(), b"sentinel")
+        self.assertTrue((self.top / "cresp/lateral/lat_em_m1.npz.partial").exists())
+
+    def test_a_linked_intermediate_directory_stops(self):
+        outside = self.d / "outside"
+        outside.mkdir()
+        real = st.make_dirs
+        def plant(top, rel):
+            if rel == "cresp/unf":
+                os.rename(os.path.join(top, "cresp"), str(self.d / "cresp-moved"))
+                os.symlink(outside, os.path.join(top, "cresp"))
+            return real(top, rel)
+        argv = ["--table", self.spec, "--groups", "cstat,cresp", "--dest-top", str(self.top), "--hsi",
+                str(self.d / "bin/hsi")]
+        with unittest.mock.patch.object(st, "make_dirs", plant):
+            self.assertEqual(st.main(argv), 2)
+        self.assertEqual(list(outside.iterdir()), [], "nothing is written through the link")
+        self.assertIn("is a link", self.receipt()["reason"])
+
+    def test_a_pscratch_copy_reaching_a_tape_path_is_not_read(self):
+        (self.d / ".tape").mkdir()
+        (self.d / ".tape/stage0.tar").write_bytes(self.tars["cresp"])
+        (self.d / "copy").mkdir()
+        os.symlink(self.d / ".tape", self.d / "copy/real")
+        self.table["groups"]["cresp"]["source"]["pscratch_copy"] = str(self.d / "copy/real/stage0.tar")
+        self.write_table()
+        r = self.run_stage(groups="cstat,cresp")
+        self.assert_stopped(r, "has a .tape component")
+
     def test_member_size_mismatch_stops(self):
         self.table["groups"]["cstat"]["members"][1]["bytes"] += 1
         self.write_table()
@@ -286,7 +423,7 @@ exit ${{T_HSI_RC:-0}}''')
         self.data["central"] = {"pscratch/s/other.npz": b"o"}
         self.build(mutate=lambda t: t["groups"]["central"]["members"].append(
             {"member": "pscratch/s/data_b-_j-.npz", "dest": "central/data_b-_j-.npz", "sha256": "3" * 64,
-             "bytes": None, "pin": "x"}))
+             "bytes": 1, "pin": "x"}))
         self.assert_stopped(self.run_stage(), "is a link or special file")
 
     def test_a_member_twice_in_the_tar_stops(self):
@@ -328,14 +465,14 @@ exit ${{T_HSI_RC:-0}}''')
         self.assertEqual(self.run_stage().returncode, 0)
         r = self.run_stage()
         self.assertEqual(r.returncode, 2)
-        self.assertIn("File exists", r.stderr)
+        self.assertRegex(r.stderr, r"File exists: .*logs-stage")       # refused at the lock, before any group
         self.assertEqual(self.receipt()["verdict"], "PASS", "a second run touches nothing")
 
     def test_a_group_directory_that_exists_stops(self):
         (self.top / "cstat").mkdir()
         r = self.run_stage()
         self.assertEqual(r.returncode, 2)
-        self.assertIn("File exists", r.stderr)
+        self.assertIn(f"{self.top}/cstat exists", r.stderr)
 
     def test_the_table_is_pinned(self):
         r = self.run_stage(spec=f"{self.tpath}:{'0' * 64}")
@@ -358,11 +495,21 @@ exit ${{T_HSI_RC:-0}}''')
             (lambda t: t["groups"]["cstat"]["members"][0].update(dest="cresp/x.npz"), "must lie under cstat/"),
             (lambda t: t["groups"]["cstat"]["members"][0].update(dest="cstat/x.partial"), "must lie under"),
             (lambda t: t["groups"]["cstat"]["members"][0].update(sha256="x"), "no sha256 pin"),
-            (lambda t: t["groups"]["cstat"]["members"][0].update(bytes=0), "positive integer or null"),
+            (lambda t: t["groups"]["cstat"]["members"][0].update(bytes=0), "positive integer"),
+            (lambda t: t["groups"]["cstat"]["members"][0].update(bytes=None), "positive integer"),
+            (lambda t: t["groups"]["cstat"]["members"][0].pop("bytes"), "positive integer"),
+            (lambda t: t["groups"]["cresp"]["source"].update(sha256=None), "missing or malformed source sha256"),
+            (lambda t: t["groups"]["cresp"]["source"].pop("sha256"), "missing or malformed source sha256"),
+            (lambda t: t["groups"]["cstat"]["source"].update(hpss="/home/x.tar; put a : b.tar"), "hpss path matching"),
+            (lambda t: t["groups"]["cstat"]["source"].update(hpss="/home/x/../y.tar"), "not a safe relative"),
+            (lambda t: t["groups"]["cstat"]["source"].update(hpss="/home/.tape/y.tar"), ".tape component"),
+            (lambda t: t["groups"]["cstat"]["members"][0].update(member="a/.tape/b.npz"), ".tape component"),
+            (lambda t: t["groups"]["cstat"]["members"][0].update(dest="cstat/.tape/b.npz"), ".tape component"),
+            (lambda t: t["groups"]["cresp"]["source"].update(pscratch_copy="/p/.tape/s.tar"), ".tape component"),
             (lambda t: t["groups"]["cstat"]["members"].append(dict(t["groups"]["cstat"]["members"][0])), "listed twice"),
-            (lambda t: t["groups"]["cstat"]["source"].update(md5="x"), "needs an absolute hpss path"),
-            (lambda t: t["groups"]["cstat"]["source"].update(hpss="rel.tar"), "needs an absolute hpss path"),
-            (lambda t: t["groups"]["cresp"]["source"].update(sha256="x"), "malformed source sha256"),
+            (lambda t: t["groups"]["cstat"]["source"].update(md5="x"), "hpss path matching"),
+            (lambda t: t["groups"]["cstat"]["source"].update(hpss="rel.tar"), "hpss path matching"),
+            (lambda t: t["groups"]["cresp"]["source"].update(sha256="x"), "missing or malformed source sha256"),
             (lambda t: t["groups"]["cresp"]["source"].update(pscratch_copy="rel"), "pscratch_copy"),
             (lambda t: t["groups"].pop("central"), "with groups"),
             (lambda t: t.update(schema="other"), "not a tapestage/1 table"),
@@ -503,6 +650,23 @@ class Generator(unittest.TestCase):
             r = run()
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("is not its pin line", r.stdout + r.stderr)
+            shutil.copy(REPO / sorted(set(pins))[0], q)
+            self.assertEqual(run().returncode, 0)
+            v = d / mk.VFCHECK                                # the vf record's found sha drifts; INVENTORY does not
+            text = v.read_text()
+            row = [l for l in text.splitlines() if "mp1s1_zero_b-_j-.npz" in l][0]
+            cells = row.split("\t")
+            cells[5] = "0" * 64
+            v.write_text(text.replace(row, "\t".join(cells)))
+            r = run()
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("the vf input check is not", r.stdout + r.stderr)
+            shutil.copy(REPO / mk.VFCHECK, v)
+            lg = pkg / "login_tapestage.sh"                   # a CRLF rewrite drifts the raw bytes
+            lg.write_bytes(lg.read_bytes().replace(b"\n", b"\r\n"))
+            r = run()
+            self.assertNotEqual(r.returncode, 0)
+            self.assertRegex(r.stdout + r.stderr, r"DRIFT|not exactly one")
         finally:
             shutil.rmtree(d)
 
@@ -532,11 +696,11 @@ case "$1" in
   rev-parse) cat "$dir/.head" ;;
   status) [ -n "${{T_DIRTY:-}}" ] && echo " M x"; exit 0 ;;
 esac''')
-        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {log}; [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit 0')
-        fake_bin(self.d, "lfs", 'echo "${T_LFS:-/pscratch 18980818016 21474836480 32212254720 - 8011188 10000000 11000000 -}"')
-        fake_bin(self.d, "sbatch", f'echo "sbatch $*" >> {log}; echo "${{T_ID:-101}}"; exit ${{T_SB_RC:-0}}')
+        fake_bin(self.d, "squeue", f'echo "squeue $* SQUEUE_STATES=${{SQUEUE_STATES-unset}}" >> {log}; [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit 0')
+        fake_bin(self.d, "lfs", 'printf "%b\\n" "${T_LFS:-/pscratch 18980818016 21474836480 32212254720 - 8011188 10000000 11000000 -}"')
+        fake_bin(self.d, "sbatch", f'echo "sbatch $*" >> {log}; env | grep -E "^(SBATCH|SLURM)_" | sed "s/^/sbatch-env /" >> {log}; echo "${{T_ID:-101}}"; exit ${{T_SB_RC:-0}}')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
-[ "$1" = show ] && echo "JobId=$3 ${{T_REC:-JobName=enstape_stage QOS=xfer TimeLimit=01:00:00 JobState=PENDING}}"; exit 0''')
+[ "$1" = show ] && echo "JobId=${{T_RECID:-$3}} ${{T_REC:-JobName=enstape_stage QOS=xfer TimeLimit=01:00:00 JobState=PENDING Reason=JobHeldUser}}"; exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}')
         fake_bin(self.d, "hostname", "echo login01")
 
@@ -567,9 +731,12 @@ esac''')
         sb = self.sbatch_line()
         wk = self.top / "work"
         spec = re.search(r'^TABLE="([^"]+)"$', self.script.read_text(), re.M)[1]
+        ssha = sha((HERE / "stage_tape.py").read_bytes())
         self.assertEqual(sb, f"sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 01:00:00 "
-                             f"-J enstape_stage --chdir {wk} -o {wk}/logs/%x_%j.out {wk}/sbatch_tapestage.sh "
-                             f"{self.top} {self.M} submit {spec}")
+                             f"-J enstape_stage --chdir {wk} -o {wk}/logs/%x_%j.out -e {wk}/logs/%x_%j.err "
+                             f"{wk}/sbatch_tapestage.sh {self.top} {self.M} submit {spec} {ssha}")
+        self.assertEqual((wk / "stage_tape.py").read_bytes(), (HERE / "stage_tape.py").read_bytes())
+        self.assertEqual(stat.S_IMODE((wk / "stage_tape.py").stat().st_mode), 0o400)
         calls = self.calls()
         self.assertLess(calls.index("scontrol show job 101"), calls.index("scontrol release 101"))
         self.assertNotIn("scancel", calls)
@@ -595,7 +762,7 @@ esac''')
                 ("submit", {"T_LFS": "/pscratch 1000 21474836480 32212254720 - 9999500 10000000 11000000 -"},
                  "pscratch file headroom 500 is under 1000"),
                 ("submit", {"T_LFS": "/pscratch 18980818016* 21474836480 32212254720 - 1 10000000 11000000 -"}, None),
-                ("submit", {"T_LFS": "garbled"}, "could not read the pscratch quota"),
+                ("submit", {"T_LFS": "garbled"}, "not exactly one /pscratch row"),
                 ("submit", {"T_LFS": "/pscratch 10 0 0 - 1 10000000 11000000 -"}, "could not read the pscratch quota")):
             with self.subTest(env=env, mode=mode):
                 r = self.go(mode, **env)
@@ -635,15 +802,19 @@ esac''')
         self.assertNotIn("sbatch", self.calls())
 
     def test_a_job_record_that_is_not_the_request_is_cancelled(self):
-        for rec in ("JobName=enstape_stage QOS=regular TimeLimit=01:00:00 JobState=PENDING",
-                    "JobName=enstape_stage QOS=xfer TimeLimit=12:00:00 JobState=PENDING",
-                    "JobName=other QOS=xfer TimeLimit=01:00:00 JobState=PENDING",
-                    "JobName=enstape_stage QOS=xfer TimeLimit=01:00:00 JobState=RUNNING"):
-            with self.subTest(rec=rec):
+        ok = "JobName=enstape_stage QOS=xfer TimeLimit=01:00:00 JobState=PENDING Reason=JobHeldUser"
+        for rec, msg, env in ((ok.replace("QOS=xfer", "QOS=regular"), "record lacks", {}),
+                              (ok.replace("01:00:00", "12:00:00"), "record lacks", {}),
+                              (ok.replace("JobName=enstape_stage", "JobName=other"), "record lacks", {}),
+                              (ok.replace("PENDING", "RUNNING"), "record lacks", {}),
+                              (ok.replace("Reason=JobHeldUser", "Reason=Priority"), "record lacks", {}),
+                              (ok, "record lacks JobId=101", {"T_RECID": "999"}),
+                              (ok + " ArrayJobId=101 ArrayTaskId=0-3", "is an array job", {})):
+            with self.subTest(rec=rec, env=env):
                 self.log.unlink(missing_ok=True)
-                r = self.go("submit", T_REC=rec)
+                r = self.go("submit", T_REC=rec, **env)
                 self.assertEqual(r.returncode, 2, r.stdout)
-                self.assertIn("record lacks", r.stdout)
+                self.assertIn(msg, r.stdout)
                 self.assertIn("scancel 101", self.calls())
                 self.assertNotIn("scontrol release", self.calls())
                 shutil.rmtree(self.top)
@@ -655,7 +826,46 @@ esac''')
         shutil.rmtree(self.top)
         r = self.go("submit", T_ID="102;perlmutter")
         self.assertEqual(r.returncode, 2)
+        self.assertIn("a cluster-routed job", r.stdout)
+        self.assertIn("scancel -M perlmutter 102", self.calls())
+        self.assertNotIn("scontrol release", self.calls())
+        shutil.rmtree(self.top)
+        r = self.go("submit", T_ID="garbage")
+        self.assertEqual(r.returncode, 2)
         self.assertIn("not a job id", r.stdout)
+
+    def test_a_private_copy_that_is_not_the_bound_file_stops(self):
+        for name, msg in (("stage_tape.py", "the stager copy is not the bound one"),
+                          ("sbatch_tapestage.sh", "the job script copy is not the bound one")):
+            with self.subTest(name=name):
+                fake_bin(self.d, "cp", f'case "$2" in */{name}) echo other > "$2"; exit 0 ;; esac; exec /bin/cp "$@"')
+                self.log.unlink(missing_ok=True)
+                r = self.go("submit")
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(msg, r.stdout)
+                self.assertNotIn("sbatch ", self.calls())
+                shutil.rmtree(self.top)
+        (self.d / "bin/cp").unlink()
+
+    def test_inherited_slurm_variables_are_cleared(self):
+        r = self.go("submit", SBATCH_ERROR="/elsewhere/e.txt", SBATCH_ARRAY_INX="0-3", SLURM_CLUSTERS="other",
+                    SQUEUE_STATES="RUNNING", SACCT_FORMAT="x")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("cleared: SBATCH_ARRAY_INX SBATCH_ERROR SLURM_CLUSTERS SQUEUE_STATES SACCT_FORMAT", r.stdout)
+        calls = self.calls()
+        self.assertNotIn("sbatch-env ", calls)
+        self.assertIn("SQUEUE_STATES=unset", calls)
+
+    def test_the_quota_row_is_the_pscratch_row(self):
+        good = "/pscratch 18980818016 21474836480 32212254720 - 8011188 10000000 11000000 -"
+        r = self.go("submit", T_LFS=f"some diagnostic line\n{good}\nuid 112498 is using default block quota setting")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        shutil.rmtree(self.top)
+        for out in (f"{good}\n{good}", good.replace("/pscratch", "/global/cfs"), "/global/homes 1 2 3 - 1 2 3 -"):
+            with self.subTest(out=out):
+                r = self.go("submit", T_LFS=out)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn("not exactly one /pscratch row", r.stdout)
 
 
 class Job(unittest.TestCase):
@@ -675,6 +885,8 @@ class Job(unittest.TestCase):
         (self.w / ".head").write_text(self.M + "\n")
         (self.top / "work/bound.sha256").write_text("".join(f"{a}  {b}\n" for a, b in rows))
         self.spec = re.search(r'^TABLE="([^"]+)"$', login, re.M)[1]
+        shutil.copy(HERE / "stage_tape.py", self.top / "work/stage_tape.py")
+        self.ssha = sha((HERE / "stage_tape.py").read_bytes())
         src = (HERE / "sbatch_tapestage.sh").read_text()
         src = src.replace(f'[ "$TOP" = {TOP_REAL} ]', f'[ "$TOP" = {self.top} ]', 1)
         src = src.replace("PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3", f"PY={self.d}/bin/fakepy", 1)
@@ -692,7 +904,7 @@ case "$1" in rev-parse) cat "$dir/.head" ;; status) [ -n "${{T_DIRTY:-}}" ] && e
 
     def go(self, *args, **env):
         e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", PYTHONPATH="/opt/nersc/pymon", **env)
-        args = args or (str(self.top), self.M, "submit", self.spec)
+        args = args or (str(self.top), self.M, "submit", self.spec, self.ssha)
         return subprocess.run(["bash", str(self.job), *args], capture_output=True, text=True, env=e, timeout=60)
 
     def py_calls(self):
@@ -701,10 +913,10 @@ case "$1" in rev-parse) cat "$dir/.head" ;; status) [ -n "${{T_DIRTY:-}}" ] && e
     def test_runs_the_stager_once(self):
         r = self.go()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(self.py_calls(), [f"py -I -B {self.w}/{REL}/stage_tape.py --table {self.w}/{self.spec} "
+        self.assertEqual(self.py_calls(), [f"py -I -B {self.top}/work/stage_tape.py --table {self.w}/{self.spec} "
                                            f"--groups cstat,cresp --dest-top {self.top} --hsi {self.d}/bin/hsi"])
         self.assertIn("PYTHONPATH removed in the job: [/opt/nersc/pymon]", r.stdout)
-        r = self.go(str(self.top), self.M, "submit-central", self.spec)
+        r = self.go(str(self.top), self.M, "submit-central", self.spec, self.ssha)
         self.assertEqual(r.returncode, 0)
         self.assertIn("--groups cstat,cresp,central", self.py_calls()[-1])
 
@@ -712,12 +924,16 @@ case "$1" in rev-parse) cat "$dir/.head" ;; status) [ -n "${{T_DIRTY:-}}" ] && e
         self.assertEqual(self.go(T_PY_RC="2").returncode, 2)
 
     def test_refusals(self):
-        cases = [((str(self.d / "other"), self.M, "submit", self.spec), "TOP is not this package's"),
-                 ((str(self.top), "x" * 40, "submit", self.spec), "M is not 40 hex"),
-                 ((str(self.top), self.M, "smoke", self.spec), "mode must be"),
-                 ((str(self.top), self.M, "submit", "other/stage.json:" + "0" * 64), "is not"),
-                 ((str(self.top), self.M, "submit", self.spec.rsplit(":", 1)[0] + ":" + "0" * 64), "is not"),
-                 ((str(self.top), self.M, "submit"), "usage")]
+        t, base = str(self.top), self.spec.rsplit(":", 1)[0]
+        cases = [((str(self.d / "other"), self.M, "submit", self.spec, self.ssha), "TOP is not this package's"),
+                 ((t, "x" * 40, "submit", self.spec, self.ssha), "M is not 40 hex"),
+                 ((t, self.M, "smoke", self.spec, self.ssha), "mode must be"),
+                 ((t, self.M, "submit", "other/stage.json:" + "0" * 64, self.ssha), "is not"),
+                 ((t, self.M, "submit", base + ":x:" + self.spec.rsplit(":", 1)[1], self.ssha), "is not"),
+                 ((t, self.M, "submit", base + ":" + "0" * 64, self.ssha), "is not exactly the stager"),
+                 ((t, self.M, "submit", self.spec, "0" * 64), "is not exactly the stager"),
+                 ((t, self.M, "submit", self.spec, "short"), "not 64 hex"),
+                 ((t, self.M, "submit", self.spec), "usage")]
         for args, msg in cases:
             with self.subTest(args=args[2:]):
                 r = self.go(*args)
@@ -730,6 +946,22 @@ case "$1" in rev-parse) cat "$dir/.head" ;; status) [ -n "${{T_DIRTY:-}}" ] && e
         r = self.go()
         self.assertEqual(r.returncode, 2)
         self.assertIn("bound blobs differ", r.stdout)
+        self.assertEqual(self.py_calls(), [])
+
+    def test_the_bound_rows_and_the_stager_copy_are_exact(self):
+        b = self.top / "work/bound.sha256"
+        rows = b.read_text().splitlines(True)
+        for text, msg in (("".join(rows[1:]), "is not exactly"), ("".join(rows) + rows[0], "is not exactly")):
+            with self.subTest(msg=msg, n=len(text)):
+                b.write_text(text)
+                r = self.go()
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(msg, r.stdout)
+        b.write_text("".join(rows))
+        (self.top / "work/stage_tape.py").write_text("# another stager\n")
+        r = self.go()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("the stager copy is ", r.stdout)
         self.assertEqual(self.py_calls(), [])
 
     def test_a_linked_bound_file_refuses(self):
@@ -807,6 +1039,9 @@ esac''')
         self.assertEqual(self.go("submit", self.M, token="ACK-COV2D-OTHER").returncode, 3)
         self.assertEqual(self.go("submit", self.M, token="nope").returncode, 2)
         self.assertEqual(self.go("submit", self.M, T_CERT_S="100").returncode, 4)
+        # between the step's margin (WALL+300) and the gate's (WALL+900): only the gate refuses
+        self.assertEqual(self.go("submit", self.M, "--check-only", T_CERT_S="2300").returncode, 4)
+        self.assertEqual(self.go("submit", self.M, "--check-only", T_CERT_S="2800").returncode, 0)
         self.assertFalse((self.d / "ssh.log").exists())
 
     def test_sends_the_login_and_the_fetch(self):
