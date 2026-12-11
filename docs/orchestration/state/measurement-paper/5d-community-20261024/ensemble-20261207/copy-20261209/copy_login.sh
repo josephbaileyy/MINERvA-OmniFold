@@ -91,7 +91,7 @@ echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 cat > "$PW/bound.sha256" <<'SUMS'
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
-7f5e636865913d93c10398dc069f705b32aaca6c8c94baf2a919f565cb4eb3ae  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy-specs.json
+e4a3d479ac939f06c92c7ab4ec08506405ec81c998b0690ee13de92906e34946  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy-specs.json
 8f847dad72208265a89ee23908179d8a8a28ffc88fa988ed2b9d28bbf05f33eb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py
 0865581964bb0250d822ab758ca41b24f67e053352cd99d79864d410951fb9ea  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
 6b77102b0d09facbcb78bec7f67f8a4c1c918ad03fc6b6d4d4b493f3de27abb4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py

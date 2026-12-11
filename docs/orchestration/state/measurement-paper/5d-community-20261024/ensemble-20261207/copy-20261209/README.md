@@ -84,9 +84,23 @@ The universes row is `copy-specs.json` `universes`. Its receipts are verify-2026
 digests the committed verify fetch printed (`../verify-arrays-run-20261211/fetch-20261211T074107Z/s.out`; a test
 checks them). The copy is 1,116 attempt files (186 attempts, 24,580,767,963 B) plus 453 context files
 (1,218,257,881 B) plus the three receipts: 25,799,261,794 B, under `cap_bytes` 26,000,000,000 (read 3 re-derived
-these). The hpss time limit is 02:00:00 (read 3: 01:00:00 needed about 14.3 MB/s across both HPSS transfers). The
+these). The copy and hpss time limits are 02:00:00 (the director, 2026-12-11; read 3: an hpss hour needed about
+14.3 MB/s across both HPSS transfers; read 5: the copy's hour moved about 77.4 GB of I/O). The
 director's reserves: 0.1 CPU node-h per phase, 0 GPU, cfs 25 GiB, pscratch 4. Each phase gets its own fence and GO.
 The list and LR's §7.2 second-reader job are never live on the PW together (cov2d sequences them).
+
+### The director's GO terms (2026-12-11, after read 5)
+
+- The hpss limit is 02:00:00, with a status check scheduled at start + 10 min.
+- A retry after any timeout needs the director's separate recovery GO naming exactly what is removed (phase PW,
+  CFS destination, `.tar.part`).
+- The copy limit is 02:00:00 (in the row).
+- The copy LIST runs BEFORE LR's §7.2 second-reader job on the PW. The row pins the exact skip names, so a later
+  verification directory would make the list refuse until the row names it.
+- Read budget: read 6 is the last, unless it finds a NEW BLOCKER outside the ruled classes (a race, the toolchain,
+  a pre-existing PW link). Every other finding is recorded here as KEPT. A read 7, if needed, runs at MEDIUM and is
+  scoped to that fix only.
+- Mutant run 10 (85 mutants) is approved in full. It runs only on the ops-director's slot GO.
 
 ### Read 3 (codex-school2 gpt-6.2-sol HIGH at 5880571d, NOT GO-READY): dispositions
 
