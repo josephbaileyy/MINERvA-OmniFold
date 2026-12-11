@@ -16,3 +16,14 @@ Power test, in memory (no tracked file written): arrays-a-20261210/binding_power
 package as its package. It flips the last hex digit of every 64-hex string in the package's JSON, runs
 verify_hash_bindings.main(), and counts the MISMATCH paths from the package against the tracked paths it pins.
   rc=1 pinned_tracked=3 mismatch_from_package=3 missed=0 extra=0 mismatch_from_elsewhere=0
+
+RE-MEASURED after #2084 landed (main 316dbc3c2, which took the constant 383 -> 463), on the merge of main into this branch,
+with the same two tools unchanged. The director's ruling: take the count from merged main and re-run the power test.
+  without 463 b4c8f1ca2b9385050d9a60edf546b7f9a8e95b906f55f0665b83ab2ecb4776ba
+  with    464 0077cba68e225fb256cb3ae70da97413a206523c3a5aa6550564bd12e75b3abd
+  constant 463 b4c8f1ca2b9385050d9a60edf546b7f9a8e95b906f55f0665b83ab2ecb4776ba
+  added 1 removed 0 repointed 0
+    ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables/final-members.json  1bcae8ad  OK
+  mismatches 0
+  power: rc=1 pinned_tracked=3 mismatch_from_package=3 missed=0 extra=0 mismatch_from_elsewhere=0
+So the bump is 463 -> 464, still the one ADDED row, approved by director-bailey 2026-12-11.

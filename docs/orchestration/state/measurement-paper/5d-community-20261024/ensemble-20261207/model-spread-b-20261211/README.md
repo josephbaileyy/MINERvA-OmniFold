@@ -53,7 +53,7 @@ unfolds | `SHA256SUMS.pvl_products:13-18`; `pv-ladder/tasks.tsv:26-31` | `pvl_un
 | `check_presubmit_f.py`, `check_smoke_receipt_f.py` | final-members' files, byte for byte. The login runs the first from this directory, and the launcher pins the second |
 | `test_ms.py`, `tests.txt` | 36 tests, and their output at the commit |
 | `mutants_ms.py`, `mutants.txt` | the mutation check of `test_ms.py`: 39 planted defects over `make_ms.py`'s derivation and refusal lines; the whole suite's exit status decides each case (ops GO 2026-12-11, hub VM) |
-| `binding-delta.txt` | the hash-binding inventory bump this package causes, 383 -> 384 (the table's `from` pin, final-members.json), with its power test. APPROVED by director-bailey 2026-12-11 (count taken from merged main) |
+| `binding-delta.txt` | the hash-binding inventory bump this package causes, +1: 383 -> 384 at its base, 463 -> 464 after #2084 (the table's `from` pin, final-members.json), with its power test. APPROVED by director-bailey 2026-12-11 (count taken from merged main) |
 
 **On the node:** pilot-c's code runs UNCHANGED, as in final-members (`run_pilot_c.py`, `sbatch_c.sh`,
 `pilot_refs.py`). The rows' writer is `ens_pvl_unfold.py`, the wrapper m7b and m7g passed with.
