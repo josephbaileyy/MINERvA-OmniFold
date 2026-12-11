@@ -665,7 +665,7 @@ class TestDiag(Case):
         self.assertEqual(fill.PHASES["diag"], {"NAME": "eav139_b2dg", "LIMIT": "00:35:00", "LIMIT_S": "2100"})
         self.assertEqual(mk.DIAG_ENDPOINTS, ["Muon_Energy_MINOS_0", "Muon_Energy_MINOS_1"])
         self.assertEqual(mk.ROOT_NAMES["diag"], "eav139-b2-diag")
-        self.assertEqual(fill.COUNT, {"pilot": 1, "prod": 9, "diag": 2, "release": 2})
+        self.assertEqual(fill.COUNT, {"pilot": 1, "prod": 9, "diag": 2, "release": 2, "rerun": 1})
 
     def test_the_diag_spent_is_pilot_1_pilot_2_and_prod(self):
         self.assertEqual(fill.DIAG_SPENT_RECEIPTS, ["receipts/pilot-fetch-20261210T080522Z/sacct-job.txt",
@@ -1461,6 +1461,217 @@ class TestMakeRelease(unittest.TestCase):
         self.assertIn("not tracked", str(cm.exception.code))
 
 
+RELEASE_LOG0 = "receipts/release-fetch-20261211T102940Z/out/driver-config-release-Muon_Energy_MINOS_0.log"
+
+
+def _rerun(self):
+    """the rerun phase's inputs: release's, the lstat tool, the release job's sacct row, and its one config"""
+    self.release()
+    shutil.copy2(HERE / "eavail139_lstat.py", self.bdir / "eavail139_lstat.py")
+    for rel in fill.RERUN_SPENT_RECEIPTS:
+        (self.bdir / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(Path(WT) / B / rel, self.bdir / rel)
+    for rel in mk.closure(WT, mk.ROOTS["rerun"]):
+        (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(Path(WT) / rel, self.repo / rel)
+        subprocess.run(["git", "-C", str(self.repo), "add", "--", rel], check=True)
+    pl_sha = mk.sha256(str(self.bdir / "protected-list.txt"))
+    for e in mk.RERUN_ENDPOINTS:
+        cfg = mk.release_cfg(str(self.repo), e, pl_sha, "rerun")
+        (self.bdir / f"config-rerun-{e}.json").write_text(json.dumps(cfg, indent=1, sort_keys=True) + "\n")
+    return self
+
+
+Rig.rerun = _rerun
+
+
+class TestRerun(Case):
+    """The director (2026-12-11, EAVAIL139-BINDING-2.md 10.13): after release 63009841 ended TIMEOUT, a MINOS_0-only
+    rerun: PAR 1, LIMIT 00:50:00 sized from that job's measured verify, NAME eav139_b2r0, root eav139-b2-rr0, the cap
+    raised 7848 -> 9565 node-s with the release job charged, and an lstat of the kept npz before and after."""
+
+    def rrig(self):
+        return self.rig().rerun()
+
+    def test_the_rerun_phase_is_the_directors(self):
+        self.assertEqual(fill.PHASES["rerun"], {"NAME": "eav139_b2r0", "LIMIT": "00:50:00", "LIMIT_S": "3000"})
+        self.assertEqual(mk.RERUN_ENDPOINTS, ["Muon_Energy_MINOS_0"])
+        self.assertEqual(mk.ROOT_NAMES["rerun"], "eav139-b2-rr0")
+        self.assertEqual((fill.RERUN_PAR, fill.RERUN_CAP_S, fill.CAP_S), (1, 9565, 7848))
+        self.assertEqual(fill.RERUN_FIXED, [*fill.RELEASE_FIXED, "eavail139_lstat.py"])
+
+    def test_the_limit_is_sized_from_the_release_jobs_measured_verify(self):
+        """1092.0 s verify (the committed release fetch's driver log) + 6 s check + the diag's 885 s ratio bound,
+        with at least 40% margin, in whole minutes"""
+        log = (Path(WT) / B / RELEASE_LOG0).read_text()
+        verify = float(re.search(r"verify-Muon_Energy_MINOS_0 clean \(([\d.]+) s\)", log).group(1))
+        self.assertEqual(verify, 1092.0)
+        need = (verify + 6 + 885) * 1.4
+        limit = int(fill.PHASES["rerun"]["LIMIT_S"])
+        self.assertGreaterEqual(limit, need)
+        self.assertEqual(limit % 60, 0)
+        self.assertEqual(fill.PHASES["rerun"]["LIMIT"], f"{limit // 3600:02d}:{limit % 3600 // 60:02d}:00")
+
+    def test_the_rerun_spent_is_every_job_so_far_and_needs_the_raised_cap(self):
+        self.assertEqual(fill.RERUN_SPENT_RECEIPTS, [*fill.RELEASE_SPENT_RECEIPTS,
+                                                     "receipts/release-fetch-20261211T102940Z/sacct-job.txt"])
+        rows = [_sacct_node_s(r) for r in fill.RERUN_SPENT_RECEIPTS]
+        self.assertEqual(rows[-1], ("63009841", 1220))
+        spent, _ = fill.spent_s(str(Path(WT) / B), None, fill.RERUN_SPENT_RECEIPTS)
+        self.assertEqual(spent, sum(n for _, n in rows))
+        self.assertEqual(spent, 6565)
+        self.assertEqual(fill.diag_cap_gate(spent, 3000, fill.RERUN_CAP_S), 0)
+        with self.assertRaises(SystemExit):
+            fill.diag_cap_gate(spent, 3000)              # the old cap cannot hold it
+        with self.assertRaises(SystemExit):
+            fill.diag_cap_gate(spent, 3060, fill.RERUN_CAP_S)
+
+    def test_rerun_fills_par_1_its_limit_keep_bytes_and_the_pilots_env_sha(self):
+        r = self.rrig()
+        v = lines(self.built(r, "rerun", r.pilot_fetch()))
+        self.assertEqual((v["PHASE"], v["NAME"], v["LIMIT"], v["LIMIT_S"], v["PAR"], v["ENV_SHA"], v["KEEP_BYTES"]),
+                         ("rerun", "eav139_b2r0", "00:50:00", "3000", "1", ENV_SHA, "153600"))
+        self.assertEqual(v["ROOT"], "/pscratch/sd/j/josephrb/eav139-b2-rr0")
+        self.assertEqual(v["CONFIGS"], '"config-rerun-Muon_Energy_MINOS_0.json"')
+
+    def test_rerun_needs_a_pilot_out(self):
+        self.refuses(self.rrig(), "rerun", None, "needs --pilot-out")
+
+    def test_rerun_pins_both_tools_its_config_and_every_spent_row(self):
+        r = self.rrig()
+        out = r.pilot_fetch()
+        t = self.built(r, "rerun", out)
+        for n in ["eavail139_lstat.py", "eavail139_release_ratio.py", "config-rerun-Muon_Energy_MINOS_0.json",
+                  *fill.RERUN_SPENT_RECEIPTS, DIAG_STEPS, f"{out}/sacct-job.txt"]:
+            self.assertIn(f"{hashlib.sha256((r.bdir / n).read_bytes()).hexdigest()} {B}/{n}", t, n)
+        self.assertNotIn("config-release-", t)
+        self.assertNotIn(S8REL, t)
+        for rel in fill.RERUN_SPENT_RECEIPTS:
+            self.assertEqual(t.count(f" {B}/{rel}"), 1, rel)
+
+    def test_only_rerun_gets_the_rerun_lines_and_release_is_unchanged(self):
+        r = self.rrig()
+        texts = {"release": self.built(r, "release", r.pilot_fetch(name="r")),
+                 "rerun": self.built(r, "rerun", r.pilot_fetch(name="q"))}
+        tmpl = (r.bdir / "eavail139_b2_connect.template.sh").read_text().split("\n")
+        self.assertEqual(sorted(fill.RERUN_LINES), sorted(fill.RELEASE_LINES))
+        for old, new in fill.RERUN_LINES.items():
+            self.assertEqual(tmpl.count(old), 1)
+            self.assertIn(new, texts["rerun"].split("\n"))
+        d = texts["rerun"]
+        self.assertIn("rerun:*)", d)
+        self.assertNotIn("release:*)", d)
+        for ln in [l for l in d.split("\n") if '"ratio-$e.json" pins-check.json' in l]:
+            self.assertIn('"lstat-before-$e.json" "lstat-after-$e.json"', ln)
+        self.assertEqual(d.count('"lstat-before-$e.json" "lstat-after-$e.json"'), 2)
+        self.assertNotIn("lstat-", texts["release"])
+        p = subprocess.run(["bash", "-n"], input=d, text=True, capture_output=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_a_rerun_past_the_raised_cap_refuses_and_the_boundary_fills(self):
+        for elapsed, ok in ((1220, True), (1221, False)):
+            r = self.rrig()
+            p = r.bdir / "receipts/release-fetch-20261211T102940Z/sacct-job.txt"
+            p.write_text(p.read_text().replace("|1220|", f"|{elapsed}|"))
+            if ok:
+                self.built(r, "rerun", r.pilot_fetch())
+            else:
+                self.refuses(r, "rerun", r.pilot_fetch(), "over the 9565 s cap")
+
+    def test_the_rerun_memory_gate_is_par_1(self):
+        for rss, ok in (("390240M", True), ("390250M", False)):    # floor(0.80 * 487802M / RSS) >= 1
+            r = self.rrig()
+            p = r.bdir / DIAG_STEPS
+            p.write_text(p.read_text().replace("14527384K", rss))
+            if ok:
+                self.built(r, "rerun", r.pilot_fetch())
+            else:
+                self.refuses(r, "rerun", r.pilot_fetch(), "release PAR 1 >")
+
+    def test_a_rerun_config_outside_the_rerun_shape_refuses(self):
+        """the config is, whole, release_cfg(..., "rerun"): no lstat step can be dropped, reordered, repointed, or
+        lose its --before"""
+        def step(c, name):
+            return [x for x in c["steps"] if x["name"].startswith(name)][0]
+        cases = {
+            "no before step": lambda c: c["steps"].pop(0),
+            "no after step": lambda c: c["steps"].pop(),
+            "after before the ratio": lambda c: c["steps"].insert(3, c["steps"].pop()),
+            "no --before": lambda c: step(c, "lstat-after")["argv"].__delitem__(slice(4, 6)),
+            "another npz": lambda c: step(c, "lstat-before")["argv"].__setitem__(1, c["out"] + "/x.npz"),
+            "ok_rc 3": lambda c: step(c, "lstat-after").update(ok_rc=[0, 3]),
+            "release root": lambda c: c.update(out=c["out"].replace("eav139-b2-rr0", "eav139-b2-rel")),
+        }
+        for name, ed in cases.items():
+            with self.subTest(case=name):
+                r = self.rrig()
+                q = r.bdir / "config-rerun-Muon_Energy_MINOS_0.json"
+                c = json.loads(q.read_text()); ed(c); q.write_text(json.dumps(c))
+                self.refuses(r, "rerun", r.pilot_fetch(), "config-rerun-Muon_Energy_MINOS_0.json")
+
+    def test_the_rerun_roster(self):
+        r = self.rrig()
+        q = r.bdir / "config-rerun-Muon_Energy_MINOS_0.json"
+        (r.bdir / "config-rerun-Muon_Energy_MINOS_1.json").write_text(q.read_text())
+        self.refuses(r, "rerun", r.pilot_fetch(), "not 1")
+
+
+class TestMakeRerun(unittest.TestCase):
+    """make_config_b2's rerun mode against an independent reading of the committed release config and prod-kept."""
+
+    def cfg(self):
+        pl_sha = mk.sha256(os.path.join(WT, B, "protected-list.txt"))
+        return mk.release_cfg(WT, "Muon_Energy_MINOS_0", pl_sha, "rerun")
+
+    def test_main_writes_the_rerun_cfg(self):
+        import contextlib, io, unittest.mock
+        with tempfile.TemporaryDirectory(prefix="b2-main-") as td:
+            out = os.path.join(td, "gen")
+            with unittest.mock.patch.object(mk, "clean_at", lambda repo: None), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                mk.main(["rerun", WT, "unused-for-rerun", out])
+            self.assertEqual(sorted(os.listdir(out)), ["config-rerun-Muon_Energy_MINOS_0.json", "protected-list.txt"])
+            got = Path(out, "config-rerun-Muon_Energy_MINOS_0.json").read_text()
+            self.assertEqual(got, json.dumps(self.cfg(), indent=1, sort_keys=True) + "\n")
+
+    def test_the_rerun_is_the_committed_release_config_with_its_own_root_and_the_lstat_steps(self):
+        rel = (Path(WT) / B / "config-release-Muon_Energy_MINOS_0.json").read_text()
+        c = self.cfg()
+        names = [x["name"] for x in c["steps"]]
+        self.assertEqual(names, ["lstat-before-Muon_Energy_MINOS_0", "verify-Muon_Energy_MINOS_0",
+                                 "check-Muon_Energy_MINOS_0", "ratio-Muon_Energy_MINOS_0",
+                                 "lstat-after-Muon_Energy_MINOS_0"])
+        lst = c["code"].pop("/pscratch/sd/j/josephrb/eav139-b2-rr0/deploy/" + mk.LSTAT_TOOL)
+        self.assertEqual(lst, hashlib.sha256((Path(WT) / mk.LSTAT_TOOL).read_bytes()).hexdigest())
+        mid = dict(c, steps=c["steps"][1:-1])
+        self.assertEqual(json.dumps(mid, indent=1, sort_keys=True).replace("eav139-b2-rr0", "eav139-b2-rel") + "\n",
+                         rel)
+
+    def test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out(self):
+        kept = None
+        for l in (Path(WT) / mk.PROD_KEPT).read_text().splitlines():
+            f = l.split()
+            if f[:2] == ["WITHHELD", "Muon_Energy_MINOS_0"]:
+                kept = f[2]
+        self.assertEqual(kept, "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/"
+                               "lat_Muon_Energy_MINOS_0_v2.npz")
+        c = self.cfg()
+        b, a = c["steps"][0], c["steps"][-1]
+        out = "/pscratch/sd/j/josephrb/eav139-b2-rr0/Muon_Energy_MINOS_0/out"
+        self.assertEqual(b["argv"], ["--path", kept, "--out", f"{out}/lstat-before-Muon_Energy_MINOS_0.json"])
+        self.assertEqual(a["argv"], ["--path", kept, "--out", f"{out}/lstat-after-Muon_Energy_MINOS_0.json",
+                                     "--before", f"{out}/lstat-before-Muon_Energy_MINOS_0.json"])
+        for s in (b, a):
+            self.assertEqual((s["kind"], s["inputs"], s["receipt"], s.get("outputs"), s.get("ok_rc")),
+                             ("tool", [kept], s["argv"][3], None, None))
+            self.assertNotIn("python", s)                # the driver's own interpreter
+            self.assertEqual(s["tool"], "/pscratch/sd/j/josephrb/eav139-b2-rr0/deploy/" + mk.LSTAT_TOOL)
+
+    def test_an_unknown_mode_refuses(self):
+        with self.assertRaises(SystemExit):
+            mk.release_cfg(WT, "Muon_Energy_MINOS_0", "0" * 64, "prod")
+
+
 class TestProbeImports(unittest.TestCase):
     """AMENDMENT 2 (the director, 2026-12-10): pilot 62948219 STOPped because C-EXACT's function-level `import uproot`
     was never matched to its interpreter. Each tool's P11 probe list must hold, by its full dotted name, every
@@ -1471,7 +1682,7 @@ class TestProbeImports(unittest.TestCase):
     Unreachable lazy imports (unfold_2d's sklearn/xgboost/lightgbm in _make_bkg_classifier, omnifold in the
     libraries' main) need no probe; a new reachable one fails this test. Not followed: getattr by a computed name."""
     TOOLS = {"patch": "nd-unfolding/eavail139_patch.py", "cexact": f"{mk.BINDING}/eavail139_cexact.py",
-             "diag": mk.DIAG_TOOL, "ratio": mk.RATIO_TOOL}
+             "diag": mk.DIAG_TOOL, "ratio": mk.RATIO_TOOL, "lstat": mk.LSTAT_TOOL}
     # a tool's imports from its own directory, which closure() (nd-unfolding, 2d-unfolding) does not search
     SIBLINGS = {"diag": [f"{mk.BINDING}/eavail139_cexact.py"], "ratio": [f"{mk.BINDING}/eavail139_cexact.py"]}
 
@@ -1487,6 +1698,11 @@ class TestProbeImports(unittest.TestCase):
             files = sorted(set(mk.closure(WT, [rel])) | set(self.SIBLINGS.get(key, [])))
             found, _ = reachable_imports(WT, rel, files)
             need = self.third(found, files)
+            if key == "lstat":                          # stdlib only: its probe list is its own imports, exactly
+                imps = {a.name for n in ast.walk(ast.parse((Path(WT) / rel).read_text()))
+                        if isinstance(n, ast.Import) for a in n.names}
+                self.assertEqual((need, sorted(imps)), (set(), mk.PROBE["lstat"]))
+                continue
             self.assertTrue(need, key)
             self.assertLessEqual(need, set(mk.PROBE[key]), f"{key}: {sorted(need - set(mk.PROBE[key]))} not probed")
 

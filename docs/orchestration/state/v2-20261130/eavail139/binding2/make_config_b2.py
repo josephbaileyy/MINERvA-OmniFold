@@ -63,7 +63,7 @@ CX_PYTHON = CX_ENV_PREFIX + "/bin/python"
 # the modules each tool's interpreter must import (P11): the tool file's own imports at every level, and the module-level
 # imports of its local closure (test_fill_b2's TestProbeImports holds these to an AST scan of the code)
 PROBE = {"patch": ["numpy", "ROOT"], "cexact": ["numpy", "uproot"], "diag": ["numpy", "uproot"],
-         "ratio": ["numpy", "uproot"], "lstat": ["json", "os", "stat"]}
+         "ratio": ["numpy", "uproot"], "lstat": ["json", "os", "stat", "sys"]}
 ND = f"{P}/MINERvA-OmniFold/nd-unfolding"
 CVOMNI = f"{ND}/runEventLoopOmniFold_5D_MEFHC.root"
 S8_DUMPS = f"{P}/ensemble-latredump-20261209/dump/dumps"     # ENSEMBLE section 8's dump directory (PR #1898)
