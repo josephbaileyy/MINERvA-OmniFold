@@ -234,3 +234,97 @@ any register ID is missing or extra.
 | M01b | APPLIED | The attribution line was withdrawn; the director keeps messages by default and does not answer prompts in peer panes. | D:1563 |
 | M01c | APPLIED | Recorded, not adopted by director-bailey; no prompt answered from another session in the log. | D:1566 |
 | P01 | CAUGHT | Filter self-test ALL TRIPPED, clean PASS; the drop-derivative mutant was MISSED (register row). No outside send in the window. | D:1567 D:1568 |
+
+## Addendum (second commit): receipt audit for E04/Q05, and the two UNCLEAR rows
+
+Requested by the director after the first commit. The rows above are left as first committed; the verdicts below
+replace those for E04, Q05, Q01 and D17. Revised totals: APPLIED 51, CAUGHT 14, BOTH 22, MISSED 22, UNCLEAR 0,
+NO EVENT 53 (total 162).
+
+### Read-record population
+
+- Read records added to main since 2026-12-10T00:00Z: 57 directories holding a reader's output (report, header,
+  run or command file). Two kinds:
+  - 48 Codex records;
+  - 9 Copilot-only records.
+- Listed from `git log origin/main --since=2026-12-10T00:00:00Z --diff-filter=A` with the usual exclusions; run,
+  stage and realchain directories were dropped.
+- Fields were scanned by script over every file except the prompt, then spot-read (arrays-a read-r1 header,
+  refree read-13, final-members README).
+- final-members' 7 reads (#2010) have no read directory. Its README §§ "Second read 1" and "Delta read 1-6" record
+  account, model and effort in each heading, but commit no report or command.
+
+<!-- absence-ok: field-count audit of committed read records (which header fields a record carries), not a claim that a physics result does not exist -->
+| Field | Codex records (48) | Copilot records (9) |
+|---|---|---|
+| account | 48 | 9 |
+| exact model | 48 (gpt-6.2-sol) | 9 (resolved from usage.json; --model auto passes none) |
+| effort | 48 (Codex header "reasoning effort: high/medium") | 1 (eavail139 b2-a2-r2, --reasoning-effort) |
+| exact command (argv) | 2 (step4 t0-code read-codex-school-1; latredump inputroot-fix read-1) | 3 (t1-probe, latredump gresfix, eav139 diag-copilot-1) |
+
+### E04: MISSED (Copilot reads)
+
+- **Codex:** every record carries the exact model and effort.
+- **Copilot:**
+  - 8 of 9 records carry no effort.
+  - All 9 pass no model: they use `--model auto`, and the model is only known afterwards, from usage.json.
+  - Three of these are reads the director ruled on: ibu-chi's IMD/Ref [7] records and the T1 readout second read.
+  - The Copilot part of refree read-1 is a tenth case, inside a Codex directory: mai-code-2-flash, no effort.
+- **Records with no read directory at all:** #2034 reads 3-6 (PR open) and cov2d's reads (not read: ban).
+
+### Q05: MISSED (command)
+
+- **Account and model:** recorded in all 57 records and in the final-members README.
+- **Exact command:** recorded in 5 of 57.
+  - Codex records usually keep only the CLI header (workdir, model, sandbox, effort), not the argv.
+  - So the packet path and flags (`-C`, `-c model_reasoning_effort`, `--sandbox`) cannot be replayed from most
+    records.
+- **The family-count half of the rule:** NO EVENT. No record counts codex-school plus codex-school2 as two
+  independent families. Their reads are sequential rounds, not a claimed pair.
+
+### Q01: MISSED (resolved from the read-1 record)
+
+- **Read 1 of the reference-free leg** (refree-leg-20261210/read-1, committed in f16f6958047d8e058004103506463bcaec45683d
+  at 2026-12-11T01:57:25Z):
+  - It ran on codex-school (gpt-6.2-sol, high) and stopped with "Your workspace is out of credits" after 178,889
+    tokens (codex-school-and-grok-no-report.txt). That was a real school limit.
+  - The next step in the order was codex-school2. Instead the lane probed Grok (free limit) and ran a targeted
+    Copilot read (mai-code-2-flash).
+  - Its own DISPOSITIONS.txt says the full-packet questions had "NO second reader yet".
+- **Read 2** (cf3c0c75) then ran the full packet on codex-school2 at high, so the miss cost one round, not a
+  missing read.
+- **Timing:** the director logged the codex-school session cap at 02:00:12Z and "per rule, critical reads now on
+  codex-school2" (D:1440). Read 1's limit came minutes before that line, under the same rule.
+
+### D17: MISSED (probable)
+
+**Campaigns over 10 min that ran on the laptop** (receipts and the director's log):
+
+| Campaign | Time | Where it ran | Cite |
+|---|---|---|---|
+| ens-build pilot-part mutant run 3 (35 mutants) | 23:35:39 to 00:17:26Z, ~42 min | | mutants-run3.txt |
+| ens-build pilot-part mutant run 4 (53 mutants) | ~60 min | | D:1423 |
+| fs4-readout refree 124 mutants | about 1 h | laptop mirror /Users/…/wt-ens-refree-mirror | mutants-refree-leg.txt:2 |
+| eav139 release mutants | 08:14:27 to 08:47:15Z, ~33 min | | release-mutants-20261211/README.txt |
+| eav139 (A) campaign (257+75) | ~1.2 h | | D:1421 |
+| tier3 T0 fix clean-clone campaign | 22:00:02 to 22:15:47Z, ~16 min | | t0-fix/receipts-aff61292 |
+
+<!-- absence-ok: scope of which local campaigns this audit assessed, not a claim that a physics result does not exist -->
+- The director's approvals name them as local runs, against the laptop load ceiling (D:1358, D:1412).
+- tier3's C6 mutants ran 08:49-08:53Z, under 10 min, so they are not counted.
+- cov2d's guard-r12 154 mutants are not assessed: read ban.
+
+**Eligibility, judged from the rule's three exceptions** (H/resume/ops-director.md:66-80; H/VM-PARITY-20261209.md:35-45):
+- **No NERSC, cert or COVFIX touch:** the runners are test-only.
+- **No macOS-only tool:** the runners use none. C6 has GNU paths and needs no BSD stat.
+- **No hard-coded laptop python:** mutants_pilot_part.py, mutants_final_c.py and mutants_eavail139_b2.py take
+  `sys.executable`. None is on the VM record's hard-coded list.
+
+So by the rule's own terms these were VM-eligible. No receipt records an exemption or a reason for staying local.
+
+**Why "probable":**
+- Test-level dependencies were not checked file by file. The T0 campaign used a LightGBM 4.6.0 venv and numpy
+  2.2.6 besides the laptop's 1.26.4, which the VM may lack; the rule allows adding them at the laptop's version.
+- The receipts do not record the host.
+
+A decisive check is a dry run of one of these campaigns through vm_parity.sh at its committed head.
