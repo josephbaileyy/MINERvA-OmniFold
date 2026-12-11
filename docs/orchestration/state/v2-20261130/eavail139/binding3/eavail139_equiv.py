@@ -341,7 +341,8 @@ def _main(argv):
     with os.fdopen(fd, "w") as f:
         f.write(json.dumps(body, indent=1, sort_keys=True) + "\n")
     return (0 if v == "PASS" else 3), json.dumps({"verdict": v, "out": a.out, "atime_changed": body["atime_changed"],
-                                                  "E1_rows_differing": e1[1], "E3_moved": e3["moved_events"],
+                                                  "E1_rows_differing": e1[1], "E2_arrays_differing": e2[1],
+                                                  "E3_moved": e3["moved_events"],
                                                   "E3_unexplained": e3["unexplained_moves"]})
 
 

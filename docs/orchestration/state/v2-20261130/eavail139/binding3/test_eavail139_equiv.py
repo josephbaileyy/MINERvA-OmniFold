@@ -415,5 +415,34 @@ class TestStdoutGuard(unittest.TestCase):
         self.assertNotIn("DUNDER", r.stdout)
 
 
+class TestSummaryLine(unittest.TestCase):
+    """P rev 3 (job 63033192): equiv-b5_PA FAILed on E2 (`flux` differed), but its one stdout line, the STOP line,
+    named only E1, E3 and an atime path, which pointed everyone at the atime. The line now names E2's arrays."""
+
+    def test_the_stop_line_names_the_e2_arrays_that_differ(self):
+        import json
+        import tempfile
+        from unittest import mock
+        base = {"MCgen": np.arange(15, dtype=np.float32).reshape(3, 5), "flux": np.ones(4),
+                "axes": np.array(["eavail", "q3", "W"], dtype=object), "eavail_pion_mass_mev": np.float64(139.57),
+                "nedges": np.int64(5), **{f"edges_{i}": np.arange(3.0) for i in range(5)}}
+        zp, zd = dict(base), dict(base, flux=np.full(4, 2.0))
+        with tempfile.TemporaryDirectory() as t, \
+                mock.patch.object(eq, "load_fence", lambda *a, **k: None), \
+                mock.patch.object(eq, "load_pinned", lambda pt, path, sha: zp if path == "p" else zd), \
+                mock.patch.object(eq, "denominators_both_paths", lambda *a: (None, None, None, None, [], [])), \
+                mock.patch.object(eq, "bin_moves", lambda *a: None), \
+                mock.patch.object(eq, "e3_result", lambda *a: {"ok": True, "moved_events": 0, "unexplained_moves": 0}):
+            rc, line = eq._main(["--patched", "p", "--patched-sha256", "0", "--redump", "r", "--redump-sha256", "0",
+                                 "--omnifile", "o", "--out", str(Path(t) / "equiv.json"), "--protected-list", "pl"])
+            body = json.loads((Path(t) / "equiv.json").read_text())
+        self.assertEqual(rc, 3)
+        summary = json.loads(line)
+        self.assertEqual(summary["verdict"], "FAIL")
+        self.assertEqual(summary["E1_rows_differing"], 0)
+        self.assertEqual(summary["E2_arrays_differing"], ["flux"])
+        self.assertEqual(summary["E2_arrays_differing"], body["E2"]["arrays_differing"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
