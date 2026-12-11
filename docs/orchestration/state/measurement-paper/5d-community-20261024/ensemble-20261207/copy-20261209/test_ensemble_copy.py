@@ -1203,6 +1203,26 @@ class ArraysA(Base):
         self.assertIn("not the list's", so.text.strip().split("\n")[-1])
 
 
+class NoAtime(Base):
+    """Parity note N5: on Linux a python without os.O_NOATIME refuses (no silent fallback to a plain open)."""
+
+    def test_the_copy_and_the_list_refuse_without_o_noatime_on_linux(self):
+        out = self.make_list()
+        with mock.patch.object(ec, "NEED_NOATIME", True), mock.patch.object(ec, "NOATIME", 0):
+            dest, text = self.copy(out, expect_rc=3, needle="no os.O_NOATIME")
+            self.assertFalse(dest.exists())
+            self.make_list(expect_rc=2, needle="no os.O_NOATIME")
+        with mock.patch.object(ec, "NEED_NOATIME", True), mock.patch.object(ec, "NOATIME", 0o1000000):
+            ec.require_noatime()                         # the flag present: no refusal
+        with mock.patch.object(ec, "NEED_NOATIME", False), mock.patch.object(ec, "NOATIME", 0):
+            ec.require_noatime()                         # off Linux (this laptop's tests): no refusal
+
+    def test_need_noatime_is_exactly_linux(self):
+        self.assertEqual(ec.NEED_NOATIME, sys.platform.startswith("linux"))
+        if sys.platform.startswith("linux"):
+            self.assertTrue(ec.NOATIME)
+
+
 class ArraysARealPW(unittest.TestCase):
     """The universes row pins EXACTLY the real PW's non-attempt files, at the digests the committed receipts give:
     the production fetch's MANIFEST (every file under the PW but deploy/; sha256 under 64 MiB) and, for the one larger

@@ -1,0 +1,29 @@
+Code review request: a revision of a bash login script that submits one Slurm batch job, and two small Python changes.
+
+Files in this directory:
+- revision.diff: the change under review (base -> head).
+- docs/.../copy-20261209/copy_login.sh: the revised script, in full.
+- docs/.../verify-arrays-20261211/login_verify.sh: the sibling script that the new code was ported from.
+- docs/.../copy-20261209/ensemble_copy.py and ensemble_copy_list.py.
+- docs/.../copy-20261209/test_ensemble_copy_launch.py: the tests (class LoginJobGates, and the fakes in LoginWorld).
+- docs/.../copy-20261209/README.md: the section "The login revision after tier3-design's parity review" states the intent.
+
+The revision's intent:
+(1) Refuse when Slurm input environment variables are set.
+(2) Submit the job held. Parse its one `scontrol show job` record and check that it is held, with the expected name,
+    account, QOS, time limit, one node and no array. Only then release it.
+(3) Cancel robustly on any failure: by id and by name, under timeouts, reporting what is still queued. Use signal traps.
+(4) On Linux, refuse to read files without O_NOATIME, rather than falling back silently.
+
+Please review for correctness. List concrete defects, each with file:line, a failure scenario (inputs or state, then
+the wrong outcome), and a severity: BLOCKER (the job could run unchecked or be left behind, a good submit could
+wrongly fail, or a check is ineffective) or NOTE. Look especially at:
+- the order of the checks, the release, and DONE;
+- what happens to a job on each exit path (STOP before and after the job id exists; sbatch timing out; a non-numeric
+  or cluster-routed sbatch output; a failed release);
+- bash pitfalls: precedence of || and &&, traps inside $( ), set -u not being in force, the exec/tee redirection,
+  quoting;
+- whether the embedded Python record parse can be satisfied by a record that is not the requested job;
+- whether the tests actually exercise each new check (the fakes in LoginWorld), and any check no test would catch;
+- any difference from the sibling login_verify.sh that matters.
+Do not report style. End with a one-line verdict: READY, or NOT READY with the blocking items.
