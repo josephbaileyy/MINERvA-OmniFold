@@ -294,6 +294,12 @@ sha256 in `tables/SHA256SUMS`.
   (`class-verifier-20261209/ensemble_class_verify.py --class "central (CV) result"`) passes C-COMPLETE on a one-row
   manifest of the fetched central. Otherwise the central runs in the (A) array package. This gates the central's
   class status only, not `pilot_part_gate` (members 8 and 9).
+- **An EXPECTED possible S7 outcome: "no frozen sign" (LR's N1; the director, 2026-12-11).** C-SURR's sign step,
+  `g.lateral_signs` (`v2_f2d_grade.py:470-484`), needs ε·Δ_ref/2 to equal S1's `v_b` within 1e-12 × max|v_b|.
+  `lateral_deltas` proves Δ_ref against S1's stored block only to 1e-10. If that block carries rounding above 1e-12,
+  the receipt reads `c_surr: {"refused": "Refusal: control 5 (b): no frozen sign reproduces S1's lateral vector for
+  <band>", "stop": true}`. That is a valid STOP, reported to the director. Its remedy is to re-declare the bound. It is
+  not a code fix and not a rerun. `pass_all` is unaffected.
 
 ## Read 1 (codex-school gpt-6.2-sol, high, 2026-12-10): dispositions
 
