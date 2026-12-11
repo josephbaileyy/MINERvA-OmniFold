@@ -329,7 +329,10 @@ def run(a) -> int:
     before = census(pw, vdir)                         # CensusError: exit 5 before anything runs (main)
     OUT_ROOT.append(str(out))
     sys.addaudithook(hook)
-    sys.audit("verify_guard.sentinel")
+    try:
+        sys.audit("verify_guard.sentinel")
+    except Exception as exc:                          # noqa: BLE001 - an earlier hook refused it (eav139): exit 2
+        raise Refused(f"the audit sentinel was refused by an earlier hook: {type(exc).__name__}") from exc
     if not SENTINEL:
         raise Refused("the audit hook is not running (a prior hook refused its registration)")
     rc_m = rc_v = mismatch = None

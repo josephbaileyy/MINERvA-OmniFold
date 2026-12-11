@@ -1,0 +1,6 @@
+reader: codex-school (CODEX_HOME=~/.codex-school), codex-cli v0.172.0
+model: gpt-6.2-sol
+sandbox: read-only
+reasoning effort: medium
+packet: git archive of 7933789661946e9c9f8ce6e90e27e5d4b7a0b008 (package only) + delta-r5.diff (ec28f8de..79337896)
+verdict: NOT GO-READY (read-5 MAJOR PARTIAL via Extra); dispositions in ../README.md, section 'Read 6'

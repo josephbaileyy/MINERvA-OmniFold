@@ -285,6 +285,47 @@ Fixed:
 Accepted: a job log that vanishes between the fetch's glob and its read is omitted silently. The fetch runs after
 the job has ENDED, when nothing writes VDIR.
 
+## Read 6 (codex-school gpt-6.2-sol, medium, at 79337896): NOT GO-READY (the read-5 MAJOR PARTIAL). Dispositions
+
+- **The GPU gate:** Slurm's free-text `Extra` field could also carry the token. `Extra`, `Container` and
+  `ContainerID` are now refused alongside the three comment fields. Accepted residual (corrected in read 7 below): a free-text field this
+  package never sets carrying `TresPerNode=gres/gpu:4`. The GPU request itself is the bound
+  sbatch argv (`--gpus-per-node=4` in `SB`); the read-back confirms it, it does not create it. Read 6 confirmed from
+  Slurm 25.11.8's source that the ordinary held record for this exact submission carries `TresPerNode=gres/gpu:4`
+  and no comment field, so the rule does not refuse a real job.
+- **The malformed-reply message:** a well-formed `<id>;<cluster>` reply gets the manual-cancel instruction; any other
+  malformed reply says the name-based cancel runs.
+- **The report race:** accepted. The no-overwrite check precedes the write, and only one writer exists per VDIR.
+- The temporary-file ownership and the guarded diagnostics and argparse exit are CLOSED.
+
+## Read 7 (codex-school2 gpt-6.2-sol, medium, at 52e3e1c9): NOT GO-READY (the GPU read-back still PARTIAL)
+
+codex-school ran out of credits at 05:53Z before producing a report. Read 7 ran on codex-school2 with the same
+packet, model and effort.
+
+- **The GPU read-back:** a denylist cannot close this: read 7 put the token in `WorkDir` or `StdIn`. The read-back now
+  PARSES the record instead of searching it:
+  - a line that starts with a whole-line free-text field (`Command`, `SubmitLine`, `WorkDir`, `StdIn`, `StdOut`,
+    `StdErr`) never enters the token parse, and only `SubmitLine` may hold whitespace;
+  - every other line is split into `Key=value` tokens; a comment-type field (`Comment`, `AdminComment`,
+    `SystemComment`, `Extra`, `Container`, `ContainerID`) or a whole-line field inside a token line refuses;
+  - JobId, TresPerNode, JobState, Reason, JobName, Account, QOS, TimeLimit and NumNodes must each occur exactly once,
+    and each is compared by exact value; an `ArrayJobId` or `ArrayTaskId` refuses.
+
+  Tested with the real `jobcheck` function on fixtures built from the real committed ibub record (61924744), with a
+  stubbed `scontrol`. The held 4-GPU record (including a bare `NtasksPerTRES:0` token, which yields no key) passes.
+  The token in WorkDir (with or without a space), in StdIn, Comment or Extra, a two-GPU request with the token in a
+  Comment, a duplicate TresPerNode and an array record all stop.
+- **Correction to read 6's residual:** it said only an admin could set such a field. That was wrong: the job owner
+  can update a pending job. The residual is now narrower: a whole line forged by a NEWLINE written into a field of
+  this job. That takes an `scontrol update` on this account's own held job in the seconds between `sbatch` and the
+  read-back, or an admin. The GPU request itself is the bound sbatch argv (`--gpus-per-node=4`).
+- No committed receipt shows Slurm's `--json` output on Perlmutter, so a JSON read-back would rest on a
+  premise with no receipt behind it; the line parse uses only shapes seen in a real committed record.
+  Search: (scontrol|squeue|sacct)...--json in *.sh/*.py, and "tres_per_node" anywhere: no hits @ 52e3e1c96edf954a2b35533d06281590ab703d46
+- **eav139's guard tests (55, macOS; 2 Linux-only skips):** its finding 1 is fixed: a hook registered earlier that
+  raises on the sentinel event now gives exit 2 (refused), not an uncaught traceback.
+
 ## Tests
 
 eav139 writes the tests and mutants (fixture PW, a planted write for each hook event, an out-of-process census
