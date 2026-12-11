@@ -806,6 +806,49 @@ FETCH_ERR_LINES = (
 )
 
 
+#: tier3's F4, 2026-12-11: fetch_f.sh's fail-closed lines, and the pilot-c lines they replace
+FETCH_F4_LINES = (
+    # (3) a digest or size that cannot be measured: pilot-c's one-line show() goes
+    """show() { echo "== FILE $1 sha256=$(sha256sum "$1" | cut -d' ' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }""",
+    """badname() { case "$1" in *[[:cntrl:]]*) fail "a name has a control character: $(printf %q "$1")"; return 0 ;; esac; return 1; }""",
+    "show() {",
+    "  local d b",
+    '  badname "$1" && return',
+    '  d=$(sha256sum < "$1") || { fail "sha256sum $1"; return; }',
+    '  d=${d%% *}; [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1 printed no digest"; return; }',
+    '  b=$(stat -c %s "$1") || { fail "stat $1"; return; }',
+    '  [[ $b =~ ^[0-9]+$ ]] || { fail "stat $1 printed no size"; return; }',
+    '  echo "== FILE $1 sha256=$d bytes=$b"; cat "$1" || fail "cat $1"; echo',
+    "}",
+    # (1) a non-directory where ensemble-union/ or product/ is expected; an attempt with neither RUN nor STOP
+    '    [ -d "$d" ] || continue',
+    '    badname "$a" && continue',
+    '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done',
+    "    for u in ensemble-union product product/ensemble-union; do",
+    '      { [ -e "$d$u" ] || [ -L "$d$u" ]; } && [ ! -d "$d$u" ] && fail "$pass/$a/$u is not a directory"',
+    "    done",
+    "    n=0",
+    '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && { show "$f"; n=$((n+1)); }; done',
+    '    [ "$n" -gt 0 ] || fail "$pass/$a has no RUN-*.json or STOP-*.json under ensemble-union/ or product/ensemble-union/"',
+    # (2) the MANIFEST: pilot-c's newline/IFS split goes; NUL-ended records, split at the last tab, rcs as a last record
+    """list=$(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\\t%s\\n') || fail "find rc $?\"""",
+    "while IFS=$'\\t' read -r rel size; do",
+    '  [ -n "$rel" ] || continue',
+    """  d=$(sha256sum "$PW/$rel" | cut -d' ' -f1) || fail "sha256sum $rel\"""",
+    """done <<< "$(printf '%s\\n' "$list" | sort)\"""",
+    "seen=",
+    "while IFS= read -r -d '' rec; do",
+    """  case "$rec" in "//rc "*) seen=1; [ "$rec" = "//rc 0 0" ] || fail "find|sort rcs ${rec#//rc }"; continue ;; esac""",
+    "  rel=${rec%$'\\t'*}; size=${rec##*$'\\t'}",
+    '  badname "$rel" && continue',
+    """  [[ $rec == *$'\\t'* && $size =~ ^[0-9]+$ ]] || { fail "find printed a record without a size"; continue; }""",
+    '  d=$(sha256sum < "$PW/$rel") || { fail "sha256sum $rel"; continue; }',
+    '  d=${d%% *}; [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $rel printed no digest"; continue; }',
+    """done < <(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\\t%s\\0' | sort -z; printf '//rc %s %s\\0' "${PIPESTATUS[0]}" "${PIPESTATUS[1]}")""",
+    '[ -n "$seen" ] || fail "find|sort ended without its rc record"',
+)
+
+
 ALLOW = {   # derived file: (parent, the regexes every changed line must match)
     "login_f.sh": ("login_c.sh", [
         r"^# ", r"^#$", r"^HF=", r"^TABLES_[A-Z]+=", r'^  [a-z-]+\) J=enspilotf', r"^          TABLES=\$TABLES_",
@@ -819,7 +862,7 @@ ALLOW = {   # derived file: (parent, the regexes every changed line must match)
         r'^"\$PYL" -I -B "\$W/\$HC/check_input_roots.py"', r'^c = \{a\["producer_commit"\] for t in sys.argv'],
     ),
     "fetch_f.sh": ("fetch_c.sh", [r"^# ", r"^  [a-z-]+\) +PW=/pscratch/sd/j/josephrb/ensemble-(final|pilot-c)", r'^  \*\) echo "STOP the kind must be',
-                                  *(f"^{re.escape(x)}$" for x in FETCH_ERR_LINES)]),
+                                  *(f"^{re.escape(x)}$" for x in FETCH_ERR_LINES + FETCH_F4_LINES)]),
     "connect_f.sh": ("connect_c.sh", [
         r"^# ", r"^OUTROOT=", r"^SL=\$HERE/login_", r"^SF=\$HERE/fetch_", r"^SL_SHA=", r"^SF_SHA=",
         r"^  (submit\|smoke|submit\|submit-p)", r'^          case "\$KIND" in', r'^  \*\) echo "REFUSED: usage:',
@@ -939,6 +982,221 @@ class FetchTails(unittest.TestCase):
         j, pw, roster = mf.MODES[k][:3]
         sc.check_receipt(fetch_receipt(k, self.M, tail=block.splitlines()).encode(), self.M, j,
                          f"/pscratch/sd/j/josephrb/{pw}", ",".join(roster), kind_tables(k))     # raises on refusal
+
+
+#: the wrappers FetchFailClosed puts first on PATH. Each takes ONLY the argv form fetch_f.sh uses (else exit 99), can
+#: be made to fail on demand, and otherwise runs the real GNU tool when PATH has one. Without one it emulates the GNU
+#: form (macOS has no `stat -c`), unless FETCH_TEST_REQUIRE_GNU is set: then it exits 98, so a run that sets it has
+#: used the real tools throughout.
+SHIM_LIB = r'''
+import hashlib, os, shutil, stat, subprocess, sys
+def real(name, probe):
+    path = os.environ["FETCH_TEST_REAL_PATH"]
+    exe = shutil.which(name, path=path)
+    if exe and probe in subprocess.run([exe, "--version"], capture_output=True, text=True).stdout:
+        return exe
+    if os.environ.get("FETCH_TEST_REQUIRE_GNU"):
+        sys.stderr.write(f"shim: no GNU {name} on PATH\n"); sys.exit(98)
+    return None
+def refuse(a):
+    sys.stderr.write(f"shim: unexpected argv {a}\n"); sys.exit(99)
+'''
+SHIMS = {
+    "sha256sum": r'''
+a = sys.argv[1:]
+if a: refuse(a)
+data = sys.stdin.buffer.read()
+if data == b"BREAK-SHA-RC\n": sys.exit(1)
+if data == b"BREAK-SHA-EMPTY\n": sys.exit(0)                 # pilot-c's failure mode: no digest, rc 0
+exe = real("sha256sum", "GNU coreutils")
+if exe: sys.exit(subprocess.run([exe], input=data).returncode)
+print(hashlib.sha256(data).hexdigest() + "  -")
+''',
+    "stat": r'''
+a = sys.argv[1:]
+if len(a) != 3 or a[:2] != ["-c", "%s"]: refuse(a)
+if a[2].endswith("BREAK-STAT.json"): sys.exit(1)
+if a[2].endswith("BREAK-STAT-EMPTY.json"): sys.exit(0)        # no size, rc 0
+exe = real("stat", "GNU coreutils")
+if exe: os.execv(exe, [exe] + a)
+print(os.stat(a[2]).st_size)
+''',
+    "find": r'''
+a = sys.argv[1:]
+if len(a) != 9 or a[1:] != ["-path", a[0] + "/deploy", "-prune", "-o", "-type", "f", "-printf", "%P\\t%s\\0"]: refuse(a)
+exe = real("find", "GNU findutils")
+if exe:
+    rc = subprocess.run([exe] + a).returncode
+else:
+    rc, root = 0, a[0]
+    for dp, dns, fns in os.walk(root):
+        if dp == root and "deploy" in dns:
+            dns.remove("deploy")
+        for n in dns + fns:
+            p = os.path.join(dp, n)
+            st = os.lstat(p)
+            if stat.S_ISREG(st.st_mode):
+                sys.stdout.buffer.write(os.fsencode(os.path.relpath(p, root)) + b"\t" + str(st.st_size).encode() + b"\0")
+if os.environ.get("FETCH_TEST_FIND_JUNK"):
+    sys.stdout.buffer.write(b"main.jobid\0")                   # a record with no size
+sys.stdout.flush()
+sys.exit(1 if os.environ.get("FETCH_TEST_FIND_FAIL") else rc)
+''',
+    "sort": r'''
+a = sys.argv[1:]
+if a != ["-z"]: refuse(a)
+data = sys.stdin.buffer.read()
+if os.environ.get("FETCH_TEST_SORT_FAIL"): sys.exit(2)
+exe = real("sort", "GNU coreutils") or shutil.which("sort", path=os.environ["FETCH_TEST_REAL_PATH"])
+sys.exit(subprocess.run([exe, "-z"], input=data).returncode)
+''',
+    "sacct": "print('JobID|State')\n",
+}
+CHECK_OUT = HERE.parent / "final-members-run-20261211/check-fetch-out/check_fetch_out_f.py"
+
+
+class FetchFailClosed(unittest.TestCase):
+    """fetch_f.sh's fail-closed lines (tier3's F4, 2026-12-11), run by the real bash on a local PW: a non-directory
+    where ensemble-union/ or product/ is expected, an attempt with no RUN/STOP, a control character in a name, and a
+    digest, size, find or sort that fails are each a FETCH-ERROR with rc 3; a clean PW still gives rc 0 and a MANIFEST
+    equal to an independent walk, which the laptop-side compensating check (check_fetch_out_f.py) passes."""
+    KIND = "smoke"
+
+    def plant(self, pw):
+        files = {"main.jobid": "1\n", "repeat.jobid": "2\n", "logs/login.log": "login\n",
+                 "main/m5/run.json": "{}\n", "main/m5/ensemble-union/RUN-m5.json": '{"ok": 1}\n',
+                 "repeat/m5/product/ensemble-union/STOP-m5.json": '{"stop": 1}\n',
+                 "main/logs/m5.err": "e\n", "main/table": "a regular file the loop skips\n",
+                 "deploy/code.py": "never listed\n"}
+        for rel, text in files.items():
+            (pw / rel).parent.mkdir(parents=True, exist_ok=True)
+            (pw / rel).write_text(text)
+
+    def run_fetch(self, mutate=None, env=None):
+        src = mf.FETCH.read_text()
+        line = f"  {self.KIND}) PW=/pscratch/sd/j/josephrb/{mf.MODES[self.KIND][1]} ;;\n"
+        self.assertEqual(src.count(line), 1)
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t).resolve()
+            pw, shim = t / "PW", t / "shim"
+            pw.mkdir(); shim.mkdir()
+            for name, body in SHIMS.items():
+                (shim / name).write_text(f"#!{sys.executable} -I\n{SHIM_LIB}{body}")
+                (shim / name).chmod(0o755)
+            self.plant(pw)
+            if mutate:
+                mutate(pw)
+            expected = {}
+            for dp, dns, fns in os.walk(pw):
+                if Path(dp) == pw and "deploy" in dns:
+                    dns.remove("deploy")
+                for n in fns:
+                    p = Path(dp) / n
+                    if p.is_file() and not p.is_symlink():
+                        b = p.read_bytes()
+                        expected[os.fsencode(p.relative_to(pw))] = (hashlib.sha256(b).hexdigest().encode(), str(len(b)).encode())
+            e = {**os.environ, "FETCH_TEST_REAL_PATH": os.environ["PATH"], "PATH": f"{shim}{os.pathsep}{os.environ['PATH']}",
+                 **(env or {})}
+            r = subprocess.run(["bash", "-s", "fetch", self.KIND], input=src.replace(line, f"  {self.KIND}) PW={pw} ;;\n").encode(),
+                               capture_output=True, env=e, timeout=60)
+            self.assertNotIn(b"shim: unexpected argv", r.stderr, r.stderr)
+            self.assertNotIn(b"shim: no GNU", r.stderr, r.stderr)
+            return r, str(pw), expected
+
+    def manifest(self, out):
+        rows = out[out.index(b"== MANIFEST"):].split(b"\n")[1:]
+        return [x for x in rows if x and not x.startswith((b"FETCH-ERROR ", b"end="))]
+
+    def assert_fetch_error(self, r, needle):
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertRegex(r.stdout.rstrip(b"\n").split(b"\n")[-1], rb"^end=\S+ rc=3$")
+        self.assertIn(b"FETCH-ERROR " + needle, r.stdout)
+
+    def test_a_clean_pw_passes_and_its_manifest_is_the_walk(self):
+        r, pw, expected = self.run_fetch()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn(b"FETCH-ERROR", r.stdout)
+        got = {}
+        for row in self.manifest(r.stdout):
+            d, size, rel = row.split(b"\t")
+            got[rel] = (d, size)
+        self.assertEqual(got, expected)
+        self.assertNotIn(b"deploy/", r.stdout[r.stdout.index(b"== MANIFEST"):])
+        self.assertIn(f"== FILE {pw}/main/m5/ensemble-union/RUN-m5.json sha256=".encode(), r.stdout)
+        chk = load("check_fetch_out_f", CHECK_OUT)
+        fails, _counts = chk.check(r.stdout, pw, ["m5"], ["main", "repeat"])
+        self.assertEqual(fails, [])
+
+    def test_a_missing_pass_is_not_an_attempt(self):
+        r, _pw, _e = self.run_fetch(lambda pw: shutil.rmtree(pw / "repeat"))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_a_file_where_a_directory_is_expected(self):
+        def file_union(pw):
+            shutil.rmtree(pw / "main/m5/ensemble-union")
+            (pw / "main/m5/ensemble-union").write_text("not a dir\n")
+            (pw / "main/m5/product/ensemble-union").mkdir(parents=True)
+            (pw / "main/m5/product/ensemble-union/STOP-x.json").write_text("{}\n")
+        r, _pw, _e = self.run_fetch(file_union)
+        self.assert_fetch_error(r, b"main/m5/ensemble-union is not a directory")
+        r, _pw, _e = self.run_fetch(lambda pw: (shutil.rmtree(pw / "repeat/m5/product"), (pw / "repeat/m5/product").write_text("x\n")))
+        self.assert_fetch_error(r, b"repeat/m5/product is not a directory")
+        r, _pw, _e = self.run_fetch(lambda pw: (shutil.rmtree(pw / "repeat/m5/product/ensemble-union"),
+                                                (pw / "repeat/m5/product/ensemble-union").symlink_to(pw / "nowhere")))
+        self.assert_fetch_error(r, b"repeat/m5/product/ensemble-union is not a directory")
+
+    def test_an_attempt_with_neither_run_nor_stop(self):
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m5/ensemble-union/RUN-m5.json").unlink())
+        self.assert_fetch_error(r, b"main/m5 has no RUN-*.json or STOP-*.json")
+
+    def test_a_control_character_in_a_name_is_escaped_never_printed(self):
+        for name in ("we\tird", "new\nline", "trailing\t"):
+            with self.subTest(name=name):
+                r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m5" / name).write_text("x\n"))
+                self.assert_fetch_error(r, b"a name has a control character: $'main/m5/")
+                rows = self.manifest(r.stdout)
+                self.assertTrue(rows)
+                for row in rows:     # every row is still exactly <digest>\t<size>\t<path>, and no row names it
+                    self.assertRegex(row, rb"^[0-9a-f]{64}\t[0-9]+\t[^\t]+$")
+                    self.assertNotIn(name.split("\t")[0].split("\n")[0].encode(), row)
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m5/ensemble-union/RUN-t\tab.json").write_text("{}\n"))
+        self.assert_fetch_error(r, b"a name has a control character: $'")
+        self.assertNotIn(b"RUN-t\tab.json sha256=", r.stdout)
+        # an attempt directory's name and an err's name reach the reports and TAIL headers only escaped
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m\tx").mkdir())
+        self.assert_fetch_error(r, b"a name has a control character: $'m\\tx'")
+        self.assertNotIn(b"main/m\tx", r.stdout)
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/logs/x\ny.err").write_text("e\n"))
+        self.assert_fetch_error(r, b"a name has a control character: $'x\\ny'")
+        self.assertNotIn(b"logs/x\ny", r.stdout)
+
+    def test_a_digest_that_cannot_be_measured(self):
+        for marker in ("BREAK-SHA-RC", "BREAK-SHA-EMPTY"):
+            with self.subTest(marker=marker, where="manifest"):
+                r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m5/data.bin").write_text(marker + "\n"))
+                self.assert_fetch_error(r, b"sha256sum main/m5/data.bin")
+                self.assertNotRegex(r.stdout, rb"\n[^\n]*\tmain/m5/data\.bin\n")
+            with self.subTest(marker=marker, where="show"):
+                r, pw, _e = self.run_fetch(lambda pw: (pw / "main/m5/ensemble-union/RUN-m5.json").write_text(marker + "\n"))
+                self.assert_fetch_error(r, f"sha256sum {pw}/main/m5/ensemble-union/RUN-m5.json".encode())
+                self.assertNotIn(b"RUN-m5.json sha256=", r.stdout)
+
+    def test_a_size_that_cannot_be_measured(self):
+        for name in ("RUN-BREAK-STAT.json", "RUN-BREAK-STAT-EMPTY.json"):
+            with self.subTest(name=name):
+                r, pw, _e = self.run_fetch(lambda pw: (pw / "main/m5/ensemble-union" / name).write_text("{}\n"))
+                self.assert_fetch_error(r, f"stat {pw}/main/m5/ensemble-union/{name}".encode())
+                self.assertNotIn(f"{name} sha256=".encode(), r.stdout)
+
+    def test_a_find_record_without_a_size(self):
+        r, _pw, _e = self.run_fetch(env={"FETCH_TEST_FIND_JUNK": "1"})
+        self.assert_fetch_error(r, b"find printed a record without a size")
+
+    def test_a_failed_find_or_sort(self):
+        r, _pw, _e = self.run_fetch(env={"FETCH_TEST_FIND_FAIL": "1"})
+        self.assert_fetch_error(r, b"find|sort rcs 1 0")
+        r, _pw, _e = self.run_fetch(env={"FETCH_TEST_SORT_FAIL": "1"})
+        self.assert_fetch_error(r, b"find|sort rcs 0 2")
 
 
 if __name__ == "__main__":

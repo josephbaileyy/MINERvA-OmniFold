@@ -44,7 +44,7 @@ REPOROOT=$HERE/../../../../../../..
 SL=$HERE/login_f.sh
 SF=$HERE/fetch_f.sh
 SL_SHA=d7fe6ca78abfb2a07a5049460b130795177940f63564fe95d5510ad0b041a0d9
-SF_SHA=6d579bb745e90eb20f06b20f8808a81caa03a55e54617727f0a2642f30896da0
+SF_SHA=6ad63bef4bb70c8a75ff57543dc57f1ec573316f28869b73ca1d7b3b2896a50c
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   submit|submit-p|p-only|smoke|smoke-p) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> <mode> <M> [--check-only]"; exit 2; }

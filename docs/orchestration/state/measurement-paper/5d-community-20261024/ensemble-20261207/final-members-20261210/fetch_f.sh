@@ -6,7 +6,9 @@
 # reported as such), the job logs,
 # login.log, both passes' pilot-run.json, c-repeat.json, and per attempt run.json or STOP.json, ensemble_data.done,
 # SHA256SUMS and the last 80 lines of its stderr; then every other logs/*.err of the pass (an attempt that stopped
-# before making its directory has only that). Not under set -u.
+# before making its directory has only that). Not under set -u. Fail-closed (tier3's F4): a digest or size that
+# cannot be measured, a name with a control character, a non-directory where ensemble-union/ or product/ is
+# expected, and an attempt directory with no RUN-*.json or STOP-*.json are each a FETCH-ERROR (rc 3).
 [ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }
 case "$2" in
   submit) PW=/pscratch/sd/j/josephrb/ensemble-final-20261211 ;;
@@ -29,22 +31,40 @@ if [ -n "$ids" ]; then
   echo "== sacct $ids"
   sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
 fi
-show() { echo "== FILE $1 sha256=$(sha256sum "$1" | cut -d' ' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }
+badname() { case "$1" in *[[:cntrl:]]*) fail "a name has a control character: $(printf %q "$1")"; return 0 ;; esac; return 1; }
+# one FILE section; a name, digest or size it cannot print faithfully is a FETCH-ERROR and no section is printed
+show() {
+  local d b
+  badname "$1" && return
+  d=$(sha256sum < "$1") || { fail "sha256sum $1"; return; }
+  d=${d%% *}; [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1 printed no digest"; return; }
+  b=$(stat -c %s "$1") || { fail "stat $1"; return; }
+  [[ $b =~ ^[0-9]+$ ]] || { fail "stat $1 printed no size"; return; }
+  echo "== FILE $1 sha256=$d bytes=$b"; cat "$1" || fail "cat $1"; echo
+}
 for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/main/pilot-run.json "$PW"/repeat/pilot-run.json "$PW"/repeat/c-repeat.json; do
   [ -f "$f" ] && show "$f"
 done
 TAILED='|'
 for pass in main repeat; do
   for d in "$PW/$pass"/*/; do
+    [ -d "$d" ] || continue
     a=${d%/}; a=${a##*/}
+    badname "$a" && continue
     case "$a" in logs|logs-table|table) continue ;; esac
     for f in run.json STOP.json ensemble_data.done SHA256SUMS; do [ -f "$d$f" ] && show "$d$f"; done
-    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done
+    for u in ensemble-union product product/ensemble-union; do
+      { [ -e "$d$u" ] || [ -L "$d$u" ]; } && [ ! -d "$d$u" ] && fail "$pass/$a/$u is not a directory"
+    done
+    n=0
+    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && { show "$f"; n=$((n+1)); }; done
+    [ "$n" -gt 0 ] || fail "$pass/$a has no RUN-*.json or STOP-*.json under ensemble-union/ or product/ensemble-union/"
     [ -f "$PW/$pass/logs/$a.err" ] && { TAILED="$TAILED$pass/$a|"; echo "== TAIL $pass/logs/$a.err"; tail -n 80 "$PW/$pass/logs/$a.err"; }
     [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "$PW/$pass/logs/$a.out"; }
   done
   for f in "$PW/$pass"/logs/*.err; do
     [ -f "$f" ] || continue; a=${f##*/}; a=${a%.err}
+    badname "$a" && continue
     case "$TAILED" in *"|$pass/$a|"*) continue ;; esac
     echo "== TAIL $pass/logs/$a.err (not tailed above)"; tail -n 80 "$f"
     [ -f "${f%.err}.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "${f%.err}.out"; }
@@ -52,11 +72,18 @@ for pass in main repeat; do
   [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; tail -n 80 "$PW/$pass/logs-table/make-table.err"; }
 done
 echo "== MANIFEST (every file under PW except the deploy)"
-list=$(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\n') || fail "find rc $?"
-while IFS=$'\t' read -r rel size; do
-  [ -n "$rel" ] || continue
-  d=$(sha256sum "$PW/$rel" | cut -d' ' -f1) || fail "sha256sum $rel"
+# NUL-ended records <path>\t<size>, sorted as before: a path may hold any byte but NUL, and the size is the text
+# after the record's last tab. find's and sort's rcs arrive as a last record that no relative path can be.
+seen=
+while IFS= read -r -d '' rec; do
+  case "$rec" in "//rc "*) seen=1; [ "$rec" = "//rc 0 0" ] || fail "find|sort rcs ${rec#//rc }"; continue ;; esac
+  rel=${rec%$'\t'*}; size=${rec##*$'\t'}
+  badname "$rel" && continue
+  [[ $rec == *$'\t'* && $size =~ ^[0-9]+$ ]] || { fail "find printed a record without a size"; continue; }
+  d=$(sha256sum < "$PW/$rel") || { fail "sha256sum $rel"; continue; }
+  d=${d%% *}; [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $rel printed no digest"; continue; }
   printf '%s\t%s\t%s\n' "$d" "$size" "$rel"
-done <<< "$(printf '%s\n' "$list" | sort)"
+done < <(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\0' | sort -z; printf '//rc %s %s\0' "${PIPESTATUS[0]}" "${PIPESTATUS[1]}")
+[ -n "$seen" ] || fail "find|sort ended without its rc record"
 echo "end=$(date -u +%FT%TZ) rc=$RC"
 exit $RC

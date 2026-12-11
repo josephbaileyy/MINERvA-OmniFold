@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 58
+EXPECTED_TESTS = 67
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 SC = "check_smoke_receipt_f.py"
@@ -199,6 +199,39 @@ MUTATIONS = [
      """'  for f in "$PW/$pass"/logs/none-*.err; do\\n'""", "FetchTails.test_an_err_without_an_attempt_directory_is_tailed_once"),
     ("the attempt loop's tails are not recorded", "gen", """{ TAILED="$TAILED$pass/$a|"; echo""", """{ echo""",
      "FetchTails.test_an_err_without_an_attempt_directory_is_tailed_once"),
+    # tier3's F4, 2026-12-11: each fail-closed line, reverted (fetch_f.sh regenerated from the mutated generator)
+    ("a file where ensemble-union/ or product/ is expected is not reported", "gen",
+     """'      { [ -e "$d$u" ] || [ -L "$d$u" ]; } && [ ! -d "$d$u" ] && fail""", """'      false && fail""",
+     "FetchFailClosed.test_a_file_where_a_directory_is_expected"),
+    ("a dangling link where a directory is expected is not reported", "gen",
+     """'      { [ -e "$d$u" ] || [ -L "$d$u" ]; } &&""", """'      { [ -e "$d$u" ]; } &&""",
+     "FetchFailClosed.test_a_file_where_a_directory_is_expected"),
+    ("an attempt with neither RUN nor STOP is not reported", "gen", """'    [ "$n" -gt 0 ] || fail""", """'    true || fail""",
+     "FetchFailClosed.test_an_attempt_with_neither_run_nor_stop"),
+    ("an unmatched pass glob is taken for an attempt", "gen", """'    [ -d "$d" ] || continue\\n'""", "''",
+     "FetchFailClosed.test_a_missing_pass_is_not_an_attempt"),
+    ("a FILE header prints a control character", "gen", """'  badname "$1" && return\\n'""", "''",
+     "FetchFailClosed.test_a_control_character_in_a_name_is_escaped_never_printed"),
+    ("a MANIFEST row prints a control character", "gen", """'  badname "$rel" && continue\\n'""", "''",
+     "FetchFailClosed.test_a_control_character_in_a_name_is_escaped_never_printed"),
+    ("an attempt's name reaches the reports raw", "gen",
+     """"    a=${d%/}; a=${a##*/}\\n"\n         '    badname "$a" && continue\\n'""", """"    a=${d%/}; a=${a##*/}\\n\"""",
+     "FetchFailClosed.test_a_control_character_in_a_name_is_escaped_never_printed"),
+    ("an err's name reaches its TAIL header raw", "gen",
+     """a=${a%.err}\\n"\n         '    badname "$a" && continue\\n'""", """a=${a%.err}\\n\"""",
+     "FetchFailClosed.test_a_control_character_in_a_name_is_escaped_never_printed"),
+    ("a FILE header takes an empty digest", "gen", """[[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1 printed""",
+     """true || { fail "sha256sum $1 printed""", "FetchFailClosed.test_a_digest_that_cannot_be_measured"),
+    ("a MANIFEST row takes an empty digest", "gen", """[[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $rel printed""",
+     """true || { fail "sha256sum $rel printed""", "FetchFailClosed.test_a_digest_that_cannot_be_measured"),
+    ("a FILE header takes an empty size", "gen", """'  [[ $b =~ ^[0-9]+$ ]] || {""", """'  true || {""",
+     "FetchFailClosed.test_a_size_that_cannot_be_measured"),
+    ("a MANIFEST record without a size is printed", "gen", """[[ $rec == *$'\\\\t'* && $size =~ ^[0-9]+$ ]] ||""", "true ||",
+     "FetchFailClosed.test_a_find_record_without_a_size"),
+    ("find's and sort's rcs are not checked", "gen", """[ "$rec" = "//rc 0 0" ] || fail""", """true || fail""",
+     "FetchFailClosed.test_a_failed_find_or_sort"),
+    ("sort's rc is not carried", "gen", """\\"${PIPESTATUS[0]}\\" \\"${PIPESTATUS[1]}\\")""", """\\"${PIPESTATUS[0]}\\" 0)""",
+     "FetchFailClosed.test_a_failed_find_or_sort"),
 ]
 
 
