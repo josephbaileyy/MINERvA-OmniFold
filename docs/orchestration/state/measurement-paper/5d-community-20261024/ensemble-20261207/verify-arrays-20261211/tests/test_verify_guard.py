@@ -161,6 +161,10 @@ def act(stage, out, pw):
             elif op == "out_remove":
                 open(Path(out) / "tmp.txt", "x").close(); os.remove(Path(out) / "tmp.txt")
             elif op == "take_guard_json": open(Path(out) / "guard.json", "x").close()
+            elif op == "mkdir_dirfd_abs":                     # an absolute path in out: only the dir_fd rule refuses
+                fd = os.open(out, os.O_RDONLY)
+                try: os.mkdir(str(Path(out) / "sub"), dir_fd=fd)
+                finally: os.close(fd)
             elif op == "vdir_write": open(Path(out).parent / "esc", "w").close()
             elif op == "out_sibling_write": open(str(out) + "-sib", "w").close()
             elif op == "dirlink_escape":
@@ -456,6 +460,12 @@ class Sandbox(unittest.TestCase):
     def test_an_explicit_dir_fd_is_blocked(self):
         self.check_blocked("mkdir_dirfd")
         self.assertTrue(any("dir_fd" in b or "'sub'" in b for b in self.rec["blocked"]), self.rec["blocked"])
+        self.assertFalse((self.out / "sub").exists())
+
+    def test_an_explicit_dir_fd_is_refused_even_with_an_absolute_path_in_out(self):
+        """the docstring's "any explicit dir_fd": a relative path is refused by the relative-path rule anyway, so this
+        is the case that only the dir_fd rule decides"""
+        self.check_blocked("mkdir_dirfd_abs", contains="dir_fd")
         self.assertFalse((self.out / "sub").exists())
 
     def test_an_outside_symlink_into_out_cannot_be_unlinked(self):
