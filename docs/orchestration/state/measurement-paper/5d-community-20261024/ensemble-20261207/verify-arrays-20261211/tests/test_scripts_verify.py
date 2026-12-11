@@ -170,6 +170,15 @@ class JobCheck(Shell):
         self.assertStops(no.replace("StdIn=/dev/null", "StdIn=/dev/null TresPerNode=gres/gpu:4"), "StdIn holds whitespace")
         self.assertStops(two.replace("   Requeue=0", "   Comment=TresPerNode=gres/gpu:4 Requeue=0"), "field Comment")
 
+    def test_submitline_free_text_never_supplies_a_checked_value(self):
+        """SubmitLine may hold whitespace, so its text reaches the bash pre-checks' " Key=value " grep; only the parse
+        decides (read 7): a two-node or a 60-minute job whose SubmitLine spells the wanted value still stops"""
+        for old, new, spelled in (("NumNodes=1-1", "NumNodes=2", "NumNodes=1"),
+                                  ("TimeLimit=00:30:00", "TimeLimit=01:00:00", "TimeLimit=00:30:00")):
+            with self.subTest(new=new):
+                rec = GOOD.replace(old, new).replace("   Command=", f"   SubmitLine=sbatch x {spelled} y\n   Command=")
+                self.assertStops(rec, "QOS/TL/nodes")
+
     def test_a_repeated_whole_line_field_stops(self):
         self.assertStops(GOOD + "   StdIn=/dev/null\n", "more than once")
 
@@ -308,7 +317,12 @@ class Plain(Shell):
         cases = {"a symlink": self.v / "ln", "a symlinked directory": self.v / "lndir" / "guard.json",
                  "a hard link": self.v / "hl", "a directory": self.v / "out", "a fifo": self.v / "fifo",
                  "under deploy/": self.v / "deploy" / "f", "outside VDIR": self.t / "bin" / "stat",
-                 "a .. component": f"{self.v}/out/../empty", "a newline": f"{self.v}/a\nb"}
+                 "a .. component": f"{self.v}/out/../out/guard.json", "a newline": f"{self.v}/a\nb",
+                 "a socket": self.v / "sock"}
+        import socket
+        s = socket.socket(socket.AF_UNIX)
+        self.addCleanup(s.close)
+        s.bind(str(self.v / "sock"))                  # nlink 1 and not a directory: only the type check skips it
         for what, p in cases.items():
             with self.subTest(what=what):
                 self.assertEqual(self.code(p), 1)

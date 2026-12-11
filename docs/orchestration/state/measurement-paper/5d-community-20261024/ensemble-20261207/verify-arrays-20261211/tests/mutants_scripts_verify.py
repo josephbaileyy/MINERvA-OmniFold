@@ -8,7 +8,7 @@ The same fail-closed rules as mutants_verify_guard.py:
 - each mutation must apply exactly as often as declared, or the run stops before any suite runs;
 - the unmutated copy must pass before the loop and again after it;
 - a mutant is KILLED when the suite exits non-zero (a timeout counts as killed, marked).
-Any survivor is a gap, and the exit is 1.
+EXPECTED_SURVIVORS names the equivalent mutants, each with its reason; any other survivor is a gap (exit 1).
 """
 from __future__ import annotations
 
@@ -71,6 +71,15 @@ mut("plain-dir-allowed", FETCH, '  [ "$k" = "regular file" ] || [ "$k" = "regula
     '  [ "$k" = "fifo" ] && return 1')
 
 
+EXPECTED_SURVIVORS = {
+    "jc-records-unchecked": "the parse requires JobId exactly once, so a second record always stops there too",
+    "relock-chmod-status-ignored": "the relock is judged by wbits after the chmod: a failed chmod leaves the write "
+                                   "bits (WARNING), and a root already without them is locked either way",
+    "plain-outside-allowed": "a path outside VDIR keeps its leading / in rel, so \"/$rel/\" starts with // and the "
+                             "*//* pattern skips it (1) anyway",
+}
+
+
 def run_suite(root: Path, timeout: int):
     t0 = time.time()
     try:
@@ -130,8 +139,8 @@ def main() -> int:
                 rc, secs, first = run_suite(root, a.timeout)
             finally:
                 p.write_text(src[f])
-            verdict = "KILLED" if rc != 0 else "SURVIVED"
-            if rc == 0:
+            verdict = "KILLED" if rc != 0 else ("SURVIVED-EXPECTED" if name in EXPECTED_SURVIVORS else "SURVIVED")
+            if verdict == "SURVIVED":
                 gaps.append(name)
             rows.append(f"{name}\t{f}\t{verdict}\t{rc}\t{secs:.1f}\t{first}")
             print(rows[-1], flush=True)
@@ -140,7 +149,9 @@ def main() -> int:
         if rc != 0:
             print("STOP: the restored copy does not pass", file=sys.stderr)
             return 2
-        summary = f"# rev {rev}; {len(rows)} mutants; killed {len(rows) - len(gaps)}; gaps {len(gaps)} {gaps}"
+        killed = sum("\tKILLED\t" in r for r in rows)
+        summary = (f"# rev {rev}; {len(rows)} mutants; killed {killed}; expected survivors {len(rows) - killed - len(gaps)}; "
+                   f"gaps {len(gaps)} {gaps}")
         print(summary)
         if a.out:
             Path(a.out).write_text(summary + "\nname\tfile\tverdict\trc\tseconds\tfirst\n" + "\n".join(rows) + "\n")
