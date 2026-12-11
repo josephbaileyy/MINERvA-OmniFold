@@ -5,59 +5,62 @@ test_a_c_gate_refusal_is_fail (__main__.ToyReplay.test_a_c_gate_refusal_is_fail)
 test_b1_m_on_no_served_head_refuses (__main__.ToyReplay.test_b1_m_on_no_served_head_refuses) ... ok
 test_b3_a_bad_table_argument_to_an_answered_preflight_fails (__main__.ToyReplay.test_b3_a_bad_table_argument_to_an_answered_preflight_fails) ... ok
 test_b3_call_check_on_the_preflight_flags (__main__.ToyReplay.test_b3_call_check_on_the_preflight_flags) ... ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=c sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=NOTHEX smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=c sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=NOTHEX smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.2s rc 2
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C STOP    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S NOT-RUN sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S NOT-RUN [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S NOT-RUN mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S NOT-RUN git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C NOT-RUN (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C NOT-RUN "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C NOT-RUN "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L NOT-RUN || stop "the preflight"
-  GATE L25   S NOT-RUN id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S NOT-RUN sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S NOT-RUN [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
-  C-NOT-RUN [10, 19, 20, 22]
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C STOP    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S NOT-RUN sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S NOT-RUN [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S NOT-RUN mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S NOT-RUN git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C NOT-RUN (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C NOT-RUN "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C NOT-RUN "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L NOT-RUN || stop "the preflight"
+  GATE L26   S NOT-RUN id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S NOT-RUN sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S NOT-RUN [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  CALL UNANSWERED squeue     -u josephrb -h  env{PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [11, 20, 21, 23]
   console tail:
     | STOP M is not 40 hex
-VERDICT FAIL@L12 (C gate refused: [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; })
-REPLAY REFUSED: Refused: M 2d7b21027819 is on no head the URL serves (tracking): the login's clone could not check it out
+VERDICT FAIL@L13 (C gate refused: [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; })
+REPLAY REFUSED: Refused: M 3946c18cf6c7 is on no head the URL serves (tracking): the login's clone could not check it out
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=t sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke .bad
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 3.4s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=t sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke .bad
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.1s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
   CALL EMULATED  scontrol   show job 990000001
+  CALL UNANSWERED squeue     -u josephrb -h
   BADPIN pyl {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py.bad:f3b024aa363ce51ec30d376fa4c46cf5da4667003c260e4f85d3b8779e3b1bfd
-  C-NOT-RUN [10]
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -68,34 +71,36 @@ REPLAY toy case=t sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef
     | SUBMITTED toy=990000001
 VERDICT FAIL (a PATH:SHA256 argument does not hash to its pin at the call: pyl {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py.bad:f3b024aa363ce51ec30d376fa4c46cf5da4667003c260e4f85d3b8779e3b1bfd)
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.5s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=baseline sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.0s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
   CALL EMULATED  scontrol   show job 990000001
-  C-NOT-RUN [10]
+  CALL UNANSWERED squeue     -u josephrb -h
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -106,35 +111,37 @@ REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb
     | SUBMITTED toy=990000001
 VERDICT COMPLETE (SUBMITTED printed, rc 0)
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=baseline sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.1s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
   CALL EMULATED  scontrol   show job 990000001
+  CALL UNANSWERED squeue     -u josephrb -h
   CALLCHECK preflight.py --pass=['preflight'], want [submit]
-  C-NOT-RUN [10]
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -147,35 +154,37 @@ VERDICT FAIL (call check: preflight.py --pass=['preflight'], want [submit])
 ok
 test_b3_call_checks_see_whole_arguments_past_200_chars (__main__.ToyReplay.test_b3_call_checks_see_whole_arguments_past_200_chars) ... ok
 test_baseline_completes_and_every_c_gate_passes (__main__.ToyReplay.test_baseline_completes_and_every_c_gate_passes) ... ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=baseline sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.1s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
   CALL EMULATED  scontrol   show job 990000001
+  CALL UNANSWERED squeue     -u josephrb -h
   CALLCHECK preflight.py: 1 calls, want 2
-  C-NOT-RUN [10]
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -186,34 +195,36 @@ REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb
     | SUBMITTED toy=990000001
 VERDICT FAIL (call check: preflight.py: 1 calls, want 2)
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=t sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke  nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnEND
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=t sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke  nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnEND
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.1s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
   CALL EMULATED  scontrol   show job 990000001
-  C-NOT-RUN [10]
+  CALL UNANSWERED squeue     -u josephrb -h
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -226,34 +237,36 @@ VERDICT COMPLETE (SUBMITTED printed, rc 0)
 ok
 test_expect_mismatch_exits_1 (__main__.ToyReplay.test_expect_mismatch_exits_1) ... ok
 test_k0_mismatch_fails_a_complete_replay (__main__.ToyReplay.test_k0_mismatch_fails_a_complete_replay) ... ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=baseline sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.1s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
   CALL EMULATED  scontrol   show job 990000001
-  C-NOT-RUN [10]
+  CALL UNANSWERED squeue     -u josephrb -h
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -264,34 +277,36 @@ REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb
     | SUBMITTED toy=990000001
 VERDICT COMPLETE (SUBMITTED printed, rc 0)
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=baseline sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.1s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
   CALL EMULATED  scontrol   show job 990000001
-  C-NOT-RUN [10]
+  CALL UNANSWERED squeue     -u josephrb -h
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -304,34 +319,36 @@ VERDICT COMPLETE (SUBMITTED printed, rc 0)
 EXPECT FAIL@L1: NOT MET (got COMPLETE)
 ok
 test_m4_a_positive_case_with_an_unrun_c_gate_fails (__main__.ToyReplay.test_m4_a_positive_case_with_an_unrun_c_gate_fails) ... ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 0
+REPLAY toy case=baseline sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.1s rc 0
   K0 FAIL connect pins this login: SL_SHA=
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
   CALL EMULATED  scontrol   show job 990000001
-  C-NOT-RUN [10]
+  CALL UNANSWERED squeue     -u josephrb -h
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -342,34 +359,36 @@ REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb
     | SUBMITTED toy=990000001
 VERDICT COMPLETE (SUBMITTED printed, rc 0)
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=smoke sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.5s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=smoke sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.2s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
   CALL EMULATED  scontrol   show job 990000001
-  C-NOT-RUN [10]
+  CALL UNANSWERED squeue     -u josephrb -h
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -378,37 +397,39 @@ REPLAY toy case=smoke sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb534
     | check_b ok
     | answered
     | SUBMITTED toy=990000001
-VERDICT FAIL (COMPLETE, but C gates did not run (not in c_not_run_ok): [10])
+VERDICT FAIL (COMPLETE, but C gates did not run (not in c_not_run_ok): [11])
 ok
 test_m4_a_printed_stop_that_was_not_traced_is_not_complete (__main__.ToyReplay.test_m4_a_printed_stop_that_was_not_traced_is_not_complete) ... ok
 test_m4_a_write_into_the_repo_tree_fails (__main__.ToyReplay.test_m4_a_write_into_the_repo_tree_fails) ... ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=smoke sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=smoke sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.1s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
   CALL EMULATED  scontrol   show job 990000001
+  CALL UNANSWERED squeue     -u josephrb -h
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -419,34 +440,35 @@ REPLAY toy case=smoke sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb534
     | SUBMITTED toy=990000001
 VERDICT COMPLETE (SUBMITTED printed, rc 0)
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=p sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=p sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.0s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
   CALL EMULATED  scontrol   show job 990000001
-  C-NOT-RUN [10]
+  CALL UNANSWERED squeue     -u josephrb -h
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -457,36 +479,38 @@ REPLAY toy case=p sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef
     | SUBMITTED toy=990000001
 VERDICT FAIL (a STOP line was printed but no stop was traced: STOP from a child)
 ok
-test_planted_bash_env_is_sourced_and_reaches_sbatch (__main__.ToyReplay.test_planted_bash_env_is_sourced_and_reaches_sbatch) ... ok
-test_planted_bound_blob_fails_at_the_bound_gate (__main__.ToyReplay.test_planted_bound_blob_fails_at_the_bound_gate) ... ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=w sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+test_m4_an_exit_trap_live_call_after_an_s_refusal_keeps_it_a_fail (__main__.ToyReplay.test_m4_an_exit_trap_live_call_after_an_s_refusal_keeps_it_a_fail) ... ok
+test_m4_nested_unmarked_calls_keep_the_order_check_green (__main__.ToyReplay.test_m4_nested_unmarked_calls_keep_the_order_check_green) ... ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY toy case=w sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.1s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{BASH_ENV={ROOT}/be.sh PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{BASH_ENV={ROOT}/be.sh PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{BASH_ENV={ROOT}/be.sh PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{BASH_ENV={ROOT}/be.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{BASH_ENV={ROOT}/be.sh PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{BASH_ENV={ROOT}/be.sh PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py  env{BASH_ENV={ROOT}/be.sh}
+  CALL PASSTHRU  git        --version  env{BASH_ENV={ROOT}/be.sh}
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO  env{BASH_ENV={ROOT}/be.sh}
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t  env{BASH_ENV={ROOT}/be.sh}
   CALL EMULATED  scontrol   show job 990000001  env{BASH_ENV={ROOT}/be.sh}
-  C-NOT-RUN [10]
+  CALL UNANSWERED squeue     -u josephrb -h  env{BASH_ENV={ROOT}/be.sh}
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -497,34 +521,118 @@ REPLAY toy case=w sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef
     | SUBMITTED toy=990000001
 VERDICT FAIL (the --repo working tree changed during the replay)
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=e sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=t sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.2s rc 2
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S STOP    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
+  CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
+  CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
+  CALL ANSWERED  scontrol   show job 990000001
+  CALL UNANSWERED squeue     -u josephrb -h
+  C-NOT-RUN [11]
+  console tail:
+    | pkg/check_a.py: OK
+    | pkg/check_b.py: OK
+    | pkg/job.sh: OK
+    | check_a ok
+    | check_b ok
+    | answered
+    | STOP time limit
+VERDICT FAIL@L28 (S gate refused: [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit")
+ok
+test_planted_bash_env_is_sourced_and_reaches_sbatch (__main__.ToyReplay.test_planted_bash_env_is_sourced_and_reaches_sbatch) ... ok
+test_planted_bound_blob_fails_at_the_bound_gate (__main__.ToyReplay.test_planted_bound_blob_fails_at_the_bound_gate) ... ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY toy case=baseline sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.0s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
+  CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
+  CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
+  CALL EMULATED  scontrol   show job 990000001
+  CALL UNANSWERED squeue     -u josephrb -h
+  C-NOT-RUN [11]
+  console tail:
+    | pkg/check_a.py: OK
+    | pkg/check_b.py: OK
+    | pkg/job.sh: OK
+    | check_a ok
+    | check_b ok
+    | answered
+    | SUBMITTED toy=990000001
+VERDICT COMPLETE (SUBMITTED printed, rc 0)
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY toy case=e sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.0s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{BASH_ENV={ROOT}/be.sh PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{BASH_ENV={ROOT}/be.sh PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{BASH_ENV={ROOT}/be.sh PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{BASH_ENV={ROOT}/be.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{BASH_ENV={ROOT}/be.sh PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{BASH_ENV={ROOT}/be.sh PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py  env{BASH_ENV={ROOT}/be.sh}
+  CALL PASSTHRU  git        --version  env{BASH_ENV={ROOT}/be.sh}
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO  env{BASH_ENV={ROOT}/be.sh}
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t  env{BASH_ENV={ROOT}/be.sh}
   CALL EMULATED  scontrol   show job 990000001  env{BASH_ENV={ROOT}/be.sh}
-  C-NOT-RUN [10]
+  CALL UNANSWERED squeue     -u josephrb -h  env{BASH_ENV={ROOT}/be.sh}
+  C-NOT-RUN [11]
   console tail:
     | BE-SOURCED
     | pkg/check_a.py: OK
@@ -544,97 +652,101 @@ test_refuses_an_n_class_without_a_reason (__main__.ToyReplay.test_refuses_an_n_c
 test_refuses_an_unclassified_gate (__main__.ToyReplay.test_refuses_an_unclassified_gate) ... ok
 test_refuses_bash_3 (__main__.ToyReplay.test_refuses_bash_3) ... ok
 test_terminal_slurm_is_stopped_live_at_sbatch (__main__.ToyReplay.test_terminal_slurm_is_stopped_live_at_sbatch) ... ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=b sha=36a324eb53430ef169442f690b46f74f010ad5fb M=1af7713a46cddcb3a146d8082bd947b0fa8de501 argv=1af7713a46cddcb3a146d8082bd947b0fa8de501 smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.2s rc 2
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=b sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=4bc04edb092645b239dfb996e3fc5a2a5aac02e6 argv=4bc04edb092645b239dfb996e3fc5a2a5aac02e6 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.5s rc 2
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C STOP    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C NOT-RUN "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C NOT-RUN "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L NOT-RUN || stop "the preflight"
-  GATE L25   S NOT-RUN id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S NOT-RUN sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S NOT-RUN [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C STOP    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C NOT-RUN "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C NOT-RUN "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L NOT-RUN || stop "the preflight"
+  GATE L26   S NOT-RUN id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S NOT-RUN sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S NOT-RUN [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 1af7713a46cddcb3a146d80  env{PYTHONPATH=/opt/nersc/pymon}
-  C-NOT-RUN [10, 20, 22]
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 4bc04edb092645b239dfb99  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL UNANSWERED squeue     -u josephrb -h  env{PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [11, 21, 23]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: FAILED
     | pkg/job.sh: OK
     | sha256sum: WARNING: 1 computed checksum did NOT match
     | STOP bound blobs differ
-VERDICT FAIL@L19 (C gate refused: (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ")
+VERDICT FAIL@L20 (C gate refused: (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ")
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=q sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.1s rc 2
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=q sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.2s rc 2
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S STOP    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S NOT-RUN mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S NOT-RUN git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C NOT-RUN (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C NOT-RUN "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C NOT-RUN "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L NOT-RUN || stop "the preflight"
-  GATE L25   S NOT-RUN id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S NOT-RUN sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S NOT-RUN [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S STOP    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S NOT-RUN mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S NOT-RUN git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C NOT-RUN (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C NOT-RUN "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C NOT-RUN "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L NOT-RUN || stop "the preflight"
+  GATE L26   S NOT-RUN id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S NOT-RUN sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S NOT-RUN [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
-  C-NOT-RUN [10, 19, 20, 22]
+  CALL UNANSWERED squeue     -u josephrb -h  env{PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [11, 20, 21, 23]
   console tail:
     | STOP a toy job is queued
-VERDICT FAIL@L14 (S gate refused: [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued")
-EXPECT FAIL@L14: MET
-REPLAY REFUSED: Refused: awk on --tool-path (/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/l6r/t6._4vxt79x/mawkbin/awk) is not GNU Awk: the logins' quota gate needs gawk's integer output (mawk prints 2.53036e+09; NERSC's login passed that gate on the same lfs line, L05 K11)
+VERDICT FAIL@L15 (S gate refused: [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued")
+EXPECT FAIL@L15: MET
+REPLAY REFUSED: Refused: awk on --tool-path (/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/l6r/t6.wpv4ts06/mawkbin/awk) is not GNU Awk: the logins' quota gate needs gawk's integer output (mawk prints 2.53036e+09; NERSC's login passed that gate on the same lfs line, L05 K11)
 REPLAY REFUSED: Refused: root rewrites {'/pscratch/': 1, '/global/': 1}, the spec says {'/pscratch/': 2, '/global/': 1}
-REPLAY REFUSED: Refused: the login at 36a324eb5343 is 0589e0a93f32a103e82f9a218723f7f732c9af3936b14761baf93fd0a47787ad, the spec is for 0000000000000000000000000000000000000000000000000000000000000000: regenerate and review the spec
-REPLAY REFUSED: Refused: gate 22 class 'N' is not C/S/L, or N with a reason
-REPLAY REFUSED: Refused: gate map out of step with the login: unclassified [22], not gates []
-REPLAY REFUSED: Refused: bash 3.2 at /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/l6r/t6._4vxt79x/bash3: NERSC's login bash is >= 4 (the logins use ${x,,}, compgen -e)
+REPLAY REFUSED: Refused: the login at 27a57facef7a is 63fbc6bb5b2031e4c437c1eb7bcd04537b38e71aa3cbeb51454095db85bf5fc0, the spec is for 0000000000000000000000000000000000000000000000000000000000000000: regenerate and review the spec
+REPLAY REFUSED: Refused: gate 23 class 'N' is not C/S/L, or N with a reason
+REPLAY REFUSED: Refused: gate map out of step with the login: unclassified [23], not gates []
+REPLAY REFUSED: Refused: bash 3.2 at /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/l6r/t6.wpv4ts06/bash3: NERSC's login bash is >= 4 (the logins use ${x,,}, compgen -e)
 ok
 test_the_temporary_world_is_removed (__main__.ToyReplay.test_the_temporary_world_is_removed) ... ok
 test_unanswered_l_gate_is_stopped_live (__main__.ToyReplay.test_unanswered_l_gate_is_stopped_live) ... ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 2
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=baseline sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S STOP    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S NOT-RUN sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S NOT-RUN [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S STOP    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S NOT-RUN sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S NOT-RUN [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL TERMINAL  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
-  C-NOT-RUN [10]
+  CALL UNANSWERED squeue     -u josephrb -h
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -644,36 +756,38 @@ REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb
     | answered
     | REPLAY-STUB TERMINAL sbatch
     | STOP sbatch
-VERDICT STOPPED-LIVE@L25 (S gate (toy))
+VERDICT STOPPED-LIVE@L26 (S gate (toy))
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=baseline sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.0s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
   CALL EMULATED  scontrol   show job 990000001
-  C-NOT-RUN [10]
+  CALL UNANSWERED squeue     -u josephrb -h
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -687,32 +801,34 @@ ok
 test_unanswered_live_call_is_stopped_live (__main__.ToyReplay.test_unanswered_live_call_is_stopped_live) ... ok
 test_watched_variable_after_the_unset_is_not_a_leak (__main__.ToyReplay.test_watched_variable_after_the_unset_is_not_a_leak) ... ok
 test_watched_variable_before_the_unset_is_a_leak (__main__.ToyReplay.test_watched_variable_before_the_unset_is_a_leak) ... ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.3s rc 2
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=baseline sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.8s rc 2
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L STOP    || stop "the preflight"
-  GATE L25   S NOT-RUN id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S NOT-RUN sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S NOT-RUN [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L STOP    || stop "the preflight"
+  GATE L26   S NOT-RUN id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S NOT-RUN sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S NOT-RUN [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
-  C-NOT-RUN [10]
+  CALL UNANSWERED squeue     -u josephrb -h
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -720,62 +836,65 @@ REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb
     | check_a ok
     | check_b ok
     | STOP the preflight
-VERDICT STOPPED-LIVE@L24 (L gate (toy))
+VERDICT STOPPED-LIVE@L25 (L gate (toy))
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=u sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.1s rc 2
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=u sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 2
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S STOP    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S NOT-RUN mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S NOT-RUN git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C NOT-RUN (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C NOT-RUN "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C NOT-RUN "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L NOT-RUN || stop "the preflight"
-  GATE L25   S NOT-RUN id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S NOT-RUN sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S NOT-RUN [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S STOP    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S NOT-RUN mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S NOT-RUN git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C NOT-RUN (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C NOT-RUN "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C NOT-RUN "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L NOT-RUN || stop "the preflight"
+  GATE L26   S NOT-RUN id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S NOT-RUN sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S NOT-RUN [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL UNANSWERED sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
-  C-NOT-RUN [10, 19, 20, 22]
+  CALL UNANSWERED squeue     -u josephrb -h  env{PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [11, 20, 21, 23]
   console tail:
     | REPLAY-STUB UNANSWERED sacct -X -n -P -S now-14days -u josephrb
     | STOP sacct failed
-VERDICT STOPPED-LIVE@L15 (S gate (toy))
+VERDICT STOPPED-LIVE@L16 (S gate (toy))
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=baseline sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.1s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
   CALL EMULATED  scontrol   show job 990000001
-  C-NOT-RUN [10]
+  CALL UNANSWERED squeue     -u josephrb -h
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK
@@ -788,39 +907,41 @@ VERDICT COMPLETE (SUBMITTED printed, rc 0)
 ok
 
 ----------------------------------------------------------------------
-Ran 29 tests in 16.556s
+Ran 31 tests in 29.223s
 
 OK
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
-REPLAY toy case=baseline sha=36a324eb53430ef169442f690b46f74f010ad5fb M=36a324eb53430ef169442f690b46f74f010ad5fb argv=36a324eb53430ef169442f690b46f74f010ad5fb smoke
-  login pkg/login.sh sha256 0589e0a93f32a103; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 0
-  K0 PASS connect pins this login: SL_SHA=0589e0a93f32a103
+REPLAY toy case=baseline sha=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 M=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 argv=27a57facef7a0c40689ca2f0cccbb66fb6e7c755 smoke
+  login pkg/login.sh sha256 63fbc6bb5b2031e4; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 1.0s rc 0
+  K0 PASS connect pins this login: SL_SHA=63fbc6bb5b2031e4
   rewrites {'/pscratch/': 1, '/global/': 1}
-  GATE L10   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
-  GATE L12   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-  GATE L13   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
-  GATE L14   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
-  GATE L15   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
-  GATE L16   S PASS    mkdir "$PW" || stop "could not reserve $PW"
-  GATE L18   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-  GATE L19   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
-  GATE L20   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
-  GATE L22   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-  GATE L24   L PASS    || stop "the preflight"
-  GATE L25   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
-  GATE L26   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
-  GATE L27   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
+  GATE L11   C NOT-RUN *) echo "STOP mode must be smoke"; exit 2 ;;
+  GATE L13   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L14   S PASS    sq=$(squeue --me -h -o '%i %j') || stop "squeue failed"
+  GATE L15   S PASS    [ -z "$(printf '%s' "$sq" | awk 'index($2, "toy") == 1')" ] || stop "a toy job is queued"
+  GATE L16   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb) || stop "sacct failed"
+  GATE L17   S PASS    mkdir "$PW" || stop "could not reserve $PW"
+  GATE L19   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L20   C PASS    (cd "$W" && sha256sum -c "$W/pkg/bound.sha256") || stop "bound blobs differ"
+  GATE L21   C PASS    "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
+  GATE L23   C PASS    "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
+  GATE L25   L PASS    || stop "the preflight"
+  GATE L26   S PASS    id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sba
+  GATE L27   S PASS    sj=$(scontrol show job "$id") || stop "scontrol show"
+  GATE L28   S PASS    [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
   CALL ANSWERED  squeue     --me -h -o %i %j  env{PYTHONPATH=/opt/nersc/pymon}
   CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/toy-sm  env{PYTHONPATH=/opt/nersc/pymon}
-  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 36a324eb53430ef169442f6  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper checkout --quiet --detach 27a57facef7a0c40689ca2f  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py  env{PYTHONPATH=/opt/nersc/pymon}
   CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_b.py
+  CALL PASSTHRU  git        --version
   CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/preflight.py --pass preflight --tables {RO
   CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main {ROOT}/pscratch/sd/j/josephrb/t
   CALL EMULATED  scontrol   show job 990000001
+  CALL UNANSWERED squeue     -u josephrb -h
   LEAK PYTHONPATH=[/opt/nersc/pymon] reached pyl -I -B {ROOT}/pscratch/sd/j/josephrb/toy-smoke/wrapper/pkg/check_a.py
-  C-NOT-RUN [10]
+  C-NOT-RUN [11]
   console tail:
     | pkg/check_a.py: OK
     | pkg/check_b.py: OK

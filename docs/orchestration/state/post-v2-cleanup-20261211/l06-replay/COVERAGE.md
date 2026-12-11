@@ -6,13 +6,15 @@ the committed bytes and the GO's arguments clear the gate on stubbed live state.
 
 ## Receipt
 
-- Kit at `c88495507b2c11d1ebeca1b7fad479b9f50c390d` (clean tree). The 4 packages replayed at M =
+- Kit at `ef8fb328af97970a51e6fb1e081ab48bd3c2f57a` (clean tree). The 4 packages replayed at M =
   `ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8` (origin/main at branch creation).
 - Host: laptop, conda-forge bash 5.3 + GNU coreutils + gawk, a private temp base, nice 19, BLAS threads 1. The
-  run took 12:44:00Z–12:55:07Z on 2026-12-11 (`receipts/meta.txt`). The VM is refused: mawk (L05 K11).
-- `--refs-from advertised`, after `git fetch origin`.
-- Toy tests: `Ran 29 tests … OK` (`receipts/toy.txt`).
-- `--all-cases`: refree 8/8, ll5d-pilot-part 11/11, copy 12/12, verify 9/9 MET; `ALL-CASES PASS` for each
+  run took 13:49:07Z–14:00:00Z on 2026-12-11 (`receipts/meta.txt`). The VM is refused: mawk (L05 K11).
+- `--refs-from advertised`, after `git fetch origin`: one `ls-remote` snapshot per package run, served to every case
+  (`HEADS advertised=238 sha256=…` in each `receipts/<pkg>.txt`; refree's differs from the other three because main
+  moved between the two runs).
+- Toy tests: `Ran 31 tests … OK` (`receipts/toy.txt`).
+- `--all-cases`: refree 8/8, ll5d-pilot-part 11/11, copy 12/12, verify 12/12 MET; `ALL-CASES PASS` for each
   (`receipts/<pkg>.txt`, which has every case's GATE, CALL and VERDICT lines). The per-case JSON reports are
   not committed: they name fixture files of the temporary world (`copy.out`, `.table.npz`), which the repo's
   receipt-artifact check reads as citations. They come back with `--json <dir>` from the same command.
@@ -33,7 +35,7 @@ Statuses:
 | refree-leg-20261210 | 14 | 1 | 0 | 23 | 0 | 2 |
 | ll5d-pilot-part-20261210 | 17 | 1 | 2 | 16 | 9 DIAG-ONLY | 4 |
 | copy-20261209 | 15 | 1 | 0 | 28 | 0 | 0 |
-| verify-arrays-20261211 | 15 | 0 | 0 | 47 | 1 COVERED-NEG, 3 NOT-COVERED | 0 |
+| verify-arrays-20261211 | 15 | 0 | 0 | 47 | 4 COVERED-NEG | 0 |
 
 ## Committed-file (C) gates not covered by a positive local case
 
@@ -52,15 +54,13 @@ usage gates (L87–L89) pass in their own modes' cases and are listed in each ot
 
 | package | gate | class | what it would take |
 |---|---|---|---|
-| verify | L310 | S | an `answers` plant: an scontrol record that is not the held one-node 4-GPU job |
-| verify | L320 | S | an sbatch answer `<id>;<cluster>` (a cluster-routed job) |
-| verify | L322 | S | an sbatch answer that is not a job id |
 | refree | L148 | L | `FLUX_SCHEDULED=1`: at M, `FLUX_SUBMIT=0` and `FLUX_SMOKE=0` (login lines 35, 37) |
 | ll5d-pilot-part | L191 | L | the same Flux branch: `FLUX_SCHEDULED=0` is fixed at line 50 |
 | refree | L145 | L | the real preflight (`preflight-real` reaches it on an empty root: STOPPED-LIVE@L145) |
 | ll5d-pilot-part | L185, L188, L193 | L | the S7 tape input, the real preflight and `pilot_refs.py` (`preflight-real`: STOPPED-LIVE@L188) |
 
-The three verify plants are a follow-up of one case each. They need no kit change.
+verify's L310, L320 and L322 (S) are now COVERED-NEG: `plant-record-not-held` (FAIL@L310), `plant-sbatch-cluster-routed`
+(FAIL@L320) and `plant-sbatch-not-an-id` (FAIL@L322).
 
 ## Observations
 
@@ -75,6 +75,15 @@ The three verify plants are a follow-up of one case each. They need no kit chang
 - **The kit found a bug in itself on its first receipt run (5914636f + edits):** the report cut call arguments at 200
   characters, so `call_checks` could not see `run_pilot_part.py` and `s7_refs.py`, whose paths are longer. It is
   fixed in c8849550 and guarded by a toy test.
+- **Three more kit faults, found by its own runs and fixed (each with a toy test that the old code fails):**
+  - (1a28e1b3) an exit path's unanswered live call made AFTER the stop (verify's `cancel_all` squeue) turned an S
+    refusal into STOPPED-LIVE. Each stub call now writes a mark into the trace, and only calls before the traced
+    stop count;
+  - (ef8fb328) git run from inside PYL cannot see the trace fd, so those marks failed closed on ll5d. A mark is now
+    written only to an fd that is the trace file, and nested calls stay with their parent;
+  - (ef8fb328) a push to main mid-run changed the advertised heads, and 21 later cases refused. Now there is one
+    snapshot per run.
+  None of them could turn a FAIL into a PASS: the first turned FAIL into STOPPED-LIVE, and the other two refused.
 
 ## Read 9 (ens-build, 1121e7ab): how the kit closes B1, B3, M4, M5
 
@@ -84,7 +93,7 @@ The three verify plants are a follow-up of one case each. They need no kit chang
     an advertised head is not in the local objects.
   - M must be on a served head, or the replay REFUSES.
   - The login's own HEAD == M gate then runs as committed.
-  - Bonus B2: by default the advertised refs, not stale tracking refs, are served.
+  - Bonus B2: by default the advertised refs, not stale tracking refs, are served, as one snapshot per run.
 - **B3, argument-level checks of the preflight per mode.**
   - Every `PATH:<64 hex>` argument of every stub call, answered L calls included, is hashed at call time.
   - The specs' `call_checks` fix the count and the flag values of each preflight, tape and sbatch call per mode:
@@ -98,7 +107,8 @@ The three verify plants are a follow-up of one case each. They need no kit chang
     The stubs come first on PATH: git, PYL, Slurm, iris, lfs and the tape tools are logged at every call, and a
     terminal or unanswered call exits 97.
   - `git status` of the repo must not change during the replay.
-  - The stop is located from xtrace, and a printed STOP that was not traced FAILs.
+  - The stop is located from xtrace, and a printed STOP that was not traced FAILs. Only live calls made before the
+    stop can make it STOPPED-LIVE (trace marks; marks that do not match the calls FAIL).
   - A positive case must run every C gate outside its `c_not_run_ok`.
   - The login digest is pinned: a commented-out gate changes it, and the spec REFUSES.
   - bash ≥ 4 and GNU awk are required.

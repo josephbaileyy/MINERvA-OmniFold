@@ -1,6 +1,7 @@
+HEADS advertised=238 sha256=ec80574d7cc006f30149aa194c7a6e35516021a4f64984e16146723826613f43 (one snapshot for every case)
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
 REPLAY refree-leg-20261210 case=smoke sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 smoke
-  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 13.4s rc 0
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 14.3s rc 0
   K0 PASS connect pins this login: SL_SHA=4973aab6b6ceb743
   rewrites {'/pscratch/': 2, '/global/': 1}
   GATE L49   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
@@ -74,12 +75,12 @@ c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(ope
     | JobId=990000002 JobName=ensrefrees_repeat Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Dependency Dependency=afterany:990000001 Partition=gpu_ss11 OverSubscribe=NO TimeLimit=00:30:00 NumNodes
     | squeue-start rc=0: [JOBID STATE REASON START_TIME]
     | SUBMITTED mode=smoke main=990000001 repeat=990000002
-    | end=2026-12-11T12:44:31Z
+    | end=2026-12-11T13:49:51Z
 VERDICT COMPLETE (SUBMITTED printed, rc 0)
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
 REPLAY refree-leg-20261210 case=submit sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 submit
-  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 12.3s rc 0
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 11.4s rc 0
   K0 PASS connect pins this login: SL_SHA=4973aab6b6ceb743
   rewrites {'/pscratch/': 2, '/global/': 1}
   GATE L49   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
@@ -153,12 +154,12 @@ c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(ope
     | JobId=990000002 JobName=ensrefree_repeat Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=Dependency Dependency=afterany:990000001 Partition=gpu_ss11 OverSubscribe=NO TimeLimit=00:45:00 NumNode
     | squeue-start rc=0: [JOBID STATE REASON START_TIME]
     | SUBMITTED mode=submit main=990000001 repeat=990000002
-    | end=2026-12-11T12:44:49Z
+    | end=2026-12-11T13:50:08Z
 VERDICT COMPLETE (SUBMITTED printed, rc 0)
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
 REPLAY refree-leg-20261210 case=preflight-real sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 smoke
-  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 11.1s rc 2
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 10.4s rc 2
   K0 PASS connect pins this login: SL_SHA=4973aab6b6ceb743
   rewrites {'/pscratch/': 2, '/global/': 1}
   GATE L49   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
@@ -225,12 +226,12 @@ c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(ope
     | producer abdc88c52b909cfc1eb658ae97bd9defc8f640e7 porcelain=[] head=abdc88c52b909cfc1eb658ae97bd9defc8f640e7
     | STOP: --wrapper {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper resolves to {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper, not to its own pl
     | STOP the preflight
-    | end=2026-12-11T12:45:06Z
+    | end=2026-12-11T13:50:24Z
 VERDICT STOPPED-LIVE@L145 (L gate (preflight (run_refree.py --pass preflight): staged inputs; answered by the spec))
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
 REPLAY refree-leg-20261210 case=plant-bound-blob sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=5c1ee528f009c26eaa8ac9fba28fae2c3bd148e4 argv=5c1ee528f009c26eaa8ac9fba28fae2c3bd148e4 smoke
-  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 9.7s rc 2
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 10.4s rc 2
   K0 PASS connect pins this login: SL_SHA=4973aab6b6ceb743
   rewrites {'/pscratch/': 2, '/global/': 1}
   GATE L49   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
@@ -290,7 +291,7 @@ REPLAY refree-leg-20261210 case=plant-bound-blob sha=ea6d4e4cb10621dc15f9686bd81
     | setup_salloc_env.sh: OK
     | sha256sum: WARNING: 1 computed checksum did NOT match
     | STOP bound blobs differ
-    | end=2026-12-11T12:45:22Z
+    | end=2026-12-11T13:50:40Z
 VERDICT FAIL@L126 (C gate refused: (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ")
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
@@ -341,10 +342,10 @@ REPLAY refree-leg-20261210 case=plant-queue sha=ea6d4e4cb10621dc15f9686bd81f7b00
   CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
   C-NOT-RUN [49, 92, 94, 126, 129, 132, 136, 139, 140, 142, 151, 153]
   console tail:
-    | host=DN0a1f6423.SUNet start=2026-12-11T12:45:27Z M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8
+    | host=DN0a1f6423.SUNet start=2026-12-11T13:50:45Z M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8
     | squeue: [63000001 ensrefrees_main PENDING 30:00 1]
     | STOP an enspilot* or ensrefree* job is queued or running
-    | end=2026-12-11T12:45:27Z
+    | end=2026-12-11T13:50:46Z
 VERDICT FAIL@L59 (S gate refused: [ "$(printf '%s\n' "$sq" | awk 'index($2, "enspilot") == 1 || index($2, "ensrefree") == 1' | wc -l | tr -d ' ')" = "0" ] || stop "an enspilot* or ensrefree* job)
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
@@ -399,7 +400,7 @@ VERDICT FAIL@L55 (S gate refused: [ -e "$PW" ] && { echo "STOP $PW exists"; exit
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
 REPLAY refree-leg-20261210 case=plant-bash-env sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 smoke
-  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 12.2s rc 0
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 10.8s rc 0
   K0 PASS connect pins this login: SL_SHA=4973aab6b6ceb743
   rewrites {'/pscratch/': 2, '/global/': 1}
   GATE L49   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
@@ -474,7 +475,7 @@ c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(ope  env{BASH
     | JobId=990000002 JobName=ensrefrees_repeat Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Dependency Dependency=afterany:990000001 Partition=gpu_ss11 OverSubscribe=NO TimeLimit=00:30:00 NumNodes
     | squeue-start rc=0: [JOBID STATE REASON START_TIME]
     | SUBMITTED mode=smoke main=990000001 repeat=990000002
-    | end=2026-12-11T12:45:42Z
+    | end=2026-12-11T13:50:58Z
 VERDICT COMPLETE (SUBMITTED printed, rc 0)
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
@@ -528,12 +529,12 @@ REPLAY refree-leg-20261210 case=plant-bad-mode sha=ea6d4e4cb10621dc15f9686bd81f7
 VERDICT FAIL@L49 (C gate refused: *) echo "STOP mode must be submit or smoke"; exit 2 ;;)
 
 SUMMARY refree-leg-20261210 sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8
-CASE smoke              MET  expect COMPLETE             got COMPLETE             13.4s
-CASE submit             MET  expect COMPLETE             got COMPLETE             12.3s
-CASE preflight-real     MET  expect STOPPED-LIVE@L145    got STOPPED-LIVE@L145    11.1s
-CASE plant-bound-blob   MET  expect FAIL@L126            got FAIL@L126            9.7s
+CASE smoke              MET  expect COMPLETE             got COMPLETE             14.3s
+CASE submit             MET  expect COMPLETE             got COMPLETE             11.4s
+CASE preflight-real     MET  expect STOPPED-LIVE@L145    got STOPPED-LIVE@L145    10.4s
+CASE plant-bound-blob   MET  expect FAIL@L126            got FAIL@L126            10.4s
 CASE plant-queue        MET  expect FAIL@L59             got FAIL@L59             0.2s
 CASE plant-pw-exists    MET  expect FAIL@L55             got FAIL@L55             0.0s
-CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             12.2s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             10.8s
 CASE plant-bad-mode     MET  expect FAIL@L49             got FAIL@L49             0.0s
 ALL-CASES PASS

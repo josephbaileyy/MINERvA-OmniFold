@@ -13,6 +13,8 @@ shell stubs are generated at run time into a temporary directory.
 | `specs/<pkg>.json` | Per package: the login and connect paths, the login's sha256 pin, the argv, the re-root counts, the live answers, a class for EVERY gate (C/S/L/N) and the cases with their expected verdicts |
 | `test_replay_login.py` | Tests on a toy package: every verdict, every refusal path, and each read-9 check |
 | `coverage_table.py` | The coverage table from `--all-cases --json <dir>` reports |
+| `l05_env_dump.sh` | A draft dump block for cov2d's STATUS window: names of every exported variable, values only for an allowlist (not for any package login) |
+| `test_l05_env_dump.py` | Its tests: planted tokens, sockets and a line-forging value are never printed |
 | `L05-ENV-SNAPSHOT.md` | What the login env is known to contain, the unknowns, and the one-block dump that would settle them |
 | `COVERAGE.md` | The coverage table for the 4 live packages, with the laptop receipt and the read-9 closure list |
 | `receipts/` | The receipt run's full output (laptop, conda-forge bash 5.3 + gawk) |
@@ -23,7 +25,8 @@ You need bash >= 4, GNU coreutils and GNU awk (L05 K11: NERSC's awk prints the q
 `2.53036e+09` and every positive case then fails at the quota parse). The kit REFUSES (exit 2) bash < 4, so the
 laptop's `/bin/bash` 3.2, and any non-GNU awk on `--tool-path`, so the VM (mawk, no gawk) as it stands. The supported
 host is the laptop with conda-forge `bash`, `coreutils` and `gawk`. From the repo root of a checkout, after
-`git fetch origin` (the default `--refs-from advertised` serves the heads `git ls-remote` shows for the GitHub URL and
+`git fetch origin` (the default `--refs-from advertised` serves the heads `git ls-remote` shows for the GitHub URL,
+one snapshot per `--all-cases` run recorded as `heads_served` (count, sha256), and
 refuses if one of them is not local; `--refs-from tracking` uses `refs/remotes/origin` offline):
 
 ```bash
@@ -71,6 +74,9 @@ The laptop needs `--bash`, `--tool-path` with conda-forge `bash`, `coreutils` an
     and `--refs`, or sbatch's `-J`, `-q`, `-t`, `-A` (B3);
   - a printed `STOP` that xtrace did not trace FAILs; a positive case must run every C gate not listed in its
     `c_not_run_ok`; `git status` of `--repo` must not change during the replay (M4);
+  - only live calls made BEFORE the stop can make it STOPPED-LIVE. Each stub call run straight from the login's bash
+    writes a mark into the trace file (only to an fd that is that file); a call nested in a child that closed the fd
+    (git under PYL) belongs to the marked call before it; marks that do not match the marked calls FAIL (M4);
   - there are no replay regions: the whole committed login runs, and the gate map must match the scan exactly (M5).
 - **Planted cases** (`plant-*`):
   - a bound blob changed by a new commit (M becomes that commit);

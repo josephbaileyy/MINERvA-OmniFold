@@ -1,6 +1,7 @@
+HEADS advertised=238 sha256=20af853043cb97a29e2b6e73481972622cac4cee93176e859b0b837043d52df8 (one snapshot for every case)
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
 REPLAY ll5d-pilot-part-20261210 case=smoke sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 smoke
-  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 34.2s rc 2
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 34.3s rc 2
   K0 PASS connect pins this login: SL_SHA=12b4cb0b0deec685
   rewrites {'/pscratch/': 2, '/global/': 1}
   GATE L47   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
@@ -642,12 +643,12 @@ REPLAY ll5d-pilot-part-20261210 case=smoke sha=ea6d4e4cb10621dc15f9686bd81f7b00b
     | tables {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/tables/part/pilot-part-members.json:7d2005a0f8add5732dc8c09e7eab106cce27c724bd24a81239e945b52f0c1b0e
     | REFUSED: input roots: pilot-part-members.json: data-central: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscrat
     | STOP the committed tables' --input-root pairs
-    | end=2026-12-11T12:46:24Z
+    | end=2026-12-11T13:51:39Z
 VERDICT FAIL@L172 (C gate refused: "$PYL" -I -B "$W/$HC/check_input_roots.py" "${TF[@]}" || stop "the committed tables' --input-root pairs")
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
 REPLAY ll5d-pilot-part-20261210 case=submit sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 submit
-  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 35.5s rc 2
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 34.6s rc 2
   K0 PASS connect pins this login: SL_SHA=12b4cb0b0deec685
   rewrites {'/pscratch/': 2, '/global/': 1}
   GATE L47   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
@@ -1289,12 +1290,12 @@ REPLAY ll5d-pilot-part-20261210 case=submit sha=ea6d4e4cb10621dc15f9686bd81f7b00
     | tables {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-20261210/tables/part/pilot-part-members.json:7d2005a0f8add5732dc8c09e7eab106cce27c724bd24a81239e945b52f0c1b0e
     | REFUSED: input roots: pilot-part-members.json: data-central: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscrat
     | STOP the committed tables' --input-root pairs
-    | end=2026-12-11T12:47:05Z
+    | end=2026-12-11T13:52:19Z
 VERDICT FAIL@L172 (C gate refused: "$PYL" -I -B "$W/$HC/check_input_roots.py" "${TF[@]}" || stop "the committed tables' --input-root pairs")
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
 REPLAY ll5d-pilot-part-20261210 case=skip-known-red-L172 sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 smoke
-  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 55.6s rc 0
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 43.6s rc 0
   K0 PASS connect pins this login: SL_SHA=12b4cb0b0deec685
   rewrites {'/pscratch/': 2, '/global/': 1}
   GATE L47   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
@@ -1955,12 +1956,12 @@ c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(ope  env{PYTH
     | JobId=990000002 JobName=enspilotps_repeat Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Dependency Dependency=afterany:990000001 Partition=gpu_ss11 OverSubscribe=NO TimeLimit=00:30:00 NumNodes
     | squeue-start rc=0: [JOBID STATE REASON START_TIME]
     | SUBMITTED mode=smoke main=990000001 repeat=990000002
-    | end=2026-12-11T12:48:07Z
+    | end=2026-12-11T13:53:08Z
 VERDICT COMPLETE (SUBMITTED printed, rc 0)
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
 REPLAY ll5d-pilot-part-20261210 case=skip-known-red-L172-submit sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 submit
-  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 49.4s rc 0
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 43.8s rc 0
   K0 PASS connect pins this login: SL_SHA=12b4cb0b0deec685
   rewrites {'/pscratch/': 2, '/global/': 1}
   GATE L47   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
@@ -2621,12 +2622,12 @@ c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(ope  env{PYTH
     | JobId=990000002 JobName=enspilotp_repeat Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=Dependency Dependency=afterany:990000001 Partition=gpu_ss11 OverSubscribe=NO TimeLimit=01:30:00 NumNode
     | squeue-start rc=0: [JOBID STATE REASON START_TIME]
     | SUBMITTED mode=submit main=990000001 repeat=990000002
-    | end=2026-12-11T12:49:07Z
+    | end=2026-12-11T13:54:00Z
 VERDICT COMPLETE (SUBMITTED printed, rc 0)
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
 REPLAY ll5d-pilot-part-20261210 case=preflight-real sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 smoke
-  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 45.1s rc 2
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 43.2s rc 2
   K0 PASS connect pins this login: SL_SHA=12b4cb0b0deec685
   rewrites {'/pscratch/': 2, '/global/': 1}
   GATE L47   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
@@ -3278,12 +3279,12 @@ c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(ope  env{PYTH
     | REPLAY-ANSWER s7_refs.py (tape)
     | STOP: [Errno 2] No such file or directory: '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz'
     | STOP the preflight
-    | end=2026-12-11T12:50:02Z
+    | end=2026-12-11T13:54:53Z
 VERDICT STOPPED-LIVE@L188 (L gate (preflight (run_pilot_part.py --pass preflight): staged inputs; answered))
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
 REPLAY ll5d-pilot-part-20261210 case=plant-bound-blob sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=a8fae81feb2db178f75fa69a462afb44604bf1a6 argv=a8fae81feb2db178f75fa69a462afb44604bf1a6 smoke
-  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 10.9s rc 2
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 9.7s rc 2
   K0 PASS connect pins this login: SL_SHA=12b4cb0b0deec685
   rewrites {'/pscratch/': 2, '/global/': 1}
   GATE L47   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
@@ -3352,12 +3353,12 @@ REPLAY ll5d-pilot-part-20261210 case=plant-bound-blob sha=ea6d4e4cb10621dc15f968
     | setup_salloc_env.sh: OK
     | sha256sum: WARNING: 1 computed checksum did NOT match
     | STOP bound blobs differ
-    | end=2026-12-11T12:50:25Z
+    | end=2026-12-11T13:55:12Z
 VERDICT FAIL@L153 (C gate refused: (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ")
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
 REPLAY ll5d-pilot-part-20261210 case=plant-table-drift sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=5138dc9524b9128fbb242645c3818e863f5cf446 argv=5138dc9524b9128fbb242645c3818e863f5cf446 smoke
-  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 11.0s rc 2
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 9.6s rc 2
   K0 PASS connect pins this login: SL_SHA=12b4cb0b0deec685
   rewrites {'/pscratch/': 2, '/global/': 1}
   GATE L47   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
@@ -3426,7 +3427,7 @@ REPLAY ll5d-pilot-part-20261210 case=plant-table-drift sha=ea6d4e4cb10621dc15f96
     | setup_salloc_env.sh: OK
     | sha256sum: WARNING: 1 computed checksum did NOT match
     | STOP bound blobs differ
-    | end=2026-12-11T12:50:42Z
+    | end=2026-12-11T13:55:26Z
 VERDICT FAIL@L153 (C gate refused: (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ")
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
@@ -3486,10 +3487,10 @@ REPLAY ll5d-pilot-part-20261210 case=plant-queue sha=ea6d4e4cb10621dc15f9686bd81
   CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
   C-NOT-RUN [47, 80, 82, 153, 155, 156, 157, 158, 162, 169, 172, 176, 179, 180, 182, 195, 197]
   console tail:
-    | host=DN0a1f6423.SUNet start=2026-12-11T12:50:48Z M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8
+    | host=DN0a1f6423.SUNet start=2026-12-11T13:55:32Z M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8
     | squeue: [63000001 enspilotps_main PENDING 30:00 1]
     | STOP an enspilot* job is queued or running
-    | end=2026-12-11T12:50:48Z
+    | end=2026-12-11T13:55:32Z
 VERDICT FAIL@L60 (S gate refused: [ "$(printf '%s\n' "$sq" | awk -v j=enspilot 'index($2, j) == 1' | wc -l | tr -d ' ')" = "0" ] || stop "an enspilot* job is queued or running")
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
@@ -3553,7 +3554,7 @@ VERDICT FAIL@L55 (S gate refused: [ -e "$SEALED" ] && { echo "STOP $SEALED exist
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
 REPLAY ll5d-pilot-part-20261210 case=plant-bash-env sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 smoke
-  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 52.1s rc 0
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 12b4cb0b0deec685; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 42.7s rc 0
   K0 PASS connect pins this login: SL_SHA=12b4cb0b0deec685
   rewrites {'/pscratch/': 2, '/global/': 1}
   GATE L47   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
@@ -4214,7 +4215,7 @@ c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(ope  env{BASH
     | JobId=990000002 JobName=enspilotps_repeat Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Dependency Dependency=afterany:990000001 Partition=gpu_ss11 OverSubscribe=NO TimeLimit=00:30:00 NumNodes
     | squeue-start rc=0: [JOBID STATE REASON START_TIME]
     | SUBMITTED mode=smoke main=990000001 repeat=990000002
-    | end=2026-12-11T12:51:43Z
+    | end=2026-12-11T13:56:16Z
 VERDICT COMPLETE (SUBMITTED printed, rc 0)
 
 ADVISORY: a local replay; the NERSC login's own gates remain the authority.
@@ -4277,15 +4278,15 @@ REPLAY ll5d-pilot-part-20261210 case=plant-bad-mode sha=ea6d4e4cb10621dc15f9686b
 VERDICT FAIL@L47 (C gate refused: *) echo "STOP mode must be submit or smoke"; exit 2 ;;)
 
 SUMMARY ll5d-pilot-part-20261210 sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8
-CASE smoke              MET  expect FAIL@L172            got FAIL@L172            34.2s
-CASE submit             MET  expect FAIL@L172            got FAIL@L172            35.5s
-CASE skip-known-red-L172 MET  expect COMPLETE             got COMPLETE             55.6s
-CASE skip-known-red-L172-submit MET  expect COMPLETE             got COMPLETE             49.4s
-CASE preflight-real     MET  expect STOPPED-LIVE@L188    got STOPPED-LIVE@L188    45.1s
-CASE plant-bound-blob   MET  expect FAIL@L153            got FAIL@L153            10.9s
-CASE plant-table-drift  MET  expect FAIL@L153            got FAIL@L153            11.0s
+CASE smoke              MET  expect FAIL@L172            got FAIL@L172            34.3s
+CASE submit             MET  expect FAIL@L172            got FAIL@L172            34.6s
+CASE skip-known-red-L172 MET  expect COMPLETE             got COMPLETE             43.6s
+CASE skip-known-red-L172-submit MET  expect COMPLETE             got COMPLETE             43.8s
+CASE preflight-real     MET  expect STOPPED-LIVE@L188    got STOPPED-LIVE@L188    43.2s
+CASE plant-bound-blob   MET  expect FAIL@L153            got FAIL@L153            9.7s
+CASE plant-table-drift  MET  expect FAIL@L153            got FAIL@L153            9.6s
 CASE plant-queue        MET  expect FAIL@L60             got FAIL@L60             0.2s
 CASE plant-sealed-exists MET  expect FAIL@L55             got FAIL@L55             0.0s
-CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             52.1s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             42.7s
 CASE plant-bad-mode     MET  expect FAIL@L47             got FAIL@L47             0.0s
 ALL-CASES PASS
