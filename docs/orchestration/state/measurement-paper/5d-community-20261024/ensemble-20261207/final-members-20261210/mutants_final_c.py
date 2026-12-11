@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 56
+EXPECTED_TESTS = 58
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 SC = "check_smoke_receipt_f.py"
@@ -194,6 +194,11 @@ MUTATIONS = [
     ("a bound row is stale", "login_f.sh", "  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_input_roots_f.py\n",
      "  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_input_roots_f.py\n",
      "DerivedDiffs.test_bound_rows_are_the_files"),
+    # the director's (c), 2026-12-11: the change only, reverted
+    ("the fetch tails no err outside the attempt loop", "gen", """'  for f in "$PW/$pass"/logs/*.err; do\\n'""",
+     """'  for f in "$PW/$pass"/logs/none-*.err; do\\n'""", "FetchTails.test_an_err_without_an_attempt_directory_is_tailed_once"),
+    ("the attempt loop's tails are not recorded", "gen", """{ TAILED="$TAILED$pass/$a|"; echo""", """{ echo""",
+     "FetchTails.test_an_err_without_an_attempt_directory_is_tailed_once"),
 ]
 
 
