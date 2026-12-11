@@ -1,0 +1,106 @@
+--- ../arrays-a-20261210/connect_arrays_a.sh	2026-12-10 18:31:31
++++ connect_verify.sh	2026-12-10 20:49:43
+@@ -1,23 +1,19 @@
+ #!/bin/bash
+-# The §7 (A) array package's laptop launcher: ONE attached connect to saul per call. Derived from ll5d-launch's
+-# connect_ll5d.sh (whose gates, snapshot and step it carries unchanged): only the modes' class argument, the scripts
+-# sent and their pins, the PW names, the OUT root and the blinding scan's rows differ (the committed
+-# scripts-vs-ll5d.diff is the whole difference).
+-#   connect_arrays_a.sh <sha256 of this file named in the GO> <cov2d window token> debug  <M> <class> [--check-only]
+-#   connect_arrays_a.sh <sha256 of this file named in the GO> <cov2d window token> submit <M> <class> <receipt> [--check-only]
+-#   connect_arrays_a.sh <sha256 of this file named in the GO> <cov2d window token> fetch  <PW name> [--check-only]
+-# debug sends login_arrays_a.sh as `bash -s <M> debug <class>` (the debug-QOS smoke in a fresh debug PW); submit sends it as
+-# `bash -s <M> submit <class> <receipt>` (receipt = <debug PW>/debug/debug-run.json:<sha256>, the smoke's, named in the
+-# submit GO after its OUT is committed on main); fetch sends fetch_arrays_a.sh as `bash -s fetch <PW name>` (read-only:
+-# records, logs, sacct, a manifest; no npz). Each script goes on stdin as the private snapshot whose bytes were hashed
+-# against its pin; nothing else is sent. ssh runs with NO config file (-F /dev/null). Runs only on the director's GO
+-# for THIS file's sha and that mode (and its M, class and receipt), inside cov2d's held window.
+-# BLINDING (the director's binding rule, 2026-12-08): no job may read anything under the staged root's .tape. Before
+-# a debug or submit connects, every file the login snapshot binds under this package (bound.sha256 rows under
+-# arrays-a-20261210/) is hashed against its bound digest in this checkout and scanned, with the snapshot itself,
+-# for a ".tape" path component; a hit, a digest mismatch, no bound package rows, or a scan that cannot run refuses
+-# (exit 6). The driver refuses the same at use (run_pilot.check_blinding), on the committed table's every command
+-# and read.
++# The class verification's laptop launcher (verify-arrays-20261211): ONE attached connect to saul per call. A copy of
++# arrays-a's connect_arrays_a.sh whose gates, snapshot and step are carried unchanged; only the modes, the scripts sent
++# and their pins, the OUT root and the blinding scan's rows differ (the committed connect-vs-arrays-a.diff is the whole
++# difference). CLASS-GENERIC (the director, 2026-12-11): the class is an argument, never a copy of this file.
++#   connect_verify.sh <sha256 of this file named in the GO> <cov2d window token> verify <M'> <class> <PW name> [--check-only]
++#   connect_verify.sh <sha256 of this file named in the GO> <cov2d window token> fetch  <PW name> <VDIR name> [--check-only]
++# verify sends login_verify.sh as `bash -s <M'> verify <class> <PW name>` (one GPU debug job verifying that production
++# PW into a NEW <PW>/verify-<UTC>/); fetch sends fetch_verify.sh as `bash -s fetch <PW name> <VDIR name>` (read-only).
++# Each script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is sent. ssh
++# runs with NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha and that mode (and its
++# M', class and PW), inside cov2d's held window.
++# BLINDING (the director's binding rule, 2026-12-08): before a verify connects, every file the login snapshot binds
++# under ensemble-20261207/ (its bound.sha256 rows) is hashed against its bound digest in this checkout and scanned,
++# with the snapshot itself, for a ".tape" path component; a hit, a digest mismatch, no bound rows, or a scan that
++# cannot run refuses (exit 6).
+ # OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
+ # remote-commands.txt, window.txt, utc.txt. The OUT is committed before it is read.
+ set -u
+@@ -31,7 +27,7 @@
+ CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+ KEY=/Users/josephbailey/.ssh/nersc
+ NUSER=josephrb
+-OUTROOT=/Users/josephbailey/ibu-chi-data/ensemble-arrays-a
++OUTROOT=/Users/josephbailey/ibu-chi-data/verify-arrays
+ CAFF="/usr/bin/caffeinate -is"
+ PERL=/usr/bin/perl
+ STAT=/usr/bin/stat
+@@ -39,30 +35,25 @@
+ HOST_L=saul.nersc.gov
+ REPOROOT=$HERE/../../../../../../..
+ # --- end of the block
+-SL=$HERE/login_arrays_a.sh
+-SF=$HERE/fetch_arrays_a.sh
+-SL_SHA=79eab6f950beddc027fb7a19652771ab5f0d9f93ab5cd1551bfeb4b6e5a48e09
+-SF_SHA=e3581eaceff8c6f580776685008caf1e7d15c4e3ca92a5f860213c517d2a14c0
++SL=$HERE/login_verify.sh
++SF=$HERE/fetch_verify.sh
++SL_SHA=7f53f957dd541e9037fd76ebb2f9d4595d8b0a3ca74d34fb3c7f3b0c4a2d0ee1
++SF_SHA=eea61cfc6ba56627cf09d7f24bd49e707bcb830779f17b05bb842aeb22279b74
+ GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
+ PS=/pscratch/sd/j/josephrb
+ case "$MODE" in
+-  debug)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> debug <M> <class> [--check-only]"; exit 2; }
+-          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
+-          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
+-          [[ "$CLS" =~ ^(universes)$ ]] || { echo "REFUSED: class must be universes"; exit 2; }
+-          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $CLS" ;;
+-  submit) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> <class> <receipt> [--check-only]"; exit 2; }
+-          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
+-          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
+-          [[ "$CLS" =~ ^(universes)$ ]] || { echo "REFUSED: class must be universes"; exit 2; }
+-          [[ "$REC" =~ ^$PS/ensemble-debug-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$ ]] \
+-            || { echo "REFUSED: the receipt is not <a debug PW of class $CLS>/debug/debug-run.json:<sha256>"; exit 2; }
+-          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M submit $CLS $REC" ;;
+-  fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> [--check-only]"; exit 2; }
+-          PWN=$4; FLAG=${5:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
+-          [[ "$PWN" =~ ^ensemble-(debug-)?arraysa-(universes)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"; exit 2; }
+-          RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
+-  *) echo "REFUSED: usage: <sha> <token> debug <M> <class> | submit <M> <class> <receipt> | fetch <PW name> [--check-only]"; exit 2 ;;
++  verify) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> verify <M'> <class> <PW name> [--check-only]"; exit 2; }
++          M=$4; CLS=$5; PWN=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800
++          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M' is not 40 hex"; exit 2; }
++          [[ "$CLS" =~ ^[a-z][a-z0-9_]*$ ]] || { echo "REFUSED: the class is not a plain name"; exit 2; }
++          [[ "$PWN" =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production arrays-a PW of class $CLS"; exit 2; }
++          RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M verify $CLS $PWN" ;;
++  fetch)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> <VDIR name> [--check-only]"; exit 2; }
++          PWN=$4; VDN=$5; FLAG=${6:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
++          [[ "$PWN" =~ ^ensemble-arraysa-[a-z][a-z0-9_]*-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production arrays-a PW name"; exit 2; }
++          [[ "$VDN" =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a verify-<UTC> name"; exit 2; }
++          RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN $VDN" ;;
++  *) echo "REFUSED: usage: <sha> <token> verify <M'> <class> <PW name> | fetch <PW name> <VDIR name> [--check-only]"; exit 2 ;;
+ esac
+ [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
+ [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
+@@ -120,7 +111,7 @@
+ if [ "$MODE" != fetch ]; then
+   ROOT=$(cd "$REPOROOT" && pwd -P) || { echo "REFUSED: blinding: no repo root $REPOROOT"; exit 6; }
+   rows=$(/usr/bin/awk '/^cat > .*bound[.]sha256.* <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0}
+-                       on && index($2, "/ensemble-20261207/arrays-a-20261210/")' "$SNAP") || { echo "REFUSED: blinding: awk failed"; exit 6; }
++                       on && index($2, "/ensemble-20261207/")' "$SNAP") || { echo "REFUSED: blinding: awk failed"; exit 6; }
+   [ -n "$rows" ] || { echo "REFUSED: blinding: the login snapshot binds no package files"; exit 6; }
+   nt=0
+   while read -r want rel; do
