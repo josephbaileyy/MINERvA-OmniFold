@@ -439,6 +439,14 @@ MUTANTS = [
     ('lstat', 'LS_FOLLOWS_LINKS', '    st = os.lstat(p)', '    st = os.stat(p)', 'test_a_symlink_or_a_directory_is_not_followed'),
     ('lstat', 'LS_OVERWRITES', 'os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644', 'os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644', 'test_an_existing_receipt_is_never_overwritten'),
     ('lstat', 'LS_BAD_BEFORE_ACCEPTED', '        if not isinstance(prev, dict):\n', '        if False:\n', 'test_a_bad_before_receipt_or_usage_refuses_2'),
+    # read rr0-1's fixes
+    ('lstat', 'LS_SAMPLES_NOT_COMPARED', '    moved = [k for k in IDENT if a[k] != b[k]]', '    moved = []', 'test_two_samples_that_differ_exit_3'),
+    ('lstat', 'LS_SECOND_SAMPLE_UNCHECKED', '    if not (a["regular"] and b["regular"]):', '    if not a["regular"]:', 'test_two_samples_that_differ_exit_3'),
+    ('lstat', 'LS_WRONG_PATH_ACCEPTED', '        if brec.get("path") != path:\n', '        if False:\n', 'test_a_before_receipt_of_another_path_refuses'),
+    ('lstat', 'LS_BEFORE_FOLLOWS_LINK', 'os.open(before_rec, os.O_RDONLY | os.O_NOFOLLOW)', 'os.open(before_rec, os.O_RDONLY)', 'test_a_linked_before_receipt_or_receipt_directory_refuses'),
+    ('lstat', 'LS_LINKED_DIR_ACCEPTED', '        if f is not None and os.path.realpath(os.path.dirname(f)) != os.path.dirname(f):', '        if False:', 'test_a_linked_before_receipt_or_receipt_directory_refuses'),
+    ('make', 'RRM_NO_CONSUMES', '                  "consumes": [{"step": f"lstat-before-{e}", "field": "path", "out": v2}],\n', '', 'test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out'),
+    ('fill', 'RR_RELEASE_JOB_ID_UNCHECKED', '        if row[:2] != [RELEASE_JOB_ID, "eav139_b2rl"]:', '        if False:', 'test_the_release_row_must_be_the_release_job'),
 ]
 
 
