@@ -134,7 +134,26 @@
  "cases": {
   "verify": {
    "plants": [],
-   "expect": "COMPLETE"
+   "expect": "COMPLETE",
+   "call_checks": [
+    {
+     "argv_has": [
+      "-J",
+      "ensvrfy_uni"
+     ],
+     "flags": {
+      "-q": "debug",
+      "-t": "00:30:00",
+      "-A": "m3246_g",
+      "-N": "1"
+     }
+    }
+   ],
+   "c_not_run_ok": [
+    87,
+    88,
+    89
+   ]
   },
   "second-reader": {
    "argv": [
@@ -165,7 +184,22 @@
     }
    ],
    "expect": "COMPLETE",
-   "note": "the earlier VDIR's manifest is the fetch OUT's bytes; the table is a fixture"
+   "note": "the earlier VDIR's manifest is the fetch OUT's bytes; the table is a fixture",
+   "call_checks": [
+    {
+     "argv_has": [
+      "-J",
+      "ensvrfy_sr"
+     ],
+     "flags": {
+      "-q": "debug",
+      "-t": "00:30:00",
+      "-A": "m3246_g",
+      "-N": "1"
+     }
+    }
+   ],
+   "c_not_run_ok": []
   },
   "locked-pw": {
    "plants": [
@@ -176,7 +210,26 @@
     }
    ],
    "expect": "COMPLETE",
-   "note": "a PW an earlier verification locked: reopen for the mkdir, relock"
+   "note": "a PW an earlier verification locked: reopen for the mkdir, relock",
+   "call_checks": [
+    {
+     "argv_has": [
+      "-J",
+      "ensvrfy_uni"
+     ],
+     "flags": {
+      "-q": "debug",
+      "-t": "00:30:00",
+      "-A": "m3246_g",
+      "-N": "1"
+     }
+    }
+   ],
+   "c_not_run_ok": [
+    87,
+    88,
+    89
+   ]
   },
   "plant-slurm-env": {
    "plants": [],

@@ -23,13 +23,17 @@ import sys
 
 def load(d):
     reps = []
-    for n in sorted(os.listdir(d)):
-        if n.endswith(".json"):
-            with open(os.path.join(d, n)) as f:
-                r = json.load(f)
-            if "gates" not in r or "verdict" not in r:
-                raise SystemExit("not a replay report: %s" % n)
-            reps.append(r)
+    for top, dirs, files in sorted(os.walk(d)):  # --all-cases --json writes one dir per package
+        dirs.sort()
+        for n in sorted(files):
+            if n.endswith(".json"):
+                with open(os.path.join(top, n)) as f:
+                    r = json.load(f)
+                if "gates" not in r or "verdict" not in r:
+                    raise SystemExit("not a replay report: %s" % n)
+                reps.append(r)
+    if not reps:
+        raise SystemExit("no replay reports under %s" % d)
     return reps
 
 

@@ -80,7 +80,31 @@
     "list"
    ],
    "plants": [],
-   "expect": "COMPLETE"
+   "expect": "COMPLETE",
+   "call_checks": [
+    {
+     "argv_has": [
+      "copy_spec.py"
+     ],
+     "flags": {}
+    },
+    {
+     "argv_has": [
+      "-J",
+      "enscopy_list"
+     ],
+     "flags": {
+      "-q": "xfer",
+      "-A": "m3246",
+      "--licenses": "SCRATCH"
+     }
+    }
+   ],
+   "c_not_run_ok": [
+    39,
+    40,
+    41
+   ]
   },
   "copy": {
    "argv": [
@@ -98,7 +122,31 @@
     }
    ],
    "expect": "COMPLETE",
-   "note": "the list phase's list.tsv is a local fixture at the sha passed as the GO's"
+   "note": "the list phase's list.tsv is a local fixture at the sha passed as the GO's",
+   "call_checks": [
+    {
+     "argv_has": [
+      "copy_spec.py"
+     ],
+     "flags": {}
+    },
+    {
+     "argv_has": [
+      "-J",
+      "enscopy_copy"
+     ],
+     "flags": {
+      "-q": "xfer",
+      "-A": "m3246",
+      "--licenses": "SCRATCH"
+     }
+    }
+   ],
+   "c_not_run_ok": [
+    38,
+    40,
+    41
+   ]
   },
   "hpss": {
    "argv": [
@@ -129,7 +177,31 @@
     }
    ],
    "expect": "COMPLETE",
-   "note": "the copy phase's outputs are local fixtures"
+   "note": "the copy phase's outputs are local fixtures",
+   "call_checks": [
+    {
+     "argv_has": [
+      "copy_spec.py"
+     ],
+     "flags": {}
+    },
+    {
+     "argv_has": [
+      "-J",
+      "enscopy_hpss"
+     ],
+     "flags": {
+      "-q": "xfer",
+      "-A": "m3246",
+      "--licenses": "SCRATCH"
+     }
+    }
+   ],
+   "c_not_run_ok": [
+    38,
+    39,
+    41
+   ]
   },
   "plant-bound-blob": {
    "plants": [

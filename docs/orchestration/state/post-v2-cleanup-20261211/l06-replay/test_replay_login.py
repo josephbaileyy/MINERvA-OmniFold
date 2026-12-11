@@ -43,13 +43,13 @@ git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || s
 "$PYL" -I -B "$W/pkg/check_a.py" || stop "check_a"
 unset PYTHONPATH
 "$PYL" -I -B "$W/pkg/check_b.py" || stop "check_b"
-"$PYL" -I -B "$W/pkg/preflight.py" --pass preflight \
+"$PYL" -I -B "$W/pkg/preflight.py" --pass preflight --tables "$W/pkg/check_a.py$3:@ASHA@" ${4:+--note "$4"} \
   || stop "the preflight"
 id=$(sbatch --parsable --hold -A m3246_g -q debug -C gpu -t 00:30:00 -J toy_main "$W/pkg/job.sh") || stop "sbatch"
 sj=$(scontrol show job "$id") || stop "scontrol show"
 [[ $sj == *"TimeLimit=00:30:00"* ]] || stop "time limit"
 echo "SUBMITTED toy=$id"
-'''
+'''.replace("@ASHA@", hashlib.sha256(b"print('check_a ok')\n").hexdigest())
 
 
 def write(path, body):
@@ -132,7 +132,7 @@ class ToyReplay(unittest.TestCase):
 
     def run_kit(self, spec, *extra):
         argv = ["--spec", spec, "--sha", self.sha, "--repo", self.repo, "--bash", self.bash, "--python", sys.executable,
-                "--tool-path", os.environ.get("L06_TOOLPATH", "/usr/bin:/bin"), "--tmp", self.T, "--timeout", "120",
+                "--tool-path", os.environ.get("L06_TOOLPATH", "/usr/bin:/bin"), "--tmp", self.T, "--timeout", "120", "--refs-from", "tracking",
                 "--json", os.path.join(self.T, "r.json")] + list(extra)
         rc = rl.main(argv)
         r = json.loads(rl.rd(os.path.join(self.T, "r.json"))) if rc != 2 else None
@@ -198,6 +198,71 @@ class ToyReplay(unittest.TestCase):
         self.assertIn("BE-SOURCED", r["console"])
         sb = [c for c in r["stub_calls"] if c["cmd"] == "sbatch"]
         self.assertEqual(sb[0]["env"].get("BASH_ENV"), "{ROOT}/be.sh")
+
+    # --- read 9 (ens-build, 1121e7ab): B1 B3 M4 M5
+    def test_b3_a_bad_table_argument_to_an_answered_preflight_fails(self):
+        s = self.spec(cases={"t": {"plants": [], "argv": ["{M}", "smoke", ".bad"], "expect": "x"}})
+        rc, r = self.run_kit(s, "--case", "t")
+        self.assertEqual((rc, r["verdict"]), (1, "FAIL"))
+        self.assertTrue(r["bad_pinned_args"] and ".bad" in r["bad_pinned_args"][0])
+
+    def test_b3_call_check_on_the_preflight_flags(self):
+        ok = [{"argv_has": ["preflight.py"], "flags": {"--pass": "preflight"}}]
+        self.assertEqual(self.run_kit(self.spec(call_checks=ok))[1]["verdict"], "COMPLETE")
+        bad = [{"argv_has": ["preflight.py"], "flags": {"--pass": "submit"}}]
+        rc, r = self.run_kit(self.spec(call_checks=bad))
+        self.assertEqual((rc, r["verdict"]), (1, "FAIL"))
+        twice = [{"argv_has": ["preflight.py"], "count": 2}]
+        self.assertEqual(self.run_kit(self.spec(call_checks=twice))[1]["verdict"], "FAIL")
+
+    def test_b3_call_checks_see_whole_arguments_past_200_chars(self):
+        long = "n" * 230 + "END"
+        rule = [{"argv_has": ["preflight.py", "END"], "flags": {"--note": long}}]
+        s = self.spec(call_checks=rule, cases={"t": {"plants": [], "argv": ["{M}", "smoke", "", long], "expect": "x"}})
+        rc, r = self.run_kit(s, "--case", "t")
+        self.assertEqual((r["call_check_failures"], r["verdict"]), ([], "COMPLETE"))
+
+    def test_m4_a_printed_stop_that_was_not_traced_is_not_complete(self):
+        s = self.spec(cases={"p": {"plants": [], "answers": {"pyl": [{"argv_has": ["check_b.py"], "rc": 0,
+                                                                     "stdout": "STOP from a child\n"}]}, "expect": "x"}})
+        rc, r = self.run_kit(s, "--case", "p")
+        self.assertEqual((rc, r["verdict"]), (1, "FAIL"))
+        self.assertIn("STOP line was printed", r["verdict_why"])
+
+    def test_m4_a_positive_case_with_an_unrun_c_gate_fails(self):
+        mode = self.line("mode must be smoke")
+        s = self.spec(cases={"smoke": {"plants": [], "expect": "COMPLETE"}})
+        rc, r = self.run_kit(s, "--case", "smoke")
+        self.assertEqual((r["verdict"], r["c_not_run"]), ("FAIL", [mode]))
+        s = self.spec(cases={"smoke": {"plants": [], "expect": "COMPLETE", "c_not_run_ok": [mode]}})
+        self.assertEqual(self.run_kit(s, "--case", "smoke")[1]["verdict"], "COMPLETE")
+
+    def test_m4_a_write_into_the_repo_tree_fails(self):
+        s = self.spec(cases={"w": {"plants": [{"kind": "file", "id": "be", "path": "{ROOT}/be.sh",
+                                               "content": "touch %s/stray\n" % self.repo}],
+                                   "env": {"BASH_ENV": "{ROOT}/be.sh"}, "expect": "x"}})
+        try:
+            rc, r = self.run_kit(s, "--case", "w")
+            self.assertEqual((rc, r["verdict_why"]), (1, "the --repo working tree changed during the replay"))
+        finally:
+            os.remove(os.path.join(self.repo, "stray"))
+
+    def test_b1_m_on_no_served_head_refuses(self):
+        git(self.repo, "-c", "user.name=t", "-c", "user.email=t@invalid", "commit", "-q", "--allow-empty", "-m", "x")
+        off = git(self.repo, "rev-parse", "HEAD").strip()
+        git(self.repo, "reset", "-q", "--hard", self.sha)
+        argv = ["--spec", self.spec(), "--sha", off, "--repo", self.repo, "--bash", self.bash, "--tmp", self.T,
+                "--refs-from", "tracking", "--tool-path", os.environ.get("L06_TOOLPATH", "/usr/bin:/bin")]
+        self.assertEqual(rl.main(argv), 2)
+
+    def test_refuses_a_non_gnu_awk(self):
+        d = os.path.join(self.T, "mawkbin")
+        os.makedirs(d, exist_ok=True)
+        write(os.path.join(d, "awk"), "#!/bin/sh\necho 'mawk 1.3.4'\n")
+        os.chmod(os.path.join(d, "awk"), 0o755)
+        argv = ["--spec", self.spec(), "--sha", self.sha, "--repo", self.repo, "--bash", self.bash, "--tmp", self.T,
+                "--refs-from", "tracking", "--tool-path", d + ":" + os.environ.get("L06_TOOLPATH", "/usr/bin:/bin")]
+        self.assertEqual(rl.main(argv), 2)
 
     def test_k0_mismatch_fails_a_complete_replay(self):
         rc, r = self.run_kit(self.spec(connect=PKG + "/bound.sha256"))

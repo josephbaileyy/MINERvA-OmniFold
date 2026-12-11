@@ -128,8 +128,21 @@ cfg = json.load(open(CFG))
 argv = sys.argv[1:]
 rec = {{"cmd": NAME, "argv": argv, "t": time.time(),
         "env": {{k: os.environ[k] for k in cfg["watch"] if k in os.environ}}}}
+def pinned():
+    out = []
+    for a in argv:
+        m = re.fullmatch(r"(/[^:]+):([0-9a-f]{{64}})", a)
+        if m:
+            try:
+                import hashlib
+                with open(m.group(1), "rb") as f:
+                    ok = hashlib.sha256(f.read()).hexdigest() == m.group(2)
+            except OSError:
+                ok = False
+            out.append({{"arg": a, "ok": ok}})
+    return out
 def log(kind, **extra):
-    rec.update(kind=kind, **extra)
+    rec.update(kind=kind, pinned=pinned(), **extra)
     with open(cfg["log"], "a") as f:
         f.write(json.dumps(rec) + "\n")
 def match(rule):
@@ -204,15 +217,32 @@ sys.exit(97)
 '''
 
 
-def make_clone_source(repo: str, dest: str, plants: list[dict], base: str) -> str:
-    """A bare repo whose heads mirror origin/* (objects through alternates). Returns M: base, or a planted commit."""
+def make_clone_source(repo: str, dest: str, plants: list[dict], base: str, refs_from: str = "advertised") -> str:
+    """A bare repo whose heads are the clone URL's heads (objects through alternates). Returns M or a planted commit.
+
+    refs_from "advertised" (default): the heads `git ls-remote <URL>` advertises NOW, so a commit that only a stale
+    tracking ref still holds is not served; an advertised head whose object is not local REFUSES (fetch first).
+    "tracking": refs/remotes/origin/* (offline; can be stale, and is said so in the report).
+    """
     common = run(["git", "-C", repo, "rev-parse", "--path-format=absolute", "--git-common-dir"]).strip()
     run(["git", "init", "-q", "--bare", dest])
     with open(os.path.join(dest, "objects/info/alternates"), "w") as f:
         f.write(os.path.join(common, "objects") + "\n")
-    refs = run(["git", "-C", repo, "for-each-ref", "refs/remotes/origin", "--format=%(objectname) %(refname:lstrip=3)"])
-    stdin = "".join("create refs/heads/%s %s\n" % (n, o) for o, n in (l.split(" ", 1) for l in refs.splitlines())
-                    if n != "HEAD")
+    if refs_from == "advertised":
+        adv = run(["git", "-C", repo, "ls-remote", "--heads", URL])
+        pairs = [(o, n[len("refs/heads/"):]) for o, n in (l.split("\t", 1) for l in adv.splitlines())]
+        if not pairs:
+            raise Refused("ls-remote %s advertised no heads" % URL)
+        miss = subprocess.run(["git", "-C", repo, "cat-file", "--batch-check"], input="".join(o + "\n" for o, _ in pairs),
+                              capture_output=True, text=True, check=True).stdout
+        missing = [l.split()[0] for l in miss.splitlines() if l.endswith(" missing")]
+        if missing:
+            raise Refused("%d advertised heads are not in the local objects (git fetch origin first): %s"
+                          % (len(missing), ", ".join(missing[:3])))
+    else:
+        refs = run(["git", "-C", repo, "for-each-ref", "refs/remotes/origin", "--format=%(objectname) %(refname:lstrip=3)"])
+        pairs = [tuple(l.split(" ", 1)) for l in refs.splitlines()]
+    stdin = "".join("create refs/heads/%s %s\n" % (n, o) for o, n in pairs if n != "HEAD")
     subprocess.run(["git", "-C", dest, "update-ref", "--stdin"], input=stdin, text=True, check=True)
     run(["git", "-C", dest, "update-ref", "refs/heads/replay-base", base])
     blob_plants = [p for p in plants if p["kind"] == "blob"]
@@ -269,6 +299,11 @@ def replay(a) -> dict:
     bv = run([bash, "-c", 'echo "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}"']).strip()
     if int(bv.split(".")[0]) < 4:
         raise Refused("bash %s at %s: NERSC's login bash is >= 4 (the logins use ${x,,}, compgen -e)" % (bv, bash))
+    awk = shutil.which("awk", path=a.tool_path)
+    av = subprocess.run([awk, "--version"], capture_output=True, text=True).stdout if awk else ""
+    if "GNU Awk" not in av:
+        raise Refused("awk on --tool-path (%s) is not GNU Awk: the logins' quota gate needs gawk's integer output "
+                      "(mawk prints 2.53036e+09; NERSC's login passed that gate on the same lfs line, L05 K11)" % awk)
     base = os.path.realpath(a.tmp or tempfile.gettempdir())
     T = tempfile.mkdtemp(prefix="l06.", dir=base)
     os.chmod(T, 0o700)
@@ -329,8 +364,14 @@ def _replay(a, spec, stub, sha, bash, bv, T) -> dict:
         raise Refused("root rewrites %s, the spec says %s" % (counts, want))
     report["rewrites"] = counts
     plants = [dict(p) for p in spec.get("plants", []) + [p for c in a.plant for p in spec["cases"][c]["plants"]]]
-    m = make_clone_source(a.repo, os.path.join(T, "src.git"), plants, sha)
+    m = make_clone_source(a.repo, os.path.join(T, "src.git"), plants, sha, a.refs_from)
     report["M"] = m
+    report["refs_from"] = a.refs_from
+    served = run(["git", "-C", os.path.join(T, "src.git"), "for-each-ref", "--contains", sha, "--format=%(refname)",
+                  "refs/heads"]).split()
+    if not [r for r in served if r not in ("refs/heads/replay-base", "refs/heads/replay-plant")]:
+        raise Refused("M %s is on no head the URL serves (%s): the login's clone could not check it out"
+                      % (sha[:12], a.refs_from))
     ctx = {"ROOT": root, "M": m, "SHA": sha, "T": T}
     for p in plants:
         if p["kind"] in ("file", "dir"):
@@ -365,6 +406,8 @@ def _replay(a, spec, stub, sha, bash, bv, T) -> dict:
     write_exec(pyl, STUB.format(py=a.python, name="pyl", cfg=os.path.join(T, "stubs.json")))
     env = {k: subst(v, dict(ctx, STUBS=stubs, TOOLPATH=a.tool_path)) for k, v in stub["env"].items()}
     os.makedirs(env["HOME"], exist_ok=True)
+    env["TMPDIR"] = os.path.join(T, "tmp")
+    os.makedirs(env["TMPDIR"])
     for c in a.plant:
         env.update({k: subst(v, ctx) for k, v in spec["cases"][c].get("env", {}).items()})
     for k in spec["cases"][a.case]["unset"] if a.case in spec.get("cases", {}) and "unset" in spec["cases"][a.case] else []:
@@ -379,6 +422,7 @@ def _replay(a, spec, stub, sha, bash, bv, T) -> dict:
     trace_path = os.path.join(T, "trace.txt")
     tf = open(trace_path, "w")
     os.dup2(tf.fileno(), XFD)
+    tree_before = run(["git", "-C", a.repo, "status", "--porcelain", "--untracked-files=all"])
     t0 = time.time()
     with open(login_path) as stdin:
         p = subprocess.Popen([bash, "-x", "-s"] + argv, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -393,13 +437,14 @@ def _replay(a, spec, stub, sha, bash, bv, T) -> dict:
             timed_out = True
     tf.close()
     report["secs"] = round(time.time() - t0, 1)
+    tree_changed = run(["git", "-C", a.repo, "status", "--porcelain", "--untracked-files=all"]) != tree_before
     report["rc"] = p.returncode
     console = out.decode(errors="replace").replace(root, "{ROOT}").replace(T, "{T}")
     report["console"] = console.splitlines()
     report["console_tail"] = report["console"][-25:]
     calls = [json.loads(l) for l in rd(cfg["log"]).splitlines()] if os.path.exists(cfg["log"]) else []
     for c in calls:
-        c["argv"] = [x.replace(root, "{ROOT}").replace(T, "{T}")[:200] for x in c["argv"]]
+        c["argv"] = [x.replace(root, "{ROOT}").replace(T, "{T}") for x in c["argv"]]  # whole: call_checks match on it
         c["env"] = {k: v.replace(root, "{ROOT}").replace(T, "{T}") for k, v in c.get("env", {}).items()}
     report["stub_calls"] = [{k: c[k] for k in ("cmd", "kind", "argv", "env") if k in c} for c in calls]
     # trace -> executed lines, the stop
@@ -430,15 +475,38 @@ def _replay(a, spec, stub, sha, bash, bv, T) -> dict:
                     if v in c.get("env", {}):
                         leaks.append("%s=[%s] reached %s %s" % (v, c["env"][v], c["cmd"], " ".join(c["argv"])[:80]))
     report["env_leaks"] = leaks
+    bad_pins = ["%s %s" % (c["cmd"], p["arg"].replace(root, "{ROOT}")) for c in calls for p in c.get("pinned", [])
+                if not p["ok"]]
+    report["bad_pinned_args"] = bad_pins
+    case = spec.get("cases", {}).get(a.case, {})
+    report["call_check_failures"] = cf = call_checks(spec.get("call_checks", []) + case.get("call_checks", []), calls,
+                                                     dict(ctx, ROOT=root))
+    printed_stop = [l for l in console.splitlines() if l.startswith("STOP")]
+    positive = case.get("expect") == "COMPLETE" and not a.case.startswith(("plant-", "skip-"))
+    allowed = set(case.get("c_not_run_ok", []))
+    c_skipped = [g["line"] for g in gates if g["class"] == "C" and g["outcome"] == "NOT-RUN" and g["line"] not in allowed]
+    report["c_not_run"] = c_skipped
     g_by = {g["line"]: g for g in gates}
     last_live = next((c for c in reversed(calls) if c["kind"] in ("UNANSWERED", "TERMINAL")), None)
     if timed_out:
         v, why = "FAIL", "timeout after %ss" % a.timeout
     elif leaks:
         v, why = "FAIL", "watched variable reached a forbidden call"
+    elif tree_changed:
+        v, why = "FAIL", "the --repo working tree changed during the replay"
+    elif bad_pins:
+        v, why = "FAIL", "a PATH:SHA256 argument does not hash to its pin at the call: %s" % bad_pins[0]
+    elif cf:
+        v, why = "FAIL", "call check: %s" % cf[0]
     elif stop_line is None:
-        v, why = ("COMPLETE", "SUBMITTED printed, rc 0") if submitted and p.returncode == 0 else \
-                 ("FAIL", "exit rc %s without STOP" % p.returncode)
+        if printed_stop:
+            v, why = "FAIL", "a STOP line was printed but no stop was traced: %s" % printed_stop[0][:80]
+        elif not (submitted and p.returncode == 0):
+            v, why = "FAIL", "exit rc %s without STOP" % p.returncode
+        elif positive and c_skipped:
+            v, why = "FAIL", "COMPLETE, but C gates did not run (not in c_not_run_ok): %s" % c_skipped
+        else:
+            v, why = "COMPLETE", "SUBMITTED printed, rc 0"
     elif stop_line not in g_by:
         v, why = "FAIL", "stopped at line %d, which the scan did not find as a gate" % stop_line
     else:
@@ -455,8 +523,30 @@ def _replay(a, spec, stub, sha, bash, bv, T) -> dict:
     return report
 
 
+def call_checks(rules, calls, ctx) -> list:
+    """Argument-level checks of the calls the login makes, e.g. a preflight's --roster/--refs in each mode (B3).
+
+    rule: {"argv_has": [...], "count": n (default 1), "flags": {"--roster": "<value template>"}}; a flag's value is
+    the next argv element (or --flag=value). Every matching call must carry every flag exactly once, at the value.
+    """
+    fails = []
+    for rule in rules:
+        hit = [c for c in calls if all(any(t in x for x in c["argv"]) for t in rule["argv_has"])]
+        if len(hit) != rule.get("count", 1):
+            fails.append("%s: %d calls, want %d" % (" ".join(rule["argv_has"]), len(hit), rule.get("count", 1)))
+            continue
+        for c in hit:
+            for flag, want in rule.get("flags", {}).items():
+                want = subst(want, ctx).replace(ctx["ROOT"], "{ROOT}")
+                vals = [c["argv"][i + 1] for i, x in enumerate(c["argv"][:-1]) if x == flag] + \
+                       [x.split("=", 1)[1] for x in c["argv"] if x.startswith(flag + "=")]
+                if vals != [want]:
+                    fails.append("%s %s=%s, want [%s]" % (" ".join(rule["argv_has"]), flag, vals, want))
+    return fails
+
+
 def render(r: dict) -> str:
-    out = ["REPLAY %s case=%s sha=%s M=%s argv=%s" % (r["package"], r["case"], r["sha"], r["M"], " ".join(r["argv"])),
+    out = ["ADVISORY: a local replay; the NERSC login's own gates remain the authority.", "REPLAY %s case=%s sha=%s M=%s argv=%s" % (r["package"], r["case"], r["sha"], r["M"], " ".join(r["argv"])),
            "  login %s sha256 %s; bash %s; python %s; %ss rc %s" % (r["login"], r["login_digest"][:16], r["bash"],
                                                                    r["host_python"], r["secs"], r["rc"])]
     if "K0" in r:
@@ -471,6 +561,12 @@ def render(r: dict) -> str:
                                                 ("  env{%s}" % env) if env else ""))
     for l in r["env_leaks"]:
         out.append("  LEAK " + l)
+    for l in r["bad_pinned_args"]:
+        out.append("  BADPIN " + l)
+    for l in r["call_check_failures"]:
+        out.append("  CALLCHECK " + l)
+    if r["c_not_run"]:
+        out.append("  C-NOT-RUN %s" % r["c_not_run"])
     out.append("  console tail:")
     out += ["    | " + l[:200] for l in r["console_tail"][-8:]]
     line = ("@L%d" % r["verdict_line"]) if r["verdict_line"] else ""
@@ -529,6 +625,8 @@ def main(argv=None) -> int:
     ap.add_argument("--expect", help="VERDICT or VERDICT@L<line>: exit 0 only on exactly this")
     ap.add_argument("--json", help="write the full report here")
     ap.add_argument("--keep", action="store_true", help="keep the temporary world (debug)")
+    ap.add_argument("--refs-from", choices=("advertised", "tracking"), default="advertised",
+                    help="the heads the URL serves: ls-remote now (default) or refs/remotes/origin (offline)")
     ap.add_argument("--list-gates", action="store_true", help="print the scanned gates of the login at --sha and exit")
     ap.add_argument("--all-cases", action="store_true", help="run every spec case against its expect (--json: a dir)")
     a = ap.parse_args(argv)

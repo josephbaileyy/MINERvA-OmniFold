@@ -128,7 +128,142 @@
      }
     ]
    },
-   "note": "DIAGNOSTIC: fakes ONE C gate (L172) to replay the rest; not coverage of L172"
+   "note": "DIAGNOSTIC: fakes ONE C gate (L172) to replay the rest; not coverage of L172",
+   "argv": [
+    "{M}",
+    "smoke"
+   ],
+   "call_checks": [
+    {
+     "argv_has": [
+      "run_pilot_part.py",
+      "--pass",
+      "preflight"
+     ],
+     "flags": {
+      "--roster": "ll5d_ar23_toy_all_4761060,ll5d_ar23_central_T,ll5d_ar23_clipmean_all,data-central",
+      "--refs": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/refs",
+      "--sealed": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211.sealed/preflight",
+      "--s1-npz": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/refs-s7/pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz"
+     }
+    },
+    {
+     "argv_has": [
+      "s7_refs.py"
+     ],
+     "flags": {
+      "--dest": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/refs-s7",
+      "--work": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/refs-s7-tar"
+     }
+    },
+    {
+     "argv_has": [
+      "pilot_refs.py"
+     ],
+     "flags": {
+      "--dest": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/refs",
+      "--work": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/refs-tar"
+     }
+    },
+    {
+     "argv_has": [
+      "-J",
+      "enspilotps_main"
+     ],
+     "flags": {
+      "-q": "debug",
+      "-t": "00:30:00",
+      "-A": "m3246_g"
+     }
+    },
+    {
+     "argv_has": [
+      "-J",
+      "enspilotps_repeat"
+     ],
+     "flags": {
+      "-q": "debug",
+      "-t": "00:30:00",
+      "-A": "m3246_g"
+     }
+    }
+   ]
+  },
+  "skip-known-red-L172-submit": {
+   "plants": [],
+   "expect": "COMPLETE",
+   "answers": {
+    "pyl": [
+     {
+      "argv_has": [
+       "check_input_roots.py"
+      ],
+      "rc": 0,
+      "stdout": "REPLAY-ANSWER check_input_roots.py: SKIPPED (known red at this sha; a C gate faked to reach the gates after it)\n",
+      "why": "diagnostic only: shows the gates after L172"
+     }
+    ]
+   },
+   "note": "DIAGNOSTIC: fakes ONE C gate (L172) to replay the rest; not coverage of L172 (submit mode)",
+   "argv": [
+    "{M}",
+    "submit"
+   ],
+   "call_checks": [
+    {
+     "argv_has": [
+      "run_pilot_part.py",
+      "--pass",
+      "preflight"
+     ],
+     "flags": {
+      "--roster": "ll5d_ar23_toy_all_4761060,ll5d_ar23_central_T,ll5d_ar23_clipmean_all,data-central",
+      "--refs": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-20261210/refs",
+      "--sealed": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-20261210.sealed/preflight",
+      "--s1-npz": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-20261210/refs-s7/pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz"
+     }
+    },
+    {
+     "argv_has": [
+      "s7_refs.py"
+     ],
+     "flags": {
+      "--dest": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-20261210/refs-s7",
+      "--work": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-20261210/refs-s7-tar"
+     }
+    },
+    {
+     "argv_has": [
+      "pilot_refs.py"
+     ],
+     "flags": {
+      "--dest": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-20261210/refs",
+      "--work": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-20261210/refs-tar"
+     }
+    },
+    {
+     "argv_has": [
+      "-J",
+      "enspilotp_main"
+     ],
+     "flags": {
+      "-q": "regular",
+      "-t": "01:30:00",
+      "-A": "m3246_g"
+     }
+    },
+    {
+     "argv_has": [
+      "-J",
+      "enspilotp_repeat"
+     ],
+     "flags": {
+      "-q": "regular",
+      "-t": "01:30:00",
+      "-A": "m3246_g"
+     }
+    }
+   ]
   },
   "preflight-real": {
    "plants": [],

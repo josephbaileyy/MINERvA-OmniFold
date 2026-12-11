@@ -11,16 +11,20 @@ shell stubs are generated at run time into a temporary directory.
 | `replay_login.py` | The kit: runs a package's REAL login script locally, gate by gate (see its docstring) |
 | `env-stub-nersc-login.json` | The NERSC login env and the stub answers, every value cited to a committed OUT (L05) |
 | `specs/<pkg>.json` | Per package: the login and connect paths, the login's sha256 pin, the argv, the re-root counts, the live answers, a class for EVERY gate (C/S/L/N) and the cases with their expected verdicts |
-| `test_replay_login.py` | 21 tests on a toy package: every verdict and every refusal path |
+| `test_replay_login.py` | Tests on a toy package: every verdict, every refusal path, and each read-9 check |
 | `coverage_table.py` | The coverage table from `--all-cases --json <dir>` reports |
 | `L05-ENV-SNAPSHOT.md` | What the login env is known to contain, the unknowns, and the one-block dump that would settle them |
-| `COVERAGE.md` | The coverage table for the 4 live packages, with the VM receipt |
-| `receipts/` | The VM run's full output |
+| `COVERAGE.md` | The coverage table for the 4 live packages, with the laptop receipt and the read-9 closure list |
+| `receipts/` | The receipt run's full output (laptop, conda-forge bash 5.3 + gawk) |
 
 ## Run
 
-You need bash >= 4 and GNU coreutils: the VM has both. The laptop's `/bin/bash` 3.2 is refused (exit 2). From the
-repo root of a checkout whose `origin/*` refs are fetched:
+You need bash >= 4, GNU coreutils and GNU awk (L05 K11: NERSC's awk prints the quota integers exactly; mawk prints
+`2.53036e+09` and every positive case then fails at the quota parse). The kit REFUSES (exit 2) bash < 4, so the
+laptop's `/bin/bash` 3.2, and any non-GNU awk on `--tool-path`, so the VM (mawk, no gawk) as it stands. The supported
+host is the laptop with conda-forge `bash`, `coreutils` and `gawk`. From the repo root of a checkout, after
+`git fetch origin` (the default `--refs-from advertised` serves the heads `git ls-remote` shows for the GitHub URL and
+refuses if one of them is not local; `--refs-from tracking` uses `refs/remotes/origin` offline):
 
 ```bash
 K=docs/orchestration/state/post-v2-cleanup-20261211/l06-replay
@@ -31,9 +35,8 @@ python3 -I $K/replay_login.py --spec $K/specs/refree.json --sha <M> --list-gates
 python3 -I $K/coverage_table.py "$TMPDIR/rep" --uncovered
 ```
 
-On the VM, push first and use `bash ~/director-tools/hub/vm_campaign.sh run <pushed sha> <label> '<cmd>'`, then
-`status <label>`. The laptop needs `--bash`, `--tool-path` with conda-forge `bash`, `coreutils` and `gawk`, and a
-private `--tmp`.
+The laptop needs `--bash`, `--tool-path` with conda-forge `bash`, `coreutils` and `gawk`, and a private `--tmp`
+(under `$(getconf DARWIN_USER_TEMP_DIR)`, short). The VM (`vm_campaign.sh`) becomes usable once it has gawk.
 
 ## What a replay does
 
@@ -45,7 +48,9 @@ private `--tmp`.
     spec;
   - the run is `env -i` plus the stub env;
   - recording stubs come first on PATH;
-  - the GitHub URL is served by a local bare repo whose heads mirror `origin/*` (objects through alternates);
+  - the run is given a private HOME and TMPDIR;
+  - the GitHub URL is served by a local bare repo whose heads are the advertised (or tracking) heads, objects through
+    alternates; M must be on one of them, or the replay REFUSES (read 9 B1);
   - Slurm is emulated from the sbatch argv, and hsi, htar, srun and salloc are terminal.
 - **The run:** `bash -x -s <argv>`, with the login on stdin as the connect sends it. xtrace carries
   LINENO/FUNCNAME/BASH_LINENO on a private fd, which tells which gates ran and which one stopped.
@@ -58,7 +63,15 @@ private `--tmp`.
   - COMPLETE (SUBMITTED, rc 0);
   - STOPPED-LIVE (an L gate, or after an unanswered or terminal stub);
   - FAIL (a C gate refused, an S gate refused a stub answer, a watched env variable reached a forbidden call, an exit
-    without STOP, a timeout).
+    without STOP, a timeout, and the read-9 checks below).
+- **Read-9 checks** (ens-build's read 9, commit 1121e7ab; COVERAGE.md lists how each item is closed):
+  - every `PATH:<64 hex>` argument of every stub call is hashed when the call is made, including answered L calls
+    (B3);
+  - `call_checks` in a spec or case fix a call's count and its flag values per mode, e.g. a preflight's `--roster`
+    and `--refs`, or sbatch's `-J`, `-q`, `-t`, `-A` (B3);
+  - a printed `STOP` that xtrace did not trace FAILs; a positive case must run every C gate not listed in its
+    `c_not_run_ok`; `git status` of `--repo` must not change during the replay (M4);
+  - there are no replay regions: the whole committed login runs, and the gate map must match the scan exactly (M5).
 - **Planted cases** (`plant-*`):
   - a bound blob changed by a new commit (M becomes that commit);
   - a queued job;

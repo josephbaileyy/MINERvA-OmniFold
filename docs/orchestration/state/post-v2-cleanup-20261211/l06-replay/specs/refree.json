@@ -89,7 +89,49 @@
     "smoke"
    ],
    "plants": [],
-   "expect": "COMPLETE"
+   "expect": "COMPLETE",
+   "call_checks": [
+    {
+     "argv_has": [
+      "run_refree.py",
+      "--pass",
+      "preflight"
+     ],
+     "flags": {
+      "--roster": "r1,r3",
+      "--refs": "{ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/refs",
+      "--wrapper": "{ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper",
+      "--producers": "{ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy"
+     }
+    },
+    {
+     "argv_has": [
+      "-J",
+      "ensrefrees_main"
+     ],
+     "flags": {
+      "-q": "debug",
+      "-t": "00:30:00",
+      "-A": "m3246_g",
+      "-N": "1"
+     }
+    },
+    {
+     "argv_has": [
+      "-J",
+      "ensrefrees_repeat"
+     ],
+     "flags": {
+      "-q": "debug",
+      "-t": "00:30:00",
+      "-A": "m3246_g",
+      "-N": "1"
+     }
+    }
+   ],
+   "c_not_run_ok": [
+    49
+   ]
   },
   "submit": {
    "argv": [
@@ -97,7 +139,49 @@
     "submit"
    ],
    "plants": [],
-   "expect": "COMPLETE"
+   "expect": "COMPLETE",
+   "call_checks": [
+    {
+     "argv_has": [
+      "run_refree.py",
+      "--pass",
+      "preflight"
+     ],
+     "flags": {
+      "--roster": "r1,r2,r3,r4",
+      "--refs": "{ROOT}/pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/refs",
+      "--wrapper": "{ROOT}/pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/deploy/wrapper",
+      "--producers": "{ROOT}/pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/deploy"
+     }
+    },
+    {
+     "argv_has": [
+      "-J",
+      "ensrefree_main"
+     ],
+     "flags": {
+      "-q": "regular",
+      "-t": "00:45:00",
+      "-A": "m3246_g",
+      "-N": "1"
+     }
+    },
+    {
+     "argv_has": [
+      "-J",
+      "ensrefree_repeat"
+     ],
+     "flags": {
+      "-q": "regular",
+      "-t": "00:45:00",
+      "-A": "m3246_g",
+      "-N": "1"
+     }
+    }
+   ],
+   "c_not_run_ok": [
+    49
+   ]
   },
   "preflight-real": {
    "plants": [],
