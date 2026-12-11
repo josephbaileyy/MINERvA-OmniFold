@@ -2,7 +2,7 @@
  "package": "verify-arrays-20261211",
  "login": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh",
  "connect": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/connect_verify.sh",
- "login_digest": "4947dca3f9a569163bf5c911dce7ac933f6ef4a0bcc8d8ca5bc772fff74e8e1a",
+ "login_digest": "fc7e9387fe84fa36fcae76cee221a42c5d64b495cd5e3cd011e63e6b66c4d048",
  "argv": [
   "{M}",
   "verify",
@@ -62,74 +62,77 @@
   ]
  },
  "gates": {
-  "77": "N the closing line of stop() (its echo), not a gate",
-  "82": "N the SIGPIPE trap's string, not a gate",
-  "85": "C argument count/mode",
-  "87": "C earlier VDIR name",
-  "88": "C pinned sha256s are 64 hex",
-  "89": "C table name",
-  "91": "C M' is 40 hex",
-  "92": "C class is a plain name",
-  "94": "C class has a class-manifest hook (SUPPORTED)",
-  "95": "C PW name pattern",
-  "97": "S ENS_DRY_RUN not in the login env (stub env)",
-  "99": "S no Slurm input variables in the login env (stub env)",
-  "103": "S PW is a directory (fixture)",
-  "104": "S PW is not a debug PW (fixture)",
-  "109": "S plain single-link jobid files (fixture)",
-  "110": "S read a jobid (fixture)",
-  "111": "S jobid is numeric (fixture)",
-  "114": "S plain preflight.json (fixture from the fetch OUT)",
-  "122": "S the preflight record parse (fixture bytes from the fetch OUT)",
-  "124": "S sacct -j (stub rows from the verify OUT)",
-  "153": "S the PW jobs ended and accounted (stub rows)",
-  "154": "S squeue",
-  "156": "S count queued jobs",
-  "157": "S no ensvrfy job queued",
-  "158": "S sacct",
-  "160": "S sacct rows",
-  "161": "S no unended cov2d job",
-  "165": "S second-reader: plain dirs (fixture)",
-  "169": "S second-reader: plain single-link files (fixture)",
-  "171": "S second-reader: hash the manifest",
-  "172": "S second-reader: the manifest is at the GO's sha",
-  "180": "S the PW root's mode",
-  "183": "S reopen a locked PW root",
-  "188": "S relock the PW root",
-  "191": "S VDIR mkdir",
-  "192": "S mkdir under VDIR",
-  "203": "S publish: RELAYED to the connection",
-  "204": "S publish: SUBMITTED to the connection",
-  "218": "S clone: the URL is served by the local origin/* mirror",
-  "219": "C git status/rev-parse of the clone",
-  "221": "C the clone is clean at M'",
-  "234": "C the BOUND block is not empty",
-  "235": "C bound blobs (sha256sum -c)",
-  "236": "S iris",
-  "237": "S iris rows",
-  "248": "S half-balance rule (exact) on the OUT row",
-  "249": "S lfs quota",
-  "252": "S quota parse",
-  "253": "S quota parse",
-  "254": "S headroom rule",
-  "256": "C copy the job script",
-  "258": "C the job script copy is the bound one",
-  "262": "S scontrol show job (emulated)",
-  "263": "S record count",
-  "266": "S one record",
-  "267": "S TimeLimit",
-  "268": "S QOS",
-  "269": "S name/account",
-  "270": "S one node",
-  "271": "S not an array",
-  "310": "S the parsed record (emulated)",
-  "313": "C the job name is this package's",
-  "315": "S VDIR is a plain absolute path (local root)",
-  "317": "S sbatch verify (emulated)",
-  "320": "S sbatch printed a cluster-routed id",
-  "322": "S sbatch printed a non-id",
-  "324": "S verify.jobid written",
-  "326": "S scontrol release (emulated)"
+  "84": "N the closing line of stop() (its echo), not a gate",
+  "89": "N the SIGPIPE trap's string, not a gate",
+  "93": "C argument count/mode (verify 4, second-reader 8, ll5d-rerun 5)",
+  "95": "C earlier VDIR name",
+  "96": "C pinned sha256s are 64 hex",
+  "97": "C table name",
+  "102": "C ll5d-rerun: plan sha256 is 64 hex",
+  "104": "C M' is 40 hex",
+  "105": "C class is a plain name",
+  "107": "C ll5d-rerun: the class is rerun",
+  "108": "C ll5d-rerun: PW name pattern",
+  "112": "C class has a class-manifest hook (SUPPORTED)",
+  "113": "C PW name pattern",
+  "117": "S ENS_DRY_RUN not in the login env (stub env)",
+  "119": "S no Slurm input variables in the login env (stub env)",
+  "123": "S PW is a directory (fixture)",
+  "124": "S PW is not a debug PW (fixture)",
+  "129": "S plain single-link jobid files (fixture)",
+  "130": "S read a jobid (fixture)",
+  "131": "S jobid is numeric (fixture)",
+  "134": "S plain preflight.json (fixture from the fetch OUT)",
+  "148": "S the preflight record parse, by mode (fixture bytes)",
+  "150": "S sacct -j (stub rows from the verify OUT)",
+  "179": "S the PW jobs ended and accounted, by mode's job names (stub rows)",
+  "180": "S squeue",
+  "182": "S count queued jobs",
+  "183": "S no ensvrfy job queued",
+  "184": "S sacct",
+  "186": "S sacct rows",
+  "187": "S no unended cov2d job",
+  "191": "S second-reader: plain dirs (fixture)",
+  "195": "S second-reader: plain single-link files (fixture)",
+  "197": "S second-reader: hash the manifest",
+  "198": "S second-reader: the manifest is at the GO's sha",
+  "208": "S the PW root's mode",
+  "211": "S reopen a locked PW root",
+  "216": "S relock the PW root",
+  "219": "S VDIR mkdir",
+  "220": "S mkdir under VDIR",
+  "231": "S publish: RELAYED to the connection",
+  "232": "S publish: SUBMITTED to the connection",
+  "246": "S clone: the URL is served by the local origin/* mirror",
+  "247": "C git status/rev-parse of the clone",
+  "249": "C the clone is clean at M'",
+  "263": "C the BOUND block is not empty",
+  "264": "C bound blobs (sha256sum -c)",
+  "265": "S iris",
+  "266": "S iris rows",
+  "277": "S half-balance rule (exact) on the OUT row",
+  "278": "S lfs quota",
+  "281": "S quota parse",
+  "282": "S quota parse",
+  "283": "S headroom rule",
+  "285": "C copy the job script",
+  "287": "C the job script copy is the bound one",
+  "291": "S scontrol show job (emulated)",
+  "292": "S record count",
+  "295": "S one record",
+  "296": "S TimeLimit",
+  "297": "S QOS",
+  "298": "S name/account",
+  "299": "S one node",
+  "300": "S not an array",
+  "339": "S the parsed record (emulated)",
+  "342": "C the job name is this package's",
+  "344": "S VDIR is a plain absolute path (local root)",
+  "346": "S sbatch verify (emulated)",
+  "349": "S sbatch printed a cluster-routed id",
+  "351": "S sbatch printed a non-id",
+  "353": "S verify.jobid written",
+  "355": "S scontrol release (emulated)"
  },
  "cases": {
   "verify": {
@@ -150,9 +153,12 @@
     }
    ],
    "c_not_run_ok": [
-    87,
-    88,
-    89
+    95,
+    96,
+    97,
+    102,
+    107,
+    108
    ]
   },
   "second-reader": {
@@ -199,7 +205,11 @@
      }
     }
    ],
-   "c_not_run_ok": []
+   "c_not_run_ok": [
+    102,
+    107,
+    108
+   ]
   },
   "locked-pw": {
    "plants": [
@@ -226,9 +236,12 @@
     }
    ],
    "c_not_run_ok": [
-    87,
-    88,
-    89
+    95,
+    96,
+    97,
+    102,
+    107,
+    108
    ]
   },
   "plant-slurm-env": {
@@ -236,7 +249,7 @@
    "env": {
     "SBATCH_ACCOUNT": "m3246"
    },
-   "expect": "FAIL@L99",
+   "expect": "FAIL@L119",
    "note": "a Slurm input variable in the login env"
   },
   "plant-debug-pw": {
@@ -248,7 +261,7 @@
      "content": "{}\n"
     }
    ],
-   "expect": "FAIL@L104",
+   "expect": "FAIL@L124",
    "note": "a debug PW"
   },
   "plant-unended": {
@@ -263,7 +276,7 @@
      }
     ]
    },
-   "expect": "FAIL@L153",
+   "expect": "FAIL@L179",
    "note": "one repeat task has not ended"
   },
   "plant-unsupported-class": {
@@ -274,7 +287,7 @@
     "ensemble-arraysa-spectators-20261211T033148Z"
    ],
    "plants": [],
-   "expect": "FAIL@L94",
+   "expect": "FAIL@L112",
    "note": "a class with no class-manifest hook"
   },
   "plant-bash-env": {
@@ -299,7 +312,7 @@
     "universes"
    ],
    "plants": [],
-   "expect": "FAIL@L85",
+   "expect": "FAIL@L93",
    "note": "the mode/usage branch refuses"
   },
   "plant-record-not-held": {
@@ -316,7 +329,7 @@
      }
     ]
    },
-   "expect": "FAIL@L310",
+   "expect": "FAIL@L339",
    "note": "jobcheck refuses a record that is not the held one-node 4-GPU job"
   },
   "plant-sbatch-cluster-routed": {
@@ -332,7 +345,7 @@
      }
     ]
    },
-   "expect": "FAIL@L320",
+   "expect": "FAIL@L349",
    "note": "a cluster-routed job stays held and is left for a by-hand scancel -M"
   },
   "plant-sbatch-not-an-id": {
@@ -348,8 +361,400 @@
      }
     ]
    },
-   "expect": "FAIL@L322",
+   "expect": "FAIL@L351",
    "note": "the name-based cancel runs"
+  },
+  "ll5d-rerun": {
+   "argv": [
+    "{M}",
+    "ll5d-rerun",
+    "rerun",
+    "ensemble-ll5d-rerun-20261211T200000Z",
+    "0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900"
+   ],
+   "plants": [
+    {
+     "kind": "dir",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z"
+    },
+    {
+     "kind": "file",
+     "id": "l5rfirst",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/first.jobid",
+     "content": "990001001\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rmain",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/main.jobid",
+     "content": "990001002\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rrepeat",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/repeat.jobid",
+     "content": "990001003\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rpf",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/preflight/preflight.json",
+     "content": "{\n \"pass\": \"preflight\",\n \"pass_all\": true,\n \"plan\": {\n  \"path\": \"/pscratch/sd/j/josephrb/ll5d-wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json\",\n  \"sha256\": \"0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900\"\n },\n \"plan_summary\": {\n  \"members_per_task\": 2,\n  \"n_members\": 4,\n  \"n_tasks\": 2\n },\n \"schema\": \"ensemble-ll5d-run/1\",\n \"set\": \"rerun\",\n \"task\": null\n}\n"
+    }
+   ],
+   "answers": {
+    "sacct": [
+     {
+      "argv_has": [
+       "-j",
+       "990001001,990001002,990001003"
+      ],
+      "stdout": "990001001|ensll5d_rerun_first|COMPLETED\n990001002_0|ensll5d_rerun_main|COMPLETED\n990001002_1|ensll5d_rerun_main|COMPLETED\n990001003_0|ensll5d_rerun_repeat|COMPLETED\n990001003_1|ensll5d_rerun_repeat|COMPLETED\n",
+      "why": "SYNTHETIC: no ll5d rerun has run; rows in ll5d_login.sh's job names (L236/L253-266 at the PR head)"
+     }
+    ]
+   },
+   "expect": "COMPLETE",
+   "call_checks": [
+    {
+     "argv_has": [
+      "-J",
+      "ensvrfy_l5r",
+      "ll5d-rerun",
+      "0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900"
+     ],
+     "flags": {
+      "-q": "debug",
+      "-t": "00:30:00",
+      "-A": "m3246_g",
+      "-N": "1"
+     }
+    }
+   ],
+   "c_not_run_ok": [
+    95,
+    96,
+    97,
+    112,
+    113
+   ],
+   "note": "SYNTHETIC preflight record in run_ll5d_launch.base_record's shape (+plan_summary, pass_all as its preflight pass writes them); no real rerun record exists yet (plan.json sets are null). Replace with the real fetch OUT's bytes when one exists (R9)"
+  },
+  "plant-l5r-bad-plan-sha": {
+   "argv": [
+    "{M}",
+    "ll5d-rerun",
+    "rerun",
+    "ensemble-ll5d-rerun-20261211T200000Z",
+    "0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c90"
+   ],
+   "plants": [
+    {
+     "kind": "dir",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z"
+    },
+    {
+     "kind": "file",
+     "id": "l5rfirst",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/first.jobid",
+     "content": "990001001\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rmain",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/main.jobid",
+     "content": "990001002\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rrepeat",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/repeat.jobid",
+     "content": "990001003\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rpf",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/preflight/preflight.json",
+     "content": "{\n \"pass\": \"preflight\",\n \"pass_all\": true,\n \"plan\": {\n  \"path\": \"/pscratch/sd/j/josephrb/ll5d-wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json\",\n  \"sha256\": \"0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900\"\n },\n \"plan_summary\": {\n  \"members_per_task\": 2,\n  \"n_members\": 4,\n  \"n_tasks\": 2\n },\n \"schema\": \"ensemble-ll5d-run/1\",\n \"set\": \"rerun\",\n \"task\": null\n}\n"
+    }
+   ],
+   "answers": {
+    "sacct": [
+     {
+      "argv_has": [
+       "-j",
+       "990001001,990001002,990001003"
+      ],
+      "stdout": "990001001|ensll5d_rerun_first|COMPLETED\n990001002_0|ensll5d_rerun_main|COMPLETED\n990001002_1|ensll5d_rerun_main|COMPLETED\n990001003_0|ensll5d_rerun_repeat|COMPLETED\n990001003_1|ensll5d_rerun_repeat|COMPLETED\n",
+      "why": "SYNTHETIC: no ll5d rerun has run; rows in ll5d_login.sh's job names (L236/L253-266 at the PR head)"
+     }
+    ]
+   },
+   "expect": "FAIL@L102",
+   "note": "the plan sha256 is not 64 hex"
+  },
+  "plant-l5r-wrong-class": {
+   "argv": [
+    "{M}",
+    "ll5d-rerun",
+    "universes",
+    "ensemble-ll5d-rerun-20261211T200000Z",
+    "0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900"
+   ],
+   "plants": [
+    {
+     "kind": "dir",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z"
+    },
+    {
+     "kind": "file",
+     "id": "l5rfirst",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/first.jobid",
+     "content": "990001001\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rmain",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/main.jobid",
+     "content": "990001002\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rrepeat",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/repeat.jobid",
+     "content": "990001003\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rpf",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/preflight/preflight.json",
+     "content": "{\n \"pass\": \"preflight\",\n \"pass_all\": true,\n \"plan\": {\n  \"path\": \"/pscratch/sd/j/josephrb/ll5d-wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json\",\n  \"sha256\": \"0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900\"\n },\n \"plan_summary\": {\n  \"members_per_task\": 2,\n  \"n_members\": 4,\n  \"n_tasks\": 2\n },\n \"schema\": \"ensemble-ll5d-run/1\",\n \"set\": \"rerun\",\n \"task\": null\n}\n"
+    }
+   ],
+   "answers": {
+    "sacct": [
+     {
+      "argv_has": [
+       "-j",
+       "990001001,990001002,990001003"
+      ],
+      "stdout": "990001001|ensll5d_rerun_first|COMPLETED\n990001002_0|ensll5d_rerun_main|COMPLETED\n990001002_1|ensll5d_rerun_main|COMPLETED\n990001003_0|ensll5d_rerun_repeat|COMPLETED\n990001003_1|ensll5d_rerun_repeat|COMPLETED\n",
+      "why": "SYNTHETIC: no ll5d rerun has run; rows in ll5d_login.sh's job names (L236/L253-266 at the PR head)"
+     }
+    ]
+   },
+   "expect": "FAIL@L107",
+   "note": "ll5d-rerun with class universes"
+  },
+  "plant-l5r-arraysa-pw": {
+   "argv": [
+    "{M}",
+    "ll5d-rerun",
+    "rerun",
+    "ensemble-arraysa-universes-20261211T033148Z",
+    "0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900"
+   ],
+   "plants": [
+    {
+     "kind": "dir",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z"
+    },
+    {
+     "kind": "file",
+     "id": "l5rfirst",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/first.jobid",
+     "content": "990001001\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rmain",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/main.jobid",
+     "content": "990001002\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rrepeat",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/repeat.jobid",
+     "content": "990001003\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rpf",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/preflight/preflight.json",
+     "content": "{\n \"pass\": \"preflight\",\n \"pass_all\": true,\n \"plan\": {\n  \"path\": \"/pscratch/sd/j/josephrb/ll5d-wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json\",\n  \"sha256\": \"0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900\"\n },\n \"plan_summary\": {\n  \"members_per_task\": 2,\n  \"n_members\": 4,\n  \"n_tasks\": 2\n },\n \"schema\": \"ensemble-ll5d-run/1\",\n \"set\": \"rerun\",\n \"task\": null\n}\n"
+    }
+   ],
+   "answers": {
+    "sacct": [
+     {
+      "argv_has": [
+       "-j",
+       "990001001,990001002,990001003"
+      ],
+      "stdout": "990001001|ensll5d_rerun_first|COMPLETED\n990001002_0|ensll5d_rerun_main|COMPLETED\n990001002_1|ensll5d_rerun_main|COMPLETED\n990001003_0|ensll5d_rerun_repeat|COMPLETED\n990001003_1|ensll5d_rerun_repeat|COMPLETED\n",
+      "why": "SYNTHETIC: no ll5d rerun has run; rows in ll5d_login.sh's job names (L236/L253-266 at the PR head)"
+     }
+    ]
+   },
+   "expect": "FAIL@L108",
+   "note": "ll5d-rerun given an arrays-a PW name"
+  },
+  "plant-l5r-plan-mismatch": {
+   "argv": [
+    "{M}",
+    "ll5d-rerun",
+    "rerun",
+    "ensemble-ll5d-rerun-20261211T200000Z",
+    "7fe418dc6277d3aa32f79db572568697cac5b8476dc4f68015a6e93407759936"
+   ],
+   "plants": [
+    {
+     "kind": "dir",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z"
+    },
+    {
+     "kind": "file",
+     "id": "l5rfirst",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/first.jobid",
+     "content": "990001001\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rmain",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/main.jobid",
+     "content": "990001002\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rrepeat",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/repeat.jobid",
+     "content": "990001003\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rpf",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/preflight/preflight.json",
+     "content": "{\n \"pass\": \"preflight\",\n \"pass_all\": true,\n \"plan\": {\n  \"path\": \"/pscratch/sd/j/josephrb/ll5d-wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json\",\n  \"sha256\": \"0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900\"\n },\n \"plan_summary\": {\n  \"members_per_task\": 2,\n  \"n_members\": 4,\n  \"n_tasks\": 2\n },\n \"schema\": \"ensemble-ll5d-run/1\",\n \"set\": \"rerun\",\n \"task\": null\n}\n"
+    }
+   ],
+   "answers": {
+    "sacct": [
+     {
+      "argv_has": [
+       "-j",
+       "990001001,990001002,990001003"
+      ],
+      "stdout": "990001001|ensll5d_rerun_first|COMPLETED\n990001002_0|ensll5d_rerun_main|COMPLETED\n990001002_1|ensll5d_rerun_main|COMPLETED\n990001003_0|ensll5d_rerun_repeat|COMPLETED\n990001003_1|ensll5d_rerun_repeat|COMPLETED\n",
+      "why": "SYNTHETIC: no ll5d rerun has run; rows in ll5d_login.sh's job names (L236/L253-266 at the PR head)"
+     }
+    ]
+   },
+   "expect": "FAIL@L148",
+   "note": "the GO's plan sha256 is not the record's"
+  },
+  "plant-l5r-arrays-record": {
+   "argv": [
+    "{M}",
+    "ll5d-rerun",
+    "rerun",
+    "ensemble-ll5d-rerun-20261211T200000Z",
+    "0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900"
+   ],
+   "plants": [
+    {
+     "kind": "dir",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z"
+    },
+    {
+     "kind": "file",
+     "id": "l5rfirst",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/first.jobid",
+     "content": "990001001\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rmain",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/main.jobid",
+     "content": "990001002\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rrepeat",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/repeat.jobid",
+     "content": "990001003\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rpf",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/preflight/preflight.json",
+     "content": "{\n \"class\": \"rerun\",\n \"pass\": \"preflight\",\n \"pass_all\": true,\n \"plan\": {\n  \"path\": \"/pscratch/sd/j/josephrb/ll5d-wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json\",\n  \"sha256\": \"0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900\"\n },\n \"plan_summary\": {\n  \"members_per_task\": 2,\n  \"n_members\": 4,\n  \"n_tasks\": 2\n },\n \"set\": \"rerun\",\n \"task\": null\n}\n"
+    }
+   ],
+   "answers": {
+    "sacct": [
+     {
+      "argv_has": [
+       "-j",
+       "990001001,990001002,990001003"
+      ],
+      "stdout": "990001001|ensll5d_rerun_first|COMPLETED\n990001002_0|ensll5d_rerun_main|COMPLETED\n990001002_1|ensll5d_rerun_main|COMPLETED\n990001003_0|ensll5d_rerun_repeat|COMPLETED\n990001003_1|ensll5d_rerun_repeat|COMPLETED\n",
+      "why": "SYNTHETIC: no ll5d rerun has run; rows in ll5d_login.sh's job names (L236/L253-266 at the PR head)"
+     }
+    ]
+   },
+   "expect": "FAIL@L148",
+   "note": "an arrays-a-shaped record (class field, no schema) in ll5d-rerun mode"
+  },
+  "plant-l5r-arrays-jobnames": {
+   "argv": [
+    "{M}",
+    "ll5d-rerun",
+    "rerun",
+    "ensemble-ll5d-rerun-20261211T200000Z",
+    "0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900"
+   ],
+   "plants": [
+    {
+     "kind": "dir",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z"
+    },
+    {
+     "kind": "file",
+     "id": "l5rfirst",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/first.jobid",
+     "content": "990001001\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rmain",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/main.jobid",
+     "content": "990001002\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rrepeat",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/repeat.jobid",
+     "content": "990001003\n"
+    },
+    {
+     "kind": "file",
+     "id": "l5rpf",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/preflight/preflight.json",
+     "content": "{\n \"pass\": \"preflight\",\n \"pass_all\": true,\n \"plan\": {\n  \"path\": \"/pscratch/sd/j/josephrb/ll5d-wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json\",\n  \"sha256\": \"0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900\"\n },\n \"plan_summary\": {\n  \"members_per_task\": 2,\n  \"n_members\": 4,\n  \"n_tasks\": 2\n },\n \"schema\": \"ensemble-ll5d-run/1\",\n \"set\": \"rerun\",\n \"task\": null\n}\n"
+    }
+   ],
+   "answers": {
+    "sacct": [
+     {
+      "argv_has": [
+       "-j"
+      ],
+      "stdout": "990001001|ensll5d_rerun_first|COMPLETED\n990001002_0|ensll5d_rerun_main|COMPLETED\n990001002_1|ensll5d_rerun_main|COMPLETED\n990001003_0|ensarra_rep_l5r|COMPLETED\n990001003_1|ensarra_rep_l5r|COMPLETED\n"
+     }
+    ]
+   },
+   "expect": "FAIL@L179",
+   "note": "repeat rows carry an arrays-a job name"
   }
  }
 }

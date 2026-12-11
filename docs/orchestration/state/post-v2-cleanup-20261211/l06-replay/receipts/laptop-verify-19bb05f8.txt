@@ -1,0 +1,1823 @@
+HEADS advertised=239 sha256=3dc222b94978e71b98f695ef22bcfd3b2a542aca728fe354b8f2caa761721d22 (one snapshot for every case)
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=verify sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 verify universes ensemble-arraysa-universes-20261211T033148Z
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 20.6s rc 0
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C NOT-RUN [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C NOT-RUN [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C NOT-RUN [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C PASS    [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C PASS    [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S PASS    [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S PASS    [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S PASS    [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S PASS    || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S PASS    id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S PASS    [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S PASS    [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S PASS    print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S PASS    st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S PASS    "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S PASS    nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S PASS    [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S PASS    || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S PASS    [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S PASS    wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S PASS    [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S PASS    mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S PASS    echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S PASS    echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S PASS    || stop clone
+  GATE L247  C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C PASS    [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C PASS    (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S PASS    ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S PASS    row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S PASS    [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S PASS    || stop "could not read the pscratch quota"
+  GATE L282  S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C PASS    cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S PASS    sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S PASS    n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S PASS    [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S PASS    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S PASS    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S PASS    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S PASS    [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S PASS    [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S PASS    || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C PASS    [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S PASS    [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S PASS    "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S PASS    JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S PASS    scontrol release "$vj" || stop "release $vj"
+  CALL PASSTHRU  pyl        -I -B -c import json, sys
+d = json.load(open(sys.argv[1]))
+ps = d["plan_summary"]
+n, m, k = ps["n_ta  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -n -P -X -j 62992537,62992538,62992540 -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+first, main, rep, nt, jf, jm, jr = sys.argv[1:8]
+want = {first: jf, main: jm  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -c core.hooksPath=/dev/null clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/p  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182218Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182218Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182218Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  iris         env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+from fractions import Fraction
+rows = [l.split() for l in sys.stdin.read().s  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  sbatch     --parsable --hold -A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -q debug -t 00:3  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   show job 990000001  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+jid, qos, tl, name = sys.argv[1:5]
+WHOLE = {"Command", "SubmitLine", "WorkDi  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   release 990000001  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  squeue     -j 990000001 --start -o %i %T %r %S  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  console tail:
+    |       /pscratch 18944473764  21474836480 32212254720       - 7431402  10000000 11000000       -
+    | uid 112498 is using default block quota setting
+    | 990000001 records=1 JobName=ensvrfy_uni Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+    | record parsed: JobId=990000001 TresPerNode=gres/gpu:4 JobState=PENDING Reason=JobHeldUser JobName=ensvrfy_uni Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00 NumNodes=1-1
+    | squeue-start rc=0: [JOBID STATE REASON START_TIME]
+    | end=2026-12-11T18:22:37Z
+    | RELAYED tee_rc=0
+    | SUBMITTED verify=990000001 PW={ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z VDIR={ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T1
+VERDICT COMPLETE (SUBMITTED printed, rc 0)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=second-reader sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 second-reader universes ensemble-arraysa-universes-20261211T033148Z verify-20261211T071438Z f05244e39a20eee3a852a666b795cd49e14cead5dbfeff1bccc3979fd46e807c universes.table.npz 3962310bd6ea2de99733681663cd1a03d0abdd632e08814369e4138e49503204
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 19.0s rc 0
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C PASS    [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C PASS    [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C PASS    [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C NOT-RUN [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C NOT-RUN [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C NOT-RUN [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C PASS    [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C PASS    [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S PASS    [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S PASS    [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S PASS    [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S PASS    || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S PASS    id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S PASS    [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S PASS    [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S PASS    print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S PASS    st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S PASS    "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S PASS    nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S PASS    [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S PASS    || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S PASS    [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S PASS    [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S PASS    [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S PASS    got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S PASS    [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S PASS    wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S PASS    [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S PASS    mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S PASS    echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S PASS    echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S PASS    || stop clone
+  GATE L247  C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C PASS    [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C PASS    (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S PASS    ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S PASS    row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S PASS    [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S PASS    || stop "could not read the pscratch quota"
+  GATE L282  S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C PASS    cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S PASS    sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S PASS    n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S PASS    [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S PASS    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S PASS    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S PASS    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S PASS    [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S PASS    [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S PASS    || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C PASS    [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S PASS    [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S PASS    "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S PASS    JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S PASS    scontrol release "$vj" || stop "release $vj"
+  CALL PASSTHRU  pyl        -I -B -c import json, sys
+d = json.load(open(sys.argv[1]))
+ps = d["plan_summary"]
+n, m, k = ps["n_ta  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -n -P -X -j 62992537,62992538,62992540 -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+first, main, rep, nt, jf, jm, jr = sys.argv[1:8]
+want = {first: jf, main: jm  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -c core.hooksPath=/dev/null clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/p  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182246Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182246Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182246Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  iris         env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+from fractions import Fraction
+rows = [l.split() for l in sys.stdin.read().s  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  sbatch     --parsable --hold -A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -q debug -t 00:3  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   show job 990000001  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+jid, qos, tl, name = sys.argv[1:5]
+WHOLE = {"Command", "SubmitLine", "WorkDi  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   release 990000001  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  squeue     -j 990000001 --start -o %i %T %r %S  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  console tail:
+    |       /pscratch 18944473764  21474836480 32212254720       - 7431402  10000000 11000000       -
+    | uid 112498 is using default block quota setting
+    | 990000001 records=1 JobName=ensvrfy_sr Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+    | record parsed: JobId=990000001 TresPerNode=gres/gpu:4 JobState=PENDING Reason=JobHeldUser JobName=ensvrfy_sr Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00 NumNodes=1-1
+    | squeue-start rc=0: [JOBID STATE REASON START_TIME]
+    | end=2026-12-11T18:23:03Z
+    | RELAYED tee_rc=0
+    | SUBMITTED second-reader=990000001 PW={ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z VDIR={ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-202
+VERDICT COMPLETE (SUBMITTED printed, rc 0)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=locked-pw sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 verify universes ensemble-arraysa-universes-20261211T033148Z
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 17.7s rc 0
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C NOT-RUN [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C NOT-RUN [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C NOT-RUN [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C PASS    [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C PASS    [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S PASS    [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S PASS    [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S PASS    [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S PASS    || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S PASS    id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S PASS    [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S PASS    [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S PASS    print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S PASS    st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S PASS    "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S PASS    nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S PASS    [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S PASS    || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S PASS    [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S PASS    wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S PASS    chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S PASS    [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S PASS    [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S PASS    mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S PASS    echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S PASS    echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S PASS    || stop clone
+  GATE L247  C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C PASS    [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C PASS    (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S PASS    ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S PASS    row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S PASS    [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S PASS    || stop "could not read the pscratch quota"
+  GATE L282  S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C PASS    cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S PASS    sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S PASS    n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S PASS    [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S PASS    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S PASS    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S PASS    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S PASS    [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S PASS    [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S PASS    || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C PASS    [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S PASS    [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S PASS    "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S PASS    JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S PASS    scontrol release "$vj" || stop "release $vj"
+  CALL PASSTHRU  pyl        -I -B -c import json, sys
+d = json.load(open(sys.argv[1]))
+ps = d["plan_summary"]
+n, m, k = ps["n_ta  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -n -P -X -j 62992537,62992538,62992540 -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+first, main, rep, nt, jf, jm, jr = sys.argv[1:8]
+want = {first: jf, main: jm  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -c core.hooksPath=/dev/null clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/p  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182311Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182311Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182311Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  iris         env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+from fractions import Fraction
+rows = [l.split() for l in sys.stdin.read().s  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  sbatch     --parsable --hold -A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -q debug -t 00:3  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   show job 990000001  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+jid, qos, tl, name = sys.argv[1:5]
+WHOLE = {"Command", "SubmitLine", "WorkDi  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   release 990000001  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  squeue     -j 990000001 --start -o %i %T %r %S  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  console tail:
+    |       /pscratch 18944473764  21474836480 32212254720       - 7431402  10000000 11000000       -
+    | uid 112498 is using default block quota setting
+    | 990000001 records=1 JobName=ensvrfy_uni Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+    | record parsed: JobId=990000001 TresPerNode=gres/gpu:4 JobState=PENDING Reason=JobHeldUser JobName=ensvrfy_uni Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00 NumNodes=1-1
+    | squeue-start rc=0: [JOBID STATE REASON START_TIME]
+    | end=2026-12-11T18:23:27Z
+    | RELAYED tee_rc=0
+    | SUBMITTED verify=990000001 PW={ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z VDIR={ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T1
+VERDICT COMPLETE (SUBMITTED printed, rc 0)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-slurm-env sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 verify universes ensemble-arraysa-universes-20261211T033148Z
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C NOT-RUN [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C NOT-RUN [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C NOT-RUN [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C PASS    [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C PASS    [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S PASS    [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S STOP    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S NOT-RUN [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S NOT-RUN [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S NOT-RUN || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S NOT-RUN id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S NOT-RUN [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S NOT-RUN print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S NOT-RUN st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S NOT-RUN "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S NOT-RUN sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S NOT-RUN nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S NOT-RUN [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S NOT-RUN || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S NOT-RUN [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S NOT-RUN wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S NOT-RUN [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S NOT-RUN mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S NOT-RUN || stop clone
+  GATE L247  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C NOT-RUN [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C NOT-RUN (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S NOT-RUN ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S NOT-RUN row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S NOT-RUN [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S NOT-RUN || stop "could not read the pscratch quota"
+  GATE L282  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C NOT-RUN cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S NOT-RUN sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S NOT-RUN n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S NOT-RUN [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S NOT-RUN [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S NOT-RUN [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S NOT-RUN [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S NOT-RUN [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S NOT-RUN [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S NOT-RUN || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S NOT-RUN [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S NOT-RUN "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S NOT-RUN JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S NOT-RUN scontrol release "$vj" || stop "release $vj"
+  C-NOT-RUN [95, 96, 97, 102, 107, 108, 247, 249, 263, 264, 285, 287, 342]
+  console tail:
+    | STOP Slurm input variables in the login environment: SBATCH_ACCOUNT
+VERDICT FAIL@L119 (S gate refused: [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; })
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-debug-pw sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 verify universes ensemble-arraysa-universes-20261211T033148Z
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C NOT-RUN [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C NOT-RUN [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C NOT-RUN [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C PASS    [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C PASS    [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S PASS    [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S PASS    [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S STOP    [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S NOT-RUN || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S NOT-RUN id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S NOT-RUN [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S NOT-RUN print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S NOT-RUN st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S NOT-RUN "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S NOT-RUN sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S NOT-RUN nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S NOT-RUN [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S NOT-RUN || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S NOT-RUN [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S NOT-RUN wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S NOT-RUN [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S NOT-RUN mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S NOT-RUN || stop clone
+  GATE L247  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C NOT-RUN [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C NOT-RUN (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S NOT-RUN ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S NOT-RUN row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S NOT-RUN [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S NOT-RUN || stop "could not read the pscratch quota"
+  GATE L282  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C NOT-RUN cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S NOT-RUN sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S NOT-RUN n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S NOT-RUN [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S NOT-RUN [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S NOT-RUN [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S NOT-RUN [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S NOT-RUN [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S NOT-RUN [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S NOT-RUN || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S NOT-RUN [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S NOT-RUN "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S NOT-RUN JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S NOT-RUN scontrol release "$vj" || stop "release $vj"
+  C-NOT-RUN [95, 96, 97, 102, 107, 108, 247, 249, 263, 264, 285, 287, 342]
+  console tail:
+    | login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it)
+    | STOP {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z is a debug PW
+VERDICT FAIL@L124 (S gate refused: [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; })
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-unended sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 verify universes ensemble-arraysa-universes-20261211T033148Z
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.5s rc 2
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C NOT-RUN [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C NOT-RUN [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C NOT-RUN [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C PASS    [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C PASS    [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S PASS    [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S PASS    [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S PASS    [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S PASS    || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S PASS    id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S PASS    [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S PASS    [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S PASS    print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S PASS    st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S STOP    "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S NOT-RUN sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S NOT-RUN nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S NOT-RUN [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S NOT-RUN || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S NOT-RUN [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S NOT-RUN wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S NOT-RUN [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S NOT-RUN mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S NOT-RUN || stop clone
+  GATE L247  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C NOT-RUN [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C NOT-RUN (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S NOT-RUN ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S NOT-RUN row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S NOT-RUN [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S NOT-RUN || stop "could not read the pscratch quota"
+  GATE L282  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C NOT-RUN cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S NOT-RUN sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S NOT-RUN n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S NOT-RUN [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S NOT-RUN [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S NOT-RUN [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S NOT-RUN [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S NOT-RUN [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S NOT-RUN [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S NOT-RUN || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S NOT-RUN [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S NOT-RUN "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S NOT-RUN JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S NOT-RUN scontrol release "$vj" || stop "release $vj"
+  CALL PASSTHRU  pyl        -I -B -c import json, sys
+d = json.load(open(sys.argv[1]))
+ps = d["plan_summary"]
+n, m, k = ps["n_ta  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -n -P -X -j 62992537,62992538,62992540 -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+first, main, rep, nt, jf, jm, jr = sys.argv[1:8]
+want = {first: jf, main: jm  env{PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [95, 96, 97, 102, 107, 108, 247, 249, 263, 264, 285, 287, 342]
+  console tail:
+    | login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it)
+    | host=DN0a1f6423.SUNet start=2026-12-11T18:23:36Z M'=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 mode=verify class=universes PW={ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z pi
+    | PW preflight: PASS, n_tasks=11
+    | PW jobs: [62992537|ensarra_first_uni|COMPLETED;62992538_0|ensarra_main_uni|COMPLETED;62992538_1|ensarra_main_uni|COMPLETED;62992538_2|ensarra_main_uni|COMPLETED;62992538_3|ensarra_main_uni|COMPLETED;6
+    | Traceback (most recent call last):
+    |   File "<string>", line 14, in <module>
+    | AssertionError: row '62992540_10|ensarra_rep_uni|RUNNING' has not ended
+    | STOP the PW's jobs are not all ended and accounted
+VERDICT FAIL@L179 (S gate refused: "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs are not all ended and accounted"; exit 2; })
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-unsupported-class sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 verify spectators ensemble-arraysa-spectators-20261211T033148Z
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C NOT-RUN [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C NOT-RUN [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C NOT-RUN [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C STOP    [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C NOT-RUN [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S NOT-RUN [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S NOT-RUN [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S NOT-RUN [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S NOT-RUN [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S NOT-RUN || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S NOT-RUN id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S NOT-RUN [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S NOT-RUN print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S NOT-RUN st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S NOT-RUN "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S NOT-RUN sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S NOT-RUN nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S NOT-RUN [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S NOT-RUN || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S NOT-RUN [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S NOT-RUN wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S NOT-RUN [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S NOT-RUN mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S NOT-RUN || stop clone
+  GATE L247  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C NOT-RUN [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C NOT-RUN (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S NOT-RUN ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S NOT-RUN row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S NOT-RUN [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S NOT-RUN || stop "could not read the pscratch quota"
+  GATE L282  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C NOT-RUN cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S NOT-RUN sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S NOT-RUN n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S NOT-RUN [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S NOT-RUN [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S NOT-RUN [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S NOT-RUN [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S NOT-RUN [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S NOT-RUN [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S NOT-RUN || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S NOT-RUN [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S NOT-RUN "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S NOT-RUN JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S NOT-RUN scontrol release "$vj" || stop "release $vj"
+  C-NOT-RUN [95, 96, 97, 102, 107, 108, 113, 247, 249, 263, 264, 285, 287, 342]
+  console tail:
+    | STOP class spectators has no class-manifest hook yet (supported: universes )
+VERDICT FAIL@L112 (C gate refused: [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED)"; exit 2; })
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-bash-env sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 verify universes ensemble-arraysa-universes-20261211T033148Z
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 17.1s rc 0
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C NOT-RUN [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C NOT-RUN [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C NOT-RUN [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C PASS    [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C PASS    [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S PASS    [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S PASS    [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S PASS    [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S PASS    || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S PASS    id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S PASS    [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S PASS    [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S PASS    print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S PASS    st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S PASS    "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S PASS    nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S PASS    [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S PASS    || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S PASS    [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S PASS    wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S PASS    [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S PASS    mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S PASS    echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S PASS    echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S PASS    || stop clone
+  GATE L247  C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C PASS    [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C PASS    (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S PASS    ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S PASS    row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S PASS    [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S PASS    || stop "could not read the pscratch quota"
+  GATE L282  S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C PASS    cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S PASS    sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S PASS    n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S PASS    [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S PASS    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S PASS    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S PASS    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S PASS    [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S PASS    [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S PASS    || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C PASS    [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S PASS    [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S PASS    "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S PASS    JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S PASS    scontrol release "$vj" || stop "release $vj"
+  CALL PASSTHRU  pyl        -I -B -c import json, sys
+d = json.load(open(sys.argv[1]))
+ps = d["plan_summary"]
+n, m, k = ps["n_ta  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -n -P -X -j 62992537,62992538,62992540 -o JobID,JobName,State  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+first, main, rep, nt, jf, jm, jr = sys.argv[1:8]
+want = {first: jf, main: jm  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -c core.hooksPath=/dev/null clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/p  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182339Z  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182339Z  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182339Z  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  iris         env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+from fractions import Fraction
+rows = [l.split() for l in sys.stdin.read().s  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  sbatch     --parsable --hold -A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -q debug -t 00:3  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   show job 990000001  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+jid, qos, tl, name = sys.argv[1:5]
+WHOLE = {"Command", "SubmitLine", "WorkDi  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   release 990000001  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  squeue     -j 990000001 --start -o %i %T %r %S  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [95, 96, 97, 102, 107, 108]
+  console tail:
+    |       /pscratch 18944473764  21474836480 32212254720       - 7431402  10000000 11000000       -
+    | uid 112498 is using default block quota setting
+    | 990000001 records=1 JobName=ensvrfy_uni Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+    | record parsed: JobId=990000001 TresPerNode=gres/gpu:4 JobState=PENDING Reason=JobHeldUser JobName=ensvrfy_uni Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00 NumNodes=1-1
+    | squeue-start rc=0: [JOBID STATE REASON START_TIME]
+    | end=2026-12-11T18:23:54Z
+    | RELAYED tee_rc=0
+    | SUBMITTED verify=990000001 PW={ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z VDIR={ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T1
+VERDICT COMPLETE (SUBMITTED printed, rc 0)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-bad-usage sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 verify universes
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C STOP    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C NOT-RUN [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C NOT-RUN [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C NOT-RUN [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C NOT-RUN [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C NOT-RUN [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C NOT-RUN [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C NOT-RUN [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S NOT-RUN [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S NOT-RUN [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S NOT-RUN [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S NOT-RUN [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S NOT-RUN || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S NOT-RUN id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S NOT-RUN [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S NOT-RUN print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S NOT-RUN st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S NOT-RUN "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S NOT-RUN sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S NOT-RUN nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S NOT-RUN [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S NOT-RUN || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S NOT-RUN [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S NOT-RUN wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S NOT-RUN [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S NOT-RUN mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S NOT-RUN || stop clone
+  GATE L247  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C NOT-RUN [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C NOT-RUN (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S NOT-RUN ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S NOT-RUN row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S NOT-RUN [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S NOT-RUN || stop "could not read the pscratch quota"
+  GATE L282  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C NOT-RUN cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S NOT-RUN sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S NOT-RUN n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S NOT-RUN [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S NOT-RUN [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S NOT-RUN [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S NOT-RUN [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S NOT-RUN [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S NOT-RUN [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S NOT-RUN || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S NOT-RUN [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S NOT-RUN "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S NOT-RUN JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S NOT-RUN scontrol release "$vj" || stop "release $vj"
+  C-NOT-RUN [95, 96, 97, 102, 104, 105, 107, 108, 112, 113, 247, 249, 263, 264, 285, 287, 342]
+  console tail:
+    | STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <manifest sha256> <table> <table sha256> | <M'> ll5d-rerun rerun <PW name> <plan sha256>
+VERDICT FAIL@L93 (C gate refused: || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <manifest sha256> <table> <table sha256> | <M'> ll5d-)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-record-not-held sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 verify universes ensemble-arraysa-universes-20261211T033148Z
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 17.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C NOT-RUN [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C NOT-RUN [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C NOT-RUN [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C PASS    [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C PASS    [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S PASS    [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S PASS    [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S PASS    [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S PASS    || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S PASS    id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S PASS    [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S PASS    [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S PASS    print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S PASS    st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S PASS    "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S PASS    nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S PASS    [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S PASS    || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S PASS    [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S PASS    wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S PASS    [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S PASS    mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S PASS    || stop clone
+  GATE L247  C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C PASS    [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C PASS    (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S PASS    ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S PASS    row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S PASS    [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S PASS    || stop "could not read the pscratch quota"
+  GATE L282  S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C PASS    cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S PASS    sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S PASS    n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S PASS    [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S PASS    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S PASS    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S PASS    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S PASS    [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S PASS    [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S STOP    || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C PASS    [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S PASS    [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S PASS    "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S PASS    JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S NOT-RUN scontrol release "$vj" || stop "release $vj"
+  CALL PASSTHRU  pyl        -I -B -c import json, sys
+d = json.load(open(sys.argv[1]))
+ps = d["plan_summary"]
+n, m, k = ps["n_ta  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -n -P -X -j 62992537,62992538,62992540 -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+first, main, rep, nt, jf, jm, jr = sys.argv[1:8]
+want = {first: jf, main: jm  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -c core.hooksPath=/dev/null clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/p  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182403Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182403Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182403Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  iris         env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+from fractions import Fraction
+rows = [l.split() for l in sys.stdin.read().s  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  sbatch     --parsable --hold -A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -q debug -t 00:3  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  scontrol   show job 990000001  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+jid, qos, tl, name = sys.argv[1:5]
+WHOLE = {"Command", "SubmitLine", "WorkDi  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scancel    990000001  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scancel    -u josephrb -n ensvrfy_uni  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL UNANSWERED squeue     -u josephrb -h -o %i %j %T -n ensvrfy_uni  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [95, 96, 97, 102, 107, 108]
+  console tail:
+    | 990000001 records=1 JobName=ensvrfy_uni Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+    | Traceback (most recent call last):
+    |   File "<string>", line 30, in <module>
+    | AssertionError: not held
+    | REPLAY-STUB UNANSWERED squeue -u josephrb -h -o %i %j %T -n ensvrfy_uni
+    | CANCEL FAILED ids=[990000001] names=[ensvrfy_uni] still queued=[(squeue failed)] queue after=[(squeue failed)]
+    | STOP job 990000001's parsed record is not the requested held one-node 4-GPU job
+    | end=2026-12-11T18:24:19Z
+VERDICT FAIL@L339 (S gate refused: || stop "job $1's parsed record is not the requested held one-node 4-GPU job")
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-sbatch-cluster-routed sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 verify universes ensemble-arraysa-universes-20261211T033148Z
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 16.9s rc 2
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C NOT-RUN [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C NOT-RUN [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C NOT-RUN [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C PASS    [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C PASS    [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S PASS    [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S PASS    [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S PASS    [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S PASS    || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S PASS    id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S PASS    [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S PASS    [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S PASS    print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S PASS    st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S PASS    "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S PASS    nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S PASS    [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S PASS    || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S PASS    [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S PASS    wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S PASS    [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S PASS    mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S PASS    || stop clone
+  GATE L247  C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C PASS    [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C PASS    (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S PASS    ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S PASS    row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S PASS    [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S PASS    || stop "could not read the pscratch quota"
+  GATE L282  S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C PASS    cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S NOT-RUN sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S NOT-RUN n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S NOT-RUN [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S NOT-RUN [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S NOT-RUN [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S NOT-RUN [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S NOT-RUN [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S NOT-RUN [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S NOT-RUN || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C PASS    [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S PASS    [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S PASS    "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S STOP    NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S NOT-RUN JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S NOT-RUN scontrol release "$vj" || stop "release $vj"
+  CALL PASSTHRU  pyl        -I -B -c import json, sys
+d = json.load(open(sys.argv[1]))
+ps = d["plan_summary"]
+n, m, k = ps["n_ta  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -n -P -X -j 62992537,62992538,62992540 -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+first, main, rep, nt, jf, jm, jr = sys.argv[1:8]
+want = {first: jf, main: jm  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -c core.hooksPath=/dev/null clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/p  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182426Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182426Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182426Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  iris         env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+from fractions import Fraction
+rows = [l.split() for l in sys.stdin.read().s  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sbatch     --parsable --hold -A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -q debug -t 00:3  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [95, 96, 97, 102, 107, 108]
+  console tail:
+    | == iris
+    | m3246_g             1337.8            90000.0    162522.7     180000.0
+    | balance_node_h=180000.0 - 162522.7 this=0.5 rc=0
+    | == lfs quota
+    |       /pscratch 18944473764  21474836480 32212254720       - 7431402  10000000 11000000       -
+    | uid 112498 is using default block quota setting
+    | STOP sbatch verify printed [990000001;perlmutter]: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>
+    | end=2026-12-11T18:24:42Z
+VERDICT FAIL@L349 (S gate refused: NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>")
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-sbatch-not-an-id sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 verify universes ensemble-arraysa-universes-20261211T033148Z
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 16.5s rc 2
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C NOT-RUN [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C NOT-RUN [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C NOT-RUN [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C PASS    [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C PASS    [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S PASS    [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S PASS    [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S PASS    [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S PASS    || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S PASS    id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S PASS    [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S PASS    [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S PASS    print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S PASS    st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S PASS    "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S PASS    nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S PASS    [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S PASS    || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S PASS    [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S PASS    wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S PASS    [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S PASS    mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S PASS    || stop clone
+  GATE L247  C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C PASS    [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C PASS    (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S PASS    ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S PASS    row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S PASS    [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S PASS    || stop "could not read the pscratch quota"
+  GATE L282  S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C PASS    cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S NOT-RUN sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S NOT-RUN n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S NOT-RUN [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S NOT-RUN [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S NOT-RUN [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S NOT-RUN [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S NOT-RUN [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S NOT-RUN [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S NOT-RUN || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C PASS    [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S PASS    [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S PASS    "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S STOP    stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S NOT-RUN JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S NOT-RUN scontrol release "$vj" || stop "release $vj"
+  CALL PASSTHRU  pyl        -I -B -c import json, sys
+d = json.load(open(sys.argv[1]))
+ps = d["plan_summary"]
+n, m, k = ps["n_ta  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -n -P -X -j 62992537,62992538,62992540 -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+first, main, rep, nt, jf, jm, jr = sys.argv[1:8]
+want = {first: jf, main: jm  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -c core.hooksPath=/dev/null clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/p  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182449Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182449Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T182449Z  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  iris         env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+from fractions import Fraction
+rows = [l.split() for l in sys.stdin.read().s  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sbatch     --parsable --hold -A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -q debug -t 00:3  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scancel    -u josephrb -n ensvrfy_uni  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL UNANSWERED squeue     -u josephrb -h -o %i %j %T -n ensvrfy_uni  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [95, 96, 97, 102, 107, 108]
+  console tail:
+    | balance_node_h=180000.0 - 162522.7 this=0.5 rc=0
+    | == lfs quota
+    |       /pscratch 18944473764  21474836480 32212254720       - 7431402  10000000 11000000       -
+    | uid 112498 is using default block quota setting
+    | REPLAY-STUB UNANSWERED squeue -u josephrb -h -o %i %j %T -n ensvrfy_uni
+    | CANCEL FAILED ids=[] names=[ensvrfy_uni] still queued=[(squeue failed)] queue after=[(squeue failed)]
+    | STOP sbatch verify printed [Submitted batch job 990000001], not a job id (the name-based cancel runs)
+    | end=2026-12-11T18:25:04Z
+VERDICT FAIL@L351 (S gate refused: stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)")
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=ll5d-rerun sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 ll5d-rerun rerun ensemble-ll5d-rerun-20261211T200000Z 0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 19.0s rc 0
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C PASS    [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C PASS    [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C PASS    [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C NOT-RUN [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C NOT-RUN [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S PASS    [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S PASS    [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S PASS    [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S PASS    || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S PASS    id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S PASS    [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S PASS    [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S PASS    print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S PASS    st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S PASS    "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S PASS    nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S PASS    [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S PASS    || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S PASS    [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S PASS    wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S PASS    [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S PASS    mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S PASS    echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S PASS    echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S PASS    || stop clone
+  GATE L247  C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C PASS    [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C PASS    (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S PASS    ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S PASS    row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S PASS    [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S PASS    || stop "could not read the pscratch quota"
+  GATE L282  S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C PASS    cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S PASS    sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S PASS    n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S PASS    [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S PASS    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S PASS    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S PASS    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S PASS    [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S PASS    [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S PASS    || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C PASS    [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S PASS    [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S PASS    "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S PASS    JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S PASS    scontrol release "$vj" || stop "release $vj"
+  CALL PASSTHRU  pyl        -I -B -c import json, sys
+d = json.load(open(sys.argv[1]))
+ps = d["plan_summary"]
+n, m, k = ps["n_ta  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -n -P -X -j 990001001,990001002,990001003 -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+first, main, rep, nt, jf, jm, jr = sys.argv[1:8]
+want = {first: jf, main: jm  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -c core.hooksPath=/dev/null clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/p  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/verify-20261211T182511Z/deploy  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/verify-20261211T182511Z/deploy  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/verify-20261211T182511Z/deploy  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  iris         env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+from fractions import Fraction
+rows = [l.split() for l in sys.stdin.read().s  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  sbatch     --parsable --hold -A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -q debug -t 00:3  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   show job 990000001  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+jid, qos, tl, name = sys.argv[1:5]
+WHOLE = {"Command", "SubmitLine", "WorkDi  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   release 990000001  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  squeue     -j 990000001 --start -o %i %T %r %S  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PYTHONPATH=/opt/nersc/pymon}
+  console tail:
+    |       /pscratch 18944473764  21474836480 32212254720       - 7431402  10000000 11000000       -
+    | uid 112498 is using default block quota setting
+    | 990000001 records=1 JobName=ensvrfy_l5r Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+    | record parsed: JobId=990000001 TresPerNode=gres/gpu:4 JobState=PENDING Reason=JobHeldUser JobName=ensvrfy_l5r Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00 NumNodes=1-1
+    | squeue-start rc=0: [JOBID STATE REASON START_TIME]
+    | end=2026-12-11T18:25:28Z
+    | RELAYED tee_rc=0
+    | SUBMITTED ll5d-rerun=990000001 PW={ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z VDIR={ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z/verify-20261211T182511Z
+VERDICT COMPLETE (SUBMITTED printed, rc 0)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-l5r-bad-plan-sha sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 ll5d-rerun rerun ensemble-ll5d-rerun-20261211T200000Z 0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c90
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C STOP    [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C NOT-RUN [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C NOT-RUN [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C NOT-RUN [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C NOT-RUN [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C NOT-RUN [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C NOT-RUN [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S NOT-RUN [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S NOT-RUN [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S NOT-RUN [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S NOT-RUN [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S NOT-RUN || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S NOT-RUN id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S NOT-RUN [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S NOT-RUN print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S NOT-RUN st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S NOT-RUN "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S NOT-RUN sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S NOT-RUN nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S NOT-RUN [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S NOT-RUN || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S NOT-RUN [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S NOT-RUN wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S NOT-RUN [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S NOT-RUN mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S NOT-RUN || stop clone
+  GATE L247  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C NOT-RUN [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C NOT-RUN (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S NOT-RUN ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S NOT-RUN row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S NOT-RUN [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S NOT-RUN || stop "could not read the pscratch quota"
+  GATE L282  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C NOT-RUN cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S NOT-RUN sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S NOT-RUN n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S NOT-RUN [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S NOT-RUN [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S NOT-RUN [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S NOT-RUN [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S NOT-RUN [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S NOT-RUN [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S NOT-RUN || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S NOT-RUN [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S NOT-RUN "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S NOT-RUN JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S NOT-RUN scontrol release "$vj" || stop "release $vj"
+  C-NOT-RUN [95, 96, 97, 104, 105, 107, 108, 112, 113, 247, 249, 263, 264, 285, 287, 342]
+  console tail:
+    | STOP the plan sha256 is not 64 hex
+VERDICT FAIL@L102 (C gate refused: [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; })
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-l5r-wrong-class sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 ll5d-rerun universes ensemble-ll5d-rerun-20261211T200000Z 0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C PASS    [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C STOP    [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C NOT-RUN [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C NOT-RUN [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C NOT-RUN [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S NOT-RUN [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S NOT-RUN [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S NOT-RUN [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S NOT-RUN [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S NOT-RUN || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S NOT-RUN id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S NOT-RUN [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S NOT-RUN print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S NOT-RUN st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S NOT-RUN "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S NOT-RUN sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S NOT-RUN nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S NOT-RUN [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S NOT-RUN || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S NOT-RUN [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S NOT-RUN wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S NOT-RUN [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S NOT-RUN mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S NOT-RUN || stop clone
+  GATE L247  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C NOT-RUN [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C NOT-RUN (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S NOT-RUN ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S NOT-RUN row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S NOT-RUN [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S NOT-RUN || stop "could not read the pscratch quota"
+  GATE L282  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C NOT-RUN cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S NOT-RUN sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S NOT-RUN n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S NOT-RUN [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S NOT-RUN [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S NOT-RUN [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S NOT-RUN [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S NOT-RUN [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S NOT-RUN [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S NOT-RUN || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S NOT-RUN [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S NOT-RUN "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S NOT-RUN JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S NOT-RUN scontrol release "$vj" || stop "release $vj"
+  C-NOT-RUN [95, 96, 97, 108, 112, 113, 247, 249, 263, 264, 285, 287, 342]
+  console tail:
+    | STOP ll5d-rerun verifies set rerun only, not [universes]
+VERDICT FAIL@L107 (C gate refused: [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; })
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-l5r-arraysa-pw sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 ll5d-rerun rerun ensemble-arraysa-universes-20261211T033148Z 0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C PASS    [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C PASS    [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C STOP    [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C NOT-RUN [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C NOT-RUN [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S NOT-RUN [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S NOT-RUN [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S NOT-RUN [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S NOT-RUN [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S NOT-RUN || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S NOT-RUN id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S NOT-RUN [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S NOT-RUN [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S NOT-RUN print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S NOT-RUN st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S NOT-RUN "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S NOT-RUN sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S NOT-RUN nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S NOT-RUN [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S NOT-RUN || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S NOT-RUN [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S NOT-RUN wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S NOT-RUN [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S NOT-RUN mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S NOT-RUN || stop clone
+  GATE L247  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C NOT-RUN [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C NOT-RUN (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S NOT-RUN ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S NOT-RUN row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S NOT-RUN [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S NOT-RUN || stop "could not read the pscratch quota"
+  GATE L282  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C NOT-RUN cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S NOT-RUN sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S NOT-RUN n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S NOT-RUN [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S NOT-RUN [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S NOT-RUN [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S NOT-RUN [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S NOT-RUN [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S NOT-RUN [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S NOT-RUN || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S NOT-RUN [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S NOT-RUN "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S NOT-RUN JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S NOT-RUN scontrol release "$vj" || stop "release $vj"
+  C-NOT-RUN [95, 96, 97, 112, 113, 247, 249, 263, 264, 285, 287, 342]
+  console tail:
+    | STOP ensemble-arraysa-universes-20261211T033148Z is not an ensemble-ll5d-rerun-<UTC> PW
+VERDICT FAIL@L108 (C gate refused: [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC> PW"; exit 2; })
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-l5r-plan-mismatch sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 ll5d-rerun rerun ensemble-ll5d-rerun-20261211T200000Z 7fe418dc6277d3aa32f79db572568697cac5b8476dc4f68015a6e93407759936
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.3s rc 2
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C PASS    [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C PASS    [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C PASS    [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C NOT-RUN [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C NOT-RUN [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S PASS    [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S PASS    [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S PASS    [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S PASS    || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S PASS    id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S PASS    [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S PASS    [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S STOP    print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S NOT-RUN st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S NOT-RUN "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S NOT-RUN sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S NOT-RUN nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S NOT-RUN [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S NOT-RUN || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S NOT-RUN [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S NOT-RUN wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S NOT-RUN [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S NOT-RUN mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S NOT-RUN || stop clone
+  GATE L247  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C NOT-RUN [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C NOT-RUN (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S NOT-RUN ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S NOT-RUN row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S NOT-RUN [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S NOT-RUN || stop "could not read the pscratch quota"
+  GATE L282  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C NOT-RUN cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S NOT-RUN sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S NOT-RUN n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S NOT-RUN [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S NOT-RUN [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S NOT-RUN [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S NOT-RUN [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S NOT-RUN [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S NOT-RUN [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S NOT-RUN || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S NOT-RUN [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S NOT-RUN "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S NOT-RUN JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S NOT-RUN scontrol release "$vj" || stop "release $vj"
+  CALL PASSTHRU  pyl        -I -B -c import json, sys
+d = json.load(open(sys.argv[1]))
+ps = d["plan_summary"]
+n, m, k = ps["n_ta  env{PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [95, 96, 97, 112, 113, 247, 249, 263, 264, 285, 287, 342]
+  console tail:
+    | login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it)
+    | host=DN0a1f6423.SUNet start=2026-12-11T18:25:38Z M'=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 mode=ll5d-rerun class=rerun PW={ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z pid=3124
+    | Traceback (most recent call last):
+    |   File "<string>", line 9, in <module>
+    | AssertionError
+    | STOP the PW's preflight record is not a PASS of rerun (plan 7fe418dc6277d3aa32f79db572568697cac5b8476dc4f68015a6e93407759936) with a consistent plan_summary.n_tasks
+VERDICT FAIL@L148 (S gate refused: print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan $PSHA) with a consistent plan_summary.n_tasks"; ex)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-l5r-arrays-record sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 ll5d-rerun rerun ensemble-ll5d-rerun-20261211T200000Z 0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.2s rc 2
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C PASS    [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C PASS    [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C PASS    [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C NOT-RUN [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C NOT-RUN [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S PASS    [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S PASS    [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S PASS    [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S PASS    || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S PASS    id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S PASS    [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S PASS    [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S STOP    print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S NOT-RUN st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S NOT-RUN "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S NOT-RUN sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S NOT-RUN nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S NOT-RUN [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S NOT-RUN || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S NOT-RUN [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S NOT-RUN wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S NOT-RUN [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S NOT-RUN mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S NOT-RUN || stop clone
+  GATE L247  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C NOT-RUN [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C NOT-RUN (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S NOT-RUN ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S NOT-RUN row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S NOT-RUN [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S NOT-RUN || stop "could not read the pscratch quota"
+  GATE L282  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C NOT-RUN cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S NOT-RUN sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S NOT-RUN n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S NOT-RUN [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S NOT-RUN [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S NOT-RUN [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S NOT-RUN [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S NOT-RUN [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S NOT-RUN [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S NOT-RUN || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S NOT-RUN [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S NOT-RUN "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S NOT-RUN JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S NOT-RUN scontrol release "$vj" || stop "release $vj"
+  CALL PASSTHRU  pyl        -I -B -c import json, sys
+d = json.load(open(sys.argv[1]))
+ps = d["plan_summary"]
+n, m, k = ps["n_ta  env{PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [95, 96, 97, 112, 113, 247, 249, 263, 264, 285, 287, 342]
+  console tail:
+    | login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it)
+    | host=DN0a1f6423.SUNet start=2026-12-11T18:25:39Z M'=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 mode=ll5d-rerun class=rerun PW={ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z pid=3313
+    | Traceback (most recent call last):
+    |   File "<string>", line 8, in <module>
+    | AssertionError
+    | STOP the PW's preflight record is not a PASS of rerun (plan 0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900) with a consistent plan_summary.n_tasks
+VERDICT FAIL@L148 (S gate refused: print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan $PSHA) with a consistent plan_summary.n_tasks"; ex)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY verify-arrays-20261211 case=plant-l5r-arrays-jobnames sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 M=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 argv=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 ll5d-rerun rerun ensemble-ll5d-rerun-20261211T200000Z 0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh sha256 fc7e9387fe84fa36; bash 5.3 (/private/tmp/claude-501/s/570378796603/scratchpad/tc/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.4s rc 2
+  K0 PASS connect pins this login: SL_SHA=fc7e9387fe84fa36
+  rewrites {'/pscratch/': 1, '/global/': 1}
+  GATE L93   C PASS    || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <ma
+  GATE L95   C NOT-RUN [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exi
+  GATE L96   C NOT-RUN [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 
+  GATE L97   C NOT-RUN [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit
+  GATE L102  C PASS    [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+  GATE L104  C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+  GATE L105  C PASS    [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+  GATE L107  C PASS    [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  GATE L108  C PASS    [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC
+  GATE L112  C NOT-RUN [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED
+  GATE L113  C NOT-RUN [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-
+  GATE L117  S PASS    [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+  GATE L119  S PASS    [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+  GATE L123  S PASS    [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+  GATE L124  S PASS    [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+  GATE L129  S PASS    || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  GATE L130  S PASS    id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  GATE L131  S PASS    [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+  GATE L134  S PASS    [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json i
+  GATE L148  S PASS    print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan 
+  GATE L150  S PASS    st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exi
+  GATE L179  S STOP    "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs a
+  GATE L180  S NOT-RUN sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+  GATE L182  S NOT-RUN nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the 
+  GATE L183  S NOT-RUN [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+  GATE L184  S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+  GATE L186  S NOT-RUN || { echo "STOP could not read sacct's rows"; exit 2; }
+  GATE L187  S NOT-RUN [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+  GATE L191  S NOT-RUN [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  GATE L195  S NOT-RUN [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link 
+  GATE L197  S NOT-RUN got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  GATE L198  S NOT-RUN [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  GATE L208  S NOT-RUN wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+  GATE L211  S NOT-RUN chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+  GATE L216  S NOT-RUN [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  GATE L219  S NOT-RUN [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+  GATE L220  S NOT-RUN mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+  GATE L231  S NOT-RUN echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  GATE L232  S NOT-RUN echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  GATE L246  S NOT-RUN || stop clone
+  GATE L247  C NOT-RUN st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L249  C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+  GATE L263  C NOT-RUN [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run
+  GATE L264  C NOT-RUN (cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+  GATE L265  S NOT-RUN ir=$(iris 2>&1) || stop "iris failed"
+  GATE L266  S NOT-RUN row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; ech
+  GATE L277  S NOT-RUN [ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unr
+  GATE L278  S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L281  S NOT-RUN || stop "could not read the pscratch quota"
+  GATE L282  S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L283  S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L285  C NOT-RUN cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L287  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L291  S NOT-RUN sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  GATE L292  S NOT-RUN n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  GATE L295  S NOT-RUN [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  GATE L296  S NOT-RUN [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  GATE L297  S NOT-RUN [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  GATE L298  S NOT-RUN [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  GATE L299  S NOT-RUN [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  GATE L300  S NOT-RUN [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  GATE L339  S NOT-RUN || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+  GATE L342  C NOT-RUN [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+  GATE L344  S NOT-RUN [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+  GATE L346  S NOT-RUN "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
+  GATE L349  S NOT-RUN NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by ha
+  GATE L351  S NOT-RUN stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+  GATE L353  S NOT-RUN JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+  GATE L355  S NOT-RUN scontrol release "$vj" || stop "release $vj"
+  CALL PASSTHRU  pyl        -I -B -c import json, sys
+d = json.load(open(sys.argv[1]))
+ps = d["plan_summary"]
+n, m, k = ps["n_ta  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -n -P -X -j 990001001,990001002,990001003 -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import re, sys
+first, main, rep, nt, jf, jm, jr = sys.argv[1:8]
+want = {first: jf, main: jm  env{PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [95, 96, 97, 112, 113, 247, 249, 263, 264, 285, 287, 342]
+  console tail:
+    | login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it)
+    | host=DN0a1f6423.SUNet start=2026-12-11T18:25:41Z M'=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0 mode=ll5d-rerun class=rerun PW={ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261211T200000Z pid=3507
+    | PW preflight: PASS, n_tasks=2
+    | PW jobs: [990001001|ensll5d_rerun_first|COMPLETED;990001002_0|ensll5d_rerun_main|COMPLETED;990001002_1|ensll5d_rerun_main|COMPLETED;990001003_0|ensarra_rep_l5r|COMPLETED;990001003_1|ensarra_rep_l5r|CO
+    | Traceback (most recent call last):
+    |   File "<string>", line 13, in <module>
+    | AssertionError: row '990001003_0|ensarra_rep_l5r|COMPLETED': the name is not ensll5d_rerun_repeat
+    | STOP the PW's jobs are not all ended and accounted
+VERDICT FAIL@L179 (S gate refused: "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs are not all ended and accounted"; exit 2; })
+
+SUMMARY verify-arrays-20261211 sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0
+CASE verify             MET  expect COMPLETE             got COMPLETE             20.6s
+CASE second-reader      MET  expect COMPLETE             got COMPLETE             19.0s
+CASE locked-pw          MET  expect COMPLETE             got COMPLETE             17.7s
+CASE plant-slurm-env    MET  expect FAIL@L119            got FAIL@L119            0.0s
+CASE plant-debug-pw     MET  expect FAIL@L124            got FAIL@L124            0.0s
+CASE plant-unended      MET  expect FAIL@L179            got FAIL@L179            0.5s
+CASE plant-unsupported-class MET  expect FAIL@L112            got FAIL@L112            0.0s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             17.1s
+CASE plant-bad-usage    MET  expect FAIL@L93             got FAIL@L93             0.0s
+CASE plant-record-not-held MET  expect FAIL@L339            got FAIL@L339            17.0s
+CASE plant-sbatch-cluster-routed MET  expect FAIL@L349            got FAIL@L349            16.9s
+CASE plant-sbatch-not-an-id MET  expect FAIL@L351            got FAIL@L351            16.5s
+CASE ll5d-rerun         MET  expect COMPLETE             got COMPLETE             19.0s
+CASE plant-l5r-bad-plan-sha MET  expect FAIL@L102            got FAIL@L102            0.0s
+CASE plant-l5r-wrong-class MET  expect FAIL@L107            got FAIL@L107            0.0s
+CASE plant-l5r-arraysa-pw MET  expect FAIL@L108            got FAIL@L108            0.0s
+CASE plant-l5r-plan-mismatch MET  expect FAIL@L148            got FAIL@L148            0.3s
+CASE plant-l5r-arrays-record MET  expect FAIL@L148            got FAIL@L148            0.2s
+CASE plant-l5r-arrays-jobnames MET  expect FAIL@L179            got FAIL@L179            0.4s
+ALL-CASES PASS

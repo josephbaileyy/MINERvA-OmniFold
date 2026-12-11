@@ -150,6 +150,33 @@ Kit change: `repin_spec.py` now also refuses when a case value (call_checks, pla
 
 Binding: at #2061's merge M, repin_spec (expect UNCHANGED if the bytes match c0e28e54), then the VM all-cases, BEFORE cov2d fences re-smoke 3.
 
+## verify-arrays after #2064 (PRE-MERGE: PR head 19bb05f8, the ll5d-rerun mode)
+
+#2064 adds `--mode ll5d-rerun` (`bash -s <M'> ll5d-rerun rerun <PW name> <plan sha256>`); login_verify becomes fc7e9387. `repin_spec.py` carried 65 gate classes (all moved) and refused nine lines. They were classified by hand:
+
+- L93 C, the three-mode usage gate (was L85).
+- L102 C, the plan sha256 is 64 hex.
+- L107 C, the class is rerun.
+- L108 C, the PW name is ensemble-ll5d-rerun-<UTC>.
+- L148 S, the mode-aware preflight parse (was L122).
+- L179 S, the job rows under the mode's job names (was L153).
+
+plant-bad-usage moves to L93 and plant-unended to L179. The arrays-a positives list L102/L107/L108 as not run; the new positive lists the second-reader and arrays-a lines (L95–97, L112, L113).
+
+The new mode's paths have their own cases:
+
+- `ll5d-rerun` (COMPLETE): submits ensvrfy_l5r with `ll5d-rerun <plan sha256>` in sbatch's argv and publishes `SUBMITTED ll5d-rerun=`.
+- plant-l5r-bad-plan-sha (L102), plant-l5r-wrong-class (L107), plant-l5r-arraysa-pw (L108).
+- plant-l5r-plan-mismatch (L148: the GO's plan sha is not the record's).
+- plant-l5r-arrays-record (L148: an arrays-a record with a class field and no schema).
+- plant-l5r-arrays-jobnames (L179: a repeat row named ensarra_rep_l5r).
+
+Laptop at 19bb05f8: 19/19 MET, ALL-CASES PASS (`receipts/laptop-verify-19bb05f8.txt`). Totals C 18, S 49 + 2 NEG; none uncovered.
+
+**Real-input gap (R9).** No ll5d rerun has run (plan.json's sets are all null), so the ll5d-rerun preflight record and sacct rows are SYNTHETIC. They are built in `run_ll5d_launch.base_record`'s shape plus the `plan_summary`/`pass_all` its preflight pass adds (run_ll5d_launch.py:812, :889 at the PR head), with rows in ll5d_login.sh's job names (its L236, L253–266). The plan sha is plan.json's digest at the head. When the first real rerun preflight.json is fetched, replace the fixture with the fetch OUT's bytes (`from_fetch`) and rerun.
+
+Binding: at #2064's merge M, repin_spec (expect UNCHANGED if the bytes match 19bb05f8), then the VM all-cases.
+
 ## Read 9 (ens-build, 1121e7ab): how the kit closes B1, B3, M4, M5
 
 - **B1, a replay over a tree that is not M's.**
