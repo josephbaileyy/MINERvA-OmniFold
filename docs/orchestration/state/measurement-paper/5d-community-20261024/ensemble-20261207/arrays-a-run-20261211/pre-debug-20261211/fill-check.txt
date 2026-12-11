@@ -1,0 +1,2 @@
+fill_arrays_a_pins --check: OK
+rc=0

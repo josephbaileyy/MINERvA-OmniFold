@@ -84,7 +84,7 @@ cat > "$PW/bound.sha256" <<'SUMS'
 fc95f53459a5caafea4aa05a24a406535968e25b0bcca52567a38caf4caf3de5  2d-unfolding/uq/coverage_fixed_truth/score_coverage.py
 8912376ef2a6cfce8bed515cc945d9d5778cf5c838154a685435c3c7ce25416d  docs/orchestration/state/2d-closeout/c04-repair/products/minos_rescaled.npz
 3a50f502b5a425bc4d116245c36f79bbc279cbd876b87aa72bd0298b001b5031  docs/orchestration/state/2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt
-1fb715f47f04ac76ccfa7ab88f30f45c7e8c7955f234f862775527629cceeb30  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md
+d931bfd7991861e432d6ff02ea638e5ff25f7907fa9773cfc6054ec5c5900db2  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md
 daa668879b02ea9785b41ed28bd2b646dbe8f1f7ae2fe05ed99e79a347174015  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out
 57feafae2a3da77d2afb5346067859c12d1a552c0a695579941fb6f25cf8a2a7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_login.sh
 d592e92f792134e8cca37a3bdee92509af8965b7ed9947d092195254e71d13ce  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
