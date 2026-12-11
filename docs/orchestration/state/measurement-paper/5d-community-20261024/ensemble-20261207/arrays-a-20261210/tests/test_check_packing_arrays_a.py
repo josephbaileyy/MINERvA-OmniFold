@@ -118,6 +118,13 @@ class Binding(unittest.TestCase):
             self.assertTrue(cp.JOB.fullmatch(jn[k]), jn[k])
         self.assertIsNone(cp.JOB.fullmatch(jn["first"]))        # the first job launches no member
 
+    def test_the_start_tolerance_is_the_readmes(self):
+        """the package README states the packing check: a wave's steps start within 5 s; TOL_S is that number"""
+        import re as _re
+        readme = (Path(cp.__file__).resolve().parent / "README.md").read_text()
+        (row,) = [l for l in readme.splitlines() if l.startswith("| `check_packing_arrays_a.py` |")]
+        self.assertEqual(cp.TOL_S, int(_re.search(r"start within (\d+) s\b", row).group(1)))
+
     def test_the_bound_plan_is_the_committed_plan_and_roster(self):
         self.assertEqual(cp.bound_names(), (N, NAMES))
         self.assertEqual(cp.bound_plan({}), (16, 175, 11))

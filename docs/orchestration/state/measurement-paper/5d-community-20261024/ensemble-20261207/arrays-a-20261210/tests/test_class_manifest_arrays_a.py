@@ -184,6 +184,10 @@ class Hook(unittest.TestCase):
         self.refused()
 
     def test_the_table_and_plan_are_rehashed(self):
+        for what in ("table", "plan"):                  # a readable file at another sha refuses AT the re-hash
+            with self.subTest(what=what, bad="another sha"):
+                self.write("preflight/preflight.json", {**self.pre, what: {**self.pre[what], "sha256": "0" * 64}})
+                self.refused("is not a path at its sha256")
         for what in ("table", "plan"):
             for bad in ({**self.pre[what], "sha256": "0" * 64}, {**self.pre[what], "sha256": "x"}, None, "p",
                         {"path": str(self.t / "missing.json"), "sha256": "0" * 64}):

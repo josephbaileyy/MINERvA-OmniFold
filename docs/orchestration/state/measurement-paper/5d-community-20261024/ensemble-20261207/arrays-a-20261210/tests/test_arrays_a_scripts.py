@@ -1062,6 +1062,26 @@ exec /bin/date "$@"''')
         tab.write_text(tab.read_text().replace('"dtype": "float32"', '"dtype": "/pscratch/x/.tape/y"', 1))
         self.assertEqual(self.go(self.sha, t, "debug", M, CLS, "--check-only").returncode, 6)
 
+    def test_a_tape_line_in_a_bound_file_at_its_bound_sha_refuses(self):
+        """the tape scan itself, past the sha check: the table carries a .tape string, the login copy binds THAT sha,
+        and the launcher pins that login, so only the scan of the bound file can refuse (rc 6)"""
+        t = "ACK-COV2D-T1"
+        tab = self.d / "repo" / PKG / "tables" / TN
+        old = sha(tab.read_bytes())
+        tab.write_text(tab.read_text().replace('"dtype": "float32"', '"dtype": "/pscratch/x/.tape/y"', 1))
+        lg = self.pkg / "login_arrays_a.sh"
+        text = lg.read_text()
+        self.assertEqual(text.count(old), 1)
+        lg.write_text(text.replace(old, sha(tab.read_bytes())))
+        c = self.pkg / "connect_arrays_a.sh"
+        ct, n = re.subn(r"^SL_SHA=.*$", f"SL_SHA={sha(lg.read_bytes())}", c.read_text(), flags=re.M)
+        self.assertEqual(n, 1)
+        c.write_text(ct)
+        r = self.go(sha(c.read_bytes()), t, "debug", M, CLS, "--check-only")
+        self.assertEqual(r.returncode, 6, r.stdout + r.stderr)
+        self.assertIn(f"tables/{TN} names a .tape path", r.stdout)
+        self.assertFalse((self.d / "ssh.log").exists())
+
     def test_sends_the_pinned_scripts_with_the_pinned_commands(self):
         t = "ACK-COV2D-T1"
         for args, tail, script in (

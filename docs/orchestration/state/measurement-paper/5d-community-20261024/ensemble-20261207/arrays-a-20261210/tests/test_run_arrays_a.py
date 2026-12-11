@@ -838,6 +838,25 @@ class Plan(Base):
         self.refuses(call, "debug", contains="table")
         self.assertEqual(seen, [])
 
+    def test_a_table_or_plan_with_a_second_link_refuses_before_any_read(self):
+        """regular(): a table or plan with a second hard link resolves to the right path, yet is not a plain file of
+        its base (its bytes can change through the other name); it refuses before any read."""
+        call, seen = self.gates_world()
+        self.assertIsNotNone(call("debug", receipt=None))
+        tab = self.t / "ps" / "pw" / "tables" / ra.TABLE_NAME
+        os.link(tab, self.t / "table-2nd-link")
+        for which in ("debug", "first"):
+            with self.subTest(link="the table", which=which):
+                call, seen = self.gates_world()
+                self.refuses(call, which, contains="table")
+                self.assertEqual(seen, [])
+        (self.t / "table-2nd-link").unlink()
+        plan = self.W / ra.PKG / "plan.json"
+        os.link(plan, self.t / "plan-2nd-link")
+        call, seen = self.gates_world()
+        self.refuses(call, "main", contains="plan")
+        self.assertEqual(seen, [])
+
     def test_gates_take_only_this_pws_own_deploy(self):
         """a799b536 (read 3, #7): --wrapper resolves to <pw>/deploy/wrapper; --producer is <pw>/deploy/producer-<the
         table's producer commit>; both before any read."""
@@ -1176,6 +1195,16 @@ class Reads(Base):
         self.assertRegex(str(self.refuses(self.check, self.member(read_pins={str(link / "y"): "0" * 64}))), blind)
         self.table["table"]["cmd"].append(str(f))
         self.refuses(self.check, self.member(), contains=".tape")       # the frozen check_blinding sees it first
+
+    def test_a_relocation_key_naming_the_tape_refuses_by_the_frozen_rule(self):
+        """json_named excepts a relocation map's KEYS (recorded originals, never opened), so the driver's own scan
+        does not see them; run_pilot's frozen check_blinding reads every string of a committed JSON the cmd names,
+        keys included, so a key under the staged root's .tape still refuses, for a member and for the table step."""
+        tape = "/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape/x"
+        f = self.json_member("k/relocation.json", {"reference": {tape: "/staged/x.npz"}})
+        self.refuses(self.check, self.member(cmd=["{W}/e.py", str(f)]), contains="the blinding rule")
+        self.table["table"]["cmd"].append(str(f))
+        self.refuses(self.check, self.member(), contains="the blinding rule")
 
     def test_an_equals_form_option_does_not_hide_the_next_token(self):
         """9e168906 (read 4, #1): --argv-json=v consumes no next token, so a following *.json is still named."""
