@@ -389,6 +389,24 @@ class Fires(Base):
         m.write()
         self.assertFalse(m.read()["checks"]["IDENTITY column"]["fields"]["input_npz_sha256"])
 
+    def test_a_truth_shift_between_fine_cells_fails_its_fine_cells(self):
+        m = self.fresh(n=8_000, xtrue=True)
+        H = m.side_arrays["union_xtrue"].copy()
+        vol = ec.volume(UNION)
+        cell_of = r.reporting_map(DEFINITION, FINE)[r.union_parent(FINE, UNION)].reshape(H.shape)
+        parent = r.union_parent(FINE, UNION).reshape(H.shape)
+        hot = np.argwhere((H > 0) & (cell_of == 0))
+        a = tuple(hot[0])
+        b = next(tuple(x) for x in hot if parent[tuple(x)] != parent[a])
+        d = 1e-6 * H[a] * vol[a]
+        H[a] += d / vol[a]
+        H[b] -= d / vol[b]
+        m.side_arrays["union_xtrue"] = H
+        m.write()
+        rec = m.read(with_rows=False)
+        self.assertEqual(["FINE-CELLS xtrue side vs product"],
+                         sorted(k for k, c in rec["checks"].items() if not c["pass"]))
+
     def test_a_changed_product_breaks_the_link(self):
         m = self.fresh(n=2_000)
         m.keep_identity = True

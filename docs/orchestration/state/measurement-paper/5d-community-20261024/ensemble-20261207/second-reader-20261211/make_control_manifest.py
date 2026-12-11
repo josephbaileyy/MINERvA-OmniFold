@@ -1,12 +1,15 @@
-"""The second reader's positive control on real data: a manifest of the pilot-c submit's 8 main-pass attempts, built
+"""The second reader's positive control on real data: manifests of the pilot-c submit's 8 main-pass attempts, built
 only from the committed fetch receipt (``pilot-c-run-20261209/submit-fetch-20261210T093229Z/s.out``), whose sha256
-listing gives every product, side file and column with its digest.
+listing gives every product, side file, column, done marker and run record with its digest.
 
 It writes the ``ensemble-class-manifest/2`` form that second_reader.py reads, one per kind: control-manifest-A.tsv
-(the 5 data attempts, with columns) and control-manifest-B.tsv (the 3 capture attempts, side-only). The columns the reader does not use
-(reference, done, attempt, rejected_attempts, rerun) are ``-``: this is a control manifest for the reader, not a class
-manifest for the class verifier. It also writes the fetch list: every file the reader will open (the manifest's files
-and the one table), with its sha256, relative to the pass root.
+(the 5 data attempts, with columns) and control-manifest-B.tsv (the 3 capture attempts, side-only). Each (B) row names
+its done marker, which the reader follows to the run record for the writer's attested C-UNION (b). The columns the
+reader does not use (reference, attempt, rejected_attempts, rerun, and done for (A)) are ``-``: these are control
+manifests for the reader, not class manifests for the class verifier.
+
+It also writes the fetch list: every file the reader will open (the manifests' files, the (B) run records and the one
+table), with its sha256, relative to the pass root.
 
     python3 -I -B make_control_manifest.py RECEIPT OUT_DIR
 """
@@ -50,7 +53,15 @@ def rows(files: dict) -> tuple[dict, dict]:
         has_column = column in files
         if has_column != (base != f"{a}/"):
             raise SystemExit(f"{a}: a column {'without' if has_column else 'missing for'} a data member")
-        cells = [a, "-", "-", "-", product, files[product], sides[0], files[sides[0]],
+        done = "-"
+        if not has_column:          # (B): the done marker and its run record carry the writer's C-UNION (b) verdict
+            dones = [k for k in files if k.startswith(f"{a}/RUN-") and k.endswith(".done") and k.count("/") == 1]
+            records = [k for k in files if k.startswith(f"{a}/ensemble-union/RUN-") and k.endswith(".json")]
+            if len(dones) != 1 or len(records) != 1:
+                raise SystemExit(f"{a}: {len(dones)} done markers and {len(records)} run records")
+            done = dones[0]
+            fetch.update({done: files[done], records[0]: files[records[0]]})
+        cells = [a, "-", done, files[done] if done != "-" else "-", product, files[product], sides[0], files[sides[0]],
                  column if has_column else "-", files[column] if has_column else "-", "-", "-", "-"]
         lines["A" if has_column else "B"].append("\t".join(cells))
         fetch.update({product: files[product], sides[0]: files[sides[0]]})

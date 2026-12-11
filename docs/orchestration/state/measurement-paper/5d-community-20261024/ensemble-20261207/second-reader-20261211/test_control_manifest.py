@@ -20,7 +20,7 @@ class ControlManifest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = subprocess.run([sys.executable, "-I", "-B", str(HERE / "make_control_manifest.py"), str(RECEIPT), d],
                                capture_output=True, text=True)
-            self.assertEqual((0, "5 A + 3 B members, 22 files\n"), (p.returncode, p.stdout))
+            self.assertEqual((0, "5 A + 3 B members, 28 files\n"), (p.returncode, p.stdout))
             for name in ("control-manifest-A.tsv", "control-manifest-B.tsv", "control-fetch.sha256"):
                 self.assertEqual((HERE / name).read_bytes(), (Path(d) / name).read_bytes(), name)
 
@@ -35,7 +35,32 @@ class ControlManifest(unittest.TestCase):
                 if row[k] != "-":
                     self.assertEqual(fetch[row[k]], row[f"{k}_sha256"])
         self.assertIn("table/of_inputs_5d.table.npz", fetch)
-        self.assertEqual(22, len(fetch))
+        for row in rows_b:
+            self.assertEqual(fetch[row["done"]], row["done_sha256"])
+            self.assertEqual(1, sum(k.startswith(row["member"] + "/ensemble-union/RUN-") for k in fetch))
+        self.assertEqual(28, len(fetch))
+
+
+class FetchScript(unittest.TestCase):
+    def test_its_pins_are_the_committed_files(self):
+        import hashlib
+        import re
+        text = (HERE / "fetch_control.sh").read_text()
+        for name, f in (("LIST", "control-fetch.sha256"), ("MAN_A", "control-manifest-A.tsv"),
+                        ("MAN_B", "control-manifest-B.tsv"), ("READER", "second_reader.py")):
+            pin = re.search(rf"^{name}_SHA=([0-9a-f]{{64}})$", text, re.M)
+            self.assertIsNotNone(pin, name)
+            self.assertEqual(hashlib.sha256((HERE / f).read_bytes()).hexdigest(), pin.group(1), f)
+
+    def test_it_counts_the_list(self):
+        text = (HERE / "fetch_control.sh").read_text()
+        n = len((HERE / "control-fetch.sha256").read_text().splitlines())
+        self.assertIn(f"\nN_FILES={n}\n", text)
+
+    def test_check_only_refuses_without_the_go_sha(self):
+        p = subprocess.run(["/bin/bash", str(HERE / "fetch_control.sh"), "0" * 64, "tok", "--check-only"],
+                           capture_output=True, text=True)
+        self.assertEqual((2, "REFUSED: this file is not the GO's " + "0" * 64 + "\n"), (p.returncode, p.stdout))
 
 
 if __name__ == "__main__":

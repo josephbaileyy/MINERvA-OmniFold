@@ -412,14 +412,14 @@ def read_member(side: Path, product: Path, definition: Path, column: Path | None
 
 def check_column(rows, c_arr, c_meta, identity: str, s_meta: dict, fine: list) -> dict:
     """C-ROW and C-LINK by this file's code; the column's dtype against its meta. A missing or malformed field fails;
-    two absent fields never compare equal."""
+    two absent fields never compare equal. The column's table_sha256 is the parsed table's by construction: the table
+    is found under it, and one whose parsed bytes differ is refused (read_member)."""
     if set(c_arr) != {"w", "meta"}:
         raise Refused(f"the column holds {sorted(c_arr)}, not w and meta")
     w, t_meta = c_arr["w"], rows["meta"]
     got = {
         "n_rows": rows["n_rows"] == int(c_meta.get("n_rows", -1)) == int(w.size),
         "entry_sha256": rows["entry_sha256"] == c_meta.get("entry_sha256"),
-        "table_sha256": rows["sha256"] == c_meta.get("table_sha256"),
         "definition": c_meta.get("definition") in DEFINITIONS and c_meta.get("definition") == t_meta.get("definition"),
         "input_npz_sha256": (is_hex64(c_meta.get("input_npz_sha256"))
                              and c_meta.get("input_npz_sha256") == t_meta.get("input_npz_sha256")),

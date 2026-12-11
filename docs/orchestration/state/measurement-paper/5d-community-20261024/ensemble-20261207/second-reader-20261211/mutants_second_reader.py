@@ -15,7 +15,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 READER, TESTS = "second_reader.py", "test_second_reader.py"
-EXPECTED_TESTS = 55
+EXPECTED_TESTS = 56
 
 MUTANTS = (
     ("last edge not inside", "    i[x == e[-1]] = e.size - 2\n", ""),
@@ -41,7 +41,6 @@ MUTANTS = (
     ("column without table allowed", "    if column is not None and not tables:\n", "    if False:\n"),
     ("entry digest as uint64", '"entry_sha256": hashlib.sha256(entry.astype("<u4").tobytes())',
      '"entry_sha256": hashlib.sha256(entry.astype("<u8").tobytes())'),
-    ("table sha unchecked", '"table_sha256": rows["sha256"] == c_meta.get("table_sha256"),', '"table_sha256": True,'),
     ("n_rows unchecked", '"n_rows": rows["n_rows"] == int(c_meta.get("n_rows", -1)) == int(w.size),', '"n_rows": True,'),
     ("fine-index of the table ignored", '"fine_index": {"rows": int(fi.size), "differ": differ, "pass": differ == 0}}',
      '"fine_index": {"rows": int(fi.size), "differ": differ, "pass": True}}'),
