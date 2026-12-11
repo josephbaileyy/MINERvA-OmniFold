@@ -52,7 +52,7 @@ class TestLstat(unittest.TestCase):
 
     def test_the_kept_file_is_never_opened(self):
         """read rr0-2 (MINOR): an open of the npz fails this test on any mount (the atime test alone passes on noatime)"""
-        import builtins, contextlib, io, unittest.mock
+        import builtins, contextlib, io, unittest.mock  # io.open too: pathlib's read_bytes calls it (read rr0-3)
         sys.path.insert(0, str(HERE))
         import eavail139_lstat as lst
         seen = []
@@ -64,7 +64,7 @@ class TestLstat(unittest.TestCase):
             seen.append(os.fspath(f))
             return real_os_open(f, *a, **k)
         with unittest.mock.patch.object(builtins, "open", spy_open), unittest.mock.patch.object(os, "open", spy_os_open), \
-                contextlib.redirect_stdout(io.StringIO()):
+                unittest.mock.patch.object(io, "open", spy_open), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(lst.main(["--path", str(self.npz), "--out", str(self.before)]), 0)
             self.assertEqual(lst.main(["--path", str(self.npz), "--out", str(self.after), "--before", str(self.before)]), 0)
         self.assertNotIn(str(self.npz), seen)

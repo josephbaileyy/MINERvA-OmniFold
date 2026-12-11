@@ -1151,12 +1151,15 @@ records are in `reads/release-read-{1,2,3,4}/`.
   - The after step `consumes` the before step, so the driver re-hashes the before receipt and checks that it names the
     npz. The tool then opens the receipt with O_NOFOLLOW, refuses a baseline of another path, and compares ino, dev,
     size, mtime_ns, ctime_ns, mode and nlink. It exits 3 on any difference: a STOP.
-  - Neither receipt's directory may hold a link (read rr0-1).
+  - Neither receipt's directory may hold a link when the tool checks it (read rr0-1). O_NOFOLLOW guards the final
+    component of each receipt path. A swap of `out/` for a link after that check is in the residual below.
   - **Residual, for the director (read rr0-2, MAJOR partly closed):** the driver re-hashes the before receipt
     immediately before the after step, and the tool then reopens it. A same-account process that swaps a same-path
     receipt into this job's own `out/` in that interval could supply a false baseline. This is the driver's existing
     `consumes` contract (the patch step's receipts have the same shape). Closing it in-job would change the driver,
-    which every phase pins.
+    which every phase pins. The same applies to a swap of the fresh, mode-0700 `out/` directory for a link between
+    the tool's directory check and its receipt open. Both need a concurrent same-account writer inside this job's own
+    root while the job runs. Read rr0-3 recommends the director accept them explicitly in the GO.
   - atime is recorded but not compared, since the check and ratio steps open the file.
   - Both receipts are fetched (`lstat-before-<E>.json`, `lstat-after-<E>.json`).
   - Step 9's pin covers the file's content; the lstat covers its metadata.
@@ -1178,12 +1181,16 @@ records are in `reads/release-read-{1,2,3,4}/`.
   - `release_cfg` takes a mode, so its root and closure lines read `job_root(mode)` and `ROOTS[mode]`;
   - `release_cfg_ok` takes a phase;
   - the fill's s8 line names rerun.
-  320 of the 322 mutant anchors still match unchanged. The two on the s8 line are re-anchored and re-run (read rr0-1
-  corrected the "byte-identical source" claim).
+  305 of the 307 mutants that existed before the rerun keep their anchors unchanged. The two on the s8 line are
+  re-anchored and re-run (read rr0-1 corrected the "byte-identical source" claim).
 - **Tests:**
-  - `test_fill_b2.py` TestRerun (14) and TestMakeRerun (4);
-  - `test_lstat_b2.py` (14), including an open-spy test that fails on any open of the npz, whatever the mount's atime
-    mode;
+  - `test_fill_b2.py` TestRerun (13) and TestMakeRerun (4);
+  - `test_lstat_b2.py` (14), including an open-spy test (builtins.open, io.open, os.open) that fails on an open of the
+    npz, whatever the mount's atime mode;
+  - not re-tested here: the driver's STOP when a tool step exits non-zero (no later step runs, no `RESULT ok`). That is
+    the driver's own contract for every tool step, unchanged, and its suite covers it
+    (`test_a_non_zero_tool_exit_stops_even_with_good_json`; mutant TOOL_RC_OFF). Read rr0-3 confirmed it in memory for
+    both lstat steps.
   - TestProbeImports, which holds the lstat tool's probe list to its own imports.
 - **Mutants:**
   - 23 new: fill 8, make 5, lstat 10;
@@ -1192,7 +1199,9 @@ records are in `reads/release-read-{1,2,3,4}/`.
   - receipts in `receipts/rerun-mutants-20261211/`.
 - **Reads** (`reads/rerun-read-{1,2,...}/`, MEDIUM, scoped to the diff):
   - read 1 (codex-school): REVISE, 2 MAJOR, fixed;
-  - read 2 (codex-school2; codex-school was out of credits): REVISE, with the partial closures fixed except the
-    residual above.
+  - read 2 (codex-school2; codex-school was out of credits): REVISE. The release-row check and the no-read test were
+    fixed. The receipt reopen race is the residual above;
+  - read 3 (codex-school2): REVISE on the doc only, with no new runtime defect. The counts were corrected, the `out/`
+    swap was added to the residual, the spy now covers io.open, and the STOP coverage is stated.
 - **Before the submit:** a MEDIUM read scoped to this diff, PR:head, cov2d's re-fence at the new M, a window token,
   and a director GO naming the sha.
