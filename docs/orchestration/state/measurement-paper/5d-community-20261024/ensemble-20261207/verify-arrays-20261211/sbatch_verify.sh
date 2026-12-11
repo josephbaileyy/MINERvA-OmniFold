@@ -16,7 +16,7 @@ stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }
 echo "host=$(hostname) node=$SLURMD_NODENAME job=$SLURM_JOB_ID class=$CLS start=$(date -u +%FT%TZ)"
 [ "$#" -eq 4 ] || stop "usage: <PW> <M'> <class> <VDIR>"
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M' is not 40 hex"
-[[ $CLS =~ ^[a-z][a-z0-9_]*$ ]] || stop "the class is not a plain name"
+[[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || stop "the class is not a plain name"
 [[ $PW == /pscratch/sd/j/josephrb/ensemble-arraysa-$CLS-* ]] || stop "$PW is not an ensemble-arraysa-$CLS PW"
 [[ $VDIR =~ ^$PW/verify-[0-9]{8}T[0-9]{6}Z$ ]] && [ -d "$VDIR" ] && [ ! -L "$VDIR" ] || stop "$VDIR is not a verify-<UTC> dir of $PW"
 name=${PW##*/}
@@ -31,11 +31,11 @@ h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status
 echo "clone head=$h porcelain=[$st]"
 [ "$h" = "$M" ] && [ -z "$st" ] || stop "the clone is not clean at M'"
 (cd "$W" && sha256sum -c --quiet "$VDIR/bound.sha256") || stop "bound blobs differ"
+cd "$VDIR" || stop "cd $VDIR"           # before any python runs
 v=$("$PY" -I -B -c 'import sys, numpy; print("%d.%d %s" % (sys.version_info[0], sys.version_info[1], numpy.__version__))') \
   || stop "python or numpy failed"
 echo "python $PY: $v"
 [[ $v == "3.11 "* ]] || stop "python is not 3.11"
-cd "$VDIR" || stop "cd $VDIR"
 "$PY" -I -B "$W/$PKG/verify_guard.py" --pw "$PW" --class "$CLS" --vdir "$VDIR"
 rc=$?
 echo "guard rc=$rc end=$(date -u +%FT%TZ)"

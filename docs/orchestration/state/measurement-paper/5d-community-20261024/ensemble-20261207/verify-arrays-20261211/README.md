@@ -62,43 +62,68 @@ After any edit:
 
 ## Write confinement (`verify_guard.py`)
 
-1. The guard refuses a debug PW. It also refuses a VDIR that is not `verify-<UTC>` directly inside the PW, or whose
-   `out/` already exists. It then makes `VDIR/out` itself, exclusively.
-2. It takes a census of the PW, skipping VDIR. Each entry is read with `lstat` and recorded as relpath, type, size,
-   mtime_ns, inode and mode.
-3. It installs `sys.addaudithook`. From then on, any `open` for writing (a mode with w, a, x or +, or flags with
-   O_WRONLY, O_RDWR, O_CREAT, O_TRUNC or O_APPEND) is refused unless its realpath is at or under `VDIR/out`. The same
-   holds for `os.open` (numpy's `save` and `tofile` go through it) and for `os.remove`, `rename`, `rmdir`, `mkdir`,
-   `chmod`, `chown`, `utime`, `truncate`, `symlink`, `link` and `shutil.rmtree`. A descriptor path and any explicit
-   `dir_fd` are refused outright. Each refusal raises PermissionError and is recorded.
-4. It runs `class_manifest_arrays_a.main`. The printed verifier argv must equal the one the guard computes, exactly.
-   It then runs `ensemble_class_verify.main` on it.
-5. It takes the census again and writes `out/guard.json` (exclusive).
+The guard's docstring is the full specification. In short:
 
-Exit: **0** both callees returned 0, nothing was blocked, and the census is unchanged; **2** refused (including a
-callee refusal or an argv mismatch); **3** the verifier reported INCOMPLETE or FAIL; **4** a write was blocked; **5**
-the census changed. When several apply, the highest wins. Outputs: `out/class-manifest.tsv`, `out/class-repeats.tsv`,
+1. **Refusals.** The guard refuses a debug PW, a PW or VDIR given as a symlink, a VDIR that is not `verify-<UTC>`
+   directly inside the PW, and an existing `out/`. It closes every inherited descriptor above 2.
+2. **Census.** It takes a census of the PW: the root and every entry except VDIR, read with `lstat`. Each row holds
+   type, size, mtime, **ctime**, inode, mode, uid, gid and link count. A scan error is fatal. ctime cannot be set from
+   user space, so any write, chmod, link or xattr change to an entry shows, even if mtime is restored.
+3. **Hook.** It installs `sys.addaudithook` before the callees, or numpy, are imported. A write is allowed only when
+   the path is absolute and its directory entry is at or under `VDIR/out`. The entry is the resolved parent plus the
+   final name, so a symlink is judged as itself, not by its target. A write-mode open of a symlink, or of a file with
+   more than one link, is refused. The covered events are `open` and `os.open` (any write mode or flag), `remove`,
+   `rename`/`replace`, `rmdir`, `mkdir`, `chmod`, `chown`, `utime`, `truncate`, `symlink`, `link` and
+   `shutil.rmtree`. Refused outright:
+   - a descriptor path, or an explicit `dir_fd`;
+   - xattr changes;
+   - process launch (the verifier's `ensemble_common` calls reach no `subprocess`; checked on its call graph);
+   - `ctypes` once the callees are loaded. numpy's import calls `ctypes.dlopen(None)`; ctypes events during the import
+     are allowed and listed in `guard.json` (`load_events_allowed`).
+4. **Callees.** The guard makes `out/` and runs class_manifest. It then hashes `out/class-manifest.tsv` and
+   `out/class-repeats.tsv` itself and builds the verifier argv from those fixed names. class_manifest's printed JSON
+   line and command must match it exactly. Then it runs the verifier. A callee exception, `SystemExit` included, is
+   recorded as a refusal, and the guard still takes the second census.
+5. **Record.** It takes the census again and writes `out/guard.json` (exclusive). Only then does it print the verdict
+   line.
+
+Exit: **0** both callees returned 0, nothing was blocked, the census is unchanged, and `guard.json` was written;
+**2** refused (including a callee refusal or exception, an argv mismatch, or `guard.json` not written); **3** the
+verifier reported INCOMPLETE or FAIL; **4** a refused event was attempted and blocked; **5** the census changed or
+could not complete. When several apply, the highest wins. Outputs: `out/class-manifest.tsv`, `out/class-repeats.tsv`,
 `out/class-verify.json` and `out/guard.json`.
 
-**Limits.** A Python audit hook sees only writes made through Python's own layer. A C extension calling `fopen` or
-`write(2)` directly is not seen. Neither callee does that: class_manifest uses `Path.open("x")`, and the verifier
-uses `open(report, "x")` and `os.unlink` of its own report. The census is the backstop for any route: a product
-created, deleted, renamed, resized, touched or re-moded shows up as a STOP (exit 5). A same-size rewrite that also
-restores mtime would not show up, and only C code could do one unseen by the hook.
+**Limits.** This is confinement inside a cooperating process, not an OS sandbox. The callees are this repo's own
+reviewed code, and the hook turns any write attempt they make into evidence and a refusal. The hook cannot see:
+
+- `os.mkfifo` and `os.mknod`, which CPython 3.11 does not audit;
+- C code that writes through `write(2)` or a descriptor opened before the hook. None is inherited: descriptors above
+  2 are closed.
+
+The census is the backstop for every such route. Anything created, deleted, renamed, resized, rewritten, re-moded or
+relinked in the PW changes a row (ctime included), and the result is exit 5. A write outside the PW and outside VDIR
+by unaudited C code is not covered by either check. Neither callee contains such code, and an OS-level read-only
+view (Landlock, or a read-only bind mount) is not available to a batch job here without new tooling. The job's numpy
+version probe (`sbatch_verify.sh`) runs before the guard's first census, from inside VDIR, and only imports numpy.
 
 ## Gates before the one sbatch (`login_verify.sh`)
 
-1. The arguments are checked. `ENS_DRY_RUN` and Slurm input variables must be absent.
+1. The arguments are checked. `ENS_DRY_RUN`, Slurm input variables, `SLURM_CLUSTERS` and `SLURM_CONF` must be
+   absent. `GIT_*` variables are unset before the clone.
 2. The PW is `$P/ensemble-arraysa-<class>-<UTC>`: a real directory, not a debug PW. Its `first`, `main` and
-   `repeat` jobs (from its `*.jobid`) have **all ended** in sacct.
+   `repeat` jobs (three distinct ids, from plain `*.jobid` files) have **all ended** in sacct. Every row must belong
+   to one of the three ids and carry that job's name (`ensarra_{first,main,rep}_<tag>`). Each id must have rows, no
+   row may be a pending range, and main and repeat must show the same task indexes.
 3. No `ensvrfy*` job is queued, and no `cov2d*` job is unended.
 4. The new `VDIR=<PW>/verify-<UTC>` is made exclusively. From here on, every write is under it.
 5. A fresh clone at M' goes into `VDIR/deploy/wrapper`. It must be clean, and `sha256sum -c` of the BOUND block must
    pass.
 6. iris: 0.5 node-h must be at most half the m3246_g balance. pscratch headroom must be at least 4 GiB.
-7. A private 0500 copy of the bound job script is submitted: `-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive
-   --no-requeue -q debug -t 00:30:00 -J ensvrfy_<tag>`, logging to `VDIR/job-%j.out`. It is read back as one record
-   with the right name, account, QOS, time limit and one node, and not an array.
+7. A private 0500 copy of the bound job script is submitted **held**: `--hold -A m3246_g -C gpu --gpus-per-node=4
+   -N 1 --exclusive --no-requeue -q debug -t 00:30:00 -J ensvrfy_<tag>`, logging to `VDIR/job-%j.out`. sbatch must
+   print a bare job id; a cluster suffix stops. The job is read back as one record: the right name, account, QOS and
+   time limit, one node, not an array, `TresPerNode=gres/gpu:4` (the form the arrays-a receipts show), and PENDING
+   held. Only then is it released.
 
 SUBMITTED is published last, through arrays-a's `publish`. Any exit before then cancels the job.
 
@@ -114,6 +139,33 @@ a cov2d window. The job family `ensvrfy*` is new: cov2d notifies the fenced lane
 Commit the OUT unread (`git add -f`, because `*.out` is gitignored), then read it. A failed verification gets
 evidence first, never a rerun into the same VDIR: the guard refuses an existing `out/`, and each verify makes a new
 VDIR.
+
+## Read 1 (codex-school gpt-6.2-sol, high, at 34bc17b3): NOT GO-READY. Dispositions
+
+Fixed in this package:
+- the guard: entry-based checks (symlinks judged as themselves, hard-linked targets refused, relative write paths
+  refused); the hook installed before the imports; process launch, xattr and post-import ctypes refused;
+  descriptors closed; a fail-closed census with ctime, uid, gid, nlink and the root; argv built from fixed names and
+  independently hashed; callee exceptions contained, the second census always taken, and the verdict printed after
+  guard.json;
+- the login: the strict three-job sacct gate; the held submit with a GPU read-back; `SLURM_CLUSTERS`/`SLURM_CONF`
+  refused; `GIT_*` unset;
+- `ensemble_common.py` bound; the blinding scan covers every bound row and single-quoted literals;
+- the pins computed on raw bytes, with CR refused;
+- the class regex widened (`C_seed`-style names);
+- the fetch: newline names refused, I/O errors told apart from policy skips, the `cat` status checked, non-regular
+  entries listed.
+
+Inherited from arrays-a unchanged (that launcher passed six reads and ran in production). Listed for the director:
+- **The GO tuple.** The launcher binds its own sha256 and the cov2d token, not the M', class or PW arguments. The
+  operator copies those from the GO verbatim, as with arrays-a.
+- **Fetch time-of-check to time-of-use.** `plain()` checks a path, then `sha256sum` and `cat` open it again. VDIR is
+  written only by this package's own job, which has ended by fetch time.
+- **Blinding of record-driven paths.** class_manifest opens table and plan paths named by the PW's own records
+  without a runtime `.tape` check. Those records were written by the bound arrays-a code at M. A runtime check is an
+  arrays-a change.
+- **Concurrent invocations.** Two concurrent invocations are excluded by the queue gate (no `ensvrfy*` job) and by
+  cov2d's one-connect-per-token window, not by a unique run id.
 
 ## Tests
 

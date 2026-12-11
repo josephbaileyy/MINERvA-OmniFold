@@ -5,13 +5,15 @@
 # carried over, with the job set reduced to one debug-QOS job. In order, each refusing with STOP before any sbatch:
 #   1. the arguments; ENS_DRY_RUN and Slurm input variables are not in the environment;
 #   2. the PW: $P/ensemble-arraysa-<class>-<UTC>, a directory, not a symlink, production (no ENS-DEBUG-PW.json), whose
-#      three jobs (first.jobid, main.jobid, repeat.jobid) have all ENDED in sacct: a class is verified after its END;
+#      three jobs (three distinct ids from plain first/main/repeat.jobid) have all ENDED and are all accounted in
+#      sacct (names, no pending range, main and repeat on the same tasks): a class is verified after its END;
 #   3. no ensvrfy job is queued and no cov2d job is unended;
 #   4. VDIR = PW/verify-<UTC>, made NEW (exclusive mkdir): the only place anything is written;
 #   5. a fresh clone at M' into VDIR/deploy/wrapper, clean, and the bound blobs (the BOUND block);
 #   6. iris: this job's node-h within half the m3246_g balance (exact); pscratch headroom for the clone;
-#   7. sbatch of a PRIVATE copy of the bound job script: m3246_g, one GPU node, QOS debug, TL 00:30:00 (README,
-#      "Account"), read back (ONE record, name, account, QOS, time limit, one node, not an array).
+#   7. sbatch --hold of a PRIVATE copy of the bound job script: m3246_g, one GPU node, QOS debug, TL 00:30:00
+#      (README, "Account"), read back (ONE record, name, account, QOS, time limit, one node, not an array,
+#      gres/gpu:4, held), then released.
 # SUBMITTED is published LAST (arrays-a's publish: the tee drained, then the line written straight to the connection,
 # its status checked, DONE at once). Any way out before DONE cancels the job. Writes only under VDIR.
 # Not under set -u.
@@ -63,11 +65,11 @@ trap 'trap "" PIPE; exec >> "${CLOG:-/dev/null}" 2>&1; echo "SIGPIPE: the consol
 trap '[ -n "$DONE" ] || cancel_all' EXIT
 [ "$MODE" = verify ] && [ "$#" -eq 4 ] || { echo "STOP usage: <M'> verify <class> <PW name>"; exit 2; }
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
-[[ $CLS =~ ^[a-z][a-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+[[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
 [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-<UTC> PW"; exit 2; }
-TAG=${CLS:0:3}
+TAG=${CLS:0:3}; TAG=${TAG,,}     # the arrays-a jobs use the same three-letter tag
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
-bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) bad="$bad $v" ;; esac; done
+bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID|SLURM_CLUSTERS|SLURM_CONF) bad="$bad $v" ;; esac; done
 [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
 for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do
   [ -z "${!v+x}" ] || echo "login env: $v=[${!v}] (the job unsets it)"; done
@@ -76,14 +78,37 @@ PW=$P/$PWN
 [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M'=$M mode=$MODE class=$CLS PW=$PW pid=$$"
 ids=()
-for f in first main repeat; do
-  id=$(cat "$PW/$f.jobid" 2>/dev/null); [[ $id =~ ^[0-9]+$ ]] || { echo "STOP no $f.jobid in $PW"; exit 2; }; ids+=("$id")
+for f in first main repeat; do                      # plain files only; three distinct ids
+  [ -f "$PW/$f.jobid" ] && [ ! -L "$PW/$f.jobid" ] || { echo "STOP no plain $f.jobid in $PW"; exit 2; }
+  id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
 done
 st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
 echo "PW jobs: [${st//$'\n'/;}]"
-live=$(awk -F'|' 'NF && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$st") \
-  || { echo "STOP could not read sacct's rows"; exit 2; }
-[ -n "$st" ] && [ -z "$live" ] || { echo "STOP the PW's jobs have not all ended: [${live//$'\n'/;}]"; exit 2; }
+# Every row belongs to one of the three ids and has its job's name; each id has rows; no row is a pending range
+# ("_[...]") or unended; main and repeat (aftercorr) ran the same task indexes.
+"$PYL" -I -B -c 'import re, sys
+first, main, rep, tag = sys.argv[1:5]
+want = {first: "ensarra_first_" + tag, main: "ensarra_main_" + tag, rep: "ensarra_rep_" + tag}
+END = re.compile(r"(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)\b")
+assert len(want) == 3, "the three job ids are not distinct"
+seen, tasks = {k: 0 for k in want}, {main: set(), rep: set()}
+for line in sys.stdin.read().splitlines():
+    if not line.strip():
+        continue
+    jid, name, state = line.split("|")
+    m = re.fullmatch(r"(\d+)(?:_(\d+))?", jid)
+    assert m and m.group(1) in want, f"row {line!r} is not one of the PW jobs, or is a pending range"
+    assert name == want[m.group(1)], f"row {line!r}: the name is not {want[m.group(1)]}"
+    assert END.match(state), f"row {line!r} has not ended"
+    seen[m.group(1)] += 1
+    if m.group(1) in tasks:
+        assert m.group(2) is not None, f"row {line!r}: an array job without a task index"
+        tasks[m.group(1)].add(int(m.group(2)))
+assert all(seen.values()), f"no sacct rows for {[k for k, v in seen.items() if not v]}"
+assert tasks[main] == tasks[rep], f"main tasks {sorted(tasks[main])} != repeat tasks {sorted(tasks[rep])}"
+print(f"PW jobs ended: first 1, main {len(tasks[main])} tasks, repeat {len(tasks[rep])} tasks")' \
+  "${ids[0]}" "${ids[1]}" "${ids[2]}" "$TAG" <<< "$st" || { echo "STOP the PW's jobs are not all ended and accounted"; exit 2; }
 sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
 nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the queued jobs"; exit 2; }
@@ -118,6 +143,7 @@ finish() {
 }
 echo "VDIR=$VDIR"
 W=$VDIR/deploy/wrapper
+for v in $(compgen -e); do case "$v" in GIT_*) echo "login env: $v unset before the clone"; unset "$v" ;; esac; done
 git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
 st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"
 echo "clone porcelain=[$st] head=$h"
@@ -126,9 +152,10 @@ echo "clone porcelain=[$st] head=$h"
 cat > "$VDIR/bound.sha256" <<'SUMS'
 1c3e0a596f91df467b9e82c1efe5e0d4c12f15d4507fb28a58eadd46fe8a56ed  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
-ffa08b61125c9c69791932d9f7d2e55a209fd6af487b7df615b6a3412d520608  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
-263ce143c269fc4d1e799ea00aef1aa391025ca500b9974eca9613c0568c45f4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+6eb79e7307e9fdb24aa5d57407f4edc914a83e0fb497bb543593c6c97d4ca0e1  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
+4085647cc2f91a0b06f728d49ccb9595949096be36f6e95f437ff2e25b6be145  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
+6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 SUMS
 # --- end BOUND
 [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run)"
@@ -172,11 +199,15 @@ jobcheck() {   # arrays-a's jobcheck, non-array form: <job id> <qos> <time limit
 }
 NAMES=("${J}_$TAG")
 [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
-vj=$(sbatch --parsable "${SB[@]}" -q debug -t "$TL" -J "${J}_$TAG" -o "$VDIR/job-%j.out" \
+vj=$(sbatch --parsable --hold "${SB[@]}" -q debug -t "$TL" -J "${J}_$TAG" -o "$VDIR/job-%j.out" \
      "$JOB" "$PW" "$M" "$CLS" "$VDIR") || stop "sbatch verify"
-vj=${vj%%;*}; [[ $vj =~ ^[0-9]+$ ]] || stop "sbatch verify printed [$vj]"
+[[ $vj =~ ^[0-9]+$ ]] || { [[ $vj =~ ^([0-9]+) ]] && JOBS+=("${BASH_REMATCH[1]}"); stop "sbatch verify printed [$vj], not a bare job id"; }
 JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
 jobcheck "$vj" debug "$TL" "${J}_$TAG"
+vk=$(scontrol show job "$vj") || stop "scontrol show $vj"; vk=" ${vk//$'\n'/ } "
+[[ $vk == *" TresPerNode=gres/gpu:4 "* ]] || stop "job $vj does not ask for gres/gpu:4"
+[[ $vk == *" JobState=PENDING "* && $vk =~ \ Reason=Job(Held|HeldUser)\  ]] || stop "job $vj is not held"
+scontrol release "$vj" || stop "release $vj"
 sqs=$(squeue -j "$vj" --start -o '%i %T %r %S' 2>&1); sqrc=$?
 echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
 echo "end=$(date -u +%FT%TZ)"

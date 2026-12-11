@@ -3,26 +3,30 @@
 # name>`. Read-only: it prints what one verification directory holds, for the laptop to commit UNREAD.
 # Printed: sacct of VDIR/verify.jobid; then FILE sections (sha256, bytes, content) for the job log, login.log,
 # cancel.txt, bound.sha256 and out/{guard.json, class-verify.json, class-manifest.tsv, class-repeats.tsv}; then a
-# MANIFEST of every file under VDIR except deploy/ (sha256 and size). Content is printed only from a PLAIN file
+# MANIFEST of every non-directory entry under VDIR except deploy/ (sha256 and size; SKIPPED for a symlink, a hard
+# link, a special file or a name with a newline, printed %q-quoted). Content is printed only from a PLAIN file
 # (arrays-a's fetch rule): every component below VDIR a real directory or file, no symlink, one hard link, not under
 # deploy/. Anything else is listed as SKIPPED and never read. Exit 0, or 3 if anything could not be read.
 # Not under set -u.
 PS=/pscratch/sd/j/josephrb
 [ "$1" = fetch ] && [ "$#" -eq 3 ] || { echo "STOP usage: fetch <PW name> <VDIR name>"; exit 2; }
-[[ $2 =~ ^ensemble-arraysa-[a-z][a-z0-9_]*-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not a production arrays-a PW name: $2"; exit 2; }
+[[ $2 =~ ^ensemble-arraysa-[A-Za-z][A-Za-z0-9_]*-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not a production arrays-a PW name: $2"; exit 2; }
 [[ $3 =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not a verify-<UTC> name: $3"; exit 2; }
 PW=$PS/$2; VDIR=$PW/$3
 [ -d "$PW" ] && [ ! -L "$PW" ] && [ -d "$VDIR" ] && [ ! -L "$VDIR" ] || { echo "STOP no $VDIR"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) VDIR=$VDIR"
 RC=0
 fail() { echo "FETCH-ERROR $*"; RC=3; }
-plain() {   # plain <path under VDIR>
-  local rel=${1#"$VDIR"/} cur=$VDIR part parts
+plain() {   # plain <path under VDIR>: 0 plain, 1 not plain (a policy skip), 2 an I/O error
+  local rel=${1#"$VDIR"/} cur=$VDIR part parts n
   [ "$rel" != "$1" ] || return 1
+  [[ $rel == *$'\n'* ]] && return 1                 # one read below splits at the first newline (verify read 1)
   case "/$rel/" in /deploy/*|*/../*|*/./*|*//*) return 1 ;; esac
   IFS=/ read -r -a parts <<< "$rel"
   for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done
-  [ -f "$cur" ] && [ "$(stat -c %h "$cur")" = 1 ]
+  [ -f "$cur" ] || return 1
+  n=$(stat -c %h "$cur") || return 2
+  [ "$n" = 1 ]
 }
 show() {   # each command's status checked before the header is printed
   local h s
@@ -31,11 +35,13 @@ show() {   # each command's status checked before the header is printed
   echo "== FILE ${1#$VDIR/} sha256=$h bytes=$s"; cat "$1" || fail "cat $1"; echo
 }
 id=
-if plain "$VDIR/verify.jobid"; then
-  id=$(cat "$VDIR/verify.jobid" 2>/dev/null)
-  [[ $id =~ ^[0-9]+$ ]] && echo "verify job $id" || { echo "verify job: unreadable id file"; id=; }
-else
-  echo "verify job: none recorded"
+plain "$VDIR/verify.jobid"; prc=$?
+if [ "$prc" = 0 ]; then
+  if id=$(cat "$VDIR/verify.jobid") && [[ $id =~ ^[0-9]+$ ]]; then echo "verify job $id"
+  else fail "verify.jobid unreadable or not a job id"; id=; fi
+elif [ "$prc" = 2 ]; then fail "stat verify.jobid"
+elif [ -e "$VDIR/verify.jobid" ] || [ -L "$VDIR/verify.jobid" ]; then echo "verify job: SKIPPED (verify.jobid is not a plain file)"
+else echo "verify job: none recorded"
 fi
 if [ -n "$id" ]; then
   echo "== sacct $id"
@@ -44,17 +50,22 @@ fi
 for f in "$VDIR"/job-*.out "$VDIR"/login.log "$VDIR"/cancel.txt "$VDIR"/bound.sha256 \
          "$VDIR"/out/guard.json "$VDIR"/out/class-verify.json "$VDIR"/out/class-manifest.tsv "$VDIR"/out/class-repeats.tsv; do
   [ -e "$f" ] || [ -L "$f" ] || continue
-  if plain "$f"; then show "$f"; else echo "== SKIPPED ${f#$VDIR/} (not a plain file)"; fi
+  plain "$f"; prc=$?
+  if [ "$prc" = 0 ]; then show "$f"; elif [ "$prc" = 2 ]; then fail "stat ${f#$VDIR/}"
+  else echo "== SKIPPED ${f#$VDIR/} (not a plain file)"; fi
 done
 echo "== MANIFEST (every file under VDIR except deploy/; sha256 and size)"
-( set -o pipefail; cd "$VDIR" && find . -path ./deploy -prune -o -type f -printf '%P\0' | sort -z |
+( set -o pipefail; cd "$VDIR" && find . -path ./deploy -prune -o ! -type d -printf '%P\0' | sort -z |
   { e=0
   while IFS= read -r -d '' rel; do
-    if plain "$VDIR/$rel"; then
+    plain "$VDIR/$rel"; prc=$?
+    if [ "$prc" = 0 ]; then
       h=$(sha256sum < "$rel") && h=${h%% *} && s=$(stat -c %s "$rel") || { echo "FETCH-ERROR manifest $rel"; e=3; continue; }
       printf '%s\t%s\t%s\n' "$h" "$s" "$rel"
+    elif [ "$prc" = 2 ]; then
+      echo "FETCH-ERROR manifest stat $rel"; e=3
     else
-      printf 'SKIPPED\t-\t%s\n' "$rel"
+      printf 'SKIPPED\t-\t%q\n' "$rel"
     fi
   done; exit "$e"; } ) || fail "manifest (find, sort or a row failed)"
 echo "end=$(date -u +%FT%TZ) rc=$RC"
