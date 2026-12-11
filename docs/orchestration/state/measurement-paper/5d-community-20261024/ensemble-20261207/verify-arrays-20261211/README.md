@@ -791,8 +791,10 @@ directories' own records, and every file it reads is pinned to the committed run
 - each of the 20 endpoint directories' `ensemble_data.done`, `SHA256SUMS` and `run.json` (60 pins, generated from
   the fetch's blocks, each re-hashed).
 
-Each file is read once: every directory below the PW is lstat'd (no symlink followed), and the leaf is opened
-O_NOFOLLOW | O_NONBLOCK. It must be a regular file with one link, and the bytes hashed are the bytes parsed.
+Each file is read once, through descriptors. The PW is opened O_DIRECTORY | O_NOFOLLOW. Each directory below it is
+opened relative to its parent's descriptor (O_DIRECTORY | O_NOFOLLOW), and the leaf O_NOFOLLOW | O_NONBLOCK. So no
+symlink, even one swapped in mid-read, is followed at any level. The leaf must be a regular file with one link, and
+the bytes hashed are the bytes parsed.
 
 Both run records must be passing passes over that table (as their pscratch path). The C-REPEAT record must pass.
 The table must have exactly 10 unique endpoints, and every record must name exactly those. The main and repeat
@@ -856,6 +858,32 @@ the connect → login → sbatch → guard argv chain.
 After the fixes, the guard ran end to end from a scratch copy of this tree with only the two PW-path constants
 pointed at the mock: hook rc 0, census unchanged, 0 blocked. The verifier passed the real done markers and
 SHA256SUMS, and stopped only at the product files, which are not in the fetch.
+
+### latredump read 2 (codex-school2 gpt-6.2-sol, high, closure at c24bfaa8): NOT GO-READY. Dispositions
+
+The record is in `read-lat2/`. Read-1 findings 1, 2, 3, 6, 7, 8 and 9 are CLOSED. All 3 record pins and 60
+endpoint pins matched the real bytes. The reader then ran the hook under the guard's audit callback: 10 rows and 10
+witnesses, with 0 blocked events.
+
+- **Read-1 #4 PARTIAL, and new MAJOR: a parent directory swapped to a symlink between its lstat and the next lookup.**
+  FIXED as the reader proposed. `read_pinned` now walks descriptors:
+  - the PW is opened O_DIRECTORY | O_NOFOLLOW;
+  - each component is opened relative to its parent's descriptor (O_DIRECTORY | O_NOFOLLOW);
+  - the leaf is opened O_NOFOLLOW | O_NONBLOCK.
+
+  These are read-only opens, which the guard's hook admits (it checks dir_fd on write-path events only;
+  verify_guard.hook). Replayed: the six attack cases still refuse with none hanging, and a symlinked `deploy/` now
+  fails at its own open (ENOTDIR). The good case gives a byte-identical manifest. The guard ran end to end under its
+  real hook from a scratch copy, with only the PW constants pointed at the mock: hook rc 0, 0 blocked, census
+  unchanged, and the verifier stopped only at the absent product files.
+- **Read-1 #5 (reruns accepts latredump-shaped attempts): kept as PRE-EXISTING, not changed here.** Evidence:
+  `git show e08ea6ad:<copy-20261209>/ensemble_copy_list.py` has exactly one attempt-shape check, at line 334
+  (`if not ATTEMPT_ARRAYS_A.fullmatch(att)`), inside `if a.layout == "arrays-a":`. reruns attempts have never been
+  shape-checked, and their tree is not write-locked by design (the copy README's reruns RESIDUAL, read 4). A row's
+  layout is fixed by the bound, reviewed copy-specs.json (copy_spec.row must equal --layout). So run 3's PW is listed
+  under reruns only if a reviewed specs row says so, and its row will say latredump. Adding a reruns shape rule
+  would change the reruns contract of every rerun class. It is reported to the director as a copy-package item, not
+  folded into this delta. <!-- absence-ok: a code-history statement (git show e08ea6ad), not a result claim -->
 
 ## Tests
 

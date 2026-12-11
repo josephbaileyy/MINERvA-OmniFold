@@ -13,8 +13,9 @@ data wrapper `ensemble_data.py`, so each endpoint's output directory has the (A)
 PW must resolve to exactly `PW_PATH`. Every file this hook reads is PINNED to the committed run-3 fetch
 (`FETCH`, its '== FILE' blocks): the three run records (`RECORDS`), the table (`TABLE_SHA`, latredump_login.sh's
 TSPEC) and, for each of the 20 endpoint directories, its done marker, SHA256SUMS and run.json (`ENDPOINT_FILES`).
-Each is read once (`read_pinned`): every directory below the PW is lstat'd (no symlink followed), the leaf is opened
-O_NOFOLLOW | O_NONBLOCK and must be a regular file with one link, and the bytes hashed are the bytes parsed.
+Each is read once (`read_pinned`), through descriptors: the PW opened O_DIRECTORY | O_NOFOLLOW, each directory below
+it opened relative to its parent (O_DIRECTORY | O_NOFOLLOW), the leaf O_NOFOLLOW | O_NONBLOCK, which must be a
+regular file with one link; the bytes hashed are the bytes parsed.
 Then, for each of the table's ten endpoints, in table order:
 - the main and repeat records each name it, with step rc 0 and (iv) PASS, on two different named nodes in the two
   passes' (different, named) Slurm jobs; c-repeat.json's row for it passes, with those nodes and jobs;
@@ -124,30 +125,31 @@ obj = cm.obj
 
 
 def read_pinned(pw: Path, rel: str, digest: str) -> bytes:
-    """rel's bytes at digest: no symlink at or below the PW, a regular single-link leaf (O_NOFOLLOW | O_NONBLOCK, so
-    a FIFO cannot block), hashed and returned in one read."""
+    """rel's bytes at digest, read through descriptors: the PW is opened once (O_DIRECTORY | O_NOFOLLOW) and every
+    component below it is opened relative to its parent's descriptor (directories O_DIRECTORY | O_NOFOLLOW, the leaf
+    O_NOFOLLOW | O_NONBLOCK, so neither a symlink swapped in at any level nor a FIFO is followed or waited on). The
+    leaf must be a regular file with one link; the bytes hashed are the bytes returned. Read-only opens: the guard's
+    audit hook admits them (it checks dir_fd on write-path events only)."""
     parts = rel.split("/")
     if any(p in ("", ".", "..") for p in parts):
         raise Refused(f"{rel} is not a clean relative path")
-    d = pw
-    for p in parts[:-1]:
-        d = d / p
-        st = os.lstat(d)
-        if not stat.S_ISDIR(st.st_mode):
-            raise Refused(f"{d} is not a real directory (a symlink is not followed)")
-    fd = os.open(pw / rel, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    fds = [os.open(pw, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)]
     try:
-        st = os.fstat(fd)
+        for p in parts[:-1]:
+            fds.append(os.open(p, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fds[-1]))
+        fds.append(os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-1]))
+        st = os.fstat(fds[-1])
         if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
             raise Refused(f"{pw / rel} is not a regular file with one link")
         chunks = []
         while True:
-            b = os.read(fd, 1 << 20)
+            b = os.read(fds[-1], 1 << 20)
             if not b:
                 break
             chunks.append(b)
     finally:
-        os.close(fd)
+        for fd in reversed(fds):
+            os.close(fd)
     raw = b"".join(chunks)
     if hashlib.sha256(raw).hexdigest() != digest:
         raise Refused(f"{pw / rel} is not the file the committed run-3 fetch holds ({digest})")
