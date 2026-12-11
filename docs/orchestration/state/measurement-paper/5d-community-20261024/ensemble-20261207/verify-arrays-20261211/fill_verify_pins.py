@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Write the verification login's BOUND block and the launcher's script pins from the files in this checkout.
+
+    python3 -B fill_verify_pins.py            rewrite login_verify.sh's BOUND heredoc, then connect_verify.sh's
+                                              SL_SHA/SF_SHA
+    python3 -B fill_verify_pins.py --check    exit 1 (and change nothing) if either file is not what a fill would write
+
+Both modes also run the launcher's static blinding scan (connect_verify.sh's TAPE_RE) over every bound file and the
+login, as the launcher does. They exit 1 before
+writing anything if a line would match.
+
+A copy of arrays-a's fill_arrays_a_pins.py with its bound set replaced. The chain, in order: the bound files ->
+login_verify.sh's heredoc (the clone's blobs, checked by the login and by the job script) -> login_verify.sh's and
+fetch_verify.sh's sha256 in connect_verify.sh -> the launcher's sha256 in the GO.
+BOUND: the job script, the guard, the class manifest hook it runs (arrays-a's class_manifest_arrays_a.py), the class
+verifier (ensemble_class_verify.py), the module it imports (ensemble_common.py), and the roster the verifier pins
+(RELEASE-MANIFEST.tsv). Files are read and written as bytes; a carriage return refuses. Every digest is computed
+here from the bytes; none is typed.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
+PKG = HERE.relative_to(REPO).as_posix()
+ENS = HERE.parent.relative_to(REPO).as_posix()
+LOGIN, FETCH, CONNECT = HERE / "login_verify.sh", HERE / "fetch_verify.sh", HERE / "connect_verify.sh"
+BEGIN = "cat > \"$VDIR/bound.sha256\" <<'SUMS'\n"
+END = "SUMS\n# --- end BOUND\n"
+
+
+def bound_files() -> list[str]:
+    files = sorted({f"{PKG}/sbatch_verify.sh", f"{PKG}/verify_guard.py",
+                    f"{ENS}/arrays-a-20261210/class_manifest_arrays_a.py",
+                    f"{ENS}/class-verifier-20261209/ensemble_class_verify.py",
+                    "nd-unfolding/ensemble/ensemble_common.py",      # the verifier imports it (verify read 1)
+                    "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/"
+                    "RELEASE-MANIFEST.tsv"})
+    missing = [f for f in files if not (REPO / f).is_file()]
+    if missing:
+        raise SystemExit(f"fill_verify_pins: missing {missing}")
+    return files
+
+
+#: connect_verify.sh's TAPE_RE (an ERE), in Python: the launcher refuses (exit 6) if a scanned bound file or the login
+#: snapshot has a line it matches. Checked here too, so an edit fails at fill time, not at launch.
+TAPE_RE = re.compile(r"""(^|[/"'\s=])[.]tape([/"'\s]|$)""")
+
+
+def bound_bytes() -> dict[str, bytes]:
+    """ONE read of each bound file: the same bytes are hashed into the BOUND block and scanned (read 3)."""
+    return {f: (REPO / f).read_bytes() for f in bound_files()}
+
+
+def tape_hits(login_text: str, bound: dict[str, bytes]) -> list[str]:
+    hits = []
+    texts = [(f, b.decode(errors="replace")) for f, b in bound.items()]
+    for name, text in [*texts, (LOGIN.name, login_text)]:
+        hits += [f"{name}:{i}: {line.strip()[:120]}" for i, line in enumerate(text.splitlines(), 1)
+                 if TAPE_RE.search(line)]
+    return hits
+
+
+def filled_login(text: str, bound: dict[str, bytes]) -> str:
+    if text.count(BEGIN) != 1 or text.count(END) != 1 or text.index(BEGIN) > text.index(END):
+        raise SystemExit("fill_verify_pins: login_verify.sh has no single BOUND heredoc")
+    i, j = text.index(BEGIN) + len(BEGIN), text.index(END)
+    rows = "".join(f"{hashlib.sha256(b).hexdigest()}  {f}\n" for f, b in bound.items())
+    return text[:i] + rows + text[j:]
+
+
+def filled_connect(text: str, login_sha: str, fetch_sha: str) -> str:
+    out, n = re.subn(r"^SL_SHA=\S*\nSF_SHA=\S*\n", f"SL_SHA={login_sha}\nSF_SHA={fetch_sha}\n", text, flags=re.M)
+    if n != 1:
+        raise SystemExit("fill_verify_pins: connect_verify.sh has no single SL_SHA/SF_SHA pair")
+    return out
+
+
+def main(argv: list[str]) -> int:
+    check = argv == ["--check"]
+    if argv and not check:
+        raise SystemExit("usage: fill_verify_pins.py [--check]")
+    raw = {p: p.read_bytes() for p in (LOGIN, CONNECT, FETCH)}      # one read each: checked, hashed and compared
+    crlf = [p.name for p, b in raw.items() if b"\r" in b]
+    if crlf:
+        print(f"fill_verify_pins: carriage returns in {crlf}: the pins hash raw bytes; convert to LF first")
+        return 1
+    login_old, conn_old = raw[LOGIN].decode(), raw[CONNECT].decode()
+    bound = bound_bytes()
+    crlf_bound = [f for f, b in bound.items() if b"\r" in b]
+    if crlf_bound:
+        print(f"fill_verify_pins: carriage returns in bound files {crlf_bound}: convert to LF first")
+        return 1
+    login_new = filled_login(login_old, bound)
+    login_sha = hashlib.sha256(login_new.encode()).hexdigest()
+    fetch_sha = hashlib.sha256(raw[FETCH]).hexdigest()
+    conn_new = filled_connect(conn_old, login_sha, fetch_sha)
+    drift = [p.name for p, old, new in ((LOGIN, login_old, login_new), (CONNECT, conn_old, conn_new)) if old != new]
+    hits = tape_hits(login_new, bound)
+    if hits:
+        print("fill_verify_pins: the launcher's blinding scan would refuse (exit 6) on:\n  " + "\n  ".join(hits))
+        return 1
+    if check:
+        print(f"fill_verify_pins --check: {'DRIFT ' + ' '.join(drift) if drift else 'OK'}")
+        return 1 if drift else 0
+    LOGIN.write_bytes(login_new.encode())
+    CONNECT.write_bytes(conn_new.encode())
+    print(f"bound {len(bound)} files; login {login_sha}; fetch {fetch_sha}; "
+          f"launcher {hashlib.sha256(conn_new.encode()).hexdigest()}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

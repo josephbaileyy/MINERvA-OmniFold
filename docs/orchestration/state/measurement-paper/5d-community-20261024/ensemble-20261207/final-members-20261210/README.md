@@ -156,8 +156,8 @@ These are pilot-c's, unchanged, in the order its README gives, with these change
 | file | what |
 |---|---|
 | `check.txt` | `make_final_c.py --check`: OK |
-| `tests.txt` | 56 tests, OK |
-| `mutants.txt` | baseline 56 of 56; **83 of 83** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
+| `tests.txt` | 58 tests, OK (at `6c7cbd98`) |
+| `mutants.txt` | baseline 58 of 58; **85 of 85** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after (at `6c7cbd98`) |
 | `syntax.txt` | `bash -n` on the three scripts; Python 3.9 parses every `.py` |
 
 These ran at the commit that merged main, on a clean tree (named in each file). The tests call git, so
@@ -218,15 +218,15 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 
 | file | sha256 |
 |---|---|
-| `make_final_c.py` | `e35f1f73fd47565edbb88ee567733a0ac2c683ade1c0f1251ee9cbe40cb9c548` |
-| `test_final_c.py` | `6398614bff1d2c2b0042d4ab58fc83d9c24de721ae5803f9bc3e7ed25b7d4ae0` |
-| `mutants_final_c.py` | `c930084c9b1c2eaf1a27238cb59dfdacf03b9868d19d7a74b3a37cd184cc433c` |
+| `make_final_c.py` | `3a201a5e0eeaa58ba3efb8afdb7d358aa415c90d598e28cf05690e1e12be55d8` |
+| `test_final_c.py` | `863cab65e5855c94c63a666c75552387ecf9a99aaea0d3a1855f5c31d4c9f73c` |
+| `mutants_final_c.py` | `3400754508083d213dd1d85459facbd468ba41cea9e6dce7e7a41e6742dc2f90` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
 | `check_presubmit_f.py` | `8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a` |
 | `check_smoke_receipt_f.py` | `b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7` |
 | `login_f.sh` | `d7fe6ca78abfb2a07a5049460b130795177940f63564fe95d5510ad0b041a0d9` |
-| `fetch_f.sh` | `16d7078d57f1f7774a17d0b6f79a92751eed3a5e642bf67af8fa5aa3d7f16f80` |
-| `connect_f.sh` (the launcher the GO names) | `c47e8617ea0884fd0b8761a63c97bc7d7676d3207a20c8f274b7a0626f7c8331` |
+| `fetch_f.sh` | `6d579bb745e90eb20f06b20f8808a81caa03a55e54617727f0a2642f30896da0` |
+| `connect_f.sh` (the launcher the GO names) | `d9040182ef59ddd33c82c3bce7109535424ff876cbf8b0f1df131e3a47ca840a` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
 | `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
 | `tables/period-members.json` | `fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68` |
@@ -337,6 +337,33 @@ login's SUMS changed in that one line.
 `connect_f.sh` is an ACTIVE entry there, so `check_login_pins.py` holds this login's 40 SUMS pins current at every
 commit. A PR that moves a blob this login pins is red until the package is regenerated (`make_final_c.py`, with
 any moved pilot-c blob named in `BOUND_MOVED`), or moved to FROZEN with a reason once the job has run.
+
+## The fetch tails every err (the director's (c), 2026-12-11)
+
+tier3-design's launcher inventory found LL5D defect (c) here as well. `fetch_f.sh` tailed `logs/<attempt>.err` only for
+attempts whose directory exists. An attempt that stops before making its directory leaves only its `.err`, and that
+`.err` was never fetched. This is how the cause of the LL5D data-central failure was lost (ens-build's `ec4d28f0` fixed
+the same defect in `fetch_part.sh`).
+
+- **The change.** `make_final_c.py`'s `fetch_src` makes the attempt loop record each name it tails. After the loop,
+  every `<pass>/logs/*.err` that was not tailed gets tailed, labelled `(not tailed above)`, with its `.out` if one
+  exists. The names are recorded in a plain string rather than inferred from a directory test, so `logs/table.err`
+  and similar files are never skipped. A string also works in bash 3.2, which has no associative arrays.
+- **Regenerated.** `fetch_f.sh` and `connect_f.sh` (its `SF_SHA`). `login_f.sh` is unchanged: it binds no fetch
+  file. No bound blob moved.
+- **Tests (`FetchTails`).**
+  - The real bash runs the generated fetch on a local PW. The PW holds a never-started attempt's `.err` (with its
+    `.out`), an attempt's own `.err`, an `.err` beside the skipped `table/` directory, and the repeat pass's
+    never-started `.err`. Each is tailed exactly once.
+  - The TAIL sections the real bash printed are then fed through `check_smoke_receipt_f.py`'s parser inside a smoke
+    receipt.
+  - `DerivedDiffs` allowlists exactly the new lines. Two new mutants revert the change: one drops the loop, the other
+    stops the recording.
+- **Where production runs.** The jobs stay at M `07d8a932` (#2010), the code that was fenced and smoked. Three things
+  are checked at the submit's M argument, not at the laptop's HEAD: the launcher's pins (`connect_f.sh`, REPORT-12),
+  the smoke gate (`check_smoke_receipt_f.py`) and `smoke-pass.txt`. The submit is launched from a HEAD that carries
+  this change, so its GO names the new `connect_f.sh` sha and M `07d8a932`. Moving the jobs to a new M would need a
+  new smoke at that M.
 
 ## Commands (laptop, from this directory, on the director's GO for the launcher's sha and the mode)
 

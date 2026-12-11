@@ -1,0 +1,363 @@
+# verify-arrays-20261211: the class verification of a §7 (A) arrays production PW
+
+ENSEMBLE §7 item 1 (A). The arrays-a package (`../arrays-a-20261210/`) ran the universes class into a production PW. Its
+`class_manifest_arrays_a.py` writes the class manifest and repeats tables, and prints the command for the class
+verifier (`../class-verifier-20261209/ensemble_class_verify.py`). Neither of them is a launch vehicle. This package
+runs both, on NERSC, against one production PW. It writes only into a new `<PW>/verify-<UTC>/`.
+
+The director ruled the vehicle on 2026-12-11 (option 1), with three conditions, each met below:
+
+- **(a) Class-generic.** The class is an argument at every layer: positional in connect, login and job, and
+  `--class` in the guard. A second §7 class needs only its own class-manifest hook, never a copy of these scripts.
+  Today `class_manifest_arrays_a.py` accepts `universes` only. A second class first extends that hook (an arrays-a
+  change, re-pinned here by `fill_verify_pins.py`) and then the login's one-line `SUPPORTED` list. Until then the
+  login refuses the class before any sbatch.
+- **(b) Account.** One GPU node, explained in the next section.
+- **(c) Write confinement.** All writes stay inside `<PW>/verify-<UTC>/`, and nothing in the PW outside it changes:
+  see "Write confinement" below. eav139's tests plant a write attempt for each kind of write and check that the guard
+  refuses it. A native-style write (a subprocess, or `os.open` with `O_WRONLY`) on a locked product must fail with
+  EACCES.
+
+## Account
+
+The job runs on **m3246_g, the GPU allocation: one node (`-C gpu --gpus-per-node=4 -N 1 --exclusive`), QOS
+`debug`, time limit 00:30:00**, using 0.5 node-h at most. The director's reason (2026-12-11): "NOT on CPU: CPU is at
+~35 node-h against a 20 floor, and GPU is abundant." The verifier uses no GPU. It hashes files and reads records with
+numpy. A GPU node is used only because that allocation has the headroom. The CPU allocation is kept for work that
+needs it.
+
+Sizing: the debug smoke's four members held about 132 MB each (the committed debug fetch's MANIFEST,
+`../arrays-a-run-20261211/fetch-20261211T024754Z/s.out`). So 175 members plus the repeat witnesses come to tens of
+GB, which hashes well inside 30 min. The login refuses if 0.5 node-h is more than half the m3246_g balance
+(exact decimal arithmetic, as in arrays-a).
+
+## Files
+
+| file | role |
+|---|---|
+| `connect_verify.sh` | laptop launcher: one attached connect to saul per call (modes `verify`, `fetch`, each with `--check-only`) |
+| `login_verify.sh` | sent as `bash -s <M'> verify <class> <PW name>`: gates, a new VDIR, a fresh clone at M', one sbatch |
+| `sbatch_verify.sh` | the job: re-checks the clone and the bound blobs, clears `PYTHON*`, runs the guard with root_6_28's python 3.11 |
+| `verify_guard.py` | runs class_manifest then the verifier, in-process, under a write-confining audit hook, with a census before and after |
+| `fetch_verify.sh` | sent as `bash -s fetch <PW name> <VDIR name>`: read-only; sacct, the job log, the reports, a manifest |
+| `fill_verify_pins.py` | writes the login's BOUND block and the launcher's script pins from the bytes; `--check` fails on drift |
+| `connect-vs-arrays-a.diff` | the whole difference between `connect_verify.sh` and arrays-a's `connect_arrays_a.sh` |
+
+`connect_verify.sh` is arrays-a's launcher with its gates unchanged. Every gate is kept: safe_dir, the snapshot
+check, the cov2d token, certleft, the step over ssh with `-F /dev/null` and the perl alarm, and the OUT discipline.
+Only these differ: the modes, the two scripts it sends and their pins, the OUT root (`~/ibu-chi-data/verify-arrays`),
+and the blinding scan's rows. The scan covers every bound row under `/ensemble-20261207/`, because this package binds
+files from three sibling directories there. `fill_verify_pins.py` runs the same scan at fill time. Regenerate the
+diff with:
+
+    diff -u ../arrays-a-20261210/connect_arrays_a.sh connect_verify.sh > connect-vs-arrays-a.diff
+
+## The pin chain
+
+The bound files are `sbatch_verify.sh`, `verify_guard.py`, `class_manifest_arrays_a.py`,
+`ensemble_class_verify.py`, and the roster the verifier pins (`release-finegrid-20261207/RELEASE-MANIFEST.tsv`). The
+chain runs: their sha256 -> the login's BOUND heredoc (checked by the login, then again by the job) -> the sha256 of
+`login_verify.sh` and `fetch_verify.sh` in `connect_verify.sh` -> the sha256 of `connect_verify.sh`, named in the GO.
+After any edit:
+
+    python3 -B fill_verify_pins.py && python3 -B fill_verify_pins.py --check
+
+## Write confinement (`verify_guard.py`)
+
+The guard's docstring is the full specification. In short:
+
+1. **Refusals.** The guard refuses a debug PW, a PW or VDIR given as a symlink, a VDIR that is not `verify-<UTC>`
+   directly inside the PW, and an existing `out/`. It closes every inherited descriptor above 2 (from the kernel's
+   own fd list).
+2. **Write lock** (the director's ruling, 2026-12-11). It clears every write bit on the PW root and on every entry
+   below it, except VDIR, which it never enters, and symlinks, which chmod would follow. Ordinary permission bits
+   then refuse open-for-write, unlink, rename and create, even from native code and for the owner (EACCES). The job
+   never restores the bits: the products stay read-only as deliverables. `guard.json` records how many entries
+   changed (`write_lock_changed`). A first pass lists every entry, and a non-directory with more than one link
+   refuses the whole lock before any change, since its other name may lie outside the PW. On a PW an earlier verification locked, the login reopens the root alone
+   (`chmod u+w`) for its one `mkdir` of the new VDIR, then relocks it at once. The relock is armed before the
+   reopen, and every way out (stop, TERM, INT, HUP, EXIT) relocks. A failed relock stops, with a warning to relock
+   by hand. Nothing below the root is touched.
+3. **Census.** It takes a census of the PW: the root and every entry except VDIR, read with `lstat`. Each row holds
+   type, size, mtime, **ctime**, inode, mode, uid, gid and link count. A scan error is fatal. ctime cannot be set from
+   user space, so any write, chmod, link or xattr change to an entry shows, even if mtime is restored.
+4. **Hook.** It installs `sys.addaudithook` before the callees, or numpy, are imported. A write is allowed only when
+   the path is absolute and its directory entry is at or under `VDIR/out`. The entry is the resolved parent plus the
+   final name, so a symlink is judged as itself, not by its target. A write-mode open of a symlink, or of a file with
+   more than one link, is refused. The covered events are `open` and `os.open` (any write mode or flag), `remove`,
+   `rename`/`replace`, `rmdir`, `mkdir`, `chmod`, `chown`, `utime`, `truncate`, `symlink` and
+   `shutil.rmtree`. Refused outright:
+   - `os.link` (a link's source could be an inode outside the PW; neither callee links);
+   - a descriptor path, or an explicit `dir_fd`;
+   - xattr changes;
+   - process launch (the verifier's `ensemble_common` calls reach no `subprocess`; checked on its call graph);
+   - `ctypes` once the callees are loaded. numpy's import calls `ctypes.dlopen(None)`; ctypes events during the import
+     are allowed and listed in `guard.json` (`load_events_allowed`).
+5. **Callees.** The guard makes `out/` and runs class_manifest. It then hashes `out/class-manifest.tsv` and
+   `out/class-repeats.tsv` itself and builds the verifier argv from those fixed names. class_manifest's printed JSON
+   line and command must match it exactly. Then it runs the verifier. A callee exception, `SystemExit` included, is
+   recorded as a refusal, and the guard still takes the second census.
+6. **Record.** It takes the census again and writes `out/guard.json` (exclusive). Only then does it print the verdict
+   line.
+
+Exit: **0** both callees returned 0, nothing was blocked, the census is unchanged, and `guard.json` was written;
+**2** refused (including a callee refusal or exception, an argv mismatch, or `guard.json` not written); **3** the
+verifier reported INCOMPLETE or FAIL; **4** a refused event was attempted and blocked; **5** the census changed or
+could not complete. When several apply, the highest wins. Outputs: `out/class-manifest.tsv`, `out/class-repeats.tsv`,
+`out/class-verify.json` and `out/guard.json`.
+
+**Limits.** Three layers stand between the job and the products:
+- **The write lock** (OS permission bits). It holds for native code, subprocesses and anything else that runs as
+  this user.
+- **The hook.** It turns a Python-level write attempt anywhere outside `VDIR/out` into evidence and a refusal. It
+  cannot see `os.mkfifo` and `os.mknod` (CPython 3.11 does not audit them), or C code writing through `write(2)`.
+- **The census.** Any change to the PW (ctime included) is exit 5.
+
+The remaining residual (the director, 2026-12-11) is **a native write outside both the PW and VDIR**. Neither the
+lock nor the census covers it, and the hook covers it only at the Python level. Neither callee contains native write
+code. The census is taken after the lock, so its ctime baseline includes the lock's own chmods. The job's version
+probe (`sbatch_verify.sh`) runs with `-S` and imports nothing, from inside VDIR, before the guard.
+
+## Gates before the one sbatch (`login_verify.sh`)
+
+1. The arguments are checked, and the class must be in the login's `SUPPORTED` list. `ENS_DRY_RUN`, Slurm input
+   variables, `SLURM_CLUSTERS`, `SLURM_CONF` and `SLURM_CONF_SERVER` must be absent. `GIT_*` variables are unset,
+   and the clone runs with no system or user git config and no hooks.
+2. The PW is `$P/ensemble-arraysa-<class>-<UTC>`: a real directory, not a debug PW. Its `first`, `main` and
+   `repeat` jobs (three distinct ids, from plain single-link `*.jobid` files) have **all ended** in sacct. Every row
+   must belong to one of the three ids, carry that job's name (`ensarra_{first,main,rep}_<tag>`) and be ended. No
+   row may be a pending range. `first` must be exactly one bare row. main and repeat must each show exactly one row
+   per task 0..n_tasks−1, with n_tasks taken from the PW's own `preflight/preflight.json` (a PASS).
+3. No `ensvrfy*` job is queued, and no `cov2d*` job is unended.
+4. The new `VDIR=<PW>/verify-<UTC>` is made exclusively, mode 0700. From here on, every write is under it (on a
+   locked PW, the root's reopen-and-relock above is the one exception).
+5. A fresh clone at M' goes into `VDIR/deploy/wrapper`. It must be clean, and `sha256sum -c` of the BOUND block must
+   pass.
+6. iris: 0.5 node-h must be at most half the m3246_g balance. pscratch headroom must be at least 4 GiB.
+7. A private 0500 copy of the bound job script is submitted **held**: `--hold -A m3246_g -C gpu --gpus-per-node=4
+   -N 1 --exclusive --no-requeue -q debug -t 00:30:00 -J ensvrfy_<tag>`, logging to `VDIR/job-%j.out`. sbatch must
+   print a bare job id; a cluster suffix stops. The job is read back as one record: the right name, account, QOS and
+   time limit, one node, not an array, `TresPerNode=gres/gpu:4` (the form the arrays-a receipts show), and PENDING
+   held. Only then is it released.
+
+SUBMITTED is published last, through arrays-a's `publish`. Any exit before then cancels the job.
+
+## Running it
+
+Each step runs only on the director's GO, which names the launcher sha256, the mode, M', the class and the PW, inside
+a cov2d window. The job family `ensvrfy*` is new: cov2d notifies the fenced lanes before its first window. Run
+`curl -sI https://github.com` first, then the `--check-only` form, then the real call:
+
+    bash connect_verify.sh <launcher sha256> <token> verify <M'> universes ensemble-arraysa-universes-<UTC> [--check-only]
+    bash connect_verify.sh <launcher sha256> <token> fetch ensemble-arraysa-universes-<UTC> verify-<UTC> [--check-only]
+
+Commit the OUT unread (`git add -f`, because `*.out` is gitignored), then read it. A failed verification gets
+evidence first, never a rerun into the same VDIR: the guard refuses an existing `out/`, and each verify makes a new
+VDIR.
+
+## Read 1 (codex-school gpt-6.2-sol, high, at 34bc17b3): NOT GO-READY. Dispositions
+
+Fixed in this package:
+- the guard: entry-based checks (symlinks judged as themselves, hard-linked targets refused, relative write paths
+  refused); the hook installed before the imports; process launch, xattr and post-import ctypes refused;
+  descriptors closed; a fail-closed census with ctime, uid, gid, nlink and the root; argv built from fixed names and
+  independently hashed; callee exceptions contained, the second census always taken, and the verdict printed after
+  guard.json;
+- the login: the strict three-job sacct gate; the held submit with a GPU read-back; `SLURM_CLUSTERS`/`SLURM_CONF`
+  refused; `GIT_*` unset;
+- `ensemble_common.py` bound; the blinding scan covers every bound row and single-quoted literals;
+- the pins computed on raw bytes, with CR refused;
+- the class regex widened (`C_seed`-style names);
+- the fetch: newline names refused, I/O errors told apart from policy skips, the `cat` status checked, non-regular
+  entries listed.
+
+Inherited from arrays-a unchanged (that launcher passed six reads and ran in production). Listed for the director:
+- **The GO tuple.** The launcher binds its own sha256 and the cov2d token, not its other arguments. The operator
+  copies the mode, M', class and PW (verify) or the mode, PW and **VDIR** (fetch) from the GO verbatim, as with
+  arrays-a.
+- **Fetch time-of-check to time-of-use.** `plain()` checks a path, then `sha256sum` and `cat` open it again. The fetch
+  itself does not refuse a running job. Only the login (before the job) and the job write in VDIR, so the race
+  exists only if a fetch runs while the job runs. The operator fetches only after cov2d reports the job ENDED.
+- **Blinding of record-driven paths.** class_manifest opens table and plan paths named by the PW's own records
+  without a runtime `.tape` check. Those records were written by the bound arrays-a code at M. A runtime check is an
+  arrays-a change.
+- **Concurrent invocations.** The queue gate (no `ensvrfy*` job) is check-then-act, and the launcher checks the
+  window token without consuming it. Serialization is external: cov2d holds one window per GO, for one connect.
+  Likewise an `sbatch` interrupted after the controller accepted the job but before its id came back leaves only a
+  name-based cancel. cov2d's status check after the window is the backstop.
+
+## Read 2 (codex-school gpt-6.2-sol, medium, at e1d085fc): NOT GO-READY. Dispositions
+
+Fixed:
+- the guard: `..` components refused; symlink and multi-link leaves refused for chmod, chown, utime and truncate
+  too; every inherited fd closed (kernel list); the loading window narrowed to exactly `ctypes.dlopen(None)`; hook
+  registration proved by a sentinel event; a scandir/lstat census that fails closed (os.walk could misfile an
+  entry); the second census in a `finally`; a non-object JSON line handled; exit precedence recomputed after the
+  `guard.json` write (a blocked open is 4); a failed first census is 5; byte-safe row digests; python and numpy
+  versions recorded;
+- the login: n_tasks-exact sacct gate (6 planted cases), one bare first row, single-link jobid files,
+  `SLURM_CONF_SERVER` refused, VDIR 0700, git config and hooks isolated, unsupported classes refused before sbatch;
+- the job: the version probe with `-S` and no imports;
+- the fetch: row `printf` failures counted, `%q` paths;
+- the pins: CR check, hash and compare on one read per file.
+
+Ruled by the director (2026-12-11): OS-level confinement is hook plus census **plus the write lock** (above). The
+residual is a native write outside both the PW and VDIR.
+
+Still open, with reasons: the hash-and-scan in the launcher reads each bound file twice (inherited, laptop-local
+checkout); `Features=gpu` is not asserted at read-back, because no committed receipt shows the field's form (the
+job's `-C gpu` is in the bound argv, and `TresPerNode=gres/gpu:4` is asserted).
+
+## Read 3 (codex-school gpt-6.2-sol, high, at d1243289): NOT GO-READY. Dispositions
+
+Fixed:
+- the lock pre-scans and refuses a multiply linked file before any change; `os.link` is refused outright;
+- the login's root reopen is armed before the chmod and relocked on every way out; a failed relock stops;
+- a cluster-suffixed sbatch reply is never cancelled by its bare id (the job stays held, and the message says how to
+  cancel it);
+- the read-back is ONE `scontrol` record that must also carry `JobId=<id>`, `TresPerNode=gres/gpu:4` and the held
+  state;
+- the preflight gate checks the record's class and that `n_tasks == ceil(n_members / members_per_task)`
+  (175 / 16 → 11 in the real record), with `n_tasks ≤ 1000`;
+- the guard's stdout relay and summary print cannot skip the second census; `mkdir(out)` is inside the protected
+  region; a partial `guard.json` is removed;
+- the fetch's `plain()` stats every component: 2 is a lookup error (rc 3) and 3 is absent, never a skip; skipped and
+  error paths print `%q`;
+- the filler hashes and scans one read of each bound file; the BOUND heredoc's write status is checked.
+
+Accepted residuals (stated, not changed):
+- **Python site start-up before the guard.** The guard and the login's small python checks run with `-I -B` but
+  not `-S`, because numpy lives in the
+  env's site-packages. A `.pth` or `sitecustomize` in root_6_28 runs before the lock and the census. That env is the
+  one arrays-a produced every product with, always with site start-up on; `-S` plus a hand-added path would be a new
+  configuration on NERSC.
+- **Release before publication.** After `scontrol release` the job may start, and lock the PW, before the login's
+  SUBMITTED line is out. A failed publication then cancels a job that may have locked some entries. The lock is
+  idempotent, the products stay readable as deliverables, and the next verification relocks.
+- **Record-named dependencies.** The class-manifest hook reads the table and plan paths named in the PW's own records
+  (in production `PW/tables`, `PW/deploy/wrapper`, `PW/first`, all inside the locked tree). Pinning them to fixed
+  PW-relative locations is an arrays-a change (the same item as the inherited record-driven blinding).
+- **A race between the lock's lstat and its chmod.** Only this job writes the PW, and a `verify-*` directory is
+  written only by its own job.
+- **Grouped sacct rows.** No `sacct --array`: a grouped row (`_[a-b]`) refuses, so the gate fails closed.
+- **A forged but self-consistent preflight.** A PASS record rewritten to, for example, 175 members, 175 per task and
+  1 task would let one visible task per array pass the "ended" gate. The gate exists to see the jobs ENDED. The
+  verdict on completeness is the verifier's own C-COMPLETE, which counts members against the roster, so an
+  understated task count cannot yield a PASS.
+
+Run time (read 3's estimate): the main pass reads about 46 GB (products hashed twice), which needs about 39 MB/s
+inside the 30-min debug limit. pscratch does far more on a healthy day, but no production margin has been measured.
+A TIMEOUT is a refusal with evidence (the job log, an incomplete out/), never a wrong verdict.
+
+## Read 4 (codex-school gpt-6.2-sol, medium, at 2df006de): NOT GO-READY. Dispositions
+
+Fixed:
+- the login's relock is decided by the root's mode bits (`stat -c %a & 0222`), not by `-w`. It is disarmed only once
+  the mode shows no write bit, and the log line comes after the relock;
+- a cluster-suffixed reply also clears the name-based cancel, so no same-name local job can be hit;
+- the held-job read-back requires each key (JobId, TresPerNode, JobState, Reason, JobName, Account, QOS, TimeLimit,
+  NumNodes) to appear exactly once in the record, so a free-text field cannot supply a token. A real committed
+  `scontrol show job` record (ibub run 61924744) shows each of these keys at most once;
+- `guard.json` is published atomically: a temporary name, fsync, one rename, never over an existing report, and only
+  into an `out/` this run created. The exit is computed before any diagnostic, every print is guarded, and the
+  streams are flushed before `os._exit`, so a lost reader cannot turn exit 2 into 120 (checked with a closed pipe);
+- the fetch treats a stat failure as "absent" only when the message ENDS in ENOENT's text;
+- the filler refuses a carriage return in any bound file, from the same buffers it hashes.
+
+Accepted residuals added above: the login's python checks under site start-up; a forged but self-consistent
+preflight.
+
+## Read 5 (codex-school gpt-6.2-sol, high, at ec28f8de): NOT GO-READY (one MAJOR). Dispositions
+
+Fixed:
+- **the GPU gate (MAJOR):** a record without `TresPerNode` whose Comment carried the token could pass. The read-back
+  now refuses any record that carries a `Comment`, `AdminComment` or `SystemComment` field: this package never sets
+  one, and the real committed record (ibub run 61924744) shows none when unset. It also still requires
+  `TresPerNode=gres/gpu:4` exactly once. The remaining fields are this package's own job name (regex-bound) and
+  paths (built from regex-bound names);
+- only a well-formed cluster-suffixed reply (`<id>;<cluster>`) clears the name-based cancel; any other malformed
+  reply keeps it;
+- the report's temporary file is removed only if this run created it; the no-overwrite check runs just before the
+  rename (one writer per VDIR, stated in the guard's docstring);
+- the argv-mismatch diagnosis goes through the guarded writer (it is also in `guard.json` as `argv_mismatch`);
+  argparse usage errors pass through the same flush-and-exit path.
+
+Accepted: a job log that vanishes between the fetch's glob and its read is omitted silently. The fetch runs after
+the job has ENDED, when nothing writes VDIR.
+
+## Read 6 (codex-school gpt-6.2-sol, medium, at 79337896): NOT GO-READY (the read-5 MAJOR PARTIAL). Dispositions
+
+- **The GPU gate:** Slurm's free-text `Extra` field could also carry the token. `Extra`, `Container` and
+  `ContainerID` are now refused alongside the three comment fields. Accepted residual (corrected in read 7 below): a free-text field this
+  package never sets carrying `TresPerNode=gres/gpu:4`. The GPU request itself is the bound
+  sbatch argv (`--gpus-per-node=4` in `SB`); the read-back confirms it, it does not create it. Read 6 confirmed from
+  Slurm 25.11.8's source that the ordinary held record for this exact submission carries `TresPerNode=gres/gpu:4`
+  and no comment field, so the rule does not refuse a real job.
+- **The malformed-reply message:** a well-formed `<id>;<cluster>` reply gets the manual-cancel instruction; any other
+  malformed reply says the name-based cancel runs.
+- **The report race:** accepted. The no-overwrite check precedes the write, and only one writer exists per VDIR.
+- The temporary-file ownership and the guarded diagnostics and argparse exit are CLOSED.
+
+## Read 7 (codex-school2 gpt-6.2-sol, medium, at 52e3e1c9): NOT GO-READY (the GPU read-back still PARTIAL)
+
+codex-school ran out of credits at 05:53Z before producing a report. Read 7 ran on codex-school2 with the same
+packet, model and effort.
+
+- **The GPU read-back:** a denylist cannot close this: read 7 put the token in `WorkDir` or `StdIn`. The read-back now
+  PARSES the record instead of searching it:
+  - a line that starts with a whole-line free-text field (`Command`, `SubmitLine`, `WorkDir`, `StdIn`, `StdOut`,
+    `StdErr`) never enters the token parse, and only `SubmitLine` may hold whitespace;
+  - every other line is split into `Key=value` tokens; a comment-type field (`Comment`, `AdminComment`,
+    `SystemComment`, `Extra`, `Container`, `ContainerID`) or a whole-line field inside a token line refuses;
+  - JobId, TresPerNode, JobState, Reason, JobName, Account, QOS, TimeLimit and NumNodes must each occur exactly once,
+    and each is compared by exact value; an `ArrayJobId` or `ArrayTaskId` refuses.
+
+  Tested with the real `jobcheck` function on fixtures built from the real committed ibub record (61924744), with a
+  stubbed `scontrol`. The held 4-GPU record (including a bare `NtasksPerTRES:0` token, which yields no key) passes.
+  The token in WorkDir (with or without a space), in StdIn, Comment or Extra, a two-GPU request with the token in a
+  Comment, a duplicate TresPerNode and an array record all stop.
+- **Correction to read 6's residual:** it said only an admin could set such a field. That was wrong: the job owner
+  can update a pending job. The residual is now narrower: a whole line forged by a NEWLINE written into a field of
+  this job. That takes an `scontrol update` on this account's own held job in the seconds between `sbatch` and the
+  read-back, or an admin. The GPU request itself is the bound sbatch argv (`--gpus-per-node=4`).
+- No committed receipt shows Slurm's `--json` output on Perlmutter, so a JSON read-back would rest on a
+  premise with no receipt behind it; the line parse uses only shapes seen in a real committed record.
+  Search: (scontrol|squeue|sacct)...--json in *.sh/*.py, and "tres_per_node" anywhere: no hits @ 52e3e1c96edf954a2b35533d06281590ab703d46
+## Read 8 (codex-school2 gpt-6.2-sol, medium, at 82cc9d39): NOT GO-READY (the GPU read-back still PARTIAL)
+
+The first attempt was refused by the reader service's content filter ("flagged for possible cybersecurity risk") and
+produced no report. The retry used the same packet, model, effort and questions in plain code-review wording
+(read-r8/reader.txt).
+
+- **The GPU read-back, scoped:** read 8 put the token in `MailUser`, a field the job owner may set and that Slurm prints
+  inline next to `MailType`. Slurm's text record cannot be parsed unambiguously against a value the job owner chose.
+  A check against the job owner is also not the read-back's purpose. Whoever can set this job's `MailUser` (this
+  account, or an admin) can also change its GPU request with `scontrol update` after the release while the job is still pending, or
+  submit any job at all. So no pre-release read-back can be a boundary against the account holder.
+
+  The read-back checks what Slurm made of the BOUND submission: id, GPUs per node, held state, name, account, QOS,
+  time limit, node count, not an array. Every field this package leaves to Slurm is assumed to keep the value Slurm or the site's submission policy
+  gives it at submission. The
+  accepted residual is therefore: a text field of this job, set by this account or an admin between `sbatch` and the
+  read-back, imitating a checked field. That covers MailUser, a newline in any text field, and anything similar.
+  The read-6 and read-7 wording above is superseded by this.
+- **The working directory** is now explicit: `--chdir "$VDIR"`, with VDIR required to be a plain absolute path
+  (`^/[A-Za-z0-9_./-]+$`) before the submission. This closes read 8's submission-time route through an implicit
+  current directory, and its MINOR about a WorkDir containing a space.
+- Read 8 confirmed from Slurm 25.11.8's source that the parser accepts the ordinary held record for this submission,
+  and that a refused sentinel returns 2.
+
+- **eav139's guard tests (55, macOS; 2 Linux-only skips):** its finding 1 is fixed: a hook registered earlier that
+  raises on the sentinel event now gives exit 2 (refused), not an uncaught traceback.
+
+## Read 9 (codex-school2 gpt-6.2-sol, medium, at 25cbd918): GO-READY
+
+- The GPU check is ACCEPTED under the read-8 scope. `--chdir` is correct: Slurm starts the script in the existing
+  VDIR, and the script's own `cd "$VDIR"` enters it again.
+- The MINOR ("after the release" needs "while the job is still pending") and the NIT (defaults are an assumption
+  about the submission environment, including site policy) are applied above.
+
+## Tests
+
+eav139 writes the tests and mutants (fixture PW, a planted write for each hook event, an out-of-process census
+change, a debug PW, an argv mismatch, and the script gates, as in arrays-a). They land as commits on this branch.

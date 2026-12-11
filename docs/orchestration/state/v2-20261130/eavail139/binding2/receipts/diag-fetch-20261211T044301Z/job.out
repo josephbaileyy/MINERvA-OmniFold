@@ -1,0 +1,6 @@
+[b2] python 3.11.14
+[b2] config-diag-Muon_Energy_MINOS_0.json exit 0
+[b2] config-diag-Muon_Energy_MINOS_1.json exit 0
+RESULT ok verify-Muon_Energy_MINOS_0 diag-Muon_Energy_MINOS_0  <config-diag-Muon_Energy_MINOS_0>
+RESULT ok verify-Muon_Energy_MINOS_1 diag-Muon_Energy_MINOS_1  <config-diag-Muon_Energy_MINOS_1>
+[b2] all drivers done, exit 0

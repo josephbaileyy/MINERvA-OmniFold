@@ -791,6 +791,21 @@ class SmokeGate(unittest.TestCase):
         self.assertEqual(self.gate("smoke", []), (0, "GATE-OK\n"))
 
 
+#: the director's (c), 2026-12-11: fetch_f.sh's lines that tail every logs/*.err the attempt loop did not reach
+FETCH_ERR_LINES = (
+    "TAILED='|'",
+    # pilot-c's attempt-loop tail, replaced by the same line recording the tailed name
+    '    [ -f "$PW/$pass/logs/$a.err" ] && { echo "== TAIL $pass/logs/$a.err"; tail -n 80 "$PW/$pass/logs/$a.err"; }',
+    '    [ -f "$PW/$pass/logs/$a.err" ] && { TAILED="$TAILED$pass/$a|"; echo "== TAIL $pass/logs/$a.err"; tail -n 80 "$PW/$pass/logs/$a.err"; }',
+    '  for f in "$PW/$pass"/logs/*.err; do',
+    '    [ -f "$f" ] || continue; a=${f##*/}; a=${a%.err}',
+    '    case "$TAILED" in *"|$pass/$a|"*) continue ;; esac',
+    '    echo "== TAIL $pass/logs/$a.err (not tailed above)"; tail -n 80 "$f"',
+    '    [ -f "${f%.err}.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "${f%.err}.out"; }',
+    "  done",
+)
+
+
 ALLOW = {   # derived file: (parent, the regexes every changed line must match)
     "login_f.sh": ("login_c.sh", [
         r"^# ", r"^#$", r"^HF=", r"^TABLES_[A-Z]+=", r'^  [a-z-]+\) J=enspilotf', r"^          TABLES=\$TABLES_",
@@ -803,7 +818,8 @@ ALLOW = {   # derived file: (parent, the regexes every changed line must match)
         r'^  \*\) echo "STOP mode must be submit or smoke"', r"^FLUX_(SUBMIT|SMOKE)=", r"^\[\[ \$FLUX_SCHEDULED =~",
         r'^"\$PYL" -I -B "\$W/\$HC/check_input_roots.py"', r'^c = \{a\["producer_commit"\] for t in sys.argv'],
     ),
-    "fetch_f.sh": ("fetch_c.sh", [r"^# ", r"^  [a-z-]+\) +PW=/pscratch/sd/j/josephrb/ensemble-(final|pilot-c)", r'^  \*\) echo "STOP the kind must be']),
+    "fetch_f.sh": ("fetch_c.sh", [r"^# ", r"^  [a-z-]+\) +PW=/pscratch/sd/j/josephrb/ensemble-(final|pilot-c)", r'^  \*\) echo "STOP the kind must be',
+                                  *(f"^{re.escape(x)}$" for x in FETCH_ERR_LINES)]),
     "connect_f.sh": ("connect_c.sh", [
         r"^# ", r"^OUTROOT=", r"^SL=\$HERE/login_", r"^SF=\$HERE/fetch_", r"^SL_SHA=", r"^SF_SHA=",
         r"^  (submit\|smoke|submit\|submit-p)", r'^          case "\$KIND" in', r'^  \*\) echo "REFUSED: usage:',
@@ -873,6 +889,56 @@ class DerivedDiffs(unittest.TestCase):
         for f in (mf.LOGIN, mf.FETCH, mf.LAUNCHER):
             r = subprocess.run(["bash", "-n", str(f)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, f"{f.name}: {r.stderr}")
+
+
+class FetchTails(unittest.TestCase):
+    """fetch_f.sh, run by the real bash on a local PW (the director's (c), 2026-12-11; ens-build's ec4d28f0 is the
+    model). An attempt that stopped before making its directory has only logs/<attempt>.err, which the attempt loop
+    never reaches: it must still be tailed. Every err is tailed exactly once, the attempt loop's own included."""
+    M = "a" * 40
+    ERRS = {"main/logs/data-central.err": "STOP: a never-started attempt\n",     # no attempt directory
+            "main/logs/m5.err": "m5's own err\n",                               # its directory exists: the loop's
+            "main/logs/table.err": "an err beside a skipped directory\n",       # table/ exists but the loop skips it
+            "repeat/logs/m6.err": "the repeat's never-started attempt\n"}
+
+    def plant(self, pw):
+        for d in ("main/logs", "main/m5", "main/table", "repeat/logs"):
+            (pw / d).mkdir(parents=True)
+        for rel, text in self.ERRS.items():
+            (pw / rel).write_text(text)
+        (pw / "main/logs/data-central.out").write_text("its out\n")
+
+    def fetch(self):
+        src = mf.FETCH.read_text()
+        line = f"  smoke) PW=/pscratch/sd/j/josephrb/{mf.MODES['smoke'][1]} ;;\n"
+        self.assertEqual(src.count(line), 1)
+        with tempfile.TemporaryDirectory() as t:
+            pw = Path(t).resolve() / "PW"
+            self.plant(pw)
+            r = subprocess.run(["bash", "-s", "fetch", "smoke"], input=src.replace(line, f"  smoke) PW={pw} ;;\n"),
+                               capture_output=True, text=True, timeout=60)
+        return r.stdout
+
+    def test_an_err_without_an_attempt_directory_is_tailed_once(self):
+        out = self.fetch()
+        for rel, text in self.ERRS.items():
+            self.assertEqual(out.count(text), 1, (rel, out))
+        self.assertIn("== TAIL main/logs/m5.err\nm5's own err\n", out)
+        for rel in ("main/logs/data-central.err", "main/logs/table.err", "repeat/logs/m6.err"):
+            self.assertIn(f"== TAIL {rel} (not tailed above)\n{self.ERRS[rel]}", out)
+        self.assertIn("== TAIL main/logs/data-central.out\nits out\n", out)
+
+    def test_the_new_tails_parse_in_a_smoke_receipt(self):
+        """The smoke gate's parser (check_smoke_receipt_f.py) accepts a receipt carrying these TAIL sections, as the
+        real bash printed them."""
+        out = self.fetch()
+        block = out[out.index("== TAIL "):out.index("== MANIFEST")]
+        self.assertIn("(not tailed above)", block)
+        sc = load("smoke_receipt_f", mf.SMOKE_CHECK)
+        k = "smoke"
+        j, pw, roster = mf.MODES[k][:3]
+        sc.check_receipt(fetch_receipt(k, self.M, tail=block.splitlines()).encode(), self.M, j,
+                         f"/pscratch/sd/j/josephrb/{pw}", ",".join(roster), kind_tables(k))     # raises on refusal
 
 
 if __name__ == "__main__":

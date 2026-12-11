@@ -1,0 +1,5 @@
+start 2026-12-11T05:17:29Z account codex-school model gpt-6.2-sol effort high
+rc=0
+end 2026-12-11T05:18:36Z
+account codex-school; model gpt-6.2-sol; reasoning effort high (codex.err header); sandbox read-only; packet per SHA256SUMS-packet.txt.
+VERDICT: CONFIRMED (all four). Release items the reader lists as still open (they are release-phase measurements, not read findings): finite/positive w_truth in CV and lateral and a direct per-row ratio check in [0.90, 1.10], both trees, both bands; the sha256 recheck against prod-kept; step 9 check --target-mev 139.57. Caveats MINOR: installed build vs pins not checked (KI 108); Systematics.h unpinned.
