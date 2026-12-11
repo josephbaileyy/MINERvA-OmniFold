@@ -448,6 +448,9 @@ MUTANTS = [
     ('make', 'RRM_NO_CONSUMES', '                  "consumes": [{"step": f"lstat-before-{e}", "field": "path", "out": v2}],\n', '', 'test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out'),
     ('fill', 'RR_RELEASE_JOB_ID_UNCHECKED', '        if row[:2] != [RELEASE_JOB_ID, "eav139_b2rl"]:', '        if False:', 'test_the_release_row_must_be_the_release_job'),
     # read rr0-2's fix
+    # read rr0-5's fixes
+    ('fill', 'RR_FETCH_LSTAT_CHECK_OFF', 'RERUN_LINES[RERUN_SUMS_ANCHOR] = (', '_UNUSED_CHECK = (', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_SUMS_WITHOUT_STEPS_JSON', '''"sys.exit(1 if bad else 0)' steps.json preflight.json"))''', '''"sys.exit(1 if bad else 0)' preflight.json"))''', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
     ('fill', 'RR_ROW_NOT_THE_PRICED_BYTES', '        if dict(spins).get(rel_row) != hashlib.sha256(data).hexdigest():', '        if False:', 'test_the_release_row_is_checked_on_the_bytes_that_were_priced'),
 ]
 

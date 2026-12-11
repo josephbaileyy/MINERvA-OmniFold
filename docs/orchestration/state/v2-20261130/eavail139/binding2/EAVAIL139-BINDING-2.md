@@ -1162,10 +1162,16 @@ records are in `reads/release-read-{1,2,3,4}/`.
     root while the job runs. The director ACCEPTED it (2026-12-11) and restates it in the GO: the race class already
     ruled under the single-user condition, the existing consumes contract, and step 9's pin re-checks the npz's
     content in the same job.
-  - atime is recorded but not compared, since the check and ratio steps open the file.
+  - atime between the BEFORE and AFTER steps is recorded but not compared, since the check and ratio steps open the
+    file. WITHIN one step, the two back-to-back lstats must not see an atime change. lstat itself never moves it, so a
+    change there means a concurrent reader, and the driver's receipt check STOPs on it (exit 11, read rr0-5).
+  - The fetch (rerun only) refuses unless both hash-verified lstat receipts name the config's npz, report no
+    difference, and agree on all seven identity fields (`lstat-check-<E>.txt`, read rr0-5, MAJOR). A before receipt
+    replaced after the after step ran, which the driver would hash into SHA256SUMS, therefore cannot pass the fetch.
+    The rerun fetch's SHA256SUMS check also requires `steps.json` (read rr0-5).
   - Both receipts are fetched (`lstat-before-<E>.json`, `lstat-after-<E>.json`).
   - Step 9's pin covers the file's content; the lstat covers its metadata.
-- **Fill** (`fill_connect_b2.py fill rerun`, connect sha256 609e062e…):
+- **Fill** (`fill_connect_b2.py fill rerun`, connect sha256 c968efa3…):
   - NAME `eav139_b2r0`, PAR 1, ENV_SHA the pilot's, KEEP_BYTES release's 153,600.
   - LIMIT 00:50:00 (3000 s), sized from release 63009841's measured MINOS_0 verify, 1092.0 s (its driver log):
     1092 + 6 (check) + 885 (the diag's ratio bound) = 1983 s; × 1.4 = 2776 s; rounded up to 3000 s, a 51% margin.
@@ -1174,7 +1180,8 @@ records are in `reads/release-read-{1,2,3,4}/`.
     (from 7848; first to 9565, then to 9600 so the overrun below cannot breach it, the director 2026-12-11). `rerun_cap_gate` refuses one node-second over. The old cap cannot hold it, and a test checks that.
   - The CHARGED time can pass the reservation. Slurm ended the release job 20 s past its limit (1220 for 1200), so a
     rerun that hits its own limit would be charged about 3020 s, for a total near 9585, inside the 9600 cap (35 node-s
-    of room after the reservation).
+    of room after the reservation). The 35 s is an estimate of the overrun from one observed TIMEOUT; the gate bounds
+    the reservation only. A charge over 3035 s (more than 35 s past the limit) would pass 9600 (read rr0-5).
   - Memory: release's own gate (PAR 2 ≤ 27 on the diag job's measured MaxRSS), so PAR 1 fits.
   - The fetch lists the two lstat receipts as well as `ratio-<E>.json` and `pins-check.json`.
 - **Release's outputs are unchanged.** `check release` still fills 9ee288fc…, `check diag` still fills 11914cce…, and
@@ -1186,7 +1193,7 @@ records are in `reads/release-read-{1,2,3,4}/`.
   305 of the 307 mutants that existed before the rerun keep their anchors unchanged. The two on the s8 line are
   re-anchored and re-run (read rr0-1 corrected the "byte-identical source" claim).
 - **Tests:**
-  - `test_fill_b2.py` TestRerun (13) and TestMakeRerun (4);
+  - `test_fill_b2.py` TestRerun (14) and TestMakeRerun (4);
   - `test_lstat_b2.py` (14), including an open-spy test (builtins.open, io.open, os.open) that fails on an open of the
     npz, whatever the mount's atime mode;
   - not re-tested here: the driver's STOP when a tool step exits non-zero (no later step runs, no `RESULT ok`). That is
@@ -1195,7 +1202,7 @@ records are in `reads/release-read-{1,2,3,4}/`.
     both lstat steps.
   - TestProbeImports, which holds the lstat tool's probe list to its own imports.
 - **Mutants:**
-  - 23 new: fill 8, make 5, lstat 10;
+  - 25 new: fill 10, make 5, lstat 10;
   - the 2 fill mutants on the one shared line (the s8 line), re-anchored;
   - run on the hub VM (vm_campaign.sh, the >30-minute rule);
   - receipts in `receipts/rerun-mutants-20261211/`.
@@ -1207,5 +1214,12 @@ records are in `reads/release-read-{1,2,3,4}/`.
     swap was added to the residual, the spy now covers io.open, and the STOP coverage is stated.
   - read 4 (codex-school2): **GO**. Every read-3 finding is closed, or recorded accurately as a residual for the
     director's explicit acceptance.
-- **Before the submit:** a MEDIUM read scoped to this diff, PR:head, cov2d's re-fence at the new M, a window token,
-  and a director GO naming the sha.
+  - read 5 (codex-school2, **HIGH**, the full rerun diff; the director's floor after reads that found defects):
+    REVISE, with 2 MAJOR, both fixed:
+    - the fetch accepted contradictory lstat receipts; it now runs the lstat check;
+    - RRM_RELEASE_ROOT scored INVALID on a test KeyError; that test now fails instead.
+    The MINORs were fixed too: steps.json joins the sums check, and the atime and cap-buffer statements and the
+    checklist were corrected.
+- **Before the submit:** a GO from a HIGH read of the full rerun diff at the final code head (the director's floor; reads
+  2–4 at MEDIUM do not count), PR:head, cov2d's re-fence at the new M, a window token, and a director GO naming the
+  sha. That GO restates the ruled race class.

@@ -1636,6 +1636,16 @@ class TestRerun(Case):
             return subprocess.run([sys.executable, "-I", "-B", "-c", code, str(r.repo / "b.json"), str(r.repo / "a.json"),
                                    str(cfgp)], capture_output=True, text=True)
         good = {"path": kept, "differ": [], "lstat": st}
+        # receipts the real tool writes pass (the check reads the tool's own schema), with the path the config names
+        base = r.repo.resolve()                       # the tool refuses a link in a receipt's directory (/var on macOS)
+        f = base / "kept.npz"; f.write_bytes(b"x")
+        tool = [sys.executable, "-I", "-B", str(HERE / "eavail139_lstat.py"), "--path", str(f)]
+        for argv in (["--out", str(base / "rb.json")], ["--out", str(base / "ra.json"), "--before", str(base / "rb.json")]):
+            q = subprocess.run([*tool, *argv], capture_output=True, text=True)
+            self.assertEqual(q.returncode, 0, q.stderr)
+        rb, ra = (json.loads((base / n).read_text()) for n in ("rb.json", "ra.json"))
+        p = run(dict(rb, path=kept), dict(ra, path=kept))
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         p = run(good, dict(good, lstat=dict(st, atime_ns=5)))
         self.assertEqual((p.returncode, p.stdout.strip()), (0, "LSTAT OK (before == after on 7 fields)"), p.stderr)
         for name, b, a in (("replaced before", dict(good, lstat=dict(st, ino=8)), good),
