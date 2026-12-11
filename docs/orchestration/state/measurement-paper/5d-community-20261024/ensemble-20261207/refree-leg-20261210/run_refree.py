@@ -297,6 +297,13 @@ def check_attempt_dir(path, base):
     return note(path, real)
 
 
+def holds(path, roots):
+    """``path`` is a directory above one of ``roots``; "/" is above every one (read 16: "/" + "/" is "//", which
+    no root starts with)."""
+    base = str(path).rstrip("/") + "/"
+    return any(r.startswith(base) for r in roots)
+
+
 def check_launch_fence(a, fence):
     """After the pinned fence is read and before any other deploy file: no launch directory lies on or contains a
     protected path (read 5, D1), so no file inside the deploy, the producers or the refs is a protected one (every
@@ -309,7 +316,7 @@ def check_launch_fence(a, fence):
     for opt, path in dirs.items():
         if path is not None:
             real = os.path.realpath(path)
-            if fenced(real, fence) or any(f.startswith(real + "/") for f in fence):
+            if fenced(real, fence) or holds(real, fence):
                 raise Refused(f"--{opt.replace('_', '-')} {real} lies on or contains a cov2d protected path")
     #: read 12 (D1): the files the environment names for a process's startup (bash's BASH_ENV, sh's ENV, python's
     #: path variables, and this interpreter's sys.path, which each member's `python -B` also starts from) lie on no
@@ -322,9 +329,13 @@ def check_launch_fence(a, fence):
     env = [(name, os.environ.get(name, "")) for name in ("BASH_ENV", "ENV", "PYTHONHOME", "PYTHONUSERBASE")]
     for p in (os.environ["PYTHONPATH"].split(os.pathsep) if "PYTHONPATH" in os.environ else []):
         real = os.path.realpath(p or os.getcwd())    # read 13 (D1): a member's python imports from below each entry:
-        if fenced(real, fence) or any(f.startswith(real + "/") for f in fence):   # so none contains a protected
+        if fenced(real, fence) or holds(real, fence):   # so none contains a protected
             raise Refused(f"the environment's PYTHONPATH entry {p or '(empty)'} resolves to {real}, on or containing "
                           f"a cov2d protected path")       # path, and no link below it resolves onto or above one
+        declared = sorted({os.path.realpath(x) for x in (a.wrapper, sys.prefix, sys.base_prefix)})
+        if not any(real == r or real.startswith(r + "/") for r in declared):   # read 16 (D1): and inside a declared
+            raise Refused(f"the environment's PYTHONPATH entry {p or '(empty)'} resolves to {real}, outside the "
+                          f"declared roots {declared} (the wrapper, the interpreter's prefix)")   # root
         tops, seen = [real], set()                   # read 15 (D1): python follows a linked directory, so the walk
         while tops:                                  # does too: each linked directory's target is walked in turn
             top = tops.pop()                         # (once: a cycle of links ends)
@@ -335,9 +346,12 @@ def check_launch_fence(a, fence):
                 for name in [*dirs, *files]:
                     q = os.path.join(d, name)
                     t = os.path.realpath(q)
-                    if os.path.islink(q) and (fenced(t, fence) or any(f.startswith(t + "/") for f in fence)):
+                    if os.path.islink(q) and (fenced(t, fence) or holds(t, fence)):
                         raise Refused(f"the environment's PYTHONPATH entry {p}: its link {q} resolves to {t}, on or "
                                       f"containing a cov2d protected path")
+                    if os.path.islink(q) and not any(t == r or t.startswith(r + "/") for r in declared):
+                        raise Refused(f"the environment's PYTHONPATH entry {p}: its link {q} resolves to {t}, outside "
+                                      f"the declared roots {declared}")
                     if os.path.islink(q):            # read 14 (D1): every link below an entry, with its target,
                         note(q, t)                   # is in the receipt (the inventory, as walk_links prints it)
                         print(f"resolved environment: PYTHONPATH link {q} -> {t}", flush=True)
@@ -476,7 +490,7 @@ def check_resolved(att, filled, fence, values):
     vroots = [r for r in roots if r in vdirs]            # a record's roots, as attempt_roots declares them
     for r in sorted({*inputs, *vdirs}):
         real = inside_scratch(r, f"{att['attempt']}: the root")
-        if fenced(real, fence) or any(f.startswith(real + "/") for f in fence):
+        if fenced(real, fence) or holds(real, fence):
             raise Refused(f"{att['attempt']}: the root {r} ({real}) lies on or contains a cov2d protected path")
         print(f"resolved {att['attempt']}: root {r} -> {real}", flush=True)
     inputs, checked = [os.path.realpath(r) for r in inputs], {*filled.values(), *hashed}

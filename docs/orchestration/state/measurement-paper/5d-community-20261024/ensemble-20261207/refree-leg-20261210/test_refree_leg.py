@@ -912,9 +912,10 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         a = types.SimpleNamespace(wrapper=self.w, producers=self.d / "pw/producers", refs=None, root=None, main_root=None)
         fz = self.d / "fenced0"                                         # read 12 (D1): the environment's startup files
         (fz / "lib").mkdir(parents=True)
-        pp = self.d / "pp"                                              # an off-fence PYTHONPATH directory
+        pp = self.w / "pp"                                              # a PYTHONPATH directory in the wrapper
         (pp / "pkg").mkdir(parents=True)
-        (pp / "pkg/ok.py").symlink_to(self.d / "pw")                    # a link off the fence is allowed
+        (self.w / "okfile").write_text("x")
+        (pp / "pkg/ok.py").symlink_to(self.w / "okfile")               # a link inside a declared root is allowed
         for name, value in (("BASH_ENV", f"{fz}/env.sh"), ("ENV", str(fz)), ("PYTHONHOME", f"{fz}/lib"),
                             ("PYTHONUSERBASE", str(fz)), ("PYTHONPATH", f"{pp}:{fz}/lib")):
             with unittest.mock.patch.dict(os.environ, {name: value}):
@@ -947,21 +948,39 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
             with self.assertRaisesRegex(rr.Refused, f"its link {pp}/sitecustomize/__init__.py resolves"):
                 rr.check_launch_fence(a, [str(fz)])
         (pp / "sitecustomize/__init__.py").unlink()
-        (self.d / "via/deep").mkdir(parents=True)                       # read 15: a linked directory is walked too
-        (self.d / "via/deep/m.py").symlink_to(fz / "lib/x.py")
-        (pp / "linked").symlink_to(self.d / "via")
-        (self.d / "via/loop").symlink_to(pp)                            # and a cycle of links ends
+        (self.w / "via/deep").mkdir(parents=True)                       # read 15: a linked directory is walked too
+        (self.w / "via/deep/m.py").symlink_to(fz / "lib/x.py")
+        (pp / "linked").symlink_to(self.w / "via")
+        (self.w / "via/loop").symlink_to(pp)                            # and a cycle of links ends
         with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": str(pp)}):
-            with self.assertRaisesRegex(rr.Refused, f"its link {self.d}/via/deep/m.py resolves"):
+            with self.assertRaisesRegex(rr.Refused, f"its link {self.w}/via/deep/m.py resolves"):
                 rr.check_launch_fence(a, [str(fz)])
-        (self.d / "via/deep/m.py").unlink()
-        (pp / "sitecustomize/__init__.py").symlink_to(self.d / "pw")
+        (self.w / "via/deep/m.py").unlink()
+        (pp / "sitecustomize/__init__.py").symlink_to(self.w / "okfile")
         rr.RESOLVED.clear()
         with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": str(pp)}), contextlib.redirect_stdout(io.StringIO()) as out:
             rr.check_launch_fence(a, [str(fz)])                         # off the fence, links included: passes
-        for q in (pp / "pkg/ok.py", pp / "sitecustomize/__init__.py", pp / "linked", self.d / "via/loop"):  # each receipted
+        for q in (pp / "pkg/ok.py", pp / "sitecustomize/__init__.py", pp / "linked", self.w / "via/loop"):  # each receipted
             self.assertEqual(rr.RESOLVED[str(q)], os.path.realpath(q))
             self.assertIn(f"resolved environment: PYTHONPATH link {q} -> {os.path.realpath(q)}", out.getvalue())
+        self.assertTrue(rr.holds("/", ["/a/b"]) and rr.holds("/a/", ["/a/b"]) and not rr.holds("/a", ["/ab"]))  # read 16
+        (pp / "root").symlink_to("/")                                    # read 16: a link onto "/" holds the fence
+        with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": str(pp)}):
+            with self.assertRaisesRegex(rr.Refused, f"its link {pp}/root resolves to /, on or containing"):
+                rr.check_launch_fence(a, ["/nonexistent-fence/p"])
+        (pp / "root").unlink()
+        (pp / "out.py").symlink_to(self.d / "pw")                        # read 16: a link outside the declared roots
+        with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": str(pp)}):
+            with self.assertRaisesRegex(rr.Refused, f"its link {pp}/out.py resolves to .*, outside the declared roots"):
+                rr.check_launch_fence(a, [str(fz)])
+        (pp / "out.py").unlink()
+        (self.d / "elsewhere-pp").mkdir()                                # and an entry outside them
+        with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": str(self.d / "elsewhere-pp")}):
+            with self.assertRaisesRegex(rr.Refused, "PYTHONPATH entry .*elsewhere-pp resolves to .*, outside the declared roots"):
+                rr.check_launch_fence(a, [str(fz)])
+        shutil.rmtree(pp)                                                # the wrapper as the later preflight walks it
+        shutil.rmtree(self.w / "via")
+        (self.w / "okfile").unlink()
         with unittest.mock.patch.object(sys, "path", [*sys.path, f"{fz}/lib"]):
             with self.assertRaisesRegex(rr.Refused, "the environment's sys.path .* on a cov2d protected path"):
                 rr.check_launch_fence(a, [str(fz)])
@@ -1383,7 +1402,7 @@ class Login(unittest.TestCase):
             shutil.copy(REPO / r, self.clone_src / r)
         log = self.log
         fake_bin(self.d, "git", f'''echo "git $*" >> {log}
-if [ "$1" = clone ]; then dst=${{@: -1}}; case "$dst" in /*) ;; *) echo "fake git: relative clone dst $dst" >&2; exit 9 ;; esac; mkdir -p "$dst"; (cd {self.clone_src} && tar cf - .) | (cd "$dst" && tar xf -); exit 0; fi
+if [ "$1" = clone ]; then [ -z "${{GIT_DIR+x}}" ] || {{ echo "fake git: the clone inherits GIT_DIR=$GIT_DIR" >&2; exit 9; }}; dst=${{@: -1}}; case "$dst" in /*) ;; *) echo "fake git: relative clone dst $dst" >&2; exit 9 ;; esac; mkdir -p "$dst"; (cd {self.clone_src} && tar cf - .) | (cd "$dst" && tar xf -); exit 0; fi
 dir=$2; shift 2
 case "$1" in
   checkout) echo "$4" > "$dir/.head" ;;
@@ -1414,7 +1433,8 @@ exec {sys.executable} "$@"''')
 
     def go(self, mode, **env):
         tl = {"submit": mrl.TL_SUBMIT, "smoke": mrl.TL_SMOKE}.get(mode, "x")
-        e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", T_TL=tl, **env)
+        e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", T_TL=tl, GIT_DIR="/nonexistent-inherited",
+                 **env)                          # read 16: an inherited GIT_* variable, which the clone must not see
         return subprocess.run(["bash", str(self.script), self.M, mode], capture_output=True, text=True, env=e,
                               timeout=180)
 
