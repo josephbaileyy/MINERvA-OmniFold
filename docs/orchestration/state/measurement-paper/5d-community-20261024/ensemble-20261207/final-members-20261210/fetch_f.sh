@@ -7,8 +7,9 @@
 # login.log, both passes' pilot-run.json, c-repeat.json, and per attempt run.json or STOP.json, ensemble_data.done,
 # SHA256SUMS and the last 80 lines of its stderr; then every other logs/*.err of the pass (an attempt that stopped
 # before making its directory has only that). Not under set -u. Fail-closed (tier3's F4): a digest or size that
-# cannot be measured, a name with a control character, a non-directory where ensemble-union/ or product/ is
-# expected, and an attempt directory with no RUN-*.json or STOP-*.json are each a FETCH-ERROR (rc 3).
+# cannot be measured, a name with an ASCII control character, a link or non-directory where a pass,
+# ensemble-union/ or product/ directory is expected, a symbolic link on a FILE section's path, and a failed
+# tail are each a FETCH-ERROR (rc 3). A TAIL whose file lacks a final newline gets one.
 [ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }
 case "$2" in
   submit) PW=/pscratch/sd/j/josephrb/ensemble-final-20261211 ;;
@@ -31,11 +32,18 @@ if [ -n "$ids" ]; then
   echo "== sacct $ids"
   sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
 fi
-badname() { case "$1" in *[[:cntrl:]]*) fail "a name has a control character: $(printf %q "$1")"; return 0 ;; esac; return 1; }
-# one FILE section; a name, digest or size it cannot print faithfully is a FETCH-ERROR and no section is printed
+# ASCII controls only, in any login locale: the C locale's [[:cntrl:]], and %q escapes every byte above 0x7e
+badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]]*) fail "a name has a control character: $(printf %q "$1")"; return 0 ;; esac; return 1; }
+# a TAIL ends on a newline, so the next header starts a line
+tailf() { tail -n "$1" "$2" || fail "tail $2"; [ -z "$(tail -c 1 "$2")" ] || echo; }
+PWP=$(cd -P -- "$PW" && pwd -P) || fail "cannot resolve $PW"
+# one FILE section; a name, digest or size it cannot print faithfully is a FETCH-ERROR and no section is printed.
+# Its path holds no symbolic link below PW, so it is the regular file find lists in the MANIFEST.
 show() {
   local d b
   badname "$1" && return
+  [ -L "$1" ] && { fail "$1 is a symbolic link"; return; }
+  d=${1%/*}; [ "$(cd -P -- "$d" && pwd -P)" = "$PWP${d#"$PW"}" ] || { fail "$1 is reached through a symbolic link"; return; }
   d=$(sha256sum < "$1") || { fail "sha256sum $1"; return; }
   d=${d%% *}; [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1 printed no digest"; return; }
   b=$(stat -c %s "$1") || { fail "stat $1"; return; }
@@ -45,31 +53,30 @@ show() {
 for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/main/pilot-run.json "$PW"/repeat/pilot-run.json "$PW"/repeat/c-repeat.json; do
   [ -f "$f" ] && show "$f"
 done
-TAILED='|'
+TAILED=$'\n'
 for pass in main repeat; do
+  [ -L "$PW/$pass" ] || { [ -e "$PW/$pass" ] && [ ! -d "$PW/$pass" ]; } && fail "$pass is a link or not a directory"
   for d in "$PW/$pass"/*/; do
-    [ -d "$d" ] || continue
     a=${d%/}; a=${a##*/}
     badname "$a" && continue
+    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }
     case "$a" in logs|logs-table|table) continue ;; esac
     for f in run.json STOP.json ensemble_data.done SHA256SUMS; do [ -f "$d$f" ] && show "$d$f"; done
     for u in ensemble-union product product/ensemble-union; do
-      { [ -e "$d$u" ] || [ -L "$d$u" ]; } && [ ! -d "$d$u" ] && fail "$pass/$a/$u is not a directory"
+      [ -L "$d$u" ] || { [ -e "$d$u" ] && [ ! -d "$d$u" ]; } && fail "$pass/$a/$u is a link or not a directory"
     done
-    n=0
-    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && { show "$f"; n=$((n+1)); }; done
-    [ "$n" -gt 0 ] || fail "$pass/$a has no RUN-*.json or STOP-*.json under ensemble-union/ or product/ensemble-union/"
-    [ -f "$PW/$pass/logs/$a.err" ] && { TAILED="$TAILED$pass/$a|"; echo "== TAIL $pass/logs/$a.err"; tail -n 80 "$PW/$pass/logs/$a.err"; }
-    [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "$PW/$pass/logs/$a.out"; }
+    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done
+    [ -f "$PW/$pass/logs/$a.err" ] && { TAILED="$TAILED$pass/$a"$'\n'; echo "== TAIL $pass/logs/$a.err"; tailf 80 "$PW/$pass/logs/$a.err"; }
+    [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tailf 20 "$PW/$pass/logs/$a.out"; }
   done
   for f in "$PW/$pass"/logs/*.err; do
     [ -f "$f" ] || continue; a=${f##*/}; a=${a%.err}
     badname "$a" && continue
-    case "$TAILED" in *"|$pass/$a|"*) continue ;; esac
-    echo "== TAIL $pass/logs/$a.err (not tailed above)"; tail -n 80 "$f"
-    [ -f "${f%.err}.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "${f%.err}.out"; }
+    case "$TAILED" in *$'\n'"$pass/$a"$'\n'*) continue ;; esac
+    echo "== TAIL $pass/logs/$a.err (not tailed above)"; tailf 80 "$f"
+    [ -f "${f%.err}.out" ] && { echo "== TAIL $pass/logs/$a.out"; tailf 20 "${f%.err}.out"; }
   done
-  [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; tail -n 80 "$PW/$pass/logs-table/make-table.err"; }
+  [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; tailf 80 "$PW/$pass/logs-table/make-table.err"; }
 done
 echo "== MANIFEST (every file under PW except the deploy)"
 # NUL-ended records <path>\t<size>, sorted as before: a path may hold any byte but NUL, and the size is the text

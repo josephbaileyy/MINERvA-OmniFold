@@ -222,15 +222,15 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 
 | file | sha256 |
 |---|---|
-| `make_final_c.py` | `53c12af8901be5a4bfac323bcfee970b9ecee68af13a5f03404fdbcc1bd34830` |
-| `test_final_c.py` | `0f049f8d4e664f7aa8c7f2b74b2bfe96582466144a30097736f005d1b7f13ccf` |
-| `mutants_final_c.py` | `ca5d2c381dd8aaf094f904292bac05358b00ea881f5a9d969661f31e2a216385` |
+| `make_final_c.py` | `8565e250966b55409086bfa9c17532386850f118e20d655f851d356094915f90` |
+| `test_final_c.py` | `6b210169b6516a12f0c5fd69a059397302ef3e0864841df4cb28430dfe70d736` |
+| `mutants_final_c.py` | `eda0ce2aae5f542959de913fc035c2c511b66270409d5174dfc390bd0d4afc22` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
 | `check_presubmit_f.py` | `8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a` |
 | `check_smoke_receipt_f.py` | `b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7` |
 | `login_f.sh` | `d7fe6ca78abfb2a07a5049460b130795177940f63564fe95d5510ad0b041a0d9` |
-| `fetch_f.sh` | `6ad63bef4bb70c8a75ff57543dc57f1ec573316f28869b73ca1d7b3b2896a50c` |
-| `connect_f.sh` (the launcher the GO names) | `480cf7f15d9ca3466075751e16d6f861287f4cf21d4c5519ce107dc0eccdf9fd` |
+| `fetch_f.sh` | `ffe69f5323290016a76f3db13447bfce3b3e627f523d8e5cb7f5e4a3cdede456` |
+| `connect_f.sh` (the launcher the GO names) | `1001c736c4a0196761ebf5a8f75a6f6a0b0917eb1e6d35b6a1babd6b53961cc5` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
 | `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
 | `tables/period-members.json` | `fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68` |
@@ -377,40 +377,61 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
 
 - **The change.** `make_final_c.py`'s `fetch_src` applies a second set of substitutions. Each case below prints a
   `FETCH-ERROR` line (rc 3) instead of passing silently:
-  - (1) `ensemble-union`, `product` or `product/ensemble-union` exists but is not a directory (a dangling link
-    counts). Before, the RUN/STOP globs missed silently.
-  - (1) An attempt directory has no `RUN-*.json` or `STOP-*.json`.
-  - (2) A name holds a control character. It is reported escaped (`printf %q`) and never printed raw, in FILE
-    headers, MANIFEST rows, attempt reports and TAIL headers.
-  - (3) `sha256sum` or `stat` fails, or prints no 64-hex digest or no decimal size. Before, an empty digest
-    printed with rc 0.
-  - find's or sort's rc is non-zero.
-- **The MANIFEST records.** `find` prints NUL-ended records `<path>\t<size>`, sorted by `sort -z` in the same order
-  as before. Each record is split at its last tab, so a path is exact whatever it holds. find's and sort's rcs
-  arrive as a last record (`//rc <find> <sort>`) that no relative path can be, so a pipeline rc is never lost.
-- **Two more guards.** A pass glob that matches nothing is not taken for an attempt (`[ -d "$d" ]`).
-  `show()` keeps its digest and size in `local` variables, so the attempt loop's `$d` survives it.
+  - (1) A pass (`main`, `repeat`), `ensemble-union`, `product` or `product/ensemble-union` path is a link or not a
+    directory. Before, the globs missed it silently.
+  - (2) A name holds an ASCII control character. It is reported escaped and never printed raw, in FILE headers,
+    MANIFEST rows, attempt reports and TAIL headers.
+    - The check runs in the C locale whatever the login locale: the laptop check's policy is bytes below 0x20 plus
+      0x7f, and `printf %q` then escapes every byte above 0x7e.
+    - The MANIFEST reads NUL-ended `find` records `<path>\t<size>`, sorted by `sort -z` in the same order as
+      before, and splits each at its last tab.
+    - find's and sort's rcs arrive as a last record (`//rc <find> <sort>`) that no relative path can be.
+  - (3) `sha256sum` or `stat` fails, or prints no 64-hex digest or no decimal size. Before, an empty field printed
+    with rc 0.
+  - A FILE section's path holds a symbolic link below PW. Its header, body and MANIFEST row must name one regular
+    file. An attempt directory that is a link is reported, not walked.
+  - A `tail` fails.
+- **A TAIL ends on a newline.** A log whose last line has no newline no longer runs into the next header. A log
+  that ends on one gets nothing added.
+- **TAILED matches whole names.** Entries are newline-delimited, and no name reaching TAILED holds a control
+  character. Before, the `|` delimiter let an attempt named `a|` hide `logs/a.err`.
+- **Verdicts are not judged here.** The first build also required every attempt directory to hold a nested
+  `RUN-*.json` or `STOP-*.json`. The delta read showed that this is wrong for the next use:
+  - P's record is `<attempt>/run.json` (`tables/period-members.json`);
+  - an early stop writes `<attempt>/STOP.json`;
+  - a wrapper that dies leaves neither (`run_pilot_c.read_record` then gives STOP).
+
+  Every P attempt would have been a false FETCH-ERROR. Defect (1) is closed by the directory checks alone. The
+  roster-aware laptop gates judge verdicts.
 - **Regenerated.** `fetch_f.sh` and `connect_f.sh` (its `SF_SHA`). `login_f.sh` is unchanged: it binds no fetch
   file. No bound blob moved.
-- **Tests (`FetchFailClosed`, 9).**
+- **Tests (`FetchFailClosed`, 15).**
   - The real bash runs the generated fetch on a local PW, behind wrappers for `sha256sum`, `stat`, `find`, `sort`
-    and `sacct`. Each wrapper takes only the argv form the fetch uses (anything else exits 99) and fails on demand.
-    Otherwise it runs the real GNU tool when PATH has one. Without one it emulates the GNU form (macOS has no
-    `stat -c`).
-  - With `FETCH_TEST_REQUIRE_GNU=1` a wrapper refuses to emulate (exit 98). The VM run sets it, so that run used
-    the real GNU tools throughout.
-  - A clean PW gives rc 0. Its MANIFEST equals an independent Python walk, and the laptop-side compensating check
-    passes it.
+    and `sacct`. Each wrapper takes only the argv form the fetch uses (anything else exits 99). It fails on demand,
+    including a tool that prints a valid-looking value and then exits non-zero. Otherwise it runs the real GNU tool
+    when PATH has one. Without one it emulates the GNU form (macOS has no `stat -c`).
+  - With `FETCH_TEST_REQUIRE_GNU=1` a wrapper refuses to emulate (exit 98). The VM run sets it, so that run used the
+    real GNU tools throughout.
+  - A clean PW, a missing pass, and attempts with a top-level `run.json`, a top-level `STOP.json` or no record give
+    rc 0. The clean MANIFEST equals an independent walk, has no duplicate rows, comes in bytewise order under
+    `LC_ALL=C`, and the laptop-side compensating check passes it.
   - Each defect case gives its FETCH-ERROR and rc 3. No row or header names a bad file raw.
-  - `DerivedDiffs` allowlists exactly the new lines and the pilot-c lines they replace (`FETCH_F4_LINES`).
-- **Mutants (14 new).** Each reverts one fail-closed line, and its named test kills it. Two guards have no mutant
-  of their own:
-  - The rc checks on `sha256sum` and `stat`. A failed tool prints nothing, so the digest and size checks catch the
-    same case.
-  - The missing-rc-record check. Only a killed process substitution can lose the last record.
-- **Where the next fetch runs.** A fetch runs `connect_f.sh` at the laptop's HEAD, with `SF_SHA` pinning this
-  `fetch_f.sh`. Its GO names the new `connect_f.sh` sha. The cov2d fence re-registers that sha before the fetch.
-  The jobs' M is unchanged: the fetch is not part of what the jobs run.
+  - `DerivedDiffs` allowlists exactly the changed lines (`FETCH_ERR_LINES`, `FETCH_F4_LINES`).
+- **Mutants (23 new, 108 in all).** Each reverts one fail-closed line, and its named test kills it. One guard has no
+  mutant: the missing-rc-record check, since only a killed process substitution can lose the last record.
+
+### The delta read (codex-school2, gpt-6.2-sol, medium; codex-school was out of credits): NO-GO; what changed
+
+| # | finding | disposition |
+|---|---|---|
+| 1 | a TAIL without a final newline swallows the next header; a failed tail | **fixed**: `tailf` |
+| 2 | symbolic links make a FILE section disagree with its MANIFEST row | **fixed**: links on a FILE path, union, pass or attempt directory are FETCH-ERRORs. The production OUT had none: all 40 FILE sections are MANIFEST rows. |
+| 3 | a regular file at a pass path; a regular file or a dot-name at an attempt | **fixed** for the pass path. The fetch does not know the roster. A missing or hidden attempt is the roster-aware gates' finding, and a regular file there is a MANIFEST row. |
+| 4 | the nested-RUN/STOP rule rejects valid receipts | **fixed**: the rule is withdrawn (see above). Nested `product/ensemble-union/RUN-*.json` stays outside the inherited globs: a new FILE section changes the receipt format, which is not a fail-closed fix. It is listed in the MANIFEST either way. |
+| 5 | `|` in an attempt name hides another's TAIL | **fixed**: whole-name match |
+| 6 | concurrent writes during the fetch | **not a fetch change**: a fetch runs after its jobs end (its sacct section shows their states). A FILE body is framed by its header's bytes and digest, so the laptop check catches a body that changed mid-read. |
+| 7 | the control-name check depends on the locale | **fixed**: C locale, ASCII policy |
+| 8 | the failed-tool tests also pass when only the rc checks are removed; no row-order test | **fixed**: valid-value-then-rc-1 fixtures, rc-check mutants, the C-locale order test |
 
 ## Commands (laptop, from this directory, on the director's GO for the launcher's sha and the mode)
 

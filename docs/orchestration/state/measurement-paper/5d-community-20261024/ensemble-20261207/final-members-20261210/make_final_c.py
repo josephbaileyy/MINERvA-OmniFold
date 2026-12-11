@@ -480,56 +480,73 @@ def fetch_src():
         # the director's (c), 2026-12-11 (ens-build's ec4d28f0 is the model): an attempt that stops before making its
         # directory leaves only logs/<attempt>.err, which the attempt loop never reaches. Every logs/*.err the loop
         # did not tail is tailed after it. The tailed names are tracked (a plain string: bash 3.2 has no assoc arrays)
-        # rather than inferred from a directory test, so logs/table.err and the like are never skipped.
+        # rather than inferred from a directory test, so logs/table.err and the like are never skipped. Entries are
+        # newline-delimited and matched whole: a name reaching TAILED holds no control character (badname, below), so
+        # no name can match another (a '|' delimiter let attempt "a|" hide logs/a.err: the F4 delta read).
         ("# SHA256SUMS and the last 80 lines of its stderr. Not under set -u.",
          "# SHA256SUMS and the last 80 lines of its stderr; then every other logs/*.err of the pass (an attempt that stopped\n"
          "# before making its directory has only that). Not under set -u.", 1),
-        ("for pass in main repeat; do\n  for d in", "TAILED='|'\nfor pass in main repeat; do\n  for d in", 1),
+        ("for pass in main repeat; do\n  for d in", "TAILED=$'\\n'\nfor pass in main repeat; do\n  for d in", 1),
         ('    [ -f "$PW/$pass/logs/$a.err" ] && { echo "== TAIL $pass/logs/$a.err";',
-         '    [ -f "$PW/$pass/logs/$a.err" ] && { TAILED="$TAILED$pass/$a|"; echo "== TAIL $pass/logs/$a.err";', 1),
+         '    [ -f "$PW/$pass/logs/$a.err" ] && { TAILED="$TAILED$pass/$a"$\'\\n\'; echo "== TAIL $pass/logs/$a.err";', 1),
         ('  done\n  [ -f "$PW/$pass/logs-table/make-table.err" ]',
          '  done\n'
          '  for f in "$PW/$pass"/logs/*.err; do\n'
          '    [ -f "$f" ] || continue; a=${f##*/}; a=${a%.err}\n'
-         '    case "$TAILED" in *"|$pass/$a|"*) continue ;; esac\n'
+         '    case "$TAILED" in *$\'\\n\'"$pass/$a"$\'\\n\'*) continue ;; esac\n'
          '    echo "== TAIL $pass/logs/$a.err (not tailed above)"; tail -n 80 "$f"\n'
          '    [ -f "${f%.err}.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "${f%.err}.out"; }\n'
          '  done\n'
          '  [ -f "$PW/$pass/logs-table/make-table.err" ]', 1),
     ], "fetch_c.sh")
     # tier3's F4, 2026-12-11 (the director: port before the fetch's next use): three inherited pilot-c fail-opens.
-    # (1) a non-directory where ensemble-union/ or product/ is expected made the RUN/STOP globs miss silently, and an
-    # attempt with neither was not reported; (2) a tab or newline in a name broke the find -printf / IFS split, so a
-    # row could name the wrong file; (3) a failed sha256sum or stat printed an empty digest or size with rc 0. Each
-    # now prints a FETCH-ERROR (rc 3), and a name with a control character is reported escaped, never printed raw.
+    # (1) a non-directory where ensemble-union/ or product/ is expected made the RUN/STOP globs miss silently; (2) a
+    # tab or newline in a name broke the find -printf / IFS split, so a row could name the wrong file; (3) a failed
+    # sha256sum or stat printed an empty digest or size with rc 0. Each now prints a FETCH-ERROR (rc 3), and a name
+    # with a control character is reported escaped, never printed raw. The F4 delta read (codex-school2, medium) added:
+    # a symbolic link on a FILE section's path (its header, body and MANIFEST row disagreed), a pass path that is not
+    # a directory, a TAIL without a final newline (it swallowed the next header) or a failed tail. Whether an attempt
+    # reached a verdict is NOT judged here: P's record is <attempt>/run.json, an early stop writes <attempt>/STOP.json,
+    # and a wrapper that dies leaves neither; the roster-aware laptop gates read the verdicts.
     return subst(src, [
         ("# before making its directory has only that). Not under set -u.",
          "# before making its directory has only that). Not under set -u. Fail-closed (tier3's F4): a digest or size that\n"
-         "# cannot be measured, a name with a control character, a non-directory where ensemble-union/ or product/ is\n"
-         "# expected, and an attempt directory with no RUN-*.json or STOP-*.json are each a FETCH-ERROR (rc 3).", 1),
+         "# cannot be measured, a name with an ASCII control character, a link or non-directory where a pass,\n"
+         "# ensemble-union/ or product/ directory is expected, a symbolic link on a FILE section's path, and a failed\n"
+         "# tail are each a FETCH-ERROR (rc 3). A TAIL whose file lacks a final newline gets one.", 1),
         ('show() { echo "== FILE $1 sha256=$(sha256sum "$1" | cut -d\' \' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }\n',
-         'badname() { case "$1" in *[[:cntrl:]]*) fail "a name has a control character: $(printf %q "$1")"; return 0 ;; esac; return 1; }\n'
-         "# one FILE section; a name, digest or size it cannot print faithfully is a FETCH-ERROR and no section is printed\n"
+         "# ASCII controls only, in any login locale: the C locale's [[:cntrl:]], and %q escapes every byte above 0x7e\n"
+         'badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]]*) fail "a name has a control character: $(printf %q "$1")"; return 0 ;; esac; return 1; }\n'
+         "# a TAIL ends on a newline, so the next header starts a line\n"
+         'tailf() { tail -n "$1" "$2" || fail "tail $2"; [ -z "$(tail -c 1 "$2")" ] || echo; }\n'
+         'PWP=$(cd -P -- "$PW" && pwd -P) || fail "cannot resolve $PW"\n'
+         "# one FILE section; a name, digest or size it cannot print faithfully is a FETCH-ERROR and no section is printed.\n"
+         "# Its path holds no symbolic link below PW, so it is the regular file find lists in the MANIFEST.\n"
          "show() {\n"
          "  local d b\n"
          '  badname "$1" && return\n'
+         '  [ -L "$1" ] && { fail "$1 is a symbolic link"; return; }\n'
+         '  d=${1%/*}; [ "$(cd -P -- "$d" && pwd -P)" = "$PWP${d#"$PW"}" ] || { fail "$1 is reached through a symbolic link"; return; }\n'
          '  d=$(sha256sum < "$1") || { fail "sha256sum $1"; return; }\n'
          '  d=${d%% *}; [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1 printed no digest"; return; }\n'
          '  b=$(stat -c %s "$1") || { fail "stat $1"; return; }\n'
          '  [[ $b =~ ^[0-9]+$ ]] || { fail "stat $1 printed no size"; return; }\n'
          '  echo "== FILE $1 sha256=$d bytes=$b"; cat "$1" || fail "cat $1"; echo\n'
          "}\n", 1),
+        ('  for d in "$PW/$pass"/*/; do\n',
+         '  [ -L "$PW/$pass" ] || { [ -e "$PW/$pass" ] && [ ! -d "$PW/$pass" ]; } && fail "$pass is a link or not a directory"\n'
+         '  for d in "$PW/$pass"/*/; do\n', 1),
         ("    a=${d%/}; a=${a##*/}\n",
-         '    [ -d "$d" ] || continue\n'
          "    a=${d%/}; a=${a##*/}\n"
-         '    badname "$a" && continue\n', 1),
+         '    badname "$a" && continue\n'
+         '    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }\n', 1),
         ('    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done\n',
          "    for u in ensemble-union product product/ensemble-union; do\n"
-         '      { [ -e "$d$u" ] || [ -L "$d$u" ]; } && [ ! -d "$d$u" ] && fail "$pass/$a/$u is not a directory"\n'
+         '      [ -L "$d$u" ] || { [ -e "$d$u" ] && [ ! -d "$d$u" ]; } && fail "$pass/$a/$u is a link or not a directory"\n'
          "    done\n"
-         "    n=0\n"
-         '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && { show "$f"; n=$((n+1)); }; done\n'
-         '    [ "$n" -gt 0 ] || fail "$pass/$a has no RUN-*.json or STOP-*.json under ensemble-union/ or product/ensemble-union/"\n', 1),
+         '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done\n', 1),
+        ('tail -n 80 "', 'tailf 80 "', 3),
+        ('tail -n 20 "', 'tailf 20 "', 2),
         ("    [ -f \"$f\" ] || continue; a=${f##*/}; a=${a%.err}\n",
          "    [ -f \"$f\" ] || continue; a=${f##*/}; a=${a%.err}\n"
          '    badname "$a" && continue\n', 1),
