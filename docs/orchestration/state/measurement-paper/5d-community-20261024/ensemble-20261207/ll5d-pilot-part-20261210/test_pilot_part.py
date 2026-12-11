@@ -853,9 +853,12 @@ class S7Bound(unittest.TestCase):
             link = t / "link.npz"
             os.symlink(t / "free.npz", link)
             os.symlink(t / "prot", t / "alias")
+            (t / "prot" / "sub").mkdir()
+            os.symlink(t / "prot" / "sub", t / "dotdot")
+            (t / "s1_assembly.npz").write_bytes(b"not S1")   # abspath(dotdot/../s1_assembly.npz) is this free file
             fence = fake_fence(t, real=t / "prot")
             for p, why in ((f, "protected path"), (t / "alias" / "s1_assembly.npz", "protected path"),
-                           (link, "regular file")):
+                           (link, "regular file"), (t / "dotdot" / ".." / "s1_assembly.npz", "parent directory")):
                 with self.subTest(p=p), self.assertRaisesRegex(rpp.Refused, why):
                     rpp.s7_preflight(argparse.Namespace(s1_npz=p), t, fence)
             other = t / "other.npz"

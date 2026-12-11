@@ -354,6 +354,34 @@ Verdict NOT READY, 12 findings. The report is `read-codex-school-1/report.txt`.
     `ll5d.same_functional` does (`ll5d.py` is outside S7's bound closure, so the one line is mirrored, and a test
     compares it with the real function). The receipt carries `recorded_sha256` for the six product and side files.
 
+## Read 2, the delta read (codex-school gpt-6.2-sol, high, 2026-12-11): dispositions
+
+The director required this read because an author may not be the last word on rejecting a reader's BLOCKER. It
+covered (a) the two rejected BLOCKERs of read 1, (b) S7's binding to the recorded digests and (c) the resolved-path
+fence. Verdict: **A1 CONFIRM, A2 CONFIRM, no new blockers.** The report is `read-codex-school-2-delta/report.txt`.
+
+1. **NOTE, A1 (read 1's BLOCKER 1).** CONFIRMED: the preflight may run before `$PW/refs` exists, and every job reference
+   is staged by `pilot_refs.py` before `sbatch`. No change.
+2. **NOTE, A2 (read 1's BLOCKER 2).** CONFIRMED: the relocation verdict belongs to `rerun-check`. No change.
+3. **MAJOR, before-and-after hashes leave S7's reads unbound. KEPT.** The reader's case is a file changed and then
+   restored, byte for byte, within S7's read. That takes a concurrent writer. S7 runs only after every attempt has exited
+   (`rc == 0`) and in the main pass alone, so no writer of these files is running. A lasting change is caught and stops.
+   The sealed file is written before the last re-hash, but nothing reads it for a verdict: a later refusal sets
+   `c_surr.stop`.
+4. **MAJOR, S7 trusts the record it finds when it starts. KEPT.** This is the same race: the RUN record or done file is
+   replaced, with matching digests, after the attempt's checks. It needs a writer running after the rows are final. The
+   reader confirmed that the field shapes match the real records (`s.out:335`, `:571`, `:581`).
+5. **MAJOR, S1's preflight checks a path other than the one loaded. FIXED.** `abspath` collapses `..` before any link is
+   resolved, so `<free>/alias/../s1_assembly.npz`, where `alias` points into the fence, was checked as `<free>/...` but
+   opened through the alias. The preflight now refuses any `..` component in `--s1-npz`. Without one, the checked path
+   and the loaded path name the same file. `sbatch_part.sh` passes `$PW/refs-s7/...`, which has none. There is a new
+   subtest, and the mutant `s7dotdot`.
+6. **MINOR, the seal and the paths can be redirected after parsing. KEPT.** This is the same race (a namespace change
+   during the job). The static alias cases are refused, and the reader confirmed that.
+7. **NOTE, test coverage.** The S1 `alias/..` case is now tested (5). The change-and-restore cases are the races of
+   3, 4 and 6 and are not tested.
+   <!-- absence-ok: scoping, not a result claim: which of this package's own races its unit tests exercise -->
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made

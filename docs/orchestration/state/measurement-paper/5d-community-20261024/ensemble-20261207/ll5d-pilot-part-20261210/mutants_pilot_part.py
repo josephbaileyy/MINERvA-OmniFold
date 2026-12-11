@@ -95,6 +95,8 @@ MUTANTS = [
      "        if not all(\n"),
     ("s7rc", "S7: a row's nonzero rc ignored", 'r.get("rc") == 0 and r.get("verdict") == "PASS" for r in rows.values()',
      'r.get("verdict") == "PASS" for r in rows.values()'),
+    ("s7dotdot", "S7: a '..' in S1's path not refused", '    if ".." in Path(a.s1_npz).parts:',
+     '    if False:'),
     ("s7realfence", "S7: S1's resolved path not fenced",
      " or fenced(os.path.realpath(p), [*roots, *(os.path.realpath(x) for x in roots)]):\n", ":\n"),
     ("realfence", "S4: an endpoint's resolved path not fenced", "        if fenced(os.path.realpath(p), real_roots):\n",

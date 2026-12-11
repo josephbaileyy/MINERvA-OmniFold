@@ -380,6 +380,8 @@ def s7_preflight(a, wrapper, fence):
     """Before any job: S1's staged assembly is a regular file outside the fence with S1's digest, and the bound
     modules load."""
     m = s7_modules(wrapper)
+    if ".." in Path(a.s1_npz).parts:   # abspath collapses it before any link resolves: checked != loaded
+        raise Refused(f"S7: {a.s1_npz} names a parent directory (..)")
     p = Path(os.path.abspath(a.s1_npz))
     roots = fence_roots(wrapper, fence)
     if fenced(p, roots) or fenced(os.path.realpath(p), [*roots, *(os.path.realpath(x) for x in roots)]):
