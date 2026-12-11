@@ -14,7 +14,7 @@ its own fence and GO.
         --out record.json
     python3 -I -B test_second_reader.py                 # 57 tests
     python3 -I -B test_control_manifest.py              # 5 tests
-    python3 -I -B mutants_second_reader.py              # 86 mutants; works on temporary copies only
+    python3 -I -B mutants_second_reader.py              # 88 mutants; works on temporary copies only
 
 Exit codes:
 - **0:** every member passed.
@@ -22,6 +22,14 @@ Exit codes:
 - **2:** the record file exists.
 
 The record is written exclusively. Its summary line counts the members re-derived from rows and the side-only ones.
+
+**The summary line.** It reads `second reader: PASS|FAIL <k> of <n> members (<r> re-derived from rows, <s> side-only)`.
+When `<s>` is at least 1, `: 16 cells re-derived, C-UNION(b) attested by writer, not re-derived` follows `side-only`,
+because that clause describes the side-only members. Before 2026-12-11 the clause printed even when `<s>` was 0. The
+universes run's line (`../verify-arrays-run-20261211/fetch-20261211T141704Z/s.out:13`, reader sha256 `234fff20…`)
+therefore reads as if C-UNION (b) were only attested. It was not: all 175 members are `scope: rows`, with the
+published projections re-derived. The director's ruling and the evidence are in
+`../verify-arrays-run-20261211/second-reader-verdict-20261211.txt`. Two mutants pin the clause both ways.
 
 ## What a PASS covers, and what it cannot
 
@@ -152,6 +160,10 @@ verification, both reader outputs, both records and the cleanup line. It is comm
 - the committed manifests and list are exactly the generator's output, and the reader parses them;
 - the script's pins are the committed files, and its count is the list's;
 - a wrong GO sha is refused.
+
+`fetch_control.sh`'s `READER_SHA` follows the committed reader. The control run used reader sha256 `234fff20…` under
+GO sha `b5d51a88…` (`control-run-20261211T033212Z/gates.txt`); the summary-line fix re-pinned it. A rerun needs a
+new GO.
 
 A `--check-only` run with the real sha stopped at the window gate (exit 3), before any connect. The run itself needs
 cov2d's fence on the 28 read paths and the director's GO.
