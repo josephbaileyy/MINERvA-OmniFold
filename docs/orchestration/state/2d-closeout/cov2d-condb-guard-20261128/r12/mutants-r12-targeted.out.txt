@@ -1,0 +1,35 @@
+EQUIVALENT r12: the id prefix unanchored: an ID_ match at p >= 2 leaves its '_' inside the anchored suffix, which then fails
+targeted mutants: 32
+KILLED registry: a pair with no sacct row passes
+KILLED r11.1: the -j query is skipped
+KILLED r11.1: -j rows are never merged
+KILLED r11.1: a -j failure is ignored
+KILLED r11.1: a -j row already in the window listing is counted twice
+KILLED r11.1: a -j row that differs from the window row is ignored
+KILLED r11.1: a pair absent from both queries passes (treated non-terminal)
+KILLED r11.1: -j rows skip classification (all exempt)
+KILLED r11.1: -j called without a registry
+KILLED r12 REQUIRED: the id match unanchored (any row containing the id)
+KILLED r12 REQUIRED: the NAME check dropped
+KILLED r12 REQUIRED: any-terminal (one terminal row makes the pair terminal)
+KILLED r12 REQUIRED: no row at all accepted
+KILLED r12 REQUIRED: the pending bracket form read as terminal
+KILLED r12: the task suffix unanchored
+KILLED r12: the id prefix check dropped (the suffix alone)
+KILLED r12: the underscore separator dropped
+KILLED r12: a task row twice passes
+KILLED r12: committed pins match task rows too
+KILLED r12: a failed pair reads COMPLETED
+KILLED r12: the live state is the last row's, not the first's
+KILLED r12: the per-pair exempt line is never printed
+KILLED r12: the exempt line printed per member row too
+KILLED r12 retarget: exempt row resets bad
+KILLED r12 retarget: exempt row resets bad (registry branch)
+KILLED r12 retarget: only RUNNING refuses
+KILLED r12 retarget: state not first word
+KILLED r12 retarget: exempt by name only (any JobID)
+KILLED r12 retarget: exempt by JobID only (any name)
+KILLED r12 retarget: exempt row not counted
+KILLED r12 retarget: exempt row not counted (registry branch)
+KILLED r12 retarget: several rows per pair allowed
+total 32 killed 32
