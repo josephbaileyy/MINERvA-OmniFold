@@ -110,6 +110,21 @@ class SeedsConstants(unittest.TestCase):
         self.assertTrue(set(ra.DEBUG_MEMBERS["seeds"]) <= {m["name"] for m in t["members"]})
 
 
+class SeedsInputRoots(unittest.TestCase):
+    def test_seeds_read_only_the_staged_inputs_root(self):
+        """read 1 (MAJOR 1): the seeds' one --input-root is S/inputs, where both reads (npz, bkg) are staged"""
+        want = [f"{mpt.S}/inputs"]
+        t = table("seeds")
+        self.assertEqual(t["input_roots"], want)
+        roots = lambda cmd: [cmd[i + 1] for i, x in enumerate(cmd) if x == "--input-root"]
+        self.assertEqual(roots(t["table"]["cmd"]), want)
+        for m in t["members"]:
+            self.assertEqual(roots(m["cmd"]), want, m["name"])
+            for r in m["reads_receipted"]:
+                self.assertTrue(r.startswith(want[0] + "/"), r)
+        self.assertEqual(table("universes")["input_roots"], list(mt.INPUT_ROOTS))
+
+
 class OnePair(unittest.TestCase):
     ARGV = ["--npz", "a", "--pairs=1:101,2:102", "--tag", "S1seed45"]
 
@@ -171,6 +186,10 @@ class RosterSeeds(unittest.TestCase):
             "a tag not S1seed<N>": set_opt("--tag", "S1_Flux"),
             "a tag with a suffix": set_opt("--tag", "S1seed45x"),
             "an mc construction": set_opt("--construction", "mc"),
+            "a repeated option": lambda a: [*a, "--iters", "5"],
+            "a repeated option as --x=v": lambda a: [*a, "--iters=5"],
+            "a '--'": lambda a: [*a, "--"],
+            "a tag not its --estimator-seed": set_opt("--estimator-seed", "46"),
         }
         for what, edit in cases.items():
             with self.subTest(what), self.assertRaises(mt.Refused):

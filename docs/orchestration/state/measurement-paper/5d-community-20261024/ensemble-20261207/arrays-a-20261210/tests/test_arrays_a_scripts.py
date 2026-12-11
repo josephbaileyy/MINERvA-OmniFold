@@ -682,16 +682,20 @@ exec {sys.executable} "$@"''')
         self.script.write_text("".join(kept))
         git = (self.d / "bin" / "git").read_text()
         uni, see = sums()["arrays-a-universes.json"], sums()["arrays-a-seeds.json"]
+        shape = "is not one '<sha256>  <name>' line per table"
         for what, sed, cls, want in (
-                ("the class line twice", f"/arrays-a-seeds.json/p", "seeds", "names arrays-a-seeds.json not exactly once"),
+                ("the class line twice", f"/arrays-a-seeds.json/p", "seeds", shape),
+                ("the OTHER class's line twice", f"/arrays-a-universes.json/p", "seeds", shape),
+                ("a trailing field", "s/arrays-a-seeds.json$/arrays-a-seeds.json x/", "seeds", shape),
+                ("a one-space separator", "s/  arrays-a-seeds.json/ arrays-a-seeds.json/", "seeds", shape),
                 ("the class line's digest wrong", f"s/^{see}/{'0' * 64}/", "seeds", "is not tables/SHA256SUMS' arrays-a-seeds.json line"),
                 ("no class line", "/arrays-a-seeds.json/d", "seeds", "not exactly once"),
                 ("the OTHER class's digest wrong", f"s/^{uni}/{'0' * 64}/", "seeds", None)):
             with self.subTest(what):
                 self.clear()
-                flag = "-n -e p -e" if what == "the class line twice" else "-e"
-                cmd = (f"sed -i '' {flag} '{sed}' \"$4/{sums_rel}\"" if what != "the class line twice"
-                       else f"sed -n '{sed}' \"$4/{sums_rel}\" >> \"$4/{sums_rel}\"")
+                twice = what.endswith("line twice")
+                cmd = (f"sed -n '{sed}' \"$4/{sums_rel}\" >> \"$4/{sums_rel}\"" if twice
+                       else f"sed -i '' -e '{sed}' \"$4/{sums_rel}\"")
                 copy = f"(cd {REPO} && tar cf - {sums_rel}) | (cd \"$4\" && tar xf -)"   # out of BOUND: not cloned
                 (self.d / "bin" / "git").write_text(git.replace("exit 0; fi", f"{copy}; {cmd}; exit 0; fi", 1))
                 r = self.go(M, "debug", cls)

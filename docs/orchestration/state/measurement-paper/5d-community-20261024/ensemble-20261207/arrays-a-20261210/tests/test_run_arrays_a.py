@@ -181,6 +181,26 @@ class CommittedTable(Base):
             f"{ref['sha256']}  {ra.table_name(CLS)}\n{'1' * 64}  {ra.table_name(CLS)}\n".encode())
         self.refuses(ra.committed_table, self.t, ref, CLS)
 
+    def test_the_sums_file_is_one_strict_line_per_table(self):
+        """read 1 (MINOR 3): every line is '<sha256>  <name>', each name once, as the login checks it"""
+        table, ref = real_table()
+        good = (PKG_DIR / "tables" / "SHA256SUMS").read_text()
+        rel = f"{ra.PKG}/tables/SHA256SUMS"
+        put(self.t, rel, good.encode())
+        ra.committed_table(self.t, ref, CLS)
+        oline = next(l for l in good.splitlines() if not l.endswith(ra.table_name(CLS)))
+        mine = f"{ref['sha256']}  {ra.table_name(CLS)}"
+        for what, text in {"a trailing field": good.replace(mine, mine + " x"),
+                           "a one-space separator": good.replace(mine, mine.replace("  ", " ")),
+                           "the other class's line twice": good + oline + "\n",
+                           "a blank line": good.replace("\n", "\n\n", 1),
+                           "a tab separator": good.replace(mine, mine.replace("  ", "\t")),
+                           "an upper-case digest": good.replace(oline, oline.upper().replace("  ARRAYS", "  arrays")),
+                           "an empty file": ""}.items():
+            with self.subTest(what):
+                put(self.t, rel, text.encode())
+                self.refuses(ra.committed_table, self.t, ref, CLS)
+
     def test_no_line_for_the_class_refuses(self):
         table, ref = real_table()
         put(self.t, f"{ra.PKG}/tables/SHA256SUMS", f"{ref['sha256']}  {ra.table_name('seeds')}\n".encode())
