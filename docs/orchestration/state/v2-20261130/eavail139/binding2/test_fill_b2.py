@@ -1489,7 +1489,7 @@ Rig.rerun = _rerun
 class TestRerun(Case):
     """The director (2026-12-11, EAVAIL139-BINDING-2.md 10.13): after release 63009841 ended TIMEOUT, a MINOS_0-only
     rerun: PAR 1, LIMIT 00:50:00 sized from that job's measured verify, NAME eav139_b2r0, root eav139-b2-rr0, the cap
-    raised 7848 -> 9565 node-s with the release job charged, and an lstat of the kept npz before and after."""
+    raised 7848 -> 9600 node-s with the release job charged, and an lstat of the kept npz before and after."""
 
     def rrig(self):
         return self.rig().rerun()
@@ -1498,7 +1498,7 @@ class TestRerun(Case):
         self.assertEqual(fill.PHASES["rerun"], {"NAME": "eav139_b2r0", "LIMIT": "00:50:00", "LIMIT_S": "3000"})
         self.assertEqual(mk.RERUN_ENDPOINTS, ["Muon_Energy_MINOS_0"])
         self.assertEqual(mk.ROOT_NAMES["rerun"], "eav139-b2-rr0")
-        self.assertEqual((fill.RERUN_PAR, fill.RERUN_CAP_S, fill.CAP_S), (1, 9565, 7848))
+        self.assertEqual((fill.RERUN_PAR, fill.RERUN_CAP_S, fill.CAP_S), (1, 9600, 7848))
         self.assertEqual(fill.RERUN_FIXED, [*fill.RELEASE_FIXED, "eavail139_lstat.py"])
 
     def test_the_limit_is_sized_from_the_release_jobs_measured_verify(self):
@@ -1521,7 +1521,7 @@ class TestRerun(Case):
         spent, _ = fill.spent_s(str(Path(WT) / B), None, fill.RERUN_SPENT_RECEIPTS)
         self.assertEqual(spent, sum(n for _, n in rows))
         self.assertEqual(spent, 6565)
-        self.assertEqual(fill.rerun_cap_gate(spent, 3000), 0)
+        self.assertEqual(fill.rerun_cap_gate(spent, 3000), 35)     # room for a TIMEOUT's ~20 s overrun
         with self.assertRaises(SystemExit):
             fill.diag_cap_gate(spent, 3000)              # the old cap cannot hold it
         for bad in (3060, 2999, 0, "3000"):
@@ -1571,14 +1571,14 @@ class TestRerun(Case):
         self.assertEqual(p.returncode, 0, p.stderr)
 
     def test_a_rerun_past_the_raised_cap_refuses_and_the_boundary_fills(self):
-        for elapsed, ok in ((1220, True), (1221, False)):
+        for elapsed, ok in ((1255, True), (1256, False)):    # 6565 - 1220 + elapsed + 3000 vs 9600
             r = self.rrig()
             p = r.bdir / RELEASE_ROW
             p.write_text(p.read_text().replace("|1220|", f"|{elapsed}|"))
             if ok:
                 self.built(r, "rerun", r.pilot_fetch())
             else:
-                self.refuses(r, "rerun", r.pilot_fetch(), "over the 9565 s raised cap")
+                self.refuses(r, "rerun", r.pilot_fetch(), "over the 9600 s raised cap")
 
     def test_the_rerun_memory_gate_is_releases(self):
         """release's own gate (PAR 2 fits the diag job's measured memory, so PAR 1 does), with release's boundary"""

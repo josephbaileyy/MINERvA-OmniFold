@@ -1153,13 +1153,15 @@ records are in `reads/release-read-{1,2,3,4}/`.
     size, mtime_ns, ctime_ns, mode and nlink. It exits 3 on any difference: a STOP.
   - Neither receipt's directory may hold a link when the tool checks it (read rr0-1). O_NOFOLLOW guards the final
     component of each receipt path. A swap of `out/` for a link after that check is in the residual below.
-  - **Residual, for the director (read rr0-2, MAJOR partly closed):** the driver re-hashes the before receipt
+  - **Ruled race class (director 12-11; read rr0-2, MAJOR partly closed):** the driver re-hashes the before receipt
     immediately before the after step, and the tool then reopens it. A same-account process that swaps a same-path
     receipt into this job's own `out/` in that interval could supply a false baseline. This is the driver's existing
     `consumes` contract (the patch step's receipts have the same shape). Closing it in-job would change the driver,
     which every phase pins. The same applies to a swap of the fresh, mode-0700 `out/` directory for a link between
     the tool's directory check and its receipt open. Both need a concurrent same-account writer inside this job's own
-    root while the job runs. Read rr0-3 recommends the director accept them explicitly in the GO.
+    root while the job runs. The director ACCEPTED it (2026-12-11) and restates it in the GO: the race class already
+    ruled under the single-user condition, the existing consumes contract, and step 9's pin re-checks the npz's
+    content in the same job.
   - atime is recorded but not compared, since the check and ratio steps open the file.
   - Both receipts are fetched (`lstat-before-<E>.json`, `lstat-after-<E>.json`).
   - Step 9's pin covers the file's content; the lstat covers its metadata.
@@ -1168,11 +1170,11 @@ records are in `reads/release-read-{1,2,3,4}/`.
   - LIMIT 00:50:00 (3000 s), sized from release 63009841's measured MINOS_0 verify, 1092.0 s (its driver log):
     1092 + 6 (check) + 885 (the diag's ratio bound) = 1983 s; × 1.4 = 2776 s; rounded up to 3000 s, a 51% margin.
   - Cap: pilot 1 + pilot 2 + prod + diag + release (1220) = 6565 node-s spent. The release row is checked to be job
-    63009841's (eav139_b2rl) on the same bytes that were priced and pinned. Reserved: 6565 + 3000 = 9565 ≤ RERUN_CAP_S 9565, the binding cap the director raised for this rerun
-    (from 7848). `rerun_cap_gate` refuses one node-second over. The old cap cannot hold it, and a test checks that.
+    63009841's (eav139_b2rl) on the same bytes that were priced and pinned. Reserved: 6565 + 3000 = 9565 ≤ RERUN_CAP_S 9600, the binding cap the director raised for this rerun
+    (from 7848; first to 9565, then to 9600 so the overrun below cannot breach it, the director 2026-12-11). `rerun_cap_gate` refuses one node-second over. The old cap cannot hold it, and a test checks that.
   - The CHARGED time can pass the reservation. Slurm ended the release job 20 s past its limit (1220 for 1200), so a
-    rerun that hits its own limit would be charged about 3020 s, for a total near 9585. The gate prices the limit; it
-    cannot price the overrun past it. The overrun is 20 node-s, recorded here for the director.
+    rerun that hits its own limit would be charged about 3020 s, for a total near 9585, inside the 9600 cap (35 node-s
+    of room after the reservation).
   - Memory: release's own gate (PAR 2 ≤ 27 on the diag job's measured MaxRSS), so PAR 1 fits.
   - The fetch lists the two lstat receipts as well as `ratio-<E>.json` and `pins-check.json`.
 - **Release's outputs are unchanged.** `check release` still fills 9ee288fc…, `check diag` still fills 11914cce…, and

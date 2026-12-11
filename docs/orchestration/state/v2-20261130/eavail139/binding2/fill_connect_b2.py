@@ -27,7 +27,7 @@ MINOS_0's verify at 1092.0 s, a single-file CFS slow read): make_config_b2.RERUN
 plus lstat-before/after of the kept npz), PAR 1 (RERUN_PAR), LIMIT 00:50:00 (3000 s: the measured 1092 s verify + 6 s
 check + the diag's 885 s ratio bound = 1983 s, x 1.4 = 2776 s, rounded up), NAME eav139_b2r0, root eav139-b2-rr0.
 Its cap gate (rerun_cap_gate): SPENT over RERUN_SPENT_RECEIPTS (release's and the release job) + LIMIT_S <= RERUN_CAP_S,
-the binding cap the director raised for it (7848 -> 9565 node-s). Its memory gate is release's own (PAR 2 fits the
+the binding cap the director raised for it (7848 -> 9600 node-s). Its memory gate is release's own (PAR 2 fits the
 diag job's measured memory, so PAR 1 does). The lstat tool joins FILES_SHA; release's anchored lines are anchored for
 rerun, naming rerun and also fetching the two lstat receipts. Release's own code paths are unchanged.
 
@@ -118,13 +118,14 @@ RELEASE_PAR = 2                                   # the director, 2026-12-11 (tw
 # the same kinds of file plus pins-check.json, and its report is smaller than the diag's.
 RELEASE_KEEP_BYTES = "153600"
 # the director (2026-12-11, 10.13): the rerun is charged after every job so far, the release job 63009841 included,
-# against the binding cap the director raised for it (5345 + 1220 spent + 3000 = 9565 node-s)
+# against the binding cap the director raised for it: 5345 + 1220 spent + 3000 = 9565 node-s reserved, raised to 9600
+# so a TIMEOUT's ~20 s overrun past the limit (release: 1220 for 1200) cannot breach it (the director, 2026-12-11)
 RELEASE_JOB = "receipts/release-fetch-20261211T102940Z"
 RELEASE_JOB_ID = "63009841"                       # that fetch's job (read rr0-1, MINOR: the row charged is this job's)
 RERUN_SPENT_RECEIPTS = [*RELEASE_SPENT_RECEIPTS, f"{RELEASE_JOB}/sacct-job.txt"]
 RERUN_FIXED = [*RELEASE_FIXED, "eavail139_lstat.py"]
 RERUN_PAR = 1
-RERUN_CAP_S = 9565
+RERUN_CAP_S = 9600
 COUNT = {"pilot": 1, "prod": 9, "diag": 2, "release": 2, "rerun": 1}
 
 
