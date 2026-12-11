@@ -15,7 +15,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 READER, TESTS = "second_reader.py", "test_second_reader.py"
-EXPECTED_TESTS = 36
+EXPECTED_TESTS = 37
 
 MUTANTS = (
     ("last edge not inside", "    i[x == e[-1]] = e.size - 2\n", ""),
@@ -73,6 +73,9 @@ MUTANTS = (
     ("rows-vs-side union dropped", '        rec["checks"]["UNION-ROWS rows vs side"] = compare(H, U)\n', ""),
     ("published 2D compared with itself", 'rec["checks"]["PUBLISHED-2D rows vs side"] = compare(p_rows, p_side)',
      'rec["checks"]["PUBLISHED-2D rows vs side"] = compare(p_side, p_side)'),
+    ("verdicts-only keeps the values", "                    rec[\"members\"][row[\"member\"]].pop(key)\n",
+     "                    pass\n"),
+    ("verdicts-only ignored", "a.tables, a.verdicts_only)", "a.tables, False)"),
     ("main exits 0 on FAIL", '    return 0 if rec["pass"] else 1\n', "    return 0\n"),
     ("main overwrites an existing out", "    if a.out.exists():\n", "    if False:\n"),
 )

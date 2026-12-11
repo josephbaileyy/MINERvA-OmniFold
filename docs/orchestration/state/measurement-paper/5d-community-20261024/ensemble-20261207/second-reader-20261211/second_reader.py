@@ -41,6 +41,9 @@ own code). Every file is checked against its manifest sha256 before it is read. 
     python3 -I -B second_reader.py --manifest M.tsv --expect-manifest-sha256 SHA --root DIR \
         --definition nd-unfolding/pv-ladder/readouts/h2_definition.json [--tables T.npz ...] --out record.json
 
+With ``--verdicts-only`` the record keeps each check's max_rel and verdict and omits the values (the 16 cells and the
+projections), for a run on results whose values are not to be committed.
+
 Exit 0: every member passed. 1: a member failed or was refused, or the class was refused (the record says which).
 2: the record file exists. The record is written exclusively.
 """
@@ -430,7 +433,11 @@ def pinned(root: Path, rel: str, sha: str) -> Path:
     return p
 
 
-def read_class(manifest: Path, expect_sha: str, root: Path, definition: Path, tables: list[Path]) -> dict:
+VALUES = ("cells16", "published_2d")
+
+
+def read_class(manifest: Path, expect_sha: str, root: Path, definition: Path, tables: list[Path],
+               verdicts_only: bool = False) -> dict:
     raw = manifest.read_bytes()
     got = hashlib.sha256(raw).hexdigest()
     if got != expect_sha:
@@ -447,11 +454,15 @@ def read_class(manifest: Path, expect_sha: str, root: Path, definition: Path, ta
             rec["members"][row["member"]] = read_member(
                 pinned(root, row["side"], row["side_sha256"]), pinned(root, row["product"], row["product_sha256"]),
                 definition, column, by_sha)
+            if verdicts_only:
+                for key in VALUES:
+                    rec["members"][row["member"]].pop(key)
         except (Refused, KeyError, ValueError, OSError) as exc:
             rec["members"][row["member"]] = {"pass": False, "refused": f"{type(exc).__name__}: {exc}"}
     rec["tables"] = [{"path": v["path"], "sha256": k, "fine_index": v["fine_index"]}
                      for k, v in sorted(by_sha.items()) if isinstance(v, dict)]
     rec["n_members"] = len(rows)
+    rec["values"] = "omitted (--verdicts-only)" if verdicts_only else "kept"
     rec["failed"] = sorted(k for k, v in rec["members"].items() if not v["pass"])
     rec["pass"] = not rec["failed"]
     return rec
@@ -465,12 +476,14 @@ def main(argv=None) -> int:
     ap.add_argument("--definition", type=Path, required=True)
     ap.add_argument("--tables", type=Path, nargs="*", default=[])
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--verdicts-only", action="store_true",
+                    help="keep each check's max_rel and verdict; omit the 16 cells and the projections")
     a = ap.parse_args(argv)
     if a.out.exists():
         print(f"REFUSED: {a.out} exists")
         return 2
     try:
-        rec = read_class(a.manifest, a.expect_manifest_sha256, a.root, a.definition, a.tables)
+        rec = read_class(a.manifest, a.expect_manifest_sha256, a.root, a.definition, a.tables, a.verdicts_only)
     except (Refused, KeyError, ValueError, OSError) as exc:
         rec = {"schema": SCHEMA + " class", "pass": False, "refused": f"{type(exc).__name__}: {exc}"}
     with open(a.out, "x") as fh:

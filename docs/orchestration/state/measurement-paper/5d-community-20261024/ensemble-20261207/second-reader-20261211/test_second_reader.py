@@ -404,14 +404,14 @@ class Klass(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def run_main(self, lines, tables=None, expect=None, out_name="rec.json"):
+    def run_main(self, lines, tables=None, expect=None, out_name="rec.json", extra=()):
         d = Path(tempfile.mkdtemp(dir=self.tmp.name))
         man = d / "m.tsv"
         sha = write_manifest(man, lines)
         out = d / out_name
         argv = ["--manifest", str(man), "--expect-manifest-sha256", expect or sha, "--root", str(self.root),
                 "--definition", str(DEFINITION), "--out", str(out), "--tables",
-                *[str(t) for t in (tables if tables is not None else [self.ma.paths["table"]])]]
+                *[str(t) for t in (tables if tables is not None else [self.ma.paths["table"]])], *extra]
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             rc = r.main(argv)
@@ -428,6 +428,16 @@ class Klass(unittest.TestCase):
         self.assertNotEqual(rec["members"]["m-a"]["cells16"]["rows"], rec["members"]["m-b"]["cells16"]["rows"])
         self.assertIn("UNION-ROWS rows vs side", rec["members"]["m-a"]["checks"])
         self.assertNotIn("UNION-ROWS rows vs side", rec["members"]["m-a-side-only"]["checks"])
+
+    def test_verdicts_only_keeps_the_verdicts_and_drops_every_value(self):
+        _, _, full, _ = self.run_main(self.rows())
+        rc, _, rec, _ = self.run_main(self.rows(), extra=["--verdicts-only"])
+        self.assertEqual(0, rc)
+        self.assertEqual("omitted (--verdicts-only)", rec["values"])
+        self.assertEqual(set(full["members"]), set(rec["members"]))
+        for name, member in full["members"].items():
+            self.assertTrue(set(r.VALUES) <= set(member), name)
+            self.assertEqual({k: v for k, v in member.items() if k not in r.VALUES}, rec["members"][name], name)
 
     def test_a_column_on_a_table_not_given_fails_that_member_only(self):
         rc, text, rec, _ = self.run_main(self.rows(), tables=[])
