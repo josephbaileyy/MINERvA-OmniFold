@@ -195,7 +195,10 @@ def one_class(rows, files):
     job name in the accounting carries that class's tag. A fetch mixing classes, or a job of another class, is
     unreadable before any wave is checked. Returns the class, or None when no record names one yet (a live fetch);
     the job tags must then still be one."""
-    classes = {d["class"] for d in files.values() if isinstance(d, dict) and "class" in d}
+    named = [d["class"] for d in files.values() if isinstance(d, dict) and "class" in d]
+    if not all(isinstance(c, str) for c in named):         # a list or number is refused, never hashed (a crash)
+        raise Unreadable(f"a fetched record's class is not a string: {named}")
+    classes = set(named)
     if len(classes) > 1 or not classes <= set(CLASS_TAGS):
         raise Unreadable(f"the fetched records name the classes {sorted(map(str, classes))}, not one of {sorted(CLASS_TAGS)}")
     tags = {m["tag"] for r in rows if (m := ANY_JOB.fullmatch(r["JobName"]))}
