@@ -8,7 +8,9 @@ the exit code, the calls the fakes record, the files written and the STOP that f
 Added beyond the port: the login's real debug sbatch line passes the driver's smoke_submit_line_ok (the two halves of
 the smoke's binding agree), and the cancel names reach no other lane's job name in the repository.
 """
+import contextlib
 import hashlib
+import io
 import json
 import os
 import re
@@ -97,6 +99,50 @@ class Pins(unittest.TestCase):
                 hits[rel] = r.stdout[:300]
         self.assertEqual(hits, {})
 
+    def test_the_fill_refuses_a_tape_line_in_a_bound_file_or_the_login(self):
+        """3b0b01a1 (ibu-chi's ask after F6): fill AND --check run the launcher's TAPE_RE over every bound package file
+        and the login, and exit 1 before writing on a hit. Run on a COPY of the bound package files."""
+        with tempfile.TemporaryDirectory() as d:
+            copy = Path(d)
+            files = fill.bound_files()                       # every bound file: bound_files() re-checks them all
+            for f in files:
+                (copy / f).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(REPO / f, copy / f)
+            login = (PKG_DIR / "login_arrays_a.sh").read_text()
+            real = fill.REPO
+            try:
+                fill.REPO = copy
+                self.assertEqual(fill.tape_hits(login), [])
+                drv = copy / PKG / "run_arrays_a.py"
+                drv.write_text(drv.read_text() + "# names the staged root's .tape (the blinding rule)\n")
+                hits = fill.tape_hits(login)
+                self.assertEqual(len(hits), 1, hits)
+                self.assertTrue(hits[0].startswith(f"{PKG}/run_arrays_a.py:"), hits)
+                drv.write_text((REPO / PKG / "run_arrays_a.py").read_text())
+                self.assertEqual(len(fill.tape_hits(login + 'x="/a/.tape/b"\n')), 1)
+            finally:
+                fill.REPO = real
+        before = {p: p.read_bytes() for p in PKG_DIR.glob("*.sh")}
+        real_hits = fill.tape_hits
+        try:
+            fill.tape_hits = lambda text: [f"{PKG}/run_arrays_a.py:1: a hit"]
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(fill.main(["--check"]), 1)
+        finally:
+            fill.tape_hits = real_hits
+        self.assertEqual({p: p.read_bytes() for p in PKG_DIR.glob("*.sh")}, before)   # nothing written
+
+    def test_the_fills_tape_rule_is_the_launchers(self):
+        """The fill's Python TAPE_RE and the launcher's ERE (grep -E, as the launcher runs it) agree line by line."""
+        tape_re = re.search(r"^TAPE_RE='([^']*)'$", (PKG_DIR / "connect_arrays_a.sh").read_text(), flags=re.M)[1]
+        lines = ["root's .tape (the rule)", "``.tape``", "/x/.tape/y", '".tape"', "a=.tape", "a.tape b", ".tape",
+                 "x .tape", ".tapes", "the tape", "\t.tape\t", "(.tape/", "foo/.tape", "'.tape'"]
+        for line in lines:
+            with self.subTest(line=line):
+                r = subprocess.run(["grep", "-qE", tape_re], input=line + "\n", text=True, capture_output=True)
+                self.assertIn(r.returncode, (0, 1))
+                self.assertEqual(r.returncode == 0, bool(fill.TAPE_RE.search(line)), line)
+
     def test_the_launcher_pins_the_login_and_the_fetch(self):
         c = (PKG_DIR / "connect_arrays_a.sh").read_text()
         self.assertIn(f"SL_SHA={sha((PKG_DIR / 'login_arrays_a.sh').read_bytes())}\n", c)
@@ -157,6 +203,7 @@ exit ${{T_DRV:-0}}''')
         (w / "setup_salloc_env.sh").write_text('[ -n "${T_SETUP_DRY:-}" ] && export ENS_DRY_RUN=1\n'
                                                f'echo "setup sees PYTHONPATH=${{PYTHONPATH-unset}}" >> {self.log}\n'
                                                '[ -n "${T_SETUP_PYPATH:-}" ] && export PYTHONPATH=$T_SETUP_PYPATH\n'
+                                               '[ -n "${T_SETUP_PYNOEX:-}" ] && PYTHONPATH=$T_SETUP_PYNOEX\n'
                                                '[ -n "${T_SETUP_SHORT:-}" ] && return 0\n'
                                                '[ -n "${T_SETUP_RC:-}" ] && return "$T_SETUP_RC"\n'
                                                f'export CONDA_PREFIX={self.d}\n'
@@ -242,6 +289,28 @@ exit ${{T_DRV:-0}}''')
         r = self.go(self.prod_pw, *self.prod_args("first"), PYTHONPATH="/evil", T_SETUP_PYPATH="/from/setup")
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("drv PYTHONPATH=/from/setup", self.calls())       # what the bound setup sets remains
+
+    def test_empty_pythonpath_elements_are_dropped(self):
+        """3b0b01a1 (read 5, #2; read 6): an empty PYTHONPATH element (the working directory) is dropped and logged;
+        nothing left unsets it; an unexported value stays unexported."""
+        for setup, drv, logged in ((":/a::/b:", "/a:/b", "empty elements dropped -> [/a:/b]"),
+                                   ("/a:/b", "/a:/b", None), (":", "unset", "empty elements dropped -> []"),
+                                   ("::", "unset", "empty elements dropped -> []")):
+            with self.subTest(setup=setup):
+                if self.log.exists():
+                    self.log.unlink()
+                r = self.go(self.prod_pw, *self.prod_args("first"), T_SETUP_PYPATH=setup)
+                self.assertEqual(r.returncode, 0, r.stdout[-400:])
+                self.assertIn(f"drv PYTHONPATH={drv}", self.calls())
+                if logged:
+                    self.assertIn(logged, r.stdout)
+                else:
+                    self.assertNotIn("empty elements dropped", r.stdout)
+        self.log.unlink()
+        r = self.go(self.prod_pw, *self.prod_args("first"), T_SETUP_PYNOEX=":/c")
+        self.assertEqual(r.returncode, 0, r.stdout[-400:])
+        self.assertIn("drv PYTHONPATH=unset", self.calls())             # cleaned to /c but never exported
+        self.assertIn("empty elements dropped -> [/c]", r.stdout)
 
     def test_the_driver_rc_is_the_job_rc(self):
         for rc in ("0", "2", "3"):

@@ -184,6 +184,14 @@ class Production(unittest.TestCase):
                 w.rows += job_rows(jid, f"ensarra_{'main' if jid[2] == '1' else 'rep'}_{TAG}", NAMES[:1])
                 self.assertRaisesRegex(cp.Unreadable, "outside the plan's 0..10", cp.check, w.text())
 
+    def test_any_row_of_a_task_past_the_plan_fails_in_any_state(self):
+        """3b0b01a1: a concrete row <array>_<k>, k >= n_tasks, is a FAIL whatever its state (a pending one too)."""
+        for jid, short in (("301_11", "main"), ("302_12", "rep")):
+            with self.subTest(jid=jid):
+                w = World()
+                w.rows.append(row(jid, f"ensarra_{short}_{TAG}", "PENDING", "Unknown", "Unknown", 0))
+                self.assertFail(w.text(), "name tasks outside the plan's 0..10")
+
     def test_more_steps_than_the_records_members_fails(self):
         w = World()
         w.rows.append(row("301_5.16", NAMES[0], start=T0 + timedelta(seconds=400)))

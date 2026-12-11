@@ -1163,15 +1163,17 @@ class Reads(Base):
         tape = "/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape/x"
         f = self.json_member("argv-tape.json", {"in": tape})
         g = self.json_member("argv-tape-eq.json", [f"--in={tape}"])
+        # the frozen check_blinding says ".tape"; the driver's own names_tape says "a blinded staged path" (3b0b01a1)
+        blind = r"\.tape|a blinded staged path"
         for what, m in (("a JSON string", self.member(cmd=["{W}/e.py", f"--argv-json={f}"])),
                         ("a JSON --opt=value", self.member(cmd=["{W}/e.py", str(g)])),
                         ("a read pin", self.member(read_pins={tape: "0" * 64})),
                         ("a receipted read", self.member(reads_receipted={tape: {"size": 1, "mtime_ns": 1}}))):
             with self.subTest(what=what):
-                self.refuses(self.check, m, contains=".tape")
+                self.assertRegex(str(self.refuses(self.check, m)), blind)
         link = self.t / "tl"
         link.symlink_to(ra.rp.TAPE)                                  # need not exist: realpath follows the link text
-        self.refuses(self.check, self.member(read_pins={str(link / "y"): "0" * 64}), contains=".tape")
+        self.assertRegex(str(self.refuses(self.check, self.member(read_pins={str(link / "y"): "0" * 64}))), blind)
         self.table["table"]["cmd"].append(str(f))
         self.refuses(self.check, self.member(), contains=".tape")       # the frozen check_blinding sees it first
 
