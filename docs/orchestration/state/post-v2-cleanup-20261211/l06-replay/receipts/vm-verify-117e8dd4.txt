@@ -1,0 +1,26 @@
+start=2026-12-11T16:16:10Z host=omnifold-hub sha=57be47cea2aa1097342c46cb622768a88a654e1f
+HOST bash=5.2.15(1)-release awk=GNU Awk 5.2.1, API 3.2, PMA Avon 8-g1, (GNU MPFR 4.2.0, GNU MP 6.2.1) kit_head=57be47cea2aa1097342c46cb622768a88a654e1f dirty=0
+
+OK
+
+toy rc=0
+fetch rc=0
+verify rc=0
+HEADS advertised=238 sha256=eb7c4a7456c03eeb9cf638a34dac74c967d13db0e29ba3a12a70824f34e3b3bb (one snapshot for every case)
+SUMMARY verify-arrays-20261211 sha=117e8dd442579f7a1dad4bdc928772f04c51c8bc
+CASE verify             MET  expect COMPLETE             got COMPLETE             12.8s
+CASE second-reader      MET  expect COMPLETE             got COMPLETE             12.0s
+CASE locked-pw          MET  expect COMPLETE             got COMPLETE             11.4s
+CASE plant-slurm-env    MET  expect FAIL@L99             got FAIL@L99             0.0s
+CASE plant-debug-pw     MET  expect FAIL@L104            got FAIL@L104            0.0s
+CASE plant-unended      MET  expect FAIL@L153            got FAIL@L153            0.2s
+CASE plant-unsupported-class MET  expect FAIL@L94             got FAIL@L94             0.0s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             12.1s
+CASE plant-bad-usage    MET  expect FAIL@L85             got FAIL@L85             0.0s
+CASE plant-record-not-held MET  expect FAIL@L310            got FAIL@L310            10.6s
+CASE plant-sbatch-cluster-routed MET  expect FAIL@L320            got FAIL@L320            10.8s
+CASE plant-sbatch-not-an-id MET  expect FAIL@L322            got FAIL@L322            10.7s
+ALL-CASES PASS
+cov rc=0
+- verify-arrays-20261211: C COVERED=15, S COVERED=49, S COVERED-NEG=2
+end=2026-12-11T16:18:10Z secs=120 rc=0

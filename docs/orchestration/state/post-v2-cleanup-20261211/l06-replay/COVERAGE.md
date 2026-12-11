@@ -135,8 +135,8 @@ still pins `88190fc9` (true at `ea6d4e4c`). It needs a re-pin before the kit can
 This login changes one line from `88190fc9`: the `second_reader.py` pin in the SUMS block (#2054). `repin_spec.py`
 carried all 68 gates; none moved, and only `login_digest` changed. The tool has 3 tests, and each of its 3 planted
 mutants is killed. Applied to copy's old spec at #2056's head, it reproduces the hand re-pin above: it carries 37
-gates and refuses the same 17 new lines. The local `second-reader` case is COMPLETE. The VM receipt is below this
-section once it lands. LR's ll5d-rerun mode will change this login again: re-pin at its merge M with the same tool.
+gates and refuses the same 17 new lines. The local `second-reader` case is COMPLETE. The VM receipt (`receipts/vm-verify-117e8dd4.txt`, vm_campaign l06-verify-4947, kit
+`57be47ce`) shows toy OK and 12/12 MET, ALL-CASES PASS. Totals are C 15, S 49 + 2 NEG, the same as at `cdbd7fb3`. LR's ll5d-rerun mode will change this login again: re-pin at its merge M with the same tool.
 
 ## Read 9 (ens-build, 1121e7ab): how the kit closes B1, B3, M4, M5
 

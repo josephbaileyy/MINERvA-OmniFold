@@ -36169,6 +36169,7 @@ docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-ll5d-e5
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-regress-cdbd7fb3.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-run2.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-run3.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-verify-117e8dd4.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/repin_spec.py	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/replay_login.py	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/specs/copy.json	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
