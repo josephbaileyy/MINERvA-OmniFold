@@ -21,6 +21,7 @@ DOC = json.loads(RAW)
 ENTRIES = ec.input_manifest(RAW, "139")
 REFREE = TOP / ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
                 "refree-leg-20261210/inputs/inputs-139.json")
+ANCHORS = [n for n, _, _ in mk.anchor_dumps("HEAD")]
 DENOM_135 = "eb19640913f8e712b8623f6ec9c0c86c2df33d19b12466a7fe22cac6eac432f2"
 
 
@@ -47,7 +48,7 @@ class Manifest(unittest.TestCase):
         self.assertEqual(mk.build("HEAD"), RAW)
 
     def test_the_wrapper_parses_it_on_139_and_refuses_it_on_135(self):
-        self.assertEqual(len(ENTRIES), 704)
+        self.assertEqual(len(ENTRIES), 706)
         with self.assertRaises(ec.Refused):
             ec.input_manifest(RAW, "135")
 
@@ -67,9 +68,9 @@ class Manifest(unittest.TestCase):
             ec.input_manifest(json.dumps(doc).encode(), "139")
 
     def test_the_shared_inputs_equal_the_refree_legs_139_pins(self):
-        mine = {e["name"].rsplit("/", 1)[-1]: e["sha256"] for e in ENTRIES}
+        mine = {e["name"]: e["sha256"] for e in ENTRIES}
         for e in json.loads(REFREE.read_bytes())["inputs"]:
-            self.assertEqual(mine[e["name"].rsplit("/", 1)[-1]], e["sha256"], e["name"])
+            self.assertEqual(mine[e["name"]], e["sha256"], e["name"])
 
 
 class Coverage(unittest.TestCase):
@@ -81,7 +82,7 @@ class Coverage(unittest.TestCase):
             for p, q in paths.items():
                 e = ec.match_input(q, ENTRIES)
                 hit.add(e["name"])
-            self.assertEqual(hit, {e["name"] for e in ENTRIES}, layout)
+            self.assertEqual(hit, {e["name"] for e in ENTRIES} - set(ANCHORS), layout)
 
     def test_copied_bank_files_keep_their_135_sha_and_the_8_denominators_do_not(self):
         need, out = layouts()
@@ -103,9 +104,21 @@ class Coverage(unittest.TestCase):
         with self.assertRaises(ec.Refused):
             ec.match_input("/pscratch/x/bank/Flux_0_wt.npy", ENTRIES)
 
+    def test_each_of_the_three_dumps_matches_exactly_its_own_entry_at_the_fetch_manifest_sha(self):
+        lines = (TOP / mk.UA_MANIFEST).read_text().splitlines()
+        for lane in (4, 6, 7):
+            path = f"/pscratch/sd/j/josephrb/eav139-u1a/lane{lane}/out/bkg/bkg_dump.npz"
+            want = [ln.split()[0] for ln in lines if ln.endswith(f"./out/lane{lane}/out/bkg/bkg_dump.npz")]
+            self.assertEqual(len(want), 1)
+            for root in ("/pscratch/sd/j/josephrb/", "/pscratch/sd/j/josephrb/ensemble-stage139-X/"):
+                e = ec.match_input(root + path[len("/pscratch/sd/j/josephrb/"):], ENTRIES)
+                self.assertEqual((e["name"], e["sha256"]), (path[len("/pscratch/sd/j/josephrb/"):], want[0]))
+        self.assertEqual(ANCHORS, ["eav139-u1a/lane6/out/bkg/bkg_dump.npz", "eav139-u1a/lane7/out/bkg/bkg_dump.npz"])
+
     def test_another_lanes_dump_matches_no_entry(self):
-        with self.assertRaises(ec.Refused):
-            ec.match_input("/pscratch/sd/j/josephrb/eav139-u1a/lane0/out/bkg/bkg_dump.npz", ENTRIES)
+        for lane in (0, 1, 2, 3, 5):
+            with self.assertRaises(ec.Refused):
+                ec.match_input(f"/pscratch/sd/j/josephrb/eav139-u1a/lane{lane}/out/bkg/bkg_dump.npz", ENTRIES)
 
 
 class BuildRefuses(unittest.TestCase):

@@ -7,7 +7,8 @@ and ``receipt`` is a tracked EAVAIL139 binding receipt whose bytes hold the sha2
 
 Coverage: the reads of the four classes whose 139 inputs exist (central, stat, seeds, universes; D:169-170).
 - ``eav139-b1-run2/out/of_inputs_5d_v2.npz`` (A1) and ``eav139-u1a/lane4/out/bkg/bkg_dump.npz`` (the designated
-  U-A lane-4 dump d1ea28f5, D:163) for every class. Names are path suffixes as the inputs sit on pscratch (the refree
+  U-A lane-4 dump d1ea28f5, D:163) for every class; and the U-A lane-6 and lane-7 dumps, for the 7 U-A universes'
+  139 C-ANCHOR reproductions (the director's D1, 2026-12-11). Names are path suffixes as the inputs sit on pscratch (the refree
   leg's names); a staged copy keeps these relative paths under its own root.
 - For universes, every file the 175 universes read at 135 (the arrays-a table's ``read_pins`` and
   ``reads_receipted``), mapped to its 139 equivalent: ``bank/<f>`` -> ``bank_v2/<f>``, ``bank_detector/<f>`` ->
@@ -49,6 +50,11 @@ FIXED = (
     ("eav139-u1a/lane6/stage/flux_integral_universes_MEFHC.root", "5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb",
      U1 + "fetch-ua-20261206/out/lane6/stage/flux_integral_universes_MEFHC.root.eavail139.json"),
 )
+# The U-A lanes whose own dump the 7 U-A universes' 139 C-ANCHOR reproductions read (the director's D1, 2026-12-11:
+# lane 6 made S1_CV, Flux_0, Flux_99, 2p2h_0; lane 7 made MaCCQE_1, FrAbs_pi_0, MinosEfficiency_0, GEANT_Neutron_1).
+# Each sha256 is PARSED from the U-A fetch manifest's line for that path, never typed.
+ANCHOR_LANES = (6, 7)
+UA_MANIFEST = U1 + "fetch-ua-20261206/npz.manifest.txt"
 # the 135 reads that FIXED replaces: the stage's npz, dump, CV and flux
 REPLACED = {"inputs/of_inputs_5d.npz", "inputs/bkg_dump.npz", "bank/cv.npz",
             "inputs-flux/flux_integral_universes_MEFHC.root"}
@@ -93,6 +99,20 @@ def universes_135(rev):
     return out
 
 
+def anchor_dumps(rev):
+    """[(name, sha256, receipt)] for each ANCHOR_LANES dump, from ONE line ``<sha256>  <bytes>  ./out/laneN/out/bkg/
+    bkg_dump.npz`` of the U-A fetch manifest."""
+    lines = show(rev, UA_MANIFEST).splitlines()
+    out = []
+    for lane in ANCHOR_LANES:
+        tail = f"./out/lane{lane}/out/bkg/bkg_dump.npz"
+        hits = [ln.split() for ln in lines if ln.split()[-1:] == [tail]]
+        if len(hits) != 1 or len(hits[0]) != 3 or len(hits[0][0]) != 64:
+            raise Refused(f"{UA_MANIFEST}: {len(hits)} well-formed lines for {tail}, not one")
+        out.append((f"eav139-u1a/lane{lane}/out/bkg/bkg_dump.npz", hits[0][0], UA_MANIFEST))
+    return out
+
+
 def verified_139(rev):
     """{139 path: {sha256: [steps.json receipts]}} from every U-A and U-C verify step that matched its expect."""
     ver = collections.defaultdict(lambda: collections.defaultdict(list))
@@ -107,7 +127,7 @@ def verified_139(rev):
 
 def build(rev):
     need, ver = universes_135(rev), verified_139(rev)
-    entries = [{"name": n, "sha256": s, "receipt": r} for n, s, r in FIXED]
+    entries = [{"name": n, "sha256": s, "receipt": r} for n, s, r in (*FIXED, *anchor_dumps(rev))]
     covered = set()
     for p in sorted(need):
         rel = p[len(STAGE):]
