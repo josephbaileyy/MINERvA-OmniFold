@@ -657,6 +657,18 @@ class Resolved(unittest.TestCase):
         with self.assertRaisesRegex(rr.Refused, "not its pin"):
             self.go(self.att({str(self.root / "alias.npz"): sha(b"input")}))
 
+    def test_the_scratch_tree_may_be_reached_through_a_link_above_it(self):
+        # the final mutant run at b1fd97e8 (RB survived): inside_scratch follows a link ABOVE the scratch tree, so a
+        # root and its reads are compared resolved; spelled through such a link, a read inside its root passes
+        (self.d / "scratchlink").symlink_to(self.d.parent)
+        rr.SCRATCH = str(self.d / "scratchlink")
+        root = f"{rr.SCRATCH}/{self.d.name}/root"
+        att = {"attempt": "x", "cmd": ["{W}/e.py", "--input-root", root],
+               "reads_hashed": {f"{root}/sub/in.npz": sha(b"input")}}
+        n, out = self.go(att)
+        self.assertEqual(n, 1)
+        self.assertIn(f"resolved x: root {root} -> {self.root}", out)
+
     def test_the_scratch_tree_is_the_logins(self):
         self.assertEqual(self.scratch, mrl.P)
         self.assertIn(f"\nP={mrl.P}\n", (HERE / "login_refree.sh").read_text())

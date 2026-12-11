@@ -149,23 +149,27 @@ replicas validated against pilot-c's set-A m1:
   - the producer `nd-unfolding/s5p_numerics.py:159-162` at `abdc88c5` hashes its `--npz` and `--bkg` against
     `--expect-npz-sha256` / `--expect-bkg-sha256` before it loads them;
   - the table is re-derived and checked against its definition and input sha (`ensemble_data.py:658-663`).
-- **Residual, accepted (the director, 2026-12-11): the toolchain class.** That covers reads of the INSTALLED
-  environment by bash, python and git: the interpreter, its stdlib, site-packages and their `.pth` files, and the
-  modulefiles that the bound `setup_salloc_env.sh` activates. It also covers `BASH_ENV` at the job's own bash
-  startup, which the login checks before it submits. As mitigation, `check_launch_fence` also resolves the files
-  the environment names for a process's startup: `BASH_ENV`, `ENV`, `PYTHONHOME`, `PYTHONUSERBASE`, each
-  `PYTHONPATH` entry (an empty one is the working directory) and every `sys.path` entry. It refuses any that lies
-  on a protected path, and records each in the receipt (`resolved environment:`). It runs at the login's
-  pre-submit preflight and in each pass before any member starts (read 12). `BASH_ENV` and `ENV` must be literal
-  absolute paths, because bash expands them and opens a relative one from its own directory. A PYTHONPATH entry
-  may not contain a protected path either, and no link below it may resolve onto or above one, because a
-  member's python imports from below it (read 13). Each such link is printed with its target and recorded in the
-  receipt (read 14). A linked directory below an entry is walked in turn, once each (read 15). Each entry, and each link's target,
-  must lie inside a declared root: the wrapper, or the interpreter's `sys.prefix`/`sys.base_prefix`. That is
-  where `setup_salloc_env.sh` puts all it sources (read 16). Every "contains" check treats `/` as above
-  every path (`holds()`). The entries are taken as CPython builds them: an empty value adds none, and each
-  component is `os.path.abspath`-normalized (an empty one is the working directory) before it is resolved (read 17). The login's own shell startup over ssh, and the system git
-  config at its clone, are this class too.
+- **Residual, accepted (the director, 2026-12-11): the toolchain class.** It covers reads of the INSTALLED
+  environment by bash, python and git: the interpreter, its stdlib, site-packages and their `.pth` files, the
+  modulefiles that the bound `setup_salloc_env.sh` activates, and the system git config the login's clone keeps.
+  It also covers `BASH_ENV` at the job's own bash startup, which the login checks before it submits. **Extended
+  (the director, 2026-12-11 07:28Z):** it also covers the account's own session-shell startup on the login node.
+  That is sshd's login shell and what it reads, an inherited `BASH_ENV` included, before connect_refree.sh's
+  first byte. The mitigation, in `check_launch_fence`, runs at the login's pre-submit preflight and in each pass
+  before any member starts:
+  - `BASH_ENV`, `ENV`, `PYTHONHOME`, `PYTHONUSERBASE`, each PYTHONPATH entry and every `sys.path` entry are
+    resolved. Any that lies on a protected path is refused, and each is recorded in the receipt (`resolved
+    environment:`; read 12).
+  - `BASH_ENV` and `ENV` must be literal absolute paths, because bash expands them and opens a relative one from
+    its own directory (read 13).
+  - PYTHONPATH entries are taken as CPython builds them. An empty value adds none, and each component is made
+    absolute and normalized with `os.path.abspath` (an empty one is the working directory; read 17).
+  - Each entry must lie inside a declared root: the wrapper, or the interpreter's `sys.prefix` or
+    `sys.base_prefix`. That is where `setup_salloc_env.sh` puts everything it sources (read 16).
+  - No entry may contain a protected path. Every link below an entry, through linked directories too (each walked
+    once), must resolve inside a declared root and neither onto nor above a protected path. Each link is
+    recorded in the receipt with its target (reads 13-15).
+  - Every "contains" check treats `/` as above every path (`holds()`; read 16).
 - Tests: class Resolved and class Runner.
   - Resolved covers: a link escaping the roots; a link onto the fence or onto `.tape`; a root outside the scratch
     tree or linked within it; a pinned read off its pin; a file replaced after its hash, or rewritten with its mtime
@@ -181,9 +185,9 @@ replicas validated against pilot-c's set-A m1:
     script on a real clone and producer worktree, through every check to the main pass's repeat-id check, and
     with each guarded path linked, a pre-existing `<PW>/main`, a producer gitfile pointing to another checkout, and
     a linked producer. It also checks that the guard's list holds no glob and that nothing before it opens a file.
-  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ, UA–UX and VA–VM. Each anchor must match its file exactly once (a test), and the
-    campaign fails on one that does not. Read 5 dropped RD and SQ: their guards can no longer be
-    reached, because earlier checks (the root and fence checks, the `--opt=` refusal) refuse first.
+  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ, UA–UX and VA–VM. Each anchor must match its file
+    exactly once (a test), and the campaign fails on one that does not. Read 5 dropped RD and SQ: their guards
+    can no longer be reached, because earlier checks (the root and fence checks, the `--opt=` refusal) refuse first.
 
 ## Two kinematics tables (D3)
 
@@ -258,8 +262,10 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 
 ## Evidence
 
-- `test_refree_leg.py`: the suite (98 tests). Its result at the package head is recorded in `tests-at-head.txt`.
-- `mutants-refree-leg.txt`: every mutant in `mutants_refree_leg.py` on a clean mirror at the package head.
+- `test_refree_leg.py`: the suite (99 tests). Its result is recorded in `tests-at-head.txt`.
+- `mutants-refree-leg.txt`: every mutant in `mutants_refree_leg.py`, run on a clean mirror.
+- Both receipts name, in their first line, the commit they ran at. Commits after it change only this README,
+  the `read-*/` records and the receipts themselves (`git diff --stat <that commit> HEAD -- .`).
 - `capgate.json`: the cap gate's record.
 - `read-1/`: the first second read and its dispositions. codex-school stopped at its credit limit with no report.
   Grok was at its free limit. Copilot CLI read the resolved-path check (the critical function).

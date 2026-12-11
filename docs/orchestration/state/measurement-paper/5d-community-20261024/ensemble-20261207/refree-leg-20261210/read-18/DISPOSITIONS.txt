@@ -16,3 +16,20 @@ Receipt normalization [SHOULD] reverting only the receipt's spelling (env.append
    (the receipt takes the raw spelling).
 
 Login ssh-shell BASH_ENV [BLOCKING, PUT TO THE DIRECTOR]: unchanged. The ruling is asked for in the PR:head message.
+
+THE DIRECTOR'S RULING (director-bailey, 2026-12-11; the time this was recorded, 07:28:50Z, is from `date -u`):
+   "the toolchain-class ruling (b) is EXTENDED to the account's own session-shell startup on the login node: sshd's
+   login shell and whatever it reads, including an inherited BASH_ENV, before connect_refree.sh's first byte. No
+   launcher can come first there; same single-user condition. Your preflight refusal plus the receipt of the
+   resolved path is the right control." So the login's ssh-shell BASH_ENV is a RULED RESIDUAL. The director also
+   closed the reads for #2016: read 18 found no new blocker, so there is no read 19.
+
+The final mutant run at b1fd97e8 (all 124 mutants): 123 killed; RB ("the declared roots are not resolved") SURVIVED.
+   Since read 4 a root may not be a link below the scratch tree, and the test that killed RB became
+   test_a_root_that_is_a_link_is_refused. A root's raw spelling and its realpath now differ only when the scratch
+   tree is reached through a link ABOVE it, which inside_scratch allows. No test spelled the tree that way. No full
+   run had completed between read 4 and this one, so the survivor was not seen before.
+   FIXED (a test; no generated file changes). Resolved.test_the_scratch_tree_may_be_reached_through_a_link_above_it
+   reaches the stand-in scratch tree through a link above it. A read inside its root passes, and the root's receipt
+   line names its resolved target. Under RB the raw root does not contain the resolved read, so that test fails.
+   mutants-refree-leg.txt records the full run at b1fd97e8, then RB's rerun at the commit that adds this test.
