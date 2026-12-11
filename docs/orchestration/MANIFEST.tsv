@@ -376,6 +376,7 @@ docs/orchestration/DECISION-20261210-joseph-abstract-release-sentence.md	tracked
 docs/orchestration/DECISION-20261210-joseph-abstract-sec1-wording.md	tracked	LIVE	document		20261210	open		route-only	no
 docs/orchestration/DECISION-20261210-joseph-appA-round1.md	tracked	LIVE	document		20261210	open		route-only	no
 docs/orchestration/DECISION-20261210b-joseph-sec6-flux.md	tracked	LIVE	document		20261210	open		route-only	no
+docs/orchestration/DECISION-20261211-director-eavail139-2b-admitted.md	tracked	LIVE	document		20261211	open		route-only	no
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	tracked	LIVE	document		20260911	open		route-only	no
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	tracked	LIVE	document		20260918	open		route-only	no
 docs/orchestration/DECISION-PACKET-20261029-oi53-clm-row-ownership.md	tracked	ARCHIVAL	document	fe-fps-campaign	20261029	terminal		exact-path-only	yes
@@ -10290,6 +10291,10 @@ docs/orchestration/state/gpu-timing-20261023/tools/sbatch_c1_freq.sh	tracked	MAC
 docs/orchestration/state/gpu-timing-20261023/tools/sbatch_timing_packed.sh	tracked	MACHINE	state-artifact	gpu-timing-20261023		generated		exact-path-only	yes
 docs/orchestration/state/gpu-timing-20261023/tools/tasks-c1.tsv	tracked	MACHINE	state-artifact	gpu-timing-20261023		generated		exact-path-only	yes
 docs/orchestration/state/gpu-timing-20261023/tools/tasks.tsv	tracked	MACHINE	state-artifact	gpu-timing-20261023		generated		exact-path-only	yes
+docs/orchestration/state/hpss-allocation-request-20261211/DRAFT-NERSC-HPSS-REQUEST.md	tracked	MACHINE	state-artifact	hpss-allocation-request-20261211		generated		exact-path-only	yes
+docs/orchestration/state/hpss-allocation-request-20261211/SOURCES.md	tracked	MACHINE	state-artifact	hpss-allocation-request-20261211		generated		exact-path-only	yes
+docs/orchestration/state/hpss-allocation-request-20261211/sizes.py	tracked	MACHINE	state-artifact	hpss-allocation-request-20261211		generated		exact-path-only	yes
+docs/orchestration/state/hpss-allocation-request-20261211/sizes.txt	tracked	MACHINE	state-artifact	hpss-allocation-request-20261211		generated		exact-path-only	yes
 docs/orchestration/state/hpss-footprint-and-dedup-20260813.json	tracked	MACHINE	state-artifact		20260813	generated		exact-path-only	yes
 docs/orchestration/state/hpss-protect-p3f-complete-56692312.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/hpss-provenance-20261211/HPSS-TOP6-PROVENANCE.md	tracked	MACHINE	state-artifact	hpss-provenance-20261211		generated		exact-path-only	yes
@@ -12838,6 +12843,9 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/mutants_verify_ll5d_class.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/mutation-at-6a8c899f.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/mutation-at-fe3f0fa9.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/real-input-20261211/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/real-input-20261211/check_real_input_rs2.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/real-input-20261211/real-input-rs2.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/test_verify_ll5d_class.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/tests-at-6a8c899f.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/tests-at-fe3f0fa9.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -40166,6 +40174,9 @@ docs/orchestration/state/v2-20261130/eavail139/binding3/reads/p-popcheck/header.
 docs/orchestration/state/v2-20261130/eavail139/binding3/reads/p-popcheck/prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/reads/p-popcheck/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/reads/p-popcheck/report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/cov2d-register-20261211-p2/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/cov2d-register-20261211-p2/guard.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/cov2d-register-20261211-p2/token.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/cvread-20261206/cert-cvread.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/cvread-20261206/cvread-err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/cvread-20261206/cvread-launch-end-utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -40619,6 +40630,7 @@ docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/tier3-d
 docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/tier3-design-cond/asc_flux_k.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/tier3-design-cond/env.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/tier3-design-covariance-message.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-order3/ORDER3-PREMISES-20261211.md	tracked	MACHINE	state-artifact	v2-20261130	20261211	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/scoping-order3/ORDER3-SCOPING.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/scoping-order3/eavail139_order3_atime.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/scoping-order3/hpss/eavail139_a9_hpss.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
