@@ -43,7 +43,7 @@ JOBS=()
 stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo "cancelled ${JOBS[*]}"; }; echo "end=$(date -u +%FT%TZ)"; exit 2; }
 case "$MODE" in
   submit) J=enspilotp; PW=$P/ensemble-ll5d-pilot-part-20261210; QOS=regular; THIS=3.0; TL=01:30:00 ;;
-  smoke)  J=enspilotps; PW=$P/ensemble-ll5d-pilot-part-smoke-20261210; QOS=debug; THIS=1.0; TL=00:30:00 ;;
+  smoke)  J=enspilotps; PW=$P/ensemble-ll5d-pilot-part-resmoke-20261211; QOS=debug; THIS=1.0; TL=00:30:00 ;;
   *) echo "STOP mode must be submit or smoke"; exit 2 ;;
 esac
 ROSTER=ll5d_ar23_toy_all_4761060,ll5d_ar23_central_T,ll5d_ar23_clipmean_all,data-central
@@ -92,7 +92,7 @@ c80e260d54968956d87744419f934423404cc196c645ca4be047ca9522836396  docs/orchestra
 eacdd56e4393f91b9df6db06e307352837da5976433cc20dc06ddc99cf4d9c58  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
 23af60edc59561b7eba7e2ada12471ffbf71e638c8a57af35f11295a4507977d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS
 04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv
-d71201733bcff37e0f1fab4201cae5010fb85b7d1692b4f718766160f4f90b20  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/make_pilot_part.py
+a313bac388eed2997fa88a37f913ba6f7305624d8ffac9f100e75bbe3faa0997  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/make_pilot_part.py
 89a9588d23cb8619ca9d89d74e766ae462c9fde625eded8e9459cab7f0a4bab5  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/run_pilot_part.py
 c57510ce06a4a0354273153bb0a46a6ab394b23b6ff34973ce2b0b30b2dce490  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/s7_refs.py
 516aa8cf9adb5717f8847dc2b39451d8ecac90e336133b6206d9b1e11b3fd920  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/sbatch_part.sh

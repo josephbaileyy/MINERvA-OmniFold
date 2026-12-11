@@ -45,6 +45,26 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
+class UsedWorkDirs(unittest.TestCase):
+    """The login STOPs on an existing PW ("STOP $PW exists"), so no mode may name a work dir a login already made."""
+
+    def test_no_mode_names_a_used_work_dir(self):
+        self.assertEqual({mpp.PW_SUBMIT, mpp.PW_SMOKE} & mpp.USED_PW, set())
+        self.assertIn("ensemble-ll5d-pilot-part-smoke-20261210", mpp.USED_PW)
+        login = (HERE / "login_part.sh").read_text()
+        for pw in mpp.USED_PW:
+            self.assertNotIn(pw, login)
+
+    def test_the_generator_refuses_a_used_work_dir(self):
+        old = mpp.PW_SMOKE
+        try:
+            mpp.PW_SMOKE = "ensemble-ll5d-pilot-part-smoke-20261210"
+            with self.assertRaisesRegex(SystemExit, "already exists on pscratch"):
+                mpp.build()
+        finally:
+            mpp.PW_SMOKE = old
+
+
 class Generation(unittest.TestCase):
     """Every committed file is the generator's output, byte for byte; the regenerated tables match SHA256SUMS."""
 

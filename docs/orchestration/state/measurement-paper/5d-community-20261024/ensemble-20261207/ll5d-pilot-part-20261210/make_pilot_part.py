@@ -756,7 +756,16 @@ def run_src():
 # passed by absolute PATH:SHA; the driver's --class-table/--endpoints/--sealed; the sealed directory <PW>.sealed,
 # created 0700 by the login, OUTSIDE PW, so no fetch lists it; the bound heredoc at this checkout.
 
-PW_SUBMIT, PW_SMOKE = "ensemble-ll5d-pilot-part-20261210", "ensemble-ll5d-pilot-part-smoke-20261210"
+PW_SUBMIT, PW_SMOKE = "ensemble-ll5d-pilot-part-20261210", "ensemble-ll5d-pilot-part-resmoke-20261211"
+#: pscratch work dirs a pilot-part login already created: the login STOPs on an existing PW (login_part.sh "STOP $PW
+#: exists"), so a mode may never be given one of these again. Each is kept untouched as its run's evidence (pilot-c's
+#: USED_PW precedent, make_pilot_c.py).
+USED_PW = {
+    # smoke 1, jobs 62995317/62995318 (FAILED 3:0): its fetch lists /pscratch/sd/j/josephrb/
+    # ensemble-ll5d-pilot-part-smoke-20261210/logs/enspilotps_main_62995317.out (ll5d-pilot-part-run-20261211/
+    # fetch-smoke-20261211T055152Z/s.out:21)
+    "ensemble-ll5d-pilot-part-smoke-20261210",
+}
 J_SUBMIT, J_SMOKE = "enspilotp", "enspilotps"          # under the enspilot* squeue gate of every pilot login
 OUTROOT = "/Users/josephbailey/ens-build-data/ll5d-pilot-part"
 HL = LAUNCH.relative_to(REPO).as_posix()
@@ -1131,8 +1140,9 @@ COMMITTED = ("tables/central/argv.json", "run_pilot_part.py", "s7_refs.py", "sba
 
 
 def build():
-    if PW_SUBMIT == PW_SMOKE:
-        raise SystemExit("REFUSED: the two modes share a work dir")
+    used = sorted({PW_SUBMIT, PW_SMOKE} & USED_PW)
+    if used or PW_SUBMIT == PW_SMOKE:
+        raise SystemExit(f"REFUSED: work dir {used or PW_SMOKE} already exists on pscratch or is shared by both modes")
     out = tables()
     out["run_pilot_part.py"] = run_src()
     out["s7_refs.py"] = s7_refs_src().encode()

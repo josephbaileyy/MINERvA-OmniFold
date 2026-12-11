@@ -606,6 +606,15 @@ Read 6's findings 1, 2 and 5 are fixed. Its 3 and 4 were fixed except for the it
 
 By the ruling there is no read 8. The fetch is closed at this head.
 
+## The re-smoke's work dir (the director's ruling, 2026-12-11)
+
+Smoke 1's login made `ensemble-ll5d-pilot-part-smoke-20261210`, and the login STOPs on an existing PW. Moving that
+directory aside would be an unpackaged write on NERSC, so the ruling bumps the constant instead: `PW_SMOKE` is now
+`ensemble-ll5d-pilot-part-resmoke-20261211`, following pilot-c's naming. The submit PW is unchanged. As in pilot-c,
+`USED_PW` lists smoke 1's dir with its evidence, and `build()` refuses any mode that names a used dir. Smoke 1's
+dir stays untouched as its evidence. Test `UsedWorkDirs`; mutant `usedpw` (restores the old name). A constant rename
+gets no new read, per the ruling.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made
