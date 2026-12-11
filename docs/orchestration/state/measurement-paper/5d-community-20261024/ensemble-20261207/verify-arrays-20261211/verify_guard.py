@@ -9,7 +9,8 @@ Runs, IN THIS PROCESS, ``class_manifest_arrays_a.main`` and then the verifier co
 1. Refusals: a debug PW; a PW or VDIR given as a symlink; a VDIR that is not ``verify-<UTC>`` directly inside the PW;
    an existing ``VDIR/out``. Every inherited descriptor above 2 is closed.
 2. The write lock (the director's ruling, 2026-12-11): every write bit is cleared on the PW root and on every entry
-   below it except VDIR and symlinks, so native code is refused too (EACCES). It is never restored.
+   below it except VDIR and symlinks, so native code is refused too (EACCES). It is never restored. A file with more
+   than one link refuses the lock before any change.
    Then a census of the PW: the root and every entry except VDIR, read with lstat (symlinks are not followed). Each row
    holds relpath, type, size, mtime_ns, ctime_ns, inode, mode, uid, gid and link count. A scan error is fatal. ctime
    cannot be set from user space, so any write, chmod, link or xattr change to an entry shows, even if mtime is
@@ -19,10 +20,11 @@ Runs, IN THIS PROCESS, ``class_manifest_arrays_a.main`` and then the verifier co
    it. A write-mode ``open`` also refuses a final entry that is a symlink or has more than one link. The covered
    events are ``open`` (a mode with w, a, x or +, or flags with O_WRONLY, O_RDWR, O_CREAT, O_TRUNC or O_APPEND),
    ``os.remove``, ``rename`` (and ``replace``), ``rmdir``, ``mkdir``, ``chmod``, ``chown``, ``utime``, ``truncate``,
-   ``symlink``, ``link`` and ``shutil.rmtree``. Refused outright: a descriptor path, any explicit ``dir_fd``, xattr
+   ``symlink`` and ``shutil.rmtree``. Refused outright: ``os.link``, a descriptor path, any explicit ``dir_fd``, xattr
    changes, process launch (subprocess, exec, spawn, fork, system), and ctypes once the callees are imported (numpy's
-   import calls ``ctypes.dlopen(None)``; ctypes events during the import are allowed and recorded in guard.json).
-   Each refusal raises PermissionError AND is recorded. The callees catch OSError, so the record, not the exception, decides the exit.
+   import calls exactly ``ctypes.dlopen(None)``, which alone is allowed during the import and recorded in
+   guard.json). Each refusal raises PermissionError AND is recorded. The callees catch OSError, so the record, not
+   the exception, decides the exit.
 4. The guard makes VDIR/out. class_manifest writes out/class-manifest.tsv and out/class-repeats.tsv. The guard hashes
    those two files itself and builds the verifier argv from the fixed names. class_manifest's printed JSON line and
    command must equal it exactly. Then the verifier writes out/class-verify.json. A callee exception (including
@@ -65,13 +67,13 @@ VDIR_RE = re.compile(r"verify-[0-9]{8}T[0-9]{6}Z")
 WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
 PATH_EVENTS = {             # event -> (indexes of its path arguments, indexes of its dir_fd arguments); CPython 3.11
     "os.remove": ((0,), (1,)), "os.rmdir": ((0,), (1,)), "os.mkdir": ((0,), (2,)),
-    "os.rename": ((0, 1), (2, 3)), "os.link": ((0, 1), (2, 3)), "os.symlink": ((1,), (2,)),
+    "os.rename": ((0, 1), (2, 3)), "os.symlink": ((1,), (2,)),
     "os.chmod": ((0,), (2,)), "os.chown": ((0,), (3,)), "os.utime": ((0,), (3,)), "os.truncate": ((0,), ()),
     "shutil.rmtree": ((0,), (1,)),
 }
 FOLLOWING = ("os.chmod", "os.chown", "os.utime", "os.truncate")     # act on the leaf's target: a symlink leaf refuses
-REFUSED_EVENTS = ("os.setxattr", "os.removexattr", "os.chflags", "os.lchflags", "subprocess.Popen", "os.system",
-                  "os.exec", "os.posix_spawn", "os.spawn", "os.fork", "os.forkpty", "pty.spawn", "ctypes.")
+REFUSED_EVENTS = ("os.link", "os.setxattr", "os.removexattr", "os.chflags", "os.lchflags", "subprocess.Popen",
+                  "os.system", "os.exec", "os.posix_spawn", "os.spawn", "os.fork", "os.forkpty", "pty.spawn", "ctypes.")
 LOAD_ALLOWED = ("ctypes.dlopen", (None,))  # numpy's import, observed: the only event the loading window admits
 BLOCKED: list = []
 LOAD_EVENTS: list = []      # LOAD_ALLOWED events seen while the callees (and numpy) are imported
@@ -168,10 +170,11 @@ def lock(pw: Path, vdir: Path) -> int:
     """The director's OS layer (2026-12-11): clear every write bit on the PW root and on every entry below it except
     VDIR (never entered) and symlinks (chmod would follow them). Ordinary permission bits then refuse open-for-write,
     unlink and rename even from native code, for the owner too. The job never restores them; the products stay
-    read-only as deliverables. Returns the number of entries changed; any error raises Refused (exit 2)."""
-    n = 0
+    read-only as deliverables. A first pass lists every entry and refuses, before any change, a non-directory with more
+    than one link (a chmod through it would reach a name outside the scope: read 3). Returns the number of entries
+    changed; any error raises Refused (exit 2)."""
+    todo, entries = [str(pw)], [(str(pw), os.lstat(pw))]
     try:
-        todo = [str(pw)]
         while todo:
             d = todo.pop()
             with os.scandir(d) as it:
@@ -183,15 +186,16 @@ def lock(pw: Path, vdir: Path) -> int:
                 s = os.lstat(p)
                 if stat.S_ISLNK(s.st_mode):
                     continue
-                if s.st_mode & 0o222:
-                    os.chmod(p, stat.S_IMODE(s.st_mode) & ~0o222)
-                    n += 1
+                if not stat.S_ISDIR(s.st_mode) and s.st_nlink != 1:
+                    raise Refused(f"the write lock refuses {p!r}: {s.st_nlink} links (an alias may lie outside the PW)")
+                entries.append((p, s))
                 if stat.S_ISDIR(s.st_mode):
                     todo.append(p)
-        s = os.lstat(pw)
-        if s.st_mode & 0o222:
-            os.chmod(pw, stat.S_IMODE(s.st_mode) & ~0o222)
-            n += 1
+        n = 0
+        for p, s in entries:                          # the root first; directories keep their read and search bits
+            if s.st_mode & 0o222:
+                os.chmod(p, stat.S_IMODE(s.st_mode) & ~0o222)
+                n += 1
     except OSError as exc:
         raise Refused(f"the write lock failed: {type(exc).__name__}: {exc}") from exc
     return n
@@ -256,7 +260,10 @@ def call(fn, argv):
             rc = fn(argv)
     except (Exception, SystemExit) as exc:          # noqa: BLE001 - every way out is recorded, then refused
         rc = f"exception {type(exc).__name__}: {exc}"
-    sys.stdout.write(buf.getvalue())
+    try:
+        sys.stdout.write(buf.getvalue())
+    except Exception:                                 # noqa: BLE001 - a lost relay must not skip the second census
+        pass
     return rc, buf.getvalue()
 
 
@@ -323,11 +330,14 @@ def run(a) -> int:
     sys.audit("verify_guard.sentinel")
     if not SENTINEL:
         raise Refused("the audit hook is not running (a prior hook refused its registration)")
-    os.mkdir(out)
     rc_m = rc_v = mismatch = None
     after = census_error = None
     try:
+        os.mkdir(out)
         rc_m, rc_v, mismatch = callees(a, pw, out)
+    except Exception as exc:                          # noqa: BLE001 - recorded; the second census still runs
+        rc_m = rc_m if rc_m is not None else f"exception {type(exc).__name__}: {exc}"
+        rc_v = rc_v if rc_v is not None else f"exception {type(exc).__name__}: {exc}"
     finally:
         try:
             after = census(pw, vdir)
@@ -346,16 +356,25 @@ def run(a) -> int:
            "blocked": BLOCKED, "load_events_allowed": LOAD_EVENTS,
            "exit": exit_code(rc_m, rc_v, same, True)}
     rec["verdict"] = "PASS" if rec["exit"] == 0 else "NOT PASS"
-    written = False
+    written = created = False
     try:
         with open(out / "guard.json", "x") as fh:
+            created = True
             fh.write(json.dumps(rec, indent=1, sort_keys=True) + "\n")
         written = True
     except OSError as exc:
         print(f"STOP: could not write guard.json: {exc}", file=sys.stderr)
+        if created:                                   # never leave a partial report behind
+            try:
+                os.unlink(out / "guard.json")
+            except OSError:
+                pass
     code = exit_code(rc_m, rc_v, same, written)       # recomputed: a blocked guard.json open is a 4, not a 2
-    print(json.dumps({"guard": "PASS" if code == 0 else "NOT PASS", "exit": code, "census_unchanged": same,
-                      "blocked": len(BLOCKED), "class_manifest_rc": rc_m, "verifier_rc": rc_v}))
+    try:
+        print(json.dumps({"guard": "PASS" if code == 0 else "NOT PASS", "exit": code, "census_unchanged": same,
+                          "blocked": len(BLOCKED), "class_manifest_rc": rc_m, "verifier_rc": rc_v}))
+    except Exception:                                 # noqa: BLE001 - guard.json is the record; the exit stands
+        pass
     return code
 
 

@@ -73,8 +73,11 @@ The guard's docstring is the full specification. In short:
    below it, except VDIR, which it never enters, and symlinks, which chmod would follow. Ordinary permission bits
    then refuse open-for-write, unlink, rename and create, even from native code and for the owner (EACCES). The job
    never restores the bits: the products stay read-only as deliverables. `guard.json` records how many entries
-   changed (`write_lock_changed`). On a PW an earlier verification locked, the login reopens the root alone
-   (`chmod u+w`) for its one `mkdir` of the new VDIR, then relocks it at once. Nothing below the root is touched.
+   changed (`write_lock_changed`). A first pass lists every entry, and a non-directory with more than one link
+   refuses the whole lock before any change, since its other name may lie outside the PW. On a PW an earlier verification locked, the login reopens the root alone
+   (`chmod u+w`) for its one `mkdir` of the new VDIR, then relocks it at once. The relock is armed before the
+   reopen, and every way out (stop, TERM, INT, HUP, EXIT) relocks. A failed relock stops, with a warning to relock
+   by hand. Nothing below the root is touched.
 3. **Census.** It takes a census of the PW: the root and every entry except VDIR, read with `lstat`. Each row holds
    type, size, mtime, **ctime**, inode, mode, uid, gid and link count. A scan error is fatal. ctime cannot be set from
    user space, so any write, chmod, link or xattr change to an entry shows, even if mtime is restored.
@@ -82,8 +85,9 @@ The guard's docstring is the full specification. In short:
    the path is absolute and its directory entry is at or under `VDIR/out`. The entry is the resolved parent plus the
    final name, so a symlink is judged as itself, not by its target. A write-mode open of a symlink, or of a file with
    more than one link, is refused. The covered events are `open` and `os.open` (any write mode or flag), `remove`,
-   `rename`/`replace`, `rmdir`, `mkdir`, `chmod`, `chown`, `utime`, `truncate`, `symlink`, `link` and
+   `rename`/`replace`, `rmdir`, `mkdir`, `chmod`, `chown`, `utime`, `truncate`, `symlink` and
    `shutil.rmtree`. Refused outright:
+   - `os.link` (a link's source could be an inode outside the PW; neither callee links);
    - a descriptor path, or an explicit `dir_fd`;
    - xattr changes;
    - process launch (the verifier's `ensemble_common` calls reach no `subprocess`; checked on its call graph);
@@ -203,6 +207,42 @@ residual is a native write outside both the PW and VDIR.
 Still open, with reasons: the hash-and-scan in the launcher reads each bound file twice (inherited, laptop-local
 checkout); `Features=gpu` is not asserted at read-back, because no committed receipt shows the field's form (the
 job's `-C gpu` is in the bound argv, and `TresPerNode=gres/gpu:4` is asserted).
+
+## Read 3 (codex-school gpt-6.2-sol, high, at d1243289): NOT GO-READY. Dispositions
+
+Fixed:
+- the lock pre-scans and refuses a multiply linked file before any change; `os.link` is refused outright;
+- the login's root reopen is armed before the chmod and relocked on every way out; a failed relock stops;
+- a cluster-suffixed sbatch reply is never cancelled by its bare id (the job stays held, and the message says how to
+  cancel it);
+- the read-back is ONE `scontrol` record that must also carry `JobId=<id>`, `TresPerNode=gres/gpu:4` and the held
+  state;
+- the preflight gate checks the record's class and that `n_tasks == ceil(n_members / members_per_task)`
+  (175 / 16 → 11 in the real record), with `n_tasks ≤ 1000`;
+- the guard's stdout relay and summary print cannot skip the second census; `mkdir(out)` is inside the protected
+  region; a partial `guard.json` is removed;
+- the fetch's `plain()` stats every component: 2 is a lookup error (rc 3) and 3 is absent, never a skip; skipped and
+  error paths print `%q`;
+- the filler hashes and scans one read of each bound file; the BOUND heredoc's write status is checked.
+
+Accepted residuals (stated, not changed):
+- **Python site start-up before the guard.** The guard runs with `-I -B` but not `-S`, because numpy lives in the
+  env's site-packages. A `.pth` or `sitecustomize` in root_6_28 runs before the lock and the census. That env is the
+  one arrays-a produced every product with, always with site start-up on; `-S` plus a hand-added path would be a new
+  configuration on NERSC.
+- **Release before publication.** After `scontrol release` the job may start, and lock the PW, before the login's
+  SUBMITTED line is out. A failed publication then cancels a job that may have locked some entries. The lock is
+  idempotent, the products stay readable as deliverables, and the next verification relocks.
+- **Record-named dependencies.** The class-manifest hook reads the table and plan paths named in the PW's own records
+  (in production `PW/tables`, `PW/deploy/wrapper`, `PW/first`, all inside the locked tree). Pinning them to fixed
+  PW-relative locations is an arrays-a change (the same item as the inherited record-driven blinding).
+- **A race between the lock's lstat and its chmod.** Only this job writes the PW, and a `verify-*` directory is
+  written only by its own job.
+- **Grouped sacct rows.** No `sacct --array`: a grouped row (`_[a-b]`) refuses, so the gate fails closed.
+
+Run time (read 3's estimate): the main pass reads about 46 GB (products hashed twice), which needs about 39 MB/s
+inside the 30-min debug limit. pscratch does far more on a healthy day, but no production margin has been measured.
+A TIMEOUT is a refusal with evidence (the job log, an incomplete out/), never a wrong verdict.
 
 ## Tests
 
