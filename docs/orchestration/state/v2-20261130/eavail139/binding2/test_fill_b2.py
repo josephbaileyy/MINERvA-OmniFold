@@ -93,7 +93,7 @@ class Rig:
     def diag(self):
         """the diag phase's inputs: its tool, the two later spent rows, and the two configs make_diag_cfg writes"""
         shutil.copy2(HERE / "eavail139_cexact_diag.py", self.bdir / "eavail139_cexact_diag.py")
-        for rel in fill.DIAG_SPENT_RECEIPTS:
+        for rel in sorted({*fill.DIAG_SPENT_RECEIPTS, PILOT2_ROW, PROD_ROW}):
             (self.bdir / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(Path(WT) / B / rel, self.bdir / rel)
         prot = mk.protected(WT)
@@ -613,6 +613,10 @@ class TestAmendment1(Case):
         self.refuses(r, "pilot", None, "no single section 8 record")
 
 
+PILOT2_ROW = "receipts/pilot2-fetch-20261210T161657Z/sacct-job.txt"
+PROD_ROW = "receipts/prod-fetchend-20261210T235317Z/sacct-job.txt"
+
+
 def _sacct_node_s(rel):
     """a committed sacct row's (JobID, ElapsedRaw x node=), read with csv, apart from the fill's parser"""
     import csv
@@ -713,7 +717,7 @@ class TestDiag(Case):
         top = fill.CAP_S - 2100 - 759 - 1202
         for elapsed, ok in ((top, True), (top + 1, False)):
             r = self.drig()
-            p = r.bdir / fill.DIAG_SPENT_RECEIPTS[2]
+            p = r.bdir / PROD_ROW
             p.write_text(p.read_text().replace("|1901|", f"|{elapsed}|"))
             if ok:
                 self.built(r, "diag", r.pilot_fetch())
@@ -722,10 +726,10 @@ class TestDiag(Case):
 
     def test_a_missing_or_doubled_diag_spent_row_refuses(self):
         r = self.drig()
-        (r.bdir / fill.DIAG_SPENT_RECEIPTS[2]).unlink()
+        (r.bdir / PROD_ROW).unlink()
         self.refuses(r, "diag", r.pilot_fetch(), "spent job")
         r = self.drig()
-        shutil.copy2(r.bdir / fill.DIAG_SPENT_RECEIPTS[1], r.bdir / fill.DIAG_SPENT_RECEIPTS[2])
+        shutil.copy2(r.bdir / PILOT2_ROW, r.bdir / PROD_ROW)
         self.refuses(r, "diag", r.pilot_fetch(), "charged twice")
 
     def test_a_pin_read_twice_with_different_bytes_refuses(self):
@@ -803,7 +807,7 @@ class TestDiagConfigs(unittest.TestCase):
         root = "/pscratch/sd/j/josephrb/eav139-b2-diag/deploy"
         for c in self.cfgs.values():
             for rel in (mk.DIAG_TOOL, f"{mk.BINDING}/eavail139_cexact.py", f"{mk.BINDING}/eavail139_b2_job.py"):
-                self.assertEqual(c["code"][f"{root}/{rel}"], mk.sha256(os.path.join(WT, rel)), rel)
+                self.assertEqual(c["code"].get(f"{root}/{rel}"), mk.sha256(os.path.join(WT, rel)), rel)
 
     def test_pilot_and_prod_pin_no_diag_tool(self):
         self.assertEqual(mk.ROOTS["pilot"], mk.ROOTS_M)
