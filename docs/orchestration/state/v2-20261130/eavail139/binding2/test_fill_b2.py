@@ -1556,7 +1556,7 @@ class TestRerun(Case):
         texts = {"release": self.built(r, "release", r.pilot_fetch(name="r")),
                  "rerun": self.built(r, "rerun", r.pilot_fetch(name="q"))}
         tmpl = (r.bdir / "eavail139_b2_connect.template.sh").read_text().split("\n")
-        self.assertEqual(sorted(fill.RERUN_LINES), sorted(fill.RELEASE_LINES))
+        self.assertEqual(sorted(fill.RERUN_LINES), sorted([*fill.RELEASE_LINES, fill.RERUN_SUMS_ANCHOR]))
         for old, new in fill.RERUN_LINES.items():
             self.assertEqual(tmpl.count(old), 1)
             self.assertIn(new, texts["rerun"].split("\n"))
@@ -1615,6 +1615,40 @@ class TestRerun(Case):
                 c = json.loads(q.read_text()); ed(c); q.write_text(json.dumps(c))
                 self.refuses(r, "rerun", r.pilot_fetch(), "config-rerun-Muon_Energy_MINOS_0.json")
 
+    def test_the_fetch_refuses_contradictory_lstat_receipts(self):
+        """read rr0-5 (MAJOR): the rerun fetch runs this check on the hash-verified receipts; a before receipt replaced
+        after the after step ran, a reported difference, another path or a non-regular sample all refuse"""
+        r = self.rrig()
+        d = self.built(r, "rerun", r.pilot_fetch())
+        line = [l for l in d.split("\n") if l.startswith(fill.RERUN_SUMS_ANCHOR)]
+        self.assertEqual(len(line), 1)
+        code = re.search(r"python3 -I -B -c '(.*?)' \"lstat-before-\$e\.json\" \"lstat-after-\$e\.json\" \"\$R/\$B/\$c\"",
+                         line[0]).group(1)
+        self.assertIn('refuse 7 "the lstat receipts of $e disagree', line[0])
+        self.assertIn("sys.exit(1 if bad else 0)' steps.json preflight.json", d)     # read rr0-5 (MINOR)
+        self.assertNotIn("sys.exit(1 if bad else 0)' steps.json", self.built(r, "release", r.pilot_fetch(name="r")))
+        cfgp = r.bdir / "config-rerun-Muon_Energy_MINOS_0.json"
+        kept = json.loads(cfgp.read_text())["steps"][0]["argv"][1]
+        st = {"ino": 7, "dev": 1, "size": 9, "mtime_ns": 2, "ctime_ns": 3, "mode": 33188, "nlink": 1, "atime_ns": 4,
+              "regular": True}
+        def run(before, after):
+            (r.repo / "b.json").write_text(json.dumps(before)); (r.repo / "a.json").write_text(json.dumps(after))
+            return subprocess.run([sys.executable, "-I", "-B", "-c", code, str(r.repo / "b.json"), str(r.repo / "a.json"),
+                                   str(cfgp)], capture_output=True, text=True)
+        good = {"path": kept, "differ": [], "lstat": st}
+        p = run(good, dict(good, lstat=dict(st, atime_ns=5)))
+        self.assertEqual((p.returncode, p.stdout.strip()), (0, "LSTAT OK (before == after on 7 fields)"), p.stderr)
+        for name, b, a in (("replaced before", dict(good, lstat=dict(st, ino=8)), good),
+                           ("after reports a difference", good, dict(good, differ=["ino"])),
+                           ("another path", dict(good, path="/x.npz"), dict(good, path="/x.npz")),
+                           ("a link", dict(good, lstat=dict(st, regular=False)), dict(good, lstat=dict(st, regular=False))),
+                           ("a field missing", good, dict(good, lstat={k: v for k, v in st.items() if k != "ctime_ns"})),
+                           ("no lstat", good, {"path": kept, "differ": []})):
+            with self.subTest(case=name):
+                p = run(b, a)
+                self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+                self.assertIn("LSTAT DIFFER", p.stdout)
+
     def test_the_release_row_must_be_the_release_job(self):
         """read rr0-1 (MINOR): the row charged at RELEASE_JOB is job 63009841's, eav139_b2rl"""
         for old, new in (("63009841|", "63009842|"), ("|eav139_b2rl|", "|eav139_b2dg|")):
@@ -1670,7 +1704,7 @@ class TestMakeRerun(unittest.TestCase):
         self.assertEqual(names, ["lstat-before-Muon_Energy_MINOS_0", "verify-Muon_Energy_MINOS_0",
                                  "check-Muon_Energy_MINOS_0", "ratio-Muon_Energy_MINOS_0",
                                  "lstat-after-Muon_Energy_MINOS_0"])
-        lst = c["code"].pop("/pscratch/sd/j/josephrb/eav139-b2-rr0/deploy/" + mk.LSTAT_TOOL)
+        lst = c["code"].pop("/pscratch/sd/j/josephrb/eav139-b2-rr0/deploy/" + mk.LSTAT_TOOL, None)   # FAIL, not ERROR
         self.assertEqual(lst, hashlib.sha256((Path(WT) / mk.LSTAT_TOOL).read_bytes()).hexdigest())
         mid = dict(c, steps=c["steps"][1:-1])
         self.assertEqual(json.dumps(mid, indent=1, sort_keys=True).replace("eav139-b2-rr0", "eav139-b2-rel") + "\n",
