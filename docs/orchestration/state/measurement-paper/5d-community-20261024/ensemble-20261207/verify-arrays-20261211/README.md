@@ -226,7 +226,8 @@ Fixed:
 - the filler hashes and scans one read of each bound file; the BOUND heredoc's write status is checked.
 
 Accepted residuals (stated, not changed):
-- **Python site start-up before the guard.** The guard runs with `-I -B` but not `-S`, because numpy lives in the
+- **Python site start-up before the guard.** The guard and the login's small python checks run with `-I -B` but
+  not `-S`, because numpy lives in the
   env's site-packages. A `.pth` or `sitecustomize` in root_6_28 runs before the lock and the census. That env is the
   one arrays-a produced every product with, always with site start-up on; `-S` plus a hand-added path would be a new
   configuration on NERSC.
@@ -239,10 +240,32 @@ Accepted residuals (stated, not changed):
 - **A race between the lock's lstat and its chmod.** Only this job writes the PW, and a `verify-*` directory is
   written only by its own job.
 - **Grouped sacct rows.** No `sacct --array`: a grouped row (`_[a-b]`) refuses, so the gate fails closed.
+- **A forged but self-consistent preflight.** A PASS record rewritten to, for example, 175 members, 175 per task and
+  1 task would let one visible task per array pass the "ended" gate. The gate exists to see the jobs ENDED. The
+  verdict on completeness is the verifier's own C-COMPLETE, which counts members against the roster, so an
+  understated task count cannot yield a PASS.
 
 Run time (read 3's estimate): the main pass reads about 46 GB (products hashed twice), which needs about 39 MB/s
 inside the 30-min debug limit. pscratch does far more on a healthy day, but no production margin has been measured.
 A TIMEOUT is a refusal with evidence (the job log, an incomplete out/), never a wrong verdict.
+
+## Read 4 (codex-school gpt-6.2-sol, medium, at 2df006de): NOT GO-READY. Dispositions
+
+Fixed:
+- the login's relock is decided by the root's mode bits (`stat -c %a & 0222`), not by `-w`. It is disarmed only once
+  the mode shows no write bit, and the log line comes after the relock;
+- a cluster-suffixed reply also clears the name-based cancel, so no same-name local job can be hit;
+- the held-job read-back requires each key (JobId, TresPerNode, JobState, Reason, JobName, Account, QOS, TimeLimit,
+  NumNodes) to appear exactly once in the record, so a free-text field cannot supply a token. A real committed
+  `scontrol show job` record (ibub run 61924744) shows each of these keys at most once;
+- `guard.json` is published atomically: a temporary name, fsync, one rename, never over an existing report, and only
+  into an `out/` this run created. The exit is computed before any diagnostic, every print is guarded, and the
+  streams are flushed before `os._exit`, so a lost reader cannot turn exit 2 into 120 (checked with a closed pipe);
+- the fetch treats a stat failure as "absent" only when the message ENDS in ENOENT's text;
+- the filler refuses a carriage return in any bound file, from the same buffers it hashes.
+
+Accepted residuals added above: the login's python checks under site start-up; a forged but self-consistent
+preflight.
 
 ## Tests
 

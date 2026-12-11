@@ -27,7 +27,7 @@ plain() {   # plain <path under VDIR>: 0 plain, 1 not plain (a policy skip), 2 a
   for part in "${parts[@]}"; do
     cur=$cur/$part
     if ! k=$(LC_ALL=C stat -c %F -- "$cur" 2>&1); then
-      [[ $k == *"No such file or directory"* ]] && return 3
+      [[ $k == *": No such file or directory" ]] && return 3     # the message's END (read 4: a name may hold it)
       return 2
     fi
     [ "$k" = "symbolic link" ] && return 1

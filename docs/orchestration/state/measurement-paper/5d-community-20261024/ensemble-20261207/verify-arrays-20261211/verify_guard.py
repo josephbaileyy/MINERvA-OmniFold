@@ -30,8 +30,9 @@ Runs, IN THIS PROCESS, ``class_manifest_arrays_a.main`` and then the verifier co
    command must equal it exactly. Then the verifier writes out/class-verify.json. A callee exception (including
    SystemExit) is recorded as a refusal, and the guard goes on to step 5.
 5. The census again. A difference, or a census that cannot complete, is a STOP.
-6. out/guard.json (exclusive): both censuses' sha256 and counts, the changed rows, both return codes, the blocked
-   events and the exit. The verdict line is printed only after guard.json is written and closed.
+6. out/guard.json, published atomically (a temporary name in out, fsync, one rename; never over an existing report,
+   and only into an out this run made): both censuses' sha256 and counts, the changed rows, both return codes, the
+   blocked events and the exit. The exit is computed before any diagnostic is printed.
 
 Exit codes:
 - 0: both callees returned 0, nothing was blocked, the census is unchanged, and guard.json was written;
@@ -332,8 +333,10 @@ def run(a) -> int:
         raise Refused("the audit hook is not running (a prior hook refused its registration)")
     rc_m = rc_v = mismatch = None
     after = census_error = None
+    made_out = False
     try:
         os.mkdir(out)
+        made_out = True                               # guard.json is published only into an out this run made
         rc_m, rc_v, mismatch = callees(a, pw, out)
     except Exception as exc:                          # noqa: BLE001 - recorded; the second census still runs
         rc_m = rc_m if rc_m is not None else f"exception {type(exc).__name__}: {exc}"
@@ -356,26 +359,45 @@ def run(a) -> int:
            "blocked": BLOCKED, "load_events_allowed": LOAD_EVENTS,
            "exit": exit_code(rc_m, rc_v, same, True)}
     rec["verdict"] = "PASS" if rec["exit"] == 0 else "NOT PASS"
-    written = created = False
-    try:
-        with open(out / "guard.json", "x") as fh:
-            created = True
-            fh.write(json.dumps(rec, indent=1, sort_keys=True) + "\n")
-        written = True
-    except OSError as exc:
-        print(f"STOP: could not write guard.json: {exc}", file=sys.stderr)
-        if created:                                   # never leave a partial report behind
+    written, why = False, None
+    if made_out:                                      # atomic: a temporary name in out, then one rename into place
+        tmp, final = out / ".guard.json.tmp", out / "guard.json"
+        try:
+            if os.path.lexists(final):
+                raise FileExistsError(f"{final} exists")
+            with open(tmp, "x") as fh:
+                fh.write(json.dumps(rec, indent=1, sort_keys=True) + "\n")
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.rename(tmp, final)
+            written = True
+        except Exception as exc:                      # noqa: BLE001 - status first, diagnostics after
+            why = f"{type(exc).__name__}: {exc}"
             try:
-                os.unlink(out / "guard.json")
+                os.unlink(tmp)
             except OSError:
                 pass
+    else:
+        why = "out/ was not made by this run"
     code = exit_code(rc_m, rc_v, same, written)       # recomputed: a blocked guard.json open is a 4, not a 2
-    try:
-        print(json.dumps({"guard": "PASS" if code == 0 else "NOT PASS", "exit": code, "census_unchanged": same,
-                          "blocked": len(BLOCKED), "class_manifest_rc": rc_m, "verifier_rc": rc_v}))
-    except Exception:                                 # noqa: BLE001 - guard.json is the record; the exit stands
-        pass
+    for line, stream in ((f"STOP: guard.json not written: {why}", sys.stderr) if why else (None, None),
+                         (json.dumps({"guard": "PASS" if code == 0 else "NOT PASS", "exit": code,
+                                      "census_unchanged": same, "blocked": len(BLOCKED), "class_manifest_rc": rc_m,
+                                      "verifier_rc": rc_v}), sys.stdout)):
+        if line is None:
+            continue
+        try:
+            print(line, file=stream, flush=True)
+        except Exception:                             # noqa: BLE001 - guard.json is the record; the exit stands
+            pass
     return code
+
+
+def _say(line: str) -> None:
+    try:
+        print(line, file=sys.stderr, flush=True)
+    except Exception:                                 # noqa: BLE001
+        pass
 
 
 def main(argv=None) -> int:
@@ -387,12 +409,18 @@ def main(argv=None) -> int:
     try:
         return run(a)
     except CensusError as exc:
-        print(f"STOP: the census could not complete: {exc}", file=sys.stderr)
+        _say(f"STOP: the census could not complete: {exc}")
         return 5
     except (Refused, OSError, ValueError) as exc:
-        print(f"STOP: {type(exc).__name__}: {exc}", file=sys.stderr)
+        _say(f"STOP: {type(exc).__name__}: {exc}")
         return max(2, 4 if BLOCKED else 0)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    rc = main()
+    for stream in (sys.stdout, sys.stderr):           # a lost stream must not turn the exit into 120 at shutdown
+        try:
+            stream.flush()
+        except Exception:                             # noqa: BLE001
+            pass
+    os._exit(rc)
