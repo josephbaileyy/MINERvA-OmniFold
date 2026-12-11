@@ -1,0 +1,90 @@
+head=ad036eae7947e01f332394e511eac8a953fed754
+baseline: rc=0 Ran 57 tests in 1.579s
+KILLED  last edge not inside
+KILLED  bins closed on the left edge
+KILLED  outside rows kept
+KILLED  phi without the fine volume
+KILLED  rows without their weight
+KILLED  union not divided by its volume
+KILLED  no refusal of a value without weight
+KILLED  U16 without volume
+KILLED  definition sha unchecked
+KILLED  map digest unchecked
+KILLED  box upper edge inclusive
+KILLED  union pT edges unchecked
+KILLED  edge digests unchecked
+KILLED  edge digest without the length
+KILLED  published bins by the left side
+KILLED  published 2D per union pT width
+KILLED  published 5D not divided
+KILLED  column without table allowed
+KILLED  entry digest as uint64
+KILLED  n_rows unchecked
+KILLED  fine-index of the table ignored
+KILLED  fine-index check not recorded
+KILLED  a table under the wrong key used
+KILLED  manifest digest unchecked
+KILLED  symlinks followed
+KILLED  dot-dot allowed
+KILLED  a member listed twice
+KILLED  an empty manifest
+KILLED  the manifest header unchecked
+KILLED  a failing member passes the class
+KILLED  dtype unchecked
+KILLED  column read at float32
+KILLED  side-vs-product 16 cells dropped
+KILLED  xtrue pair dropped
+KILLED  rows-vs-side union dropped
+KILLED  published 2D compared with itself
+KILLED  verdicts-only keeps the values
+KILLED  compare ten times looser
+KILLED  compare ignores stray values
+KILLED  compare symmetric
+KILLED  compare ignores a shape change
+KILLED  pinned digest unchecked
+KILLED  pins not passed
+KILLED  definition unchecked
+KILLED  input npz absent passes
+KILLED  input npz unchecked
+KILLED  column identity against the side's claim
+KILLED  C-LINK side unchecked
+KILLED  identity keeps per-run fields
+KILLED  identity drops nested fields wrongly
+KILLED  identity without the array header
+KILLED  extra column arrays allowed
+KILLED  fine axes unpinned
+KILLED  kind unbound
+KILLED  duplicate files allowed
+KILLED  side-only scope not recorded
+KILLED  verdicts-only ignored
+KILLED  B attestation not run
+KILLED  B member pass not recomputed
+KILLED  done sha absent allowed
+KILLED  done sha unchecked
+KILLED  run record sha unchecked
+KILLED  done schema unchecked
+KILLED  run schema unchecked
+KILLED  many entries allowed
+KILLED  entry not bound to the side
+KILLED  done verdict unchecked
+KILLED  run verdict unchecked
+KILLED  attested identity unchecked
+KILLED  result union b unchecked
+KILLED  truth union b unchecked
+KILLED  stray truth verdict allowed
+KILLED  repeated JSON keys allowed
+KILLED  fine cells unchecked
+KILLED  fine cells without volume
+KILLED  xtrue fine cells unchecked
+KILLED  side table unbound
+KILLED  side input unbound
+KILLED  side definition unbound
+KILLED  table n_rows unchecked
+KILLED  table entry unchecked
+KILLED  table edges unchecked
+KILLED  table found under a wrong key used
+KILLED  duplicate identities allowed
+KILLED  main exits 0 on FAIL
+KILLED  main overwrites an existing out
+86 of 86 killed
+rc=0
