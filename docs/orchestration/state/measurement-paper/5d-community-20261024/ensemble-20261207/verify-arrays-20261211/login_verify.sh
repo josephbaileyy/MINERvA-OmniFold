@@ -239,20 +239,45 @@ jobcheck() {   # arrays-a's jobcheck, non-array form, plus id/GPU/held: <job id>
   [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
   [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
   [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
-  # the same ONE record (read 3): its own id, the GPU request, and still held; each key exactly once (read 4: a
-  # free-text field such as Comment cannot supply a token)
-  local key
-  # No free-text field may be present at all: this package never sets a comment, and a real committed record
-  # (ibub run 61924744) carries none when unset (read 5). The remaining fields are this package's own names and paths.
-  for key in Comment AdminComment SystemComment Extra Container ContainerID; do      # read 6: Extra too
-    [[ $kv != *" $key="* ]] || stop "job $1's record carries a $key field"
-  done
-  for key in JobId TresPerNode JobState Reason JobName Account QOS TimeLimit NumNodes; do
-    [ "$(grep -o " $key=" <<< "$kv" | wc -l)" -eq 1 ] || stop "job $1's record shows ' $key=' not exactly once"
-  done
-  [[ $kv == *" JobId=$1 "* ]] || stop "the record read back is not job $1"
-  [[ $kv == *" TresPerNode=gres/gpu:4 "* ]] || stop "job $1 does not ask for gres/gpu:4"
-  [[ $kv == *" JobState=PENDING "* && $kv =~ \ Reason=Job(Held|HeldUser)\  ]] || stop "job $1 is not held"
+  # The same ONE record, parsed (reads 3-7): lines that start with a whole-line free-text field (Command, SubmitLine,
+  # WorkDir, StdIn, StdOut, StdErr) never enter the token parse, and only SubmitLine may hold whitespace; every other
+  # line is split into Key=value tokens; a comment-type field anywhere refuses; each checked key occurs exactly once
+  # and is compared by exact value, so no free-text value can supply a field.
+  "$PYL" -I -B -c 'import re, sys
+jid, qos, tl, name = sys.argv[1:5]
+WHOLE = {"Command", "SubmitLine", "WorkDir", "StdIn", "StdOut", "StdErr"}
+FREE = {"Comment", "AdminComment", "SystemComment", "Extra", "Container", "ContainerID"}
+KEY = re.compile(r"([A-Za-z][A-Za-z0-9_:/]*)=(.*)\Z", re.S)
+CHECKED = ("JobId", "TresPerNode", "JobState", "Reason", "JobName", "Account", "QOS", "TimeLimit", "NumNodes")
+seen, vals = {}, {}
+for line in sys.stdin.read().split("\n"):
+    s = line.strip()
+    if not s:
+        continue
+    m = KEY.match(s)
+    if m and m.group(1) in WHOLE:
+        seen[m.group(1)] = seen.get(m.group(1), 0) + 1
+        assert m.group(1) == "SubmitLine" or not re.search(r"\s", m.group(2)), f"{m.group(1)} holds whitespace"
+        continue
+    for tok in s.split():
+        m = KEY.match(tok)
+        if not m:
+            continue                                  # e.g. a bare NtasksPerTRES:0: it supplies no key
+        k, v = m.groups()
+        assert k not in FREE and k not in WHOLE, f"field {k} inside a token line"
+        vals.setdefault(k, []).append(v)
+assert all(n == 1 for n in seen.values()), f"a whole-line field more than once: {seen}"
+for k in CHECKED:
+    assert len(vals.get(k, [])) == 1, f"{k} occurs {len(vals.get(k, []))} times"
+kv = {k: vals[k][0] for k in CHECKED}
+assert kv["JobId"] == jid, "JobId " + kv["JobId"]
+assert kv["TresPerNode"] == "gres/gpu:4", "TresPerNode " + kv["TresPerNode"]
+assert kv["JobState"] == "PENDING" and kv["Reason"] in ("JobHeld", "JobHeldUser"), "not held"
+assert kv["JobName"] == name and kv["Account"] == "m3246_g", "name or account"
+assert kv["QOS"] in (qos, "gpu_" + qos) and kv["TimeLimit"] == tl and kv["NumNodes"] in ("1", "1-1"), "QOS/TL/nodes"
+assert "ArrayJobId" not in vals and "ArrayTaskId" not in vals, "an array"
+print("record parsed:", " ".join(f"{k}={kv[k]}" for k in CHECKED))' "$1" "$2" "$3" "$4" <<< "$sj" \
+    || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
 }
 NAMES=("${J}_$TAG")
 [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
