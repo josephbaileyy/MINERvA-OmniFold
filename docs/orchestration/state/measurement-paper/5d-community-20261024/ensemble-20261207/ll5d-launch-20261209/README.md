@@ -21,10 +21,12 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `ll5d_fetch.sh` | read-only fetch of a PW's records, logs and manifest (no npz) |
 | `connect_ll5d.sh` | the laptop launcher: one attached connect per call, modes `debug`, `submit`, `fetch` |
 | `fill_ll5d_pins.py` | writes the login's BOUND block and the launcher's script pins; `--check` fails on drift |
-| `test_ll5d_launch.py` | the driver's gates on its run path (46 tests) |
+| `test_ll5d_launch.py` | the driver's gates on its run path, the --gres=none launcher and the packing check (63 tests) |
 | `test_ll5d_scripts.py` | the job script, login, launcher, fetch, reference fetcher and pins (45 tests) |
 | `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
 | `mutants_scripts.py`, `mutants-scripts.txt` | mutants of the shell side and the reference fetcher, run on a copy |
+| `check_packing.py` | the fetch's packing check: no member step holds `gres/gpu`, and each wave's steps start within 5 s (the section below) |
+| `gresfix-20261210/` | the --gres=none fix's receipts: `red-at-main.txt`, `mutants-gres-run1.txt`, `mutants-gres-run2.txt`, `gpu_free_ll5d.py` and `gpu-free-ll5d.txt` |
 | `launcher-vs-repilot.diff` | the committed whole-file diff of `connect_repilot.sh` against `connect_ll5d.sh` (script pins normalized) |
 | `a3-comparator/` | A3's comparator (af09d830a) against HEAD's: AST closure, committed `expected/*.diff`, a differential matrix, `DELTA.md` (the four files' sha256 at A3 and at M `8cb1cc15`, re-measured by `test_a3_comparator.Delta`; 7 tests), and `mutants_a3.py`, `mutants-a3.txt` |
 | `read-codex-school-1/` | the codex-school read of the drivers, committed unread, and `DISPOSITIONS.txt` |
@@ -169,3 +171,35 @@ fails, the driver refuses a witness on the main element's node (a STOP, never a 
   <!-- absence-ok: owed work of this package (an unwritten verifier of this lane's own gate), not a claim about a result -->
 
 - ~~ens-build's ENS_DRY_RUN wrapper change~~: merged (#1917, `6b35a257`), and in this branch.
+
+## --gres=none on every member step (ens-build, 2026-12-10)
+
+**Defect.** The member steps launched through `run_pilot.SRUN` and `run_pilot.launch`, from the FROZEN first pilot (`pilot-20261208/run_pilot.py:58`, `:233`). That launcher has no GRES option. A step with no GRES option takes all four of the job's GPUs (sacct AllocTRES `gres/gpu=4`), so srun runs a wave's steps one at a time. This happened in pilot-c's smoke 62927881, which pilot-c fixed in its own package, and again in §8's run 2 (62951480; `lateral-redump-20261209/README.md`). ens-build's sibling sweep found that this package had the same pattern: `--srun-json` defaulted to `rp.SRUN`, `sbatch_ll5d.sh` passes none, and `ll5d_login.sh:212` submits `-C gpu --gpus-per-node=4 --exclusive`. The director RULED (2026-12-10) that there is no LL5D GO until it is fixed and re-pinned. The fix is made inside this package; FROZEN `pilot-20261208` is untouched.
+
+**Fix.**
+- `run_ll5d_launch.SRUN` is `run_pilot.SRUN` plus `--gres=none`.
+- `launch()` wraps `run_pilot.launch` and refuses a step launcher without `--gres=none`, the empty one included, as `run_pilot_c.py:238` does. `run_members` and `run_debug` both launch through it.
+- `parse()` refuses an `--srun-json` without it.
+- No member uses a GPU: pilot-c's `gpu_free.py`, run unchanged over the login's PRODUCER `a08982da` and the `ll5d_b` and `ll5d` modules by `gresfix-20261210/gpu_free_ll5d.py`, gives GPU-FREE PASS with 0 unallowed findings. `writer_argv` passes no `--device`, `--kind` or `--estimator`.
+- `--input-root` does not apply: `ens_ll5d_b.py` and `ens_capture.py` never call `ensemble_data.check_reads_within` or `ess_capture.install_guard`.
+
+**`check_packing.py`** checks every member job of a fetch: the debug job, and each task `A_K` of the main and repeat arrays.
+- No numbered step holds `gres/gpu`.
+- The steps, in step-id order, form the waves, LANES at a time; a wave starts only when the one before it has ended. When the fetch holds the job's run record, each attempt's wave must be its members LANES at a time, and each wave's steps must be named by that wave's members. Otherwise the member count comes from the fetched `preflight.json`: task K of main runs min(n, N − K·n), and a repeat task runs one.
+- A wave is absent or complete. A partial wave in a live job whose steps are each ≤ 5 s old is reported as starting; any other partial wave is a FAIL.
+- A missing wave FAILs in an ended job, and an ended job must have its record.
+- The starts within a complete wave spread ≤ 5 s.
+- A live debug job with no record yet leaves its short last wave open; the end-of-job fetch decides it.
+
+Run it on every fetch OUT:
+
+    python3 -I -B check_packing.py <fetch>/s.out      # 0 PASS, 1 FAIL, 2 unreadable or nothing checked
+
+A FAIL is a STOP to the director.
+
+**Tests.** The new tests are `GresNone` (5) and `Packing` (12). RED at origin/main's driver: 4 of the 5 `GresNone` tests fail (`gresfix-20261210/red-at-main.txt`). The job-script test also passes at main, because main's script passes no launcher either. `mutants_debug.py` now takes optional mutant names. Its new GN1–GN6 (driver, job script) and PK1–PK15 (check) gave:
+- run 1: 20 of 21 killed; PK13 (a repeat task counted like main) SURVIVED;
+- `test_a_repeat_task_runs_its_one_witness` was then added;
+- run 2: PK13 and PK8 both killed.
+
+**Re-pin.** `fill_ll5d_pins.py` re-pinned the login's BOUND block (which binds `run_ll5d_launch.py`) and the launcher's SL_SHA. `CODE_FILES` holds `run_ll5d_launch.py`, so a debug receipt made before this change no longer matches the code. The debug smoke runs after this PR.

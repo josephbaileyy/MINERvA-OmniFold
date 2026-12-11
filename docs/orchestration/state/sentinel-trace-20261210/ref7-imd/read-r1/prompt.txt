@@ -1,0 +1,9 @@
+You are a second reader (adversarial, read-only). Files are in ./in/ only; do not read outside this directory.
+Question: does MINERvA's Ref. [7] (arXiv:2106.16210, file in/ref7-main.tex, data release README in/ref7-anc-README.txt) count inverse muon decay (nu_mu e- -> mu- nu_e) as SIGNAL?
+The record under review is in/record-under-review.md. Its verdict: IMD counts as signal under Ref. [7]'s stated definitions, though never named; sources silent by name; no IMD or nu-e subtraction described.
+Tasks:
+1. Check every citation in the record against the files (line numbers in ref7-main.tex are 1-based physical lines). Report any line number or quote that is wrong.
+2. Search ref7-main.tex yourself for ANY statement that would exclude IMD, nu-electron events, or non-nuclear targets from the signal, or subtract them (e.g. a per-nucleon or nuclear-target restriction, a background list, an efficiency/MC definition). Quote it with its line if found.
+3. Say whether the inference "an IMD event would be signal (in 'other CC')" follows from the quoted definitions, or whether a reasonable reading puts it elsewhere (e.g. 'background', or outside the simulation entirely). Note "on a hydrocarbon target" and per-nucleon normalization if relevant.
+4. Is the claim about our MC (in/imd-verdict.md, in/runEventLoopOmniFold-1710-1745.txt, in/primer_body-158.txt) stated within what those files support?
+Output: VERDICT line (AGREE / AGREE-WITH-CHANGES / DISAGREE), then numbered findings each tagged BLOCKER/MAJOR/MINOR with file:line evidence. Be concise.

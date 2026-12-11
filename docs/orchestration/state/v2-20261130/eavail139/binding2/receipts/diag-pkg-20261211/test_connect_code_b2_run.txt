@@ -1,0 +1,20 @@
+head 28e7793a682e6a5a67cb5a3f90be0855bbb432c8
+Python 3.12.2
+test_binding_paths_with_shell_characters_refuse (__main__.CodeListGate.test_binding_paths_with_shell_characters_refuse)
+cov2d (2026-12-09): binding paths are spliced unquoted into the remote sha256sum command, so each is held to ... ok
+test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m (__main__.CodeListGate.test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m)
+cov2d (2026-12-09): a tracked symlink at a code or binding-file path, or a symlinked directory above it, would ... ok
+test_the_binding_files_are_held_to_the_same_rule (__main__.CodeListGate.test_the_binding_files_are_held_to_the_same_rule) ... ok
+test_the_code_list_is_literal_files_under_deploy_unrelated_to_protected (__main__.CodeListGate.test_the_code_list_is_literal_files_under_deploy_unrelated_to_protected)
+read b2-a1-r2 (B1 PARTLY): the login sha256sum reads every code path, so the laptop refuses any that is not a ... ok
+test_the_rule_reads_m_not_the_working_tree (__main__.CodeListGate.test_the_rule_reads_m_not_the_working_tree)
+a link added to the checkout after M (uncommitted) is not in M, and a file replaced by a link after M stays ... ok
+test_a_line_missing_from_the_log_or_there_twice_refuses (__main__.LogLineReceipt.test_a_line_missing_from_the_log_or_there_twice_refuses) ... ok
+test_the_receipt_holds_the_logs_one_line_with_its_source_and_command (__main__.LogLineReceipt.test_the_receipt_holds_the_logs_one_line_with_its_source_and_command) ... ok
+test_the_recorded_command_replays_for_a_log_path_with_a_space (__main__.LogLineReplay.test_the_recorded_command_replays_for_a_log_path_with_a_space) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 2.713s
+
+OK
+rc=0

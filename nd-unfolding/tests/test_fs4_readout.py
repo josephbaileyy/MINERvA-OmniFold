@@ -41,6 +41,9 @@ UNPINNED = f"{BANK}/GEANT_Neutron_0_bkgw.npy"
 RELOC = {"bank": ["/orig/bank", BANK], "detector_dir": ["/orig/det", DET],
          "files": {p.replace("/stage/", "/orig/"): p for p in PINNED}, "staged_unpinned": {"/orig/bank/g": UNPINNED}}
 PINS = {"bank": BANK, "detector_dir": DET, "files": {p: {"sha256": "c" * 64, "size": 1, "mtime_ns": 1} for p in PINNED}}
+RATIOS = "/stage/ratios"  # the T0 fix: the staged fine ratios' root (ratio-relocation.json), a third recorded root
+RATIO_RELOC = {"schema": "fs4-ratio-relocation/1", "stage_root": RATIOS,
+               "files": [{"staged": f"{RATIOS}/rho-x-F.npz", "sha256": "d" * 64}]}
 CLOSURES = {c[0]: c for c in probe.CLOSURES}
 REFINE = {"B0": {"n_estimators": 100, "num_leaves": 8}, "R": {"n_estimators": 400, "num_leaves": 31}}
 WITNESSES = (("S", "j1"), ("S", "j4"), ("B", "nominal"), ("C3", "s800000"), ("C3", "s800004"))  # the smoke's five
@@ -139,7 +142,8 @@ def fs4_block(B, family, signal_only=False):
     return {"schema": M.PRODUCT_SCHEMA, "install": B, "install_calls": 1, "entry": entry, "signal_only": signal_only,
             "refine_fits": [] if signal_only else [{**REFINE[B], "random_state": 45, "learning_rate": 0.1}],
             "opened": [PINNED[0], PINNED[1]] if family in ("B", "E") else [],
-            "opened_roots": {"bank": BANK, "detector_dir": DET}, "code_sha256": {"fs4_t0_entry.py": h("entry")}}
+            "opened_roots": {"bank": BANK, "detector_dir": DET, "ratios": RATIOS},
+            "code_sha256": {"fs4_t0_entry.py": h("entry")}}
 
 
 def as_new(meta, B, family, signal_only=False, new_code=False):
@@ -338,7 +342,7 @@ class Fx:
 
 
 def staged():
-    return R.staged_map(RELOC, PINS)
+    return R.add_ratios(R.staged_map(RELOC, PINS), RATIO_RELOC)
 
 
 def row(man, cell, family, name):
@@ -1363,11 +1367,11 @@ class T9Opened(Base):
         f = self.fx()
         pins = json.loads(json.dumps(PINS))
         del pins["files"][PINNED[1]]
-        out = R.smoke(f.manifest("smoke"), R.staged_map(RELOC, pins))
+        out = R.smoke(f.manifest("smoke"), R.add_ratios(R.staged_map(RELOC, pins), RATIO_RELOC))
         self.assertEqual(len(out["checks"]["opened_files"]["problems"]), 3)  # the three closures that opened it
         reloc = json.loads(json.dumps(RELOC))
         del reloc["files"]["/orig/bank/Flux_0_wr.npy"]
-        out = R.smoke(f.manifest("smoke"), R.staged_map(reloc, PINS))  # pinned, but not a file the stage copied
+        out = R.smoke(f.manifest("smoke"), R.add_ratios(R.staged_map(reloc, PINS), RATIO_RELOC))  # pinned, not staged
         self.assertEqual(len(out["checks"]["opened_files"]["problems"]), 3)
 
     def test_a_recorded_path_under_neither_root_fails(self):
@@ -1390,12 +1394,28 @@ class T9Opened(Base):
         self.assertIn("T0R/B/nominal(witness): opened_roots", got[0])
         self.assertIn("are not the staged roots", got[0])
 
-    def test_the_staged_map_is_built_from_the_two_committed_files(self):
-        s = staged()
+    def test_the_staged_map_is_built_from_the_three_committed_files(self):
+        s = R.staged_map(RELOC, PINS)
         self.assertEqual(s["roots"], {"bank": BANK, "detector_dir": DET})
         self.assertEqual((sorted(s["digest"]), s["unpinned"]), (sorted(PINNED), [UNPINNED]))
         with self.assertRaisesRegex(R.Stop, "different staged roots"):
             R.staged_map(RELOC, {**PINS, "bank": "/stage/other"})
+        s = staged()  # the T0 fix: ratio-relocation.json adds the staged fine ratios' root and their digests
+        self.assertEqual(s["roots"], {"bank": BANK, "detector_dir": DET, "ratios": RATIOS})
+        self.assertEqual(sorted(s["digest"]), sorted(PINNED + [f"{RATIOS}/rho-x-F.npz"]))
+        for bad in ({"staged": "/stage/other/rho-x-F.npz", "sha256": "d" * 64}, {"staged": f"{RATIOS}/rho-x-F.npz"}):
+            with self.subTest(bad=bad), self.assertRaisesRegex(R.Stop, "is not a file of"):
+                R.add_ratios(R.staged_map(RELOC, PINS), {**RATIO_RELOC, "files": [bad]})
+
+    def test_the_real_ratio_relocation_is_the_entrys_and_adds_its_four_files(self):
+        import fs4_t0_entry as E
+        self.assertEqual((R.RATIO_RELOCATION, R.RATIO_RELOCATION_SHA256), (E.RATIO_RELOCATION, E.RATIO_RELOCATION_SHA256))
+        s = R.readout_staged(REPO)
+        doc = R.read_pinned(REPO, R.RATIO_RELOCATION, R.RATIO_RELOCATION_SHA256)
+        self.assertEqual(s["roots"]["ratios"], doc["stage_root"])
+        self.assertEqual({p: s["digest"][p] for p in s["digest"] if p.startswith(doc["stage_root"] + "/")},
+                         {f["staged"]: f["sha256"] for f in doc["files"]})
+        self.assertEqual(len(doc["files"]), 4)
 
     def test_the_real_relocation_and_pins_are_the_pinned_files_and_agree(self):
         reloc = R.read_pinned(REPO, R.RELOCATION, R.RELOCATION_SHA256)
@@ -1816,7 +1836,7 @@ class T13Paths(Base):
 class T12ReadoutCli(Base):
     def repo(self, f) -> Path:
         """The stand-in repository, completed: the stand-in relocation and pins, and links to the real committed files."""
-        for rel, doc in ((R.RELOCATION, RELOC), (R.PINS, PINS)):
+        for rel, doc in ((R.RELOCATION, RELOC), (R.PINS, PINS), (R.RATIO_RELOCATION, RATIO_RELOC)):
             (f.repo / rel).parent.mkdir(parents=True, exist_ok=True)
             (f.repo / rel).write_text(json.dumps(doc))
         for rel in (R.S5C_CONTRACT, R.SIGMA_RECEIPT, R.H2_DEFINITION, R.DIAG_RECEIPT, R.FD_READOUT):
@@ -1830,7 +1850,7 @@ class T12ReadoutCli(Base):
         mpath.parent.mkdir(parents=True, exist_ok=True)
         mpath.write_text(json.dumps(man))
         out = f.root / "read" / f"fs4-readout-{mode}.json"
-        sha = {rel: M.sha256_bytes((repo / rel).read_bytes()) for rel in (R.RELOCATION, R.PINS)}
+        sha = {rel: M.sha256_bytes((repo / rel).read_bytes()) for rel in (R.RELOCATION, R.PINS, R.RATIO_RELOCATION)}
         buf = io.StringIO()
         sigma = {**json.loads((REPO / R.SIGMA_RECEIPT).read_text()), "sigma_rel_pct": [1.0] * 153}
         (repo / R.SIGMA_RECEIPT).unlink()
@@ -1843,6 +1863,7 @@ class T12ReadoutCli(Base):
             p.write_bytes(data + b"\n")
         with mock.patch.object(R, "RELOCATION_SHA256", sha[R.RELOCATION]), \
                 mock.patch.object(R, "PINS_SHA256", sha[R.PINS] if pins_ok else "0" * 64), \
+                mock.patch.object(R, "RATIO_RELOCATION_SHA256", sha[R.RATIO_RELOCATION]), \
                 mock.patch.object(esa, "SIGMA_RECEIPT_SHA256", sigma_sha), \
                 mock.patch.object(esa, "functionals", lambda contract: (U_SMALL, list(NAMES))), \
                 mock.patch.object(esa, "cell_matrix", lambda h2: M16_SMALL), redirect_stdout(buf), redirect_stderr(buf):
@@ -1855,7 +1876,7 @@ class T12ReadoutCli(Base):
         doc = json.loads(out.read_text())
         self.assertEqual((rc, doc["verdict"], doc["mode"], doc["schema"]), (0, "PASS", "smoke", "fs4-t0-readout/1"))
         self.assertNotIn("rc", doc)
-        self.assertEqual(sorted(doc["pins"]), sorted([R.RELOCATION, R.PINS]))  # the smoke reads these two only
+        self.assertEqual(sorted(doc["pins"]), sorted([R.RELOCATION, R.PINS, R.RATIO_RELOCATION]))  # the smoke reads these three only
         self.assertEqual(doc["manifest"], {"path": str(mpath), "sha256": M.sha256_bytes(mpath.read_bytes())})
         self.assertEqual(doc["code_sha256"], {n: M.sha256_bytes((ND / n).read_bytes()) for n in ("fs4_readout.py", "fs4_manifest.py")})
         self.assertEqual(json.loads(said.splitlines()[-1]), {"mode": "smoke", "verdict": "PASS", "failed_checks": [], "why": None})
@@ -1888,7 +1909,8 @@ class T12ReadoutCli(Base):
         self.assertNotIn("checks", doc)
 
     def test_each_pinned_file_is_refused_when_its_bytes_change(self):
-        cases = [("smoke", R.RELOCATION), ("smoke", R.PINS), ("t0", R.RELOCATION), ("t0", R.PINS), ("t0", R.S5C_CONTRACT),
+        cases = [("smoke", R.RELOCATION), ("smoke", R.PINS), ("smoke", R.RATIO_RELOCATION), ("t0", R.RELOCATION),
+                 ("t0", R.PINS), ("t0", R.RATIO_RELOCATION), ("t0", R.S5C_CONTRACT),
                  ("t0", R.H2_DEFINITION), ("t0", R.SIGMA_RECEIPT), ("t0", R.DIAG_RECEIPT), ("t0", R.FD_READOUT)]
         for mode, rel in cases:
             with self.subTest(mode=mode, file=rel.rsplit("/", 1)[1]):
@@ -1904,7 +1926,7 @@ class T12ReadoutCli(Base):
         doc = json.loads(out.read_text())
         self.assertEqual((rc, doc["verdict"], doc["mode"]), (0, "T0-READ", "t0"))
         self.assertEqual((doc["g3b"]["informative"], len(doc["b_bkg"]["T0R"]), doc["repair_at_T0"]["union_22"]["n"]), (True, 153, 22))
-        self.assertEqual(sorted(doc["pins"]), sorted([R.RELOCATION, R.PINS, R.S5C_CONTRACT, R.H2_DEFINITION, R.SIGMA_RECEIPT,
+        self.assertEqual(sorted(doc["pins"]), sorted([R.RELOCATION, R.PINS, R.RATIO_RELOCATION, R.S5C_CONTRACT, R.H2_DEFINITION, R.SIGMA_RECEIPT,
                                                       R.DIAG_RECEIPT, R.FD_READOUT]))
         self.assertEqual((doc["pins"][R.S5C_CONTRACT], doc["pins"][R.H2_DEFINITION]), (R.S5C_CONTRACT_SHA256, R.H2_DEFINITION_SHA256))
         self.assertEqual(json.loads(said.splitlines()[-1])["verdict"], "T0-READ")
