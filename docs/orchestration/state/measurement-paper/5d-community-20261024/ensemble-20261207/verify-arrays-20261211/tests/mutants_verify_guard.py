@@ -131,6 +131,8 @@ mut("guard-json-tmp-not-exclusive", 'with open(tmp, "x") as fh:', 'with open(tmp
 mut("guard-json-tmp-unlinked-always", "            if made_tmp:", "            if True:")
 mut("exit-not-recomputed", "    code = exit_code(rc_m, rc_v, same, written)", '    code = rec["exit"]')
 mut("os-exit-dropped", "    os._exit(rc)", "    sys.exit(rc)")
+mut("sentinel-refusal-uncaught", "    except Exception as exc:                          # noqa: BLE001 - an earlier hook refused it",
+    "    except ZeroDivisionError as exc:                  # noqa: BLE001 - an earlier hook refused it")
 mut("main-refusal-returns-0", "        return max(2, 4 if BLOCKED else 0)", "        return 0")
 mut("mismatch-ignored", "    if mismatch:\n        _say(", "    if False:\n        _say(")
 mut("mismatch-line-count-dropped", "if (len(lines) != 2 or not isinstance(info, dict)", "if (not isinstance(info, dict)")
