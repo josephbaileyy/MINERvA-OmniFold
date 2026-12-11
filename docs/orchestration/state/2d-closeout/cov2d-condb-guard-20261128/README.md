@@ -607,3 +607,47 @@ zero-reserve status window included (19:50:12Z and 20:04:14Z, login nodes).
     same for window rows in rev 11; sacct emits neither duplicates without `-D` nor CRLF.
     <!-- absence-ok: describes the guard's code paths and sacct's output format, not a missing result -->
   - **Cosmetic, unchanged (A5):** the trace line `rows from the -j query only: 0` also prints without a registry.
+
+## Rev 12 (2026-12-11): job-array task rows
+
+**Why.** Rev 11.1 matched a registered pair `ID:NAME` only on an exact JobID. A Slurm job array reports one sacct
+row per task (`62992538_0` .. `62992538_10`), so the status window at 03:43:25Z on 2026-12-11 was REFUSED for
+the arrays-a jobs (incident reported to the director first; the director approved this design before it was built).
+
+**Change** (`r12/guard-r12.diff`). A registry pair now also claims the rows `ID_<task>` and `ID_[<range>]`
+(the id anchored at column 1, the suffix anchored to digits or a bracketed range) when the name matches. Such a
+row is counted as a `member:` of its pair. Window exemptions (`k <= ne`) still match only the exact JobID. A
+pair's END state is COMPLETED only when every member row is terminal and COMPLETED; any unended member keeps it live,
+and any other terminal state is reported. A row appearing twice refuses, as before. The wrapper
+(`r12/wrapper-r12.diff`) changes only its `GUARD_SHA` line.
+
+| file | sha256 |
+|---|---|
+| `cov2d_condb_guard.sh` (= `guard-main.sh`, a link) | ff39c2675f7c0cb8b27b01839c46493cf056dcbba564a0a404085d4678c7ee4b |
+| `cov2d-window-guard.sh` | 928ca0864d97102c9ec3d35184f67e16b52f31c0a151cadf9f207d492c9ee157 |
+| `test_cov2d_condb_guard.sh` | 848a35f5a0de516c921dc3d625673c8164f441f6c695a2ff327725452ca5353a |
+| `mutate_cov2d_condb_guard.py` | 31f5b3a41913510c2e61349216090443570076274c9122dfab096f9a430c78ec |
+| `run_mutants_r12.py` (full set) | e8ab43f9c49726e582b89a19c5003ff593618b6f65df9de989484025adb20a49 |
+| `run_mutants_r12_targeted.py` | d3891e2de39b4bba9636b4ebdf3bf700b0cedb4c6091ba3ca8536163fd8fad20 |
+| `test_wrapper_parse_r12.sh` | d577422a81f1d38adddbf353f56a14c8d840c5e2caf2a3ce8fb4397c4353bf94 |
+
+Installed on the laptop 2026-12-11T04:41:43Z (the installed file's mtime), after the director's approval. The first
+window on it (ACK-COV2D-STATUS-20261211T044153Z) read the arrays-a pairs correctly.
+
+**Evidence** (`r12/`):
+- `test_cov2d_condb_guard-at-r12.txt`: 554 ok, ALL PASS, at this commit. The same suite gives 29 FAIL on the rev
+  11.1 guard.
+- `test_wrapper_parse_r12-at-r12.txt`: ALL PASS. The wrapper's own pair-count and ENDED lines, extracted verbatim,
+  read the rev 12 output correctly.
+- `mutants-r12-targeted.out.txt`: 32 of 32 KILLED, and 1 EQUIVALENT excluded with its reason printed.
+- `mutants-r12-full.out.txt`: the full set, committed UNCHANGED: `total 145 killed 144`, `rc=1`. It ran
+  06:57:39Z to before 08:13Z at nice 19, one process; the input shas still matched `shas-at-full-run.txt` at the end.
+  10 mutants are SKIPPED as designed (3 dead at rev 11.1, 7 superseded by their `r12 retarget:` entries).
+  - **The one SURVIVED line is the documented EQUIVALENT mutant** `r12: the id prefix unanchored`
+    (`index(j, id "_") == 1` → `>= 1`). The targeted receipt prints the reason: "an ID_ match at p >= 2 leaves its
+    '_' inside the anchored suffix, which then fails". The full runner lacks the targeted runner's exclusion. The
+    real risk, a missing prefix check, is killed by the mutant `r12 REQUIRED: the id match unanchored (any row
+    containing the id)` and by the test `r12_same_length_other_id` (row `62992539_5` against pair
+    `62992538:ensarra_main_uni`).
+  - The director ruled on 2026-12-11: commit this receipt unchanged, no re-run; add the exclusion to
+    `run_mutants_r12.py` only at the guard's next revision.
