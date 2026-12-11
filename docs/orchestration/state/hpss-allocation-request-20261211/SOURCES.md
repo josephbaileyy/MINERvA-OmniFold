@@ -26,8 +26,9 @@ Joseph sends it; this lane only drafted it. Paths without a prefix are under `do
 
 ## 2. Nothing to delete
 
-eav139's `state/hpss-provenance-20261211/HPSS-TOP6-PROVENANCE.md`, **PR #2075, OPEN** at head `7d2e010f` (it has not
-landed; re-cite it at its merge commit before sending):
+eav139's `state/hpss-provenance-20261211/HPSS-TOP6-PROVENANCE.md`, **PR #2075, MERGED** at
+`628df3446e10d7b2a8251c3a68208ed02b1c9fee`. Its blob there (`c365ef13…`) equals the one at the PR head `7d2e010f`
+that this draft was written from:
 - `:16`: "all six are NEEDED";
 - `:22-27`: the six rows (322 + 74 + 51 + 26 + 22 + 12 = 507 GB). The "other copy" column: rows 1, 3 and 6 have
   none recorded; rows 2 and 5 are pscratch only; row 4 is on CFS.
