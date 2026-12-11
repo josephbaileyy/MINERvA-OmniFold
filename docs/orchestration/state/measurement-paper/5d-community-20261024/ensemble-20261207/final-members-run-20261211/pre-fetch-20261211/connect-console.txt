@@ -1,0 +1,4 @@
+gates passed: launcher d9040182ef59ddd33c82c3bce7109535424ff876cbf8b0f1df131e3a47ca840a, mode fetch, script 6d579bb745e90eb20f06b20f8808a81caa03a55e54617727f0a2642f30896da0, token ACK-COV2D-FINALCPRODFETCH-20261211T094423Z, AC, cert 66079s
+OUT=/Users/josephbailey/lr-data/ensemble-final/fetch-20261211T094714Z
+step s ssh_rc=0 (output not shown: commit OUT first)
+connect rc=0 end=2026-12-11T09:47:32Z

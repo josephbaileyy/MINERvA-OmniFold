@@ -1,0 +1,39 @@
+You are an independent checker. This is a CLOSURE read. A previous closure read (x/D_read4_report.md) judged a fetch
+fix NOT CLOSED, with findings 1, 2 and 4. The author's new fix is at commit 897de5ab. Read only this directory (x/).
+Work read-only and create no files. Your FINAL MESSAGE is the report.
+
+The files:
+- x/B_fetch_part.sh.txt: the generated fetch script, with line numbers.
+- x/A_diff_022daaf1_to_head.diff: the diff since that read, covering:
+  - the generator, make_pilot_part.py;
+  - the mutant list, mutants_pilot_part.py (fetchlink is retargeted, fetchscan is new);
+  - the tests;
+  - DESIGN.md's "Read 4" dispositions.
+- x/C_test_FetchTails.py.txt: the tests.
+- x/E_sbatch_part.sh.txt: the job script that writes the run tree.
+
+The fetch runs on a NERSC login node, with GNU coreutils and findutils, over the run tree PW that the job wrote. It
+prints logs and records for a laptop to commit unread. `<PW>.sealed` (a sibling of PW) must never be read. The fix is
+a single gate before every log and record reader:
+- It lists every link at PW, logs, main and repeat, and every link inside the last three (`find -P`).
+- Any link makes a FETCH-ERROR, and then no log or record reader runs.
+- sacct and the manifest (`find -type f`, digests only) still run.
+
+Questions:
+1. Do findings 1 and 2 of D close? Can any reader in the fetch print a byte from outside PW through a link that is
+   present when the fetch starts? Consider links at every depth, including the top-level `logs/*.out` and `*.log`
+   readers, a link in a directory name inside an attempt, `PW` itself, and a link whose target is a directory.
+2. Does the manifest (`find "$PW" ... -type f`, then `sha256sum "$PW/$rel"`) read through a linked directory, e.g. a
+   linked `deploy` or a linked directory outside the gate's three roots? A digest is not a content print, but say
+   whether it reads sealed bytes.
+3. Is the gate fail-closed? Check a find error, a name containing a newline, an empty `links` after a failed scan, and
+   the else/fi nesting.
+4. Could the gate refuse a legitimate run? Does anything in the job (x/E_sbatch_part.sh.txt) create a link under
+   logs, main or repeat?
+5. Do the tests and the mutants fetchlink, fetchscan, fetchtail and fetchdup each fail if their target is undone?
+   Is the clean-tree test's platform branch (BSD find on macOS) honest?
+6. Finding 3 of D (check-then-open) is KEPT as a race class. Is anything new needed for it?
+
+Report format: first line `CLOSED | NOT CLOSED`, then numbered findings, each with a severity of BLOCKER | MAJOR | MINOR | NOTE,
+file:line, a scenario and a fix. Then say what you checked and found sound. If you need lines you do not have, name
+them.
