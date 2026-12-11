@@ -1270,13 +1270,54 @@ class TestMakeRelease(unittest.TestCase):
             self.assertEqual(a[a.index("--npz-sha256") + 1], sha)
             self.assertEqual(a[a.index("--cv-sha256") + 1], cvomni_sha)
             self.assertEqual(a.count("--expect-digest"), 4)
+            _, ext, _, _ = mk.diag_pins(WT, e, f"{mk.CFSDIR}/{active[e][0]}")
+            i = a.index("--expect-extremes")
+            self.assertEqual(a[i:i + 3], ext)
+            self.assertEqual(a.count("--expect-extremes"), 1)
             self.assertTrue(rat["receipt"].startswith(c["out"] + "/"))
             self.assertEqual(sorted(rat["inputs"]), sorted([f"{mk.CFSDIR}/{active[e][0]}", mk.CVOMNI, v2]))
             self.assertTrue(v2.startswith(mk.job_root("prod") + "/"))
             for s in c["steps"]:
                 self.assertFalse(s.get("outputs"), s["name"])          # read-only: no step declares an output
 
-    def tampered(self, edit):
+    def test_every_release_tool_is_deployed_code(self):
+        """each tool step's file is a key of the deploy code map built from ROOTS["release"], as the Rig builds it"""
+        root = mk.job_root("release")
+        code = {f"{root}/deploy/{r}" for r in mk.closure(WT, mk.ROOTS["release"])}
+        active, _, cvomni_sha = mk.records(WT)
+        for e in mk.RELEASE_ENDPOINTS:
+            c = mk.make_release_cfg(WT, e, root, mk.protected(WT), "0" * 64, {}, "x", active, cvomni_sha,
+                                    mk.withheld(WT))
+            tools = [s["tool"] for s in c["steps"] if s["kind"] == "tool"]
+            self.assertEqual(len(tools), 2)
+            for tl in tools:
+                self.assertIn(tl, code, e)
+
+    def test_diag_pins_refuse_another_omnifile_and_differing_tree_extremes(self):
+        active, _, _ = mk.records(WT)
+        e = "Muon_Energy_MINOS_0"
+        try:
+            with self.assertRaises(SystemExit) as cm:
+                mk.diag_pins(WT, e, f"{mk.CFSDIR}/{active['Muon_Energy_MINOS_1'][0]}")
+        except Exception as x:                       # a crash is not a refusal
+            if isinstance(x, self.failureException):
+                raise
+            self.fail(f"crashed: {x!r}")
+        self.assertIn("is not the diag of", str(cm.exception.code))
+        rel = f"{mk.DIAG_REPORTS}/{e}/out/diag-{e}.json"
+
+        def bump(text):
+            d = json.loads(text)
+            (lat,) = d["laterals"].values()
+            q = lat["mc_truth_denom"]["columns"]["w_truth"]["ratio_lateral_over_cv_quantiles"]
+            q["1.0"] += 0.001
+            return json.dumps(d)
+        repo = self.tampered(lambda t: t, extra={rel: bump})
+        with self.assertRaises(SystemExit) as cm:
+            mk.diag_pins(repo, e, f"{mk.CFSDIR}/{active[e][0]}")
+        self.assertIn("extremes differ", str(cm.exception.code))
+
+    def tampered(self, edit, extra=None):
         """a throwaway git repo holding prod-kept (edited) and the diag reports, tracked"""
         td = tempfile.TemporaryDirectory(prefix="b2-mkrel-")
         self.addCleanup(td.cleanup)
@@ -1286,6 +1327,8 @@ class TestMakeRelease(unittest.TestCase):
             (repo / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(Path(WT) / rel, repo / rel)
         (repo / mk.PROD_KEPT).write_text(edit((repo / mk.PROD_KEPT).read_text()))
+        for rel, ed in (extra or {}).items():
+            (repo / rel).write_text(ed((repo / rel).read_text()))
         subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
         return str(repo)
 
@@ -1297,6 +1340,7 @@ class TestMakeRelease(unittest.TestCase):
             "a third": lambda t: t + row.replace("Muon_Energy_MINOS_1", "BeamAngleX_0") + "\n",
             "elsewhere": lambda t: t.replace(row, row.replace("eav139-b2-prod/", "eav139-b2-diag/")),
             "missing": lambda t: t.replace(row + "\n", ""),
+            "duplicated": lambda t: t + row + "\n",
         }
         for name, edit in cases.items():
             with self.subTest(name=name):
