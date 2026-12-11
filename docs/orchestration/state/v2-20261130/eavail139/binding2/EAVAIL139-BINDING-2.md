@@ -1203,5 +1203,7 @@ records are in `reads/release-read-{1,2,3,4}/`.
     fixed. The receipt reopen race is the residual above;
   - read 3 (codex-school2): REVISE on the doc only, with no new runtime defect. The counts were corrected, the `out/`
     swap was added to the residual, the spy now covers io.open, and the STOP coverage is stated.
+  - read 4 (codex-school2): **GO**. Every read-3 finding is closed, or recorded accurately as a residual for the
+    director's explicit acceptance.
 - **Before the submit:** a MEDIUM read scoped to this diff, PR:head, cov2d's re-fence at the new M, a window token,
   and a director GO naming the sha.
