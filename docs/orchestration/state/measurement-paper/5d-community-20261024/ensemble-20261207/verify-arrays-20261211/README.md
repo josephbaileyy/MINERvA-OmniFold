@@ -332,11 +332,12 @@ produced no report. The retry used the same packet, model, effort and questions 
 - **The GPU read-back, scoped:** read 8 put the token in `MailUser`, a field the job owner may set and that Slurm prints
   inline next to `MailType`. Slurm's text record cannot be parsed unambiguously against a value the job owner chose.
   A check against the job owner is also not the read-back's purpose. Whoever can set this job's `MailUser` (this
-  account, or an admin) can also change its GPU request with `scontrol update` after the release, or submit any job
-  at all. So no pre-release read-back can be a boundary against the account holder.
+  account, or an admin) can also change its GPU request with `scontrol update` after the release while the job is still pending, or
+  submit any job at all. So no pre-release read-back can be a boundary against the account holder.
 
   The read-back checks what Slurm made of the BOUND submission: id, GPUs per node, held state, name, account, QOS,
-  time limit, node count, not an array. Every field this package leaves to Slurm keeps its default value. The
+  time limit, node count, not an array. Every field this package leaves to Slurm is assumed to keep the value Slurm or the site's submission policy
+  gives it at submission. The
   accepted residual is therefore: a text field of this job, set by this account or an admin between `sbatch` and the
   read-back, imitating a checked field. That covers MailUser, a newline in any text field, and anything similar.
   The read-6 and read-7 wording above is superseded by this.
@@ -348,6 +349,13 @@ produced no report. The retry used the same packet, model, effort and questions 
 
 - **eav139's guard tests (55, macOS; 2 Linux-only skips):** its finding 1 is fixed: a hook registered earlier that
   raises on the sentinel event now gives exit 2 (refused), not an uncaught traceback.
+
+## Read 9 (codex-school2 gpt-6.2-sol, medium, at 25cbd918): GO-READY
+
+- The GPU check is ACCEPTED under the read-8 scope. `--chdir` is correct: Slurm starts the script in the existing
+  VDIR, and the script's own `cd "$VDIR"` enters it again.
+- The MINOR ("after the release" needs "while the job is still pending") and the NIT (defaults are an assumption
+  about the submission environment, including site policy) are applied above.
 
 ## Tests
 
