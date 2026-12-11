@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 51
+EXPECTED_TESTS = 54
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 SC = "check_smoke_receipt_f.py"
@@ -78,7 +78,7 @@ MUTATIONS = [
     ("an attempt's rc in the run record is not checked", SC, 'type(r.get("rc")) is int and r["rc"] == 0', "True", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
     ("an attempt's verdict in the run record is not checked", SC, '\n                                                 and r.get("verdict") == "PASS")]', ")]", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
     ("a C-REPEAT attempt need not pass", SC, 'isinstance(r, dict) and r.get("pass") is True', "isinstance(r, dict)", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
-    ("a C-REPEAT attempt need not be of the two jobs", SC, '\n                                             and r.get("jobs") == [ids["main"], ids["repeat"]])]', ")]", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a C-REPEAT attempt need not be of the two jobs", SC, '\n                                             and r.get("jobs") == [ids["main"], ids["repeat"]]', "", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
     ("the C-REPEAT record is not checked", SC, '    if rep.get("pass") is not True or ', "    if False and ", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
     ("the carrier keeps pilot-c's attempts", "gen", '    doc["attempts"] = []\n', "\n",
      "Separable.test_carrier_has_no_attempts"),
@@ -163,6 +163,17 @@ MUTATIONS = [
      "Presubmit.test_alias_spellings_pass"),
     ("only the fenced table is checked", "check_presubmit_f.py", "    for doc in docs:\n", "    for doc in docs[-1:]:\n",
      "Presubmit.test_the_jobs_one_fence_covers_every_table"),
+    # delta read 5
+    ("a failed step row is accepted", SC, 'if r[2:4] != ["COMPLETED", "0:0"]:', "if False:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a C-REPEAT step need not PASS", SC, '\n                                             and r.get("steps") == [[0, "PASS"], [0, "PASS"]])]', ")]", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a MANIFEST row may repeat", SC, "        if mm.group(3) in manifest:", "        if False:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a TAIL without a final newline hides the MANIFEST", SC, "isinstance(it, str) and it.endswith(MANIFEST_HDR)", "it == MANIFEST_HDR",
+     "SmokeGate.test_payload_text_is_not_framing"),
+    ("one job may serve two kinds", "gen", 'SEEN="$SEEN $x"', 'SEEN=""', "SmokeGate.test_one_job_cannot_serve_two_kinds"),
+    ("a fence root counts only as spelled", "check_presubmit_f.py", "fence = sorted(set(fence) | {os.path.realpath(r) for r in fence})",
+     "fence = sorted(set(fence))", "Presubmit.test_a_fence_root_that_is_an_alias"),
+    ("--input-root=PATH is not read", "check_presubmit_f.py", 'roots += [c.split("=", 1)[1] for c in cmd if c.startswith("--input-root=")]',
+     "roots += []", "Presubmit.test_the_equals_spelling_of_input_root"),
     ("the presubmit counts unscheduled attempts", "check_presubmit_f.py",
      'if a["attempt"] in names and not a.get("deferred")]', 'if not a.get("deferred")]',
      "Presubmit.test_only_the_scheduled_roster"),

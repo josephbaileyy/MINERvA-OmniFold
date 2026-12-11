@@ -61,7 +61,7 @@ DD=$PW/deploy; W=$DD/wrapper
 for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }; done
 FLUX_SCHEDULED=0
 [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
-[ "$MODE" = submit-p ] && [ -e "$P/ensemble-final-20261211" ] && { echo "STOP $P/ensemble-final-20261211 exists: submit was launched at some M and its outcome is not checked here; the director decides by GO between p-only and a regeneration"; exit 2; }
+[ "$MODE" = submit-p ] && [ -e "$P/ensemble-final-20261211" ] && { echo "STOP $P/ensemble-final-20261211 exists (main.jobid: $(cat "$P/ensemble-final-20261211/main.jobid" 2>/dev/null || echo none), repeat.jobid: $(cat "$P/ensemble-final-20261211/repeat.jobid" 2>/dev/null || echo none)); whether submit ran, and at which M, is not checked here: the director decides by GO between p-only and a regeneration"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M"
 sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
@@ -89,7 +89,7 @@ echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 cat > "$PW/bound.sha256" <<'SUMS'
 a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_input_roots_f.py
-1c91336f54e9dd2b2739518d371fff092775c07190612cceaaf847c3106a422d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_presubmit_f.py
+8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_presubmit_f.py
 e9875c582df5a9946ed15ab67d2725a99601b33f07a5a50fdbde573a7e327d6d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/period-stage-20261210/run-20261210T223530Z/RECEIPT.txt
 a782092341ce648482a9199c06a0a25d2d610c8c210403ea7f5ec35bc0be3420  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/attempts/mP/argv.json
 736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/carrier-members.json

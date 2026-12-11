@@ -435,7 +435,7 @@ def login_src(tables_doc, sums):
     src = subst(src, [
         ('[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }\n',
          '[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }\n'
-         '[ "$MODE" = submit-p ] && [ -e "$P/' + SUBMIT_PW + '" ] && { echo "STOP $P/' + SUBMIT_PW + ' exists: submit was launched at some M and its outcome is not checked here; the director decides by GO between p-only and a regeneration"; exit 2; }\n', 1),
+         '[ "$MODE" = submit-p ] && [ -e "$P/' + SUBMIT_PW + '" ] && { echo "STOP $P/' + SUBMIT_PW + ' exists (main.jobid: $(cat "$P/' + SUBMIT_PW + '/main.jobid" 2>/dev/null || echo none), repeat.jobid: $(cat "$P/' + SUBMIT_PW + '/repeat.jobid" 2>/dev/null || echo none)); whether submit ran, and at which M, is not checked here: the director decides by GO between p-only and a regeneration"; exit 2; }\n', 1),
         ('  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"\n',
          '  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"\n'
          '"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$W" "$W/$HC/run_pilot_c.py" "$ROSTER" "${TF[@]}" || stop "a declared root or read is missing, not a directory or file, or resolves into the fence"\n', 1),
@@ -505,12 +505,18 @@ SMOKE_GATE_BODY = r"""if [ -n "$NEED" ]; then
   SC=$HERE/check_smoke_receipt_f.py
   sc=$(shasum -a 256 "$SC") || { echo "REFUSED: cannot hash $SC"; exit 8; }
   [ "${sc%% *}" = @SC_SHA@ ] || { echo "REFUSED: $SC is ${sc%% *}, not the pinned one"; exit 8; }
+  SEEN=
   for k in $NEED; do
     case "$k" in
 @KINDS@
       *) echo "REFUSED: unknown smoke kind $k"; exit 8 ;;
     esac
-    /usr/bin/python3 -I -B "$SC" "$top" "$hc" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" "$KTABLES" || { echo "REFUSED: the $k smoke's receipt"; exit 8; }
+    out=$(/usr/bin/python3 -I -B "$SC" "$top" "$hc" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" "$KTABLES") || { echo "$out"; echo "REFUSED: the $k smoke's receipt"; exit 8; }
+    echo "$out"
+    j=${out##* jobs=}; [[ $j =~ ^[0-9]+,[0-9]+$ ]] || { echo "REFUSED: the $k check named no jobs"; exit 8; }
+    for x in ${j%,*} ${j#*,}; do
+      case " $SEEN " in *" $x "*) echo "REFUSED: job $x serves two smoke kinds"; exit 8 ;; esac; SEEN="$SEEN $x"
+    done
   done
   echo "smoke: [$NEED] passed at this M (receipts bound to their jobs at $hc)"
 fi

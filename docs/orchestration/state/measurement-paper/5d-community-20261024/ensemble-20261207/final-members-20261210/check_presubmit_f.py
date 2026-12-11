@@ -8,8 +8,9 @@ For the committed tables of the mode and its roster:
   following links (a dangling link fails);
 * each of those roots and reads, DECLARED and RESOLVED, lies outside the cov2d fence. The fence is the job's one
   ``fence`` entry (run_pilot's rule: exactly one across a job's tables), read through the runner's ``fence_roots``
-  and ``fenced``, so this script names no protected path. The runner's preflight fences the declared spelling only;
-  an alias could resolve into the fence (delta read 3, finding 4).
+  and ``fenced``, so this script names no protected path. Each fence root counts in its own spelling and resolved
+  (delta read 5). ``--input-root PATH`` and ``--input-root=PATH`` are both read. The runner's preflight fences the
+  declared spelling only; an alias could resolve into the fence (delta read 3, finding 4).
 
 Usage: python3 -I -B check_presubmit_f.py WRAPPER RUNNER ROSTER TABLE.json [TABLE.json ...]  (0 OK, 1 refused, 2 usage)
 """
@@ -37,6 +38,7 @@ def problems(wrapper, runner, roster, tables):
     if len(fences) != 1:                         # run_pilot's own rule: one fence across a job's tables
         return [f"the tables carry {len(fences)} fences, not one"]
     fence = runner.fence_roots(wrapper, fences[0])
+    fence = sorted(set(fence) | {os.path.realpath(r) for r in fence})     # a fence root may itself be an alias
     for doc in docs:
 
         def outside(path, what):
@@ -49,11 +51,11 @@ def problems(wrapper, runner, roster, tables):
         attempts = [a for a in doc["attempts"] if a["attempt"] in names and not a.get("deferred")]
         cmds = ([doc["table"]["cmd"]] if doc.get("table") else []) + [a["cmd"] for a in attempts]
         for cmd in cmds:
-            for i in range(len(cmd) - 1):
-                if cmd[i] == "--input-root":
-                    root = cmd[i + 1]
-                    if outside(root, "input root") and not os.path.isdir(root):
-                        bad.append(f"input root {root}: not a directory")
+            roots = [cmd[i + 1] for i in range(len(cmd) - 1) if cmd[i] == "--input-root"]
+            roots += [c.split("=", 1)[1] for c in cmd if c.startswith("--input-root=")]
+            for root in roots:
+                if outside(root, "input root") and not os.path.isdir(root):
+                    bad.append(f"input root {root}: not a directory")
         for a in attempts:
             for path in sorted({**(a.get("reads") or {}), **(a.get("reads_receipted") or {})}):
                 if "{" in path:

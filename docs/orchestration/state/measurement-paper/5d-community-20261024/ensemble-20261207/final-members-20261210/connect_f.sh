@@ -43,7 +43,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_f.sh
 SF=$HERE/fetch_f.sh
-SL_SHA=092fb47a19a16d0b8186a719f89fc4280f8bacd7f3541714a01801c1a3bbbee9
+SL_SHA=1996164e264180a45d41aeb240144a00d0c33381e1de6c5d35272bc284f44008
 SF_SHA=16d7078d57f1f7774a17d0b6f79a92751eed3a5e642bf67af8fa5aa3d7f16f80
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -162,7 +162,8 @@ if [ -n "$NEED" ]; then
   hc=$("$GIT" -C "$top" rev-parse --verify 'HEAD^{commit}') || { echo "REFUSED: HEAD"; exit 8; }
   SC=$HERE/check_smoke_receipt_f.py
   sc=$(shasum -a 256 "$SC") || { echo "REFUSED: cannot hash $SC"; exit 8; }
-  [ "${sc%% *}" = dfb4d934287b121d6e414f2a3b10482d12981f1f6f35e6a82bc1e9e35126b02c ] || { echo "REFUSED: $SC is ${sc%% *}, not the pinned one"; exit 8; }
+  [ "${sc%% *}" = 2e6c982dbd99613c335c27ed8e70978cf41521c7e8d7fe07d13761799a536720 ] || { echo "REFUSED: $SC is ${sc%% *}, not the pinned one"; exit 8; }
+  SEEN=
   for k in $NEED; do
     case "$k" in
       smoke) KJ=enspilotfs; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke-20261211; KROSTER=m5,m6,m7g
@@ -171,7 +172,12 @@ if [ -n "$NEED" ]; then
         KTABLES="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/period-members.json:fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68" ;;
       *) echo "REFUSED: unknown smoke kind $k"; exit 8 ;;
     esac
-    /usr/bin/python3 -I -B "$SC" "$top" "$hc" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" "$KTABLES" || { echo "REFUSED: the $k smoke's receipt"; exit 8; }
+    out=$(/usr/bin/python3 -I -B "$SC" "$top" "$hc" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" "$KTABLES") || { echo "$out"; echo "REFUSED: the $k smoke's receipt"; exit 8; }
+    echo "$out"
+    j=${out##* jobs=}; [[ $j =~ ^[0-9]+,[0-9]+$ ]] || { echo "REFUSED: the $k check named no jobs"; exit 8; }
+    for x in ${j%,*} ${j#*,}; do
+      case " $SEEN " in *" $x "*) echo "REFUSED: job $x serves two smoke kinds"; exit 8 ;; esac; SEEN="$SEEN $x"
+    done
   done
   echo "smoke: [$NEED] passed at this M (receipts bound to their jobs at $hc)"
 fi

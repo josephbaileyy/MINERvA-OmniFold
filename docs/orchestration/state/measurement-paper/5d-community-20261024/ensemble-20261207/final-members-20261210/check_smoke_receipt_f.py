@@ -11,10 +11,12 @@ A ``== FILE <path> sha256=<h> bytes=<n>`` section is read as exactly ``<n>`` byt
 
 1. ``host=… start=…``; ``main job <id>``; ``repeat job <id>`` (two distinct ids; a partial submit refuses);
 2. ``== sacct <main>,<repeat>``, sacct's column header, then only sacct rows, each of ten fields, each of one of the
-   two jobs or their steps. Each job has exactly one top-level row, ``<id>|<JOB_PREFIX>_<pass>|COMPLETED|0:0|…``;
+   two jobs or their steps, every one ``COMPLETED|0:0``. Each job has exactly one top-level row,
+   ``<id>|<JOB_PREFIX>_<pass>|COMPLETED|0:0|…``;
 3. the leading FILE sections, which must hold each job's log ``<PW>/logs/<JOB_PREFIX>_<pass>_<id>.out``, both
    ``pilot-run.json`` and ``repeat/c-repeat.json``; then the per-attempt FILE and TAIL sections (TAIL text is free);
-4. ``== MANIFEST …`` followed only by manifest rows ``<sha256>\\t<size>\\t<path under PW>``; then the last line,
+4. ``== MANIFEST …`` (the last line ending so: a TAIL without a final newline runs into it) followed only by
+   manifest rows ``<sha256>\\t<size>\\t<path under PW>``, one per path; then the last line,
    ``end=… rc=0``. fetch_f.sh's fail() sets rc 3, so rc 0 means no FETCH-ERROR was printed.
 
 Every FILE section is under PW, appears once, re-hashes to its sha256, and has the same sha256 and size in the
@@ -23,7 +25,8 @@ line, is ``wrapper head=<M> porcelain=[]``. Its wave tokens are exactly ROSTER, 
 ``pilot <pass>: PASS``, one ``run_pilot rc=`` line that reads ``rc=0``, and no FAIL verdict; the repeat's log also
 carries ``C-REPEAT PASS``. Each pass's ``pilot-run.json`` records that pass and job, ``pass_all`` true, TABLES as
 deployed under ``<PW>/deploy/wrapper``, and exactly ROSTER, each attempt at rc 0 with verdict PASS.
-``c-repeat.json`` records ``pass`` true, and each attempt of ROSTER ``pass`` true for the two jobs.
+``c-repeat.json`` records ``pass`` true, and each attempt of ROSTER ``pass`` true for the two jobs, both steps at rc 0
+with verdict PASS. On PASS it prints the two job ids, so the gate can refuse one job serving two kinds.
 
 This binds each verdict to the job that produced it, in that kind's work dir, at M. It cannot tell a genuine fetch
 from a consistent fabrication; a human commits the receipt unread, as the ruling provides.
@@ -90,6 +93,8 @@ def check_receipt(blob, m, prefix, pw, roster, tables):
         r = items[k].split("|")
         if len(r) != 10 or not re.fullmatch(rf"({ids['main']}|{ids['repeat']})(\.[\w-]+)?", r[0]):
             raise Refuse(f"sacct section: [{items[k]}] is not a row of the two jobs")
+        if r[2:4] != ["COMPLETED", "0:0"]:
+            raise Refuse(f"sacct section: [{items[k]}] is not COMPLETED|0:0")
         rows.append(r)
         k += 1
     lead = []
@@ -102,7 +107,7 @@ def check_receipt(blob, m, prefix, pw, roster, tables):
             if it[0] in files:
                 raise Refuse(f"two FILE sections for {it[0]}")
             files[it[0]] = it
-    heads = [j for j, it in enumerate(items) if it == MANIFEST_HDR]
+    heads = [j for j, it in enumerate(items) if isinstance(it, str) and it.endswith(MANIFEST_HDR)]
     if not heads:
         raise Refuse("no MANIFEST section")
     manifest = {}
@@ -110,6 +115,8 @@ def check_receipt(blob, m, prefix, pw, roster, tables):
         mm = re.fullmatch(r"([0-9a-f]{64})\t(\d+)\t(\S+)", it) if isinstance(it, str) else None
         if not mm:
             raise Refuse("the MANIFEST section holds a line that is not a manifest row")
+        if mm.group(3) in manifest:
+            raise Refuse(f"the MANIFEST lists {mm.group(3)} twice")
         manifest[mm.group(3)] = (mm.group(1), int(mm.group(2)))
     for path, h, body in files.values():
         if not path.startswith(pw + "/"):
@@ -162,9 +169,11 @@ def check_receipt(blob, m, prefix, pw, roster, tables):
     if rep.get("pass") is not True or sorted(att) != names:
         raise Refuse(f"repeat/c-repeat.json does not record pass true for {roster}")
     bad = [a for a, r in att.items() if not (isinstance(r, dict) and r.get("pass") is True
-                                             and r.get("jobs") == [ids["main"], ids["repeat"]])]
+                                             and r.get("jobs") == [ids["main"], ids["repeat"]]
+                                             and r.get("steps") == [[0, "PASS"], [0, "PASS"]])]
     if bad:
-        raise Refuse(f"repeat/c-repeat.json: {bad} not pass true for jobs {ids['main']}, {ids['repeat']}")
+        raise Refuse(f"repeat/c-repeat.json: {bad} not pass true, both steps PASS, for jobs {ids['main']}, {ids['repeat']}")
+    return ids["main"], ids["repeat"]
 
 
 def check(top, commit, sp_rel, kind, m, prefix, pw, roster, tables):
@@ -180,7 +189,7 @@ def check(top, commit, sp_rel, kind, m, prefix, pw, roster, tables):
         raise Refuse(f"{rp} is not a blob of {commit}")
     if hashlib.sha256(blob).hexdigest() != want:
         raise Refuse(f"{rp} at {commit} is {hashlib.sha256(blob).hexdigest()}, not {want}")
-    check_receipt(blob, m, prefix, pw, roster, tables)
+    return check_receipt(blob, m, prefix, pw, roster, tables)
 
 
 def main(argv):
@@ -193,14 +202,14 @@ def main(argv):
         print("REFUSED: M and COMMIT must be 40 hex, TABLES rel:sha256 pairs")
         return 2
     try:
-        check(top, commit, sp_rel, kind, m, prefix, pw, roster, tables)
+        jobs = check(top, commit, sp_rel, kind, m, prefix, pw, roster, tables)
     except Refuse as exc:
         print(f"REFUSED: {kind}: {exc}")
         return 1
     except (subprocess.CalledProcessError, UnicodeDecodeError, ValueError, KeyError, TypeError, AttributeError) as exc:
         print(f"REFUSED: {kind}: unreadable: {exc!r}")
         return 1
-    print(f"smoke {kind}: PASS at M={m} (receipt at {commit} bound to its jobs)")
+    print(f"smoke {kind}: PASS at M={m} (receipt at {commit} bound to its jobs) jobs={jobs[0]},{jobs[1]}")
     return 0
 
 

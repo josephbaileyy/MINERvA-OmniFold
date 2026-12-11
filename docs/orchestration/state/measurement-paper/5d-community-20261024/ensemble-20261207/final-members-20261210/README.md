@@ -31,7 +31,7 @@ s5p_numerics and s5p_universe (R1).
 | `tables/smoke-final.json` | `final-members.json` | m5, m6 and m7g only, with m7g moved to wave 2, so the smoke is one wave |
 | `tables/period-members.json`, `tables/attempts/mP/argv.json` | generated only from the committed `period-stage/receipt.txt` | P's attempt and its own table step (below) |
 | `check_input_roots_f.py` | pilot-c `check_input_roots.py` | ROOTS gains `ensemble-stage-20261208/inputs-periods` |
-| `check_presubmit_f.py` | new (hand-written, bound in the login's SUMS) | after the preflight, before any sbatch: every declared `--input-root` is a directory, and every read of a scheduled attempt a regular file that is not itself a link |
+| `check_presubmit_f.py` | new (hand-written, bound in the login's SUMS) | after the preflight, before any sbatch: every declared `--input-root` a directory, every read of a scheduled attempt a regular file, each outside the cov2d fence as declared and as resolved |
 | `check_smoke_receipt_f.py` | new (hand-written, pinned by sha256 in the launcher) | a submit's smoke gate, per kind: binds the cited fetch receipt to that kind's two jobs at M (Gates) |
 | `login_f.sh` | pilot-c `login_c.sh` | the modes; the tables; the five-root check; producer clones also for each table entry's commit (a guard: m6 already runs at the carrier's producer); the bound heredoc, which now also binds the stage receipt; `FLUX_SCHEDULED=0` in place of pilot-c's per-mode flag (no row of this job schedules the flux addendum, and the generator refuses one that does); `submit-p`'s STOP once `submit` has run; the `check_presubmit_f.py` call after the preflight |
 | `fetch_f.sh` | pilot-c `fetch_c.sh` | the kinds' PWs |
@@ -105,41 +105,60 @@ Measured basis, pilot-c's submit (job 62947820, sacct): m5 458 s, m6 367 s, m7 7
 
 These are pilot-c's, unchanged, in the order its README gives, with these changes:
 - the five-root input check at login;
-- **the smoke gate, machine-checked** (the director's ruling on read 1, finding 2; delta read 2, finding 1). For
-  each smoke kind a submit needs, the launcher runs `check_smoke_receipt_f.py`, pinned by sha256, on ONE commit
-  (HEAD, resolved once; the working tree is not read). HEAD's `smoke-pass.txt` must hold exactly one line
+- **the smoke gate, machine-checked** (the director's ruling on read 1, finding 2; delta reads 2 to 5). The launcher
+  resolves HEAD once. For each smoke kind a submit needs, it runs `check_smoke_receipt_f.py` (pinned by sha256) on
+  that one commit, with the kind's job prefix, PW, roster and committed tables; the working tree is not read. HEAD's
+  `smoke-pass.txt` must hold exactly one line
   `<kind> PASS M=<M> RECEIPT=<repo path of the smoke's fetch s.out> SHA256=<its sha256>`, and the cited receipt
-  must be a blob with that sha256. Inside it, each verdict must sit in its own job's record:
-  - two distinct job ids, main and repeat;
-  - each id's `sacct` row is `<id>|<kind's prefix>_<pass>|COMPLETED|0:0|`;
-  - each id has one log section `<kind's PW>/logs/<prefix>_<pass>_<id>.out`. Its content must re-hash to the
-    recorded sha256 and size, open with that job's `job=<id> pass=<pass>` line, carry `wrapper head=<M>`, and run
-    exactly the kind's roster at rc0. It must carry `pilot <pass>: PASS` and `run_pilot rc=0`, and no FAIL; the
-    repeat's log also carries `C-REPEAT PASS`;
-  - the fetch's last line is `end=… rc=0`, and it printed no `FETCH-ERROR`.
+  must be a blob with that sha256. The receipt is parsed in `fetch_f.sh`'s order, each `== FILE … bytes=<n>`
+  section read as exactly `<n>` bytes:
+  1. the host line, then `main job <id>` and `repeat job <id>`, two distinct ids;
+  2. `== sacct <main>,<repeat>`, sacct's column header, then only rows of ten fields belonging to the two jobs or
+     their steps, every one `COMPLETED|0:0`. Each job has exactly one top-level row, `<id>|<prefix>_<pass>|…`;
+  3. the leading FILE sections, which must hold both job logs, both `pilot-run.json` and `c-repeat.json`; then the
+     per-attempt FILE and TAIL sections, whose text is free;
+  4. `== MANIFEST` (a last TAIL without a final newline runs into it), one manifest row per path, then the last
+     line `end=… rc=0`. `fetch_f.sh`'s `fail()` sets rc 3, so rc 0 means it printed no `FETCH-ERROR`.
+
+  Every FILE section is under the PW, appears once, re-hashes to its sha256, and has that sha256 and size in the
+  MANIFEST. Each log opens with its own job's `job=<id> pass=<pass>` line. Its second line, and its only head line,
+  is `wrapper head=<M> porcelain=[]`. Its wave tokens are exactly the roster, each `<attempt>=rc0`. It has
+  `pilot <pass>: PASS`, one `run_pilot rc=0` line, and no FAIL verdict; the repeat's log also has `C-REPEAT PASS`.
+  Each `pilot-run.json` records its pass and job, `pass_all` true (the boolean), the kind's tables as deployed,
+  and exactly the roster, each attempt at rc 0 with verdict PASS. `c-repeat.json` records pass true, and each
+  attempt pass true for the two jobs with both steps `[0, "PASS"]`. The checker prints the two job ids, and the
+  launcher refuses a job that serves two kinds.
 
   Positive control on real data: pilot-c's re-smoke 2 fetch (`pilot-c-run-20261209/re2fetch-20261210T051040Z/s.out`)
-  passes with pilot-c's prefix, PW, roster and M, and refuses with a short roster. The check cannot tell a genuine
-  fetch from a consistent fabrication; a human commits the receipt, as the ruling provides. The check runs on the
-  laptop, where HEAD carries the receipt. The login clones M, which predates the smoke;
+  passes with pilot-c's prefix, PW, roster, M and its two tables. It refuses with a short roster or one table
+  missing. Commit the fetch's bytes unchanged: a receipt converted to CRLF refuses. The check cannot tell a genuine
+  fetch from a consistent fabrication; a human commits the receipt unread, as the ruling provides. The check runs
+  on the laptop, where HEAD carries the receipt, not in the login, which clones M, which predates the smoke. The
+  director accepted that placement on 2026-12-11;
 - the P modes' STOP without a receipt, and `submit-p`'s STOP once `submit` has run;
-- `check_presubmit_f.py` after the preflight (delta read 1, findings 3 and 4). The runner only `lstat`s unreceipted
-  reads, so a dangling or redirecting link at the leaf passed it. The login also requires every read of a scheduled
-  attempt to be a regular file that is not itself a link: m7g's `genie_mec.json` (§6's `stat` before the submit),
-  m5's `rho-genie_cv-F.npz`, and the rest. It also requires every declared `--input-root` to be a directory.
-  Ancestor directories may be alias spellings, which the wrapper accepts (delta read 2, finding 2). The wrappers
-  resolve, fence and hash what they open.
+- `check_presubmit_f.py` after the preflight (delta reads 1 to 5). The runner only `lstat`s unreceipted reads, and
+  its fence compares the declared spelling. So the login also requires, for the mode's tables and roster:
+  - every read of a scheduled attempt is a regular file after following links: m7g's `genie_mec.json` (§6's
+    `stat` before the submit), m5's `rho-genie_cv-F.npz`, and the rest. A dangling link fails;
+  - every declared `--input-root`, in either the `--input-root PATH` or the `--input-root=PATH` form, is a
+    directory;
+  - each of those paths lies outside the cov2d fence, both as declared and as resolved. The fence is the job's one
+    `fence` entry, read through the runner's own `fence_roots` and `fenced`, so the script names no protected path.
+    Each fence root counts both as spelled and as resolved.
+
+  Alias spellings outside the fence pass, as the wrapper accepts them. The wrappers resolve, fence and hash what
+  they open.
 
 ## Evidence (this directory)
 
 | file | what |
 |---|---|
 | `check.txt` | `make_final_c.py --check`: OK |
-| `tests.txt` | 51 tests, OK |
-| `mutants.txt` | baseline 51 of 51; **71 of 71** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
+| `tests.txt` | 54 tests, OK |
+| `mutants.txt` | baseline 54 of 54; **78 of 78** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
 | `syntax.txt` | `bash -n` on the three scripts; Python 3.9 parses every `.py` |
 
-These ran at the commit that added the delta-read-4 fixes, on a clean tree (named in each file). The tests call git, so
+These ran at the commit that added the delta-read-5 fixes, on a clean tree (named in each file). The tests call git, so
 they run in the checkout, not in an archive. Four mutants die by ERROR, not FAIL: each is a refusal raised by design
 (`run_pilot_c.load_tables` on a bad roster, or the generator's own refusal under the test's build).
 
@@ -197,15 +216,15 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 
 | file | sha256 |
 |---|---|
-| `make_final_c.py` | `f1bff1323bae4c29bf6617e819348e8d94d866ac64362b1e404ff79e028e7ef7` |
-| `test_final_c.py` | `03eb317e31c7541e6445523f2308487eca2992d7ff9e65324a9b56a7d74ee05b` |
-| `mutants_final_c.py` | `3c070851269ccc037dac8383dca13f08acbf0898fa96757609e1f91c89581a50` |
+| `make_final_c.py` | `e1012b223b8cb361e7b3ac34e83f519e4d820450302111a351d6ce94b4d80f85` |
+| `test_final_c.py` | `7eedf03eddc7418557b326c9ad6d32abf770977dd806879eedd21edfc291d34f` |
+| `mutants_final_c.py` | `6efc928a60babfd3dc74fdbffa40e2120fda904a7a81df4aaa9bf5c9596c51e8` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
-| `check_presubmit_f.py` | `1c91336f54e9dd2b2739518d371fff092775c07190612cceaaf847c3106a422d` |
-| `check_smoke_receipt_f.py` | `dfb4d934287b121d6e414f2a3b10482d12981f1f6f35e6a82bc1e9e35126b02c` |
-| `login_f.sh` | `092fb47a19a16d0b8186a719f89fc4280f8bacd7f3541714a01801c1a3bbbee9` |
+| `check_presubmit_f.py` | `8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a` |
+| `check_smoke_receipt_f.py` | `2e6c982dbd99613c335c27ed8e70978cf41521c7e8d7fe07d13761799a536720` |
+| `login_f.sh` | `1996164e264180a45d41aeb240144a00d0c33381e1de6c5d35272bc284f44008` |
 | `fetch_f.sh` | `16d7078d57f1f7774a17d0b6f79a92751eed3a5e642bf67af8fa5aa3d7f16f80` |
-| `connect_f.sh` (the launcher the GO names) | `91235f5c79813d9a8d6350ec558e2175abd0ce20a1bab6ccce1f5e4dad042f36` |
+| `connect_f.sh` (the launcher the GO names) | `e5e428175ae37d2d057a6d99618bab00ef26fa0ca9d9e2f18deb9752d3e0456f` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
 | `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
 | `tables/period-members.json` | `fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68` |
@@ -233,6 +252,57 @@ The implementer's restatement. Seven findings:
   - (5) The argv re-read: as for delta read 1 (2).
   - (6) Pre-stage coverage.
   - (7) Flux by label.
+
+## Delta read 3 (codex-school, gpt-6.2-sol, high, over `92ae87eb..9f6312ba`): BLOCK; what changed
+
+The implementer's restatement. Six findings:
+
+- (1, BLOCKER) Job ids and accounting were matched anywhere in the receipt, so a TAIL could supply them. Fixed:
+  ids come only from the header lines, rows only from the sacct section, exactly one top-level row per id.
+- (2, BLOCKER) A clean head line could be appended to a log at another M. The run records were not read, and a
+  token like `m5=rc1=rc0` passed. Fixed: the head is the log's second line and its only one, both records are
+  checked, and wave tokens must be exactly `<attempt>=rc0`.
+- (3) Payload text could become framing or a fetch error. Fixed: FILE sections are read by their byte counts.
+- (4) The presubmit refused a leaf alias to a regular file, and did not fence resolved paths. Fixed: the alias
+  passes, and each path is fenced as declared and as resolved, through the runner's functions.
+- (5) `submit-p`'s STOP advised p-only on the PW's existence alone. Fixed: the STOP no longer advises.
+- (6) HEAD was resolved once per kind. Fixed: once for the whole gate.
+
+## Delta read 4 (codex-school, gpt-6.2-sol, high, over `9f6312ba..31adb58d`): cut off; what changed
+
+The read printed its probe results, then stopped on the provider's content filter before writing a verdict. The
+implementer's restatement of those results:
+
+- The run records were read only in part. `pass_all: 1` passed, because `1 == True` in Python. A failed attempt
+  inside `pilot-run.json` or `c-repeat.json`, a C-REPEAT for other jobs, and a run on other tables all passed.
+  Fixed: all four refuse.
+- The sacct section was not bounded. A second `== sacct` line could hide a FAILED row, a FILE section could split
+  the rows, and a row could have four fields. Fixed: the receipt is parsed in `fetch_f.sh`'s order.
+- The MANIFEST was not read. Fixed: every FILE section needs its own MANIFEST row, with the same sha256 and size.
+- A required section could come after a TAIL, or after the end line. Fixed: required sections must be among the
+  leading FILE sections, and the end line must be the receipt's last line.
+- A TAIL holding non-UTF-8 bytes, or a `FETCH-ERROR`-looking line, was refused. Fixed: TAIL text is free; rc 0
+  stands for "no FETCH-ERROR".
+
+## Delta read 5 (codex-school, gpt-6.2-sol, high, over `31adb58d..c465c69b`): BLOCK; what changed
+
+The implementer's restatement. Five findings:
+
+- **Fixed:**
+  - (1, BLOCKER) Two receipts, each consistent, could reuse the same two jobs for both kinds. The checker now
+    prints its job ids, and the launcher refuses a job that serves two kinds.
+  - (2, BLOCKER) A FAILED step row in sacct, or a C-REPEAT step at STOP, passed. Every sacct row must now be
+    `COMPLETED|0:0`; pilot-c's real passing smoke has all its step rows so. Each C-REPEAT attempt's steps must be
+    `[[0, "PASS"], [0, "PASS"]]`.
+  - (3, part) A last TAIL without a final newline runs into the MANIFEST header; that receipt was refused, and now
+    passes. A path listed twice in the MANIFEST now refuses.
+  - (4) A fence root that is itself an alias, and `--input-root=PATH`, were not handled. Both are now.
+  - (5) `submit-p`'s STOP now prints the recorded job ids (or none), and leaves the choice to the director's GO.
+- **Not changed:**
+  - (3, rest) A TAIL line that is a literal, well-formed FILE header still frames. The final kinds' jobs print no
+    such line.
+  - A `FETCH-ERROR` line inside the TAIL region with rc 0 cannot come from `fetch_f.sh`, whose `fail()` sets rc 3.
+  - `p-only` is not made to depend on a verified same-M completion: the director names the mode in each GO.
 
 ## Commands (laptop, from this directory, on the director's GO for the launcher's sha and the mode)
 

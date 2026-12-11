@@ -395,6 +395,24 @@ class Presubmit(unittest.TestCase):
         self.assertTrue(self.problems("m7g", [self.table([self.t / "protlink/secret.json"])]))
         self.assertTrue(self.problems("m7g", [self.table([self.root / "a.json"], self.t / "protlink")]))
 
+    def test_a_fence_root_that_is_an_alias(self):
+        """Delta read 5: the fence names an alias of the protected tree; a read through another alias refuses."""
+        (self.t / "fencelink").symlink_to(self.prot)
+        (self.t / "otherlink").symlink_to(self.prot)
+        paths = [str(self.t / "fencelink")] + [f"/nonexistent/fence/{i}" for i in range(35)]
+        raw = json.dumps({"cov2d_protected_paths": paths}).encode()
+        (self.t / "fence.json").write_bytes(raw)
+        self.fence = {"path": "fence.json", "sha256": hashlib.sha256(raw).hexdigest()}
+        self.assertTrue(self.problems("m7g", [self.table([self.t / "otherlink/secret.json"])]))
+        self.assertEqual(self.problems("m7g", [self.table([self.root / "a.json"])]), [])
+
+    def test_the_equals_spelling_of_input_root(self):
+        q = Path(self.table([self.root / "a.json"]))
+        doc = json.loads(q.read_text())
+        doc["attempts"][0]["cmd"] = ["x", f"--input-root={self.prot}"]
+        q.write_text(json.dumps(doc))
+        self.assertTrue(self.problems("m7g", [str(q)]))
+
     def test_the_jobs_one_fence_covers_every_table(self):
         tables = [self.table([self.prot / "secret.json"], fence=False), self.table([self.root / "a.json"])]
         self.assertTrue(self.problems("m7g", tables))
@@ -490,19 +508,20 @@ def kind_tables(kind):
     return re.search(rf'^TABLES_{key}="([^"]*)"$', mf.LOGIN.read_text(), flags=re.M).group(1)
 
 
-def fetch_receipt(kind, m, jids=("100", "101"), prefix=None, pw=None, roster=None, m_rep=None, main_extra=(),
+def fetch_receipt(kind, m, jids=None, prefix=None, pw=None, roster=None, m_rep=None, main_extra=(),
                   rep_extra=(), drop_main=(), drop_rep=(), states=("COMPLETED|0:0", "COMPLETED|0:0"), end_rc=0,
                   tamper=False, fetch_extra=(), main_job_line=None, run_over=None, crep_over=None, drop_files=(),
-                  preamble=None, tail=(), wave_main=None, manifest_drop=(), late_files=(), after_end=""):
+                  preamble=None, tail=(), wave_main=None, manifest_drop=(), late_files=(), after_end="", manifest_first=(), names=("main", "repeat")):
     """A synthetic smoke fetch s.out in fetch_f.sh's format (as pilot-c's re2fetch-20261210T051040Z/s.out)."""
+    jids = jids or (("100", "101") if kind == "smoke" else ("200", "201"))       # Slurm ids are unique across kinds
     prefix = prefix or mf.MODES[kind][0]
     pw = pw or f"/pscratch/sd/j/josephrb/{mf.MODES[kind][1]}"
     roster = roster or mf.MODES[kind][2]
     pre = preamble if preamble is not None else f"main job {jids[0]}\nrepeat job {jids[1]}\n"
     text = (f"host=login05 start=2026-12-11T00:00:00Z\n{pre}== sacct {jids[0]},{jids[1]}\n"
             "JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES\n"
-            f"{jids[0]}|{prefix}_main|{states[0]}|2026-12-11T00:01:00|2026-12-11T00:09:00|480|nid1||node=1\n"
-            f"{jids[1]}|{prefix}_repeat|{states[1]}|2026-12-11T00:10:00|2026-12-11T00:18:00|480|nid2||node=1\n"
+            f"{jids[0]}|{prefix}_{names[0]}|{states[0]}|2026-12-11T00:01:00|2026-12-11T00:09:00|480|nid1||node=1\n"
+            f"{jids[1]}|{prefix}_{names[1]}|{states[1]}|2026-12-11T00:10:00|2026-12-11T00:18:00|480|nid2||node=1\n"
             + "".join(f"{x}\n" for x in fetch_extra))
     allfiles = {}
     for p, jid, head, extra, drop in (("main", jids[0], m, main_extra, drop_main),
@@ -522,7 +541,8 @@ def fetch_receipt(kind, m, jids=("100", "101"), prefix=None, pw=None, roster=Non
         files[f"{pw}/{p}/pilot-run.json"] = (rj, rj)
         if p == "repeat":
             cr = json.dumps({"schema": "ensemble-pilot-c-repeat/1", "pass": True,
-                             "attempts": {a: {"pass": True, "jobs": list(jids)} for a in roster},
+                             "attempts": {a: {"pass": True, "jobs": list(jids), "steps": [[0, "PASS"], [0, "PASS"]]}
+                                          for a in roster},
                              **(crep_over or {})}, indent=1) + "\n"
             files[f"{pw}/repeat/c-repeat.json"] = (cr, cr)
         allfiles.update(files)
@@ -533,7 +553,7 @@ def fetch_receipt(kind, m, jids=("100", "101"), prefix=None, pw=None, roster=Non
         sec = f"== FILE {path} sha256={sha(c.encode())} bytes={len(rec.encode())}\n{rec}\n"
         late, text = (late + sec, text) if path in late_files else (late, text + sec)
     text += "".join(f"{x}\n" for x in tail) + late
-    man = "".join(f"{sha(c.encode())}\t{len(rec.encode())}\t{path[len(pw) + 1:]}\n"
+    man = "".join(f"{x}\n" for x in manifest_first) + "".join(f"{sha(c.encode())}\t{len(rec.encode())}\t{path[len(pw) + 1:]}\n"
                   for path, (c, rec) in sorted(allfiles.items()) if path not in manifest_drop)
     return (text + f"== MANIFEST (every file under PW except the deploy)\n{man}end=2026-12-11T00:20:00Z rc={end_rc}\n"
             + after_end)
@@ -657,9 +677,9 @@ class SmokeGate(unittest.TestCase):
             "an attempt's verdict STOP in the run record": fetch_receipt(k, self.M, run_over={"main": {"attempts": {
                 a: {"rc": 0, "verdict": "STOP" if a == r0 else "PASS"} for a in roster}}}),
             "a C-REPEAT attempt that failed": fetch_receipt(k, self.M, crep_over={"attempts": {
-                a: {"pass": a != r0, "jobs": ["100", "101"]} for a in roster}}),
+                a: {"pass": a != r0, "jobs": ["100", "101"], "steps": [[0, "PASS"], [0, "PASS"]]} for a in roster}}),
             "a C-REPEAT for other jobs": fetch_receipt(k, self.M, crep_over={"attempts": {
-                a: {"pass": True, "jobs": ["7", "8"]} for a in roster}}),
+                a: {"pass": True, "jobs": ["7", "8"], "steps": [[0, "PASS"], [0, "PASS"]]} for a in roster}}),
             "a run record of other tables": fetch_receipt(k, self.M, run_over={"main": {"tables": []}}),
             "a FILE missing from the MANIFEST": fetch_receipt(
                 k, self.M, manifest_drop=[f"/pscratch/sd/j/josephrb/{mf.MODES[k][1]}/main/pilot-run.json"]),
@@ -667,6 +687,14 @@ class SmokeGate(unittest.TestCase):
             "a second sacct marker hiding a FAILED row": fetch_receipt(
                 k, self.M, fetch_extra=["== sacct 100,101", f"101|{mf.MODES[k][0]}_repeat|FAILED|1:0|a|b|1|n||t"]),
             "a sacct row of four fields": fetch_receipt(k, self.M, fetch_extra=[f"101|{mf.MODES[k][0]}_repeat|COMPLETED|0:0"]),
+            # delta read 5
+            "a top row under another job name": fetch_receipt(k, self.M, names=("main", "main")),
+            "a row of a third job": fetch_receipt(k, self.M, fetch_extra=["999|other|COMPLETED|0:0|a|b|1|n||t"]),
+            "a failed step row": fetch_receipt(k, self.M, fetch_extra=["100.3|m5|FAILED|1:0|a|b|1|n||t"]),
+            "a C-REPEAT step at STOP": fetch_receipt(k, self.M, crep_over={"attempts": {
+                a: {"pass": True, "jobs": ["100", "101"], "steps": [[1, "STOP"], [0, "PASS"]]} for a in roster}}),
+            "a MANIFEST row twice, the first another sha": fetch_receipt(k, self.M, manifest_first=[
+                f"{'0' * 64}\t5\tmain/pilot-run.json"]),
             "the repeat's log only after a TAIL": fetch_receipt(
                 k, self.M, tail=["== TAIL repeat/logs/m5.out", "x"],
                 late_files=[f"/pscratch/sd/j/josephrb/{mf.MODES[k][1]}/logs/{mf.MODES[k][0]}_repeat_101.out"]),
@@ -684,8 +712,16 @@ class SmokeGate(unittest.TestCase):
             "an '== ' line inside a log": fetch_receipt(k, self.M, main_extra=["== diagnostic =="]),
             "an end= line inside a log": fetch_receipt(k, self.M, main_extra=["end=2026 rc=7"]),
             "a TAIL naming FETCH-ERROR-notes.txt": fetch_receipt(k, self.M, tail=["== TAIL main/logs/m5.err", "FETCH-ERROR-notes.txt"]),
+            "a last TAIL with no final newline": fetch_receipt(k, self.M, tail=["== TAIL main/logs/m5.err", "50%@@"]).replace(
+                "@@\n== MANIFEST", "== MANIFEST"),
         }.items():
             self.assertEqual(self.gate("submit", [line], {rel: body})[0], 0, what)
+
+    def test_one_job_cannot_serve_two_kinds(self):
+        """Delta read 5: two receipts, each consistent, reusing the same two jobs under the two kinds' names."""
+        rec = {f"run/{k}/s.out": fetch_receipt(k, self.M, jids=("100", "101")) for k in ("smoke", "smoke-p")}
+        lines = [f"{k} PASS M={self.M} RECEIPT=run/{k}/s.out SHA256={{sha:run/{k}/s.out}}" for k in ("smoke", "smoke-p")]
+        self.assertEqual(self.gate("submit-p", lines, rec)[0], 8)
 
     def test_one_receipt_cannot_serve_both_kinds(self):
         rec = {"run/s.out": fetch_receipt("smoke", self.M)}
@@ -754,7 +790,10 @@ ALLOW = {   # derived file: (parent, the regexes every changed line must match)
         r"^      smoke(-p)?\) KJ=enspilotfsp?; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke(-p)?-20261211; KROSTER=[a-zA-Z0-9,]+$",
         r'^        KTABLES="(\S+:[0-9a-f]{64}( \S+:[0-9a-f]{64})*)?" ;;$',
         r'^      \*\) echo "REFUSED: unknown smoke kind', r"^    esac$",
-        r'^    /usr/bin/python3 -I -B "\$SC" "\$top" "\$hc" "\$sprel" "\$k" "\$M" "\$KJ" "\$KPW" "\$KROSTER" "\$KTABLES" \|\|', r"^  done$",
+        r'^    out=\$\(/usr/bin/python3 -I -B "\$SC" "\$top" "\$hc" "\$sprel" "\$k" "\$M" "\$KJ" "\$KPW" "\$KROSTER" "\$KTABLES"\) \|\|',
+        r'^    echo "\$out"$', r'^    j=\$\{out##\* jobs=\}; \[\[', r'^    for x in \$\{j%,\*\} \$\{j#\*,\}; do$',
+        r'^      case " \$SEEN " in \*" \$x "\*\) echo "REFUSED: job \$x serves two smoke kinds"', r"^    done$",
+        r"^  SEEN=$", r"^  done$",
         r'^  echo "smoke: (\[\$NEED\] )?passed', r"^  first=\$\(/usr/bin/head", r'^  \[ "\$first" = "smoke PASS'],
     ),
     "check_input_roots_f.py": ("check_input_roots.py", [r"^\"\"\"", r"^GENERATED|^the period member|^nothing else|^$",
