@@ -4,10 +4,12 @@
 #SBATCH -q debug
 #SBATCH -N 1
 #SBATCH -t 00:30:00
-#SBATCH -J eav139o3
+#SBATCH -J eav139_order3
+#SBATCH -o __ROOT__/logs/order3-%j.out
 # EAVAIL139 order 3 (ORDER3-BINDING.md §3): ONE compute job, the declared deviation from "login, 0 node-h".
-#   sbatch -o <NEW>/logs/order3-%j.out eav139_order3.sbatch <NEW>
-# <NEW> is /pscratch/sd/j/josephrb/eav139-order3-<date>, made by the launcher with deploy/ (the clone at M, clean),
+#   sbatch __ROOT__/eav139_order3.sbatch   (the launcher fills __ROOT__ by sed and refuses an unfilled placeholder;
+#   the job name starts eav139_, so the launcher's sacct fence sees every one of ours)
+# __ROOT__ is /pscratch/sd/j/josephrb/eav139-order3-<date>, made by the launcher with deploy/ (the clone at M, clean),
 # inputs.json (the committed file, sha-checked by the launcher) and logs/. The shape is
 # measurement-paper/phase1/mp3b/mp3b_job.sh: a COPY of setup_nuwro.sh per NuWro task under <NEW>/env/<task>, sourced
 # in a subshell; no set -u (it aborts the UPS and conda activations); then the conda root_6_28 env.
@@ -20,7 +22,7 @@
 #   4. conda: the driver's verify --tag after.
 # Writes only under <NEW>.
 set -o pipefail
-NEW=${1:-}
+NEW=__ROOT__
 case "$NEW" in /pscratch/sd/j/josephrb/eav139-order3-20[0-9][0-9][01][0-9][0-3][0-9]) ;; *) echo "STOP: bad job root '$NEW'"; exit 2;; esac
 T=$NEW/deploy
 G=/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie

@@ -231,7 +231,14 @@ class SBatch(unittest.TestCase):
 
     def test_syntax(self):
         import subprocess
-        self.assertEqual(subprocess.run(["bash", "-n", str(HERE / "eav139_order3.sbatch")]).returncode, 0)
+        filled = self.SRC.replace("__ROOT__", "/pscratch/sd/j/josephrb/eav139-order3-20261213")
+        self.assertNotIn("__", "".join(ln for ln in filled.splitlines() if not ln.startswith("#") or ln.startswith("#SBATCH")))
+        self.assertEqual(subprocess.run(["bash", "-n"], input=filled.encode()).returncode, 0)
+
+    def test_the_job_name_is_seen_by_the_eav139_fence(self):
+        self.assertIn("\n#SBATCH -J eav139_order3\n", self.SRC)
+        self.assertIn("\n#SBATCH -o __ROOT__/logs/order3-%j.out\n", self.SRC)
+        self.assertIn("\nNEW=__ROOT__\n", self.SRC)
 
     def test_macro_pins_are_the_git_blobs(self):
         import re
