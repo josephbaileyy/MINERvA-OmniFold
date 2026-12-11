@@ -1108,14 +1108,19 @@ OOFVC_CLAIMS = (
                    and "This is an approximation to MINERvA's truth-overflow handling." in d["decl"]
                    and "- (i) νμ CC rows whose true muon is outside the grid stay in the background, as an approximation "
                    "(OOFVC ruling 3);" in ptmc()["decl"])),
-    # Sec. 6 (Conclusions, 2026-12-07) keeps the claim without naming the test: the cause is not identified. The one
-    # tested cause, the reclassification, leaves the OmniFold distance unchanged (r_ER LITTLE CHANGE, controls pass).
-    ("OOFVC in Sec. 6: the 2D shape difference's cause not identified (r_ER LITTLE CHANGE: the tested reclassification "
-     "does not account for it)", "sec6_conclusions.tex",
+    # Sec. 6 (Conclusions, 2026-12-07) kept the claim without naming the test: "whose cause we have not identified".
+    # Q3 (note-exec, 2026-12-09, a draft for director-note): Sec. 5.1 now says the shape difference "depends partly on
+    # the unfolding method" (sec:results-benchmarks), so Sec. 6 says that. The record: ten-iteration IBU differs from
+    # our result beyond the paired bootstrap (c2c1-T above c2c1-q95) and is closer to Ref. [7] (D_IBU_0 < D_ER_0),
+    # while the tested reclassification leaves our distance unchanged (r_ER LITTLE CHANGE, controls pass), so "partly".
+    ("OOFVC in Sec. 6: the 2D shape difference depends partly on the unfolding method (IBU differs beyond the bootstrap "
+     "and is closer, c2c1-T > c2c1-q95 and D_IBU_0 < D_ER_0; r_ER LITTLE CHANGE: the reclassification does not account "
+     "for it)", "sec6_conclusions.tex",
      "A separate unfolding of the two muon momenta alone reproduces the integrated cross section of Ruterbories "
-     "et al.~\\cite{MINERvA:2021owq} to about $1\\%$, with a correlated shape difference whose cause we have not "
-     "identified.",
-     lambda d, s: d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d)),
+     "et al.~\\cite{MINERvA:2021owq} to about $1\\%$, with a correlated shape difference that depends partly on the "
+     "unfolding method.",
+     lambda d, s: (d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d) and _s5r_oofvc_closer(d, s)
+                   and float(_fv(s, "c2c1-T")) > float(_fv(s, "c2c1-q95")))),
 )
 
 
@@ -4095,7 +4100,8 @@ S6_2D_OPEN = ("\\phantomsection \\label{sec:multidimensional-limitations}\\label
               "\\label{sec:execsummary-limitations} Unbinned unfolding does not by itself overcome the information limits of "
               "the measured inputs: agreement in the total rate, the quadrant sums, and the marginal projections did not show "
               "that the unfolding recovers a signal injected into the joint cells of the simulated truth.")
-S6_2D_PREV = ("The sixteen-cell estimates retain part of the starting distribution (Sec.~\\ref{sec:fived16-prr}), and they "
+S6_2D_PREV = ("The sixteen-cell estimates retain part of the starting distribution in the GiBUU hybrid and $q_3$ tilt tests "
+              "(Sec.~\\ref{sec:fived16-prr}), and they "
               "differ from binned iterative Bayesian unfolding on the same inputs by more than their shared variations "
               "explain (Sec.~\\ref{sec:fived16-ibu}).")
 S6_2D_NEXT = None  # the paragraph's last sentence since the Sec. 6 trim
@@ -5774,9 +5780,9 @@ def _s5r_rho_nearly(s: dict[str, str]) -> bool:
 
 
 def _s5r_shared(s: dict[str, str]) -> bool:
-    """The two results share data and flux: the statement Fig. muon-projections' caption and the records' comparison
+    """The two results share data and much of the flux model: the statement Fig. muon-projections' caption and the records' comparison
     statistics make (text consistency; no number)."""
-    return ("The two results share data and flux.}" in s["sec5_xsec.tex"]
+    return ("The two results share data and much of the flux model.}" in s["sec5_xsec.tex"]
             and "the cross-covariance from the shared data and systematics is unavailable" in text("records_noteapp_statmethods.tex", s))
 
 
@@ -5947,9 +5953,9 @@ S5R_CLAIMS = (
     ("S5R-29 Sec. 5.1: the shapes agree only if the results are nearly independent (PR #1879 run.txt: shape JOINT N "
      "[0, 0.084], below 0.1 and below rho*)",
      "The shapes agree only if the results are nearly independent:", _s5r_rho_nearly),
-    ("S5R-30 Sec. 5.1: the two results share data and flux, so they are not independent (Fig. muon-projections caption; "
+    ("S5R-30 Sec. 5.1: the two results share data and much of the flux model, so they are not independent (Fig. muon-projections caption; "
      "records comparison statistics)",
-     "The two results share data and flux, so they are not independent.", _s5r_shared),
+     "The two results share data and much of the flux model, so they are not independent.", _s5r_shared),
     ("S5R-27 Sec. 5.3: all three miss R08 and R14, and only those, by more than twice the per-cell uncertainty (R7-S1b)",
      "and the prior all miss R08 and R14 by more than twice the per-cell uncertainty, used here as a scale rather than a "
      "test.", lambda s: _r7_twice()),
@@ -6941,7 +6947,7 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S5b", s6, "The GiBUU hybrid result points to this transfer.", "The GiBUU hybrid result does not point to this transfer."),
             ("S5b", s6, "transfers weights learned on selected events to missed events", "transfers weights learned on missed events to selected events"),
             ("GONE", s6, "In the five-axis $W$ injection test,", "Adding an observable need not add detector information. In the five-axis $W$ injection test,"),
-            ("GONE", "sec5_xsec.tex", "The two results share data and flux.}", "The two results share data and flux, so the comparison is descriptive.}"),
+            ("GONE", "sec5_xsec.tex", "The two results share data and much of the flux model.}", "The two results share data and much of the flux model, so the comparison is descriptive.}"),
             ("S1c", "sec3_strategy.tex", "The covariance gives no calibrated significance for generator comparisons. The comparison is",
              "The covariance gives calibrated significance for generator comparisons. The comparison is"),
             ("S3c", "records_r12_sec4.tex", "consistent with those two mechanisms, but they do not prove them.", "consistent with those two mechanisms, which they prove."),
@@ -7371,7 +7377,7 @@ def self_test() -> int:
                              "per bin with the same metric, $V_{\\mathrm{pub}}$. Ten-iteration IBU gives 0.54 per bin. MINERvA's released"),
                             ("records_r13_sec5.tex", "instead subtracts these events as background.", "instead subtracts these events as signal."),
                             ("records_r13_sec5.tex", "Our production convention instead subtracts", "Our production convention instead keeps"),
-                            ("sec6_conclusions.tex", "whose cause we have not identified.", "whose cause we have identified."),
+                            ("sec6_conclusions.tex", "that depends partly on the unfolding method.", "that depends on the unfolding method."),
                             ("records_r13_sec5.tex", "This reclassification therefore does not account for the 2D shape",
                              "The signal convention of MINERvA's released comparison code therefore does not account for the 2D shape")):
         t = text(f, base)
