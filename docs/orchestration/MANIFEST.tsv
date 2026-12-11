@@ -10287,6 +10287,10 @@ docs/orchestration/state/gpu-timing-20261023/tools/sbatch_c1_freq.sh	tracked	MAC
 docs/orchestration/state/gpu-timing-20261023/tools/sbatch_timing_packed.sh	tracked	MACHINE	state-artifact	gpu-timing-20261023		generated		exact-path-only	yes
 docs/orchestration/state/gpu-timing-20261023/tools/tasks-c1.tsv	tracked	MACHINE	state-artifact	gpu-timing-20261023		generated		exact-path-only	yes
 docs/orchestration/state/gpu-timing-20261023/tools/tasks.tsv	tracked	MACHINE	state-artifact	gpu-timing-20261023		generated		exact-path-only	yes
+docs/orchestration/state/hpss-allocation-request-20261211/DRAFT-NERSC-HPSS-REQUEST.md	tracked	MACHINE	state-artifact	hpss-allocation-request-20261211		generated		exact-path-only	yes
+docs/orchestration/state/hpss-allocation-request-20261211/SOURCES.md	tracked	MACHINE	state-artifact	hpss-allocation-request-20261211		generated		exact-path-only	yes
+docs/orchestration/state/hpss-allocation-request-20261211/sizes.py	tracked	MACHINE	state-artifact	hpss-allocation-request-20261211		generated		exact-path-only	yes
+docs/orchestration/state/hpss-allocation-request-20261211/sizes.txt	tracked	MACHINE	state-artifact	hpss-allocation-request-20261211		generated		exact-path-only	yes
 docs/orchestration/state/hpss-footprint-and-dedup-20260813.json	tracked	MACHINE	state-artifact		20260813	generated		exact-path-only	yes
 docs/orchestration/state/hpss-protect-p3f-complete-56692312.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/hrowindex4d-readback-20260816.out	tracked	MACHINE	state-artifact		20260816	generated		exact-path-only	yes
