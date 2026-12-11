@@ -38582,6 +38582,10 @@ docs/orchestration/state/v2-20261130/eavail139/binding2/reads/mat-read-4/SHA256S
 docs/orchestration/state/v2-20261130/eavail139/binding2/reads/mat-read-4/prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/reads/mat-read-4/report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/reads/mat-read-4/run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/reads/release-read-1/SHA256SUMS-packet.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/reads/release-read-1/prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/reads/release-read-1/report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/reads/release-read-1/run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/realchain_b2.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/realchain_b2.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/a2-final-20261210/PROVENANCE.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
