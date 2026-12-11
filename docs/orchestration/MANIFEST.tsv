@@ -39444,6 +39444,7 @@ docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/release-fetch-2
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/release-fetch-20261211T102940Z/sacct-steps.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/release-fetch-20261211T102940Z/start_utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/release-fetch-20261211T102940Z/tar.err	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/release-ledger.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/release-mutants-20261211/README.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/release-mutants-20261211/subset.py.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/release-mutants-20261211/subset1-make.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
