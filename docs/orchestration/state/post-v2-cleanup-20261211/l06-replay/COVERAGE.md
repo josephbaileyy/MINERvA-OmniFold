@@ -138,6 +138,10 @@ mutants is killed. Applied to copy's old spec at #2056's head, it reproduces the
 gates and refuses the same 17 new lines. The local `second-reader` case is COMPLETE. The VM receipt (`receipts/vm-verify-117e8dd4.txt`, vm_campaign l06-verify-4947, kit
 `57be47ce`) shows toy OK and 12/12 MET, ALL-CASES PASS. Totals are C 15, S 49 + 2 NEG, the same as at `cdbd7fb3`. LR's ll5d-rerun mode will change this login again: re-pin at its merge M with the same tool.
 
+## #2056 merged (M edee0c28): binding all-cases for every spec
+
+#2056 merged as `edee0c28745873af76a433ecb458b50cd41e8cc9`. `repin_spec.py` prints UNCHANGED for all four specs at that M (copy 6b970879, verify 4947dca3, refree, ll5d-part), so the pre-merge classes stand. The VM receipt (`receipts/vm-merge-edee0c28.txt`, vm_campaign l06-copy-merge-edee, kit `f5a3b3c5`, 608 s, rc 0) shows toy OK and every package at M: ALL-CASES PASS, 42/42 MET. Totals are copy C 17 + 1 NEG, S 34; ll5d C 19 + 1 NEG, L 4, S 25; refree C 14 + 1 NEG, L 2, S 23; verify C 15, S 49 + 2 NEG. No gate is uncovered. This is the binding L06 verdict for ibu-chi's HPSS launch at that M.
+
 ## Read 9 (ens-build, 1121e7ab): how the kit closes B1, B3, M4, M5
 
 - **B1, a replay over a tree that is not M's.**

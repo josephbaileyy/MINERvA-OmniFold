@@ -1,0 +1,80 @@
+start=2026-12-11T17:38:09Z host=omnifold-hub sha=f5a3b3c52ac2f7ce9d122593fd2ca5168f06bca5
+HOST bash=5.2.15(1)-release awk=GNU Awk 5.2.1, API 3.2, PMA Avon 8-g1, (GNU MPFR 4.2.0, GNU MP 6.2.1) | /usr/bin/awk
+HOST python=/home/agent/venv-parity/bin/python3 Python 3.12.16 git=git version 2.39.5
+HOST kit_head=f5a3b3c52ac2f7ce9d122593fd2ca5168f06bca5 dirty=0
+
+OK
+
+toy rc=0
+fetch rc=0 (before refree at edee0c28745873af76a433ecb458b50cd41e8cc9)
+refree rc=0
+HEADS advertised=239 sha256=1523211f59e034e8e139e69da7418fd7542e3dc7f29bed89c42e2d20e05f09a8 (one snapshot for every case)
+SUMMARY refree-leg-20261210 sha=edee0c28745873af76a433ecb458b50cd41e8cc9
+CASE smoke              MET  expect COMPLETE             got COMPLETE             27.0s
+CASE submit             MET  expect COMPLETE             got COMPLETE             27.5s
+CASE preflight-real     MET  expect STOPPED-LIVE@L145    got STOPPED-LIVE@L145    17.2s
+CASE plant-bound-blob   MET  expect FAIL@L126            got FAIL@L126            11.9s
+CASE plant-queue        MET  expect FAIL@L59             got FAIL@L59             0.1s
+CASE plant-pw-exists    MET  expect FAIL@L55             got FAIL@L55             0.0s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             13.7s
+CASE plant-bad-mode     MET  expect FAIL@L49             got FAIL@L49             0.0s
+ALL-CASES PASS
+fetch rc=0 (before ll5d-part at edee0c28745873af76a433ecb458b50cd41e8cc9)
+ll5d-part rc=0
+HEADS advertised=239 sha256=1523211f59e034e8e139e69da7418fd7542e3dc7f29bed89c42e2d20e05f09a8 (one snapshot for every case)
+SUMMARY ll5d-pilot-part-20261210 sha=edee0c28745873af76a433ecb458b50cd41e8cc9
+CASE smoke              MET  expect COMPLETE             got COMPLETE             53.6s
+CASE submit             MET  expect COMPLETE             got COMPLETE             46.8s
+CASE preflight-real     MET  expect STOPPED-LIVE@L189    got STOPPED-LIVE@L189    44.2s
+CASE plant-bound-blob   MET  expect FAIL@L154            got FAIL@L154            10.6s
+CASE plant-table-drift  MET  expect FAIL@L154            got FAIL@L154            10.6s
+CASE plant-queue        MET  expect FAIL@L61             got FAIL@L61             0.1s
+CASE plant-sealed-exists MET  expect FAIL@L56             got FAIL@L56             0.0s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             44.5s
+CASE plant-bad-mode     MET  expect FAIL@L48             got FAIL@L48             0.0s
+ALL-CASES PASS
+fetch rc=0 (before verify at edee0c28745873af76a433ecb458b50cd41e8cc9)
+verify rc=0
+HEADS advertised=239 sha256=1523211f59e034e8e139e69da7418fd7542e3dc7f29bed89c42e2d20e05f09a8 (one snapshot for every case)
+SUMMARY verify-arrays-20261211 sha=edee0c28745873af76a433ecb458b50cd41e8cc9
+CASE verify             MET  expect COMPLETE             got COMPLETE             12.4s
+CASE second-reader      MET  expect COMPLETE             got COMPLETE             11.8s
+CASE locked-pw          MET  expect COMPLETE             got COMPLETE             13.0s
+CASE plant-slurm-env    MET  expect FAIL@L99             got FAIL@L99             0.0s
+CASE plant-debug-pw     MET  expect FAIL@L104            got FAIL@L104            0.0s
+CASE plant-unended      MET  expect FAIL@L153            got FAIL@L153            0.2s
+CASE plant-unsupported-class MET  expect FAIL@L94             got FAIL@L94             0.0s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             12.7s
+CASE plant-bad-usage    MET  expect FAIL@L85             got FAIL@L85             0.0s
+CASE plant-record-not-held MET  expect FAIL@L310            got FAIL@L310            11.3s
+CASE plant-sbatch-cluster-routed MET  expect FAIL@L320            got FAIL@L320            10.6s
+CASE plant-sbatch-not-an-id MET  expect FAIL@L322            got FAIL@L322            10.9s
+ALL-CASES PASS
+fetch rc=0 (before copy at edee0c28745873af76a433ecb458b50cd41e8cc9)
+copy rc=0
+HEADS advertised=240 sha256=cae10a4936179f8e7ff9598eb50f1ce0f341533cc3a2f504873d16d2657db581 (one snapshot for every case)
+SUMMARY copy-20261209 sha=edee0c28745873af76a433ecb458b50cd41e8cc9
+CASE list               MET  expect COMPLETE             got COMPLETE             11.3s
+CASE copy               MET  expect COMPLETE             got COMPLETE             11.7s
+CASE hpss               MET  expect COMPLETE             got COMPLETE             12.2s
+CASE plant-bound-blob   MET  expect FAIL@L165            got FAIL@L165            12.8s
+CASE plant-wrong-list-sha MET  expect FAIL@L119            got FAIL@L119            0.0s
+CASE plant-bad-class    MET  expect FAIL@L95             got FAIL@L95             0.0s
+CASE plant-no-class-row MET  expect FAIL@L166            got FAIL@L166            12.9s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             13.5s
+CASE plant-bad-mode     MET  expect FAIL@L92             got FAIL@L92             0.0s
+CASE plant-copy-argc    MET  expect FAIL@L90             got FAIL@L90             0.0s
+CASE plant-hpss-argc    MET  expect FAIL@L91             got FAIL@L91             0.0s
+CASE plant-list-argc    MET  expect FAIL@L89             got FAIL@L89             0.0s
+CASE plant-slurm-var    MET  expect FAIL@L99             got FAIL@L99             0.0s
+ALL-CASES PASS
+cov rc=0
+- copy-20261209: C COVERED=17, C COVERED-NEG=1, S COVERED=34
+- ll5d-pilot-part-20261210: C COVERED=19, C COVERED-NEG=1, L LIVE=4, S COVERED=25
+- refree-leg-20261210: C COVERED=14, C COVERED-NEG=1, L LIVE=2, S COVERED=23
+- verify-arrays-20261211: C COVERED=15, S COVERED=49, S COVERED-NEG=2
+| package | gate | class | status | gate text | cases that ran it |
+| copy-20261209 | L92 | C | COVERED-NEG | `*) echo "STOP mode must be list, copy or hpss"; exit 2 ;;` | plant-bad-mode |
+| ll5d-pilot-part-20261210 | L48 | C | COVERED-NEG | `*) echo "STOP mode must be submit or smoke"; exit 2 ;;` | plant-bad-mode |
+| refree-leg-20261210 | L49 | C | COVERED-NEG | `*) echo "STOP mode must be submit or smoke"; exit 2 ;;` | plant-bad-mode |
+end=2026-12-11T17:48:17Z secs=608 rc=0
