@@ -6,7 +6,9 @@
 #      login made, directly inside the PW);
 #   2. the PW is production: not ensemble-debug-*, no ENS-DEBUG-PW.json;
 #   3. the clone VDIR/deploy/wrapper is clean at M' and its bound blobs match VDIR/bound.sha256;
-#   4. no inherited interpreter variable (PYTHON*) reaches python; python3 is root_6_28's, 3.11, and imports numpy.
+#   4. no inherited interpreter variable (PYTHON*) reaches python; python3 is root_6_28's and 3.11 (probed with -S, no
+#      imports: numpy is first imported by the guard, under its hook and after its census).
+#   (the job cds into VDIR before any python runs)
 # Then verify_guard.py from the clone, which confines every write to VDIR/out and checks the PW's census
 # (verify_guard.py's docstring). No analysis setup script runs: the verifier needs numpy only. Writes only under VDIR.
 PW=$1; M=$2; CLS=$3; VDIR=$4
@@ -32,10 +34,10 @@ echo "clone head=$h porcelain=[$st]"
 [ "$h" = "$M" ] && [ -z "$st" ] || stop "the clone is not clean at M'"
 (cd "$W" && sha256sum -c --quiet "$VDIR/bound.sha256") || stop "bound blobs differ"
 cd "$VDIR" || stop "cd $VDIR"           # before any python runs
-v=$("$PY" -I -B -c 'import sys, numpy; print("%d.%d %s" % (sys.version_info[0], sys.version_info[1], numpy.__version__))') \
-  || stop "python or numpy failed"
+v=$("$PY" -I -B -S -c 'import sys; print("%d.%d" % sys.version_info[:2])') \
+  || stop "python failed"
 echo "python $PY: $v"
-[[ $v == "3.11 "* ]] || stop "python is not 3.11"
+[ "$v" = 3.11 ] || stop "python is not 3.11"
 "$PY" -I -B "$W/$PKG/verify_guard.py" --pw "$PW" --class "$CLS" --vdir "$VDIR"
 rc=$?
 echo "guard rc=$rc end=$(date -u +%FT%TZ)"

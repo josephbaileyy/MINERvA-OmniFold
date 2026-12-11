@@ -7,14 +7,16 @@ runs both, on NERSC, against one production PW. It writes only into a new `<PW>/
 
 The director ruled the vehicle on 2026-12-11 (option 1), with three conditions, each met below:
 
-- **(a) Class-generic.** The class is an argument (`--class`) at every layer: connect, login, job and guard. A
-  second §7 class needs only its own class-manifest hook, never a copy of these scripts. Today
-  `class_manifest_arrays_a.py` accepts `universes` only, so a second class first extends that hook (an arrays-a
-  change, re-pinned here by `fill_verify_pins.py`).
+- **(a) Class-generic.** The class is an argument at every layer: positional in connect, login and job, and
+  `--class` in the guard. A second §7 class needs only its own class-manifest hook, never a copy of these scripts.
+  Today `class_manifest_arrays_a.py` accepts `universes` only. A second class first extends that hook (an arrays-a
+  change, re-pinned here by `fill_verify_pins.py`) and then the login's one-line `SUPPORTED` list. Until then the
+  login refuses the class before any sbatch.
 - **(b) Account.** One GPU node, explained in the next section.
 - **(c) Write confinement.** All writes stay inside `<PW>/verify-<UTC>/`, and nothing in the PW outside it changes:
   see "Write confinement" below. eav139's tests plant a write attempt for each kind of write and check that the guard
-  refuses it.
+  refuses it. A native-style write (a subprocess, or `os.open` with `O_WRONLY`) on a locked product must fail with
+  EACCES.
 
 ## Account
 
@@ -65,11 +67,18 @@ After any edit:
 The guard's docstring is the full specification. In short:
 
 1. **Refusals.** The guard refuses a debug PW, a PW or VDIR given as a symlink, a VDIR that is not `verify-<UTC>`
-   directly inside the PW, and an existing `out/`. It closes every inherited descriptor above 2.
-2. **Census.** It takes a census of the PW: the root and every entry except VDIR, read with `lstat`. Each row holds
+   directly inside the PW, and an existing `out/`. It closes every inherited descriptor above 2 (from the kernel's
+   own fd list).
+2. **Write lock** (the director's ruling, 2026-12-11). It clears every write bit on the PW root and on every entry
+   below it, except VDIR, which it never enters, and symlinks, which chmod would follow. Ordinary permission bits
+   then refuse open-for-write, unlink, rename and create, even from native code and for the owner (EACCES). The job
+   never restores the bits: the products stay read-only as deliverables. `guard.json` records how many entries
+   changed (`write_lock_changed`). On a PW an earlier verification locked, the login reopens the root alone
+   (`chmod u+w`) for its one `mkdir` of the new VDIR, then relocks it at once. Nothing below the root is touched.
+3. **Census.** It takes a census of the PW: the root and every entry except VDIR, read with `lstat`. Each row holds
    type, size, mtime, **ctime**, inode, mode, uid, gid and link count. A scan error is fatal. ctime cannot be set from
    user space, so any write, chmod, link or xattr change to an entry shows, even if mtime is restored.
-3. **Hook.** It installs `sys.addaudithook` before the callees, or numpy, are imported. A write is allowed only when
+4. **Hook.** It installs `sys.addaudithook` before the callees, or numpy, are imported. A write is allowed only when
    the path is absolute and its directory entry is at or under `VDIR/out`. The entry is the resolved parent plus the
    final name, so a symlink is judged as itself, not by its target. A write-mode open of a symlink, or of a file with
    more than one link, is refused. The covered events are `open` and `os.open` (any write mode or flag), `remove`,
@@ -80,11 +89,11 @@ The guard's docstring is the full specification. In short:
    - process launch (the verifier's `ensemble_common` calls reach no `subprocess`; checked on its call graph);
    - `ctypes` once the callees are loaded. numpy's import calls `ctypes.dlopen(None)`; ctypes events during the import
      are allowed and listed in `guard.json` (`load_events_allowed`).
-4. **Callees.** The guard makes `out/` and runs class_manifest. It then hashes `out/class-manifest.tsv` and
+5. **Callees.** The guard makes `out/` and runs class_manifest. It then hashes `out/class-manifest.tsv` and
    `out/class-repeats.tsv` itself and builds the verifier argv from those fixed names. class_manifest's printed JSON
    line and command must match it exactly. Then it runs the verifier. A callee exception, `SystemExit` included, is
    recorded as a refusal, and the guard still takes the second census.
-5. **Record.** It takes the census again and writes `out/guard.json` (exclusive). Only then does it print the verdict
+6. **Record.** It takes the census again and writes `out/guard.json` (exclusive). Only then does it print the verdict
    line.
 
 Exit: **0** both callees returned 0, nothing was blocked, the census is unchanged, and `guard.json` was written;
@@ -93,29 +102,31 @@ verifier reported INCOMPLETE or FAIL; **4** a refused event was attempted and bl
 could not complete. When several apply, the highest wins. Outputs: `out/class-manifest.tsv`, `out/class-repeats.tsv`,
 `out/class-verify.json` and `out/guard.json`.
 
-**Limits.** This is confinement inside a cooperating process, not an OS sandbox. The callees are this repo's own
-reviewed code, and the hook turns any write attempt they make into evidence and a refusal. The hook cannot see:
+**Limits.** Three layers stand between the job and the products:
+- **The write lock** (OS permission bits). It holds for native code, subprocesses and anything else that runs as
+  this user.
+- **The hook.** It turns a Python-level write attempt anywhere outside `VDIR/out` into evidence and a refusal. It
+  cannot see `os.mkfifo` and `os.mknod` (CPython 3.11 does not audit them), or C code writing through `write(2)`.
+- **The census.** Any change to the PW (ctime included) is exit 5.
 
-- `os.mkfifo` and `os.mknod`, which CPython 3.11 does not audit;
-- C code that writes through `write(2)` or a descriptor opened before the hook. None is inherited: descriptors above
-  2 are closed.
-
-The census is the backstop for every such route. Anything created, deleted, renamed, resized, rewritten, re-moded or
-relinked in the PW changes a row (ctime included), and the result is exit 5. A write outside the PW and outside VDIR
-by unaudited C code is not covered by either check. Neither callee contains such code, and an OS-level read-only
-view (Landlock, or a read-only bind mount) is not available to a batch job here without new tooling. The job's numpy
-version probe (`sbatch_verify.sh`) runs before the guard's first census, from inside VDIR, and only imports numpy.
+The remaining residual (the director, 2026-12-11) is **a native write outside both the PW and VDIR**. Neither the
+lock nor the census covers it, and the hook covers it only at the Python level. Neither callee contains native write
+code. The census is taken after the lock, so its ctime baseline includes the lock's own chmods. The job's version
+probe (`sbatch_verify.sh`) runs with `-S` and imports nothing, from inside VDIR, before the guard.
 
 ## Gates before the one sbatch (`login_verify.sh`)
 
-1. The arguments are checked. `ENS_DRY_RUN`, Slurm input variables, `SLURM_CLUSTERS` and `SLURM_CONF` must be
-   absent. `GIT_*` variables are unset before the clone.
+1. The arguments are checked, and the class must be in the login's `SUPPORTED` list. `ENS_DRY_RUN`, Slurm input
+   variables, `SLURM_CLUSTERS`, `SLURM_CONF` and `SLURM_CONF_SERVER` must be absent. `GIT_*` variables are unset,
+   and the clone runs with no system or user git config and no hooks.
 2. The PW is `$P/ensemble-arraysa-<class>-<UTC>`: a real directory, not a debug PW. Its `first`, `main` and
-   `repeat` jobs (three distinct ids, from plain `*.jobid` files) have **all ended** in sacct. Every row must belong
-   to one of the three ids and carry that job's name (`ensarra_{first,main,rep}_<tag>`). Each id must have rows, no
-   row may be a pending range, and main and repeat must show the same task indexes.
+   `repeat` jobs (three distinct ids, from plain single-link `*.jobid` files) have **all ended** in sacct. Every row
+   must belong to one of the three ids, carry that job's name (`ensarra_{first,main,rep}_<tag>`) and be ended. No
+   row may be a pending range. `first` must be exactly one bare row. main and repeat must each show exactly one row
+   per task 0..n_tasks−1, with n_tasks taken from the PW's own `preflight/preflight.json` (a PASS).
 3. No `ensvrfy*` job is queued, and no `cov2d*` job is unended.
-4. The new `VDIR=<PW>/verify-<UTC>` is made exclusively. From here on, every write is under it.
+4. The new `VDIR=<PW>/verify-<UTC>` is made exclusively, mode 0700. From here on, every write is under it (on a
+   locked PW, the root's reopen-and-relock above is the one exception).
 5. A fresh clone at M' goes into `VDIR/deploy/wrapper`. It must be clean, and `sha256sum -c` of the BOUND block must
    pass.
 6. iris: 0.5 node-h must be at most half the m3246_g balance. pscratch headroom must be at least 4 GiB.
@@ -157,15 +168,41 @@ Fixed in this package:
   entries listed.
 
 Inherited from arrays-a unchanged (that launcher passed six reads and ran in production). Listed for the director:
-- **The GO tuple.** The launcher binds its own sha256 and the cov2d token, not the M', class or PW arguments. The
-  operator copies those from the GO verbatim, as with arrays-a.
-- **Fetch time-of-check to time-of-use.** `plain()` checks a path, then `sha256sum` and `cat` open it again. VDIR is
-  written only by this package's own job, which has ended by fetch time.
+- **The GO tuple.** The launcher binds its own sha256 and the cov2d token, not its other arguments. The operator
+  copies the mode, M', class and PW (verify) or the mode, PW and **VDIR** (fetch) from the GO verbatim, as with
+  arrays-a.
+- **Fetch time-of-check to time-of-use.** `plain()` checks a path, then `sha256sum` and `cat` open it again. The fetch
+  itself does not refuse a running job. Only the login (before the job) and the job write in VDIR, so the race
+  exists only if a fetch runs while the job runs. The operator fetches only after cov2d reports the job ENDED.
 - **Blinding of record-driven paths.** class_manifest opens table and plan paths named by the PW's own records
   without a runtime `.tape` check. Those records were written by the bound arrays-a code at M. A runtime check is an
   arrays-a change.
-- **Concurrent invocations.** Two concurrent invocations are excluded by the queue gate (no `ensvrfy*` job) and by
-  cov2d's one-connect-per-token window, not by a unique run id.
+- **Concurrent invocations.** The queue gate (no `ensvrfy*` job) is check-then-act, and the launcher checks the
+  window token without consuming it. Serialization is external: cov2d holds one window per GO, for one connect.
+  Likewise an `sbatch` interrupted after the controller accepted the job but before its id came back leaves only a
+  name-based cancel. cov2d's status check after the window is the backstop.
+
+## Read 2 (codex-school gpt-6.2-sol, medium, at e1d085fc): NOT GO-READY. Dispositions
+
+Fixed:
+- the guard: `..` components refused; symlink and multi-link leaves refused for chmod, chown, utime and truncate
+  too; every inherited fd closed (kernel list); the loading window narrowed to exactly `ctypes.dlopen(None)`; hook
+  registration proved by a sentinel event; a scandir/lstat census that fails closed (os.walk could misfile an
+  entry); the second census in a `finally`; a non-object JSON line handled; exit precedence recomputed after the
+  `guard.json` write (a blocked open is 4); a failed first census is 5; byte-safe row digests; python and numpy
+  versions recorded;
+- the login: n_tasks-exact sacct gate (6 planted cases), one bare first row, single-link jobid files,
+  `SLURM_CONF_SERVER` refused, VDIR 0700, git config and hooks isolated, unsupported classes refused before sbatch;
+- the job: the version probe with `-S` and no imports;
+- the fetch: row `printf` failures counted, `%q` paths;
+- the pins: CR check, hash and compare on one read per file.
+
+Ruled by the director (2026-12-11): OS-level confinement is hook plus census **plus the write lock** (above). The
+residual is a native write outside both the PW and VDIR.
+
+Still open, with reasons: the hash-and-scan in the launcher reads each bound file twice (inherited, laptop-local
+checkout); `Features=gpu` is not asserted at read-back, because no committed receipt shows the field's form (the
+job's `-C gpu` is in the bound argv, and `TresPerNode=gres/gpu:4` is asserted).
 
 ## Tests
 
