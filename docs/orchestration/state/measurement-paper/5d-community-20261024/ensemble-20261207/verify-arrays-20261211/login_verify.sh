@@ -51,9 +51,13 @@ cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); not
   [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"
   echo "$msg"
 }
-relock_pending() {   # a PW root reopened for the mkdir is relocked on EVERY way out (read 3)
+wbits() {   # wbits <path>: its write bits (octal mode & 0222), from the mode itself, not from access(2)
+  local m; m=$(stat -c %a -- "$1") && [[ $m =~ ^[0-7]+$ ]] || return 1
+  echo $(( 8#$m & 8#222 ))
+}
+relock_pending() {   # a PW root reopened for the mkdir is relocked on EVERY way out (reads 3, 4)
   [ -n "$RELOCK" ] || return 0
-  if chmod a-w "$PW"; then RELOCK=; echo "PW root relocked"
+  if chmod a-w "$PW" && [ "$(wbits "$PW")" = 0 ]; then RELOCK=; echo "PW root relocked"
   else echo "WARNING the PW root $PW could not be relocked: run chmod a-w on it by hand"; fi
 }
 stop() {
@@ -145,15 +149,16 @@ TS=$(date -u +%Y%m%dT%H%M%SZ)
 VDIR=$PW/verify-$TS
 # A PW that an earlier verification locked (verify_guard.py's write lock: no write bits) gets its ROOT reopened for
 # this one mkdir only, then relocked at once; nothing below the root is touched (the director's ruling, 2026-12-11).
-if [ ! -w "$PW" ]; then
+wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+if [ "$wb" = 0 ]; then                      # locked by an earlier verification: no write bit at all
   RELOCK=1                                  # armed BEFORE the reopen: stop, the signal traps and EXIT all relock
   chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
-  echo "PW root reopened for the mkdir"
 fi
 mkdir -m 0700 "$VDIR"; mrc=$?
 if [ -n "$RELOCK" ]; then
   relock_pending
   [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  echo "PW root was reopened for the mkdir and is relocked"
 fi
 [ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
 mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
@@ -191,7 +196,7 @@ cat > "$VDIR/bound.sha256" <<'SUMS'
 1c3e0a596f91df467b9e82c1efe5e0d4c12f15d4507fb28a58eadd46fe8a56ed  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
 fc424e6225f57d105ddde8789967922b059368199438fe63121f9fedfdfeb7d4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
-2fc768c0c6634ef6aaea451ddef2ff21641c7c6e135456dc68a4aa0c14a78658  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+0b5925cfef50a9072334109543a6c53824a870329a9a3c8fbf31b3e18b5e2f8a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 SUMS
@@ -234,7 +239,17 @@ jobcheck() {   # arrays-a's jobcheck, non-array form, plus id/GPU/held: <job id>
   [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
   [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
   [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
-  # the same ONE record (read 3): its own id, the GPU request, and still held
+  # the same ONE record (read 3): its own id, the GPU request, and still held; each key exactly once (read 4: a
+  # free-text field such as Comment cannot supply a token)
+  local key
+  # No free-text field may be present at all: this package never sets a comment, and a real committed record
+  # (ibub run 61924744) carries none when unset (read 5). The remaining fields are this package's own names and paths.
+  for key in Comment AdminComment SystemComment; do
+    [[ $kv != *" $key="* ]] || stop "job $1's record carries a $key field"
+  done
+  for key in JobId TresPerNode JobState Reason JobName Account QOS TimeLimit NumNodes; do
+    [ "$(grep -o " $key=" <<< "$kv" | wc -l)" -eq 1 ] || stop "job $1's record shows ' $key=' not exactly once"
+  done
   [[ $kv == *" JobId=$1 "* ]] || stop "the record read back is not job $1"
   [[ $kv == *" TresPerNode=gres/gpu:4 "* ]] || stop "job $1 does not ask for gres/gpu:4"
   [[ $kv == *" JobState=PENDING "* && $kv =~ \ Reason=Job(Held|HeldUser)\  ]] || stop "job $1 is not held"
@@ -243,7 +258,7 @@ NAMES=("${J}_$TAG")
 [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
 vj=$(sbatch --parsable --hold "${SB[@]}" -q debug -t "$TL" -J "${J}_$TAG" -o "$VDIR/job-%j.out" \
      "$JOB" "$PW" "$M" "$CLS" "$VDIR") || stop "sbatch verify"
-[[ $vj =~ ^[0-9]+$ ]] || stop "sbatch verify printed [$vj], not a bare job id: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>"
+[[ $vj =~ ^[0-9]+$ ]] || { [[ $vj =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]] && NAMES=(); stop "sbatch verify printed [$vj], not a bare job id: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>"; }
 JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
 jobcheck "$vj" debug "$TL" "${J}_$TAG"
 scontrol release "$vj" || stop "release $vj"

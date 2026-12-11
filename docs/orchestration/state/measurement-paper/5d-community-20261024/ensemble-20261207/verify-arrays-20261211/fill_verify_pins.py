@@ -91,6 +91,10 @@ def main(argv: list[str]) -> int:
         return 1
     login_old, conn_old = raw[LOGIN].decode(), raw[CONNECT].decode()
     bound = bound_bytes()
+    crlf_bound = [f for f, b in bound.items() if b"\r" in b]
+    if crlf_bound:
+        print(f"fill_verify_pins: carriage returns in bound files {crlf_bound}: convert to LF first")
+        return 1
     login_new = filled_login(login_old, bound)
     login_sha = hashlib.sha256(login_new.encode()).hexdigest()
     fetch_sha = hashlib.sha256(raw[FETCH]).hexdigest()
@@ -105,7 +109,7 @@ def main(argv: list[str]) -> int:
         return 1 if drift else 0
     LOGIN.write_bytes(login_new.encode())
     CONNECT.write_bytes(conn_new.encode())
-    print(f"bound {len(bound_files())} files; login {login_sha}; fetch {fetch_sha}; "
+    print(f"bound {len(bound)} files; login {login_sha}; fetch {fetch_sha}; "
           f"launcher {hashlib.sha256(conn_new.encode()).hexdigest()}")
     return 0
 
