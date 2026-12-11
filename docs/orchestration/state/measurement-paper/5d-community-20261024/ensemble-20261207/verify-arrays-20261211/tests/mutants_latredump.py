@@ -11,7 +11,10 @@ Each mutant names a TARGET file and the suite that must kill it:
   SB-  sbatch_verify.sh (latredump)   tests/test_scripts_latredump.py
   CN-  connect_verify.sh (latredump)  tests/test_scripts_latredump.py
   FT-  fetch_verify.sh (latredump)    tests/test_scripts_latredump.py
-  CP-  copy-20261209 list/spec        copy-20261209/test_ensemble_copy.py
+The copy's latredump layout mutants (LR1-LR5) live in copy-20261209/mutants_ensemble_copy.py, whose mirror refills
+the copy package's pins after each mutation (a mutant here would be killed by the pins test alone).
+Z-control-<prefix> changes bytes of its target without changing behaviour: it must SURVIVE, or the run is INVALID
+(something in that suite pins the file's bytes, and every kill of that target would prove nothing).
 
 Every case runs in ONE `git archive <rev>` copy of the paths the suites need, never in the live tree. For each mutant
 the copy's target is replaced by the mutated text and its suite runs with -f (fail fast); the original bytes are
@@ -36,14 +39,12 @@ from pathlib import Path
 
 ENS = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207"
 PKG = ENS + "/verify-arrays-20261211"
-COPY = ENS + "/copy-20261209"
 PATHS = (ENS, "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207",
          "nd-unfolding/ensemble")
 SUITES = {   # suite -> (test file, cwd, timeout s)
     "hook": (PKG + "/tests/test_class_manifest_latredump.py", PKG, 120),
     "guard": (PKG + "/tests/test_verify_guard.py", PKG, 300),
     "scripts": (PKG + "/tests/test_scripts_latredump.py", PKG, 120),
-    "copy": (COPY + "/test_ensemble_copy.py", COPY, 300),
 }
 TARGETS = {   # prefix -> (file, suite)
     "H": (PKG + "/class_manifest_latredump.py", "hook"),
@@ -52,16 +53,24 @@ TARGETS = {   # prefix -> (file, suite)
     "SB": (PKG + "/sbatch_verify.sh", "scripts"),
     "CN": (PKG + "/connect_verify.sh", "scripts"),
     "FT": (PKG + "/fetch_verify.sh", "scripts"),
-    "CPL": (COPY + "/ensemble_copy_list.py", "copy"),
-    "CPS": (COPY + "/copy_spec.py", "copy"),
 }
 
 # (name, target prefix, old, new, expected count)
 M = []
 
 
-def mut(name, old, new, n=1):
-    M.append((name, name.split("-", 1)[0], old, new, n))
+def mut(name, old, new, n=1, target=None):
+    M.append((name, target or name.split("-", 1)[0], old, new, n))
+
+
+# --- controls: bytes change, behaviour does not ---------------------------------------------------------------------
+mut("Z-control-H", 'CLASS = "laterals"\n', 'CLASS = "laterals"  # control\n', target="H")
+mut("Z-control-G", "# class_manifest_latredump.CLASS\n", "# class_manifest_latredump.CLASS (control)\n", target="G")
+mut("Z-control-L", "  SRARGS=(latredump); JN=${J}_lat\n", "  SRARGS=(latredump); JN=${J}_lat  # control\n", target="L")
+mut("Z-control-SB", "  GARGS=(--mode latredump)\n", "  GARGS=(--mode latredump)  # control\n", target="SB")
+mut("Z-control-CN", "into a NEW verify-<UTC>/ of it)\n", "into a NEW verify-<UTC>/ of it) (control)\n", target="CN")
+mut("Z-control-FT", 'run-3 latredump PW name: $2"; exit 2; }\n', 'run-3 latredump PW name: $2"; exit 2; }  # control\n',
+    target="FT")
 
 
 # --- the hook ------------------------------------------------------------------------------------------------------
@@ -174,17 +183,6 @@ mut("CN-login-mode-verify", "bash -s $M latredump $CLS $PWN", "bash -s $M verify
 mut("CN-fetch-refuses-lat-pw", ' || "$PWN" = ensemble-latredump-20261210b ]]', " ]]")
 mut("FT-refuses-lat-pw", " || $2 = ensemble-latredump-20261210b ]]", " ]]")
 
-# --- the copy's latredump layout -----------------------------------------------------------------------------------
-mut("CPL-attempt-nested", 'ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/[A-Za-z0-9_+-]+")',
-    'ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/.+")')
-mut("CPL-attempt-any-pass", 'ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/[A-Za-z0-9_+-]+")',
-    'ATTEMPT_LATREDUMP = re.compile(r"[A-Za-z0-9_+-]+/[A-Za-z0-9_+-]+")')
-mut("CPL-latredump-uses-arrays-shape", 'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A, "latredump": ATTEMPT_LATREDUMP}',
-    'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A, "latredump": ATTEMPT_ARRAYS_A}')
-mut("CPL-latredump-not-pw-layout", 'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A, "latredump": ATTEMPT_LATREDUMP}',
-    'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A}')
-mut("CPS-latredump-no-skip-context", 'if out["layout"] in ("arrays-a", "latredump"):', 'if out["layout"] in ("arrays-a",):')
-
 EXPECTED_SURVIVORS: dict = {}
 
 
@@ -253,7 +251,7 @@ def main() -> int:
             if rc != 0:
                 print(f"STOP: the unmutated copy does not pass the {s} suite", file=sys.stderr)
                 return 2
-        rows, gaps = [], []
+        rows, gaps, invalid = [], [], []
         for name, t, old, new, k in todo:
             f, suite = TARGETS[t]
             path = root / f
@@ -264,7 +262,12 @@ def main() -> int:
             finally:
                 path.write_bytes(orig)
             killed = rc != 0
-            verdict = "KILLED" if killed else ("SURVIVED-EXPECTED" if name in EXPECTED_SURVIVORS else "SURVIVED")
+            if name.startswith("Z-control-"):
+                verdict = "INVALID" if killed else "CONTROL-SURVIVED"
+                if killed:
+                    invalid.append(name)
+            else:
+                verdict = "KILLED" if killed else ("SURVIVED-EXPECTED" if name in EXPECTED_SURVIVORS else "SURVIVED")
             if verdict == "SURVIVED":
                 gaps.append(name)
             note = EXPECTED_SURVIVORS.get(name, "") if not killed else first
@@ -277,11 +280,12 @@ def main() -> int:
                 print(f"STOP: the restored copy does not pass the {s} suite", file=sys.stderr)
                 return 2
         summary = (f"# rev {rev}; {len(rows)} mutants; killed {sum(chr(9) + 'KILLED' + chr(9) in r for r in rows)}; "
-                   f"expected survivors {sum('SURVIVED-EXPECTED' in r for r in rows)}; gaps {len(gaps)} {gaps}")
+                   f"expected survivors {sum('SURVIVED-EXPECTED' in r for r in rows)}; gaps {len(gaps)} {gaps}; "
+                   f"controls survived {sum('CONTROL-SURVIVED' in r for r in rows)}; invalid {len(invalid)} {invalid}")
         print(summary)
         if a.out:
             Path(a.out).write_text(summary + "\nname\tsuite\tverdict\trc\tseconds\tnote\n" + "\n".join(rows) + "\n")
-    return 1 if gaps else 0
+    return 2 if invalid else 1 if gaps else 0
 
 
 if __name__ == "__main__":
