@@ -1,0 +1,10 @@
+You are a second reader, final scoped closure. Read-only; everything is in this directory.
+read3-findings.md is a review with 3 open items. fix3.diff is the author's response:
+(1) read_pinned in files/.../class_manifest_latredump.py now walks descriptors from "/" (every component O_NOFOLLOW);
+(2) every descriptor close is attempted;
+(3) the disposition of the "reruns layout accepts latredump-shaped attempts" finding is kept PRE-EXISTING. Its evidence is baseline/ensemble_copy_list.e08ea6ad.py (the source before the change) and copy-list-delta.diff (the whole change to that file).
+TASK, scoped:
+- For (1) and (2), say CLOSED / PARTIAL / OPEN with file:line. Also check that the real files (run3-records/, run3-endpoint-files/, whose sha256 must equal the hook's RECORDS/ENDPOINT_FILES) are still accepted by the logic, and that nothing new hangs or leaks.
+- For (3), trace --layout reruns with an attempt main/BeamAngleX_0 through BOTH the baseline file and the current file (files/.../copy-20261209/ensemble_copy_list.py). Is the reruns path unchanged by the delta? Say ACCEPT or REJECT the PRE-EXISTING disposition, with line evidence.
+- Any NEW defect in fix3.diff: severity, file:line, input, fix.
+End with one line: VERDICT: GO-READY or NOT GO-READY.
