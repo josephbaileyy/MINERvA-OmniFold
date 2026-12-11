@@ -2,7 +2,7 @@
 """EAVAIL139 binding 2: write a job config (pilot or production) and protected-list.txt from committed records,
 every sha by command, never typed.
 
-Usage: make_config_b2.py {pilot|prod|diag} REPO S8_RECORDS OUTDIR
+Usage: make_config_b2.py {pilot|prod|diag|release} REPO S8_RECORDS OUTDIR
   REPO        a clean checkout at the binding's commit M (driver, patch tool, C-EXACT tool, records)
   S8_RECORDS  REPO-relative: the directory of ENSEMBLE section 8's fetched dump records, <E>.json, committed in REPO
   OUTDIR      must not exist
@@ -25,6 +25,17 @@ DIAG_ENDPOINTS entry, in its own namespace under eav139-b2-diag: verify-<E> (the
 does), then diag-<E>, eavail139_cexact_diag.py under C-EXACT's interpreter, reading the verified lateral and the CV
 omnifile through C-EXACT's own reader (imported unchanged) and writing only its report. READ-ONLY: no consume, no
 patch, no product. The section 8 records are not read for diag.
+
+release (the director, 2026-12-11, EAVAIL139-BINDING-2.md 10.11): one config per RELEASE_ENDPOINTS entry (the two
+WITHHELD bands), in its own namespace under eav139-b2-rel. READ-ONLY, like diag; nothing is written outside the new
+root, and the kept v2 product is read IN PLACE in eav139-b2-prod. Steps:
+- verify-<E>: the CFS lateral hashed in place (as diag and prod);
+- check-<E>: step 9 exactly as the KEPT products ran it (`eavail139_patch.py check --target-mev 139.57 --pins`), with
+  the v2 file pinned to its prod-kept sha256, which is therefore re-checked here (a pin mismatch refuses: STOP);
+- ratio-<E>: eavail139_release_ratio.py under C-EXACT's interpreter (the diag's reader), pinned to the diag's committed
+  digests (the reproduction gate) and ratio extremes, and to the v2 sha256; exit 3 (FAIL) is a STOP.
+Pins come from committed receipts, by command: the v2 paths and sha256 from receipts/prod-kept-20261210.txt's WITHHELD
+lines; the digests and extremes from the diag fetch's reports (DIAG_REPORTS). The section 8 records are not read.
 """
 import ast
 import hashlib
@@ -45,7 +56,8 @@ CX_ENV_PREFIX = "/global/homes/j/josephrb/.conda/envs/omnifold_py310"
 CX_PYTHON = CX_ENV_PREFIX + "/bin/python"
 # the modules each tool's interpreter must import (P11): the tool file's own imports at every level, and the module-level
 # imports of its local closure (test_fill_b2's TestProbeImports holds these to an AST scan of the code)
-PROBE = {"patch": ["numpy", "ROOT"], "cexact": ["numpy", "uproot"], "diag": ["numpy", "uproot"]}
+PROBE = {"patch": ["numpy", "ROOT"], "cexact": ["numpy", "uproot"], "diag": ["numpy", "uproot"],
+         "ratio": ["numpy", "uproot"]}
 ND = f"{P}/MINERvA-OmniFold/nd-unfolding"
 CVOMNI = f"{ND}/runEventLoopOmniFold_5D_MEFHC.root"
 S8_DUMPS = f"{P}/ensemble-latredump-20261209/dump/dumps"     # ENSEMBLE section 8's dump directory (PR #1898)
@@ -61,9 +73,14 @@ ENDPOINTS = [f"{b}_{k}" for b in ("BeamAngleX", "BeamAngleY", "MuonResolution", 
                                   "Muon_Energy_MINOS") for k in (0, 1)]
 PILOT = "BeamAngleX_1"            # the first line of s3-latdump-tasks.tsv, a c1cba7bf product
 # AMENDMENT 2 (the director, 2026-12-10): a fresh pilot root; eav139-b2-pilot stays as job 62948219's incident record
-ROOT_NAMES = {"pilot": "eav139-b2-pilot2", "prod": "eav139-b2-prod", "diag": "eav139-b2-diag"}
+ROOT_NAMES = {"pilot": "eav139-b2-pilot2", "prod": "eav139-b2-prod", "diag": "eav139-b2-diag",
+              "release": "eav139-b2-rel"}
 #: the director (2026-12-10): the two endpoints whose C-EXACT returned DIFFER in prod 62979872
 DIAG_ENDPOINTS = ["Muon_Energy_MINOS_0", "Muon_Energy_MINOS_1"]
+#: the director (2026-12-11): the two WITHHELD bands whose release is checked
+RELEASE_ENDPOINTS = list(DIAG_ENDPOINTS)
+PROD_KEPT = f"{BINDING}/receipts/prod-kept-20261210.txt"
+DIAG_REPORTS = f"{BINDING}/receipts/diag-fetch-20261211T044301Z/out"      # <E>/out/diag-<E>.json
 
 
 def job_root(mode):
@@ -73,8 +90,9 @@ def job_root(mode):
 
 ROOTS_M = ["nd-unfolding/eavail139_patch.py", f"{BINDING}/eavail139_cexact.py", f"{BINDING}/eavail139_b2_job.py"]
 DIAG_TOOL = f"{BINDING}/eavail139_cexact_diag.py"
-#: the code each phase's configs pin (diag adds its tool; pilot and prod are unchanged)
-ROOTS = {"pilot": ROOTS_M, "prod": ROOTS_M, "diag": [*ROOTS_M, DIAG_TOOL]}
+RATIO_TOOL = f"{BINDING}/eavail139_release_ratio.py"
+#: the code each phase's configs pin (diag and release add their tool; pilot and prod are unchanged)
+ROOTS = {"pilot": ROOTS_M, "prod": ROOTS_M, "diag": [*ROOTS_M, DIAG_TOOL], "release": [*ROOTS_M, RATIO_TOOL]}
 
 
 def root_opener(repo):
@@ -300,8 +318,107 @@ def make_diag_cfg(e, root, prot, pl_sha, code, opener, active, cvomni_sha):
             "records": {"active": ACTIVE, "cv_omnifile": [STEP0, MP2]}}
 
 
+def withheld(repo):
+    """{E: (v2 path, sha256)} from prod-kept's WITHHELD lines, for exactly RELEASE_ENDPOINTS."""
+    got = {}
+    if not tracked(repo, PROD_KEPT):
+        sys.exit(f"REFUSED: {PROD_KEPT} is not tracked")
+    with open(os.path.join(repo, PROD_KEPT)) as f:
+        for line in f:                                # data rows are indented; the section header is not
+            if not line.startswith("  WITHHELD "):
+                continue
+            m = re.fullmatch(r"  WITHHELD (\S+)  (\S+)  sha256 ([0-9a-f]{64})  C-EXACT DIFFER .*\n", line)
+            if not m or m.group(1) in got:
+                sys.exit(f"REFUSED: {PROD_KEPT}: a WITHHELD row is not '  WITHHELD E  PATH  sha256 HEX  C-EXACT "
+                         f"DIFFER ...' (or repeats an endpoint): {line!r}")
+            got[m.group(1)] = (m.group(2), m.group(3))
+    if sorted(got) != sorted(RELEASE_ENDPOINTS):
+        sys.exit(f"REFUSED: {PROD_KEPT} withholds {sorted(got)}, not {sorted(RELEASE_ENDPOINTS)}")
+    for e, (path, _) in got.items():
+        if path != f"{job_root('prod')}/{e}/out/lat_{e}_v2.npz":
+            sys.exit(f"REFUSED: {PROD_KEPT}: {e}'s path {path} is not prod's {e}/out/lat_{e}_v2.npz")
+    return got
+
+
+def diag_pins(repo, e, omni, cv_sha):
+    """The diag report's digests (both trees, cv and lateral) and its w_truth ratio extremes (q0.0, q1.0 to 5
+    decimals), which must be the same in both trees. The report must be the diag of this band's lateral AND of the
+    intended CV (CVOMNI at cv_sha; read r1, MINOR)."""
+    rel = f"{DIAG_REPORTS}/{e}/out/diag-{e}.json"
+    if not tracked(repo, rel):
+        sys.exit(f"REFUSED: {rel} is not tracked")
+    with open(os.path.join(repo, rel)) as f:
+        d = json.load(f)
+    if list(d.get("laterals", {})) != [omni]:
+        sys.exit(f"REFUSED: {rel} is not the diag of {omni}")
+    if (d.get("cv"), d.get("cv_sha256")) != (CVOMNI, cv_sha):
+        sys.exit(f"REFUSED: {rel}'s CV {d.get('cv')!r} at {d.get('cv_sha256')!r} is not {CVOMNI} at {cv_sha}")
+    lat = d["laterals"][omni]
+    digests, ext = [], set()
+    for t in ("mc_signal_reco", "mc_truth_denom"):
+        for role in ("cv", "lateral"):
+            g = lat[t]["digest"][role]
+            if not (re.fullmatch(r"[0-9a-f]{64}", g["sha256"]) and isinstance(g["rows"], int) and g["rows"] > 0):
+                sys.exit(f"REFUSED: {rel}: {t} {role} digest {g!r}")
+            digests += ["--expect-digest", t, role, g["sha256"], str(g["rows"])]
+        q = lat[t]["columns"]["w_truth"]["ratio_lateral_over_cv_quantiles"]
+        ext.add((f"{q['0.0']:.5f}", f"{q['1.0']:.5f}"))
+    if len(ext) != 1:
+        sys.exit(f"REFUSED: {rel}: the two trees' ratio extremes differ {sorted(ext)}")
+    return digests, ["--expect-extremes", *ext.pop()], rel, sha256(os.path.join(repo, rel))
+
+
+def make_release_cfg(repo, e, root, prot, pl_sha, code, opener, active, cvomni_sha, kept):
+    """One release config: verify-<E>, check-<E> (step 9, the v2 pinned to prod-kept), ratio-<E>."""
+    deploy = f"{root}/deploy"
+    ns = f"{root}/{e}"
+    out = f"{ns}/out"
+    name, sha = active[e]
+    omni = f"{CFSDIR}/{name}"
+    v2, v2_sha = kept[e]
+    digests, ext, drel, dsha = diag_pins(repo, e, omni, cvomni_sha)
+    report = f"{out}/ratio-{e}.json"
+    steps = [
+        {"name": f"verify-{e}", "kind": "verify", "src": omni, "sha256": sha},
+        {"name": f"check-{e}", "kind": "tool", "tool": f"{deploy}/nd-unfolding/eavail139_patch.py",
+         "tool_cwd": f"{deploy}/nd-unfolding",
+         "argv": ["check", "--target-mev", "139.57", "--pins", f"{out}/pins-check.json", v2],
+         "pins": {v2: v2_sha}, "pins_file": f"{out}/pins-check.json", "inputs": [v2],
+         "probe_imports": list(PROBE["patch"])},
+        {"name": f"ratio-{e}", "kind": "tool", "tool": f"{deploy}/{RATIO_TOOL}", "tool_cwd": f"{deploy}/{BINDING}",
+         "python": CX_PYTHON, "python_env_prefix": CX_ENV_PREFIX, "probe_imports": list(PROBE["ratio"]),
+         "argv": ["--cv", CVOMNI, "--cv-sha256", cvomni_sha, "--lateral", omni, "--npz", v2, "--npz-sha256", v2_sha,
+                  *digests, *ext, "--out", report],
+         "inputs": [omni, CVOMNI, v2], "receipt": report},
+    ]
+    return {"schema": "eavail139-b2/1", "pilot": False, "endpoint": e,
+            "python": PYTHON, "env_prefix": ENV_PREFIX, "python_version": "3.11.14", "compute_host_prefix": "nid",
+            "pscratch_root": P, "ns": ns, "out": out, "cfs_dir": CFSDIR, "s8_dump_dir": S8_DUMPS, "deploy": deploy,
+            "protected": prot, "protected_list_file": f"{deploy}/{BINDING}/protected-list.txt",
+            "protected_list_sha256": pl_sha, "root_opener": opener, "code": code, "steps": steps,
+            "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
+                    "PYTHONDONTWRITEBYTECODE": "1"},
+            "records": {"active": ACTIVE, "cv_omnifile": [STEP0, MP2],
+                        "prod_kept": {PROD_KEPT: sha256(os.path.join(repo, PROD_KEPT))}, "diag": {drel: dsha}}}
+
+
+def release_cfg(repo, e, pl_sha):
+    """One release config, whole, exactly as main writes it (main calls this); the fill requires each release config
+    to equal it (reads r2, r3), so no field (steps, records, env, ...) can hold a value the generator would not write.
+    pl_sha is the sha256 of the protected-list.txt written beside the configs."""
+    root = job_root("release")
+    cl = closure(repo, ROOTS["release"])
+    untracked = [r for r in (*cl, ACTIVE, STEP0, MP2, LATUNF, PROTECTED_JSON) if not tracked(repo, r)]
+    if untracked:                                     # read r4 (MINOR): only tracked code and records shape a config
+        sys.exit(f"REFUSED: the release config would read untracked files: {untracked}")
+    active, _, cvomni_sha = records(repo)
+    code = {f"{root}/deploy/{r}": sha256(os.path.join(repo, r)) for r in cl}
+    return make_release_cfg(repo, e, root, protected(repo), pl_sha, code, root_opener(repo), active, cvomni_sha,
+                            withheld(repo))
+
+
 def main(argv):
-    if len(argv) != 4 or argv[0] not in ("pilot", "prod", "diag"):
+    if len(argv) != 4 or argv[0] not in ("pilot", "prod", "diag", "release"):
         sys.exit(__doc__)
     mode, repo, s8_dir, outdir = argv
     clean_at(repo)
@@ -317,9 +434,16 @@ def main(argv):
         if related(S8_DUMPS, q) or related(CFSDIR, q):
             sys.exit(f"REFUSED: {S8_DUMPS} or {CFSDIR} is related to the protected path {q}")
     deploy = f"{root}/deploy"
-    eps = {"pilot": [PILOT], "diag": DIAG_ENDPOINTS}.get(mode, [e for e in ENDPOINTS if e != PILOT])
-    # the BIND-TIME C-NULL, before anything is written (diag consumes no dump and reads no section 8 record)
-    s8 = None if mode == "diag" else s8_records(repo, s8_dir, eps, ref)
+    eps = {"pilot": [PILOT], "diag": DIAG_ENDPOINTS, "release": RELEASE_ENDPOINTS}.get(
+        mode, [e for e in ENDPOINTS if e != PILOT])
+    # the BIND-TIME C-NULL, before anything is written (diag and release consume no dump and read no section 8 record)
+    s8 = None if mode in ("diag", "release") else s8_records(repo, s8_dir, eps, ref)
+    kept = withheld(repo) if mode == "release" else None
+    if kept:
+        for e, (v2, _) in kept.items():
+            for q in prot:
+                if related(v2, q):
+                    sys.exit(f"REFUSED: the kept product {v2} is related to the protected path {q}")
     os.makedirs(outdir)
     plf = os.path.join(outdir, "protected-list.txt")
     with open(plf, "w") as f:
@@ -328,8 +452,12 @@ def main(argv):
     opener = root_opener(repo)
     names = []
     for e in eps:
-        cfg = (make_diag_cfg(e, root, prot, sha256(plf), code, opener, active, cvomni_sha) if mode == "diag" else
-               make_cfg(mode, e, root, prot, sha256(plf), code, opener, active, ref, cvomni_sha, s8))
+        if mode == "diag":
+            cfg = make_diag_cfg(e, root, prot, sha256(plf), code, opener, active, cvomni_sha)
+        elif mode == "release":
+            cfg = release_cfg(repo, e, sha256(plf))
+        else:
+            cfg = make_cfg(mode, e, root, prot, sha256(plf), code, opener, active, ref, cvomni_sha, s8)
         name = f"config-{mode}-{e}.json"
         with open(os.path.join(outdir, name), "w") as f:
             json.dump(cfg, f, indent=1, sort_keys=True)

@@ -1,0 +1,25 @@
+You are the fourth-round (follow-up) reader of a launch package for a read-only NERSC Slurm job: the "release" phase
+of EAVAIL139 binding 2 (per WITHHELD band Muon_Energy_MINOS_0 and _1: verify the CFS lateral, step 9 check at 139.57
+MeV on prod's kept v2, then eavail139_release_ratio.py; exit 3 = STOP).
+
+Everything is in the current directory, a git archive at the head named in run.txt (no .git). Read-only: do not
+modify any file. Your round-3 report is docs/orchestration/state/v2-20261130/eavail139/binding2/reads/
+release-read-3/report.txt (REVISE: 1 MAJOR, env.LD_PRELOAD). FIXES-2a16f34a-to-head.diff is the binding directory's
+diff since then. After three rounds of field-by-field findings, the fill now requires each release config to EQUAL
+make_config_b2.release_cfg(repo, e, pl_sha), the same function main writes the configs with. The packet holds what
+release_cfg reads (the code closure, the protected-list source, the records, the diag reports, prod-kept).
+
+Questions:
+A. Does fill_connect_b2.release_cfg_ok now refuse your LD_PRELOAD edit and any other edit to any field of a release
+   config (added, removed or changed keys, at any depth)? Can release_cfg itself be steered by anything other than
+   committed, tracked records (an environment variable, the cwd, an untracked file)? Does main's release output
+   equal release_cfg's?
+B. Outside the configs: is there any other filled or templated input of this launch (the connect's filled lines, the
+   sbatch template, the driver's own defaults, the job's environment as Slurm and the connect set it) through which
+   a tool exit 3 could be turned into an accepted run, or through which step 9 or the ratio tool could run other code
+   than the pinned files?
+C. Regressions: do the shipped configs and connect still pass the fill's checks?
+D. Anything else that would stop this job from being submitted.
+
+Output: first line "VERDICT: GO / GO WITH NITS / REVISE". Then findings labelled BLOCKER/MAJOR/MINOR/NIT with
+file:line and the concrete input. Say what you could not check.
