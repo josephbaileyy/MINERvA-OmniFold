@@ -8,6 +8,7 @@
 PART=${1:?tests or mutation}; HEADSHA=${2:?head}; SRC=${3:?source}; O=${4:?out dir}
 case "$PART" in tests) F=tests_readout.txt;; mutation) F=mutation_readout.txt;; *) echo "refusing: part $PART" >&2; exit 2;; esac
 [ -d "$O" ] || { echo "refusing: $O is not a directory" >&2; exit 2; }
+O=$(cd "$O" && pwd -P) || exit 2
 [ ! -e "$O/$F" ] || { echo "refusing: $O/$F exists" >&2; exit 2; }
 TT=$(getconf DARWIN_USER_TEMP_DIR); TT=${TT%/}
 [ -d "$TT" ] && [ "${#TT}" -le 54 ] || { echo "refusing: TMPDIR $TT is missing or longer than 54 characters" >&2; exit 2; }
