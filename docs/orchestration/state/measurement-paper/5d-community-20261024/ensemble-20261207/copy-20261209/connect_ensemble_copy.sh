@@ -34,7 +34,7 @@ HOST_L=saul.nersc.gov
 # --- end of the block
 SL=$HERE/copy_login.sh
 SF=$HERE/copy_fetch.sh
-SL_SHA=de157c957a35216c641c498a3a7d2756ae28134c435c0f2c6bc8c24b13771497
+SL_SHA=ac188bab860ed0ebf35305277eabc8d45e351399023dec73cb2956d12d9c687d
 SF_SHA=9faf8f9d6b061761645d92a6d2ef97f09070e1b36330ed4941ca7bc813bda467
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 FLAG=

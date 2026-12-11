@@ -309,16 +309,13 @@ def build_files(a, protected):
     if (a.out + "/").startswith(stage + "/"):
         raise Refused("--out %s lies inside --root" % a.out)
     ec.fence(stage, protected, "--stage")
-    skip, pins, recs = row_of(a, protected)
-    if skip or any(recs.values()):
-        raise Refused("the files row pins a skip or a receipt")
+    _, pins, _ = row_of(a, protected)               # copy_spec.row: a files row has no skip and no receipts
     ec.lstat_dirs(stage, [], "--stage")                                   # no link anywhere on the stage's chain
     out = []
     for rel in sorted(pins):
         pin = pins[rel]
         path = stage + "/" + rel
-        ec.fence(path, protected, "the pinned file " + rel)
-        ec.lstat_dirs(stage, rel.split("/")[:-1], "the pinned file " + rel)
+        ec.fence(path, protected, "the pinned file " + rel)     # by realpath; context_sha lstats its directories
         try:
             st = os.lstat(path)
         except OSError as e:

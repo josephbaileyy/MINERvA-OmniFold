@@ -25,6 +25,8 @@ CVREL = REL.parent / "class-verifier-20261209"
 VFETCH = REL.parent / "verify-arrays-run-20261211/fetch-20261211T074107Z/s.out"
 PFETCH = REL.parent / "arrays-a-run-20261211/fetch-20261211T051000Z/s.out"
 PROTECTED_SOURCE = REL.parent.parent / "fd/rpd-reco/d2s0e1-20261127/production-config.ready.json"
+INPUTS139 = REL.parent / "inputs-139-20261211/inputs-139.json"
+UVERIFY = Path("docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts")
 SUITES = ("test_ensemble_copy.py", "test_ensemble_hpss.py", "test_ensemble_copy_launch.py")
 EC, ECL, EH, EHS = "ensemble_copy.py", "ensemble_copy_list.py", "ensemble_hpss.py", "ensemble_hpss.sh"
 J, L, C, F, S = "sbatch_ensemble_copy.sh", "copy_login.sh", "connect_ensemble_copy.sh", "copy_fetch.sh", "copy_spec.py"
@@ -125,13 +127,13 @@ MUTANTS = [
     ("A12 the PW lock not required under arrays-a", ECL, "skip, a.skipped, locked=arrays)", "skip, a.skipped)"),
     ("A13 the context kind not in the copy's kinds", EC,
      'KINDS = ("evidence", "rejected", "receipt", "context")', 'KINDS = ("evidence", "rejected", "receipt")'),
-    ("A14 any layout accepted by the row", S, 'LAYOUT = re.compile(r"^(reruns|arrays-a)$")', 'LAYOUT = re.compile(r"^.*$")'),
+    ("A14 any layout accepted by the row", S, 'LAYOUT = re.compile(r"^(reruns|arrays-a|files)$")', 'LAYOUT = re.compile(r"^.*$")'),
     ("A14b a row value matched with a trailing newline", S, "            if not isinstance(v, str) or not pat.fullmatch(v):",
      "            if not isinstance(v, str) or not pat.match(v):"),
     ("A14c a reruns row may pin skips or context", S, '    elif skip != [] or ctx != {}:', "    elif False:"),
     ("A14d an unclean context path accepted", S,
-     '            if not RELPATH.fullmatch(p) or any(x in (".", "..", ".tape") for x in p.split("/")) or \\',
-     '            if False and \\'),
+     '            if not RELPATH.fullmatch(p) or any(x in (".", "..", ".tape") for x in p.split("/")) or \\\n                    not isinstance(h, str)',
+     '            if False and \\\n                    not isinstance(h, str)'),
     ("A14e a context path in a skipped dir accepted", S, '            if p.split("/")[0] in skip:', "            if False:"),
     ("A15 the job does not pass the row's layout", J, '--layout "$S_layout" ', '--layout reruns '),
     ("A16 the row need not agree with the arguments", ECL,
@@ -422,6 +424,38 @@ MUTANTS = [
      '$TO 20 scontrol release "$id" || stop "release $id"\necho "end=$(date -u +%FT%TZ)"\n'),
     ("W25 r2 a record extended past a blank line", L, 'assert all(text), "a blank line inside', 'assert True, "a blank line inside'),
     ("W26 r2 the record keeps its blank lines out of sight", L, 'sys.stdin.read().strip().split("\\n")]', 'sys.stdin.read().strip().split("\\n") if l.strip()]'),
+    # the files layout (inputs139: cv.npz and the 8 139 denominators, the director 2026-12-11)
+    ("X1 a files row may name receipts", S, '    if files and any(r[k] is not None for k in RECEIPT_KEYS):', '    if False:'),
+    ("X2 a files row may skip", S, '        if skip != []:\n            raise Refuse("a files row pins no skip")',
+     '        if False:\n            raise Refuse("a files row pins no skip")'),
+    ("X3 a files row may pin nothing", S, '        if not isinstance(ctx, dict) or not ctx:\n            raise Refuse("context must be a non-empty object for a files row")',
+     '        if not isinstance(ctx, dict):\n            raise Refuse("context must be a non-empty object for a files row")'),
+    ("X4 a pin's size not an int", S, 'type(pin["size"]) is not int or pin["size"] < 0:', 'pin["size"] is None:'),
+    ("X5 a negative size accepted", S, 'type(pin["size"]) is not int or pin["size"] < 0:', 'type(pin["size"]) is not int or pin["size"] < -1:'),
+    ("X6 a pin's '..' component accepted", S,
+     '.tape") for x in p.split("/")) or \\\n                    not isinstance(pin, dict)',
+     '.tape") for x in []) or \\\n                    not isinstance(pin, dict)'),
+    ("X7 a files root other than the stage", S, '        if out["root"] != out["stage"]:', '        if False:'),
+    ("X8 the pinned sizes may exceed the cap", S, 'if out["layout"] == "files" and sum(pin["size"] for pin in ctx.values()) > c:', 'if False:'),
+    ("X9 other layouts may leave receipts null", S, '(k in ("repeats", "repeats_sha256") or (files and k in RECEIPT_KEYS))',
+     '(k in ("repeats", "repeats_sha256") or k in RECEIPT_KEYS)'),
+    ("Y1 the files list takes receipt arguments", ECL, '    if any(getattr(a, k) is not None for k in RECEIPT_ARGS):', '    if False:'),
+    ("Y2 the files list takes another root", ECL, '    if plain(a.root, "--root") != stage:\n        raise Refused("the files',
+     '    if False:\n        raise Refused("the files'),
+    ("Y3 the files list written inside the stage", ECL,
+     '    if (a.out + "/").startswith(stage + "/"):', '    if False:'),
+    ("Y4 the files stage not fenced", ECL, '    ec.fence(stage, protected, "--stage")\n    _, pins, _ = row_of(',
+     '    _, pins, _ = row_of('),
+    ("Y5 a pinned file not fenced by realpath", ECL, '        ec.fence(path, protected, "the pinned file " + rel)', '        pass'),
+    ("Y6 a pinned file need not be regular", ECL, '        if not stat.S_ISREG(st.st_mode):\n            raise Refused("the pinned file', '        if False:\n            raise Refused("the pinned file'),
+    ("Y7 a pinned file's size not checked", ECL, '        if st.st_size != pin["size"]:', '        if False:'),
+    ("Y8 the files layout not dispatched", ECL, '    if a.layout == "files":\n        return build_files(a, protected)\n', ''),
+    ("Y9 the other layouts' receipts not required", ECL, '        if getattr(a, k) is None:\n            raise Refused("the %s layout needs',
+     '        if False:\n            raise Refused("the %s layout needs'),
+    ("Y10 a files class name not checked", ECL, '    if not copy_spec.CLASS.fullmatch(a.klass):\n        raise Refused("class %r is not a class name" % a.klass)',
+     '    if False:\n        raise Refused("class %r is not a class name" % a.klass)'),
+    ("Z1 the job passes receipts for a files row", J, '    [ "$S_layout" = files ] && rec=()', '    :'),
+    ("Z2 the job never passes receipts", J, '    [ "$S_layout" = files ] && rec=()', '    rec=()'),
 ]
 
 
@@ -430,7 +464,8 @@ def mirror(root):
     for rel in (REL, CVREL):
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(REPO / rel, dst / rel, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt", "read-*"))
-    for rel in (VFETCH, PFETCH):                       # the universes receipts (Spec; ArraysARealPW)
+    steps = sorted(p.relative_to(REPO) for p in (REPO / UVERIFY).glob("fetch-u[ac]-*/out/lane*/out/steps.json"))
+    for rel in (VFETCH, PFETCH, INPUTS139, *steps):    # the universes and inputs139 receipts (Spec; ArraysARealPW)
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO / rel, dst / rel)
     (dst / PROTECTED_SOURCE).parent.mkdir(parents=True)
