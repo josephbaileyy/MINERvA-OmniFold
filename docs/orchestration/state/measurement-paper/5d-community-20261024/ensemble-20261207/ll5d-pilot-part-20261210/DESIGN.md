@@ -429,7 +429,17 @@ new test classes now use the real code on local fixtures:
   `allowed_roots` and `check_reads_within`. Without the `{REF}` root it stops exactly as the smoke did.
 - `FetchTails` runs the generated `fetch_part.sh` in bash on a local PW.
 
-The real `member_checks` → `ens_capture` rerun-check path gets its test against LR's fix (b).
+**Fix (b) landed as #2027 (main `da13d10a`), adopted by LR unchanged from ens-build's proposal.** `member_checks` now
+gives rerun-check a one-row manifest: the class manifest's row for the member's product, as pilot-readout's
+`pilot_rerun.sh` does. Any other row count is that member's STOP. #2027 also re-pinned this package's `login_part.sh`,
+and the merge into this branch kept those pins unchanged. A third new test class covers it:
+- `RealMemberChecks` runs `ll5d_member_checks` → the REAL `rll.member_checks` → `ens_ll5d_b.py rerun-check` →
+  `ens_capture.rerun_member_set` on this package's layout (one product in `<root>/<attempt>`). It uses the committed
+  1662-row class manifest, with only the member's own sha256 replaced by the fixture reference's. Member 9 and the
+  clipmean extra pass (rc 0, n_checked 1, member_set empty). Member 8's name is a seed token that the Seeds test bars
+  from tracked files.
+- On a clone with `run_ll5d_launch.py` mutated by LR's `C-rerun-whole-class-manifest` text, both members gave rc 9 and
+  `missing` 1661, with the row itself passing: smoke 1's signature. The test fails (`mutants-run7.txt`).
 
 New mutants: `dataref`, `fetchtail` and `fetchdup`.
 
