@@ -57,10 +57,25 @@ def main(argv=None):
             pass
     if PLAN.get("raise"):
         raise RuntimeError("stub reader failure")
-    if not PLAN.get("no_report"):
-        with open(out, "x") as fh:
-            fh.write("{}\n")
     rc = PLAN.get("rc", 0)
+    if not PLAN.get("no_report"):
+        import hashlib
+        val = lambda f: argv[argv.index(f) + 1]
+        ok = rc == 0
+        rec = {"schema": "ensemble-second-reader/1 class",
+               "manifest": {"path": val("--manifest"), "sha256": val("--expect-manifest-sha256")},
+               "root": val("--root"), "kind": val("--kind"), "definition": {"path": val("--definition"), "sha256": "d"},
+               "members": {"m-0": {"pass": ok}}, "n_members": 1, "failed": [] if ok else ["m-0"], "pass": ok,
+               "tables": [{"path": val("--tables"), "fine_index": {},
+                           "sha256": hashlib.sha256(Path(val("--tables")).read_bytes()).hexdigest()}],
+               "values": "omitted (--verdicts-only)" if "--verdicts-only" in argv else "kept"}
+        for k, v in PLAN.get("report", {}).items():   # a planted fault in the record
+            if v is None:
+                rec.pop(k, None)
+            else:
+                rec[k] = v
+        with open(out, "x") as fh:
+            fh.write(PLAN["report_raw"] if "report_raw" in PLAN else json.dumps(rec) + "\n")
     return True if rc == "bool" else rc
 '''
 
@@ -219,6 +234,33 @@ class SecondReader(unittest.TestCase):
         self.go()
         self.assertRefusedBeforeReader("the PW was unlocked")
         self.assertIn("main/task-0/S1_Flux_0/unfold.npz", self.se)
+
+    def test_a_scope_refusal_changes_nothing(self):
+        """First read, finding 3: the scope is judged before any chmod, so a refused run leaves every mode as it was
+        and a retry refuses again."""
+        os.chmod(self.product.parent, 0o755)
+        os.chmod(self.product, 0o644)
+        modes = {q: os.lstat(q).st_mode for q in (self.product, self.product.parent, self.manifest, self.old)}
+        for attempt in (1, 2):
+            with self.subTest(attempt=attempt):
+                self.go()
+                self.assertRefusedBeforeReader("the PW was unlocked")
+                self.assertEqual({q: os.lstat(q).st_mode for q in modes}, modes)
+
+    def test_a_vdir_named_entry_that_is_later_or_not_a_directory_is_outside_the_scope(self):
+        later = self.pw / "verify-20261211T230000Z"   # sorts after this run's VDIR
+        filed = self.pw / "verify-20261211T010000Z"   # earlier by name, but a regular file
+        for q, make in ((later, lambda q: q.mkdir()), (filed, lambda q: q.write_text("x"))):
+            with self.subTest(q=q.name):
+                os.chmod(self.pw, 0o755)
+                make(q)
+                os.chmod(self.pw, 0o555)
+                self.go()
+                self.assertRefusedBeforeReader("the PW was unlocked")
+                self.assertIn(q.name, self.se)
+                os.chmod(self.pw, 0o755)
+                q.rmdir() if q.is_dir() else q.unlink()
+                os.chmod(self.pw, 0o555)
 
     def test_an_unlocked_pw_root_refuses(self):
         os.chmod(self.pw, 0o755)
@@ -387,6 +429,126 @@ class SecondReader(unittest.TestCase):
         self.assertEqual(self.go({"sleep": 2}, during=touch), 5, self.se)
         self.assertFalse(self.rec["census_unchanged"])
         self.assertTrue(any("class-manifest.tsv" in row for row in self.rec["census_changed_rows"]))
+
+    def test_a_census_stop_is_not_masked_by_a_bad_record(self):
+        """First read, finding 6: an unreadable second-reader.json is folded into the exit; the census 5 still wins."""
+        def touch():
+            deadline = time.time() + 30
+            while not (self.out / "reader-sleeping").exists() and time.time() < deadline:
+                time.sleep(0.05)
+            m = stat.S_IMODE(os.lstat(self.manifest).st_mode)
+            os.chmod(self.manifest, m | 0o200)
+            os.chmod(self.manifest, m)
+        self.assertEqual(self.go({"sleep": 2, "report_raw": "not json"}, during=touch), 5, self.se)
+        self.assertFalse(self.rec["second_reader_json"])
+
+    # ------------------------------------------------------------------------------------------ the record's content
+    def test_a_record_that_is_not_this_argvs_is_exit_2(self):
+        """First read, findings 4-6: second-reader.json must be the record of THIS argv, with the GO's table digest
+        on the bytes the reader parsed; presence alone is not enough."""
+        cases = {"empty object": {"report_raw": "{}\n"},
+                 "not json": {"report_raw": "nope"},
+                 "schema": {"report": {"schema": "ensemble-second-reader/1"}},
+                 "values kept": {"report": {"values": "kept"}},
+                 "values present": {"report": {"members": {"m-0": {"pass": True, "cells16": {}}}}},
+                 "table digest": {"report": {"tables": [{"path": "TABLE", "sha256": "0" * 64}]}},
+                 "no table on a pass": {"report": {"tables": []}},
+                 "manifest sha": {"report": {"manifest": {"path": "MAN", "sha256": "0" * 64}}},
+                 "root": {"report": {"root": "/elsewhere"}},
+                 "kind": {"report": {"kind": "B"}},
+                 "definition": {"report": {"definition": {"path": "/elsewhere/h2_definition.json"}}},
+                 "n_members": {"report": {"n_members": 175}},
+                 "failed list": {"report": {"failed": ["m-0"]}},
+                 "refused but passing": {"report": {"refused": "x"}}}
+        for name, plan in cases.items():
+            with self.subTest(case=name):
+                unlock(self.vdir)
+                if self.out.exists():
+                    for f in self.out.iterdir():
+                        f.unlink()
+                    self.out.rmdir()
+                rep = plan.get("report", {})
+                for k, v in list(rep.items()):        # placeholders: the real path, so only the named field is wrong
+                    if k == "tables" and v and v[0]["path"] == "TABLE":
+                        rep[k] = [{"path": str(self.table), "sha256": v[0]["sha256"], "fine_index": {}}]
+                    if k == "manifest" and v["path"] == "MAN":
+                        rep[k] = {"path": str(self.manifest), "sha256": v["sha256"]}
+                self.assertEqual(self.go(plan), 2, f"{name}: {self.so}\n{self.se}")
+                self.assertEqual((self.rec["exit"], self.rec["second_reader_json"]), (2, False), name)
+                self.assertIsInstance(self.rec["second_reader_json_problem"], str)
+
+    def test_a_record_that_passes_when_the_reader_returned_1_is_flagged(self):
+        self.assertEqual(self.go({"rc": 1, "report": {"pass": True, "failed": [], "members": {"m-0": {"pass": True}}}}),
+                         3, self.se)                  # the reader's 1 is a 3; the record is flagged as not its own
+        self.assertEqual((self.rec["exit"], self.rec["second_reader_json"]), (3, False))
+        self.assertIn("disagrees with the reader's return code", self.rec["second_reader_json_problem"])
+
+    def test_a_refused_class_record_is_exit_3(self):
+        self.assertEqual(self.go({"rc": 1, "report_raw": json.dumps(
+            {"schema": "ensemble-second-reader/1 class", "pass": False, "refused": "Refused: x"})}), 3, self.se)
+        self.assertTrue(self.rec["second_reader_json"])
+
+
+class Units(unittest.TestCase):
+    """In-process checks of single functions (the module is imported; its audit hook is installed only by run())."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("verify_guard_under_test", GUARD)
+        cls.vg = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.vg)
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.pw = Path(self.tmp.name).resolve() / "pw"
+        (self.pw / "first" / "table").mkdir(parents=True)
+        self.table = self.pw / "first" / "table" / "t.table.npz"
+        self.table.write_bytes(b"T")
+        self.vdir = self.pw / NEW
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_the_input_is_opened_no_follow_and_non_blocking(self):
+        """Former expected survivor input-nofollow-dropped (first read, finding 9): the flags are observed."""
+        seen, real = [], os.open
+        def spy(p, flags, *rest):
+            seen.append(flags)
+            return real(p, flags, *rest)
+        self.vg.os.open = spy
+        try:
+            self.vg.pinned_input(self.pw, self.table, sha(self.table), "table", self.vdir)
+        finally:
+            self.vg.os.open = real
+        self.assertEqual(len(seen), 1)
+        self.assertTrue(seen[0] & os.O_NOFOLLOW and seen[0] & os.O_NONBLOCK, oct(seen[0]))
+
+    def test_an_identity_change_between_lstat_and_open_refuses(self):
+        """Former expected survivor input-fstat-identity-dropped: an fstat of another inode refuses."""
+        real = os.fstat
+        def other(fd):
+            s = real(fd)
+            return os.stat_result((s.st_mode, s.st_ino + 1) + tuple(s)[2:])
+        self.vg.os.fstat = other
+        try:
+            with self.assertRaises(self.vg.Refused) as cm:
+                self.vg.pinned_input(self.pw, self.table, sha(self.table), "table", self.vdir)
+        finally:
+            self.vg.os.fstat = real
+        self.assertIn("changed between its lstat and its open", str(cm.exception))
+
+    def test_the_argv_template(self):
+        vg = self.vg
+        good = vg.reader_argv("/m", "a" * 64, self.pw, Path("/d"), "/t", Path("/o"))
+        self.assertTrue(vg.argv_shape_ok(good))
+        bad = {"no --verdicts-only": good[:-1], "kind B": good[:7] + ["B"] + good[8:],
+               "two --verdicts-only": good + ["--verdicts-only"],
+               "swapped flags": good[:4] + good[6:8] + good[4:6] + good[8:],
+               "extra flag": good[:-1] + ["--x", "y", "--verdicts-only"]}
+        for name, argv in bad.items():
+            with self.subTest(case=name):
+                self.assertFalse(vg.argv_shape_ok(argv))
 
 
 class RealReader(unittest.TestCase):

@@ -1,0 +1,9 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), codex-cli v0.172.0 (codex-school out of credits)
+model: gpt-6.2-sol
+sandbox: read-only
+reasoning effort: high
+packet: git archive of e69d965fdcbcde529d699d6f1ca4ae9599007e2c (verify-arrays-20261211/ + second-reader-20261211/{second_reader.py,README.md,test_second_reader.py}) + change.diff (02dd70d0..e69d965f, *.tsv excluded) + PLAN.md (rev 2)
+session: 01a26463-b48e-7b33-abf0-f56f0e0590ff, tokens used 105,832
+verdict: NO-GO (5 blockers); dispositions in ../README.md 'Second-reader read 1'
+prompt premise error (mine): the prompt called the hook "no-network"; the guard claims write confinement only
+report.txt: verbatim last.md except the packet directory prefix, replaced by "<packet>/"

@@ -366,8 +366,10 @@ produced no report. The retry used the same packet, model, effort and questions 
   fetch 140d8e84, the director's ruling ee2f4ed5.
 - The interface was agreed by ibu-chi (owner of this package) and LR. The director approved it as plan rev 2.
 - It is ONE new job at a new M with an extended bound set, so it needs its own GO, cov2d fence and window.
-- Nothing in the verify mode changes. Its tests (`tests/test_verify_guard.py`, `tests/test_scripts_verify.py`) pass
-  unchanged.
+- The verify mode's behavior does not change. Its tests (`tests/test_verify_guard.py`, `tests/test_scripts_verify.py`)
+  pass unchanged. One shared prerequisite is new: the bound set (both modes) now includes `second_reader.py` and
+  `h2_definition.json`, so a verify submission also refuses if either is missing or drifted in the clone. Both are
+  tracked at M, so this refuses only a clone that is not at M (first read, finding 8: documented, not split).
 
 **The chain.**
 - connect: `connect_verify.sh <sha> <token> second-reader <M'> <class> <PW name> <earlier VDIR> <manifest sha256>
@@ -382,9 +384,12 @@ produced no report. The retry used the same packet, model, effort and questions 
 **The guard, in order** (verify_guard.py's docstring, "--mode second-reader"):
 1. **The lock scope.** An earlier verification locked every PW entry except its own VDIR (lock() skips only the
    current VDIR). That earlier VDIR stays writable, and so does its `deploy/wrapper` clone. This run's lock
-   therefore changes the entries inside it, and that is expected. Any changed entry outside an EARLIER
-   `verify-<UTC>/` dir, the PW root included, means the PW was unlocked, and the run refuses with exit 2 before
-   anything runs. (ibu-chi's first form, "assert write_lock_changed == 0", would refuse every honest run.)
+   therefore changes the entries inside it, and that is expected. The scope is judged inside lock(), after its
+   listing pass and BEFORE any chmod (first read, finding 3), through the `LOCK_SCOPE` hook. An EARLIER VDIR is a
+   real directory (lstat) directly in the PW, named `verify-<UTC>`, whose name sorts before this run's VDIR. Any
+   entry with a write bit outside such a dir, the PW root included, means the PW was unlocked: the run refuses with
+   exit 2 and nothing is changed, so a retry refuses again. (ibu-chi's first form, "assert write_lock_changed ==
+   0", would refuse every honest run.)
 2. **The pinned inputs.** They are checked after lock + census, so the lock and the census cover them to the end:
    - the manifest is `<PW>/<earlier verify-UTC>/out/class-manifest.tsv`, never this run's VDIR;
    - the table is `<PW>/first/table/<name>.table.npz`;
@@ -392,10 +397,19 @@ produced no report. The retry used the same packet, model, effort and questions 
      O_NOFOLLOW).
 3. **The reader runs in-process under the same hook.** Its argv is fixed: `--manifest M --expect-manifest-sha256 S
    --root PW --kind A --definition <clone>/nd-unfolding/pv-ladder/readouts/h2_definition.json --tables T --out
-   VDIR/out/second-reader.json --verdicts-only`. guard.json (verify-arrays-guard-second-reader/1) records the argv,
-   both sha256s, the reader's rc, and the lock's changes per earlier VDIR.
+   VDIR/out/second-reader.json --verdicts-only`. Before the call it must match a fixed template (flag order,
+   `--kind A`, `--verdicts-only` once and last), or the run refuses (exit 2; first read, finding 5). guard.json
+   (verify-arrays-guard-second-reader/1) records the argv, both sha256s, the reader's rc, and the lock's changes per
+   earlier VDIR.
+4. **The record is checked against the argv** (first read, findings 4 to 6). After the second census,
+   `second-reader.json` is read once through an O_NOFOLLOW descriptor and must be the record of THIS argv: schema
+   `ensemble-second-reader/1 class`; manifest path and sha256; root; kind A; the definition path; values omitted;
+   every table entry the GO's table path with the GO's sha256, exactly one on a pass; pass, failed and n_members
+   consistent with the members and with the reader's rc. `second_reader.load_npz` hashes the bytes it parses, so
+   the GO table digest is checked on the parsed bytes, which closes the lstat-to-reopen window. Any problem is
+   recorded (`second_reader_json_problem`) and is an exit 2; it never masks a census 5.
 - **Exits:**
-  - 0: the reader passed every member and wrote its record;
+  - 0: the reader passed every member and wrote a record that passes step 4;
   - 3: the reader reported a failed or refused member or class;
   - 2: any other result;
   - 4 and 5: as in the verify mode.
@@ -427,7 +441,7 @@ about 2–3 min against the 30-min TL: at most 0.5 GPU node-h reserved, about 0.
   is HIGH.
 
 **Tests and mutants (this mode).**
-- `tests/test_verify_guard_second_reader.py`: 29 tests. They include the REAL second_reader.py on a fixture PW
+- `tests/test_verify_guard_second_reader.py`: 38 tests (29 before the first read). They include the REAL second_reader.py on a fixture PW
   written by the reader's own test helper (PASS 2/2; a changed product gives exit 3).
 - `tests/test_scripts_second_reader.py`: 14 tests, on the real text of the login, sbatch and connect blocks.
 - `tests/mutants_verify_guard_second_reader.py`: 31 guard mutants.
@@ -441,7 +455,39 @@ about 2–3 min against the 30-min TL: at most 0.5 GPU node-h reserved, about 0.
     - the H2 definition gets an lstat walk (NIT 3).
     - Mutants were added for each change: 35 in all, the fstat identity one an expected race-only survivor.
     - The full re-run receipt is `tests/mutants-sr-guard-results-20261211-rerun.tsv`.
+  - After the first read: 55 mutants. The two race-only survivors are now killed by in-process tests that observe
+    the open flags and feed a different fstat identity. One expected survivor is declared:
+    argv-template-call-dropped, reachable only through a second fault in reader_argv. The receipt is
+    `tests/mutants-sr-guard-results-20261211-read1.tsv`.
 - `tests/mutants_scripts_second_reader.py`: the shell mutants (receipt `tests/mutants-sr-scripts-*.tsv`).
+
+### Second-reader read 1 (codex-school2 gpt-6.2-sol, high, at e69d965f): NO-GO (5 blockers). Dispositions
+
+The verbatim report is `read-sr1/report.txt`, and the reader and packet are in `read-sr1/reader.txt`. codex-school
+was out of credits, so the read ran on codex-school2. Each finding was checked against the code first.
+
+1. **Network open in the hook (BLOCKER as filed): PRE-EXISTING, not fixed here.** The guard's charter is write
+   confinement (§"Write confinement"). It never claimed network isolation, and the verify mode, read 9 times,
+   behaves the same. My read prompt said "no-network", which was my error in the premise, not the guard's claim.
+   Network does not change the census or the verdict. Raised to the director as a scope question for both modes.
+2. **The census skips the whole new VDIR (BLOCKER as filed): PRE-EXISTING.** The same holds in the verify mode
+   (deploy/, job/ and login.log live there). The documented backstop for unaudited routes (`os.mkfifo`) is the
+   census of the PW; the VDIR is the job's own scratch. Not fixed here; raised with 1.
+3. **The lock changes before the scope decision: FIXED.** See step 1 above. The attribution is tightened
+   (directory, earlier name). The pathname chmod after lstat is pre-existing lock() behavior (eav139), unchanged.
+4. **The table digest is checked on another read: FIXED by step 4.** The GO digest is now checked on the bytes the
+   reader parsed. Also, both inputs lie under this run's lock and census: the earlier VDIR is relocked by this
+   run's lock.
+5. **No independent argv check: FIXED** (the template before the call, the record after it).
+6. **Report presence is enough / lookup can mask 5: FIXED** (step 4; one guarded read).
+7. **A login FIFO swap can stall the login: ACCEPTED.** The pre-mkdir check refuses a non-regular manifest first,
+   and only a swap in the gap stalls, bounded by the launcher's timeout (1500 s). Nothing is written, since it is
+   before the mkdir.
+8. **Verify depends on the reader's assets: DOCUMENTED** (above).
+9. **The survivors are testable: FIXED** (Units tests; mutants input-nonblock-dropped and lock-scope-judged-after-chmod
+   added; census-failure handling is covered by test_a_census_stop_is_not_masked_by_a_bad_record).
+10. **The reader source pin ends before import: PRE-EXISTING.** The verifier is loaded the same way from the same
+    clone. Raised with 1.
 
 ## Tests
 

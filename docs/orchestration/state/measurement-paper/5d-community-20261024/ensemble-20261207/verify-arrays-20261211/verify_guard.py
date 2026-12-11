@@ -51,18 +51,27 @@ When several apply, the highest wins.
         --table PW/first/table/<name>.table.npz --expect-table-sha256 SHA
 
 Steps 1, 2, 3, 5 and 6 are the same. Their changes, in order:
-- After the lock: an earlier verification locked every entry of the PW except its own VDIR. So this run's lock
-  may change only entries inside an EARLIER ``verify-<UTC>/`` directory. Any other changed entry, the PW root
-  included, means the PW was unlocked, and the run refuses (exit 2) before anything runs.
+- In the lock, after its listing pass and BEFORE any chmod (first read, finding 3): an earlier verification locked
+  every entry of the PW except its own VDIR. So this run's lock may change only entries inside an EARLIER
+  ``verify-<UTC>/`` directory: a real directory (not a symlink) whose name sorts before this VDIR's. Any other entry
+  with a write bit, the PW root included, means the PW was unlocked, and the run refuses (exit 2) with nothing
+  changed.
 - After the census: the manifest and the table must each be of the stated shape, with no symlink at any component
   below the PW, a regular file with one link, and the GO's sha256, hashed through an O_NOFOLLOW descriptor. The H2
   definition is the clone's ``nd-unfolding/pv-ladder/readouts/h2_definition.json``. The lock and the census then
-  cover them to the end of the run.
+  cover them to the end of the run (the earlier VDIR is relocked by this run's lock).
 - Step 4: ``second_reader.main`` from this clone, with the argv built from those names: ``--kind A --verdicts-only``
-  and ``--out VDIR/out/second-reader.json``. guard.json (schema verify-arrays-guard-second-reader/1) records that
-  argv, both sha256s, the reader's return code and the lock's changes per earlier VDIR.
-- Exit 0: the reader passed every member and wrote its record. 3: it reported a failed or refused member or class
-  (its exit 1). 2: any other return, an exception, or no second-reader.json. 4 and 5 are as above.
+  and ``--out VDIR/out/second-reader.json``. Before the call, that argv must match a fixed template (flag order,
+  ``--kind A``, ``--verdicts-only`` last), or the run refuses (exit 2). guard.json (schema
+  verify-arrays-guard-second-reader/1) records that argv, both sha256s, the reader's return code and the lock's
+  changes per earlier VDIR.
+- After the second census, second-reader.json is read once (O_NOFOLLOW) and must be the record of THAT argv: its
+  manifest path and sha256, root, kind A, definition path, values omitted, and every table entry the GO's table
+  path with the GO's sha256. The reader hashes the bytes it parses, so the GO digest is checked on those bytes
+  (first read, finding 4). Exactly one such entry is required on a pass, and pass/failed/n_members must agree with
+  the members and the return code.
+- Exit 0: the reader passed every member and wrote that record. 3: it reported a failed or refused member or class
+  (its exit 1). 2: any other return, an exception, or no valid second-reader.json. 4 and 5 are as above.
 
 Limits (README, "Write confinement"): the hook sees Python-level events only.
 CPython 3.11 audits neither ``os.mkfifo`` nor ``os.mknod``, and C code can write without an audited event. The census
@@ -109,7 +118,9 @@ LOAD_EVENTS: list = []      # LOAD_ALLOWED events seen while the callees (and nu
 LOADING: list = []          # non-empty only while the callees are imported
 SENTINEL: list = []         # the hook saw "verify_guard.sentinel": it is installed and running
 OUT_ROOT: list = []         # [realpath of VDIR/out], set once before the hook is installed
-LOCK_CHANGED: list = []     # every path whose write bits lock() cleared (its int return is their count)
+LOCK_SCOPE: list = []       # --mode second-reader: [a check of the paths lock() would change], run before any chmod
+READER_SCHEMA = "ensemble-second-reader/1 class"     # second_reader.SCHEMA + " class"
+READER_FLAGS = ("--manifest", "--expect-manifest-sha256", "--root", "--kind", "--definition", "--tables", "--out")
 
 
 class Refused(Exception):
@@ -221,11 +232,12 @@ def lock(pw: Path, vdir: Path) -> int:
                 entries.append((p, s))
                 if stat.S_ISDIR(s.st_mode):
                     todo.append(p)
+        if LOCK_SCOPE:                                # --mode second-reader: the scope is judged before any chmod
+            LOCK_SCOPE[0]([p for p, s in entries if s.st_mode & 0o222])
         n = 0
         for p, s in entries:                          # the root first; directories keep their read and search bits
             if s.st_mode & 0o222:
                 os.chmod(p, stat.S_IMODE(s.st_mode) & ~0o222)
-                LOCK_CHANGED.append(p)
                 n += 1
     except OSError as exc:
         raise Refused(f"the write lock failed: {type(exc).__name__}: {exc}") from exc
@@ -341,19 +353,83 @@ def exit_code(rc_m, rc_v, same: bool, written: bool) -> int:
                0 if same else 5)
 
 
-def lock_scope(pw: Path, vdir: Path) -> tuple:
+def lock_scope(pw: Path, vdir: Path, planned: list) -> tuple:
     """--mode second-reader (ibu-chi and LR, 2026-12-11): an earlier verification locked every entry of the PW except
-    its own VDIR, so a later run's lock may change only entries inside an EARLIER verify-<UTC>/ directory. Returns
-    (the changed relpaths outside every earlier VDIR, including the PW root itself; {earlier VDIR name: count})."""
-    outside, by_vdir = [], {}
-    for p in LOCK_CHANGED:
+    its own VDIR, so a later run's lock may change only entries inside an EARLIER verify-<UTC>/ directory: a real
+    directory (lstat, not a symlink) directly in the PW whose name sorts before this VDIR's. Returns (the planned
+    relpaths outside every earlier VDIR, including the PW root itself; {earlier VDIR name: count})."""
+    outside, by_vdir, earlier = [], {}, {}
+    for p in planned:
         rel = Path(os.path.relpath(p, pw))
         top = rel.parts[0] if rel.parts and rel.parts[0] not in (".", "..") else None
-        if top is not None and VDIR_RE.fullmatch(top) and top != vdir.name:
+        if top is not None and top not in earlier:
+            try:
+                is_dir = stat.S_ISDIR(os.lstat(pw / top).st_mode)
+            except OSError:
+                is_dir = False
+            earlier[top] = bool(VDIR_RE.fullmatch(top)) and top < vdir.name and is_dir
+        if top is not None and earlier[top]:
             by_vdir[top] = by_vdir.get(top, 0) + 1
         else:
             outside.append(str(rel))
     return sorted(outside), dict(sorted(by_vdir.items()))
+
+
+def scope_or_refuse(pw: Path, vdir: Path, planned: list, into: dict) -> None:
+    """LOCK_SCOPE's check: refuses (exit 2) before lock() changes anything if a planned change lies outside every
+    earlier VDIR; else records the per-VDIR counts in ``into``."""
+    outside, by_vdir = lock_scope(pw, vdir, planned)
+    if outside:
+        raise Refused(f"the write lock would change {len(outside)} entries outside every earlier verify-<UTC>/ dir "
+                      f"(the PW was unlocked): {outside[:5]}")
+    into["by_vdir"] = by_vdir
+
+
+def argv_shape_ok(argv: list) -> bool:
+    """The reader argv's fixed template, checked before the call: the flags in order, each with one value, --kind A,
+    and --verdicts-only once, last."""
+    return (len(argv) == 2 * len(READER_FLAGS) + 1 and tuple(argv[0:-1:2]) == READER_FLAGS
+            and argv[7] == "A" and argv[-1] == "--verdicts-only" and argv.count("--verdicts-only") == 1)
+
+
+def report_problem(path: Path, sr: dict, pw: Path, a, rc) -> str | None:
+    """None when second-reader.json is the record of this run's argv; else why not. Never raises."""
+    try:
+        st = os.lstat(path)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+            return "not a regular file with one link"
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as fh:
+            rec = json.loads(fh.read())
+        if not isinstance(rec, dict) or rec.get("schema") != READER_SCHEMA or not isinstance(rec.get("pass"), bool):
+            return f"not an {READER_SCHEMA} record"
+        if rec["pass"] != (rc == 0):
+            return f"its pass {rec['pass']} disagrees with the reader's return code {rc!r}"
+        if "refused" in rec:
+            return None if not rec["pass"] else "a refused class that passes"
+        want = {"manifest": {"path": sr["manifest"], "sha256": a.expect_manifest_sha256}, "root": str(pw),
+                "kind": "A", "values": "omitted (--verdicts-only)"}
+        for k, v in want.items():
+            if rec.get(k) != v:
+                return f"its {k} is {rec.get(k)!r}, not {v!r}"
+        if not isinstance(rec.get("definition"), dict) or rec["definition"].get("path") != str(sr["definition"]):
+            return "its definition path is not the clone's"
+        tables, members = rec.get("tables"), rec.get("members")
+        pairs = [(t.get("path"), t.get("sha256")) if isinstance(t, dict) else None for t in tables] \
+            if isinstance(tables, list) else None
+        if pairs is None or any(x != (sr["table"], a.expect_table_sha256) for x in pairs) or \
+                (rec["pass"] and len(pairs) != 1):
+            return f"its tables {pairs!r} are not the GO's table parsed with the GO's sha256"
+        if not isinstance(members, dict) or not members or rec.get("n_members") != len(members):
+            return "its members and n_members disagree"
+        failed = sorted(k for k, m in members.items() if not (isinstance(m, dict) and m.get("pass") is True))
+        if rec.get("failed") != failed or rec["pass"] != (not failed):
+            return "its failed list and pass disagree with its members"
+        if any(isinstance(m, dict) and ("cells16" in m or "published_2d" in m) for m in members.values()):
+            return "it holds values although --verdicts-only was given"
+    except Exception as exc:                          # noqa: BLE001 - an unreadable record is a 2, never a lost 5
+        return f"{type(exc).__name__}: {exc}"
+    return None
 
 
 def pinned_input(pw: Path, given: Path, want_sha: str, shape: str, vdir: Path) -> str:
@@ -454,14 +530,14 @@ def run(a) -> int:
     if os.path.lexists(out):
         raise Refused(f"{out} exists: every verification gets a new directory")
     close_inherited()                                 # no inherited descriptor can carry a write
-    locked = lock(pw, vdir)                           # the OS layer first; the census baseline includes its ctimes
     sr = None
-    if a.mode == "second-reader":
-        outside, by_vdir = lock_scope(pw, vdir)
-        if outside:
-            raise Refused(f"the write lock changed {len(outside)} entries outside every earlier verify-<UTC>/ dir "
-                          f"(the PW was unlocked): {outside[:5]}")
-        sr = {"by_vdir": by_vdir}
+    LOCK_SCOPE.clear()
+    if a.mode == "second-reader":                     # judged inside lock(), before its first chmod
+        sr = {}
+        LOCK_SCOPE.append(lambda planned: scope_or_refuse(pw, vdir, planned, sr))
+    locked = lock(pw, vdir)                           # the OS layer first; the census baseline includes its ctimes
+    if sr is not None and "by_vdir" not in sr:
+        raise Refused("the lock scope was not judged")
     before = census(pw, vdir)                         # CensusError: exit 5 before anything runs (main)
     if sr is not None:                                # after lock + census: the census proves them unchanged to the end
         man = pinned_input(pw, a.manifest, a.expect_manifest_sha256, "manifest", vdir)
@@ -469,6 +545,8 @@ def run(a) -> int:
         definition = definition_path()
         sr.update(manifest=man, table=table, definition=definition,
                   argv=reader_argv(man, a.expect_manifest_sha256, pw, definition, table, out))
+        if not argv_shape_ok(sr["argv"]):
+            raise Refused(f"the reader argv is not of the fixed template: {sr['argv']!r}")
     OUT_ROOT.append(str(out))
     sys.addaudithook(hook)
     try:
@@ -508,8 +586,8 @@ def run(a) -> int:
            "blocked": BLOCKED, "load_events_allowed": LOAD_EVENTS,
            "exit": exit_code(rc_m, rc_v, same, True)}
     if sr is not None:
-        report = out / "second-reader.json"
-        has_report = os.path.lexists(report) and stat.S_ISREG(os.lstat(report).st_mode)
+        problem = report_problem(out / "second-reader.json", sr, pw, a, rc_m)
+        has_report = problem is None
         for k in ("class_manifest", "verifier", "class_manifest_rc", "verifier_rc", "argv_mismatch"):
             del rec[k]
         rec.update({"schema": SCHEMA_SR, "mode": "second-reader", "second_reader": str(SECOND_READER),
@@ -517,6 +595,7 @@ def run(a) -> int:
                     "manifest": {"path": sr["manifest"], "sha256": a.expect_manifest_sha256},
                     "table": {"path": sr["table"], "sha256": a.expect_table_sha256},
                     "reader_argv": sr["argv"], "reader_rc": rc_m, "second_reader_json": has_report,
+                    "second_reader_json_problem": problem,
                     "write_lock_changed_outside_prior_vdirs": [],
                     "write_lock_changed_by_prior_vdir": sr["by_vdir"],
                     "exit": exit_code_sr(rc_m, has_report, same, True)})

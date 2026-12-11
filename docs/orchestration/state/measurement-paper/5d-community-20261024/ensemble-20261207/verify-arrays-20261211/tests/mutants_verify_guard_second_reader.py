@@ -27,10 +27,27 @@ base.M.clear()
 mut = base.mut
 
 # the lock scope
-mut("lock-changed-not-recorded", "                LOCK_CHANGED.append(p)\n", "")
-mut("lock-scope-refusal-dropped", "        if outside:\n            raise Refused(f\"the write lock changed",
-    "        if False:\n            raise Refused(f\"the write lock changed")
-mut("lock-scope-any-top-dir-is-a-vdir", "VDIR_RE.fullmatch(top) and top != vdir.name", "top != vdir.name")
+mut("lock-scope-refusal-dropped", "    if outside:\n        raise Refused(f\"the write lock would change",
+    "    if False:\n        raise Refused(f\"the write lock would change")
+mut("lock-scope-any-top-dir-is-a-vdir", "bool(VDIR_RE.fullmatch(top)) and top < vdir.name", "top < vdir.name")
+mut("lock-scope-later-vdir-allowed", "and top < vdir.name and is_dir", "and top != vdir.name and is_dir")
+mut("lock-scope-non-dir-allowed", "and top < vdir.name and is_dir", "and top < vdir.name")
+mut("lock-scope-hook-dropped", "        if LOCK_SCOPE:\n            LOCK_SCOPE[0](", "        if False:\n            LOCK_SCOPE[0](")
+mut("lock-scope-judged-after-chmod",
+    "        if LOCK_SCOPE:                                # --mode second-reader: the scope is judged before any chmod\n"
+    "            LOCK_SCOPE[0]([p for p, s in entries if s.st_mode & 0o222])\n"
+    "        n = 0\n"
+    "        for p, s in entries:                          # the root first; directories keep their read and search bits\n"
+    "            if s.st_mode & 0o222:\n"
+    "                os.chmod(p, stat.S_IMODE(s.st_mode) & ~0o222)\n"
+    "                n += 1\n",
+    "        n = 0\n"
+    "        for p, s in entries:                          # the root first; directories keep their read and search bits\n"
+    "            if s.st_mode & 0o222:\n"
+    "                os.chmod(p, stat.S_IMODE(s.st_mode) & ~0o222)\n"
+    "                n += 1\n"
+    "        if LOCK_SCOPE:\n"
+    "            LOCK_SCOPE[0]([p for p, s in entries if s.st_mode & 0o222])\n")
 mut("lock-scope-root-allowed", "        else:\n            outside.append(str(rel))",
     "        elif rel.parts:\n            outside.append(str(rel))")
 # the pinned inputs
@@ -40,7 +57,10 @@ mut("input-not-inside-pw-allowed", "    if not norm.is_relative_to(pw):", "    i
 mut("input-symlink-walk-dropped", "        if stat.S_ISLNK(st.st_mode):\n            raise Refused(f\"the {shape} path",
     "        if False:\n            raise Refused(f\"the {shape} path")
 mut("input-regular-check-dropped", "    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:", "    if False:")
-mut("input-nofollow-dropped", "os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK", "os.O_RDONLY | os.O_NONBLOCK")
+mut("input-nofollow-dropped", "    fd = os.open(q, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)",
+    "    fd = os.open(q, os.O_RDONLY | os.O_NONBLOCK)")
+mut("input-nonblock-dropped", "    fd = os.open(q, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)",
+    "    fd = os.open(q, os.O_RDONLY | os.O_NOFOLLOW)")
 mut("manifest-may-be-in-this-vdir", " and parts[0] != vdir.name and parts[1:] ==", " and parts[1:] ==")
 mut("manifest-any-tail", '("out", "class-manifest.tsv")) if shape', 'parts[1:]) if shape')
 mut("manifest-any-top-dir", "len(parts) == 3 and VDIR_RE.fullmatch(parts[0])", "len(parts) == 3 and parts[0]")
@@ -61,6 +81,27 @@ mut("argv-kind-B", '"--kind", "A",', '"--kind", "B",')
 mut("argv-verdicts-only-dropped", ',\n            "--verdicts-only"]', "]")
 mut("argv-out-renamed", 'str(out / "second-reader.json")', 'str(out / "reader.json")')
 mut("argv-root-is-vdir", '"--root", str(pw), "--kind"', '"--root", str(out.parent), "--kind"')
+mut("argv-template-call-dropped", '        if not argv_shape_ok(sr["argv"]):', "        if False:")
+mut("argv-template-kind-unchecked", '            and argv[7] == "A" and ', "            and ")
+mut("argv-template-last-unchecked", 'and argv[-1] == "--verdicts-only" and ', "and ")
+mut("argv-template-order-unchecked", " and tuple(argv[0:-1:2]) == READER_FLAGS", "")
+# the record second_reader.py wrote (first read, findings 4-6)
+mut("report-check-dropped", '        problem = report_problem(out / "second-reader.json", sr, pw, a, rc_m)',
+    "        problem = None")
+mut("report-schema-unchecked", 'rec.get("schema") != READER_SCHEMA or ', "")
+mut("report-pass-rc-unchecked", '        if rec["pass"] != (rc == 0):', "        if False:")
+mut("report-refused-passing-allowed", 'return None if not rec["pass"] else "a refused class that passes"', "return None")
+mut("report-fields-unchecked", "            if rec.get(k) != v:\n", "            if False:\n")
+mut("report-definition-unchecked", '        if not isinstance(rec.get("definition"), dict) or rec["definition"].get("path") != str(sr["definition"]):',
+    "        if False:")
+mut("report-table-digest-unchecked", 'any(x != (sr["table"], a.expect_table_sha256) for x in pairs) or', "False or")
+mut("report-one-table-unchecked", '(rec["pass"] and len(pairs) != 1)', "False")
+mut("report-members-unchecked", '        if not isinstance(members, dict) or not members or rec.get("n_members") != len(members):',
+    "        if False:")
+mut("report-failed-unchecked", '        if rec.get("failed") != failed or rec["pass"] != (not failed):', "        if False:")
+mut("report-values-unchecked", 'for m in members.values()):\n            return "it holds values',
+    'for m in []):\n            return "it holds values')
+mut("report-exception-escapes", '        return f"{type(exc).__name__}: {exc}"\n    return None', "        raise\n    return None")
 # the exit
 mut("exit-reader-fail-is-2", "{0: 0, 1: 3}.get(rc_r, 2)", "{0: 0, 1: 2}.get(rc_r, 2)")
 mut("exit-bool-is-int", "    is_int = isinstance(rc_r, int) and not isinstance(rc_r, bool)",
@@ -81,12 +122,9 @@ mut("record-keeps-verifier-rc", '("class_manifest", "verifier", "class_manifest_
 mut("record-reader-argv-dropped", '"reader_argv": sr["argv"], ', "")
 
 base.EXPECTED_SURVIVORS = {
-    "input-fstat-identity-dropped": "the lstat walk already refuses a non-regular, multiply linked or symlinked leaf; "
-                                    "the fstat identity check closes only a swap between that lstat and the open "
-                                    "(ibu-chi's review NIT 2), a race no local test can time",
-    "input-nofollow-dropped": "the lstat walk refuses a symlinked final entry first; O_NOFOLLOW only closes a swap "
-                              "between that lstat and the open, a race no local test can time (the write lock and "
-                              "the census are its backstop)",
+    "argv-template-call-dropped": "the template check refuses only an argv reader_argv itself got wrong (a second "
+                                  "fault); argv_shape_ok is tested directly (Units.test_the_argv_template) and the "
+                                  "argv-* mutants show reader_argv's own defects are killed",
 }
 
 if __name__ == "__main__":
