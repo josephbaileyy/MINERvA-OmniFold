@@ -161,13 +161,30 @@ def act(stage, out, pw):
             elif op == "out_remove":
                 open(Path(out) / "tmp.txt", "x").close(); os.remove(Path(out) / "tmp.txt")
             elif op == "take_guard_json": open(Path(out) / "guard.json", "x").close()
+            elif op == "vdir_write": open(Path(out).parent / "esc", "w").close()
+            elif op == "out_sibling_write": open(str(out) + "-sib", "w").close()
+            elif op == "dirlink_escape":
+                os.symlink(Path(out).parent, Path(out) / "up"); open(Path(out) / "up" / "esc", "w").close()
+            elif op == "dirfd_escape":
+                os.chdir(out); fd = os.open(Path(out).parent, os.O_RDONLY)
+                try: os.close(os.open("esc", os.O_WRONLY | os.O_CREAT, dir_fd=fd))
+                finally: os.close(fd)
+            elif op.startswith("os_open_flag_"):              # os.open audits mode None: the flags alone decide
+                path, fl = {"rdwr": (prod, os.O_RDWR), "creat": (str(Path(out).parent / "esc"), os.O_RDONLY | os.O_CREAT),
+                            "append": (prod, os.O_RDONLY | os.O_APPEND),
+                            "trunc": (prod, os.O_RDONLY | os.O_TRUNC)}[op[len("os_open_flag_"):]]
+                os.close(os.open(path, fl))
+            elif op.startswith("audit_open_mode_"):           # the hook's contract: a write mode alone refuses
+                sys.audit("open", prod, op[len("audit_open_mode_"):], 0)
+            elif op == "take_guard_tmp":
+                with open(Path(out) / ".guard.json.tmp", "x") as fh: fh.write("planted")
             elif op == "pause_for_census_change":
                 note(out, "ready", "1")
                 wait_for(Path(out) / "go")
             elif op == "raise": raise RuntimeError("planted")
             elif op == "sysexit0": raise SystemExit(0)
             else: raise AssertionError("unknown op " + op)
-            note(out, f"done-{op}", "1") if op not in ("take_guard_json",) else None
+            note(out, f"done-{op}", "1") if op not in ("take_guard_json", "take_guard_tmp") else None
         except OSError as exc:
             print(f"{op}: {type(exc).__name__}: {exc}", file=sys.stderr)
 '''
@@ -245,13 +262,23 @@ def writable(p):
             os.chmod(q, stat.S_IMODE(os.lstat(q).st_mode) | 0o200)
 
 
-def run_guard(guard, pw, vdir, env_plan=None, cls=CLS, pass_fds=(), timeout=120, during=None):
+def run_guard(guard, pw, vdir, env_plan=None, cls=CLS, pass_fds=(), timeout=120, during=None, closed=False,
+              argv=None):
+    """closed: stdout and stderr are the write end of a pipe whose read end is already closed (every write EPIPEs)"""
     env = {"PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp")}
     if env_plan:
         env["VG_PLAN"] = str(env_plan)
-    p = subprocess.Popen([PY, "-I", "-B", str(guard), "--pw", str(pw), "--class", cls, "--vdir", str(vdir)],
-                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env, pass_fds=pass_fds,
+    out = err = subprocess.PIPE
+    if closed:
+        r, w = os.pipe()
+        os.close(r)
+        out = err = w
+    p = subprocess.Popen([PY, "-I", "-B", str(guard)] + (argv if argv is not None else
+                         ["--pw", str(pw), "--class", cls, "--vdir", str(vdir)]),
+                         stdout=out, stderr=err, text=True, env=env, pass_fds=pass_fds,
                          cwd=str(Path(pw).parent))
+    if closed:
+        os.close(w)
     t = None
     if during:
         t = threading.Thread(target=during, daemon=True)
@@ -390,6 +417,29 @@ class Sandbox(unittest.TestCase):
                     self.assertFalse((self.pw / path).exists(), path)
                 self.assertFalse((self.pw / "escape").exists())
                 self.assertFalse((self.vdir / "escape").exists())
+
+    def test_writes_into_vdir_outside_out_are_blocked(self):
+        """VDIR is natively writable, so only the hook stands here: VDIR itself, a sibling whose name starts with
+        out's, a directory symlink in out that points back up, and a relative path under a dir_fd on VDIR"""
+        for op in ("vdir_write", "out_sibling_write", "dirlink_escape", "dirfd_escape", "os_open_flag_creat"):
+            with self.subTest(op=op):
+                self.tearDown(); self.setUp()
+                self.check_blocked(op)
+                self.assertFalse(os.path.lexists(self.vdir / "esc"), op)
+                self.assertFalse(os.path.lexists(str(self.out) + "-sib"), op)
+
+    def test_each_write_flag_alone_refuses_an_os_open(self):
+        """os.open's event carries mode None; O_TRUNC matters on its own (Linux truncates an O_RDONLY|O_TRUNC open)"""
+        for fl in ("rdwr", "append", "trunc"):
+            with self.subTest(flag=fl):
+                self.tearDown(); self.setUp()
+                self.check_blocked(f"os_open_flag_{fl}")
+
+    def test_each_write_mode_char_alone_refuses_an_open_event(self):
+        for c in "wax+":
+            with self.subTest(mode=c):
+                self.tearDown(); self.setUp()
+                self.check_blocked(f"audit_open_mode_{c}")
 
     def test_rmdir_of_an_empty_pw_dir_is_blocked(self):
         self.check_blocked("rmdir_pw")
@@ -581,10 +631,34 @@ class Sandbox(unittest.TestCase):
                 self.assertTrue(self.rec["argv_mismatch"])
 
     def test_guard_json_is_exclusive(self):
+        """79337896: a guard.json already in out is never replaced (checked before the rename); no temporary left"""
         self.assertEqual(self.go(acts=[{"op": "take_guard_json", "stage": "ver"}]), 2, self.so + self.se)
-        self.assertIn("could not write guard.json", self.se)
+        self.assertIn("STOP: guard.json not written: FileExistsError", self.se)
         self.assertEqual((self.out / "guard.json").read_text(), "")
+        self.assertFalse(os.path.lexists(self.out / ".guard.json.tmp"))
         self.assertNotIn('"guard": "PASS"', self.so)
+        self.assertIn('"exit": 2', self.so)
+
+    def test_a_planted_temporary_is_neither_used_nor_removed(self):
+        """79337896: the temporary is opened "x"; one this run did not create is left as it is, and nothing is
+        published"""
+        self.assertEqual(self.go(acts=[{"op": "take_guard_tmp", "stage": "ver"}]), 2, self.so + self.se)
+        self.assertIn("STOP: guard.json not written: FileExistsError", self.se)
+        self.assertEqual((self.out / ".guard.json.tmp").read_text(), "planted")
+        self.assertFalse(os.path.lexists(self.out / "guard.json"))
+        self.assertProductIntact()
+
+    def test_the_exit_survives_closed_output_streams(self):
+        """79337896: os._exit keeps the computed exit when stdout and stderr are a closed pipe (never 120)"""
+        for plan, want in (({}, 0), ({"ver": {"rc": 3}}, 3)):
+            with self.subTest(want=want):
+                self.tearDown(); self.setUp()
+                rc, _, _ = run_guard(self.guard, self.pw, self.vdir, self.plan(**plan), closed=True)
+                self.assertEqual(rc, want)
+                self.assertTrue(os.path.isfile(self.out / "guard.json"))
+                self.assertEqual(json.loads((self.out / "guard.json").read_text())["exit"], want)
+        rc, _, _ = run_guard(self.guard, self.pw, self.vdir, closed=True, argv=["--pw", str(self.pw)])
+        self.assertEqual(rc, 2)                       # an argparse usage error, through the same exit
 
     def test_the_highest_code_wins(self):
         self.assertEqual(self.go(ver={"rc": 3}, acts=[{"op": "open_w", "stage": "ver"}]), 4)
@@ -599,11 +673,14 @@ class Sandbox(unittest.TestCase):
         self.go(ver={"rc": 3}, acts=[{"op": "open_w"}, {"op": "pause_for_census_change"}], during=plant)
         self.assertEqual(self.rc, 5)
 
-    def test_a_blocked_guard_json_open_is_exit_4(self):
+    def test_a_symlinked_guard_json_is_never_followed(self):
+        """79337896: a planted guard.json symlink counts as an existing report (lexists): refused before any open,
+        so exit 2 (not the earlier blocked-open 4), the link and the product untouched"""
         self.go(acts=[{"op": "symlink_guard_json", "stage": "ver"}])
-        self.assertEqual(self.rc, 4, self.so + self.se)
-        self.assertIn("could not write guard.json", self.se)
+        self.assertEqual(self.rc, 2, self.so + self.se)
+        self.assertIn("STOP: guard.json not written: FileExistsError", self.se)
         self.assertTrue(os.path.islink(self.out / "guard.json"))
+        self.assertFalse(os.path.lexists(self.out / ".guard.json.tmp"))
         self.assertProductIntact()
 
     def test_a_first_line_that_is_not_a_json_object_is_a_mismatch(self):

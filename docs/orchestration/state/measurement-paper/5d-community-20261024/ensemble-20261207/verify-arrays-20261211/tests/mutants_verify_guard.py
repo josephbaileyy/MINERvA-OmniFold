@@ -151,11 +151,12 @@ EXPECTED_SURVIVORS = {
                                "exists here; the test runs on Linux",
     "first-census-error-not-5": "the lock reads every entry the first census reads, so a first-census error "
                                 "is not reachable from outside without a race between them",
-    "write-flag-dropped:O_TRUNC": "O_TRUNC is only meaningful with O_WRONLY/O_RDWR, which stay in the set",
     "refused-event-dropped:os.spawn": "CPython raises os.spawn only on Windows; POSIX os.spawnv forks (os.fork, "
                                       "tested by name)",
     "refused-event-dropped:os.lchflags": "CPython audits os.lchflags as os.chflags (observed: the lchflags test "
                                          "records os.chflags), so this entry never fires",
+    "refused-event-dropped:os.forkpty": "the match is startswith: the os.fork entry already refuses os.forkpty "
+                                        "(the forkpty test records os.forkpty either way)",
 }
 
 
