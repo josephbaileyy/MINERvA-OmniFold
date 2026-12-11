@@ -32,7 +32,7 @@ for k in main repeat; do
     hx=$(od -An -tx1 -v "$f") || { fail "od $k.jobid"; hx=; }
     hx=${hx//[$' \n']/}
     if [[ $hx =~ ^(3[0-9])+(0a)?$ ]]; then for ((i = 0; i < ${#hx}; i += 2)); do [ "${hx:i:2}" = 0a ] || id+=${hx:i+1:1}; done
-    elif [ -n "$hx" ]; then fail "$k.jobid is not one job id and a newline"; fi
+    else fail "$k.jobid is not one job id and a newline (an empty file is a failed write)"; fi
   fi
   if [[ $id =~ ^[0-9]+$ ]]; then ids=${ids:+$ids,}$id; echo "$k job $id"; else echo "$k job: none recorded (partial submit)"; fi
 done

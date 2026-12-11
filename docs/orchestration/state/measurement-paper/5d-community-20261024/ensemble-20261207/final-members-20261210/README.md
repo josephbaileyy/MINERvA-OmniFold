@@ -391,7 +391,8 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
   - A FILE section's path holds a symbolic link below PW. Its header, body and MANIFEST row must name one regular
     file. An attempt directory that is a link is reported, not walked.
   - A `tail` fails, or the last-byte probe (`tail -c 1 | od`) fails; its error starts a line.
-  - A `.jobid` file is a link, not a regular file, or not one job id and an optional newline. It is read once,
+  - A `.jobid` file is a link, not a regular file, empty (the login's `echo "$id" > file` failed after creating
+    it; an ABSENT file is still a partial submit), or not one job id and an optional newline. It is read once,
     through `od` (`$( )` drops a NUL, so `1<NUL>2` read as job 12), and `od`'s status is checked.
   - `logs/` or `logs-table/` is a symbolic link, or a TAIL's own file is one (its text would come from outside PW).
     Only `table/` may be a link.
@@ -399,7 +400,10 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
   - A name holds a space: the smoke parser reads paths as `\S+`.
   - A partial `sacct` or `cat` output before a failure: the FETCH-ERROR starts its own line.
 - **No section header from log text.** A TAIL line that starts with `==` is printed with a `|` in front, so a
-  log line never reads as a FILE, TAIL or MANIFEST header. TAIL bodies are never decoded, so no parser changes.
+  log line never reads as a FILE or TAIL header. TAIL bodies are never decoded, so no parser changes. The smoke
+  parser finds the MANIFEST header by its ending, so a log line carrying that whole header text still counts as
+  a second MANIFEST header, and the parser refuses the receipt ("2 MANIFEST headers, not one"): that case fails
+  safe, not open (read 5).
   The three committed fetch receipts (pilot-c's submit fetch, final-members' `fetch-20261211T073740Z` and
   `fetch-20261211T094714Z`) have no such line, and no name with a space.
 - **A TAIL ends on a newline.** A log whose last line has no newline no longer runs into the next header. A log
@@ -416,7 +420,7 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
   roster-aware laptop gates judge verdicts.
 - **Regenerated.** `fetch_f.sh` and `connect_f.sh` (its `SF_SHA`). `login_f.sh` is unchanged: it binds no fetch
   file. No bound blob moved.
-- **Tests (`FetchFailClosed`, 34; one runs only on a case-sensitive file system, the VM's).**
+- **Tests (`FetchFailClosed`, 35; one runs only on a case-sensitive file system, the VM's).**
   - The real bash runs the generated fetch on a local PW, behind wrappers for `sha256sum`, `stat`, `find`, `sort`
     and `sacct`. Each wrapper takes only the argv form the fetch uses (anything else exits 99). It fails on demand,
     including a tool that prints a valid-looking value and then exits non-zero. Otherwise it runs the real GNU tool
@@ -437,7 +441,7 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
   - The new fetch prints no FETCH-ERROR. It prints the same FILE sections with the same digests, and the same
     MANIFEST paths.
   - A mutant that restores the first build's nested-RUN/STOP rule is killed by this test.
-- **Mutants (49 new, 134 in all).** Each reverts one fail-closed line, and its named test kills it. The
+- **Mutants (50 new, 135 in all).** Each reverts one fail-closed line, and its named test kills it. The
   missing-rc-record check has one too: the `sort` wrapper can kill its parent shell, the process substitution, before
   the rc record is written.
 
@@ -508,6 +512,17 @@ hypothetical partial tool failure or adversarial content from a same-account wri
 | disp. | read 2 #8: the case-sensitive membership case can be tested on GNU | **fixed**: a test that runs where the file system keeps `A.err` and `a.err` apart (the VM), skipped on macOS; the `TABLE` case still kills the nocasematch mutant locally |
 | disp. | `logs/` has no fixture of its own | **fixed**: the linked-log test covers `logs/` as well |
 
+### The last read (codex-school2, gpt-6.2-sol, high, at `f8fc138a`, read 5): NO-GO on one class (i) finding; what changed (rev 6)
+
+The report is in `read-f4-delta5/`. It found read 4's findings 1-5 and 7 CLOSED and 6 ACCEPTED. Under the stopping
+rule, its new findings are classified, and no further read follows:
+
+| new finding | class | disposition |
+|---|---|---|
+| an existing but empty `.jobid` passes as a partial submit (rc 0) | (i) real: the login's `echo "$id" > file` can fail after creating the file, e.g. on a full scratch quota | **fixed** with a test and a mutant: an existing file must hold one job id; an absent file is still a partial submit (tested both ways) |
+| the TAIL-escape mutant dies at the `cat` wrapper (it refused a stdin `cat`), not at the escape assertion | (ii) NIT | **fixed**: the wrapper takes `cat` on stdin, so the mutant reaches the escape assertion |
+| the README said no log line can read as a MANIFEST header | (ii) NIT | **fixed** (wording): the smoke parser matches that header by its ending and refuses a second one, which fails safe |
+
 ## Commands (laptop, from this directory, on the director's GO for the launcher's sha and the mode)
 
     ./connect_f.sh <sha256 of connect_f.sh> <cov2d window token> smoke <M> [--check-only]
@@ -520,7 +535,8 @@ hypothetical partial tool failure or adversarial content from a same-account wri
 
 ## Open
 
-- #2046: read 5 (HIGH, on rev 5) is the last read (the director's stopping rule E06).
+- #2046: no further read (the director's stopping rule E06: read 5 was the last; its one class (i) finding is fixed
+  in rev 6 with a test and a mutant).
 
 - Delta read 2 (codex-school, gpt-6.2-sol, high) over the smoke-gate ruling and the delta-read-1 fixes.
 - C-COMPLETE on this job's roster, and the class validation it feeds: the reference-free leg (§6) is not part of this

@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 93
+EXPECTED_TESTS = 94
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 SC = "check_smoke_receipt_f.py"
@@ -353,8 +353,8 @@ MUTATIONS = [
      '         "shopt -u xpg_echo nocasematch\\n"\n',
      'FetchFailClosed.test_echo_and_case_ignore_the_login_options'),
     ('a jobid with a NUL names another job', "gen",
-     "elif [ -n \"$hx\" ]; then fail",
-     "elif false; then fail",
+     "    else fail \"$k.jobid is not one job id and a newline (an empty file is a failed write)\"; fi",
+     "    else :; fi",
      'FetchFailClosed.test_a_jobid_with_a_nul_names_no_job'),
     ('a lost rc record is not reported', "gen",
      '\'[ -n "$seen" ] || fail',
@@ -405,6 +405,11 @@ MUTATIONS = [
      'cat "$1" || { echo; fail "cat $1"; }; echo',
      'cat "$1" || fail "cat $1"; echo',
      'FetchFailClosed.test_a_partial_sacct_or_cat_output_ends_its_line'),
+    # the last read (read 5, rev 5), 2026-12-11: the class (i) fix, reverted
+    ('an empty .jobid reads as a partial submit', "gen",
+     "    else fail \"$k.jobid is not one job id and a newline (an empty file is a failed write)\"; fi",
+     "    elif [ -n \"$hx\" ]; then fail \"$k.jobid is not one job id and a newline\"; fi",
+     'FetchFailClosed.test_an_empty_jobid_is_a_failed_write_not_a_partial_submit'),
 ]
 
 

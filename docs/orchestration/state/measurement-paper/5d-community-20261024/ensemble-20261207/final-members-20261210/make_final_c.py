@@ -517,7 +517,8 @@ def fetch_src():
     # (od; a link, a non-regular file or more than one id is a FETCH-ERROR), a linked TAIL leaf, a TAIL line that
     # starts with "==" (prefixed with "|", so log text never makes a section header), an expected record that
     # is not a regular file, a name with a space (the smoke parser reads paths as \S+), and a partial sacct or cat
-    # output before its FETCH-ERROR.
+    # output before its FETCH-ERROR. The last read (rev 5) added: an existing but empty .jobid (the login's
+    # `echo "$id" > file` failed after creating it) is a FETCH-ERROR, not a partial submit.
     return subst(src, [
         ('[ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }\n',
          "shopt -u xpg_echo nocasematch\n"
@@ -531,7 +532,7 @@ def fetch_src():
          '    hx=$(od -An -tx1 -v "$f") || { fail "od $k.jobid"; hx=; }\n'
          '    hx=${hx//[$\' \\n\']/}\n'
          '    if [[ $hx =~ ^(3[0-9])+(0a)?$ ]]; then for ((i = 0; i < ${#hx}; i += 2)); do [ "${hx:i:2}" = 0a ] || id+=${hx:i+1:1}; done\n'
-         '    elif [ -n "$hx" ]; then fail "$k.jobid is not one job id and a newline"; fi\n'
+         '    else fail "$k.jobid is not one job id and a newline (an empty file is a failed write)"; fi\n'
          '  fi\n', 1),
         # 7: a partial sacct output, then a failure: the FETCH-ERROR starts a line
         ('|| fail "sacct rc $?"\n', '|| { r=$?; echo; fail "sacct rc $r"; }\n', 1),

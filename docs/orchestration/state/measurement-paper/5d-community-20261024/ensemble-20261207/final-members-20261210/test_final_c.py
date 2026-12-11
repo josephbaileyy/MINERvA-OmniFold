@@ -818,7 +818,7 @@ FETCH_F4_LINES = (
     '    hx=$(od -An -tx1 -v "$f") || { fail "od $k.jobid"; hx=; }',
     "    hx=${hx//[$' \\n']/}",
     '    if [[ $hx =~ ^(3[0-9])+(0a)?$ ]]; then for ((i = 0; i < ${#hx}; i += 2)); do [ "${hx:i:2}" = 0a ] || id+=${hx:i+1:1}; done',
-    '    elif [ -n "$hx" ]; then fail "$k.jobid is not one job id and a newline"; fi',
+    '    else fail "$k.jobid is not one job id and a newline (an empty file is a failed write)"; fi',
     '  fi',
     '  sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"',
     '  sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || { r=$?; echo; fail "sacct rc $r"; }',
@@ -1117,8 +1117,8 @@ sys.stdout.buffer.write(b"".join(b"|" + l if l.startswith(b"==") else l for l in
 ''',
     "cat": r'''
 a = sys.argv[1:]
-if len(a) != 1: refuse(a)
-if a[0].endswith("/logs/login.log") and os.environ.get("FETCH_TEST_CAT_PARTIAL"):
+if len(a) > 1: refuse(a)                                     # cat FILE, or cat on stdin (a mutant's pass-through)
+if a and a[0].endswith("/logs/login.log") and os.environ.get("FETCH_TEST_CAT_PARTIAL"):
     sys.stdout.write("log"); sys.exit(1)                      # a partial body, then a failure
 exe = real("cat", "GNU coreutils") or shutil.which("cat", path=os.environ["FETCH_TEST_REAL_PATH"])
 os.execv(exe, [exe] + a)
@@ -1451,6 +1451,14 @@ class FetchFailClosed(unittest.TestCase):
         self.assert_fetch_error(r, b"main.jobid is not one job id and a newline")
         self.assertNotIn(b"main job 12", r.stdout)
         self.assertIn(b"main job: none recorded", r.stdout)
+
+    def test_an_empty_jobid_is_a_failed_write_not_a_partial_submit(self):
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "repeat.jobid").write_bytes(b""))
+        self.assert_fetch_error(r, b"repeat.jobid is not one job id and a newline (an empty file is a failed write)")
+        self.assertIn(b"repeat job: none recorded", r.stdout)
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "repeat.jobid").unlink())    # an absent file is a partial submit
+        self.assert_clean(r)
+        self.assertIn(b"repeat job: none recorded (partial submit)", r.stdout)
 
     def test_a_lost_rc_record_is_reported(self):
         r, _pw, _e = self.run_fetch(env={"FETCH_TEST_SORT_KILL_PARENT": "1"})
