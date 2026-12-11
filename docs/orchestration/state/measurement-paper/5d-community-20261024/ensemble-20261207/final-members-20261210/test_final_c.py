@@ -808,9 +808,12 @@ FETCH_ERR_LINES = (
 
 #: tier3's F4 and its delta read, 2026-12-11: fetch_f.sh's fail-closed lines, and the pilot-c lines they replace
 FETCH_F4_LINES = (
+    '[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }',
+    'shopt -u xpg_echo nocasematch',
+    '[ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW, or it is a symbolic link"; exit 2; }',
     'show() { echo "== FILE $1 sha256=$(sha256sum "$1" | cut -d\' \' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }',
     'badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]]*) fail "a name has a control character: $(printf %q "$1")"; return 0 ;; esac; return 1; }',
-    'tailf() { tail -n "$1" "$2" || fail "tail $2"; [ -z "$(tail -c 1 "$2")" ] || echo; }',
+    'tailf() { local lb; tail -n "$1" "$2" || { echo; fail "tail $2"; }; lb=$(tail -c 1 "$2" | od -An -tx1; exit "${PIPESTATUS[0]}") || { fail "tail -c 1 $2"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }',
     'PWP=$(cd -P -- "$PW" && pwd -P) || fail "cannot resolve $PW"',
     'show() {',
     '  local d b',
@@ -823,13 +826,19 @@ FETCH_F4_LINES = (
     '  [[ $b =~ ^[0-9]+$ ]] || { fail "stat $1 printed no size"; return; }',
     '  echo "== FILE $1 sha256=$d bytes=$b"; cat "$1" || fail "cat $1"; echo',
     '}',
+    '  [ -f "$f" ] && show "$f"',
+    '  { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"',
     '  [ -L "$PW/$pass" ] || { [ -e "$PW/$pass" ] && [ ! -d "$PW/$pass" ]; } && fail "$pass is a link or not a directory"',
     '    badname "$a" && continue',
+    '    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do [ -f "$d$f" ] && show "$d$f"; done',
+    '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done',
+    '    [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "$PW/$pass/logs/$a.out"; }',
     '    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }',
+    '    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do { [ -f "$d$f" ] || [ -L "$d$f" ]; } && show "$d$f"; done',
     '    for u in ensemble-union product product/ensemble-union; do',
     '      [ -L "$d$u" ] || { [ -e "$d$u" ] && [ ! -d "$d$u" ]; } && fail "$pass/$a/$u is a link or not a directory"',
     '    done',
-    '    [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "$PW/$pass/logs/$a.out"; }',
+    '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"; done',
     '    [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tailf 20 "$PW/$pass/logs/$a.out"; }',
     '  [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; tail -n 80 "$PW/$pass/logs-table/make-table.err"; }',
     '    badname "$a" && continue',
@@ -1057,6 +1066,13 @@ if os.environ.get("FETCH_TEST_SORT_FAIL"): sys.exit(2)
 exe = real("sort", "GNU coreutils") or shutil.which("sort", path=os.environ["FETCH_TEST_REAL_PATH"])
 sys.exit(subprocess.run([exe, "-z"], input=data).returncode)
 ''',
+    "tail": r'''
+a = sys.argv[1:]
+if not (len(a) == 3 and ((a[0] == "-n" and a[1].isdigit()) or a[:2] == ["-c", "1"])): refuse(a)
+if a[0] == "-c" and os.environ.get("FETCH_TEST_TAILC_FAIL"): sys.exit(1)
+exe = shutil.which("tail", path=os.environ["FETCH_TEST_REAL_PATH"])
+os.execv(exe, [exe] + a)
+''',
     "sacct": "print('JobID|State')\n",
 }
 CHECK_OUT = HERE.parent / "final-members-run-20261211/check-fetch-out/check_fetch_out_f.py"
@@ -1090,7 +1106,7 @@ class FetchFailClosed(unittest.TestCase):
             (pw / rel).parent.mkdir(parents=True, exist_ok=True)
             (pw / rel).write_text(text)
 
-    def run_fetch(self, mutate=None, env=None):
+    def run_fetch(self, mutate=None, env=None, pw_link=False):
         src = mf.FETCH.read_text()
         line = f"  {self.KIND}) PW=/pscratch/sd/j/josephrb/{mf.MODES[self.KIND][1]} ;;\n"
         self.assertEqual(src.count(line), 1)
@@ -1115,8 +1131,10 @@ class FetchFailClosed(unittest.TestCase):
                         expected[os.fsencode(p.relative_to(pw))] = (hashlib.sha256(b).hexdigest().encode(), str(len(b)).encode())
             e = {**os.environ, "FETCH_TEST_REAL_PATH": os.environ["PATH"], "PATH": f"{shim}{os.pathsep}{os.environ['PATH']}",
                  **(env or {})}
+            if pw_link:
+                (t / "PWL").symlink_to(pw)
             try:
-                r = subprocess.run(["bash", "-s", "fetch", self.KIND], input=src.replace(line, f"  {self.KIND}) PW={pw} ;;\n").encode(),
+                r = subprocess.run(["bash", "-s", "fetch", self.KIND], input=src.replace(line, f"  {self.KIND}) PW={t / 'PWL' if pw_link else pw} ;;\n").encode(),
                                    capture_output=True, env=e, timeout=60)
             finally:
                 for dp, dns, fns in os.walk(pw):     # an unreadable planted file must not block the cleanup
@@ -1306,6 +1324,59 @@ class FetchFailClosed(unittest.TestCase):
             self.skipTest("root reads a mode-000 file")
         r, pw, _e = self.run_fetch(lambda pw: (pw / "main/logs/m5.err").chmod(0))
         self.assert_fetch_error(r, f"tail {pw}/main/logs/m5.err".encode())
+
+    def test_pw_itself_a_link_stops(self):
+        """find does not descend a link at its start point: a linked PW would print FILEs and an empty MANIFEST."""
+        r, _pw, _e = self.run_fetch(pw_link=True)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn(b"or it is a symbolic link", r.stdout)
+        self.assertNotIn(b"== FILE", r.stdout)
+
+    def test_a_linked_pass_and_a_dangling_file_candidate(self):
+        def linked_pass(pw):
+            shutil.move(str(pw / "repeat"), str(pw / "repeat-real"))
+            (pw / "repeat").symlink_to(pw / "repeat-real")
+        r, _pw, _e = self.run_fetch(linked_pass)
+        self.assert_fetch_error(r, b"repeat is a link or not a directory")
+
+        def dangling(pw):
+            (pw / "logs/login.log").unlink()
+            (pw / "logs/login.log").symlink_to(pw / "nowhere")
+        r, pw, _e = self.run_fetch(dangling)
+        self.assert_fetch_error(r, f"{pw}/logs/login.log is a symbolic link".encode())
+
+    def test_a_linked_reserved_directory_is_not_an_attempt(self):
+        def linked_table(pw):
+            (pw / "main/table").unlink()
+            (pw / "tables-real").mkdir()
+            (pw / "main/table").symlink_to(pw / "tables-real")
+        r, _pw, _e = self.run_fetch(linked_table)
+        self.assert_clean(r)
+
+    def test_a_tail_ending_in_nul_and_a_failed_last_byte_probe(self):
+        def plant(pw):
+            (pw / "repeat/logs-table").mkdir(parents=True)
+            (pw / "repeat/logs-table/make-table.err").write_bytes(b"warning\x00")
+        r, _pw, _e = self.run_fetch(plant)
+        self.assert_clean(r)
+        self.assertIn(b"== TAIL repeat/logs-table/make-table.err\nwarning\x00\n== MANIFEST", r.stdout)
+        r, pw, _e = self.run_fetch(env={"FETCH_TEST_TAILC_FAIL": "1"})
+        self.assert_fetch_error(r, f"tail -c 1 {pw}/main/logs/m5.err".encode())
+
+    def test_echo_and_case_ignore_the_login_options(self):
+        """A login environment can turn xpg_echo on (BASH_ENV is read by a non-interactive bash -s, in 3.2 and 5.x):
+        a FILE name holding a literal backslash-n must still print as one header line."""
+        with tempfile.TemporaryDirectory() as t:
+            envf = Path(t) / "login.env"
+            envf.write_text("shopt -s xpg_echo nocasematch\n")
+            def plant(pw):
+                (pw / "main/m5/ensemble-union/RUN-a\\nb.json").write_text("{}\n")
+                (pw / "repeat/TABLE/ensemble-union").mkdir(parents=True)          # not the reserved table/ under nocasematch
+                (pw / "repeat/TABLE/ensemble-union/RUN-c.json").write_text("{}\n")
+            r, pw, _e = self.run_fetch(plant, env={"BASH_ENV": str(envf)})
+        self.assert_clean(r)
+        self.assertIn(f"== FILE {pw}/main/m5/ensemble-union/RUN-a\\nb.json sha256=".encode(), r.stdout)
+        self.assertIn(f"== FILE {pw}/repeat/TABLE/ensemble-union/RUN-c.json sha256=".encode(), r.stdout)
 
     def test_a_pipe_in_a_name_hides_no_other_tail(self):
         """TAILED matches whole names: attempt "a|", tailed in the loop, must not hide logs/a.err (an attempt that

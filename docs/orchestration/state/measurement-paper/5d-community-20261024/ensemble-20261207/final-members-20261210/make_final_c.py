@@ -507,8 +507,14 @@ def fetch_src():
     # a symbolic link on a FILE section's path (its header, body and MANIFEST row disagreed), a pass path that is not
     # a directory, a TAIL without a final newline (it swallowed the next header) or a failed tail. Whether an attempt
     # reached a verdict is NOT judged here: P's record is <attempt>/run.json, an early stop writes <attempt>/STOP.json,
-    # and a wrapper that dies leaves neither; the roster-aware laptop gates read the verdicts.
+    # and a wrapper that dies leaves neither; the roster-aware laptop gates read the verdicts. The HIGH read (rev 2)
+    # added: PW itself a link (find does not descend it: an empty MANIFEST), a TAIL ending in NUL ($( ) drops a NUL,
+    # so the old last-byte test missed it), a failed `tail -c 1`, a dangling link at a FILE candidate (skipped by -f),
+    # a linked reserved directory (table/) misreported, and the login's xpg_echo / nocasematch options.
     return subst(src, [
+        ('[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }\n',
+         "shopt -u xpg_echo nocasematch\n"
+         '[ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW, or it is a symbolic link"; exit 2; }\n', 1),
         ("# before making its directory has only that). Not under set -u.",
          "# before making its directory has only that). Not under set -u. Fail-closed (tier3's F4): a digest or size that\n"
          "# cannot be measured, a name with an ASCII control character, a link or non-directory where a pass,\n"
@@ -517,8 +523,8 @@ def fetch_src():
         ('show() { echo "== FILE $1 sha256=$(sha256sum "$1" | cut -d\' \' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }\n',
          "# ASCII controls only, in any login locale: the C locale's [[:cntrl:]], and %q escapes every byte above 0x7e\n"
          'badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]]*) fail "a name has a control character: $(printf %q "$1")"; return 0 ;; esac; return 1; }\n'
-         "# a TAIL ends on a newline, so the next header starts a line\n"
-         'tailf() { tail -n "$1" "$2" || fail "tail $2"; [ -z "$(tail -c 1 "$2")" ] || echo; }\n'
+         "# a TAIL ends on a newline, so the next header starts a line (the last byte through od: $( ) drops a NUL)\n"
+         'tailf() { local lb; tail -n "$1" "$2" || { echo; fail "tail $2"; }; lb=$(tail -c 1 "$2" | od -An -tx1; exit "${PIPESTATUS[0]}") || { fail "tail -c 1 $2"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }\n'
          'PWP=$(cd -P -- "$PW" && pwd -P) || fail "cannot resolve $PW"\n'
          "# one FILE section; a name, digest or size it cannot print faithfully is a FETCH-ERROR and no section is printed.\n"
          "# Its path holds no symbolic link below PW, so it is the regular file find lists in the MANIFEST.\n"
@@ -538,13 +544,17 @@ def fetch_src():
          '  for d in "$PW/$pass"/*/; do\n', 1),
         ("    a=${d%/}; a=${a##*/}\n",
          "    a=${d%/}; a=${a##*/}\n"
-         '    badname "$a" && continue\n'
+         '    badname "$a" && continue\n', 1),
+        ('    case "$a" in logs|logs-table|table) continue ;; esac\n',
+         '    case "$a" in logs|logs-table|table) continue ;; esac\n'
          '    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }\n', 1),
         ('    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done\n',
          "    for u in ensemble-union product product/ensemble-union; do\n"
          '      [ -L "$d$u" ] || { [ -e "$d$u" ] && [ ! -d "$d$u" ]; } && fail "$pass/$a/$u is a link or not a directory"\n'
          "    done\n"
-         '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done\n', 1),
+         '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"; done\n', 1),
+        ('  [ -f "$f" ] && show "$f"\n', '  { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"\n', 1),
+        ('do [ -f "$d$f" ] && show "$d$f"; done', 'do { [ -f "$d$f" ] || [ -L "$d$f" ]; } && show "$d$f"; done', 1),
         ('tail -n 80 "', 'tailf 80 "', 3),
         ('tail -n 20 "', 'tailf 20 "', 2),
         ("    [ -f \"$f\" ] || continue; a=${f##*/}; a=${a%.err}\n",

@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 74
+EXPECTED_TESTS = 79
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 SC = "check_smoke_receipt_f.py"
@@ -233,8 +233,8 @@ MUTATIONS = [
      '',
      'FetchFailClosed.test_a_control_character_in_a_name_is_escaped_never_printed'),
     ("an attempt's name reaches the reports raw", "gen",
-     '         "    a=${d%/}; a=${a##*/}\\n"\n         \'    badname "$a" && continue\\n\'\n',
-     '         "    a=${d%/}; a=${a##*/}\\n"\n',
+     '         "    a=${d%/}; a=${a##*/}\\n"\n         \'    badname "$a" && continue\\n\', 1),',
+     '         "    a=${d%/}; a=${a##*/}\\n", 1),',
      'FetchFailClosed.test_a_control_character_in_a_name_is_escaped_never_printed'),
     ("an err's name reaches its TAIL header raw", "gen",
      'a=${a%.err}\\n"\n         \'    badname "$a" && continue\\n\', 1),',
@@ -281,11 +281,11 @@ MUTATIONS = [
      '\\"${PIPESTATUS[0]}\\" 0)',
      'FetchFailClosed.test_a_failed_find_or_sort'),
     ('a TAIL without a final newline runs into the next header', "gen",
-     '[ -z "$(tail -c 1 "$2")" ] || echo; }',
+     '[ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }',
      'true; }',
      'FetchFailClosed.test_a_tail_ends_on_a_newline'),
     ('a failed tail is not reported', "gen",
-     'tail -n "$1" "$2" || fail "tail $2";',
+     'tail -n "$1" "$2" || { echo; fail "tail $2"; };',
      'tail -n "$1" "$2";',
      'FetchFailClosed.test_a_failed_tail'),
     ('TAILED matches a name inside another', "gen",
@@ -293,9 +293,44 @@ MUTATIONS = [
      '*"$pass/$a"*)',
      'FetchFailClosed.test_a_pipe_in_a_name_hides_no_other_tail'),
     ("rev 1's rule is back: an attempt without a nested RUN or STOP is a FETCH-ERROR", "gen",
-     '         \'    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done\\n\', 1),',
-     '         \'    n=0; for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && { show "$f"; n=$((n+1)); }; done; [ "$n" -gt 0 ] || fail "$pass/$a has no nested RUN or STOP"\\n\', 1),',
+     '         \'    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"; done\\n\', 1),',
+     '         \'    n=0; for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do { [ -f "$f" ] || [ -L "$f" ]; } && { show "$f"; n=$((n+1)); }; done; [ "$n" -gt 0 ] || fail "$pass/$a has no nested RUN or STOP"\\n\', 1),',
      'FetchRealPLayout.test_the_pilot_c_submit_fetch_layout_fetches_clean'),
+    # the HIGH read (rev 2), 2026-12-11: each rev 3 fix, reverted
+    ('a linked PW is fetched', "gen",
+     '\'[ -d "$PW" ] && [ ! -L "$PW" ] ||',
+     '\'[ -d "$PW" ] ||',
+     'FetchFailClosed.test_pw_itself_a_link_stops'),
+    ("the login's xpg_echo reaches the fetch", "gen",
+     '"shopt -u xpg_echo nocasematch\\n"',
+     '"shopt -u nocasematch\\n"',
+     'FetchFailClosed.test_echo_and_case_ignore_the_login_options'),
+    ("the login's nocasematch reaches the fetch", "gen",
+     '"shopt -u xpg_echo nocasematch\\n"',
+     '"shopt -u xpg_echo\\n"',
+     'FetchFailClosed.test_echo_and_case_ignore_the_login_options'),
+    ("a TAIL's last byte is read through $( ), which drops a NUL", "gen",
+     '[ "${lb// /}" = 0a ]',
+     '[ -z "$(tail -c 1 "$2")" ]',
+     'FetchFailClosed.test_a_tail_ending_in_nul_and_a_failed_last_byte_probe'),
+    ("a failed tail -c 1 is not reported", "gen",
+     'exit "${PIPESTATUS[0]}") || { fail "tail -c 1 $2"; return; };',
+     'exit 0);',
+     'FetchFailClosed.test_a_tail_ending_in_nul_and_a_failed_last_byte_probe'),
+    ('a dangling link at a FILE candidate is skipped', "gen",
+     '\'  { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"\\n\', 1),',
+     '\'  [ -f "$f" ] && show "$f"\\n\', 1),',
+     'FetchFailClosed.test_a_linked_pass_and_a_dangling_file_candidate'),
+    ('a linked pass is walked', "gen",
+     '\'  [ -L "$PW/$pass" ] || {',
+     "'  false || {",
+     'FetchFailClosed.test_a_linked_pass_and_a_dangling_file_candidate'),
+    ('the link check runs before the reserved-name skip', "gen",
+     '         \'    case "$a" in logs|logs-table|table) continue ;; esac\\n\'\n'
+     '         \'    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }\\n\', 1),',
+     '         \'    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }\\n\'\n'
+     '         \'    case "$a" in logs|logs-table|table) continue ;; esac\\n\', 1),',
+     'FetchFailClosed.test_a_linked_reserved_directory_is_not_an_attempt'),
 ]
 
 

@@ -19,7 +19,8 @@ case "$2" in
   smoke-p) PW=/pscratch/sd/j/josephrb/ensemble-final-smoke-p-20261211 ;;
   *) echo "STOP the kind must be one of submit|submit-p|p-only|smoke|smoke-p"; exit 2 ;;
 esac
-[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }
+shopt -u xpg_echo nocasematch
+[ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW, or it is a symbolic link"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 RC=0
 fail() { echo "FETCH-ERROR $*"; RC=3; }
@@ -34,8 +35,8 @@ if [ -n "$ids" ]; then
 fi
 # ASCII controls only, in any login locale: the C locale's [[:cntrl:]], and %q escapes every byte above 0x7e
 badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]]*) fail "a name has a control character: $(printf %q "$1")"; return 0 ;; esac; return 1; }
-# a TAIL ends on a newline, so the next header starts a line
-tailf() { tail -n "$1" "$2" || fail "tail $2"; [ -z "$(tail -c 1 "$2")" ] || echo; }
+# a TAIL ends on a newline, so the next header starts a line (the last byte through od: $( ) drops a NUL)
+tailf() { local lb; tail -n "$1" "$2" || { echo; fail "tail $2"; }; lb=$(tail -c 1 "$2" | od -An -tx1; exit "${PIPESTATUS[0]}") || { fail "tail -c 1 $2"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }
 PWP=$(cd -P -- "$PW" && pwd -P) || fail "cannot resolve $PW"
 # one FILE section; a name, digest or size it cannot print faithfully is a FETCH-ERROR and no section is printed.
 # Its path holds no symbolic link below PW, so it is the regular file find lists in the MANIFEST.
@@ -51,7 +52,7 @@ show() {
   echo "== FILE $1 sha256=$d bytes=$b"; cat "$1" || fail "cat $1"; echo
 }
 for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/main/pilot-run.json "$PW"/repeat/pilot-run.json "$PW"/repeat/c-repeat.json; do
-  [ -f "$f" ] && show "$f"
+  { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"
 done
 TAILED=$'\n'
 for pass in main repeat; do
@@ -59,13 +60,13 @@ for pass in main repeat; do
   for d in "$PW/$pass"/*/; do
     a=${d%/}; a=${a##*/}
     badname "$a" && continue
-    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }
     case "$a" in logs|logs-table|table) continue ;; esac
-    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do [ -f "$d$f" ] && show "$d$f"; done
+    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }
+    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do { [ -f "$d$f" ] || [ -L "$d$f" ]; } && show "$d$f"; done
     for u in ensemble-union product product/ensemble-union; do
       [ -L "$d$u" ] || { [ -e "$d$u" ] && [ ! -d "$d$u" ]; } && fail "$pass/$a/$u is a link or not a directory"
     done
-    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done
+    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"; done
     [ -f "$PW/$pass/logs/$a.err" ] && { TAILED="$TAILED$pass/$a"$'\n'; echo "== TAIL $pass/logs/$a.err"; tailf 80 "$PW/$pass/logs/$a.err"; }
     [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tailf 20 "$PW/$pass/logs/$a.out"; }
   done

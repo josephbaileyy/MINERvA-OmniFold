@@ -405,7 +405,7 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
   roster-aware laptop gates judge verdicts.
 - **Regenerated.** `fetch_f.sh` and `connect_f.sh` (its `SF_SHA`). `login_f.sh` is unchanged: it binds no fetch
   file. No bound blob moved.
-- **Tests (`FetchFailClosed`, 15).**
+- **Tests (`FetchFailClosed`, 20).**
   - The real bash runs the generated fetch on a local PW, behind wrappers for `sha256sum`, `stat`, `find`, `sort`
     and `sacct`. Each wrapper takes only the argv form the fetch uses (anything else exits 99). It fails on demand,
     including a tool that prints a valid-looking value and then exits non-zero. Otherwise it runs the real GNU tool
@@ -426,8 +426,9 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
   - The new fetch prints no FETCH-ERROR. It prints the same FILE sections with the same digests, and the same
     MANIFEST paths.
   - A mutant that restores the first build's nested-RUN/STOP rule is killed by this test.
-- **Mutants (24 new, 109 in all).** Each reverts one fail-closed line, and its named test kills it. One guard has no
-  mutant: the missing-rc-record check, since only a killed process substitution can lose the last record.
+- **Mutants (32 new, 117 in all).** Each reverts one fail-closed line, and its named test kills it. One guard has no
+  mutant: the missing-rc-record check, since only a killed process substitution can lose the last record, and the
+  script has no test hook that could suppress it. <!-- absence-ok: a statement about this script's own test hooks, not a claim that a result does not exist -->
 
 ### The delta read (codex-school2, gpt-6.2-sol, medium; codex-school was out of credits): NO-GO; what changed
 
@@ -442,6 +443,22 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
 | 7 | the control-name check depends on the locale | **fixed**: C locale, ASCII policy |
 | 8 | the failed-tool tests also pass when only the rc checks are removed; no row-order test | **fixed**: valid-value-then-rc-1 fixtures, rc-check mutants, the C-locale order test |
 
+### The HIGH read (codex-school2, gpt-6.2-sol, high, at `cae1ca31`): NO-GO; what changed (rev 3)
+
+The report is in `read-f4-delta2/`. Dispositions:
+
+| # | finding | disposition |
+|---|---|---|
+| 1 | a TAIL ending in NUL swallows the next header (`$( )` drops the NUL); a failed `tail -c 1` is ignored | **fixed**: `tailf` reads the last byte through `od` and checks the probe's status; a failed `tail -n` puts its FETCH-ERROR on its own line |
+| 2 | PW itself a symbolic link: `find` does not descend a link at its start point, so the FILEs print and the MANIFEST is empty | **fixed**: a linked PW is a STOP (rc 2), before any section. PW is a fixed path per mode in the script, so the reader's LF-ended-PW case cannot arise. |
+| 3 | a dangling link (or a link to a directory) at a FILE candidate is skipped by `-f` | **fixed**: each FILE candidate is shown when it is a regular file or a link, and `show` reports the link |
+| 4 | a linked reserved directory (`table/`) is a false FETCH-ERROR; dot-names; auxiliary paths with a `product` file | **fixed** for the order: the reserved-name skip comes before the link check. **Not changed** for the rest: no roster name starts with `.`, and the fetch does not know the roster; a hidden or auxiliary path stays a MANIFEST row, and the roster-aware laptop gates judge the attempts. |
+| 5 | `product/ensemble-union/RUN-*.json` is not a FILE section | **not changed**: no table the launcher passes uses it. Their `record` fields: `ensemble-union/RUN-*` (8 rows, in `repilot-lr-20261209/tables/final-members.json` and `tables/smoke-final.json`), `run.json` (1, `tables/period-members.json`); `tables/carrier-members.json` has no attempts. Such a file is a MANIFEST row either way. |
+| 6 | TAIL text can forge a `== FILE` header that a receipt reader trusts | **known limitation, reported to the director**: closing it frames or escapes TAIL bodies, which changes the receipt format and the pinned parsers (`check_smoke_receipt_f.py`, the compensating check). A forged header needs a log line written by the job itself, and the smoke gate still requires each FILE section to re-hash to its header's digest and to match a MANIFEST row (Gates). |
+| 7 | a NUL in a `.jobid` file makes `$( )` read another job id | **not changed**: the login writes those files from sbatch's own output; a fetch reads them after its jobs end |
+| 8 | `xpg_echo` / `nocasematch` from the login break headers and TAILED membership | **fixed**: the fetch turns both off first (`shopt -u xpg_echo nocasematch`); the test turns them on through `BASH_ENV`, which a non-interactive `bash -s` reads in 3.2 and 5.x |
+| 9 | test gaps: a linked pass (only the `-L` arm), a linked PW, a NUL-ended TAIL, a failing `tail -c 1` | **fixed**: five new tests and eight new mutants (each revert above). The missing-rc-record case has no mutant (see Mutants). |
+
 ## Commands (laptop, from this directory, on the director's GO for the launcher's sha and the mode)
 
     ./connect_f.sh <sha256 of connect_f.sh> <cov2d window token> smoke <M> [--check-only]
@@ -453,6 +470,8 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
     # P: the same with smoke-p (its own line), then p-only; submit-p is for a job where submit is not used
 
 ## Open
+
+- #2046: the gap-closure read of rev 3 (ops-director's policy: MEDIUM; a new defect sends the next read back to HIGH).
 
 - Delta read 2 (codex-school, gpt-6.2-sol, high) over the smoke-gate ruling and the delta-read-1 fixes.
 - C-COMPLETE on this job's roster, and the class validation it feeds: the reference-free leg (§6) is not part of this
