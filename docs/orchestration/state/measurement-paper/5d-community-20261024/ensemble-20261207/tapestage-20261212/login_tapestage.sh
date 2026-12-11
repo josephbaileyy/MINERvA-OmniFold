@@ -27,7 +27,7 @@ NEED_KIB_SUBMIT=32343079
 NEED_KIB_CENTRAL=32343225
 write_bound() {
 cat > "$1" <<'SUMS'
-cde1595455416f4d5c124b0b33e35ef6a5d6c909ad86024998cf0129e853d88b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/stage_tape.py
+bb05287988c33c26d6ec4485990c2f6401e3ec48d49d565601e9b78e615f99c7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/stage_tape.py
 4f0dcaa54a45ae3a69819a421d02c3580aae53a005f5c42bdcb20170f0715964  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/sbatch_tapestage.sh
 07a0702bbeed97e3c0ffffbfab712928399911452e5eb782d86f1b78b75cf61f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/tables/stage.json
 SUMS
@@ -116,8 +116,13 @@ for kv in "JobId=$id" "JobName=$J" "QOS=xfer" "TimeLimit=$TL" "JobState=PENDING"
 done
 for k in StdOut:out StdErr:err; do                      # whether %x/%j print expanded is unrecorded: either form
   e=${k#*:}; k=${k%:*}
-  one "$k" && printf '%s\n' "$toks" | grep -qxF -e "$k=$WK/logs/%x_%j.$e" -e "$k=$WK/logs/${J}_$id.$e" \
-    || stop "job $id's $k is not one of $WK/logs/%x_%j.$e or $WK/logs/${J}_$id.$e"
+  # the whole value: the matching token ends its line or is followed by another Key= token, never by a stray word
+  one "$k" && printf '%s\n' "$sj" | awk -v a1="$k=$WK/logs/%x_%j.$e" -v a2="$k=$WK/logs/${J}_$id.$e" '
+    { sub(/[ \t]+$/, ""); n = split($0, f, /[ \t]+/)
+      for (i = 1; i <= n; i++) if (f[i] == a1 || f[i] == a2) {
+        if (i == n || f[i + 1] ~ /^[A-Za-z][A-Za-z0-9_]*=/) ok++; else bad++ } }
+    END { exit !(ok == 1 && bad == 0) }' \
+    || stop "job $id's $k is not exactly one of $WK/logs/%x_%j.$e or $WK/logs/${J}_$id.$e"
 done
 printf '%s\n' "$sj" | grep -qE "(^|[[:space:]])Array(JobId|TaskId)=" && stop "job $id is an array job"
 scontrol release "$id" || stop "release $id"

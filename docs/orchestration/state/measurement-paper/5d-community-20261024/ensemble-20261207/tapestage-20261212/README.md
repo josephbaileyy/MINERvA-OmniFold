@@ -19,6 +19,8 @@ a cov2d window whose FAMILIES is `enstape_stage`.
   dispositions of items 5, 6 and 12. Its new MAJOR (the StdOut/StdErr check accepted `logs/../`) and three MINORs are
   fixed; one MINOR is accepted. See `read-4/DISPOSITIONS.txt`. The connect matches the window token only: the
   director checks the window's FAMILIES, the launcher sha, the mode and M at GO.
+- **Read 5** (codex-school2, medium): NOT-READY on one item: a StdOut value followed by a stray word passed. It is
+  fixed, with one MINOR. Everything else is closed or accepted. See `read-5/DISPOSITIONS.txt`.
 
 ## What it does
 

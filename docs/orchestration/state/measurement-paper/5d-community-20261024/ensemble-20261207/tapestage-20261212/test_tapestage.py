@@ -413,6 +413,18 @@ exit ${{T_HSI_RC:-0}}''')
         self.assertIn("note: kept ", err.getvalue())
         self.assertIn("RECEIPT.json.tmp", err.getvalue())
 
+    def test_a_failing_stderr_on_a_stop_still_exits_2(self):
+        self.table["groups"]["cresp"]["members"][0]["sha256"] = "1" * 64
+        self.write_table()
+        class Broken:
+            def write(self, text):
+                raise OSError("planted: EPIPE")
+            def flush(self):
+                pass
+        with unittest.mock.patch.object(sys, "stderr", Broken()):
+            self.assertEqual(st.main(self.argv()), 2)
+        self.assertEqual(self.receipt()["verdict"], "STOP")
+
     def test_a_failed_tmp_cleanup_of_sha256sums_is_listed_in_the_receipt(self):
         real = os.unlink
         def unlink(path, *a, **k):
@@ -958,12 +970,14 @@ esac''')
                               (ok, "record lacks JobId=101", {"T_RECID": "999"}),
                               (ok + " JobId=101", "printed not exactly one record", {}),
                               (ok.replace("QOS=xfer", "QOS=regular") + " Comment=note QOS=xfer", "record lacks QOS=xfer", {}),
-                              (ok.replace(f"StdOut={wk}/logs/", "StdOut=/elsewhere/"), "StdOut is not one of", {}),
-                              (ok.replace(f"StdErr={wk}/logs/", "StdErr=/elsewhere/"), "StdErr is not one of", {}),
-                              (ok.replace(f"StdOut={wk}/logs/", f"StdOut={wk}/logs/../"), "StdOut is not one of", {}),
+                              (ok.replace(f"StdOut={wk}/logs/", "StdOut=/elsewhere/"), "StdOut is not exactly one of", {}),
+                              (ok.replace(f"StdErr={wk}/logs/", "StdErr=/elsewhere/"), "StdErr is not exactly one of", {}),
+                              (ok.replace(f"StdOut={wk}/logs/", f"StdOut={wk}/logs/../"), "StdOut is not exactly one of", {}),
                               (ok.replace(f"StdOut={wk}/logs/enstape_stage_101.out", f"StdOut={wk}/logs/"),
-                               "StdOut is not one of", {}),
-                              (ok + f" StdOut={wk}/logs/b.out", "StdOut is not one of", {}),
+                               "StdOut is not exactly one of", {}),
+                              (ok + f" StdOut={wk}/logs/b.out", "StdOut is not exactly one of", {}),
+                              (ok.replace("enstape_stage_101.out", "enstape_stage_101.out /../../outside.out"),
+                               "StdOut is not exactly one of", {}),
                               (ok + " ArrayJobId=101 ArrayTaskId=0-3", "is an array job", {})):
             with self.subTest(rec=rec, env=env):
                 self.log.unlink(missing_ok=True)
@@ -981,6 +995,12 @@ esac''')
         r = self.go("submit", T_REC=rec)
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("scontrol release 101", self.calls())
+        shutil.rmtree(self.top)                                # the multi-line layout, StdOut on its own line
+        rec = (f"JobName=enstape_stage QOS=xfer\n   TimeLimit=01:00:00 JobState=PENDING Reason=JobHeldUser  \n"
+               f"   StdErr={wk}/logs/enstape_stage_101.err\n   StdIn=/dev/null\n   StdOut={wk}/logs/enstape_stage_101.out  \n"
+               f"   Power=")
+        r = self.go("submit", T_REC=rec)
+        self.assertEqual(r.returncode, 0, r.stdout)
 
     def test_sbatch_failures(self):
         r = self.go("submit", T_SB_RC="1", T_ID="102")

@@ -395,9 +395,11 @@ def main(argv=None):
             stop_note = write_ro(os.path.join(top, "RECEIPT.json"), json.dumps(receipt, indent=1, sort_keys=True) + "\n")
         except OSError as e:
             stop_note = f"the STOP receipt was not written: {e}"
-        if stop_note:
-            print(f"note: {stop_note}", file=sys.stderr)
-        print(f"STOP: {exc}", file=sys.stderr)
+        for line in ([f"note: {stop_note}"] if stop_note else []) + [f"STOP: {exc}"]:
+            try:                                              # each line best effort: the exit is 2 regardless
+                print(line, file=sys.stderr, flush=True)
+            except (OSError, ValueError):
+                pass
         return 2
     try:                                                      # the PASS receipt is the commit point: nothing
         if note:                                              # after it rolls back or changes the exit code
