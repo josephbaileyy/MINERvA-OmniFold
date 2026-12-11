@@ -756,7 +756,7 @@ def run_src():
 # passed by absolute PATH:SHA; the driver's --class-table/--endpoints/--sealed; the sealed directory <PW>.sealed,
 # created 0700 by the login, OUTSIDE PW, so no fetch lists it; the bound heredoc at this checkout.
 
-PW_SUBMIT, PW_SMOKE = "ensemble-ll5d-pilot-part-20261210", "ensemble-ll5d-pilot-part-resmoke-20261211"
+PW_SUBMIT, PW_SMOKE = "ensemble-ll5d-pilot-part-20261210", "ensemble-ll5d-pilot-part-resmoke2-20261211"
 #: pscratch work dirs a pilot-part login already created: the login STOPs on an existing PW (login_part.sh "STOP $PW
 #: exists"), so a mode may never be given one of these again. Each is kept untouched as its run's evidence (pilot-c's
 #: USED_PW precedent, make_pilot_c.py).
@@ -765,13 +765,18 @@ USED_PW = {
     # ensemble-ll5d-pilot-part-smoke-20261210/logs/enspilotps_main_62995317.out (ll5d-pilot-part-run-20261211/
     # fetch-smoke-20261211T055152Z/s.out:21)
     "ensemble-ll5d-pilot-part-smoke-20261210",
+    # the re-smoke at M 077bb060 (2026-12-11, no jobs: the login refused at its input-roots gate after creating PW): its
+    # OUT lists /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/tables/class/ll5d-launch.json
+    # (ll5d-pilot-part-run-20261211/smoke-20261211T111700Z/s.out:87)
+    "ensemble-ll5d-pilot-part-resmoke-20261211",
 }
 J_SUBMIT, J_SMOKE = "enspilotp", "enspilotps"          # under the enspilot* squeue gate of every pilot login
 OUTROOT = "/Users/josephbailey/ens-build-data/ll5d-pilot-part"
+PYC = "/Users/josephbailey/miniconda3/bin/python3"   # the connect's interpreter for --check (not homebrew's bare python3)
 HL = LAUNCH.relative_to(REPO).as_posix()
 HC = PILOT_C.relative_to(REPO).as_posix()
 #: what the job and the login execute or read from the deploy, beside this package's own committed files
-BOUND_OTHER = (f"{HC}/check_input_roots.py", f"{HC}/tables/pilot-members.json",
+BOUND_OTHER = (f"{HC}/tables/pilot-members.json",
                f"{PILOT.relative_to(REPO).as_posix()}/pilot_refs.py", f"{PILOT.relative_to(REPO).as_posix()}/run_pilot.py",
                f"{PILOT.relative_to(REPO).as_posix()}/tables/attempts/m1-float32/argv.json",
                f"{HL}/ll5d_login.sh", f"{HL}/ll5d_step.py", f"{HL}/make_launch_tables.py", f"{HL}/run_ll5d_launch.py",
@@ -888,7 +893,8 @@ def login_src(generated):
          "#   4. PW is reserved by an exclusive mkdir (two concurrent submits cannot share it), and <PW>.sealed beside it (0700);\n"
          "#   5. the deploy: a fresh clone at M, clean, the bound blobs; the class table and the pilot part's tables REGENERATED\n"
          "#      and checked against their committed SHA256SUMS; one detached worktree per producer commit the tables\n"
-         "#      schedule, each clean at its commit; the data central's --input-root pairs (check_input_roots.py);\n"
+         "#      schedule, each clean at its commit; the tables' --input-root pairs (check_input_roots_p.py: the data central's\n"
+         "#      {REF} root compared on its expanded path, $PW/refs);\n"
          "#   6. the PREFLIGHT (run_pilot_part.py --pass preflight): the exact ROSTER, committed inputs, every read fenced\n"
          "#      before it is touched, receipted reads by size and mtime_ns; rll.gates() whole (which=debug: all but the plan);\n"
          "#      the ten endpoint side files re-hashed in place;\n"
@@ -914,8 +920,11 @@ def login_src(generated):
         ('"$W/$HC/run_pilot_c.py" --pass preflight --wrapper "$W" --producers "$DD" --roster "$ROSTER" \\\n'
          '  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"\n',
          '"$W/$HPP/run_pilot_part.py" --pass preflight --wrapper "$W" --producers "$DD" --roster "$ROSTER" \\\n'
-         '  --refs "$PW/refs" "${RT[@]}" --class-table "$CT" --endpoints "$EP" --sealed "$SEALED/preflight" \\\n'
+         f'  --refs "{REF_ROOT}" "${{RT[@]}}" --class-table "$CT" --endpoints "$EP" --sealed "$SEALED/preflight" \\\n'
          '  --s1-npz "$S1NPZ") || stop "the preflight"\n', 1),
+        ('"$PYL" -I -B "$W/$HC/check_input_roots.py" "${TF[@]}" || stop "the committed tables\' --input-root pairs"\n',
+         f'"$PYL" -I -B "$W/$HPP/check_input_roots_p.py" --ref-root "{REF_ROOT}" "${{TF[@]}}" '
+         '|| stop "the committed tables\' --input-root pairs"\n', 1),
         ("\nJOB=$PW/job/sbatch_c.sh\n", "\nJOB=$PW/job/sbatch_part.sh\n", 1),
         ('cp "$W/$HC/sbatch_c.sh" "$JOB"', 'cp "$W/$HPP/sbatch_part.sh" "$JOB"', 1),
         ("awk -v f=\"$HC/sbatch_c.sh\"", "awk -v f=\"$HPP/sbatch_part.sh\"", 1),
@@ -934,6 +943,68 @@ def login_src(generated):
     if n != 1:
         raise SystemExit("REFUSED: login_c.sh has no SUMS heredoc")
     return src
+
+
+#: {REF}'s expansion at login: run_pilot_part.py's --refs and check_input_roots_p.py's --ref-root (one value)
+REF_ROOT = "$PW/refs"
+REF_ATTEMPT = "data-central"
+
+
+def roots_src():
+    """check_input_roots_p.py: pilot-c's login gate on the tables' --input-root pairs, with the data central's fifth
+    root (fix (a), {REF}) admitted on its expanded path. The re-smoke's login refused fix (a) at pilot-c's checker
+    (ll5d-pilot-part-run-20261211/smoke-20261211T111700Z/s.out:90; the director's ruling, 2026-12-11)."""
+    return subst((PILOT_C / "check_input_roots.py").read_text(), [
+        ('"""The combined re-pilot\'s --input-root check',
+         '"""GENERATED by ll5d-pilot-part-20261210/make_pilot_part.py from pilot-c-20261209/check_input_roots.py. The data\n'
+         f'central\'s entry (attempt "{REF_ATTEMPT}") carries a fifth --input-root, "{{REF}}", the staged tape copy\'s directory\n'
+         '(fix (a)), compared on its EXPANDED path: --ref-root, the login\'s $PW/refs, the value run_pilot_part.py gets as\n'
+         '--refs. Every other entry still carries exactly the four stage roots, and every named path still lies inside them.\n'
+         'Nothing else differs (the director\'s ruling, 2026-12-11: the re-smoke\'s login refused fix (a) at pilot-c\'s\n'
+         'checker, ll5d-pilot-part-run-20261211/smoke-20261211T111700Z/s.out:90).\n\n'
+         'The combined re-pilot\'s --input-root check', 1),
+        ("    python3 -I -B check_input_roots.py TABLE.json [TABLE.json ...]\n",
+         "    python3 -I -B check_input_roots_p.py --ref-root DIR TABLE.json [TABLE.json ...]\n", 1),
+        ('ROOTS = [f"{STAGE}/inputs", f"{STAGE}/bank", f"{STAGE}/bank_detector", f"{STAGE}/inputs-flux"]\n',
+         'ROOTS = [f"{STAGE}/inputs", f"{STAGE}/bank", f"{STAGE}/bank_detector", f"{STAGE}/inputs-flux"]\n'
+         f'REF_ATTEMPT = "{REF_ATTEMPT}"\n', 1),
+        ('def check_entry(cmd, label, attempt=None):\n'
+         '    roots = option_values(cmd, "--input-root")\n'
+         '    if roots != ROOTS:\n'
+         '        raise Refused(f"{label}: --input-root is {roots}, not the stage roots {ROOTS}")\n',
+         'def check_entry(cmd, label, attempt=None, ref_root=None):\n'
+         '    roots = option_values(cmd, "--input-root")\n'
+         '    want = ROOTS\n'
+         '    if attempt is not None and attempt.get("attempt") == REF_ATTEMPT:\n'
+         '        roots = [ref_root if r == "{REF}" else r for r in roots]   # {REF} expanded as the login expands it\n'
+         '        want = ROOTS + [ref_root]\n'
+         '    if roots != want:\n'
+         '        raise Refused(f"{label}: --input-root is {roots}, not {want}")\n', 1),
+        ("def check(files):\n", "def check(files, ref_root):\n", 1),
+        ("                paths += check_entry(cmd, label, attempt)\n",
+         "                paths += check_entry(cmd, label, attempt, ref_root)\n", 1),
+        ('    files = sys.argv[1:] if argv is None else argv\n'
+         '    if not files:\n'
+         '        print("REFUSED: usage: check_input_roots.py TABLE.json [...]")\n'
+         '        return 1\n'
+         '    try:\n'
+         '        entries, paths = check(files)\n',
+         '    args = sys.argv[1:] if argv is None else argv\n'
+         '    if len(args) < 3 or args[0] != "--ref-root":\n'
+         '        print("REFUSED: usage: check_input_roots_p.py --ref-root DIR TABLE.json [...]")\n'
+         '        return 1\n'
+         '    ref_root, files = args[1], args[2:]\n'
+         '    if not (ref_root.startswith("/") and ref_root != "/" and posixpath.normpath(ref_root) == ref_root\n'
+         '            and "{" not in ref_root and "}" not in ref_root and not inside(ref_root)\n'
+         '            and not any(r.startswith(ref_root + "/") for r in ROOTS)):\n'
+         '        print(f"REFUSED: input roots: --ref-root {ref_root!r} is not an absolute normal directory apart from the stage roots")\n'
+         '        return 1\n'
+         '    try:\n'
+         '        entries, paths = check(files, ref_root)\n', 1),
+        ('    print(f"input roots: {entries} ensemble_data entries carry the {len(ROOTS)} stage roots; {paths} named paths inside")\n',
+         '    print(f"input roots: {entries} ensemble_data entries carry the {len(ROOTS)} stage roots ({REF_ATTEMPT} also '
+         '{{REF}} = {ref_root}); {paths} named paths inside")\n', 1),
+    ], "check_input_roots.py")
 
 
 S7_CHECK_TAR = '''
@@ -1122,6 +1193,18 @@ def connect_src(login_sha, fetch_sha):
          "# submit|smoke sends login_part.sh as `bash -s <M> submit|smoke` (the deploy at M, the gates, the two sbatch jobs); fetch\n"
          "# sends fetch_part.sh as", 1),
         ("\nOUTROOT=/Users/josephbailey/ibu-chi-data/ensemble-pilot-c\n", f"\nOUTROOT={OUTROOT}\n", 1),
+        ("\nSTAT=/usr/bin/stat\n", f"\nSTAT=/usr/bin/stat\nPYC={PYC}\n", 1),
+        ('[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }\n',
+         '[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }\n'
+         'if [ "$MODE" != fetch ]; then\n'
+         '  # register L06 (the director, 2026-12-11): the generator\'s check, which runs every login gate that depends only on\n'
+         '  # committed files (make_pilot_part.login_gates), BEFORE any submit or smoke connect. The re-smoke spent a window\n'
+         '  # on a login gate (the tables\' --input-root pairs) that this checkout could have run.\n'
+         '  gc=$("$PYC" -I -B "$HERE/make_pilot_part.py" --check 2>&1); rc=$?\n'
+         '  last=$(printf \'%s\\n\' "$gc" | /usr/bin/tail -n 1)\n'
+         '  [ "$rc" -eq 0 ] && [ "$last" = "CHECK PASS" ] || { echo "REFUSED: the generator check (make_pilot_part.py --check rc $rc): ${gc: -600}"; exit 9; }\n'
+         '  echo "generator check: $(printf \'%s\\n\' "$gc" | /usr/bin/grep -c \'^login gate .*: PASS$\') login gates PASS, the committed files are its output"\n'
+         'fi\n', 1),
         ("\nSL=$HERE/login_c.sh\nSF=$HERE/fetch_c.sh\n", "\nSL=$HERE/login_part.sh\nSF=$HERE/fetch_part.sh\n", 1),
         ('on && (index($2, "/pilot-20261208/tables/") || index($2, "/pilot-20261208/lr/") || index($2, "/pilot-c-20261209/tables/"))',
          'on && (index($2, "/pilot-20261208/tables/") || index($2, "/pilot-c-20261209/tables/") || '
@@ -1134,9 +1217,117 @@ def connect_src(login_sha, fetch_sha):
     return src
 
 
+def login_gates(out):
+    """Register L06 (the director, 2026-12-11): every gate of login_part.sh that depends only on committed files, run here
+    the way the login runs it, so `--check` (connect_part.sh runs it before every submit or smoke connect) refuses what
+    the login would. The re-smoke spent a window on the first of these (s.out:90). Each gate prints one
+    `login gate <name>: PASS` line; any refusal raises SystemExit. Gates that need NERSC state (squeue, sacct, iris,
+    quota, PW, clone, the staged inputs, the tape) are not here: they cannot run from this checkout.
+
+    L1  the filled constants: COMMIT and PRODUCER are 40 hex, FLUX_SCHEDULED is 0 or 1 (login: "the table commits are
+        not filled", "FLUX_SCHEDULED is not filled").
+    L2  the class table: make_launch_tables.py, with the login's arguments, regenerates every file named in the LL5D
+        launch package's tables/SHA256SUMS to its digest (login: "the regenerated class table is not ...").
+    L3  the pilot part's tables: every file named in this package's committed tables/SHA256SUMS is the regenerated
+        table (login: "the regenerated pilot-part tables are not tables/SHA256SUMS").
+    L4  each SHA256SUMS names each of the login's four tables exactly once, as 64 hex (login: "a SHA256SUMS names no
+        single table digest").
+    L5  the tables' --input-root pairs: the login's OWN line, run in bash with the deploy's variables pointed at this
+        checkout, for each mode's PW (login: "the committed tables' --input-root pairs").
+    L6  the producer commits: the login's OWN snippet lists them from the tables; each is a commit here (login: "could
+        not list the producer commits"; its worktree step needs NERSC).
+    """
+    import subprocess
+    import tempfile
+    login = out["login_part.sh"].decode()
+
+    def refuse(why):
+        raise SystemExit(f"REFUSED: login gate {why}")
+
+    def one_line(pattern, what):
+        hits = re.findall(pattern, login, flags=re.M)
+        if len(hits) != 1:
+            refuse(f"{what}: the login has {len(hits)} matching lines")
+        return hits[0]
+
+    def sums(text, what):
+        rows = {}
+        for line in text.splitlines():
+            m = re.fullmatch(r"([0-9a-f]{64})  (\S+)", line)
+            if not m or m[2] in rows:
+                refuse(f"{what}: a malformed or repeated row {line!r}")
+            rows[m[2]] = m[1]
+        if not rows:
+            refuse(f"{what}: no rows")
+        return rows
+
+    lines = []
+    commit = one_line(r"^COMMIT=([0-9a-f]{40})$", "L1 COMMIT")
+    producer = one_line(r"^PRODUCER=([0-9a-f]{40})$", "L1 PRODUCER")
+    one_line(r"^FLUX_SCHEDULED=([01]);", "L1 FLUX_SCHEDULED")
+    pscratch = one_line(r"^P=(/\S+)$", "L1 P")
+    lines.append("login gate L1 filled constants: PASS")
+    with tempfile.TemporaryDirectory(prefix="pp-gates-") as d:
+        d = Path(d)
+        r = subprocess.run([sys.executable, "-I", "-B", str(LAUNCH / "make_launch_tables.py"), "--repo", str(REPO),
+                            "--commit", commit, "--producer", producer, "--out", str(d / "class")],
+                           capture_output=True, text=True, timeout=600)
+        if r.returncode != 0:
+            refuse(f"L2 class table: make_launch_tables.py rc {r.returncode}: {(r.stdout + r.stderr)[-400:]}")
+        launch_sums = sums((LAUNCH / "tables/SHA256SUMS").read_text(), "L2 launch SHA256SUMS")
+        for name, digest in launch_sums.items():
+            f = d / "class" / name
+            if not f.is_file() or sha(f.read_bytes()) != digest:
+                refuse(f"L2 class table: {name} is not {digest}")
+        lines.append(f"login gate L2 class table regenerated ({len(launch_sums)} files): PASS")
+        (d / "part").mkdir()
+        for rel in REGENERATED:
+            (d / "part" / Path(rel).name).write_bytes(out[rel])
+        part_sums = sums((HERE / "tables/SHA256SUMS").read_text(), "L3 part SHA256SUMS")
+        for name, digest in part_sums.items():
+            f = d / "part" / name
+            if not f.is_file() or sha(f.read_bytes()) != digest:
+                refuse(f"L3 pilot-part tables: {name} is not {digest}")
+        lines.append(f"login gate L3 pilot-part tables regenerated ({len(part_sums)} files): PASS")
+        for name, rows in (("ll5d-launch.json", launch_sums), ("endpoints.json", part_sums),
+                           ("pilot-part-members.json", part_sums), ("s7-inputs.json", part_sums)):
+            if name not in rows:
+                refuse(f"L4 table digests: no single digest for {name}")
+        lines.append("login gate L4 table digests: PASS")
+        roots_line = one_line(r"^(\"\$PYL\" -I -B \"\$W/\$HPP/check_input_roots_p\.py\" .*\|\| stop .*)$", "L5 roots line")
+        # {REF} is one directory: the roots check's --ref-root, the preflight's --refs, and pilot_refs.py's --dest
+        ref_root = re.findall(r'--ref-root "([^"]+)"', roots_line)
+        pre = re.findall(r'--refs "([^"]+)" "\$\{RT\[@\]\}"', login)
+        dest = re.findall(r'pilot_refs\.py" "\$\{RT\[@\]\}" --dest "([^"]+)"', login)
+        if not (len(ref_root) == len(pre) == len(dest) == 1 and ref_root[0] == pre[0] == dest[0]):
+            refuse(f"L5 --input-root pairs: --ref-root {ref_root}, the preflight's --refs {pre} and pilot_refs.py's "
+                   f"--dest {dest} are not one directory")
+        tf = [str(d / "part" / "pilot-part-members.json")]
+        for pw in (PW_SMOKE, PW_SUBMIT):
+            r = subprocess.run(["bash", "-c", 'set -u; stop() { echo "STOP $*"; exit 2; }; W=$1; HPP=$2; PW=$3; PYL=$4; '
+                                'shift 4; TF=("$@"); ' + roots_line, "gate", str(REPO), REL, f"{pscratch}/{pw}",
+                                sys.executable, *tf], capture_output=True, text=True, timeout=120)
+            if r.returncode != 0:
+                refuse(f"L5 --input-root pairs ({pw}): rc {r.returncode}: {(r.stdout + r.stderr)[-600:]}")
+        lines.append("login gate L5 --input-root pairs (the login's own line, both modes' PW): PASS")
+        m = re.search(r"^PRODUCERS=\$\(\"\$PYL\" -I -B -c '([^']*)' \"\$\{TF\[@\]\}\"\) \|\| stop", login, flags=re.M)
+        if not m or login.count("PRODUCERS=$(") != 1:
+            refuse("L6 producer commits: the login has no single PRODUCERS snippet")
+        r = subprocess.run([sys.executable, "-I", "-B", "-c", m[1], *tf], capture_output=True, text=True, timeout=120)
+        commits = r.stdout.split()
+        if r.returncode != 0 or not commits:
+            refuse(f"L6 producer commits: rc {r.returncode}: {(r.stdout + r.stderr)[-400:]}")
+        for c in commits:
+            ty = subprocess.run(["git", "-C", str(REPO), "cat-file", "-t", c], capture_output=True, text=True)
+            if ty.returncode != 0 or ty.stdout.strip() != "commit":
+                refuse(f"L6 producer commits: {c} is not a commit in this checkout")
+        lines.append(f"login gate L6 producer commits ({len(commits)}): PASS")
+    return lines
+
+
 REGENERATED = ("tables/endpoints.json", "tables/pilot-part-members.json", "tables/s7-inputs.json")
-COMMITTED = ("tables/central/argv.json", "run_pilot_part.py", "s7_refs.py", "sbatch_part.sh", "login_part.sh",
-             "fetch_part.sh", "connect_part.sh")
+COMMITTED = ("tables/central/argv.json", "run_pilot_part.py", "s7_refs.py", "check_input_roots_p.py", "sbatch_part.sh",
+             "login_part.sh", "fetch_part.sh", "connect_part.sh")
 
 
 def build():
@@ -1146,11 +1337,13 @@ def build():
     out = tables()
     out["run_pilot_part.py"] = run_src()
     out["s7_refs.py"] = s7_refs_src().encode()
+    out["check_input_roots_p.py"] = roots_src().encode()
     sums = "".join(f"{sha(out[rel])}  {rel.removeprefix('tables/')}\n" for rel in REGENERATED)
     out["tables/SHA256SUMS"] = sums.encode()
     out["sbatch_part.sh"] = sbatch_src().encode()
     out["login_part.sh"] = login_src({rel: out[rel] for rel in ("run_pilot_part.py", "s7_refs.py", "sbatch_part.sh",
-                                                                "tables/SHA256SUMS", "tables/central/argv.json")}).encode()
+                                                                "check_input_roots_p.py", "tables/SHA256SUMS",
+                                                                "tables/central/argv.json")}).encode()
     out["fetch_part.sh"] = fetch_src().encode()
     out["connect_part.sh"] = connect_src(sha(out["login_part.sh"]), sha(out["fetch_part.sh"])).encode()
     return out
@@ -1169,8 +1362,16 @@ def main(argv=None):
     if a.check:
         for rel in drift:
             print(f"DRIFT {rel}")
-        print("CHECK", "FAIL" if drift else "PASS")
-        return 1 if drift else 0
+        gates_ok = False
+        if not drift:   # the login gates read the committed files: only meaningful when they are this generation
+            try:
+                for line in login_gates(out):
+                    print(line)
+                gates_ok = True
+            except SystemExit as exc:
+                print(exc)
+        print("CHECK", "PASS" if gates_ok else "FAIL")
+        return 0 if gates_ok else 1
     if a.write:
         for rel in drift:
             (HERE / rel).parent.mkdir(parents=True, exist_ok=True)

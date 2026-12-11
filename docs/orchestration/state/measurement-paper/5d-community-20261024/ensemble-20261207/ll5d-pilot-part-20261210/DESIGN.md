@@ -616,6 +616,52 @@ dir stays untouched as its evidence. Test `UsedWorkDirs`. A constant rename gets
 `usedpw` restores the old name and is refused by `build()` itself (INVALID: the generator's guard catches it
 before any test); `usedpwbypass` restores it AND drops it from `USED_PW`, and both `UsedWorkDirs` tests KILL it.
 
+## The re-smoke's login refusal and the ruled fix (the director, 2026-12-11)
+
+**What happened.** The re-smoke at M `077bb060` ran under GO DIR-GO-LL5DPART-RESMOKE-20261211. Its login refused
+before any sbatch, and no jobs ran. The OUT is `ll5d-pilot-part-run-20261211/smoke-20261211T111700Z/`, committed
+unread, and its s.out:90 reads:
+`REFUSED: input roots: pilot-part-members.json: data-central: --input-root is [... the 4 stage roots ..., '{REF}'],
+not the stage roots [...]`. Fix (a) had given the data central a fifth root, `{REF}`, and the login's own gate,
+pilot-c's `check_input_roots.py`, still demanded exactly four. The package contradicted itself at M.
+`RealDataRoots` tested ensemble_data's roots on the node, not the LOGIN gate. The login had already created
+`ensemble-ll5d-pilot-part-resmoke-20261211` (s.out:87), so that dir is now in `USED_PW`.
+
+**The fix, one change class.**
+1. `check_input_roots_p.py`, generated from pilot-c's checker by `roots_src()`, with each substitution asserted.
+   Only the data central's entry (`REF_ATTEMPT`) carries `{REF}`, as the last root. `{REF}` is compared on its
+   EXPANDED path: `--ref-root`, which the login passes as `$PW/refs` (`REF_ROOT`). That is the same directory as
+   the preflight's `--refs` and pilot_refs.py's `--dest`. Every other entry still needs exactly the four stage
+   roots. The `--ref-root` must be absolute and normal, and must lie apart from the stage roots. The login runs
+   this checker, and it is bound. Pilot-c's checker is no longer bound.
+2. Register L06: `login_gates()` runs, from this checkout and on every `--check`, each login gate that depends
+   only on committed files. `connect_part.sh` runs `make_pilot_part.py --check` before every submit or smoke
+   connect, and exits 9 unless the check passes; a fetch skips it. The gates moved local:
+   - L1: the filled constants (COMMIT, PRODUCER, FLUX_SCHEDULED, P);
+   - L2: the class table regenerated with the login's own arguments, checked against the launch SHA256SUMS;
+   - L3: the pilot-part tables against this package's SHA256SUMS;
+   - L4: each SHA256SUMS names each of the four tables once;
+   - L5: the tables' --input-root pairs, by the login's OWN line run in bash for both modes' PW. `--ref-root`,
+     `--refs` and `--dest` must also be one directory;
+   - L6: the producer commits, listed by the login's OWN snippet, are commits here.
+
+   Not moved, because they need NERSC state: squeue, sacct, iris, quota, the PW and sealed reservation, the clone
+   and its cleanliness, the producer worktrees, S7's tape input, the preflight's staged reads, the flux file and
+   the tape references. The bound-blob gate (`sha256sum -c`) was already local, as the connect's pins (exit 7) and
+   the drift check.
+3. `PW_SMOKE` is now `ensemble-ll5d-pilot-part-resmoke2-20261211`.
+
+**Tests:**
+- `LoginRootsGate`: the login's own line on the generated tables, in both modes; pilot-c's checker refusing those
+  tables (the incident); the checker's admissions and refusals.
+- `CheckRunsTheLoginGates`.
+- `ConnectRunsTheCheck`: a fake interpreter. A failing or unfinished check gives exit 9 with no ssh; a fetch skips
+  the check.
+- `UsedWorkDirs`.
+
+**Mutants:** refallow, refexpand, refanyrow, loginchecker, refsame, checkgates, connectcheck, usedpw and
+usedpwbypass.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made

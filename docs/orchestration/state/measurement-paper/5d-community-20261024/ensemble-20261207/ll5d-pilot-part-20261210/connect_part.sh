@@ -36,14 +36,15 @@ GIT=/usr/bin/git
 CAFF="/usr/bin/caffeinate -is"
 PERL=/usr/bin/perl
 STAT=/usr/bin/stat
+PYC=/Users/josephbailey/miniconda3/bin/python3
 SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
 HOST_L=saul.nersc.gov
 REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_part.sh
 SF=$HERE/fetch_part.sh
-SL_SHA=12b4cb0b0deec6851748010588dda9eb5ceb321104f6cfbda3f0c91a7dfc9a90
-SF_SHA=b9f50fe5e5bd1477db8f7e4ae81687e9f6874020c4b3b6e1d65dc36fc9e034ba
+SL_SHA=038c24d886c45e608f7c5e8224e6c0a136a685deda7e66e3fe9c76db00882b88
+SF_SHA=bec9dee38c7145c7f068517a974ac66288310a5f14c656e19a83f6d6d9d1dbed
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   submit|smoke) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit|smoke <M> [--check-only]"; exit 2; }
@@ -101,6 +102,15 @@ case "$batt" in
   *) echo "REFUSED: the power source is unreadable"; exit 3 ;;
 esac
 [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
+if [ "$MODE" != fetch ]; then
+  # register L06 (the director, 2026-12-11): the generator's check, which runs every login gate that depends only on
+  # committed files (make_pilot_part.login_gates), BEFORE any submit or smoke connect. The re-smoke spent a window
+  # on a login gate (the tables' --input-root pairs) that this checkout could have run.
+  gc=$("$PYC" -I -B "$HERE/make_pilot_part.py" --check 2>&1); rc=$?
+  last=$(printf '%s\n' "$gc" | /usr/bin/tail -n 1)
+  [ "$rc" -eq 0 ] && [ "$last" = "CHECK PASS" ] || { echo "REFUSED: the generator check (make_pilot_part.py --check rc $rc): ${gc: -600}"; exit 9; }
+  echo "generator check: $(printf '%s\n' "$gc" | /usr/bin/grep -c '^login gate .*: PASS$') login gates PASS, the committed files are its output"
+fi
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
 certleft() {

@@ -51,6 +51,7 @@ class UsedWorkDirs(unittest.TestCase):
     def test_no_mode_names_a_used_work_dir(self):
         self.assertEqual({mpp.PW_SUBMIT, mpp.PW_SMOKE} & mpp.USED_PW, set())
         self.assertIn("ensemble-ll5d-pilot-part-smoke-20261210", mpp.USED_PW)
+        self.assertIn("ensemble-ll5d-pilot-part-resmoke-20261211", mpp.USED_PW)
         login = (HERE / "login_part.sh").read_text()
         for pw in mpp.USED_PW:
             self.assertNotIn(pw, login)
@@ -63,6 +64,209 @@ class UsedWorkDirs(unittest.TestCase):
                 mpp.build()
         finally:
             mpp.PW_SMOKE = old
+
+
+class LoginRootsGate(unittest.TestCase):
+    """The director's ruling (2026-12-11) after the re-smoke's login refused fix (a)'s {REF} root at pilot-c's checker
+    (ll5d-pilot-part-run-20261211/smoke-20261211T111700Z/s.out:90): the LOGIN's own roots line, run on the GENERATED
+    tables, passes; the package's checker admits {REF} for the data central only, on its expanded path."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = mpp.build()
+        cls.login = cls.out["login_part.sh"].decode()
+        cls.doc = json.loads(cls.out["tables/pilot-part-members.json"])
+        cls.line = [l for l in cls.login.splitlines() if "check_input_roots" in l and "|| stop" in l]
+        cls.pscratch = [l[2:] for l in cls.login.splitlines() if l.startswith("P=/")]
+
+    def run_line(self, d, pw, doc=None):
+        f = Path(d) / "pilot-part-members.json"
+        f.write_text(json.dumps(doc if doc is not None else self.doc))
+        return subprocess.run(["bash", "-c", 'set -u; stop() { echo "STOP $*"; exit 2; }; W=$1; HPP=$2; PW=$3; PYL=$4; '
+                               'shift 4; TF=("$@"); ' + self.line[0], "t", str(mpp.REPO), mpp.REL,
+                               f"{self.pscratch[0]}/{pw}", sys.executable, str(f)],
+                              capture_output=True, text=True, timeout=120)
+
+    def check(self, d, ref_root, doc):
+        f = Path(d) / "t.json"
+        f.write_text(json.dumps(doc))
+        return subprocess.run([sys.executable, "-I", "-B", str(HERE / "check_input_roots_p.py"), "--ref-root", ref_root,
+                               str(f)], capture_output=True, text=True, timeout=120)
+
+    def central(self, doc):
+        rows = [a for a in doc["attempts"] if a["attempt"] == "data-central"]
+        self.assertEqual(len(rows), 1)
+        return rows[0]
+
+    def test_the_login_runs_the_packages_checker_on_the_preflights_refs(self):
+        self.assertEqual(len(self.line), 1, self.line)
+        self.assertEqual(len(self.pscratch), 1)
+        self.assertIn('"$W/$HPP/check_input_roots_p.py" --ref-root "$PW/refs" "${TF[@]}"', self.line[0])
+        self.assertNotIn("$HC/check_input_roots.py", self.login)
+        self.assertEqual(self.login.count('--refs "$PW/refs" "${RT[@]}"'), 1)      # the preflight's {REF}
+        self.assertEqual(self.login.count('--dest "$PW/refs"'), 1)                  # pilot_refs.py fills it
+        self.assertEqual(mpp.REF_ROOT, "$PW/refs")
+
+    def test_the_logins_own_line_passes_the_generated_tables_in_both_modes(self):
+        for pw in (mpp.PW_SMOKE, mpp.PW_SUBMIT):
+            with self.subTest(pw=pw), tempfile.TemporaryDirectory() as d:
+                r = self.run_line(d, pw)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertIn(f"(data-central also {{REF}} = {self.pscratch[0]}/{pw}/refs)", r.stdout)
+
+    def test_pilot_cs_checker_refuses_these_tables_the_incident(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "pilot-part-members.json"
+            f.write_text(json.dumps(self.doc))
+            r = subprocess.run([sys.executable, "-I", "-B", str(mpp.PILOT_C / "check_input_roots.py"), str(f)],
+                               capture_output=True, text=True, timeout=120)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("data-central: --input-root is", r.stdout)
+            self.assertIn("'{REF}']", r.stdout)
+
+    def test_the_checker_admits_ref_only_for_the_data_central_on_its_expanded_path(self):
+        ref = f"/pscratch/sd/j/josephrb/{mpp.PW_SMOKE}/refs"
+        stage = "/pscratch/sd/j/josephrb/ensemble-stage-20261208"
+
+        def variant(edit):
+            doc = json.loads(json.dumps(self.doc))
+            edit(doc)
+            return doc
+
+        def drop_ref(doc):
+            c = self.central(doc)["cmd"]
+            i = c.index("{REF}")
+            del c[i - 1:i + 1]
+
+        def ref_first(doc):
+            c = self.central(doc)["cmd"]
+            i = c.index("{REF}")
+            del c[i - 1:i + 1]
+            j = c.index("--input-root")
+            c[j:j] = ["--input-root", "{REF}"]
+
+        def literal(path):
+            def f(doc):
+                c = self.central(doc)["cmd"]
+                c[c.index("{REF}")] = path
+            return f
+
+        def other_row(doc):
+            row = json.loads(json.dumps(self.central(doc)))
+            row["attempt"] = "data-other"
+            doc["attempts"].append(row)
+
+        with tempfile.TemporaryDirectory() as d:
+            r = self.check(d, ref, self.doc)
+            self.assertEqual(r.returncode, 0, r.stdout)
+            r = self.check(d, ref, variant(literal(ref)))          # the expanded path itself: the same root
+            self.assertEqual(r.returncode, 0, r.stdout)
+            for name, edit in (("no {REF}", drop_ref), ("{REF} first", ref_first),
+                               ("another dir", literal(f"/pscratch/sd/j/josephrb/{mpp.PW_SUBMIT}/refs")),
+                               ("{REF} on another row", other_row)):
+                with self.subTest(case=name):
+                    r = self.check(d, ref, variant(edit))
+                    self.assertEqual(r.returncode, 1, r.stdout)
+                    self.assertIn("REFUSED: input roots:", r.stdout)
+            for bad in ("refs", "/", f"{stage}/inputs/refs", stage, f"{ref}/", f"{ref}/../refs", "/x/{REF}"):
+                with self.subTest(ref_root=bad):
+                    r = self.check(d, bad, self.doc)
+                    self.assertEqual(r.returncode, 1, r.stdout)
+                    self.assertIn("REFUSED", r.stdout)
+            f = Path(d) / "t.json"
+            r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "check_input_roots_p.py"), str(f)],
+                               capture_output=True, text=True, timeout=120)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("REFUSED: usage", r.stdout)
+
+
+class CheckRunsTheLoginGates(unittest.TestCase):
+    """Register L06: `make_pilot_part.py --check` runs every committed-file login gate (login_gates), and the connect runs
+    --check before every submit or smoke connect."""
+
+    def test_check_prints_every_login_gate_and_passes(self):
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "make_pilot_part.py"), "--check"],
+                           capture_output=True, text=True, timeout=900)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        gates = [l for l in r.stdout.splitlines() if l.startswith("login gate ")]
+        self.assertEqual([g.split()[2] for g in gates], ["L1", "L2", "L3", "L4", "L5", "L6"])
+        self.assertTrue(all(g.endswith(": PASS") for g in gates))
+        self.assertEqual(r.stdout.splitlines()[-1], "CHECK PASS")
+
+    def test_a_refusing_login_gate_fails_the_check(self):
+        out = mpp.build()
+        bad = dict(out)
+        bad["login_part.sh"] = out["login_part.sh"].replace(b'--ref-root "$PW/refs"', b'--ref-root "$PW/other"')
+        lines = mpp.login_gates(out)
+        self.assertEqual(len(lines), 6)
+        with self.assertRaisesRegex(SystemExit, "L5"):
+            mpp.login_gates(bad)
+        doc = json.loads(out["tables/pilot-part-members.json"])
+        doc["attempts"][0]["producer_commit"] = "0" * 40
+        bad = dict(out)
+        bad["tables/pilot-part-members.json"] = json.dumps(doc).encode()
+        with self.assertRaisesRegex(SystemExit, "L3"):
+            mpp.login_gates(bad)
+
+
+class ConnectRunsTheCheck(unittest.TestCase):
+    """The connect's generator-check gate (exit 9), before any submit or smoke connect; never for a fetch."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="pp-conn-")).resolve()
+        self.pkg = self.d / "pkg"
+        self.pkg.mkdir()
+        for f in ("login_part.sh", "fetch_part.sh"):
+            (self.pkg / f).write_bytes((HERE / f).read_bytes())
+        src = (HERE / "connect_part.sh").read_text()
+        b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
+        blk = src[b0:b1]
+        bindir = self.d / "bin"
+        bindir.mkdir()
+        for k, v in dict(SSH=f"{bindir}/ssh", PMSET=f"{bindir}/pmset", LOCK=f"{self.d}/window.lock",
+                         SNAPROOT=f"{self.d}/priv/snap", PYC=f"{bindir}/pyc", OUTROOT=f"{self.d}/out").items():
+            blk, n = __import__("re").subn(rf"^{k}=.*$", lambda m: f"{k}={v}", blk, flags=__import__("re").M)
+            self.assertEqual(n, 1, k)
+        src = src[:b0] + blk + src[b1:]
+        (self.pkg / "connect_part.sh").write_text(src)
+        self.sha = hashlib.sha256(src.encode()).hexdigest()
+        (self.d / "priv").mkdir(mode=0o700)
+        (self.d / "window.lock").write_text("token=ACK-COV2D-T1\n")
+        for name, body in (("pmset", "echo \"Now drawing from 'AC Power'\""), ("ssh", f"touch {self.d}/ssh-ran; exit 0"),
+                           ("pyc", f'echo "$*" > {self.d}/pyc-args; printf "%b" "$T_OUT"; exit "$T_RC"')):
+            (bindir / name).write_text(f"#!/bin/bash\n{body}\n")
+            (bindir / name).chmod(0o755)
+        self.M = "a" * 40
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.d)
+
+    def go(self, *args, out="CHECK PASS\n", rc=0):
+        env = dict(os.environ, T_OUT=out, T_RC=str(rc))
+        return subprocess.run(["bash", str(self.pkg / "connect_part.sh"), self.sha, "ACK-COV2D-T1", *args],
+                              capture_output=True, text=True, env=env, timeout=120)
+
+    def test_a_failing_or_unfinished_check_refuses_before_any_connect(self):
+        for mode in ("smoke", "submit"):
+            for out, rc in (("DRIFT login_part.sh\nCHECK FAIL\n", 1), ("REFUSED: login gate L5\nCHECK FAIL\n", 1),
+                            ("login gate L1 filled constants: PASS\n", 0), ("CHECK PASS\n", 1), ("", 0)):
+                with self.subTest(mode=mode, out=out, rc=rc):
+                    r = self.go(mode, self.M, out=out, rc=rc)
+                    self.assertEqual(r.returncode, 9, r.stdout + r.stderr)
+                    self.assertIn("REFUSED: the generator check (make_pilot_part.py --check rc", r.stdout)
+                    self.assertFalse((self.d / "ssh-ran").exists())
+                    self.assertEqual((self.d / "pyc-args").read_text().split(),
+                                     ["-I", "-B", str(self.pkg / "make_pilot_part.py"), "--check"])
+
+    def test_a_passing_check_lets_the_connect_go_on_and_a_fetch_skips_it(self):
+        r = self.go("smoke", self.M, out="login gate L1 x: PASS\nlogin gate L2 y: PASS\nCHECK PASS\n")
+        self.assertIn("generator check: 2 login gates PASS", r.stdout)
+        self.assertNotIn("REFUSED: the generator check", r.stdout)
+        (self.d / "pyc-args").unlink()
+        r = self.go("fetch", "smoke", "--check-only", out="CHECK FAIL\n", rc=1)
+        self.assertNotIn("generator check", r.stdout)
+        self.assertFalse((self.d / "pyc-args").exists())
 
 
 class Generation(unittest.TestCase):
