@@ -1,0 +1,27 @@
+You are an independent checker doing read 11, the closure of read 10's four findings, at commit 2518c3b0. Read only
+this directory (x/). Work read-only and create no files. Your FINAL MESSAGE is the report.
+
+Read 10's report is A_read10_report.md.txt, and the author's dispositions are in A_DESIGN_read10.md.txt. All four
+findings are class (b), the local ADVISORY `--check` replay and the laptop connect's exit-9 gate. The director's rule
+for (b): it authorizes nothing, and a fail-open costs at most one window, because the NERSC login's own gates still
+fail closed. A defect in (b) is at most MAJOR, unless (b) would refuse a legitimate smoke, which is a BLOCKER.
+
+Scope: ONLY the diff since c36be49a (B_*.diff.txt), with the whole files for context (C_*).
+- producer_ancestor: an ancestor of HEAD passes; otherwise a commit on a remote-tracking ref passes with a note;
+  anything else is refused.
+- The exit-9 check for ignored files under `${GREL%/*/*}`.
+- replay scans stderr for STOP.
+- The M7 test runs through the fake ssh.
+- The test and mutant changes. gaterc is retired as an equivalent mutant, and you should judge that.
+
+The setting: the connect runs on macOS (bash 3.2) from a fresh `git worktree` at M for a smoke. The NERSC login clones
+$URL whole and checks out M.
+
+Tasks:
+1. Is each of the four findings closed? Could any fix refuse a legitimate smoke? For example: does `${GREL%/*/*}` name
+   the right directory? Would a fresh worktree have ignored files there? Is `--ignored` valid together with
+   `--untracked-files=all` and a pathspec in git 2.x?
+2. Do the new tests and mutants test what they claim?
+
+Report format: the first line is `GO | GO WITH NITS | REVISE`. Then numbered findings with severity, file:line,
+scenario and fix. Then what you checked and found sound.

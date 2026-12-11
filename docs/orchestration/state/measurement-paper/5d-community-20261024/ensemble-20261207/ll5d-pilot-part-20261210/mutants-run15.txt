@@ -1,0 +1,77 @@
+mutants run 15 (ens-build): read 9's and read 10's fixes, 26 change-only mutants at 2518c3b0fa0ce75fa560125f2a47ad219a770eaa, 7 serial groups each against its targeted test methods
+started 2026-12-11T12:57:16Z; clone git clone --shared; nice 19; BLAS=1; ops-director 'SLOT GO ens-build'
+result: 25 KILLED, 0 SURVIVED, 1 INVALID (usedpw: the generator refuses it by design; usedpwbypass, its bypass, KILLED). Group F's rc 3 is that INVALID.
+gaterc is absent here (retired at 2518c3b0, restored at 64fb7ccc after read 11 #3): run 16.
+script (bash, from the package dir):
+  C=CheckRunsTheLoginGates
+  for g in "A LoginRootsGate refallow,refexpand,refanyrow,refslash,refdup,loginchecker" \
+           "B $C.test_a_refusing_login_gate_fails_the_check refsame,gatejob,gateroster" \
+           "C $C.test_the_re_smokes_refusal_is_reproduced_by_the_replay,$C.test_a_gate_refusal_fails_main_check,$C.test_check_prints_every_login_gate_and_passes checkgates" \
+           "D $C.test_a_stop_in_a_subshell_and_a_skipped_roots_line_refuse,$C.test_the_job_block_bounds_are_exact,$C.test_the_replay_ignores_the_callers_bash_env gatesentinel,gaterootsline,gatejobbounds,gateenv,gatestderr" \
+           "G $C.test_a_producer_commit_must_be_an_ancestor_of_head gateancestor,gatefallback" \
+           "E ConnectRunsTheCheck connectcheck,connectclean,connectatm,connectbound,connecthead,connectsubmit,connectignored" \
+           "F UsedWorkDirs usedpw,usedpwbypass"; do
+    read -r name tests only <<< "$g"
+    echo "== group $name: --tests $tests --only $only; started $(date -u +%FT%TZ)" >> "$OUT"
+    nice -n 19 /Users/josephbailey/miniconda3/bin/python3 -I -B mutants_pilot_part.py --clone "$S/mut-clone" --head "$H" \
+      --tests "$tests" --only "$only" </dev/null >> "$OUT" 2>&1
+    rc=$?
+    echo "== group $name rc=$rc ended $(date -u +%FT%TZ)" >> "$OUT"
+    [ "$rc" -eq 0 ] || rcall=$rc
+  done
+
+== group A: --tests LoginRootsGate --only refallow,refexpand,refanyrow,refslash,refdup,loginchecker; started 2026-12-11T12:57:16Z
+baseline head=2518c3b0fa0ce75fa560125f2a47ad219a770eaa tests=LoginRootsGate rc=0 failed=[] seconds=7.7
+refallow	KILLED	rc=1 by=test_the_checker_admits_ref_only_for_the_data_central_on_its_expanded_path,test_the_logins_own_line_passes_the_generated_tables_in_both_modes seconds=7.3	the checker drops the data central's {REF} root (the re-smoke's refusal back)
+refexpand	KILLED	rc=1 by=test_the_checker_admits_ref_only_for_the_data_central_on_its_expanded_path,test_the_logins_own_line_passes_the_generated_tables_in_both_modes seconds=7.2	the checker compares {REF} unexpanded
+refanyrow	KILLED	rc=1 by=test_the_checker_admits_ref_only_for_the_data_central_on_its_expanded_path seconds=7.8	the checker admits an optional {REF} root on any row, the central's two forms kept (read 9 M6)
+refslash	KILLED	rc=1 by=test_the_checker_admits_ref_only_for_the_data_central_on_its_expanded_path seconds=8.0	the checker accepts a // REF root (read 8 B2)
+refdup	KILLED	rc=1 by=test_the_checker_admits_ref_only_for_the_data_central_on_its_expanded_path seconds=8.1	the checker accepts two data-central entries (read 8 M5)
+loginchecker	KILLED	rc=1 by=test_the_login_runs_the_packages_checker_on_the_preflights_refs,test_the_logins_own_line_passes_the_generated_tables_in_both_modes seconds=7.9	the login runs pilot-c's checker again (the re-smoke's line)
+mutants: 6 killed, 0 survived, 0 invalid, of 6
+== group A rc=0 ended 2026-12-11T12:58:48Z
+== group B: --tests CheckRunsTheLoginGates.test_a_refusing_login_gate_fails_the_check --only refsame,gatejob,gateroster; started 2026-12-11T12:58:48Z
+baseline head=2518c3b0fa0ce75fa560125f2a47ad219a770eaa tests=CheckRunsTheLoginGates.test_a_refusing_login_gate_fails_the_check rc=0 failed=[] seconds=80.9
+refsame	KILLED	rc=1 by=test_a_refusing_login_gate_fails_the_check seconds=82.2	L3 stops requiring --ref-root, --refs and pilot_refs.py's --dest to be one directory
+gatejob	KILLED	rc=1 by=test_a_refusing_login_gate_fails_the_check seconds=92.5	L5 no longer replays the job script's lines (read 8 M4)
+gateroster	KILLED	rc=1 by=test_a_refusing_login_gate_fails_the_check seconds=92.0	L6 no longer compares ROSTER with the tables' attempts (read 8 M4)
+mutants: 3 killed, 0 survived, 0 invalid, of 3
+== group B rc=0 ended 2026-12-11T13:04:56Z
+== group C: --tests CheckRunsTheLoginGates.test_the_re_smokes_refusal_is_reproduced_by_the_replay,CheckRunsTheLoginGates.test_a_gate_refusal_fails_main_check,CheckRunsTheLoginGates.test_check_prints_every_login_gate_and_passes --only checkgates; started 2026-12-11T13:04:56Z
+baseline head=2518c3b0fa0ce75fa560125f2a47ad219a770eaa tests=CheckRunsTheLoginGates.test_the_re_smokes_refusal_is_reproduced_by_the_replay,CheckRunsTheLoginGates.test_a_gate_refusal_fails_main_check,CheckRunsTheLoginGates.test_check_prints_every_login_gate_and_passes rc=0 failed=[] seconds=50.4
+checkgates	KILLED	rc=1 by=test_a_gate_refusal_fails_main_check,test_check_prints_every_login_gate_and_passes seconds=33.6	--check no longer runs the login gates
+mutants: 1 killed, 0 survived, 0 invalid, of 1
+== group C rc=0 ended 2026-12-11T13:06:27Z
+== group D: --tests CheckRunsTheLoginGates.test_a_stop_in_a_subshell_and_a_skipped_roots_line_refuse,CheckRunsTheLoginGates.test_the_job_block_bounds_are_exact,CheckRunsTheLoginGates.test_the_replay_ignores_the_callers_bash_env --only gatesentinel,gaterootsline,gatejobbounds,gateenv,gatestderr; started 2026-12-11T13:06:27Z
+baseline head=2518c3b0fa0ce75fa560125f2a47ad219a770eaa tests=CheckRunsTheLoginGates.test_a_stop_in_a_subshell_and_a_skipped_roots_line_refuse,CheckRunsTheLoginGates.test_the_job_block_bounds_are_exact,CheckRunsTheLoginGates.test_the_replay_ignores_the_callers_bash_env rc=0 failed=[] seconds=91.0
+gatesentinel	KILLED	rc=1 by=test_a_stop_in_a_subshell_and_a_skipped_roots_line_refuse seconds=88.3	a replay that STOPs in a subshell or never reaches its end passes (read 9 M4)
+gateenv	KILLED	rc=1 by=test_the_replay_ignores_the_callers_bash_env seconds=74.6	the replay inherits the caller's environment, BASH_ENV included (read 9 M4)
+gaterootsline	KILLED	rc=1 by=test_a_stop_in_a_subshell_and_a_skipped_roots_line_refuse seconds=94.1	a commented-out roots line counts as the roots line (read 9 M4)
+gatejobbounds	KILLED	rc=1 by=test_the_job_block_bounds_are_exact seconds=93.0	L5 accepts extra lines in the job block (read 9 M5)
+gatestderr	KILLED	rc=1 by=test_a_stop_in_a_subshell_and_a_skipped_roots_line_refuse seconds=91.6	a STOP on stderr passes (read 10 #3)
+mutants: 5 killed, 0 survived, 0 invalid, of 5
+== group D rc=0 ended 2026-12-11T13:15:54Z
+== group G: --tests CheckRunsTheLoginGates.test_a_producer_commit_must_be_an_ancestor_of_head --only gateancestor,gatefallback; started 2026-12-11T13:15:54Z
+baseline head=2518c3b0fa0ce75fa560125f2a47ad219a770eaa tests=CheckRunsTheLoginGates.test_a_producer_commit_must_be_an_ancestor_of_head rc=0 failed=[] seconds=1.3
+gateancestor	KILLED	rc=1 by=test_a_producer_commit_must_be_an_ancestor_of_head seconds=1.1	L4 accepts a producer outside HEAD's history (read 9 B2)
+gatefallback	KILLED	rc=1 by=test_a_producer_commit_must_be_an_ancestor_of_head seconds=1.3	L4 refuses a producer on a published branch outside HEAD's history (read 10 #1)
+mutants: 2 killed, 0 survived, 0 invalid, of 2
+== group G rc=0 ended 2026-12-11T13:16:11Z
+== group E: --tests ConnectRunsTheCheck --only connectcheck,connectclean,connectatm,connectbound,connecthead,connectsubmit,connectignored; started 2026-12-11T13:16:11Z
+baseline head=2518c3b0fa0ce75fa560125f2a47ad219a770eaa tests=ConnectRunsTheCheck rc=0 failed=[] seconds=31.0
+connectcheck	KILLED	rc=1 by=test_a_failing_or_unfinished_check_refuses_before_any_connect seconds=55.4	the connect ignores a failing generator check
+connectclean	KILLED	rc=1 by=test_a_checkout_that_is_not_ms_tree_refuses_before_the_check seconds=29.7	the connect runs the check on a dirty checkout (read 8 B1)
+connectatm	KILLED	rc=1 by=test_a_checkout_that_is_not_ms_tree_refuses_before_the_check seconds=38.7	the connect stops comparing the login, fetch and launcher at M with their pins (read 8 B1)
+connectbound	KILLED	rc=1 by=test_a_checkout_that_is_not_ms_tree_refuses_before_the_check seconds=33.6	the connect stops hashing the bound rows in its checkout (read 8 B1)
+connecthead	KILLED	rc=1 by=test_a_checkout_that_is_not_ms_tree_refuses_before_the_check seconds=31.9	the smoke's exit 9 runs on a checkout that is not at M (read 9 B1)
+connectsubmit	KILLED	rc=1 by=test_a_submit_and_a_fetch_skip_the_check seconds=25.4	exit 9 also gates a submit (read 9 B1: the submit is bound by exit 8)
+connectignored	KILLED	rc=1 by=test_a_checkout_that_is_not_ms_tree_refuses_before_the_check seconds=32.4	the smoke's exit 9 ignores ignored files under the inputs' root (read 10 #2)
+mutants: 7 killed, 0 survived, 0 invalid, of 7
+== group E rc=0 ended 2026-12-11T13:21:39Z
+== group F: --tests UsedWorkDirs --only usedpw,usedpwbypass; started 2026-12-11T13:21:39Z
+baseline head=2518c3b0fa0ce75fa560125f2a47ad219a770eaa tests=UsedWorkDirs rc=0 failed=[] seconds=0.8
+usedpw	INVALID	the generator refused (rc 1): REFUSED: work dir ['ensemble-ll5d-pilot-part-resmoke-20261211'] already exists on pscratch or is shared by both modes	the smoke work dir restored to the re-smoke's used PW (the director's PW rulings, 2026-12-11)
+usedpwbypass	KILLED	rc=1 by=test_no_mode_names_a_used_work_dir seconds=0.7	the re-smoke's used PW restored AND dropped from USED_PW, so the generator does not refuse it
+mutants: 1 killed, 0 survived, 1 invalid, of 2
+== group F rc=3 ended 2026-12-11T13:21:48Z
+all groups rc=3

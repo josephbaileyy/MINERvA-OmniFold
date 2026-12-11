@@ -15,10 +15,12 @@ import io
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -51,6 +53,7 @@ class UsedWorkDirs(unittest.TestCase):
     def test_no_mode_names_a_used_work_dir(self):
         self.assertEqual({mpp.PW_SUBMIT, mpp.PW_SMOKE} & mpp.USED_PW, set())
         self.assertIn("ensemble-ll5d-pilot-part-smoke-20261210", mpp.USED_PW)
+        self.assertIn("ensemble-ll5d-pilot-part-resmoke-20261211", mpp.USED_PW)
         login = (HERE / "login_part.sh").read_text()
         for pw in mpp.USED_PW:
             self.assertNotIn(pw, login)
@@ -63,6 +66,422 @@ class UsedWorkDirs(unittest.TestCase):
                 mpp.build()
         finally:
             mpp.PW_SMOKE = old
+
+
+class LoginRootsGate(unittest.TestCase):
+    """The director's ruling (2026-12-11) after the re-smoke's login refused fix (a)'s {REF} root at pilot-c's checker
+    (ll5d-pilot-part-run-20261211/smoke-20261211T111700Z/s.out:90): the LOGIN's own roots line, run on the GENERATED
+    tables, passes; the package's checker admits {REF} for the data central only, on its expanded path."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = mpp.build()
+        cls.login = cls.out["login_part.sh"].decode()
+        cls.doc = json.loads(cls.out["tables/pilot-part-members.json"])
+        cls.line = [l for l in cls.login.splitlines() if "check_input_roots" in l and "|| stop" in l]
+        cls.pscratch = [l[2:] for l in cls.login.splitlines() if l.startswith("P=/")]
+
+    def run_line(self, d, pw, doc=None):
+        f = Path(d) / "pilot-part-members.json"
+        f.write_text(json.dumps(doc if doc is not None else self.doc))
+        return subprocess.run(["bash", "-c", 'set -u; stop() { echo "STOP $*"; exit 2; }; W=$1; HPP=$2; PW=$3; PYL=$4; '
+                               'shift 4; TF=("$@"); ' + self.line[0], "t", str(mpp.REPO), mpp.REL,
+                               f"{self.pscratch[0]}/{pw}", sys.executable, str(f)],
+                              capture_output=True, text=True, timeout=120)
+
+    def check(self, d, ref_root, doc):
+        f = Path(d) / "t.json"
+        f.write_text(json.dumps(doc))
+        return subprocess.run([sys.executable, "-I", "-B", str(HERE / "check_input_roots_p.py"), "--ref-root", ref_root,
+                               str(f)], capture_output=True, text=True, timeout=120)
+
+    def central(self, doc):
+        rows = [a for a in doc["attempts"] if a["attempt"] == "data-central"]
+        self.assertEqual(len(rows), 1)
+        return rows[0]
+
+    def test_the_login_runs_the_packages_checker_on_the_preflights_refs(self):
+        self.assertEqual(len(self.line), 1, self.line)
+        self.assertEqual(len(self.pscratch), 1)
+        self.assertIn('"$W/$HPP/check_input_roots_p.py" --ref-root "$PW/refs" "${TF[@]}"', self.line[0])
+        self.assertNotIn("$HC/check_input_roots.py", self.login)
+        self.assertEqual(self.login.count('--refs "$PW/refs" "${RT[@]}"'), 1)      # the preflight's {REF}
+        self.assertEqual(self.login.count('--dest "$PW/refs"'), 1)                  # pilot_refs.py fills it
+        self.assertEqual(mpp.REF_ROOT, "$PW/refs")
+
+    def test_the_logins_own_line_passes_the_generated_tables_in_both_modes(self):
+        for pw in (mpp.PW_SMOKE, mpp.PW_SUBMIT):
+            with self.subTest(pw=pw), tempfile.TemporaryDirectory() as d:
+                r = self.run_line(d, pw)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertIn(f"(data-central also {{REF}} = {self.pscratch[0]}/{pw}/refs)", r.stdout)
+
+    def test_pilot_cs_checker_refuses_these_tables_the_incident(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "pilot-part-members.json"
+            f.write_text(json.dumps(self.doc))
+            r = subprocess.run([sys.executable, "-I", "-B", str(mpp.PILOT_C / "check_input_roots.py"), str(f)],
+                               capture_output=True, text=True, timeout=120)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("data-central: --input-root is", r.stdout)
+            self.assertIn("'{REF}']", r.stdout)
+
+    def test_the_checker_admits_ref_only_for_the_data_central_on_its_expanded_path(self):
+        ref = f"/pscratch/sd/j/josephrb/{mpp.PW_SMOKE}/refs"
+        stage = "/pscratch/sd/j/josephrb/ensemble-stage-20261208"
+
+        def variant(edit):
+            doc = json.loads(json.dumps(self.doc))
+            edit(doc)
+            return doc
+
+        def drop_ref(doc):
+            c = self.central(doc)["cmd"]
+            i = c.index("{REF}")
+            del c[i - 1:i + 1]
+
+        def ref_first(doc):
+            c = self.central(doc)["cmd"]
+            i = c.index("{REF}")
+            del c[i - 1:i + 1]
+            j = c.index("--input-root")
+            c[j:j] = ["--input-root", "{REF}"]
+
+        def literal(path):
+            def f(doc):
+                c = self.central(doc)["cmd"]
+                c[c.index("{REF}")] = path
+            return f
+
+        def other_row(doc):
+            row = json.loads(json.dumps(self.central(doc)))
+            row["attempt"] = "data-other"
+            doc["attempts"].append(row)
+
+        def second_central(doc):         # read 8 M5: two entries claiming the data central's identity
+            row = json.loads(json.dumps(self.central(doc)))
+            row["member"] = "data-other"
+            doc["attempts"].append(row)
+
+        with tempfile.TemporaryDirectory() as d:
+            r = self.check(d, ref, self.doc)
+            self.assertEqual(r.returncode, 0, r.stdout)
+            r = self.check(d, ref, variant(literal(ref)))          # the expanded path itself: the same root
+            self.assertEqual(r.returncode, 0, r.stdout)
+            for name, edit in (("no {REF}", drop_ref), ("{REF} first", ref_first),
+                               ("another dir", literal(f"/pscratch/sd/j/josephrb/{mpp.PW_SUBMIT}/refs")),
+                               ("{REF} on another row", other_row), ("a second data-central", second_central)):
+                with self.subTest(case=name):
+                    r = self.check(d, ref, variant(edit))
+                    self.assertEqual(r.returncode, 1, r.stdout)
+                    self.assertIn("REFUSED: input roots:", r.stdout)
+            for bad in ("refs", "/", "//", f"/{ref}", f"{stage}/inputs/refs", stage, f"{ref}/", f"{ref}/../refs",
+                        "/x/{REF}"):
+                with self.subTest(ref_root=bad):
+                    r = self.check(d, bad, self.doc)
+                    self.assertEqual(r.returncode, 1, r.stdout)
+                    self.assertIn("REFUSED", r.stdout)
+            f = Path(d) / "t.json"
+            r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "check_input_roots_p.py"), str(f)],
+                               capture_output=True, text=True, timeout=120)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("REFUSED: usage", r.stdout)
+
+
+class CheckRunsTheLoginGates(unittest.TestCase):
+    """Register L06: `make_pilot_part.py --check` runs every committed-file login gate (login_gates), and the connect runs
+    --check before a smoke connect. Advisory (the director, read 9): the NERSC login's own gates still fail closed."""
+
+    def test_check_prints_every_login_gate_and_passes(self):
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "make_pilot_part.py"), "--check"],
+                           capture_output=True, text=True, timeout=900)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        gates = [l for l in r.stdout.splitlines() if l.startswith("login gate ")]
+        self.assertEqual([g.split()[2] for g in gates], ["L1", "L2", "L3", "L4", "L5", "L6"])
+        self.assertTrue(all(g.endswith(": PASS") for g in gates))
+        self.assertEqual(r.stdout.splitlines()[-1], "CHECK PASS")
+
+    def test_a_refusing_login_gate_fails_the_check(self):
+        """Each gate replays the RENDERED login (read 8 M3): a defect in the login's own lines is refused here."""
+        out = mpp.build()
+        self.assertEqual(len(mpp.login_gates(out)), 6)
+        login = out["login_part.sh"].decode()
+        sums = login.split("<<'SUMS'\n", 1)[1].split("\nSUMS\n", 1)[0]
+        job_row = [r for r in sums.splitlines() if r.endswith(f"  {mpp.REL}/sbatch_part.sh")]
+        self.assertEqual(len(job_row), 1)
+        roots = [l for l in login.splitlines() if "check_input_roots_p.py" in l and "|| stop" in l]
+        self.assertEqual(len(roots), 1)
+        roster = [l for l in login.splitlines() if l.startswith("ROSTER=")]
+        self.assertEqual(len(roster), 1)
+        cases = (
+            ("L1", "FLUX_SCHEDULED=0; SEALED=", "FLUX_SCHEDULED=0; FLUX_SCHEDULED=2; SEALED="),
+            ("L2", "TABLES=$PW/tables/part/pilot-part-members.json:$msha",
+             "TABLES=$PW/tables/part/endpoints.json:$msha"),
+            ("L2", roots[0], '"$PYL" -I -B "$W/$HC/check_input_roots.py" "${TF[@]}" '
+                             '|| stop "the committed tables\' --input-root pairs"'),       # the re-smoke's line
+            ("L3", '--ref-root "$PW/refs"', '--ref-root "$PW/other"'),
+            ("L5", job_row[0], "0" * 64 + job_row[0][64:]),
+            ("L6", roster[0], roster[0].rsplit(",", 1)[0]),
+        )
+        for gate, old, new in cases:
+            with self.subTest(gate=gate, new=new[:60]):
+                self.assertEqual(login.count(old), 1, old)
+                bad = dict(out)
+                bad["login_part.sh"] = login.replace(old, new).encode()
+                with self.assertRaisesRegex(SystemExit, f"REFUSED: login gate {gate} "):
+                    mpp.login_gates(bad)
+
+    def test_the_re_smokes_refusal_is_reproduced_by_the_replay(self):
+        out = mpp.build()
+        login = out["login_part.sh"].decode()
+        line = [l for l in login.splitlines() if "check_input_roots_p.py" in l and "|| stop" in l][0]
+        bad = dict(out)
+        bad["login_part.sh"] = login.replace(line, '"$PYL" -I -B "$W/$HC/check_input_roots.py" "${TF[@]}" '
+                                                   '|| stop "the committed tables\' --input-root pairs"').encode()
+        with self.assertRaises(SystemExit) as cm:
+            mpp.login_gates(bad)
+        self.assertIn("STOP the committed tables' --input-root pairs", str(cm.exception))
+        self.assertIn("'{REF}']", str(cm.exception))
+
+    def test_a_gate_refusal_fails_main_check(self):
+        buf = io.StringIO()
+        with mock.patch.object(mpp, "login_gates", side_effect=SystemExit("REFUSED: login gate L3 planted")), \
+                mock.patch("sys.stdout", buf):
+            self.assertEqual(mpp.main(["--check"]), 1)
+        self.assertEqual(buf.getvalue().splitlines()[-2:], ["REFUSED: login gate L3 planted", "CHECK FAIL"])
+
+    def test_a_producer_commit_must_be_an_ancestor_of_head(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@invalid", GIT_COMMITTER_NAME="t",
+                       GIT_COMMITTER_EMAIL="t@invalid", GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1")
+
+            def git(*a):
+                return subprocess.run(["git", "-C", d, *a], check=True, env=env, capture_output=True,
+                                      text=True).stdout.strip()
+            git("init", "-q")
+            git("commit", "-q", "--allow-empty", "-m", "a")
+            a = git("rev-parse", "HEAD")
+            git("checkout", "-q", "-b", "side")
+            git("commit", "-q", "--allow-empty", "-m", "side")
+            side = git("rev-parse", "HEAD")
+            git("checkout", "-q", "-")
+            git("commit", "-q", "--allow-empty", "-m", "b")
+            self.assertEqual(mpp.producer_ancestor(d, a), (None, ""))
+            self.assertIn("neither an ancestor of HEAD nor on a remote-tracking ref", mpp.producer_ancestor(d, side)[0])
+            self.assertIn("is not a commit", mpp.producer_ancestor(d, "0" * 40)[0])
+            git("update-ref", "refs/remotes/origin/side", side)  # published outside HEAD's history: in the clone (read 10)
+            why, note = mpp.producer_ancestor(d, side)
+            self.assertIsNone(why)
+            self.assertIn("outside HEAD's history, on refs/remotes/origin/side", note)
+
+    def test_a_stop_in_a_subshell_and_a_skipped_roots_line_refuse(self):
+        """read 9 M4: a STOP that does not end the replay, and a commented-out roots line"""
+        out = mpp.build()
+        login = out["login_part.sh"].decode()
+        roots = [l for l in login.splitlines() if l.startswith('"$PYL" -I -B "$W/$HPP/check_input_roots_p.py" ')][0]
+        first = 'pick() { awk -v f="$2" \'$2 == f {print $1}\' "$1"; }'
+        for gate, old, new in (("L2", first, '( stop "planted in a subshell" ); true\n' + first),
+                               ("L2", first, '( echo "STOP planted on stderr" >&2; exit 2 ); true\n' + first),
+                               ("L2", first, "trap 'exit 7' EXIT\n" + first),     # sentinel printed, rc 7 (read 11 #3)
+                               ("L2", roots, "# " + roots)):
+            with self.subTest(new=new[:50]):
+                self.assertEqual(login.count(old), 1, old)
+                bad = dict(out)
+                bad["login_part.sh"] = login.replace(old, new).encode()
+                with self.assertRaisesRegex(SystemExit, f"REFUSED: login gate {gate}|REFUSED: login gate L3 the "):
+                    mpp.login_gates(bad)
+
+    def test_the_job_block_bounds_are_exact(self):
+        out = mpp.build()
+        login = out["login_part.sh"].decode()
+        old = "JOB=$PW/job/sbatch_part.sh\n"
+        self.assertEqual(login.count(old), 1)
+        bad = dict(out)
+        bad["login_part.sh"] = login.replace(old, old + "echo planted\n").encode()
+        with self.assertRaisesRegex(SystemExit, "REFUSED: login gate L5 the job script's lines are not the four-line"):
+            mpp.login_gates(bad)
+
+    def test_the_replay_ignores_the_callers_bash_env(self):
+        """read 9 M4: env -i with a fixed PATH; a BASH_ENV in the caller's environment is never read"""
+        with tempfile.TemporaryDirectory() as d:
+            mark = Path(d) / "ran"
+            (Path(d) / "env.sh").write_text(f'touch "{mark}"\necho "STOP planted by BASH_ENV"\n')
+            with mock.patch.dict(os.environ, {"BASH_ENV": f"{d}/env.sh", "ENV": f"{d}/env.sh"}):
+                self.assertEqual(len(mpp.login_gates(mpp.build())), 6)
+            self.assertFalse(mark.exists())
+
+
+class ConnectRunsTheCheck(unittest.TestCase):
+    """The connect's exit-9 gate (read 8 B1, read 9 B1): before a SMOKE connect, HEAD is M, the checkout is clean, the
+    login, fetch and launcher are their pins here and at M, the login's bound rows hash here, and the generator's --check
+    passes; a submit (bound to the smoke's M by exit 8) and a fetch skip it. A fake repo of symlinks to this checkout;
+    M's three scripts are separate COPIES served by a fake git; fake ssh/pmset/ssh-keygen and a fake interpreter that
+    can block until released. Driven to `check-only: no connect made`. macOS only (BSD stat in safe_dir); TMPDIR must
+    sit under a private parent."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="pp-conn-")).resolve()
+        self.M = "a" * 40
+        self.repo = self.d / "repo"
+        login = (HERE / "login_part.sh").read_text()
+        self.bound = [r.split("  ", 1)[1] for r in login.split("<<'SUMS'\n", 1)[1].split("\nSUMS\n", 1)[0].splitlines()]
+        for rel in (*self.bound, f"{mpp.REL}/login_part.sh", f"{mpp.REL}/fetch_part.sh"):
+            (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            if not (self.repo / rel).exists():
+                (self.repo / rel).symlink_to(mpp.REPO / rel)
+        self.pkg = self.repo / mpp.REL
+        src = (HERE / "connect_part.sh").read_text()
+        b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
+        blk = src[b0:b1]
+        bindir = self.d / "bin"
+        bindir.mkdir()
+        for k, v in dict(SSH=f"{bindir}/ssh", PMSET=f"{bindir}/pmset", LOCK=f"{self.d}/window.lock",
+                         CERT=f"{self.d}/cert.pub", SNAPROOT=f"{self.d}/priv/snap", PYC=f"{bindir}/pyc",
+                         OUTROOT=f"{self.d}/out", GIT=f"{bindir}/git", CAFF='""', REPOROOT=str(self.repo)).items():
+            blk, n = re.subn(rf"^{k}=.*$", lambda m: f"{k}={v}", blk, flags=re.M)
+            self.assertEqual(n, 1, k)
+        self.src = src[:b0] + blk + src[b1:]
+        (self.pkg / "connect_part.sh").write_text(self.src)
+        self.sha = hashlib.sha256(self.src.encode()).hexdigest()
+        self.mt = self.d / "at-M"                    # M's blobs: copies, independent of the checkout's files
+        for name in ("login_part.sh", "fetch_part.sh", "connect_part.sh"):
+            (self.mt / mpp.REL).mkdir(parents=True, exist_ok=True)
+            (self.mt / mpp.REL / name).write_bytes((self.pkg / name).read_bytes())
+        for rel in self.bound:                       # exit 7 reads every bound row at M; exit 9 compares only the three
+            (self.mt / rel).parent.mkdir(parents=True, exist_ok=True)
+            if not (self.mt / rel).exists():
+                (self.mt / rel).symlink_to(mpp.REPO / rel)
+        (self.d / "priv").mkdir(mode=0o700)
+        (self.d / "window.lock").write_text("token=ACK-COV2D-T1\n")
+        (self.d / "cert.pub").write_text("cert\n")
+        d, M = self.d, self.M
+        fakes = {
+            "pmset": "echo \"Now drawing from 'AC Power'\"",
+            "ssh": f"touch {d}/ssh-ran; exit 0",
+            "ssh-keygen": 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC date -v+20000S +%Y-%m-%dT%H:%M:%S)"',
+            "pyc": "\n".join([
+                f'echo "$*" > {d}/pyc-args',
+                f'if [ -n "${{T_BLOCK:-}}" ]; then touch {d}/pyc-ready; '
+                f'n=0; while [ ! -e {d}/pyc-release ] && [ $n -lt 1200 ]; do sleep 0.05; n=$((n + 1)); done; fi',
+                'printf "%b" "$T_OUT"; exit "$T_RC"']),
+            "git": "\n".join(l.replace("{IGN}", mpp.REL.rsplit("/", 2)[0]) for l in [
+                '[ "$1" = -C ] && { R=$2; shift 2; }',
+                'case "$1 $2" in',
+                f'  "rev-parse HEAD") echo "${{T_HEAD:-{M}}}" ;;',
+                '  "status --porcelain") [ -n "${T_DIRTY:-}" ] && echo "?? planted"',
+                '                        case " $* " in *" --ignored "*) [ -n "${T_IGNORED:-}" ] && [ "${!#}" = "{IGN}" ] && echo "!! planted.pyc";; esac',
+                '                        exit 0 ;;',
+                '  "ls-files --error-unmatch") [ -n "${T_SP:-}" ] ;;',
+                f'  "cat-file -t") [ "$3" = {M} ] && echo commit || exit 128 ;;',
+                f'  "cat-file blob") [ "${{3%%:*}}" = {M} ] || exit 128; rel=${{3#*:}}',
+                f'                   [ -f "{self.mt}/$rel" ] || exit 128',
+                f'                   if [ "$rel" = "${{T_CHANGED:-}}" ]; then echo changed; else cat "{self.mt}/$rel"; fi ;;',
+                '  *) exit 2 ;;',
+                'esac']),
+        }   # the --ignored census answers only for its own pathspec, the 5d-community tree (read 11 #2)
+        for name, body in fakes.items():
+            (bindir / name).write_text(f"#!/bin/bash\n{body}\n")
+            (bindir / name).chmod(0o755)
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.d)
+
+    PASS_OUT = "login gate L1 a: PASS\nlogin gate L2 b: PASS\nCHECK PASS\n"
+
+    def env(self, out=PASS_OUT, rc=0, **extra):
+        return dict(os.environ, PATH=f"{self.d}/bin:" + os.environ["PATH"], T_OUT=out, T_RC=str(rc), **extra)
+
+    def go(self, *args, out=PASS_OUT, rc=0, **extra):
+        return subprocess.run(["/bin/bash", str(self.pkg / "connect_part.sh"), self.sha, "ACK-COV2D-T1", *args],
+                              capture_output=True, text=True, env=self.env(out, rc, **extra), timeout=120)
+
+    def test_a_passing_check_on_ms_tree_reaches_the_end_of_check_only(self):
+        r = self.go("smoke", self.M, "--check-only")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"generator check: 2 login gates PASS on M's clean checkout; {len(self.bound)} bound files",
+                      r.stdout)
+        self.assertEqual(r.stdout.splitlines()[-1], "check-only: no connect made")
+        self.assertEqual((self.d / "pyc-args").read_text().split(),
+                         ["-I", "-B", str(self.pkg / "make_pilot_part.py"), "--check"])
+        self.assertFalse((self.d / "ssh-ran").exists())
+
+    def test_the_launcher_waits_for_the_check_and_then_proceeds(self):
+        """read 9 M7, read 10 #4: while the check runs, the launcher neither ends nor reaches ssh; released with CHECK
+        PASS, it goes on to the (fake) ssh"""
+        p = subprocess.Popen(["/bin/bash", str(self.pkg / "connect_part.sh"), self.sha, "ACK-COV2D-T1", "smoke", self.M],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.env(T_BLOCK="1"))
+        try:
+            t0 = time.monotonic()
+            while not (self.d / "pyc-ready").exists():
+                self.assertLess(time.monotonic() - t0, 60, "the check never started")
+                self.assertIsNone(p.poll(), "the launcher ended before its check ran")
+                time.sleep(0.05)
+            time.sleep(1.0)
+            self.assertIsNone(p.poll(), "the launcher went on while its check was still running")
+            self.assertFalse((self.d / "ssh-ran").exists())
+            (self.d / "pyc-release").touch()
+            so, se = p.communicate(timeout=120)
+        finally:
+            if p.poll() is None:
+                p.kill()
+                p.communicate()
+        self.assertIn("generator check: 2 login gates PASS", so)
+        self.assertTrue((self.d / "ssh-ran").exists(), so + se)
+        self.assertEqual(p.returncode, 0, so + se)                               # read 11 #4: the fake ssh's status
+        self.assertEqual(so.splitlines()[-1], "step s ssh_rc=0 (output not shown: commit OUT first)")
+
+    def test_a_failing_or_unfinished_check_refuses_before_any_connect(self):
+        for args in (("smoke", self.M), ("smoke", self.M, "--check-only")):
+            for out, rc in (("DRIFT login_part.sh\nCHECK FAIL\n", 1), ("REFUSED: login gate L5 x\nCHECK FAIL\n", 1),
+                            ("login gate L1 a: PASS\n", 0), ("CHECK PASS\n", 1), ("", 0)):
+                with self.subTest(args=args, out=out, rc=rc):
+                    r = self.go(*args, out=out, rc=rc)
+                    self.assertEqual(r.returncode, 9, r.stdout + r.stderr)
+                    self.assertIn(f"REFUSED: the generator check: make_pilot_part.py --check rc {rc}: "
+                                  f"{out.rstrip(chr(10))}".rstrip(), r.stdout)   # short output kept whole (bash 3.2)
+                    self.assertFalse((self.d / "ssh-ran").exists())
+
+    def test_a_checkout_that_is_not_ms_tree_refuses_before_the_check(self):
+        other = [r for r in self.bound if r.startswith("nd-unfolding/") and r.endswith(".py")][0]
+        cases = (("not M", {"T_HEAD": "b" * 40}, None),
+                 ("not clean", {"T_DIRTY": "1"}, None),
+                 ("ignored or untracked files under", {"T_IGNORED": "1"}, None),
+                 ("fetch_part.sh at M is", {"T_CHANGED": f"{mpp.REL}/fetch_part.sh"}, None),
+                 ("connect_part.sh at M is", {"T_CHANGED": f"{mpp.REL}/connect_part.sh"}, None),
+                 ("login_part.sh at M is", {"T_CHANGED": f"{mpp.REL}/login_part.sh"}, None),
+                 (f"{other} here is", {}, other),
+                 ("fetch_part.sh here is", {}, f"{mpp.REL}/fetch_part.sh"))
+        for why, env, changed_here in cases:
+            with self.subTest(why=why):
+                if changed_here:
+                    (self.repo / changed_here).unlink()
+                    (self.repo / changed_here).write_text("changed here\n")
+                try:
+                    r = self.go("smoke", self.M, "--check-only", **env)
+                finally:
+                    if changed_here:
+                        (self.repo / changed_here).unlink()
+                        (self.repo / changed_here).symlink_to(mpp.REPO / changed_here)
+                self.assertEqual(r.returncode, 9, r.stdout + r.stderr)
+                self.assertIn(why, r.stdout)
+                self.assertFalse((self.d / "pyc-args").exists())
+
+    def test_a_submit_and_a_fetch_skip_the_check(self):
+        """a submit is bound to the smoke's M by exit 8 (the director's ruling on read 9); a fetch sends no login"""
+        r = self.go("submit", self.M, "--check-only", out="CHECK FAIL\n", rc=1, T_DIRTY="1", T_HEAD="b" * 40)
+        self.assertEqual(r.returncode, 8, r.stdout + r.stderr)
+        self.assertIn("REFUSED: no committed smoke-pass.txt", r.stdout)
+        (self.pkg / "smoke-pass.txt").write_text(f"smoke PASS M={self.M}\n")      # committed, per the fake git
+        r = self.go("submit", self.M, "--check-only", out="CHECK FAIL\n", rc=1, T_HEAD="b" * 40, T_SP="1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("smoke: passed at this M (smoke-pass.txt)", r.stdout)
+        self.assertEqual(r.stdout.splitlines()[-1], "check-only: no connect made")
+        r = self.go("fetch", "smoke", "--check-only", out="CHECK FAIL\n", rc=1, T_DIRTY="1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.splitlines()[-1], "check-only: no connect made")
+        self.assertFalse((self.d / "pyc-args").exists())
+        self.assertFalse((self.d / "ssh-ran").exists())
 
 
 class Generation(unittest.TestCase):
