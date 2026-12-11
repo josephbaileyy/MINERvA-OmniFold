@@ -612,8 +612,9 @@ Smoke 1's login made `ensemble-ll5d-pilot-part-smoke-20261210`, and the login ST
 directory aside would be an unpackaged write on NERSC, so the ruling bumps the constant instead: `PW_SMOKE` is now
 `ensemble-ll5d-pilot-part-resmoke-20261211`, following pilot-c's naming. The submit PW is unchanged. As in pilot-c,
 `USED_PW` lists smoke 1's dir with its evidence, and `build()` refuses any mode that names a used dir. Smoke 1's
-dir stays untouched as its evidence. Test `UsedWorkDirs`; mutant `usedpw` (restores the old name). A constant rename
-gets no new read, per the ruling.
+dir stays untouched as its evidence. Test `UsedWorkDirs`. A constant rename gets no new read, per the ruling. Mutants (`mutants-run12.txt`):
+`usedpw` restores the old name and is refused by `build()` itself (INVALID: the generator's guard catches it
+before any test); `usedpwbypass` restores it AND drops it from `USED_PW`, and both `UsedWorkDirs` tests KILL it.
 
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
