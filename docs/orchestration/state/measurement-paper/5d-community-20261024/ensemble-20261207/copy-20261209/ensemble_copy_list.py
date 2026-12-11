@@ -412,6 +412,7 @@ ERRORS = (Refused, ec.Stop, v.Refused, v.Incomplete, OSError, ValueError, KeyErr
 def main(argv=None, protected=None):
     a = parse(argv)
     try:
+        ec.require_noatime()
         protected = ec.protected_paths() if protected is None else protected
         ec.fence(plain(a.out, "--out"), protected, "--out", resolve=False)
         ec.lstat_dirs(os.path.dirname(a.out), (), "--out's directory")     # no link followed, no realpath()
