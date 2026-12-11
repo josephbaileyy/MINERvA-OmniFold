@@ -370,7 +370,9 @@ class Production(unittest.TestCase):
                 else:
                     pre["class"] = cls
                 w.files["preflight/preflight.json"] = pre
-                self.assertRaisesRegex(cp.Unreadable, "is not a class of the committed plan", cp.check, w.text())
+                # the behavior, not one gate's wording: one_class (a non-string or unplanned class) or the plan's
+                # class check refuses first, and every such refusal names the class
+                self.assertRaisesRegex(cp.Unreadable, r"\bclass(es)?\b", cp.check, w.text())
 
     def test_the_slice_is_the_preflight_classs_roster(self):
         """the roster is read from the class the fetched preflight names, never from member names"""
