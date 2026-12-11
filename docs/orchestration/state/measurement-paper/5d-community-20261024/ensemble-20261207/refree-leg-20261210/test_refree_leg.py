@@ -1617,6 +1617,8 @@ class Shell(unittest.TestCase):
         lines = (HERE / "sbatch_refree.sh").read_text().splitlines()
         i = next(n for n, l in enumerate(lines) if l.startswith('for f in "$PW" "$DD" "$W"'))
         self.assertFalse(set(lines[i]) & set("*?["), lines[i])
+        self.assertEqual(lines[i], 'for f in "$PW" "$DD" "$W" "$W/.git" "$PW/bound.sha256" "$PW/repeat.jobid" '
+                                   '"$PW/logs"; do')               # read 11: the guard's own list, exactly
         body = [l for l in lines[:i] if l.strip() and not l.lstrip().startswith("#")]
         self.assertEqual([l.split()[0].split("=")[0] for l in body],
                          ["PW", "DD", "RUN", "stop()", 'echo', "[[", "[", "case"], body)
@@ -1725,6 +1727,24 @@ class Shell(unittest.TestCase):
             self.assertNotIn("wrapper head=", r.stdout)
             (w / ".git/commondir").unlink()
             self.assertIn(f"producer {m} head={m}", run().stdout)       # all restored
+            # read 11 (D1): the account's git config and GIT_* variables do not reach the job script's git calls
+            home = d / "home"
+            home.mkdir()
+            mark = d / "MARK"                                          # an fsmonitor git would run: observable
+            (d / "fsm.sh").write_text(f"#!/bin/sh\ntouch {mark}\n")
+            (d / "fsm.sh").chmod(0o755)
+            (d / "inc").write_text(f"[core]\n\tfsmonitor = {d}/fsm.sh\n")
+            (home / ".gitconfig").write_text(f"[include]\n\tpath = {d}/inc\n")
+            hostile = {**env, "HOME": str(home), "GIT_DIR": str(other / ".git")}
+            del hostile["GIT_CONFIG_NOSYSTEM"]
+            r = subprocess.run(["bash", str(HERE / "sbatch_refree.sh"), str(pw), m, "main", "r1", "t.json"],
+                               capture_output=True, text=True, env=hostile)
+            self.assertIn(f"wrapper head={m} porcelain=[]", r.stdout, r.stdout + r.stderr)
+            self.assertIn(f"producer {m} head={m}", r.stdout)
+            self.assertFalse(mark.exists(), "the job script's git ran the account's fsmonitor")
+            subprocess.run(["git", "-C", str(w), "status", "--porcelain"], capture_output=True,   # the control
+                           env={**hostile, "GIT_DIR": str(w / ".git")})
+            self.assertTrue(mark.exists(), "plain git must run the hostile fsmonitor, or this case tests nothing")
             prod.rename(d / "prod-real")                               # a linked producer directory
             prod.symlink_to(d / "prod-real")
             r = run()

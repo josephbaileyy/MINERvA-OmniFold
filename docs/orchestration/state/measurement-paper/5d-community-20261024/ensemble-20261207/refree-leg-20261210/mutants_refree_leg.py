@@ -292,6 +292,11 @@ MUTANTS = [
      '''! grep -qiE ''', "true || grep -qiE "),
     ("UO a relative gitfile is resolved from the job's directory", GEN,
      '''case "$g" in /*) ;; *) g=$d/$g ;; esac''', "true"),
+    # read 11 (codex-school2, high, 2026-12-11)
+    ("US the job script's git reads the account's config", GEN,
+     '''    GIT_CONFIG_GLOBAL=/dev/null git "$@" ); }''', '''    GIT_CONFIG_GLOBAL=/dev/null git "$@" ); }; bgit() { git "$@"; }'''),
+    ("UT the job script's git keeps inherited GIT_* variables", GEN,
+     '''for v in $(compgen -e GIT_); do unset "$v"; done''', ":"),
     ("UK the producers directory is listed before the fence check", GEN,
      '    for spec in a.tables:\n        path = spec.rpartition(":")[0]\n',
      '    sorted(Path(a.producers).glob("producer-*"))\n    for spec in a.tables:\n        path = spec.rpartition(":")[0]\n'),

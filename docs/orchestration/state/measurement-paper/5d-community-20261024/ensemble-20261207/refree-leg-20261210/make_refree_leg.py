@@ -764,6 +764,11 @@ SBATCH_PAIRS = [
      'done\n'
      '# read 8 (D1): the receipt at the end hashes only a directory this job\'s runner created\n'
      '[ ! -e "$PW/$PASS" ] && [ ! -L "$PW/$PASS" ] || stop "$PW/$PASS exists"\n'
+     '# read 11 (D1): every git call runs as the wrapper\'s bounded_git() does: no inherited GIT_* variable, no system\n'
+     '# or global config, an empty HOME (ensemble_data.py:374-393), so no account config can include another file\n'
+     'bgit() { ( for v in $(compgen -e GIT_); do unset "$v"; done\n'
+     '  HOME=/nonexistent-ensemble-git-home XDG_CONFIG_HOME=/nonexistent-ensemble-git-home GIT_CONFIG_NOSYSTEM=1 \\\n'
+     '    GIT_CONFIG_GLOBAL=/dev/null git "$@" ); }\n'
      '# read 9 (D1): before any git, the wrapper\'s git metadata names no other git directory, object store or config\n'
      '# file (the shell twin of ensemble_data.check_git_dirs, which runs later, in the job\'s python)\n'
      '[ -d "$W/.git" ] && WG=$(realpath "$W/.git") || stop "$W/.git is not a directory"\n'
@@ -786,6 +791,10 @@ SBATCH_PAIRS = [
      '  [ "$(realpath "$cd_" 2>/dev/null)" = "$WG" ] || stop "$rg/commondir does not name $WG ($cd_)"\n'
      '  [ ! -e "$rg/config.worktree" ] && [ ! -L "$rg/config.worktree" ] || stop "$rg/config.worktree exists"\n'
      '  c=${d##*/producer-}; h=$(git -C "$d" rev-parse HEAD)', 1),
+    ('h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain)',
+     'h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(bgit -C "$W" status --porcelain)', 1),
+    ('h=$(git -C "$d" rev-parse HEAD) || stop "git rev-parse $c"; st=$(git -C "$d" status --porcelain)',
+     'h=$(bgit -C "$d" rev-parse HEAD) || stop "git rev-parse $c"; st=$(bgit -C "$d" status --porcelain)', 1),
 ]
 
 

@@ -26,6 +26,11 @@ for f in "$PW" "$DD" "$W" "$W/.git" "$PW/bound.sha256" "$PW/repeat.jobid" "$PW/l
 done
 # read 8 (D1): the receipt at the end hashes only a directory this job's runner created
 [ ! -e "$PW/$PASS" ] && [ ! -L "$PW/$PASS" ] || stop "$PW/$PASS exists"
+# read 11 (D1): every git call runs as the wrapper's bounded_git() does: no inherited GIT_* variable, no system
+# or global config, an empty HOME (ensemble_data.py:374-393), so no account config can include another file
+bgit() { ( for v in $(compgen -e GIT_); do unset "$v"; done
+  HOME=/nonexistent-ensemble-git-home XDG_CONFIG_HOME=/nonexistent-ensemble-git-home GIT_CONFIG_NOSYSTEM=1 \
+    GIT_CONFIG_GLOBAL=/dev/null git "$@" ); }
 # read 9 (D1): before any git, the wrapper's git metadata names no other git directory, object store or config
 # file (the shell twin of ensemble_data.check_git_dirs, which runs later, in the job's python)
 [ -d "$W/.git" ] && WG=$(realpath "$W/.git") || stop "$W/.git is not a directory"
@@ -34,7 +39,7 @@ done
 [ ! -e "$WG/config.worktree" ] && [ ! -L "$WG/config.worktree" ] || stop "$WG/config.worktree exists"   # read 10
 ! grep -qiE '^[[:space:]]*\[[[:space:]]*include|fsmonitor|^[[:space:]]*worktree[[:space:]]*=' "$WG/config" \
   || stop "$WG/config includes another file, sets a worktree or an fsmonitor"
-h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain) || stop "git status"
+h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(bgit -C "$W" status --porcelain) || stop "git status"
 echo "wrapper head=$h porcelain=[$st]"
 [ "$h" = "$M" ] && [ -z "$st" ] || stop "the wrapper is not clean at M"
 (cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop "bound blobs differ"
@@ -50,7 +55,7 @@ for d in "$DD"/producer-*; do
   cd_=$(cat "$rg/commondir"); case "$cd_" in /*) ;; *) cd_=$rg/$cd_ ;; esac
   [ "$(realpath "$cd_" 2>/dev/null)" = "$WG" ] || stop "$rg/commondir does not name $WG ($cd_)"
   [ ! -e "$rg/config.worktree" ] && [ ! -L "$rg/config.worktree" ] || stop "$rg/config.worktree exists"
-  c=${d##*/producer-}; h=$(git -C "$d" rev-parse HEAD) || stop "git rev-parse $c"; st=$(git -C "$d" status --porcelain) || stop "git status $c"
+  c=${d##*/producer-}; h=$(bgit -C "$d" rev-parse HEAD) || stop "git rev-parse $c"; st=$(bgit -C "$d" status --porcelain) || stop "git status $c"
   echo "producer $c head=$h porcelain=[$st]"
   [ "$h" = "$c" ] && [ -z "$st" ] || stop "producer $c is not clean at its commit"
 done
