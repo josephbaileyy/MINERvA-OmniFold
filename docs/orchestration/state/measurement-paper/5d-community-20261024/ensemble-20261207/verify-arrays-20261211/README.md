@@ -323,6 +323,8 @@ packet, model and effort.
 - No committed receipt shows Slurm's `--json` output on Perlmutter, so a JSON read-back would rest on a
   premise with no receipt behind it; the line parse uses only shapes seen in a real committed record.
   Search: (scontrol|squeue|sacct)...--json in *.sh/*.py, and "tres_per_node" anywhere: no hits @ 52e3e1c96edf954a2b35533d06281590ab703d46
+- **eav139's guard tests (55, macOS; 2 Linux-only skips):** its finding 1 is fixed: a hook registered earlier that
+  raises on the sentinel event now gives exit 2 (refused), not an uncaught traceback.
 
 ## Tests
 
