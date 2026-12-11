@@ -19,6 +19,10 @@ Defaults built in (DECISION-20261207, J1-J3; each is a small edit if Joseph or B
   J3 "Estimators and cross-section extraction" is folded under 3.1 OmniFold overview (demoted one level).
 
 usage: restructure_split.py BASE NOTE_DIR     (NOTE_DIR = docs/analysis-note of the checkout)
+
+HISTORICAL (2026-12-09): the part*.tex wrappers this script rewires were removed in #1887, so it refuses to run and
+exits 1 before reading or writing anything. It is kept as the record of how move-manifest-restructure-20261207.tsv
+was made; check_move_manifest.py verifies that manifest without running this script.
 """
 import hashlib
 import re
@@ -26,6 +30,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.exit("RESTRUCTURE-SPLIT :: REFUSED (historical script: the part*.tex wrappers were removed in #1887; it is kept "
+         "only as the record of move-manifest-restructure-20261207.tsv, which check_move_manifest.py verifies)")
 BASE, D = sys.argv[1], Path(sys.argv[2]).resolve()
 assert re.fullmatch(r"[0-9a-f]{40}", BASE), "BASE must be a full 40-hex commit sha"
 NAMES = ("sec2_method", "sec3_twod", "sec4_higherdim", "sec5_multidim", "appB_negweight")
