@@ -500,6 +500,16 @@ Test: `test_nerscs_real_xfer_record_fields_pass`. Mutants W17–W20.
   **46 of 46 killed**, in 39 min. The D17 VM dry run FAILED for a recorded reason: the VM's mawk prints the quota
   arithmetic as 2.14748e+10, so the existing quota gate STOPs in every login test. One Launcher test also refuses the
   VM's / ownership. Neither is this revision's.
+- **Run 12** at `781a22a0`, after reads 1 and 2 (`mutants-ensemble-copy-run12.txt`). It ran the change-only set on
+  the ops-director's slot GO (laptop; the D17 reason is the VM's Launcher / ownership, recorded with ops 14:2xZ):
+  W1–W26, plus every G/D/R/V mutant whose anchor overlaps a `copy_login.sh` line changed since run 11's `a0db28ea`
+  (`git diff -U0`). That is 41 in all. BASELINE PASS (copy 77, hpss 37, launch 72); **40 of 41 killed**, in 68 min.
+  The other 28 `copy_login.sh` mutants sit on lines unchanged since run 11, which killed them all.
+  The one survivor, **W11** (`== 1` → `>= 1` on the count of lines starting `JobId=`), is EQUIVALENT. Any line
+  starting `JobId=` matches no whole-line or free-text key, so it goes through the token parse. Its first token adds
+  a `JobId` value, and the CHECKED rule then requires exactly one `JobId` value. A second header therefore refuses
+  with or without the count, and no input tells the two apart. The count stays as a guard of its own: it names the
+  failure.
 
 ## Read 1 and its triage (2026-12-09)
 
