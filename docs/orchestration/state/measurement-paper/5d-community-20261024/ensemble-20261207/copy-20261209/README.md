@@ -381,13 +381,44 @@ compensating term, and N1, N3, N4 and N5 land in ONE revision before the HPSS GO
   link/unlink) are kept as residuals. The destination is a new 0750 directory this job made, and the per-file
   re-read and the DONE line make a lost directory entry detectable.
 
-Tests: `LoginJobGates` (launch suite, 8 tests) and `NoAtime` (copy suite, 2 tests). Mutants V1–V28 cover each new
+Tests: `LoginJobGates` (launch suite) and `NoAtime` (copy suite, 2 tests). Mutants V1–V28 and W1–W16 cover each new
 check; G10 is re-anchored to the jobcheck's TimeLimit. The signal traps are ported unchanged from verify-arrays and
 are not exercised by a test here.
 
+### Revision read 1 (codex-school2 HIGH, at `a0db28ea`): NOT READY, 8 blockers, all fixed
+
+`reads/rev-read1-*.txt`. The director accepted the triage (2026-12-11).
+- **B1**: the query and cancel clients read their own settings, so a state filter could hide a held job. Now
+  SQUEUE_*, SCANCEL_*, SACCT_*, SCONTROL_* and SLURM_TIME_FORMAT are unset and shown, and SLURM_HINT (read by sbatch)
+  joins the refused list.
+- **B2**: the by-name cancel could hit another launch's job of the same name. Now the cancel looks at this user's
+  queue (`squeue -o '%i|%j|%T|%Z'`) and takes only an armed id, or the armed name whose working directory is THIS PW.
+  The job is submitted with `--chdir "$PW"`, so its WorkDir is the PW.
+- **B3**: an id that sbatch printed before failing or timing out was never armed. Now any numeric id is armed before
+  sbatch's rc is read. The cancel always cancels the armed ids, even when squeue fails, and takes a second look after
+  a pause (PAUSE, 5 s) for a job the controller registered late. A survivor on that look is cancelled again and
+  reported as CANCEL FAILED ... still queued.
+- **B4**: a cluster-routed `id;cluster` was left held. Now it is cancelled on its cluster (`scancel -M`) and
+  reported; it is still never released.
+- **B5**: plain `timeout` waits forever on a client that ignores TERM. Every Slurm client call now runs under
+  `timeout -k 5`.
+- **B6**: the record parse pooled tokens, so a fragment with no header could pass. Now the first non-blank line must
+  be `JobId=<the id>`, and exactly one line may start `JobId=`.
+- **B7**: with no `--chdir`, a login cwd holding a space failed a good submit. Now the job runs with `--chdir "$PW"`
+  (a plain absolute path, checked), and the record's WorkDir must equal it.
+- **B8**: DONE was set before the receipt was delivered. Now verify-arrays' publish is used: the log tee is drained
+  (`logs/tee.rc`), RELAYED and SUBMITTED are written straight to the connection and checked, and only then is DONE
+  set. A dead tee ends rc 4 with the job kept and an AFTER SUBMITTED line.
+- The read's NOTEs became tests: a stateful queue fake (sbatch queues, scancel marks CANCELLED, the look lists it);
+  the preflight and the cancel's look are separate; the array keys are tested singly; a failed `scontrol show`; the
+  good path's timeouts, release included; another launch's same-name job is never cancelled. N5's `list.tsv` open
+  without O_NOATIME stays a NOTE (a pscratch metadata file).
+- **Untested**: the order of DONE after the SUBMITTED write (needs a connection that fails mid-write).
+  <!-- absence-ok: a statement about this package's own test list (LoginJobGates), not a claim about other files -->
+
 ## Mutants
 
-`mutants_ensemble_copy.py` defines 218 mutants across the nine files; each one removes or weakens one check.
+`mutants_ensemble_copy.py` defines 234 mutants across the nine files; each one removes or weakens one check.
 - It runs on a mirror, with a baseline first.
 - After each mutation, `fill_pins.py` refills the mirror's pins, so the pins test alone cannot kill a mutant.
 - It runs all three suites.

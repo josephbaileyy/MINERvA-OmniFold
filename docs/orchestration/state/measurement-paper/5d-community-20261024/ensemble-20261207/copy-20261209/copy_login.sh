@@ -18,7 +18,9 @@
 #   6. sbatch --hold of a PRIVATE copy of the job script whose sha256 is the bound one, as ONE xfer-QOS job (no CPU or
 #      GPU node-h is charged); a bare job id only; its ONE scontrol record parsed and checked (held, JobName, Account,
 #      QOS, TimeLimit, one node, no array; Licenses shown), and only then released. Any STOP or signal before the
-#      release cancels it by id and by name (timeout 20 each) and reports what is still queued.
+#      release cancels it: by its armed id, and by this PW's working directory for the armed name (never another
+#      launch's job), then a second look after a pause; every Slurm client call runs under timeout -k 5; what is still
+#      queued is reported. SUBMITTED goes straight to the connection, after the log tee has drained (verify-arrays').
 # Writes only under PW. Not under set -u.
 M=$1; C=$2; MODE=$3; LSHA=$4; SSHA=$5
 J=enscopy
@@ -30,27 +32,44 @@ URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 NEED_KIB=4194304                   # 4 GiB on pscratch: the deploy clone, the list, the logs and the HPSS receipts
-JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
+JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=; TRC=; ROUTED=
 NAME_RE='^enscopy_(list|copy|hpss)$'       # this package's job names, and only those
-cancel_all() {   # verify-arrays' cancel: idempotent; never stops on its own output (PIPE ignored); nothing once DONE
+TO="timeout -k 5"                          # every Slurm client call: TERM at the limit, KILL 5 s later (read r1 B5)
+PAUSE=5                                    # the cancel's second look, for a job the controller registers late (B3)
+mine() {   # mine: this user's queue as 'id|name|state|workdir' rows that are THIS launch's (B2, B3)
+  # an armed id, or an armed name whose working directory is this PW (sbatch --chdir "$PW"): never another launch's
+  local q
+  q=$($TO 20 squeue -u josephrb -h -o '%i|%j|%T|%Z') || return 1
+  awk -F'|' -v ids=" ${JOBS[*]} " -v names=" ${NAMES[*]} " -v pw="$PW" \
+    'index(ids, " " $1 " ") || (index(names, " " $2 " ") && $4 == pw)' <<< "$q"
+}
+cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the receipt is delivered
   [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
   CANCELLED=1
   trap '' PIPE TERM INT HUP
-  [ "${#JOBS[@]}" -gt 0 ] || [ "${#NAMES[@]}" -gt 0 ] || return 0
-  local rc=0 n left= msg q=
-  if [ "${#JOBS[@]}" -gt 0 ]; then timeout 20 scancel "${JOBS[@]}" || rc=1; fi
-  for n in "${NAMES[@]}"; do
-    [[ $n =~ $NAME_RE ]] || { rc=1; continue; }
-    timeout 20 scancel -u josephrb -n "$n" || rc=1
-  done
-  if [ "${#NAMES[@]}" -gt 0 ]; then
-    q=$(timeout 20 squeue -u josephrb -h -o '%i %j %T' -n "$(IFS=,; echo "${NAMES[*]}")") || { rc=1; q="(squeue failed)"; }
-    left=$(awk '$3 != "CANCELLED" && $3 != "COMPLETING" && NF' <<< "$q") || { rc=1; left="(awk failed)"; }
-    [ -z "$left" ] || rc=1
+  [ "${#JOBS[@]}" -gt 0 ] || [ "${#NAMES[@]}" -gt 0 ] || [ -n "$ROUTED" ] || return 0
+  local rc=0 n rows= ids left= msg pass
+  for n in "${NAMES[@]}"; do [[ $n =~ $NAME_RE ]] || rc=1; done
+  if [ -n "$ROUTED" ]; then   # a cluster-routed id: cancelled on its own cluster (B4)
+    $TO 20 scancel -M "${ROUTED#*;}" "${ROUTED%%;*}" || rc=1
   fi
-  q=${q//$'\n'/;}; left=${left//$'\n'/;}
-  if [ "$rc" -eq 0 ]; then msg="cancelled ids=[${JOBS[*]}] names=[${NAMES[*]}] queue after=[$q]"
-  else msg="CANCEL FAILED ids=[${JOBS[*]}] names=[${NAMES[*]}] still queued=[$left] queue after=[$q]: check squeue by hand"; fi
+  live() { awk -F'|' '$3 != "CANCELLED" && $3 != "COMPLETING" && $3 != "COMPLETED" {print $1}' <<< "$1"; }
+  ids=$(printf '%s\n' "${JOBS[@]}")                                   # the armed ids are cancelled whatever squeue says
+  if rows=$(mine); then ids=$(printf '%s\n' $ids $(live "$rows") | awk 'NF && !s[$1]++')
+  else rc=1; rows="(squeue failed)"; fi
+  # shellcheck disable=SC2086
+  [ -z "$ids" ] || $TO 20 scancel $ids || rc=1
+  if [ -n "$ids" ] || [ "${#NAMES[@]}" -gt 0 ]; then                # the second look (B3): a late or surviving job
+    sleep "$PAUSE"
+    if rows=$(mine); then
+      left=$(live "$rows")
+      # shellcheck disable=SC2086
+      [ -z "$left" ] || { rc=1; $TO 20 scancel $left; }
+    else rc=1; rows="(squeue failed)"; fi
+  fi
+  rows=${rows//$'\n'/;}; left=${left//$'\n'/ }
+  if [ "$rc" -eq 0 ]; then msg="cancelled ids=[${JOBS[*]}] names=[${NAMES[*]}] routed=[$ROUTED] queue after=[$rows]"
+  else msg="CANCEL FAILED ids=[${JOBS[*]}] names=[${NAMES[*]}] routed=[$ROUTED] still queued=[$left] queue after=[$rows]: check squeue by hand"; fi
   [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"
   echo "$msg"
 }
@@ -74,8 +93,10 @@ esac
 [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
 [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
 [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
-bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID|SLURM_CLUSTERS|SLURM_CONF|SLURM_CONF_SERVER) bad="$bad $v" ;; esac; done
+bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID|SLURM_CLUSTERS|SLURM_CONF|SLURM_CONF_SERVER|SLURM_HINT) bad="$bad $v" ;; esac; done
 [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+# the query and cancel clients' own settings (a state filter could hide or skip a held job): removed, and shown (B1)
+for v in $(compgen -e); do case "$v" in SQUEUE_*|SCANCEL_*|SACCT_*|SCONTROL_*|SLURM_TIME_FORMAT) echo "login env: $v unset (a Slurm client setting)"; unset "$v" ;; esac; done
 for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE; do
   [ -z "${!v+x}" ] || echo "env $v is set (ignored: every python here runs -I)"
 done
@@ -102,11 +123,11 @@ if [ "$MODE" = hpss ]; then
   last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
   [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] || { echo "STOP the copy phase did not end DONE at $SSHA: $last"; exit 2; }
 fi
-sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+sq=$($TO 20 squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
 nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeue"
 [ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
-sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+sa=$($TO 60 sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
 cv=$(printf '%s\n' "$sa" | awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/') \
   || stop "awk on sacct"
 [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
@@ -119,7 +140,9 @@ mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
 mkdir "$PW" || stop "could not reserve $PW (exists?)"
 mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
 CLOG=$PW/logs/cancel.log
-exec > >(tee -a "$PW/logs/login.log") 2>&1
+[[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
+exec 3>&1
+exec > >(tee -a "$PW/logs/login.log"; echo "$?" > "$PW/logs/tee.rc") 2>&1
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M class=$C mode=$MODE pid=$$"
 git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
 st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"
@@ -151,24 +174,28 @@ args=("$PW" "$M" "$C" "$MODE")
 [ "$MODE" = hpss ] && args+=("$SSHA")
 jobcheck() {   # verify-arrays' parsed jobcheck for this job: <job id> <time limit> <job name>
   local sj
-  sj=$(timeout 20 scontrol show job "$1") || stop "scontrol show $1"
+  sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
   printf '%s\n' "$sj" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|Licenses)=[^ ]*" | tr '\n' ' '; echo
   # ONE record, parsed: whole-line free-text fields never enter the token parse; a comment-type field in a token line
   # refuses; each checked key occurs exactly once and is compared by exact value, so no free text can supply a field
   "$PYL" -I -B -c 'import re, sys
-jid, tl, name = sys.argv[1:4]
+jid, tl, name, pw = sys.argv[1:5]
 WHOLE = {"Command", "SubmitLine", "WorkDir", "StdIn", "StdOut", "StdErr"}
 FREE = {"Comment", "AdminComment", "SystemComment", "Extra", "Container", "ContainerID"}
 KEY = re.compile(r"([A-Za-z][A-Za-z0-9_:/]*)=(.*)\Z", re.S)
 CHECKED = ("JobId", "JobState", "Reason", "JobName", "Account", "QOS", "TimeLimit", "NumNodes")
-seen, vals, recs = {}, {}, 0
-for line in sys.stdin.read().split("\n"):
+seen, vals, whole = {}, {}, {}
+text = [l.strip() for l in sys.stdin.read().split("\n") if l.strip()]
+assert text and re.match(r"JobId=" + re.escape(jid) + r"(\s|\Z)", text[0]), "the first line is not JobId=" + jid
+assert sum(1 for l in text if l.startswith("JobId=")) == 1, "not exactly one record"
+for line in text:
     s = line.strip()
     if not s:
         continue
     m = KEY.match(s)
     if m and m.group(1) in WHOLE:
         seen[m.group(1)] = seen.get(m.group(1), 0) + 1
+        whole[m.group(1)] = m.group(2)
         assert m.group(1) == "SubmitLine" or not re.search(r"\s", m.group(2)), f"{m.group(1)} holds whitespace"
         continue
     for tok in s.split():
@@ -187,22 +214,36 @@ assert kv["JobState"] == "PENDING" and kv["Reason"] in ("JobHeld", "JobHeldUser"
 assert kv["JobName"] == name and kv["Account"] == "m3246", "name or account"
 assert kv["QOS"] == "xfer" and kv["TimeLimit"] == tl and kv["NumNodes"] in ("1", "1-1"), "QOS/TL/nodes"
 assert "ArrayJobId" not in vals and "ArrayTaskId" not in vals, "an array"
-print("record parsed:", " ".join(f"{k}={kv[k]}" for k in CHECKED))' "$1" "$2" "$3" <<< "$sj" \
+assert whole.get("WorkDir") == pw, "WorkDir %r is not the PW" % whole.get("WorkDir")
+print("record parsed:", " ".join(f"{k}={kv[k]}" for k in CHECKED), "WorkDir=" + pw)' "$1" "$2" "$3" "$PW" <<< "$sj" \
     || stop "job $1's parsed record is not the requested held xfer job"
 }
 NAMES=("${J}_$MODE")
 [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
-id=$(timeout 60 sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t "$tl" -J "${J}_$MODE" \
-     -o "$PW/logs/%x_%j.out" "$JOB" "${args[@]}") || stop "sbatch"
-if [[ ! $id =~ ^[0-9]+$ ]]; then
-  if [[ $id =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]]; then
-    NAMES=(); stop "sbatch printed [$id]: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>"
-  fi
-  stop "sbatch printed [$id], not a job id (the name-based cancel runs)"
-fi
-JOBS+=("$id"); echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
+publish() {   # verify-arrays' publish: drain the tee, write SUBMITTED straight to the connection (checked), DONE at once
+  exec 1>&3 2>&3
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+    [ -s "$PW/logs/tee.rc" ] && { TRC=$(cat "$PW/logs/tee.rc"); break; }; sleep 1
+  done
+  echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  DONE=1
+  echo "$1" >> "$PW/logs/login.log" || echo "WARNING login.log append failed (this output is the receipt)"
+}
+out=$($TO 60 sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t "$tl" -J "${J}_$MODE" \
+     --chdir "$PW" -o "$PW/logs/%x_%j.out" "$JOB" "${args[@]}"); src=$?
+id=$out
+[[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")              # armed before sbatch's rc is read (B3)
+[[ $id =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]] && ROUTED=$id # held on another cluster: cancelled there (B4)
+[ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
+[ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (cancelled on its cluster, never released)"
+[[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
+echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
 jobcheck "$id" "$tl" "${J}_$MODE"
-timeout 20 scontrol release "$id" || stop "release $id"
-DONE=1
-echo "SUBMITTED $MODE=$id"
+$TO 20 scontrol release "$id" || stop "release $id"
 echo "end=$(date -u +%FT%TZ)"
+publish "SUBMITTED $MODE=$id"
+[ "$TRC" = 0 ] && exit 0
+echo "AFTER SUBMITTED: the job stays queued; the login.log tee ended [${TRC:-none}], so login.log may be short"
+exit 4

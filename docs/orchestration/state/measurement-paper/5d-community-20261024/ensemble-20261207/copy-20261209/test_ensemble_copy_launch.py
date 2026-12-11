@@ -539,7 +539,7 @@ class LoginWorld(World):
     def setUp(self):
         super().setUp()
         src = (HERE / "copy_login.sh").read_text()
-        src = sub1(sub1(src, "P", self.ps), "PYL", sys.executable)
+        src = sub1(sub1(sub1(src, "P", self.ps), "PYL", sys.executable), "PAUSE", "0")
         src = fp.BLOCK.sub(lambda m: m.group(1) + self.bound(self.repo) + m.group(3), src, count=1)
         self.script = self.d / "login.sh"
         self.script.write_text(src)
@@ -553,17 +553,28 @@ case "$1" in
   rev-parse) cat "$dir/.git-head" ;;
   status) ;;
 esac''')
-        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {log}; [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}')
+        q = self.d / "queue"                 # the fake controller's queue: 'id|name|state|workdir' rows
+        # squeue: the preflight (--me) sees T_QUEUED only; the cancel's look (%Z) sees the queue file plus T_OTHER
+        fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}; echo "squeue-env SQUEUE_STATES=${{SQUEUE_STATES-unset}}" >> {log}
+case "$*" in
+  *%Z*) [ -n "${{T_LOOK_RC:-}}" ] && exit 1; cat {q} 2>/dev/null; [ -n "${{T_OTHER:-}}" ] && echo "$T_OTHER"; exit 0 ;;
+  *) [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}} ;;
+esac''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV2D:-}}" ] && echo "9|cov2d_x|RUNNING"; exit ${{T_SA_RC:-0}}')
         fake_bin(self.d, "lfs", 'echo "/pscratch ${T_KB:-1000} ${T_QUOTA:-21474836480} 32212254720 - 1 0 0 -"')
+        # sbatch: records the job name and --chdir; queues the job (T_SBQ=0: not queued); prints T_SBOUT (default the
+        # id); exits T_SBRC
         fake_bin(self.d, "sbatch", f'''echo "sbatch $*" >> {log}; [ -n "${{T_SBFAIL:-}}" ] && exit 1
-for a; do case "$a" in -J) n=1 ;; *) [ -n "${{n:-}}" ] && {{ echo "$a" > {self.d}/jobname; n=; }} ;; esac; done
-echo "${{T_SBOUT-555}}"''')
-        # scontrol prints ONE held record like Slurm's (the job name the sbatch asked for); T_REC_* override a field,
-        # T_REC_EXTRA appends a line, T_REL_RC fails the release
+k=; for a; do case "$k" in -J) echo "$a" > {self.d}/jobname ;; --chdir) echo "$a" > {self.d}/chdir ;; esac; k=$a; done
+[ "${{T_SBQ:-1}}" = 1 ] && echo "555|$(cat {self.d}/jobname)|PENDING|$(cat {self.d}/chdir)" >> {q}
+echo "${{T_SBOUT-555}}"; exit ${{T_SBRC:-0}}''')
+        # scontrol prints ONE held record like Slurm's; T_REC_* override a field, T_REC_FIRST is a line before it,
+        # T_REC_EXTRA a line after it; T_SHOW_RC / T_REL_RC fail the show / the release
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
 if [ "$1" = show ]; then
-  jn=$(cat {self.d}/jobname 2>/dev/null)
+  [ -n "${{T_SHOW_RC:-}}" ] && exit 1
+  jn=$(cat {self.d}/jobname 2>/dev/null); wd=$(cat {self.d}/chdir 2>/dev/null)
+  [ -n "${{T_REC_FIRST:-}}" ] && echo "$T_REC_FIRST"
   echo "JobId=${{T_REC_ID:-$3}} JobName=${{T_REC_NAME:-$jn}}"
   echo "   UserId=josephrb(1) GroupId=x(1) MCS_label=N/A"
   echo "   Priority=0 Nice=0 Account=${{T_REC_ACCOUNT:-m3246}} QOS=${{T_REC_QOS:-xfer}}"
@@ -573,15 +584,21 @@ if [ "$1" = show ]; then
   echo "   NumNodes=${{T_REC_NODES:-1}} NumCPUs=1 NumTasks=1 CPUs/Task=1 ReqB:S:C:T=0:0:*:*"
   echo "   Licenses=scratch:1 Network=(null)"
   echo "   Command=/x/job/sbatch_ensemble_copy.sh"
-  echo "   WorkDir=/x"
+  echo "   WorkDir=${{T_REC_WD:-$wd}}"
   [ -n "${{T_REC_EXTRA:-}}" ] && echo "   $T_REC_EXTRA"
   exit 0
 fi
 [ "$1" = release ] && exit ${{T_REL_RC:-0}}
 exit 0''')
-        fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SC_RC:-0}}')
+        # scancel <ids>: marks them CANCELLED in the queue (T_SC_RC: fails, nothing changes); -M: logged only
+        fake_bin(self.d, "scancel", f'''echo "scancel $*" >> {log}; [ -n "${{T_SC_RC:-}}" ] && exit $T_SC_RC
+[ "$1" = -M ] && exit 0
+for id; do [ -f {q} ] && awk -F'|' -v OFS='|' -v i="$id" '$1 == i {{$3 = "CANCELLED"}} 1' {q} > {q}.n && mv {q}.n {q}; done
+exit 0''')
+        fake_bin(self.d, "tee", 'if [ -n "${T_TEEFAIL:-}" ]; then cat > /dev/null; exit 3; fi; exec /usr/bin/tee "$@"')
         fake_bin(self.d, "hostname", "echo login01")
-        fake_bin(self.d, "timeout", f'echo "timeout $1 $2" >> {log}; shift; exec "$@"')   # coreutils' timeout
+        fake_bin(self.d, "timeout", f'''if [ "$1" = -k ]; then echo "timeout -k $2 $3 $4" >> {log}; shift 3
+else echo "timeout $1 $2" >> {log}; shift; fi; exec "$@"''')   # coreutils' timeout, logged
 
     def go(self, *args, want="00:30:00", **env):
         e = self.env(T_WANT=want, **env)
@@ -604,7 +621,7 @@ class Login(LoginWorld):
         self.assertEqual(len(sb), 1)
         pw = self.cr / CLASS / "list"
         self.assertEqual(sb[0], "sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 00:30:00 -J enscopy_list "
-                                "-o %s/logs/%%x_%%j.out %s/job/sbatch_ensemble_copy.sh %s %s %s list" % (pw, pw, pw, M, CLASS))
+                                "--chdir %s -o %s/logs/%%x_%%j.out %s/job/sbatch_ensemble_copy.sh %s %s %s list" % (pw, pw, pw, pw, M, CLASS))
         self.assertEqual((pw / "list.jobid").read_text(), "555\n")
         self.assertEqual((pw / "job/sbatch_ensemble_copy.sh").read_bytes(),
                          (self.repo / PKG / "sbatch_ensemble_copy.sh").read_bytes())
@@ -654,8 +671,8 @@ class Login(LoginWorld):
                 self.assertIn("STOP", r.stdout)
                 shutil.rmtree(self.cr / CLASS / "list", ignore_errors=True)
         self.assertEqual([l for l in self.sbatch_lines()], ["sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH "
-                          "--no-requeue -t 00:30:00 -J enscopy_list -o %s/logs/%%x_%%j.out %s/job/sbatch_ensemble_copy.sh "
-                          "%s %s %s list" % ((self.cr / CLASS / "list",) * 3 + (M, CLASS))] * 2)
+                          "--no-requeue -t 00:30:00 -J enscopy_list --chdir %s -o %s/logs/%%x_%%j.out %s/job/sbatch_ensemble_copy.sh "
+                          "%s %s %s list" % ((self.cr / CLASS / "list",) * 4 + (M, CLASS))] * 2)
         self.assertIn("scancel 555", self.calls())                    # the time limit read back wrong: cancelled
         (self.cr / CLASS / "list").mkdir(parents=True)
         n0 = len(self.calls())
@@ -686,29 +703,54 @@ class Login(LoginWorld):
 
 
 class LoginJobGates(LoginWorld):
-    """Parity notes N1 (no Slurm input variable), N3 (--hold, the parsed jobcheck, then release) and N4 (cancel by id
-    and by name, with a timeout, reporting what is still queued)."""
+    """Parity notes N1 (no Slurm input variable), N3 (--hold, the parsed jobcheck, then release) and N4 (the cancel),
+    and revision read 1's findings B1-B8 (each named in its test)."""
 
     def lines(self, prefix):
         return [l for l in self.calls().splitlines() if l.startswith(prefix)]
 
-    def test_a_good_submit_is_held_checked_then_released_and_never_cancelled(self):
+    def queue(self):
+        f = self.d / "queue"
+        return f.read_text() if f.exists() else ""
+
+    def again(self):
+        shutil.rmtree(self.cr / CLASS / "list", ignore_errors=True)
+        self.log.unlink(missing_ok=True)
+        (self.d / "queue").unlink(missing_ok=True)
+
+    def test_a_good_submit_is_held_checked_released_then_delivered_and_never_cancelled(self):
         r = self.go(M, CLASS, "list")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        pw = self.cr / CLASS / "list"
         self.assertIn("record parsed: JobId=555 JobState=PENDING Reason=JobHeldUser JobName=enscopy_list Account=m3246 "
-                      "QOS=xfer TimeLimit=00:30:00 NumNodes=1", r.stdout)
+                      "QOS=xfer TimeLimit=00:30:00 NumNodes=1 WorkDir=%s" % pw, r.stdout)
         self.assertIn("Licenses=scratch:1", r.stdout)
-        seq = [l for l in self.calls().splitlines() if l.split()[0] in ("sbatch", "scontrol", "scancel")]
-        self.assertEqual([l.split()[0] + " " + l.split()[1] for l in seq],
-                         ["sbatch --parsable", "scontrol show", "scontrol release"])
-        self.assertIn("--hold", seq[0].split())
-        self.assertEqual(seq[2], "scontrol release 555")
+        seq = [l.split()[0] + " " + l.split()[1] for l in self.calls().splitlines()
+               if l.split()[0] in ("sbatch", "scontrol", "scancel")]
+        self.assertEqual(seq, ["sbatch --parsable", "scontrol show", "scontrol release"])
+        sb = self.lines("sbatch")[0].split()
+        self.assertIn("--hold", sb)
+        self.assertEqual(sb[sb.index("--chdir") + 1], str(pw))                       # B7
         self.assertEqual(self.lines("scancel"), [])
+        # B8: the tee drained (rc 0), then SUBMITTED straight to the connection, last; and appended to login.log
+        out = r.stdout.rstrip("\n").split("\n")
+        self.assertEqual(out[-2:], ["RELAYED tee_rc=0", "SUBMITTED list=555"])
+        self.assertIn("SUBMITTED list=555", (pw / "logs/login.log").read_text())
+        self.assertEqual(self.lines("timeout"), ["timeout -k 5 20 squeue", "timeout -k 5 60 sacct",       # B5
+                                                 "timeout -k 5 60 sbatch", "timeout -k 5 20 scontrol",
+                                                 "timeout -k 5 20 scontrol"])
+
+    def test_a_dead_log_tee_still_delivers_the_receipt_and_keeps_the_job(self):
+        r = self.go(M, CLASS, "list", T_TEEFAIL="1")
+        self.assertEqual(r.returncode, 4, r.stdout)
+        self.assertIn("RELAYED tee_rc=3", r.stdout)
         self.assertIn("SUBMITTED list=555", r.stdout)
+        self.assertIn("AFTER SUBMITTED: the job stays queued", r.stdout)
+        self.assertEqual(self.lines("scancel"), [])
 
     def test_a_slurm_input_variable_refuses_before_any_slurm_call(self):
         for v in ("SBATCH_PARTITION", "SBATCH_EXPORT", "SALLOC_ACCOUNT", "SRUN_CPUS_PER_TASK", "SLURM_JOB_ID",
-                  "SLURM_CLUSTERS", "SLURM_CONF"):
+                  "SLURM_CLUSTERS", "SLURM_CONF", "SLURM_HINT"):
             with self.subTest(v=v):
                 e = self.env(T_WANT="00:30:00", **{v: "x"})
                 r = subprocess.run(["bash", str(self.script), M, CLASS, "list"], capture_output=True, text=True, env=e,
@@ -718,6 +760,14 @@ class LoginJobGates(LoginWorld):
                 self.assertEqual(self.calls(), "")
                 self.assertFalse((self.cr / CLASS / "list").exists())
 
+    def test_the_query_clients_settings_are_removed_and_shown(self):                   # B1
+        r = self.go(M, CLASS, "list", SQUEUE_STATES="RUNNING", SCANCEL_STATE="RUNNING", SACCT_FORMAT="x",
+                    SLURM_TIME_FORMAT="relative")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        for v in ("SQUEUE_STATES", "SCANCEL_STATE", "SACCT_FORMAT", "SLURM_TIME_FORMAT"):
+            self.assertIn("login env: %s unset (a Slurm client setting)" % v, r.stdout)
+        self.assertEqual(set(self.lines("squeue-env")), {"squeue-env SQUEUE_STATES=unset"})
+
     def test_python_variables_are_shown_not_refused(self):
         r = self.go(M, CLASS, "list", PYTHONPATH="/opt/nersc/pymon")
         self.assertEqual(r.returncode, 0, r.stdout)
@@ -726,53 +776,89 @@ class LoginJobGates(LoginWorld):
     def test_a_record_that_is_not_the_requested_held_job_is_cancelled_unreleased(self):
         for env in ({"T_REC_NAME": "enscopy_copy"}, {"T_REC_ACCOUNT": "m3246_g"}, {"T_REC_QOS": "debug"},
                     {"T_TL": "00:10:00"}, {"T_REC_STATE": "RUNNING"}, {"T_REC_REASON": "Priority"},
-                    {"T_REC_NODES": "2"}, {"T_REC_ID": "556"}, {"T_REC_EXTRA": "ArrayJobId=9 ArrayTaskId=1"},
-                    {"T_REC_EXTRA": "JobName=enscopy_list"}, {"T_REC_EXTRA": "Comment=QOS=xfer"},
-                    {"T_REC_EXTRA": "WorkDir=/y"}, {"T_REC_NAME": "enscopy_list Account=m3246"}):
+                    {"T_REC_NODES": "2"}, {"T_REC_ID": "556"}, {"T_REC_EXTRA": "ArrayJobId=9"},
+                    {"T_REC_EXTRA": "ArrayTaskId=1"}, {"T_REC_EXTRA": "JobName=enscopy_list"},
+                    {"T_REC_EXTRA": "Comment=QOS=xfer"}, {"T_REC_EXTRA": "WorkDir=/y"},
+                    {"T_REC_NAME": "enscopy_list Account=m3246"},
+                    {"T_REC_FIRST": "Diagnostic=bad"},                                       # B6: no header first
+                    {"T_REC_FIRST": "Diagnostic=bad JobId=555"},                             # B6: JobId elsewhere
+                    {"T_REC_EXTRA": "JobId=555 JobName=enscopy_list"},                       # B6: two records
+                    {"T_REC_WD": "/elsewhere"}):                                             # B7: not the PW
             with self.subTest(env=env):
-                self.log.unlink(missing_ok=True)
+                self.again()
                 r = self.go(M, CLASS, "list", **env)
                 self.assertEqual(r.returncode, 2, r.stdout)
                 self.assertIn("STOP job 555's parsed record is not the requested held xfer job", r.stdout)
                 self.assertEqual(self.lines("scontrol release"), [])
-                self.assertEqual(self.lines("scancel"), ["scancel 555", "scancel -u josephrb -n enscopy_list"])
-                self.assertIn("cancelled ids=[555] names=[enscopy_list]", r.stdout)
+                self.assertEqual(self.lines("scancel"), ["scancel 555"])
+                self.assertIn("cancelled ids=[555] names=[enscopy_list] routed=[]", r.stdout)
                 self.assertNotIn("SUBMITTED", r.stdout)
-                shutil.rmtree(self.cr / CLASS / "list")
 
-    def test_a_cluster_routed_id_stays_held_and_is_not_cancelled_by_name(self):
-        r = self.go(M, CLASS, "list", T_SBOUT="555;perlmutter")
+    def test_a_failed_show_is_cancelled(self):
+        r = self.go(M, CLASS, "list", T_SHOW_RC="1")
         self.assertEqual(r.returncode, 2, r.stdout)
-        self.assertIn("a cluster-routed job stays HELD (never released)", r.stdout)
+        self.assertIn("STOP scontrol show 555", r.stdout)
+        self.assertEqual(self.lines("scancel"), ["scancel 555"])
+
+    def test_a_cluster_routed_id_is_cancelled_on_its_cluster(self):                    # B4
+        r = self.go(M, CLASS, "list", T_SBOUT="555;perlmutter", T_SBQ="0")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("a cluster-routed job (cancelled on its cluster, never released)", r.stdout)
+        self.assertIn("routed=[555;perlmutter]", r.stdout)
         self.assertEqual(self.lines("scontrol"), [])
-        self.assertEqual(self.lines("scancel"), [])
+        self.assertEqual(self.lines("scancel"), ["scancel -M perlmutter 555"])
 
-    def test_a_non_id_or_a_failed_sbatch_cancels_by_name(self):
-        for env in ({"T_SBOUT": "sbatch: error: x"}, {"T_SBOUT": ""}, {"T_SBFAIL": "1"}):
+    def test_an_id_printed_before_a_failed_sbatch_is_cancelled(self):                  # B3
+        r = self.go(M, CLASS, "list", T_SBRC="124")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP sbatch rc 124, printed [555]", r.stdout)
+        self.assertEqual(self.lines("scancel"), ["scancel 555"])
+        self.assertIn("555|enscopy_list|CANCELLED|", self.queue())
+
+    def test_a_job_queued_without_a_printed_id_is_found_by_this_pws_workdir(self):      # B2, B3
+        other = "777|enscopy_list|PENDING|/pscratch/other-class/list"
+        for env in ({"T_SBOUT": "", "T_SBRC": "124"}, {"T_SBOUT": "sbatch: error: x"}):
             with self.subTest(env=env):
-                self.log.unlink(missing_ok=True)
-                r = self.go(M, CLASS, "list", **env)
+                self.again()
+                r = self.go(M, CLASS, "list", T_OTHER=other, **env)
                 self.assertEqual(r.returncode, 2, r.stdout)
-                self.assertEqual(self.lines("scancel"), ["scancel -u josephrb -n enscopy_list"])
+                self.assertEqual(self.lines("scancel"), ["scancel 555"])         # this PW's job, never 777
+                self.assertIn("555|enscopy_list|CANCELLED|", self.queue())
                 self.assertEqual(self.lines("scontrol"), [])
-                shutil.rmtree(self.cr / CLASS / "list")
 
-    def test_a_failed_release_or_cancel_is_reported(self):
+    def test_nothing_queued_after_a_failed_sbatch_cancels_nothing(self):
+        for env in ({"T_SBFAIL": "1"}, {"T_SBOUT": "", "T_SBQ": "0", "T_SBRC": "1"}):
+            with self.subTest(env=env):
+                self.again()
+                r = self.go(M, CLASS, "list", T_OTHER="777|enscopy_list|PENDING|/elsewhere", **env)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertEqual(self.lines("scancel"), [])
+                self.assertIn("cancelled ids=[] names=[enscopy_list]", r.stdout)
+                self.assertEqual(len(self.lines("squeue -u josephrb")), 2)               # the first and second look
+
+    def test_a_failed_release_or_cancel_or_look_is_reported(self):
         r = self.go(M, CLASS, "list", T_REL_RC="1")
         self.assertEqual(r.returncode, 2, r.stdout)
         self.assertIn("STOP release 555", r.stdout)
-        self.assertIn("scancel 555", self.calls())
-        shutil.rmtree(self.cr / CLASS / "list")
+        self.assertEqual(self.lines("scancel"), ["scancel 555"])
+        self.again()
         r = self.go(M, CLASS, "list", T_REC_QOS="debug", T_SC_RC="1")
-        self.assertIn("CANCEL FAILED ids=[555] names=[enscopy_list]", r.stdout)
+        self.assertIn("CANCEL FAILED ids=[555] names=[enscopy_list] routed=[] still queued=[555]", r.stdout)
         self.assertIn("check squeue by hand", r.stdout)
         self.assertIn("CANCEL FAILED", (self.cr / CLASS / "list/logs/cancel.log").read_text())
+        self.assertEqual(self.lines("scancel"), ["scancel 555", "scancel 555"])          # and once more on the look
+        self.again()
+        r = self.go(M, CLASS, "list", T_REC_QOS="debug", T_LOOK_RC="1")
+        self.assertIn("CANCEL FAILED ids=[555]", r.stdout)
+        self.assertIn("queue after=[(squeue failed)]", r.stdout)
+        self.assertEqual(self.lines("scancel"), ["scancel 555"])                        # the armed id regardless
 
-    def test_every_slurm_call_after_the_gates_runs_under_timeout(self):
+    def test_every_slurm_call_on_a_refusal_runs_under_timeout(self):
         r = self.go(M, CLASS, "list", T_REC_QOS="debug")
-        t = self.lines("timeout")
-        self.assertEqual(t, ["timeout 60 sbatch", "timeout 20 scontrol", "timeout 20 scancel", "timeout 20 scancel",
-                             "timeout 20 squeue"])
+        self.assertEqual(self.lines("timeout"), ["timeout -k 5 20 squeue", "timeout -k 5 60 sacct",
+                                                 "timeout -k 5 60 sbatch", "timeout -k 5 20 scontrol",
+                                                 "timeout -k 5 20 squeue", "timeout -k 5 20 scancel",
+                                                 "timeout -k 5 20 squeue"])
 
 
 class Launcher(unittest.TestCase):
@@ -918,7 +1004,7 @@ class Read1Spec(unittest.TestCase):
 class Read1Login(LoginWorld):
     def rebuild(self):
         src = (HERE / "copy_login.sh").read_text()
-        src = sub1(sub1(src, "P", self.ps), "PYL", sys.executable)
+        src = sub1(sub1(sub1(src, "P", self.ps), "PYL", sys.executable), "PAUSE", "0")
         src = fp.BLOCK.sub(lambda m: m.group(1) + self.bound(self.repo) + m.group(3), src, count=1)
         self.script.write_text(src)
 
