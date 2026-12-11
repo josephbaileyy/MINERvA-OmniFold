@@ -232,13 +232,13 @@ budget there is no read 7, and the items below are FIXED or KEPT:
 
 ## The latredump layout (laterals, 2026-12-11)
 
-The laterals class was verified on §8 run 3's PW (`ensemble-latredump-20261210b`) by verify-arrays-20261211's
-`--mode latredump`. That PW has the arrays-a shape, with the class root being the PW, a write lock, pinned `skip`
+The laterals class is to be verified on §8 run 3's PW (`ensemble-latredump-20261210b`) by verify-arrays-20261211's
+`--mode latredump` (pending: that job has not run). That PW has the arrays-a shape, with the class root being the PW, a write lock, pinned `skip`
 and `context`, and no rejected attempt. Only its attempts differ: they are `<main|repeat>/<endpoint>` (two
 components, one directory per endpoint and pass), so the layout `latredump` is the arrays-a layout with that attempt
 rule (`ensemble_copy_list.PW_LAYOUTS`; copy_spec accepts it with the same skip and context rules). Its class row
 in copy-specs.json (skip: `deploy` and the `verify-<UTC>` directories; context: every other PW file at its sha256
-from run 3's fetch) is added with the verification's receipts, after the class verdict.
+from run 3's fetch) is added with the verification's receipts, after a class PASS. <!-- absence-ok: the scope of a pending job, not a claim that a result does not exist -->
 
 ## Commands (laptop, from this directory, on the director's GO)
 
