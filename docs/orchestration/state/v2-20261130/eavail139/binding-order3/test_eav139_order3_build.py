@@ -216,7 +216,7 @@ class Main(unittest.TestCase):
     def test_new_must_be_an_order3_dir(self):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             rc = B.main(["verify", "--inputs", "x", "--new", "/tmp", "--tree", "t", "--tag", "before"])
-        self.assertEqual((rc, out.getvalue().startswith("STOP")), (B.EXIT_STOP, True))
+        self.assertEqual((rc, out.getvalue().startswith("[STOP] ")), (B.EXIT_STOP, True))
 
 
 class SBatch(unittest.TestCase):
@@ -237,7 +237,10 @@ class SBatch(unittest.TestCase):
 
     def test_the_job_name_is_seen_by_the_eav139_fence(self):
         self.assertIn("\n#SBATCH -J eav139_order3\n", self.SRC)
-        self.assertIn("\n#SBATCH -o __ROOT__/logs/order3-%j.out\n", self.SRC)
+        for line in ("#SBATCH -o __ROOT__/job-%j.out", "#SBATCH -e __ROOT__/job-%j.err", "#SBATCH --licenses=scratch",
+                     "#SBATCH --no-requeue"):
+            self.assertIn("\n" + line + "\n", self.SRC)
+        self.assertNotIn('echo "STOP', self.CODE)          # the fetch greps ^[STOP]
         self.assertIn("\nNEW=__ROOT__\n", self.SRC)
 
     def test_macro_pins_are_the_git_blobs(self):

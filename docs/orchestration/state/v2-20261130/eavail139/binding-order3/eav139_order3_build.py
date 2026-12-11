@@ -181,7 +181,7 @@ def main(argv=None):
     ap.add_argument("--tag", choices=["before", "after"])
     a = ap.parse_args(argv)
     if not a.new.startswith(f"{P}/eav139-order3-") or not os.path.isdir(a.new):
-        print(f"STOP: --new must be an existing {P}/eav139-order3-<date> dir")
+        print(f"[STOP] --new must be an existing {P}/eav139-order3-<date> dir")
         return EXIT_STOP
     try:
         doc = load_inputs(a.inputs)
@@ -193,7 +193,7 @@ def main(argv=None):
             rec = build(doc, a.new, a.tree)
             print(f"BUILD OK products={len(rec['products'])}")
     except Stop as e:
-        print(f"STOP: {e}")
+        print(f"[STOP] {e}")
         return EXIT_STOP
     return 0
 
