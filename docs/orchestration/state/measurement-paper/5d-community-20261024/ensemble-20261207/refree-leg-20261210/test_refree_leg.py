@@ -1352,7 +1352,7 @@ class Login(unittest.TestCase):
             shutil.copy(REPO / r, self.clone_src / r)
         log = self.log
         fake_bin(self.d, "git", f'''echo "git $*" >> {log}
-if [ "$1" = clone ]; then dst=${{@: -1}}; mkdir -p "$dst"; (cd {self.clone_src} && tar cf - .) | (cd "$dst" && tar xf -); exit 0; fi
+if [ "$1" = clone ]; then dst=${{@: -1}}; case "$dst" in /*) ;; *) echo "fake git: relative clone dst $dst" >&2; exit 9 ;; esac; mkdir -p "$dst"; (cd {self.clone_src} && tar cf - .) | (cd "$dst" && tar xf -); exit 0; fi
 dir=$2; shift 2
 case "$1" in
   checkout) echo "$4" > "$dir/.head" ;;

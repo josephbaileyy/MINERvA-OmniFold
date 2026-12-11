@@ -54,3 +54,8 @@ US/UT witness [SHOULD]: CLOSED by the reader. No change.
 The reader's launch and cap-gate checks (no refusal in the default https clone and worktree layout or with ordinary
    off-fence Lmod and conda paths; the table pins; the six mode/pass combinations; capgate --check; all 111 anchors)
    found no defect. No change.
+
+Also, after c603f9e7: that commit carried a stray tree, <package>/https:/github.com/... (28 copies of tracked
+   files). The Login fake git had created it before its fix: it took the clone's 4th argument as the destination,
+   and with --template= that argument is the URL, a relative path from the package directory. The next commit
+   removes the tree, and the fake now refuses a relative clone destination.
