@@ -1,0 +1,56 @@
+ok   ensarra_main_uni 62992538_0 wave 1: starts spread 0 s (tolerance 5 s): S1_Flux_0 2026-12-10T19:41:29, S1_Flux_99 2026-12-10T19:41:29, S1_2p2h_0 2026-12-10T19:41:29, S1_MaCCQE_1 2026-12-10T19:41:29
+ok   ensarra_main_uni 62992538_0 wave 2: starts spread 0 s (tolerance 5 s): S1_FrAbs_pi_0 2026-12-10T19:54:46, S1_MinosEfficiency_0 2026-12-10T19:54:46, S1_Flux_1 2026-12-10T19:54:46, S1_GEANT_Neutron_1 2026-12-10T19:54:46
+ok   ensarra_main_uni 62992538_0 wave 3: starts spread 0 s (tolerance 5 s): S1_Flux_3 2026-12-10T20:08:02, S1_Flux_5 2026-12-10T20:08:02, S1_Flux_4 2026-12-10T20:08:02, S1_Flux_2 2026-12-10T20:08:02
+ok   ensarra_main_uni 62992538_0 wave 4: starts spread 0 s (tolerance 5 s): S1_Flux_6 2026-12-10T20:21:34, S1_Flux_7 2026-12-10T20:21:34, S1_Flux_9 2026-12-10T20:21:34, S1_Flux_8 2026-12-10T20:21:34
+ok   ensarra_main_uni 62992538_1 wave 1: starts spread 0 s (tolerance 5 s): S1_Flux_13 2026-12-10T19:41:27, S1_Flux_10 2026-12-10T19:41:27, S1_Flux_11 2026-12-10T19:41:27, S1_Flux_12 2026-12-10T19:41:27
+ok   ensarra_main_uni 62992538_1 wave 2: starts spread 1 s (tolerance 5 s): S1_Flux_14 2026-12-10T19:54:44, S1_Flux_17 2026-12-10T19:54:45, S1_Flux_16 2026-12-10T19:54:45, S1_Flux_15 2026-12-10T19:54:45
+ok   ensarra_main_uni 62992538_1 wave 3: starts spread 0 s (tolerance 5 s): S1_Flux_20 2026-12-10T20:07:50, S1_Flux_19 2026-12-10T20:07:50, S1_Flux_21 2026-12-10T20:07:50, S1_Flux_18 2026-12-10T20:07:50
+ok   ensarra_main_uni 62992538_1 wave 4: starts spread 0 s (tolerance 5 s): S1_Flux_23 2026-12-10T20:21:12, S1_Flux_24 2026-12-10T20:21:12, S1_Flux_22 2026-12-10T20:21:12, S1_Flux_25 2026-12-10T20:21:12
+ok   ensarra_main_uni 62992538_10 wave 1: starts spread 0 s (tolerance 5 s): S1_Rvn2pi_0 2026-12-10T19:41:29, S1_Rvn2pi_1 2026-12-10T19:41:29, S1_Rvn1pi_1 2026-12-10T19:41:29, S1_Rvp2pi_0 2026-12-10T19:41:29
+ok   ensarra_main_uni 62992538_10 wave 2: starts spread 0 s (tolerance 5 s): S1_Rvp2pi_1 2026-12-10T19:54:46, S1_Theta_Delta2Npi_0 2026-12-10T19:54:46, S1_VecFFCCQEshape_0 2026-12-10T19:54:46, S1_Theta_Delta2Npi_1 2026-12-10T19:54:46
+ok   ensarra_main_uni 62992538_10 wave 3: starts spread 0 s (tolerance 5 s): S1_GEANT_Neutron_0 2026-12-10T20:08:05, S1_VecFFCCQEshape_1 2026-12-10T20:08:05, S1_GEANT_Pion_1 2026-12-10T20:08:05, S1_GEANT_Pion_0 2026-12-10T20:08:05
+ok   ensarra_main_uni 62992538_10 wave 4: starts spread 0 s (tolerance 5 s): S1_GEANT_Proton_0 2026-12-10T20:21:17, S1_MinosEfficiency_1 2026-12-10T20:21:17, S1_GEANT_Proton_1 2026-12-10T20:21:17
+ok   ensarra_main_uni 62992538_2 wave 1: starts spread 0 s (tolerance 5 s): S1_Flux_28 2026-12-10T19:41:29, S1_Flux_27 2026-12-10T19:41:29, S1_Flux_29 2026-12-10T19:41:29, S1_Flux_26 2026-12-10T19:41:29
+ok   ensarra_main_uni 62992538_2 wave 2: starts spread 0 s (tolerance 5 s): S1_Flux_31 2026-12-10T19:54:55, S1_Flux_33 2026-12-10T19:54:55, S1_Flux_30 2026-12-10T19:54:55, S1_Flux_32 2026-12-10T19:54:55
+ok   ensarra_main_uni 62992538_2 wave 3: starts spread 0 s (tolerance 5 s): S1_Flux_34 2026-12-10T20:08:11, S1_Flux_37 2026-12-10T20:08:11, S1_Flux_35 2026-12-10T20:08:11, S1_Flux_36 2026-12-10T20:08:11
+ok   ensarra_main_uni 62992538_2 wave 4: starts spread 0 s (tolerance 5 s): S1_Flux_39 2026-12-10T20:21:38, S1_Flux_38 2026-12-10T20:21:38, S1_Flux_40 2026-12-10T20:21:38, S1_Flux_41 2026-12-10T20:21:38
+ok   ensarra_main_uni 62992538_3 wave 1: starts spread 0 s (tolerance 5 s): S1_Flux_45 2026-12-10T19:41:26, S1_Flux_44 2026-12-10T19:41:26, S1_Flux_43 2026-12-10T19:41:26, S1_Flux_42 2026-12-10T19:41:26
+ok   ensarra_main_uni 62992538_3 wave 2: starts spread 0 s (tolerance 5 s): S1_Flux_48 2026-12-10T19:54:42, S1_Flux_46 2026-12-10T19:54:42, S1_Flux_49 2026-12-10T19:54:42, S1_Flux_47 2026-12-10T19:54:42
+ok   ensarra_main_uni 62992538_3 wave 3: starts spread 0 s (tolerance 5 s): S1_Flux_50 2026-12-10T20:07:38, S1_Flux_51 2026-12-10T20:07:38, S1_Flux_52 2026-12-10T20:07:38, S1_Flux_53 2026-12-10T20:07:38
+ok   ensarra_main_uni 62992538_3 wave 4: starts spread 0 s (tolerance 5 s): S1_Flux_54 2026-12-10T20:21:01, S1_Flux_55 2026-12-10T20:21:01, S1_Flux_56 2026-12-10T20:21:01, S1_Flux_57 2026-12-10T20:21:01
+ok   ensarra_main_uni 62992538_4 wave 1: starts spread 0 s (tolerance 5 s): S1_Flux_58 2026-12-10T19:41:28, S1_Flux_59 2026-12-10T19:41:28, S1_Flux_60 2026-12-10T19:41:28, S1_Flux_61 2026-12-10T19:41:28
+ok   ensarra_main_uni 62992538_4 wave 2: starts spread 0 s (tolerance 5 s): S1_Flux_63 2026-12-10T19:54:43, S1_Flux_64 2026-12-10T19:54:43, S1_Flux_65 2026-12-10T19:54:43, S1_Flux_62 2026-12-10T19:54:43
+ok   ensarra_main_uni 62992538_4 wave 3: starts spread 0 s (tolerance 5 s): S1_Flux_68 2026-12-10T20:07:54, S1_Flux_67 2026-12-10T20:07:54, S1_Flux_66 2026-12-10T20:07:54, S1_Flux_69 2026-12-10T20:07:54
+ok   ensarra_main_uni 62992538_4 wave 4: starts spread 0 s (tolerance 5 s): S1_Flux_70 2026-12-10T20:21:16, S1_Flux_72 2026-12-10T20:21:16, S1_Flux_73 2026-12-10T20:21:16, S1_Flux_71 2026-12-10T20:21:16
+ok   ensarra_main_uni 62992538_5 wave 1: starts spread 1 s (tolerance 5 s): S1_Flux_75 2026-12-10T19:41:27, S1_Flux_74 2026-12-10T19:41:27, S1_Flux_77 2026-12-10T19:41:28, S1_Flux_76 2026-12-10T19:41:28
+ok   ensarra_main_uni 62992538_5 wave 2: starts spread 0 s (tolerance 5 s): S1_Flux_79 2026-12-10T19:54:52, S1_Flux_80 2026-12-10T19:54:52, S1_Flux_78 2026-12-10T19:54:52, S1_Flux_81 2026-12-10T19:54:52
+ok   ensarra_main_uni 62992538_5 wave 3: starts spread 0 s (tolerance 5 s): S1_Flux_84 2026-12-10T20:08:03, S1_Flux_82 2026-12-10T20:08:03, S1_Flux_85 2026-12-10T20:08:03, S1_Flux_83 2026-12-10T20:08:03
+ok   ensarra_main_uni 62992538_5 wave 4: starts spread 0 s (tolerance 5 s): S1_Flux_89 2026-12-10T20:21:33, S1_Flux_88 2026-12-10T20:21:33, S1_Flux_87 2026-12-10T20:21:33, S1_Flux_86 2026-12-10T20:21:33
+ok   ensarra_main_uni 62992538_6 wave 1: starts spread 0 s (tolerance 5 s): S1_Flux_91 2026-12-10T19:41:25, S1_Flux_90 2026-12-10T19:41:25, S1_Flux_93 2026-12-10T19:41:25, S1_Flux_92 2026-12-10T19:41:25
+ok   ensarra_main_uni 62992538_6 wave 2: starts spread 0 s (tolerance 5 s): S1_Flux_95 2026-12-10T19:54:38, S1_Flux_94 2026-12-10T19:54:38, S1_Flux_96 2026-12-10T19:54:38, S1_Flux_97 2026-12-10T19:54:38
+ok   ensarra_main_uni 62992538_6 wave 3: starts spread 1 s (tolerance 5 s): S1_2p2h_2 2026-12-10T20:07:47, S1_AGKYxF1pi_0 2026-12-10T20:07:47, S1_2p2h_1 2026-12-10T20:07:47, S1_Flux_98 2026-12-10T20:07:48
+ok   ensarra_main_uni 62992538_6 wave 4: starts spread 0 s (tolerance 5 s): S1_AhtBY_0 2026-12-10T20:21:07, S1_AGKYxF1pi_1 2026-12-10T20:21:07, S1_AhtBY_1 2026-12-10T20:21:07, S1_BhtBY_0 2026-12-10T20:21:07
+ok   ensarra_main_uni 62992538_7 wave 1: starts spread 0 s (tolerance 5 s): S1_CV1uBY_0 2026-12-10T19:41:30, S1_CCQEPauliSupViaKF_0 2026-12-10T19:41:30, S1_CCQEPauliSupViaKF_1 2026-12-10T19:41:30, S1_BhtBY_1 2026-12-10T19:41:30
+ok   ensarra_main_uni 62992538_7 wave 2: starts spread 0 s (tolerance 5 s): S1_EtaNCEL_0 2026-12-10T19:54:48, S1_CV1uBY_1 2026-12-10T19:54:48, S1_CV2uBY_1 2026-12-10T19:54:48, S1_CV2uBY_0 2026-12-10T19:54:48
+ok   ensarra_main_uni 62992538_7 wave 3: starts spread 0 s (tolerance 5 s): S1_FrAbs_N_0 2026-12-10T20:08:07, S1_FrAbs_N_1 2026-12-10T20:08:07, S1_FrAbs_pi_1 2026-12-10T20:08:07, S1_EtaNCEL_1 2026-12-10T20:08:07
+ok   ensarra_main_uni 62992538_7 wave 4: starts spread 0 s (tolerance 5 s): S1_FrCEx_pi_1 2026-12-10T20:21:32, S1_FrCEx_N_1 2026-12-10T20:21:32, S1_FrCEx_pi_0 2026-12-10T20:21:32, S1_FrCEx_N_0 2026-12-10T20:21:32
+ok   ensarra_main_uni 62992538_8 wave 1: starts spread 0 s (tolerance 5 s): S1_FrElas_N_1 2026-12-10T19:41:28, S1_FrElas_N_0 2026-12-10T19:41:28, S1_FrElas_pi_0 2026-12-10T19:41:28, S1_FrElas_pi_1 2026-12-10T19:41:28
+ok   ensarra_main_uni 62992538_8 wave 2: starts spread 1 s (tolerance 5 s): S1_FrInel_N_0 2026-12-10T19:54:48, S1_FrInel_N_1 2026-12-10T19:54:49, S1_FrPiProd_N_0 2026-12-10T19:54:49, S1_FrPiProd_N_1 2026-12-10T19:54:49
+ok   ensarra_main_uni 62992538_8 wave 3: starts spread 0 s (tolerance 5 s): S1_FrPiProd_pi_1 2026-12-10T20:07:54, S1_FrPiProd_pi_0 2026-12-10T20:07:54, S1_HighQ2_0 2026-12-10T20:07:54, S1_HighQ2_1 2026-12-10T20:07:54
+ok   ensarra_main_uni 62992538_8 wave 4: starts spread 0 s (tolerance 5 s): S1_LowQ2_1 2026-12-10T20:21:12, S1_LowQ2_0 2026-12-10T20:21:12, S1_MaCCQE_0 2026-12-10T20:21:12, S1_MaNCEL_0 2026-12-10T20:21:12
+ok   ensarra_main_uni 62992538_9 wave 1: starts spread 0 s (tolerance 5 s): S1_MaRES_1 2026-12-10T19:41:25, S1_MaRES_0 2026-12-10T19:41:25, S1_MFP_N_0 2026-12-10T19:41:25, S1_MaNCEL_1 2026-12-10T19:41:25
+ok   ensarra_main_uni 62992538_9 wave 2: starts spread 0 s (tolerance 5 s): S1_MFP_N_1 2026-12-10T19:54:51, S1_MFP_pi_1 2026-12-10T19:54:51, S1_MvRES_0 2026-12-10T19:54:51, S1_MFP_pi_0 2026-12-10T19:54:51
+ok   ensarra_main_uni 62992538_9 wave 3: starts spread 0 s (tolerance 5 s): S1_MvRES_1 2026-12-10T20:08:08, S1_NormNCRES_0 2026-12-10T20:08:08, S1_NormDISCC_1 2026-12-10T20:08:08, S1_NormDISCC_0 2026-12-10T20:08:08
+ok   ensarra_main_uni 62992538_9 wave 4: starts spread 0 s (tolerance 5 s): S1_NormNCRES_1 2026-12-10T20:21:45, S1_RDecBR1gamma_0 2026-12-10T20:21:45, S1_RDecBR1gamma_1 2026-12-10T20:21:45, S1_Rvn1pi_0 2026-12-10T20:21:45
+ok   ensarra_rep_uni 62992540_0 wave 1: starts spread 0 s (tolerance 5 s): S1_Flux_0 2026-12-10T20:38:10
+ok   ensarra_rep_uni 62992540_1 wave 1: starts spread 0 s (tolerance 5 s): S1_Flux_10 2026-12-10T20:38:06
+ok   ensarra_rep_uni 62992540_10 wave 1: starts spread 0 s (tolerance 5 s): S1_Rvn1pi_1 2026-12-10T20:38:09
+ok   ensarra_rep_uni 62992540_2 wave 1: starts spread 0 s (tolerance 5 s): S1_Flux_26 2026-12-10T20:38:11
+ok   ensarra_rep_uni 62992540_3 wave 1: starts spread 0 s (tolerance 5 s): S1_Flux_42 2026-12-10T20:38:05
+ok   ensarra_rep_uni 62992540_4 wave 1: starts spread 0 s (tolerance 5 s): S1_Flux_58 2026-12-10T20:38:10
+ok   ensarra_rep_uni 62992540_5 wave 1: starts spread 0 s (tolerance 5 s): S1_Flux_74 2026-12-10T20:38:09
+ok   ensarra_rep_uni 62992540_6 wave 1: starts spread 0 s (tolerance 5 s): S1_Flux_90 2026-12-10T20:38:09
+ok   ensarra_rep_uni 62992540_7 wave 1: starts spread 0 s (tolerance 5 s): S1_BhtBY_1 2026-12-10T20:38:09
+ok   ensarra_rep_uni 62992540_8 wave 1: starts spread 0 s (tolerance 5 s): S1_FrElas_N_0 2026-12-10T20:38:13
+ok   ensarra_rep_uni 62992540_9 wave 1: starts spread 0 s (tolerance 5 s): S1_MaNCEL_1 2026-12-10T20:38:10
+PACKING PASS
