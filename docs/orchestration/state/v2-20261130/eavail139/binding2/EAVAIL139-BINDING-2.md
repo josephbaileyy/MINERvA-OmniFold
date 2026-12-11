@@ -817,7 +817,7 @@ fixed, each with a test in `test_cexact_diag_b2.py`:
   `w_truth = model.GetWeight(*truthCV, evt)` with the active lateral universe in place of the CV
   (`MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp:595`). The model is MnvTune v1: Flux+CV, GENIE,
   LowRecoil2p2h, **MINOSEfficiency** and RPA (`:1745-1750`).
-- **The mechanism (a HYPOTHESIS, not verified against the MAT source, which is not in this repo).**
+- **The mechanism (a HYPOTHESIS; REFUTED by the MAT source read in §10.10, kept here as the record of what was proposed).**
   `MINOSEfficiencyReweighter` corrects the MINOS matching efficiency as a function of the MINOS muon momentum.
   `2d-unfolding/2D_OMNIFOLD_REFERENCE.md` calls it an "intensity-dependent data/MC matching efficiency, few-%".
   If the Muon_Energy_MINOS universes shift that momentum, the weight moves while the truth kinematics do not. Three
@@ -860,3 +860,56 @@ fixed, each with a test in `test_cexact_diag_b2.py`:
   00:35:00 covers the high estimate with about 400 s of margin.
 - **Precondition.** A rerun is useful only after a ruling on C-EXACT's lateral rule (§10.8). Without one, it STOPs
   the same way.
+
+### 10.10 The MAT source read: what changes `w_truth`, and whether the CV truth weights carry the MINOS efficiency (2026-12-11)
+
+The director asked two questions under ruling (2)(a). Does `MINOSEfficiencyReweighter` give a non-unit weight in the
+TRUTH loop, for the CV and for the laterals? And if it does, does the CV truth denominator carry it?
+
+- **The source read.** Evidence: `receipts/mat-source-20261211/MAT-SOURCE-READ.txt`, with verbatim excerpts, line
+  numbers, and each fetched file's sha256.
+  - The public sources were read at the pins this repo records: MAT `35097b65…` and MAT-MINERvA `50d76314…`
+    (`docs/orchestration/state/mat-upstream-audit-20261124/README.md` §1).
+  - **Caveat:** which source the INSTALLED libraries were built from is NOT CHECKED (that README §1;
+    `2d-closeout/c04-repair/review/VERIFICATION.md:145`).
+- **(a) The MINOS efficiency weight is 1 in the truth loop, for the CV and for every lateral.**
+  - `MINOSEfficiencyReweighter::GetWeight` opens with `if(univ.IsTruth()) return 1.;`
+    (`weighters/MINOSEfficiencyReweighter.h:32`).
+  - `IsTruth()` returns a STATIC flag (`MAT PlotUtils/BaseUniverse.h:23,53-54`). Our truth loop sets it with
+    `CVUniverse::SetTruth(true)` at the top of each entry (`runEventLoopOmniFold.cpp:547`), so it holds for every
+    universe object, CV and lateral alike.
+  - So the CV truth denominator does NOT carry the MINOS efficiency weight, and neither do the laterals'.
+  - The §10.8 hypothesis is refuted.
+- **What does change `w_truth`: a flux factor that MAT attaches to the Muon_Energy_MINOS universe on purpose.**
+  - `Model::GetWeight` returns `weight * univ.GetWeightRatioToCV()` (`weighters/Model.h:66`). `BaseUniverse`'s
+    default for that ratio is 1 (`BaseUniverse.h:42`).
+  - `MuonUniverseMinos` overrides it (`universes/MuonSystematics.h:41`, `.cxx:189-205`). On ME playlists it returns
+    `GetSysUniFluxWeightCorrection(Enu, nu_pdg, "Muon_Energy_MINOS", universe)`, a function of the TRUE neutrino energy
+    and flavour only (`mc_incomingE`, `mc_incoming`). The source comment says "the flux is strongly correlated with the
+    muon energy scale".
+  - Its `GetFluxAndCVWeight` override says why truth is not exempted (`.cxx:166-170`): "So does the efficiency
+    denominator also need this shift in the flux weight? … L. Fields feels it's safest to shift this everywhere",
+    above the disabled line `//if( T::IsTruth() ) return 1;`.
+  - `FluxAndCVReweighter` calls `GetFluxCVWeight` directly, not the universe's override (`FluxAndCVReweighter.h:33`).
+    So the factor enters `w_truth` exactly once, through `GetWeightRatioToCV`.
+  - `MuonUniverseMinerva` has no such override (`MuonSystematics.h:20-28`), and our fork overrides neither function
+    (`event/CVUniverse.h`: no `GetWeightRatioToCV`).
+- **The measured data agree with the source on each point:**
+  - only the two MINOS bands DIFFER, while Muon_Energy_MINERvA, MuonResolution and BeamAngle were EQUAL (§10.1);
+  - only `w_truth` moves, and no kinematic column does (§10.8);
+  - the change is a smooth per-event factor of a few percent (§10.8);
+  - the two trees carry the same factor (§10.8).
+- **Not shown.**
+  - The source read predicts that the ratio is a function of the true Enu alone. The diag report cannot test that: Enu is not in
+    the 7-tuple.
+  - Part (b) needs per-reweighter branches, and the existing fetched record has none. The CV omnifile's truth trees
+    hold 9 branches, the 7-tuple plus `MC_nproton` and `MC_hadangle`
+    (`eavail-switch-pricing-20261031/step0/step0-treecheck-transcript.txt:5-6`). `MNV101_DUMP_COMPONENTS`
+    (`runEventLoopOmniFold.cpp:447`) was not set for them.
+- **Consequences.**
+  - No CV-level physics issue follows from the MINOS efficiency weight: it is 1 in the truth loop.
+  - The MINOS laterals' `w_truth` is the band's designed flux shift, applied in truth as MAT's authors chose. It is
+    not a defect in those files.
+  - C-EXACT's 7-tuple rule, written before this was known, cannot hold for this band by construction. How C-EXACT
+    should treat it, and what happens to the two WITHHELD products, is the director's ruling.
+  - Logged as KNOWN_ISSUES 107.

@@ -1,0 +1,178 @@
+# MAT source read for the binding-2 diag (the director's ruling 2026-12-11 (2)(a)): does MINOSEfficiencyReweighter
+# give a non-unit weight in the TRUTH loop, for the CV and for the laterals? And what makes the MINOS laterals' w_truth differ?
+#
+# Pins (docs/orchestration/state/mat-upstream-audit-20261124/README.md §1, read from the cluster checkout by earlier records):
+#   MAT 35097b65ab1680db8058f9ede18fecffdc3a1ea3; MAT-MINERvA 50d7631416d1c93edd4db6886a2ca29da64fee60.
+#   CAVEAT: which source the INSTALLED libraries were built from is NOT CHECKED (that README §1; c04-repair/review/VERIFICATION.md:145).
+# Reads: public GitHub API, gh api -H 'Accept: application/vnd.github.raw' repos/MinervaExpt/<repo>/contents/<path>?ref=<pin>.
+# Raw files are not committed (upstream code, MIT, THIRD_PARTY_LICENSES.md); each one's UTC, path, sha256 and line count:
+#   2026-12-11T04:56:17Z MAT-MINERvA@50d7631416d1c93edd4db6886a2ca29da64fee60 weighters/MINOSEfficiencyReweighter.h 008a4e49d72dd765e4328ff14cf356fb30eba0448b86936e727d4fca70a39717       54
+#   2026-12-11T04:56:17Z MAT-MINERvA@50d7631416d1c93edd4db6886a2ca29da64fee60 weighters/Model.h f137b23a50ea1746f12723a517d7e1286103e848552c3dd9ff7e144ac5bae935       80
+#   2026-12-11T04:56:17Z MAT-MINERvA@50d7631416d1c93edd4db6886a2ca29da64fee60 weighters/Reweighter.h a48fcd893005945f3d60d55579442d9749d93d273a2c69b97c790de968c622ff       49
+#   2026-12-11T04:56:18Z MAT-MINERvA@50d7631416d1c93edd4db6886a2ca29da64fee60 calculators/MuonFunctions.h ddb63e5ba4e290bf099c2842ca820c231f84f229909e60384d1cacf18e4efd30      179
+#   2026-12-11T04:56:18Z MAT-MINERvA@50d7631416d1c93edd4db6886a2ca29da64fee60 universes/MinosEfficiencySystematics.cxx a7bbd42c07707dec8e8f93a767327be3a38e9ed33b51b86071e2b5929bff0c23      124
+#   2026-12-11T04:56:19Z MAT-MINERvA@50d7631416d1c93edd4db6886a2ca29da64fee60 universes/MinervaUniverse.cxx 95e145af9905986e67927c8fce0b157aca7d63bf6ec0944951332fdade0f4c53      486
+#   2026-12-11T04:56:19Z MAT-MINERvA@50d7631416d1c93edd4db6886a2ca29da64fee60 universes/MinervaUniverse.h 8582b3fd0949e2c7c1a452bb5ec4b660b403b05315fccf0d79767946ad8eaa4d      122
+#   2026-12-11T04:56:42Z MAT@35097b65ab1680db8058f9ede18fecffdc3a1ea3 PlotUtils/BaseUniverse.h bfd9e59949c98fdde12cd2248660e590c7b0e3d4fcc25bf400c301269402f90a      101
+#   2026-12-11T04:56:42Z MAT@35097b65ab1680db8058f9ede18fecffdc3a1ea3 PlotUtils/BaseUniverse.cxx 60e5f2de66e8a9441c971f98edf058dc8cde88ce80e47416235803624c0c2d5b       85
+#   2026-12-11T04:56:53Z MAT-MINERvA@50d7631416d1c93edd4db6886a2ca29da64fee60 universes/MuonSystematics.cxx 85780aeed6ce8af2b033f2c78d475fc39ed3c8c530d39b804140da96264143af      214
+#   2026-12-11T04:56:53Z MAT-MINERvA@50d7631416d1c93edd4db6886a2ca29da64fee60 universes/MuonSystematics.h aaa06fed35e61f63f78b382651038421c29763c2a4f84abd5de2dca2dddfdbeb       57
+#   2026-12-11T04:57:09Z MAT-MINERvA@50d7631416d1c93edd4db6886a2ca29da64fee60 weighters/FluxAndCVReweighter.h 1bd53893971043773b7b46caa30e926b4067d12445adcaa98f27c821b9a22ea1       41
+
+## MAT-MINERvA weighters/MINOSEfficiencyReweighter.h lines 30-48 (verbatim)
+    30	      double GetWeight(const UNIVERSE& univ, const EVENT& /*event*/) const override
+    31	      {
+    32	        if(univ.IsTruth()) return 1.; // No efficiency reweigting for truth events
+    33	        if(!univ.isFHC() && !univ.isRHC()) return 1.; // LE or nonstandard playlist.  Don't have away of dealing with this yet
+    34	
+    35	        if (univ.IsPlaylistME(univ.GetPlaylist())) {  // The correction factors are different
+    36	                                      // between ME and LE
+    37	        double pmu = univ.GetPmuMinos() / 1000;  // GetCorrection expects GeV
+    38	        return PlotUtils::MinosMuonEfficiencyCorrection::Get(univ.isFHC()).GetCorrection(pmu, univ.GetBatchPOT(), univ.isFHC());
+    39	        } else {                       // Assume if not ME, then it's LE
+    40	          double pmu = univ.GetPmuMinos();  // MnVnormalizer GetCorrection expects MeV
+    41	        #ifndef __CINT__
+    42	          static PlotUtils::MnvNormalizer mnvNormalizer =
+    43	              PlotUtils::MnvNormalizer("Eroica", univ.GetPlaylist());
+    44	        #endif // __CINT__
+    45	          return mnvNormalizer.GetCorrection(pmu);
+    46	        }
+    47	      }
+    48	
+
+## MAT-MINERvA weighters/MINOSEfficiencyReweighter.h lines 51-52 (verbatim)
+    51	  };
+    52	}
+
+## MAT PlotUtils/BaseUniverse.h lines 42-42 (verbatim)
+    42	      virtual double GetWeightRatioToCV() const { return 1; }
+
+## MAT PlotUtils/BaseUniverse.h lines 50-54 (verbatim)
+    50	    public:
+    51	      // Some systematics (e.g. muon efficiency) should only be applied to reco,
+    52	      // hence the need for m_is_truth
+    53	      static void SetTruth(bool is_truth) { m_is_truth = is_truth; }
+    54	      bool IsTruth() const { return m_is_truth; }
+
+## MAT-MINERvA weighters/Model.h lines 36-67 (verbatim)
+    36	        //Sort Reweighters by whether they need to check IsVerticalOnly()
+    37	        for(auto& weighter: weighters)
+    38	        {
+    39	          if(weighter->DependsReco()) fDependsRecoWeighters.push_back(std::move(weighter));
+    40	          else fDependsTruthOnlyWeighters.push_back(std::move(weighter));
+    41	        }
+    42	      }
+    43	
+    44	      void SetEntry(const UNIVERSE& univ, const EVENT& event)
+    45	      {
+    46	        fCVTruthOnlyWeight = 1;
+    47	        for(const auto& weighter: fDependsTruthOnlyWeighters) fCVTruthOnlyWeight *= weighter->GetWeight(univ, event);
+    48	
+    49	        fCVDependsRecoWeight = 1;
+    50	        for(const auto& weighter: fDependsRecoWeighters) fCVDependsRecoWeight *= weighter->GetWeight(univ, event);
+    51	      }
+    52	
+    53	      double GetWeight(const UNIVERSE& univ, const EVENT& event) const
+    54	      {
+    55	        double weight = fCVTruthOnlyWeight; //TODO: From event?
+    56	
+    57	        if(!univ.IsVerticalOnly())
+    58	        {
+    59	          for(const auto& weighter: fDependsRecoWeighters) weight *= weighter->GetWeight(univ, event);
+    60	        }
+    61	        else weight *= fCVDependsRecoWeight;
+    62	
+    63	        //If we ever have systematics that shift truth quantities,
+    64	        //do the same kind of IsVerticalOnly() check for truth here.
+    65	
+    66	        return weight * univ.GetWeightRatioToCV();
+    67	      }
+
+## MAT-MINERvA weighters/FluxAndCVReweighter.h lines 27-37 (verbatim)
+    27	      double GetWeight(const UNIVERSE& univ, const EVENT& /*event*/) const override
+    28	      {
+    29	        int nu_pdg = 14;
+    30	        if(univ.IsPlaylistME(univ.GetPlaylist())) nu_pdg = univ.GetInt("mc_incoming");
+    31	
+    32	        return PlotUtils::flux_reweighter(univ.GetPlaylist(), nu_pdg, univ.UseNuEConstraint(),
+    33	                                    univ.GetNFluxUniverses()).GetFluxCVWeight(univ.GetDouble("mc_incomingE") * 1e-3, nu_pdg);
+    34	      }
+    35	
+    36	      std::string GetName() const override { return "FluxAndCV"; }
+    37	      bool DependsReco() const override { return false; }
+
+## MAT-MINERvA universes/MuonSystematics.h lines 20-46 (verbatim)
+    20	      MuonUniverseMinerva(typename T::config_t chw, double nsigma );
+    21	
+    22	      double GetMuonMomentumShiftMinerva() const;
+    23	      virtual double GetPmuMinerva() const /*override*/;
+    24	
+    25	      virtual std::string ShortName() const /*override*/;
+    26	      virtual std::string LatexName() const /*override*/;
+    27	      virtual bool IsVerticalOnly()  const  { return false; }/*override*/
+    28	  };
+    29	  //=================================================================================
+    30	  // Minos muon-momentum-shifted universe
+    31	  //=================================================================================
+    32	  template<class T>
+    33	  class MuonUniverseMinos: public T
+    34	  {
+    35	    public:
+    36	      MuonUniverseMinos(typename T::config_t chw, double nsigma );
+    37	
+    38	      double GetMuonMomentumShiftMinos() const;
+    39	      virtual double GetFluxAndCVWeight( double Enu = -99. /*GeV*/, int nu_pdg = -99) const /* override */; 
+    40	      virtual double GetPmuMinos() const /*override*/;
+    41	      double GetWeightRatioToCV() const;
+    42	
+    43	      virtual std::string ShortName() const /*override*/;
+    44	      virtual std::string LatexName() const /*override*/;
+    45	      virtual bool IsVerticalOnly()  const  { return false; }/*override*/
+    46	  };
+
+## MAT-MINERvA universes/MuonSystematics.cxx lines 162-205 (verbatim)
+   162	  template <class T>
+   163	  double PlotUtils::MuonUniverseMinos<T>::GetFluxAndCVWeight(double Enu,
+   164	                                                             int nu_pdg) const {
+   165	    //Pretty unique in the MAT to have a lateral shift and a vertical shift.  
+   166	    //This universe represents a shift in a reconstructed quantity, however
+   167	    //we try to cancel out the uncertainties in the flux for the efficiency correction,
+   168	    //So does the efficiency denominator also need this shift in the flux weight?
+   169	    //I'm putting this in little piece of code, but not enabling it. L. Fields feels it's safest to shift this everywhere
+   170	    //if( T::IsTruth() ) return 1;  
+   171	
+   172	    // If this playlist is not ME, `GetFluxAndCVWeight` shouldn't change
+   173	    if (!T::IsPlaylistME(T::GetPlaylist())) return T::GetFluxAndCVWeight();
+   174	    // If this playlist is ME RHC, `GetFluxAndCVWeight` shouldn't change
+   175	    // This will change if/when RHC correlated fluxes become available
+   176	    //if (!T::isFHC()) return T::GetFluxAndCVWeight(); Commented out now that RHC correlated fluxes are available as in Amit's CVS commits 1.19/20 -David L.
+   177	
+   178	    if (Enu == -99.)   Enu    = T::GetDouble("mc_incomingE")*1e-3;
+   179	    if (nu_pdg == -99) nu_pdg = T::GetInt("mc_incoming");
+   180	    int universe = T::m_nsigma < 0 ? 0 : 1;
+   181	    // This universes's flux weight is modified because the flux is strongly correlated with the muon energy scale.
+   182	    // The fluxes used for these systematic universes were extracted as part of Amit's wiggle studies.
+   183	    double wgtMod = PlotUtils::flux_reweighter(
+   184	      T::GetPlaylist(),nu_pdg,T::UseNuEConstraint(),T::GetNFluxUniverses()).GetSysUniFluxWeightCorrection(Enu,nu_pdg,"Muon_Energy_MINOS",universe); // Putting in Amit's CVS commit 1.19/20 changes -David L.
+   185	    return wgtMod*T::GetFluxAndCVWeight();
+   186	  }
+   187	
+   188	  template <class T>
+   189	  double PlotUtils::MuonUniverseMinos<T>::GetWeightRatioToCV() const {
+   190	    // If this playlist is not ME, `GetFluxAndCVWeight` shouldn't change
+   191	    if (!T::IsPlaylistME(T::GetPlaylist())) return 1;
+   192	    // If this playlist is ME RHC, `GetFluxAndCVWeight` shouldn't change
+   193	    // This will change if/when RHC correlated fluxes become available
+   194	    //if (!T::isFHC()) return 1; Commented out now that RHC correlated fluxes are available as in Amit's CVS commits 1.19/20 -David L.
+   195	
+   196	    const double Enu    = T::GetDouble("mc_incomingE")*1e-3;
+   197	    const int nu_pdg = T::GetInt("mc_incoming");
+   198	    int universe = T::m_nsigma < 0 ? 0 : 1;
+   199	    // This universes's flux weight is modified because the flux is strongly correlated with the muon energy scale.
+   200	    // The fluxes used for these systematic universes were extracted as part of Amit's wiggle studies.
+   201	    double wgtMod = PlotUtils::flux_reweighter(
+   202	      T::GetPlaylist(),nu_pdg,T::UseNuEConstraint(),T::GetNFluxUniverses()).GetSysUniFluxWeightCorrection(Enu,nu_pdg,"Muon_Energy_MINOS",universe); // Putting in Amit's CVS commit 1.19/20 changes -David L.
+   203	    return wgtMod;
+   204	  }
+   205	
+
