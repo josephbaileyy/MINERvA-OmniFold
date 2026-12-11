@@ -736,6 +736,23 @@ class ArraysA(Base):
         with self.roster(), self.assertRaises(SystemExit), mock.patch("sys.stderr", new_callable=_Buf):
             ecl.main(argv, protected=self.protected)
 
+    def test_a_context_file_whose_size_moved_after_the_census_refuses(self):
+        real = ecl.census
+
+        def grown(*args):
+            files = real(*args)
+            files["first/arrays-run.json"] += 1
+            return files
+        with mock.patch.object(ecl, "census", grown):
+            self.make_aa_list(2, "the context file first/arrays-run.json changed after the census")
+
+    def test_build_refuses_an_unknown_layout_without_argparse(self):
+        rc, report = self.verify()
+        a = ecl.parse(self.list_argv(report))
+        a.layout = "flat"
+        with self.roster(), self.assertRaisesRegex(ecl.Refused, "layout 'flat' is not one of"):
+            ecl.build(a, self.protected)
+
     def test_the_arrays_a_list_is_copied_and_a_changed_context_file_fails(self):
         out, _ = self.make_aa_list()
         rows = self.rows(out)

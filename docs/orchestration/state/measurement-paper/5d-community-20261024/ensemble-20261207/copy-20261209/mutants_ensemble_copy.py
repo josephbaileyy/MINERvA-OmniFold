@@ -22,6 +22,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 REL = HERE.relative_to(REPO)
 CVREL = REL.parent / "class-verifier-20261209"
+VFETCH = REL.parent / "verify-arrays-run-20261211/fetch-20261211T074107Z/s.out"
 PROTECTED_SOURCE = REL.parent.parent / "fd/rpd-reco/d2s0e1-20261127/production-config.ready.json"
 SUITES = ("test_ensemble_copy.py", "test_ensemble_hpss.py", "test_ensemble_copy_launch.py")
 EC, ECL, EH, EHS = "ensemble_copy.py", "ensemble_copy_list.py", "ensemble_hpss.py", "ensemble_hpss.sh"
@@ -82,8 +83,8 @@ MUTANTS = [
      "        if False:"),
     ("L6 the witnesses not compared", ECL, "    if witnesses != sorted(", "    if False and witnesses != sorted("),
     ("L7 an unlisted file in the class root accepted", ECL,
-     '            raise Refused("CENSUS: %s is neither evidence nor under a rejected attempt" % rel)',
-     "            continue"),
+     '            raise Refused("CENSUS: %s is neither evidence nor under a rejected attempt%s"',
+     "            continue\n            raise Refused(\"%s%s\""),
     ("L8 an evidence file missing from the census accepted", ECL,
      '    if listed:\n        raise Refused("evidence files missing', '    if False:\n        raise Refused("evidence files missing'),
     ("L9 a special file in the census accepted", ECL,
@@ -91,6 +92,35 @@ MUTANTS = [
      "                pass"),
     ("L10 a receipt not at its pin accepted", ECL, "    if got != digest:\n        raise Refused(",
      "    if False:\n        raise Refused("),
+    # ensemble_copy_list.py, the arrays-a layout (director, 2026-12-11)
+    ("A1 a declared skip that is not a directory accepted", ECL,
+     '                if not stat.S_ISDIR(s.st_mode):\n                    raise Refused("CENSUS: %s is a declared skip',
+     '                if False:\n                    raise Refused("CENSUS: %s is a declared skip'),
+    ("A2 the skips apply below the top level", ECL, "            if not rel and skip is not None and skip.fullmatch(name):",
+     "            if skip is not None and skip.fullmatch(name):"),
+    ("A3 the skip names widened", ECL, 'SKIP_ARRAYS_A = re.compile(r"deploy|verify-[0-9]{8}T[0-9]{6}Z")',
+     'SKIP_ARRAYS_A = re.compile(r"deploy.*|verify-.*")'),
+    ("A4 a skip matched by prefix", ECL, "            if not rel and skip is not None and skip.fullmatch(name):",
+     "            if not rel and skip is not None and skip.match(name):"),
+    ("A5 a context name matched by prefix", ECL, "    if CONTEXT_ARRAYS_A.fullmatch(rel):",
+     "    if CONTEXT_ARRAYS_A.match(rel):"),
+    ("A6 a task log accepted without its attempt", ECL,
+     '    return bool(m) and m.group(1) + "/" + m.group(3) in attempts', "    return bool(m)"),
+    ("A7 a context row's digest not the file's", ECL, "    return h.hexdigest()\n", '    return "0" * 64\n'),
+    ("A8 a context file's size not re-checked at the open", ECL,
+     "        if not stat.S_ISREG(st.st_mode) or st.st_size != size:", "        if not stat.S_ISREG(st.st_mode):"),
+    ("A9 an arrays-a root other than the stage accepted", ECL,
+     '        if plain(a.root, "--root") != stage:', '        if False:'),
+    ("A10 an unknown layout accepted by build()", ECL, "    if a.layout not in LAYOUTS:", "    if False:"),
+    ("A11 context rows under the reruns layout", ECL, "        elif arrays and context(rel, attempts):",
+     "        elif context(rel, attempts):"),
+    ("A12 the skips applied under the reruns layout", ECL,
+     "    files = census(root_abs, protected, SKIP_ARRAYS_A if arrays else None, a.skipped)",
+     "    files = census(root_abs, protected, SKIP_ARRAYS_A, a.skipped)"),
+    ("A13 the context kind not in the copy's kinds", EC,
+     'KINDS = ("evidence", "rejected", "receipt", "context")', 'KINDS = ("evidence", "rejected", "receipt")'),
+    ("A14 any layout accepted by the row", S, 'LAYOUT = re.compile(r"^(reruns|arrays-a)$")', 'LAYOUT = re.compile(r"^.*$")'),
+    ("A15 the job does not pass the row's layout", J, '--layout "$S_layout" ', '--layout reruns '),
     ("L11 a path at two digests accepted", ECL, "                if listed.setdefault(rel, digest) != digest:",
      "                if False:"),
     ("L12 a receipt outside the stage accepted", ECL, '    if not p.startswith(stage + "/"):', "    if False:"),
@@ -282,6 +312,8 @@ def mirror(root):
     for rel in (REL, CVREL):
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(REPO / rel, dst / rel, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt", "read-*"))
+    (dst / VFETCH).parent.mkdir(parents=True)          # the universes row's receipts (test_ensemble_copy_launch Spec)
+    shutil.copy(REPO / VFETCH, dst / VFETCH)
     (dst / PROTECTED_SOURCE).parent.mkdir(parents=True)
     shutil.copy(REPO / PROTECTED_SOURCE, dst / PROTECTED_SOURCE)
     shutil.copy(REPO / ".git", dst / ".git") if (REPO / ".git").is_file() else os.symlink(REPO / ".git", dst / ".git")
