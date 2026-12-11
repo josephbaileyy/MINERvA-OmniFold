@@ -1,0 +1,7 @@
+# test_refree_leg.py on a clean detached mirror at f16f6958047d8e058004103506463bcaec45683d (miniconda python 3.12.2, nice 19, BLAS 1 thread)
+............................................................
+----------------------------------------------------------------------
+Ran 60 tests in 17.120s
+
+OK
+rc=0
