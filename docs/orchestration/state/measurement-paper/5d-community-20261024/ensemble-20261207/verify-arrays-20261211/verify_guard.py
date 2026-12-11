@@ -619,9 +619,9 @@ def ll5d_problem(root: Path, pw: Path, a, rc) -> tuple:
                 (rec["verdict"] == "PASS") != (rc == 0):
             return f"its verdict {rec.get('verdict')!r} disagrees with the return code {rc!r}", None
         want = {"plan_sha256": a.expect_plan_sha256, "pw": pw.name}
-        for k, v in want.items():
-            if rec.get(k) != v:
-                return f"its {k} is {rec.get(k)!r}, not {v!r}", None
+        for k in sorted(want):
+            if want[k] != rec.get(k):
+                return f"its {k} is {rec.get(k)!r}, not {want[k]!r}", None
         if not (L5_SCOPE and isinstance(L5_SCOPE[0], str) and L5_SCOPE[0] and rec.get("scope_limit") == L5_SCOPE[0]):
             return "its scope_limit is not the callee's SCOPE_LIMIT", None
         if not isinstance(rec.get("table_sha256"), str) or not SHA_RE.fullmatch(rec["table_sha256"]) or \
@@ -645,7 +645,7 @@ def exit_code_l5(rc, report: bool, same: bool, written: bool) -> int:
     ll5d-class.json, or no guard.json; 4 blocked; 5 census. The highest wins."""
     is_int = isinstance(rc, int) and not isinstance(rc, bool)
     return max({0: 0, 3: 3}.get(rc, 2) if is_int else 2,
-               0 if report else 2, 0 if written else 2, 4 if BLOCKED else 0, 0 if same else 5)
+               2 * (not report), 2 * (not written), 4 if BLOCKED else 0, 0 if same else 5)
 
 
 def run(a) -> int:

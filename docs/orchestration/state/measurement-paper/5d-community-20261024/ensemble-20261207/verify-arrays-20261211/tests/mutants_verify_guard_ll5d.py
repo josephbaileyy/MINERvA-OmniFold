@@ -59,6 +59,7 @@ mut("l5-verdict-any", 'if rec.get("verdict") not in ("PASS", "INCOMPLETE", "FAIL
     "if rc not in (0, 3) or")
 mut("l5-verdict-rc-unchecked", '                (rec["verdict"] == "PASS") != (rc == 0):', "                False:")
 mut("l5-plan-unchecked", 'want = {"plan_sha256": a.expect_plan_sha256, "pw": pw.name}', 'want = {"pw": pw.name}')
+mut("l5-want-unchecked", "            if want[k] != rec.get(k):\n", "            if False:\n")
 mut("l5-pw-unchecked", 'want = {"plan_sha256": a.expect_plan_sha256, "pw": pw.name}',
     'want = {"plan_sha256": a.expect_plan_sha256}')
 mut("l5-scope-unchecked", ' and rec.get("scope_limit") == L5_SCOPE[0]):', "):")
@@ -79,8 +80,8 @@ mut("l5-digest-of-nothing", "    return None, hashlib.sha256(raw).hexdigest()", 
 mut("l5-exit-fail-is-2", "    return max({0: 0, 3: 3}.get(rc, 2) if is_int else 2,", "    return max({0: 0, 3: 2}.get(rc, 2) if is_int else 2,")
 mut("l5-exit-bool-is-int", "    is_int = isinstance(rc, int) and not isinstance(rc, bool)\n    return max({0: 0, 3: 3}",
     "    is_int = isinstance(rc, int)\n    return max({0: 0, 3: 3}")
-mut("l5-exit-report-not-required", "               0 if report else 2, 0 if written else 2, 4 if BLOCKED else 0, 0 if same else 5)\n\n\ndef run(",
-    "               0, 0 if written else 2, 4 if BLOCKED else 0, 0 if same else 5)\n\n\ndef run(")
+mut("l5-exit-report-not-required", "               2 * (not report), 2 * (not written),", "               0, 2 * (not written),")
+mut("l5-exit-written-not-required", "               2 * (not report), 2 * (not written),", "               2 * (not report), 0,")
 mut("l5-exit-not-recomputed", '        code = exit_code_l5(rc_m, rec["ll5d_class_json"], same, written)', '        code = rec["exit"]')
 mut("l5-record-exit-is-verify-code", '"ll5d_class_sha256": l5sha, "exit": exit_code_l5(rc_m, problem is None, same, True)})',
     '"ll5d_class_sha256": l5sha})')
