@@ -63,9 +63,11 @@ def rows(n=40_000, seed=7):
 class Member:
     """One member's four files, written as the data writer writes them."""
 
-    def __init__(self, root: Path, n=40_000, seed=7, xtrue=False, xseed=None, table_meta=None):
+    def __init__(self, root: Path, n=40_000, seed=7, xtrue=False, xseed=None, table_meta=None, dtype="float32"):
         self.root = root
         coords, w = rows(n, seed)
+        if dtype == "float64":      # weights a float32 cast would change (the writer's --dtype float64)
+            w = np.random.default_rng(seed + 2).uniform(0.2, 3.0, coords.shape[0])
         self.coords, self.w = coords, w
         c64 = coords.astype(np.float64)
         fi = s5e_trace.flat_index(c64, FINE)
@@ -86,7 +88,7 @@ class Member:
                                      else table_meta)}
         np.savez(self.paths["table"], meta=meta_array(self.table_meta), **table)
         ident = None     # set by write() from the product, as the writer does
-        self.column_meta = {"schema": ec.SCHEMA_COLUMN, "n_rows": int(entry.size), "dtype": "float32",
+        self.column_meta = {"schema": ec.SCHEMA_COLUMN, "n_rows": int(entry.size), "dtype": dtype,
                             "entry_sha256": ec.entry_sha256(entry), "table_sha256": ec.sha256_file(self.paths["table"]),
                             "definition": "135", "input_npz_sha256": "a" * 64, "product_identity_sha256": ident}
         self.column_w = w
@@ -388,6 +390,16 @@ class Fires(Base):
         del m.column_meta["input_npz_sha256"]
         m.write()
         self.assertFalse(m.read()["checks"]["IDENTITY column"]["fields"]["input_npz_sha256"])
+
+    def test_a_float64_column_is_re_derived_at_its_own_precision(self):
+        """The writer's --dtype float64 (pilot-c's m1-float64): every check passes on a float64 column whose weights a
+        float32 cast changes, so a reader that read the column at float32 would miss the union by about 1e-8."""
+        m = self.fresh(n=8_000, dtype="float64")
+        self.assertEqual(np.load(m.paths["column"])["w"].dtype, np.float64)
+        self.assertGreater(np.mean(m.w.astype(np.float32).astype(np.float64) != m.w), 0.99)
+        rec = m.read()
+        self.assertTrue(rec["pass"], {k: v for k, v in rec["checks"].items() if not v["pass"]})
+        self.assertEqual((rec["scope"], set(rec["checks"])), ("rows", set(self.good["checks"])))
 
     def test_a_truth_shift_between_fine_cells_fails_its_fine_cells(self):
         m = self.fresh(n=8_000, xtrue=True)

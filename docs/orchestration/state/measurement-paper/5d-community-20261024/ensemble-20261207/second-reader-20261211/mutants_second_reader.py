@@ -15,7 +15,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 READER, TESTS = "second_reader.py", "test_second_reader.py"
-EXPECTED_TESTS = 56
+EXPECTED_TESTS = 57
 
 MUTANTS = (
     ("last edge not inside", "    i[x == e[-1]] = e.size - 2\n", ""),
@@ -56,6 +56,7 @@ MUTANTS = (
     ("the manifest header unchecked", '    if lines[1] != "\\t".join(MANIFEST_COLUMNS):\n', "    if False:\n"),
     ("a failing member passes the class", '    rec["pass"] = not rec["failed"]\n', '    rec["pass"] = True\n'),
     ("dtype unchecked", '"dtype": str(w.dtype) == c_meta.get("dtype"),', '"dtype": True,'),
+    ("column read at float32", 'w = np.asarray(c_arr["w"], np.float64)', 'w = np.asarray(c_arr["w"], np.float32)'),
     ("side-vs-product 16 cells dropped", '    rec["checks"]["CELLS-16 side vs product"] = compare(c_side, c_prod)\n', ""),
     ("xtrue pair dropped", '    if "xtrue_flat" in p_arr or "union_xtrue" in s_arr:\n', "    if False:\n"),
     ("rows-vs-side union dropped", '        rec["checks"]["UNION-ROWS rows vs side"] = compare(H, U)\n', ""),

@@ -12,9 +12,9 @@ its own fence and GO.
     python3 -I -B second_reader.py --manifest M.tsv --expect-manifest-sha256 SHA --root DIR --kind A|B \
         --definition nd-unfolding/pv-ladder/readouts/h2_definition.json [--tables T.npz ...] [--verdicts-only] \
         --out record.json
-    python3 -I -B test_second_reader.py                 # 56 tests
+    python3 -I -B test_second_reader.py                 # 57 tests
     python3 -I -B test_control_manifest.py              # 5 tests
-    python3 -I -B mutants_second_reader.py              # 85 mutants; works on temporary copies only
+    python3 -I -B mutants_second_reader.py              # 86 mutants; works on temporary copies only
 
 Exit codes:
 - **0:** every member passed.
@@ -156,6 +156,26 @@ verification, both reader outputs, both records and the cleanup line. It is comm
 A `--check-only` run with the real sha stopped at the window gate (exit 3), before any connect. The run itself needs
 cov2d's fence on the 28 read paths and the director's GO.
 
+**The run (2026-12-11).**
+- **Authorization and setup:**
+  - GO DIR-GO-S72CONTROL-20261211, at M `6a031bd6` (#2017);
+  - cov2d's fence `cb040979`, window `ACK-COV2D-S72CTRL-20261211T033152Z`.
+- **The fetch, `control-run-20261211T033212Z/`, committed unread at `c3c0d071`:**
+  - one connect, 03:32:12–03:34:43Z;
+  - ssh rc 0, tar rc 0;
+  - 28 of 28 files verified, none extra;
+  - the fetched copy removed.
+- **(B): PASS 3 of 3, side-only.**
+  - m5, m6 and m7 pass the 16 cells, the fine cells, C-LINK and the writer's attested C-UNION (b).
+  - Their worst max_rel is 3.0e-14.
+- **(A): 4 of 5 pass, re-derived from rows.**
+  - m1-float32, m2, m3 and m4 pass all 9 checks. Their worst max_rel is 2.3e-14, against 1e-12.
+  - m1-float64 is refused: "its product identity e6d9434e… is also member m1-float32's".
+- **Why m1-float64 was refused.** The two m1 attempts unfold the same product and differ only in the stored
+  column's dtype, so their C-LINK identity is equal. The reader's duplicate-identity rule (read 2) correctly refuses
+  the second row of one class. The error is this control manifest's: it put two attempts of one member in one class.
+  So the float64 column was not re-derived on real data. The tests' fixture columns are float32 too.
+
 ## Tests and mutants
 
 **The fixtures.** They are written with the writers' own code (`ensemble_common.union_histogram` with
@@ -168,6 +188,15 @@ header fields. A (B) member gets a done marker and run record shaped like pilot-
 - a δ moved between two fine cells of one reporting cell fails `FINE-CELLS` alone, in side-only mode, for xsec and
   for xtrue;
 - a changed product cell fails the fine cells, the 16 cells and the rows;
+- a float64 column passes every check, its weights being ones a float32 cast changes. It is the only test that kills the
+  mutant reading the column at float32. Pilot-c's m1-float64 was refused on real data as a duplicate identity, so this
+  fixture is its precision check. Every production class writes float32:
+  - `ENSEMBLE-DECLARATION.md:416` ("dtype: float32 (Joseph)");
+  - `arrays-a-20261210/make_arrays_a_tables.py:48` (`DTYPE = "float32"`; 175 of 175 `--dtype` rows in
+    `tables/arrays-a-universes.json`);
+  - the one in `final-members-20261210/tables/period-members.json`;
+  - the writer's default (`nd-unfolding/ensemble/ensemble_data.py:1201`).
+  Only the pilot tables have a float64 row;
 - each identity, side-header and table-header field fails `IDENTITY column` alone;
 - each attested field (done verdict, run verdict, identity, result verdict, truth verdict) fails the attestation
   alone.
@@ -182,7 +211,7 @@ header fields. A (B) member gets a done marker and run record shaped like pilot-
 
 **The mutation harness.** `mutants_second_reader.py` copies the reader and its tests into a fresh temporary directory
 per mutant, so the package files are never edited. Each pattern must occur exactly once, and the baseline must run
-exactly 56 tests. The receipts are committed beside this file, named by the commit they ran at.
+exactly 57 tests. The receipts are committed beside this file, named by the commit they ran at.
 
 ## Reads (codex-school2, gpt-6.2-sol, high)
 
