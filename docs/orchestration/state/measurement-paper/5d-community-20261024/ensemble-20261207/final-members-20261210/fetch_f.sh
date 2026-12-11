@@ -10,6 +10,7 @@
 # cannot be measured, a name with an ASCII control character, a link or non-directory where a pass,
 # ensemble-union/ or product/ directory is expected, a symbolic link on a FILE section's path, and a failed
 # tail are each a FETCH-ERROR (rc 3). A TAIL whose file lacks a final newline gets one.
+shopt -u xpg_echo nocasematch
 [ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }
 case "$2" in
   submit) PW=/pscratch/sd/j/josephrb/ensemble-final-20261211 ;;
@@ -19,7 +20,6 @@ case "$2" in
   smoke-p) PW=/pscratch/sd/j/josephrb/ensemble-final-smoke-p-20261211 ;;
   *) echo "STOP the kind must be one of submit|submit-p|p-only|smoke|smoke-p"; exit 2 ;;
 esac
-shopt -u xpg_echo nocasematch
 [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW, or it is a symbolic link"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 RC=0
@@ -27,6 +27,7 @@ fail() { echo "FETCH-ERROR $*"; RC=3; }
 ids=
 for k in main repeat; do
   id=$(cat "$PW/$k.jobid" 2>/dev/null)
+  [ -e "$PW/$k.jobid" ] && { n=$(LC_ALL=C tr -d '0-9\n' < "$PW/$k.jobid" | wc -c; exit "${PIPESTATUS[0]}") && [ "${n// /}" = 0 ] || { fail "$k.jobid holds a byte that is not a digit or a newline, or cannot be read"; id=; }; }
   if [[ $id =~ ^[0-9]+$ ]]; then ids=${ids:+$ids,}$id; echo "$k job $id"; else echo "$k job: none recorded (partial submit)"; fi
 done
 if [ -n "$ids" ]; then
@@ -36,7 +37,7 @@ fi
 # ASCII controls only, in any login locale: the C locale's [[:cntrl:]], and %q escapes every byte above 0x7e
 badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]]*) fail "a name has a control character: $(printf %q "$1")"; return 0 ;; esac; return 1; }
 # a TAIL ends on a newline, so the next header starts a line (the last byte through od: $( ) drops a NUL)
-tailf() { local lb; tail -n "$1" "$2" || { echo; fail "tail $2"; }; lb=$(tail -c 1 "$2" | od -An -tx1; exit "${PIPESTATUS[0]}") || { fail "tail -c 1 $2"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }
+tailf() { local lb; tail -n "$1" "$2" || { echo; fail "tail $2"; }; lb=$(tail -c 1 "$2" | od -An -tx1; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ]) || { echo; fail "tail -c 1 $2 | od"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }
 PWP=$(cd -P -- "$PW" && pwd -P) || fail "cannot resolve $PW"
 # one FILE section; a name, digest or size it cannot print faithfully is a FETCH-ERROR and no section is printed.
 # Its path holds no symbolic link below PW, so it is the regular file find lists in the MANIFEST.
@@ -60,8 +61,9 @@ for pass in main repeat; do
   for d in "$PW/$pass"/*/; do
     a=${d%/}; a=${a##*/}
     badname "$a" && continue
-    case "$a" in logs|logs-table|table) continue ;; esac
+    [ "$a" = table ] && continue
     [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }
+    case "$a" in logs|logs-table|table) continue ;; esac
     for f in run.json STOP.json ensemble_data.done SHA256SUMS; do { [ -f "$d$f" ] || [ -L "$d$f" ]; } && show "$d$f"; done
     for u in ensemble-union product product/ensemble-union; do
       [ -L "$d$u" ] || { [ -e "$d$u" ] && [ ! -d "$d$u" ]; } && fail "$pass/$a/$u is a link or not a directory"

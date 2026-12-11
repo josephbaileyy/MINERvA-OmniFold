@@ -510,11 +510,19 @@ def fetch_src():
     # and a wrapper that dies leaves neither; the roster-aware laptop gates read the verdicts. The HIGH read (rev 2)
     # added: PW itself a link (find does not descend it: an empty MANIFEST), a TAIL ending in NUL ($( ) drops a NUL,
     # so the old last-byte test missed it), a failed `tail -c 1`, a dangling link at a FILE candidate (skipped by -f),
-    # a linked reserved directory (table/) misreported, and the login's xpg_echo / nocasematch options.
+    # a linked reserved directory (table/) misreported, and the login's xpg_echo / nocasematch options. The gap-closure
+    # read (rev 3) added: od's status, a failed probe's error on its own line, a linked logs/ or logs-table/ (its
+    # TAILs come from outside PW: only table/ may be a link), the kind matched before the option reset, and a NUL
+    # in a .jobid file ($( ) drops it, so 1<NUL>2 read as job 12).
     return subst(src, [
-        ('[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }\n',
+        ('[ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }\n',
          "shopt -u xpg_echo nocasematch\n"
+         '[ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }\n', 1),
+        ('[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }\n',
          '[ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW, or it is a symbolic link"; exit 2; }\n', 1),
+        ('  id=$(cat "$PW/$k.jobid" 2>/dev/null)\n',
+         '  id=$(cat "$PW/$k.jobid" 2>/dev/null)\n'
+         '  [ -e "$PW/$k.jobid" ] && { n=$(LC_ALL=C tr -d \'0-9\\n\' < "$PW/$k.jobid" | wc -c; exit "${PIPESTATUS[0]}") && [ "${n// /}" = 0 ] || { fail "$k.jobid holds a byte that is not a digit or a newline, or cannot be read"; id=; }; }\n', 1),
         ("# before making its directory has only that). Not under set -u.",
          "# before making its directory has only that). Not under set -u. Fail-closed (tier3's F4): a digest or size that\n"
          "# cannot be measured, a name with an ASCII control character, a link or non-directory where a pass,\n"
@@ -524,7 +532,7 @@ def fetch_src():
          "# ASCII controls only, in any login locale: the C locale's [[:cntrl:]], and %q escapes every byte above 0x7e\n"
          'badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]]*) fail "a name has a control character: $(printf %q "$1")"; return 0 ;; esac; return 1; }\n'
          "# a TAIL ends on a newline, so the next header starts a line (the last byte through od: $( ) drops a NUL)\n"
-         'tailf() { local lb; tail -n "$1" "$2" || { echo; fail "tail $2"; }; lb=$(tail -c 1 "$2" | od -An -tx1; exit "${PIPESTATUS[0]}") || { fail "tail -c 1 $2"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }\n'
+         'tailf() { local lb; tail -n "$1" "$2" || { echo; fail "tail $2"; }; lb=$(tail -c 1 "$2" | od -An -tx1; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ]) || { echo; fail "tail -c 1 $2 | od"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }\n'
          'PWP=$(cd -P -- "$PW" && pwd -P) || fail "cannot resolve $PW"\n'
          "# one FILE section; a name, digest or size it cannot print faithfully is a FETCH-ERROR and no section is printed.\n"
          "# Its path holds no symbolic link below PW, so it is the regular file find lists in the MANIFEST.\n"
@@ -546,8 +554,9 @@ def fetch_src():
          "    a=${d%/}; a=${a##*/}\n"
          '    badname "$a" && continue\n', 1),
         ('    case "$a" in logs|logs-table|table) continue ;; esac\n',
-         '    case "$a" in logs|logs-table|table) continue ;; esac\n'
-         '    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }\n', 1),
+         '    [ "$a" = table ] && continue\n'
+         '    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }\n'
+         '    case "$a" in logs|logs-table|table) continue ;; esac\n', 1),
         ('    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done\n',
          "    for u in ensemble-union product product/ensemble-union; do\n"
          '      [ -L "$d$u" ] || { [ -e "$d$u" ] && [ ! -d "$d$u" ]; } && fail "$pass/$a/$u is a link or not a directory"\n'

@@ -390,7 +390,9 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
     with rc 0.
   - A FILE section's path holds a symbolic link below PW. Its header, body and MANIFEST row must name one regular
     file. An attempt directory that is a link is reported, not walked.
-  - A `tail` fails.
+  - A `tail` fails, or the last-byte probe (`tail -c 1 | od`) fails; its error starts a line.
+  - A `.jobid` file holds a byte other than a digit or a newline (`$( )` drops a NUL, so `1<NUL>2` read as job 12).
+  - `logs/` or `logs-table/` is a symbolic link (its TAILs would come from outside PW). Only `table/` may be one.
 - **A TAIL ends on a newline.** A log whose last line has no newline no longer runs into the next header. A log
   that ends on one gets nothing added.
 - **TAILED matches whole names.** Entries are newline-delimited, and no name reaching TAILED holds a control
@@ -405,7 +407,7 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
   roster-aware laptop gates judge verdicts.
 - **Regenerated.** `fetch_f.sh` and `connect_f.sh` (its `SF_SHA`). `login_f.sh` is unchanged: it binds no fetch
   file. No bound blob moved.
-- **Tests (`FetchFailClosed`, 20).**
+- **Tests (`FetchFailClosed`, 25).**
   - The real bash runs the generated fetch on a local PW, behind wrappers for `sha256sum`, `stat`, `find`, `sort`
     and `sacct`. Each wrapper takes only the argv form the fetch uses (anything else exits 99). It fails on demand,
     including a tool that prints a valid-looking value and then exits non-zero. Otherwise it runs the real GNU tool
@@ -426,9 +428,9 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
   - The new fetch prints no FETCH-ERROR. It prints the same FILE sections with the same digests, and the same
     MANIFEST paths.
   - A mutant that restores the first build's nested-RUN/STOP rule is killed by this test.
-- **Mutants (32 new, 117 in all).** Each reverts one fail-closed line, and its named test kills it. One guard has no
-  mutant: the missing-rc-record check, since only a killed process substitution can lose the last record, and the
-  script has no test hook that could suppress it. <!-- absence-ok: a statement about this script's own test hooks, not a claim that a result does not exist -->
+- **Mutants (38 new, 123 in all).** Each reverts one fail-closed line, and its named test kills it. The
+  missing-rc-record check has one too: the `sort` wrapper can kill its parent shell, the process substitution, before
+  the rc record is written.
 
 ### The delta read (codex-school2, gpt-6.2-sol, medium; codex-school was out of credits): NO-GO; what changed
 
@@ -459,6 +461,25 @@ The report is in `read-f4-delta2/`. Dispositions:
 | 8 | `xpg_echo` / `nocasematch` from the login break headers and TAILED membership | **fixed**: the fetch turns both off first (`shopt -u xpg_echo nocasematch`); the test turns them on through `BASH_ENV`, which a non-interactive `bash -s` reads in 3.2 and 5.x |
 | 9 | test gaps: a linked pass (only the `-L` arm), a linked PW, a NUL-ended TAIL, a failing `tail -c 1` | **fixed**: five new tests and eight new mutants (each revert above). The missing-rc-record case has no mutant (see Mutants). |
 
+### The gap-closure read (codex-school2, gpt-6.2-sol, medium, at `8386cae5`): NO-GO; what changed (rev 4)
+
+The report is in `read-f4-delta3/`. It found three new defects in rev 3, and it judged five of read 2's nine OPEN.
+
+| finding | disposition |
+|---|---|
+| NEW BLOCKER: `od`'s status is discarded (only `tail -c 1`'s was read) | **fixed**: both statuses of the probe pipeline are checked; an `od` wrapper fails on demand |
+| NEW MAJOR: a failed probe after a TAIL without a final newline joins the FETCH-ERROR to its last line | **fixed**: the probe's error is preceded by a newline, as a failed `tail -n` already was |
+| NEW MAJOR: rev 3's order lets a linked `logs-table/` (or `logs/`) supply TAILs from outside PW with rc 0 | **fixed**: only `table/` is skipped before the link check; `logs/` and `logs-table/` are reported as links |
+| read 2 #1 (failed probe on an unterminated TAIL) | **fixed**, as the second row |
+| read 2 #4 (an auxiliary `main/notes/product` regular file gives rc 3) | **not changed**: in the three committed fetch receipts (pilot-c's submit fetch, and final-members' `fetch-20261211T073740Z` and `fetch-20261211T094714Z`), every directory in a pass is an attempt, `logs/`, `logs-table/` or `table/`. A stray directory gives a false FETCH-ERROR, which fails on the safe side: the fetch is re-read, never passed. |
+| read 2 #6 (TAIL text forging a FILE header) | **known limitation; the director's decision**, as in the rev 3 table |
+| read 2 #7 (a NUL in a `.jobid` file) | **fixed** rather than disposed: the raw bytes are checked before use (`tr -d '0-9\n' \| wc -c`, both statuses read) |
+| read 2 #8 (a test of the `main/A` vs `logs/a.err` TAIL membership case) | **partly fixed**: the option reset now comes first, before the kind is matched (`SMOKE-P` under `nocasematch` is a STOP; tested). The membership case cannot be planted portably: on a case-insensitive file system (macOS) `logs/A.err` and `logs/a.err` are one file. The same one-line reset covers both cases, and the `TABLE` case kills the nocasematch mutant. |
+| read 2 #9 (a test of a lost rc record) | **fixed**: the `sort` wrapper kills the process substitution before its rc record; test and mutant. The order-test point (a format revert can fail at a wrapper first) is not changed: such a revert still fails the test. |
+
+The real-layout test (`FetchRealPLayout`) now plants the receipt's two `.jobid` files with the job ids the receipt
+prints. They re-hash to the receipt's MANIFEST rows (asserted). A placeholder there would now be a FETCH-ERROR.
+
 ## Commands (laptop, from this directory, on the director's GO for the launcher's sha and the mode)
 
     ./connect_f.sh <sha256 of connect_f.sh> <cov2d window token> smoke <M> [--check-only]
@@ -471,7 +492,7 @@ The report is in `read-f4-delta2/`. Dispositions:
 
 ## Open
 
-- #2046: the gap-closure read of rev 3 (ops-director's policy: MEDIUM; a new defect sends the next read back to HIGH).
+- #2046: the read of rev 4 is HIGH (ops-director's policy: the gap-closure read found new defects).
 
 - Delta read 2 (codex-school, gpt-6.2-sol, high) over the smoke-gate ruling and the delta-read-1 fixes.
 - C-COMPLETE on this job's roster, and the class validation it feeds: the reference-free leg (§6) is not part of this

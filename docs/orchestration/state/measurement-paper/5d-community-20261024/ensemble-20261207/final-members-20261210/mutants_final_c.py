@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 79
+EXPECTED_TESTS = 84
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 SC = "check_smoke_receipt_f.py"
@@ -221,8 +221,8 @@ MUTATIONS = [
      'true ||',
      'FetchFailClosed.test_a_symbolic_link_on_a_file_sections_path'),
     ('a linked attempt directory is walked', "gen",
-     '         \'    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }\\n\', 1),',
-     "         '', 1),",
+     '         \'    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }\\n\'\n',
+     '',
      'FetchFailClosed.test_a_symbolic_link_on_a_file_sections_path'),
     ('a FILE header prints a control character', "gen",
      '         \'  badname "$1" && return\\n\'\n',
@@ -314,8 +314,8 @@ MUTATIONS = [
      '[ -z "$(tail -c 1 "$2")" ]',
      'FetchFailClosed.test_a_tail_ending_in_nul_and_a_failed_last_byte_probe'),
     ("a failed tail -c 1 is not reported", "gen",
-     'exit "${PIPESTATUS[0]}") || { fail "tail -c 1 $2"; return; };',
-     'exit 0);',
+     '[ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ]) ||',
+     '[ "${s[1]}" = 0 ]) ||',
      'FetchFailClosed.test_a_tail_ending_in_nul_and_a_failed_last_byte_probe'),
     ('a dangling link at a FILE candidate is skipped', "gen",
      '\'  { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"\\n\', 1),',
@@ -325,12 +325,41 @@ MUTATIONS = [
      '\'  [ -L "$PW/$pass" ] || {',
      "'  false || {",
      'FetchFailClosed.test_a_linked_pass_and_a_dangling_file_candidate'),
-    ('the link check runs before the reserved-name skip', "gen",
-     '         \'    case "$a" in logs|logs-table|table) continue ;; esac\\n\'\n'
-     '         \'    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }\\n\', 1),',
+    ('a linked table/ is a false FETCH-ERROR', "gen",
+     '         \'    [ "$a" = table ] && continue\\n\'\n',
+     '',
+     'FetchFailClosed.test_a_linked_reserved_directory_is_not_an_attempt'),
+    # the gap-closure read (rev 3), 2026-12-11: each rev 4 fix, reverted
+    ('a linked logs-table/ is skipped, not reported', "gen",
      '         \'    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }\\n\'\n'
      '         \'    case "$a" in logs|logs-table|table) continue ;; esac\\n\', 1),',
-     'FetchFailClosed.test_a_linked_reserved_directory_is_not_an_attempt'),
+     '         \'    case "$a" in logs|logs-table|table) continue ;; esac\\n\'\n'
+     '         \'    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }\\n\', 1),',
+     'FetchFailClosed.test_a_linked_log_directory_is_reported'),
+    ("od's status is not checked", "gen",
+     '[ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ]) ||',
+     '[ "${s[0]}" = 0 ]) ||',
+     'FetchFailClosed.test_a_failed_od_is_reported'),
+    ("a failed probe's error joins the TAIL's last line", "gen",
+     '|| { echo; fail "tail -c 1 $2 | od"; return; };',
+     '|| { fail "tail -c 1 $2 | od"; return; };',
+     'FetchFailClosed.test_a_failed_probe_after_an_unterminated_tail_starts_a_line'),
+    ("the kind is matched before the option reset", "gen",
+     '         "shopt -u xpg_echo nocasematch\\n"\n'
+     '         \'[ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }\\n\', 1),\n'
+     '        (\'[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }\\n\',\n',
+     '         \'[ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }\\n\', 1),\n'
+     '        (\'[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }\\n\',\n'
+     '         "shopt -u xpg_echo nocasematch\\n"\n',
+     'FetchFailClosed.test_echo_and_case_ignore_the_login_options'),
+    ('a jobid with a NUL names another job', "gen",
+     '\'  [ -e "$PW/$k.jobid" ] && {',
+     "'  false && {",
+     'FetchFailClosed.test_a_jobid_with_a_nul_names_no_job'),
+    ('a lost rc record is not reported', "gen",
+     '\'[ -n "$seen" ] || fail',
+     "'true || fail",
+     'FetchFailClosed.test_a_lost_rc_record_is_reported'),
 ]
 
 
