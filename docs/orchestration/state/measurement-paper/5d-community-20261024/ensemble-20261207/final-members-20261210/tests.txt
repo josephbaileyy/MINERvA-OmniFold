@@ -1,10 +1,19 @@
-# HEAD 6c7cbd98b7b6d9ca595a73a7bf53d07555eb23be, clean tree
+# HEAD 3993450b12c2108c0ae4b3adb0ce99fcd7ed7d42, clean tree
 test_bash_parses (__main__.DerivedDiffs.test_bash_parses) ... ok
 test_bound_rows_are_the_files (__main__.DerivedDiffs.test_bound_rows_are_the_files) ... ok
 test_fetch_and_login_know_every_mode (__main__.DerivedDiffs.test_fetch_and_login_know_every_mode) ... ok
 test_launcher_pins_the_login_and_fetch (__main__.DerivedDiffs.test_launcher_pins_the_login_and_fetch) ... ok
 test_node_code_is_pilot_cs (__main__.DerivedDiffs.test_node_code_is_pilot_cs) ... ok
 test_only_allowlisted_lines_differ (__main__.DerivedDiffs.test_only_allowlisted_lines_differ) ... ok
+test_a_clean_pw_passes_and_its_manifest_is_the_walk (__main__.FetchFailClosed.test_a_clean_pw_passes_and_its_manifest_is_the_walk) ... ok
+test_a_control_character_in_a_name_is_escaped_never_printed (__main__.FetchFailClosed.test_a_control_character_in_a_name_is_escaped_never_printed) ... ok
+test_a_digest_that_cannot_be_measured (__main__.FetchFailClosed.test_a_digest_that_cannot_be_measured) ... ok
+test_a_failed_find_or_sort (__main__.FetchFailClosed.test_a_failed_find_or_sort) ... ok
+test_a_file_where_a_directory_is_expected (__main__.FetchFailClosed.test_a_file_where_a_directory_is_expected) ... ok
+test_a_find_record_without_a_size (__main__.FetchFailClosed.test_a_find_record_without_a_size) ... ok
+test_a_missing_pass_is_not_an_attempt (__main__.FetchFailClosed.test_a_missing_pass_is_not_an_attempt) ... ok
+test_a_size_that_cannot_be_measured (__main__.FetchFailClosed.test_a_size_that_cannot_be_measured) ... ok
+test_an_attempt_with_neither_run_nor_stop (__main__.FetchFailClosed.test_an_attempt_with_neither_run_nor_stop) ... ok
 test_an_err_without_an_attempt_directory_is_tailed_once (__main__.FetchTails.test_an_err_without_an_attempt_directory_is_tailed_once) ... ok
 test_the_new_tails_parse_in_a_smoke_receipt (__main__.FetchTails.test_the_new_tails_parse_in_a_smoke_receipt)
 The smoke gate's parser (check_smoke_receipt_f.py) accepts a receipt carrying these TAIL sections, as the ... ok
@@ -75,11 +84,12 @@ test_the_receipt_must_be_the_cited_blob_of_head (__main__.SmokeGate.test_the_rec
 test_submit_p_after_submit_refuses (__main__.SubmitPAfterSubmit.test_submit_p_after_submit_refuses) ... ok
 
 ----------------------------------------------------------------------
-Ran 58 tests in 34.542s
+Ran 67 tests in 52.386s
 
 OK
 input roots: 1 ensemble_data entries carry the 5 stage roots; 2 named paths inside
 REFUSED: input roots: pilot-members.json: the table step: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods']
 input roots: 3 ensemble_data entries carry the 5 stage roots; 8 named paths inside
-REFUSED: m7g: read /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpq4tgsjfk/root/gone.json: not a regular file (missing, a directory, or a dangling link)
+REFUSED: m7g: read /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/lrsr/tmpm8wv_azw/root/gone.json: not a regular file (missing, a directory, or a dangling link)
 presubmit: REFUSED (1 tables, roster m7g)
+rc=0
