@@ -1,0 +1,40 @@
+start=2026-12-11T14:30:21Z host=omnifold-hub sha=c9b2a6fd12218308b81431ff1c1ff3f44c4067a8
+HOST bash=5.2.15(1)-release awk=GNU Awk 5.2.1, API 3.2, PMA Avon 8-g1, (GNU MPFR 4.2.0, GNU MP 6.2.1) kit_head=c9b2a6fd12218308b81431ff1c1ff3f44c4067a8 dirty=0
+fetch rc=0
+copy rc=0
+HEADS advertised=238 sha256=797c447f801cebfccd8d392444f995c7d14e0fcd2b42113cad7f6c17aecfe661 (one snapshot for every case)
+SUMMARY copy-20261209 sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8
+CASE list               MET  expect COMPLETE             got COMPLETE             13.6s
+CASE copy               MET  expect COMPLETE             got COMPLETE             13.1s
+CASE hpss               MET  expect COMPLETE             got COMPLETE             13.8s
+CASE plant-bound-blob   MET  expect FAIL@L104            got FAIL@L104            13.5s
+CASE plant-wrong-list-sha MET  expect FAIL@L61             got FAIL@L61             0.0s
+CASE plant-bad-class    MET  expect FAIL@L44             got FAIL@L44             0.0s
+CASE plant-no-class-row MET  expect FAIL@L105            got FAIL@L105            14.0s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             15.6s
+CASE plant-bad-mode     MET  expect FAIL@L41             got FAIL@L41             0.0s
+CASE plant-copy-argc    MET  expect FAIL@L39             got FAIL@L39             0.0s
+CASE plant-hpss-argc    MET  expect FAIL@L40             got FAIL@L40             0.0s
+CASE plant-list-argc    MET  expect FAIL@L38             got FAIL@L38             0.0s
+ALL-CASES PASS
+fetch rc=0
+verify rc=0
+HEADS advertised=239 sha256=71547b268984f7a045c9dedccc8fc4118e6a7e007d2f39e49a7fdbf3a5db27d2 (one snapshot for every case)
+SUMMARY verify-arrays-20261211 sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8
+CASE verify             MET  expect COMPLETE             got COMPLETE             12.6s
+CASE second-reader      MET  expect COMPLETE             got COMPLETE             12.1s
+CASE locked-pw          MET  expect COMPLETE             got COMPLETE             11.8s
+CASE plant-slurm-env    MET  expect FAIL@L99             got FAIL@L99             0.0s
+CASE plant-debug-pw     MET  expect FAIL@L104            got FAIL@L104            0.0s
+CASE plant-unended      MET  expect FAIL@L153            got FAIL@L153            0.2s
+CASE plant-unsupported-class MET  expect FAIL@L94             got FAIL@L94             0.0s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             11.5s
+CASE plant-bad-usage    MET  expect FAIL@L85             got FAIL@L85             0.0s
+CASE plant-record-not-held MET  expect FAIL@L310            got FAIL@L310            10.6s
+CASE plant-sbatch-cluster-routed MET  expect FAIL@L320            got FAIL@L320            10.6s
+CASE plant-sbatch-not-an-id MET  expect FAIL@L322            got FAIL@L322            10.6s
+ALL-CASES PASS
+- copy-20261209: C COVERED=15, C COVERED-NEG=1, S COVERED=28
+- verify-arrays-20261211: C COVERED=15, S COVERED=47, S COVERED-NEG=4
+end=2026-12-11T14:33:58Z secs=217 rc=0
+rc=0

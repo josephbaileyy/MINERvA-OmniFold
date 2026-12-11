@@ -35,14 +35,14 @@ bash sources it as well, before the job script's first line, where the script ca
 | K8 | Several login nodes | login04, login16, login38 on 12-11 | the `host=` lines of the OUTs above |
 | K9 | GNU userland | `sha256sum`, `stat -c`, `timeout`, and bash >= 4 (`${x,,}`, `compgen -e`) | `login_verify.sh` uses all of them and ran to `SUBMITTED` (K3's OUT) |
 | K10 | PYL's python (compute jobs; the same env on login is assumed, not shown) | 3.11.14, conda-forge, `/global/homes/j/josephrb/.conda/envs/root_6_28` | `docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/D_N.jsonl` (`interpreter`); `E/arrays-a-run-20261211/fetch-20261211T051000Z/s.out` preflight `"python": "3.11.14"` |
-| K11 | `awk` numeric output on the `lfs quota` line | integers printed exactly (GNU-awk-like): the quota gate passed | `E/ll5d-pilot-part-run-20261211/smoke-20261211T044307Z/s.out:7-10` (login16 ran on past the quota block); on the VM, mawk prints the same value as `2.53036e+09` and every positive case FAILs at the quota parse (VM run `l06-replay-run1`). The kit therefore REFUSES a non-GNU `awk` on `--tool-path`: GNU awk numeric formatting is a host-toolchain requirement |
+| K11 | `awk` numeric output on the `lfs quota` line | integers printed exactly (GNU-awk-like): the quota gate passed | `E/ll5d-pilot-part-run-20261211/smoke-20261211T044307Z/s.out:7-10` (login16 ran on past the quota block); on the VM, mawk prints the same value as `2.53036e+09` and every positive case FAILs at the quota parse (VM run `l06-replay-run1`). The kit therefore REFUSES a non-GNU `awk` on `--tool-path`: GNU awk numeric formatting is a host-toolchain requirement. Since 14:18:09Z the VM's default awk is GNU Awk 5.2.1, and the 4 specs pass there (`receipts/vm-run2.txt`, `vm-run3.txt`) |
 
 ## UNKNOWN (one line in the next windowed login would settle it)
 
 | # | What | Why it matters to a login gate | Kit behaviour today |
 |---|---|---|---|
 | U1 | `BASH_ENV` and `ENV` at login (an Lmod site often exports `BASH_ENV`) | It is sourced by the login's own bash and, via `--export=ALL`, by every job's bash | not set in the stub; `plant-bash-env` shows it would pass through every login |
-| U2 | `PATH` order: which `git`, `python3`, `awk` and `sort` (awk numeric output is known: K11; its path and version are not) | The logins use bare `git`, `awk`, `sort`, `sha256sum` | the host's tools (VM: mawk; laptop kit: conda-forge gawk) |
+| U2 | `PATH` order: which `git`, `python3`, `awk` and `sort` (awk numeric output is known: K11; its path and version are not) | The logins use bare `git`, `awk`, `sort`, `sha256sum` | the host's tools (VM: GNU Awk 5.2.1 since 2026-12-11 14:18:09Z, mawk before; laptop kit: conda-forge gawk) |
 | U3 | Conda state at login: `CONDA_SHLVL`, `CONDA_PREFIX`, whether `~/.bashrc` runs `conda init` | It changes `PATH` and `python3`; the logins use an absolute PYL, so only bare tools are exposed | unset |
 | U4 | Module state: `LOADEDMODULES`, `MODULEPATH`, `LMOD_*` | It changes `PATH` and `LD_LIBRARY_PATH` | unset |
 | U5 | `LD_LIBRARY_PATH`, `LD_PRELOAD` (pymon may preload) | They reach every python the login starts (not cleared by `-I`) | unset; watched at every stub call |

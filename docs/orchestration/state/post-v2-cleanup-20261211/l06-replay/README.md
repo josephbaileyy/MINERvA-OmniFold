@@ -23,8 +23,9 @@ shell stubs are generated at run time into a temporary directory.
 
 You need bash >= 4, GNU coreutils and GNU awk (L05 K11: NERSC's awk prints the quota integers exactly; mawk prints
 `2.53036e+09` and every positive case then fails at the quota parse). The kit REFUSES (exit 2) bash < 4, so the
-laptop's `/bin/bash` 3.2, and any non-GNU awk on `--tool-path`, so the VM (mawk, no gawk) as it stands. The supported
-host is the laptop with conda-forge `bash`, `coreutils` and `gawk`. From the repo root of a checkout, after
+laptop's `/bin/bash` 3.2, and any non-GNU awk on `--tool-path` (the VM ran mawk until 2026-12-11 14:18:09Z). Supported
+hosts: the hub VM (since its switch to GNU Awk 5.2.1: bash 5.2.15, GNU coreutils 9.1; `receipts/vm-run2.txt`,
+`receipts/vm-run3.txt`) and the laptop with conda-forge `bash`, `coreutils` and `gawk`. From the repo root of a checkout, after
 `git fetch origin` (the default `--refs-from advertised` serves the heads `git ls-remote` shows for the GitHub URL,
 one snapshot per `--all-cases` run recorded as `heads_served` (count, sha256), and
 refuses if one of them is not local; `--refs-from tracking` uses `refs/remotes/origin` offline):
@@ -39,7 +40,9 @@ python3 -I $K/coverage_table.py "$TMPDIR/rep" --uncovered
 ```
 
 The laptop needs `--bash`, `--tool-path` with conda-forge `bash`, `coreutils` and `gawk`, and a private `--tmp`
-(under `$(getconf DARWIN_USER_TEMP_DIR)`, short). The VM (`vm_campaign.sh`) becomes usable once it has gawk.
+(under `$(getconf DARWIN_USER_TEMP_DIR)`, short). On the VM use `vm_campaign.sh dry` then `run` at a pushed sha with
+`--bash /bin/bash --tool-path /usr/bin:/bin --tmp "$TMPDIR"`, and `git fetch -q origin` before each `--all-cases`
+(a push between packages otherwise refuses the next one: that is the fail-closed heads check).
 
 ## What a replay does
 
@@ -96,7 +99,7 @@ These limits are stated in every report header and in COVERAGE.md:
   answers copied from committed OUTs, which makes those gates S, not C.
 - What the L gates check inside the call: the preflights and the tape fetches. `preflight-real` cases run them for
   real on an empty root, to show how far they get.
-- Slurm's grant (the emulator only reflects the request) and NERSC's userland: gawk versus the VM's mawk, the PATH,
+- Slurm's grant (the emulator only reflects the request) and NERSC's userland: the PATH,
   modules (L05 U2 and U4).
 - The env unknowns of L05, which are not in the stub.
 

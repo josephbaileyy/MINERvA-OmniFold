@@ -1,0 +1,50 @@
+start=2026-12-11T14:21:12Z host=omnifold-hub sha=c9b2a6fd12218308b81431ff1c1ff3f44c4067a8
+HOST bash=5.2.15(1)-release awk=GNU Awk 5.2.1, API 3.2, PMA Avon 8-g1, (GNU MPFR 4.2.0, GNU MP 6.2.1) | /usr/bin/awk
+HOST coreutils=sha256sum (GNU coreutils) 9.1 | stat=stat (GNU coreutils) 9.1 | timeout=timeout (GNU coreutils) 9.1
+HOST python=/home/agent/venv-parity/bin/python3 Python 3.12.16 git=git version 2.39.5
+HOST kit_head=c9b2a6fd12218308b81431ff1c1ff3f44c4067a8 dirty=0
+fetch rc=0
+Ran 31 tests in 12.736s
+
+OK
+
+toy rc=0
+refree rc=0
+HEADS advertised=238 sha256=24af0ae3bc35c80608779833ba1827bcbc9be42b613bb0462ae864218914e183 (one snapshot for every case)
+SUMMARY refree-leg-20261210 sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8
+CASE smoke              MET  expect COMPLETE             got COMPLETE             17.2s
+CASE submit             MET  expect COMPLETE             got COMPLETE             12.9s
+CASE preflight-real     MET  expect STOPPED-LIVE@L145    got STOPPED-LIVE@L145    11.7s
+CASE plant-bound-blob   MET  expect FAIL@L126            got FAIL@L126            10.7s
+CASE plant-queue        MET  expect FAIL@L59             got FAIL@L59             0.1s
+CASE plant-pw-exists    MET  expect FAIL@L55             got FAIL@L55             0.0s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             12.3s
+CASE plant-bad-mode     MET  expect FAIL@L49             got FAIL@L49             0.0s
+ALL-CASES PASS
+ll5d-part rc=0
+HEADS advertised=238 sha256=24af0ae3bc35c80608779833ba1827bcbc9be42b613bb0462ae864218914e183 (one snapshot for every case)
+SUMMARY ll5d-pilot-part-20261210 sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8
+CASE smoke              MET  expect FAIL@L172            got FAIL@L172            32.4s
+CASE submit             MET  expect FAIL@L172            got FAIL@L172            33.5s
+CASE skip-known-red-L172 MET  expect COMPLETE             got COMPLETE             88.3s
+CASE skip-known-red-L172-submit MET  expect COMPLETE             got COMPLETE             57.3s
+CASE preflight-real     MET  expect STOPPED-LIVE@L188    got STOPPED-LIVE@L188    45.0s
+CASE plant-bound-blob   MET  expect FAIL@L153            got FAIL@L153            11.4s
+CASE plant-table-drift  MET  expect FAIL@L153            got FAIL@L153            11.4s
+CASE plant-queue        MET  expect FAIL@L60             got FAIL@L60             0.1s
+CASE plant-sealed-exists MET  expect FAIL@L55             got FAIL@L55             0.0s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             43.4s
+CASE plant-bad-mode     MET  expect FAIL@L47             got FAIL@L47             0.0s
+ALL-CASES PASS
+copy rc=2
+ALL-CASES REFUSED 1 advertised heads are not in the local objects (git fetch origin first): f22e5aaa8bf9c9197167d1a40327bacd9ee5d04b
+verify rc=2
+ALL-CASES REFUSED 1 advertised heads are not in the local objects (git fetch origin first): f22e5aaa8bf9c9197167d1a40327bacd9ee5d04b
+- ll5d-pilot-part-20261210: C COVERED=17, C COVERED-NEG=1, C DIAG-ONLY=2, L LIVE=4, S COVERED=16, S DIAG-ONLY=9
+- refree-leg-20261210: C COVERED=14, C COVERED-NEG=1, L LIVE=2, S COVERED=23
+| package | gate | class | status | gate text | cases that ran it |
+| ll5d-pilot-part-20261210 | L47 | C | COVERED-NEG | `*) echo "STOP mode must be submit or smoke"; exit 2 ;;` | plant-bad-mode |
+| ll5d-pilot-part-20261210 | L195 | C | DIAG-ONLY | `cp "$W/$HPP/sbatch_part.sh" "$JOB" && chmod 0500 "$JOB" \|\| stop "copy the job script"` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L197 | C | DIAG-ONLY | `[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" \| cut -d' ' -f1)" = "$want" ] \|\|` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| refree-leg-20261210 | L49 | C | COVERED-NEG | `*) echo "STOP mode must be submit or smoke"; exit 2 ;;` | plant-bad-mode |
+end=2026-12-11T14:29:00Z secs=468 rc=1

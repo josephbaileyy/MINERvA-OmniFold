@@ -9,7 +9,11 @@ the committed bytes and the GO's arguments clear the gate on stubbed live state.
 - Kit at `ef8fb328af97970a51e6fb1e081ab48bd3c2f57a` (clean tree). The 4 packages replayed at M =
   `ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8` (origin/main at branch creation).
 - Host: laptop, conda-forge bash 5.3 + GNU coreutils + gawk, a private temp base, nice 19, BLAS threads 1. The
-  run took 13:49:07Z–14:00:00Z on 2026-12-11 (`receipts/meta.txt`). The VM is refused: mawk (L05 K11).
+  run took 13:49:07Z–14:00:00Z on 2026-12-11 (`receipts/meta.txt`).
+- VM replication at the same kit head c9b2a6fd (ef8fb328's kit code plus docs): `receipts/vm-run2.txt` (toy 31 OK;
+  refree 8/8, ll5d-pilot-part 11/11 MET; copy and verify REFUSED after a mid-run push) and `receipts/vm-run3.txt` (copy
+  12/12, verify 12/12 MET, with a fetch before each). The host is bash 5.2.15, GNU Awk 5.2.1 (the VM's default since
+  14:18:09Z) and GNU coreutils 9.1. Verdicts and coverage totals match the laptop's.
 - `--refs-from advertised`, after `git fetch origin`: one `ls-remote` snapshot per package run, served to every case
   (`HEADS advertised=238 sha256=…` in each `receipts/<pkg>.txt`; refree's differs from the other three because main
   moved between the two runs).
