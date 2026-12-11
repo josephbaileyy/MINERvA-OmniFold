@@ -1,15 +1,97 @@
-# test_refree_leg.py on a clean detached mirror at cf3c0c75d2f0815e54257fc965e3ca41e3cbf8a7 (miniconda python 3.12.2, nice 19, BLAS 1 thread)
-..................................................resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w
-resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/w.py
-resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/argv.json
-resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/inputs
-resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w
-resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/w.py
-resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/argv.json
-resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/inputs
-...................
+# test_refree_leg.py on a clean detached mirror at 3de0daf46edd117e03fcbe82c4eb70a6fc4d9986 (miniconda python 3.12.2, nice 19, BLAS 1 thread)
+...............................................................resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json
+resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs
+resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json
+resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs
+resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json
+resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs
+resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/w.py
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/w/argv.json
+resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-dmifq_vg/inputs
+..resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python312.zip -> /Users/josephbailey/miniconda3/lib/python312.zip
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12 -> /Users/josephbailey/miniconda3/lib/python3.12
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload -> /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload
+resolved environment: sys.path /Users/josephbailey/.local/lib/python3.12/site-packages -> /Users/josephbailey/.local/lib/python3.12/site-packages
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages
+resolved environment: sys.path /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src -> /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python312.zip -> /Users/josephbailey/miniconda3/lib/python312.zip
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12 -> /Users/josephbailey/miniconda3/lib/python3.12
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload -> /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload
+resolved environment: sys.path /Users/josephbailey/.local/lib/python3.12/site-packages -> /Users/josephbailey/.local/lib/python3.12/site-packages
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages
+resolved environment: sys.path /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src -> /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python312.zip -> /Users/josephbailey/miniconda3/lib/python312.zip
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12 -> /Users/josephbailey/miniconda3/lib/python3.12
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload -> /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload
+resolved environment: sys.path /Users/josephbailey/.local/lib/python3.12/site-packages -> /Users/josephbailey/.local/lib/python3.12/site-packages
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages
+resolved environment: sys.path /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src -> /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor
+resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/pp/pkg/ok.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/okfile
+resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/pp/pkg/ok.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/okfile
+resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/pp/pkg/ok.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/okfile
+resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/pp/linked -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/via
+resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/pp/pkg/ok.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/okfile
+resolved environment: PYTHONPATH link /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/via/loop -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-fl07fbnt/w/pp
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/2d-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/evw5d
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble -> /Users/josephbailey/local-research/wt-ens-refree-mirror/nd-unfolding/ensemble
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210 -> /Users/josephbailey/local-research/wt-ens-refree-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python312.zip -> /Users/josephbailey/miniconda3/lib/python312.zip
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12 -> /Users/josephbailey/miniconda3/lib/python3.12
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload -> /Users/josephbailey/miniconda3/lib/python3.12/lib-dynload
+resolved environment: sys.path /Users/josephbailey/.local/lib/python3.12/site-packages -> /Users/josephbailey/.local/lib/python3.12/site-packages
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages
+resolved environment: sys.path /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src -> /Users/josephbailey/Documents/School/selfstudy/bumphunt/hps_gp_v1/src
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/pyBumpHunter-0.4.3.dev8+ga05c083.d20250619-py3.12.egg
+resolved environment: sys.path /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor -> /Users/josephbailey/miniconda3/lib/python3.12/site-packages/setuptools/_vendor
+..................................
 ----------------------------------------------------------------------
-Ran 69 tests in 13.766s
+Ran 99 tests in 17.789s
 
 OK
 rc=0
