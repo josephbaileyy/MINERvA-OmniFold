@@ -1,0 +1,38 @@
+Read 11 of the reference-free pilot leg (the read of read 10's answer), at e8ce37a6 (fs4-readout, 2026-12-11)
+
+Reader: codex-school2, gpt-6.2-sol, reasoning HIGH, sandbox read-only, packet from git archive (report.txt;
+prompt.txt). HIGH because read 10 found new defects (ops-director's effort rule of 2026-12-11 05:4xZ). A first
+attempt on codex-school stopped with "Your workspace is out of credits", a real limit, so the read moved to
+codex-school2 under ops-director's critical-read order of 2026-12-11.
+Verdict: NOT READY. Blocking: startup git can read a file outside the checked launch tree through the account's
+git configuration. Closed: the $PW/bound.sha256 fence gap, the wrapper's .git/config.worktree, and UM. The static
+startup test is partly closed.
+
+Each line: finding, disposition, and what in this commit answers it.
+
+Startup git and account configuration [BLOCKING, NEW] a stable ~/.gitconfig include of a file under a fenced
+   directory is read by the job script's startup `git status` before the runner starts. The login's preflight
+   checks only the launch trees, and the receipt omits the included file.
+   ACCEPTED, FIXED. The job script defines bgit(), and every git call in it (the wrapper's rev-parse and status,
+   each producer's rev-parse and status) goes through it. bgit runs git in a subshell with every inherited GIT_*
+   variable unset, HOME and XDG_CONFIG_HOME set to an empty path, GIT_CONFIG_NOSYSTEM=1 and
+   GIT_CONFIG_GLOBAL=/dev/null. That is the environment of the wrapper's bounded_git() (ensemble_data.py:374-393),
+   so no system or account config is read, and only the clone's own .git/config, which the script already scans
+   for include, worktree and fsmonitor, applies.
+   Shell.test_the_job_script_follows_no_link_under_pw gets a hostile-account case: a ~/.gitconfig whose include
+   sets core.fsmonitor to a script that touches a MARK file, plus GIT_DIR pointing to another checkout, and system
+   config left on. The job script still reaches "wrapper head=<sha> porcelain=[]" and "producer <c> head=<c>", and
+   MARK is not created. A control run of plain `git status` under the same HOME creates MARK, so the case shows
+   that the setting bites. (core.bare in an include was tried first. The clone's local core.bare=false overrides
+   it, so it tested nothing. fsmonitor is observable and is not set locally.)
+   Mutants US (bgit redefined as plain git) and UT (the GIT_* unset loop removed).
+
+Static startup test [SHOULD, PARTLY CLOSED] a "$(cat "$PW/bound.sha256")" word inserted in the guard's for list
+   passed the test, and bash runs it before the first link check.
+   ACCEPTED, FIXED. Shell.test_the_job_script_lists_nothing_before_its_link_guard now pins the guard's for line
+   exactly, as well as the eight lines before it. Any word added to the list fails the test.
+
+$PW/bound.sha256 fence gap, wrapper .git/config.worktree, UM: CLOSED by the reader. No change.
+
+The reader's launch and cap-gate checks (six preflight combinations, the table pins, capgate --check, the
+   README's at-use citations, and the 105 mutant anchors) found no defect. No change.

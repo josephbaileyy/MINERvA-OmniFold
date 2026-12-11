@@ -1,0 +1,51 @@
+You are a second reader (read-only) of a small HPC launch package: "the reference-free pilot leg" of a physics
+ensemble campaign. Nothing in it has run. Your job is to find real defects before it is submitted to a GPU cluster.
+Do NOT edit any file. Read only inside this directory.
+
+Layout (all extracted from commit f16f6958, see HEAD.txt):
+- pkg/            the package under review (README.md first; then make_refree_leg.py, which GENERATES run_refree.py,
+                  sbatch_refree.sh, check_roots_refree.py, login_refree.sh, fetch_refree.sh, connect_refree.sh and
+                  tables/ rosters/ inputs/ by asserted substitutions on pilot-c's files; capgate.py; test_refree_leg.py;
+                  mutants_refree_leg.py)
+- diffs/          unified diffs: each generated file against its pilot-c source (the accepted, already-run launcher)
+- src/            the same commit's pilot-c package, the wrapper (nd-unfolding/ensemble/ensemble_data.py,
+                  ensemble_common.py) and the declaration ENSEMBLE-DECLARATION.md
+- context/        the same wrapper files, pilot-c's measured submit verdict (the cap gate's basis), and the
+                  declaration's §0.1 and §6 excerpts
+
+Rules the package must meet (quoted from the director and from cov2d, the owner of a protected-path list):
+- "every input path, with symlinks RESOLVED (realpath), must lie inside the declared roots and outside the protected
+  list. Refuse on any escape, and record the resolved paths in the receipt. Put a test and a mutant on it."
+- cov2d: "this is a path-list answer with no NERSC look. If your reader follows symlinks, have it refuse any link that
+  resolves outside --input-root".
+- "In-place reads must still be sha-pinned: the login re-hashes every 139 input against its pin before the submit, and
+  refuses on any mismatch. C-ANCHOR as a GATE is right."
+- Members (declaration §6): the U-A central data_b-_j- and one U-A set-A replica by C-BIND on definition 139, each with
+  its own lane's background dump; one member with no U-A reference (C-REPEAT + unchanged controls); on 135,
+  data_b51_j151.
+
+Please check, in this order, and for each say what you checked even if you found nothing:
+1. check_resolved (run_refree.py; generated from CHECK_RESOLVED in make_refree_leg.py): does it meet the rule for EVERY
+   file a member or a table step reads? Name any read it misses (for example a path the wrapper opens itself:
+   --definition data, --roster, --input-manifest, --validation records, the producer checkout, the table), any way a
+   link or a `..` escapes, and whether the time between the check and the use matters here.
+2. The generated files against pilot-c (diffs/): any behavioural change that the README or make_refree_leg.py does not
+   explain, or a pilot-c guard that the substitutions weakened or dropped.
+3. The members' commands (tables/refree-members.json, tables/attempts/*/argv.json, rosters/, inputs/) against the REAL
+   wrapper's parse_cli and its reproduction and reference-free checks (C-BIND, C-SAMECODE, C-INPUT, C-NOREF): would any
+   member be refused, or pass when it should not?
+4. The two kinematics tables (135 and 139): the main pass builds both, the repeat re-hashes them. Any way a member
+   reads the wrong definition's table, or a table changes unnoticed?
+5. capgate.py / capgate.json: the arithmetic, the parse of the verdict, and whether TL 0:45 (submit) and 0:30 (debug
+   smoke) are justified by it.
+6. test_refree_leg.py and mutants_refree_leg.py: a rule above with no test, or a test that would pass on a broken
+   implementation.
+
+Report format (plain text): one finding per block:
+  [BLOCKING|SHOULD|NIT] <file>:<line> — <the defect in one sentence>
+  Scenario: <concrete input/state -> wrong outcome>
+  Fix: <smallest change>
+BLOCKING means the smoke or submit would run wrong, refuse wrongly, or break a rule above. End with a line
+"VERDICT: <n> BLOCKING, <n> SHOULD, <n> NIT" and the model id you are.
+
+Already read: pkg/read-1/ holds a targeted read of check_resolved and its dispositions (C1-C7). Check that each FIX is right and each NOT CHANGED is justified, then cover everything else.

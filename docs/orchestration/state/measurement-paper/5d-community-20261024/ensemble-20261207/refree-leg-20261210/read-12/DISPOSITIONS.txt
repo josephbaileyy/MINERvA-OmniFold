@@ -1,0 +1,58 @@
+Read 12 of the reference-free pilot leg (the read of read 11's answer), at ee325c62 (fs4-readout, 2026-12-11)
+
+Reader: codex-school2, gpt-6.2-sol, reasoning HIGH, sandbox read-only, packet from git archive (report.txt;
+prompt.txt). HIGH because read 11 found a new defect.
+Verdict: NOT READY. Blocking:
+  - the clone's own git config can name an outside file;
+  - bash's inherited BASH_ENV;
+  - python's startup reads.
+Read 11's ~/.gitconfig include case is closed, and so is the static startup test. Should: US and UT shared one
+witness.
+
+The director's ruling (2026-12-11, after this read): the "toolchain class" is ACCEPTED under the same single-user
+condition as the race ruling. It covers reads of the INSTALLED environment by bash, python and git (interpreter,
+stdlib, site-packages and their .pth files, modulefiles), and BASH_ENV at the job's own startup, which the login
+checks before submit. The director judged fixes (1)-(3) below right. Findings inside the accepted classes (races,
+toolchain) are recorded here as ruled residuals, not new fixes.
+
+Each line: finding, disposition, and what in this commit answers it.
+
+(1) Local git config [BLOCKING, NEW] a clone template can leave a .git/config with core.excludesFile naming a file
+   under a protected directory; bounded `git status` still reads it.
+   ACCEPTED, FIXED. After the include/fsmonitor scan, the job script lists the wrapper's .git/config keys (bgit
+   config --file, which follows no include) and refuses any key outside an allowlist. The allowlist holds the
+   core.* format keys, remote.origin.url/fetch and branch.*.remote/merge. Those are the keys `git clone` and `git
+   worktree add` write, so the config can name no outside file (excludesFile, attributesFile, hooksPath and the
+   others). Producer worktrees share this config, and their config.worktree is already refused.
+   Shell.test_the_job_script_follows_no_link_under_pw adds core.excludesFile and stops before "wrapper head=".
+   The new Shell.test_a_fresh_clone_writes_only_allowed_config_keys runs a real `git clone` plus `git worktree
+   add` and checks that every key they write passes the script's own allowlist, so the real launch is not
+   refused. It also checks that core.excludesfile fails. Mutant UV.
+
+(2) BASH_ENV [BLOCKING, NEW] inherited through sbatch's default export; bash reads it before line 1.
+   RULED RESIDUAL (toolchain class: BASH_ENV at the job's own startup), with a pre-submit check. It cannot be
+   refused outright, because Lmod normally sets it. check_launch_fence now resolves BASH_ENV and ENV and refuses
+   one that lies on a protected path. It runs in the login's preflight, which runs before either sbatch, in the
+   environment sbatch exports, and again in each pass's runner. Both are recorded in the receipt ("resolved
+   environment:" lines and the RESOLVED map). Mutant UU.
+
+(3) Python startup [BLOCKING, NEW] the ROOT probe reads PYTHONPATH; a site-packages .pth / sitecustomize can open a
+   file before authorize_launch.
+   PARTLY FIXED; THE REST IS A RULED RESIDUAL. The probe now runs as `python3 -I`, so it reads no PYTHONPATH or user
+   site. ROOT comes from the activated conda env's site-packages (setup_salloc_env.sh:14), so -I does not hide it.
+   check_launch_fence also resolves PYTHONHOME, PYTHONUSERBASE, each PYTHONPATH entry (an empty entry is the
+   working directory) and every sys.path entry. It refuses one on a protected path and records each in the
+   receipt, at the login's preflight and in each pass before any member starts. Each member runs as `python -B`
+   without -I (pilot-c's launch, unchanged), so its PYTHONPATH is checked before it is used. What remains is the
+   installed env's site-packages and their .pth files, read at any python start: the toolchain class the director
+   ruled accepted. Runner.test_no_launch_directory_lies_on_or_contains_a_protected_path covers each variable, an
+   empty PYTHONPATH entry and a sys.path entry. The probe's -I is pinned in
+   Shell.test_a_fresh_clone_writes_only_allowed_config_keys. Mutants UU, UW, UX.
+
+US/UT witness [SHOULD] US could be killed by the GIT_DIR assertion alone.
+   ACCEPTED, FIXED. The hostile case is split in two. The account config alone (HOME with an included fsmonitor,
+   system config on) must not run the fsmonitor: US's witness, with its control. A GIT_DIR alone must not redirect
+   the script's git: UT's witness, with a control showing that plain git is redirected.
+
+Also in this commit: the job script's header said that only RUN, the <PW> link guard and comments differ from
+   pilot-c. It now also names the git checks, bounded git and the probe's -I.
