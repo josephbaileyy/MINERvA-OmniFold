@@ -1,4 +1,4 @@
-"""Tests of eav139_order3_build.py (laptop; no ROOT, no pscratch).
+"""Tests of eav139_order3_build.py and eav139_order3.sbatch (laptop; no ROOT, no pscratch).
 
     python3 -I -B test_eav139_order3_build.py
 
@@ -31,29 +31,36 @@ def load(name, path):
 
 
 B = load("eav139_order3_build_under_test", HERE / "eav139_order3_build.py")
+MI = load("make_inputs_order3_under_test", HERE / "make_inputs_order3.py")
 NEW = "/pscratch/sd/j/josephrb/eav139-order3-20261213"
-TREE = f"{NEW}/code/tree"
-
-
-def doc_with(tmp, n=3):
-    """A small inputs.json whose files exist under tmp, with their true digests."""
-    inputs, frozen = [], []
-    for i in range(n):
-        p = Path(tmp) / f"in{i}.bin"
-        p.write_bytes(f"input {i}\n".encode())
-        inputs.append({"role": f"r{i}", "path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()})
-    f = Path(tmp) / "frozen.bin"
-    f.write_bytes(b"frozen\n")
-    frozen.append({"path": str(f), "sha256": hashlib.sha256(f.read_bytes()).hexdigest()})
-    return {"schema": "eav139-order3-inputs/1", "inputs": inputs, "frozen": frozen}
+TREE = f"{NEW}/deploy"
+ORIGINAL_ROOTS = ("/pscratch/sd/j/josephrb/MINERvA-OmniFold", "/pscratch/sd/j/josephrb/s5p-20260926",
+                  "/pscratch/sd/j/josephrb/s5p-parallel-reproduction")
 
 
 def real_doc():
-    """The job's roles with placeholder digests (plan() reads paths and the A1 digest only)."""
-    roles = ["phi_t (recorded; copied, never rebuilt)", "phi_t record (copied)", "A1 (Tune v1 input)"]
-    return {"schema": "eav139-order3-inputs/1", "frozen": [],
-            "inputs": [{"role": r, "path": f"/pscratch/sd/j/josephrb/x/{i}", "sha256": f"{i:064x}"}
-                       for i, r in enumerate(roles)]}
+    """The generated inputs.json, built in memory from the committed records (no file is written)."""
+    return json.loads(MI.build()["inputs.json"])
+
+
+def doc_with(tmp, n=3):
+    """A small schema-2 inputs.json: n staged inputs under tmp, one in-place file, two C-NULL refs."""
+    inputs = []
+    for i in range(n):
+        p = Path(tmp) / "staged" / f"in{i}.bin"
+        p.parent.mkdir(exist_ok=True)
+        p.write_bytes(f"input {i}\n".encode())
+        inputs.append({"role": f"r{i}", "stage": "hpss", "at": f"staged/in{i}.bin",
+                       "sha256": hashlib.sha256(p.read_bytes()).hexdigest()})
+    q = Path(tmp) / "inplace.bin"
+    q.write_bytes(b"in place\n")
+    inputs.append({"role": "ip", "stage": "in-place", "at": str(q), "sha256": hashlib.sha256(q.read_bytes()).hexdigest()})
+    cnull = {}
+    for k in ("p1", "supp"):
+        c = Path(tmp) / "staged" / f"cnull_{k}.root"
+        c.write_bytes(k.encode())
+        cnull[k] = {"role": k, "stage": "hpss", "at": f"staged/cnull_{k}.root", "sha256": hashlib.sha256(c.read_bytes()).hexdigest()}
+    return {"schema": "eav139-order3-inputs/2", "inputs": inputs, "cnull": cnull}
 
 
 @contextlib.contextmanager
@@ -72,15 +79,60 @@ def real_modules():
             sys.modules.pop(m, None)
 
 
+def path_strings(obj):
+    if isinstance(obj, str):
+        return [obj] if obj.startswith("/") else []
+    if isinstance(obj, (list, tuple)):
+        return [p for x in obj for p in path_strings(x)]
+    return []
+
+
+class Inputs(unittest.TestCase):
+    def setUp(self):
+        self.doc = real_doc()
+
+    def test_every_job_read_is_staged_deployed_or_one_of_two_in_place(self):
+        stages = {}
+        for x in self.doc["inputs"]:
+            stages.setdefault(x["stage"], []).append(x)
+        self.assertEqual(sorted(stages), ["deploy", "hpss", "in-place", "scratch"])
+        self.assertEqual(sorted(x["role"] for x in stages["in-place"]), ["A1 (Tune v1 input)", "GiBUU flux (CVMFS)"])
+        self.assertEqual(len(stages["scratch"]), 8)
+        for x in stages["hpss"] + stages["scratch"]:
+            self.assertTrue(x["at"].startswith("staged/"), x)
+        for x in stages["deploy"]:
+            self.assertTrue(x["at"].startswith("deploy/"), x)
+
+    def test_the_tar_is_the_a9_archive(self):
+        self.assertEqual(self.doc["tar"]["hpss_path"],
+                         "/home/j/josephrb/mnv-eav139-a9-hpss-20261206/eav139-a9-raw-20261206d.tar")
+        text = MI.HPSS.read_text()
+        self.assertIn(f"(a) the read-back stream equals the put stream: {self.doc['tar']['sha256']}", text)
+
+    def test_the_stage_lists_cover_exactly_the_hpss_entries(self):
+        out = MI.build()
+        mem = out["stage-members.txt"].decode().splitlines()
+        every = self.doc["inputs"] + list(self.doc["cnull"].values())
+        self.assertEqual(mem, sorted(x["at"][len("staged/"):] for x in every if x["stage"] == "hpss"))
+        self.assertEqual(len(out["stage-hpss.sha256"].decode().splitlines()), len(mem))
+        self.assertEqual(len(out["stage-scratch.tsv"].decode().splitlines()), 8)
+
+    def test_every_reference_has_both_fallbacks(self):
+        for x in self.doc["inputs"]:
+            if x["stage"] == "scratch":
+                self.assertEqual(len(x["fallbacks"]), 2, x["role"])
+
+
 class Plan(unittest.TestCase):
     def setUp(self):
-        self.steps = B.plan(real_doc(), NEW, TREE)
+        self.doc = real_doc()
+        self.steps = B.plan(self.doc, NEW, TREE)
         self.names = [s[0] for s in self.steps]
 
     def test_phi_t_is_never_rebuilt(self):
         for name, kind, payload, _ in self.steps:
             if kind == "cmd":
-                self.assertNotIn("phi-t", payload, name)
+                self.assertNotIn("phi-t", payload[1], name)
         self.assertEqual([s for s in self.steps if s[1] == "copy"][0][2][1], f"{NEW}/gen5d_fluxfix/phi_t.npz")
 
     def test_every_output_is_under_new(self):
@@ -88,6 +140,15 @@ class Plan(unittest.TestCase):
             self.assertTrue(outs, name)
             for o in outs:
                 self.assertTrue(o.startswith(NEW + "/"), (name, o))
+
+    def test_c_originals_static_every_plan_path_is_under_new_or_a_named_in_place_file(self):
+        allowed = set(B.in_place(self.doc))
+        for name, kind, payload, outs in self.steps:
+            for p in path_strings(payload) + outs:
+                ok = p.startswith(NEW + "/") or p in allowed
+                self.assertTrue(ok, (name, p))
+                for r in ORIGINAL_ROOTS:
+                    self.assertFalse(p.startswith(r + "/"), (name, p))
 
     def test_order(self):
         idx = {n: i for i, n in enumerate(self.names)}
@@ -98,18 +159,27 @@ class Plan(unittest.TestCase):
         self.assertLess(max(idx[f"reweight {g}"] for g in B.REWEIGHT), min(idx[f"supplement {g}"] for g in B.REWEIGHT))
         self.assertEqual(self.names[-1], "gibuu")
 
+    def test_builds_read_the_staged_genie_dir(self):
+        for g in B.GENS:
+            args = dict((s[0], s[2]) for s in self.steps)[f"build {g}"][1]
+            self.assertEqual(args[args.index("--genie-dir") + 1], f"{NEW}/staged/{B.G_REL}")
+
     def test_nuwro_build_reads_the_reflattened_files(self):
-        argv = dict((s[0], s[2]) for s in self.steps)["build nuwro"]
-        self.assertEqual(argv[argv.index("--nuwro-flat5d-glob") + 1], f"{NEW}/gen5d/nuwro_flat5d/nuwro_flat5d_p*.root")
+        args = dict((s[0], s[2]) for s in self.steps)["build nuwro"][1]
+        self.assertEqual(args[args.index("--nuwro-flat5d-glob") + 1], f"{NEW}/gen5d/nuwro_flat5d/nuwro_flat5d_p*.root")
+        self.assertEqual(args[args.index("--nuwro-raw-glob") + 1], f"{NEW}/staged/{B.G_REL}/work_nuwro_p*/nuwro_p*.root")
 
     def test_tune_v1_pins_a1(self):
-        argv = dict((s[0], s[2]) for s in self.steps)["tune_v1"]
-        self.assertEqual(argv[argv.index("--expect-npz-sha256") + 1], f"{2:064x}")
+        args = dict((s[0], s[2]) for s in self.steps)["tune_v1"][1]
+        a1 = B.entry(self.doc, "A1 (Tune v1 input)")
+        self.assertEqual(args[args.index("--expect-npz-sha256") + 1], a1["sha256"])
+        self.assertEqual(args[args.index("--npz") + 1], "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz")
 
-    def test_code_comes_from_the_export(self):
+    def test_code_comes_from_the_deploy_clone(self):
         for name, kind, payload, _ in self.steps:
             if kind == "cmd":
-                self.assertTrue(payload[2].startswith(TREE + "/"), name)
+                self.assertTrue(payload[0].startswith(TREE + "/"), name)
+                self.assertTrue((REPO / payload[0][len(TREE) + 1:]).is_file(), name)
 
     def test_the_reweight_argv_parses_in_the_real_cli(self):
         with real_modules() as (gfr, _sup):
@@ -119,97 +189,201 @@ class Plan(unittest.TestCase):
                 if not name.startswith("reweight"):
                     continue
                 saved = sys.argv
-                sys.argv = ["gen5d_flux_reweight.py", *payload[3:]]
+                sys.argv = ["gen5d_flux_reweight.py", *payload[1]]
                 with tempfile.TemporaryDirectory() as d:
                     sys.argv[sys.argv.index("--out-dir") + 1] = d     # main() makes the out dir
                     try:
                         gfr.main()
                     finally:
                         sys.argv = saved
-                self.assertEqual((got["gen5d_dir"], got["gen5d_tree"]), (f"{NEW}/gen5d", TREE), name)
+                self.assertEqual((got["gen5d_dir"], got["gen5d_tree"], got["genie_dir"]),
+                                 (f"{NEW}/gen5d", TREE, f"{NEW}/staged/{B.G_REL}"), name)
                 self.assertEqual(got["generator"], name.split()[1])
 
 
 class Redirect(unittest.TestCase):
-    def test_the_real_modules_point_at_new_and_read_the_frozen_supplements(self):
+    def test_the_real_modules_read_only_staged_copies(self):
+        doc = real_doc()
         with real_modules() as (gfr, sup):
-            B.redirect(gfr, sup, NEW, TREE)
+            B.redirect(gfr, sup, doc, NEW, TREE)
             self.assertEqual(sup.OUT, f"{NEW}/gen5d_fluxfix")
             self.assertEqual(gfr.DEFAULTS["gen5d_dir"], f"{NEW}/gen5d")
             self.assertEqual(gfr.DEFAULTS["out_dir"], f"{NEW}/gen5d_fluxfix")
             self.assertEqual(gfr.DEFAULTS["gen5d_tree"], TREE)
+            self.assertEqual(gfr.DEFAULTS["genie_dir"], f"{NEW}/staged/{B.G_REL}")
+            self.assertEqual(gfr.DEFAULTS["gibuu_jobcard"], f"{NEW}/deploy/3d-unfolding/genie/work_gibuu/gibuu_mefhc_numu.job")
             self.assertEqual(sup.SUPP_FILES["nuwro"], f"{NEW}/gen5d_fluxfix/supp/nuwro/nuwro_supp_flat5d.root")
-            for g in ("genie_cv", "genie_mec"):
-                self.assertTrue(sup.SUPP_FILES[g].startswith(f"{B.S5P}/gen5d_fluxfix/supp/"), g)
-            # phi_t_arrays() and cmd_supplement read OUT at call time: the module global, not a copy
+            for p in B.module_paths(gfr, sup):              # C-ORIGINALS, static: what ROOT's C++ will open
+                self.assertTrue(p.startswith(NEW + "/") or p.startswith("/cvmfs/"), p)
             self.assertIn("load_phi_t(OUT)", (GENIE / "gen5d_flux_supplement.py").read_text())
 
-    def test_unredirected_the_supplement_would_write_the_135_dir(self):
-        with real_modules() as (_gfr, sup):
-            self.assertEqual(sup.OUT, f"{B.S5P}/gen5d_fluxfix")
-
-    def test_a_moved_frozen_supplement_refuses(self):
+    def test_unredirected_the_modules_name_the_originals(self):
         with real_modules() as (gfr, sup):
-            sup.GRAPHS_100 = f"{NEW}/elsewhere.root"
-            with self.assertRaises(B.Stop):
-                B.redirect(gfr, sup, NEW, TREE)
+            self.assertEqual(sup.OUT, "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix")
+            self.assertTrue(gfr.DEFAULTS["genie_dir"].startswith(ORIGINAL_ROOTS[0]))
+
+    def test_a_new_module_path_global_would_be_seen(self):
+        """module_paths() lists every str global of sup that names a file; a new one must be added to it."""
+        with real_modules() as (gfr, sup):
+            names = sorted(k for k, v in vars(sup).items() if isinstance(v, str) and v.startswith("/") and not k.startswith("__"))
+            self.assertEqual(names, ["FLUX_SUPP", "GRAPHS_100", "GRAPHS_50", "OUT", "S5P", "SUPP"])
+            gnames = sorted(k for k, v in vars(gfr).items() if isinstance(v, str) and v.startswith("/") and not k.startswith("__"))
+            self.assertEqual(gnames, ["REPO", "S5P"])
+
+    def test_a_wrong_cvmfs_flux_refuses(self):
+        doc = real_doc()
+        B.entry(doc, "GiBUU flux (CVMFS)")["at"] = "/cvmfs/elsewhere.dat"
+        with real_modules() as (gfr, sup), self.assertRaises(B.Stop):
+            B.redirect(gfr, sup, doc, NEW, TREE)
+
+
+class Guard(unittest.TestCase):
+    """guard() is permanent for a process, so each case runs in a fresh interpreter."""
+
+    def run_guarded(self, prefix, new, allow, target):
+        code = ("import sys, importlib.util as u\n"
+                f"s = u.spec_from_file_location('b', {str(HERE / 'eav139_order3_build.py')!r}); b = u.module_from_spec(s); s.loader.exec_module(b)\n"
+                f"b.guard({new!r}, {allow!r}, prefix={prefix!r})\n"
+                "try:\n"
+                f"    open({target!r}, 'rb').close(); print('OPENED')\n"
+                "except PermissionError as e:\n"
+                "    print('REFUSED', e)\n")
+        import subprocess
+        return subprocess.run([sys.executable, "-I", "-B", "-c", code], capture_output=True, text=True).stdout
+
+    def world(self, d):
+        pre = Path(d, "ps")
+        new = pre / "eav139-order3-20261213"
+        orig = pre / "s5p-20260926/gen5d_fluxfix/phi_t.npz"
+        a1 = pre / "eav139-b1-run2/out/of_inputs_5d_v2.npz"
+        for p in (new / "staged/x.npz", orig, a1, Path(d, "outside.txt")):
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(b"x")
+        return pre, new, orig, a1
+
+    def test_an_original_is_refused_and_staged_a1_and_outside_files_open(self):
+        with tempfile.TemporaryDirectory() as d:
+            pre, new, orig, a1 = self.world(d)
+            self.assertTrue(self.run_guarded(str(pre), str(new), [str(a1)], str(orig)).startswith("REFUSED C-ORIGINALS"))
+            self.assertEqual(self.run_guarded(str(pre), str(new), [str(a1)], str(new / "staged/x.npz")).strip(), "OPENED")
+            self.assertEqual(self.run_guarded(str(pre), str(new), [str(a1)], str(a1)).strip(), "OPENED")
+            self.assertEqual(self.run_guarded(str(pre), str(new), [str(a1)], str(Path(d, "outside.txt"))).strip(), "OPENED")
+
+    def test_a_symlink_inside_new_to_an_original_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            pre, new, orig, a1 = self.world(d)
+            os.symlink(orig, new / "staged/link.npz")
+            self.assertTrue(self.run_guarded(str(pre), str(new), [], str(new / "staged/link.npz")).startswith("REFUSED"))
+
+    def test_a1_is_allowed_only_when_named(self):
+        with tempfile.TemporaryDirectory() as d:
+            pre, new, orig, a1 = self.world(d)
+            self.assertTrue(self.run_guarded(str(pre), str(new), [], str(a1)).startswith("REFUSED"))
+
+    def test_exec_mode_runs_a_script_under_the_guard(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            pre, new, orig, a1 = self.world(d)
+            s = Path(d, "probe.py")
+            s.write_text(f"import glob, sys\nprint(sys.argv[1:])\nopen({str(orig)!r}).close()\n")
+            code = ("import sys, importlib.util as u\n"
+                    f"s = u.spec_from_file_location('b', {str(HERE / 'eav139_order3_build.py')!r}); b = u.module_from_spec(s); s.loader.exec_module(b)\n"
+                    f"b.P = {str(pre)!r}\n"
+                    f"b.guard.__defaults__ = ((), {str(pre)!r})\n"
+                    f"sys.exit(b.main(['exec', '--new', {str(new)!r}, '--', {str(s)!r}, 'a1', '--x']))\n")
+            p = subprocess.run([sys.executable, "-I", "-B", "-c", code], capture_output=True, text=True)
+            self.assertIn("['a1', '--x']", p.stdout)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("C-ORIGINALS", p.stderr)
 
 
 class Verify(unittest.TestCase):
     def test_all_good(self):
         with tempfile.TemporaryDirectory() as d:
             doc = doc_with(d)
-            self.assertEqual(B.verify(doc, "before", d), 4)
+            self.assertEqual(B.verify(doc, "before", d), 6)
             self.assertEqual(json.loads((Path(d) / "verify-before.json").read_text())["bad"], [])
 
-    def test_a_changed_frozen_file_stops(self):
+    def test_a_changed_staged_file_stops(self):
         with tempfile.TemporaryDirectory() as d:
             doc = doc_with(d)
-            Path(doc["frozen"][0]["path"]).write_bytes(b"changed\n")
+            Path(d, doc["inputs"][0]["at"]).write_bytes(b"changed\n")
             with self.assertRaises(B.Stop):
                 B.verify(doc, "after", d)
 
-    def test_a_missing_input_stops(self):
+    def test_a_changed_cnull_ref_stops(self):
         with tempfile.TemporaryDirectory() as d:
             doc = doc_with(d)
-            os.unlink(doc["inputs"][1]["path"])
+            Path(d, doc["cnull"]["supp"]["at"]).write_bytes(b"changed\n")
             with self.assertRaises(B.Stop):
                 B.verify(doc, "before", d)
+
+    def test_a_missing_in_place_input_stops(self):
+        with tempfile.TemporaryDirectory() as d:
+            doc = doc_with(d)
+            os.unlink(doc["inputs"][-1]["at"])
+            with self.assertRaises(B.Stop):
+                B.verify(doc, "before", d)
+
+    def test_schema_1_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "inputs.json")
+            p.write_text(json.dumps({"schema": "eav139-order3-inputs/1"}))
+            with self.assertRaises(B.Stop):
+                B.load_inputs(p)
 
 
 class Build(unittest.TestCase):
     def run_build(self, d, steps, rc=0):
-        saved_plan, saved_run = B.plan, B.subprocess.run
+        saved_plan = B.plan
         B.plan = lambda doc, new, tree: steps
-        B.subprocess.run = lambda argv, cwd: (Path(argv[-1]).write_bytes(b"x") if rc == 0 else None,
-                                              types.SimpleNamespace(returncode=rc))[1]
+
+        def runner(script, args):
+            if rc == 0:
+                Path(args[-1]).write_bytes(b"x")
+            return rc
         try:
-            return B.build({}, d, f"{d}/tree", log=lambda *a: None)
+            return B.build({"inputs": []}, d, f"{d}/tree", log=lambda *a: None, runner=runner, install_guard=False)
         finally:
-            B.plan, B.subprocess.run = saved_plan, saved_run
+            B.plan = saved_plan
 
     def test_runs_and_writes_a_receipt(self):
         with tempfile.TemporaryDirectory() as d:
-            rec = self.run_build(d, [("s", "cmd", ["x", f"{d}/a.npz"], [f"{d}/a.npz"])])
-            self.assertEqual([p["path"] for p in rec["products"]], [f"{d}/a.npz"])
+            Path(d, "gen5d").mkdir()
+            rec = self.run_build(d, [("s", "cmd", ("x.py", [f"{d}/gen5d/a.npz"]), [f"{d}/gen5d/a.npz"])])
+            self.assertEqual([p["path"] for p in rec["products"]], [f"{d}/gen5d/a.npz"])
             self.assertTrue((Path(d) / "order3-receipt.json").exists())
+
+    def test_the_receipt_omits_staged_npz(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "gen5d").mkdir()
+            Path(d, "staged").mkdir()
+            Path(d, "staged/phi_t.npz").write_bytes(b"s")
+            rec = self.run_build(d, [("s", "cmd", ("x.py", [f"{d}/gen5d/a.npz"]), [f"{d}/gen5d/a.npz"])])
+            self.assertEqual(len(rec["products"]), 1)
 
     def test_a_nonzero_rc_stops(self):
         with tempfile.TemporaryDirectory() as d, self.assertRaises(B.Stop):
-            self.run_build(d, [("s", "cmd", ["x", f"{d}/a.npz"], [f"{d}/a.npz"])], rc=2)
+            self.run_build(d, [("s", "cmd", ("x.py", [f"{d}/a.npz"]), [f"{d}/a.npz"])], rc=2)
 
     def test_an_existing_output_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as d, self.assertRaises(B.Stop):
             Path(d, "a.npz").write_bytes(b"old")
-            self.run_build(d, [("s", "cmd", ["x", f"{d}/a.npz"], [f"{d}/a.npz"])])
+            self.run_build(d, [("s", "cmd", ("x.py", [f"{d}/a.npz"]), [f"{d}/a.npz"])])
 
     def test_an_output_outside_new_stops(self):
         with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as e, self.assertRaises(B.Stop):
-            self.run_build(d, [("s", "cmd", ["x", f"{e}/a.npz"], [f"{e}/a.npz"])])
+            self.run_build(d, [("s", "cmd", ("x.py", [f"{e}/a.npz"]), [f"{e}/a.npz"])])
 
     def test_a_missing_output_stops(self):
         with tempfile.TemporaryDirectory() as d, self.assertRaises(B.Stop):
-            self.run_build(d, [("s", "cmd", ["x", f"{d}/other.npz"], [f"{d}/a.npz"])])
+            self.run_build(d, [("s", "cmd", ("x.py", [f"{d}/other.npz"]), [f"{d}/a.npz"])])
+
+    def test_the_default_runner_goes_through_exec_mode(self):
+        import inspect
+        src = inspect.getsource(B.guarded_runner)
+        self.assertIn('"exec", "--new", new', src)
+        self.assertIn('argv += ["--allow", a]', src)
 
 
 class Main(unittest.TestCase):
@@ -262,6 +436,15 @@ class SBatch(unittest.TestCase):
     def test_the_driver_runs_verify_before_build_verify_after(self):
         i = [self.CODE.index(s) for s in ("--tag before", "\"${DRV[@]}\" build", "--tag after")]
         self.assertEqual(i, sorted(i))
+
+    def test_c_originals_the_job_names_no_original_root(self):
+        for r in ORIGINAL_ROOTS:
+            self.assertNotIn(r, self.CODE)
+        self.assertNotIn("$G/", self.CODE)
+        self.assertNotIn("$S5P", self.CODE)
+        self.assertIn("GS=$NEW/staged/MINERvA-OmniFold/3d-unfolding/genie\n", self.CODE)
+        self.assertIn('grep -qx "STAGE PASS" "$NEW/STAGE-PASS.txt"', self.CODE)
+        self.assertIn('cp "$T/3d-unfolding/genie/setup_nuwro.sh"', self.CODE)
 
     def test_writes_stay_under_the_job_root(self):
         import re

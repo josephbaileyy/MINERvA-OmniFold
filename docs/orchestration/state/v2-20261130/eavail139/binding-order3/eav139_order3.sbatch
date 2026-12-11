@@ -12,13 +12,15 @@
 # EAVAIL139 order 3 (ORDER3-BINDING.md §3): ONE compute job, the declared deviation from "login, 0 node-h".
 #   sbatch __ROOT__/eav139_order3.sbatch   (the launcher fills __ROOT__ by sed and refuses an unfilled placeholder;
 #   the job name starts eav139_, so the launcher's sacct fence sees every one of ours)
-# __ROOT__ is /pscratch/sd/j/josephrb/eav139-order3-<date>, made by the launcher with deploy/ (the clone at M, clean),
-# inputs.json (the committed file, sha-checked by the launcher); stdout/stderr go to __ROOT__/job-<id>.out/.err. The shape is
+# __ROOT__ is /pscratch/sd/j/josephrb/eav139-order3-<date>. The STAGE connect made it (refuse-if-exists) and filled staged/
+# from the A9 HPSS tar plus the 8 validation references, ending with STAGE-PASS.txt. The job connect then adds deploy/ (the
+# clone at M, clean) and inputs.json (the committed file, sha-checked). stdout/stderr go to __ROOT__/job-<id>.out/.err.
+# The job reads ONLY staged/, deploy/, and A1 + the CVMFS GiBUU flux in place (the director, 2026-12-12). The shape is
 # measurement-paper/phase1/mp3b/mp3b_job.sh: a COPY of setup_nuwro.sh per NuWro task under <NEW>/env/<task>, sourced
 # in a subshell; no set -u (it aborts the UPS and conda activations); then the conda root_6_28 env.
 # Steps, each a STOP on failure:
-#   0. the job root holds deploy/ and inputs.json, and no gen5d/ or gen5d_fluxfix/ yet;
-#   1. conda: the driver's verify --tag before (C-INPUT + C-FROZEN); the C-NULL references are read from inputs.json;
+#   0. the job root holds STAGE-PASS.txt, staged/, deploy/ and inputs.json, and no gen5d/ or gen5d_fluxfix/ yet;
+#   1. conda: the driver's verify --tag before (C-INPUT, under the C-ORIGINALS guard); the C-NULL references come from inputs.json;
 #   2. UPS: C-NULL. The 135 macro (deploy's git blob at 2953727f^, sha 01e89fb2) on p1 and on the supplement must
 #      give the inputs.json cnull digests bitwise. Then the 139 macro (deploy's own) on p1..p8 and on the supplement;
 #   3. conda: the driver's build;
@@ -28,14 +30,15 @@ set -o pipefail
 NEW=__ROOT__
 case "$NEW" in /pscratch/sd/j/josephrb/eav139-order3-20[0-9][0-9][01][0-9][0-3][0-9]) ;; *) echo "[STOP] bad job root '$NEW'"; exit 2;; esac
 T=$NEW/deploy
-G=/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie
-S5P=/pscratch/sd/j/josephrb/s5p-20260926
+GS=$NEW/staged/MINERvA-OmniFold/3d-unfolding/genie
+SS=$NEW/staged/s5p-20260926
 FLAT139=$T/3d-unfolding/genie/nuwro_to_flat_5d.C
 FLAT135=$NEW/code/nuwro_to_flat_5d_135.C
 MACRO135_SHA=01e89fb215f1641554b750377e33ba01c1f4bc9462ccd45ae969a4499dbd9b81
 MACRO139_SHA=f4d79daca331cbb702a4deea889e00513e774b270a92fc3836f85e22ae690a8e
 echo "host $(hostname) start $(date -u +%FT%TZ) job ${SLURM_JOB_ID:-none} root $NEW"
-[ -d "$T/.git" ] && [ -f "$NEW/inputs.json" ] || { echo "[STOP] $NEW lacks deploy/ or inputs.json"; exit 2; }
+[ -d "$T/.git" ] && [ -f "$NEW/inputs.json" ] && [ -d "$NEW/staged" ] || { echo "[STOP] $NEW lacks deploy/, staged/ or inputs.json"; exit 2; }
+grep -qx "STAGE PASS" "$NEW/STAGE-PASS.txt" || { echo "[STOP] $NEW/STAGE-PASS.txt does not say STAGE PASS"; exit 2; }
 [ -e "$NEW/gen5d" ] || [ -e "$NEW/gen5d_fluxfix" ] && { echo "[STOP] $NEW/gen5d or gen5d_fluxfix exists; refusing to overwrite"; exit 2; }
 st=$(git -C "$T" status --porcelain) && [ -z "$st" ] || { echo "[STOP] deploy is dirty or unreadable"; exit 2; }
 echo "deploy head $(git -C "$T" rev-parse HEAD)"
@@ -54,7 +57,7 @@ conda_on() {
 }
 DRV=(python3 -B "$T/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py")
 
-# 1. C-INPUT + C-FROZEN before anything is written; the C-NULL references from inputs.json
+# 1. C-INPUT before anything is written (verify hashes every staged input, deploy file and in-place file); the C-NULL references
 ( conda_on
   echo "python $(command -v python3)"
   "${DRV[@]}" verify --inputs "$NEW/inputs.json" --new "$NEW" --tree "$T" --tag before || exit 3
@@ -65,28 +68,28 @@ read -r REF_P1 REF_SUPP < "$NEW/cnull/refs.txt"
 [[ "$REF_P1" =~ ^[0-9a-f]{64}$ && "$REF_SUPP" =~ ^[0-9a-f]{64}$ ]] || { echo "[STOP] bad C-NULL references"; exit 3; }
 
 # 2. UPS env: C-NULL first (fail fast), then the 139 re-flatten
-( mkdir -p "$NEW/env/nuwro" && cp "$G/setup_nuwro.sh" "$NEW/env/nuwro/setup_nuwro.sh" || exit 2
+( mkdir -p "$NEW/env/nuwro" && cp "$T/3d-unfolding/genie/setup_nuwro.sh" "$NEW/env/nuwro/setup_nuwro.sh" || exit 2
   source "$NEW/env/nuwro/setup_nuwro.sh" > "$NEW/env/nuwro/setup.log" 2>&1
   cd "$NEW/cnull" || exit 2
-  root -l -b -q "$FLAT135(\"$G/work_nuwro_p1/nuwro_p1.root\",\"cnull_p1.root\")" > cnull_p1.log 2>&1 || exit 4
-  root -l -b -q "$FLAT135(\"$S5P/gen5d_fluxfix/supp/nuwro/nuwro_supp.root\",\"cnull_supp.root\")" > cnull_supp.log 2>&1 || exit 4
+  root -l -b -q "$FLAT135(\"$GS/work_nuwro_p1/nuwro_p1.root\",\"cnull_p1.root\")" > cnull_p1.log 2>&1 || exit 4
+  root -l -b -q "$FLAT135(\"$SS/gen5d_fluxfix/supp/nuwro/nuwro_supp.root\",\"cnull_supp.root\")" > cnull_supp.log 2>&1 || exit 4
   [ "$(sha256sum cnull_p1.root | cut -c1-64)" = "$REF_P1" ] || { echo "[STOP] C-NULL FAIL p1 $(sha256sum cnull_p1.root)"; exit 5; }
   [ "$(sha256sum cnull_supp.root | cut -c1-64)" = "$REF_SUPP" ] || { echo "[STOP] C-NULL FAIL supp $(sha256sum cnull_supp.root)"; exit 5; }
   echo "C-NULL PASS p1 $REF_P1 supp $REF_SUPP $(date -u +%FT%TZ)"
   cd "$NEW/gen5d/nuwro_flat5d" || exit 2
   for i in 1 2 3 4 5 6 7 8; do
-    root -l -b -q "$FLAT139(\"$G/work_nuwro_p$i/nuwro_p$i.root\",\"nuwro_flat5d_p$i.root\")" > flat_p$i.log 2>&1 || exit 6
+    root -l -b -q "$FLAT139(\"$GS/work_nuwro_p$i/nuwro_p$i.root\",\"nuwro_flat5d_p$i.root\")" > flat_p$i.log 2>&1 || exit 6
     [ -s "nuwro_flat5d_p$i.root" ] || exit 6
   done
   cd "$NEW/gen5d_fluxfix/supp/nuwro" || exit 2
-  root -l -b -q "$FLAT139(\"$S5P/gen5d_fluxfix/supp/nuwro/nuwro_supp.root\",\"nuwro_supp_flat5d.root\")" > flat_supp.log 2>&1 || exit 6
+  root -l -b -q "$FLAT139(\"$SS/gen5d_fluxfix/supp/nuwro/nuwro_supp.root\",\"nuwro_supp_flat5d.root\")" > flat_supp.log 2>&1 || exit 6
   [ -s nuwro_supp_flat5d.root ] || exit 6
   echo "FLATTEN 139 OK $(date -u +%FT%TZ)"
 ); rc=$?
 [ "$rc" = 0 ] || { echo "[STOP] the UPS step (rc=$rc: 4 = C-NULL macro failed, 5 = C-NULL mismatch, 6 = 139 flatten)"; exit 3; }
 sha256sum "$NEW"/gen5d/nuwro_flat5d/*.root "$NEW"/gen5d_fluxfix/supp/nuwro/*.root "$NEW"/cnull/*.root
 
-# 3-4. conda: the builds, then C-FROZEN again
+# 3-4. conda: the builds, then C-INPUT again (the staged inputs are unchanged)
 ( conda_on
   cd "$NEW" || exit 2
   "${DRV[@]}" build --inputs "$NEW/inputs.json" --new "$NEW" --tree "$T" || exit 3
