@@ -913,3 +913,38 @@ TRUTH loop, for the CV and for the laterals? And if it does, does the CV truth d
   - C-EXACT's 7-tuple rule, written before this was known, cannot hold for this band by construction. How C-EXACT
     should treat it, and what happens to the two WITHHELD products, is the director's ruling.
   - Logged as KNOWN_ISSUES 107.
+
+### 10.11 ERRATUM to step 7 (C-EXACT), Muon_Energy_MINOS_0 and _1 only (the director's ruling, 2026-12-11)
+
+- **Scope.** This amends the C-EXACT test (§4 step 7) for the two Muon_Energy_MINOS bands. **Every other band keeps
+  the 7-tuple rule unchanged.**
+- **Why** (§10.10; `receipts/mat-source-20261211/MAT-SOURCE-READ.txt`, MAT `35097b65`, MAT-MINERvA `50d76314`):
+  - `MuonUniverseMinos::GetWeightRatioToCV` returns the Muon_Energy_MINOS flux correction of the true Enu
+    (`universes/MuonSystematics.cxx:189-205`).
+  - MAT applies it in truth on purpose (`:166-170`).
+  - `Model::GetWeight` multiplies it into the truth weight once (`weighters/Model.h:66`).
+  - The MINOS efficiency weight is 1 in the truth loop: `weighters/MINOSEfficiencyReweighter.h:32`, MAT
+    `PlotUtils/BaseUniverse.h:23,53-54`, and `runEventLoopOmniFold.cpp:547`.
+  - So for these two bands `w_truth` is not the CV's by construction, while every other tuple column is.
+- **The amended test, per tree (`mc_signal_reco`, `mc_truth_denom`):**
+  1. **Exact identity of the six kinematic columns** `MC`, `MC_pz`, `MC_eavail`, `MC_q3`, `MC_W`, `MC_npip`: the
+     lateral equals the CV row for row, NaN pattern included.
+  2. **`w_truth`** must:
+     - be finite and positive in every row;
+     - have a lateral/CV ratio within [0.90, 1.10] in every row;
+     - reproduce the diag's committed per-band ratio summary (`receipts/diag-analysis-20261211/analysis.txt`):
+       MINOS_0 min 0.94131 and max 1.04851; MINOS_1 min 0.98190 and max 1.02213.
+- **What job 62991871's diag already shows for production's two files** (§10.8):
+  - Item 1 holds in both trees: `row_alignment` gives 32,849,103 of 32,849,103 rows equal on all six columns.
+    The NaN counts match (MC_W 1,474, MC_q3 1,327), and `positional_rows_nan_against_a_number` is 0 for each column.
+  - For item 2, `w_truth` has 0 NaN rows in either file. The ratio's extremes are finite and lie inside
+    [0.90, 1.10] for both bands, and they are the summary values above.
+  - **Not shown:** the sign and finiteness of `w_truth` itself. The report records NaN counts and the ratio, not
+    the minimum or the infinite count of `w_truth`. A positive ratio shows only that the lateral and the CV have the
+    same sign in each row. That part of item 2 needs one measurement before release.
+- **The release** of the two WITHHELD products (5e091b83…, e4f5269b…) is approved by the director on two
+  conditions:
+  - an independent HIGH read confirms the MAT reading;
+  - a release check re-hashes the kept files against those shas and `receipts/prod-kept-20261210.txt`.
+- **Open point.** Production STOPped these two endpoints at C-EXACT, so step 9 (`check --target-mev 139.57`) never
+  ran on their v2 files. All seven KEPT products passed it.
