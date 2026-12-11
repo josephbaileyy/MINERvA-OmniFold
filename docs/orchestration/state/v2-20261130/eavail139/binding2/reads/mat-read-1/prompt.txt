@@ -1,0 +1,19 @@
+You are an independent, skeptical second reader. Work ONLY from the three files in the current directory (read-only):
+- MAT-SOURCE-READ.txt: verbatim excerpts, with line numbers and sha256s, of public MINERvA MAT / MAT-MINERvA source at pinned commits;
+- analysis.txt: a data summary of a diagnostic job comparing a lateral-universe ROOT file's truth tuple to the central-value (CV) file's;
+- erratum.txt: the author's reasoning (§10.10), the proposed C-EXACT erratum (§10.11), and a labelled excerpt of our producer's event loop (runEventLoopOmniFold.cpp).
+
+Context: a check called C-EXACT required that each lateral-universe file's truth 7-tuple (MC, MC_pz, MC_eavail, MC_q3, MC_W, MC_npip, w_truth) equal the CV file's. For the two Muon_Energy_MINOS lateral universes it failed. The data show the six kinematic columns identical row for row and only the truth weight w_truth differing (ratio lateral/CV 0.941-1.049 and 0.982-1.022). A release decision depends on whether the author's reading of the MAT source is right.
+
+Decide each of these four claims: CONFIRMED, REFUTED, or NOT DECIDABLE FROM THE PACKET. Quote the exact lines (file and line number) that decide each one:
+C1. In the producer's truth loop, MINOSEfficiencyReweighter::GetWeight returns exactly 1 for the CV universe AND for every lateral universe (so the CV truth denominator does not carry the MINOS efficiency weight).
+C2. IsTruth() reads a STATIC flag shared by all universe objects, and the truth loop sets it (SetTruth(true)) before the weights are computed.
+C3. The Muon_Energy_MINOS universe (MuonUniverseMinos) overrides GetWeightRatioToCV to return a flux correction that is a function of the true neutrino energy and flavour (ME playlists), and MAT applies it in truth deliberately (not exempted by IsTruth).
+C4. That flux correction enters w_truth exactly ONCE: through Model::GetWeight's `* univ.GetWeightRatioToCV()`, and NOT a second time through FluxAndCVReweighter (which calls the flux reweighter directly rather than the universe's GetFluxAndCVWeight override).
+
+Then check the erratum (§10.11):
+E1. Does each amended condition follow from the evidence, and does §10.11 state honestly what the diag job does and does not show (in particular the sign/finiteness of w_truth itself, and step 9 never having run on the two withheld files)?
+E2. Is any other mechanism that could make w_truth differ for these two bands left open by the excerpts? The excerpts were chosen by the author, so name anything they would need to show to exclude it: e.g. another DependsReco reweighter re-evaluated for lateral universes, the truth-only weights being computed on the active universe in SetEntry, or a GetWeightRatioToCV override elsewhere.
+
+Be concrete and terse. Classify each finding BLOCKER / MAJOR / MINOR / NIT. End with one line: VERDICT: CONFIRMED (all four) | NOT CONFIRMED (list the claims).
+Put the whole report in your final message only. Do not write any file.
