@@ -122,15 +122,14 @@ class Binding(unittest.TestCase):
         # every class's smoke: the tag its debug job carries -> the driver's debug members (seeds included)
         self.assertEqual(cp.DEBUG_NAMES, {ra.job_names(c)["debug"].split("_", 1)[1]: set(ra.DEBUG_MEMBERS[c])
                                           for c in ra.CLASSES})
-        self.assertEqual(set(cp.KIND), {"main", "rep"})
+        self.assertEqual(set(cp.KIND), {"main", "rep", "first"})
         self.assertEqual(cp.CLASS_TAGS, {c: ra.job_names(c)["first"].rsplit("_", 1)[1] for c in ra.CLASSES})
         for c in ra.CLASSES:
             for name in ra.job_names(c).values():
                 self.assertEqual(cp.ANY_JOB.fullmatch(name)["tag"], cp.CLASS_TAGS[c], name)
         jn = ra.job_names("universes")
-        for k in ("debug", "main", "repeat"):
+        for k in ("debug", "first", "main", "repeat"):          # first: universes139's anchors (others: no member)
             self.assertTrue(cp.JOB.fullmatch(jn[k]), jn[k])
-        self.assertIsNone(cp.JOB.fullmatch(jn["first"]))        # the first job launches no member
 
     def test_the_start_tolerance_is_the_readmes(self):
         """the package README states the packing check: a wave's steps start within 5 s; TOL_S is that number"""

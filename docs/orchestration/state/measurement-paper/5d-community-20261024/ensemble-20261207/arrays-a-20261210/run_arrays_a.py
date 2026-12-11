@@ -51,6 +51,12 @@ with read-pins, a GEANT universe on ``--weights-dir``, MinosEfficiency, 2p2h) as
 ``ENS-DEBUG-PW.json``); every other pass refuses a debug PW, and nothing reads a debug PW's products. Its receipt is
 ``debug/debug-run.json`` (``ensemble-arrays-a-debug/1``).
 
+Class ``universes139`` (DEF 139 production; README "The class: universes139") is REFERENCE-FREE: ``check_table_139``
+binds each member to the frozen ensemble-roster/1, its D3 validation and its pinned reads; ``census_139`` hashes every
+read in preflight and debug and compares ``lstat`` with that census in every later pass; a member passes only if its
+run.json ``reads`` equal the table's. Its first pass also runs the table's 7 C-ANCHOR reproductions (D1) after the
+table step, so a failed anchor stops ``main`` through ``afterok``.
+
 Writes only under PW: ``preflight/``, ``first/``, ``main/task-<K>/``, ``repeat/task-<K>/``, ``debug/``, each refusing
 an existing directory.
 """

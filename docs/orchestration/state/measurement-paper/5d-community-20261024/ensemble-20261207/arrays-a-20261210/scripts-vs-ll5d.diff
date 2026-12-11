@@ -55,7 +55,7 @@
 -SF_SHA=8848af732f89a4003c901ac28766711e94c1250c3d7ce52fb9437cbc1a49fbff
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=70eda6c0afa238f01192f8a3a962783a7de71fa260069c4b9b0d937c7733b493
++SL_SHA=be58d101ba69f6f4600d8906ced16fb82a117cc4529fcb4da6a0404dbf21c78e
 +SF_SHA=29d78947d6b5f98e3b1cab2bbcf9f15761ef5757958bd7775ac974d1d9cd4896
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -319,7 +319,7 @@
 +cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
 +dcc967c5cd70f817550f53414a95a5c5ee20f5bc19ca801cb7a3615ed060b819  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 +c0c5b4b11a686b8ae27499656c61430c79c07a4b5beccab740fd522ddc561cb0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-+e25833d5e7d2290129498272e8e9fb6aaa7cf7f6bdeb1e31b76389bd4843f83d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
++1698633876370c02dc604fe67d91e6477af201c24d8ffe72dd1c35b97e7c2c8d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 +9a1cc6cf0b55be6b328ed49ef74ce50267144d6cd9b6fc35c071f577cbd79831  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 +9018ee79d483c06c268970c0d0ad9c29f6be6ba54947409435c066dbdcddcb0c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 +5a37ad597ab8b6e29f3567e0ace17e0a78e66c7f62370ad0670e66a4ebc335be  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
@@ -825,7 +825,7 @@
    *) R=$PW/$PASS ;;
 --- ll5d-launch-20261209/check_packing.py
 +++ arrays-a-20261210/check_packing_arrays_a.py
-@@ -1,23 +1,27 @@
+@@ -1,23 +1,31 @@
 -"""The packing check of an ll5d_b launch fetch (the director, 2026-12-10): no member step holds a GPU, and the steps
 -of one wave start together.
 +"""The packing check of a §7 (A) array fetch (ll5d-launch's check_packing.py, adapted 2026-12-10): no member step holds a
@@ -838,19 +838,24 @@
 -is the sacct row A_K):
 +a wave until the one before it ends: pilot-c's smoke 62927881 and §8's run 2 (62951480) ran that way. run_arrays_a's
 +steps carry --gres=none. This check reads a fetch's sacct block and the run records the fetch prints, and in every
-+arrays-a job that launches members (JobName ensarradbg_<tag>, ensarra_main_<tag> or ensarra_rep_<tag>; an array task
-+is the sacct row A_K). The debug job's FIRST step is its table step (step name ``make-table``, run_arrays_a.table_step),
-+launched before the members: it is checked for GPUs like every step and then set aside, never counted in a wave:
++arrays-a job that launches members (JobName ensarradbg_<tag>, ensarra_first_<tag>, ensarra_main_<tag> or
++ensarra_rep_<tag>; an array task is the sacct row A_K). The debug and first jobs' FIRST step is their table step (step
++name ``make-table``, run_arrays_a.table_step), launched before the members: it is checked for GPUs like every step and
++then set aside, never counted in a wave. The first job's members are the committed table's anchors (universes139's 7
++C-ANCHOR reproductions, two waves; none for a class without anchors), so a serialized anchor wave FAILs here:
  
  * no numbered step's AllocTRES names a GPU (gres/gpu);
 -* the job's steps, in step-id order, form its waves: run_members and run_debug launch the members LANES at a time and
 +* the job's member steps, in step-id order, form its waves: run_members launches the members LANES at a time and
    start a wave only when the one before it has ended, so wave w holds steps w*LANES .. w*LANES+LANES-1;
 -* when the job's run record is in the fetch (debug/debug-run.json, main|repeat/task-K/launch-run.json), each
-+* when the job's run record is in the fetch (debug/debug-run.json, main|repeat/task-K/arrays-run.json), each
++* when the job's run record is in the fetch (debug/debug-run.json, first/arrays-run.json (its "anchors"),
++  main|repeat/task-K/arrays-run.json), each
    attempt's wave must be its members LANES at a time, and each wave's steps must be named by that wave's members (in
    any order: a wave's sruns start together, so their step ids may interleave); otherwise the member count comes from the
-   fetched preflight.json (members_per_task, n_members: task K of main runs min(n, N - K*n), a repeat task one);
+-  fetched preflight.json (members_per_task, n_members: task K of main runs min(n, N - K*n), a repeat task one);
++  fetched preflight.json (members_per_task, n_members: task K of main runs min(n, N - K*n), a repeat task one) and,
++  for the first job, from the committed table's anchors;
  * a wave is absent or complete. A partial wave is a FAIL, except in a live job when every step it has is at most TOL_S
    seconds old (waves() starts its lanes one after another): reported as starting. A missing wave is not reached in a
    live job and a FAIL in an ended one; an ended job must have its run record;
@@ -862,7 +867,7 @@
  
  A live debug job with no record yet has no member count: its last, short wave is reported as open (decided at the
  end-of-job fetch, where the record is required).
-@@ -25,7 +29,8 @@
+@@ -25,7 +33,8 @@
      python3 -I -B check_packing.py FETCH_S_OUT
  
  Prints a line per job and wave, then PACKING PASS or PACKING FAIL. Exit 0 on PASS, 1 on FAIL, 2 on an unreadable input
@@ -872,14 +877,14 @@
  """
  import json
  import re
-@@ -35,8 +40,17 @@
+@@ -35,8 +44,17 @@
  
  TOL_S = 5
  LANES = 4                                   # run_pilot.LANES (the test binds the two)
 -JOB = re.compile(r"ensll5d(?:dbg_(?P<dset>rerun|new)|_(?P<set>rerun|new)_(?P<pass>main|repeat))")
-+JOB = re.compile(r"ensarra(?:dbg_(?P<dtag>[a-z0-9]{1,16})|_(?P<pass>main|rep)_(?P<tag>[a-z0-9]{1,16}))")
-+KIND = {"main": "main", "rep": "repeat"}
-+TABLE_STEP = "make-table"                   # run_arrays_a.table_step's step name (the debug job's first step)
++JOB = re.compile(r"ensarra(?:dbg_(?P<dtag>[a-z0-9]{1,16})|_(?P<pass>main|rep|first)_(?P<tag>[a-z0-9]{1,16}))")
++KIND = {"main": "main", "rep": "repeat", "first": "first"}
++TABLE_STEP = "make-table"                   # run_arrays_a.table_step's step name (the debug and first jobs' first step)
 +#: run_arrays_a.DEBUG_MEMBERS (the test binds the two): a smoke's record must run exactly these
 +DEBUG_NAMES = {"uni": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"},
 +               "see": {"S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"},
@@ -891,7 +896,7 @@
  
  
  class Unreadable(Exception):
-@@ -48,7 +62,7 @@
+@@ -48,7 +66,7 @@
      if not m:
          raise Unreadable("no '== sacct' block with a JobID| header")
      head = m[1].split("|")
@@ -900,7 +905,7 @@
          if col not in head:
              raise Unreadable(f"the sacct header has no {col} column")
      rows = []
-@@ -83,13 +97,78 @@
+@@ -83,47 +101,182 @@
          return False
  
  
@@ -935,6 +940,14 @@
 +    s = json.loads((here / "plan.json").read_bytes())["classes"][cls]
 +    names = [m["name"] for m in json.loads((here / "tables" / f"arrays-a-{cls}.json").read_bytes())["members"]]
 +    return s["members_per_task"], names
++
++
++def bound_anchors(files):
++    """The anchor names the first job must run, in launch order, from the committed table of the fetched class: its
++    anchors' members (universes139's 7 C-ANCHOR reproductions), none for a class without anchors."""
++    here = Path(__file__).resolve().parent
++    table = json.loads((here / "tables" / f"arrays-a-{fetched_class(files)}.json").read_bytes())
++    return [m["name"] for m in (table.get("anchors") or {}).get("members", [])]
 +
 +
 +def roster_slice(job_id, kind, files):
@@ -974,20 +987,28 @@
      """(member names in launch order or None, member count or None, the record's path or None)."""
      if kind == "debug":
          recs = [(p, d) for p, d in files.items() if p == "debug/debug-run.json"]
++    elif kind == "first":
++        recs = [(p, d) for p, d in files.items() if p == "first/arrays-run.json"]
      else:
          task = job_id.split("_", 1)[1]
 -        recs = [(p, d) for p, d in files.items() if p == f"{kind}/task-{task}/launch-run.json"]
 +        recs = [(p, d) for p, d in files.items() if p == f"{kind}/task-{task}/arrays-run.json"]
      if recs:
          path, rec = recs[0]
-         names = rec.get("members")
-@@ -99,31 +178,86 @@
+-        names = rec.get("members")
++        names = rec.get("anchors", []) if kind == "first" else rec.get("members")
+         if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+             raise Unreadable(f"{path} has no member list")
+         waves = {n: (rec.get("attempts") or {}).get(n, {}).get("wave") for n in names}
          want = {n: i // LANES + 1 for i, n in enumerate(names)}
          if waves != want:
              raise Unreadable(f"{path}: its attempts' waves {waves} are not its members {LANES} at a time")
 +        if kind == "debug":
 +            if set(names) != DEBUG_NAMES.get(tag, set()) or len(names) != len(set(names)):
 +                raise Unreadable(f"{path}: the smoke ran {names}, not {sorted(DEBUG_NAMES.get(tag, set()))}")
++        elif kind == "first":
++            if names != bound_anchors(files):
++                raise Unreadable(f"{path}: anchors {names} are not the committed table's {bound_anchors(files)}")
 +        elif names != roster_slice(job_id, kind, files):
 +            raise Unreadable(f"{path}: members {names[:3]}... are not the roster's slice for {kind} task {job_id}")
          return names, len(names), path
@@ -1000,7 +1021,7 @@
 -    k = int(job_id.split("_", 1)[1])
 -    count = 1 if kind == "repeat" else max(0, min(n, total - k * n))
 -    return None, count, None
-+    want = roster_slice(job_id, kind, files)
++    want = bound_anchors(files) if kind == "first" else roster_slice(job_id, kind, files)
 +    return want, len(want), None
  
  
@@ -1031,9 +1052,12 @@
          m = JOB.fullmatch(r["JobName"])
          if m and re.fullmatch(r"\d+(_\d+)?", r["JobID"]):
 -            kind = "debug" if m["dset"] else m["pass"]
+-            if kind != "debug" and "_" not in r["JobID"]:
 +            kind = "debug" if m["dtag"] else KIND[m["pass"]]
-             if kind != "debug" and "_" not in r["JobID"]:
++            if kind in ("main", "repeat") and "_" not in r["JobID"]:
                  continue                                    # an array's summary row; its tasks are A_K rows
++            if kind == "first" and not bound_anchors(files):
++                continue                                    # a class without anchors: its first job runs no member
              jobs[r["JobID"]] = (r, kind)
      lines, ok, checked = [], True, 0
 +    # every array task the plan names is in the accounting, or still pending as part of a "A_[..]" row (F11)
@@ -1077,14 +1101,14 @@
      for job, (row, kind) in sorted(jobs.items()):
          name, words = row["JobName"], row["State"].split()
          state = words[0] if words else ""
-@@ -137,7 +271,16 @@
+@@ -137,7 +290,16 @@
              if "gres/gpu" in r["AllocTRES"]:
                  ok = False
                  lines.append(f"FAIL {name} {job} step {r['JobID']} ({r['JobName']}) holds GPUs: {r['AllocTRES']}")
 -        names, count, rec = expected(job, kind, files)
-+        if kind == "debug" and steps and steps[0]["JobName"] == TABLE_STEP:
-+            steps = steps[1:]                               # the table step precedes the members' waves
-+        elif kind == "debug" and state not in LIVE:
++        if kind in ("debug", "first") and steps and steps[0]["JobName"] == TABLE_STEP:
++            steps = steps[1:]                               # the table step precedes the members' (anchors') waves
++        elif kind in ("debug", "first") and state not in LIVE:
 +            ok = False
 +            lines.append(f"FAIL {name} {job}: ended {state} and its first step is not the table step {TABLE_STEP}")
 +        if any(r["JobName"] == TABLE_STEP for r in steps):
@@ -1095,7 +1119,7 @@
          live = state in LIVE
          if not live and rec is None:
              ok = False
-@@ -146,6 +289,7 @@
+@@ -146,6 +308,7 @@
              ok = False
              lines.append(f"FAIL {name} {job}: {len(steps)} steps, {count} members")
          n_waves = -(-count // LANES) if count is not None else -(-len(steps) // LANES)
@@ -1103,7 +1127,7 @@
          for w in range(n_waves):
              group = steps[w * LANES:(w + 1) * LANES]
              size = min(LANES, count - w * LANES) if count is not None else None
-@@ -160,18 +304,39 @@
+@@ -160,18 +323,39 @@
              if not group:
                  if live:
                      lines.append(f"--   {label}: not reached ({state})")
@@ -1143,7 +1167,7 @@
                      continue
                  ok = False
                  lines.append(f"FAIL {label}: only {len(group)} of {size} steps started: "
-@@ -185,6 +350,10 @@
+@@ -185,6 +369,10 @@
                  continue
              spread = (max(starts) - min(starts)).total_seconds()
              good = spread <= TOL_S
