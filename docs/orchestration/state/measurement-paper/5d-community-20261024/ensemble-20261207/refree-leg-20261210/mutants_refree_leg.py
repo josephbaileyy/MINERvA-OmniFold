@@ -267,7 +267,17 @@ MUTANTS = [
      """'    raw = check_inside(Path(wrapper) / fence["path"], wrapper).read_bytes()""",
      """'    raw = (Path(wrapper) / fence["path"]).read_bytes()"""),
     ("UG the job script lets git read through a linked producer directory", GEN,
-     ' "$PW/logs" "$DD"/producer-*; do', ' "$PW/logs"; do'),
+     '[ ! -L "$d" ] && [ -f "$d/.git" ]', '[ -f "$d/.git" ]'),
+    # read 8 (codex-school, high, 2026-12-11)
+    ("UH a producer's gitfile may point outside the wrapper's worktrees", GEN,
+     '''  case "$(realpath "$g" 2>/dev/null)/" in "$(realpath "$W/.git")/worktrees/"?*) ;;''', "  case x in *) ;;"),
+    ("UI the receipt may hash a <PW>/<pass> this job did not create", GEN,
+     '''[ ! -e "$PW/$PASS" ] && [ ! -L "$PW/$PASS" ] || stop "$PW/$PASS exists"''', ":"),
+    ("UJ the guard's own list holds a glob", GEN,
+     '''"$PW/bound.sha256" "$PW/repeat.jobid" "$PW/logs"; do''', '''"$PW/bound.sha256" "$PW/repeat.jobid" "$PW/logs" "$DD"/producer-*; do'''),
+    ("UK the producers directory is listed before the fence check", GEN,
+     '    for spec in a.tables:\n        path = spec.rpartition(":")[0]\n',
+     '    sorted(Path(a.producers).glob("producer-*"))\n    for spec in a.tables:\n        path = spec.rpartition(":")[0]\n'),
     ("CM the main pass's projection omits its second table's hashes", CAP,
      "HASH_S + MAIN_TABLE_HASH_S + member,", "HASH_S + member,"),
 ]

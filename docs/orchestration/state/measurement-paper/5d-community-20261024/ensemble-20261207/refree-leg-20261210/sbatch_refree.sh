@@ -19,15 +19,23 @@ echo "host=$(hostname) node=$SLURMD_NODENAME job=$SLURM_JOB_ID pass=$PASS start=
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M is not 40 hex"
 [ "$#" -ge 1 ] || stop "no tables"
 case "$PASS" in main|repeat) ;; *) stop "pass must be main or repeat" ;; esac
-# read 6 (D1): the files this script opens under <PW> outside the checkout are not links
-for f in "$PW" "$DD" "$W" "$PW/bound.sha256" "$PW/repeat.jobid" "$PW/logs" "$DD"/producer-*; do
-  [ ! -L "$f" ] || stop "$f is a link"           # read 7 (D1): also each producer directory, before git reads it
+# read 6 (D1): the files this script opens under <PW> outside the checkout are not links. No glob in this list
+# (read 8): bash expands a glob before the loop runs, so it would list a linked $DD before the check.
+for f in "$PW" "$DD" "$W" "$W/.git" "$PW/bound.sha256" "$PW/repeat.jobid" "$PW/logs"; do
+  [ ! -L "$f" ] || stop "$f is a link"
 done
+# read 8 (D1): the receipt at the end hashes only a directory this job's runner created
+[ ! -e "$PW/$PASS" ] && [ ! -L "$PW/$PASS" ] || stop "$PW/$PASS exists"
 h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain) || stop "git status"
 echo "wrapper head=$h porcelain=[$st]"
 [ "$h" = "$M" ] && [ -z "$st" ] || stop "the wrapper is not clean at M"
 (cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop "bound blobs differ"
 for d in "$DD"/producer-*; do
+  # read 7, 8 (D1): before git reads it, a producer is no link, and its .git is a file pointing into the wrapper's
+  # worktrees (as `git worktree add` at the login wrote it)
+  [ ! -L "$d" ] && [ -f "$d/.git" ] && [ ! -L "$d/.git" ] || stop "$d is a link, or its .git is not a regular file"
+  g=$(sed -n '1s/^gitdir: //p' "$d/.git")
+  case "$(realpath "$g" 2>/dev/null)/" in "$(realpath "$W/.git")/worktrees/"?*) ;; *) stop "$d/.git points outside $W/.git/worktrees ($g)" ;; esac
   c=${d##*/producer-}; h=$(git -C "$d" rev-parse HEAD) || stop "git rev-parse $c"; st=$(git -C "$d" status --porcelain) || stop "git status $c"
   echo "producer $c head=$h porcelain=[$st]"
   [ "$h" = "$c" ] && [ -z "$st" ] || stop "producer $c is not clean at its commit"

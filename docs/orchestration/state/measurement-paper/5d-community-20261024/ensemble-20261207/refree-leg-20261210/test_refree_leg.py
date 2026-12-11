@@ -892,11 +892,16 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         self.assertEqual(rc, 2)
         self.assertIn(f"--producers {prods} lies on or contains a cov2d protected path", err)
         nowalk = unittest.mock.patch.object(rr, "walk_links", side_effect=AssertionError("listed before the fence check"))
+        globbed, glob = [], Path.glob
+        def spy(self_, pattern, *args, **kw):
+            globbed.append(str(self_))
+            return glob(self_, pattern, *args, **kw)
         with unittest.mock.patch.object(rr, "fence_roots", lambda w, f: [prods + "/p"] + [f"/fenced{i}" for i in range(35)]), \
-                nowalk:                                               # read 7 (D1): no tree is listed first
+                nowalk, unittest.mock.patch.object(Path, "glob", spy):  # read 7, 8 (D1): no tree is listed first
             rc, out, err = self.run_pass("preflight", "n0", "0")
         self.assertEqual(rc, 2)
         self.assertIn("lies on or contains a cov2d protected path", err)
+        self.assertEqual(globbed, [])
         (self.w / "fence.json").rename(self.w / "fence-real.json")    # read 7 (D1): the fence file itself is no link
         (self.w / "fence.json").symlink_to(self.w / "fence-real.json")
         rc, out, err = self.run_pass("preflight", "n0", "0")
@@ -914,8 +919,8 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         p = self.d / "producers" / f"producer-{self.commit}"
         p.rename(self.d / "prod-real")
         p.symlink_to(self.d / "prod-real")
-        with never:
-            rc, out, err = self.run_pass("preflight", "n0", "0")
+        with unittest.mock.patch.object(rr, "check_inputs", side_effect=AssertionError("read before the walk")):
+            rc, out, err = self.run_pass("preflight", "n0", "0")      # read 8: checked in walk_launch, after the fence
         self.assertEqual(rc, 2)
         self.assertIn("is a link, not a directory, or outside", err)
         p.unlink()
@@ -1602,30 +1607,78 @@ class Shell(unittest.TestCase):
         self.assertIn(f"PW=/pscratch/sd/j/josephrb/{mrl.PW_SUBMIT}", text)
         self.assertIn(f"PW=/pscratch/sd/j/josephrb/{mrl.PW_SMOKE}", text)
 
+    def test_the_job_script_lists_nothing_before_its_link_guard(self):
+        # read 8 (2026-12-11, D1): bash expands a glob in a for-list before the body runs, so the guard's own list
+        # holds no glob, and every line before it is argument parsing (no file is opened or listed)
+        lines = (HERE / "sbatch_refree.sh").read_text().splitlines()
+        i = next(n for n, l in enumerate(lines) if l.startswith('for f in "$PW" "$DD" "$W"'))
+        self.assertFalse(set(lines[i]) & set("*?["), lines[i])
+        body = [l for l in lines[:i] if l.strip() and not l.lstrip().startswith("#")]
+        self.assertEqual([l.split()[0].split("=")[0] for l in body],
+                         ["PW", "DD", "RUN", "stop()", 'echo', "[[", "[", "case"], body)
+
     def test_the_job_script_follows_no_link_under_pw(self):
-        # read 6 (2026-12-11, D1): bound.sha256, repeat.jobid, logs and the deploy dirs are not links when it starts
+        # reads 6-8 (2026-12-11, D1): before its first read, no link at <PW>, the deploy, the wrapper, its .git,
+        # bound.sha256, repeat.jobid or logs (no glob before those checks); <PW>/<pass> is new; each producer is no
+        # link and its .git file points into the wrapper's worktrees. The wrapper is a real clone at M, so a run
+        # that passes every check reaches the main pass's repeat-id check.
         with tempfile.TemporaryDirectory() as d:
-            pw = Path(d).resolve() / "pw"
+            d = Path(d).resolve()
+            pw, env = d / "pw", {"PATH": os.environ["PATH"], "HOME": str(d), "GIT_CONFIG_NOSYSTEM": "1"}
+            w = pw / "deploy/wrapper"
             (pw / "logs").mkdir(parents=True)
-            (pw / "deploy/wrapper").mkdir(parents=True)
-            (Path(d) / "elsewhere").write_text("x")
-            run = lambda: subprocess.run(["bash", str(HERE / "sbatch_refree.sh"), str(pw), "a" * 40, "main", "r1",  # noqa: E731
-                                          "t.json"], capture_output=True, text=True, env={"PATH": os.environ["PATH"]})
-            r = run()                                                  # no link: past the guard, to git
-            self.assertEqual(r.returncode, 2)
-            self.assertIn("STOP git rev-parse", r.stdout)
+            git = lambda *a, cwd=w: subprocess.run(["git", *a], cwd=cwd, env=env, check=True,  # noqa: E731
+                                                   capture_output=True, text=True).stdout.strip()
+            w.mkdir(parents=True)
+            git("init", "-q")
+            (w / "f.txt").write_text("x\n")
+            git("add", "f.txt")
+            git("-c", "user.name=t", "-c", "user.email=t@t.invalid", "commit", "-q", "-m", "t")
+            m = git("rev-parse", "HEAD")
+            git("worktree", "add", "-q", "--detach", str(pw / f"deploy/producer-{m}"), m)
+            (pw / "bound.sha256").write_text(f"{sha(b'x' + bytes([10]))}  f.txt\n")
+            run = lambda: subprocess.run(["bash", str(HERE / "sbatch_refree.sh"), str(pw), m, "main", "r1", "t.json"],  # noqa: E731
+                                         capture_output=True, text=True, env=env)
+            r = run()                                                  # every check passes
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn(f"producer {m} head={m}", r.stdout)
+            self.assertIn("STOP no repeat job id", r.stdout)
+            (d / "elsewhere").write_text("x")
             for name in ("bound.sha256", "repeat.jobid"):
-                (pw / name).symlink_to(Path(d) / "elsewhere")
+                keep = (pw / name).read_bytes() if (pw / name).exists() else None
+                if keep is not None:
+                    (pw / name).unlink()
+                (pw / name).symlink_to(d / "elsewhere")
                 r = run()
                 self.assertEqual(r.returncode, 2)
                 self.assertIn(f"STOP {pw}/{name} is a link", r.stdout)
                 (pw / name).unlink()
-            (Path(d) / "prod").mkdir()                                 # read 7 (D1): before git reads through it
-            (pw / "deploy/producer-x").symlink_to(Path(d) / "prod")
+                if keep is not None:
+                    (pw / name).write_bytes(keep)
+            (pw / "deploy").rename(d / "deploy-real")                  # a linked deploy stops before any glob in it
+            (pw / "deploy").symlink_to(d / "deploy-real")
             r = run()
-            self.assertEqual(r.returncode, 2)
-            self.assertIn(f"STOP {pw}/deploy/producer-x is a link", r.stdout)
-
+            self.assertIn(f"STOP {pw}/deploy is a link", r.stdout)
+            (pw / "deploy").unlink()
+            (d / "deploy-real").rename(pw / "deploy")
+            (pw / "main").mkdir()                                      # a <PW>/<pass> this job did not create
+            r = run()
+            self.assertIn(f"STOP {pw}/main exists", r.stdout)
+            (pw / "main").rmdir()
+            prod = pw / f"deploy/producer-{m}"
+            good = (prod / ".git").read_text()
+            other = d / "other"                                        # a gitfile pointing to another checkout
+            other.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=other, env=env, check=True)
+            (prod / ".git").write_text(f"gitdir: {other}/.git\n")
+            r = run()
+            self.assertIn(f"STOP {prod}/.git points outside {w}/.git/worktrees", r.stdout)
+            self.assertNotIn(f"producer {m} head=", r.stdout)
+            (prod / ".git").write_text(good)
+            prod.rename(d / "prod-real")                               # a linked producer directory
+            prod.symlink_to(d / "prod-real")
+            r = run()
+            self.assertIn(f"STOP {prod} is a link, or its .git is not a regular file", r.stdout)
 
 if __name__ == "__main__":
     unittest.main()

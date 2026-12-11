@@ -1,0 +1,36 @@
+# codex-school (CODEX_HOME ~/.codex-school), read of read 7's answer, packet from git archive at 1a7f080a9a25c09cc37c15afba6715cac6656d55; effort HIGH (the director, 2026-12-11: a read deciding BLOCKERs is on the critical-path floor). codex.err shows 3 provider content-filter notices during the run; the run completed with this report.
+# OpenAI Codex v0.172.0
+# --------
+# workdir: /private/tmp/claude-501/s/214275408380/scratchpad/read-refree-9
+# model: gpt-6.2-sol
+# provider: openai
+# approval: on-request
+# sandbox: read-only
+# reasoning effort: high
+# reasoning summaries: none
+# session id: 01a2638c-0aec-7bf0-904c-7a650fc4b133
+# tokens used: 111,190
+
+At `1a7f080a`, **D1 is still partly closed**. The recursive walks now run after the fence check, but Python still lists the deploy before that check. The new shell guard also introduces an earlier directory listing through a link it is supposed to refuse.
+
+| Read-7 item | Status | Evidence |
+|---|---|---|
+| **D1 · BLOCKING** | **PARTLY CLOSED** | `walk_launch` now follows `check_launch_fence` and precedes the committed-input and producer-code hashes. The fence file is located and recorded before it is opened. The wrapper target and link inventory identify the implicit H2 grid and 135 roster reads, and the wrapper pins their bytes at use. But `authorize_launch` still expands `Path(a.producers).glob("producer-*")` before loading the fence. With a stable fence entry resolving to the actual `$PW/deploy`, I observed the deploy listing before the runner refused the overlap. [run_refree.py:168](/private/tmp/claude-501/s/214275408380/scratchpad/read-refree-9/src/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/run_refree.py:168), `run_refree.py:337,350–358,511–523,709–712`, `ensemble_data.py:672,967` |
+| **A4 · BLOCKING** | **CLOSED** | The attempt walk includes `.git` and runs before either comparison glob. I reproduced the old `product -> .git`, `.git/ensemble-columns -> protected` layout in memory. The current code refused it before a comparison glob. UE restored the protected listing. `run_refree.py:272–297,633–648`, `mutants_refree_leg.py:263–265` |
+| **TY · SHOULD** | **CLOSED** | The test observes `Path.glob`, requires zero calls under `main/a1`, and requires a call for `main/a2`. Moving the walk after the first comparison glob now fails the assertion even if the refusal message stays the same. TY removes the intended generated walk call. `test_refree_leg.py:1073–1086`, `mutants_refree_leg.py:243–244` |
+| **Main-pass D11 · SHOULD** | **CLOSED** | The gate includes the second table’s runner hash and shell receipt hash. The test recomputes the main projection independently of `MAIN_TABLE_HASH_S`. In memory, CM removed the charge and lowered bounded main from 1499.5 to 1378.0 s. `run_refree.py:766–768`, `sbatch_refree.sh:59–60`, `capgate.py:44–47,117–124`, `test_refree_leg.py:1569–1572` |
+
+### Remaining read-order defects
+
+- **BLOCKING · New shell glob before the link guard.** Bash expands the entire `for` word list before executing its body. If `$PW/deploy` is already a symlink to a protected directory at job entry, `"$DD"/producer-*` lists that target before `[ ! -L "$DD" ]` can stop the job. The guard does stop Git from entering a directly linked `producer-*` directory when `$PW/deploy` is ordinary. `sbatch_refree.sh:23–31`, `make_refree_leg.py:754–759`
+- **BLOCKING · D1 still permits Git to follow a worktree metadata redirect.** An ordinary `$DD/producer-<commit>` directory passes the shell guard even if its `.git` file already points to a Git directory in a protected checkout. Git resolves that pointer before the Python fence check. The normal gitfile created by login points back inside the wrapper checkout and is compatible with the intended layout. `sbatch_refree.sh:23–33,50–55`, `login_refree.sh:124–129`
+- **BLOCKING · D1’s shell receipt can read after a fence refusal.** This is inherited. If an ordinary, already populated `$PW/repeat` is the resolved target of a stable fence entry, the runner refuses `--root`. The shell still runs both `find | sha256sum` pipelines on that directory because it uses the runner’s return code only for the final `exit`. `run_refree.py:300–309,511–514`, `sbatch_refree.sh:57–62`
+- **SHOULD · The launch tests miss the early listings.** The Python test spies on `walk_links`, while the earlier listing uses `Path.glob`. The shell test checks the STOP message for a linked producer under an ordinary deploy and never exercises a linked deploy during glob expansion. `test_refree_leg.py:889–904,1605–1627`
+
+### Launch and cap checks
+
+Both committed tables matched the login pins and passed the static root checker. The real arguments reached preflight, main, and repeat in both modes in an in-memory model with synthetic fence contents, filesystem metadata, and step results. I found no deterministic refusal in the modeled fresh layout. `authorize_launch` cleared `RESOLVED` and `_HASHED` on each invocation, and I found no cross-attempt state leak. All 16 generated files matched in-memory regeneration using recorded pins for 14 files omitted from the extract. All 94 mutant anchors matched once, and the changed anchors modified their intended code. The full suites, live scratch, and full checkout link inventories remain unverified. `login_refree.sh:34–36,112–131`, `sbatch_refree.sh:50–55`, `run_refree.py:312–345`
+
+`capgate.py --check` passed. At 1.2154 GB per table and 20 MB/s, the repeat’s three extra hashes cost **182.31 s** and the main pass’s two cost **121.54 s**. The code, JSON, and README agree at the displayed precision. Bounded main/repeat are **1499.5/1525.3 s**, central main/repeat are **1101.5/1127.3 s**, and repeat sets the bounded margins of **1.77 submit** and **1.18 smoke**. Applying that table-size bound to 139 remains an explicit projection assumption. `capgate.py:44–47,112–138`, `capgate.json:2–10,46–72`, `README.md:167–182`
+
+**NOT READY (BLOCKING D1 pre-fence listing, Git metadata read, and post-refusal hashing, plus the new shell glob before the link guard).**

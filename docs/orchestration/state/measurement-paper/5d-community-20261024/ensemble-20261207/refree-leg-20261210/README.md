@@ -51,18 +51,21 @@ replicas validated against pilot-c's set-A m1:
   - The wrapper, the producers directory, the refs and the pass roots must lie inside the scratch tree
     `/pscratch/sd/j/josephrb`. Each is written in normal form and must resolve to its own place under the scratch
     tree's target. A link ABOVE the scratch tree is followed; a link below it is refused (`inside_scratch`).
-  - Each producer clone must be a directory, not a link, directly inside the producers directory.
-  - Every `--tables` file must resolve inside the wrapper.
-  - The job script refuses, before its first read, if `<PW>`, the deploy, the wrapper, `bound.sha256`,
-    `repeat.jobid`, `logs` or a producer directory is a link: those are what it opens, or runs git in, under `<PW>`
-    before the runner (reads 6 and 7, D1).
+  - Every `--tables` file must resolve inside the wrapper. Nothing is listed yet (read 8).
+  - The job script refuses, before its first read, if `<PW>`, the deploy, the wrapper, the wrapper's `.git`,
+    `bound.sha256`, `repeat.jobid` or `logs` is a link (that list holds no glob, which bash would expand before the
+    check), or if `<PW>/<pass>` already exists, so its end-of-job receipt hashes only what this job's runner
+    created. Before git runs in a producer directory, the directory must be no link, and its `.git` a regular file
+    whose `gitdir:` resolves into the wrapper's `.git/worktrees/`, as the login's `git worktree add` wrote it
+    (reads 6-8, D1).
 - Then the runner reads the `--tables` files and the pinned fence. The fence file must itself be a regular file
   inside the wrapper, not a link (`check_inside`, read 7). Right after it, `check_launch_fence` refuses a wrapper,
   producers directory, refs, root or main root that lies on or contains a protected path (the fence's entries also
   resolved). Every file the job reads from these trees, and every attempt directory C-REPEAT compares, lies inside
   one of them, so none is a protected path (read 5, D1).
-- Only then does `walk_launch` list any tree (read 7, D1): every link in the deploy and in each producer clone
-  (nothing skipped, `.git` included) must resolve inside it, since the preflight hashes producer code and the members
+- Only then does `walk_launch` list any tree (reads 7 and 8, D1). Each producer clone must be a directory, not a
+  link, directly inside the producers directory. Every link in the deploy and in each producer clone (nothing
+  skipped, `.git` included) must resolve inside it, since the preflight hashes producer code and the members
   run it. Each link is printed with its target (the inventory, `resolved the deploy: link …`), and so is the count.
   So the receipt fixes every deploy file's resolved name, the wrapper's implicit reads (the H2 grid, the 135 release
   roster) included: `<wrapper target>/<its path>`, or through a listed link. The wrapper hashes those reads at use
@@ -140,8 +143,10 @@ replicas validated against pilot-c's set-A m1:
     `.tape` or changed mid-pass, the table directory and the handoff (through a link inside `main/table`), a
     redirected attempt directory, a link out of an attempt directory, a product as a link, a main root holding a
     protected path, a link out of a producer clone, and the resolved map in the receipt. Class Shell runs the job
-    script up to its git check, with and without a link under `<PW>`.
-  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ and UA–UG. Read 5 dropped RD and SQ: their guards can no longer be
+    script on a real clone and producer worktree, through every check to the main pass's repeat-id check, and
+    with each guarded path linked, a pre-existing `<PW>/main`, a producer gitfile pointing to another checkout, and
+    a linked producer. It also checks that the guard's list holds no glob and that nothing before it opens a file.
+  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ and UA–UK. Read 5 dropped RD and SQ: their guards can no longer be
     reached, because earlier checks (the root and fence checks, the `--opt=` refusal) refuse first.
 
 ## Two kinematics tables (D3)
@@ -232,3 +237,4 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 - `read-7/`: the read of read 6's fixes (codex-school gpt-6.2-sol, high) at fa72f532, and its dispositions. Its first
   attempt was stopped by the provider's content filter with no report. The retry, with the prompt reframed as a
   data-provenance review, completed.
+- `read-8/`: the read of read 7's fixes (codex-school gpt-6.2-sol, high) at 1a7f080a, and its dispositions.

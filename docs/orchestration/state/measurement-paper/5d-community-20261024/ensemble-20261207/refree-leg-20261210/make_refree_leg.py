@@ -367,8 +367,8 @@ def hash_pinned(real):
 
 def authorize_launch(a):
     """Before any file is read (closure read 3, D1): the wrapper, the producers, the refs and the pass roots lie inside
-    SCRATCH; each producer clone is a directory, not a link, directly in the producers directory; every --tables file
-    resolves inside the wrapper. The wrapper's own files are the clean checkout at M the job script verified (git status,
+    SCRATCH; every --tables file resolves inside the wrapper. Nothing is listed here (read 8): the producer clones
+    are checked in walk_launch, after the fence check. The wrapper's own files are the clean checkout at M the job script verified (git status,
     bound.sha256; none of the commit's tracked links leaves the tree)."""
     RESOLVED.clear()
     _HASHED.clear()
@@ -376,10 +376,6 @@ def authorize_launch(a):
     for opt in ("refs", "root", "main_root"):
         if getattr(a, opt) is not None:
             inside_scratch(getattr(a, opt), "--" + opt.replace("_", "-"))
-    for d in sorted(Path(a.producers).glob("producer-*")):
-        if d.is_symlink() or not d.is_dir() or os.path.realpath(d) != os.path.join(prods, d.name):
-            raise Refused(f"the producer clone {d} is a link, not a directory, or outside {prods}")
-        note(d, os.path.realpath(d))
     for spec in a.tables:
         path = spec.rpartition(":")[0]
         if not os.path.realpath(path).startswith(wrapper + "/"):
@@ -393,7 +389,11 @@ def walk_launch(a, wrapper):
     """After check_launch_fence and before any other read (read 7, D1): every link in the deploy and in each producer
     clone resolves inside it. Listing a tree before the fence check could list a protected directory."""
     links = walk_links(str(wrapper), "the deploy")    # every link in the deploy resolves inside it (read 4, D1)
-    for d in sorted(Path(a.producers).glob("producer-*")):
+    prods = os.path.realpath(a.producers)
+    for d in sorted(Path(a.producers).glob("producer-*")):   # read 8 (D1): listed only after the fence check
+        if d.is_symlink() or not d.is_dir() or os.path.realpath(d) != os.path.join(prods, d.name):
+            raise Refused(f"the producer clone {d} is a link, not a directory, or outside {prods}")
+        note(d, os.path.realpath(d))
         links += walk_links(os.path.realpath(d), "the producer clone")   # read 6 (D1): its code is read and hashed
     print(f"resolved launch: {links} links in the deploy and the producer clones, all inside", flush=True)
     print(f"resolved launch: so every deploy file resolves to {wrapper}/<its path>, or through a link listed above",
@@ -753,10 +753,21 @@ SBATCH_PAIRS = [
     (f"\nRUN={PCREL}/run_pilot_c.py\n", f"\nRUN={REL}/run_refree.py\n", 1),
     ('case "$PASS" in main|repeat) ;; *) stop "pass must be main or repeat" ;; esac\n',
      'case "$PASS" in main|repeat) ;; *) stop "pass must be main or repeat" ;; esac\n'
-     '# read 6 (D1): the files this script opens under <PW> outside the checkout are not links\n'
-     'for f in "$PW" "$DD" "$W" "$PW/bound.sha256" "$PW/repeat.jobid" "$PW/logs" "$DD"/producer-*; do\n'
-     '  [ ! -L "$f" ] || stop "$f is a link"           # read 7 (D1): also each producer directory, before git reads it\n'
-     'done\n', 1),
+     '# read 6 (D1): the files this script opens under <PW> outside the checkout are not links. No glob in this list\n'
+     '# (read 8): bash expands a glob before the loop runs, so it would list a linked $DD before the check.\n'
+     'for f in "$PW" "$DD" "$W" "$W/.git" "$PW/bound.sha256" "$PW/repeat.jobid" "$PW/logs"; do\n'
+     '  [ ! -L "$f" ] || stop "$f is a link"\n'
+     'done\n'
+     '# read 8 (D1): the receipt at the end hashes only a directory this job\'s runner created\n'
+     '[ ! -e "$PW/$PASS" ] && [ ! -L "$PW/$PASS" ] || stop "$PW/$PASS exists"\n', 1),
+    ('for d in "$DD"/producer-*; do\n  c=${d##*/producer-}; h=$(git -C "$d" rev-parse HEAD)',
+     'for d in "$DD"/producer-*; do\n'
+     '  # read 7, 8 (D1): before git reads it, a producer is no link, and its .git is a file pointing into the wrapper\'s\n'
+     '  # worktrees (as `git worktree add` at the login wrote it)\n'
+     '  [ ! -L "$d" ] && [ -f "$d/.git" ] && [ ! -L "$d/.git" ] || stop "$d is a link, or its .git is not a regular file"\n'
+     '  g=$(sed -n \'1s/^gitdir: //p\' "$d/.git")\n'
+     '  case "$(realpath "$g" 2>/dev/null)/" in "$(realpath "$W/.git")/worktrees/"?*) ;; *) stop "$d/.git points outside $W/.git/worktrees ($g)" ;; esac\n'
+     '  c=${d##*/producer-}; h=$(git -C "$d" rev-parse HEAD)', 1),
 ]
 
 

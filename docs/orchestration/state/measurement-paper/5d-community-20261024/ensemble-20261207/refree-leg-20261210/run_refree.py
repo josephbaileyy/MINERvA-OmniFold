@@ -325,8 +325,8 @@ def hash_pinned(real):
 
 def authorize_launch(a):
     """Before any file is read (closure read 3, D1): the wrapper, the producers, the refs and the pass roots lie inside
-    SCRATCH; each producer clone is a directory, not a link, directly in the producers directory; every --tables file
-    resolves inside the wrapper. The wrapper's own files are the clean checkout at M the job script verified (git status,
+    SCRATCH; every --tables file resolves inside the wrapper. Nothing is listed here (read 8): the producer clones
+    are checked in walk_launch, after the fence check. The wrapper's own files are the clean checkout at M the job script verified (git status,
     bound.sha256; none of the commit's tracked links leaves the tree)."""
     RESOLVED.clear()
     _HASHED.clear()
@@ -334,10 +334,6 @@ def authorize_launch(a):
     for opt in ("refs", "root", "main_root"):
         if getattr(a, opt) is not None:
             inside_scratch(getattr(a, opt), "--" + opt.replace("_", "-"))
-    for d in sorted(Path(a.producers).glob("producer-*")):
-        if d.is_symlink() or not d.is_dir() or os.path.realpath(d) != os.path.join(prods, d.name):
-            raise Refused(f"the producer clone {d} is a link, not a directory, or outside {prods}")
-        note(d, os.path.realpath(d))
     for spec in a.tables:
         path = spec.rpartition(":")[0]
         if not os.path.realpath(path).startswith(wrapper + "/"):
@@ -351,7 +347,11 @@ def walk_launch(a, wrapper):
     """After check_launch_fence and before any other read (read 7, D1): every link in the deploy and in each producer
     clone resolves inside it. Listing a tree before the fence check could list a protected directory."""
     links = walk_links(str(wrapper), "the deploy")    # every link in the deploy resolves inside it (read 4, D1)
-    for d in sorted(Path(a.producers).glob("producer-*")):
+    prods = os.path.realpath(a.producers)
+    for d in sorted(Path(a.producers).glob("producer-*")):   # read 8 (D1): listed only after the fence check
+        if d.is_symlink() or not d.is_dir() or os.path.realpath(d) != os.path.join(prods, d.name):
+            raise Refused(f"the producer clone {d} is a link, not a directory, or outside {prods}")
+        note(d, os.path.realpath(d))
         links += walk_links(os.path.realpath(d), "the producer clone")   # read 6 (D1): its code is read and hashed
     print(f"resolved launch: {links} links in the deploy and the producer clones, all inside", flush=True)
     print(f"resolved launch: so every deploy file resolves to {wrapper}/<its path>, or through a link listed above",
