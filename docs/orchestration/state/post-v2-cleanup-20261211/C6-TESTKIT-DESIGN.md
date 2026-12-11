@@ -18,6 +18,8 @@ C6 targets the failures of 12-10/11 that every package test passed:
 | LL5D (b), class manifest passed to a one-member `rerun-check` | fake wrapper | **K3** (the subprocess path) |
 | LL5D (c), the err of an attempt that never started was not fetched | fetch never run against such a PW | **K2** never-started plant |
 | set -u probe under `env -i`; T0 staging miss | tests ran on the laptop with the setup stubbed | **K4** pre-submit probe |
+| refree smoke STOP 10:42Z, NERSC login `PYTHONPATH=/opt/nersc/pymon` (register L05) | tests ran in a clean env | **K6** env snapshot (§4) |
+| refree 10:42Z and LL5D re-smoke 11:19Z, login gates on committed files (register L06) | the login gate itself never ran locally | **K5** login-gate replay (§4) |
 
 ## 1. The four pieces
 
@@ -172,3 +174,59 @@ and `E/final-members-20261210`. The copy package (`:11`) is not a member-running
   without the producers. Measure whether `run_waves` can be entered with the preflight satisfied by the fixture,
   without faking the gates. If it cannot, test the `launch` function alone and say that the wave logic is not
   covered.
+
+## 4. Register rows L05, L06 and E06 (update of 2026-12-11 ~16Z)
+
+K5 and K6 were built on 12-11 ahead of the rest of C6, as the L06 replay kit: branch
+`lane/l06-replay-kit-20261211`, head `1c43d3d9` (kit code `cdbd7fb3`), under
+`docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/`. The kit is advisory, and the NERSC login's own gates
+remain the authority. It follows R1 (Python only, stubs generated at run time) and R6 (nothing under `nd-unfolding/`).
+
+### K5 Login-gate replay (L06)
+
+- **What it is:** `replay_login.py` runs a package's real login, from the committed bytes at M, under `bash -x` in a
+  re-rooted private world. The run uses a stub NERSC env, recording stubs, an emulated Slurm and a local mirror of
+  the advertised heads.
+- **Gate classes:** every `stop`/`STOP` line found by the scan gets a class in `specs/<pkg>.json`: C (committed
+  bytes), S (live logic on a stub answer), L (live, answered wholesale) or N (false hit). An unclassified line or a
+  changed login sha256 refuses.
+- **Cases:** one positive case per mode, and one plant per gate family.
+- **Receipts:** 4 live packages, ALL-CASES PASS on the laptop and the VM (latest: VM regression at `cdbd7fb3`, 42/42). The VM runs `vm_campaign.sh` and is the
+  receipt host.
+- **Pre-fence runs of 12-11:**
+  - refree SUBMIT;
+  - ll5d-part at #2051's merge (9/9);
+  - copy at #2056's head (13/13, pre-merge). The binding copy run is at the merge M.
+- **Requirements for launchlib logins:**
+  - **R7.** A login must scan with no unclassified gate. One `stop` per command keeps the classes reviewable.
+    Since `cdbd7fb3`, a multi-line quoted command (a `python -c '...'` body) is spanned back to its first line,
+    which is the line xtrace reports.
+  - **R8.** Every login change re-pins its spec. The re-pin remaps the gate lines by text, re-classifies the new
+    lines and runs one case locally, then the VM run follows. A launchlib version directory carries its own specs.
+  - **R9.** The emulated Slurm records must match what NERSC prints. Each record shape is cited to a committed OUT:
+    xfer records carry `Partition=cron`, `u2:1,hpss:1` and an `AdminComment` line. A parser that is stricter than
+    the emulator must be met by the emulator, never loosened to fit it.
+
+### K6 Env snapshot (L05)
+
+- **The snapshot:** `env-stub-nersc-login.json` holds the login env that K5 runs under. Every value is cited to a
+  committed OUT, including `PYTHONPATH=/opt/nersc/pymon`. `L05-ENV-SNAPSHOT.md` lists what is known (K1-K11) and the
+  unknowns (U1-U9).
+- **Open:** `l05_env_dump.sh` (`bf3894a7`) was accepted into cov2d's status script after its fences and a director
+  GO. Its first output closes U1-U9. A set `BASH_ENV` goes to the director first; BASH_ENV is a ruled residual.
+- **Rule for packages:** a package's env gates are tested against this snapshot, never a clean env. A new variable
+  seen in a NERSC OUT updates the snapshot with its cite.
+
+### E06 (read-loop stopping rule) applied to C1-C6
+
+- C1-C6 changes follow E06. After a defect-finding read, a scoped HIGH read is the last read for that PR.
+- The kit is advisory local tooling, so a finding in it is class (ii): it goes to KNOWN_ISSUES or a follow-up and never
+  blocks a launch.
+- A finding in a login that the kit reveals is judged under (i) or (ii) on the login's own terms.
+- A re-pin of a pinned parser is the only thing that reopens reads.
+
+### Open
+
+- verify-arrays' login changed on main (`88190fc9` -> `4947dca3`, the second-reader mode, #2052/#2054). Its spec
+  needs a re-pin before the next verify pre-fence.
+- The copy cancel path's `squeue -o '%i|%j|%T|%Z'` answer is not modelled: no positive case reaches it.
