@@ -42,6 +42,7 @@ def bound_files() -> list[str]:
                     f"{ENS}/second-reader-20261211/second_reader.py",  # --mode second-reader runs it (plan rev 2)
                     "nd-unfolding/pv-ladder/readouts/h2_definition.json",   # the reader's --definition
                     f"{ENS}/ll5d-class-verify-20261211/verify_ll5d_class.py",   # --mode ll5d-rerun runs it
+                    f"{PKG}/class_manifest_latredump.py",           # --mode latredump runs it
                     "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/"
                     "RELEASE-MANIFEST.tsv"})
     missing = [f for f in files if not (REPO / f).is_file()]

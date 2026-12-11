@@ -758,6 +758,64 @@ PARTIAL, through finding 1 and the stated residue bounds (which the reader confi
     close-inherited-bounded only on macOS. A targeted run of those four on both platforms at the fix's head is in
     `tests/platform-mutants-*.txt`.
 
+## The latredump mode (the laterals class from §8 run 3's PW; the director's ruling, 2026-12-11)
+
+The laterals class (C_lat, 10 members) was not made by the (A) arrays. It was captured by the §8 lateral re-dump's
+run 3 (`../lateral-redump-20261209/`, README "Run 3 passed"): PW `ensemble-latredump-20261210b`, jobs 62963094
+(enslat_dump), 62963095 (enslat_main) and 62963096 (enslat_repeat). Every endpoint passed its (iv) C-BIND and its
+C-REPEAT. Its re-unfolds ran under `ensemble_data.py`, so each endpoint's directory has the (A) layout the class
+verifier reads, but at `main/<endpoint>` and `repeat/<endpoint>`, not at `<pass>/task-N/<name>`. So this mode keeps
+verify mode's guard and verifier, and swaps only the class-manifest hook.
+
+- connect: `connect_verify.sh <sha> <token> latredump <M'> [--check-only]` (class and PW fixed). Fetch also accepts
+  the PW name `ensemble-latredump-20261210b`.
+- login: `bash -s <M'> latredump laterals ensemble-latredump-20261210b`.
+- job: `sbatch_verify.sh /pscratch/sd/j/josephrb/ensemble-latredump-20261210b <M'> laterals <VDIR> latredump`.
+- guard: `verify_guard.py --pw PW --class laterals --vdir VDIR --mode latredump`.
+
+**The login**, changed from verify mode:
+- The class must be `laterals` and the PW exactly `ensemble-latredump-20261210b`.
+- The job ids come from plain, single-link `dump.jobid`, `main.jobid` and `repeat.jobid` (latredump_login.sh writes
+  them). sacct must show exactly one bare row per id (run 3 ran no arrays), named `enslat_dump`, `enslat_main` and
+  `enslat_repeat`, and each must be `COMPLETED`. The check was replayed on run 3's real rows (from the committed
+  fetch) and on planted cases: a TIMEOUT, an extra row, a missing row, a renamed job and swapped ids all refuse.
+- No arrays-a preflight record is read. The hook pins run 3's records instead (below).
+- The job is `ensvrfy_lat`.
+
+**The hook** (`class_manifest_latredump.py`, bound): it reads only the driver's records and the members' done
+markers. Every record is pinned:
+- `main/main-run.json`, `repeat/repeat-run.json` and `repeat/c-repeat.json` at the sha256 the committed run-3
+  fetch holds (`../lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out`);
+- the table at `deploy/wrapper/.../tables/latredump.json`, at latredump_login.sh's TSPEC sha256.
+
+Both run records must be passing passes over that table (as their pscratch path). The C-REPEAT record must pass.
+The table must have exactly 10 unique endpoints, and every record must name exactly those. The main and repeat
+jobs must be two different named jobs. For each endpoint, in table order:
+- both steps rc 0 with (iv) PASS;
+- two different named nodes, matching the C-REPEAT row's nodes and jobs;
+- a C-REPEAT row that passes.
+
+It writes one manifest row (member = the table's reference file name, at its pinned sha256, attempt
+`main/<endpoint>`) and one witness row (attempt `repeat/<endpoint>`). The files and printed lines are exactly
+class_manifest_arrays_a's, so the guard's argv check, the verifier call, guard.json (plus `"mode": "latredump"` and
+the hook's path) and the exit codes are verify mode's.
+
+**The guard:** only this mode takes that PW, and this mode takes only that PW and class `laterals`.
+
+**Local evidence** (not a substitute for the real run):
+- The hook ran on a PW built from run 3's committed records, with its 60 real `run.json`, `ensemble_data.done` and
+  `SHA256SUMS` files, all re-hashed against the fetch. Result: 10 members and 10 witnesses, and the manifest's
+  (member, reference_sha256) pairs EQUAL the frozen roster's 10 `laterals` rows.
+- The guard ran end to end on a mock PW in this mode: hook rc 0, argv check matched, verifier ran, census
+  unchanged, nothing blocked. The members failed there only because that mock's products were placeholder bytes.
+- The existing suites pass after the change: test_verify_guard 54 (3 skipped), test_scripts_verify 20,
+  test_scripts_ll5d 26, test_scripts_second_reader 14, test_verify_guard_ll5d 30, test_verify_guard_second_reader
+  43. The new mode's own tests and mutants are tier3-design's.
+
+**Open before a GO:** the verifier's per-member checks have not yet been run on run 3's real products. They run
+only on NERSC, and this mode's job is that run. The guard's write lock also locks run 3's PW, which only reads
+follow (the copy). <!-- absence-ok: the scope of a pending job (this mode's own run), not a claim that a result does not exist -->
+
 ## Tests
 
 eav139 writes the tests and mutants (fixture PW, a planted write for each hook event, an out-of-process census

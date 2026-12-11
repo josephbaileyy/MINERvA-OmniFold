@@ -32,6 +32,14 @@
 # - its preflight record is an ensemble-ll5d-run/1 PASS of set rerun whose plan sha256 is the GO's (the record has
 #   no class field), with no 1000-task cap (run_ll5d_launch sets none);
 # - the job is named ensvrfy_l5r and runs verify_guard.py --mode ll5d-rerun --expect-plan-sha256 <plan sha256>.
+# LATREDUMP mode (the laterals class from §8 run 3's PW; the director's ruling, 2026-12-11):
+#   bash -s <M'> latredump laterals ensemble-latredump-20261210b
+# The same steps, with these changes:
+# - the PW is exactly $P/ensemble-latredump-20261210b (run 3; ../lateral-redump-20261209/README.md, "Run 3 passed");
+#   its jobs are enslat_dump/main/repeat from plain dump/main/repeat.jobid, each exactly ONE bare, ended sacct row
+#   (run 3 ran no arrays) and none of them cancelled, failed or timed out (COMPLETED only);
+# - no arrays-a preflight record is read: the guard's hook pins run 3's records at the committed fetch's sha256;
+# - the job is named ensvrfy_lat and runs verify_guard.py --mode latredump --class laterals.
 # Not under set -u.
 M=$1; MODE=$2; CLS=$3; PWN=${4:-}; MV=${5:-}; MSHA=${6:-}; TN=${7:-}; TSHA=${8:-}
 J=ensvrfy
@@ -89,8 +97,8 @@ trap 'trap "" PIPE; exec >> "${CLOG:-/dev/null}" 2>&1; echo "SIGPIPE: the consol
       stop "SIGPIPE (the log tee or the connection is gone)"' PIPE
 trap 'relock_pending; [ -n "$DONE" ] || cancel_all' EXIT
 { [ "$MODE" = verify ] && [ "$#" -eq 4 ]; } || { [ "$MODE" = second-reader ] && [ "$#" -eq 8 ]; } \
-  || { [ "$MODE" = ll5d-rerun ] && [ "$#" -eq 5 ]; } \
-  || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <manifest sha256> <table> <table sha256> | <M'> ll5d-rerun rerun <PW name> <plan sha256>"; exit 2; }
+  || { [ "$MODE" = ll5d-rerun ] && [ "$#" -eq 5 ]; } || { [ "$MODE" = latredump ] && [ "$#" -eq 4 ]; } \
+  || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <manifest sha256> <table> <table sha256> | <M'> ll5d-rerun rerun <PW name> <plan sha256> | <M'> latredump laterals ensemble-latredump-20261210b"; exit 2; }
 if [ "$MODE" = second-reader ]; then
   [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exit 2; }
   [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 2; }
@@ -107,6 +115,10 @@ if [ "$MODE" = ll5d-rerun ]; then
   [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
   [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC> PW"; exit 2; }
   TAG=l5r; JFIRST=ensll5d_rerun_first; JMAIN=ensll5d_rerun_main; JREP=ensll5d_rerun_repeat   # ll5d_login.sh's names
+elif [ "$MODE" = latredump ]; then
+  [ "$CLS" = laterals ] || { echo "STOP latredump verifies class laterals only, not [$CLS]"; exit 2; }
+  [ "$PWN" = ensemble-latredump-20261210b ] || { echo "STOP $PWN is not run 3's PW ensemble-latredump-20261210b"; exit 2; }
+  TAG=lat; JFIRST=enslat_dump; JMAIN=enslat_main; JREP=enslat_repeat   # latredump_login.sh's names
 else
   SUPPORTED=" universes seeds "             # the classes class_manifest_arrays_a.py accepts; extend with it
   [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED)"; exit 2; }
@@ -123,13 +135,28 @@ PW=$P/$PWN
 [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
 [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M'=$M mode=$MODE class=$CLS PW=$PW pid=$$"
-ids=()
-for f in first main repeat; do                      # plain files only; three distinct ids
+ids=(); JF=(first main repeat)
+[ "$MODE" = latredump ] && JF=(dump main repeat)    # latredump_login.sh writes dump/main/repeat.jobid
+for f in "${JF[@]}"; do                             # plain files only; three distinct ids
   [ -f "$PW/$f.jobid" ] && [ ! -L "$PW/$f.jobid" ] && [ "$(stat -c %h "$PW/$f.jobid")" = 1 ] \
     || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
   id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
   [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
 done
+if [ "$MODE" = latredump ]; then                    # run 3: three bare jobs, no arrays, no arrays-a preflight
+st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+echo "PW jobs: [${st//$'\n'/;}]"
+"$PYL" -I -B -c 'import sys
+want = dict(zip(sys.argv[1:4], sys.argv[4:7]))
+assert len(want) == 3, "the three job ids are not distinct"
+rows = [line.split("|") for line in sys.stdin.read().splitlines() if line.strip()]
+assert sorted(r[0] for r in rows) == sorted(want), f"sacct rows {rows} are not exactly one bare row per job"
+for jid, name, state in rows:
+    assert name == want[jid], f"job {jid} is named {name}, not {want[jid]}"
+    assert state == "COMPLETED", f"job {jid} is {state}, not COMPLETED"
+print("PW jobs ended: dump, main and repeat COMPLETED")' \
+  "${ids[@]}" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP run 3's jobs are not exactly its three COMPLETED jobs"; exit 2; }
+else
 PF=$PW/preflight/preflight.json
 [ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json in $PW"; exit 2; }
 nt=$("$PYL" -I -B -c 'import json, sys
@@ -177,6 +204,7 @@ for j in (main, rep):
     assert sorted(tasks[j]) == list(range(int(nt))), f"job {j} shows tasks {sorted(tasks[j])}, not exactly 0..{int(nt) - 1}"
 print(f"PW jobs ended: first 1, main {len(tasks[main])} tasks, repeat {len(tasks[rep])} tasks")' \
   "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs are not all ended and accounted"; exit 2; }
+fi
 sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
 nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the queued jobs"; exit 2; }
@@ -200,6 +228,8 @@ if [ "$MODE" = second-reader ]; then        # before the mkdir: a refusal here l
   SRARGS=(second-reader "$MV" "$MSHA" "$TN" "$TSHA"); JN=${J}_sr
 elif [ "$MODE" = ll5d-rerun ]; then
   SRARGS=(ll5d-rerun "$PSHA"); JN=${J}_l5r
+elif [ "$MODE" = latredump ]; then
+  SRARGS=(latredump); JN=${J}_lat
 fi
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 VDIR=$PW/verify-$TS
@@ -253,8 +283,9 @@ baffd0c4b26e2bcd643e0d8afb27f72b9001f7f21e001f8bbcf5a9f43992e7e0  docs/orchestra
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
 1b8275b6ec000a81334c7443eae451e1a9ff893cb44251999dbb71b9600b9647  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
 5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
-57b6cec69dcb21ac23ac5cb6b7519b3cb1d67c4cb66774d5f598853129620d7a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
-01b154cfeeec8e086acd4c31002efbc13775f1be8f8558d84a409fce19030d59  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+3e1bced4334577451bdca16645d989cf78f5c5f41113716980e3ab801d2fdd71  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py
+eea9188390da6756519ec72ac72b5e112fd6a8d995524b4b505cb3b33718ba8e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
+ce12318e4f3af4d77d61472e3032d8bfddf61f34610677c574f3532f7102ecc9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  nd-unfolding/pv-ladder/readouts/h2_definition.json

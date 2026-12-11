@@ -95,6 +95,16 @@ plan's sha256, named in the GO. Steps 1, 2, 3, 5 and 6 are the same as in verify
 - Exit 0: the callee returned 0 and wrote that record. 3: it returned 3 (INCOMPLETE or FAIL). 2: any other return or an
   exception; an invalid record contributes 2. 4 and 5 are as above; the highest wins.
 
+``--mode latredump`` (the laterals class, from §8 run 3's PW; the director's ruling, 2026-12-11):
+
+    python3 -I -B verify_guard.py --pw PW --class laterals --vdir PW/verify-<UTC> --mode latredump
+
+PW must be run 3's ``ensemble-latredump-20261210b`` (and no other mode takes it); the class must be laterals. Every
+step is the same as in verify mode, except that step 4 runs ``class_manifest_latredump.main`` (this package) in place
+of ``class_manifest_arrays_a.main``. That hook reads run 3's main, repeat and C-REPEAT records at the sha256 the
+committed run-3 fetch holds, and writes the same two TSVs and prints the same two lines, so the argv check, the
+verifier call, guard.json (with ``"mode": "latredump"`` and the hook's path) and the exit codes are verify mode's.
+
 Limits (README, "Write confinement"): the hook sees Python-level events only.
 CPython 3.11 audits neither ``os.mkfifo`` nor ``os.mknod``, and C code can write without an audited event. The census
 is the backstop for every such route.
@@ -116,6 +126,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
 CLASS_MANIFEST = ENS / "arrays-a-20261210" / "class_manifest_arrays_a.py"
+LAT_MANIFEST = HERE / "class_manifest_latredump.py"
+LAT_PW = "ensemble-latredump-20261210b"              # class_manifest_latredump.PW_NAME (§8 run 3)
+LAT_CLASS = "laterals"                               # class_manifest_latredump.CLASS
 VERIFIER = ENS / "class-verifier-20261209" / "ensemble_class_verify.py"
 SECOND_READER = ENS / "second-reader-20261211" / "second_reader.py"
 LL5D_CLASS = ENS / "ll5d-class-verify-20261211" / "verify_ll5d_class.py"
@@ -348,7 +361,9 @@ def callees(a, pw: Path, out: Path) -> tuple:
     rc_v = mismatch = None
     LOADING.append(1)
     try:
-        cm, ver = load(CLASS_MANIFEST, "class_manifest_arrays_a"), load(VERIFIER, "ensemble_class_verify")
+        cm = load(*((LAT_MANIFEST, "class_manifest_latredump") if a.mode == "latredump"
+                    else (CLASS_MANIFEST, "class_manifest_arrays_a")))
+        ver = load(VERIFIER, "ensemble_class_verify")
     except (Exception, SystemExit) as exc:          # noqa: BLE001
         return f"exception {type(exc).__name__} loading the callees: {exc}", None, None
     finally:
@@ -671,6 +686,8 @@ def run(a) -> int:
     l5 = a.mode == "ll5d-rerun"
     if l5 != bool(LL5D_PW_RE.fullmatch(pw.name)):
         raise Refused(f"{pw.name}: --mode ll5d-rerun takes an ensemble-ll5d-rerun-<UTC> PW, and only that mode does")
+    if (a.mode == "latredump") != (pw.name == LAT_PW):
+        raise Refused(f"{pw.name}: --mode latredump takes run 3's PW {LAT_PW}, and only that mode does")
     if vdir.parent != pw or not VDIR_RE.fullmatch(vdir.name) or not vdir.is_dir():
         raise Refused(f"{a.vdir} is not a verify-<UTC> directory directly inside {pw}")
     out = vdir / "out"
@@ -725,7 +742,7 @@ def run(a) -> int:
     same = after is not None and before == after
     changed = sorted(set(before) ^ set(after))[:40] if after is not None else []
     rec = {"schema": SCHEMA, "pw": str(pw), "vdir": str(vdir), "class": a.cls,
-           "class_manifest": str(CLASS_MANIFEST), "verifier": str(VERIFIER),
+           "class_manifest": str(LAT_MANIFEST if a.mode == "latredump" else CLASS_MANIFEST), "verifier": str(VERIFIER),
            "write_lock_changed": locked, "python": sys.version.split()[0],
            "numpy": getattr(sys.modules.get("numpy"), "__version__", None),
            "census_before": {"n": len(before), "sha256": digest(before)},
@@ -734,6 +751,8 @@ def run(a) -> int:
            "class_manifest_rc": rc_m, "verifier_rc": rc_v, "argv_mismatch": mismatch,
            "blocked": BLOCKED, "load_events_allowed": LOAD_EVENTS,
            "exit": exit_code(rc_m, rc_v, same, True)}
+    if a.mode == "latredump":
+        rec["mode"] = "latredump"
     if sr is not None:
         problem = report_problem(out / "second-reader.json", sr, pw, a, rc_m)
         has_report = problem is None
@@ -789,7 +808,7 @@ def run(a) -> int:
                "blocked": len(BLOCKED)}
     summary.update({"mode": "second-reader", "reader_rc": rc_m} if sr is not None else
                    {"mode": "ll5d-rerun", "ll5d_rc": rc_m} if l5 else
-                   {"class_manifest_rc": rc_m, "verifier_rc": rc_v})
+                   {"class_manifest_rc": rc_m, "verifier_rc": rc_v, **({"mode": "latredump"} if a.mode == "latredump" else {})})
     for line, stream in ((f"STOP: guard.json not written: {why}", sys.stderr) if why else (None, None),
                          (json.dumps(summary), sys.stdout)):
         if line is None:
@@ -813,7 +832,7 @@ def main(argv=None) -> int:
     ap.add_argument("--pw", type=Path, required=True)
     ap.add_argument("--class", dest="cls", required=True)
     ap.add_argument("--vdir", type=Path, required=True)
-    ap.add_argument("--mode", choices=("verify", "second-reader", "ll5d-rerun"), default="verify")
+    ap.add_argument("--mode", choices=("verify", "second-reader", "ll5d-rerun", "latredump"), default="verify")
     ap.add_argument("--manifest", type=Path)
     ap.add_argument("--expect-manifest-sha256")
     ap.add_argument("--table", type=Path)
@@ -827,9 +846,12 @@ def main(argv=None) -> int:
              "takes --expect-plan-sha256")
         return 2
     if (a.mode == "second-reader") != all(x is not None for x in sr_args) or \
-            (a.mode == "verify" and any(x is not None for x in sr_args)):
+            (a.mode in ("verify", "latredump") and any(x is not None for x in sr_args)):
         _say("STOP: --mode second-reader takes exactly --manifest, --expect-manifest-sha256, --table and "
-             "--expect-table-sha256; --mode verify takes none of them")
+             "--expect-table-sha256; --mode verify takes none of them (nor does --mode latredump)")
+        return 2
+    if (a.mode == "latredump") != (a.cls == LAT_CLASS):
+        _say(f"STOP: --mode latredump verifies class {LAT_CLASS}, and only that mode does")
         return 2
     try:
         return run(a)
