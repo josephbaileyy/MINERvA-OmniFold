@@ -385,6 +385,22 @@ class Repin(unittest.TestCase):
         _, problems, _ = repin_spec.repin(self.SPEC, self.OLD, new)
         self.assertTrue(any(p.startswith("old gate L3 (2 matches") for p in problems), problems)
 
+    def test_a_case_value_naming_a_word_the_login_dropped_refuses(self):
+        import repin_spec
+        old = b"PW=/p/run-resmoke2; Q=debug\n" + self.OLD
+        new = b"PW=/p/run-resmoke3; Q=regular\n" + self.OLD
+        spec = json.loads(json.dumps(self.SPEC))
+        spec["gates"] = {"3": "C one", "4": "C two"}
+        spec["cases"]["p"] = {"expect": "COMPLETE", "call_checks": [{"argv_has": ["-J"], "flags": {"-q": "debug"}}],
+                              "plants": [{"kind": "dir", "path": "{ROOT}/p/run-resmoke2.sealed"}]}
+        _, problems, _ = repin_spec.repin(spec, old, new)
+        self.assertTrue(any("'debug'" in p for p in problems), problems)
+        self.assertTrue(any("'run-resmoke2'" in p and "plants" not in p and ".sealed" in p for p in problems), problems)
+        spec["cases"]["p"]["call_checks"][0]["flags"]["-q"] = "regular"
+        spec["cases"]["p"]["plants"][0]["path"] = "{ROOT}/p/run-resmoke3.sealed"
+        _, problems, _ = repin_spec.repin(spec, old, new)
+        self.assertEqual(problems, [])
+
 
 class SlurmEmulator(unittest.TestCase):
     """The emulated sbatch/scontrol records, run as the stubs a replay writes (no bash needed)."""

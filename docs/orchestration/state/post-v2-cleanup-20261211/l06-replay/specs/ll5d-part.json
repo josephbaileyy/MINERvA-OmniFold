@@ -2,7 +2,7 @@
  "package": "ll5d-pilot-part-20261210",
  "login": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh",
  "connect": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/connect_part.sh",
- "login_digest": "2f83c9fb8b2b44be3174b2eef8f573aa80e8f061e51b8540ffb882f1eec86762",
+ "login_digest": "42e3b3f427ea27ff8669a0d72a9e92f565cf8145396370f0a65e7a1c83d7c489",
  "argv": [
   "{M}",
   "smoke"
@@ -111,9 +111,9 @@
      ],
      "flags": {
       "--roster": "ll5d_ar23_toy_all_4761060,ll5d_ar23_central_T,ll5d_ar23_clipmean_all,data-central",
-      "--refs": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs",
-      "--sealed": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211.sealed/preflight",
-      "--s1-npz": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs-s7/pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz"
+      "--refs": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke3-20261211/refs",
+      "--sealed": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke3-20261211.sealed/preflight",
+      "--s1-npz": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke3-20261211/refs-s7/pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz"
      }
     },
     {
@@ -121,8 +121,8 @@
       "s7_refs.py"
      ],
      "flags": {
-      "--dest": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs-s7",
-      "--work": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs-s7-tar"
+      "--dest": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke3-20261211/refs-s7",
+      "--work": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke3-20261211/refs-s7-tar"
      }
     },
     {
@@ -130,8 +130,8 @@
       "pilot_refs.py"
      ],
      "flags": {
-      "--dest": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs",
-      "--work": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs-tar"
+      "--dest": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke3-20261211/refs",
+      "--work": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke3-20261211/refs-tar"
      }
     },
     {
@@ -140,8 +140,8 @@
       "enspilotps_main"
      ],
      "flags": {
-      "-q": "debug",
-      "-t": "00:30:00",
+      "-q": "regular",
+      "-t": "01:00:00",
       "-A": "m3246_g"
      }
     },
@@ -151,8 +151,8 @@
       "enspilotps_repeat"
      ],
      "flags": {
-      "-q": "debug",
-      "-t": "00:30:00",
+      "-q": "regular",
+      "-t": "01:00:00",
       "-A": "m3246_g"
      }
     }
@@ -292,7 +292,7 @@
    "plants": [
     {
      "kind": "dir",
-     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211.sealed"
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke3-20261211.sealed"
     }
    ],
    "expect": "FAIL@L56",

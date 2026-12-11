@@ -10,6 +10,9 @@ that touched the login, newest first) and at <new M>. Then:
 * every ``FAIL@L<n>`` / ``STOPPED-LIVE@L<n>`` expect and every ``c_not_run_ok`` line is remapped the same way;
 * ``login_digest`` becomes the new login's sha256.
 
+It also refuses if a case's values (call_checks, plants, env) hold a word the old login had and the new one lacks,
+e.g. a work dir, QOS or time limit the change replaced: a carried gate map can still leave such a case stale.
+
 It refuses (exit 2) and writes nothing if a new gate is unclassified, an old classified gate cannot be carried, or a
 case line cannot be remapped: those lines are printed for a hand review. With no refusal it prints the map and,
 with --write, rewrites the spec. A re-pin is not a receipt: run one case locally, then the VM run.
@@ -58,6 +61,30 @@ def line_map(old: list[str], new: list[str], lines) -> tuple[dict, list]:
     return m, miss
 
 
+WORD = re.compile(r"[A-Za-z0-9_:+-]{3,}")
+
+
+def stale_values(spec: dict, old: str, new: str) -> list[str]:
+    """Case values naming a word that left the login (a replaced dir, QOS or limit)."""
+    gone = set(WORD.findall(old)) - set(WORD.findall(new))
+    out = []
+
+    def walk(name, v):
+        if isinstance(v, str):
+            for w in sorted(set(WORD.findall(v)) & gone):
+                out.append("case %s value names %r, which the new login no longer has: %s" % (name, w, v[:100]))
+        elif isinstance(v, dict):
+            for x in v.values():
+                walk(name, x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(name, x)
+    for name, c in spec["cases"].items():
+        for k in ("call_checks", "plants", "env"):
+            walk(name, c.get(k))
+    return out
+
+
 def repin(spec: dict, old_b: bytes, new_b: bytes) -> tuple[dict, list, dict]:
     """The re-pinned spec, the problems (empty: carried in full) and the moved gate lines."""
     old, new = old_b.decode().split("\n"), new_b.decode().split("\n")
@@ -76,6 +103,7 @@ def repin(spec: dict, old_b: bytes, new_b: bytes) -> tuple[dict, list, dict]:
         case_lines.update(c.get("c_not_run_ok", []))
     cm, cmiss = line_map(old, new, sorted(case_lines))
     problems += ["case line L%d (%d matches): %s" % x for x in cmiss]
+    problems += stale_values(spec, old_b.decode(), new_b.decode())
     out = json.loads(json.dumps(spec))
     out["login_digest"] = hashlib.sha256(new_b).hexdigest()
     out["gates"] = {k: gates[k] for k in sorted(gates, key=int)}

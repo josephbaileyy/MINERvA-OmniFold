@@ -142,6 +142,14 @@ gates and refuses the same 17 new lines. The local `second-reader` case is COMPL
 
 #2056 merged as `edee0c28745873af76a433ecb458b50cd41e8cc9`. `repin_spec.py` prints UNCHANGED for all four specs at that M (copy 6b970879, verify 4947dca3, refree, ll5d-part), so the pre-merge classes stand. The VM receipt (`receipts/vm-merge-edee0c28.txt`, vm_campaign l06-copy-merge-edee, kit `f5a3b3c5`, 608 s, rc 0) shows toy OK and every package at M: ALL-CASES PASS, 42/42 MET. Totals are copy C 17 + 1 NEG, S 34; ll5d C 19 + 1 NEG, L 4, S 25; refree C 14 + 1 NEG, L 2, S 23; verify C 15, S 49 + 2 NEG. No gate is uncovered. This is the binding L06 verdict for ibu-chi's HPSS launch at that M.
 
+## ll5d-part after #2061 (PRE-MERGE: PR head c0e28e54, re-smoke 3)
+
+#2061 changes the login's smoke line (work dir `...-resmoke3-20261211`, QOS regular, THIS 2.0, TL 01:00:00) and two pins (`make_pilot_part.py`, `tables/SHA256SUMS`); no gate line moves or changes. `repin_spec.py` carried all 49 gates with 0 moved, but the smoke and plant-sealed-exists cases still named the resmoke2 dir, `-q debug` and `-t 00:30:00`. With only the digest re-pinned, the all-cases run at c0e28e54 is red (smoke MISS got FAIL; plant-sealed-exists MISS got COMPLETE). After those values were updated it is 9/9 MET, ALL-CASES PASS (`receipts/laptop-ll5d-c0e28e54.txt`), totals unchanged: C 19 + 1 NEG, L 4, S 25.
+
+Kit change: `repin_spec.py` now also refuses when a case value (call_checks, plants, env) names a word that the old login had and the new one lacks. Run on this spec as it stood before the change, it refuses on exactly those resmoke2/debug/00:30:00 values. The new Repin test fails with the check deleted (mutant on a copy: Repin 1 failure).
+
+Binding: at #2061's merge M, repin_spec (expect UNCHANGED if the bytes match c0e28e54), then the VM all-cases, BEFORE cov2d fences re-smoke 3.
+
 ## Read 9 (ens-build, 1121e7ab): how the kit closes B1, B3, M4, M5
 
 - **B1, a replay over a tree that is not M's.**
