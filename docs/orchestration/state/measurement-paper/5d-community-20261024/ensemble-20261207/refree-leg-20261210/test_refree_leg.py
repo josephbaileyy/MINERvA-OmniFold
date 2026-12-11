@@ -117,6 +117,18 @@ class Generator(unittest.TestCase):
             with self.subTest(ours):
                 self.assertEqual(revert((HERE / ours).read_text(), pairs, ours), (PC / theirs).read_text())
 
+    def test_every_mutant_anchor_matches_once(self):
+        # read 14 retry (2026-12-11): an anchor that no longer matches exactly once is skipped by the campaign (and
+        # fails it); this finds one before a run
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("mutants_refree_leg", HERE / "mutants_refree_leg.py")
+        mm = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mm)
+        names = [m[0].split()[0] for m in mm.MUTANTS]
+        self.assertEqual(len(names), len(set(names)), "mutant ids repeat")
+        bad = [(m[0], (REPO / m[1]).read_text().count(m[2])) for m in mm.MUTANTS if (REPO / m[1]).read_text().count(m[2]) != 1]
+        self.assertEqual(bad, [])
+
     def test_the_login_differs_only_in_the_allowlisted_places(self):
         ours, theirs = (HERE / "login_refree.sh").read_text(), (PC / "login_c.sh").read_text()
 
@@ -151,7 +163,7 @@ class Generator(unittest.TestCase):
         self.assertEqual(block[3:6], [l for l in (HERE / "sbatch_refree.sh").read_text().splitlines()
                                       if l.startswith(("bgit() {", "  HOME=/nonexistent", "    GIT_CONFIG_GLOBAL=/dev/null git"))])
         self.assertEqual(block[6:10], [
-            '( for v in $(compgen -e GIT_); do unset "$v"; done',
+            '( for g in $(compgen -e GIT_); do unset "$g"; done',
             '  HOME=/nonexistent-ensemble-git-home XDG_CONFIG_HOME=/nonexistent-ensemble-git-home GIT_CONFIG_GLOBAL=/dev/null \\',
             '    git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M" || stop clone',
             'st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-parse"'])
@@ -935,11 +947,19 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
             with self.assertRaisesRegex(rr.Refused, f"its link {pp}/sitecustomize/__init__.py resolves"):
                 rr.check_launch_fence(a, [str(fz)])
         (pp / "sitecustomize/__init__.py").unlink()
+        (self.d / "via/deep").mkdir(parents=True)                       # read 15: a linked directory is walked too
+        (self.d / "via/deep/m.py").symlink_to(fz / "lib/x.py")
+        (pp / "linked").symlink_to(self.d / "via")
+        (self.d / "via/loop").symlink_to(pp)                            # and a cycle of links ends
+        with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": str(pp)}):
+            with self.assertRaisesRegex(rr.Refused, f"its link {self.d}/via/deep/m.py resolves"):
+                rr.check_launch_fence(a, [str(fz)])
+        (self.d / "via/deep/m.py").unlink()
         (pp / "sitecustomize/__init__.py").symlink_to(self.d / "pw")
         rr.RESOLVED.clear()
         with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": str(pp)}), contextlib.redirect_stdout(io.StringIO()) as out:
             rr.check_launch_fence(a, [str(fz)])                         # off the fence, links included: passes
-        for q in (pp / "pkg/ok.py", pp / "sitecustomize/__init__.py"):  # and each link is receipted with its target
+        for q in (pp / "pkg/ok.py", pp / "sitecustomize/__init__.py", pp / "linked", self.d / "via/loop"):  # each receipted
             self.assertEqual(rr.RESOLVED[str(q)], os.path.realpath(q))
             self.assertIn(f"resolved environment: PYTHONPATH link {q} -> {os.path.realpath(q)}", out.getvalue())
         with unittest.mock.patch.object(sys, "path", [*sys.path, f"{fz}/lib"]):

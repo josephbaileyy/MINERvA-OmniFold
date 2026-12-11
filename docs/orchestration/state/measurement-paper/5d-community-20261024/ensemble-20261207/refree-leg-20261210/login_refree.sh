@@ -80,7 +80,7 @@ echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M pid=$$"
 bgit() { ( for v in $(compgen -e GIT_); do unset "$v"; done
   HOME=/nonexistent-ensemble-git-home XDG_CONFIG_HOME=/nonexistent-ensemble-git-home GIT_CONFIG_NOSYSTEM=1 \
     GIT_CONFIG_GLOBAL=/dev/null git "$@" ); }
-( for v in $(compgen -e GIT_); do unset "$v"; done
+( for g in $(compgen -e GIT_); do unset "$g"; done
   HOME=/nonexistent-ensemble-git-home XDG_CONFIG_HOME=/nonexistent-ensemble-git-home GIT_CONFIG_GLOBAL=/dev/null \
     git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M" || stop clone
 st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-parse"
@@ -92,7 +92,7 @@ fe20f752b92c30cf700cbf019776c3e501f31a06cf599bc50b355c5484efed76  docs/orchestra
 b8b930dc92366e389c868409a4a669946cbce696fe24944dc0e4090f643cbd4b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/inputs/inputs-139.json
 b8c2a75df13da462f7c65f4fad2573acc361a637144770b61fe73275b2b83339  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/anchor-139.tsv
 79d3eb2cc35059e72ece00de6a9523eaab295487eb2296596abf4d671d17896d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/refree.tsv
-49c0cef5280852a095a2eb7e8202f394cb60c8b0fb275f7e0601f61b05085050  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/run_refree.py
+8296c8a926651cb69a99da0e475104ab94f0fdfa52e8ac7666c5ab9c6e5e3820  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/run_refree.py
 07c9c385089346b3cdc78b45275753902c523b5d25c37a281fdb9961065de6e9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/sbatch_refree.sh
 0b4ceb2e7b85c3a8e8cb6857002b3739079b1a28381164edddb1b210bd739ccf  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r1/argv.json
 9020d026f68aec2efbedf791682ea6e84ed98b7ac12f8db8f7b48865281e8b74  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r2/argv.json

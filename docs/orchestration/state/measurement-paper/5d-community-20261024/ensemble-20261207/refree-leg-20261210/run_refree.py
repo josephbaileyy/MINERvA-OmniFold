@@ -325,16 +325,24 @@ def check_launch_fence(a, fence):
         if fenced(real, fence) or any(f.startswith(real + "/") for f in fence):   # so none contains a protected
             raise Refused(f"the environment's PYTHONPATH entry {p or '(empty)'} resolves to {real}, on or containing "
                           f"a cov2d protected path")       # path, and no link below it resolves onto or above one
-        for d, dirs, files in os.walk(real):
-            for name in [*dirs, *files]:
-                q = os.path.join(d, name)
-                t = os.path.realpath(q)
-                if os.path.islink(q) and (fenced(t, fence) or any(f.startswith(t + "/") for f in fence)):
-                    raise Refused(f"the environment's PYTHONPATH entry {p}: its link {q} resolves to {t}, on or "
-                                  f"containing a cov2d protected path")
-                if os.path.islink(q):                # read 14 (D1): every link below an entry, with its target,
-                    note(q, t)                       # is in the receipt (the inventory, as walk_links prints it)
-                    print(f"resolved environment: PYTHONPATH link {q} -> {t}", flush=True)
+        tops, seen = [real], set()                   # read 15 (D1): python follows a linked directory, so the walk
+        while tops:                                  # does too: each linked directory's target is walked in turn
+            top = tops.pop()                         # (once: a cycle of links ends)
+            if top in seen:
+                continue
+            seen.add(top)
+            for d, dirs, files in os.walk(top):
+                for name in [*dirs, *files]:
+                    q = os.path.join(d, name)
+                    t = os.path.realpath(q)
+                    if os.path.islink(q) and (fenced(t, fence) or any(f.startswith(t + "/") for f in fence)):
+                        raise Refused(f"the environment's PYTHONPATH entry {p}: its link {q} resolves to {t}, on or "
+                                      f"containing a cov2d protected path")
+                    if os.path.islink(q):            # read 14 (D1): every link below an entry, with its target,
+                        note(q, t)                   # is in the receipt (the inventory, as walk_links prints it)
+                        print(f"resolved environment: PYTHONPATH link {q} -> {t}", flush=True)
+                        if os.path.isdir(t):
+                            tops.append(t)
         env.append(("PYTHONPATH", p or os.getcwd()))
     env += [("sys.path", p) for p in sys.path]
     for name, path in env:

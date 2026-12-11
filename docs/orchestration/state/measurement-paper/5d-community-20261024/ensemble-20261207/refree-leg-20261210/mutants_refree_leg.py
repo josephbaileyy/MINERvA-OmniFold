@@ -321,7 +321,12 @@ MUTANTS = [
      '''st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(bgit'''),
     # read 14 (codex-school2, medium, 2026-12-11; stopped by the provider's filter, see read-14/)
     ("VF a link below a PYTHONPATH entry is not receipted", GEN,
-     "                    note(q, t)                       # is in the receipt", "                    pass                             # is in the receipt"),
+     "                        note(q, t)                   # is in the receipt", "                        pass                         # is in the receipt"),
+    # read 14 retry (codex-school2, medium, 2026-12-11)
+    ("VG the login's clone keeps inherited GIT_* variables", GEN,
+     '''for g in $(compgen -e GIT_); do unset "$g"; done''', ":"),
+    ("VH a linked directory below a PYTHONPATH entry is not walked", GEN,
+     "                        if os.path.isdir(t):\n                            tops.append(t)\n", ""),
     ("UK the producers directory is listed before the fence check", GEN,
      '    for spec in a.tables:\n        path = spec.rpartition(":")[0]\n',
      '    sorted(Path(a.producers).glob("producer-*"))\n    for spec in a.tables:\n        path = spec.rpartition(":")[0]\n'),
@@ -344,6 +349,8 @@ def run_tests(mirror):
 
 
 PIN_TEST = "test_every_inner_pin_is_the_blob_at_head"
+#: a mutant removes its own anchor, so this test fails under every mutant: no kill counts by it
+ANCHOR_TEST = "test_every_mutant_anchor_matches_once"
 
 
 def regenerate(mirror):
@@ -383,7 +390,7 @@ def main():
                 lines.append(f"{name}: REFUSED AT GENERATION, NOT COUNTED ({err})")
             else:
                 rc, summary, failed = run_tests(mirror)
-                hit = [t for t in failed if t != PIN_TEST]
+                hit = [t for t in failed if t not in (PIN_TEST, ANCHOR_TEST)]
                 killed += bool(hit)
                 lines.append(f"{name}: {'KILLED' if hit else 'SURVIVED'} (rc={rc}; {summary}; failed: {', '.join(failed) or '-'})")
             git(mirror, "reset", "-q", "--hard", base)
