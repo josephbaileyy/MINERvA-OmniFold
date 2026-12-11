@@ -21,6 +21,7 @@ import csv
 import hashlib
 import io
 import json
+import os
 import re
 import sys
 import tempfile
@@ -198,6 +199,39 @@ class Hook(unittest.TestCase):
                 (pw / top).symlink_to(moved)
                 rc, _, se = run(pw, d / "out")
                 self.assertEqual(rc, 2, se)
+
+    def test_a_directory_swapped_for_a_symlink_after_the_pw_opens_refuses(self):
+        """ibu-chi read 2 (56350cc6): a parent directory replaced by a symlink to an identical copy AFTER the walk
+        began (just before its own open) refuses with rc 2: the component is opened O_NOFOLLOW relative to its
+        parent's descriptor, so the identical bytes behind the link are never read. Control: the same wrapper with
+        no swap passes."""
+        e = ENDPOINTS[3]
+        for comp, rel in (("main", "main/main-run.json"), ("repeat", "repeat/c-repeat.json"),
+                          (e, f"main/{e}/ensemble_data.done")):
+            for swap in (False, True):
+                with self.subTest(comp=comp, swap=swap), tempfile.TemporaryDirectory() as d:
+                    d = Path(d)
+                    pw = build_pw(d)
+                    real_open, done = os.open, []
+
+                    def racing_open(path, flags, *a, dir_fd=None, **kw):
+                        if swap and not done and path == comp and dir_fd is not None:
+                            parent = pw / rel.rsplit("/", 1)[0].rsplit(comp, 1)[0]
+                            (parent / comp).rename(d / "copy")
+                            (parent / comp).symlink_to(d / "copy")
+                            done.append(comp)
+                        return real_open(path, flags, *a, dir_fd=dir_fd, **kw)
+
+                    with mock.patch.object(lm.os, "open", racing_open):
+                        rc, _, se = run(pw, d / "out")
+                    if swap:
+                        self.assertEqual(done, [comp])
+                        self.assertEqual(rc, 2, se)
+                        self.assertTrue(se.startswith("STOP"), se)
+                        with mock.patch.object(lm.os, "open", real_open), self.assertRaises(OSError):
+                            lm.read_pinned(pw, rel, sha((d / "copy" / rel.split(comp + "/", 1)[1]).read_bytes()))
+                    else:
+                        self.assertEqual(rc, 0, se)
 
     def test_a_pw_that_is_not_pw_path_refuses(self):
         pw = build_pw(self.t)
