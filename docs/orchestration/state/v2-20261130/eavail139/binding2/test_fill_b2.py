@@ -1633,6 +1633,8 @@ class TestRerun(Case):
         # receipts with the config steps' own argv, and its stdout is kept as the driver keeps it
         cfg = json.loads((r.bdir / "config-rerun-Muon_Energy_MINOS_0.json").read_text())
         steps = [s for s in cfg["steps"] if s["name"].startswith("lstat-")]
+        self.assertEqual([s["name"] for s in steps],                 # FAIL, never an IndexError (RRM_NO_LSTAT_STEPS)
+                         ["lstat-before-Muon_Energy_MINOS_0", "lstat-after-Muon_Energy_MINOS_0"])
         kept, out = steps[0]["argv"][1], cfg["out"]
         base = r.repo.resolve()                       # the tool refuses a link in a receipt's directory (/var on macOS)
         (base / "jobout").mkdir()
