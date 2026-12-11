@@ -63,7 +63,9 @@ class TestLstat(unittest.TestCase):
         cases = {
             "mtime_ns": lambda: os.utime(self.npz, ns=(1_000_000_000, 3_000_000_000)),
             "size": lambda: self.npz.write_bytes(b"x" * 101),
-            "ino": lambda: (self.npz.unlink(), self.npz.write_bytes(b"y" * 100),
+            # the old file is kept (renamed aside), so the filesystem cannot hand its inode to the new one (ext4
+            # reuses a freed inode at once: the VM dry run, 2026-12-11)
+            "ino": lambda: (self.npz.rename(self.d / "replaced.npz"), self.npz.write_bytes(b"y" * 100),
                             os.utime(self.npz, ns=(1_000_000_000, 2_000_000_000))),
             "mode": lambda: os.chmod(self.npz, 0o600),
             "nlink": lambda: os.link(self.npz, self.d / "second-link"),
