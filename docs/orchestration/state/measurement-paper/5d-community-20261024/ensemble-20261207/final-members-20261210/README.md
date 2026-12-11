@@ -156,9 +156,9 @@ These are pilot-c's, unchanged, in the order its README gives, with these change
 | file | what |
 |---|---|
 | `check.txt` | `make_final_c.py --check`: OK |
-| `tests.txt` | 67 tests, OK (at `3993450b`) |
-| `mutants.txt` | baseline 67 of 67; **99 of 99** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after (at `1ce482a8`) |
-| `vm-gnu.txt` | the fetch tests on the hub VM with the real GNU tools (`FETCH_TEST_REQUIRE_GNU=1`): `FetchFailClosed` 9 of 9 under bash 5.2.15, findutils 4.9.0, coreutils 9.1 (at `1ce482a8`) |
+| `tests.txt` | 94 tests, OK, 1 skipped on macOS (the case-sensitive membership test; it runs on the VM) (at `eb572c61`) |
+| `mutants.txt` | baseline 94 of 94; **135 of 135** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after (at `6b7f6a6d`) |
+| `vm-gnu.txt` | the fetch tests on the hub VM with the real GNU tools (`FETCH_TEST_REQUIRE_GNU=1`; GNU sed and coreutils for the wrappers). The last run: `FetchFailClosed`, `FetchRealPLayout`, `FetchTails`, `DerivedDiffs`, 44 of 44, 0 skipped, under bash 5.2.15, findutils 4.9.0, coreutils 9.1 (at `6b7f6a6d`); runs 1-5 are the earlier revisions |
 | `syntax.txt` | `bash -n` on the three scripts; Python 3.9 parses every `.py` |
 
 These ran at the commit that merged main, on a clean tree (named in each file). The tests call git, so
@@ -222,15 +222,15 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 
 | file | sha256 |
 |---|---|
-| `make_final_c.py` | `8565e250966b55409086bfa9c17532386850f118e20d655f851d356094915f90` |
-| `test_final_c.py` | `0497dcca0949950821315ff22929cd64b42bfc73a24fd07ab291eb68ffeeb920` |
-| `mutants_final_c.py` | `1d936f1a4326390a1665d1f282dd317789af0d401e9bfb16cefa68807bd10ca1` |
+| `make_final_c.py` | `5513e51d2d95c34e5fb56a66fd8e1d75e452714340528b4ca4569086344b1309` |
+| `test_final_c.py` | `49a7eb4c335e78ffa0654d49dd750725ae278ee8ac533084a783223553f27c62` |
+| `mutants_final_c.py` | `2810f43594d84d290bc3989d8c26830c519d6f3a858f4f93b2eef0f3450a3ac8` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
 | `check_presubmit_f.py` | `8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a` |
 | `check_smoke_receipt_f.py` | `b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7` |
 | `login_f.sh` | `d7fe6ca78abfb2a07a5049460b130795177940f63564fe95d5510ad0b041a0d9` |
-| `fetch_f.sh` | `ffe69f5323290016a76f3db13447bfce3b3e627f523d8e5cb7f5e4a3cdede456` |
-| `connect_f.sh` (the launcher the GO names) | `1001c736c4a0196761ebf5a8f75a6f6a0b0917eb1e6d35b6a1babd6b53961cc5` |
+| `fetch_f.sh` | `44a30af474061179c723ac1356bb9a0dc08bc53877d6f1fd59dd4f5c9613ae7a` |
+| `connect_f.sh` (the launcher the GO names) | `a6092bf968a9785181e8ceb716ea57b02be8ec8c81f56a267230f036a10df6b1` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
 | `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
 | `tables/period-members.json` | `fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68` |
