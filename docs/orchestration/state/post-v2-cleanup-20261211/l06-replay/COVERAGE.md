@@ -244,3 +244,5 @@ Kit change: the Slurm emulator now prints a pending array as NERSC printed array
 - A one-task array (the login's `RANGE=0` branch) is not exercised: Slurm's ArrayTaskId for `0-0%1` has no real OUT.
 - **cov2d window guard rev 13 (FAMILIES, R2 pair exclusions): out of the kit's reach.** It runs on NERSC outside ll5d_login.sh, and its code is under this lane's cov2d read ban. The kit models only the login's own cov2d gate: an unended `cov2d*` sacct row stops the login at L118.
 
+
+VM receipt `receipts/vm-five-f8e1f800.txt` (vm_campaign l06-five-f8e1, kit `46754c00`, 1203 s, rc 0): all five specs at main f8e1f800, ALL-CASES PASS each, 72/72 MET; ll5d-launch 23/23 (C 21 + 1 NEG, L 2, S 47). The four older specs have the same totals as before the emulator change.
