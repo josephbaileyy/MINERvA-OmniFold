@@ -17,6 +17,11 @@ Per lateral, per tree, per column of the 7-tuple, two comparisons:
   diffs mean something only if the rows are aligned: the report states, per tree, how many rows are positionally
   equal in every column OTHER than the differing ones (row_alignment), so a reader can tell.
 For w_truth, the lateral/CV ratio's quantiles over the differing rows (CV value non-zero) are added.
+Per tree, digest_equal says whether C-EXACT's TUPLE multiset digests agree. Column multisets can all be equal while the
+tuples differ (values exchanged between rows within one column): the positional comparison and digest_equal show that
+case; columns_multiset_differ alone does not (Copilot read, 2026-12-11, MINOR 1).
+The report is strict JSON (Copilot read, 2026-12-11, MINOR 2): a non-finite number (a NaN row against a finite one) is
+written as the string "nan", "inf" or "-inf", never as a bare NaN.
 
 Nothing is written but the report (O_EXCL, never over an existing file). No other file is opened for writing.
 
@@ -65,6 +70,12 @@ def read_file(path, want_sha=None) -> dict:
     return out
 
 
+def num(x) -> float | str:
+    """A JSON-safe float: a non-finite value becomes the string 'nan', 'inf' or '-inf'."""
+    x = float(x)
+    return x if np.isfinite(x) else ("nan" if np.isnan(x) else ("inf" if x > 0 else "-inf"))
+
+
 def same(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """Element-wise equality with the canonical NaN equal to itself."""
     return (a == b) | (np.isnan(a) & np.isnan(b))
@@ -74,7 +85,13 @@ def quantiles(x: np.ndarray) -> dict | None:
     x = x[np.isfinite(x)]
     if not x.size:
         return None
-    return {str(q): float(v) for q, v in zip(QUANTILES, np.quantile(x, QUANTILES))}
+    return {str(q): num(v) for q, v in zip(QUANTILES, np.quantile(x, QUANTILES))}
+
+
+def finite_max(x: np.ndarray) -> float | str:
+    """max over the finite values; 'nan' when there is none (every difference is a NaN against a number)."""
+    x = x[np.isfinite(x)]
+    return num(x.max()) if x.size else "nan"
 
 
 def column_report(name: str, cv: np.ndarray, lat: np.ndarray) -> dict:
@@ -84,14 +101,15 @@ def column_report(name: str, cv: np.ndarray, lat: np.ndarray) -> dict:
     idx = np.flatnonzero(~eq)
     d = lat[idx] - cv[idx]
     rep = {"multiset_equal": not ms.any(), "multiset_positions_differ": int(ms.sum()),
-           "multiset_max_abs_delta": float(np.nanmax(np.abs(slat[ms] - scv[ms]))) if ms.any() else 0.0,
+           "multiset_max_abs_delta": finite_max(np.abs(slat[ms] - scv[ms])) if ms.any() else 0.0,
            "positional_rows_differ": int(idx.size),
-           "positional_max_abs_delta": float(np.nanmax(np.abs(d))) if idx.size else 0.0,
-           "positional_max_rel_delta": (float(np.nanmax(np.abs(d) / np.maximum(np.abs(cv[idx]), 1e-300)))
+           "positional_rows_nan_against_a_number": int((np.isnan(cv[idx]) != np.isnan(lat[idx])).sum()),
+           "positional_max_abs_delta": finite_max(np.abs(d)) if idx.size else 0.0,
+           "positional_max_rel_delta": (finite_max(np.abs(d) / np.maximum(np.abs(cv[idx]), 1e-300))
                                         if idx.size else 0.0),
            "positional_delta_quantiles": quantiles(d) if idx.size else None,
            "nan_rows": {"cv": int(np.isnan(cv).sum()), "lateral": int(np.isnan(lat).sum())},
-           "examples": [{"row": int(i), "cv": float(cv[i]), "lateral": float(lat[i])} for i in idx[:EXAMPLES]]}
+           "examples": [{"row": int(i), "cv": num(cv[i]), "lateral": num(lat[i])} for i in idx[:EXAMPLES]]}
     if name == "w_truth" and idx.size:
         nz = idx[cv[idx] != 0]
         rep["ratio_lateral_over_cv_quantiles"] = quantiles(lat[nz] / cv[nz]) if nz.size else None
@@ -111,8 +129,9 @@ def tree_report(cv: np.ndarray, lat: np.ndarray) -> dict:
     for j, n in enumerate(cx.TUPLE):
         if n in differing:
             any_diff |= ~same(cv[:, j], lat[:, j])
+    dig = {"cv": cx.multiset_digest(cv), "lateral": cx.multiset_digest(lat)}
     return {"rows": int(cv.shape[0]), "shape_differs": False,
-            "digest": {"cv": cx.multiset_digest(cv), "lateral": cx.multiset_digest(lat)},
+            "digest": dig, "digest_equal": dig["cv"] == dig["lateral"],
             "columns_multiset_differ": [n for n, r in cols.items() if not r["multiset_equal"]],
             "columns_positional_differ": differing,
             "rows_differing_in_any_column": int(any_diff.sum()),
@@ -162,7 +181,7 @@ def main(argv=None) -> int:
             "code_sha256": hashlib.sha256((here / Path(__file__).name).read_bytes()).hexdigest(),
             "reader_sha256": hashlib.sha256((here / "eavail139_cexact.py").read_bytes()).hexdigest(),
             "seconds": round(time.time() - t0, 1)}
-    data = json.dumps(body, indent=1, sort_keys=True) + "\n"
+    data = json.dumps(body, indent=1, sort_keys=True, allow_nan=False) + "\n"
     fd = os.open(a.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
     with os.fdopen(fd, "w") as fo:
         fo.write(data)
