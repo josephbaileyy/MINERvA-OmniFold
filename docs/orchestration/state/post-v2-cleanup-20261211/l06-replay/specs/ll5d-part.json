@@ -2,7 +2,7 @@
  "package": "ll5d-pilot-part-20261210",
  "login": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh",
  "connect": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/connect_part.sh",
- "login_digest": "12b4cb0b0deec6851748010588dda9eb5ceb321104f6cfbda3f0c91a7dfc9a90",
+ "login_digest": "2f83c9fb8b2b44be3174b2eef8f573aa80e8f061e51b8540ffb882f1eec86762",
  "argv": [
   "{M}",
   "smoke"
@@ -44,55 +44,55 @@
   ]
  },
  "gates": {
-  "47": "C mode argument",
-  "52": "C M is 40 hex",
-  "53": "C FLUX_SCHEDULED filled",
-  "54": "C the table commits are filled",
-  "55": "S <PW>.sealed is new (live pscratch)",
-  "56": "S PW is new (live pscratch)",
-  "58": "S squeue",
-  "60": "S no enspilot* job: logic on the stub queue",
-  "61": "S sacct",
-  "63": "S no unended cov2d job: logic on the stub sacct",
-  "64": "S iris",
-  "66": "S balance parse on the OUT's iris row",
-  "68": "S half-balance rule on the OUT's iris row",
-  "69": "S lfs quota",
-  "72": "S quota parse on the OUT's lfs line",
-  "73": "S headroom rule on the OUT's lfs line",
-  "74": "S PW mkdir on the local root",
-  "75": "S mkdir under PW",
-  "76": "S <PW>.sealed mkdir 0700",
-  "79": "S clone: the URL is served by the local origin/* mirror",
-  "80": "C git status/rev-parse of the clone at M",
-  "82": "C the clone is clean at M",
-  "153": "C bound blobs (sha256sum -c) at M",
-  "155": "C make_launch_tables.py regenerates the class table at COMMIT/PRODUCER",
-  "156": "C the regenerated class table matches ll5d-launch tables/SHA256SUMS",
-  "157": "C make_pilot_part.py --out regenerates the part's tables",
-  "158": "C the regenerated part tables match tables/SHA256SUMS",
-  "162": "C each SHA256SUMS names one table digest",
-  "169": "C each table's digest",
-  "172": "C check_input_roots.py on the regenerated tables",
-  "176": "C producer commits listed from the tables",
-  "179": "C producer worktree add (commits on origin/*)",
-  "180": "C producer status/rev-parse",
-  "182": "C producer clean at its commit",
-  "185": "L s7_refs.py: S1's assembly from HPSS tape; answered",
-  "188": "L preflight (run_pilot_part.py --pass preflight): staged inputs; answered",
-  "191": "L staged flux file sha256 (FLUX_SCHEDULED=0: never runs)",
-  "193": "L pilot_refs.py: tape references from HPSS; answered",
-  "195": "C copy the job script",
-  "197": "C the job script copy is the bound one",
-  "199": "S sbatch main (emulated)",
-  "200": "S sbatch main's printed id",
-  "201": "S main.jobid written",
-  "204": "S sbatch repeat (emulated)",
-  "205": "S sbatch repeat's printed id",
-  "206": "S repeat.jobid written",
-  "209": "S scontrol show job (emulated record)",
-  "211": "S TimeLimit read back from the emulated record",
-  "213": "S scontrol release (emulated)"
+  "48": "C mode argument",
+  "53": "C M is 40 hex",
+  "54": "C FLUX_SCHEDULED filled",
+  "55": "C the table commits are filled",
+  "56": "S <PW>.sealed is new (live pscratch)",
+  "57": "S PW is new (live pscratch)",
+  "59": "S squeue",
+  "61": "S no enspilot* job: logic on the stub queue",
+  "62": "S sacct",
+  "64": "S no unended cov2d job: logic on the stub sacct",
+  "65": "S iris",
+  "67": "S balance parse on the OUT's iris row",
+  "69": "S half-balance rule on the OUT's iris row",
+  "70": "S lfs quota",
+  "73": "S quota parse on the OUT's lfs line",
+  "74": "S headroom rule on the OUT's lfs line",
+  "75": "S PW mkdir on the local root",
+  "76": "S mkdir under PW",
+  "77": "S <PW>.sealed mkdir 0700",
+  "80": "S clone: the URL is served by the local origin/* mirror",
+  "81": "C git status/rev-parse of the clone at M",
+  "83": "C the clone is clean at M",
+  "154": "C bound blobs (sha256sum -c) at M",
+  "156": "C make_launch_tables.py regenerates the class table at COMMIT/PRODUCER",
+  "157": "C the regenerated class table matches ll5d-launch tables/SHA256SUMS",
+  "158": "C make_pilot_part.py --out regenerates the part's tables",
+  "159": "C the regenerated part tables match tables/SHA256SUMS",
+  "163": "C each SHA256SUMS names one table digest",
+  "170": "C each table's digest",
+  "173": "C check_input_roots_p.py on the regenerated tables (--ref-root $PW/refs, #2051)",
+  "177": "C producer commits listed from the tables",
+  "180": "C producer worktree add (commits on origin/*)",
+  "181": "C producer status/rev-parse",
+  "183": "C producer clean at its commit",
+  "186": "L s7_refs.py: S1's assembly from HPSS tape; answered",
+  "189": "L preflight (run_pilot_part.py --pass preflight): staged inputs; answered",
+  "192": "L staged flux file sha256 (FLUX_SCHEDULED=0: never runs)",
+  "194": "L pilot_refs.py: tape references from HPSS; answered",
+  "196": "C copy the job script",
+  "198": "C the job script copy is the bound one",
+  "200": "S sbatch main (emulated)",
+  "201": "S sbatch main's printed id",
+  "202": "S main.jobid written",
+  "205": "S sbatch repeat (emulated)",
+  "206": "S sbatch repeat's printed id",
+  "207": "S repeat.jobid written",
+  "210": "S scontrol show job (emulated record)",
+  "212": "S TimeLimit read back from the emulated record",
+  "214": "S scontrol release (emulated)"
  },
  "cases": {
   "smoke": {
@@ -101,38 +101,7 @@
     "smoke"
    ],
    "plants": [],
-   "expect": "FAIL@L172",
-   "note": "KNOWN RED at ea6d4e4c: the committed tables' --input-root check refuses the data-central row (the LL5D re-smoke STOP of 2026-12-11 11:23Z, per the director's log; ens-build's fix is not on main). Flip to COMPLETE at the fix's M."
-  },
-  "submit": {
-   "argv": [
-    "{M}",
-    "submit"
-   ],
-   "plants": [],
-   "expect": "FAIL@L172",
-   "note": "KNOWN RED at ea6d4e4c: the committed tables' --input-root check refuses the data-central row (the LL5D re-smoke STOP of 2026-12-11 11:23Z, per the director's log; ens-build's fix is not on main). Flip to COMPLETE at the fix's M."
-  },
-  "skip-known-red-L172": {
-   "plants": [],
    "expect": "COMPLETE",
-   "answers": {
-    "pyl": [
-     {
-      "argv_has": [
-       "check_input_roots.py"
-      ],
-      "rc": 0,
-      "stdout": "REPLAY-ANSWER check_input_roots.py: SKIPPED (known red at this sha; a C gate faked to reach the gates after it)\n",
-      "why": "diagnostic only: shows the gates after L172"
-     }
-    ]
-   },
-   "note": "DIAGNOSTIC: fakes ONE C gate (L172) to replay the rest; not coverage of L172",
-   "argv": [
-    "{M}",
-    "smoke"
-   ],
    "call_checks": [
     {
      "argv_has": [
@@ -142,9 +111,9 @@
      ],
      "flags": {
       "--roster": "ll5d_ar23_toy_all_4761060,ll5d_ar23_central_T,ll5d_ar23_clipmean_all,data-central",
-      "--refs": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/refs",
-      "--sealed": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211.sealed/preflight",
-      "--s1-npz": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/refs-s7/pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz"
+      "--refs": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs",
+      "--sealed": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211.sealed/preflight",
+      "--s1-npz": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs-s7/pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz"
      }
     },
     {
@@ -152,8 +121,8 @@
       "s7_refs.py"
      ],
      "flags": {
-      "--dest": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/refs-s7",
-      "--work": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/refs-s7-tar"
+      "--dest": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs-s7",
+      "--work": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs-s7-tar"
      }
     },
     {
@@ -161,8 +130,8 @@
       "pilot_refs.py"
      ],
      "flags": {
-      "--dest": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/refs",
-      "--work": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/refs-tar"
+      "--dest": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs",
+      "--work": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs-tar"
      }
     },
     {
@@ -187,28 +156,19 @@
       "-A": "m3246_g"
      }
     }
-   ]
+   ],
+   "c_not_run_ok": [
+    48
+   ],
+   "note": "#2051: the roots gate (L173, check_input_roots_p.py --ref-root $PW/refs) must PASS; the 11:23Z re-smoke stopped at its predecessor"
   },
-  "skip-known-red-L172-submit": {
-   "plants": [],
-   "expect": "COMPLETE",
-   "answers": {
-    "pyl": [
-     {
-      "argv_has": [
-       "check_input_roots.py"
-      ],
-      "rc": 0,
-      "stdout": "REPLAY-ANSWER check_input_roots.py: SKIPPED (known red at this sha; a C gate faked to reach the gates after it)\n",
-      "why": "diagnostic only: shows the gates after L172"
-     }
-    ]
-   },
-   "note": "DIAGNOSTIC: fakes ONE C gate (L172) to replay the rest; not coverage of L172 (submit mode)",
+  "submit": {
    "argv": [
     "{M}",
     "submit"
    ],
+   "plants": [],
+   "expect": "COMPLETE",
    "call_checks": [
     {
      "argv_has": [
@@ -263,21 +223,17 @@
       "-A": "m3246_g"
      }
     }
-   ]
+   ],
+   "c_not_run_ok": [
+    48
+   ],
+   "note": "submit mode; PW ensemble-ll5d-pilot-part-20261210"
   },
   "preflight-real": {
    "plants": [],
-   "expect": "STOPPED-LIVE@L188",
+   "expect": "STOPPED-LIVE@L189",
    "answers_replace": {
     "pyl": [
-     {
-      "argv_has": [
-       "check_input_roots.py"
-      ],
-      "rc": 0,
-      "stdout": "REPLAY-ANSWER check_input_roots.py: SKIPPED (known red at this sha; a C gate faked to reach the gates after it)\n",
-      "why": "diagnostic only: shows the gates after L172"
-     },
      {
       "argv_has": [
        "s7_refs.py"
@@ -294,7 +250,7 @@
      }
     ]
    },
-   "note": "the preflight runs for real on the empty local root; L172 skipped as in skip-known-red-L172"
+   "note": "the preflight runs for real on the empty local root (no gate skipped since #2051)"
   },
   "plant-bound-blob": {
    "plants": [
@@ -303,7 +259,7 @@
      "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/run_pilot_part.py"
     }
    ],
-   "expect": "FAIL@L153",
+   "expect": "FAIL@L154",
    "note": "a bound file changed without a re-pin"
   },
   "plant-table-drift": {
@@ -314,8 +270,8 @@
      "append": "0000000000000000000000000000000000000000000000000000000000000000  extra.json\n"
     }
    ],
-   "expect": "FAIL@L153",
-   "note": "tables/SHA256SUMS is itself bound: the bound-blob gate (L153) refuses first. L158 alone cannot be planted without re-pinning the login (a new login sha)"
+   "expect": "FAIL@L154",
+   "note": "tables/SHA256SUMS is itself bound: the bound-blob gate (L154) refuses first. L159 alone cannot be planted without re-pinning the login (a new login sha)"
   },
   "plant-queue": {
    "plants": [],
@@ -329,7 +285,7 @@
      }
     ]
    },
-   "expect": "FAIL@L60",
+   "expect": "FAIL@L61",
    "note": "a queued enspilot* job"
   },
   "plant-sealed-exists": {
@@ -339,7 +295,7 @@
      "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211.sealed"
     }
    ],
-   "expect": "FAIL@L55",
+   "expect": "FAIL@L56",
    "note": "the smoke's sealed dir already exists"
   },
   "plant-bash-env": {
@@ -355,19 +311,7 @@
     "BASH_ENV": "{ROOT}/bash_env.sh"
    },
    "expect": "COMPLETE",
-   "note": "observation: BASH_ENV and PYTHONPATH at the sbatch calls; L172 skipped as in skip-known-red-L172",
-   "answers": {
-    "pyl": [
-     {
-      "argv_has": [
-       "check_input_roots.py"
-      ],
-      "rc": 0,
-      "stdout": "REPLAY-ANSWER check_input_roots.py: SKIPPED (known red at this sha; a C gate faked to reach the gates after it)\n",
-      "why": "diagnostic only: shows the gates after L172"
-     }
-    ]
-   }
+   "note": "observation: BASH_ENV and PYTHONPATH at the sbatch calls"
   },
   "plant-bad-mode": {
    "argv": [
@@ -375,7 +319,7 @@
     "bogus"
    ],
    "plants": [],
-   "expect": "FAIL@L47",
+   "expect": "FAIL@L48",
    "note": "the mode/usage branch refuses"
   }
  }
