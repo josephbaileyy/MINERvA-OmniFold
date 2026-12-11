@@ -465,7 +465,9 @@ about 2–3 min against the 30-min TL: at most 0.5 GPU node-h reserved, about 0.
     template's unit cases, closed by sharper cases).
   - After read 3: 65 mutants (63 after read 2); two declared survivors (argv-template-call-dropped, argv-values-call-dropped: each
     reachable only through a second fault in reader_argv; both functions are tested directly). Receipt
-    `tests/mutants-sr-guard-results-20261211-read3.tsv` (the b1dffac8 run of 63: `-read2.tsv`).
+    `tests/mutants-sr-guard-results-20261211-read3.tsv`: at 86181374 (the code of the final head), 65 mutants, 63
+    killed, 2 expected, 0 gaps. A b1dffac8 run was stopped at 48/63 when read 3 changed the code; it found one gap
+    (argv-template-last-unchecked), closed by a test before the final run. It is not committed.
 - `tests/mutants_scripts_second_reader.py`: the shell mutants (receipt `tests/mutants-sr-scripts-*.tsv`).
 
 ### Second-reader read 1 (codex-school2 gpt-6.2-sol, high, at e69d965f): NO-GO (5 blockers). Dispositions
