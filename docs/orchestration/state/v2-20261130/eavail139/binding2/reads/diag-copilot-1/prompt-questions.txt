@@ -1,0 +1,33 @@
+You are a second reader (read-only) for a small change to a NERSC batch-job package. Reply with findings only, each as:
+SEVERITY (BLOCKER | MAJOR | MINOR | NIT) | file:line or hunk | the defect | a concrete failure scenario.
+If you find nothing at a severity, say so. Do not restate the code. Do not suggest style changes.
+
+CONTEXT. Binding 2 runs per-endpoint configs through a driver (eavail139_b2_job.py, UNCHANGED, not shown). A config is a
+list of steps; "verify" hashes a CFS input in place against a pinned sha256 before any later step may read it; "tool"
+runs a script with ONE JSON object on stdout and a receipt file. Production job 62979872 found C-EXACT (eavail139_cexact.py,
+shown, UNCHANGED) returning DIFFER on two endpoints (Muon_Energy_MINOS_0 and _1): CV tuple digest 79c6b75c..., laterals
+f362f8ed... and 5ba0824a..., equal row counts. The director approved a READ-ONLY "diag" phase: fresh root eav139-b2-diag,
+job name eav139_b2dg, PAR 1, LIMIT 00:35:00 (2100 s), verify before read on both CFS laterals, C-EXACT's reader imported
+unchanged, the report must first reproduce production's digests, and a cap gate: SPENT (pilot 1 759 s + pilot 2 1202 s
++ prod 1901 s = 3862 node-s) + 2100 <= CAP_S 7848.
+
+THE CHANGE (files below):
+1. code.diff: make_config_b2.py gains a "diag" mode (make_diag_cfg, ROOTS per mode, DIAG_ENDPOINTS); fill_connect_b2.py
+   gains a "diag" phase (PHASES, DIAG_SPENT_RECEIPTS, diag_cap_gate, DIAG_LINES that replace three template lines for
+   diag only, evidence pin merge). Pilot and prod outputs must stay byte-identical.
+2. eavail139_cexact_diag.py: the new diag tool.
+3. connect-prod-vs-diag.diff: `diff prod_connect diag_connect` of the two FILLED connect scripts.
+4. config-diag-Muon_Energy_MINOS_0.json: one generated diag config.
+
+QUESTIONS:
+Q1. Read-only: can the diag tool or its config write, move, or change anything other than its one report file? Can it
+    read any file that no earlier verify step hashed (other than the CV, which it checks by --cv-sha256)?
+Q2. Faithfulness: does the diag tool compute the tree digests exactly as C-EXACT does (same reader, same canonical rows,
+    same digest), so that matching production's digests proves it read the same data the same way?
+Q3. Is the per-column report correct (multiset vs positional comparison, NaN handling, relative difference, w_truth
+    ratios)? Could it report "no differing column" while the digests differ, or the reverse?
+Q4. The fill's diag phase: is the cap gate correct and fail-closed? Can a diag fill ever change the pilot or prod
+    connect bytes? Is the evidence pin merge correct?
+Q5. Anything in the filled diag connect diff (Q: PAR, NAME, LIMIT, ENV_SHA case, fetch file lists) that would make the
+    submit or the fetch fail or accept a bad result?
+
