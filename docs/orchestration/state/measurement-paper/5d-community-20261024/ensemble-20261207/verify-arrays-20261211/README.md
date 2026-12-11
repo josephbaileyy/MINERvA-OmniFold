@@ -725,6 +725,19 @@ PARTIAL; one NEW MINOR. Under ops' E06 rule, the next read is a scoped HIGH and 
   below the PW root. The test fixture now writes canonical paths as the driver does. A new test passes `--pw`
   through a symlinked ancestor. Mutant: pw not canonical in main.
 
+
+### ll5d-rerun read 3 (codex-school2 gpt-6.2-sol, high, scoped to 3e2ebd0f..3432ea2a): GO-READY. Disposition
+
+Committed verbatim in `read-l5r3/`. The last read for this PR (ops' E06 rule). Items 1, 2, 4 and 6 CLOSED; 3 and 5
+PARTIAL, through finding 1 and the stated residue bounds (which the reader confirmed true from the code).
+- **Finding 1 (MINOR) → FIXED, with no new read (E06):** the standalone CLI resolved a `--pw` that was itself a symlink,
+  so an earlier PW name pointing at a complete PW from the same plan could PASS that other PW. `main` now refuses a
+  symlinked `--pw` before resolving it, as verify_guard.py already did; an ancestor symlink still resolves. Test:
+  test_main_refuses_a_pw_that_is_itself_a_symlink. Mutant: symlinked pw leaf followed.
+- **A mutant survivor at 3432ea2a, closed with it:** `c_repeat attempts unchecked` (72 of 73 killed). The new row check
+  refuses a wrong key; an EXTRA row beside the witness's reaches only the keys check, so the new test plants one:
+  test_a_c_repeat_with_an_extra_row_refuses.
+
 ## Tests
 
 eav139 writes the tests and mutants (fixture PW, a planted write for each hook event, an out-of-process census

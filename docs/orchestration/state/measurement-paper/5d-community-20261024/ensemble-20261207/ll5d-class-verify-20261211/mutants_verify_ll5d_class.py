@@ -18,7 +18,7 @@ ENS = HERE.parent
 REPO = HERE.parents[6]
 TOOL, TESTS = "verify_ll5d_class.py", "test_verify_ll5d_class.py"
 LINKED = ("class-verifier-20261209", "ll5d-launch-20261209", "pilot-20261208")
-EXPECTED_TESTS = 85
+EXPECTED_TESTS = 87
 
 MUTANTS = (
     ("plan sha not the GO's", '    if pre["plan"]["sha256"] != expect_plan_sha256:\n', "    if False:\n"),
@@ -98,6 +98,7 @@ MUTANTS = (
      '        if False:\n            raise Refused(f"{q} is a symlink")'),
     ("dotdot allowed", 'or ".." in Path(path).parts or', "or"),
     ("path outside the pw allowed", " or not norm.is_relative_to(pw) or norm == pw:", " or norm == pw:"),
+    ("symlinked pw leaf followed", "        if os.path.islink(a.pw):", "        if False:"),
     ("pw not canonical in main", "run(Path(os.path.realpath(a.pw)),", "run(Path(os.path.abspath(a.pw)),"),
     ("written record not kept", "    WRITTEN.update(path=str(out / \"ll5d-class.json\"),\n", "    dict(path=str(out / \"ll5d-class.json\"),\n"),
     ("c_repeat row pass unchecked", '                and crow.get("pass") is True and crow.get("jobs")',

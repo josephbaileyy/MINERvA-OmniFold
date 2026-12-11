@@ -537,6 +537,8 @@ def main(argv=None) -> int:
             raise Refused("--expect-plan-sha256 is not 64 hex")
         # canonical, as run_ll5d_launch resolves the PW and records resolved table and plan paths (ll5d read 2, new
         # finding 1): a symlink ABOVE the PW is resolved here once; below it, below() still refuses every one
+        if os.path.islink(a.pw):                    # ll5d read 3: the PW itself a symlink would select ANOTHER PW
+            raise Refused(f"{a.pw} is a symlink")     # (verify_guard.py refuses it before resolving, too)
         rc, rec = run(Path(os.path.realpath(a.pw)), a.expect_plan_sha256, a.out)
     except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         print(f"STOP: {type(exc).__name__}: {exc}", file=sys.stderr)

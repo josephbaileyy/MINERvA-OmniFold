@@ -251,7 +251,7 @@ echo "clone porcelain=[$st] head=$h"
 cat > "$VDIR/bound.sha256" <<'SUMS'
 1c3e0a596f91df467b9e82c1efe5e0d4c12f15d4507fb28a58eadd46fe8a56ed  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
-fbd41d5dc78c82c0cedfe68803a105d5a85944d9ff8650f41f643718da697193  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
+1b8275b6ec000a81334c7443eae451e1a9ff893cb44251999dbb71b9600b9647  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
 5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
 57b6cec69dcb21ac23ac5cb6b7519b3cb1d67c4cb66774d5f598853129620d7a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
 01b154cfeeec8e086acd4c31002efbc13775f1be8f8558d84a409fce19030d59  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py

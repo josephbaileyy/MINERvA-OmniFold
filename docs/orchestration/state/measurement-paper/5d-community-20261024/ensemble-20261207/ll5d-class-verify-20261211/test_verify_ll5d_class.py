@@ -319,6 +319,18 @@ class Clean(Base):
                           "--out", str(self.d / "out3")])
         self.assertEqual(0, rc, err.getvalue())
 
+    def test_main_refuses_a_pw_that_is_itself_a_symlink(self):
+        """ll5d read 3: a symlinked PW leaf (an earlier PW name pointing at a complete one) is refused, not resolved."""
+        link = self.d / "ensemble-ll5d-rerun-20261211T100000Z"
+        link.symlink_to(self.f.pw, target_is_directory=True)
+        with mock.patch.object(vl, "load_verifier", return_value=self.f.verifier()), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+            rc = vl.main(["--pw", str(link), "--expect-plan-sha256", self.f.plan_ref["sha256"],
+                          "--out", str(self.d / "out4")])
+        self.assertEqual(2, rc)
+        self.assertIn("is a symlink", err.getvalue())
+        self.assertFalse((self.d / "out4").exists())
+
     def test_run_records_the_bytes_it_wrote(self):
         """WRITTEN holds the record's path and the sha256 of its bytes, for verify_guard.py's comparison."""
         self.verdict("PASS")
@@ -796,6 +808,14 @@ class ReadOne(Base):
                 self.f.edit("repeat/task-1/launch-run.json",
                             lambda d, row=row: d["c_repeat"]["attempts"].update(ll5d_g18_stat_7=row))
                 self.refused("is not a passing C-REPEAT of main task 1")
+
+    def test_a_c_repeat_with_an_extra_row_refuses(self):
+        """c_repeat.attempts must be exactly the witness: a second (passing) row beside it refuses."""
+        def add(d):
+            row = d["c_repeat"]["attempts"]["ll5d_g18_stat_7"]
+            d["c_repeat"]["attempts"]["ll5d_ar23_seed_T"] = dict(row)
+        self.f.edit("repeat/task-1/launch-run.json", add)
+        self.refused("is not a passing C-REPEAT of main task 1")
 
     def test_a_c_repeat_row_of_other_jobs_refuses(self):
         self.f.edit("repeat/task-1/launch-run.json",

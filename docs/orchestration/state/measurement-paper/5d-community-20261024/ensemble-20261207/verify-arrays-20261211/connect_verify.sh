@@ -43,7 +43,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_verify.sh
 SF=$HERE/fetch_verify.sh
-SL_SHA=fd5dd090154fae689fdd979849ba3a9ecf2df8f90714933bfd7fedbbf23597e2
+SL_SHA=fc7e9387fe84fa36fcae76cee221a42c5d64b495cd5e3cd011e63e6b66c4d048
 SF_SHA=edfae9cb08fd55594bbb33f9cbfb608030b755ba60ff557f595677067da2ae6c
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
