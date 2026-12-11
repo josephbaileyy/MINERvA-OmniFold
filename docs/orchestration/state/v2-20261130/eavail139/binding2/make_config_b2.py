@@ -2,7 +2,7 @@
 """EAVAIL139 binding 2: write a job config (pilot or production) and protected-list.txt from committed records,
 every sha by command, never typed.
 
-Usage: make_config_b2.py {pilot|prod} REPO S8_RECORDS OUTDIR
+Usage: make_config_b2.py {pilot|prod|diag} REPO S8_RECORDS OUTDIR
   REPO        a clean checkout at the binding's commit M (driver, patch tool, C-EXACT tool, records)
   S8_RECORDS  REPO-relative: the directory of ENSEMBLE section 8's fetched dump records, <E>.json, committed in REPO
   OUTDIR      must not exist
@@ -19,6 +19,12 @@ Sources (each read here):
   connect), the two outputs' sha256, and the dumper argv writing both into S8_DUMPS;
 - the CV omnifile's (C-EXACT): eavail_step0.py's OMNI_SHA, which must equal mp2_s1_dump.py's OMNI5D_SHA;
 - code shas: the files in REPO; the local import closure by an AST walk.
+
+diag (the director, 2026-12-10, after prod 62979872's C-EXACT DIFFER on Muon_Energy_MINOS_0 and _1): one config per
+DIAG_ENDPOINTS entry, in its own namespace under eav139-b2-diag: verify-<E> (the CFS lateral hashed in place, as prod
+does), then diag-<E>, eavail139_cexact_diag.py under C-EXACT's interpreter, reading the verified lateral and the CV
+omnifile through C-EXACT's own reader (imported unchanged) and writing only its report. READ-ONLY: no consume, no
+patch, no product. The section 8 records are not read for diag.
 """
 import ast
 import hashlib
@@ -39,7 +45,7 @@ CX_ENV_PREFIX = "/global/homes/j/josephrb/.conda/envs/omnifold_py310"
 CX_PYTHON = CX_ENV_PREFIX + "/bin/python"
 # the modules each tool's interpreter must import (P11): the tool file's own imports at every level, and the module-level
 # imports of its local closure (test_fill_b2's TestProbeImports holds these to an AST scan of the code)
-PROBE = {"patch": ["numpy", "ROOT"], "cexact": ["numpy", "uproot"]}
+PROBE = {"patch": ["numpy", "ROOT"], "cexact": ["numpy", "uproot"], "diag": ["numpy", "uproot"]}
 ND = f"{P}/MINERvA-OmniFold/nd-unfolding"
 CVOMNI = f"{ND}/runEventLoopOmniFold_5D_MEFHC.root"
 S8_DUMPS = f"{P}/ensemble-latredump-20261209/dump/dumps"     # ENSEMBLE section 8's dump directory (PR #1898)
@@ -55,7 +61,9 @@ ENDPOINTS = [f"{b}_{k}" for b in ("BeamAngleX", "BeamAngleY", "MuonResolution", 
                                   "Muon_Energy_MINOS") for k in (0, 1)]
 PILOT = "BeamAngleX_1"            # the first line of s3-latdump-tasks.tsv, a c1cba7bf product
 # AMENDMENT 2 (the director, 2026-12-10): a fresh pilot root; eav139-b2-pilot stays as job 62948219's incident record
-ROOT_NAMES = {"pilot": "eav139-b2-pilot2", "prod": "eav139-b2-prod"}
+ROOT_NAMES = {"pilot": "eav139-b2-pilot2", "prod": "eav139-b2-prod", "diag": "eav139-b2-diag"}
+#: the director (2026-12-10): the two endpoints whose C-EXACT returned DIFFER in prod 62979872
+DIAG_ENDPOINTS = ["Muon_Energy_MINOS_0", "Muon_Energy_MINOS_1"]
 
 
 def job_root(mode):
@@ -64,6 +72,9 @@ def job_root(mode):
 
 
 ROOTS_M = ["nd-unfolding/eavail139_patch.py", f"{BINDING}/eavail139_cexact.py", f"{BINDING}/eavail139_b2_job.py"]
+DIAG_TOOL = f"{BINDING}/eavail139_cexact_diag.py"
+#: the code each phase's configs pin (diag adds its tool; pilot and prod are unchanged)
+ROOTS = {"pilot": ROOTS_M, "prod": ROOTS_M, "diag": [*ROOTS_M, DIAG_TOOL]}
 
 
 def root_opener(repo):
@@ -264,8 +275,33 @@ def make_cfg(mode, e, root, prot, pl_sha, code, opener, active, ref, cvomni_sha,
                         "s8": {s8[e][2]: s8[e][3]}}}
 
 
+def make_diag_cfg(e, root, prot, pl_sha, code, opener, active, cvomni_sha):
+    """One diag config: verify-<E>, then diag-<E> (read-only; its report is its receipt, no verdict is required)."""
+    deploy = f"{root}/deploy"
+    ns = f"{root}/{e}"
+    out = f"{ns}/out"
+    name, sha = active[e]
+    omni = f"{CFSDIR}/{name}"
+    report = f"{out}/diag-{e}.json"
+    steps = [
+        {"name": f"verify-{e}", "kind": "verify", "src": omni, "sha256": sha},
+        {"name": f"diag-{e}", "kind": "tool", "tool": f"{deploy}/{DIAG_TOOL}", "tool_cwd": f"{deploy}/{BINDING}",
+         "python": CX_PYTHON, "python_env_prefix": CX_ENV_PREFIX, "probe_imports": list(PROBE["diag"]),
+         "argv": ["--cv", CVOMNI, "--cv-sha256", cvomni_sha, "--lateral", omni, "--out", report],
+         "inputs": [omni, CVOMNI], "receipt": report},
+    ]
+    return {"schema": "eavail139-b2/1", "pilot": False, "endpoint": e,
+            "python": PYTHON, "env_prefix": ENV_PREFIX, "python_version": "3.11.14", "compute_host_prefix": "nid",
+            "pscratch_root": P, "ns": ns, "out": out, "cfs_dir": CFSDIR, "s8_dump_dir": S8_DUMPS, "deploy": deploy,
+            "protected": prot, "protected_list_file": f"{deploy}/{BINDING}/protected-list.txt",
+            "protected_list_sha256": pl_sha, "root_opener": opener, "code": code, "steps": steps,
+            "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
+                    "PYTHONDONTWRITEBYTECODE": "1"},
+            "records": {"active": ACTIVE, "cv_omnifile": [STEP0, MP2]}}
+
+
 def main(argv):
-    if len(argv) != 4 or argv[0] not in ("pilot", "prod"):
+    if len(argv) != 4 or argv[0] not in ("pilot", "prod", "diag"):
         sys.exit(__doc__)
     mode, repo, s8_dir, outdir = argv
     clean_at(repo)
@@ -281,17 +317,19 @@ def main(argv):
         if related(S8_DUMPS, q) or related(CFSDIR, q):
             sys.exit(f"REFUSED: {S8_DUMPS} or {CFSDIR} is related to the protected path {q}")
     deploy = f"{root}/deploy"
-    eps = [PILOT] if mode == "pilot" else [e for e in ENDPOINTS if e != PILOT]
-    s8 = s8_records(repo, s8_dir, eps, ref)            # the BIND-TIME C-NULL, before anything is written
+    eps = {"pilot": [PILOT], "diag": DIAG_ENDPOINTS}.get(mode, [e for e in ENDPOINTS if e != PILOT])
+    # the BIND-TIME C-NULL, before anything is written (diag consumes no dump and reads no section 8 record)
+    s8 = None if mode == "diag" else s8_records(repo, s8_dir, eps, ref)
     os.makedirs(outdir)
     plf = os.path.join(outdir, "protected-list.txt")
     with open(plf, "w") as f:
         f.write("# cov2d_protected_paths from " + PROTECTED_JSON + "\n" + "\n".join(prot) + "\n")
-    code = {f"{deploy}/{r}": sha256(os.path.join(repo, r)) for r in closure(repo, ROOTS_M)}
+    code = {f"{deploy}/{r}": sha256(os.path.join(repo, r)) for r in closure(repo, ROOTS[mode])}
     opener = root_opener(repo)
     names = []
     for e in eps:
-        cfg = make_cfg(mode, e, root, prot, sha256(plf), code, opener, active, ref, cvomni_sha, s8)
+        cfg = (make_diag_cfg(e, root, prot, sha256(plf), code, opener, active, cvomni_sha) if mode == "diag" else
+               make_cfg(mode, e, root, prot, sha256(plf), code, opener, active, ref, cvomni_sha, s8))
         name = f"config-{mode}-{e}.json"
         with open(os.path.join(outdir, name), "w") as f:
             json.dump(cfg, f, indent=1, sort_keys=True)
