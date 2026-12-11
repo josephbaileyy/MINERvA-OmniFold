@@ -263,20 +263,21 @@ def check_configs(bdir, phase, configs, parsed=None):
         if got != want:
             sys.exit(f"REFUSED: config-{phase}-{e}.json has {got}, not {want}")
         if phase == "release":
-            release_steps_ok(c, e, mk, bdir)
+            release_cfg_ok(c, e, mk, bdir)
 
 
-def release_steps_ok(c, e, mk, bdir):
-    """read r1 + r2 (MAJOR): a release config's steps and records are exactly what make_config_b2.py writes from the
-    committed records (the active list, the CV records, prod-kept's WITHHELD rows, the diag reports). Every exit
-    code, path, digest, extreme and product sha is therefore the generator's; no hand-picked subset is checked."""
+def release_cfg_ok(c, e, mk, bdir):
+    """reads r1-r3 (MAJOR): a release config is, whole, what make_config_b2.release_cfg writes from the committed
+    records (the active list, the CV records, prod-kept, the diag reports, the protected list, the code closure).
+    No field is checked by hand, so no exit code, path, digest, extreme, product sha or environment variable can
+    differ from the generator's."""
     repo = subprocess.run(["git", "-C", bdir, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                           check=True).stdout.strip()
-    want = mk.release_cfg_from_records(repo, e)
-    for k in ("steps", "records"):
-        if c.get(k) != want[k]:
-            sys.exit(f"REFUSED: config-release-{e}.json: its {k} are not what make_config_b2.py writes from the "
-                     f"committed records")
+    want = json.loads(json.dumps(mk.release_cfg(repo, e, sha256(os.path.join(bdir, "protected-list.txt")))))
+    differ = sorted(k for k in {*c, *want} if c.get(k) != want.get(k))
+    if differ:
+        sys.exit(f"REFUSED: config-release-{e}.json is not what make_config_b2.py writes from the committed records: "
+                 f"{differ} differ")
 
 
 def regen_compare(bdir, gen_dirs):

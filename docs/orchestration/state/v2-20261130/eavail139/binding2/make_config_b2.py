@@ -402,11 +402,15 @@ def make_release_cfg(repo, e, root, prot, pl_sha, code, opener, active, cvomni_s
                         "prod_kept": {PROD_KEPT: sha256(os.path.join(repo, PROD_KEPT))}, "diag": {drel: dsha}}}
 
 
-def release_cfg_from_records(repo, e):
-    """A release config's steps and records from the committed records alone (the fill compares both, read r2); the
-    fields that need the protected list, the code closure or the opener are left empty here."""
+def release_cfg(repo, e, pl_sha):
+    """One release config, whole, exactly as main writes it (main calls this); the fill requires each release config
+    to equal it (reads r2, r3), so no field (steps, records, env, ...) can hold a value the generator would not write.
+    pl_sha is the sha256 of the protected-list.txt written beside the configs."""
+    root = job_root("release")
     active, _, cvomni_sha = records(repo)
-    return make_release_cfg(repo, e, job_root("release"), [], "", {}, "", active, cvomni_sha, withheld(repo))
+    code = {f"{root}/deploy/{r}": sha256(os.path.join(repo, r)) for r in closure(repo, ROOTS["release"])}
+    return make_release_cfg(repo, e, root, protected(repo), pl_sha, code, root_opener(repo), active, cvomni_sha,
+                            withheld(repo))
 
 
 def main(argv):
@@ -447,7 +451,7 @@ def main(argv):
         if mode == "diag":
             cfg = make_diag_cfg(e, root, prot, sha256(plf), code, opener, active, cvomni_sha)
         elif mode == "release":
-            cfg = make_release_cfg(repo, e, root, prot, sha256(plf), code, opener, active, cvomni_sha, kept)
+            cfg = release_cfg(repo, e, sha256(plf))
         else:
             cfg = make_cfg(mode, e, root, prot, sha256(plf), code, opener, active, ref, cvomni_sha, s8)
         name = f"config-{mode}-{e}.json"

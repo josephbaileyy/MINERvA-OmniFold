@@ -112,24 +112,20 @@ DIAG_STEPS = "receipts/diag-fetch-20261211T044301Z/sacct-steps.txt"
 
 
 def _release(self):
-    """the release phase's inputs: its tool, the spent rows and the diag job's rows, and make_release_cfg's configs"""
+    """the release phase's inputs: its tool, the spent rows and the diag job's rows, the committed records and code
+    make_config_b2.release_cfg reads (the fill rebuilds each config whole from them, reads r2-r3), and its configs"""
     shutil.copy2(HERE / "eavail139_release_ratio.py", self.bdir / "eavail139_release_ratio.py")
     for rel in sorted({*fill.RELEASE_SPENT_RECEIPTS, DIAG_STEPS, f"{fill.DIAG_JOB}/sacct-job.txt"}):
         (self.bdir / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(Path(WT) / B / rel, self.bdir / rel)
-    for rel in (mk.ACTIVE, mk.STEP0, mk.MP2, mk.PROD_KEPT,   # the records the fill rebuilds the steps from (read r2)
+    for rel in (mk.ACTIVE, mk.STEP0, mk.MP2, mk.PROD_KEPT, mk.PROTECTED_JSON, *mk.closure(WT, mk.ROOTS["release"]),
                 *(f"{mk.DIAG_REPORTS}/{e}/out/diag-{e}.json" for e in mk.RELEASE_ENDPOINTS)):
         (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(Path(WT) / rel, self.repo / rel)
         subprocess.run(["git", "-C", str(self.repo), "add", "--", rel], check=True)
-    prot = mk.protected(WT)
-    active, _, cvomni_sha = mk.records(WT)
-    root = mk.job_root("release")
-    code = {f"{root}/deploy/{r}": mk.sha256(os.path.join(WT, r)) for r in mk.closure(WT, mk.ROOTS["release"])}
     pl_sha = mk.sha256(str(self.bdir / "protected-list.txt"))
-    kept = mk.withheld(WT)
     for e in mk.RELEASE_ENDPOINTS:
-        cfg = mk.make_release_cfg(WT, e, root, prot, pl_sha, code, mk.root_opener(WT), active, cvomni_sha, kept)
+        cfg = mk.release_cfg(str(self.repo), e, pl_sha)
         (self.bdir / f"config-release-{e}.json").write_text(json.dumps(cfg, indent=1, sort_keys=True) + "\n")
     return self
 
@@ -1249,13 +1245,19 @@ class TestRelease(Case):
                 check(c)["pins"].update({k: "0" * 64 for k in check(c)["pins"]}),
                 ratio(c)["argv"].__setitem__(ratio(c)["argv"].index("--npz-sha256") + 1, "0" * 64)),
             "records": lambda c: c["records"]["diag"].update({k: "0" * 64 for k in c["records"]["diag"]}),
+            # read r3 (MAJOR): a loader override, and the other top-level fields the generator fixes
+            "env": lambda c: c["env"].update(LD_PRELOAD="/nonexistent/library.so"),
+            "env_check": lambda c: c.update(env_check="record"),
+            "host prefix": lambda c: c.update(compute_host_prefix=""),
+            "code": lambda c: c["code"].update({c["deploy"] + "/extra.py": "0" * 64}),
         }
         for name, ed in cases.items():
             with self.subTest(case=name):
                 r = self.rrig()
                 q = r.bdir / "config-release-Muon_Energy_MINOS_1.json"
                 c = json.loads(q.read_text()); ed(c); q.write_text(json.dumps(c))
-                self.refuses(r, "release", r.pilot_fetch(), "REFUSED: config-release-Muon_Energy_MINOS_1.json")
+                self.refuses(r, "release", r.pilot_fetch(), "REFUSED: config-release-Muon_Energy_MINOS_1.json is not "
+                                                             "what make_config_b2.py writes")
 
     def test_a_release_past_the_cap_refuses_and_the_boundary_fills(self):
         top = fill.CAP_S - 1200 - 3862
@@ -1281,6 +1283,21 @@ class TestRelease(Case):
 
 class TestMakeRelease(unittest.TestCase):
     """make_config_b2's release mode: every pin from a committed receipt, checked here against an independent read."""
+
+    def test_main_writes_release_cfg(self):
+        """read r3: make_config_b2.main's release configs are release_cfg's, byte for byte, the function the fill
+        compares each release config to; the two cannot drift"""
+        import contextlib, io, unittest.mock
+        with tempfile.TemporaryDirectory(prefix="b2-main-") as td:
+            out = os.path.join(td, "gen")
+            with unittest.mock.patch.object(mk, "clean_at", lambda repo: None), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                mk.main(["release", WT, "unused-for-release", out])
+            pl_sha = mk.sha256(os.path.join(out, "protected-list.txt"))
+            for e in mk.RELEASE_ENDPOINTS:
+                with self.subTest(e=e):
+                    got = Path(out, f"config-release-{e}.json").read_text()
+                    self.assertEqual(got, json.dumps(mk.release_cfg(WT, e, pl_sha), indent=1, sort_keys=True) + "\n")
 
     def test_the_withheld_pins_are_prod_kepts(self):
         text = (Path(WT) / mk.PROD_KEPT).read_text()
