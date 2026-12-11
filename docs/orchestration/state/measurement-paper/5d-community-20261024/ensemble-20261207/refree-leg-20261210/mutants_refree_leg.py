@@ -343,6 +343,23 @@ MUTANTS = [
     ("UK the producers directory is listed before the fence check", GEN,
      '    for spec in a.tables:\n        path = spec.rpartition(":")[0]\n',
      '    sorted(Path(a.producers).glob("producer-*"))\n    for spec in a.tables:\n        path = spec.rpartition(":")[0]\n'),
+    # the director, 2026-12-11: the first smoke STOPped at its preflight on NERSC's PYTHONPATH=/opt/nersc/pymon;
+    # KEEP the gate, CLEAR the variable, and a new smoke work dir (change-only mutants)
+    ("VN the login does not clear PYTHONPATH before its first python", GEN,
+     r'''pid=$$"\n' + unset_pythonpath(UNSET_LOGIN), 1),''', r'''pid=$$"\n', 1),'''),
+    ("VO the job script does not clear PYTHONPATH after its environment, before its first python", GEN,
+     r'''     + unset_pythonpath(UNSET_AFTER_ENV), 1),''', r'''     , 1),'''),
+    ("VP the job script's environment activation (conda, a python) runs with PYTHONPATH set", GEN,
+     r'''     unset_pythonpath(UNSET_BEFORE_ENV) + 'source''', r'''     'source'''),
+    ("VQ the unset text prints the receipt but leaves PYTHONPATH set", GEN,
+     r'''            "unset PYTHONPATH\n")''', r'''            "\n")'''),
+    ("VR the receipt line does not name the value removed", GEN,
+     r'''printf \'PYTHONPATH removed {where}: [%s]\\n\' "$PYTHONPATH"''', r'''printf \'PYTHONPATH removed {where}\\n\''''),
+    # read 19 (codex-school, medium, 2026-12-11): the one-line regression the reader found no test for
+    ("VT an exported empty PYTHONPATH is receipted as none", GEN,
+     r'''if [ -n "${{PYTHONPATH+x}}" ]''', r'''if [ -n "${{PYTHONPATH:-}}" ]'''),
+    ("VS the first smoke's work dir is not recorded as used", GEN,
+     '''"ensemble-refree-smoke-20261211"}''', '''}'''),
     ("CM the main pass's projection omits its second table's hashes", CAP,
      "HASH_S + MAIN_TABLE_HASH_S + member,", "HASH_S + member,"),
 ]

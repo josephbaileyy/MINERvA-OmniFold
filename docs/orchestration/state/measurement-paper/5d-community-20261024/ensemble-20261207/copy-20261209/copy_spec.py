@@ -31,7 +31,9 @@ HEX = re.compile(r"^[0-9a-f]{64}$")
 STAGE_ROOT = "/pscratch/sd/j/josephrb"
 TL = re.compile(r"^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$")
 MODES = ("list", "copy", "hpss")
-KEYS = {"stage": PATH, "root": PATH, "manifest": PATH, "manifest_sha256": HEX, "report": PATH, "report_sha256": HEX,
+LAYOUT = re.compile(r"^(reruns|arrays-a)$")
+RELPATH = re.compile(r"^[A-Za-z0-9._+-]+(/[A-Za-z0-9._+-]+)*$")
+KEYS = {"layout": LAYOUT, "skip": None, "context": None, "stage": PATH, "root": PATH, "manifest": PATH, "manifest_sha256": HEX, "report": PATH, "report_sha256": HEX,
         "repeats": PATH, "repeats_sha256": HEX, "dest_name": NAME, "cap_bytes": None, "hpss_dir": PATH,
         "archive_name": NAME, "tl": None}
 
@@ -41,7 +43,7 @@ class Refuse(Exception):
 
 
 def clean_path(v, k):
-    if not isinstance(v, str) or not PATH.match(v) or any(p in (".", "..", ".tape") for p in v.split("/")[1:]):
+    if not isinstance(v, str) or not PATH.fullmatch(v) or any(p in (".", "..", ".tape") for p in v.split("/")[1:]):
         raise Refuse("%s %r is not a clean absolute path" % (k, v))
     return v
 
@@ -61,7 +63,7 @@ def row(doc, klass, protected=None, stage_root=STAGE_ROOT):
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA or set(doc) != {"schema", "classes"} or \
             not isinstance(doc["classes"], dict):
         raise Refuse("the specs file is not %s" % SCHEMA)
-    if not CLASS.match(klass):
+    if not CLASS.fullmatch(klass):
         raise Refuse("class %r is not a class name" % klass)
     r = doc["classes"].get(klass)
     if not isinstance(r, dict):
@@ -76,9 +78,24 @@ def row(doc, klass, protected=None, stage_root=STAGE_ROOT):
         elif pat is PATH:
             out[k] = clean_path(v, k)
         elif pat is not None:
-            if not isinstance(v, str) or not pat.match(v):
+            if not isinstance(v, str) or not pat.fullmatch(v):
                 raise Refuse("%s %r does not match %s" % (k, v, pat.pattern))
             out[k] = v
+    skip, ctx = r["skip"], r["context"]
+    if out["layout"] == "arrays-a":
+        if not isinstance(skip, list) or not skip or not all(isinstance(x, str) and NAME.fullmatch(x) for x in skip) \
+                or len(set(skip)) != len(skip):
+            raise Refuse("skip must be a non-empty list of distinct top-level names for an arrays-a row")
+        if not isinstance(ctx, dict) or not ctx:
+            raise Refuse("context must be a non-empty object for an arrays-a row")
+        for p, h in ctx.items():
+            if not RELPATH.fullmatch(p) or any(x in (".", "..", ".tape") for x in p.split("/")) or \
+                    not isinstance(h, str) or not HEX.fullmatch(h):
+                raise Refuse("context %r: %r is not a clean relative path at a sha256" % (p, h))
+            if p.split("/")[0] in skip:
+                raise Refuse("context %r lies in a skipped directory" % p)
+    elif skip != [] or ctx != {}:
+        raise Refuse("a %s row pins no skip and no context" % out["layout"])
     if (out["repeats"] == "") != (out["repeats_sha256"] == ""):
         raise Refuse("repeats and repeats_sha256 must both be given or both be null")
     c = r["cap_bytes"]
@@ -89,7 +106,7 @@ def row(doc, klass, protected=None, stage_root=STAGE_ROOT):
     if not isinstance(tl, dict) or set(tl) != set(MODES):
         raise Refuse("tl must give exactly %s" % (MODES,))
     for m in MODES:
-        if not isinstance(tl[m], str) or not TL.match(tl[m]) or tl[m] == "00:00:00":
+        if not isinstance(tl[m], str) or not TL.fullmatch(tl[m]) or tl[m] == "00:00:00":
             raise Refuse("tl.%s %r is not HH:MM:SS" % (m, tl[m]))
         out["tl_" + m] = tl[m]
     clean_path(stage_root, "the stage root")
