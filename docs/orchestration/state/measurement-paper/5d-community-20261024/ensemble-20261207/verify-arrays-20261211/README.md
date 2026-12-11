@@ -444,7 +444,7 @@ about 2–3 min against the 30-min TL: at most 0.5 GPU node-h reserved, about 0.
   is HIGH.
 
 **Tests and mutants (this mode).**
-- `tests/test_verify_guard_second_reader.py`: 42 tests (29 before the first read, 38 at read 2). They include the REAL second_reader.py on a fixture PW
+- `tests/test_verify_guard_second_reader.py`: 43 tests (29 before the first read, 38 at read 2, 42 at read 3). They include the REAL second_reader.py on a fixture PW
   written by the reader's own test helper (PASS 2/2; a changed product gives exit 3).
 - `tests/test_scripts_second_reader.py`: 14 tests, on the real text of the login, sbatch and connect blocks.
 - `tests/mutants_verify_guard_second_reader.py`: 31 guard mutants.
@@ -463,9 +463,9 @@ about 2–3 min against the 30-min TL: at most 0.5 GPU node-h reserved, about 0.
     argv-template-call-dropped, reachable only through a second fault in reader_argv. The receipt is
     `tests/mutants-sr-guard-results-20261211-read1.tsv` (at 2b001f59: 52 killed, 1 expected, 2 gaps in the argv
     template's unit cases, closed by sharper cases).
-  - After read 2: 63 mutants; two declared survivors (argv-template-call-dropped, argv-values-call-dropped: each
+  - After read 3: 65 mutants (63 after read 2); two declared survivors (argv-template-call-dropped, argv-values-call-dropped: each
     reachable only through a second fault in reader_argv; both functions are tested directly). Receipt
-    `tests/mutants-sr-guard-results-20261211-read2.tsv`.
+    `tests/mutants-sr-guard-results-20261211-read3.tsv` (the b1dffac8 run of 63: `-read2.tsv`).
 - `tests/mutants_scripts_second_reader.py`: the shell mutants (receipt `tests/mutants-sr-scripts-*.tsv`).
 
 ### Second-reader read 1 (codex-school2 gpt-6.2-sol, high, at e69d965f): NO-GO (5 blockers). Dispositions
@@ -511,6 +511,30 @@ change at a new M), and CLOSED 7 and 8.
 - **R4, the reader reopening the table (residual of 4): TO THE DIRECTOR.** Wrong bytes can reach np.load
   (allow_pickle=False) but cannot PASS (step 4). The fix needs second_reader.py to check the digest before parsing,
   but its sha 234fff20 is pinned by fetch_control.sh and validated by the D3 positive control on real data.
+
+**The director's ruling (director-bailey, 2026-12-11; received by LR before 10:01Z): R3 and R4 ACCEPTED for this single run.**
+- R3 falls under the race class: condition (1) and cov2d's fence exclude any concurrent writer.
+- R4 fails CLOSED: wrong bytes cannot PASS, because the parsed-bytes sha must equal the GO's. Keeping second_reader.py
+  at 234fff20, with its D3 positive-control link, is the right trade.
+- Items (1), (2) and (10), plus R3's fd-based fchmod, go on the verify package's post-run fix list (owner ibu-chi).
+  They are NOT part of this PR.
+
+### Second-reader read 3 (codex-school gpt-6.2-sol, medium, scoped to 2b001f59..b1dffac8): NO-GO (1 blocker). Dispositions
+
+Verbatim: `read-sr3/report.txt`. The director's rule: no read 3 if nothing in the code changed after read 2;
+otherwise one MEDIUM read scoped to that diff. This is that read.
+- **BLOCKER: a GO-digest manifest that is not UTF-8 turned the reader's class refusal (3) into a guard refusal
+  (2): FIXED.** The roster becomes "unavailable" (`[None]`) and the reader runs and refuses the class (exit 3). Any
+  full member record is then rejected (contributes 2). Test:
+  test_a_non_utf8_manifest_lets_the_reader_refuse_the_class. This cannot arise for this GO's manifest (f05244e3
+  parsed in job 63000716), but the exit is now right.
+- **SHOULD-FIX: argv_values_ok resolved PW and VDIR a second time: FIXED.** It takes run()'s single resolution.
+- **NIT: an fstat exception leaked the record's descriptor: FIXED** (fdopen owns it before fstat).
+- **NIT: the CensusError test depends on permissions: ACCEPTED.** The runner is unprivileged macOS; the test
+  asserts census_error is set and census_after absent, so a privileged runner would fail it loudly, never pass it
+  silently.
+- Read 3 confirmed that the roster check matches the real reader's member keys, and that MANIFEST_MEMBERS is fresh
+  on every path to report_problem.
 
 ## Tests
 

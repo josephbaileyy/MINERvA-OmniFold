@@ -490,6 +490,21 @@ class SecondReader(unittest.TestCase):
             {"schema": "ensemble-second-reader/1 class", "pass": False, "refused": {"x": 1}})}), 3, self.se)
         self.assertFalse(self.rec["second_reader_json"])
 
+    def test_a_non_utf8_manifest_lets_the_reader_refuse_the_class(self):
+        """Read 3: a GO-digest manifest that is not UTF-8 is the reader's class refusal (exit 3), and no full member
+        record can pass against its unavailable roster."""
+        self.manifest.write_bytes(b"# ensemble-class-manifest/2\nmember\nm-\xff\n")
+        refused = json.dumps({"schema": "ensemble-second-reader/1 class", "pass": False,
+                              "refused": "UnicodeDecodeError: x"})
+        self.assertEqual(self.go({"rc": 1, "report_raw": refused}), 3, self.se)
+        self.assertTrue(self.rec["second_reader_json"])
+        unlock(self.vdir)
+        for f in self.out.iterdir():
+            f.unlink()
+        self.out.rmdir()
+        self.assertEqual(self.go(), 2, self.se)
+        self.assertIn("not UTF-8", self.rec["second_reader_json_problem"])
+
     def test_a_census_scan_error_after_the_reader_is_exit_5(self):
         """Read 2, finding 9: the second census raising CensusError (an unlistable directory) is a 5."""
         def hide():
@@ -578,13 +593,13 @@ class Units(unittest.TestCase):
                            "vdir": self.vdir})()
         d = Path("/clone/h2_definition.json")
         good = vg.reader_argv(str(man), "a" * 64, self.pw, d, str(self.table), self.vdir / "out")
-        self.assertTrue(vg.argv_values_ok(good, a, d))
+        self.assertTrue(vg.argv_values_ok(good, a, self.pw, self.vdir, d))
         for i, v in ((1, str(self.table)), (3, "b" * 64), (5, str(self.vdir)), (9, "/elsewhere"), (11, str(man)),
                      (13, str(self.vdir / "out" / "reader.json"))):
             with self.subTest(index=i):
                 bad = list(good)
                 bad[i] = v
-                self.assertFalse(vg.argv_values_ok(bad, a, d))
+                self.assertFalse(vg.argv_values_ok(bad, a, self.pw, self.vdir, d))
 
     def test_the_argv_template(self):
         vg = self.vg

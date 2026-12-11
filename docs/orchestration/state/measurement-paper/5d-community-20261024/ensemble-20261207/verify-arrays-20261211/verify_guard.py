@@ -394,11 +394,12 @@ def argv_shape_ok(argv: list) -> bool:
             and argv[7] == "A" and argv[-1] == "--verdicts-only" and argv.count("--verdicts-only") == 1)
 
 
-def argv_values_ok(argv: list, a, definition: Path) -> bool:
-    """The reader argv's values, rebuilt from the command line alone (read 2, finding 5): the GO's manifest, its sha256,
-    the PW, the clone's definition, the GO's table and VDIR/out/second-reader.json."""
-    want = [os.path.normpath(str(a.manifest)), a.expect_manifest_sha256, os.path.realpath(a.pw), "A", str(definition),
-            os.path.normpath(str(a.table)), os.path.join(os.path.realpath(a.vdir), "out", "second-reader.json")]
+def argv_values_ok(argv: list, a, pw: Path, vdir: Path, definition: Path) -> bool:
+    """The reader argv's values, rebuilt from the command line and run()'s one resolution of PW and VDIR (read 2,
+    finding 5; read 3): the GO's manifest, its sha256, the PW, the clone's definition, the GO's table and
+    VDIR/out/second-reader.json."""
+    want = [os.path.normpath(str(a.manifest)), a.expect_manifest_sha256, str(pw), "A", str(definition),
+            os.path.normpath(str(a.table)), os.path.join(str(vdir), "out", "second-reader.json")]
     return len(argv) == 15 and argv[1:14:2] == want
 
 
@@ -409,11 +410,10 @@ def report_problem(path: Path, sr: dict, pw: Path, a, rc) -> str | None:
         if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
             return "not a regular file with one link"
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-        fs = os.fstat(fd)
-        if not stat.S_ISREG(fs.st_mode) or fs.st_nlink != 1 or (fs.st_ino, fs.st_dev) != (st.st_ino, st.st_dev):
-            os.close(fd)
-            return "it changed between its lstat and its open (read 2)"
-        with os.fdopen(fd, "rb") as fh:
+        with os.fdopen(fd, "rb") as fh:                 # owns the descriptor on every way out (read 3)
+            fs = os.fstat(fh.fileno())
+            if not stat.S_ISREG(fs.st_mode) or fs.st_nlink != 1 or (fs.st_ino, fs.st_dev) != (st.st_ino, st.st_dev):
+                return "it changed between its lstat and its open (read 2)"
             rec = json.loads(fh.read())
         if not isinstance(rec, dict) or rec.get("schema") != READER_SCHEMA or not isinstance(rec.get("pass"), bool):
             return f"not an {READER_SCHEMA} record"
@@ -438,6 +438,8 @@ def report_problem(path: Path, sr: dict, pw: Path, a, rc) -> str | None:
         if not isinstance(members, dict) or not members or not isinstance(n, int) or isinstance(n, bool) or \
                 n != len(members):
             return "its members and n_members disagree"
+        if None in MANIFEST_MEMBERS:
+            return "the pinned manifest is not UTF-8, so no member record can match its roster"
         if sorted(members) != sorted(MANIFEST_MEMBERS):
             return f"its members are not the pinned manifest's {len(MANIFEST_MEMBERS)}"
         failed = sorted(k for k, m in members.items() if not (isinstance(m, dict) and m.get("pass") is True))
@@ -491,9 +493,9 @@ def pinned_input(pw: Path, given: Path, want_sha: str, shape: str, vdir: Path) -
     if shape == "manifest":                           # the roster the record must hold, from the bytes just hashed
         try:
             lines = b"".join(kept).decode("utf-8").split("\n")
-        except UnicodeDecodeError as exc:
-            raise Refused(f"the manifest {q} is not UTF-8") from exc
-        MANIFEST_MEMBERS[:] = [x.split("\t")[0] for x in lines[2:-1]]
+        except UnicodeDecodeError:                    # the reader refuses the class itself (exit 3); read 3
+            lines = None
+        MANIFEST_MEMBERS[:] = [None] if lines is None else [x.split("\t")[0] for x in lines[2:-1]]
     return str(q)
 
 
@@ -571,7 +573,7 @@ def run(a) -> int:
         definition = definition_path()
         sr.update(manifest=man, table=table, definition=definition,
                   argv=reader_argv(man, a.expect_manifest_sha256, pw, definition, table, out))
-        if not argv_shape_ok(sr["argv"]) or not argv_values_ok(sr["argv"], a, definition):
+        if not argv_shape_ok(sr["argv"]) or not argv_values_ok(sr["argv"], a, pw, vdir, definition):
             raise Refused(f"the reader argv is not of the fixed template: {sr['argv']!r}")
     OUT_ROOT.append(str(out))
     sys.addaudithook(hook)

@@ -103,14 +103,16 @@ mut("report-members-unchecked", '                n != len(members):\n           
 mut("report-failed-unchecked", '        if rec.get("failed") != failed or rec["pass"] != (not failed):', "        if False:")
 mut("report-values-unchecked", 'for m in members.values()):\n            return "it holds values',
     'for m in []):\n            return "it holds values')
-mut("report-fstat-identity-dropped", '        if not stat.S_ISREG(fs.st_mode) or fs.st_nlink != 1 or (fs.st_ino, fs.st_dev) != (st.st_ino, st.st_dev):\n            os.close(fd)\n            return "it changed',
-    '        if False:\n            os.close(fd)\n            return "it changed')
+mut("report-fstat-identity-dropped", '            if not stat.S_ISREG(fs.st_mode) or fs.st_nlink != 1 or (fs.st_ino, fs.st_dev) != (st.st_ino, st.st_dev):\n                return "it changed',
+    '            if False:\n                return "it changed')
 mut("report-roster-unchecked", "        if sorted(members) != sorted(MANIFEST_MEMBERS):", "        if False:")
-mut("report-roster-not-kept", "        MANIFEST_MEMBERS[:] = [x.split", "        _ = [x.split")
+mut("report-roster-not-kept", "        MANIFEST_MEMBERS[:] = [None] if lines is None else [x.split", "        _ = [None] if lines is None else [x.split")
+mut("report-roster-unavailable-allowed", "        if None in MANIFEST_MEMBERS:\n            return", "        if False:\n            return")
+mut("manifest-not-utf8-refuses", "            lines = None\n", "            raise Refused(\"not UTF-8\")\n")
 mut("report-n-members-bool-allowed", " or isinstance(n, bool) or \\", " or \\")
 mut("report-refused-reason-any", ' and isinstance(rec["refused"], str) else', " else")
-mut("argv-values-call-dropped", ' or not argv_values_ok(sr["argv"], a, definition):', ":")
-mut("argv-values-root-unchecked", "os.path.realpath(a.pw), \"A\"", "argv[5], \"A\"")
+mut("argv-values-call-dropped", ' or not argv_values_ok(sr["argv"], a, pw, vdir, definition):', ":")
+mut("argv-values-root-unchecked", "str(pw), \"A\", str(definition)", "argv[5], \"A\", str(definition)")
 mut("argv-values-table-unchecked", "os.path.normpath(str(a.table)), os.path.join", "argv[11], os.path.join")
 mut("report-exception-escapes", '        return f"{type(exc).__name__}: {exc}"\n    return None', "        raise\n    return None")
 # the exit
