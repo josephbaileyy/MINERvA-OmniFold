@@ -1165,13 +1165,21 @@ records are in `reads/release-read-{1,2,3,4}/`.
   - atime between the BEFORE and AFTER steps is recorded but not compared, since the check and ratio steps open the
     file. WITHIN one step, the two back-to-back lstats must not see an atime change. lstat itself never moves it, so a
     change there means a concurrent reader, and the driver's receipt check STOPs on it (exit 11, read rr0-5).
-  - The fetch (rerun only) refuses unless both hash-verified lstat receipts name the config's npz, report no
-    difference, and agree on all seven identity fields (`lstat-check-<E>.txt`, read rr0-5, MAJOR). A before receipt
-    replaced after the after step ran, which the driver would hash into SHA256SUMS, therefore cannot pass the fetch.
-    The rerun fetch's SHA256SUMS check also requires `steps.json` (read rr0-5).
-  - Both receipts are fetched (`lstat-before-<E>.json`, `lstat-after-<E>.json`).
+  - The fetch (rerun only) runs `fill_connect_b2.LSTAT_FETCH_CHECK` on the two hash-verified receipts, writing
+    `lstat-check-<E>.txt` (reads rr0-5 and rr0-6, MAJOR). Each receipt must be the one its own config step writes:
+    - mode lstat, the config's path and `--out`, and the config's `--before` (none for the before step);
+    - no reported difference;
+    - a regular file with all seven identity fields;
+    - one sample row that agrees with the top-level lstat;
+    - the one JSON line the tool printed, in the driver's `<step>.stdout.txt`.
+    Then the two must agree on all seven fields. A receipt swapped for the other step's, or for one inconsistent with
+    its own samples or its stdout, refuses. A same-account writer who forges a consistent receipt AND stdout inside
+    the job's own `out/` belongs to the ruled race class above; the check does not claim to stop it.
+  - The rerun fetch's SHA256SUMS check also requires `steps.json` (read rr0-5) and both stdout transcripts (rr0-6).
+  - Both receipts and both stdout transcripts are fetched (`lstat-{before,after}-<E>.json`,
+    `lstat-{before,after}-<E>.stdout.txt`).
   - Step 9's pin covers the file's content; the lstat covers its metadata.
-- **Fill** (`fill_connect_b2.py fill rerun`, connect sha256 c968efa3…):
+- **Fill** (`fill_connect_b2.py fill rerun`, connect sha256 c69260bc…):
   - NAME `eav139_b2r0`, PAR 1, ENV_SHA the pilot's, KEEP_BYTES release's 153,600.
   - LIMIT 00:50:00 (3000 s), sized from release 63009841's measured MINOS_0 verify, 1092.0 s (its driver log):
     1092 + 6 (check) + 885 (the diag's ratio bound) = 1983 s; × 1.4 = 2776 s; rounded up to 3000 s, a 51% margin.
@@ -1202,7 +1210,7 @@ records are in `reads/release-read-{1,2,3,4}/`.
     both lstat steps.
   - TestProbeImports, which holds the lstat tool's probe list to its own imports.
 - **Mutants:**
-  - 25 new: fill 10, make 5, lstat 10;
+  - 31 new: fill 16, make 5, lstat 10 (338 in all);
   - the 2 fill mutants on the one shared line (the s8 line), re-anchored;
   - run on the hub VM (vm_campaign.sh, the >30-minute rule);
   - receipts in `receipts/rerun-mutants-20261211/`.
@@ -1220,6 +1228,14 @@ records are in `reads/release-read-{1,2,3,4}/`.
     - RRM_RELEASE_ROOT scored INVALID on a test KeyError; that test now fails instead.
     The MINORs were fixed too: steps.json joins the sums check, and the atime and cap-buffer statements and the
     checklist were corrected.
+  - read 6 (codex-school2, HIGH; the first attempt hit the account's 5-hour window and was retried after its reset):
+    REVISE, with 2 MAJOR, both fixed:
+    - the fetch accepted one receipt in place of the other, and a receipt whose samples contradicted it. The check
+      now ties each receipt to its config step, its sample row and the tool's stdout.
+    - RR_FETCH_LSTAT_CHECK_OFF and RR_RELEASE_LINES would score INVALID on a regex AttributeError. The test now
+      asserts the check's text first, so a missing check FAILs.
+    MINOR, fixed: the stdout transcripts are required and verified. Six mutants were added for the new clauses; a
+    spot check in a temp copy had all nine fetch-check mutants FAIL their named test, with no ERROR.
 - **Before the submit:** a GO from a HIGH read of the full rerun diff at the final code head (the director's floor; reads
   2–4 at MEDIUM do not count), PR:head, cov2d's re-fence at the new M, a window token, and a director GO naming the
   sha. That GO restates the ruled race class.

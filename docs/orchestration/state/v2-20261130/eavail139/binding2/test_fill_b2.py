@@ -1647,6 +1647,7 @@ class TestRerun(Case):
                                capture_output=True, text=True)
             self.assertEqual(q.returncode, 0, q.stderr)
             real[w] = (json.loads(Path(s["receipt"]).read_text()), q.stdout)
+        self.assertEqual(real["before"][0]["lstat"], real["after"][0]["lstat"])   # nothing touched the file
         n = 0
         def run(case):
             nonlocal n
@@ -1688,9 +1689,11 @@ class TestRerun(Case):
             for w in c:
                 c[w][0]["path"] = "/x.npz"; c[w][0]["reads"][0]["path"] = "/x.npz"
         cases = {
-            "after copied over before": case(lambda c: c.update(before=c["after"])),
-            "before copied over after": case(lambda c: c.update(after=c["before"])),
-            "after's receipt and stdout over before's": case(lambda c: c.update(before=(c["after"][0], real["after"][1]))),
+            # the receipt alone swapped (its own stdout kept): only before_receipt tells them apart, since the two
+            # real lstats are equal (asserted above)
+            "after's receipt over before's": case(lambda c: c.update(before=(c["after"][0], c["before"][1]))),
+            "before's receipt over after's": case(lambda c: c.update(after=(c["before"][0], c["after"][1]))),
+            "after's receipt and stdout over before's": case(lambda c: c.update(before=c["after"])),
             "stale inode, consistent in itself": relst(cp(), "before", ino=ino + 1),
             "sample row disagrees with the lstat": case(lambda c: row(c, "before", "after")),
             "the first sample disagrees": case(lambda c: row(c, "before", "before")),
