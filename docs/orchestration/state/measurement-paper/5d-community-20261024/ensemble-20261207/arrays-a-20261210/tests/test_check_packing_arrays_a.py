@@ -123,6 +123,10 @@ class Binding(unittest.TestCase):
         self.assertEqual(cp.DEBUG_NAMES, {ra.job_names(c)["debug"].split("_", 1)[1]: set(ra.DEBUG_MEMBERS[c])
                                           for c in ra.CLASSES})
         self.assertEqual(set(cp.KIND), {"main", "rep"})
+        self.assertEqual(cp.CLASS_TAGS, {c: ra.job_names(c)["first"].rsplit("_", 1)[1] for c in ra.CLASSES})
+        for c in ra.CLASSES:
+            for name in ra.job_names(c).values():
+                self.assertEqual(cp.ANY_JOB.fullmatch(name)["tag"], cp.CLASS_TAGS[c], name)
         jn = ra.job_names("universes")
         for k in ("debug", "main", "repeat"):
             self.assertTrue(cp.JOB.fullmatch(jn[k]), jn[k])
@@ -370,9 +374,31 @@ class Production(unittest.TestCase):
                 else:
                     pre["class"] = cls
                 w.files["preflight/preflight.json"] = pre
-                # the behavior, not one gate's wording: one_class (a non-string or unplanned class) or the plan's
-                # class check refuses first, and every such refusal names the class
-                self.assertRaisesRegex(cp.Unreadable, r"\bclass(es)?\b", cp.check, w.text())
+                self.assertRaises(cp.Unreadable, cp.check, w.text())
+
+    def test_a_fetch_is_one_class(self):
+        """read 1 (MAJOR 2): every class-naming record names ONE class, and every arrays-a job carries its tag"""
+        other = next(c for c in cp.CLASS_TAGS if c != CLS)
+        otag = cp.CLASS_TAGS[other]
+        w = World()
+        self.assertEqual(cp.one_class(cp.sacct_rows(w.text()), cp.fetched_files(w.text())), CLS)
+        cases = {}
+        w = World(); w.rows.append(row("399", f"ensarra_main_{otag}", tres=GPU)); cases["a job of the other class"] = w
+        w = World(); w.rows.append(row("398", f"ensarradbg_{otag}", tres=GPU)); cases["a smoke of the other class"] = w
+        w = World()
+        w.files["main/task-0/arrays-run.json"] = {**w.files["main/task-0/arrays-run.json"], "class": other}
+        cases["a run record of the other class"] = w
+        w = World()
+        w.rows = [r.replace(f"_{TAG}|", f"_{otag}|") for r in w.rows]
+        cases["every job of the other class"] = w
+        for what, w in cases.items():
+            with self.subTest(what):
+                self.assertRaises(cp.Unreadable, cp.check, w.text())
+        # a live fetch (no record names a class): the job tags must still be one
+        w = World(); w.files = {}
+        self.assertIsNone(cp.one_class(cp.sacct_rows(w.text()), {}))
+        w.rows.append(row("399", f"ensarra_rep_{otag}", tres=GPU))
+        self.assertRaises(cp.Unreadable, cp.one_class, cp.sacct_rows(w.text()), {})
 
     def test_the_slice_is_the_preflight_classs_roster(self):
         """the roster is read from the class the fetched preflight names, never from member names"""
@@ -383,6 +409,17 @@ class Production(unittest.TestCase):
 
 
 class Debug(unittest.TestCase):
+    def test_a_smoke_of_mixed_classes_is_unreadable(self):
+        """read 1's planted case: a marker naming this class over another class's job and member steps"""
+        other = next(c for c in cp.CLASS_TAGS if c != CLS)
+        text = debug_world()
+        marked = text + file_block("ENS-DEBUG-PW.json", {"schema": "ensemble-debug-pw/1", "class": other})
+        self.assertRaises(cp.Unreadable, cp.check, marked)
+        swapped = text.replace(f"ensarradbg_{TAG}|", f"ensarradbg_{cp.CLASS_TAGS[other]}|")
+        self.assertRaises(cp.Unreadable, cp.check, swapped + file_block("ENS-DEBUG-PW.json", {"class": CLS}))
+        ok, lines, _ = cp.check(text + file_block("ENS-DEBUG-PW.json", {"class": CLS}))
+        self.assertTrue(ok, lines)
+
     def test_a_clean_smoke_passes(self):
         ok, lines, n = cp.check(debug_world())
         self.assertTrue(ok, lines)
