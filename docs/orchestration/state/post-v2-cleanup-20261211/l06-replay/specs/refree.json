@@ -1,0 +1,170 @@
+{
+ "package": "refree-leg-20261210",
+ "login": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh",
+ "connect": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/connect_refree.sh",
+ "login_digest": "4973aab6b6ceb743942649c9ea4580e6d495629626f833be5b7b4ab9ba10cb32",
+ "argv": [
+  "{M}",
+  "smoke"
+ ],
+ "pyl": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+ "rewrite_counts": {
+  "/pscratch/": 2,
+  "/global/": 1
+ },
+ "slurm": "emulate",
+ "answers": {
+  "pyl": [
+   {
+    "argv_has": [
+     "run_refree.py",
+     "--pass",
+     "preflight"
+    ],
+    "rc": 0,
+    "stdout": "REPLAY-ANSWER run_refree.py --pass preflight: staged inputs and U-A references are live state\n",
+    "why": "the preflight lstats and hashes staged pscratch inputs"
+   }
+  ]
+ },
+ "env_must_not_reach": [
+  {
+   "vars": [
+    "PYTHONPATH"
+   ],
+   "calls": [
+    "run_refree.py",
+    "check_roots_refree.py",
+    "sbatch"
+   ],
+   "why": "the director 2026-12-11 (10:44Z ruling): PYTHONPATH unset for the preflight and the jobs"
+  }
+ ],
+ "gates": {
+  "49": "C mode argument",
+  "52": "C M is 40 hex",
+  "53": "C FLUX_SCHEDULED filled (generated)",
+  "54": "C table digests filled (generated)",
+  "55": "S PW is new: live pscratch state; local root is empty",
+  "57": "S squeue",
+  "59": "S no enspilot*/ensrefree* job: logic on the stub queue",
+  "60": "S sacct",
+  "62": "S no unended cov2d job: logic on the stub sacct",
+  "63": "S iris",
+  "65": "S balance parse on the OUT's iris row",
+  "67": "S half-balance rule on the OUT's iris row",
+  "68": "S lfs quota",
+  "71": "S quota parse on the OUT's lfs line",
+  "72": "S headroom rule on the OUT's lfs line",
+  "73": "S PW mkdir on the local root",
+  "74": "S mkdir under PW on the local root",
+  "91": "S clone: the URL is served by the local origin/* mirror",
+  "92": "C git status/rev-parse of the clone at M",
+  "94": "C the clone is clean at M",
+  "126": "C bound blobs (sha256sum -c) at M",
+  "129": "C each table's digest at M",
+  "132": "C check_roots_refree.py on the committed tables",
+  "136": "C producer commits listed from the committed tables",
+  "139": "C producer worktree add (commits on origin/*)",
+  "140": "C producer status/rev-parse",
+  "142": "C producer clean at its commit",
+  "145": "L preflight (run_refree.py --pass preflight): staged inputs; answered by the spec",
+  "148": "L staged flux file sha256 (FLUX_SCHEDULED=0: never runs)",
+  "151": "C copy the job script",
+  "153": "C the job script copy is the bound one",
+  "155": "S sbatch main (emulated)",
+  "156": "S sbatch main's printed id",
+  "157": "S main.jobid written",
+  "160": "S sbatch repeat (emulated)",
+  "161": "S sbatch repeat's printed id",
+  "162": "S repeat.jobid written",
+  "165": "S scontrol show job (emulated record)",
+  "167": "S TimeLimit read back from the emulated record",
+  "169": "S scontrol release (emulated)"
+ },
+ "cases": {
+  "smoke": {
+   "argv": [
+    "{M}",
+    "smoke"
+   ],
+   "plants": [],
+   "expect": "COMPLETE"
+  },
+  "submit": {
+   "argv": [
+    "{M}",
+    "submit"
+   ],
+   "plants": [],
+   "expect": "COMPLETE"
+  },
+  "preflight-real": {
+   "plants": [],
+   "expect": "STOPPED-LIVE@L145",
+   "note": "the preflight runs for real on the empty local root: how far its committed checks get before the first staged read",
+   "answers_replace": {
+    "pyl": []
+   }
+  },
+  "plant-bound-blob": {
+   "plants": [
+    {
+     "kind": "blob",
+     "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/run_refree.py"
+    }
+   ],
+   "expect": "FAIL@L126",
+   "note": "a bound file changed without a re-pin: the bound-blob gate must refuse"
+  },
+  "plant-queue": {
+   "plants": [],
+   "answers": {
+    "squeue": [
+     {
+      "argv_has": [
+       "--me"
+      ],
+      "stdout": "63000001 ensrefrees_main PENDING 30:00 1\n"
+     }
+    ]
+   },
+   "expect": "FAIL@L59",
+   "note": "a queued ensrefree* job: the queue gate must refuse"
+  },
+  "plant-pw-exists": {
+   "plants": [
+    {
+     "kind": "dir",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211"
+    }
+   ],
+   "expect": "FAIL@L55",
+   "note": "the smoke PW already exists"
+  },
+  "plant-bash-env": {
+   "plants": [
+    {
+     "kind": "file",
+     "id": "be",
+     "path": "{ROOT}/bash_env.sh",
+     "content": "echo REPLAY-BASH_ENV-SOURCED >&2\n"
+    }
+   ],
+   "env": {
+    "BASH_ENV": "{ROOT}/bash_env.sh"
+   },
+   "expect": "COMPLETE",
+   "note": "observation: does a BASH_ENV in the login env reach sbatch (and so the job, --export=ALL)?"
+  },
+  "plant-bad-mode": {
+   "argv": [
+    "{M}",
+    "bogus"
+   ],
+   "plants": [],
+   "expect": "FAIL@L49",
+   "note": "the mode/usage branch refuses"
+  }
+ }
+}

@@ -1,0 +1,253 @@
+{
+ "package": "verify-arrays-20261211",
+ "login": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh",
+ "connect": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/connect_verify.sh",
+ "login_digest": "88190fc9bbe7a41b47d504c53c14dbaa20bca198203a163d06d67c7c5d2a9173",
+ "argv": [
+  "{M}",
+  "verify",
+  "universes",
+  "ensemble-arraysa-universes-20261211T033148Z"
+ ],
+ "pyl": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+ "rewrite_counts": {
+  "/pscratch/": 1,
+  "/global/": 1
+ },
+ "slurm": "emulate",
+ "plants": [
+  {
+   "kind": "dir",
+   "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z"
+  },
+  {
+   "kind": "file",
+   "id": "first",
+   "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/first.jobid",
+   "content": "62992537\n"
+  },
+  {
+   "kind": "file",
+   "id": "main",
+   "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/main.jobid",
+   "content": "62992538\n"
+  },
+  {
+   "kind": "file",
+   "id": "repeat",
+   "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/repeat.jobid",
+   "content": "62992540\n"
+  },
+  {
+   "kind": "file",
+   "id": "pf",
+   "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/preflight/preflight.json",
+   "from_fetch": {
+    "out": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261211T051000Z/s.out",
+    "file": "preflight/preflight.json"
+   }
+  }
+ ],
+ "plants_provenance": "PW name and job ids: arrays-a-run-20261211/submit-20261211T033146Z/s.out:41-43,53; preflight.json: the fetch OUT's FILE block (sha-checked)",
+ "answers": {
+  "sacct": [
+   {
+    "argv_has": [
+     "-j",
+     "62992537,62992538,62992540"
+    ],
+    "stdout": "62992537|ensarra_first_uni|COMPLETED\n62992538_0|ensarra_main_uni|COMPLETED\n62992538_1|ensarra_main_uni|COMPLETED\n62992538_2|ensarra_main_uni|COMPLETED\n62992538_3|ensarra_main_uni|COMPLETED\n62992538_4|ensarra_main_uni|COMPLETED\n62992538_5|ensarra_main_uni|COMPLETED\n62992538_6|ensarra_main_uni|COMPLETED\n62992538_7|ensarra_main_uni|COMPLETED\n62992538_8|ensarra_main_uni|COMPLETED\n62992538_9|ensarra_main_uni|COMPLETED\n62992538_10|ensarra_main_uni|COMPLETED\n62992540_0|ensarra_rep_uni|COMPLETED\n62992540_1|ensarra_rep_uni|COMPLETED\n62992540_2|ensarra_rep_uni|COMPLETED\n62992540_3|ensarra_rep_uni|COMPLETED\n62992540_4|ensarra_rep_uni|COMPLETED\n62992540_5|ensarra_rep_uni|COMPLETED\n62992540_6|ensarra_rep_uni|COMPLETED\n62992540_7|ensarra_rep_uni|COMPLETED\n62992540_8|ensarra_rep_uni|COMPLETED\n62992540_9|ensarra_rep_uni|COMPLETED\n62992540_10|ensarra_rep_uni|COMPLETED\n",
+    "why": "the rows of verify-arrays-run-20261211/verify-20261211T071433Z/s.out:4"
+   }
+  ]
+ },
+ "gates": {
+  "77": "N the closing line of stop() (its echo), not a gate",
+  "82": "N the SIGPIPE trap's string, not a gate",
+  "85": "C argument count/mode",
+  "87": "C earlier VDIR name",
+  "88": "C pinned sha256s are 64 hex",
+  "89": "C table name",
+  "91": "C M' is 40 hex",
+  "92": "C class is a plain name",
+  "94": "C class has a class-manifest hook (SUPPORTED)",
+  "95": "C PW name pattern",
+  "97": "S ENS_DRY_RUN not in the login env (stub env)",
+  "99": "S no Slurm input variables in the login env (stub env)",
+  "103": "S PW is a directory (fixture)",
+  "104": "S PW is not a debug PW (fixture)",
+  "109": "S plain single-link jobid files (fixture)",
+  "110": "S read a jobid (fixture)",
+  "111": "S jobid is numeric (fixture)",
+  "114": "S plain preflight.json (fixture from the fetch OUT)",
+  "122": "S the preflight record parse (fixture bytes from the fetch OUT)",
+  "124": "S sacct -j (stub rows from the verify OUT)",
+  "153": "S the PW jobs ended and accounted (stub rows)",
+  "154": "S squeue",
+  "156": "S count queued jobs",
+  "157": "S no ensvrfy job queued",
+  "158": "S sacct",
+  "160": "S sacct rows",
+  "161": "S no unended cov2d job",
+  "165": "S second-reader: plain dirs (fixture)",
+  "169": "S second-reader: plain single-link files (fixture)",
+  "171": "S second-reader: hash the manifest",
+  "172": "S second-reader: the manifest is at the GO's sha",
+  "180": "S the PW root's mode",
+  "183": "S reopen a locked PW root",
+  "188": "S relock the PW root",
+  "191": "S VDIR mkdir",
+  "192": "S mkdir under VDIR",
+  "203": "S publish: RELAYED to the connection",
+  "204": "S publish: SUBMITTED to the connection",
+  "218": "S clone: the URL is served by the local origin/* mirror",
+  "219": "C git status/rev-parse of the clone",
+  "221": "C the clone is clean at M'",
+  "234": "C the BOUND block is not empty",
+  "235": "C bound blobs (sha256sum -c)",
+  "236": "S iris",
+  "237": "S iris rows",
+  "248": "S half-balance rule (exact) on the OUT row",
+  "249": "S lfs quota",
+  "252": "S quota parse",
+  "253": "S quota parse",
+  "254": "S headroom rule",
+  "256": "C copy the job script",
+  "258": "C the job script copy is the bound one",
+  "262": "S scontrol show job (emulated)",
+  "263": "S record count",
+  "266": "S one record",
+  "267": "S TimeLimit",
+  "268": "S QOS",
+  "269": "S name/account",
+  "270": "S one node",
+  "271": "S not an array",
+  "310": "S the parsed record (emulated)",
+  "313": "C the job name is this package's",
+  "315": "S VDIR is a plain absolute path (local root)",
+  "317": "S sbatch verify (emulated)",
+  "320": "S sbatch printed a cluster-routed id",
+  "322": "S sbatch printed a non-id",
+  "324": "S verify.jobid written",
+  "326": "S scontrol release (emulated)"
+ },
+ "cases": {
+  "verify": {
+   "plants": [],
+   "expect": "COMPLETE"
+  },
+  "second-reader": {
+   "argv": [
+    "{M}",
+    "second-reader",
+    "universes",
+    "ensemble-arraysa-universes-20261211T033148Z",
+    "verify-20261211T071438Z",
+    "{sha256:man}",
+    "universes.table.npz",
+    "{sha256:tab}"
+   ],
+   "plants": [
+    {
+     "kind": "file",
+     "id": "man",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T071438Z/out/class-manifest.tsv",
+     "from_fetch": {
+      "out": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-run-20261211/fetch-20261211T074107Z/s.out",
+      "file": "class-manifest.tsv"
+     }
+    },
+    {
+     "kind": "file",
+     "id": "tab",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/first/table/universes.table.npz",
+     "content": "replay fixture table\n"
+    }
+   ],
+   "expect": "COMPLETE",
+   "note": "the earlier VDIR's manifest is the fetch OUT's bytes; the table is a fixture"
+  },
+  "locked-pw": {
+   "plants": [
+    {
+     "kind": "dir",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z",
+     "mode": "0555"
+    }
+   ],
+   "expect": "COMPLETE",
+   "note": "a PW an earlier verification locked: reopen for the mkdir, relock"
+  },
+  "plant-slurm-env": {
+   "plants": [],
+   "env": {
+    "SBATCH_ACCOUNT": "m3246"
+   },
+   "expect": "FAIL@L99",
+   "note": "a Slurm input variable in the login env"
+  },
+  "plant-debug-pw": {
+   "plants": [
+    {
+     "kind": "file",
+     "id": "dbg",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/ENS-DEBUG-PW.json",
+     "content": "{}\n"
+    }
+   ],
+   "expect": "FAIL@L104",
+   "note": "a debug PW"
+  },
+  "plant-unended": {
+   "plants": [],
+   "answers": {
+    "sacct": [
+     {
+      "argv_has": [
+       "-j"
+      ],
+      "stdout": "62992537|ensarra_first_uni|COMPLETED\n62992538_0|ensarra_main_uni|COMPLETED\n62992538_1|ensarra_main_uni|COMPLETED\n62992538_2|ensarra_main_uni|COMPLETED\n62992538_3|ensarra_main_uni|COMPLETED\n62992538_4|ensarra_main_uni|COMPLETED\n62992538_5|ensarra_main_uni|COMPLETED\n62992538_6|ensarra_main_uni|COMPLETED\n62992538_7|ensarra_main_uni|COMPLETED\n62992538_8|ensarra_main_uni|COMPLETED\n62992538_9|ensarra_main_uni|COMPLETED\n62992538_10|ensarra_main_uni|COMPLETED\n62992540_0|ensarra_rep_uni|COMPLETED\n62992540_1|ensarra_rep_uni|COMPLETED\n62992540_2|ensarra_rep_uni|COMPLETED\n62992540_3|ensarra_rep_uni|COMPLETED\n62992540_4|ensarra_rep_uni|COMPLETED\n62992540_5|ensarra_rep_uni|COMPLETED\n62992540_6|ensarra_rep_uni|COMPLETED\n62992540_7|ensarra_rep_uni|COMPLETED\n62992540_8|ensarra_rep_uni|COMPLETED\n62992540_9|ensarra_rep_uni|COMPLETED\n62992540_10|ensarra_rep_uni|RUNNING\n"
+     }
+    ]
+   },
+   "expect": "FAIL@L153",
+   "note": "one repeat task has not ended"
+  },
+  "plant-unsupported-class": {
+   "argv": [
+    "{M}",
+    "verify",
+    "spectators",
+    "ensemble-arraysa-spectators-20261211T033148Z"
+   ],
+   "plants": [],
+   "expect": "FAIL@L94",
+   "note": "a class with no class-manifest hook"
+  },
+  "plant-bash-env": {
+   "plants": [
+    {
+     "kind": "file",
+     "id": "be",
+     "path": "{ROOT}/bash_env.sh",
+     "content": "echo REPLAY-BASH_ENV-SOURCED >&2\n"
+    }
+   ],
+   "env": {
+    "BASH_ENV": "{ROOT}/bash_env.sh"
+   },
+   "expect": "COMPLETE",
+   "note": "observation"
+  },
+  "plant-bad-usage": {
+   "argv": [
+    "{M}",
+    "verify",
+    "universes"
+   ],
+   "plants": [],
+   "expect": "FAIL@L85",
+   "note": "the mode/usage branch refuses"
+  }
+ }
+}

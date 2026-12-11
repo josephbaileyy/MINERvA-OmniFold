@@ -1,0 +1,85 @@
+{
+ "schema": "l06-env-stub/1",
+ "what": "The NERSC login environment as the committed OUTs show it (L05). replay_login.py starts every login under env -i with exactly this env. Only values a committed OUT shows are set; the unknowns are listed in L05-ENV-SNAPSHOT.md and are NOT set here.",
+ "env": {
+  "HOME": "{ROOT}/global/homes/j/josephrb",
+  "USER": "josephrb",
+  "LOGNAME": "josephrb",
+  "SHELL": "/bin/bash",
+  "PATH": "{STUBS}:{TOOLPATH}",
+  "PYTHONPATH": "/opt/nersc/pymon"
+ },
+ "dirs": [
+  "{ROOT}/pscratch/sd/j/josephrb",
+  "{ROOT}/global/homes/j/josephrb"
+ ],
+ "dirs_provenance": "every login sets P=/pscratch/sd/j/josephrb and makes its PW under it; the home holds PYL",
+ "env_provenance": {
+  "PYTHONPATH": "login OUTs: arrays-a-run-20261211/debug-20261211T022918Z/s.out:1, arrays-a-run-20261211/submit-20261211T033146Z/s.out:1 (host login04), verify-arrays-run-20261211/verify-20261211T071433Z/s.out:1 (host login38): 'login env: PYTHONPATH=[/opt/nersc/pymon]'",
+  "HOME": "the home is /global/homes/j/josephrb (PYL is under it in every login); re-rooted, and empty here",
+  "USER": "every login passes -u josephrb to sacct and lfs",
+  "SHELL": "the connects run `exec timeout ... bash -s` through the account's login shell; bash is the shell the logins assume",
+  "PATH": "stubs first, then the host's tools; NERSC's real PATH is unknown (L05 unknown U3)"
+ },
+ "watch": [
+  "PYTHONPATH",
+  "PYTHONHOME",
+  "PYTHONSTARTUP",
+  "PYTHONUSERBASE",
+  "PYTHONINSPECT",
+  "PYTHONEXECUTABLE",
+  "BASH_ENV",
+  "ENV",
+  "GIT_DIR",
+  "GIT_CONFIG_GLOBAL",
+  "GIT_CONFIG_NOSYSTEM",
+  "GIT_TEMPLATE_DIR",
+  "SBATCH_ACCOUNT",
+  "SBATCH_QOS",
+  "SBATCH_PARTITION",
+  "SLURM_CONF",
+  "SLURM_JOB_ID",
+  "ENS_DRY_RUN",
+  "CONDA_PREFIX",
+  "CONDA_SHLVL",
+  "LD_LIBRARY_PATH",
+  "LD_PRELOAD"
+ ],
+ "answers": {
+  "squeue": [
+   {
+    "argv_has": [
+     "--me"
+    ],
+    "stdout": "",
+    "why": "an empty queue (stub choice; a real queue is live state)"
+   }
+  ],
+  "sacct": [
+   {
+    "argv_has": [
+     "-S",
+     "now-14days"
+    ],
+    "stdout": "",
+    "why": "no job in 14 days (stub choice)"
+   }
+  ],
+  "iris": [
+   {
+    "stdout": "m3246_g             1337.8            90000.0    162522.7     180000.0\n",
+    "why": "the row of ll5d-pilot-part-run-20261211/smoke-20261211T044307Z/s.out:4"
+   }
+  ],
+  "lfs": [
+   {
+    "argv_has": [
+     "quota",
+     "/pscratch"
+    ],
+    "stdout": "      /pscratch 18944473764  21474836480 32212254720       - 7431402  10000000 11000000       -\nuid 112498 is using default block quota setting\n",
+    "why": "ll5d-pilot-part-run-20261211/smoke-20261211T044307Z/s.out:7-8"
+   }
+  ]
+ }
+}

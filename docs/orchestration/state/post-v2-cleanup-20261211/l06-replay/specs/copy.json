@@ -1,0 +1,240 @@
+{
+ "package": "copy-20261209",
+ "login": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh",
+ "connect": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/connect_ensemble_copy.sh",
+ "login_digest": "ba07389215e3ad426c15ebed5a29141b59a940ac2e7ff80c5fa8e8db7d4c1411",
+ "argv": [
+  "{M}",
+  "universes",
+  "list"
+ ],
+ "pyl": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+ "rewrite_counts": {
+  "/pscratch/": 1,
+  "/global/": 1
+ },
+ "slurm": "emulate",
+ "unroot": [
+  {
+   "argv_has": [
+    "copy_spec.py"
+   ],
+   "why": "copy_spec.py checks the committed stage paths are under P textually; P is the re-rooted /pscratch/sd/j/josephrb",
+   "args": [
+    "{ROOT}/pscratch/sd/j/josephrb"
+   ]
+  }
+ ],
+ "gates": {
+  "31": "N the body of the multi-line stop() (its echo), not a gate",
+  "38": "C list mode: argument count",
+  "39": "C copy mode: argument count",
+  "40": "C hpss mode: argument count",
+  "41": "C mode is list/copy/hpss",
+  "43": "C M is 40 hex",
+  "44": "C the class is a class name",
+  "45": "C the list sha256 is 64 hex (copy/hpss)",
+  "46": "C the sums sha256 is 64 hex (hpss)",
+  "50": "S pdir: no symlink, a directory (live pscratch; local fixture)",
+  "51": "S pfile: no symlink, a regular file (live pscratch; local fixture)",
+  "53": "S CR and CR/class are not symlinks (live pscratch)",
+  "56": "S PW is new (live pscratch)",
+  "60": "S hash the list phase's list.tsv (fixture)",
+  "61": "S the list.tsv is at the GO's list sha (fixture)",
+  "65": "S hash the copy phase's COPY.SHA256SUMS (fixture)",
+  "66": "S COPY.SHA256SUMS is at the GO's sums sha (fixture)",
+  "67": "S read the copy phase's copy.out (fixture)",
+  "68": "S copy.out ends in DONE at the sums sha (fixture)",
+  "70": "S squeue",
+  "72": "S awk on squeue",
+  "73": "S no enscopy_ job: logic on the stub queue",
+  "74": "S sacct",
+  "76": "S awk on sacct",
+  "77": "S no unended cov2d job: logic on the stub sacct",
+  "78": "S lfs quota",
+  "81": "S quota parse on the OUT's lfs line",
+  "82": "S headroom rule on the OUT's lfs line",
+  "83": "S mkdir -p CR/class",
+  "84": "S PW mkdir",
+  "85": "S mkdir under PW",
+  "88": "S clone: the URL is served by the local origin/* mirror",
+  "89": "C git status/rev-parse of the clone at M",
+  "91": "C the clone is clean at M",
+  "103": "C the bound block is not empty",
+  "104": "C bound blobs (sha256sum -c) at M",
+  "105": "C copy_spec.py reads the class row",
+  "108": "C the class row has a time limit for the mode",
+  "110": "C copy the job script",
+  "112": "C the job script copy is the bound one",
+  "117": "S sbatch (emulated)",
+  "118": "S sbatch's printed id",
+  "119": "S <mode>.jobid written",
+  "120": "S scontrol show job (emulated record)",
+  "122": "S TimeLimit read back from the emulated record"
+ },
+ "cases": {
+  "list": {
+   "argv": [
+    "{M}",
+    "universes",
+    "list"
+   ],
+   "plants": [],
+   "expect": "COMPLETE"
+  },
+  "copy": {
+   "argv": [
+    "{M}",
+    "universes",
+    "copy",
+    "{sha256:list}"
+   ],
+   "plants": [
+    {
+     "kind": "file",
+     "id": "list",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/list/list.tsv",
+     "content": "replay fixture list\n"
+    }
+   ],
+   "expect": "COMPLETE",
+   "note": "the list phase's list.tsv is a local fixture at the sha passed as the GO's"
+  },
+  "hpss": {
+   "argv": [
+    "{M}",
+    "universes",
+    "hpss",
+    "{sha256:list}",
+    "{sha256:sums}"
+   ],
+   "plants": [
+    {
+     "kind": "file",
+     "id": "list",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/list/list.tsv",
+     "content": "replay fixture list\n"
+    },
+    {
+     "kind": "file",
+     "id": "sums",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/copy/COPY.SHA256SUMS",
+     "content": "replay fixture sums\n"
+    },
+    {
+     "kind": "file",
+     "id": "cout",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/copy/copy.out",
+     "content": "start\nENS-COPY DONE class=universes sums_sha256={sha256:sums} end\n"
+    }
+   ],
+   "expect": "COMPLETE",
+   "note": "the copy phase's outputs are local fixtures"
+  },
+  "plant-bound-blob": {
+   "plants": [
+    {
+     "kind": "blob",
+     "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py"
+    }
+   ],
+   "expect": "FAIL@L104",
+   "note": "a bound file changed without a re-pin"
+  },
+  "plant-wrong-list-sha": {
+   "argv": [
+    "{M}",
+    "universes",
+    "copy",
+    "0000000000000000000000000000000000000000000000000000000000000000"
+   ],
+   "plants": [
+    {
+     "kind": "file",
+     "id": "list",
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/list/list.tsv",
+     "content": "replay fixture list\n"
+    }
+   ],
+   "expect": "FAIL@L61",
+   "note": "the list on pscratch is not at the GO's sha"
+  },
+  "plant-bad-class": {
+   "argv": [
+    "{M}",
+    "Universes",
+    "list"
+   ],
+   "plants": [],
+   "expect": "FAIL@L44",
+   "note": "the class is not a class name"
+  },
+  "plant-no-class-row": {
+   "argv": [
+    "{M}",
+    "nosuchclass",
+    "list"
+   ],
+   "plants": [],
+   "expect": "FAIL@L105",
+   "note": "copy_spec.py has no row for the class"
+  },
+  "plant-bash-env": {
+   "plants": [
+    {
+     "kind": "file",
+     "id": "be",
+     "path": "{ROOT}/bash_env.sh",
+     "content": "echo REPLAY-BASH_ENV-SOURCED >&2\n"
+    }
+   ],
+   "env": {
+    "BASH_ENV": "{ROOT}/bash_env.sh"
+   },
+   "expect": "COMPLETE",
+   "note": "observation"
+  },
+  "plant-bad-mode": {
+   "argv": [
+    "{M}",
+    "universes",
+    "bogus"
+   ],
+   "plants": [],
+   "expect": "FAIL@L41",
+   "note": "the mode/usage branch refuses"
+  },
+  "plant-copy-argc": {
+   "argv": [
+    "{M}",
+    "universes",
+    "copy"
+   ],
+   "plants": [],
+   "expect": "FAIL@L39",
+   "note": "copy without the list sha"
+  },
+  "plant-hpss-argc": {
+   "argv": [
+    "{M}",
+    "universes",
+    "hpss",
+    "0000000000000000000000000000000000000000000000000000000000000000"
+   ],
+   "plants": [],
+   "expect": "FAIL@L40",
+   "note": "hpss without the sums sha"
+  },
+  "plant-list-argc": {
+   "argv": [
+    "{M}",
+    "universes",
+    "list",
+    "x"
+   ],
+   "plants": [],
+   "expect": "FAIL@L38",
+   "note": "list with an extra argument"
+  }
+ }
+}

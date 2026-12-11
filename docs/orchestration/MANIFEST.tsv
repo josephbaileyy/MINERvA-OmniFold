@@ -36150,6 +36150,16 @@ docs/orchestration/state/p5a-nominal-vs-cstat-family-percell-20260815.json	track
 docs/orchestration/state/pet-typed-descriptor-fixed-source-smoke-20260901.json	tracked	MACHINE	state-artifact		20260901	generated		exact-path-only	yes
 docs/orchestration/state/pm-root-inspection-20260909c-report-58127048.json	tracked	MACHINE	state-artifact		20260909	generated		exact-path-only	yes
 docs/orchestration/state/pm-root-inspection-20260909c-verdict-58127048.json	tracked	MACHINE	state-artifact		20260909	generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/L05-ENV-SNAPSHOT.md	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/README.md	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/coverage_table.py	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/env-stub-nersc-login.json	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/replay_login.py	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/specs/copy.json	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/specs/ll5d-part.json	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/specs/refree.json	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/specs/verify.json	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/test_replay_login.py	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/precharge-20261125/HANDOFF.md	tracked	MACHINE	state-artifact	precharge-20261125		generated		exact-path-only	yes
 docs/orchestration/state/precharge-20261125/README.md	tracked	MACHINE	state-artifact	precharge-20261125		generated		exact-path-only	yes
 docs/orchestration/state/precharge-20261125/REPLAY.md	tracked	MACHINE	state-artifact	precharge-20261125		generated		exact-path-only	yes
