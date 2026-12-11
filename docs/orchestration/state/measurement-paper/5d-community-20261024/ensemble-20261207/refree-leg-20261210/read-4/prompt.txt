@@ -1,0 +1,42 @@
+You are a second reader (read-only) of a small HPC launch package: "the reference-free pilot leg" of a physics
+ensemble campaign. Nothing in it has run. Your job is to find real defects before it is submitted to a GPU cluster.
+Do NOT edit any file. Read only inside this directory.
+
+History: a full read at f16f6958 (read-2/) found 6 BLOCKING findings; the fixes at cf3c0c75 were closure-read at
+885ef2d6 (read-3/), which found most of them only partly closed and two NEW blocking defects. This read is of the
+answer to read 3, at commit 9826c135 (see HEAD.txt). Because the last read found new defects, read the changed code
+in full, not only the named lines.
+
+Layout (all extracted from commit 9826c135):
+- src/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/
+    the package. Read read-3/report.txt (the closure read, verbatim) and read-3/DISPOSITIONS.txt (the author's answer
+    to each finding) first, then README.md. make_refree_leg.py GENERATES run_refree.py, sbatch_refree.sh,
+    check_roots_refree.py, login_refree.sh, fetch_refree.sh, connect_refree.sh and tables/ by asserted substitutions on
+    pilot-c's files (the generated files are committed beside it); capgate.py / capgate.json; test_refree_leg.py (77
+    tests); mutants_refree_leg.py (59 mutants; the receipts tests-at-head.txt and mutants-refree-leg.txt in this
+    extract are still the previous head's, cf3c0c75: the new ones are being run now).
+- src/.../ensemble-20261207/pilot-c-20261209/   the accepted, already-run launcher the package is derived from.
+- src/.../pilot-c-run-20261209/submit-verdict-20261210.txt   pilot-c's measured submit (the cap gate's basis).
+- src/nd-unfolding/ensemble/ensemble_data.py, ensemble_common.py   the real wrapper the members run.
+- src/.../ENSEMBLE-DECLARATION.md   the design declaration (§6 names the members; §7.5 this leg).
+- diffs/   each generated file against its pilot-c source.
+- delta/885ef2d6-to-9826c135.diff   exactly what this answer changed; delta/f16f6958-to-cf3c0c75.diff the one before.
+
+The rule (the director): "every input path, with symlinks RESOLVED (realpath), must lie inside the declared roots and
+outside the protected list. Refuse on any escape, and record the resolved paths in the receipt. Put a test and a
+mutant on it." The launch runs as one user on a shared scratch filesystem; the paths are under /pscratch/sd/j/josephrb.
+
+Please report:
+1. For each read-3 finding (D1-D13, N1-N3): CLOSED, PARTLY CLOSED or OPEN at 9826c135, with file:line, and whether
+   each "NOT CHANGED, with reason" holds.
+2. Any NEW defect in the delta: authorize_launch, inside_scratch, the root checks, the 139 pin rule, recheck_resolved
+   and where its result is used, check_main_table and the repeat's checked_tables handoff, the cache key, the
+   receipted regular-file rule, check_deploy's '=' handling, the cap gate's new parse rules. Look especially for: a
+   new refusal that the REAL launch would hit (the committed tables, the login's and job script's real arguments:
+   login_refree.sh, sbatch_refree.sh), a check that runs after the read it guards, state that leaks between passes or
+   attempts, a test that cannot fail, and a mutant that no longer tests what it names.
+3. The generated files against pilot-c (diffs/): any behavioural change the README or make_refree_leg.py does not
+   explain.
+
+End with one line: READY (no BLOCKING finding open or new) or NOT READY, and list the BLOCKING items.
+Label each finding BLOCKING, SHOULD or NIT. Be concrete: file:line and the input or state that triggers it.

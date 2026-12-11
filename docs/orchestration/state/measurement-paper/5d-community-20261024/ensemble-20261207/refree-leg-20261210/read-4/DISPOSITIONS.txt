@@ -1,0 +1,112 @@
+Read 4 of the reference-free pilot leg (the answer to read 3), at 9826c135 (fs4-readout, 2026-12-11)
+
+Reader: codex-school, gpt-6.2-sol, reasoning HIGH, sandbox read-only, packet from git archive (report.txt;
+prompt.txt). Verdict: NOT READY. Blocking: D1, D2, D3, D4, D9, N2 (partly closed), A1-A5 (new).
+
+The director's ruling (2026-12-11, on fs4-readout's report of this read). The residual check/use race class is
+ACCEPTED for this single-user scratch launch. That class is a file or link on our own scratch swapped between two
+syscalls of one job, or retargeted and restored within one pass. It is the class the director accepted for the LL5D
+pilot's MAJOR 3/4, on the condition that the package cites where the wrapper's sha checks bind the bytes AT USE
+(README, "Residual, accepted"):
+  - nd-unfolding/ensemble/ensemble_data.py:1043 verify_pins(pins) (reference-free) and :928 (reproduction): every
+    pinned read hashed before the writer runs; hash_pin at :104;
+  - :1143 verify_pins({**pins, **code, **records, a.table: table_sha, target: product_sha}): all of them, after it
+    ran;
+  - nd-unfolding/s5p_numerics.py:159-162 at abdc88c5: the producer hashes --npz/--bkg against its expected digests
+    before it loads them;
+  - ensemble_data.py:658-663: the table re-derived and checked against its definition and input sha.
+All class-(1) fixes (real defects) are required. Read 5 runs at HIGH: it decides whether these BLOCKERs are closed
+(the director's critical-path floor).
+
+Mutants at 9826c135 (the previous head, run before this answer): 56/59 killed. SV, SZ and CD survived; see A7 and
+D10 below.
+
+Each line: finding, disposition, and what in this commit answers it.
+
+D1 [BLOCKING, PARTLY CLOSED] launch reads before the guard; the deploy's implicit reads not inventoried.
+   ACCEPTED IN PART. authorize_launch now walks the deploy (.git aside): every link in it must resolve inside it, and
+   the count is printed into the receipt. It returns the wrapper target that main() then uses (no second
+   resolution). Every launch path it checked is kept for the end-of-pass recheck. Test
+   Runner.test_the_launch_directories_are_checked_before_any_read, which now patches load_tables to fail if it is
+   called before a refusal, so the ORDER is observed; mutants SU, SW, TL.
+   RESIDUAL (accepted): the login's and job script's hashing of the deploy (bound.sha256, inputs_sha256) reads those
+   files before the runner starts. That hashing is the content check itself; the deploy is a fresh clone at M.
+
+D2 [BLOCKING, PARTLY CLOSED] / A2 [BLOCKING] the 139 rule trusted the row's definition, and --argv-json=V skipped
+   it.
+   ACCEPTED. The options the checks parse (--argv-json, --input-root, --validation, --definition) must be two tokens.
+   No value token may hold '='. A row's definition must equal its cmd's single --definition, and the cmd's is the one
+   used. Tests Resolved.test_a_parsed_option_has_one_spelling_and_one_definition and
+   Runner.test_an_argv_read_that_is_not_declared_is_refused; mutants SS, TD, TE. Every committed row and table step
+   passes: one --definition, equal to its row's; no '=' token (checked at 9826c135).
+
+D3 [BLOCKING, PARTLY CLOSED] a root linked to a sibling under the scratch tree.
+   ACCEPTED. inside_scratch now requires the path in normal form and its target to be exactly its own place under
+   the scratch tree's target. A link ABOVE /pscratch/sd/j/josephrb is followed; any link below it, in a root, the
+   wrapper, the producers, the refs or the pass roots, is refused. A root may also neither lie on nor contain a
+   protected path; the wrapper refuses such a root too (A1). Tests Resolved.test_a_root_that_is_a_link_is_refused
+   (formerly "...is_resolved_too"), Resolved.test_a_root_must_lie_in_the_scratch_tree_as_written_and_resolved and
+   Runner.test_a_table_steps_reads_are_resolved_and_checked (a fence entry linking into the roots); mutants ST, TC.
+   Consequence, stated: if a real input root on pscratch is itself a link, the LOGIN's preflight refuses before any
+   submit. The re-plan is then the director's, with no GPU time spent.
+
+D4 [BLOCKING, PARTLY CLOSED] / A3 [BLOCKING] the recheck kept one target per spelling; a failed main could feed a
+   passing repeat.
+   ACCEPTED. note() refuses at once when a path resolves to a target other than the one it resolved to earlier in
+   the pass (r1, r3 and the 139 builder share the signal). The repeat refuses a main record unless pass_all is true
+   and resolved_after.pass is true. Tests Resolved.test_one_path_resolved_to_two_targets_refuses and
+   Runner.test_the_repeat_refuses_a_main_pass_that_did_not_pass; mutants TB, TH.
+   RESIDUAL (accepted): the members run with the declared spellings, because C-INPUT matches them. Bytes are bound at
+   use (cited above).
+
+D5, D6, D7, D8, D12, D13, N1, N3 [CLOSED]. No change, except N1's class is now refused earlier: no value token may
+   hold '=' (the read's NIT on the blinding scan's '=' split).
+
+D9 [BLOCKING, PARTLY CLOSED] / A4 [BLOCKING] the repeat's other reads were unguarded; a table on .tape; table bytes
+   changing during the repeat.
+   ACCEPTED. The repeat reads main/pilot-run.json only as a regular file, not a link, inside MAIN_ROOT (check_inside).
+   C-REPEAT compares only regular files, not links, inside each pass's attempt directory, and off .tape.
+   check_main_table refuses a target on .tape. At the repeat's end both tables are re-hashed against the main
+   record. A change fails the pass (resolved_after), including a change to the 135 smoke table no member reads.
+   Tests Runner.test_the_repeat_refuses_a_main_pass_that_did_not_pass (the record as a link),
+   Runner.test_the_repeat_compares_only_files_inside_the_passes and
+   Runner.test_the_repeat_refuses_a_main_table_on_tape_and_sees_its_bytes_change; mutants TI, TJ, TK, TN.
+
+D10 [SHOULD, PARTLY CLOSED] / A6 [SHOULD] the cap parse skipped malformed rows and invalid clock fields, and could
+   not tell a consistent edit from the record.
+   ACCEPTED. gate() reads only the pinned verdict (VERDICT_SHA256 59a2479f…), which is the real answer to a
+   consistent edit. measured() also refuses: a wave-like timing line that does not parse; conflicting preflight
+   counts, or a nonzero deferred count; and a clock field outside HH 00-23, MM and SS 00-59. Mutant CD survived at
+   9826c135, because its one-sided case is also refused by the cross-pass check. The same member dropped from both
+   passes, count unchanged, is now refused by the count alone. Tests CapGate.test_a_repeated_or_partial_wave_line_is_refused
+   (three new cases), CapGate.test_both_passes_missing_one_member_is_refused and
+   CapGate.test_the_gate_reads_only_the_pinned_verdict; mutants CD, CG, CH, CI, CJ. capgate.json is unchanged.
+
+D11 [SHOULD, PARTLY CLOSED] the added checks are not timed separately.
+   NOT CHANGED, with reason: the GO review takes the overhead from the smoke's sacct (job ElapsedRaw minus the union
+   of its steps). The submit's four-lane packing is pilot-c's measured packing (cap gate), not the smoke's.
+
+N2 [BLOCKING, PARTLY CLOSED] / A5 [BLOCKING] a same-size in-place rewrite with its mtime restored reused a digest;
+   stat and hash were separate opens.
+   ACCEPTED. hash_pinned reads through ONE open file, and that file's fstat is the cache key (device, inode, size,
+   mtime and ctime). Restoring an mtime still moves the ctime. Test
+   Resolved.test_a_same_size_rewrite_with_its_mtime_restored_is_hashed_again; mutants SR, TF.
+
+A7 [SHOULD] tests that could not tell the named regressions apart.
+   ACCEPTED.
+   - SV (a producer clone may be a link) is REMOVED from the mutants. The realpath equality refuses such a link by
+     itself, so the is_symlink test is a redundant guard. It stays in the code.
+   - SZ survived at 9826c135, as the read predicted. The old handoff test's --main-root alias was overridden by
+     run_pass's own --main-root, so it tested nothing. It is rewritten: the whole stand-in tree is spelled through
+     the one kind of link inside_scratch follows, a link above the scratch tree (macOS /var -> /private/var). The
+     declared and the resolved table paths then differ, and the members must get the resolved one. The test skips
+     on a host with no such link; the mutant campaign runs on macOS.
+   - The retargeting fake writer now acts only for attempt a1, so two steps never race on one link.
+
+Generated behaviour against pilot-c:
+   - SHOULD (pilot-c's login does not see ensrefree* jobs). NOT CHANGED: pilot-c is FROZEN history in
+     login-pins.txt ("run at smoke-pass M 66426a73 ... history") and is not launched again.
+   - SHOULD (the 135 background is checked though the builder opens only the signal). NOT CHANGED, by intent: a step
+     declares every file its argv names, fail-closed, and the staged background is the receipted file pilot-c ran
+     on.
+   - NIT (the blinding scan's '=' split). Closed by the '=' refusal above.

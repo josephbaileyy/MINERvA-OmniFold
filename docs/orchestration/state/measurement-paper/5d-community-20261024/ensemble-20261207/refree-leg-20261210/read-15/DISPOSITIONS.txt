@@ -1,0 +1,48 @@
+Read 15 of the reference-free pilot leg (the retry of read 14, the gap-closure read of read 13's answer), at 728175db
+(fs4-readout, 2026-12-11)
+
+Reader: codex-school2, gpt-6.2-sol, reasoning MEDIUM, sandbox read-only, packet from git archive (report.txt;
+prompt.txt, reframed as a bookkeeping review after read 14's filter stop).
+Verdict: NOT READY. Blocking:
+  - the login's BASH_ENV at its ssh shell startup;
+  - links below a linked PYTHONPATH directory, not walked.
+The login's git is closed. Should: the login's copy of bgit made the US and UT anchors ambiguous.
+
+Each line: finding, disposition, and what in this commit answers it.
+
+Links below a linked PYTHONPATH directory [BLOCKING, NEW] os.walk does not descend into a linked directory, so a
+   file link below it that resolves into a protected tree was not checked.
+   ACCEPTED, FIXED. The walk now follows each linked directory below an entry, as python's import does. A linked
+   directory's target, once checked off the fence and not above it, is walked in turn, once each, so a cycle of
+   links ends. The runner test adds a linked directory whose descendant links onto the fence (refused) and a
+   link back to the entry (a cycle: the walk ends, and each link is receipted). Mutant VH.
+   The reader's second sentence, a file link to an off-fence file outside any declared root: KEPT, by the rule.
+   The declared roots govern the job's inputs. The environment's search paths are not inputs (the toolchain
+   ruling). For these the rule is off the fence and receipted, which each such link now is.
+
+BASH_ENV at the login's ssh startup [BLOCKING, PARTLY CLOSED] the login's `bash -s` opens an inherited BASH_ENV
+   before its preflight can refuse it.
+   NOT FIXABLE IN THE LAUNCHER. RULED RESIDUAL PENDING the director's ruling, put to the director in the PR:head
+   message. sshd runs the remote command through the account's own login shell, and that shell reads BASH_ENV
+   before any byte of connect_refree.sh's or login_refree.sh's code runs. So nothing the package sends can come
+   before that read. What the package does: the login's preflight refuses before either sbatch if BASH_ENV (or
+   ENV) is not a literal absolute path off the fence. So no job starts with one on the fence, and its resolved
+   path is in the receipt. The recommendation is to extend ruling (b) to the account's own session-shell startup
+   on the login node, as it already covers BASH_ENV at the job's startup.
+
+Python startup through the installed env's .pth [BLOCKING, PARTLY CLOSED] a .pth can make python import a file
+   from protected scratch before the runner's check.
+   RULED RESIDUAL (toolchain class b, which names the installed env's .pth files). The runner's sys.path check
+   refuses the job before any member runs if a .pth-added directory is on the fence, and records every sys.path
+   entry.
+
+US and UT anchors [SHOULD] the login block repeated bgit's text, so US matched twice and UT three times, and the
+   campaign skipped both (it fails such a campaign: rc 1 unless every chosen mutant is killed).
+   ACCEPTED, FIXED.
+   - The generator now holds bgit as one constant, BGIT, which both the job script and the login use. The
+     generated job script is byte-identical.
+   - The login clone's own unset loop uses another variable name. So US, UT and the new VG (that loop removed) each
+     match once.
+   - A new test, Generator.test_every_mutant_anchor_matches_once, fails on any anchor that does not match its file
+     exactly once, and on a repeated mutant id. The campaign does not count a kill by that test, as it does not count
+     one by the HEAD-pin test, because every applied mutant removes its own anchor.

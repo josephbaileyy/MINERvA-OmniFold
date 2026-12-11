@@ -1,0 +1,46 @@
+Read 10 of the reference-free pilot leg (the closure read of read 9's answer), at b1ef9e33 (fs4-readout, 2026-12-11)
+
+Reader: codex-school, gpt-6.2-sol, reasoning MEDIUM, sandbox read-only, packet from git archive (report.txt;
+prompt.txt). Medium follows ops-director's effort rule of 2026-12-11 05:4xZ: a follow-up round that checks named
+gaps runs at medium, and it goes back to high only if a round finds a new defect. This round found new defects, so
+the next read runs at HIGH.
+Verdict: NOT READY. Blocking:
+  - a startup manifest read outside the checked fence roots;
+  - the wrapper's worktree git config, unchecked.
+The two reported D1(c) cases are fixed. The reader confirmed that a fence entry resolving onto $PW/deploy is caught
+at the login, as read 9's disposition said.
+
+Mutants at b1ef9e33: the 5 read 9's answer added or re-anchored were run first: 5 of 5 killed. The mutants at this
+answer's head are recorded in mutants-refree-leg.txt.
+
+Each line: finding, disposition, and what in this commit answers it.
+
+Inherited startup order [BLOCKING, OPEN] a stable fence entry on $PW/bound.sha256 passes both fence checks.
+   ACCEPTED, FIXED. The reader was right: bound.sha256 is a sibling of deploy and refs, so no checked directory
+   contained it. check_launch_fence now also checks the launch directory <PW> itself: the producers directory's
+   parent, which holds bound.sha256, repeat.jobid, the logs and the job script. Both the login's preflight and the
+   job's runner run it. With <PW> off the fence and its contents included, the job script's startup reads (all
+   under <PW>) are off the fence at the login's check. What remains is read 9's check/use race across the
+   login/job boundary, which now covers every startup read.
+   Runner.test_no_launch_directory_lies_on_or_contains_a_protected_path refuses fence entries on
+   <PW>/bound.sha256, repeat.jobid and logs/x with the launch-directory message. The Runner fixture now keeps its
+   producers under pw/, so the inputs and the fence entries lie outside the stand-in <PW>, as in production.
+   Mutant UR.
+
+Wrapper worktree config [BLOCKING, NEW] with extensions.worktreeConfig, git also reads the wrapper's
+   .git/config.worktree, which the shell did not check.
+   ACCEPTED, FIXED. The job script refuses a wrapper .git/config.worktree (or a link there) before its first git
+   call. A fresh clone has none, and the wrapper's later check_git_dirs inspects it too.
+   The Shell test writes one with an include, and the script stops before "wrapper head=". Mutant UQ.
+
+Static startup test [SHOULD, PARTLY CLOSED] a second command appended to the startup echo still passed.
+   ACCEPTED, FIXED. Shell.test_the_job_script_lists_nothing_before_its_link_guard now pins the eight lines before
+   the guard exactly. They are pilot-c's argument parsing, plus this package's RUN path. Any added command fails it.
+
+UM [SHOULD] UM removed two checks; only alternates was exercised.
+   ACCEPTED, FIXED. UM now drops only the alternates check, and the new UP drops only the wrapper's commondir check.
+   The Shell test writes a wrapper .git/commondir, which stops before "wrapper head=".
+
+Also in this commit: mutant RC's anchor ("real = os.path.realpath(path)" in check_resolved's loop) had become a
+   substring of a line in check_launch_fence. The mutant runner refuses an anchor that does not match exactly once,
+   so RC is re-anchored with its loop's line.

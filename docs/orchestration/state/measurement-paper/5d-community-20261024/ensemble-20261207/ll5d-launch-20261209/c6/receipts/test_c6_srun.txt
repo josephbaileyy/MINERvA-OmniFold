@@ -1,0 +1,17 @@
+# C6 receipt: ll5d-launch-20261209/c6/test_c6_srun.py
+# tree base (HEAD before this commit): f83a45a4eb255c6a41fc28a524f4705e769b44d4
+# test sha256: 48733f5266f8e00ed5eca71773ed4137675b4b8d14ef2184e91f5575b41cb555
+# kit sha256: 6abbeddb0744b833916a67a7068bb09d04a44f8bbc9cc2a745eff819e79365f6
+# python: /Users/josephbailey/miniconda3/bin/python3 3.12.2
+# host: Darwin arm64; nice 19; OMP/OPENBLAS/MKL threads 1
+# utc: 2026-12-11T08:56:04Z
+test_new_set_steps_carry_srun_and_pack (__main__.Members.test_new_set_steps_carry_srun_and_pack) ... wave 1: ll5d_g18_stat_51=rc0 ll5d_g18_stat_52=rc0 ll5d_g18_stat_53=rc0 ll5d_g18_stat_54=rc0
+test_rerun_set_steps_carry_srun_and_pack (__main__.Members.test_rerun_set_steps_carry_srun_and_pack) ... wave 1: ll5d_g18_seed_T=rc0 ll5d_g18_block_2p2h_0=rc0 ll5d_g18_block_2p2h_1=rc0 ll5d_g18_block_2p2h_2=rc0
+sbatch_ll5d.sh gives no --srun-json, so parse()'s default (SRUN) is what the node runs. ... ok
+test_a_serial_launcher_fails_the_overlap_check (__main__.Negatives.test_a_serial_launcher_fails_the_overlap_check) ... ok
+test_driver_refuses_a_launcher_without_gres_none (__main__.Negatives.test_driver_refuses_a_launcher_without_gres_none) ... ok
+test_parser_refuses_a_launcher_without_gres_none (__main__.Negatives.test_parser_refuses_a_launcher_without_gres_none) ... usage: test_c6_srun.py [-h] --pass {preflight,first,main,repeat,debug} --set
+test_the_node_shim_refuses_a_step_without_gres_none (__main__.Negatives.test_the_node_shim_refuses_a_step_without_gres_none) ... ok
+Ran 7 tests in 13.274s
+OK
+rc=0
