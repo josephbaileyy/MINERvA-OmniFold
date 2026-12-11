@@ -213,7 +213,7 @@ def opened_problems(u: dict, staged: dict) -> list:
         if not any(p.startswith(r.rstrip("/") + "/") for r in staged["roots"].values()):
             out.append(f"{p} is recorded but is under neither staged root")
         elif not M._HEX.match(str(staged["digest"].get(p))):
-            why = "staged but unpinned" if p in staged["unpinned"] else "not a relocation.json entry"
+            why = "staged but unpinned" if p in staged["unpinned"] else "not a relocation.json or ratio-relocation.json entry"
             out.append(f"{p} has no pinned digest ({why})")
     return [f"{_label(u)}: {p}" for p in out]
 
