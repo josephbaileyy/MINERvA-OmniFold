@@ -131,7 +131,8 @@ def mem_bytes(text):
 def pilot_par(bdir, pilot_out):
     """B4 + M17: the pilot's committed evidence, then PAR from its measured memory. Returns (par, evidence files)."""
     d = os.path.join(bdir, pilot_out)
-    if os.path.isabs(pilot_out) or ".." in pilot_out.split("/") or not os.path.isdir(d):
+    if (not re.fullmatch(r"[A-Za-z0-9._/-]+", pilot_out)   # read r4 (MAJOR): the name is filled into shell source
+            or os.path.isabs(pilot_out) or ".." in pilot_out.split("/") or not os.path.isdir(d)):
         sys.exit(f"REFUSED: --pilot-out {pilot_out!r} is not a directory inside the binding directory")
     need = ["STOP-LINES.txt", "sacct-job.txt", "sacct-steps.txt", "job.out", "out/BeamAngleX_1/out/steps.json",
             "out/BeamAngleX_1/out/preflight.json", "out/BeamAngleX_1/out/protected-end.json",
@@ -274,7 +275,8 @@ def release_cfg_ok(c, e, mk, bdir):
     repo = subprocess.run(["git", "-C", bdir, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                           check=True).stdout.strip()
     want = json.loads(json.dumps(mk.release_cfg(repo, e, sha256(os.path.join(bdir, "protected-list.txt")))))
-    differ = sorted(k for k in {*c, *want} if c.get(k) != want.get(k))
+    canon = lambda v: json.dumps(v, sort_keys=True)   # read r4: null is not absent, 0 is not false
+    differ = sorted(k for k in {*c, *want} if k not in c or k not in want or canon(c[k]) != canon(want[k]))
     if differ:
         sys.exit(f"REFUSED: config-release-{e}.json is not what make_config_b2.py writes from the committed records: "
                  f"{differ} differ")

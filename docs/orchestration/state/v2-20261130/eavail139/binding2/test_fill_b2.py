@@ -118,7 +118,7 @@ def _release(self):
     for rel in sorted({*fill.RELEASE_SPENT_RECEIPTS, DIAG_STEPS, f"{fill.DIAG_JOB}/sacct-job.txt"}):
         (self.bdir / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(Path(WT) / B / rel, self.bdir / rel)
-    for rel in (mk.ACTIVE, mk.STEP0, mk.MP2, mk.PROD_KEPT, mk.PROTECTED_JSON, *mk.closure(WT, mk.ROOTS["release"]),
+    for rel in (mk.ACTIVE, mk.STEP0, mk.MP2, mk.LATUNF, mk.PROD_KEPT, mk.PROTECTED_JSON, *mk.closure(WT, mk.ROOTS["release"]),
                 *(f"{mk.DIAG_REPORTS}/{e}/out/diag-{e}.json" for e in mk.RELEASE_ENDPOINTS)):
         (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(Path(WT) / rel, self.repo / rel)
@@ -1199,6 +1199,17 @@ class TestRelease(Case):
         p.write_text(p.read_text().replace("mem=487802M,", ""))
         self.refuses(r, "release", r.pilot_fetch(), "no mem=")
 
+    def test_untracked_code_or_a_shell_character_in_pilot_out_refuses(self):
+        """read r4: an untracked module beside the closure's code, and a --pilot-out name holding a shell character
+        (it is filled into the connect's shell source)"""
+        r = self.rrig()
+        (r.repo / "nd-unfolding" / "json.py").write_text("")   # the closure resolves 'import json' to it
+        self.refuses(r, "release", r.pilot_fetch(), "untracked")
+        r = self.rrig()
+        for name in ("pilot$review", "pilot`x`", 'pilot"q'):
+            with self.subTest(name=name):
+                self.refuses(r, "release", r.pilot_fetch(name=name), "is not a directory inside the binding directory")
+
     def test_the_memory_rows_are_the_diag_jobs_batch_step(self):
         """read r1 (MAJOR): another job id in both receipts, a missing .batch row (the extern given a MaxRSS), or a
         two-node allocation all refuse"""
@@ -1250,6 +1261,9 @@ class TestRelease(Case):
             "env_check": lambda c: c.update(env_check="record"),
             "host prefix": lambda c: c.update(compute_host_prefix=""),
             "code": lambda c: c["code"].update({c["deploy"] + "/extra.py": "0" * 64}),
+            # read r4 (MINOR): a JSON null is not an absent key, and 0 is not false
+            "unknown null": lambda c: c.update(unknown=None),
+            "pilot 0": lambda c: c.update(pilot=0),
         }
         for name, ed in cases.items():
             with self.subTest(case=name):

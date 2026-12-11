@@ -407,8 +407,12 @@ def release_cfg(repo, e, pl_sha):
     to equal it (reads r2, r3), so no field (steps, records, env, ...) can hold a value the generator would not write.
     pl_sha is the sha256 of the protected-list.txt written beside the configs."""
     root = job_root("release")
+    cl = closure(repo, ROOTS["release"])
+    untracked = [r for r in (*cl, ACTIVE, STEP0, MP2, LATUNF, PROTECTED_JSON) if not tracked(repo, r)]
+    if untracked:                                     # read r4 (MINOR): only tracked code and records shape a config
+        sys.exit(f"REFUSED: the release config would read untracked files: {untracked}")
     active, _, cvomni_sha = records(repo)
-    code = {f"{root}/deploy/{r}": sha256(os.path.join(repo, r)) for r in closure(repo, ROOTS["release"])}
+    code = {f"{root}/deploy/{r}": sha256(os.path.join(repo, r)) for r in cl}
     return make_release_cfg(repo, e, root, protected(repo), pl_sha, code, root_opener(repo), active, cvomni_sha,
                             withheld(repo))
 
