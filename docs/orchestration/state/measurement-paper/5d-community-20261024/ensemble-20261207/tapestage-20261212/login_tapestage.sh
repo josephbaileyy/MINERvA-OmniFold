@@ -27,8 +27,8 @@ NEED_KIB_SUBMIT=32343079
 NEED_KIB_CENTRAL=32343225
 write_bound() {
 cat > "$1" <<'SUMS'
-dc3acdfb1e3369fef39b5e68b78681fc4a186490dd6753eb293b2fc26b4a4441  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/stage_tape.py
-016443d153ee438fbdde35ca5766dce0a47f2bb2ab19585af5f4898059c7dbd7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/sbatch_tapestage.sh
+cde1595455416f4d5c124b0b33e35ef6a5d6c909ad86024998cf0129e853d88b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/stage_tape.py
+4f0dcaa54a45ae3a69819a421d02c3580aae53a005f5c42bdcb20170f0715964  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/sbatch_tapestage.sh
 07a0702bbeed97e3c0ffffbfab712928399911452e5eb782d86f1b78b75cf61f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/tables/stage.json
 SUMS
 }
@@ -114,8 +114,10 @@ one() { [ "$(printf '%s\n' "$toks" | grep -c "^$1=")" = 1 ]; }
 for kv in "JobId=$id" "JobName=$J" "QOS=xfer" "TimeLimit=$TL" "JobState=PENDING" "Reason=JobHeldUser"; do
   one "${kv%%=*}" && printf '%s\n' "$toks" | grep -qxF "$kv" || stop "job $id's record lacks $kv (exactly once)"
 done
-for k in StdOut StdErr; do                              # prefix only: whether %x/%j print expanded is unrecorded
-  one "$k" && printf '%s\n' "$toks" | grep -q "^$k=$WK/logs/" || stop "job $id's $k is not one path under $WK/logs/"
+for k in StdOut:out StdErr:err; do                      # whether %x/%j print expanded is unrecorded: either form
+  e=${k#*:}; k=${k%:*}
+  one "$k" && printf '%s\n' "$toks" | grep -qxF -e "$k=$WK/logs/%x_%j.$e" -e "$k=$WK/logs/${J}_$id.$e" \
+    || stop "job $id's $k is not one of $WK/logs/%x_%j.$e or $WK/logs/${J}_$id.$e"
 done
 printf '%s\n' "$sj" | grep -qE "(^|[[:space:]])Array(JobId|TaskId)=" && stop "job $id is an array job"
 scontrol release "$id" || stop "release $id"

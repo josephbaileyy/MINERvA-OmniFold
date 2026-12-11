@@ -398,6 +398,21 @@ exit ${{T_HSI_RC:-0}}''')
         self.assertIn("cresp/lateral/lat_em_m1.npz", self.staged())
         self.assertIn("RECEIPT.json.tmp", self.staged(), "a leftover, never a rollback")
 
+    def test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported(self):
+        self.table["groups"]["cresp"]["members"][0]["sha256"] = "1" * 64
+        self.write_table()
+        real = os.unlink
+        def unlink(path, *a, **k):
+            if str(path).endswith("RECEIPT.json.tmp"):
+                raise OSError("planted: EIO")
+            return real(path, *a, **k)
+        err = io.StringIO()
+        with unittest.mock.patch.object(os, "unlink", unlink), unittest.mock.patch.object(sys, "stderr", err):
+            self.assertEqual(st.main(self.argv()), 2)
+        self.assertEqual(self.receipt()["verdict"], "STOP")
+        self.assertIn("note: kept ", err.getvalue())
+        self.assertIn("RECEIPT.json.tmp", err.getvalue())
+
     def test_a_failed_tmp_cleanup_of_sha256sums_is_listed_in_the_receipt(self):
         real = os.unlink
         def unlink(path, *a, **k):
@@ -441,13 +456,16 @@ exit ${{T_HSI_RC:-0}}''')
         src = self.receipt()["groups"]["cstat"]["source"]
         self.assertIs(src["trailer_zero"], True)
         raw = self.tars["cstat"]
+        self.assertEqual(src["trailer_bytes"], len(raw) - src["end_of_archive"])
         self.assertEqual(set(raw[src["end_of_archive"]:]), {0})
         later = self.d / "later.tar"
         make_tar(later, {}, [("hidden", tarfile.SYMTYPE, "/etc/passwd")])
-        for name, cut in (("in tarfile's buffer", src["end_of_archive"] + 1024), ("after it", len(raw))):
+        for name, cut, tail_of in (("in tarfile's buffer", src["end_of_archive"] + 1024, later),
+                                   ("after it", len(raw), later),
+                                   ("no end marker", src["end_of_archive"], None)):
             with self.subTest(name=name):
                 self.reset_top()
-                tail = raw[:cut] + later.read_bytes()
+                tail = raw[:cut] + (tail_of.read_bytes() if tail_of else b"")
                 (self.hpss / "home/cstat.tar").write_bytes(tail)
                 s = self.table["groups"]["cstat"]["source"]
                 s["bytes"], s["md5"] = len(tail), hashlib.md5(tail).hexdigest()
@@ -940,9 +958,12 @@ esac''')
                               (ok, "record lacks JobId=101", {"T_RECID": "999"}),
                               (ok + " JobId=101", "printed not exactly one record", {}),
                               (ok.replace("QOS=xfer", "QOS=regular") + " Comment=note QOS=xfer", "record lacks QOS=xfer", {}),
-                              (ok.replace(f"StdOut={wk}/logs/", "StdOut=/elsewhere/"), "StdOut is not one path", {}),
-                              (ok.replace(f"StdErr={wk}/logs/", "StdErr=/elsewhere/"), "StdErr is not one path", {}),
-                              (ok + f" StdOut={wk}/logs/b.out", "StdOut is not one path", {}),
+                              (ok.replace(f"StdOut={wk}/logs/", "StdOut=/elsewhere/"), "StdOut is not one of", {}),
+                              (ok.replace(f"StdErr={wk}/logs/", "StdErr=/elsewhere/"), "StdErr is not one of", {}),
+                              (ok.replace(f"StdOut={wk}/logs/", f"StdOut={wk}/logs/../"), "StdOut is not one of", {}),
+                              (ok.replace(f"StdOut={wk}/logs/enstape_stage_101.out", f"StdOut={wk}/logs/"),
+                               "StdOut is not one of", {}),
+                              (ok + f" StdOut={wk}/logs/b.out", "StdOut is not one of", {}),
                               (ok + " ArrayJobId=101 ArrayTaskId=0-3", "is an array job", {})):
             with self.subTest(rec=rec, env=env):
                 self.log.unlink(missing_ok=True)
@@ -952,6 +973,14 @@ esac''')
                 self.assertIn("scancel 101", self.calls())
                 self.assertNotIn("scontrol release", self.calls())
                 shutil.rmtree(self.top)
+
+    def test_the_unexpanded_stdio_form_is_accepted(self):
+        wk = self.top / "work"
+        rec = (f"JobName=enstape_stage QOS=xfer TimeLimit=01:00:00 JobState=PENDING Reason=JobHeldUser "
+               f"StdErr={wk}/logs/%x_%j.err StdOut={wk}/logs/%x_%j.out")
+        r = self.go("submit", T_REC=rec)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("scontrol release 101", self.calls())
 
     def test_sbatch_failures(self):
         r = self.go("submit", T_SB_RC="1", T_ID="102")
@@ -1069,7 +1098,7 @@ case "$1" in rev-parse) cat "$dir/.head" ;; status) [ -n "${{T_DIRTY:-}}" ] && e
     def test_runs_the_stager_once(self):
         r = self.go()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(self.py_calls(), [f"py -I -B {self.top}/work/stage_tape.py --table {self.w}/{self.spec} "
+        self.assertEqual(self.py_calls(), [f"py -I -B -u {self.top}/work/stage_tape.py --table {self.w}/{self.spec} "
                                            f"--groups cstat,cresp --dest-top {self.top} --hsi {self.d}/bin/hsi"])
         self.assertIn("PYTHONPATH removed in the job: [/opt/nersc/pymon]", r.stdout)
         r = self.go(str(self.top), self.M, "submit-central", self.spec, self.ssha, self.jsha)

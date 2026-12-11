@@ -46,7 +46,7 @@ echo "hsi=$HSI"
 if [ -n "${PYTHONPATH+x}" ]; then printf 'PYTHONPATH removed in the job: [%s]\n' "$PYTHONPATH"
 else echo "PYTHONPATH removed in the job: none"; fi
 unset PYTHONPATH
-"$PY" -I -B "$WK/stage_tape.py" --table "$W/$TS" --groups "$GROUPS_ARG" --dest-top "$TOP" --hsi "$HSI"
+"$PY" -I -B -u "$WK/stage_tape.py" --table "$W/$TS" --groups "$GROUPS_ARG" --dest-top "$TOP" --hsi "$HSI"
 rc=$?
 echo "stage_tape rc=$rc end=$(date -u +%FT%TZ)"
 exit $rc

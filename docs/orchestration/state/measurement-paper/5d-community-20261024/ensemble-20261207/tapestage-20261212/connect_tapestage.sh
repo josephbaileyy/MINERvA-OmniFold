@@ -41,7 +41,7 @@ REPOROOT=$HERE/../../../../../../..
 SL=$HERE/login_tapestage.sh
 SF=$HERE/fetch_tapestage.sh
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
-SL_SHA=84e8ba59d29c2c7bf4fd212a5b22a4ca764376093c004c224c0dbdf4b76edd3a
+SL_SHA=de10ebb304b69ec3ec3c489160681f523857008e7ae8c2adfcb23f3801c3d2f5
 SF_SHA=7f81daef9ce23ae1e0d1dc77b91ed8d3393fc43c3ae8dc32a23b575a9c64c0ef
 # --- end PINS
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}

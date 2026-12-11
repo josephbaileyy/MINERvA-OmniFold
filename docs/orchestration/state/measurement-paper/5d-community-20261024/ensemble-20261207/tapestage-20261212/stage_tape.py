@@ -209,14 +209,17 @@ def stage_group(group, grp, top, logdir, hsi, partials):
             end = tf.offset                                   # where tarfile met the end-of-archive marker
         trailer_zero = reader.zero_from(end)                  # what tarfile buffered past it
         trailer_zero = reader.drain() and trailer_zero        # the rest of the stream, hashed too
+        trailer_bytes = reader.n - end                        # GNU tar ends with >= 2 zero blocks (1024 bytes)
+        trailer_zero = trailer_zero and trailer_bytes >= 1024
     finally:
         fh.close()
         rc = proc.wait() if proc else 0
     stream = {"kind": kind, "path": path, "bytes": reader.n, "md5": reader.md5.hexdigest(),
               "sha256": reader.sha.hexdigest(), "hsi_rc": rc if proc else None,
-              "end_of_archive": end, "trailer_zero": trailer_zero}   # recorded, not a gate: htar's padding is unrecorded
+              "end_of_archive": end, "trailer_bytes": trailer_bytes,  # recorded, not a gate: htar's padding is
+              "trailer_zero": trailer_zero}                              # unrecorded
     print(f"{group}: stream bytes={reader.n} md5={stream['md5']} sha256={stream['sha256']} rc={rc} "
-          f"end_of_archive={end} trailer_zero={trailer_zero}", flush=True)
+          f"end_of_archive={end} trailer_bytes={trailer_bytes} trailer_zero={trailer_zero}", flush=True)
     if rc != 0:
         raise Refused(f"{group}: hsi exited {rc}")
     if (reader.n, stream["md5"]) != (src["bytes"], src["md5"]) or (src["sha256"] and stream["sha256"] != src["sha256"]):
@@ -389,9 +392,11 @@ def main(argv=None):
             set_aside(part, part[: -len(".partial")] + ".REFUSED", errors)
         receipt.update(verdict="STOP", reason=str(exc), cleanup_errors=errors, end=utc())
         try:
-            write_ro(os.path.join(top, "RECEIPT.json"), json.dumps(receipt, indent=1, sort_keys=True) + "\n")
-        except OSError:
-            pass
+            stop_note = write_ro(os.path.join(top, "RECEIPT.json"), json.dumps(receipt, indent=1, sort_keys=True) + "\n")
+        except OSError as e:
+            stop_note = f"the STOP receipt was not written: {e}"
+        if stop_note:
+            print(f"note: {stop_note}", file=sys.stderr)
         print(f"STOP: {exc}", file=sys.stderr)
         return 2
     try:                                                      # the PASS receipt is the commit point: nothing

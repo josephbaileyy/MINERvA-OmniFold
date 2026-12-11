@@ -15,6 +15,10 @@ a cov2d window whose FAMILIES is `enstape_stage`.
 - **Read 3** (codex-school2, medium): NOT-READY. It accepted the 0700-top argument and found 5 new items, all fixed.
   Items 5 (stage0's link headers) and 12 (binding the window family and the GO before connecting) are left for the
   director at GO. Item 6 is now a recorded check, not a gate. See `read-3/DISPOSITIONS.txt`.
+- **Read 4** (codex-school2, medium): NOT-READY. It closed read 3's BLOCKER and three MAJORs, and confirmed the
+  dispositions of items 5, 6 and 12. Its new MAJOR (the StdOut/StdErr check accepted `logs/../`) and three MINORs are
+  fixed; one MINOR is accepted. See `read-4/DISPOSITIONS.txt`. The connect matches the window token only: the
+  director checks the window's FAMILIES, the launcher sha, the mode and M at GO.
 
 ## What it does
 
@@ -97,12 +101,13 @@ The login refuses unless the pscratch soft-quota headroom (`lfs quota`, soft lim
 - Listed members are written to `.partial` (O_EXCL, O_NOFOLLOW) and hashed while written; the inode is recorded.
   Unlisted members are never written.
 - The bytes after the end-of-archive marker (those tarfile buffered, and the rest of the stream) are checked for
-  zeros. The result is recorded as `end_of_archive` and `trailer_zero` per group, but it is **not a gate**:
+  zeros. The result is recorded as `end_of_archive`, `trailer_bytes` and `trailer_zero` (all zero and at least the
+  two 512-byte end blocks) per group, but it is **not a gate**:
   cstat.tar and central.tar are htar archives (`.idx` files, hsi-ls-after.txt:3-4,7-8), and how htar pads its tail
   is unrecorded. The guarantee is per staged file.
 - The stager refuses (exit 2), promoting nothing, unless:
   - the whole stream's bytes and md5 (and sha256 for stage0) equal the record, end padding included, and hsi exited 0;
-  - no member anywhere is a link, device or fifo;
+  - no member header tarfile reads (up to the end-of-archive marker) is a link, device or fifo;
   - every listed member appears exactly once, as a regular file of its pinned size;
   - its sha256, while written and re-read from disk (O_NOFOLLOW, the same inode), is its pin.
 - Promotion happens only after EVERY requested group passes:
@@ -120,7 +125,8 @@ The login refuses unless the pscratch soft-quota headroom (`lfs quota`, soft lim
   - every `.partial` becomes `.REFUSED`, never replacing an existing name.
 - `lat_zero.npz` (INVENTORY:22) and W2b's `lat_w2b_rrzero.npz` (INVENTORY:39) have the same sha256 but different
   inodes (eavail139 inventory, 12-01), so the tar should hold no hard link between them. If it does, the stager
-  STOPs (any link member refuses) and writes nothing.
+  STOPs (any link member refuses) and promotes nothing; the top keeps its logs, the STOP receipt and `.REFUSED`
+  files.
 
 ## Procedure (cov2d's process)
 
