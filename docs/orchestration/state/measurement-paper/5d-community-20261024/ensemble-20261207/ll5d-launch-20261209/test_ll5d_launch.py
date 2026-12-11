@@ -25,6 +25,7 @@ from unittest import mock
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
 sys.path.insert(0, str(HERE))
 import run_ll5d_launch as rl  # noqa: E402
 import check_packing as cp  # noqa: E402
@@ -228,11 +229,17 @@ class RunPath(unittest.TestCase):
         log.with_suffix(".out").write_text(json.dumps({"ens_ll5d_b": "PASS"}) + "\n")
         return SimpleNamespace(wait=lambda: 0), ["fake"], []
 
+    def manifest(self, product: str):
+        """The class manifest: here one row, the member's (member_checks passes rerun-check the member's row)."""
+        saved = self.refs / "refdir" / product
+        (self.w / "rerun-manifest.tsv").write_text(f"{product}\t{sha(saved.read_bytes())}\n")
+
     def run_member(self, product: str, controls: dict, rerun: str = "pass", which: str = "rerun") -> dict:
         self.member = {"name": product[:-4], "set": which, "product": product}
         self.controls = controls
         if which == "rerun":
             self.product(self.refs / "refdir" / product, {"pins_sha256": OLD})
+            self.manifest(product)
         record = {"attempts": {}}
         env = {"FAKE_CALLS": str(self.calls), "FAKE_RERUN": rerun}
         with mock.patch.object(rl.rp, "launch", self.fake_launch), \
@@ -292,6 +299,62 @@ class RunPath(unittest.TestCase):
         self.assertEqual(row["verdict"], "STOP")
         self.assertNotIn("rerun", row["checks"])
         self.assertFalse(self.calls.exists())
+
+
+class RealRerunCheck(RunPath):
+    """member_checks through the REAL ``ens_ll5d_b.py rerun-check`` (and so ens_capture.rerun_member_set) on a
+    one-member directory, the layout every attempt has (RunPath's fake wrapper hid this: the LL5D pilot-part smoke
+    62995317 stopped all three members with member_set.missing = 1661 because the whole class manifest was passed).
+    The class manifest here has three rows; the remade directory holds one product."""
+
+    def setUp(self):
+        super().setUp()
+        self.g["wrapper"] = REPO                     # the real ens_ll5d_b.py, not FAKE_WRAPPER
+
+    #: RunPath's tests run here too, through the real rerun-check; this one reads the fake wrapper's call log only
+    test_C_RERUN_is_called_with_the_pair_and_the_verified_verdict = None
+    bad_sha = False
+
+    def manifest(self, product):
+        saved = self.refs / "refdir" / product
+        rows = [f"{product}\t{'e' * 64 if self.bad_sha else sha(saved.read_bytes())}"] + [f"ll5d_g18_stat_{k}.npz\t{'d' * 64}" for k in (7, 8)]
+        path = Path(self.tmp.name) / "class-manifest.tsv"
+        path.write_text("\n".join(rows) + "\n")
+        self.table["rerun_manifest"] = str(path)
+
+    def run_real(self, product):
+        return self.run_member(product, ALL_RESULT)
+
+    def test_a_one_member_dir_passes_the_real_rerun_check(self):
+        row = self.run_real("ll5d_g18_stat_1.npz")
+        rerun = row["checks"]["rerun"]
+        self.assertEqual((rerun["rc"], rerun["n_checked"], rerun["pass"]), (0, 1, True), rerun)
+        doc = json.loads((self.root / "rerun" / "ll5d_g18_stat_1.json").read_text())
+        self.assertEqual(doc["member_set"], {"missing": [], "extra": []})
+        self.assertEqual(row["verdict"], "PASS")
+
+    def test_a_failing_C_RERUN_is_a_stop(self):
+        """A real refusal: the member's manifest row names another sha256 than its reference's."""
+        self.bad_sha = True
+        row = self.run_real("ll5d_g18_stat_1.npz")
+        self.assertEqual((row["ok"], row["verdict"], row["checks"]["rerun"]["pass"]), (False, "STOP", False))
+        self.assertIn('"rerun": "STOP"', row["checks"]["rerun"]["stdout"])
+
+    def test_a_member_without_exactly_one_manifest_row_is_a_stop(self):
+        for n in (0, 2):
+            with self.subTest(rows=n):
+                self.tearDown()
+                self.setUp()
+                self.product(self.refs / "refdir" / "ll5d_g18_stat_1.npz", {"pins_sha256": OLD})
+                self.manifest("ll5d_g18_stat_1.npz")
+                path = Path(self.table["rerun_manifest"])
+                lines = path.read_text().splitlines(keepends=True)
+                path.write_text("".join(lines[1:] if n == 0 else [lines[0], *lines]))
+                with mock.patch.object(self, "manifest", lambda product: None):
+                    row = self.run_member("ll5d_g18_stat_1.npz", ALL_RESULT)
+                self.assertEqual((row["verdict"], row["checks"]["rerun"]["pass"]), ("STOP", False))
+                self.assertEqual(row["checks"]["rerun"]["stdout"],
+                                 f"{n} rerun manifest rows name ll5d_g18_stat_1.npz, not 1")
 
 
 class RerunManifestPin(unittest.TestCase):

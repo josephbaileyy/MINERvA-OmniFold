@@ -110,6 +110,10 @@ MUTANTS = {
  "PK13-repeat-counts-as-main": ('count = 1 if kind == "repeat" else', 'count =', "check_packing.py"),
  "PK14-record-waves-unchecked": ("        if waves != want:", "        if False:", "check_packing.py"),
  "PK15-young-in-ended-job": ("                if live and all(young(r) for r in group):", "                if all(young(r) for r in group):", "check_packing.py"),
+ # the LL5D pilot-part smoke 62995317 (proposal for LR, 2026-12-11): rerun-check gets the member's own manifest row
+ "C-rerun-whole-class-manifest": ('"--saved", str(saved), "--manifest", str(one),',
+                                  '"--saved", str(saved), "--manifest", str(wrapper / table["rerun_manifest"]),'),
+ "C-rerun-row-count-any": ("        if len(rows) != 1:      # a failed member", "        if not rows:      # a failed member"),
 }
 ONLY = set(sys.argv[2:])                                  # optional: run only these mutants (the baseline always runs)
 if ONLY - set(MUTANTS):
