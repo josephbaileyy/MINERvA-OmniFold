@@ -626,8 +626,14 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #:   ADDED   .../s5p/ratios/nullsF/null-{genie_cv,genie_mec,gibuu_cv,nuwro_cv}-F.json   8c37f545 9033c952 0080495c 9297a698
 #: Power-tested before the bump: one flipped hex digit in each of the five pins gives MISMATCH on that path, rc 1.
 #: Delta and controls: .../fix-study-20261209/step4/t0-fix/binding-delta.txt and binding-delta-union.txt.
-RECEIPT_BINDING_COUNT = 383
-RECEIPT_BINDING_SHA256 = "2996572730d3f5ebba919a1f941beed0936ccfe457e2829d2d83dff2f86a982e"
+#: 383 -> 384, digest 29965727 -> dee283d4 (2026-12-11, the model spread (B) package, PENDING the director at PR:head).
+#: Enumerated with and without the package's JSON (receipt_inventory(), arrays-a-20261210/binding_delta.py): 1 ADDED,
+#: the class table's `from` pin .../repilot-lr-20261209/tables/final-members.json 1bcae8ad; nothing removed or
+#: repointed, all OK. Power-tested before the bump (binding_power.py): every 64-hex pin in the package flipped in memory
+#: gives MISMATCH on each of its 3 tracked paths and on nothing else, rc 1. Delta and controls:
+#: .../ensemble-20261207/model-spread-b-20261211/binding-delta.txt.
+RECEIPT_BINDING_COUNT = 384
+RECEIPT_BINDING_SHA256 = "dee283d4d717fb448b0980bec6c3b8e4c554b19062fe9d6de6825c8df7f423a2"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

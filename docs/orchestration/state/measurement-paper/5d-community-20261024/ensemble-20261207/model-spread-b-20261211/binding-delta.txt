@@ -1,0 +1,18 @@
+verify_hash_bindings.py receipt-binding inventory: 383 -> 384, digest 29965727 -> dee283d4 (2026-12-11, the model
+spread (B) package). PENDING the director at PR:head, as arrays-a's and the T0 fix's bumps were.
+
+Measured on this lane's working tree (base main 628df3446e10d7b2a8251c3a68208ed02b1c9fee plus the package, staged), by arrays-a-20261210/binding_delta.py,
+unchanged: receipt_inventory() over every live receipt, with and without the package's JSON.
+  without 383 2996572730d3f5ebba919a1f941beed0936ccfe457e2829d2d83dff2f86a982e
+  with    384 dee283d4d717fb448b0980bec6c3b8e4c554b19062fe9d6de6825c8df7f423a2
+  constant 383 2996572730d3f5ebba919a1f941beed0936ccfe457e2829d2d83dff2f86a982e
+  added 1 removed 0 repointed 0
+    ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables/final-members.json  1bcae8ad  OK
+  mismatches 0
+The one ADDED row is the class table's `from` pin (tables/model-spread.json and tables/smoke-ms.json both name it):
+repilot-lr-20261209/tables/final-members.json, the template rows' table. Nothing removed or repointed.
+
+Power test, in memory (no tracked file written): arrays-a-20261210/binding_power.py, unchanged, run with this
+package as its package. It flips the last hex digit of every 64-hex string in the package's JSON, runs
+verify_hash_bindings.main(), and counts the MISMATCH paths from the package against the tracked paths it pins.
+  rc=1 pinned_tracked=3 mismatch_from_package=3 missed=0 extra=0 mismatch_from_elsewhere=0
