@@ -1,0 +1,18 @@
+Read 18 of the reference-free pilot leg (the gap-closure read of read 17's answer), at bce29a1b (fs4-readout, 2026-12-11)
+
+Reader: codex-school2, gpt-6.2-sol, reasoning MEDIUM, sandbox read-only, packet from git archive (report.txt;
+prompt.txt).
+Verdict: NOT READY on one item only: the login's ssh-shell BASH_ENV, which is PUT TO THE DIRECTOR. The reader found
+no new blocker. Both read-17 PYTHONPATH items (the empty value, normalization) are CLOSED. The installed .pth is a
+RULED RESIDUAL. Read 13's login git and D1's implicit-read rationale remain closed.
+
+Each line: finding, disposition, and what in this commit answers it.
+
+Receipt normalization [SHOULD] reverting only the receipt's spelling (env.append with the raw entry) would escape
+   UX and the refusal test, and would receipt the wrong target.
+   ACCEPTED, FIXED (a test and a mutant; no generated file changes). The runner test sets PYTHONPATH to
+   "<wrapper>/lnk2/..", with lnk2 a link to <wrapper>/a/b. The raw spelling resolves to <wrapper>/a, while python
+   searches <wrapper>. The test asserts that the receipt line names <wrapper> and not the raw spelling. Mutant VM
+   (the receipt takes the raw spelling).
+
+Login ssh-shell BASH_ENV [BLOCKING, PUT TO THE DIRECTOR]: unchanged. The ruling is asked for in the PR:head message.

@@ -181,7 +181,7 @@ replicas validated against pilot-c's set-A m1:
     script on a real clone and producer worktree, through every check to the main pass's repeat-id check, and
     with each guarded path linked, a pre-existing `<PW>/main`, a producer gitfile pointing to another checkout, and
     a linked producer. It also checks that the guard's list holds no glob and that nothing before it opens a file.
-  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ, UA–UX and VA–VL. Each anchor must match its file exactly once (a test), and the
+  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ, UA–UX and VA–VM. Each anchor must match its file exactly once (a test), and the
     campaign fails on one that does not. Read 5 dropped RD and SQ: their guards can no longer be
     reached, because earlier checks (the root and fence checks, the `--opt=` refusal) refuse first.
 
@@ -289,3 +289,5 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
   dispositions.
 - `read-17/`: the gap-closure read of read 16's fixes (codex-school2 gpt-6.2-sol, medium) at c57ae340, and its
   dispositions.
+- `read-18/`: the gap-closure read of read 17's fixes (codex-school2 gpt-6.2-sol, medium) at bce29a1b: no new
+  blocker; one item put to the director (the login's ssh-shell `BASH_ENV`); its dispositions.

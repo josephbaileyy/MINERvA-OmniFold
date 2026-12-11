@@ -985,6 +985,15 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": raw}):
             with self.assertRaisesRegex(rr.Refused, f"PYTHONPATH entry {re.escape(raw)} resolves to .*, outside the declared roots"):
                 rr.check_launch_fence(a, [str(fz)])
+        (self.w / "lnk2").symlink_to(self.w / "a/b")                    # read 18: the receipt holds the normalized
+        raw = f"{self.w}/lnk2/.."                                        # entry, the one python searches, not where
+        rr.RESOLVED.clear()                                              # the raw spelling resolves
+        with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": raw}), contextlib.redirect_stdout(io.StringIO()) as out:
+            rr.check_launch_fence(a, [str(fz)])
+        self.assertNotEqual(os.path.realpath(raw), os.path.realpath(self.w))
+        self.assertIn(f"resolved environment: PYTHONPATH {self.w} -> {os.path.realpath(self.w)}", out.getvalue())
+        self.assertNotIn(f"resolved environment: PYTHONPATH {raw} ", out.getvalue())
+        (self.w / "lnk2").unlink()
         (self.w / "lnk").unlink()
         shutil.rmtree(self.w / "a")
         cwd = os.getcwd()

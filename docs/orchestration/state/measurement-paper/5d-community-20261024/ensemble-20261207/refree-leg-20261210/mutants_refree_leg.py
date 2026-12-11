@@ -335,6 +335,9 @@ MUTANTS = [
     # read 17 (codex-school2, medium, 2026-12-11)
     ("VL an empty PYTHONPATH value is read as the working directory", GEN,
      "for p in (pythonpath.split(os.pathsep) if pythonpath else []):", "for p in pythonpath.split(os.pathsep):"),
+    # read 18 (codex-school2, medium, 2026-12-11)
+    ("VM the receipt holds a PYTHONPATH entry's raw spelling, not the normalized one python searches", GEN,
+     '''env.append(("PYTHONPATH", os.path.abspath(p)))''', '''env.append(("PYTHONPATH", p))'''),
     ('VK a link below a PYTHONPATH entry may leave the declared roots', GEN,
      'if os.path.islink(q) and not any(t == r or t.startswith(r + "/") for r in declared):', 'if False:'),
     ("UK the producers directory is listed before the fence check", GEN,
