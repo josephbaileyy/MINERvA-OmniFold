@@ -1225,10 +1225,13 @@ records are in `reads/release-read-{1,2,3,4}/`.
     both lstat steps.
   - TestProbeImports, which holds the lstat tool's probe list to its own imports.
 - **Mutants:**
-  - 33 new: fill 18, make 5, lstat 10 (340 in all);
+  - 34 new: fill 19, make 5, lstat 10 (341 in all);
   - the 2 fill mutants on the one shared line (the s8 line), re-anchored;
   - run on the hub VM (vm_campaign.sh, the >30-minute rule);
-  - receipts in `receipts/rerun-mutants-20261211/`.
+  - receipts in `receipts/rerun-mutants-20261211/` (README): **all 36 KILLED**, none EXPECTED. mut9 at 3610fa5f ran
+    the full set: 34 killed, plus RR_CAP_NOT_RAISED INVALID (read rr0-8's MINOR). At 5d85359b, the three mutants
+    whose named tests changed there were re-run and killed: RR_CAP_NOT_RAISED and RR_NO_OVERRUN_ROOM in mut10,
+    RR_RELEASE_JOB_NOT_CHARGED locally while the VM was held for the awk switch.
 - **Reads** (`reads/rerun-read-{1,2,...}/`, MEDIUM, scoped to the diff):
   - read 1 (codex-school): REVISE, 2 MAJOR, fixed;
   - read 2 (codex-school2; codex-school was out of credits): REVISE. The release-row check and the no-read test were
