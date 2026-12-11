@@ -92,3 +92,9 @@
 
 % Note register round n2, N2-1 (director rulings 2026-10-26): \recentry{<tag>} prints a records entry's number (R1.<n>), so the posted note cites a records entry by number instead of by its internal tag. The numbers are generated from app_provenance.tex by `check_note_records.py entry-numbers`; build_all.sh fails if the file is stale (before any build or export) or if a number differs from the records build's own label (after it).
 \input{records_entry_numbers}
+% \paneltag{<letter>}{<label>}, placed after a figure's \caption: a label whose \ref prints the figure's number and the
+% panel letter, "9(a)", so each panel of a merged figure keeps its own label (Q10, 2026-12-11: fig:fived16-headline and
+% fig:sixteen-cell-generator-residuals are panels (a) and (b) of one figure).
+\makeatletter
+\newcommand{\paneltag}[2]{{\protected@edef\@currentlabel{\@currentlabel(#1)}\label{#2}}}
+\makeatother
