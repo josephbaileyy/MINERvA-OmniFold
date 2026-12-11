@@ -1204,6 +1204,10 @@ CONNECT_GATE = r"""if [ "$MODE" = smoke ]; then
   [ "$head" = "$M" ] || g9 "the checkout is at $head, not M $M"
   dirty=$("$GIT" -C "$GROOT" status --porcelain --untracked-files=all) || g9 "git status failed"
   [ -z "$dirty" ] || g9 "the checkout is not clean: ${dirty:0:300}"
+  # read 10 #2: status omits ignored files; an ignored copy of an input M lacks would feed --check. The generator's
+  # unbound inputs lie under the 5d-community tree (the bound rows are hashed below).
+  ign=$("$GIT" -C "$GROOT" status --porcelain --ignored --untracked-files=all -- "${GREL%/*/*}") || g9 "git status --ignored failed"
+  [ -z "$ign" ] || g9 "ignored or untracked files under ${GREL%/*/*}: ${ign:0:300}"
   for pin in "login_part.sh $SL_SHA" "fetch_part.sh $SF_SHA" "connect_part.sh ${l%% *}"; do
     f=${pin% *}; want=${pin#* }
     s=$(shasum -a 256 "$HERE/$f") || g9 "cannot hash $f"
@@ -1260,20 +1264,25 @@ def connect_src(login_sha, fetch_sha):
 
 
 def producer_ancestor(repo, commit):
-    """L4: the producer commit is an ancestor of this checkout's HEAD (read 9 B2). At the smoke's connect HEAD is M (exit
-    9), and the login clones $URL whole and checks out M, so every ancestor of M is in the clone the node's `worktree
-    add` reads. A remote-tracking ref proves nothing about that clone (stale, or another repository)."""
+    """L4: is the producer commit in the login's clone? The login clones $URL whole and checks out M. An ancestor of
+    HEAD (M at the smoke's connect) is there (read 9 B2). A commit outside M's history is there if a branch of the
+    published repository contains it, so one on a remote-tracking ref passes with a note: refusing it would block a
+    legitimate smoke (read 10 #1), and this check is advisory (the director, read 9). Returns (refusal or None, note)."""
     import subprocess
     ty = subprocess.run(["git", "-C", str(repo), "cat-file", "-t", commit], capture_output=True, text=True, timeout=60)
     if ty.returncode != 0 or ty.stdout.strip() != "commit":
-        return f"{commit} is not a commit in this checkout"
+        return f"{commit} is not a commit in this checkout", ""
     anc = subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", commit, "HEAD"], capture_output=True,
                          text=True, timeout=120)
-    if anc.returncode == 1:
-        return f"{commit} is not an ancestor of HEAD (M's clone would not have it)"
-    if anc.returncode != 0:
-        return f"{commit}: git merge-base failed rc {anc.returncode}: {anc.stderr.strip()[-200:]}"
-    return None
+    if anc.returncode == 0:
+        return None, ""
+    if anc.returncode != 1:
+        return f"{commit}: git merge-base failed rc {anc.returncode}: {anc.stderr.strip()[-200:]}", ""
+    refs = subprocess.run(["git", "-C", str(repo), "for-each-ref", "--contains", commit, "--format=%(refname)",
+                           "refs/remotes/origin"], capture_output=True, text=True, timeout=120)
+    if refs.returncode == 0 and refs.stdout.split():
+        return None, f"{commit[:12]} is outside HEAD's history, on {refs.stdout.split()[0]}"
+    return f"{commit} is neither an ancestor of HEAD nor on a remote-tracking ref (M's clone may not have it)", ""
 
 
 def login_gates(out):
@@ -1292,7 +1301,7 @@ def login_gates(out):
         one digest per table, TF/RT, the --input-root line, the producer listing.
     L3  the --input-root line again with each mode's real PW (from L1) and L2's TF; --ref-root, the preflight's
         --refs and pilot_refs.py's --dest are one directory.
-    L4  each listed producer commit is an ancestor of HEAD (producer_ancestor).
+    L4  each listed producer commit is an ancestor of HEAD, or else on a remote-tracking ref (producer_ancestor).
     L5  the job script's lines (JOB= through "the job script copy is not the bound one"), replayed against the login's
         bound.sha256 heredoc: one bound digest, and it is the committed sbatch_part.sh.
     L6  ROSTER (from L1) is the tables' attempts, each once (the preflight's exact-roster check, on committed files).
@@ -1319,10 +1328,16 @@ def login_gates(out):
     def replay(script, args, what, env):
         """bash runs `script` (a slice of the rendered login) under `env` alone; it must reach the sentinel, exit 0, and
         print no STOP line, in a subshell or not (read 9 M4)"""
-        got = run(["/bin/bash", "--norc", "--noprofile", "-c", script + f'\necho "{sentinel}"\n', "login", *args],
-                  what, env=env)
+        try:
+            r = subprocess.run(["/bin/bash", "--norc", "--noprofile", "-c", script + f'\necho "{sentinel}"\n', "login",
+                                *args], capture_output=True, text=True, timeout=900, env=env)
+        except (OSError, subprocess.SubprocessError) as exc:
+            refuse(f"{what}: {exc}")
+        if r.returncode != 0:
+            refuse(f"{what}: rc {r.returncode}: {(r.stdout + r.stderr)[-600:]}")
+        got = r.stdout
         lines_ = got.splitlines()
-        stops = [l for l in lines_ if l.startswith("STOP")]
+        stops = [l for l in lines_ + r.stderr.splitlines() if l.startswith("STOP")]   # stderr too (read 10 #3)
         if stops or not lines_ or lines_[-1] != sentinel or lines_.count(sentinel) != 1:
             refuse(f"{what}: STOP {stops[:3]} or no single sentinel at the end: {got[-400:]}")
         return got
@@ -1407,11 +1422,14 @@ def login_gates(out):
                    [str(REPO), v["HPP"], v["PW"], sys.executable, *tf], f"L3 --input-root pairs ({mode} PW {v['PW']})",
                    env)
         out_lines.append("login gate L3 --input-root pairs (each mode's PW; --ref-root = --refs = --dest): PASS")
+        notes = []
         for commit in producers[0].split():
-            why = producer_ancestor(REPO, commit)
+            why, note = producer_ancestor(REPO, commit)
             if why:
                 refuse(f"L4 producer commits: {why}")
-        out_lines.append(f"login gate L4 producer commits are ancestors of HEAD ({len(producers[0].split())}): PASS")
+            notes += [note] if note else []
+        out_lines.append(f"login gate L4 producer commits in M's clone ({len(producers[0].split())}"
+                         f"{'; ' + '; '.join(notes) if notes else ', all ancestors of HEAD'}): PASS")
         j0 = at("JOB=$PW/job/sbatch_part.sh")
         j1 = at('[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d\' \' -f1)" = "$want" ] '
                 '|| stop "the job script copy is not the bound one"')

@@ -264,12 +264,15 @@ class CheckRunsTheLoginGates(unittest.TestCase):
             git("checkout", "-q", "-b", "side")
             git("commit", "-q", "--allow-empty", "-m", "side")
             side = git("rev-parse", "HEAD")
-            git("update-ref", "refs/remotes/origin/side", side)        # published, but not in HEAD's history
             git("checkout", "-q", "-")
             git("commit", "-q", "--allow-empty", "-m", "b")
-            self.assertIsNone(mpp.producer_ancestor(d, a))
-            self.assertIn("not an ancestor of HEAD", mpp.producer_ancestor(d, side))
-            self.assertIn("is not a commit", mpp.producer_ancestor(d, "0" * 40))
+            self.assertEqual(mpp.producer_ancestor(d, a), (None, ""))
+            self.assertIn("neither an ancestor of HEAD nor on a remote-tracking ref", mpp.producer_ancestor(d, side)[0])
+            self.assertIn("is not a commit", mpp.producer_ancestor(d, "0" * 40)[0])
+            git("update-ref", "refs/remotes/origin/side", side)  # published outside HEAD's history: in the clone (read 10)
+            why, note = mpp.producer_ancestor(d, side)
+            self.assertIsNone(why)
+            self.assertIn("outside HEAD's history, on refs/remotes/origin/side", note)
 
     def test_a_stop_in_a_subshell_and_a_skipped_roots_line_refuse(self):
         """read 9 M4: a STOP that does not end the replay, and a commented-out roots line"""
@@ -278,6 +281,7 @@ class CheckRunsTheLoginGates(unittest.TestCase):
         roots = [l for l in login.splitlines() if l.startswith('"$PYL" -I -B "$W/$HPP/check_input_roots_p.py" ')][0]
         first = 'pick() { awk -v f="$2" \'$2 == f {print $1}\' "$1"; }'
         for gate, old, new in (("L2", first, '( stop "planted in a subshell" ); true\n' + first),
+                               ("L2", first, '( echo "STOP planted on stderr" >&2; exit 2 ); true\n' + first),
                                ("L2", roots, "# " + roots)):
             with self.subTest(new=new[:50]):
                 self.assertEqual(login.count(old), 1, old)
@@ -363,7 +367,9 @@ class ConnectRunsTheCheck(unittest.TestCase):
                 '[ "$1" = -C ] && { R=$2; shift 2; }',
                 'case "$1 $2" in',
                 f'  "rev-parse HEAD") echo "${{T_HEAD:-{M}}}" ;;',
-                '  "status --porcelain") [ -n "${T_DIRTY:-}" ] && echo "?? planted"; exit 0 ;;',
+                '  "status --porcelain") [ -n "${T_DIRTY:-}" ] && echo "?? planted"',
+                '                        case " $* " in *" --ignored "*) [ -n "${T_IGNORED:-}" ] && echo "!! planted.pyc";; esac',
+                '                        exit 0 ;;',
                 '  "ls-files --error-unmatch") [ -n "${T_SP:-}" ] ;;',
                 f'  "cat-file -t") [ "$3" = {M} ] && echo commit || exit 128 ;;',
                 f'  "cat-file blob") [ "${{3%%:*}}" = {M} ] || exit 128; rel=${{3#*:}}',
@@ -400,10 +406,10 @@ class ConnectRunsTheCheck(unittest.TestCase):
         self.assertFalse((self.d / "ssh-ran").exists())
 
     def test_the_launcher_waits_for_the_check_and_then_proceeds(self):
-        """read 9 M7: while the check runs, the launcher has not passed it; released with CHECK PASS, it proceeds"""
-        p = subprocess.Popen(["/bin/bash", str(self.pkg / "connect_part.sh"), self.sha, "ACK-COV2D-T1", "smoke", self.M,
-                              "--check-only"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                             env=self.env(T_BLOCK="1"))
+        """read 9 M7, read 10 #4: while the check runs, the launcher neither ends nor reaches ssh; released with CHECK
+        PASS, it goes on to the (fake) ssh"""
+        p = subprocess.Popen(["/bin/bash", str(self.pkg / "connect_part.sh"), self.sha, "ACK-COV2D-T1", "smoke", self.M],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.env(T_BLOCK="1"))
         try:
             t0 = time.monotonic()
             while not (self.d / "pyc-ready").exists():
@@ -419,9 +425,8 @@ class ConnectRunsTheCheck(unittest.TestCase):
             if p.poll() is None:
                 p.kill()
                 p.communicate()
-        self.assertEqual(p.returncode, 0, so + se)
         self.assertIn("generator check: 2 login gates PASS", so)
-        self.assertEqual(so.splitlines()[-1], "check-only: no connect made")
+        self.assertTrue((self.d / "ssh-ran").exists(), so + se)
 
     def test_a_failing_or_unfinished_check_refuses_before_any_connect(self):
         for args in (("smoke", self.M), ("smoke", self.M, "--check-only")):
@@ -438,6 +443,7 @@ class ConnectRunsTheCheck(unittest.TestCase):
         other = [r for r in self.bound if r.startswith("nd-unfolding/") and r.endswith(".py")][0]
         cases = (("not M", {"T_HEAD": "b" * 40}, None),
                  ("not clean", {"T_DIRTY": "1"}, None),
+                 ("ignored or untracked files under", {"T_IGNORED": "1"}, None),
                  ("fetch_part.sh at M is", {"T_CHANGED": f"{mpp.REL}/fetch_part.sh"}, None),
                  ("connect_part.sh at M is", {"T_CHANGED": f"{mpp.REL}/connect_part.sh"}, None),
                  ("login_part.sh at M is", {"T_CHANGED": f"{mpp.REL}/login_part.sh"}, None),

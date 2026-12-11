@@ -747,6 +747,30 @@ Each finding and its disposition:
 New mutants: gateancestor, gatesentinel, gateenv, gaterootsline, gatejobbounds, connecthead and connectsubmit.
 gatepublished is retired with `producer_published`.
 
+## Read 10 (codex-school2 gpt-6.2-sol HIGH, the closure of read 9): REVISE, all in class (b); the fixes
+
+The report is `read-codex-school2-10-roots-closure/report.txt`, at `c36be49a`. Class (a), the NERSC-side checker and
+its wiring, was found sound. In memory the reader regenerated the checker byte for byte, and probed both forms of the
+central and the refusals. Read 9's M5 and M6 are closed.
+
+1. **BLOCKER (b): the ancestry-only L4 could refuse a legitimate smoke. FIXED.** A producer on a published branch
+   outside M's history is in the login's whole clone. L4 now passes an ancestor of HEAD. Otherwise it passes, with a
+   note, a commit on a remote-tracking ref. Anything else is refused. The two current producers are both ancestors of
+   HEAD (`--check`: "all ancestors of HEAD"), so the next smoke was not at risk. The fallback re-admits read 9's
+   stale-ref fail-open, but only for commits outside M's history. The trade-off is the director's ruling: (b) is
+   advisory, and a false refusal blocks the launch while a fail-open costs at most one window.
+2. **MAJOR (b): ignored files escape `git status`. FIXED.** A smoke's exit 9 also refuses any ignored or untracked
+   file under the 5d-community tree, the root of the generator's unbound inputs. Bound rows elsewhere are hashed. A
+   fresh `new_wt.sh` worktree has none, and this one has none (measured).
+3. **MAJOR (b): a STOP on stderr was missed. FIXED.** `replay` now scans stdout AND stderr for STOP, and a test
+   plants one on stderr.
+4. **NIT (b): M7 could not see an early ssh. FIXED.** The blocking case now runs without `--check-only`. The fake ssh
+   marker must be absent while the check is blocked and present after release.
+
+Mutants: gatefallback, gatestderr and connectignored are added. gaterc is RETIRED as an equivalent mutant. Inside
+`replay` the rc check is implied by the end sentinel: a script that reaches the final `echo` exits 0, and one that
+exits earlier prints no sentinel.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made

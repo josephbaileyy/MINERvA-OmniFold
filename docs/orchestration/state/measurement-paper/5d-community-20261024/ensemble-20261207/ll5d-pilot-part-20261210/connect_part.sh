@@ -43,7 +43,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_part.sh
 SF=$HERE/fetch_part.sh
-SL_SHA=8486996f9bea1b217f3e0828bb8dd8fba008fb58b975b64c5394ead356871386
+SL_SHA=2f83c9fb8b2b44be3174b2eef8f573aa80e8f061e51b8540ffb882f1eec86762
 SF_SHA=bec9dee38c7145c7f068517a974ac66288310a5f14c656e19a83f6d6d9d1dbed
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -115,6 +115,10 @@ if [ "$MODE" = smoke ]; then
   [ "$head" = "$M" ] || g9 "the checkout is at $head, not M $M"
   dirty=$("$GIT" -C "$GROOT" status --porcelain --untracked-files=all) || g9 "git status failed"
   [ -z "$dirty" ] || g9 "the checkout is not clean: ${dirty:0:300}"
+  # read 10 #2: status omits ignored files; an ignored copy of an input M lacks would feed --check. The generator's
+  # unbound inputs lie under the 5d-community tree (the bound rows are hashed below).
+  ign=$("$GIT" -C "$GROOT" status --porcelain --ignored --untracked-files=all -- "${GREL%/*/*}") || g9 "git status --ignored failed"
+  [ -z "$ign" ] || g9 "ignored or untracked files under ${GREL%/*/*}: ${ign:0:300}"
   for pin in "login_part.sh $SL_SHA" "fetch_part.sh $SF_SHA" "connect_part.sh ${l%% *}"; do
     f=${pin% *}; want=${pin#* }
     s=$(shasum -a 256 "$HERE/$f") || g9 "cannot hash $f"
