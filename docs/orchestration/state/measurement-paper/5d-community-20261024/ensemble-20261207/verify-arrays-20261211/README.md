@@ -469,6 +469,8 @@ about 2–3 min against the 30-min TL: at most 0.5 GPU node-h reserved, about 0.
     killed, 2 expected, 0 gaps. A b1dffac8 run was stopped at 48/63 when read 3 changed the code; it found one gap
     (argv-template-last-unchecked), closed by a test before the final run. It is not committed.
 - `tests/mutants_scripts_second_reader.py`: the shell mutants (receipt `tests/mutants-sr-scripts-*.tsv`).
+- **Condition (2) at the final head (eav139, ff17fe24):** all four suites OK; guard mutants 103 → 95 killed,
+  8 expected, 0 gaps; script mutants 30 → 27 killed, 3 expected, 0 gaps. Receipt `tests/eav139-final-head-20261211.txt`.
 
 ### Second-reader read 1 (codex-school2 gpt-6.2-sol, high, at e69d965f): NO-GO (5 blockers). Dispositions
 

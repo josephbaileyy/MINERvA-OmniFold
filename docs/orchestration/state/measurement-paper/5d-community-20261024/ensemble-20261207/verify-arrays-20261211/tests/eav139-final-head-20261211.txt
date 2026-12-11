@@ -1,0 +1,12 @@
+eav139's run of the director's condition 2 at the FINAL head (as relayed to LR by eav139, verbatim tail lines)
+rev: ff17fe24c8599d642360ddc151188e6802eef4e4 (lane/s72-universes-20261211; same code as later doc/receipt-only heads)
+method: ops slot 10:21:35-10:37:28Z, serial, nice 19, BLAS=1, macOS, miniconda 3.12; suites in a git-archive copy at the rev
+  with the SR runner's PATHS (+ the 8 nd-unfolding writer modules + pv-ladder/readouts/h2_definition.json); runners are the
+  rev's own text, run with --rev.
+tests/test_verify_guard.py: "Ran 56 tests in 22.410s" / "OK (skipped=2)"
+tests/test_scripts_verify.py: "Ran 20 tests in 2.039s" / "OK"
+tests/test_verify_guard_second_reader.py: "Ran 43 tests in 13.745s" / "OK"
+tests/test_scripts_second_reader.py: "Ran 14 tests in 0.819s" / "OK"
+mutants_verify_guard.py --rev ff17fe24, rc 0: "# rev ff17fe24c8599d642360ddc151188e6802eef4e4; 103 mutants; killed 95; expected survivors 8; gaps 0 []" (baseline rc=0 21.9s; baseline-after rc=0 19.0s)
+mutants_scripts_verify.py --rev ff17fe24, rc 0: "# rev ff17fe24c8599d642360ddc151188e6802eef4e4; 30 mutants; killed 27; expected survivors 3; gaps 0 []" (baseline rc=0 2.1s; baseline-after rc=0 2.1s)
+SURVIVED-EXPECTED: guard: refused-event-dropped os.setxattr, os.removexattr, os.lchflags, os.spawn, os.forkpty; close-inherited-bounded; first-census-error-not-5; mismatch-object-check-dropped. scripts: jc-records-unchecked, relock-chmod-status-ignored, plain-outside-allowed.
