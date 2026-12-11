@@ -81,7 +81,9 @@ class Member:
         table = {"entry": entry, **{f"truth_{a}": coords[:, k] for k, a in enumerate(r.AXES)},
                  "fine_index": fi.astype(np.int64), "reco_partner": np.zeros(entry.size, bool),
                  "w_prior": np.ones(entry.size, np.float32)}
-        self.table_meta = {"definition": "135", "input_npz_sha256": "a" * 64} if table_meta is None else table_meta
+        own = {"n_rows": int(entry.size), "entry_sha256": ec.entry_sha256(entry), "edges_sha256": ec.edges_sha256(FINE)}
+        self.table_meta = {**own, **({"definition": "135", "input_npz_sha256": "a" * 64} if table_meta is None
+                                     else table_meta)}
         np.savez(self.paths["table"], meta=meta_array(self.table_meta), **table)
         ident = None     # set by write() from the product, as the writer does
         self.column_meta = {"schema": ec.SCHEMA_COLUMN, "n_rows": int(entry.size), "dtype": "float32",
@@ -89,6 +91,7 @@ class Member:
                             "definition": "135", "input_npz_sha256": "a" * 64, "product_identity_sha256": ident}
         self.column_w = w
         self.side_meta = {"schema": ec.SCHEMA_UNION, "product_identity_sha256": ident,
+                          **{k: self.table_meta[k] for k in ("definition", "input_npz_sha256") if k in self.table_meta},
                           "fine_edges_sha256": ec.edges_sha256(FINE), "union_edges_sha256": ec.edges_sha256(ue)}
         self.side_arrays = {"union_xsec": H, **{f"union_edges_{i}": e for i, e in enumerate(ue)}}
         self.product = {"xsec_flat": xs, "shape": np.asarray([len(e) - 1 for e in FINE]),
@@ -108,6 +111,7 @@ class Member:
             ident = ec.product_identity_sha256(self.product)
             self.side_meta["product_identity_sha256"] = ident
             self.column_meta["product_identity_sha256"] = ident
+        self.side_meta["table_sha256"] = self.column_meta["table_sha256"]
         for k in ("column", "side", "product"):
             self.paths[k].unlink(missing_ok=True)
         np.savez(self.paths["column"], w=self.column_w, meta=meta_array(self.column_meta))
@@ -121,10 +125,34 @@ class Member:
         return r.read_member(p["side"], p["product"], DEFINITION, p["column"] if with_rows else None,
                              tables if with_rows else None)
 
-    def manifest_row(self, name, root: Path, column=True):
+    def attest(self, root: Path, tag="RUN", entry=None, record=None, done=None, extra_entries=()):
+        """A (B) writer's done marker and run record (ens_capture.finish_run's shape) naming this member; returns the
+        done marker's path relative to root and its sha256. entry/record/done update the defaults."""
+        side_sha, product_sha = ec.sha256_file(self.paths["side"]), ec.sha256_file(self.paths["product"])
+        controls = {"result_union_b": {"max_rel": 7e-15, "pass": True, "rtol": 1e-12}}
+        if "union_xtrue" in self.side_arrays:
+            controls["truth_union_b"] = {"max_rel": 5e-15, "pass": True, "rtol": 1e-12}
+        e = {"product": "p.npz", "product_sha256": product_sha, "side": "s.union.npz", "side_sha256": side_sha,
+             "product_identity_sha256": ec.product_identity_sha256(self.product), "controls": controls}
+        e.update(entry or {})
+        rec = {"schema": "ensemble-run/1", "verdict": "PASS", "side_files": [e, *extra_entries]}
+        rec.update(record or {})
+        rr = f"ensemble-union/{tag}.json"
+        (self.root / "ensemble-union").mkdir(exist_ok=True)
+        (self.root / rr).unlink(missing_ok=True)
+        (self.root / rr).write_text(json.dumps(rec) if not isinstance(rec.get("raw"), str) else rec["raw"])
+        d = {"schema": "ensemble-capture/1", "verdict": "PASS", "run_record": rr,
+             "products": {rr: ec.sha256_file(self.root / rr)}}
+        d.update(done or {})
+        path = self.root / f"{tag}.done"
+        path.unlink(missing_ok=True)
+        path.write_text(json.dumps(d))
+        return str(path.relative_to(root)), ec.sha256_file(path)
+
+    def manifest_row(self, name, root: Path, column=True, done=("x/done", "f" * 64)):
         rel = {k: str(v.relative_to(root)) for k, v in self.paths.items()}
         sha = {k: ec.sha256_file(v) for k, v in self.paths.items()}
-        cells = [name, "e" * 64, "x/done", "f" * 64, rel["product"], sha["product"], rel["side"], sha["side"],
+        cells = [name, "e" * 64, done[0], done[1], rel["product"], sha["product"], rel["side"], sha["side"],
                  rel["column"] if column else "-", sha["column"] if column else "-", "x", "-", "-"]
         return "\t".join(cells)
 
@@ -237,7 +265,8 @@ class Binning(unittest.TestCase):
 class Faithful(Base):
     def test_a_faithful_member_passes(self):
         self.assertTrue(self.good["pass"], {k: v for k, v in self.good["checks"].items() if not v["pass"]})
-        self.assertEqual({"C-LINK side", "IDENTITY column", "FINE-INDEX", "UNION-ROWS rows vs side", "CELLS-16 side vs product",
+        self.assertEqual({"C-LINK side", "FINE-CELLS side vs product", "IDENTITY column", "FINE-INDEX",
+                          "UNION-ROWS rows vs side", "CELLS-16 side vs product",
                           "CELLS-16 rows vs product", "PUBLISHED-2D rows vs side", "PUBLISHED-5D rows vs side"},
                          set(self.good["checks"]))
 
@@ -267,7 +296,7 @@ class Faithful(Base):
     def test_without_rows_it_checks_the_side_alone(self):
         rec = self.m.read(with_rows=False)
         self.assertTrue(rec["pass"])
-        self.assertEqual({"C-LINK side", "CELLS-16 side vs product"}, set(rec["checks"]))
+        self.assertEqual({"C-LINK side", "FINE-CELLS side vs product", "CELLS-16 side vs product"}, set(rec["checks"]))
 
     def test_the_truth_pair_is_checked_where_saved(self):
         rec = self.fresh(n=8_000, xtrue=True).read()
@@ -311,8 +340,8 @@ class Fires(Base):
         m.product["xsec_flat"] = xs
         m.write()
         # The rows carry the changed product into their union, so rows-vs-product still agree; the side does not.
-        self.assertEqual(["CELLS-16 side vs product", "PUBLISHED-2D rows vs side", "PUBLISHED-5D rows vs side",
-                          "UNION-ROWS rows vs side"], self.failing(m))
+        self.assertEqual(["CELLS-16 side vs product", "FINE-CELLS side vs product", "PUBLISHED-2D rows vs side",
+                          "PUBLISHED-5D rows vs side", "UNION-ROWS rows vs side"], self.failing(m))
 
     def test_a_wrong_fine_index_fails(self):
         m = self.fresh(n=8_000)
@@ -386,13 +415,57 @@ class Fires(Base):
             self.assertEqual(ec.product_identity_sha256(arrays), r.product_identity(arrays))
         self.assertEqual(ec.product_identity_sha256({"x": np.ones(3)}), r.product_identity({"x": np.ones(3)}))
 
-    def test_a_table_given_under_another_sha_fails_identity(self):
+    def test_a_table_given_under_another_sha_is_refused(self):
         m = self.fresh(n=2_000)
         m.column_meta["table_sha256"] = "0" * 64
         m.write()
-        rec = m.read(tables={"0" * 64: m.paths["table"]})
-        self.assertFalse(rec["checks"]["IDENTITY column"]["fields"]["table_sha256"])
-        self.assertEqual(["IDENTITY column"], sorted(k for k, c in rec["checks"].items() if not c["pass"]))
+        with self.assertRaisesRegex(r.Refused, "it was found under"):
+            m.read(tables={"0" * 64: m.paths["table"]})
+
+    def test_the_side_and_table_headers_bind(self):
+        for where, key, value, field in (("side", "table_sha256", "0" * 64, "side_table_sha256"),
+                                         ("side", "input_npz_sha256", "c" * 64, "side_input_npz_sha256"),
+                                         ("side", "definition", "139", "side_definition"),
+                                         ("table", "n_rows", 3, "table_n_rows"),
+                                         ("table", "entry_sha256", "0" * 64, "table_entry_sha256"),
+                                         ("table", "edges_sha256", "0" * 64, "table_edges_sha256")):
+            with self.subTest(field=field):
+                m = self.fresh(n=2_000)
+                if where == "table":
+                    with np.load(m.paths["table"]) as z:
+                        table = {k: z[k] for k in z.files}
+                    m.table_meta[key] = value
+                    table["meta"] = meta_array(m.table_meta)
+                    m.paths["table"].unlink()
+                    np.savez(m.paths["table"], **table)
+                    m.column_meta["table_sha256"] = ec.sha256_file(m.paths["table"])
+                    m.write()
+                else:
+                    m.write()
+                    m.side_meta[key] = value
+                    m.paths["side"].unlink()
+                    np.savez(m.paths["side"], meta=meta_array(m.side_meta), **m.side_arrays)
+                rec = m.read()
+                fields = rec["checks"]["IDENTITY column"]["fields"]
+                self.assertEqual([field], [k for k, v in fields.items() if not v])
+                self.assertEqual(["IDENTITY column"], sorted(k for k, c in rec["checks"].items() if not c["pass"]))
+
+    def test_moving_mass_between_fine_cells_of_one_reporting_cell_fails_side_only(self):
+        m = self.fresh(n=8_000)
+        H = m.side_arrays["union_xsec"].copy()
+        vol = ec.volume(UNION)
+        cell_of = r.reporting_map(DEFINITION, FINE)[r.union_parent(FINE, UNION)].reshape(H.shape)
+        parent = r.union_parent(FINE, UNION).reshape(H.shape)
+        hot = np.argwhere((H > 0) & (cell_of == 0))
+        a = tuple(hot[0])
+        b = next(tuple(x) for x in hot if parent[tuple(x)] != parent[a])
+        d = 1e-6 * H[a] * vol[a]
+        H[a] += d / vol[a]
+        H[b] -= d / vol[b]
+        m.side_arrays["union_xsec"] = H
+        m.write()
+        rec = m.read(with_rows=False)
+        self.assertEqual(["FINE-CELLS side vs product"], sorted(k for k, c in rec["checks"].items() if not c["pass"]))
 
     def test_a_changed_weight_fails_the_rows(self):
         m = self.fresh(n=8_000)
@@ -504,26 +577,108 @@ class Klass(unittest.TestCase):
 
     def test_a_class_passes_and_reads_its_table_once(self):
         rc, text, rec, _ = self.run_main(self.rows())
-        self.assertEqual((0, "second reader: PASS 2 of 2 members (2 re-derived from rows, 0 side-only: 16 cells only, "
-                          "projection not re-derived)\n"), (rc, text))
+        self.assertEqual((0, "second reader: PASS 2 of 2 members (2 re-derived from rows, 0 side-only: 16 cells "
+                          "re-derived, C-UNION(b) attested by writer, not re-derived)\n"), (rc, text))
         self.assertEqual(1, len(rec["tables"]))
         self.assertNotEqual(rec["members"]["m-a"]["cells16"]["rows"], rec["members"]["m-b"]["cells16"]["rows"])
         self.assertIn("UNION-ROWS rows vs side", rec["members"]["m-a"]["checks"])
 
+    def b_rows(self, **kw):
+        return [self.ma.manifest_row("m-a", self.root, column=False, done=self.ma.attest(self.root, **kw)),
+                self.mb.manifest_row("m-b", self.root, column=False, done=self.mb.attest(self.root))]
+
     def test_a_b_class_is_side_only_and_says_so(self):
-        rc, text, rec, _ = self.run_main([self.ma.manifest_row("m-a", self.root, column=False),
-                                          self.mb.manifest_row("m-b", self.root, column=False)], kind="B")
-        self.assertEqual((0, "second reader: PASS 2 of 2 members (0 re-derived from rows, 2 side-only: 16 cells only, "
-                          "projection not re-derived)\n"), (rc, text))
-        self.assertEqual({"C-LINK side", "CELLS-16 side vs product"}, set(rec["members"]["m-a"]["checks"]))
+        rc, text, rec, _ = self.run_main(self.b_rows(), kind="B")
+        self.assertEqual((0, "second reader: PASS 2 of 2 members (0 re-derived from rows, 2 side-only: 16 cells "
+                          "re-derived, C-UNION(b) attested by writer, not re-derived)\n"), (rc, text))
+        self.assertEqual({"C-LINK side", "FINE-CELLS side vs product", "CELLS-16 side vs product", r.ATTESTED},
+                         set(rec["members"]["m-a"]["checks"]))
         self.assertEqual("side-only", rec["members"]["m-a"]["scope"])
+        att = rec["members"]["m-a"]["checks"][r.ATTESTED]
+        self.assertEqual(("writer", False, {"result_union_b": 7e-15}), (att["attested_by"], att["re_derived"],
+                                                                         att["writer_max_rel"]))
+
+    def test_each_attested_field_fails_alone(self):
+        ident = {"product_identity_sha256": "0" * 64}
+        for field, kw in (("done_verdict", {"done": {"verdict": "FAIL"}}),
+                          ("run_verdict", {"record": {"verdict": "FAIL"}}),
+                          ("product_identity_sha256", {"entry": ident}),
+                          ("result_union_b", {"entry": {"controls": {"result_union_b": {"pass": False}}}}),
+                          ("truth_union_b", {"entry": {"controls": {"result_union_b": {"pass": True},
+                                                                    "truth_union_b": {"pass": True}}}})):
+            with self.subTest(field=field):
+                rc, _, rec, _ = self.run_main(self.b_rows(**kw), kind="B")
+                self.assertEqual(1, rc)
+                att = rec["members"]["m-a"]["checks"][r.ATTESTED]
+                self.assertEqual([field], [k for k, v in att["fields"].items() if not v])
+                self.assertEqual(["m-a"], rec["failed"])
+
+    def test_a_truth_side_needs_its_truth_verdict(self):
+        d = Path(tempfile.mkdtemp(dir=self.tmp.name))
+        root = d / "root"
+        (root / "t").mkdir(parents=True)
+        m = Member(root / "t", n=4_000, xtrue=True)
+        ok = m.manifest_row("m-t", root, column=False, done=m.attest(root))
+        bad = m.attest(root, tag="RUN2", entry={"controls": {"result_union_b": {"pass": True}}})
+        for row, want in ((ok, True), (m.manifest_row("m-t", root, column=False, done=bad), False)):
+            man = d / f"m{want}.tsv"
+            sha = write_manifest(man, [row])
+            rec = r.read_class(man, sha, root, DEFINITION, [], "B")
+            self.assertEqual(want, rec["pass"], rec["members"]["m-t"])
+
+    def test_the_attestation_chain_refuses(self):
+        a = self.ma
+        other = {"product_sha256": "0" * 64}
+        cases = {
+            "expected": lambda: a.manifest_row("m-a", self.root, column=False,
+                                               done=(a.attest(self.root)[0], "0" * 64)),
+            "the done marker lists": lambda: a.manifest_row("m-a", self.root, column=False, done=a.attest(
+                self.root, done={"products": {"ensemble-union/RUN.json": "0" * 64}})),
+            "0 side_files entries": lambda: a.manifest_row("m-a", self.root, column=False,
+                                                           done=a.attest(self.root, entry=other)),
+            "0 side_files entries name": lambda: a.manifest_row("m-a", self.root, column=False,
+                                                                done=a.attest(self.root, entry={"side_sha256": "0" * 64})),
+            "2 side_files entries": lambda: a.manifest_row("m-a", self.root, column=False, done=a.attest(
+                self.root, extra_entries=[{"product_sha256": ec.sha256_file(a.paths["product"]),
+                                           "side_sha256": ec.sha256_file(a.paths["side"])}])),
+            "repeats a key": lambda: a.manifest_row("m-a", self.root, column=False, done=a.attest(
+                self.root, record={"raw": '{"schema": "ensemble-run/1", "schema": "x"}'})),
+            "not an ensemble-capture/1": lambda: a.manifest_row("m-a", self.root, column=False,
+                                                                 done=a.attest(self.root, done={"schema": "x"})),
+            "not an ensemble-run/1": lambda: a.manifest_row("m-a", self.root, column=False,
+                                                             done=a.attest(self.root, record={"schema": "x"})),
+            "needs its done marker": lambda: a.manifest_row("m-a", self.root, column=False, done=("-", "-")),
+        }
+        for want, make in cases.items():
+            with self.subTest(want=want):
+                rc, _, rec, _ = self.run_main([make()], kind="B")
+                self.assertEqual(1, rc)
+                self.assertIn(want, rec["members"]["m-a"]["refused"])
 
     def test_the_kind_binds_the_columns(self):
-        for lines, kind in (([self.ma.manifest_row("m-a", self.root, column=False)], "A"), (self.rows()[:1], "B")):
+        for lines, kind in (([self.ma.manifest_row("m-a", self.root, column=False)], "A"), (self.rows()[:1], "B")):  # noqa
             with self.subTest(kind=kind):
                 rc, _, rec, _ = self.run_main(lines, kind=kind)
                 self.assertEqual(1, rc)
                 self.assertIn("column", rec["refused"])
+
+    def test_one_product_identity_twice_fails_the_second(self):
+        d = Path(tempfile.mkdtemp(dir=self.tmp.name))
+        root = d / "root"
+        (root / "c").mkdir(parents=True)
+        (root / "e").mkdir()
+        c = Member(root / "c", n=3_000)
+        e = Member(root / "e", n=3_000)        # the same rows, product and side content as c
+        e.product["meta"] = meta_array({"definition": "135", "slurm_job": 2, "refinement": {"seconds": 2.5, "n": 3}})
+        e.side_meta["note"] = "repackaged"
+        e.write()
+        self.assertEqual(ec.product_identity_sha256(c.product), ec.product_identity_sha256(e.product))
+        rows = [c.manifest_row("m-c", root, column=False, done=c.attest(root)),
+                e.manifest_row("m-e", root, column=False, done=e.attest(root))]
+        man = d / "m.tsv"
+        rec = r.read_class(man, write_manifest(man, rows), root, DEFINITION, [], "B")
+        self.assertEqual(["m-e"], rec["failed"])
+        self.assertIn("also member m-c", rec["members"]["m-e"]["refused"])
 
     def test_one_name_twice_is_refused(self):
         rc, _, rec, _ = self.run_main([self.ma.manifest_row("m-x", self.root), self.mb.manifest_row("m-x", self.root)])

@@ -15,7 +15,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 READER, TESTS = "second_reader.py", "test_second_reader.py"
-EXPECTED_TESTS = 49
+EXPECTED_TESTS = 55
 
 MUTANTS = (
     ("last edge not inside", "    i[x == e[-1]] = e.size - 2\n", ""),
@@ -60,7 +60,7 @@ MUTANTS = (
     ("side-vs-product 16 cells dropped", '    rec["checks"]["CELLS-16 side vs product"] = compare(c_side, c_prod)\n', ""),
     ("xtrue pair dropped", '    if "xtrue_flat" in p_arr or "union_xtrue" in s_arr:\n', "    if False:\n"),
     ("rows-vs-side union dropped", '        rec["checks"]["UNION-ROWS rows vs side"] = compare(H, U)\n', ""),
-    ("published 2D compared with itself", 'rec["checks"]["PUBLISHED-2D rows vs side"] = compare(p_rows, p_side)',
+    ("published 2D compared with itself", 'rec["checks"]["PUBLISHED-2D rows vs side"] = compare(p_side, p_rows)',
      'rec["checks"]["PUBLISHED-2D rows vs side"] = compare(p_side, p_side)'),
     ("verdicts-only keeps the values", "                    rec[\"members\"][row[\"member\"]].pop(key)\n",
      "                    pass\n"),
@@ -93,6 +93,38 @@ MUTANTS = (
     ("duplicate files allowed", "                if named[1] != \"-\" and named in files:\n", "                if False:\n"),
     ("side-only scope not recorded", '           "scope": "rows" if column is not None else "side-only"}', '           "scope": "rows"}'),
     ("verdicts-only ignored", "a.tables, a.kind, a.verdicts_only)", "a.tables, a.kind, False)"),
+    ("B attestation not run", '            if kind == "B":\n', "            if False:\n"),
+    ("B member pass not recomputed", '                member["pass"] = all(c["pass"] for c in member["checks"].values())\n', ""),
+    ("done sha absent allowed", '    if not is_hex64(row["done_sha256"]):\n', "    if False:\n"),
+    ("done sha unchecked", '    if out["done_sha256"] != row["done_sha256"]:\n', "    if False:\n"),
+    ("run record sha unchecked", '    if out["run_record_sha256"] != done["products"].get(rr):\n', "    if False:\n"),
+    ("done schema unchecked", 'done.get("schema") == DONE_SCHEMA_B and ', ""),
+    ("run schema unchecked", '    if not isinstance(record, dict) or record.get("schema") != RUN_SCHEMA:\n', "    if False:\n"),
+    ("many entries allowed", "    if len(entries) != 1:\n", "    if len(entries) < 1:\n"),
+    ("entry not bound to the side", '               and e.get("side_sha256") == member["inputs"]["side"]["sha256"]]', "]"),
+    ("done verdict unchecked", '"done_verdict": done.get("verdict") == "PASS",', '"done_verdict": True,'),
+    ("run verdict unchecked", '"run_verdict": record.get("verdict") == "PASS",', '"run_verdict": True,'),
+    ("attested identity unchecked", '"product_identity_sha256": e.get("product_identity_sha256") == member["checks"]["C-LINK side"]["product_identity_sha256"],',
+     '"product_identity_sha256": True,'),
+    ("result union b unchecked", '"result_union_b": (controls.get("result_union_b") or {}).get("pass") is True,', '"result_union_b": True,'),
+    ("truth union b unchecked", '"truth_union_b": ((controls.get("truth_union_b") or {}).get("pass") is True) if has_truth',
+     '"truth_union_b": True if has_truth'),
+    ("stray truth verdict allowed", '                         else "truth_union_b" not in controls,', "                         else True,"),
+    ("repeated JSON keys allowed", "        if len(keys) != len(set(keys)):\n", "        if False:\n"),
+    ("fine cells unchecked", '    rec["checks"]["FINE-CELLS side vs product"] = compare(\n', '    rec["checks"]["FINE-CELLS side vs product"] = {"pass": True} or compare(\n'),
+    ("fine cells without volume", "np.bincount(parent, weights=U.ravel() * vol_u, minlength=n_fine), xs * vol_f)",
+     "np.bincount(parent, weights=U.ravel(), minlength=n_fine), xs * vol_f)"),
+    ("xtrue fine cells unchecked", '        rec["checks"]["FINE-CELLS xtrue side vs product"] = compare(\n',
+     '        rec["checks"]["FINE-CELLS xtrue side vs product"] = {"pass": True} or compare(\n'),
+    ("side table unbound", '"side_table_sha256": s_meta.get("table_sha256") == rows["sha256"],', '"side_table_sha256": True,'),
+    ("side input unbound", '"side_input_npz_sha256": s_meta.get("input_npz_sha256") == t_meta.get("input_npz_sha256"),',
+     '"side_input_npz_sha256": True,'),
+    ("side definition unbound", '"side_definition": s_meta.get("definition") == t_meta.get("definition"),', '"side_definition": True,'),
+    ("table n_rows unchecked", '"table_n_rows": t_meta.get("n_rows") == rows["n_rows"],', '"table_n_rows": True,'),
+    ("table entry unchecked", '"table_entry_sha256": t_meta.get("entry_sha256") == rows["entry_sha256"],', '"table_entry_sha256": True,'),
+    ("table edges unchecked", '"table_edges_sha256": t_meta.get("edges_sha256") == digest_edges(fine),', '"table_edges_sha256": True,'),
+    ("table found under a wrong key used", '            if rows["sha256"] != c_meta["table_sha256"]:\n', "            if False:\n"),
+    ("duplicate identities allowed", "            if ident in identities:\n", "            if False:\n"),
     ("main exits 0 on FAIL", '    return 0 if rec["pass"] else 1\n', "    return 0\n"),
     ("main overwrites an existing out", "    if a.out.exists():\n", "    if False:\n"),
 )

@@ -352,6 +352,9 @@ def read_member(side: Path, product: Path, definition: Path, column: Path | None
     cell_of_union = cell_of[parent]
     vol_f, vol_u = cell_volume(fine).ravel(), cell_volume(union).ravel()
 
+    n_fine = int(np.prod(fshape))
+    rec["checks"]["FINE-CELLS side vs product"] = compare(
+        np.bincount(parent, weights=U.ravel() * vol_u, minlength=n_fine), xs * vol_f)
     c_prod = sixteen(xs, vol_f, cell_of)
     c_side = sixteen(U.ravel(), vol_u, cell_of_union)
     rec["cells16"] = {"product": c_prod.tolist(), "side": c_side.tolist()}
@@ -365,6 +368,10 @@ def read_member(side: Path, product: Path, definition: Path, column: Path | None
             raise Refused("one of xtrue_flat and union_xtrue is saved without the other")
         xt = np.asarray(p_arr["xtrue_flat"], np.float64).ravel()
         Ut = np.asarray(s_arr["union_xtrue"], np.float64)
+        if Ut.shape != ushape or xt.size != n_fine:
+            raise Refused("union_xtrue or xtrue_flat is not on the grids")
+        rec["checks"]["FINE-CELLS xtrue side vs product"] = compare(
+            np.bincount(parent, weights=Ut.ravel() * vol_u, minlength=n_fine), xt * vol_f)
         rec["cells16"]["product_xtrue"] = sixteen(xt, vol_f, cell_of).tolist()
         rec["cells16"]["side_xtrue"] = sixteen(Ut.ravel(), vol_u, cell_of_union).tolist()
         rec["checks"]["CELLS-16 xtrue side vs product"] = compare(rec["cells16"]["side_xtrue"],
@@ -378,11 +385,15 @@ def read_member(side: Path, product: Path, definition: Path, column: Path | None
         if rows is None:
             raise Refused(f"no table given has the column's table_sha256 {c_meta.get('table_sha256')}")
         if isinstance(rows, Path):
-            rows = tables[c_meta["table_sha256"]] = load_rows(rows, fine, union)
+            rows = load_rows(rows, fine, union)
+            if rows["sha256"] != c_meta["table_sha256"]:
+                raise Refused(f"{rows['path']}: its parsed bytes are {rows['sha256']}, not the {c_meta['table_sha256']} "
+                              f"it was found under")
+            tables[c_meta["table_sha256"]] = rows
         if rows["grids_sha256"] != [digest_edges(fine), digest_edges(union)]:
             raise Refused("the table was binned on other grids than this side file's")
         rec["inputs"]["table"] = {"path": rows["path"], "sha256": rows["sha256"]}
-        rec["checks"]["IDENTITY column"] = check_column(rows, c_arr, c_meta, identity)
+        rec["checks"]["IDENTITY column"] = check_column(rows, c_arr, c_meta, identity, s_meta, fine)
         w = np.asarray(c_arr["w"], np.float64)
         rec["checks"]["FINE-INDEX"] = rows["fine_index"]
         H = union_from_rows(rows, w, xs, fine, union)
@@ -392,13 +403,14 @@ def read_member(side: Path, product: Path, definition: Path, column: Path | None
         rec["checks"]["CELLS-16 rows vs product"] = compare(c_rows, c_prod)
         p_rows = published_2d(H, union)
         rec["published_2d"]["rows"] = p_rows.tolist()
-        rec["checks"]["PUBLISHED-2D rows vs side"] = compare(p_rows, p_side)
-        rec["checks"]["PUBLISHED-5D rows vs side"] = compare(published_5d(H, union), published_5d(U, union))
+        # the reference is the row-derived projection, as in the writer's C-UNION (b) (projected side vs direct rows)
+        rec["checks"]["PUBLISHED-2D rows vs side"] = compare(p_side, p_rows)
+        rec["checks"]["PUBLISHED-5D rows vs side"] = compare(published_5d(U, union), published_5d(H, union))
     rec["pass"] = all(c["pass"] for c in rec["checks"].values())
     return rec
 
 
-def check_column(rows, c_arr, c_meta, identity: str) -> dict:
+def check_column(rows, c_arr, c_meta, identity: str, s_meta: dict, fine: list) -> dict:
     """C-ROW and C-LINK by this file's code; the column's dtype against its meta. A missing or malformed field fails;
     two absent fields never compare equal."""
     if set(c_arr) != {"w", "meta"}:
@@ -413,6 +425,14 @@ def check_column(rows, c_arr, c_meta, identity: str) -> dict:
                              and c_meta.get("input_npz_sha256") == t_meta.get("input_npz_sha256")),
         "dtype": str(w.dtype) == c_meta.get("dtype"),
         "product_identity_sha256": c_meta.get("product_identity_sha256") == identity,
+        # the side file's own header names the same table, input and definition (it was written with them)
+        "side_table_sha256": s_meta.get("table_sha256") == rows["sha256"],
+        "side_input_npz_sha256": s_meta.get("input_npz_sha256") == t_meta.get("input_npz_sha256"),
+        "side_definition": s_meta.get("definition") == t_meta.get("definition"),
+        # the table's own header describes its own rows and the fine grid
+        "table_n_rows": t_meta.get("n_rows") == rows["n_rows"],
+        "table_entry_sha256": t_meta.get("entry_sha256") == rows["entry_sha256"],
+        "table_edges_sha256": t_meta.get("edges_sha256") == digest_edges(fine),
     }
     return {"fields": got, "pass": all(got.values())}
 
@@ -483,6 +503,66 @@ def under_root(root: Path, rel: str) -> Path:
 
 
 VALUES = ("cells16", "published_2d")
+ATTESTED = "C-UNION(b) attested by writer, not re-derived"
+DONE_SCHEMA_B = "ensemble-capture/1"      # ens_capture.SCHEMA_DONE
+RUN_SCHEMA = "ensemble-run/1"             # the wrappers' run record
+
+
+def strict_json(raw: bytes):
+    """JSON with a repeated key refused (a repeated key would let two readers see two values)."""
+    def pairs(items):
+        keys = [k for k, _ in items]
+        if len(keys) != len(set(keys)):
+            raise Refused("a JSON object repeats a key")
+        return dict(items)
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=pairs)
+
+
+def attest_union_b(root: Path, row: dict, member: dict) -> dict:
+    """For a (B) member (the director's ruling, 2026-12-11): the writer's own capture-time C-UNION (b) verdict, read
+    from its committed run record and bound to this member's files. Nothing is re-derived. The chain: the manifest's
+    done marker (at done_sha256) -> its run_record (at the marker's own digest for it) -> the ONE side_files entry with
+    this member's product_sha256 and side_sha256, whose product_identity_sha256 is the identity recomputed here ->
+    controls.result_union_b PASS, and truth_union_b PASS exactly when the side file has a union_xtrue."""
+    out = {"attested_by": "writer", "re_derived": False}
+    if not is_hex64(row["done_sha256"]):
+        raise Refused("a (B) member needs its done marker's sha256")
+    done_path = under_root(root, row["done"])
+    raw = done_path.read_bytes()
+    out["done_sha256"] = hashlib.sha256(raw).hexdigest()
+    if out["done_sha256"] != row["done_sha256"]:
+        raise Refused(f"{row['done']}: sha256 {out['done_sha256']}, expected {row['done_sha256']}")
+    done = strict_json(raw)
+    rr = done.get("run_record") if isinstance(done, dict) else None
+    if not (isinstance(rr, str) and done.get("schema") == DONE_SCHEMA_B and isinstance(done.get("products"), dict)):
+        raise Refused(f"{row['done']}: not an {DONE_SCHEMA_B} done marker with a run record")
+    parent = row["done"].rsplit("/", 1)[0] + "/" if "/" in row["done"] else ""
+    raw = under_root(root, parent + rr).read_bytes()
+    out["run_record_sha256"] = hashlib.sha256(raw).hexdigest()
+    if out["run_record_sha256"] != done["products"].get(rr):
+        raise Refused(f"{rr}: sha256 {out['run_record_sha256']}, the done marker lists {done['products'].get(rr)}")
+    record = strict_json(raw)
+    if not isinstance(record, dict) or record.get("schema") != RUN_SCHEMA:
+        raise Refused(f"{rr}: not an {RUN_SCHEMA} run record")
+    entries = [e for e in record.get("side_files") or [] if isinstance(e, dict)
+               and e.get("product_sha256") == member["inputs"]["product"]["sha256"]
+               and e.get("side_sha256") == member["inputs"]["side"]["sha256"]]
+    if len(entries) != 1:
+        raise Refused(f"{rr}: {len(entries)} side_files entries name this member's product and side file")
+    e, has_truth = entries[0], "CELLS-16 xtrue side vs product" in member["checks"]
+    controls = e.get("controls") if isinstance(e.get("controls"), dict) else {}
+    out["fields"] = {
+        "done_verdict": done.get("verdict") == "PASS",
+        "run_verdict": record.get("verdict") == "PASS",
+        "product_identity_sha256": e.get("product_identity_sha256") == member["checks"]["C-LINK side"]["product_identity_sha256"],
+        "result_union_b": (controls.get("result_union_b") or {}).get("pass") is True,
+        "truth_union_b": ((controls.get("truth_union_b") or {}).get("pass") is True) if has_truth
+                         else "truth_union_b" not in controls,
+    }
+    out["writer_max_rel"] = {k: (controls.get(k) or {}).get("max_rel") for k in ("result_union_b", "truth_union_b")
+                             if k in controls}
+    out["pass"] = all(out["fields"].values())
+    return out
 
 
 def read_class(manifest: Path, expect_sha: str, root: Path, definition: Path, tables: list[Path], kind: str,
@@ -496,19 +576,30 @@ def read_class(manifest: Path, expect_sha: str, root: Path, definition: Path, ta
     for t in tables:
         by_sha.setdefault(file_sha256(t), t)
     rec = {"schema": SCHEMA + " class", "manifest": {"path": str(manifest), "sha256": got}, "root": str(root),
-           "kind": kind, "definition": {"path": str(definition), "sha256": file_sha256(definition)}, "members": {}}
+           "kind": kind, "definition": {"path": str(definition), "sha256": DEFINITION_SHA256,
+                                        "note": "the bytes parsed are checked against this digest at each use"},
+           "members": {}}
+    identities = {}
     for row in rows:
         try:
             column = None if row["column"] == "-" else under_root(root, row["column"])
             pins = {k: row[f"{k}_sha256"] for k in ("side", "product", "column") if row[f"{k}_sha256"] != "-"}
             rec["members"][row["member"]] = read_member(
                 under_root(root, row["side"]), under_root(root, row["product"]), definition, column, by_sha, pins)
+            member = rec["members"][row["member"]]
+            ident = member["checks"]["C-LINK side"]["product_identity_sha256"]
+            if ident in identities:
+                raise Refused(f"its product identity {ident} is also member {identities[ident]}'s")
+            identities[ident] = row["member"]
+            if kind == "B":
+                member["checks"][ATTESTED] = attest_union_b(root, row, member)
+                member["pass"] = all(c["pass"] for c in member["checks"].values())
             if verdicts_only:
                 for key in VALUES:
                     rec["members"][row["member"]].pop(key)
         except (Refused, KeyError, ValueError, OSError) as exc:
             rec["members"][row["member"]] = {"pass": False, "refused": f"{type(exc).__name__}: {exc}"}
-    rec["tables"] = [{"path": v["path"], "sha256": k, "fine_index": v["fine_index"]}
+    rec["tables"] = [{"path": v["path"], "sha256": v["sha256"], "fine_index": v["fine_index"]}
                      for k, v in sorted(by_sha.items()) if isinstance(v, dict)]
     rec["n_members"] = len(rows)
     rec["scopes"] = {s: sum(m.get("scope") == s for m in rec["members"].values()) for s in ("rows", "side-only")}
@@ -546,7 +637,7 @@ def main(argv=None) -> int:
     else:
         print(f"second reader: {'PASS' if rec['pass'] else 'FAIL'} {rec['n_members'] - len(rec['failed'])} of "
               f"{rec['n_members']} members ({rec['scopes']['rows']} re-derived from rows, "
-              f"{rec['scopes']['side-only']} side-only: 16 cells only, projection not re-derived)"
+              f"{rec['scopes']['side-only']} side-only: 16 cells re-derived, {ATTESTED})"
               + (f" failed {rec['failed']}" if rec["failed"] else ""))
     return 0 if rec["pass"] else 1
 
