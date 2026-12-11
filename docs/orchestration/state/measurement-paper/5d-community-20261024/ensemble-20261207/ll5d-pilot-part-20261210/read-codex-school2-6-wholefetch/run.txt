@@ -1,0 +1,4 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), model gpt-6.2-sol, -c model_reasoning_effort=high (read 5 found new defects: back to HIGH)
+started: 2026-12-11T08:32:20Z  rc=0
+header: model: gpt-6.2-sol
+packet: excerpts/diff (git show at a0392cfd36bcf5bbfa4b5feeabb14e021a3859bd) named in prompt.txt, plus reads 4-5's reports; not committed
