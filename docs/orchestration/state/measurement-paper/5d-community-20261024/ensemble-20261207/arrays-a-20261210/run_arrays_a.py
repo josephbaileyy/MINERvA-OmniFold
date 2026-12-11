@@ -17,7 +17,7 @@ member, the table step or C-REPEAT failed.
 GATES (every pass, before anything runs; each a refusal, rc 2):
 * the table and the plan are named with their sha256, and the table's is the one the deploy's committed
   ``tables/SHA256SUMS`` names (a direct invocation cannot bring other table bytes);
-* the table is the class's frozen roster: ``n_members`` members, each named once, each a ``universes`` row of the
+* the table is the class's frozen roster: ``n_members`` members, each named once, each a ``manifest_ensemble`` row of the
   pinned RELEASE-MANIFEST.tsv by product name and sha256 (re-read in W);
 * every committed input a member names (its ``inputs_sha256``: argv.json, relocation.json, read-pins.json) re-hashes
   in W, and each reference product re-hashes to its ``reference_sha256``;
