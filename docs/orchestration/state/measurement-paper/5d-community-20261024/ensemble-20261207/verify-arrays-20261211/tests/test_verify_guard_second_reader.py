@@ -610,6 +610,7 @@ class Units(unittest.TestCase):
                "swapped flags": good[:4] + good[6:8] + good[4:6] + good[8:],
                "swapped definition and tables (index 7 kept)": good[:8] + good[10:12] + good[8:10] + good[12:],
                "last is not --verdicts-only (length kept)": good[:-1] + ["--verdicts-onlx"],
+               "--verdicts-only once, as a value, not last": good[:1] + ["--verdicts-only"] + good[2:-1] + [good[1]],
                "extra flag": good[:-1] + ["--x", "y", "--verdicts-only"]}
         for name, argv in bad.items():
             with self.subTest(case=name):
