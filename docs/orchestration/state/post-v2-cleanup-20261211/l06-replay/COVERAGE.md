@@ -1,0 +1,106 @@
+# L06 replay: coverage of the 4 live packages
+<!-- absence-ok: "not covered" / "no case reaches" rows describe which login gates this local replay exercises, not a claim that a result does not exist -->
+
+**ADVISORY.** This is a local replay. The NERSC login's own gates remain the authority. A PASS here means only that
+the committed bytes and the GO's arguments clear the gate on stubbed live state.
+
+## Receipt
+
+- Kit at `c88495507b2c11d1ebeca1b7fad479b9f50c390d` (clean tree). The 4 packages replayed at M =
+  `ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8` (origin/main at branch creation).
+- Host: laptop, conda-forge bash 5.3 + GNU coreutils + gawk, a private temp base, nice 19, BLAS threads 1. The
+  run took 12:44:00Z–12:55:07Z on 2026-12-11 (`receipts/meta.txt`). The VM is refused: mawk (L05 K11).
+- `--refs-from advertised`, after `git fetch origin`.
+- Toy tests: `Ran 29 tests … OK` (`receipts/toy.txt`).
+- `--all-cases`: refree 8/8, ll5d-pilot-part 11/11, copy 12/12, verify 9/9 MET; `ALL-CASES PASS` for each
+  (`receipts/<pkg>.txt`, which has every case's GATE, CALL and VERDICT lines). The per-case JSON reports are
+  not committed: they name fixture files of the temporary world (`copy.out`, `.table.npz`), which the repo's
+  receipt-artifact check reads as citations. They come back with `--json <dir>` from the same command.
+- Tables: `receipts/coverage.txt` (all gates), `receipts/uncovered.txt` (C gates not COVERED).
+
+Statuses:
+
+- COVERED: a positive case passed the gate.
+- COVERED-NEG: only a planted case reached it, and that case stopped at it as expected.
+- DIAG-ONLY: passed only in a `skip-` case, i.e. behind a gate that is red at M.
+- NOT-COVERED: no case reaches it.
+- LIVE: an L gate, answered or terminal.
+
+## Totals
+
+| package | C COVERED | C COVERED-NEG | C DIAG-ONLY | S COVERED | S other | L LIVE |
+|---|---|---|---|---|---|---|
+| refree-leg-20261210 | 14 | 1 | 0 | 23 | 0 | 2 |
+| ll5d-pilot-part-20261210 | 17 | 1 | 2 | 16 | 9 DIAG-ONLY | 4 |
+| copy-20261209 | 15 | 1 | 0 | 28 | 0 | 0 |
+| verify-arrays-20261211 | 15 | 0 | 0 | 47 | 1 COVERED-NEG, 3 NOT-COVERED | 0 |
+
+## Committed-file (C) gates not covered by a positive local case
+
+| package | gate | status | why |
+|---|---|---|---|
+| refree | L49 | COVERED-NEG | the wrong-mode branch: `plant-bad-mode` stops there |
+| ll5d-pilot-part | L47 | COVERED-NEG | the wrong-mode branch: `plant-bad-mode` stops there |
+| copy | L41 | COVERED-NEG | the wrong-mode branch: `plant-bad-mode` stops there |
+| ll5d-pilot-part | L195 | DIAG-ONLY | copies the job script; reached only past the L172 known red |
+| ll5d-pilot-part | L197 | DIAG-ONLY | the job script's sha256; reached only past the L172 known red |
+
+Every other C gate in the 4 logins passes in a positive case. The other-mode argc gates (copy L38–L40) and verify's
+usage gates (L87–L89) pass in their own modes' cases and are listed in each other case's `c_not_run_ok`.
+
+## Other gates no local case clears
+
+| package | gate | class | what it would take |
+|---|---|---|---|
+| verify | L310 | S | an `answers` plant: an scontrol record that is not the held one-node 4-GPU job |
+| verify | L320 | S | an sbatch answer `<id>;<cluster>` (a cluster-routed job) |
+| verify | L322 | S | an sbatch answer that is not a job id |
+| refree | L148 | L | `FLUX_SCHEDULED=1`: at M, `FLUX_SUBMIT=0` and `FLUX_SMOKE=0` (login lines 35, 37) |
+| ll5d-pilot-part | L191 | L | the same Flux branch: `FLUX_SCHEDULED=0` is fixed at line 50 |
+| refree | L145 | L | the real preflight (`preflight-real` reaches it on an empty root: STOPPED-LIVE@L145) |
+| ll5d-pilot-part | L185, L188, L193 | L | the S7 tape input, the real preflight and `pilot_refs.py` (`preflight-real`: STOPPED-LIVE@L188) |
+
+The three verify plants are a follow-up of one case each. They need no kit change.
+
+## Observations
+
+- **The LL5D known red is reproduced locally.** In ll5d-pilot-part at M, smoke and submit both FAIL@L172: the
+  `check_input_roots` row for data-central. This is the STOP class of the 11:23Z re-smoke, found here with no NERSC
+  contact. ens-build's fix is not on main at M. `skip-known-red-L172(-submit)` answer that call and run on to
+  COMPLETE; they are diagnostic, not evidence.
+- **BASH_ENV passes through every login.** With `BASH_ENV` planted, all 4 logins source it and it reaches every
+  sbatch call (refree and ll5d-pilot-part 2 each, copy and verify 1 each), and so the job via `--export=ALL`. No
+  login at M mentions `BASH_ENV`. L05 U1 asks whether NERSC sets it.
+- **PYTHONPATH=/opt/nersc/pymon** (L05 K1) reaches no call listed in `env_must_not_reach` in any case.
+- **The kit found a bug in itself on its first receipt run (5914636f + edits):** the report cut call arguments at 200
+  characters, so `call_checks` could not see `run_pilot_part.py` and `s7_refs.py`, whose paths are longer. It is
+  fixed in c8849550 and guarded by a toy test.
+
+## Read 9 (ens-build, 1121e7ab): how the kit closes B1, B3, M4, M5
+
+- **B1, a replay over a tree that is not M's.**
+  - The login and connect come from `git archive M`; the working tree is never read.
+  - The URL the login clones is served from the heads GitHub advertises (`git ls-remote`); the replay refuses if
+    an advertised head is not in the local objects.
+  - M must be on a served head, or the replay REFUSES.
+  - The login's own HEAD == M gate then runs as committed.
+  - Bonus B2: by default the advertised refs, not stale tracking refs, are served.
+- **B3, argument-level checks of the preflight per mode.**
+  - Every `PATH:<64 hex>` argument of every stub call, answered L calls included, is hashed at call time.
+  - The specs' `call_checks` fix the count and the flag values of each preflight, tape and sbatch call per mode:
+    `--roster`, `--refs`, `--wrapper`, `--producers`, `--sealed`, `--s1-npz`, `--dest`/`--work`, `-J`, `-q`, `-t`,
+    `-A`, `-N`, `--licenses`.
+  - Both GO modes run as cases.
+- **M4, the replay running unintended commands or accepting a skipped check.**
+  - The whole real script runs, with no extraction.
+  - The env is `env -i` plus the committed stub, with a private HOME and TMPDIR.
+  - Every path under `/pscratch/` and `/global/` is re-rooted into the private temp root (counted against the spec).
+    The stubs come first on PATH: git, PYL, Slurm, iris, lfs and the tape tools are logged at every call, and a
+    terminal or unanswered call exits 97.
+  - `git status` of the repo must not change during the replay.
+  - The stop is located from xtrace, and a printed STOP that was not traced FAILs.
+  - A positive case must run every C gate outside its `c_not_run_ok`.
+  - The login digest is pinned: a commented-out gate changes it, and the spec REFUSES.
+  - bash ≥ 4 and GNU awk are required.
+- **M5, an empty replay region.** There are no regions. The whole login runs, and the spec's gate map must match
+  the scan of the login at M exactly, so an added, removed or unclassified gate REFUSES.

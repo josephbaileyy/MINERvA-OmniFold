@@ -1,0 +1,539 @@
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY refree-leg-20261210 case=smoke sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 smoke
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 13.4s rc 0
+  K0 PASS connect pins this login: SL_SHA=4973aab6b6ceb743
+  rewrites {'/pscratch/': 2, '/global/': 1}
+  GATE L49   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
+  GATE L52   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L53   C PASS    [[ $FLUX_SCHEDULED =~ ^[01]$ ]] || { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }
+  GATE L54   C PASS    for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }
+  GATE L55   S PASS    [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
+  GATE L57   S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L59   S PASS    [ "$(printf '%s\n' "$sq" | awk 'index($2, "enspilot") == 1 || index($2, "ensrefree") == 1' | wc -l | tr -d ' '
+  GATE L60   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L62   S PASS    [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L63   S PASS    ir=$(iris 2>&1) || stop "iris failed"
+  GATE L65   S PASS    bal=$(echo "$row" | awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] || stop "could not read the m3246_g bal
+  GATE L67   S PASS    awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' || stop "this submit's $THIS node-h is above half the b
+  GATE L68   S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L71   S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L72   S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L73   S PASS    mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L74   S PASS    mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L91   S PASS    git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L92   C PASS    st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-
+  GATE L94   C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L126  C PASS    (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L129  C PASS    [ "$(cd "$W" && sha256sum "${t%:*}" | cut -d' ' -f1)" = "${t##*:}" ] || stop "${t%:*} is not ${t##*:}"
+  GATE L132  C PASS    "$PYL" -I -B "$W/$HC/check_roots_refree.py" "${TF[@]}" || stop "the committed tables' --input-root pairs"
+  GATE L136  C PASS    print(" ".join(sorted(c)))' "${TF[@]}") || stop "could not list the producer commits"
+  GATE L139  C PASS    bgit -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"
+  GATE L140  C PASS    st=$(bgit -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(bgit -C "$DD/producer-$c" rev-
+  GATE L142  C PASS    [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"
+  GATE L145  L PASS    --refs "$PW/refs" "${RT[@]}") || stop "the preflight"
+  GATE L148  L NOT-RUN [ "$f" = "$FLUX_SHA" ] || stop "the staged flux file is not $FLUX_SHA (the Flux member is scheduled)"
+  GATE L151  C PASS    cp "$W/$HC/sbatch_refree.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L153  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L155  S PASS    main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "$PW" "$M" main "$ROS
+  GATE L156  S PASS    main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] || stop "sbatch main printed [$main]"
+  GATE L157  S PASS    JOBS+=("$main"); echo "$main" > "$PW/main.jobid" || stop "main.jobid"
+  GATE L160  S PASS    || stop "sbatch repeat"
+  GATE L161  S PASS    rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
+  GATE L162  S PASS    JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
+  GATE L165  S PASS    sj=$(scontrol show job "$j") || stop "scontrol show $j"
+  GATE L167  S PASS    [ "$tl" = "TimeLimit=$TL" ] || stop "job $j's time limit is ${tl#TimeLimit=}, not $TL"
+  GATE L169  S PASS    scontrol release "$main" || stop "release $main"
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  iris         env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        clone --quiet --template= https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/jos  env{GIT_CONFIG_GLOBAL=/dev/null}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper checkout --quiet --d  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper status --porcelain  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper rev-parse HEAD  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper/docs/orchestratio
+  CALL PASSTHRU  pyl        -I -B -c import json, re, sys
+c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(ope
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper worktree add --quiet  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/producer-abdc88c52b909cfc1eb  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/producer-abdc88c52b909cfc1eb  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper/docs/orchestratio
+  CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t 00:3
+  CALL EMULATED  sbatch     --parsable -A m3246_g -q debug -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t 00:30:00 --
+  CALL EMULATED  scontrol   show job 990000001
+  CALL EMULATED  scontrol   show job 990000002
+  CALL EMULATED  scontrol   release 990000001
+  CALL EMULATED  scontrol   show job 990000001
+  CALL EMULATED  scontrol   show job 990000002
+  CALL EMULATED  squeue     -j 990000001,990000002 --start -o %i %T %r %S
+  console tail:
+    | repeat 990000002 (after 990000001)
+    | 990000001 TimeLimit=00:30:00
+    | 990000002 TimeLimit=00:30:00
+    | JobId=990000001 JobName=ensrefrees_main Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Priority Dependency=(null) Partition=gpu_ss11 OverSubscribe=NO TimeLimit=00:30:00 NumNodes=1-1 TresPerNode
+    | JobId=990000002 JobName=ensrefrees_repeat Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Dependency Dependency=afterany:990000001 Partition=gpu_ss11 OverSubscribe=NO TimeLimit=00:30:00 NumNodes
+    | squeue-start rc=0: [JOBID STATE REASON START_TIME]
+    | SUBMITTED mode=smoke main=990000001 repeat=990000002
+    | end=2026-12-11T12:44:31Z
+VERDICT COMPLETE (SUBMITTED printed, rc 0)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY refree-leg-20261210 case=submit sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 submit
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 12.3s rc 0
+  K0 PASS connect pins this login: SL_SHA=4973aab6b6ceb743
+  rewrites {'/pscratch/': 2, '/global/': 1}
+  GATE L49   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
+  GATE L52   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L53   C PASS    [[ $FLUX_SCHEDULED =~ ^[01]$ ]] || { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }
+  GATE L54   C PASS    for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }
+  GATE L55   S PASS    [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
+  GATE L57   S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L59   S PASS    [ "$(printf '%s\n' "$sq" | awk 'index($2, "enspilot") == 1 || index($2, "ensrefree") == 1' | wc -l | tr -d ' '
+  GATE L60   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L62   S PASS    [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L63   S PASS    ir=$(iris 2>&1) || stop "iris failed"
+  GATE L65   S PASS    bal=$(echo "$row" | awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] || stop "could not read the m3246_g bal
+  GATE L67   S PASS    awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' || stop "this submit's $THIS node-h is above half the b
+  GATE L68   S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L71   S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L72   S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L73   S PASS    mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L74   S PASS    mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L91   S PASS    git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L92   C PASS    st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-
+  GATE L94   C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L126  C PASS    (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L129  C PASS    [ "$(cd "$W" && sha256sum "${t%:*}" | cut -d' ' -f1)" = "${t##*:}" ] || stop "${t%:*} is not ${t##*:}"
+  GATE L132  C PASS    "$PYL" -I -B "$W/$HC/check_roots_refree.py" "${TF[@]}" || stop "the committed tables' --input-root pairs"
+  GATE L136  C PASS    print(" ".join(sorted(c)))' "${TF[@]}") || stop "could not list the producer commits"
+  GATE L139  C PASS    bgit -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"
+  GATE L140  C PASS    st=$(bgit -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(bgit -C "$DD/producer-$c" rev-
+  GATE L142  C PASS    [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"
+  GATE L145  L PASS    --refs "$PW/refs" "${RT[@]}") || stop "the preflight"
+  GATE L148  L NOT-RUN [ "$f" = "$FLUX_SHA" ] || stop "the staged flux file is not $FLUX_SHA (the Flux member is scheduled)"
+  GATE L151  C PASS    cp "$W/$HC/sbatch_refree.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L153  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L155  S PASS    main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "$PW" "$M" main "$ROS
+  GATE L156  S PASS    main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] || stop "sbatch main printed [$main]"
+  GATE L157  S PASS    JOBS+=("$main"); echo "$main" > "$PW/main.jobid" || stop "main.jobid"
+  GATE L160  S PASS    || stop "sbatch repeat"
+  GATE L161  S PASS    rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
+  GATE L162  S PASS    JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
+  GATE L165  S PASS    sj=$(scontrol show job "$j") || stop "scontrol show $j"
+  GATE L167  S PASS    [ "$tl" = "TimeLimit=$TL" ] || stop "job $j's time limit is ${tl#TimeLimit=}, not $TL"
+  GATE L169  S PASS    scontrol release "$main" || stop "release $main"
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  iris         env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        clone --quiet --template= https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/jos  env{GIT_CONFIG_GLOBAL=/dev/null}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/deploy/wrapper checkout --quiet --deta  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/deploy/wrapper status --porcelain  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/deploy/wrapper rev-parse HEAD  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/deploy/wrapper/docs/orchestration/s
+  CALL PASSTHRU  pyl        -I -B -c import json, re, sys
+c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(ope
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/deploy/wrapper worktree add --quiet --  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/deploy/producer-abdc88c52b909cfc1eb658  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/deploy/producer-abdc88c52b909cfc1eb658  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/deploy/wrapper/docs/orchestration/s
+  CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q regular -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t 00
+  CALL EMULATED  sbatch     --parsable -A m3246_g -q regular -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t 00:45:00 
+  CALL EMULATED  scontrol   show job 990000001
+  CALL EMULATED  scontrol   show job 990000002
+  CALL EMULATED  scontrol   release 990000001
+  CALL EMULATED  scontrol   show job 990000001
+  CALL EMULATED  scontrol   show job 990000002
+  CALL EMULATED  squeue     -j 990000001,990000002 --start -o %i %T %r %S
+  console tail:
+    | repeat 990000002 (after 990000001)
+    | 990000001 TimeLimit=00:45:00
+    | 990000002 TimeLimit=00:45:00
+    | JobId=990000001 JobName=ensrefree_main Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=Priority Dependency=(null) Partition=gpu_ss11 OverSubscribe=NO TimeLimit=00:45:00 NumNodes=1-1 TresPerNod
+    | JobId=990000002 JobName=ensrefree_repeat Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=Dependency Dependency=afterany:990000001 Partition=gpu_ss11 OverSubscribe=NO TimeLimit=00:45:00 NumNode
+    | squeue-start rc=0: [JOBID STATE REASON START_TIME]
+    | SUBMITTED mode=submit main=990000001 repeat=990000002
+    | end=2026-12-11T12:44:49Z
+VERDICT COMPLETE (SUBMITTED printed, rc 0)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY refree-leg-20261210 case=preflight-real sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 smoke
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 11.1s rc 2
+  K0 PASS connect pins this login: SL_SHA=4973aab6b6ceb743
+  rewrites {'/pscratch/': 2, '/global/': 1}
+  GATE L49   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
+  GATE L52   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L53   C PASS    [[ $FLUX_SCHEDULED =~ ^[01]$ ]] || { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }
+  GATE L54   C PASS    for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }
+  GATE L55   S PASS    [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
+  GATE L57   S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L59   S PASS    [ "$(printf '%s\n' "$sq" | awk 'index($2, "enspilot") == 1 || index($2, "ensrefree") == 1' | wc -l | tr -d ' '
+  GATE L60   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L62   S PASS    [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L63   S PASS    ir=$(iris 2>&1) || stop "iris failed"
+  GATE L65   S PASS    bal=$(echo "$row" | awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] || stop "could not read the m3246_g bal
+  GATE L67   S PASS    awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' || stop "this submit's $THIS node-h is above half the b
+  GATE L68   S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L71   S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L72   S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L73   S PASS    mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L74   S PASS    mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L91   S PASS    git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L92   C PASS    st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-
+  GATE L94   C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L126  C PASS    (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L129  C PASS    [ "$(cd "$W" && sha256sum "${t%:*}" | cut -d' ' -f1)" = "${t##*:}" ] || stop "${t%:*} is not ${t##*:}"
+  GATE L132  C PASS    "$PYL" -I -B "$W/$HC/check_roots_refree.py" "${TF[@]}" || stop "the committed tables' --input-root pairs"
+  GATE L136  C PASS    print(" ".join(sorted(c)))' "${TF[@]}") || stop "could not list the producer commits"
+  GATE L139  C PASS    bgit -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"
+  GATE L140  C PASS    st=$(bgit -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(bgit -C "$DD/producer-$c" rev-
+  GATE L142  C PASS    [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"
+  GATE L145  L STOP    --refs "$PW/refs" "${RT[@]}") || stop "the preflight"
+  GATE L148  L NOT-RUN [ "$f" = "$FLUX_SHA" ] || stop "the staged flux file is not $FLUX_SHA (the Flux member is scheduled)"
+  GATE L151  C NOT-RUN cp "$W/$HC/sbatch_refree.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L153  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L155  S NOT-RUN main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "$PW" "$M" main "$ROS
+  GATE L156  S NOT-RUN main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] || stop "sbatch main printed [$main]"
+  GATE L157  S NOT-RUN JOBS+=("$main"); echo "$main" > "$PW/main.jobid" || stop "main.jobid"
+  GATE L160  S NOT-RUN || stop "sbatch repeat"
+  GATE L161  S NOT-RUN rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
+  GATE L162  S NOT-RUN JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
+  GATE L165  S NOT-RUN sj=$(scontrol show job "$j") || stop "scontrol show $j"
+  GATE L167  S NOT-RUN [ "$tl" = "TimeLimit=$TL" ] || stop "job $j's time limit is ${tl#TimeLimit=}, not $TL"
+  GATE L169  S NOT-RUN scontrol release "$main" || stop "release $main"
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  iris         env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        clone --quiet --template= https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/jos  env{GIT_CONFIG_GLOBAL=/dev/null}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper checkout --quiet --d  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper status --porcelain  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper rev-parse HEAD  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper/docs/orchestratio
+  CALL PASSTHRU  pyl        -I -B -c import json, re, sys
+c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(ope
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper worktree add --quiet  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/producer-abdc88c52b909cfc1eb  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/producer-abdc88c52b909cfc1eb  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper/docs/orchestratio
+  C-NOT-RUN [49, 151, 153]
+  console tail:
+    | nd-unfolding/evw5d/evw5d.py: OK
+    | setup_salloc_env.sh: OK
+    | input roots: 4 ensemble_data entries carry their definition's roots; 13 named paths inside
+    | producers: abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+    | producer abdc88c52b909cfc1eb658ae97bd9defc8f640e7 porcelain=[] head=abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+    | STOP: --wrapper {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper resolves to {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper, not to its own pl
+    | STOP the preflight
+    | end=2026-12-11T12:45:06Z
+VERDICT STOPPED-LIVE@L145 (L gate (preflight (run_refree.py --pass preflight): staged inputs; answered by the spec))
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY refree-leg-20261210 case=plant-bound-blob sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=5c1ee528f009c26eaa8ac9fba28fae2c3bd148e4 argv=5c1ee528f009c26eaa8ac9fba28fae2c3bd148e4 smoke
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 9.7s rc 2
+  K0 PASS connect pins this login: SL_SHA=4973aab6b6ceb743
+  rewrites {'/pscratch/': 2, '/global/': 1}
+  GATE L49   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
+  GATE L52   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L53   C PASS    [[ $FLUX_SCHEDULED =~ ^[01]$ ]] || { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }
+  GATE L54   C PASS    for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }
+  GATE L55   S PASS    [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
+  GATE L57   S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L59   S PASS    [ "$(printf '%s\n' "$sq" | awk 'index($2, "enspilot") == 1 || index($2, "ensrefree") == 1' | wc -l | tr -d ' '
+  GATE L60   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L62   S PASS    [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L63   S PASS    ir=$(iris 2>&1) || stop "iris failed"
+  GATE L65   S PASS    bal=$(echo "$row" | awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] || stop "could not read the m3246_g bal
+  GATE L67   S PASS    awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' || stop "this submit's $THIS node-h is above half the b
+  GATE L68   S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L71   S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L72   S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L73   S PASS    mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L74   S PASS    mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L91   S PASS    git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L92   C PASS    st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-
+  GATE L94   C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L126  C STOP    (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L129  C NOT-RUN [ "$(cd "$W" && sha256sum "${t%:*}" | cut -d' ' -f1)" = "${t##*:}" ] || stop "${t%:*} is not ${t##*:}"
+  GATE L132  C NOT-RUN "$PYL" -I -B "$W/$HC/check_roots_refree.py" "${TF[@]}" || stop "the committed tables' --input-root pairs"
+  GATE L136  C NOT-RUN print(" ".join(sorted(c)))' "${TF[@]}") || stop "could not list the producer commits"
+  GATE L139  C NOT-RUN bgit -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"
+  GATE L140  C NOT-RUN st=$(bgit -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(bgit -C "$DD/producer-$c" rev-
+  GATE L142  C NOT-RUN [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"
+  GATE L145  L NOT-RUN --refs "$PW/refs" "${RT[@]}") || stop "the preflight"
+  GATE L148  L NOT-RUN [ "$f" = "$FLUX_SHA" ] || stop "the staged flux file is not $FLUX_SHA (the Flux member is scheduled)"
+  GATE L151  C NOT-RUN cp "$W/$HC/sbatch_refree.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L153  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L155  S NOT-RUN main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "$PW" "$M" main "$ROS
+  GATE L156  S NOT-RUN main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] || stop "sbatch main printed [$main]"
+  GATE L157  S NOT-RUN JOBS+=("$main"); echo "$main" > "$PW/main.jobid" || stop "main.jobid"
+  GATE L160  S NOT-RUN || stop "sbatch repeat"
+  GATE L161  S NOT-RUN rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
+  GATE L162  S NOT-RUN JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
+  GATE L165  S NOT-RUN sj=$(scontrol show job "$j") || stop "scontrol show $j"
+  GATE L167  S NOT-RUN [ "$tl" = "TimeLimit=$TL" ] || stop "job $j's time limit is ${tl#TimeLimit=}, not $TL"
+  GATE L169  S NOT-RUN scontrol release "$main" || stop "release $main"
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  iris         env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        clone --quiet --template= https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/jos  env{GIT_CONFIG_GLOBAL=/dev/null}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper checkout --quiet --d  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper status --porcelain  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper rev-parse HEAD  env{GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  C-NOT-RUN [49, 129, 132, 136, 139, 140, 142, 151, 153]
+  console tail:
+    | nd-unfolding/ensemble/ensemble_data.py: OK
+    | nd-unfolding/ensemble/overlay_check.py: OK
+    | nd-unfolding/ess_e/ess_capture.py: OK
+    | nd-unfolding/evw5d/evw5d.py: OK
+    | setup_salloc_env.sh: OK
+    | sha256sum: WARNING: 1 computed checksum did NOT match
+    | STOP bound blobs differ
+    | end=2026-12-11T12:45:22Z
+VERDICT FAIL@L126 (C gate refused: (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ")
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY refree-leg-20261210 case=plant-queue sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 smoke
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.2s rc 2
+  K0 PASS connect pins this login: SL_SHA=4973aab6b6ceb743
+  rewrites {'/pscratch/': 2, '/global/': 1}
+  GATE L49   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
+  GATE L52   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L53   C PASS    [[ $FLUX_SCHEDULED =~ ^[01]$ ]] || { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }
+  GATE L54   C PASS    for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }
+  GATE L55   S PASS    [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
+  GATE L57   S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L59   S STOP    [ "$(printf '%s\n' "$sq" | awk 'index($2, "enspilot") == 1 || index($2, "ensrefree") == 1' | wc -l | tr -d ' '
+  GATE L60   S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L62   S NOT-RUN [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L63   S NOT-RUN ir=$(iris 2>&1) || stop "iris failed"
+  GATE L65   S NOT-RUN bal=$(echo "$row" | awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] || stop "could not read the m3246_g bal
+  GATE L67   S NOT-RUN awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' || stop "this submit's $THIS node-h is above half the b
+  GATE L68   S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L71   S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L72   S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L73   S NOT-RUN mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L74   S NOT-RUN mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L91   S NOT-RUN git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L92   C NOT-RUN st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-
+  GATE L94   C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L126  C NOT-RUN (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L129  C NOT-RUN [ "$(cd "$W" && sha256sum "${t%:*}" | cut -d' ' -f1)" = "${t##*:}" ] || stop "${t%:*} is not ${t##*:}"
+  GATE L132  C NOT-RUN "$PYL" -I -B "$W/$HC/check_roots_refree.py" "${TF[@]}" || stop "the committed tables' --input-root pairs"
+  GATE L136  C NOT-RUN print(" ".join(sorted(c)))' "${TF[@]}") || stop "could not list the producer commits"
+  GATE L139  C NOT-RUN bgit -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"
+  GATE L140  C NOT-RUN st=$(bgit -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(bgit -C "$DD/producer-$c" rev-
+  GATE L142  C NOT-RUN [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"
+  GATE L145  L NOT-RUN --refs "$PW/refs" "${RT[@]}") || stop "the preflight"
+  GATE L148  L NOT-RUN [ "$f" = "$FLUX_SHA" ] || stop "the staged flux file is not $FLUX_SHA (the Flux member is scheduled)"
+  GATE L151  C NOT-RUN cp "$W/$HC/sbatch_refree.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L153  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L155  S NOT-RUN main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "$PW" "$M" main "$ROS
+  GATE L156  S NOT-RUN main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] || stop "sbatch main printed [$main]"
+  GATE L157  S NOT-RUN JOBS+=("$main"); echo "$main" > "$PW/main.jobid" || stop "main.jobid"
+  GATE L160  S NOT-RUN || stop "sbatch repeat"
+  GATE L161  S NOT-RUN rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
+  GATE L162  S NOT-RUN JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
+  GATE L165  S NOT-RUN sj=$(scontrol show job "$j") || stop "scontrol show $j"
+  GATE L167  S NOT-RUN [ "$tl" = "TimeLimit=$TL" ] || stop "job $j's time limit is ${tl#TimeLimit=}, not $TL"
+  GATE L169  S NOT-RUN scontrol release "$main" || stop "release $main"
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  C-NOT-RUN [49, 92, 94, 126, 129, 132, 136, 139, 140, 142, 151, 153]
+  console tail:
+    | host=DN0a1f6423.SUNet start=2026-12-11T12:45:27Z M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8
+    | squeue: [63000001 ensrefrees_main PENDING 30:00 1]
+    | STOP an enspilot* or ensrefree* job is queued or running
+    | end=2026-12-11T12:45:27Z
+VERDICT FAIL@L59 (S gate refused: [ "$(printf '%s\n' "$sq" | awk 'index($2, "enspilot") == 1 || index($2, "ensrefree") == 1' | wc -l | tr -d ' ')" = "0" ] || stop "an enspilot* or ensrefree* job)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY refree-leg-20261210 case=plant-pw-exists sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 smoke
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=4973aab6b6ceb743
+  rewrites {'/pscratch/': 2, '/global/': 1}
+  GATE L49   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
+  GATE L52   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L53   C PASS    [[ $FLUX_SCHEDULED =~ ^[01]$ ]] || { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }
+  GATE L54   C PASS    for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }
+  GATE L55   S STOP    [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
+  GATE L57   S NOT-RUN sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L59   S NOT-RUN [ "$(printf '%s\n' "$sq" | awk 'index($2, "enspilot") == 1 || index($2, "ensrefree") == 1' | wc -l | tr -d ' '
+  GATE L60   S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L62   S NOT-RUN [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L63   S NOT-RUN ir=$(iris 2>&1) || stop "iris failed"
+  GATE L65   S NOT-RUN bal=$(echo "$row" | awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] || stop "could not read the m3246_g bal
+  GATE L67   S NOT-RUN awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' || stop "this submit's $THIS node-h is above half the b
+  GATE L68   S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L71   S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L72   S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L73   S NOT-RUN mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L74   S NOT-RUN mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L91   S NOT-RUN git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L92   C NOT-RUN st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-
+  GATE L94   C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L126  C NOT-RUN (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L129  C NOT-RUN [ "$(cd "$W" && sha256sum "${t%:*}" | cut -d' ' -f1)" = "${t##*:}" ] || stop "${t%:*} is not ${t##*:}"
+  GATE L132  C NOT-RUN "$PYL" -I -B "$W/$HC/check_roots_refree.py" "${TF[@]}" || stop "the committed tables' --input-root pairs"
+  GATE L136  C NOT-RUN print(" ".join(sorted(c)))' "${TF[@]}") || stop "could not list the producer commits"
+  GATE L139  C NOT-RUN bgit -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"
+  GATE L140  C NOT-RUN st=$(bgit -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(bgit -C "$DD/producer-$c" rev-
+  GATE L142  C NOT-RUN [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"
+  GATE L145  L NOT-RUN --refs "$PW/refs" "${RT[@]}") || stop "the preflight"
+  GATE L148  L NOT-RUN [ "$f" = "$FLUX_SHA" ] || stop "the staged flux file is not $FLUX_SHA (the Flux member is scheduled)"
+  GATE L151  C NOT-RUN cp "$W/$HC/sbatch_refree.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L153  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L155  S NOT-RUN main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "$PW" "$M" main "$ROS
+  GATE L156  S NOT-RUN main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] || stop "sbatch main printed [$main]"
+  GATE L157  S NOT-RUN JOBS+=("$main"); echo "$main" > "$PW/main.jobid" || stop "main.jobid"
+  GATE L160  S NOT-RUN || stop "sbatch repeat"
+  GATE L161  S NOT-RUN rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
+  GATE L162  S NOT-RUN JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
+  GATE L165  S NOT-RUN sj=$(scontrol show job "$j") || stop "scontrol show $j"
+  GATE L167  S NOT-RUN [ "$tl" = "TimeLimit=$TL" ] || stop "job $j's time limit is ${tl#TimeLimit=}, not $TL"
+  GATE L169  S NOT-RUN scontrol release "$main" || stop "release $main"
+  C-NOT-RUN [49, 92, 94, 126, 129, 132, 136, 139, 140, 142, 151, 153]
+  console tail:
+    | STOP {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211 exists
+VERDICT FAIL@L55 (S gate refused: [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; })
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY refree-leg-20261210 case=plant-bash-env sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 smoke
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 12.2s rc 0
+  K0 PASS connect pins this login: SL_SHA=4973aab6b6ceb743
+  rewrites {'/pscratch/': 2, '/global/': 1}
+  GATE L49   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
+  GATE L52   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L53   C PASS    [[ $FLUX_SCHEDULED =~ ^[01]$ ]] || { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }
+  GATE L54   C PASS    for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }
+  GATE L55   S PASS    [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
+  GATE L57   S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L59   S PASS    [ "$(printf '%s\n' "$sq" | awk 'index($2, "enspilot") == 1 || index($2, "ensrefree") == 1' | wc -l | tr -d ' '
+  GATE L60   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L62   S PASS    [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L63   S PASS    ir=$(iris 2>&1) || stop "iris failed"
+  GATE L65   S PASS    bal=$(echo "$row" | awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] || stop "could not read the m3246_g bal
+  GATE L67   S PASS    awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' || stop "this submit's $THIS node-h is above half the b
+  GATE L68   S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L71   S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L72   S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L73   S PASS    mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L74   S PASS    mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L91   S PASS    git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L92   C PASS    st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-
+  GATE L94   C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L126  C PASS    (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L129  C PASS    [ "$(cd "$W" && sha256sum "${t%:*}" | cut -d' ' -f1)" = "${t##*:}" ] || stop "${t%:*} is not ${t##*:}"
+  GATE L132  C PASS    "$PYL" -I -B "$W/$HC/check_roots_refree.py" "${TF[@]}" || stop "the committed tables' --input-root pairs"
+  GATE L136  C PASS    print(" ".join(sorted(c)))' "${TF[@]}") || stop "could not list the producer commits"
+  GATE L139  C PASS    bgit -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"
+  GATE L140  C PASS    st=$(bgit -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(bgit -C "$DD/producer-$c" rev-
+  GATE L142  C PASS    [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"
+  GATE L145  L PASS    --refs "$PW/refs" "${RT[@]}") || stop "the preflight"
+  GATE L148  L NOT-RUN [ "$f" = "$FLUX_SHA" ] || stop "the staged flux file is not $FLUX_SHA (the Flux member is scheduled)"
+  GATE L151  C PASS    cp "$W/$HC/sbatch_refree.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L153  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L155  S PASS    main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "$PW" "$M" main "$ROS
+  GATE L156  S PASS    main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] || stop "sbatch main printed [$main]"
+  GATE L157  S PASS    JOBS+=("$main"); echo "$main" > "$PW/main.jobid" || stop "main.jobid"
+  GATE L160  S PASS    || stop "sbatch repeat"
+  GATE L161  S PASS    rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
+  GATE L162  S PASS    JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
+  GATE L165  S PASS    sj=$(scontrol show job "$j") || stop "scontrol show $j"
+  GATE L167  S PASS    [ "$tl" = "TimeLimit=$TL" ] || stop "job $j's time limit is ${tl#TimeLimit=}, not $TL"
+  GATE L169  S PASS    scontrol release "$main" || stop "release $main"
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  iris         env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{BASH_ENV={ROOT}/bash_env.sh PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        clone --quiet --template= https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/jos  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper checkout --quiet --d  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper status --porcelain  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper rev-parse HEAD  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper/docs/orchestratio  env{BASH_ENV={ROOT}/bash_env.sh}
+  CALL PASSTHRU  pyl        -I -B -c import json, re, sys
+c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(ope  env{BASH_ENV={ROOT}/bash_env.sh}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper worktree add --quiet  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/producer-abdc88c52b909cfc1eb  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/producer-abdc88c52b909cfc1eb  env{BASH_ENV={ROOT}/bash_env.sh GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1}
+  CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/ensemble-refree-smoke2-20261211/deploy/wrapper/docs/orchestratio  env{BASH_ENV={ROOT}/bash_env.sh}
+  CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t 00:3  env{BASH_ENV={ROOT}/bash_env.sh}
+  CALL EMULATED  sbatch     --parsable -A m3246_g -q debug -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t 00:30:00 --  env{BASH_ENV={ROOT}/bash_env.sh}
+  CALL EMULATED  scontrol   show job 990000001  env{BASH_ENV={ROOT}/bash_env.sh}
+  CALL EMULATED  scontrol   show job 990000002  env{BASH_ENV={ROOT}/bash_env.sh}
+  CALL EMULATED  scontrol   release 990000001  env{BASH_ENV={ROOT}/bash_env.sh}
+  CALL EMULATED  scontrol   show job 990000001  env{BASH_ENV={ROOT}/bash_env.sh}
+  CALL EMULATED  scontrol   show job 990000002  env{BASH_ENV={ROOT}/bash_env.sh}
+  CALL EMULATED  squeue     -j 990000001,990000002 --start -o %i %T %r %S  env{BASH_ENV={ROOT}/bash_env.sh}
+  C-NOT-RUN [49]
+  console tail:
+    | repeat 990000002 (after 990000001)
+    | 990000001 TimeLimit=00:30:00
+    | 990000002 TimeLimit=00:30:00
+    | JobId=990000001 JobName=ensrefrees_main Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Priority Dependency=(null) Partition=gpu_ss11 OverSubscribe=NO TimeLimit=00:30:00 NumNodes=1-1 TresPerNode
+    | JobId=990000002 JobName=ensrefrees_repeat Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Dependency Dependency=afterany:990000001 Partition=gpu_ss11 OverSubscribe=NO TimeLimit=00:30:00 NumNodes
+    | squeue-start rc=0: [JOBID STATE REASON START_TIME]
+    | SUBMITTED mode=smoke main=990000001 repeat=990000002
+    | end=2026-12-11T12:45:42Z
+VERDICT COMPLETE (SUBMITTED printed, rc 0)
+
+ADVISORY: a local replay; the NERSC login's own gates remain the authority.
+REPLAY refree-leg-20261210 case=plant-bad-mode sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 argv=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 bogus
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh sha256 4973aab6b6ceb743; bash 5.3 (/private/tmp/claude-501/s/175015211710/scratchpad/b5/bin/bash); python /Users/josephbailey/miniconda3/bin/python3; 0.0s rc 2
+  K0 PASS connect pins this login: SL_SHA=4973aab6b6ceb743
+  rewrites {'/pscratch/': 2, '/global/': 1}
+  GATE L49   C STOP    *) echo "STOP mode must be submit or smoke"; exit 2 ;;
+  GATE L52   C NOT-RUN [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L53   C NOT-RUN [[ $FLUX_SCHEDULED =~ ^[01]$ ]] || { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }
+  GATE L54   C NOT-RUN for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }
+  GATE L55   S NOT-RUN [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
+  GATE L57   S NOT-RUN sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L59   S NOT-RUN [ "$(printf '%s\n' "$sq" | awk 'index($2, "enspilot") == 1 || index($2, "ensrefree") == 1' | wc -l | tr -d ' '
+  GATE L60   S NOT-RUN sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L62   S NOT-RUN [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L63   S NOT-RUN ir=$(iris 2>&1) || stop "iris failed"
+  GATE L65   S NOT-RUN bal=$(echo "$row" | awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] || stop "could not read the m3246_g bal
+  GATE L67   S NOT-RUN awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' || stop "this submit's $THIS node-h is above half the b
+  GATE L68   S NOT-RUN q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L71   S NOT-RUN [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L72   S NOT-RUN [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L73   S NOT-RUN mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L74   S NOT-RUN mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L91   S NOT-RUN git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L92   C NOT-RUN st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-
+  GATE L94   C NOT-RUN [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L126  C NOT-RUN (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L129  C NOT-RUN [ "$(cd "$W" && sha256sum "${t%:*}" | cut -d' ' -f1)" = "${t##*:}" ] || stop "${t%:*} is not ${t##*:}"
+  GATE L132  C NOT-RUN "$PYL" -I -B "$W/$HC/check_roots_refree.py" "${TF[@]}" || stop "the committed tables' --input-root pairs"
+  GATE L136  C NOT-RUN print(" ".join(sorted(c)))' "${TF[@]}") || stop "could not list the producer commits"
+  GATE L139  C NOT-RUN bgit -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"
+  GATE L140  C NOT-RUN st=$(bgit -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(bgit -C "$DD/producer-$c" rev-
+  GATE L142  C NOT-RUN [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"
+  GATE L145  L NOT-RUN --refs "$PW/refs" "${RT[@]}") || stop "the preflight"
+  GATE L148  L NOT-RUN [ "$f" = "$FLUX_SHA" ] || stop "the staged flux file is not $FLUX_SHA (the Flux member is scheduled)"
+  GATE L151  C NOT-RUN cp "$W/$HC/sbatch_refree.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L153  C NOT-RUN [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L155  S NOT-RUN main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "$PW" "$M" main "$ROS
+  GATE L156  S NOT-RUN main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] || stop "sbatch main printed [$main]"
+  GATE L157  S NOT-RUN JOBS+=("$main"); echo "$main" > "$PW/main.jobid" || stop "main.jobid"
+  GATE L160  S NOT-RUN || stop "sbatch repeat"
+  GATE L161  S NOT-RUN rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
+  GATE L162  S NOT-RUN JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
+  GATE L165  S NOT-RUN sj=$(scontrol show job "$j") || stop "scontrol show $j"
+  GATE L167  S NOT-RUN [ "$tl" = "TimeLimit=$TL" ] || stop "job $j's time limit is ${tl#TimeLimit=}, not $TL"
+  GATE L169  S NOT-RUN scontrol release "$main" || stop "release $main"
+  C-NOT-RUN [52, 53, 54, 92, 94, 126, 129, 132, 136, 139, 140, 142, 151, 153]
+  console tail:
+    | STOP mode must be submit or smoke
+VERDICT FAIL@L49 (C gate refused: *) echo "STOP mode must be submit or smoke"; exit 2 ;;)
+
+SUMMARY refree-leg-20261210 sha=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8
+CASE smoke              MET  expect COMPLETE             got COMPLETE             13.4s
+CASE submit             MET  expect COMPLETE             got COMPLETE             12.3s
+CASE preflight-real     MET  expect STOPPED-LIVE@L145    got STOPPED-LIVE@L145    11.1s
+CASE plant-bound-blob   MET  expect FAIL@L126            got FAIL@L126            9.7s
+CASE plant-queue        MET  expect FAIL@L59             got FAIL@L59             0.2s
+CASE plant-pw-exists    MET  expect FAIL@L55             got FAIL@L55             0.0s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             12.2s
+CASE plant-bad-mode     MET  expect FAIL@L49             got FAIL@L49             0.0s
+ALL-CASES PASS

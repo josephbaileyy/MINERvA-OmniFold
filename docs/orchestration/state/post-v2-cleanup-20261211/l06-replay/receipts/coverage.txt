@@ -1,0 +1,206 @@
+| package | gate | class | status | gate text | cases that ran it |
+|---|---|---|---|---|---|
+| copy-20261209 | L38 | C | COVERED | `list) [ "$#" -eq 3 ] \|\| { echo "STOP usage: <M> <class> list"; exit 2; } ;;` | list,plant-bad-class,plant-bash-env,plant-bound-blob,plant-list-argc,plant-no-class-row |
+| copy-20261209 | L39 | C | COVERED | `copy) [ "$#" -eq 4 ] \|\| { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;` | copy,plant-copy-argc,plant-wrong-list-sha |
+| copy-20261209 | L40 | C | COVERED | `hpss) [ "$#" -eq 5 ] \|\| { echo "STOP usage: <M> <class> hpss <list sha256> <sums sha256>` | hpss,plant-hpss-argc |
+| copy-20261209 | L41 | C | COVERED-NEG | `*) echo "STOP mode must be list, copy or hpss"; exit 2 ;;` | plant-bad-mode |
+| copy-20261209 | L43 | C | COVERED | `[[ $M =~ ^[0-9a-f]{40}$ ]] \|\| { echo "STOP M is not 40 hex"; exit 2; }` | copy,hpss,list,plant-bad-class,plant-bash-env,plant-bound-blob,plant-no-class-row,plant-wrong-list-sha |
+| copy-20261209 | L44 | C | COVERED | `[[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] \|\| { echo "STOP the class is not a class name"; exit` | copy,hpss,list,plant-bad-class,plant-bash-env,plant-bound-blob,plant-no-class-row,plant-wrong-list-sha |
+| copy-20261209 | L45 | C | COVERED | `[ "$MODE" = list ] \|\| [[ $LSHA =~ ^[0-9a-f]{64}$ ]] \|\| { echo "STOP the list sha256 is` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row,plant-wrong-list-sha |
+| copy-20261209 | L46 | C | COVERED | `[ "$MODE" != hpss ] \|\| [[ $SSHA =~ ^[0-9a-f]{64}$ ]] \|\| { echo "STOP the sums sha256 i` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row,plant-wrong-list-sha |
+| copy-20261209 | L50 | S | COVERED | `pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] \|\| { echo ` | copy,hpss,plant-wrong-list-sha |
+| copy-20261209 | L51 | S | COVERED | `pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] \|\| { echo` | copy,hpss,plant-wrong-list-sha |
+| copy-20261209 | L53 | S | COVERED | `[ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row,plant-wrong-list-sha |
+| copy-20261209 | L56 | S | COVERED | `{ [ -e "$PW" ] \|\| [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row,plant-wrong-list-sha |
+| copy-20261209 | L60 | S | COVERED | `s=$(sha256sum < "$CR/$C/list/list.tsv") \|\| { echo "STOP cannot hash the list phase's lis` | copy,hpss,plant-wrong-list-sha |
+| copy-20261209 | L61 | S | COVERED | `[ "${s%% *}" = "$LSHA" ] \|\| { echo "STOP the list phase's list.tsv is ${s%% *}, not the ` | copy,hpss,plant-wrong-list-sha |
+| copy-20261209 | L65 | S | COVERED | `s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") \|\| { echo "STOP cannot hash the copy phas` | hpss |
+| copy-20261209 | L66 | S | COVERED | `[ "${s%% *}" = "$SSHA" ] \|\| { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, n` | hpss |
+| copy-20261209 | L67 | S | COVERED | `last=$(tail -n 1 "$CR/$C/copy/copy.out") \|\| { echo "STOP cannot read the copy phase's co` | hpss |
+| copy-20261209 | L68 | S | COVERED | `[[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=$SSHA\  ]] \|\| { echo "STOP the copy phase d` | hpss |
+| copy-20261209 | L70 | S | COVERED | `sq=$(squeue --me -h -o '%i %j %T %l %D') \|\| stop "squeue failed"` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L72 | S | COVERED | `nq=$(printf '%s\n' "$sq" \| awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') ` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L73 | S | COVERED | `[ "$nq" = "0" ] \|\| stop "an ${J}_ job is queued or running"` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L74 | S | COVERED | `sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) \|\| stop "sacct fai` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L76 | S | COVERED | `\|\| stop "awk on sacct"` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L77 | S | COVERED | `[ -z "$cv" ] \|\| stop "a cov2d job is unended: $cv"` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L78 | S | COVERED | `q=$(lfs quota -q -u josephrb /pscratch 2>&1) \|\| stop "lfs quota failed"` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L81 | S | COVERED | `[[ $head =~ ^-?[0-9]+$ ]] \|\| stop "could not read the pscratch quota"` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L82 | S | COVERED | `[ "$head" -ge "$NEED_KIB" ] \|\| stop "pscratch headroom $head KiB is under $NEED_KIB"` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L83 | S | COVERED | `mkdir -p "$CR/$C" \|\| stop "mkdir $CR/$C"` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L84 | S | COVERED | `mkdir "$PW" \|\| stop "could not reserve $PW (exists?)"` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L85 | S | COVERED | `mkdir "$PW/logs" "$PW/job" \|\| stop "mkdir under $PW"` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L88 | S | COVERED | `git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" \|\| stop clon` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L89 | C | COVERED | `st=$(git -C "$W" status --porcelain) \|\| stop "git status"; h=$(git -C "$W" rev-parse HEA` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L91 | C | COVERED | `[ -z "$st" ] && [ "$h" = "$M" ] \|\| stop "the wrapper is not clean at M"` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L103 | C | COVERED | `[ -s "$PW/bound.sha256" ] \|\| stop "no bound blobs"` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L104 | C | COVERED | `(cd "$W" && sha256sum -c "$PW/bound.sha256") \|\| stop "bound blobs differ"` | copy,hpss,list,plant-bash-env,plant-bound-blob,plant-no-class-row |
+| copy-20261209 | L105 | C | COVERED | `spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") \|\| ` | copy,hpss,list,plant-bash-env,plant-no-class-row |
+| copy-20261209 | L108 | C | COVERED | `[[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] \|\| stop "no time limit for $MODE in the cl` | copy,hpss,list,plant-bash-env |
+| copy-20261209 | L110 | C | COVERED | `cp "$W/$HERE/sbatch_ensemble_copy.sh" "$JOB" && chmod 0500 "$JOB" \|\| stop "copy the job ` | copy,hpss,list,plant-bash-env |
+| copy-20261209 | L112 | C | COVERED | `[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" \| cut -d' ' -f1)" = "$want" ] \|\|` | copy,hpss,list,plant-bash-env |
+| copy-20261209 | L117 | S | COVERED | `-o "$PW/logs/%x_%j.out" "$JOB" "${args[@]}") \|\| stop "sbatch"` | copy,hpss,list,plant-bash-env |
+| copy-20261209 | L118 | S | COVERED | `id=${id%%;*}; [[ $id =~ ^[0-9]+$ ]] \|\| stop "sbatch printed [$id]"` | copy,hpss,list,plant-bash-env |
+| copy-20261209 | L119 | S | COVERED | `JOBS+=("$id"); echo "$id" > "$PW/$MODE.jobid" \|\| stop "$MODE.jobid"` | copy,hpss,list,plant-bash-env |
+| copy-20261209 | L120 | S | COVERED | `sj=$(scontrol show job "$id") \|\| stop "scontrol show $id"` | copy,hpss,list,plant-bash-env |
+| copy-20261209 | L122 | S | COVERED | `[ "$got" = "TimeLimit=$tl" ] \|\| stop "job $id's time limit is ${got#TimeLimit=}, not $tl` | copy,hpss,list,plant-bash-env |
+| ll5d-pilot-part-20261210 | L47 | C | COVERED-NEG | `*) echo "STOP mode must be submit or smoke"; exit 2 ;;` | plant-bad-mode |
+| ll5d-pilot-part-20261210 | L52 | C | COVERED | `[[ $M =~ ^[0-9a-f]{40}$ ]] \|\| { echo "STOP M is not 40 hex"; exit 2; }` | plant-bash-env,plant-bound-blob,plant-queue,plant-sealed-exists,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L53 | C | COVERED | `[[ $FLUX_SCHEDULED =~ ^[01]$ ]] \|\| { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }` | plant-bash-env,plant-bound-blob,plant-queue,plant-sealed-exists,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L54 | C | COVERED | `[[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] \|\| { echo "STOP the table` | plant-bash-env,plant-bound-blob,plant-queue,plant-sealed-exists,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L55 | S | COVERED | `[ -e "$SEALED" ] && { echo "STOP $SEALED exists"; exit 2; }` | plant-bash-env,plant-bound-blob,plant-queue,plant-sealed-exists,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L56 | S | COVERED | `[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }` | plant-bash-env,plant-bound-blob,plant-queue,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L58 | S | COVERED | `sq=$(squeue --me -h -o '%i %j %T %l %D') \|\| stop "squeue failed"` | plant-bash-env,plant-bound-blob,plant-queue,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L60 | S | COVERED | `[ "$(printf '%s\n' "$sq" \| awk -v j=enspilot 'index($2, j) == 1' \| wc -l \| tr -d ' ')" ` | plant-bash-env,plant-bound-blob,plant-queue,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L61 | S | COVERED | `sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) \|\| stop "sacct fai` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L63 | S | COVERED | `[ -z "$cv" ] \|\| stop "a cov2d job is unended: $cv"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L64 | S | COVERED | `ir=$(iris 2>&1) \|\| stop "iris failed"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L66 | S | COVERED | `bal=$(echo "$row" \| awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] \|\| stop "could n` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L68 | S | COVERED | `awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' \|\| stop "this submit's $THIS node` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L69 | S | COVERED | `q=$(lfs quota -q -u josephrb /pscratch 2>&1) \|\| stop "lfs quota failed"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L72 | S | COVERED | `[[ $head =~ ^-?[0-9]+$ ]] \|\| stop "could not read the pscratch quota"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L73 | S | COVERED | `[ "$head" -ge "$NEED_KIB" ] \|\| stop "pscratch headroom $head KiB is under $NEED_KIB"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L74 | S | COVERED | `mkdir "$PW" \|\| stop "could not reserve $PW (exists?)"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L75 | S | COVERED | `mkdir "$PW/logs" "$PW/job" \|\| stop "mkdir under $PW"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L76 | S | COVERED | `mkdir -m 0700 "$SEALED" \|\| stop "could not reserve $SEALED (exists?)"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L79 | S | COVERED | `git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" \|\| stop clon` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L80 | C | COVERED | `st=$(git -C "$W" status --porcelain) \|\| stop "git status"; h=$(git -C "$W" rev-parse HEA` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L82 | C | COVERED | `[ -z "$st" ] && [ "$h" = "$M" ] \|\| stop "the wrapper is not clean at M"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L153 | C | COVERED | `(cd "$W" && sha256sum -c "$PW/bound.sha256") \|\| stop "bound blobs differ"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L155 | C | COVERED | `\|\| stop "the class table's regeneration"` | plant-bash-env,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L156 | C | COVERED | `(cd "$PW/tables/class" && sha256sum -c "$W/$HL/tables/SHA256SUMS") \|\| stop "the regenera` | plant-bash-env,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L157 | C | COVERED | `"$PYL" -I -B "$W/$HPP/make_pilot_part.py" --out "$PW/tables/part" \|\| stop "the pilot par` | plant-bash-env,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L158 | C | COVERED | `(cd "$PW/tables/part" && sha256sum -c "$W/$HPP/tables/SHA256SUMS") \|\| stop "the regenera` | plant-bash-env,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L162 | C | COVERED | `for s in "$csha" "$esha" "$msha" "$ssha"; do [[ $s =~ ^[0-9a-f]{64}$ ]] \|\| stop "a SHA25` | plant-bash-env,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L169 | C | COVERED | `[ "$(sha256sum "${t%:*}" \| cut -d' ' -f1)" = "${t##*:}" ] \|\| stop "${t%:*} is not ${t##` | plant-bash-env,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L172 | C | COVERED | `"$PYL" -I -B "$W/$HC/check_input_roots.py" "${TF[@]}" \|\| stop "the committed tables' --i` | plant-bash-env,preflight-real,skip-known-red-L172,skip-known-red-L172-submit,smoke,submit |
+| ll5d-pilot-part-20261210 | L176 | C | COVERED | `print(" ".join(sorted(c)))' "${TF[@]}") \|\| stop "could not list the producer commits"` | plant-bash-env,preflight-real,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L179 | C | COVERED | `git -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" \|\| stop "worktree $c"` | plant-bash-env,preflight-real,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L180 | C | COVERED | `st=$(git -C "$DD/producer-$c" status --porcelain) \|\| stop "git status $c"; h=$(git -C "$` | plant-bash-env,preflight-real,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L182 | C | COVERED | `[ -z "$st" ] && [ "$h" = "$c" ] \|\| stop "producer $c is not clean at its commit"` | plant-bash-env,preflight-real,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L185 | L | LIVE | `\|\| stop "S7's tape input (S1's assembly)"` | plant-bash-env,preflight-real,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L188 | L | LIVE | `--s1-npz "$S1NPZ") \|\| stop "the preflight"` | plant-bash-env,preflight-real,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L191 | L | LIVE | `[ "$f" = "$FLUX_SHA" ] \|\| stop "the staged flux file is not $FLUX_SHA (the Flux member i` | - |
+| ll5d-pilot-part-20261210 | L193 | L | LIVE | `(cd "$PW" && "$PYL" -I -B "$W/$HERE/pilot_refs.py" "${RT[@]}" --dest "$PW/refs" --work "$P` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L195 | C | DIAG-ONLY | `cp "$W/$HPP/sbatch_part.sh" "$JOB" && chmod 0500 "$JOB" \|\| stop "copy the job script"` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L197 | C | DIAG-ONLY | `[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" \| cut -d' ' -f1)" = "$want" ] \|\|` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L199 | S | DIAG-ONLY | `main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L200 | S | DIAG-ONLY | `main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] \|\| stop "sbatch main printed [$main]"` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L201 | S | DIAG-ONLY | `JOBS+=("$main"); echo "$main" > "$PW/main.jobid" \|\| stop "main.jobid"` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L204 | S | DIAG-ONLY | `\|\| stop "sbatch repeat"` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L205 | S | DIAG-ONLY | `rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] \|\| stop "sbatch repeat printed [$rep]"` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L206 | S | DIAG-ONLY | `JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" \|\| stop "repeat.jobid"` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L209 | S | DIAG-ONLY | `sj=$(scontrol show job "$j") \|\| stop "scontrol show $j"` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L211 | S | DIAG-ONLY | `[ "$tl" = "TimeLimit=$TL" ] \|\| stop "job $j's time limit is ${tl#TimeLimit=}, not $TL"` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L213 | S | DIAG-ONLY | `scontrol release "$main" \|\| stop "release $main"` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| refree-leg-20261210 | L49 | C | COVERED-NEG | `*) echo "STOP mode must be submit or smoke"; exit 2 ;;` | plant-bad-mode |
+| refree-leg-20261210 | L52 | C | COVERED | `[[ $M =~ ^[0-9a-f]{40}$ ]] \|\| { echo "STOP M is not 40 hex"; exit 2; }` | plant-bash-env,plant-bound-blob,plant-pw-exists,plant-queue,preflight-real,smoke,submit |
+| refree-leg-20261210 | L53 | C | COVERED | `[[ $FLUX_SCHEDULED =~ ^[01]$ ]] \|\| { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }` | plant-bash-env,plant-bound-blob,plant-pw-exists,plant-queue,preflight-real,smoke,submit |
+| refree-leg-20261210 | L54 | C | COVERED | `for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] \|\| { echo "STOP a table digest is ` | plant-bash-env,plant-bound-blob,plant-pw-exists,plant-queue,preflight-real,smoke,submit |
+| refree-leg-20261210 | L55 | S | COVERED | `[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }` | plant-bash-env,plant-bound-blob,plant-pw-exists,plant-queue,preflight-real,smoke,submit |
+| refree-leg-20261210 | L57 | S | COVERED | `sq=$(squeue --me -h -o '%i %j %T %l %D') \|\| stop "squeue failed"` | plant-bash-env,plant-bound-blob,plant-queue,preflight-real,smoke,submit |
+| refree-leg-20261210 | L59 | S | COVERED | `[ "$(printf '%s\n' "$sq" \| awk 'index($2, "enspilot") == 1 \|\| index($2, "ensrefree") ==` | plant-bash-env,plant-bound-blob,plant-queue,preflight-real,smoke,submit |
+| refree-leg-20261210 | L60 | S | COVERED | `sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) \|\| stop "sacct fai` | plant-bash-env,plant-bound-blob,preflight-real,smoke,submit |
+| refree-leg-20261210 | L62 | S | COVERED | `[ -z "$cv" ] \|\| stop "a cov2d job is unended: $cv"` | plant-bash-env,plant-bound-blob,preflight-real,smoke,submit |
+| refree-leg-20261210 | L63 | S | COVERED | `ir=$(iris 2>&1) \|\| stop "iris failed"` | plant-bash-env,plant-bound-blob,preflight-real,smoke,submit |
+| refree-leg-20261210 | L65 | S | COVERED | `bal=$(echo "$row" \| awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] \|\| stop "could n` | plant-bash-env,plant-bound-blob,preflight-real,smoke,submit |
+| refree-leg-20261210 | L67 | S | COVERED | `awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' \|\| stop "this submit's $THIS node` | plant-bash-env,plant-bound-blob,preflight-real,smoke,submit |
+| refree-leg-20261210 | L68 | S | COVERED | `q=$(lfs quota -q -u josephrb /pscratch 2>&1) \|\| stop "lfs quota failed"` | plant-bash-env,plant-bound-blob,preflight-real,smoke,submit |
+| refree-leg-20261210 | L71 | S | COVERED | `[[ $head =~ ^-?[0-9]+$ ]] \|\| stop "could not read the pscratch quota"` | plant-bash-env,plant-bound-blob,preflight-real,smoke,submit |
+| refree-leg-20261210 | L72 | S | COVERED | `[ "$head" -ge "$NEED_KIB" ] \|\| stop "pscratch headroom $head KiB is under $NEED_KIB"` | plant-bash-env,plant-bound-blob,preflight-real,smoke,submit |
+| refree-leg-20261210 | L73 | S | COVERED | `mkdir "$PW" \|\| stop "could not reserve $PW (exists?)"` | plant-bash-env,plant-bound-blob,preflight-real,smoke,submit |
+| refree-leg-20261210 | L74 | S | COVERED | `mkdir "$PW/logs" "$PW/job" \|\| stop "mkdir under $PW"` | plant-bash-env,plant-bound-blob,preflight-real,smoke,submit |
+| refree-leg-20261210 | L91 | S | COVERED | `git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M"` | plant-bash-env,plant-bound-blob,preflight-real,smoke,submit |
+| refree-leg-20261210 | L92 | C | COVERED | `st=$(bgit -C "$W" status --porcelain) \|\| stop "git status"; h=$(bgit -C "$W" rev-parse H` | plant-bash-env,plant-bound-blob,preflight-real,smoke,submit |
+| refree-leg-20261210 | L94 | C | COVERED | `[ -z "$st" ] && [ "$h" = "$M" ] \|\| stop "the wrapper is not clean at M"` | plant-bash-env,plant-bound-blob,preflight-real,smoke,submit |
+| refree-leg-20261210 | L126 | C | COVERED | `(cd "$W" && sha256sum -c "$PW/bound.sha256") \|\| stop "bound blobs differ"` | plant-bash-env,plant-bound-blob,preflight-real,smoke,submit |
+| refree-leg-20261210 | L129 | C | COVERED | `[ "$(cd "$W" && sha256sum "${t%:*}" \| cut -d' ' -f1)" = "${t##*:}" ] \|\| stop "${t%:*} i` | plant-bash-env,preflight-real,smoke,submit |
+| refree-leg-20261210 | L132 | C | COVERED | `"$PYL" -I -B "$W/$HC/check_roots_refree.py" "${TF[@]}" \|\| stop "the committed tables' --` | plant-bash-env,preflight-real,smoke,submit |
+| refree-leg-20261210 | L136 | C | COVERED | `print(" ".join(sorted(c)))' "${TF[@]}") \|\| stop "could not list the producer commits"` | plant-bash-env,preflight-real,smoke,submit |
+| refree-leg-20261210 | L139 | C | COVERED | `bgit -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" \|\| stop "worktree $c"` | plant-bash-env,preflight-real,smoke,submit |
+| refree-leg-20261210 | L140 | C | COVERED | `st=$(bgit -C "$DD/producer-$c" status --porcelain) \|\| stop "git status $c"; h=$(bgit -C ` | plant-bash-env,preflight-real,smoke,submit |
+| refree-leg-20261210 | L142 | C | COVERED | `[ -z "$st" ] && [ "$h" = "$c" ] \|\| stop "producer $c is not clean at its commit"` | plant-bash-env,preflight-real,smoke,submit |
+| refree-leg-20261210 | L145 | L | LIVE | `--refs "$PW/refs" "${RT[@]}") \|\| stop "the preflight"` | plant-bash-env,preflight-real,smoke,submit |
+| refree-leg-20261210 | L148 | L | LIVE | `[ "$f" = "$FLUX_SHA" ] \|\| stop "the staged flux file is not $FLUX_SHA (the Flux member i` | - |
+| refree-leg-20261210 | L151 | C | COVERED | `cp "$W/$HC/sbatch_refree.sh" "$JOB" && chmod 0500 "$JOB" \|\| stop "copy the job script"` | plant-bash-env,smoke,submit |
+| refree-leg-20261210 | L153 | C | COVERED | `[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" \| cut -d' ' -f1)" = "$want" ] \|\|` | plant-bash-env,smoke,submit |
+| refree-leg-20261210 | L155 | S | COVERED | `main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "` | plant-bash-env,smoke,submit |
+| refree-leg-20261210 | L156 | S | COVERED | `main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] \|\| stop "sbatch main printed [$main]"` | plant-bash-env,smoke,submit |
+| refree-leg-20261210 | L157 | S | COVERED | `JOBS+=("$main"); echo "$main" > "$PW/main.jobid" \|\| stop "main.jobid"` | plant-bash-env,smoke,submit |
+| refree-leg-20261210 | L160 | S | COVERED | `\|\| stop "sbatch repeat"` | plant-bash-env,smoke,submit |
+| refree-leg-20261210 | L161 | S | COVERED | `rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] \|\| stop "sbatch repeat printed [$rep]"` | plant-bash-env,smoke,submit |
+| refree-leg-20261210 | L162 | S | COVERED | `JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" \|\| stop "repeat.jobid"` | plant-bash-env,smoke,submit |
+| refree-leg-20261210 | L165 | S | COVERED | `sj=$(scontrol show job "$j") \|\| stop "scontrol show $j"` | plant-bash-env,smoke,submit |
+| refree-leg-20261210 | L167 | S | COVERED | `[ "$tl" = "TimeLimit=$TL" ] \|\| stop "job $j's time limit is ${tl#TimeLimit=}, not $TL"` | plant-bash-env,smoke,submit |
+| refree-leg-20261210 | L169 | S | COVERED | `scontrol release "$main" \|\| stop "release $main"` | plant-bash-env,smoke,submit |
+| verify-arrays-20261211 | L85 | C | COVERED | `\|\| { echo "STOP usage: <M'> verify <class> <PW name> \| <M'> second-reader <class> <PW n` | locked-pw,plant-bad-usage,plant-bash-env,plant-debug-pw,plant-slurm-env,plant-unended,plant-unsupported-class,second-reader,verify |
+| verify-arrays-20261211 | L87 | C | COVERED | `[[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] \|\| { echo "STOP the earlier VDIR name [$MV] is ` | second-reader |
+| verify-arrays-20261211 | L88 | C | COVERED | `[[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] \|\| { echo "STOP a pinned sha256` | second-reader |
+| verify-arrays-20261211 | L89 | C | COVERED | `[[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] \|\| { echo "STOP the table name [$TN] is not <` | second-reader |
+| verify-arrays-20261211 | L91 | C | COVERED | `[[ $M =~ ^[0-9a-f]{40}$ ]] \|\| { echo "STOP M' is not 40 hex"; exit 2; }` | locked-pw,plant-bash-env,plant-debug-pw,plant-slurm-env,plant-unended,plant-unsupported-class,second-reader,verify |
+| verify-arrays-20261211 | L92 | C | COVERED | `[[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] \|\| { echo "STOP the class is not a plain name"; ex` | locked-pw,plant-bash-env,plant-debug-pw,plant-slurm-env,plant-unended,plant-unsupported-class,second-reader,verify |
+| verify-arrays-20261211 | L94 | C | COVERED | `[[ $SUPPORTED == *" $CLS "* ]] \|\| { echo "STOP class $CLS has no class-manifest hook yet` | locked-pw,plant-bash-env,plant-debug-pw,plant-slurm-env,plant-unended,plant-unsupported-class,second-reader,verify |
+| verify-arrays-20261211 | L95 | C | COVERED | `[[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] \|\| { echo "STOP $PWN is not an ` | locked-pw,plant-bash-env,plant-debug-pw,plant-slurm-env,plant-unended,second-reader,verify |
+| verify-arrays-20261211 | L97 | S | COVERED | `[ -z "${ENS_DRY_RUN+x}" ] \|\| { echo "STOP ENS_DRY_RUN is set in the login environment"; ` | locked-pw,plant-bash-env,plant-debug-pw,plant-slurm-env,plant-unended,second-reader,verify |
+| verify-arrays-20261211 | L99 | S | COVERED | `[ -z "$bad" ] \|\| { echo "STOP Slurm input variables in the login environment:$bad"; exit` | locked-pw,plant-bash-env,plant-debug-pw,plant-slurm-env,plant-unended,second-reader,verify |
+| verify-arrays-20261211 | L103 | S | COVERED | `[ -d "$PW" ] && [ ! -L "$PW" ] \|\| { echo "STOP $PW is not a directory"; exit 2; }` | locked-pw,plant-bash-env,plant-debug-pw,plant-unended,second-reader,verify |
+| verify-arrays-20261211 | L104 | S | COVERED | `[ -e "$PW/ENS-DEBUG-PW.json" ] \|\| [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is ` | locked-pw,plant-bash-env,plant-debug-pw,plant-unended,second-reader,verify |
+| verify-arrays-20261211 | L109 | S | COVERED | `\|\| { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }` | locked-pw,plant-bash-env,plant-unended,second-reader,verify |
+| verify-arrays-20261211 | L110 | S | COVERED | `id=$(cat "$PW/$f.jobid") \|\| { echo "STOP could not read $f.jobid"; exit 2; }` | locked-pw,plant-bash-env,plant-unended,second-reader,verify |
+| verify-arrays-20261211 | L111 | S | COVERED | `[[ $id =~ ^[0-9]+$ ]] \|\| { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")` | locked-pw,plant-bash-env,plant-unended,second-reader,verify |
+| verify-arrays-20261211 | L114 | S | COVERED | `[ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] \|\| { echo "STOP no plain pref` | locked-pw,plant-bash-env,plant-unended,second-reader,verify |
+| verify-arrays-20261211 | L122 | S | COVERED | `print(n)' "$PF" "$CLS") \|\| { echo "STOP the PW's preflight record is not a PASS of class` | locked-pw,plant-bash-env,plant-unended,second-reader,verify |
+| verify-arrays-20261211 | L124 | S | COVERED | `st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) \|\| { echo "S` | locked-pw,plant-bash-env,plant-unended,second-reader,verify |
+| verify-arrays-20261211 | L153 | S | COVERED-NEG | `"${ids[0]}" "${ids[1]}" "${ids[2]}" "$TAG" "$nt" <<< "$st" \|\| { echo "STOP the PW's jobs` | plant-unended |
+| verify-arrays-20261211 | L154 | S | COVERED | `sq=$(squeue --me -h -o '%i %j %T %l %D') \|\| { echo "STOP squeue failed"; exit 2; }` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L156 | S | COVERED | `nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") \|\| { echo "STO` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L157 | S | COVERED | `[ "$nq" = 0 ] \|\| { echo "STOP an $J job is queued or running"; exit 2; }` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L158 | S | COVERED | `sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) \|\| { echo "STOP sa` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L160 | S | COVERED | `\|\| { echo "STOP could not read sacct's rows"; exit 2; }` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L161 | S | COVERED | `[ -z "$cv" ] \|\| { echo "STOP a cov2d job is unended: $cv"; exit 2; }` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L165 | S | COVERED | `[ -d "$f" ] && [ ! -L "$f" ] \|\| { echo "STOP $f is not a plain directory"; exit 2; }` | second-reader |
+| verify-arrays-20261211 | L169 | S | COVERED | `[ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] \|\| { echo "STOP $f is no` | second-reader |
+| verify-arrays-20261211 | L171 | S | COVERED | `got=$(sha256sum < "$MANP") && got=${got%% *} \|\| { echo "STOP could not hash $MANP"; exit` | second-reader |
+| verify-arrays-20261211 | L172 | S | COVERED | `[ "$got" = "$MSHA" ] \|\| { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2;` | second-reader |
+| verify-arrays-20261211 | L180 | S | COVERED | `wb=$(wbits "$PW") \|\| { echo "STOP could not read the PW root's mode"; exit 2; }` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L183 | S | COVERED | `chmod u+w "$PW" \|\| stop "could not reopen the locked PW root for the mkdir"` | locked-pw |
+| verify-arrays-20261211 | L188 | S | COVERED | `[ -z "$RELOCK" ] \|\| stop "could not relock the PW root"` | locked-pw |
+| verify-arrays-20261211 | L191 | S | COVERED | `[ "$mrc" = 0 ] \|\| stop "could not make $VDIR (exists?)"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L192 | S | COVERED | `mkdir "$VDIR/deploy" "$VDIR/job" \|\| stop "mkdir under $VDIR"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L203 | S | COVERED | `echo "RELAYED tee_rc=${TRC:-none}" \|\| stop "the connection is gone (RELAYED)"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L204 | S | COVERED | `echo "$1" \|\| stop "the connection is gone (SUBMITTED not delivered)"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L218 | S | COVERED | `\|\| stop clone` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L219 | C | COVERED | `st=$(git -C "$W" status --porcelain) \|\| stop "git status"; h=$(git -C "$W" rev-parse HEA` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L221 | C | COVERED | `[ -z "$st" ] && [ "$h" = "$M" ] \|\| stop "the clone is not clean at M'"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L234 | C | COVERED | `[ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] \|\| stop "the BOUND block is empty (fill_veri` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L235 | C | COVERED | `(cd "$W" && sha256sum -c "$VDIR/bound.sha256") \|\| stop "bound blobs differ"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L236 | S | COVERED | `ir=$(iris 2>&1) \|\| stop "iris failed"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L237 | S | COVERED | `row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") \|\| stop "could not read iris's rows` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L248 | S | COVERED | `[ "$brc" = 0 ] \|\| stop "iris: this job's $THIS node-h is above half the m3246_g balance ` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L249 | S | COVERED | `q=$(lfs quota -q -u josephrb /pscratch 2>&1) \|\| stop "lfs quota failed"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L252 | S | COVERED | `\|\| stop "could not read the pscratch quota"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L253 | S | COVERED | `[[ $head =~ ^-?[0-9]+$ ]] \|\| stop "could not read the pscratch quota"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L254 | S | COVERED | `[ "$head" -ge "$NEED_KIB" ] \|\| stop "pscratch headroom $head KiB is under $NEED_KIB"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L256 | C | COVERED | `cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" \|\| stop "copy the job script"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L258 | C | COVERED | `[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" \| cut -d' ' -f1)" = "$want" ] \|\|` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L262 | S | COVERED | `sj=$(scontrol show job "$1") \|\| stop "scontrol show $1"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L263 | S | COVERED | `n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") \|\| stop "could not count job $1's` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L266 | S | COVERED | `[ "$n" = 1 ] \|\| stop "job $1 has $n records, not one"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L267 | S | COVERED | `[[ $kv == *" TimeLimit=$3 "* ]] \|\| stop "job $1's time limit is not $3"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L268 | S | COVERED | `[[ $kv == *" QOS=$2 "* \|\| $kv == *" QOS=gpu_$2 "* ]] \|\| stop "job $1's QOS is not $2"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L269 | S | COVERED | `[[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] \|\| stop "job $1 is not $4 ` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L270 | S | COVERED | `[[ $kv =~ \ NumNodes=1(-1)?\  ]] \|\| stop "job $1 does not ask for exactly one node"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L271 | S | COVERED | `[[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] \|\| stop "job $1 is an array"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L310 | S | NOT-COVERED | `\|\| stop "job $1's parsed record is not the requested held one-node 4-GPU job"` | - |
+| verify-arrays-20261211 | L313 | C | COVERED | `[[ ${NAMES[0]} =~ $NAME_RE ]] \|\| stop "job name ${NAMES[0]} is not this package's"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L315 | S | COVERED | `[[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] \|\| stop "VDIR [$VDIR] is not a plain absolute path"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L317 | S | COVERED | `"$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") \|\| stop "sbatch verify"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L320 | S | NOT-COVERED | `NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never releas` | - |
+| verify-arrays-20261211 | L322 | S | NOT-COVERED | `stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"` | - |
+| verify-arrays-20261211 | L324 | S | COVERED | `JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" \|\| stop "verify.jobid"` | locked-pw,plant-bash-env,second-reader,verify |
+| verify-arrays-20261211 | L326 | S | COVERED | `scontrol release "$vj" \|\| stop "release $vj"` | locked-pw,plant-bash-env,second-reader,verify |
+
+- copy-20261209: C COVERED=15, C COVERED-NEG=1, S COVERED=28
+- ll5d-pilot-part-20261210: C COVERED=17, C COVERED-NEG=1, C DIAG-ONLY=2, L LIVE=4, S COVERED=16, S DIAG-ONLY=9
+- refree-leg-20261210: C COVERED=14, C COVERED-NEG=1, L LIVE=2, S COVERED=23
+- verify-arrays-20261211: C COVERED=15, S COVERED=47, S COVERED-NEG=1, S NOT-COVERED=3

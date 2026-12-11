@@ -1,0 +1,12 @@
+| package | gate | class | status | gate text | cases that ran it |
+|---|---|---|---|---|---|
+| copy-20261209 | L41 | C | COVERED-NEG | `*) echo "STOP mode must be list, copy or hpss"; exit 2 ;;` | plant-bad-mode |
+| ll5d-pilot-part-20261210 | L47 | C | COVERED-NEG | `*) echo "STOP mode must be submit or smoke"; exit 2 ;;` | plant-bad-mode |
+| ll5d-pilot-part-20261210 | L195 | C | DIAG-ONLY | `cp "$W/$HPP/sbatch_part.sh" "$JOB" && chmod 0500 "$JOB" \|\| stop "copy the job script"` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| ll5d-pilot-part-20261210 | L197 | C | DIAG-ONLY | `[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" \| cut -d' ' -f1)" = "$want" ] \|\|` | plant-bash-env,skip-known-red-L172,skip-known-red-L172-submit |
+| refree-leg-20261210 | L49 | C | COVERED-NEG | `*) echo "STOP mode must be submit or smoke"; exit 2 ;;` | plant-bad-mode |
+
+- copy-20261209: C COVERED=15, C COVERED-NEG=1, S COVERED=28
+- ll5d-pilot-part-20261210: C COVERED=17, C COVERED-NEG=1, C DIAG-ONLY=2, L LIVE=4, S COVERED=16, S DIAG-ONLY=9
+- refree-leg-20261210: C COVERED=14, C COVERED-NEG=1, L LIVE=2, S COVERED=23
+- verify-arrays-20261211: C COVERED=15, S COVERED=47, S COVERED-NEG=1, S NOT-COVERED=3
