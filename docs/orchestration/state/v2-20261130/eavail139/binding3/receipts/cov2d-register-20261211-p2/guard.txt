@@ -1,0 +1,15 @@
+local start 2026-12-11T21:02:21Z
+guard host=login31 utc=2026-12-11T21:02:25Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=63030116:enspilotps_main 63030120:enspilotps_repeat
+sacct -X -n -P -u josephrb -S 2026-11-27T13:02:25 -E now -o JobID,JobName,State 2>&1
+sacct -X -n -P -j 63030116,63030120 -o JobID,JobName,State 2>&1
+sacct member: 63030116|enspilotps_main|PENDING
+sacct unended: 63033192|eav139_b3p|PENDING
+sacct from -j: 63030120|enspilotps_repeat|PENDING
+sacct member: 63030120|enspilotps_repeat|PENDING
+sacct matching rows: 102
+sacct exempt rows: 2
+sacct rows from the -j query only: 1
+sacct exempt: 63030116|enspilotps_main|PENDING (rows 1)
+sacct exempt: 63030120|enspilotps_repeat|PENDING (rows 1)
+GUARD REFUSED: a job is queued or running and is not an exempt pair, or a row is unclassifiable or malformed
+ssh rc 3; local end 2026-12-11T21:02:25Z
