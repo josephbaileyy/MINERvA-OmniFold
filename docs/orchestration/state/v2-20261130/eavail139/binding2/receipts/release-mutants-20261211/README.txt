@@ -13,3 +13,8 @@ by name (subset.py.txt, run as: python3 -B subset.py BINDING_DIR TARGET OUT.json
   - RL_SPENT_DROPS_DIAG errored because the rig copied the diag row only through the mutated list.
 - subset4: those 2, both killed.
 Totals: ratio 11/11, make 15/15, fill 24/24 killed.
+- subset5 (at cdf90b55574f203b2fffb79dde1b39b7d66bdbcb, 2026-12-11T08:14:27Z to 2026-12-11T08:47:15Z, ops-director slot, serial, nice 19, BLAS 1):
+  the 17 mutants for reads 1-4's fixes (RL1-RL4): ratio 3/3, make 3/3, fill 11/11 killed. The tree was clean after
+  the run. bc105e83's commit message said "two more are equivalent"; that was withdrawn at 050744cc. No RL mutant
+  is equivalent.
+Totals: the 42 release mutants and 17 read-fix mutants are all killed (ratio 14, make 18, fill 35).

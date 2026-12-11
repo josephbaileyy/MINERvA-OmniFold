@@ -1093,3 +1093,12 @@ records are in `reads/release-read-{1,2,3,4}/`.
     endpoints and got STOP 11.
   - Approved post-v2 hardening, also on tier3's launcher-library list as a C2 preamble item: a preflight that
     refuses a non-empty `LD_PRELOAD`, and the env's `activate.d` scripts hashed into the env sha.
+- **Read 5** (MEDIUM; the director asked for one only if code had changed since read 4, and it had): **GO WITH
+  NITS**, no stopper. It confirmed the `--pilot-out` rule is the only caller-supplied value filled into the shell
+  source. It found two MINORs, left as nits because the regeneration check covers them:
+  - duplicate JSON members (`"pilot": null, "pilot": false`) pass the parsed comparison;
+  - the tracking guard checks path membership, not the working-tree bytes, and the closure opens a file before the
+    guard runs.
+  Both are caught by `fill_connect_b2.py check release`. It regenerates from a CLEAN tree (the working tree is the
+  commit) and compares bytes. The connect then re-verifies every pinned file against the commit (`ls-tree`).
+- **Mutants:** the 17 RL1–RL4 mutants are all killed (`receipts/release-mutants-20261211/subset5-*.json`).
