@@ -140,7 +140,7 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 
 ## Evidence
 
-- `test_refree_leg.py`: the suite. Its result at the package head is recorded in `tests-at-head.txt`.
+- `test_refree_leg.py`: the suite (69 tests). Its result at the package head is recorded in `tests-at-head.txt`.
 - `mutants-refree-leg.txt`: every mutant in `mutants_refree_leg.py` on a clean mirror at the package head.
 - `capgate.json`: the cap gate's record.
 - `read-1/`: the first second read and its dispositions. codex-school stopped at its credit limit with no report.

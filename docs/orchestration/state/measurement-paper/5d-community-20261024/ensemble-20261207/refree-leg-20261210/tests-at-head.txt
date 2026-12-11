@@ -1,7 +1,15 @@
-# test_refree_leg.py on a clean detached mirror at f16f6958047d8e058004103506463bcaec45683d (miniconda python 3.12.2, nice 19, BLAS 1 thread)
-............................................................
+# test_refree_leg.py on a clean detached mirror at cf3c0c75d2f0815e54257fc965e3ca41e3cbf8a7 (miniconda python 3.12.2, nice 19, BLAS 1 thread)
+..................................................resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/w.py
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/argv.json
+resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/inputs
+resolved x: {W} /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/w.py -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/w.py
+resolved x: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/argv.json -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/w/argv.json
+resolved x: root /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/inputs -> /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/refree-run-2mlflprw/inputs
+...................
 ----------------------------------------------------------------------
-Ran 60 tests in 17.120s
+Ran 69 tests in 13.766s
 
 OK
 rc=0
