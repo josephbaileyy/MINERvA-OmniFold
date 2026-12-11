@@ -607,8 +607,8 @@ class Klass(unittest.TestCase):
 
     def test_a_class_passes_and_reads_its_table_once(self):
         rc, text, rec, _ = self.run_main(self.rows())
-        self.assertEqual((0, "second reader: PASS 2 of 2 members (2 re-derived from rows, 0 side-only: 16 cells "
-                          "re-derived, C-UNION(b) attested by writer, not re-derived)\n"), (rc, text))
+        self.assertEqual((0, "second reader: PASS 2 of 2 members (2 re-derived from rows, 0 side-only)\n"), (rc, text))
+        self.assertNotIn("attested", text)   # an (A) class re-derives the projection; the line must not say otherwise
         self.assertEqual(1, len(rec["tables"]))
         self.assertNotEqual(rec["members"]["m-a"]["cells16"]["rows"], rec["members"]["m-b"]["cells16"]["rows"])
         self.assertIn("UNION-ROWS rows vs side", rec["members"]["m-a"]["checks"])
