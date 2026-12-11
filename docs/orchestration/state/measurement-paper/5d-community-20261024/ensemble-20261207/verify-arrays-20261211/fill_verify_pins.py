@@ -51,24 +51,25 @@ def bound_files() -> list[str]:
 TAPE_RE = re.compile(r"""(^|[/"'\s=])[.]tape([/"'\s]|$)""")
 
 
-def tape_hits(login_text: str) -> list[str]:
+def bound_bytes() -> dict[str, bytes]:
+    """ONE read of each bound file: the same bytes are hashed into the BOUND block and scanned (read 3)."""
+    return {f: (REPO / f).read_bytes() for f in bound_files()}
+
+
+def tape_hits(login_text: str, bound: dict[str, bytes]) -> list[str]:
     hits = []
-    texts = [(f, (REPO / f).read_bytes().decode(errors="replace")) for f in bound_files()]
+    texts = [(f, b.decode(errors="replace")) for f, b in bound.items()]
     for name, text in [*texts, (LOGIN.name, login_text)]:
         hits += [f"{name}:{i}: {line.strip()[:120]}" for i, line in enumerate(text.splitlines(), 1)
                  if TAPE_RE.search(line)]
     return hits
 
 
-def sha(p: Path) -> str:
-    return hashlib.sha256(p.read_bytes()).hexdigest()
-
-
-def filled_login(text: str) -> str:
+def filled_login(text: str, bound: dict[str, bytes]) -> str:
     if text.count(BEGIN) != 1 or text.count(END) != 1 or text.index(BEGIN) > text.index(END):
         raise SystemExit("fill_verify_pins: login_verify.sh has no single BOUND heredoc")
     i, j = text.index(BEGIN) + len(BEGIN), text.index(END)
-    rows = "".join(f"{sha(REPO / f)}  {f}\n" for f in bound_files())
+    rows = "".join(f"{hashlib.sha256(b).hexdigest()}  {f}\n" for f, b in bound.items())
     return text[:i] + rows + text[j:]
 
 
@@ -89,12 +90,13 @@ def main(argv: list[str]) -> int:
         print(f"fill_verify_pins: carriage returns in {crlf}: the pins hash raw bytes; convert to LF first")
         return 1
     login_old, conn_old = raw[LOGIN].decode(), raw[CONNECT].decode()
-    login_new = filled_login(login_old)
+    bound = bound_bytes()
+    login_new = filled_login(login_old, bound)
     login_sha = hashlib.sha256(login_new.encode()).hexdigest()
     fetch_sha = hashlib.sha256(raw[FETCH]).hexdigest()
     conn_new = filled_connect(conn_old, login_sha, fetch_sha)
     drift = [p.name for p, old, new in ((LOGIN, login_old, login_new), (CONNECT, conn_old, conn_new)) if old != new]
-    hits = tape_hits(login_new)
+    hits = tape_hits(login_new, bound)
     if hits:
         print("fill_verify_pins: the launcher's blinding scan would refuse (exit 6) on:\n  " + "\n  ".join(hits))
         return 1

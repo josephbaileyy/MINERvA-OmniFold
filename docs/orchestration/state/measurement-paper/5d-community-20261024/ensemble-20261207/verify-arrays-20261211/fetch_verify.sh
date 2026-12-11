@@ -17,15 +17,23 @@ PW=$PS/$2; VDIR=$PW/$3
 echo "host=$(hostname) start=$(date -u +%FT%TZ) VDIR=$VDIR"
 RC=0
 fail() { echo "FETCH-ERROR $*"; RC=3; }
-plain() {   # plain <path under VDIR>: 0 plain, 1 not plain (a policy skip), 2 an I/O error
-  local rel=${1#"$VDIR"/} cur=$VDIR part parts n
+plain() {   # plain <path under VDIR>: 0 plain, 1 not plain (a policy skip), 2 a lookup error, 3 absent
+  # Every component is looked at with stat (no follow), so a lookup error is never mistaken for a skip (read 3).
+  local rel=${1#"$VDIR"/} cur=$VDIR part parts k n
   [ "$rel" != "$1" ] || return 1
   [[ $rel == *$'\n'* ]] && return 1                 # one read below splits at the first newline (verify read 1)
   case "/$rel/" in /deploy/*|*/../*|*/./*|*//*) return 1 ;; esac
   IFS=/ read -r -a parts <<< "$rel"
-  for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done
-  [ -f "$cur" ] || return 1
-  n=$(stat -c %h "$cur") || return 2
+  for part in "${parts[@]}"; do
+    cur=$cur/$part
+    if ! k=$(LC_ALL=C stat -c %F -- "$cur" 2>&1); then
+      [[ $k == *"No such file or directory"* ]] && return 3
+      return 2
+    fi
+    [ "$k" = "symbolic link" ] && return 1
+  done
+  [ "$k" = "regular file" ] || [ "$k" = "regular empty file" ] || return 1
+  n=$(stat -c %h -- "$cur") || return 2
   [ "$n" = 1 ]
 }
 show() {   # each command's status checked before the header is printed
@@ -39,9 +47,9 @@ plain "$VDIR/verify.jobid"; prc=$?
 if [ "$prc" = 0 ]; then
   if id=$(cat "$VDIR/verify.jobid") && [[ $id =~ ^[0-9]+$ ]]; then echo "verify job $id"
   else fail "verify.jobid unreadable or not a job id"; id=; fi
-elif [ "$prc" = 2 ]; then fail "stat verify.jobid"
-elif [ -e "$VDIR/verify.jobid" ] || [ -L "$VDIR/verify.jobid" ]; then echo "verify job: SKIPPED (verify.jobid is not a plain file)"
-else echo "verify job: none recorded"
+elif [ "$prc" = 2 ]; then fail "lookup verify.jobid"
+elif [ "$prc" = 3 ]; then echo "verify job: none recorded"
+else echo "verify job: SKIPPED (verify.jobid is not a plain file)"
 fi
 if [ -n "$id" ]; then
   echo "== sacct $id"
@@ -49,10 +57,11 @@ if [ -n "$id" ]; then
 fi
 for f in "$VDIR"/job-*.out "$VDIR"/login.log "$VDIR"/cancel.txt "$VDIR"/bound.sha256 \
          "$VDIR"/out/guard.json "$VDIR"/out/class-verify.json "$VDIR"/out/class-manifest.tsv "$VDIR"/out/class-repeats.tsv; do
-  [ -e "$f" ] || [ -L "$f" ] || continue
   plain "$f"; prc=$?
-  if [ "$prc" = 0 ]; then show "$f"; elif [ "$prc" = 2 ]; then fail "stat ${f#$VDIR/}"
-  else echo "== SKIPPED ${f#$VDIR/} (not a plain file)"; fi
+  if [ "$prc" = 0 ]; then show "$f"
+  elif [ "$prc" = 2 ]; then fail "lookup $(printf %q "${f#$VDIR/}")"
+  elif [ "$prc" = 1 ]; then printf '== SKIPPED %q (not a plain file)\n' "${f#$VDIR/}"
+  fi                                                # 3: an unmatched glob or an absent optional file
 done
 echo "== MANIFEST (every file under VDIR except deploy/; sha256 and size)"
 ( set -o pipefail; cd "$VDIR" && find . -path ./deploy -prune -o ! -type d -printf '%P\0' | sort -z |
@@ -60,10 +69,10 @@ echo "== MANIFEST (every file under VDIR except deploy/; sha256 and size)"
   while IFS= read -r -d '' rel; do
     plain "$VDIR/$rel"; prc=$?
     if [ "$prc" = 0 ]; then
-      h=$(sha256sum < "$rel") && h=${h%% *} && s=$(stat -c %s "$rel") || { echo "FETCH-ERROR manifest $rel"; e=3; continue; }
+      h=$(sha256sum < "$rel") && h=${h%% *} && s=$(stat -c %s "$rel") || { printf 'FETCH-ERROR manifest %q\n' "$rel"; e=3; continue; }
       printf '%s\t%s\t%q\n' "$h" "$s" "$rel" || e=3
-    elif [ "$prc" = 2 ]; then
-      echo "FETCH-ERROR manifest stat $rel"; e=3
+    elif [ "$prc" = 2 ] || [ "$prc" = 3 ]; then     # find listed it: absent now is an error too
+      printf 'FETCH-ERROR manifest lookup %q\n' "$rel"; e=3
     else
       printf 'SKIPPED\t-\t%q\n' "$rel" || e=3
     fi
