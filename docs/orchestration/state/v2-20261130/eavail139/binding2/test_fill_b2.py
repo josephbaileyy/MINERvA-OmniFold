@@ -1198,6 +1198,49 @@ class TestRelease(Case):
         p.write_text(p.read_text().replace("mem=487802M,", ""))
         self.refuses(r, "release", r.pilot_fetch(), "no mem=")
 
+    def test_the_memory_rows_are_the_diag_jobs_batch_step(self):
+        """read r1 (MAJOR): another job id in both receipts, a missing .batch row (the extern given a MaxRSS), or a
+        two-node allocation all refuse"""
+        job, steps = f"{fill.DIAG_JOB}/sacct-job.txt", DIAG_STEPS
+        cases = {
+            "not the diag job": {job: lambda s: s.replace("62991871", "62991872"),
+                                 steps: lambda s: s.replace("62991871", "62991872")},
+            ".batch row": {steps: lambda s: "\n".join(l if not l.startswith("62991871.extern") else
+                                                      "62991871.extern|1K||1485"
+                                                      for l in s.splitlines() if ".batch" not in l) + "\n"},
+            "exactly one node": {job: lambda s: s.replace("node=1", "node=2")},
+        }
+        for why, edits in cases.items():
+            with self.subTest(why=why):
+                r = self.rrig()
+                for rel, ed in edits.items():
+                    q = r.bdir / rel
+                    q.write_text(ed(q.read_text()))
+                self.refuses(r, "release", r.pilot_fetch(), why)
+
+    def test_a_release_config_outside_the_release_shape_refuses(self):
+        """read r1 (MAJOR): a refilled config cannot widen the accepted exits, declare outputs, move the pins file or
+        the report out of out/, add a step, or point the ratio at another product sha"""
+        def ratio(c):
+            return c["steps"][2]
+
+        def check(c):
+            return c["steps"][1]
+        cases = {
+            "ok_rc": lambda c: ratio(c).update(ok_rc=[0, 3]),
+            "outputs": lambda c: check(c).update(outputs=[c["out"] + "/x"]),
+            "pins_file": lambda c: check(c).update(pins_file="/pscratch/sd/j/josephrb/eav139-b2-diag/p.json"),
+            "receipt": lambda c: ratio(c).update(receipt="/pscratch/sd/j/josephrb/eav139-b2-diag/r.json"),
+            "extra step": lambda c: c["steps"].append(dict(c["steps"][0], name="verify-again")),
+            "npz sha": lambda c: ratio(c)["argv"].__setitem__(ratio(c)["argv"].index("--npz-sha256") + 1, "0" * 64),
+        }
+        for name, ed in cases.items():
+            with self.subTest(case=name):
+                r = self.rrig()
+                q = r.bdir / "config-release-Muon_Energy_MINOS_1.json"
+                c = json.loads(q.read_text()); ed(c); q.write_text(json.dumps(c))
+                self.refuses(r, "release", r.pilot_fetch(), "REFUSED: config-release-Muon_Energy_MINOS_1.json")
+
     def test_a_release_past_the_cap_refuses_and_the_boundary_fills(self):
         top = fill.CAP_S - 1200 - 3862
         for elapsed, ok in ((top, True), (top + 1, False)):
@@ -1240,7 +1283,7 @@ class TestMakeRelease(unittest.TestCase):
         active, _, _ = mk.records(WT)
         for e in mk.RELEASE_ENDPOINTS:
             omni = f"{mk.CFSDIR}/{active[e][0]}"
-            digests, ext, rel, _ = mk.diag_pins(WT, e, omni)
+            digests, ext, rel, _ = mk.diag_pins(WT, e, omni, mk.records(WT)[2])
             block = ana[ana.index(f"{e}: reader"):]
             q = re.search(r"ratio lateral/CV quantiles: q0\.0 ([0-9.]+),.* q1\.0 ([0-9.]+)", block)
             self.assertEqual(ext, ["--expect-extremes", q.group(1), q.group(2)], e)
@@ -1272,7 +1315,7 @@ class TestMakeRelease(unittest.TestCase):
             self.assertEqual(a[a.index("--npz-sha256") + 1], sha)
             self.assertEqual(a[a.index("--cv-sha256") + 1], cvomni_sha)
             self.assertEqual(a.count("--expect-digest"), 4)
-            _, ext, _, _ = mk.diag_pins(WT, e, f"{mk.CFSDIR}/{active[e][0]}")
+            _, ext, _, _ = mk.diag_pins(WT, e, f"{mk.CFSDIR}/{active[e][0]}", mk.records(WT)[2])
             self.assertIn("--expect-extremes", a)
             i = a.index("--expect-extremes")
             self.assertEqual(a[i:i + 3], ext)
@@ -1301,7 +1344,7 @@ class TestMakeRelease(unittest.TestCase):
         e = "Muon_Energy_MINOS_0"
         try:
             with self.assertRaises(SystemExit) as cm:
-                mk.diag_pins(WT, e, f"{mk.CFSDIR}/{active['Muon_Energy_MINOS_1'][0]}")
+                mk.diag_pins(WT, e, f"{mk.CFSDIR}/{active['Muon_Energy_MINOS_1'][0]}", mk.records(WT)[2])
         except Exception as x:                       # a crash is not a refusal
             if isinstance(x, self.failureException):
                 raise
@@ -1317,8 +1360,13 @@ class TestMakeRelease(unittest.TestCase):
             return json.dumps(d)
         repo = self.tampered(lambda t: t, extra={rel: bump})
         with self.assertRaises(SystemExit) as cm:
-            mk.diag_pins(repo, e, f"{mk.CFSDIR}/{active[e][0]}")
+            mk.diag_pins(repo, e, f"{mk.CFSDIR}/{active[e][0]}", mk.records(WT)[2])
         self.assertIn("extremes differ", str(cm.exception.code))
+        for key, val in (("cv", "/elsewhere/cv.root"), ("cv_sha256", "0" * 64)):   # read r1: the CV is checked too
+            repo = self.tampered(lambda t: t, extra={rel: lambda s, k=key, v=val: json.dumps({**json.loads(s), k: v})})
+            with self.assertRaises(SystemExit) as cm:
+                mk.diag_pins(repo, e, f"{mk.CFSDIR}/{active[e][0]}", mk.records(WT)[2])
+            self.assertIn("is not", str(cm.exception.code))
 
     def tampered(self, edit, extra=None):
         """a throwaway git repo holding prod-kept (edited) and the diag reports, tracked"""
@@ -1362,7 +1410,7 @@ class TestMakeRelease(unittest.TestCase):
         subprocess.run(["git", "-C", repo, "rm", "-q", "--cached", rel], check=True)
         active, _, _ = mk.records(WT)
         with self.assertRaises(SystemExit) as cm:
-            mk.diag_pins(repo, "Muon_Energy_MINOS_0", f"{mk.CFSDIR}/{active['Muon_Energy_MINOS_0'][0]}")
+            mk.diag_pins(repo, "Muon_Energy_MINOS_0", f"{mk.CFSDIR}/{active['Muon_Energy_MINOS_0'][0]}", mk.records(WT)[2])
         self.assertIn("not tracked", str(cm.exception.code))
 
 

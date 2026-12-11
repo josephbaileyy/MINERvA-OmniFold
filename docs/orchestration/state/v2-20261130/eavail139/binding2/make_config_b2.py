@@ -340,9 +340,10 @@ def withheld(repo):
     return got
 
 
-def diag_pins(repo, e, omni):
+def diag_pins(repo, e, omni, cv_sha):
     """The diag report's digests (both trees, cv and lateral) and its w_truth ratio extremes (q0.0, q1.0 to 5
-    decimals), which must be the same in both trees."""
+    decimals), which must be the same in both trees. The report must be the diag of this band's lateral AND of the
+    intended CV (CVOMNI at cv_sha; read r1, MINOR)."""
     rel = f"{DIAG_REPORTS}/{e}/out/diag-{e}.json"
     if not tracked(repo, rel):
         sys.exit(f"REFUSED: {rel} is not tracked")
@@ -350,6 +351,8 @@ def diag_pins(repo, e, omni):
         d = json.load(f)
     if list(d.get("laterals", {})) != [omni]:
         sys.exit(f"REFUSED: {rel} is not the diag of {omni}")
+    if (d.get("cv"), d.get("cv_sha256")) != (CVOMNI, cv_sha):
+        sys.exit(f"REFUSED: {rel}'s CV {d.get('cv')!r} at {d.get('cv_sha256')!r} is not {CVOMNI} at {cv_sha}")
     lat = d["laterals"][omni]
     digests, ext = [], set()
     for t in ("mc_signal_reco", "mc_truth_denom"):
@@ -373,7 +376,7 @@ def make_release_cfg(repo, e, root, prot, pl_sha, code, opener, active, cvomni_s
     name, sha = active[e]
     omni = f"{CFSDIR}/{name}"
     v2, v2_sha = kept[e]
-    digests, ext, drel, dsha = diag_pins(repo, e, omni)
+    digests, ext, drel, dsha = diag_pins(repo, e, omni, cvomni_sha)
     report = f"{out}/ratio-{e}.json"
     steps = [
         {"name": f"verify-{e}", "kind": "verify", "src": omni, "sha256": sha},

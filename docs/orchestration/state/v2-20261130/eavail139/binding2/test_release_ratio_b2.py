@@ -156,7 +156,11 @@ class ReleaseRatio(unittest.TestCase):
         self.assertEqual(rep["verdict"], "FAIL")
         self.assertFalse(rep["reproduced"])
         self.assertEqual(rep["trees"], {})                 # nothing counted before the gate
+        self.assertIsNone(rep["npz_w_truth"])             # read r1: the product is neither read nor counted
+        self.assertNotIn(str(self.npz), [r["path"] for r in rep["reads"]])
         self.assertTrue(any(f.startswith("reproduction:") for f in rep["fails"]))
+        rc, rep = self.run_tool(pins=pins, npz_sha="0" * 64, out="gate2.json")   # its pin is never reached either
+        self.assertEqual((rc, rep["npz_w_truth"]), (3, None))
 
     def test_a_row_count_pin_is_part_of_the_gate(self):
         pins = self.pins(self.base, self.lat_cols)
@@ -173,6 +177,8 @@ class ReleaseRatio(unittest.TestCase):
         self.assertEqual(rc, 3)
         self.assertFalse(rep["trees"]["mc_signal_reco"]["aligned"])
         self.assertEqual(rep["trees"]["mc_signal_reco"]["alignment"]["rows_equal_in_all_of_them"], N - 2)
+        for k in ("w_truth", "ratio"):                    # read r1: no count or ratio on misaligned rows
+            self.assertNotIn(k, rep["trees"]["mc_signal_reco"])
 
     def test_a_shape_difference_fails_alignment(self):
         short = {k: v[:-1] for k, v in self.lat_cols.items()}
@@ -262,6 +268,12 @@ class ReleaseRatio(unittest.TestCase):
         p = self.path("now.npz"); np.savez(p, other=np.ones(3))
         rc, rep = self.run_tool(npz=p, out="now.json")
         self.assertEqual((rc, rep), (2, None))
+        for name, arr in (("cplx", np.array([1 + np.nan * 1j, 2 + np.inf * 1j])), ("bool", np.ones(3, bool))):
+            with self.subTest(dtype=name):                # read r1: a non-real array is never cast into weights
+                p = self.path(f"{name}.npz"); np.savez(p, w_truth=arr)
+                rc, rep = self.run_tool(npz=p, out=f"{name}.json")
+                self.assertEqual((rc, rep), (2, None))
+                self.assertIn("is not real numeric", self.stdout["refused"])
 
     # ---------------------------------------------------------------------------------------------- refusals
     def test_refusals_write_no_report(self):

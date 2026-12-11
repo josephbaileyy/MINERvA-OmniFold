@@ -9,15 +9,17 @@ read_tree_tuples and canonical_rows. Then, in this order:
 1. REPRODUCTION GATE (before any count). Each tree's C-EXACT multiset digest and row count, for the CV and for the
    lateral, must equal the pinned values (--expect-digest, all four required: the diag's and production's digests).
 2. ROW ALIGNMENT, per tree. The lateral and the CV have the same shape, and the six columns other than w_truth are
-   positionally equal on every row (the canonical NaN equal to itself). A per-row ratio means something only then.
+   positionally equal on every row (the canonical NaN equal to itself). A per-row ratio means something only then:
+   a misaligned tree's report holds its alignment and no weight count or ratio (read r1).
 3. COUNTS, per tree, for w_truth of the lateral AND of the CV: rows, finite, positive (finite and > 0), zero,
    negative, NaN, +inf, -inf.
 4. THE PER-ROW RATIO, per tree: lateral w_truth / CV w_truth on EVERY row, computed directly (finite positive operands
    can still overflow on division). Counted: finite, inside [0.90, 1.10] (BOUNDS, inclusive), outside, non-finite;
    the minimum and maximum over the finite ratios, and over the rows where the two differ. The latter, rounded to 5
    decimals, must equal --expect-extremes (the diag's committed q0.0 and q1.0).
-5. THE PRODUCT: the v2 npz is read with the same O_NOATIME opener, hashed against --npz-sha256, and its w_truth
-   array counted as in 3.
+5. THE PRODUCT, only once the reproduction gate holds (read r1: nothing is read or counted before it): the v2 npz
+   is read with the same O_NOATIME opener, hashed against --npz-sha256, and its w_truth array, which must have a real
+   numeric dtype (a complex, bool or object array refuses), counted as in 3. When the gate fails, npz_w_truth is null.
 
 PASS when 1 and 2 hold and, in both trees, every w_truth of the lateral and of the CV is finite and positive, every
 ratio is finite and inside BOUNDS, and the extremes reproduce; and when the npz's w_truth is all finite and positive.
@@ -91,7 +93,10 @@ def read_npz_w(path, want_sha) -> np.ndarray:
     with np.load(io.BytesIO(data), allow_pickle=False) as z:
         if "w_truth" not in z.files:
             raise cx.Refused(f"{path}: no w_truth array")
-        w = np.asarray(z["w_truth"], dtype=np.float64).ravel()
+        raw = z["w_truth"]
+        if raw.dtype.kind not in "fiu":               # read r1 (MINOR): a complex/bool/object array is not a weight
+            raise cx.Refused(f"{path}: w_truth dtype {raw.dtype} is not real numeric")
+        w = np.asarray(raw, dtype=np.float64).ravel()
     after = cx.lstat_rec(path)
     bad = [k for k in cx.GUARDED if before[k] != after[k]]
     if bad:
@@ -138,6 +143,8 @@ def tree_report(cv: np.ndarray, lat: np.ndarray) -> dict:
     rep["alignment"] = {"columns_compared": [cx.TUPLE[j] for j in others],
                         "rows_equal_in_all_of_them": int(row_eq.sum())}
     rep["aligned"] = bool(row_eq.all())
+    if not rep["aligned"]:                            # read r1 (BLOCKER): no weight count or ratio on misaligned rows
+        return rep
     wc, wl = cv[:, W], lat[:, W]
     rep["w_truth"] = {"cv": counts(wc), "lateral": counts(wl)}
     with np.errstate(all="ignore"):
@@ -191,7 +198,6 @@ def main(argv=None) -> int:
         lat = read_file(a.lateral)
         print(json.dumps({"read": [a.cv, a.lateral], "seconds": round(time.time() - t0, 1)}), file=sys.stderr,
               flush=True)
-        npz_w = read_npz_w(a.npz, a.npz_sha256)
     except (cx.Refused, OSError, ValueError) as e:
         print(json.dumps({"refused": str(e), "atime_changed": [r["path"] for r in cx.READS if r["atime_changed"]]}))
         return 2
@@ -225,9 +231,16 @@ def main(argv=None) -> int:
             if got_ext != list(a.expect_extremes):
                 fails.append(f"{tree}: the differing rows' ratio extremes {got_ext} are not the diag's "
                              f"{list(a.expect_extremes)}")
-    npz_c = counts(npz_w)
-    if not all_finite_positive(npz_c):
-        fails.append(f"npz: w_truth is not finite and positive on every row: {npz_c}")
+    npz_c = None
+    if not any(f.startswith("reproduction:") for f in fails):   # read r1 (BLOCKER): the npz is read and counted
+        try:                                                     # only after the reproduction gate holds
+            npz_c = counts(read_npz_w(a.npz, a.npz_sha256))
+        except (cx.Refused, OSError, ValueError) as e:
+            print(json.dumps({"refused": str(e),
+                              "atime_changed": [r["path"] for r in cx.READS if r["atime_changed"]]}))
+            return 2
+        if not all_finite_positive(npz_c):
+            fails.append(f"npz: w_truth is not finite and positive on every row: {npz_c}")
     verdict = "PASS" if not fails else "FAIL"
     here = Path(__file__).resolve().parent
     body = {"schema": SCHEMA, "mode": "release-ratio", "verdict": verdict, "fails": fails,
