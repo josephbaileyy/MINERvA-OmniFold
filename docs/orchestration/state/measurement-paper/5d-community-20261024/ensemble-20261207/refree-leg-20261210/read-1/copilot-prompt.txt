@@ -1,0 +1,26 @@
+Read-only review. Do NOT create, edit or delete any file; do not run anything but read-only commands (cat, grep, sed -n).
+All inputs are in this directory (commit in HEAD.txt). Report to stdout only.
+
+Scope: ONE function and its callers, in run_refree.py: check_resolved (with attempt_roots, fenced, fence_roots, and the
+call at the end of preflight's per-attempt loop). run_refree.py.diff shows every change against the accepted pilot-c
+runner it derives from; check_roots_refree.py(.diff) is the static check the login runs on the committed tables
+(refree-members.json). README.md section "Inputs read in place" states the rule.
+
+The rule (the director, verbatim): "every input path, with symlinks RESOLVED (realpath), must lie inside the declared
+roots and outside the protected list. Refuse on any escape, and record the resolved paths in the receipt."
+cov2d (owner of the 36-path protected list): "If your reader follows symlinks, have it refuse any link that resolves
+outside --input-root".
+
+Questions:
+1. Does check_resolved refuse every escape: a symlinked file, a symlinked parent directory, a declared root that is
+   itself a link, `..` components, a prefix collision (/a/out vs /a/out2), a path equal to a root, a fence entry that
+   is a link? Name any that passes.
+2. Which files that a member or table step reads are NOT in the set it checks (`filled` values plus reads_hashed)?
+   Look at the cmd rows in refree-members.json: --npz, --bkg, --reference, --validation, --roster, --input-manifest,
+   --definition data, the table, the producer checkout ({PROD}), the wrapper ({W}).
+3. Is the order right: is every path checked BEFORE it is opened or hashed (the fence rule: never touch a protected
+   path)? Look at where _HASHED is filled versus where fenced() runs.
+4. Does anything in the diff weaken a pilot-c guard?
+
+Format: one block per finding: "[BLOCKING|SHOULD|NIT] run_refree.py:<line> — <defect>", "Scenario: ...", "Fix: ...".
+End with "VERDICT: <n> BLOCKING, <n> SHOULD, <n> NIT".

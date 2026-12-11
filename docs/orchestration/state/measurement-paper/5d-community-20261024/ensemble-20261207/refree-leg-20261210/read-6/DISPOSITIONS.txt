@@ -1,0 +1,72 @@
+Read 6 of the reference-free pilot leg (the answer to read 5), at f9532aa4 (fs4-readout, 2026-12-11)
+
+Reader: codex-school, gpt-6.2-sol, reasoning HIGH (the director's critical-path floor: a read deciding BLOCKERs),
+sandbox read-only, packet from git archive (report.txt; prompt.txt). Verdict: NOT READY. Blocking: D1, D9 and A4,
+each PARTLY CLOSED on a narrower gap.
+Closed: both A7 items' SQ/RD part, D10/A6, the one-way queue exclusion (its stated reason holds), and the 135
+background in the smoke. The reader found no state leak across attempts or passes (RESOLVED and _HASHED clear at
+every invocation). It ran the real login and job arguments through all six smoke and submit combinations and found no
+refusal in them.
+
+The mutant run at f9532aa4 was stopped before it finished, because this answer supersedes that head. Read 6 also
+showed that two of its mutants (TI, TP) were wrong (see A7 below). The mutants at this answer's head are recorded in
+mutants-refree-leg.txt.
+
+Each line: finding, disposition, and what in this commit answers it.
+
+D1 [BLOCKING, PARTLY CLOSED] the link walk covers only the wrapper; implicit reads not in the receipt; the job
+   script's reads under <PW>.
+   - ACCEPTED, FIXED: producer clones. One helper, walk_links(top, what), now walks the deploy, EACH producer clone and
+     each attempt directory (.git aside, links not followed). Every link must resolve inside its tree, and each one is
+     printed with its target. authorize_launch walks every producer clone before load_tables, so a pinned producer
+     code file that is a link out of its clone refuses before it is hashed.
+     Test: Runner.test_a_link_in_a_producer_clone_may_not_leave_it. A link inside the clone is allowed and
+     inventoried. A link out of it is refused with load_tables patched to fail if reached. Mutant TZ.
+   - ACCEPTED, FIXED: the job script's reads under <PW>. sbatch_refree.sh refuses, right after it checks its
+     arguments and before its first read, if <PW>, the deploy, the wrapper, <PW>/bound.sha256, <PW>/repeat.jobid or
+     <PW>/logs is a link (a new SBATCH_PAIRS substitution; the allowlist test still reverts it to pilot-c's file).
+     The login creates <PW>, logs and job by mkdir and clones the deploy, so the real launch has no link there.
+     Test: Shell.test_the_job_script_follows_no_link_under_pw runs the generated script. With no link, it gets past
+     the guard to its git check. With bound.sha256 or repeat.jobid as a link, it stops with "is a link". Mutant UA.
+   - ANSWERED: the implicit reads (the H2 grid, the 135 release roster). These are regular files of the wrapper
+     checkout. Every link in the deploy is now in the receipt with its target, and the receipt says so in a line:
+     "every deploy file resolves to <wrapper target>/<its path>, or through a link listed above". So the receipt
+     fixes each implicit read's resolved name without the runner having to list the wrapper's internal constants.
+     The wrapper binds their bytes at use (pinned_bytes, ensemble_data.py:672, 967). Test assertion in
+     Runner.test_the_launch_directories_are_checked_before_any_read.
+
+D9 [BLOCKING, PARTLY CLOSED] the repeat's main record has no resolved name in the receipt.
+   ACCEPTED, FIXED. resolved_after now carries "resolved": every path the pass resolved, with its target (the main
+   record and both tables among them), not only the count and the changes. C-REPEAT runs after resolved_after is
+   built and records its own directories and files in c-repeat.json (read 5's fix).
+   Test: Runner.test_the_receipt_names_every_resolved_path covers both passes. Mutant UB.
+
+A4 [BLOCKING, PARTLY CLOSED] a link below a valid attempt directory is enumerated by glob before check_inside;
+   isdir runs before the location test.
+   ACCEPTED, FIXED. check_attempt_dir now tests the resolved location and .tape first, then isdir on the resolved
+   target. It then walks the attempt directory: every link below it must resolve inside it. It runs before any
+   glob, so main/a1/product as a link out of a1 refuses before anything in it is listed.
+   Test: Runner.test_the_repeat_globs_no_link_that_leaves_an_attempt_directory. Mutant TY. TR, TS and TT are
+   re-anchored on the reordered condition, and Runner.test_an_attempt_directory_is_a_directory_at_its_place_off_tape
+   still covers each condition alone.
+
+A7 [SHOULD, NEW] TI and TP deleted the comparison read, not the guard.
+   ACCEPTED, FIXED. The reader was right. The anchors removed the line after the guard, so a kill came from a
+   NameError, not from the missing guard. TI and TP now delete exactly the two check_inside lines (the guard and its
+   record) in the products and the bitwise branch, and nothing else.
+   Because the walk now refuses any link that leaves an attempt directory, the two branch tests use a link to a
+   SIBLING file inside the same attempt directory (p.real, p.w.real; names the globs do not match). The walk allows
+   that link, and only check_inside refuses it, so each test kills only its own branch's mutant.
+
+D11 [SHOULD, PARTLY CLOSED] the timing evidence is aggregate; the extra startup table hash has no allowance.
+   ACCEPTED, FIXED. capgate.py now budgets three table hashes on top of pilot-c's measured repeat overhead: one more
+   at the start (pilot-c's repeat hashed one table, run_pilot_c.py:424-426; this one hashes two) and two at the end.
+   Each is taken at the declaration's bound on a table, 1.2154 GB (ENSEMBLE-DECLARATION.md:406), at 20 MB/s:
+   TABLE_HASH_S = 182.3 s (it replaces read 5's 110 s, which assumed 1.1 GB and left out the startup hash). The
+   bounded repeat is now 1525.3 s, which gives margin 1.77 on the submit and 1.18 on the smoke. The central repeat is
+   1127.3 s. The test reads the bound from the declaration's text.
+   The correction to read 5's disposition: the smoke's sacct gives the hash and re-hash terms only in aggregate (job
+   elapsed minus its steps), not one by one. The README now says so.
+
+The rest of read 6's table (the SQ/RD part of A7, D10/A6, the queue exclusion, the 135 background) is CLOSED, with no
+change.

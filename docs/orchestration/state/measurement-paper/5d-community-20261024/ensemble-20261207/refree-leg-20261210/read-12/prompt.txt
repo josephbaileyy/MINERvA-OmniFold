@@ -1,0 +1,63 @@
+You are a second reader (read-only) of a small HPC launch package: "the reference-free pilot leg" of a physics
+ensemble campaign (a neutrino cross-section measurement). Nothing in it has run. This is a CORRECTNESS and
+data-provenance review for a scientific analysis. The checks under review are blinding and bookkeeping rules: each
+job must read only its declared input files, never another analysis's blinded data directories (the "fence"), and
+must record which files it read. There is no adversary; the cluster account is the author's own. Your job: decide
+whether the BLOCKING findings of the last read are closed, and find any real correctness defect the answer
+introduced, before the package is submitted to a GPU cluster.
+Do NOT edit any file. Read only inside this directory.
+
+History: read 11 (read-11/report.txt, codex-school2 high, at e8ce37a6) was NOT READY on one new item: the job
+script's startup git read the account's ~/.gitconfig (whose include can name a file under a fenced directory)
+before the runner; with the static startup test PARTLY CLOSED (a $(cat ...) word could be inserted in the guard's
+for list). The answer is commit ee325c62 (HEAD.txt). read-11/DISPOSITIONS.txt gives the author's answer to each.
+Earlier reads and their dispositions are in read-1/ .. read-10/ (read 9's disposition explains why the job
+script's startup order is kept as a check/use race across the login/job boundary).
+
+This read runs at HIGH because read 11 found a new defect: check whether read 11's items are closed, and look for
+any further read of a file outside the checked launch tree before a check, by the job script or the runner, on the
+real layout (including what git, bash or the environment can read implicitly at startup).
+
+THE RULING THAT SCOPES THIS READ (the director, 2026-12-11): the residual check/use race class is ACCEPTED for this
+single-user scratch launch: a file or link on the user's own scratch swapped between two syscalls of one job, or
+retargeted and restored within one pass. It is accepted on the condition that the package cites where the wrapper's
+sha checks bind the bytes AT USE (README.md, "Residual, accepted"; reads 5-10 confirmed those citations). So do NOT
+report a finding whose only trigger is such a swap. Every other defect is in scope.
+
+Layout (from commit ee325c62):
+- src/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/
+    the package: read-5/ first, then README.md, make_refree_leg.py (it GENERATES run_refree.py, sbatch_refree.sh,
+    check_roots_refree.py, login_refree.sh, fetch_refree.sh, connect_refree.sh and tables/ by asserted
+    substitutions on pilot-c's files; the generated files are committed beside it), capgate.py / capgate.json,
+    test_refree_leg.py (96 tests), mutants_refree_leg.py (107 mutants). The receipts tests-at-head.txt and
+    mutants-refree-leg.txt in this extract are an OLDER head's; at ee325c62 the suite gives 96 tests OK (0 skipped),
+    the new mutants US and UT are both killed, and the full mutant run is in progress.
+- src/.../pilot-c-20261209/ (the accepted, already-run launcher it derives from); src/.../pilot-c-run-20261209/
+  submit-verdict-20261210.txt (the cap gate's basis); src/nd-unfolding/ensemble/ (the real wrapper);
+  src/.../ENSEMBLE-DECLARATION.md (§6 the members, §7.5 this leg).
+- producer-abdc88c5/nd-unfolding/s5p_numerics.py: the members' producer at its pinned commit.
+- diffs/: each generated file against its pilot-c source. delta/e8ce37a6-to-ee325c62.diff: exactly this answer.
+
+The rule (the director): "every input path, with symlinks RESOLVED (realpath), must lie inside the declared roots and
+outside the protected list. Refuse any path that resolves elsewhere, and record the resolved paths in the receipt. Put a test and a
+mutant on it." The launch's real arguments are in login_refree.sh (the preflight call) and sbatch_refree.sh; the real
+paths are under /pscratch/sd/j/josephrb.
+
+Please report:
+1. For each read-11 item (startup git and the account's configuration, the static-test SHOULD): CLOSED, PARTLY
+   CLOSED or OPEN at ee325c62, with file:line. Mark an item CLOSED if what remains is only the accepted race class, or an answer whose
+   stated reason holds (e.g. D1's implicit reads: the receipt's link inventory plus the wrapper target). If a stated
+   reason does not hold, say why, with the concrete input or state.
+2. Any NEW defect in the delta. Look especially for: a refusal the REAL launch would hit (the committed tables, the
+   login's and job script's real arguments: e.g. do the job script's new git-metadata checks refuse the
+   real layout the login creates: a fresh `git clone` and `git worktree add` on Perlmutter (GNU grep, realpath,
+   bash's compgen; does bounded git still read the clone's own config and work there?)),
+   state that leaks between passes or attempts
+   (RESOLVED, _HASHED), a check that runs after the read it guards (other than the accepted class and the two reads
+   the D1 disposition names), a test that cannot fail or skips where the mutant campaign needs it, and a mutant that
+   does not test what it names (anchors must change the generated code that the named guard lives in).
+3. Whether the cap gate's TABLE_HASH_S and MAIN_TABLE_HASH_S terms and the README numbers agree with
+   capgate.py/capgate.json.
+
+End with one line: READY (no BLOCKING finding open or new) or NOT READY, and list the BLOCKING items.
+Label each finding BLOCKING, SHOULD or NIT. Be concrete: file:line and the input or state that triggers it.
