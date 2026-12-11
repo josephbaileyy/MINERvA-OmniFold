@@ -600,10 +600,15 @@ def build(phase, bdir, pilot_out):
         par, env_sha = RERUN_PAR, pp["env_sha"]
         mpins = release_par(bdir)                    # release's memory gate: PAR 2 fits, so the rerun's PAR 1 does
         spent, spins = spent_s(bdir, None, RERUN_SPENT_RECEIPTS)
+        rel_row = f"{RELEASE_JOB}/sacct-job.txt"
         try:
-            row = open(os.path.join(bdir, RELEASE_JOB, "sacct-job.txt")).read().split("|")
+            data = open(os.path.join(bdir, rel_row), "rb").read()
         except OSError as x:
             sys.exit(f"REFUSED: the release job's row: {x}")
+        # read rr0-2 (MINOR): the identity is checked on the bytes spent_s priced and pinned, not on a second read
+        if dict(spins).get(rel_row) != hashlib.sha256(data).hexdigest():
+            sys.exit(f"REFUSED: {rel_row} changed between the pricing and the identity check")
+        row = data.decode(errors="replace").split("|")
         if row[:2] != [RELEASE_JOB_ID, "eav139_b2rl"]:
             sys.exit(f"REFUSED: {RELEASE_JOB}/sacct-job.txt is {row[:2]}, not the release job {RELEASE_JOB_ID} eav139_b2rl")
         room = rerun_cap_gate(spent, int(PHASES["rerun"]["LIMIT_S"]))

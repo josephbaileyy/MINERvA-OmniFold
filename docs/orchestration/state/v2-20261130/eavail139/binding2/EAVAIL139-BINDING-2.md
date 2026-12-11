@@ -1132,3 +1132,67 @@ records are in `reads/release-read-{1,2,3,4}/`.
     of the MINOS_0 kept npz before and after. Step 9's pin covers its content; the lstat covers its metadata.
   - Then a MEDIUM read scoped to the diff, PR:head, and cov2d's re-fence at the new M.
 - **Ledger:** `receipts/release-ledger.txt`.
+
+### 10.14 The MINOS_0 rerun package (phase `rerun`, the director's approval of 2026-12-11, §10.13)
+
+- **What runs.** One config, `config-rerun-Muon_Energy_MINOS_0.json`, in a fresh root `eav139-b2-rr0`. Its steps:
+  1. `lstat-before-Muon_Energy_MINOS_0`
+  2. verify
+  3. check (step 9, pinned to prod-kept's 5e091b83…)
+  4. ratio (pinned to the diag's digests and extremes, 0.94131 / 1.04851)
+  5. `lstat-after-Muon_Energy_MINOS_0`
+
+  Steps 2–4 are release's, unchanged: apart from its root and the two lstat steps, the config is exactly the committed
+  `config-release-Muon_Energy_MINOS_0.json`. A test checks this.
+- **The director's addition: an lstat of the kept npz.** `eavail139_lstat.py` (new) lstats
+  `eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_v2.npz`. It never opens the file. Its receipt is in
+  the driver's read-row form, and the driver checks it like any tool receipt.
+  - Each step takes two lstats, and both must be of a regular file with the same identity.
+  - The after step `consumes` the before step, so the driver re-hashes the before receipt and checks that it names the
+    npz. The tool then opens the receipt with O_NOFOLLOW, refuses a baseline of another path, and compares ino, dev,
+    size, mtime_ns, ctime_ns, mode and nlink. It exits 3 on any difference: a STOP.
+  - Neither receipt's directory may hold a link (read rr0-1).
+  - **Residual, for the director (read rr0-2, MAJOR partly closed):** the driver re-hashes the before receipt
+    immediately before the after step, and the tool then reopens it. A same-account process that swaps a same-path
+    receipt into this job's own `out/` in that interval could supply a false baseline. This is the driver's existing
+    `consumes` contract (the patch step's receipts have the same shape). Closing it in-job would change the driver,
+    which every phase pins.
+  - atime is recorded but not compared, since the check and ratio steps open the file.
+  - Both receipts are fetched (`lstat-before-<E>.json`, `lstat-after-<E>.json`).
+  - Step 9's pin covers the file's content; the lstat covers its metadata.
+- **Fill** (`fill_connect_b2.py fill rerun`, connect sha256 609e062e…):
+  - NAME `eav139_b2r0`, PAR 1, ENV_SHA the pilot's, KEEP_BYTES release's 153,600.
+  - LIMIT 00:50:00 (3000 s), sized from release 63009841's measured MINOS_0 verify, 1092.0 s (its driver log):
+    1092 + 6 (check) + 885 (the diag's ratio bound) = 1983 s; × 1.4 = 2776 s; rounded up to 3000 s, a 51% margin.
+  - Cap: pilot 1 + pilot 2 + prod + diag + release (1220) = 6565 node-s spent. The release row is checked to be job
+    63009841's (eav139_b2rl) on the same bytes that were priced and pinned. Reserved: 6565 + 3000 = 9565 ≤ RERUN_CAP_S 9565, the binding cap the director raised for this rerun
+    (from 7848). `rerun_cap_gate` refuses one node-second over. The old cap cannot hold it, and a test checks that.
+  - The CHARGED time can pass the reservation. Slurm ended the release job 20 s past its limit (1220 for 1200), so a
+    rerun that hits its own limit would be charged about 3020 s, for a total near 9585. The gate prices the limit; it
+    cannot price the overrun past it. The overrun is 20 node-s, recorded here for the director.
+  - Memory: release's own gate (PAR 2 ≤ 27 on the diag job's measured MaxRSS), so PAR 1 fits.
+  - The fetch lists the two lstat receipts as well as `ratio-<E>.json` and `pins-check.json`.
+- **Release's outputs are unchanged.** `check release` still fills 9ee288fc…, `check diag` still fills 11914cce…, and
+  the release configs regenerate byte for byte. REGEN covers all five phases. In the source, rerun is added beside
+  release. Three release lines are generalized, not left as they were:
+  - `release_cfg` takes a mode, so its root and closure lines read `job_root(mode)` and `ROOTS[mode]`;
+  - `release_cfg_ok` takes a phase;
+  - the fill's s8 line names rerun.
+  320 of the 322 mutant anchors still match unchanged. The two on the s8 line are re-anchored and re-run (read rr0-1
+  corrected the "byte-identical source" claim).
+- **Tests:**
+  - `test_fill_b2.py` TestRerun (14) and TestMakeRerun (4);
+  - `test_lstat_b2.py` (14), including an open-spy test that fails on any open of the npz, whatever the mount's atime
+    mode;
+  - TestProbeImports, which holds the lstat tool's probe list to its own imports.
+- **Mutants:**
+  - 23 new: fill 8, make 5, lstat 10;
+  - the 2 fill mutants on the one shared line (the s8 line), re-anchored;
+  - run on the hub VM (vm_campaign.sh, the >30-minute rule);
+  - receipts in `receipts/rerun-mutants-20261211/`.
+- **Reads** (`reads/rerun-read-{1,2,...}/`, MEDIUM, scoped to the diff):
+  - read 1 (codex-school): REVISE, 2 MAJOR, fixed;
+  - read 2 (codex-school2; codex-school was out of credits): REVISE, with the partial closures fixed except the
+    residual above.
+- **Before the submit:** a MEDIUM read scoped to this diff, PR:head, cov2d's re-fence at the new M, a window token,
+  and a director GO naming the sha.

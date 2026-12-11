@@ -447,6 +447,8 @@ MUTANTS = [
     ('lstat', 'LS_LINKED_DIR_ACCEPTED', '        if f is not None and os.path.realpath(os.path.dirname(f)) != os.path.dirname(f):', '        if False:', 'test_a_linked_before_receipt_or_receipt_directory_refuses'),
     ('make', 'RRM_NO_CONSUMES', '                  "consumes": [{"step": f"lstat-before-{e}", "field": "path", "out": v2}],\n', '', 'test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out'),
     ('fill', 'RR_RELEASE_JOB_ID_UNCHECKED', '        if row[:2] != [RELEASE_JOB_ID, "eav139_b2rl"]:', '        if False:', 'test_the_release_row_must_be_the_release_job'),
+    # read rr0-2's fix
+    ('fill', 'RR_ROW_NOT_THE_PRICED_BYTES', '        if dict(spins).get(rel_row) != hashlib.sha256(data).hexdigest():', '        if False:', 'test_the_release_row_is_checked_on_the_bytes_that_were_priced'),
 ]
 
 

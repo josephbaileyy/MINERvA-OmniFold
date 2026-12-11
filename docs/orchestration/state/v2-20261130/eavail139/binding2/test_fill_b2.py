@@ -1621,6 +1621,20 @@ class TestRerun(Case):
                 p.write_text(p.read_text().replace(old, new))
                 self.refuses(r, "rerun", r.pilot_fetch(), "not the release job 63009841 eav139_b2rl")
 
+    def test_the_release_row_is_checked_on_the_bytes_that_were_priced(self):
+        """read rr0-2 (MINOR): a row swapped between spent_s's read and the identity check refuses"""
+        import unittest.mock
+        r = self.rrig()
+        p = r.bdir / RELEASE_ROW
+        real = fill.spent_s
+        def swap_after(bdir, jid, receipts=None):
+            got = real(bdir, jid, receipts)
+            if receipts is not None and RELEASE_ROW in receipts:     # after the rerun's own pricing read only
+                p.write_text(p.read_text().replace("|1220|", "|1200|"))
+            return got
+        with unittest.mock.patch.object(fill, "spent_s", swap_after):
+            self.refuses(r, "rerun", r.pilot_fetch(), "changed between the pricing and the identity check")
+
     def test_the_rerun_roster(self):
         r = self.rrig()
         q = r.bdir / "config-rerun-Muon_Energy_MINOS_0.json"

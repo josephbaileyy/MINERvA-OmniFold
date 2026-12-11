@@ -1,0 +1,11 @@
+account: codex-school
+model: gpt-6.2-sol
+effort: medium
+argv: bash -c "cd $SCRATCH/rr0read1/pkt && CODEX_HOME=$HOME/.codex-school /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C $SCRATCH/rr0read1/pkt --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=medium --output-last-message $SCRATCH/rr0read1/last.md \"$(cat $SCRATCH/rr0read1/prompt.txt)\" </dev/null > $SCRATCH/rr0read1/codex.out 2> $SCRATCH/rr0read1/codex.err"
+argv-note: $SCRATCH = the eav139 session scratchpad; prompt.txt there is this directory's prompt.txt
+header (codex.err): model: gpt-6.2-sol / reasoning effort: medium
+scope: MEDIUM, the director's "gap-closure read at MEDIUM, scoped to the diff" (2026-12-11)
+sandbox: read-only, -C the packet (git archive of 0e3293c68fcbc53158a0390880a89f8e4250c4a2's binding-2 files, with RERUN-DIFF-45c86496-to-head.diff and SECTION-10.14-draft.md; SHA256SUMS-packet.txt lists them)
+start: 2026-12-11T11:14:01Z   end: 2026-12-11T11:17:08Z   rc=0
+verdict: VERDICT: REVISE
+disposition: both MAJORs and the code MINORs fixed by the "read rr0-1 fixes" commit; the doc MINORs fixed in the §10.14 text; the ~20 s TIMEOUT overrun past the reserved cap is recorded for the director

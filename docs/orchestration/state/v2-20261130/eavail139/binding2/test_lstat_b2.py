@@ -50,6 +50,26 @@ class TestLstat(unittest.TestCase):
         self.assertEqual(rec["lstat"]["ino"], st.st_ino)
         self.assertEqual(rec["reads"][0]["path"], str(self.npz))
 
+    def test_the_kept_file_is_never_opened(self):
+        """read rr0-2 (MINOR): an open of the npz fails this test on any mount (the atime test alone passes on noatime)"""
+        import builtins, contextlib, io, unittest.mock
+        sys.path.insert(0, str(HERE))
+        import eavail139_lstat as lst
+        seen = []
+        real_open, real_os_open = builtins.open, os.open
+        def spy_open(f, *a, **k):
+            seen.append(os.fspath(f) if not isinstance(f, int) else f)
+            return real_open(f, *a, **k)
+        def spy_os_open(f, *a, **k):
+            seen.append(os.fspath(f))
+            return real_os_open(f, *a, **k)
+        with unittest.mock.patch.object(builtins, "open", spy_open), unittest.mock.patch.object(os, "open", spy_os_open), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(lst.main(["--path", str(self.npz), "--out", str(self.before)]), 0)
+            self.assertEqual(lst.main(["--path", str(self.npz), "--out", str(self.after), "--before", str(self.before)]), 0)
+        self.assertNotIn(str(self.npz), seen)
+        self.assertIn(str(self.before), seen)                # the spy sees the opens the tool does make
+
     def test_the_receipt_passes_the_drivers_receipt_check(self):
         rc, so, _ = run("--path", str(self.npz), "--out", str(self.before))
         self.assertEqual(rc, 0)
@@ -118,7 +138,9 @@ class TestLstat(unittest.TestCase):
 
     def test_a_bad_before_receipt_or_usage_refuses_2(self):
         bad = self.out / "bad.json"
-        for text in ("not json", json.dumps({"no": "lstat"}), json.dumps({"lstat": [1]})):
+        # each case names this path, so the path check (read rr0-1) cannot stand in for the one under test
+        for text in ("not json", json.dumps({"no": "lstat", "path": str(self.npz)}),
+                     json.dumps({"lstat": [1], "path": str(self.npz)})):
             with self.subTest(text=text):
                 bad.write_text(text)
                 tgt = self.out / "a.json"
