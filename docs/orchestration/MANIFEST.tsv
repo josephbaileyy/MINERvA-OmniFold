@@ -40156,6 +40156,9 @@ docs/orchestration/state/v2-20261130/eavail139/binding3/reads/p-popcheck/header.
 docs/orchestration/state/v2-20261130/eavail139/binding3/reads/p-popcheck/prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/reads/p-popcheck/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/reads/p-popcheck/report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/cov2d-register-20261211-p2/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/cov2d-register-20261211-p2/guard.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/cov2d-register-20261211-p2/token.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/cvread-20261206/cert-cvread.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/cvread-20261206/cvread-err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/cvread-20261206/cvread-launch-end-utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
