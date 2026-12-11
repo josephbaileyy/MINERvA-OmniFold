@@ -117,6 +117,11 @@ def _release(self):
     for rel in sorted({*fill.RELEASE_SPENT_RECEIPTS, DIAG_STEPS, f"{fill.DIAG_JOB}/sacct-job.txt"}):
         (self.bdir / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(Path(WT) / B / rel, self.bdir / rel)
+    for rel in (mk.ACTIVE, mk.STEP0, mk.MP2, mk.PROD_KEPT,   # the records the fill rebuilds the steps from (read r2)
+                *(f"{mk.DIAG_REPORTS}/{e}/out/diag-{e}.json" for e in mk.RELEASE_ENDPOINTS)):
+        (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(Path(WT) / rel, self.repo / rel)
+        subprocess.run(["git", "-C", str(self.repo), "add", "--", rel], check=True)
     prot = mk.protected(WT)
     active, _, cvomni_sha = mk.records(WT)
     root = mk.job_root("release")
@@ -1209,6 +1214,9 @@ class TestRelease(Case):
                                                       "62991871.extern|1K||1485"
                                                       for l in s.splitlines() if ".batch" not in l) + "\n"},
             "exactly one node": {job: lambda s: s.replace("node=1", "node=2")},
+            "is zero or missing": {steps: lambda s: "\n".join(  # read r2 (MINOR): a zero .batch MaxRSS
+                "62991871.batch|0K" + l[l.index("|", 15):] if l.startswith("62991871.batch|") else l
+                for l in s.splitlines()) + "\n"},
         }
         for why, edits in cases.items():
             with self.subTest(why=why):
@@ -1233,6 +1241,14 @@ class TestRelease(Case):
             "receipt": lambda c: ratio(c).update(receipt="/pscratch/sd/j/josephrb/eav139-b2-diag/r.json"),
             "extra step": lambda c: c["steps"].append(dict(c["steps"][0], name="verify-again")),
             "npz sha": lambda c: ratio(c)["argv"].__setitem__(ratio(c)["argv"].index("--npz-sha256") + 1, "0" * 64),
+            # read r2 (MAJOR): values the generator derives from the committed records, each changed consistently
+            "digest": lambda c: ratio(c)["argv"].__setitem__(ratio(c)["argv"].index("--expect-digest") + 3, "0" * 64),
+            "extreme": lambda c: ratio(c)["argv"].__setitem__(ratio(c)["argv"].index("--expect-extremes") + 1,
+                                                              "1.00000"),
+            "product sha, both pins": lambda c: (
+                check(c)["pins"].update({k: "0" * 64 for k in check(c)["pins"]}),
+                ratio(c)["argv"].__setitem__(ratio(c)["argv"].index("--npz-sha256") + 1, "0" * 64)),
+            "records": lambda c: c["records"]["diag"].update({k: "0" * 64 for k in c["records"]["diag"]}),
         }
         for name, ed in cases.items():
             with self.subTest(case=name):

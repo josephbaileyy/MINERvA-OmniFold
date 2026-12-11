@@ -263,50 +263,20 @@ def check_configs(bdir, phase, configs, parsed=None):
         if got != want:
             sys.exit(f"REFUSED: config-{phase}-{e}.json has {got}, not {want}")
         if phase == "release":
-            release_steps_ok(c, e, mk)
+            release_steps_ok(c, e, mk, bdir)
 
 
-#: read r1 (MAJOR): each release step's keys, exactly (no ok_rc, outputs, consumes or any other driver option)
-RELEASE_STEP_KEYS = {
-    "verify": {"name", "kind", "src", "sha256"},
-    "check": {"name", "kind", "tool", "tool_cwd", "argv", "pins", "pins_file", "inputs", "probe_imports"},
-    "ratio": {"name", "kind", "tool", "tool_cwd", "python", "python_env_prefix", "probe_imports", "argv", "inputs",
-              "receipt"},
-}
-
-
-def release_steps_ok(c, e, mk):
-    """read r1 (MAJOR): a release config's steps are the generator's shape. A refilled config cannot widen the
-    accepted exits, declare outputs, or point its pins file or report outside the endpoint's out/; the check and the
-    ratio name the same kept v2 at the same sha."""
-    n, out, dep = f"config-release-{e}.json", c.get("out"), c.get("deploy")
-    steps = c.get("steps")
-    if not (isinstance(steps, list) and [s.get("name") if isinstance(s, dict) else None for s in steps]
-            == [f"verify-{e}", f"check-{e}", f"ratio-{e}"]):
-        sys.exit(f"REFUSED: {n}: the steps are not verify, check, ratio for {e}")
-    for s, role in zip(steps, ("verify", "check", "ratio")):
-        if set(s) != RELEASE_STEP_KEYS[role]:
-            sys.exit(f"REFUSED: {n}: step {s['name']} has keys {sorted(set(s) ^ RELEASE_STEP_KEYS[role])} "
-                     f"outside the release shape")
-    v, k, r = steps
-    pins = k["pins"]
-    if not (isinstance(pins, dict) and len(pins) == 1):
-        sys.exit(f"REFUSED: {n}: the check pins one kept v2, not {pins!r}")
-    (v2, sha), = pins.items()
-    ok = (v["kind"] == "verify" and str(v["src"]).startswith(mk.CFSDIR + "/")
-          and k["kind"] == "tool" and k["tool"] == f"{dep}/nd-unfolding/eavail139_patch.py"
-          and k["tool_cwd"] == f"{dep}/nd-unfolding" and k["pins_file"] == f"{out}/pins-check.json"
-          and k["argv"] == ["check", "--target-mev", "139.57", "--pins", k["pins_file"], v2] and k["inputs"] == [v2]
-          and v2 == f"{mk.job_root('prod')}/{e}/out/lat_{e}_v2.npz" and re.fullmatch(r"[0-9a-f]{64}", str(sha))
-          and r["kind"] == "tool" and r["tool"] == f"{dep}/{mk.RATIO_TOOL}" and r["tool_cwd"] == f"{dep}/{mk.BINDING}"
-          and r["receipt"] == f"{out}/ratio-{e}.json" and isinstance(r["argv"], list)
-          and r["argv"].count("--out") == 1 and r["argv"][-2:] == ["--out", r["receipt"]]
-          and r["argv"].count("--npz") == 1 and r["argv"][r["argv"].index("--npz") + 1] == v2
-          and r["argv"].count("--npz-sha256") == 1 and r["argv"][r["argv"].index("--npz-sha256") + 1] == sha
-          and r["inputs"] == [v["src"], mk.CVOMNI, v2])
-    if not ok:
-        sys.exit(f"REFUSED: {n}: the verify/check/ratio steps are not the release shape (tools, out/ paths, the "
-                 f"kept v2 and its sha)")
+def release_steps_ok(c, e, mk, bdir):
+    """read r1 + r2 (MAJOR): a release config's steps and records are exactly what make_config_b2.py writes from the
+    committed records (the active list, the CV records, prod-kept's WITHHELD rows, the diag reports). Every exit
+    code, path, digest, extreme and product sha is therefore the generator's; no hand-picked subset is checked."""
+    repo = subprocess.run(["git", "-C", bdir, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                          check=True).stdout.strip()
+    want = mk.release_cfg_from_records(repo, e)
+    for k in ("steps", "records"):
+        if c.get(k) != want[k]:
+            sys.exit(f"REFUSED: config-release-{e}.json: its {k} are not what make_config_b2.py writes from the "
+                     f"committed records")
 
 
 def regen_compare(bdir, gen_dirs):
@@ -474,8 +444,8 @@ def release_par(bdir):
     if len(batch) != 1 or len(batch[0]) < 2 or not batch[0][1]:   # where the diag tool ran; no other row stands in
         sys.exit(f"REFUSED: {DIAG_JOB}/sacct-steps.txt has no single {jid}.batch row with a MaxRSS")
     rss = [mem_bytes(batch[0][1])]
-    if not mem:
-        sys.exit("REFUSED: the diag job's MEM_node is missing")
+    if not mem or not rss[0]:                         # read r2 (MINOR): a zero measurement refuses, never divides
+        sys.exit(f"REFUSED: the diag job's MEM_node ({mem}) or its .batch MaxRSS ({rss[0]}) is zero or missing")
     cap = math.floor(0.80 * mem / max(rss))
     if cap < RELEASE_PAR:
         sys.exit(f"REFUSED: release PAR {RELEASE_PAR} > floor(0.80 * {mem:.0f} / {max(rss):.0f}) = {cap}")

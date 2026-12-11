@@ -402,6 +402,13 @@ def make_release_cfg(repo, e, root, prot, pl_sha, code, opener, active, cvomni_s
                         "prod_kept": {PROD_KEPT: sha256(os.path.join(repo, PROD_KEPT))}, "diag": {drel: dsha}}}
 
 
+def release_cfg_from_records(repo, e):
+    """A release config's steps and records from the committed records alone (the fill compares both, read r2); the
+    fields that need the protected list, the code closure or the opener are left empty here."""
+    active, _, cvomni_sha = records(repo)
+    return make_release_cfg(repo, e, job_root("release"), [], "", {}, "", active, cvomni_sha, withheld(repo))
+
+
 def main(argv):
     if len(argv) != 4 or argv[0] not in ("pilot", "prod", "diag", "release"):
         sys.exit(__doc__)
