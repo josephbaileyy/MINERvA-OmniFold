@@ -99,7 +99,8 @@ plan's sha256, named in the GO. Steps 1, 2, 3, 5 and 6 are the same as in verify
 
     python3 -I -B verify_guard.py --pw PW --class laterals --vdir PW/verify-<UTC> --mode latredump
 
-PW must be run 3's ``ensemble-latredump-20261210b`` (and no other mode takes it); the class must be laterals. Every
+PW must resolve to run 3's ``/pscratch/sd/j/josephrb/ensemble-latredump-20261210b`` (and no other mode takes a PW of
+that name); the class must be laterals (other modes keep their own class rules). Every
 step is the same as in verify mode, except that step 4 runs ``class_manifest_latredump.main`` (this package) in place
 of ``class_manifest_arrays_a.main``. That hook reads run 3's main, repeat and C-REPEAT records at the sha256 the
 committed run-3 fetch holds, and writes the same two TSVs and prints the same two lines, so the argv check, the
@@ -128,6 +129,7 @@ ENS = HERE.parent
 CLASS_MANIFEST = ENS / "arrays-a-20261210" / "class_manifest_arrays_a.py"
 LAT_MANIFEST = HERE / "class_manifest_latredump.py"
 LAT_PW = "ensemble-latredump-20261210b"              # class_manifest_latredump.PW_NAME (§8 run 3)
+LAT_PW_PATH = f"/pscratch/sd/j/josephrb/{LAT_PW}"    # class_manifest_latredump.PW_PATH: the PW, resolved
 LAT_CLASS = "laterals"                               # class_manifest_latredump.CLASS
 VERIFIER = ENS / "class-verifier-20261209" / "ensemble_class_verify.py"
 SECOND_READER = ENS / "second-reader-20261211" / "second_reader.py"
@@ -686,8 +688,8 @@ def run(a) -> int:
     l5 = a.mode == "ll5d-rerun"
     if l5 != bool(LL5D_PW_RE.fullmatch(pw.name)):
         raise Refused(f"{pw.name}: --mode ll5d-rerun takes an ensemble-ll5d-rerun-<UTC> PW, and only that mode does")
-    if (a.mode == "latredump") != (pw.name == LAT_PW):
-        raise Refused(f"{pw.name}: --mode latredump takes run 3's PW {LAT_PW}, and only that mode does")
+    if (a.mode == "latredump" and str(pw) != LAT_PW_PATH) or (a.mode != "latredump" and pw.name == LAT_PW):
+        raise Refused(f"{pw}: --mode latredump takes run 3's PW {LAT_PW_PATH}, and only that mode does")
     if vdir.parent != pw or not VDIR_RE.fullmatch(vdir.name) or not vdir.is_dir():
         raise Refused(f"{a.vdir} is not a verify-<UTC> directory directly inside {pw}")
     out = vdir / "out"
@@ -850,8 +852,8 @@ def main(argv=None) -> int:
         _say("STOP: --mode second-reader takes exactly --manifest, --expect-manifest-sha256, --table and "
              "--expect-table-sha256; --mode verify takes none of them (nor does --mode latredump)")
         return 2
-    if (a.mode == "latredump") != (a.cls == LAT_CLASS):
-        _say(f"STOP: --mode latredump verifies class {LAT_CLASS}, and only that mode does")
+    if a.mode == "latredump" and a.cls != LAT_CLASS:
+        _say(f"STOP: --mode latredump verifies class {LAT_CLASS} only")
         return 2
     try:
         return run(a)

@@ -776,31 +776,41 @@ verify mode's guard and verifier, and swaps only the class-manifest hook.
 **The login**, changed from verify mode:
 - The class must be `laterals` and the PW exactly `ensemble-latredump-20261210b`.
 - The job ids come from plain, single-link `dump.jobid`, `main.jobid` and `repeat.jobid` (latredump_login.sh writes
-  them). sacct must show exactly one bare row per id (run 3 ran no arrays), named `enslat_dump`, `enslat_main` and
+  them), and must be run 3's own 62963094, 62963095 and 62963096, in that order (read 1, finding 2). sacct must show exactly one bare row per id (run 3 ran no arrays), named `enslat_dump`, `enslat_main` and
   `enslat_repeat`, and each must be `COMPLETED`. The check was replayed on run 3's real rows (from the committed
   fetch) and on planted cases: a TIMEOUT, an extra row, a missing row, a renamed job and swapped ids all refuse.
 - No arrays-a preflight record is read. The hook pins run 3's records instead (below).
-- The job is `ensvrfy_lat`.
+- The job is `ensvrfy_lat`, and SUBMITTED reads `SUBMITTED latredump=<id> …`.
 
-**The hook** (`class_manifest_latredump.py`, bound): it reads only the driver's records and the members' done
-markers. Every record is pinned:
-- `main/main-run.json`, `repeat/repeat-run.json` and `repeat/c-repeat.json` at the sha256 the committed run-3
-  fetch holds (`../lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out`);
-- the table at `deploy/wrapper/.../tables/latredump.json`, at latredump_login.sh's TSPEC sha256.
+**The hook** (`class_manifest_latredump.py`, bound): the PW must resolve to exactly
+`/pscratch/sd/j/josephrb/ensemble-latredump-20261210b`. It reads only the driver's records and the endpoint
+directories' own records, and every file it reads is pinned to the committed run-3 fetch
+(`../lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out`):
+- `main/main-run.json`, `repeat/repeat-run.json` and `repeat/c-repeat.json`;
+- the table at `deploy/wrapper/.../tables/latredump.json`, at latredump_login.sh's TSPEC sha256;
+- each of the 20 endpoint directories' `ensemble_data.done`, `SHA256SUMS` and `run.json` (60 pins, generated from
+  the fetch's blocks, each re-hashed).
+
+Each file is read once: every directory below the PW is lstat'd (no symlink followed), and the leaf is opened
+O_NOFOLLOW | O_NONBLOCK. It must be a regular file with one link, and the bytes hashed are the bytes parsed.
 
 Both run records must be passing passes over that table (as their pscratch path). The C-REPEAT record must pass.
 The table must have exactly 10 unique endpoints, and every record must name exactly those. The main and repeat
 jobs must be two different named jobs. For each endpoint, in table order:
 - both steps rc 0 with (iv) PASS;
 - two different named nodes, matching the C-REPEAT row's nodes and jobs;
-- a C-REPEAT row that passes.
+- a C-REPEAT row that passes;
+- each pass's `run.json` names that pass's job (62963095 or 62963096) and the endpoint's node;
+- each done marker's side file and column are at the digests C-REPEAT compared bitwise.
 
 It writes one manifest row (member = the table's reference file name, at its pinned sha256, attempt
 `main/<endpoint>`) and one witness row (attempt `repeat/<endpoint>`). The files and printed lines are exactly
 class_manifest_arrays_a's, so the guard's argv check, the verifier call, guard.json (plus `"mode": "latredump"` and
 the hook's path) and the exit codes are verify mode's.
 
-**The guard:** only this mode takes that PW, and this mode takes only that PW and class `laterals`.
+**The guard:** this mode takes only the resolved PW `/pscratch/sd/j/josephrb/ensemble-latredump-20261210b` and
+class `laterals`. No other mode takes a PW of that name. Other modes keep their own class rules, so a later laterals
+second read is not blocked here.
 
 **Local evidence** (not a substitute for the real run):
 - The hook ran on a PW built from run 3's committed records, with its 60 real `run.json`, `ensemble_data.done` and
@@ -815,6 +825,37 @@ the hook's path) and the exit codes are verify mode's.
 **Open before a GO:** the verifier's per-member checks have not yet been run on run 3's real products. They run
 only on NERSC, and this mode's job is that run. The guard's write lock also locks run 3's PW, which only reads
 follow (the copy). <!-- absence-ok: the scope of a pending job (this mode's own run), not a claim that a result does not exist -->
+
+### latredump read 1 (codex-school2 gpt-6.2-sol, high, at 6e1a2bcf): NOT GO-READY. Dispositions
+
+The record is in `read-lat1/`. It confirmed the three record pins, the table path and sha256, the launcher pins and
+the connect → login → sbatch → guard argv chain.
+
+1. **BLOCKER, substituted endpoint evidence.** FIXED. Every endpoint directory's done marker, SHA256SUMS and
+   run.json is pinned to the fetch (60 pins). Each run.json must name its pass's job and the endpoint's node. The
+   markers' side and column digests must equal C-REPEAT's bitwise pairs. Replayed on copies of a PW holding run 3's
+   real files: the reader's union-digest edit, a repeat run.json naming the main job, and a done marker copied from
+   another endpoint all refuse (exit 2).
+2. **MAJOR, the login built its expected ids from the files it checks.** FIXED. dump/main/repeat.jobid must hold
+   62963094, 62963095 and 62963096, in that order.
+3. **MAJOR, a PW of the same name elsewhere.** FIXED. The guard and the hook compare the resolved path with
+   `/pscratch/sd/j/josephrb/ensemble-latredump-20261210b`. Replayed: the guard refuses the laptop mock before its
+   lock (the PW root's mode is unchanged).
+4. **MAJOR, unsafe reads.** FIXED. `read_pinned`: no symlinked directory below the PW, the leaf opened O_NOFOLLOW |
+   O_NONBLOCK, a regular single-link file, one read hashed and parsed. Replayed: a FIFO record, a symlinked
+   `deploy/` and a hard-linked done marker each refuse at once (none hangs).
+5. **MAJOR, the reruns layout accepts latredump-shaped attempts.** PRE-EXISTING, not in this delta. The reruns
+   layout has never checked attempt shapes: at e08ea6ad the only shape check was arrays-a's. This change adds a
+   check for latredump and leaves reruns as it was (see the copy README's reruns RESIDUAL, read 4). <!-- absence-ok: a code-history statement (git show e08ea6ad of ensemble_copy_list.py: one shape check, arrays-a), not a result claim -->
+6. **MAJOR, the class gate changed second-reader.** FIXED. Only `--mode latredump` requires class `laterals`.
+   Replayed: `--mode second-reader --class laterals` passes argument validation again.
+7. **MINOR, SUBMITTED said verify.** FIXED. It is now `SUBMITTED latredump=<id> …`.
+8. **MINOR, stale login pin in connect-vs-arrays-a.diff.** FIXED. The diff is regenerated after the last pin fill.
+9. **MINOR, the copy README said "was verified".** FIXED. It now says the verification is pending.
+
+After the fixes, the guard ran end to end from a scratch copy of this tree with only the two PW-path constants
+pointed at the mock: hook rc 0, census unchanged, 0 blocked. The verifier passed the real done markers and
+SHA256SUMS, and stopped only at the product files, which are not in the fetch.
 
 ## Tests
 

@@ -36,10 +36,12 @@
 #   bash -s <M'> latredump laterals ensemble-latredump-20261210b
 # The same steps, with these changes:
 # - the PW is exactly $P/ensemble-latredump-20261210b (run 3; ../lateral-redump-20261209/README.md, "Run 3 passed");
-#   its jobs are enslat_dump/main/repeat from plain dump/main/repeat.jobid, each exactly ONE bare, ended sacct row
+#   its jobs are enslat_dump/main/repeat from plain dump/main/repeat.jobid, which must hold run 3's ids 62963094,
+#   62963095 and 62963096 in that order; each is exactly ONE bare, ended sacct row
 #   (run 3 ran no arrays) and none of them cancelled, failed or timed out (COMPLETED only);
 # - no arrays-a preflight record is read: the guard's hook pins run 3's records at the committed fetch's sha256;
-# - the job is named ensvrfy_lat and runs verify_guard.py --mode latredump --class laterals.
+# - the job is named ensvrfy_lat and runs verify_guard.py --mode latredump --class laterals; SUBMITTED reads
+#   SUBMITTED latredump=<id> ….
 # Not under set -u.
 M=$1; MODE=$2; CLS=$3; PWN=${4:-}; MV=${5:-}; MSHA=${6:-}; TN=${7:-}; TSHA=${8:-}
 J=ensvrfy
@@ -143,6 +145,9 @@ for f in "${JF[@]}"; do                             # plain files only; three di
   id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
   [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
 done
+if [ "$MODE" = latredump ]; then                    # run 3's own jobs, in order (its committed fetch's sacct block)
+  [ "${ids[*]}" = "62963094 62963095 62963096" ] || { echo "STOP dump/main/repeat.jobid hold [${ids[*]}], not run 3's 62963094 62963095 62963096"; exit 2; }
+fi
 if [ "$MODE" = latredump ]; then                    # run 3: three bare jobs, no arrays, no arrays-a preflight
 st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
 echo "PW jobs: [${st//$'\n'/;}]"
@@ -283,9 +288,9 @@ baffd0c4b26e2bcd643e0d8afb27f72b9001f7f21e001f8bbcf5a9f43992e7e0  docs/orchestra
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
 1b8275b6ec000a81334c7443eae451e1a9ff893cb44251999dbb71b9600b9647  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
 5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
-3e1bced4334577451bdca16645d989cf78f5c5f41113716980e3ab801d2fdd71  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py
+a0145dfce598cc8ad51e334675d1eadb2dd33cf3b6958c393451e4d0b883fa4c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py
 eea9188390da6756519ec72ac72b5e112fd6a8d995524b4b505cb3b33718ba8e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
-ce12318e4f3af4d77d61472e3032d8bfddf61f34610677c574f3532f7102ecc9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+99e0f5781fde0c153bc847c958a50dfc076552f1eb75002783866965d9f8a4b0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  nd-unfolding/pv-ladder/readouts/h2_definition.json
@@ -389,5 +394,6 @@ echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
 echo "end=$(date -u +%FT%TZ)"
 if [ "$MODE" = second-reader ]; then publish "SUBMITTED second-reader=$vj PW=$PW VDIR=$VDIR"
 elif [ "$MODE" = ll5d-rerun ]; then publish "SUBMITTED ll5d-rerun=$vj PW=$PW VDIR=$VDIR"
+elif [ "$MODE" = latredump ]; then publish "SUBMITTED latredump=$vj PW=$PW VDIR=$VDIR"
 else publish "SUBMITTED verify=$vj PW=$PW VDIR=$VDIR"; fi
 finish
