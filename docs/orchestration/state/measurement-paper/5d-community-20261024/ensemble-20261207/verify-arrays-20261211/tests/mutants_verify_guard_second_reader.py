@@ -18,9 +18,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mutants_verify_guard as base  # noqa: E402
 
 base.TEST_REL = base.PKG_REL + "/tests/test_verify_guard_second_reader.py"
-# RealReader imports the second reader's own test fixture, which imports these writer modules and the H2 definition
-base.PATHS = base.PATHS + ("nd-unfolding/s1_assemble.py", "nd-unfolding/s5e_trace.py",
-                           "nd-unfolding/s5p_stage1_inspect.py", "nd-unfolding/pv-ladder/readouts/h2_definition.json")
+# RealReader imports the second reader's own test fixture. That imports these writer modules (the transitive set,
+# measured with sys.modules at 87062ce4) and reads the H2 definition.
+base.PATHS = base.PATHS + tuple(f"nd-unfolding/{m}.py" for m in (
+    "omnifold_nn_core", "s1_assemble", "s5c_pseudo", "s5c_unfold", "s5e_trace", "s5n_pseudo", "s5p_stage1_inspect",
+    "xsec_nd")) + ("nd-unfolding/pv-ladder/readouts/h2_definition.json",)
 base.M.clear()
 mut = base.mut
 
