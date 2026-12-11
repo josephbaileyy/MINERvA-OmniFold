@@ -557,7 +557,10 @@ esac''')
         # squeue: the preflight (--me) sees T_QUEUED only; the cancel's look (%Z) sees the queue file plus T_OTHER
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}; echo "squeue-env SQUEUE_STATES=${{SQUEUE_STATES-unset}}" >> {log}
 case "$*" in
-  *%Z*) [ -n "${{T_LOOK_RC:-}}" ] && exit 1; cat {q} 2>/dev/null; [ -n "${{T_OTHER:-}}" ] && echo "$T_OTHER"; exit 0 ;;
+  *%Z*) n=$(( $(cat {self.d}/looks 2>/dev/null || echo 0) + 1 )); echo $n > {self.d}/looks
+        [ -n "${{T_LOOK_RC:-}}" ] && exit 1; [ -n "${{T_LOOK_RC_FROM:-}}" ] && [ $n -ge "$T_LOOK_RC_FROM" ] && exit 1
+        [ -n "${{T_HIDE_FIRST:-}}" ] && [ $n = 1 ] && exit 0
+        cat {q} 2>/dev/null; [ -n "${{T_OTHER:-}}" ] && echo "$T_OTHER"; exit 0 ;;
   *) [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}} ;;
 esac''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV2D:-}}" ] && echo "9|cov2d_x|RUNNING"; exit ${{T_SA_RC:-0}}')
@@ -582,20 +585,28 @@ if [ "$1" = show ]; then
   echo "   RunTime=00:00:00 TimeLimit=${{T_TL:-$T_WANT}} TimeMin=N/A"
   echo "   Partition=cron AllocNode:Sid=login01:1"
   echo "   NumNodes=${{T_REC_NODES:-1}} NumCPUs=1 NumTasks=1 CPUs/Task=1 ReqB:S:C:T=0:0:*:*"
-  echo "   Licenses=scratch:1 Network=(null)"
+  echo "   Licenses=${{T_REC_LIC-scratch:1}} Network=(null)"
+  [ -n "${{T_REC_ADMIN:-}}" ] && echo "   $T_REC_ADMIN"
   echo "   Command=/x/job/sbatch_ensemble_copy.sh"
   echo "   WorkDir=${{T_REC_WD:-$wd}}"
   [ -n "${{T_REC_EXTRA:-}}" ] && echo "   $T_REC_EXTRA"
   exit 0
 fi
-[ "$1" = release ] && exit ${{T_REL_RC:-0}}
+if [ "$1" = release ]; then [ -n "${{T_TEEDIE:-}}" ] && sleep 1; exit ${{T_REL_RC:-0}}; fi
 exit 0''')
         # scancel <ids>: marks them CANCELLED in the queue (T_SC_RC: fails, nothing changes); -M: logged only
-        fake_bin(self.d, "scancel", f'''echo "scancel $*" >> {log}; [ -n "${{T_SC_RC:-}}" ] && exit $T_SC_RC
+        fake_bin(self.d, "scancel", f'''echo "scancel $*" >> {log}; echo "scancel-env SCANCEL_STATE=${{SCANCEL_STATE-unset}}" >> {log}
+[ -n "${{T_SC_RC:-}}" ] && exit $T_SC_RC
 [ "$1" = -M ] && exit 0
 for id; do [ -f {q} ] && awk -F'|' -v OFS='|' -v i="$id" '$1 == i {{$3 = "CANCELLED"}} 1' {q} > {q}.n && mv {q}.n {q}; done
 exit 0''')
-        fake_bin(self.d, "tee", 'if [ -n "${T_TEEFAIL:-}" ]; then cat > /dev/null; exit 3; fi; exec /usr/bin/tee "$@"')
+        # tee: T_TEEFAIL drains, then fails; T_TEEDIE relays until the parsed record, then dies without draining
+        fake_bin(self.d, "tee", '''if [ -n "${T_TEEFAIL:-}" ]; then cat > /dev/null; exit 3; fi
+if [ -n "${T_TEEDIE:-}" ]; then
+  while IFS= read -r l; do printf '%s\\n' "$l"; printf '%s\\n' "$l" >> "$2"; case "$l" in "record parsed:"*) exit 3 ;; esac; done
+  exit 0
+fi
+exec /usr/bin/tee "$@"''')
         fake_bin(self.d, "hostname", "echo login01")
         fake_bin(self.d, "timeout", f'''if [ "$1" = -k ]; then echo "timeout -k $2 $3 $4" >> {log}; shift 3
 else echo "timeout $1 $2" >> {log}; shift; fi; exec "$@"''')   # coreutils' timeout, logged
@@ -707,7 +718,7 @@ class LoginJobGates(LoginWorld):
     and revision read 1's findings B1-B8 (each named in its test)."""
 
     def lines(self, prefix):
-        return [l for l in self.calls().splitlines() if l.startswith(prefix)]
+        return [l for l in self.calls().splitlines() if l.startswith(prefix) and not l.startswith(prefix + "-env")]
 
     def queue(self):
         f = self.d / "queue"
@@ -723,7 +734,7 @@ class LoginJobGates(LoginWorld):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         pw = self.cr / CLASS / "list"
         self.assertIn("record parsed: JobId=555 JobState=PENDING Reason=JobHeldUser JobName=enscopy_list Account=m3246 "
-                      "QOS=xfer TimeLimit=00:30:00 NumNodes=1 WorkDir=%s" % pw, r.stdout)
+                      "QOS=xfer TimeLimit=00:30:00 NumNodes=1 WorkDir=%s Licenses=scratch:1" % pw, r.stdout)
         self.assertIn("Licenses=scratch:1", r.stdout)
         seq = [l.split()[0] + " " + l.split()[1] for l in self.calls().splitlines()
                if l.split()[0] in ("sbatch", "scontrol", "scancel")]
@@ -767,6 +778,11 @@ class LoginJobGates(LoginWorld):
         for v in ("SQUEUE_STATES", "SCANCEL_STATE", "SACCT_FORMAT", "SLURM_TIME_FORMAT"):
             self.assertIn("login env: %s unset (a Slurm client setting)" % v, r.stdout)
         self.assertEqual(set(self.lines("squeue-env")), {"squeue-env SQUEUE_STATES=unset"})
+        self.again()                                     # and the cancel's scancel runs without SCANCEL_STATE (r2)
+        r = self.go(M, CLASS, "list", SCANCEL_STATE="RUNNING", T_REC_QOS="debug")
+        self.assertEqual(self.lines("scancel"), ["scancel 555"])
+        self.assertEqual([l for l in self.calls().splitlines() if l.startswith("scancel-env")],
+                         ["scancel-env SCANCEL_STATE=unset"])
 
     def test_python_variables_are_shown_not_refused(self):
         r = self.go(M, CLASS, "list", PYTHONPATH="/opt/nersc/pymon")
@@ -778,7 +794,10 @@ class LoginJobGates(LoginWorld):
                     {"T_TL": "00:10:00"}, {"T_REC_STATE": "RUNNING"}, {"T_REC_REASON": "Priority"},
                     {"T_REC_NODES": "2"}, {"T_REC_ID": "556"}, {"T_REC_EXTRA": "ArrayJobId=9"},
                     {"T_REC_EXTRA": "ArrayTaskId=1"}, {"T_REC_EXTRA": "JobName=enscopy_list"},
-                    {"T_REC_EXTRA": "Comment=QOS=xfer"}, {"T_REC_EXTRA": "WorkDir=/y"},
+                    {"T_REC_EXTRA": "Priority=1 Comment=QOS=xfer"}, {"T_REC_EXTRA": "WorkDir=/y"},
+                    {"T_REC_EXTRA": "Comment=a", "T_REC_ADMIN": "Comment=b"},             # a free line twice
+                    {"T_REC_LIC": "u2:1,hpss:1"}, {"T_REC_LIC": "(null)"}, {"T_REC_LIC": "scratch:0"},
+                    {"T_REC_EXTRA": "Licenses=scratch:1"},
                     {"T_REC_NAME": "enscopy_list Account=m3246"},
                     {"T_REC_FIRST": "Diagnostic=bad"},                                       # B6: no header first
                     {"T_REC_FIRST": "Diagnostic=bad JobId=555"},                             # B6: JobId elsewhere
@@ -794,6 +813,21 @@ class LoginJobGates(LoginWorld):
                 self.assertIn("cancelled ids=[555] names=[enscopy_list] routed=[]", r.stdout)
                 self.assertNotIn("SUBMITTED", r.stdout)
 
+    def test_nerscs_real_xfer_record_fields_pass(self):
+        # cov2d's raw `scontrol show job -o 63018083` (the copy job, 2026-12-11): Slurm lower-cases the requested
+        # SCRATCH and adds u2 and hpss; the AdminComment JSON prints on a line of its own; a Comment may hold "QOS="
+        admin = ('AdminComment={"jobAccount":"m3246","jobQos":"xfer","licenses":"scratch:1,u2:1,hpss:1",'
+                 '"qos":"xfer","partition":"cron"}')
+        for env in ({"T_REC_LIC": "scratch:1,u2:1,hpss:1", "T_REC_ADMIN": admin},
+                    {"T_REC_LIC": "SCRATCH:1"}, {"T_REC_EXTRA": "Comment=QOS=debug JobName=x Account=y"}):
+            with self.subTest(env=env):
+                self.again()
+                r = self.go(M, CLASS, "list", **env)
+                self.assertEqual(r.returncode, 0, r.stdout)
+                self.assertIn("SUBMITTED list=555", r.stdout)
+                self.assertIn("QOS=xfer TimeLimit=00:30:00", r.stdout)
+                self.assertEqual(self.lines("scancel"), [])
+
     def test_a_failed_show_is_cancelled(self):
         r = self.go(M, CLASS, "list", T_SHOW_RC="1")
         self.assertEqual(r.returncode, 2, r.stdout)
@@ -803,17 +837,18 @@ class LoginJobGates(LoginWorld):
     def test_a_cluster_routed_id_is_cancelled_on_its_cluster(self):                    # B4
         r = self.go(M, CLASS, "list", T_SBOUT="555;perlmutter", T_SBQ="0")
         self.assertEqual(r.returncode, 2, r.stdout)
-        self.assertIn("a cluster-routed job (cancelled on its cluster, never released)", r.stdout)
+        self.assertIn("a cluster-routed job (scancel -M on its cluster: see the cancel line; never released)", r.stdout)
         self.assertIn("routed=[555;perlmutter]", r.stdout)
         self.assertEqual(self.lines("scontrol"), [])
         self.assertEqual(self.lines("scancel"), ["scancel -M perlmutter 555"])
 
     def test_an_id_printed_before_a_failed_sbatch_is_cancelled(self):                  # B3
-        r = self.go(M, CLASS, "list", T_SBRC="124")
+        # the job is not visible on either look (T_SBQ=0), so only the armed id can cancel it
+        r = self.go(M, CLASS, "list", T_SBRC="124", T_SBQ="0")
         self.assertEqual(r.returncode, 2, r.stdout)
         self.assertIn("STOP sbatch rc 124, printed [555]", r.stdout)
         self.assertEqual(self.lines("scancel"), ["scancel 555"])
-        self.assertIn("555|enscopy_list|CANCELLED|", self.queue())
+        self.assertIn("scancelled=[555]", r.stdout)
 
     def test_a_job_queued_without_a_printed_id_is_found_by_this_pws_workdir(self):      # B2, B3
         other = "777|enscopy_list|PENDING|/pscratch/other-class/list"
@@ -843,7 +878,8 @@ class LoginJobGates(LoginWorld):
         self.assertEqual(self.lines("scancel"), ["scancel 555"])
         self.again()
         r = self.go(M, CLASS, "list", T_REC_QOS="debug", T_SC_RC="1")
-        self.assertIn("CANCEL FAILED ids=[555] names=[enscopy_list] routed=[] still queued=[555]", r.stdout)
+        self.assertIn("CANCEL FAILED ids=[555] names=[enscopy_list] routed=[] scancelled=[555] second look=[555] "
+                      "rescancel rc=1", r.stdout)
         self.assertIn("check squeue by hand", r.stdout)
         self.assertIn("CANCEL FAILED", (self.cr / CLASS / "list/logs/cancel.log").read_text())
         self.assertEqual(self.lines("scancel"), ["scancel 555", "scancel 555"])          # and once more on the look
@@ -852,6 +888,42 @@ class LoginJobGates(LoginWorld):
         self.assertIn("CANCEL FAILED ids=[555]", r.stdout)
         self.assertIn("queue after=[(squeue failed)]", r.stdout)
         self.assertEqual(self.lines("scancel"), ["scancel 555"])                        # the armed id regardless
+
+    def test_a_name_row_with_a_bar_in_its_workdir_is_not_this_pws(self):             # read 2, B2
+        pw = self.cr / CLASS / "list"
+        r = self.go(M, CLASS, "list", T_SBOUT="", T_SBRC="124", T_SBQ="0",
+                    T_OTHER="777|enscopy_list|PENDING|%s|archive" % pw)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertEqual(self.lines("scancel"), [])
+
+    def test_an_id_found_then_lost_to_a_failed_look_is_still_reported(self):         # read 2
+        r = self.go(M, CLASS, "list", T_SBOUT="", T_SBRC="124", T_SC_RC="1", T_LOOK_RC_FROM="2")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertEqual(self.lines("scancel"), ["scancel 555"])
+        self.assertIn("CANCEL FAILED ids=[] names=[enscopy_list] routed=[] scancelled=[555]", r.stdout)
+        self.assertIn("scancelled=[555]", (self.cr / CLASS / "list/logs/cancel.log").read_text())
+
+    def test_a_job_seen_only_on_the_second_look_is_cancelled_and_reported(self):     # read 2 NOTE
+        r = self.go(M, CLASS, "list", T_SBOUT="", T_SBRC="124", T_HIDE_FIRST="1")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertEqual(self.lines("scancel"), ["scancel 555"])
+        self.assertIn("555|enscopy_list|CANCELLED|", self.queue())
+        self.assertIn("CANCEL FAILED ids=[] names=[enscopy_list] routed=[] scancelled=[] second look=[555] "
+                      "rescancel rc=0", r.stdout)
+
+    def test_a_tee_that_dies_after_the_record_never_cancels_the_released_job(self):   # read 2
+        r = self.go(M, CLASS, "list", T_TEEDIE="1")
+        self.assertEqual(r.returncode, 4, r.stdout)
+        self.assertEqual(self.lines("scancel"), [])
+        self.assertEqual(self.lines("scontrol release"), ["scontrol release 555"])
+        self.assertIn("RELAYED tee_rc=3", r.stdout)
+        self.assertIn("SUBMITTED list=555", r.stdout)
+
+    def test_a_record_extended_past_a_blank_line_is_refused(self):                   # read 2, B6
+        r = self.go(M, CLASS, "list", T_REC_EXTRA="\n   Comment=x")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP job 555's parsed record is not the requested held xfer job", r.stdout)
+        self.assertEqual(self.lines("scancel"), ["scancel 555"])
 
     def test_every_slurm_call_on_a_refusal_runs_under_timeout(self):
         r = self.go(M, CLASS, "list", T_REC_QOS="debug")

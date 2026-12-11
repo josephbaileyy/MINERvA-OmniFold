@@ -381,7 +381,7 @@ compensating term, and N1, N3, N4 and N5 land in ONE revision before the HPSS GO
   link/unlink) are kept as residuals. The destination is a new 0750 directory this job made, and the per-file
   re-read and the DONE line make a lost directory entry detectable.
 
-Tests: `LoginJobGates` (launch suite) and `NoAtime` (copy suite, 2 tests). Mutants V1–V28 and W1–W16 cover each new
+Tests: `LoginJobGates` (launch suite) and `NoAtime` (copy suite, 2 tests). Mutants V1–V28 and W1–W26 cover each new
 check; G10 is re-anchored to the jobcheck's TimeLimit. The signal traps are ported unchanged from verify-arrays and
 are not exercised by a test here.
 
@@ -416,9 +416,44 @@ are not exercised by a test here.
 - **Untested**: the order of DONE after the SUBMITTED write (needs a connection that fails mid-write).
   <!-- absence-ok: a statement about this package's own test list (LoginJobGates), not a claim about other files -->
 
+### Revision read 2 (codex-school2 HIGH at `ec205676`, the LAST read per E06): NOT READY; findings classified
+
+`reads/rev-read2-*.txt`. Read 2 judged B1, B5, B7 and B8 FIXED and B2, B3, B4 and B6 PARTIAL, and raised two new
+BLOCKERs and a NOTE. Following E06, class (i) items (real behaviour) are fixed here, each with a test and a mutant,
+and get no read 3. Class (ii) items (a same-account adversary, a hypothetical, or impossible on Perlmutter) go to
+KNOWN_ISSUES.
+- (i) **A tee dying after the release**: the following `echo end=` raised SIGPIPE and cancelled a released, checked
+  job. Now nothing is written to the tee after the release. `end=` is written by publish, after fd 3 is restored.
+  Test: a tee that dies after the parsed record (`T_TEEDIE`). Mutant W24.
+- (i) **An id found on the first look was lost when the second look failed**. The report now names every id acted on
+  (`scancelled=[…]`). Test: `T_LOOK_RC_FROM=2`. Mutant W22.
+- (i) NOTE **The second look's finding was reported as "still queued"**, even when its re-cancel succeeded. The
+  report now gives `second look=[…] rescancel rc=N`, still under CANCEL FAILED, which says to check by hand. Test:
+  `T_HIDE_FIRST`. Mutant W23.
+- (i) B6 **A record extended past a blank line**: an interior blank line now refuses (Slurm separates records with
+  one). Test: `T_REC_EXTRA` with a newline. Mutants W25, W26.
+- (ii)+hardened B2 **A WorkDir holding `|` posing as this PW**: needs a same-account job with a crafted directory.
+  Hardened anyway: a name row must have exactly 4 fields. Test and mutant W21.
+- (ii) B3 **TERM during the sbatch assignment, with the job visible only after the second look (5 s)**: the looks
+  find the job by name and PW. A registration later than 5 s after sbatch was signalled is hypothetical. Test
+  strength fixed: the printed-id test now hides the job from both looks, so only arming can cancel it (W4 is killed).
+- (ii) B4 **`scancel -M` timing out on a routed id**: Perlmutter is one cluster, and sbatch prints `id;cluster` only
+  under a federation or `-M`, which this script never passes. The STOP wording no longer claims a cancel; it points
+  at the cancel line.
+- B1 NOTE (test strength): the cancel's scancel is now checked to run without SCANCEL_STATE.
+- B8 NOTE: moving DONE before the receipt write would still pass the tests. That is listed as untested above.
+  <!-- absence-ok: a statement about this package's own test list (LoginJobGates), not a claim about other files -->
+
+From cov2d's raw `scontrol show job -o 63018083` (the real copy job): Slurm lower-cases the requested `SCRATCH`, adds
+`u2:1,hpss:1`, and prints an `AdminComment=` JSON. The parse refused any comment-type field outside a whole line. In
+the multi-line format, Slurm prints `Comment=` and `AdminComment=` each on a line of its own, so a good xfer submit
+would have been cancelled. Now a comment-type field alone on its line is whole-line free text (at most once, never
+parsed). In a token line it still refuses. Licenses must occur once and hold `scratch:N` (case-insensitive).
+Test: `test_nerscs_real_xfer_record_fields_pass`. Mutants W17–W20.
+
 ## Mutants
 
-`mutants_ensemble_copy.py` defines 234 mutants across the nine files; each one removes or weakens one check.
+`mutants_ensemble_copy.py` defines 244 mutants across the nine files; each one removes or weakens one check.
 - It runs on a mirror, with a baseline first.
 - After each mutation, `fill_pins.py` refills the mirror's pins, so the pins test alone cannot kill a mutant.
 - It runs all three suites.

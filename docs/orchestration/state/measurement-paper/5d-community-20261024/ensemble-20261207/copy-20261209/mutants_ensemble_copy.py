@@ -393,7 +393,7 @@ MUTANTS = [
     # revision read 1's findings B1-B8 (copy_login.sh)
     ("W1 B1 the query clients' settings kept", L, 'echo "login env: $v unset (a Slurm client setting)"; unset "$v"', 'echo "login env: $v unset (a Slurm client setting)"'),
     ("W2 B1 SLURM_HINT not gated", L, '|SLURM_CONF_SERVER|SLURM_HINT)', '|SLURM_CONF_SERVER)'),
-    ("W3 B2 the name cancel ignores the working directory", L, '(index(names, " " $2 " ") && $4 == pw)', 'index(names, " " $2 " ")'),
+    ("W3 B2 the name cancel ignores the working directory", L, 'index(names, " " $2 " ") && $4 == pw)', 'index(names, " " $2 " "))'),
     ("W4 B3 an id printed before a failed sbatch not armed", L,
      '[[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")              # armed before sbatch\'s rc is read (B3)\n[[ $id =~ ^[0-9]+\\;[A-Za-z0-9_-]+$ ]] && ROUTED=$id # held on another cluster: cancelled there (B4)\n[ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"\n',
      '[[ $id =~ ^[0-9]+\\;[A-Za-z0-9_-]+$ ]] && ROUTED=$id # held on another cluster: cancelled there (B4)\n[ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"\n[[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")\n'),
@@ -409,6 +409,19 @@ MUTANTS = [
     ("W14 B8 the tee not drained", L, '    [ -s "$PW/logs/tee.rc" ] && { TRC=', '    false && { TRC='),
     ("W15 B8 a dead tee reported as a clean exit", L, '[ "$TRC" = 0 ] && exit 0\n', 'exit 0\n'),
     ("W16 B8 SUBMITTED only through the tee", L, '  exec 1>&3 2>&3\n', ''),
+    # the real NERSC xfer record (cov2d's raw quote of job 63018083, 2026-12-11)
+    ("W17 a comment line of its own refused", L, '    if m and m.group(1) in FREE:\n        seen[m.group(1)] = seen.get(m.group(1), 0) + 1\n        continue\n', ''),
+    ("W18 Licenses not checked", L, 'assert any(re.fullmatch(r"scratch:[1-9][0-9]*", x)', 'assert True or any(re.fullmatch(r"scratch:[1-9][0-9]*", x)'),
+    ("W19 Licenses compared case-sensitively", L, 'vals["Licenses"][0].lower().split(",")', 'vals["Licenses"][0].split(",")'),
+    ("W20 Licenses may repeat", L, 'assert len(vals.get("Licenses", [])) == 1,', 'assert len(vals.get("Licenses", [])) >= 1,'),
+    # revision read 2 (codex-school2 HIGH, the last read)
+    ("W21 r2 a bar in a WorkDir poses as this PW", L, '(NF == 4 && index(names,', '(index(names,'),
+    ("W22 r2 an id found on the first look left out of the report", L, "; ids=${ids//$'\\n'/ }\n", "; ids=\n"),
+    ("W23 r2 the second look's re-cancel rc not reported", L, '$TO 20 scancel $left; r2=$?; }', '$TO 20 scancel $left; }'),
+    ("W24 r2 end= written to the tee after the release", L, '$TO 20 scontrol release "$id" || stop "release $id"\n',
+     '$TO 20 scontrol release "$id" || stop "release $id"\necho "end=$(date -u +%FT%TZ)"\n'),
+    ("W25 r2 a record extended past a blank line", L, 'assert all(text), "a blank line inside', 'assert True, "a blank line inside'),
+    ("W26 r2 the record keeps its blank lines out of sight", L, 'sys.stdin.read().strip().split("\\n")]', 'sys.stdin.read().strip().split("\\n") if l.strip()]'),
 ]
 
 

@@ -37,18 +37,19 @@ NAME_RE='^enscopy_(list|copy|hpss)$'       # this package's job names, and only 
 TO="timeout -k 5"                          # every Slurm client call: TERM at the limit, KILL 5 s later (read r1 B5)
 PAUSE=5                                    # the cancel's second look, for a job the controller registers late (B3)
 mine() {   # mine: this user's queue as 'id|name|state|workdir' rows that are THIS launch's (B2, B3)
-  # an armed id, or an armed name whose working directory is this PW (sbatch --chdir "$PW"): never another launch's
+  # an armed id, or an armed name whose working directory is this PW (sbatch --chdir "$PW"): never another launch's;
+  # a name row must have exactly 4 fields (%Z prints a WorkDir verbatim, so a '|' in it cannot pose as this PW: r2)
   local q
   q=$($TO 20 squeue -u josephrb -h -o '%i|%j|%T|%Z') || return 1
   awk -F'|' -v ids=" ${JOBS[*]} " -v names=" ${NAMES[*]} " -v pw="$PW" \
-    'index(ids, " " $1 " ") || (index(names, " " $2 " ") && $4 == pw)' <<< "$q"
+    'index(ids, " " $1 " ") || (NF == 4 && index(names, " " $2 " ") && $4 == pw)' <<< "$q"
 }
 cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the receipt is delivered
   [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
   CANCELLED=1
   trap '' PIPE TERM INT HUP
   [ "${#JOBS[@]}" -gt 0 ] || [ "${#NAMES[@]}" -gt 0 ] || [ -n "$ROUTED" ] || return 0
-  local rc=0 n rows= ids left= msg pass
+  local rc=0 n rows= ids left= msg pass r2=-
   for n in "${NAMES[@]}"; do [[ $n =~ $NAME_RE ]] || rc=1; done
   if [ -n "$ROUTED" ]; then   # a cluster-routed id: cancelled on its own cluster (B4)
     $TO 20 scancel -M "${ROUTED#*;}" "${ROUTED%%;*}" || rc=1
@@ -64,12 +65,13 @@ cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); not
     if rows=$(mine); then
       left=$(live "$rows")
       # shellcheck disable=SC2086
-      [ -z "$left" ] || { rc=1; $TO 20 scancel $left; }
+      [ -z "$left" ] || { rc=1; $TO 20 scancel $left; r2=$?; }
     else rc=1; rows="(squeue failed)"; fi
   fi
-  rows=${rows//$'\n'/;}; left=${left//$'\n'/ }
-  if [ "$rc" -eq 0 ]; then msg="cancelled ids=[${JOBS[*]}] names=[${NAMES[*]}] routed=[$ROUTED] queue after=[$rows]"
-  else msg="CANCEL FAILED ids=[${JOBS[*]}] names=[${NAMES[*]}] routed=[$ROUTED] still queued=[$left] queue after=[$rows]: check squeue by hand"; fi
+  rows=${rows//$'\n'/;}; left=${left//$'\n'/ }; ids=${ids//$'\n'/ }
+  # the report names every id acted on (armed or found: r2), and what the second look found and its re-cancel's rc
+  if [ "$rc" -eq 0 ]; then msg="cancelled ids=[${JOBS[*]}] names=[${NAMES[*]}] routed=[$ROUTED] scancelled=[$ids] queue after=[$rows]"
+  else msg="CANCEL FAILED ids=[${JOBS[*]}] names=[${NAMES[*]}] routed=[$ROUTED] scancelled=[$ids] second look=[$left] rescancel rc=$r2 queue after=[$rows]: check squeue by hand"; fi
   [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"
   echo "$msg"
 }
@@ -176,8 +178,9 @@ jobcheck() {   # verify-arrays' parsed jobcheck for this job: <job id> <time lim
   local sj
   sj=$($TO 20 scontrol show job "$1") || stop "scontrol show $1"
   printf '%s\n' "$sj" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|Licenses)=[^ ]*" | tr '\n' ' '; echo
-  # ONE record, parsed: whole-line free-text fields never enter the token parse; a comment-type field in a token line
-  # refuses; each checked key occurs exactly once and is compared by exact value, so no free text can supply a field
+  # ONE record, parsed: whole-line free-text fields never enter the token parse (Slurm prints Comment= and
+  # AdminComment= each on a line of its own; NERSC's xfer jobs carry an AdminComment JSON); a comment-type field in a
+  # token line refuses; each checked key occurs exactly once and is compared by exact value, so no free text can supply a field
   "$PYL" -I -B -c 'import re, sys
 jid, tl, name, pw = sys.argv[1:5]
 WHOLE = {"Command", "SubmitLine", "WorkDir", "StdIn", "StdOut", "StdErr"}
@@ -185,7 +188,8 @@ FREE = {"Comment", "AdminComment", "SystemComment", "Extra", "Container", "Conta
 KEY = re.compile(r"([A-Za-z][A-Za-z0-9_:/]*)=(.*)\Z", re.S)
 CHECKED = ("JobId", "JobState", "Reason", "JobName", "Account", "QOS", "TimeLimit", "NumNodes")
 seen, vals, whole = {}, {}, {}
-text = [l.strip() for l in sys.stdin.read().split("\n") if l.strip()]
+text = [l.strip() for l in sys.stdin.read().strip().split("\n")]
+assert all(text), "a blank line inside the record (Slurm separates records with one)"
 assert text and re.match(r"JobId=" + re.escape(jid) + r"(\s|\Z)", text[0]), "the first line is not JobId=" + jid
 assert sum(1 for l in text if l.startswith("JobId=")) == 1, "not exactly one record"
 for line in text:
@@ -193,6 +197,9 @@ for line in text:
     if not s:
         continue
     m = KEY.match(s)
+    if m and m.group(1) in FREE:
+        seen[m.group(1)] = seen.get(m.group(1), 0) + 1
+        continue
     if m and m.group(1) in WHOLE:
         seen[m.group(1)] = seen.get(m.group(1), 0) + 1
         whole[m.group(1)] = m.group(2)
@@ -215,7 +222,10 @@ assert kv["JobName"] == name and kv["Account"] == "m3246", "name or account"
 assert kv["QOS"] == "xfer" and kv["TimeLimit"] == tl and kv["NumNodes"] in ("1", "1-1"), "QOS/TL/nodes"
 assert "ArrayJobId" not in vals and "ArrayTaskId" not in vals, "an array"
 assert whole.get("WorkDir") == pw, "WorkDir %r is not the PW" % whole.get("WorkDir")
-print("record parsed:", " ".join(f"{k}={kv[k]}" for k in CHECKED), "WorkDir=" + pw)' "$1" "$2" "$3" "$PW" <<< "$sj" \
+assert len(vals.get("Licenses", [])) == 1, "Licenses occurs %d times" % len(vals.get("Licenses", []))
+assert any(re.fullmatch(r"scratch:[1-9][0-9]*", x) for x in vals["Licenses"][0].lower().split(",")), \
+    "Licenses %r holds no scratch:N" % vals["Licenses"][0]
+print("record parsed:", " ".join(f"{k}={kv[k]}" for k in CHECKED), "WorkDir=" + pw, "Licenses=" + vals["Licenses"][0])' "$1" "$2" "$3" "$PW" <<< "$sj" \
     || stop "job $1's parsed record is not the requested held xfer job"
 }
 NAMES=("${J}_$MODE")
@@ -226,6 +236,7 @@ publish() {   # verify-arrays' publish: drain the tee, write SUBMITTED straight 
   for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
     [ -s "$PW/logs/tee.rc" ] && { TRC=$(cat "$PW/logs/tee.rc"); break; }; sleep 1
   done
+  echo "end=$(date -u +%FT%TZ)" || stop "the connection is gone (end)"
   echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
   echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
   DONE=1
@@ -237,13 +248,12 @@ id=$out
 [[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")              # armed before sbatch's rc is read (B3)
 [[ $id =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]] && ROUTED=$id # held on another cluster: cancelled there (B4)
 [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
-[ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (cancelled on its cluster, never released)"
+[ -z "$ROUTED" ] || stop "sbatch printed [$id]: a cluster-routed job (scancel -M on its cluster: see the cancel line; never released)"
 [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id (this PW's jobs are cancelled by name)"
 echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
 jobcheck "$id" "$tl" "${J}_$MODE"
 $TO 20 scontrol release "$id" || stop "release $id"
-echo "end=$(date -u +%FT%TZ)"
-publish "SUBMITTED $MODE=$id"
+publish "SUBMITTED $MODE=$id"   # nothing is written to the tee after the release: a dead tee cannot cancel it (r2)
 [ "$TRC" = 0 ] && exit 0
 echo "AFTER SUBMITTED: the job stays queued; the login.log tee ended [${TRC:-none}], so login.log may be short"
 exit 4
