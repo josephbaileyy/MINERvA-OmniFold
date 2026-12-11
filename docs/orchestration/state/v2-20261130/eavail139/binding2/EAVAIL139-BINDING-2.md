@@ -1012,3 +1012,48 @@ TRUTH loop, for the CV and for the laterals? And if it does, does the CV truth d
   - finite, positive and zero counts of `w_truth` in the lateral and the CV, and a direct per-row ratio check in
     [0.90, 1.10], in each tree that carries `w_truth`, for both bands;
   - step 9 `check --target-mev 139.57` on each v2 file.
+  The release package that measures these is §10.12.
+
+### 10.12 The release phase: one read-only job for both WITHHELD bands (the director, 2026-12-11)
+
+The director approved the outline and accepted LIMIT 00:20:00 at PAR 2. This section describes the package; it
+measures the three items §10.11 leaves "still to measure before release".
+
+- **Configs.** `make_config_b2.py release` writes `config-release-Muon_Energy_MINOS_0.json` and `_1.json` (root
+  `eav139-b2-rel`). Every pin comes from a tracked receipt:
+  - the kept v2 path and sha256 from prod-kept's indented `WITHHELD` rows (`withheld()`: exactly the two bands, at
+    prod's `<E>/out/lat_<E>_v2.npz`; a repeated, malformed, extra or missing row refuses);
+  - the four digests and the extremes from the diag report (`diag_pins()`: the report must be the diag of that
+    band's omnifile, and the two trees' extremes must agree).
+- **Steps per band**, all read-only (no step declares an output):
+  1. `verify-<E>`: the CFS lateral at its active sha256.
+  2. `check-<E>`: step 9, `eavail139_patch.py check --target-mev 139.57` on the kept v2, pinned to its prod-kept sha
+     (MINOS_0 `5e091b83…`, MINOS_1 `e4f5269b…`). A sha mismatch refuses, so this step is also the sha256 recheck.
+  3. `ratio-<E>`: `eavail139_release_ratio.py`. In this order:
+     - it reproduces the diag's four digests (both trees, CV and lateral, with row counts) and reports no count
+       before they hold;
+     - it requires row alignment on the six non-weight columns;
+     - it counts `w_truth` (finite, positive, zero, negative, NaN, +inf, −inf) in the lateral and the CV of each tree;
+     - it requires a direct per-row ratio lateral/CV, finite and inside [0.90, 1.10] inclusive, on every row;
+     - it requires the extremes over the differing rows, to 5 decimals, to equal the diag's (MINOS_0 0.94131 /
+       1.04851; MINOS_1 0.98190 / 1.02213);
+     - it requires the npz's `w_truth` to be finite and positive on every row.
+
+     Exit 0 is PASS. Exit 3 is FAIL: STOP, no release. Exit 2 is a refusal, and no report is written.
+- **Fill** (`fill_connect_b2.py fill release`):
+  - NAME `eav139_b2rl`; ENV_SHA is the pilot's.
+  - Memory: PAR 2 ≤ floor(0.80 × MEM_node / RSS_diag) = floor(0.80 × 511,497,469,952 / 14,876,041,216) = 27. Both
+    figures come from the DIAG job's committed sacct rows (62991871, COMPLETED 0:0; the batch step's MaxRSS
+    14527384K, which holds the diag tool reading both omnifiles: the ratio tool's reads). They do not come from the
+    driver's own RSS.
+  - Cap: pilot 1 + pilot 2 + prod + diag = 5,345 node-s spent, + 1,200 = 6,545 ≤ 7,848. That leaves 1,303 node-s.
+  - KEEP_BYTES 153,600 per endpoint: the diag fetch's whole `out.tar`, for both endpoints' kept files.
+  - A read-only `du -sb /pscratch/sd/j/josephrb/eav139-b2-diag` runs after showquota. It is recorded, never a gate.
+  - The fetch lists `ratio-<E>.json` and `pins-check.json`.
+  - `fill_connect_b2.py check release` regenerates every phase's configs and compares them byte for byte (REGEN OK).
+    The pilot, prod and diag connects still fill byte-identically.
+- **Tests and mutants.**
+  - Tests: `test_fill_b2.py` (TestRelease 10, TestMakeRelease 7) and `test_release_ratio_b2.py` (18).
+  - Mutants: 42 release mutants in `mutants_eavail139_b2.py` (fill 18, make 13, ratio 11).
+- **Before any submit:** a first read at HIGH (the ops-director's policy), a cov2d window token, and a director GO
+  naming the package sha.

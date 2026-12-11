@@ -1,0 +1,10 @@
+"""Run a named subset of mutants_eavail139_b2.MUTANTS for one target (the runner's own main, table filtered)."""
+import sys
+sys.path.insert(0, sys.argv[1])
+import mutants_eavail139_b2 as m
+target, out, names = sys.argv[2], sys.argv[3], set(sys.argv[4].split(","))
+m.MUTANTS = [x for x in m.MUTANTS if x[1] in names]
+missing = names - {x[1] for x in m.MUTANTS}
+if missing:
+    sys.exit(f"unknown mutants {sorted(missing)}")
+sys.exit(m.main(["--only", target, out]))
