@@ -1,5 +1,5 @@
-# HEAD 6c7cbd98b7b6d9ca595a73a7bf53d07555eb23be, clean tree (the harness mutates in place and restores; RESTORED line below)
-BASELINE PASS: rc=0, ran 58 of 58
+# HEAD 1ce482a8a1c926adfb1e6a2e943c78ed5f7dc783, clean tree (the harness mutates in place and restores; RESTORED line below); start 2026-12-11T11:07:58Z
+BASELINE PASS: rc=0, ran 67 of 67
 KILLED   FAIL  the carrier lacks the fifth root  [InputRoots.test_carrier_carries_the_five]
 KILLED   FAIL  the derived root check keeps pilot-c's four roots  [InputRoots.test_five_roots_refuse_pilot_cs_four]
 KILLED   FAIL  the login calls pilot-c's four-root check  [DerivedDiffs.test_node_code_is_pilot_cs]
@@ -85,6 +85,21 @@ KILLED   FAIL  submit-p after submit is admitted  [SubmitPAfterSubmit.test_submi
 KILLED   FAIL  a bound row is stale  [DerivedDiffs.test_bound_rows_are_the_files]
 KILLED   FAIL  the fetch tails no err outside the attempt loop  [FetchTails.test_an_err_without_an_attempt_directory_is_tailed_once]
 KILLED   FAIL  the attempt loop's tails are not recorded  [FetchTails.test_an_err_without_an_attempt_directory_is_tailed_once]
-MUTANTS 85/85 killed by their named tests
+KILLED   FAIL  a file where ensemble-union/ or product/ is expected is not reported  [FetchFailClosed.test_a_file_where_a_directory_is_expected]
+KILLED   FAIL  a dangling link where a directory is expected is not reported  [FetchFailClosed.test_a_file_where_a_directory_is_expected]
+KILLED   FAIL  an attempt with neither RUN nor STOP is not reported  [FetchFailClosed.test_an_attempt_with_neither_run_nor_stop]
+KILLED   FAIL  an unmatched pass glob is taken for an attempt  [FetchFailClosed.test_a_missing_pass_is_not_an_attempt]
+KILLED   FAIL  a FILE header prints a control character  [FetchFailClosed.test_a_control_character_in_a_name_is_escaped_never_printed]
+KILLED   ERROR a MANIFEST row prints a control character  [FetchFailClosed.test_a_control_character_in_a_name_is_escaped_never_printed]
+KILLED   FAIL  an attempt's name reaches the reports raw  [FetchFailClosed.test_a_control_character_in_a_name_is_escaped_never_printed]
+KILLED   FAIL  an err's name reaches its TAIL header raw  [FetchFailClosed.test_a_control_character_in_a_name_is_escaped_never_printed]
+KILLED   FAIL  a FILE header takes an empty digest  [FetchFailClosed.test_a_digest_that_cannot_be_measured]
+KILLED   FAIL  a MANIFEST row takes an empty digest  [FetchFailClosed.test_a_digest_that_cannot_be_measured]
+KILLED   FAIL  a FILE header takes an empty size  [FetchFailClosed.test_a_size_that_cannot_be_measured]
+KILLED   FAIL  a MANIFEST record without a size is printed  [FetchFailClosed.test_a_find_record_without_a_size]
+KILLED   FAIL  find's and sort's rcs are not checked  [FetchFailClosed.test_a_failed_find_or_sort]
+KILLED   FAIL  sort's rc is not carried  [FetchFailClosed.test_a_failed_find_or_sort]
+MUTANTS 99/99 killed by their named tests
 RESTORED OK; make_final_c --check: final-members: OK
 rc=0
+# end 2026-12-11T11:15:09Z

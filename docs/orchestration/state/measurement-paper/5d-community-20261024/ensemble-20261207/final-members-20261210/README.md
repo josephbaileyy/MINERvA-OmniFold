@@ -156,13 +156,17 @@ These are pilot-c's, unchanged, in the order its README gives, with these change
 | file | what |
 |---|---|
 | `check.txt` | `make_final_c.py --check`: OK |
-| `tests.txt` | 58 tests, OK (at `6c7cbd98`) |
-| `mutants.txt` | baseline 58 of 58; **85 of 85** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after (at `6c7cbd98`) |
+| `tests.txt` | 67 tests, OK (at `3993450b`) |
+| `mutants.txt` | baseline 67 of 67; **99 of 99** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after (at `1ce482a8`) |
+| `vm-gnu.txt` | the fetch tests on the hub VM with the real GNU tools (`FETCH_TEST_REQUIRE_GNU=1`): `FetchFailClosed` 9 of 9 under bash 5.2.15, findutils 4.9.0, coreutils 9.1 (at `1ce482a8`) |
 | `syntax.txt` | `bash -n` on the three scripts; Python 3.9 parses every `.py` |
 
 These ran at the commit that merged main, on a clean tree (named in each file). The tests call git, so
 they run in the checkout, not in an archive. Four mutants die by ERROR, not FAIL: each is a refusal raised by design
-(`run_pilot_c.load_tables` on a bad roster, or the generator's own refusal under the test's build).
+(`run_pilot_c.load_tables` on a bad roster, or the generator's own refusal under the test's build). One more,
+"a MANIFEST row prints a control character", is labelled ERROR only because the runner labels FAIL on exactly
+`failures=1` and its test fails in four subtests. Re-run in a scratch worktree at `1ce482a8`, it gives
+`FAILED (failures=4)`: assertion failures, with no error.
 
 **Off-package change:** `docs/orchestration/verify_receipt_artifacts.py` pins one more bare-token exemption, the
 same kind final-members.json and pilot-c's smoke table carry. It is the pair (`tables/smoke-final.json` at

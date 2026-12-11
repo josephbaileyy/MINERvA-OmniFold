@@ -1,0 +1,38 @@
+# The fetch tests on the hub VM with the real GNU tools (FETCH_TEST_REQUIRE_GNU=1: a wrapper that finds no GNU tool exits 98, so no emulation ran).
+# Run by: bash ~/director-tools/hub/vm_campaign.sh dry <sha> <label> '<cmd>' (fresh detached worktree at the sha, user agent, venv-parity python3).
+# vm_campaign dry prints only the last 15 lines of the run; run 2 puts FetchFailClosed's summary and the tool versions there.
+
+## run 1: label fetchf-gnu, sha 1ce482a8a1c926adfb1e6a2e943c78ed5f7dc783
+# cmd: bash --version | head -1; find --version | head -1; stat --version | head -1; sha256sum --version | head -1; sort --version | head -1; FETCH_TEST_REQUIRE_GNU=1 python3 -I -B <pkg>/test_final_c.py -v FetchFailClosed FetchTails DerivedDiffs
+test_an_err_without_an_attempt_directory_is_tailed_once (__main__.FetchTails.test_an_err_without_an_attempt_directory_is_tailed_once) ... ok
+test_the_new_tails_parse_in_a_smoke_receipt (__main__.FetchTails.test_the_new_tails_parse_in_a_smoke_receipt)
+The smoke gate's parser (check_smoke_receipt_f.py) accepts a receipt carrying these TAIL sections, as the ... ok
+test_bash_parses (__main__.DerivedDiffs.test_bash_parses) ... ok
+test_bound_rows_are_the_files (__main__.DerivedDiffs.test_bound_rows_are_the_files) ... ok
+test_fetch_and_login_know_every_mode (__main__.DerivedDiffs.test_fetch_and_login_know_every_mode) ... ok
+test_launcher_pins_the_login_and_fetch (__main__.DerivedDiffs.test_launcher_pins_the_login_and_fetch) ... ok
+test_node_code_is_pilot_cs (__main__.DerivedDiffs.test_node_code_is_pilot_cs) ... ok
+test_only_allowlisted_lines_differ (__main__.DerivedDiffs.test_only_allowlisted_lines_differ) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 19.908s
+
+OK
+end=2026-12-11T11:07:44Z secs=20 rc=0
+CMDRC=0
+VM-CAMPAIGN DRY PASS (fetchf-gnu at 1ce482a8a1c9): the campaign runs on the VM
+
+## run 2: label fetchf-gnu2, sha 1ce482a8a1c926adfb1e6a2e943c78ed5f7dc783
+# cmd: FETCH_TEST_REQUIRE_GNU=1 python3 -I -B <pkg>/test_final_c.py -v FetchFailClosed > "$TMPDIR/ffc.txt" 2>&1; r=$?; echo "FetchFailClosed ok lines: $(grep -c '\.\.\. ok$' "$TMPDIR/ffc.txt")"; grep -E '^Ran |^OK|^FAILED|shim:' "$TMPDIR/ffc.txt"; bash --version | head -1; find --version | head -1; stat --version | head -1; sha256sum --version | head -1; sort --version | head -1; exit $r
+start=2026-12-11T11:08:23Z host=omnifold-hub sha=1ce482a8a1c926adfb1e6a2e943c78ed5f7dc783
+FetchFailClosed ok lines: 9
+Ran 9 tests in 21.849s
+OK
+GNU bash, version 5.2.15(1)-release (x86_64-pc-linux-gnu)
+find (GNU findutils) 4.9.0
+stat (GNU coreutils) 9.1
+sha256sum (GNU coreutils) 9.1
+sort (GNU coreutils) 9.1
+end=2026-12-11T11:08:45Z secs=22 rc=0
+CMDRC=0
+VM-CAMPAIGN DRY PASS (fetchf-gnu2 at 1ce482a8a1c9): the campaign runs on the VM
