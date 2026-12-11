@@ -4,8 +4,8 @@ This is the small package that ENSEMBLE-DECLARATION.md §6 names "the reference-
 is the reference-free mode's first run, after the mode was bound on main (`ef599627`). The director assigned it to
 fs4-readout on 2026-12-10, outranking the fix study (Joseph agreed). ens-build reads this package for wrapper parity.
 
-Status: **the submit PASSED in fs4-readout's reading (2026-12-11, at M ea6d4e4c); the director rules on it.** The
-reading is `receipts/submit-verdict-20261211.txt`.
+Status: **the submit PASSED (2026-12-11, at M ea6d4e4c; the director's ruling).** The reading is
+`receipts/submit-verdict-20261211.txt`. The §6 measurement readout is `../refree-readout-20261211/`.
 
 **The first smoke (2026-12-11, GO DIR-GO-REFREE-SMOKE-20261211 at M 44a6adc4) STOPped at the login's preflight,
 before any sbatch: nothing was charged.** cov2d's OUT is `receipts/smoke-20261211T104056Z/` on branch
@@ -30,7 +30,7 @@ committed unread. The reading is `receipts/smoke2-verdict-20261211.txt`, with th
 smoke's sacct. `smoke-pass.txt` names M ea6d4e4c.
 
 **The submit (2026-12-11, GOs DIR-GO-REFREE-SUBMIT-20261211 and DIR-GO-REFREE-SUBMITFETCH-20261211, at M ea6d4e4c)
-PASSED in fs4-readout's reading.** r1-r4 ran in one wave of 4 at regular QOS. Main 63016699 ran 873 s and repeat
+PASSED (the director's ruling).** r1-r4 ran in one wave of 4 at regular QOS. Main 63016699 ran 873 s and repeat
 63016700 ran 833 s, both COMPLETED 0:0 (TL 2700 s), using 0.474 GPU node-h of the 1.5 reserve. All 8 RUN records have
 verdict PASS with every control true. C-REPEAT passed for r1-r4 (bit-identical across nodes), and check_packing.py
 printed PACKING PASS. cov2d's OUTs are `receipts/submit-20261211T133825Z/` (62eeb343) and
