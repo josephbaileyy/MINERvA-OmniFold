@@ -700,6 +700,53 @@ accepted the fixes as scoped and set the closure read at HIGH.
 Mutants: refallow, refexpand, refanyrow, refslash, refdup, loginchecker, refsame, gaterc, gatepublished, gatejob,
 gateroster, checkgates, connectcheck, connectclean, connectatm, connectbound, usedpw and usedpwbypass.
 
+## Read 9 (codex-school2 gpt-6.2-sol HIGH, the closure of read 8): REVISE; the director's scope, and the fixes
+
+The report is `read-codex-school2-9-roots-closure/report.txt`, at `e34c53b1`. An earlier attempt failed at the reader's
+usage limit with an empty report (`…-attempt1-FAILED/`). Read 9 closed read 8's #2 (the `//` root) and #6 (bash 3.2),
+and judged the KEPT preflight predicates reasonable.
+
+**The director's reclassification (2026-12-11).** There are two classes of finding.
+- (a) The NERSC-side change: `check_input_roots_p.py`, its bound login wiring, and its tests and mutants. These keep
+  full BLOCKER weight.
+- (b) The LOCAL `--check` and its replay. These are ADVISORY. They run on the laptop over our own committed code,
+  authorize nothing, and are never cited as evidence in a GO. A fail-open costs at most one window, because the NERSC
+  login's own gates still fail closed. Read 9's B1, B3, M4 and M5 fall in (b), so they are MAJOR, not BLOCKER.
+
+Each finding and its disposition:
+1. **B1 (exit 9 ran Python before the tree was M's): FIXED as ruled.** A smoke requires `HEAD == M` and a clean
+   checkout, so every input of `--check`, including generation inputs outside the bound rows, is M's. A submit skips
+   exit 9, because exit 8 binds it to the smoke's M, where exit 9 ran. The three pins and the bound rows are still
+   checked.
+2. **B2 (L4 trusted remote-tracking refs): FIXED.** A producer must be an ancestor of HEAD (`producer_ancestor`). At
+   the smoke's connect HEAD is M, and the login clones `$URL` whole at M (login: `git clone` and then
+   `checkout --detach "$M"`), so M's ancestors are all in that clone.
+3. **B3 (an argument-level check of the preflight for each mode): DEFERRED** to the follow-up "tier3 L06 kit" (the
+   director's ruling). The login's own preflight still refuses a bad argument at NERSC.
+4. **M4 (replay hardening): minimal fix, and the rest DEFERRED to the "tier3 L06 kit".**
+   - FIXED: every replay runs under `env -i` with a fixed PATH (git's dir, `/usr/bin`, `/bin`, and a sha256sum shim),
+     `LC_ALL=C` and no BASH_ENV or ENV, via `/bin/bash --norc --noprofile`.
+   - FIXED: a replay must end on a random sentinel and print no `STOP` line, including one from a subshell.
+   - FIXED: TF is counted, so an empty TF is not read as one entry, and duplicates are refused.
+   - FIXED: the roots line must start with the `"$PYL"` command, so a commented-out line is no roots line.
+   - DEFERRED: the lexical deny-list and the per-command write constraints.
+5. **M5 (L5 region bounds): FIXED.** The job block runs between two unique full lines, which must be exactly four
+   lines apart. The heredoc is the body after the one `cat > "$PW/bound.sha256" <<'SUMS'` line, up to its `SUMS`.
+   L2's stanza bounds are also unique, ordered and non-empty (`region`).
+6. **M6 (duplicate mutant rows): FIXED.** Nine IDs ran twice, because my rewrite left the old rows in place. The
+   module now asserts that IDs are unique. `refanyrow` now keeps both accepted forms of the central and admits an
+   optional `{REF}` on any other row.
+7. **M7 (the launcher test inferred waiting from a finished child): FIXED.**
+   - A fake interpreter blocks until released. While it runs the launcher has neither exited nor reached ssh; once
+     released with `CHECK PASS`, it proceeds to the end of `--check-only`.
+   - M's three scripts are separate copies served by a fake git.
+   - A submit with a committed `smoke-pass.txt` reaches the end of check-only without the check; without one it
+     refuses with exit 8.
+   - Everything runs under `/bin/bash`.
+
+New mutants: gateancestor, gatesentinel, gateenv, gaterootsline, gatejobbounds, connecthead and connectsubmit.
+gatepublished is retired with `producer_published`.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made

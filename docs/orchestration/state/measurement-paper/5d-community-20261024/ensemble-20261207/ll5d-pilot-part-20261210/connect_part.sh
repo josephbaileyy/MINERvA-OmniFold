@@ -43,7 +43,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_part.sh
 SF=$HERE/fetch_part.sh
-SL_SHA=2bf8dc9a2ad772b5b1d6b1d8f60a3cf74652ccd076e17bf47bac1e55a82b2616
+SL_SHA=8486996f9bea1b217f3e0828bb8dd8fba008fb58b975b64c5394ead356871386
 SF_SHA=bec9dee38c7145c7f068517a974ac66288310a5f14c656e19a83f6d6d9d1dbed
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -102,15 +102,17 @@ case "$batt" in
   *) echo "REFUSED: the power source is unreadable"; exit 3 ;;
 esac
 [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
-if [ "$MODE" != fetch ]; then
-  # register L06 (the director, 2026-12-11): every login gate that depends only on committed files runs HERE, before any
-  # submit or smoke connect (make_pilot_part.py --check: login_gates replays the rendered login), on a checkout proven
-  # to be M's tree for what the login binds and the connect sends (read 8 B1): clean; the login's bound rows, the login,
-  # the fetch and this launcher hashed here and at M against their pins. The re-smoke spent a window on such a gate.
+if [ "$MODE" = smoke ]; then
+  # register L06 (the director, 2026-12-11): every login gate that depends only on committed files runs HERE, before a
+  # smoke connect (make_pilot_part.py --check: login_gates replays the rendered login), on M's own tree (read 9 B1:
+  # HEAD is M and the checkout is clean, so every input of the check is M's); the login, the fetch and this launcher
+  # hashed here and at M against their pins, and the login's bound rows here. The re-smoke spent a window on such a gate.
   g9() { echo "REFUSED: the generator check: $*"; exit 9; }
   GROOT=$(cd "$REPOROOT" && pwd -P) || g9 "no repo root $REPOROOT"
   GREL=${HERE#"$GROOT"/}
   [ "$GREL" != "$HERE" ] || g9 "$HERE is not under $GROOT"
+  head=$("$GIT" -C "$GROOT" rev-parse HEAD) || g9 "git rev-parse failed"
+  [ "$head" = "$M" ] || g9 "the checkout is at $head, not M $M"
   dirty=$("$GIT" -C "$GROOT" status --porcelain --untracked-files=all) || g9 "git status failed"
   [ -z "$dirty" ] || g9 "the checkout is not clean: ${dirty:0:300}"
   for pin in "login_part.sh $SL_SHA" "fetch_part.sh $SF_SHA" "connect_part.sh ${l%% *}"; do
@@ -133,7 +135,7 @@ if [ "$MODE" != fetch ]; then
   gc=$("$PYC" -I -B "$HERE/make_pilot_part.py" --check 2>&1); rc=$?
   last=$(printf '%s\n' "$gc" | /usr/bin/tail -n 1)
   [ "$rc" -eq 0 ] && [ "$last" = "CHECK PASS" ] || g9 "make_pilot_part.py --check rc $rc: ${gc:$(( ${#gc} > 600 ? ${#gc} - 600 : 0 ))}"
-  echo "generator check: $(printf '%s\n' "$gc" | /usr/bin/grep -c '^login gate .*: PASS$') login gates PASS on a clean checkout; $nb bound files, the login, the fetch and this launcher are their pins here and at M"
+  echo "generator check: $(printf '%s\n' "$gc" | /usr/bin/grep -c '^login gate .*: PASS$') login gates PASS on M's clean checkout; $nb bound files, the login, the fetch and this launcher are their pins here and at M"
 fi
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.

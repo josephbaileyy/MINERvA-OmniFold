@@ -1187,17 +1187,21 @@ def fetch_src():
 
 LOCK_LINE = ('[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || '
              '{ echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }\n')
-#: register L06 (the director, 2026-12-11) and read 8 B1: before any submit or smoke connect, THIS checkout is proven to be
-#: M's tree for everything the login binds or the connect sends, and the generator's check (login_gates) passes on it.
-CONNECT_GATE = r"""if [ "$MODE" != fetch ]; then
-  # register L06 (the director, 2026-12-11): every login gate that depends only on committed files runs HERE, before any
-  # submit or smoke connect (make_pilot_part.py --check: login_gates replays the rendered login), on a checkout proven
-  # to be M's tree for what the login binds and the connect sends (read 8 B1): clean; the login's bound rows, the login,
-  # the fetch and this launcher hashed here and at M against their pins. The re-smoke spent a window on such a gate.
+#: register L06 (the director, 2026-12-11), read 8 B1 and read 9 B1: before a SMOKE connect, this checkout is M's tree (HEAD
+#: is M, nothing changed or untracked) and the generator's check (login_gates) passes on it. A submit skips it: exit 8
+#: binds the submit to the smoke's M, where this gate ran (the director's ruling on read 9, 2026-12-11). ADVISORY: the
+#: NERSC login's own gates still fail closed; this spends no window on a refusal that committed files already decide.
+CONNECT_GATE = r"""if [ "$MODE" = smoke ]; then
+  # register L06 (the director, 2026-12-11): every login gate that depends only on committed files runs HERE, before a
+  # smoke connect (make_pilot_part.py --check: login_gates replays the rendered login), on M's own tree (read 9 B1:
+  # HEAD is M and the checkout is clean, so every input of the check is M's); the login, the fetch and this launcher
+  # hashed here and at M against their pins, and the login's bound rows here. The re-smoke spent a window on such a gate.
   g9() { echo "REFUSED: the generator check: $*"; exit 9; }
   GROOT=$(cd "$REPOROOT" && pwd -P) || g9 "no repo root $REPOROOT"
   GREL=${HERE#"$GROOT"/}
   [ "$GREL" != "$HERE" ] || g9 "$HERE is not under $GROOT"
+  head=$("$GIT" -C "$GROOT" rev-parse HEAD) || g9 "git rev-parse failed"
+  [ "$head" = "$M" ] || g9 "the checkout is at $head, not M $M"
   dirty=$("$GIT" -C "$GROOT" status --porcelain --untracked-files=all) || g9 "git status failed"
   [ -z "$dirty" ] || g9 "the checkout is not clean: ${dirty:0:300}"
   for pin in "login_part.sh $SL_SHA" "fetch_part.sh $SF_SHA" "connect_part.sh ${l%% *}"; do
@@ -1220,7 +1224,7 @@ CONNECT_GATE = r"""if [ "$MODE" != fetch ]; then
   gc=$("$PYC" -I -B "$HERE/make_pilot_part.py" --check 2>&1); rc=$?
   last=$(printf '%s\n' "$gc" | /usr/bin/tail -n 1)
   [ "$rc" -eq 0 ] && [ "$last" = "CHECK PASS" ] || g9 "make_pilot_part.py --check rc $rc: ${gc:$(( ${#gc} > 600 ? ${#gc} - 600 : 0 ))}"
-  echo "generator check: $(printf '%s\n' "$gc" | /usr/bin/grep -c '^login gate .*: PASS$') login gates PASS on a clean checkout; $nb bound files, the login, the fetch and this launcher are their pins here and at M"
+  echo "generator check: $(printf '%s\n' "$gc" | /usr/bin/grep -c '^login gate .*: PASS$') login gates PASS on M's clean checkout; $nb bound files, the login, the fetch and this launcher are their pins here and at M"
 fi
 """
 
@@ -1255,17 +1259,20 @@ def connect_src(login_sha, fetch_sha):
     return src
 
 
-def producer_published(repo, commit):
-    """L4: the producer commit is a commit here AND on a remote-tracking ref, so the login's fresh clone of the published
-    repository has it (read 8 M4: a laptop-only commit passes `cat-file -t` and fails the node's `worktree add`)."""
+def producer_ancestor(repo, commit):
+    """L4: the producer commit is an ancestor of this checkout's HEAD (read 9 B2). At the smoke's connect HEAD is M (exit
+    9), and the login clones $URL whole and checks out M, so every ancestor of M is in the clone the node's `worktree
+    add` reads. A remote-tracking ref proves nothing about that clone (stale, or another repository)."""
     import subprocess
     ty = subprocess.run(["git", "-C", str(repo), "cat-file", "-t", commit], capture_output=True, text=True, timeout=60)
     if ty.returncode != 0 or ty.stdout.strip() != "commit":
         return f"{commit} is not a commit in this checkout"
-    refs = subprocess.run(["git", "-C", str(repo), "for-each-ref", "--contains", commit, "--format=%(refname)",
-                           "refs/remotes/origin"], capture_output=True, text=True, timeout=120)
-    if refs.returncode != 0 or not refs.stdout.strip():
-        return f"{commit} is on no remote-tracking ref (unpublished: the login's clone would not have it)"
+    anc = subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", commit, "HEAD"], capture_output=True,
+                         text=True, timeout=120)
+    if anc.returncode == 1:
+        return f"{commit} is not an ancestor of HEAD (M's clone would not have it)"
+    if anc.returncode != 0:
+        return f"{commit}: git merge-base failed rc {anc.returncode}: {anc.stderr.strip()[-200:]}"
     return None
 
 
@@ -1285,7 +1292,7 @@ def login_gates(out):
         one digest per table, TF/RT, the --input-root line, the producer listing.
     L3  the --input-root line again with each mode's real PW (from L1) and L2's TF; --ref-root, the preflight's
         --refs and pilot_refs.py's --dest are one directory.
-    L4  each listed producer commit is published (producer_published).
+    L4  each listed producer commit is an ancestor of HEAD (producer_ancestor).
     L5  the job script's lines (JOB= through "the job script copy is not the bound one"), replayed against the login's
         bound.sha256 heredoc: one bound digest, and it is the committed sbatch_part.sh.
     L6  ROSTER (from L1) is the tables' attempts, each once (the preflight's exact-roster check, on committed files).
@@ -1306,6 +1313,26 @@ def login_gates(out):
         if r.returncode != 0:
             refuse(f"{what}: rc {r.returncode}: {(r.stdout + r.stderr)[-600:]}")
         return r.stdout
+
+    sentinel = f"REPLAY-END {os.urandom(8).hex()}"
+
+    def replay(script, args, what, env):
+        """bash runs `script` (a slice of the rendered login) under `env` alone; it must reach the sentinel, exit 0, and
+        print no STOP line, in a subshell or not (read 9 M4)"""
+        got = run(["/bin/bash", "--norc", "--noprofile", "-c", script + f'\necho "{sentinel}"\n', "login", *args],
+                  what, env=env)
+        lines_ = got.splitlines()
+        stops = [l for l in lines_ if l.startswith("STOP")]
+        if stops or not lines_ or lines_[-1] != sentinel or lines_.count(sentinel) != 1:
+            refuse(f"{what}: STOP {stops[:3]} or no single sentinel at the end: {got[-400:]}")
+        return got
+
+    def region(first, last):
+        """the full lines strictly after `first` through strictly before `last`: both unique, in order, non-empty"""
+        a, b = at(first), at(last)
+        if b <= a + 1:
+            refuse(f"the region after {first!r} and before {last!r} is empty or out of order ({a}, {b})")
+        return "\n".join(lines[a + 1:b])
 
     def at(line):
         """the index of the login's one full line `line`"""
@@ -1328,7 +1355,9 @@ def login_gates(out):
     show = ("\nprintf '%s\\n' \"PW=$PW\" \"P=$P\" \"COMMIT=$COMMIT\" \"PRODUCER=$PRODUCER\" \"ROSTER=$ROSTER\" "
             "\"HPP=$HPP\" \"HL=$HL\" \"HC=$HC\"\n")
     m = run(["git", "-C", str(REPO), "rev-parse", "HEAD"], "L1 HEAD").strip()
-    modes = {mode: values(run(["bash", "-c", head + show, "login", m, mode], f"L1 the constants block ({mode})"))
+    gitdir = os.path.dirname(shutil.which("git") or "/usr/bin/git")
+    base = {"PATH": f"{gitdir}:/usr/bin:/bin", "LC_ALL": "C", "HOME": "/nonexistent"}   # env -i: no BASH_ENV, no ENV
+    modes = {mode: values(replay(head + show, [m, mode], f"L1 the constants block ({mode})", base).rsplit("\n", 2)[0])
              for mode in ("smoke", "submit")}
     for mode, v in modes.items():
         if not (re.fullmatch(r"/\S+", v.get("PW", "")) and v.get("HPP") == REL):
@@ -1337,33 +1366,35 @@ def login_gates(out):
         refuse("L1 the constants block: the modes differ outside PW")
     c = modes["smoke"]
     out_lines = ["login gate L1 the constants block replayed (smoke, submit): PASS"]
-    stanza = "\n".join(lines[at('(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"') + 1:
-                             at("for c in $PRODUCERS; do")])
+    stanza = region('(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"', "for c in $PRODUCERS; do")
     if re.search(r"^\s*(git|sbatch|scancel|scontrol|rm|mv|hsi|htar)\b", stanza, flags=re.M):
         refuse("L2 the table stanza runs a command this replay must not")
     with tempfile.TemporaryDirectory(prefix="pp-gates-") as d:
         d = Path(d)
-        env = dict(os.environ)
-        if not shutil.which("sha256sum"):
+        env = dict(base)
+        if not shutil.which("sha256sum", path=base["PATH"]):
             (d / "bin").mkdir()
-            (d / "bin/sha256sum").write_text('#!/bin/bash\nexec shasum -a 256 "$@"\n')
+            (d / "bin/sha256sum").write_text('#!/bin/bash\nexec /usr/bin/shasum -a 256 "$@"\n')
             (d / "bin/sha256sum").chmod(0o755)
             env["PATH"] = f"{d / 'bin'}:{env['PATH']}"
         pw = d / "pw"
         pw.mkdir()
         pre = ('stop() { echo "STOP $*"; exit 2; }; W=$1; PW=$2; PYL=$3; HPP=$4; HL=$5; HC=$6; COMMIT=$7; '
                'PRODUCER=$8\n')
-        post = ("\nprintf 'TF=%s\\n' \"${TF[@]}\"; printf 'PRODUCERS=%s\\n' \"$PRODUCERS\"\n")
-        got = run(["bash", "-c", pre + stanza + post, "login", str(REPO), str(pw), sys.executable, c["HPP"], c["HL"],
-                   c["HC"], c["COMMIT"], c["PRODUCER"]], "L2 the table stanza", env=env)
+        post = ("\nprintf 'TFN=%s\\n' \"${#TF[@]}\"; [ \"${#TF[@]}\" -eq 0 ] || printf 'TF=%s\\n' \"${TF[@]}\"; "
+                "printf 'PRODUCERS=%s\\n' \"$PRODUCERS\"\n")
+        got = replay(pre + stanza + post, [str(REPO), str(pw), sys.executable, c["HPP"], c["HL"], c["HC"], c["COMMIT"],
+                                           c["PRODUCER"]], "L2 the table stanza", env)
         tf = [l[3:] for l in got.splitlines() if l.startswith("TF=")]
+        tfn = [l[4:] for l in got.splitlines() if l.startswith("TFN=")]
         producers = [l[10:] for l in got.splitlines() if l.startswith("PRODUCERS=")]
-        if not tf or len(producers) != 1 or not producers[0].split():
-            refuse(f"L2 the table stanza: TF {tf}, PRODUCERS {producers}")
+        if (tfn != [str(len(tf))] or not tf or "" in tf or len(set(tf)) != len(tf) or len(producers) != 1
+                or not producers[0].split()):
+            refuse(f"L2 the table stanza: TF {tf} (count {tfn}), PRODUCERS {producers}")
         out_lines.append(f"login gate L2 the table stanza replayed ({len(tf)} table, {len(producers[0].split())} "
                          "producers): PASS")
-        roots = [l for l in lines if "check_input_roots_p.py" in l and "|| stop" in l]
-        if len(roots) != 1:
+        roots = [l for l in lines if l.startswith('"$PYL" -I -B "$W/$HPP/check_input_roots_p.py" ') and "|| stop" in l]
+        if len(roots) != 1:                    # a commented-out line is no roots line (read 9 M4)
             refuse(f"L3 the --input-root line: {len(roots)} lines")
         ref_root = re.findall(r'--ref-root "([^"]+)"', roots[0])
         pre_refs = re.findall(r'--refs "([^"]+)" "\$\{RT\[@\]\}"', login)
@@ -1372,26 +1403,29 @@ def login_gates(out):
             refuse(f"L3 --input-root pairs: --ref-root {ref_root}, the preflight's --refs {pre_refs} and pilot_refs.py's "
                    f"--dest {dest} are not one directory")
         for mode, v in modes.items():
-            run(["bash", "-c", 'stop() { echo "STOP $*"; exit 2; }; W=$1; HPP=$2; PW=$3; PYL=$4; shift 4; TF=("$@"); '
-                 + roots[0], "login", str(REPO), v["HPP"], v["PW"], sys.executable, *tf],
-                f"L3 --input-root pairs ({mode} PW {v['PW']})", env=env)
+            replay('stop() { echo "STOP $*"; exit 2; }; W=$1; HPP=$2; PW=$3; PYL=$4; shift 4; TF=("$@"); ' + roots[0],
+                   [str(REPO), v["HPP"], v["PW"], sys.executable, *tf], f"L3 --input-root pairs ({mode} PW {v['PW']})",
+                   env)
         out_lines.append("login gate L3 --input-root pairs (each mode's PW; --ref-root = --refs = --dest): PASS")
         for commit in producers[0].split():
-            why = producer_published(REPO, commit)
+            why = producer_ancestor(REPO, commit)
             if why:
                 refuse(f"L4 producer commits: {why}")
-        out_lines.append(f"login gate L4 producer commits published ({len(producers[0].split())}): PASS")
-        job = "\n".join(lines[at("JOB=$PW/job/sbatch_part.sh"):
-                              [k for k, l in enumerate(lines) if "the job script copy is not the bound one" in l][-1] + 1])
-        if len(job.split("\n")) > 6 or re.search(r"\b(sbatch|scancel|scontrol)\b", job):
-            refuse("L5 the job script's lines are not the copy-and-check block")
-        sums = re.findall(r"<<'SUMS'\n(.*?)\nSUMS\n", login, flags=re.S)
-        if len(sums) != 1:
-            refuse("L5 the login has no single bound.sha256 heredoc")
+        out_lines.append(f"login gate L4 producer commits are ancestors of HEAD ({len(producers[0].split())}): PASS")
+        j0 = at("JOB=$PW/job/sbatch_part.sh")
+        j1 = at('[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d\' \' -f1)" = "$want" ] '
+                '|| stop "the job script copy is not the bound one"')
+        if j1 != j0 + 3:
+            refuse(f"L5 the job script's lines are not the four-line copy-and-check block ({j0}, {j1})")
+        job = "\n".join(lines[j0:j1 + 1])
+        s0 = at("cat > \"$PW/bound.sha256\" <<'SUMS'")
+        s1 = [k for k in range(s0 + 1, len(lines)) if lines[k] == "SUMS"]
+        if not s1 or s1[0] == s0 + 1:
+            refuse("L5 the bound.sha256 heredoc has no body or no end")
         (pw / "job").mkdir()
-        (pw / "bound.sha256").write_text(sums[0] + "\n")
-        run(["bash", "-c", 'stop() { echo "STOP $*"; exit 2; }; W=$1; PW=$2; HPP=$3\n' + job, "login", str(REPO),
-             str(pw), c["HPP"]], "L5 the job script's bound digest", env=env)
+        (pw / "bound.sha256").write_text("\n".join(lines[s0 + 1:s1[0]]) + "\n")
+        replay('stop() { echo "STOP $*"; exit 2; }; W=$1; PW=$2; HPP=$3\n' + job, [str(REPO), str(pw), c["HPP"]],
+               "L5 the job script's bound digest", env)
         out_lines.append("login gate L5 the job script's bound digest replayed: PASS")
         roster = c["ROSTER"].split(",")
         attempts = [a["attempt"] for f in tf for a in json.loads(Path(f).read_text())["attempts"]]

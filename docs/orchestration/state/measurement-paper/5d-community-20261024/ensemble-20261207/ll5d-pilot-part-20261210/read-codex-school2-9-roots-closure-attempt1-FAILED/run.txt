@@ -8,3 +8,7 @@ model: gpt-6.2-sol
 effort: high
 argv: CODEX_HOME=~/.codex-school2 codex exec --skip-git-repo-check -C $SCRATCH/read-roots2 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/read-roots2/last.md "$(cat $SCRATCH/read-roots2/PROMPT.md)" </dev/null > $SCRATCH/read-roots2/codex.out 2> $SCRATCH/read-roots2/codex.err
 ($SCRATCH = the lane's scratchpad)
+
+FAILED (recorded after the commit 22d444da, which committed this attempt's empty output as if it were a read): the reader exited rc 1
+with an EMPTY report: codex-school2 hit its usage limit mid-read (ERROR: You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings...),
+after 103,397 tokens. report.txt is empty; there is no verdict. The read was rerun after the reset: read-codex-school2-9-roots-closure/.
