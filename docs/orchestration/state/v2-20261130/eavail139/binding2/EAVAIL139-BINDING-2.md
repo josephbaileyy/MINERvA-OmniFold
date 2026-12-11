@@ -1102,3 +1102,33 @@ records are in `reads/release-read-{1,2,3,4}/`.
   Both are caught by `fill_connect_b2.py check release`. It regenerates from a CLEAN tree (the working tree is the
   commit) and compares bytes. The connect then re-verifies every pinned file against the commit (`ls-tree`).
 - **Mutants:** the 17 RL1–RL4 mutants are all killed (`receipts/release-mutants-20261211/subset5-*.json`).
+
+### 10.13 The release job (63009841): Muon_Energy_MINOS_1 RELEASED; MINOS_0 TIMEOUT, re-run approved (2026-12-11)
+
+- **The job.** 63009841, eav139_b2rl, at M bd53e32b (connect 9ee288fc).
+  - Submitted 09:58Z on GO DIR-GO-EAV139-B2-RELEASE-20261211.
+  - Ran 10:07:20Z–10:27:40Z and ended **TIMEOUT** (00:20:20 of 00:20:00, ExitCode 0:0, 1220 node-s). Batch MaxRSS 16271256K.
+  - Fetched under DIR-GO-EAV139-B2-RELFETCH-20261211. The fetch's COMPLETED gate refused with rc 7, after the
+    evidence was collected: `receipts/release-fetch-20261211T102940Z/`, committed unread at ec39fd2e.
+- **Muon_Energy_MINOS_1: RELEASED.** The director (director-bailey) ruled it; eav139 received the ruling by 2026-12-11T10:37Z. The
+  director verified the committed fetch:
+  - ratio verdict PASS, fails [], reproduced true;
+  - the extremes ["0.98190","1.02213"] are inside [0.90, 1.10] and equal to the diag's;
+  - step 9's check is clean on the pinned npz (e4f5269b…, prod-kept's pin), atime_changed [];
+  - ratio json sha256 d4dd1275e87d8e21c1f6edd2ce57dd86300c3b11fa3161c73b85f5b23188b902.
+  The band finished on its own: verify 100.6 s, check 5.7 s, ratio 572.5 s; driver exit 0, "RESULT ok".
+- **Muon_Energy_MINOS_0: still WITHHELD** (npz 5e091b83…).
+  - Its verify (sha256 of the CFS lateral) took 1092.0 s. In the diag it took 94.0 s.
+  - Its check passed (5.4 s, pins-check.json = prod-kept's pin).
+  - Its ratio was still reading the omnifiles at the kill: stdout and stderr empty, no report.
+- **The diagnosis, which the director accepted:** a single-file CFS slow read, not contention. The two bands ran
+  in parallel (both drivers started 10:07:37Z on nid004433). In the same window, MINOS_1's verify (100.6 s) and its
+  CV and CFS reads (325.7 s) ran at normal speed. The OUT cannot say why the one file was slow. Sizing assumes it
+  can recur.
+- **The re-run, APPROVED by the director:** a MINOS_0-only package.
+  - PAR 1, LIMIT 00:50:00, sized as 1092 + 6 + 885 = 1983 s × 1.4 = 2776 s ≤ 3000 s.
+  - The binding cap is raised 7848 → 9565 node-s: 5345 + 1220 spent, + 3000.
+  - The director's addition: eav139-b2-prod is not in the protected list, so the job's own receipt records an lstat
+    of the MINOS_0 kept npz before and after. Step 9's pin covers its content; the lstat covers its metadata.
+  - Then a MEDIUM read scoped to the diff, PR:head, and cov2d's re-fence at the new M.
+- **Ledger:** `receipts/release-ledger.txt`.
