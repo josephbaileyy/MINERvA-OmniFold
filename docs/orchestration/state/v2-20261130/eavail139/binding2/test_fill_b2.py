@@ -1625,7 +1625,8 @@ class TestRerun(Case):
         self.assertIn(fill.RERUN_SUMS_ANCHOR + "; (cd \"$OUT/out/$e/out\" && python3 -I -B -c '", d)
         self.assertIn('refuse 7 "the lstat receipts of $e disagree', d)
         self.assertIn("sys.exit(1 if bad else 0)' steps.json preflight.json", d)     # read rr0-5 (MINOR)
-        self.assertEqual(d.count('"lstat-before-$e.stdout.txt" "lstat-after-$e.stdout.txt"'), 2)   # read rr0-6 (MINOR)
+        self.assertEqual(d.count('"lstat-before-$e.stdout.txt" "lstat-after-$e.stdout.txt" "lstat-before-$e.stderr.txt" '
+                                 '"lstat-after-$e.stderr.txt"'), 2)        # read rr0-6 + rr0-7 (MINOR): required + verified
         rel = self.built(r, "release", r.pilot_fetch(name="r"))
         self.assertNotIn("sys.exit(1 if bad else 0)' steps.json", rel)
         self.assertNotIn("lstat-", rel)
@@ -1699,6 +1700,13 @@ class TestRerun(Case):
             "stale inode, consistent in itself": relst(cp(), "before", ino=ino + 1),
             "sample row disagrees with the lstat": case(lambda c: row(c, "before", "after")),
             "the first sample disagrees": case(lambda c: row(c, "before", "before")),
+            # read rr0-7 (MAJOR): the first sample's atime moved (row flagged), or it is not a regular file
+            "atime moved within the step": case(lambda c: c["before"][0]["reads"][0].update(
+                before=dict(c["before"][0]["reads"][0]["before"], atime_ns=c["before"][0]["lstat"]["atime_ns"] + 1),
+                atime_changed=True)),
+            "first sample not regular": case(lambda c: c["before"][0]["reads"][0].update(
+                before=dict(c["before"][0]["reads"][0]["before"], regular=False))),
+            "another opener": case(lambda c: c["after"][0]["reads"][0].update(opener="open")),
             "stdout missing": case(lambda c: c.update(before=(c["before"][0], None))),
             "stdout of another lstat": case(stdout_ino),
             "after reports a difference": case(diff),

@@ -455,12 +455,14 @@ RERUN_LINES = {
     k: (v.replace("release:*)", "rerun:*)").replace("release's ENV_SHA", "rerun's ENV_SHA")
          .replace('"ratio-$e.json" pins-check.json', '"ratio-$e.json" pins-check.json "lstat-before-$e.json" '
                                                      '"lstat-after-$e.json" "lstat-before-$e.stdout.txt" '
-                                                     '"lstat-after-$e.stdout.txt"')       # stdout: read rr0-6
+                                                     '"lstat-after-$e.stdout.txt" "lstat-before-$e.stderr.txt" '
+                                                     '"lstat-after-$e.stderr.txt"')   # stdout rr0-6, stderr rr0-7
          .replace("sys.exit(1 if bad else 0)' preflight.json", "sys.exit(1 if bad else 0)' steps.json preflight.json"))
     for k, v in RELEASE_LINES.items()}
 #: read rr0-5 + rr0-6 (MAJOR): the fetch checks the two hash-verified lstat receipts. Each must be the receipt its own
 #: config step writes: mode lstat, the config's path, the config's --before (none for the before step), no difference,
-#: one sample row that agrees with its top-level lstat, and the one JSON line the tool printed (the driver's
+#: one sample row whose two samples both EQUAL its top-level lstat (every field, atime and regular included: a good
+#: run's two back-to-back lstats are identical; read rr0-7), and the one JSON line the tool printed (the driver's
 #: <step>.stdout.txt, fetched and hash-verified too). The two must then agree on all seven identity fields. So a
 #: receipt swapped for the other one, or for one inconsistent with its own samples or its stdout, refuses.
 #: (A writer who forges a consistent receipt AND stdout in the job's own out/ is the director's ruled race class.)
@@ -490,9 +492,9 @@ try:
             bad.append("%s: reports a difference" % w)
         if not (isinstance(lst, dict) and lst.get("regular") is True and all(k in lst for k in I)):
             bad.append("%s: lstat is not a regular file with every identity field" % w)
-        elif not (isinstance(rows, list) and len(rows) == 1 and rows[0]["path"] == r["path"]
-                  and rows[0]["after"] == lst and all(rows[0]["before"][k] == lst[k] for k in I)):
-            bad.append("%s: its sample row disagrees with its lstat" % w)
+        elif rows != [{"path": r["path"], "before": lst, "after": lst, "atime_changed": False,
+                       "opener": "lstat only, never opened"}]:
+            bad.append("%s: its sample row is not two samples equal to its lstat" % w)
         out = open(s["name"] + ".stdout.txt").read().splitlines()
         if not (len(out) == 1 and json.loads(out[0]) == {"out": s["receipt"], "atime_changed": [], "lstat": lst,
                                                          "differ": []}):
