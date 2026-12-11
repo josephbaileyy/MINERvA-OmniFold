@@ -72,8 +72,8 @@ mut("definition-symlink-walk-dropped", "        if stat.S_ISLNK(st.st_mode):\n  
     "        if False:\n            raise Refused(f\"the H2 definition path")
 mut("definition-regular-dropped", "    if not stat.S_ISREG(st.st_mode):\n        raise Refused(f\"the H2 definition",
     "    if False:\n        raise Refused(f\"the H2 definition")
-mut("input-fstat-identity-dropped", "    if not stat.S_ISREG(fs.st_mode) or fs.st_nlink != 1 or (fs.st_ino, fs.st_dev) != (st.st_ino, st.st_dev):",
-    "    if False:")
+mut("input-fstat-identity-dropped", "\n    if not stat.S_ISREG(fs.st_mode) or fs.st_nlink != 1 or (fs.st_ino, fs.st_dev) != (st.st_ino, st.st_dev):",
+    "\n    if False:")
 mut("pinned-inputs-skipped", '        man = pinned_input(pw, a.manifest, a.expect_manifest_sha256, "manifest", vdir)',
     "        man = str(a.manifest)")
 mut("table-input-skipped", '        table = pinned_input(pw, a.table, a.expect_table_sha256, "table", vdir)',
@@ -83,7 +83,7 @@ mut("argv-kind-B", '"--kind", "A",', '"--kind", "B",')
 mut("argv-verdicts-only-dropped", ',\n            "--verdicts-only"]', "]")
 mut("argv-out-renamed", 'str(out / "second-reader.json")', 'str(out / "reader.json")')
 mut("argv-root-is-vdir", '"--root", str(pw), "--kind"', '"--root", str(out.parent), "--kind"')
-mut("argv-template-call-dropped", '        if not argv_shape_ok(sr["argv"]):', "        if False:")
+mut("argv-template-call-dropped", 'if not argv_shape_ok(sr["argv"]) or not argv_values_ok(', "if not argv_values_ok(")
 mut("argv-template-kind-unchecked", '            and argv[7] == "A" and ', "            and ")
 mut("argv-template-last-unchecked", 'and argv[-1] == "--verdicts-only" and ', "and ")
 mut("argv-template-order-unchecked", " and tuple(argv[0:-1:2]) == READER_FLAGS", "")
@@ -92,14 +92,14 @@ mut("report-check-dropped", '        problem = report_problem(out / "second-read
     "        problem = None")
 mut("report-schema-unchecked", 'rec.get("schema") != READER_SCHEMA or ', "")
 mut("report-pass-rc-unchecked", '        if rec["pass"] != (rc == 0):', "        if False:")
-mut("report-refused-passing-allowed", 'return None if not rec["pass"] else "a refused class that passes"', "return None")
+mut("report-refused-passing-allowed", 'return None if not rec["pass"] and', "return None if True or")
 mut("report-fields-unchecked", "            if rec.get(k) != v:\n", "            if False:\n")
 mut("report-definition-unchecked", '        if not isinstance(rec.get("definition"), dict) or rec["definition"].get("path") != str(sr["definition"]):',
     "        if False:")
 mut("report-table-digest-unchecked", 'any(x != (sr["table"], a.expect_table_sha256) for x in pairs) or', "False or")
 mut("report-one-table-unchecked", '(rec["pass"] and len(pairs) != 1)', "False")
-mut("report-members-unchecked", '        if not isinstance(members, dict) or not members or rec.get("n_members") != len(members):',
-    "        if False:")
+mut("report-members-unchecked", '                n != len(members):\n            return "its members and n_members disagree"',
+    "                n != len(members):\n            pass")
 mut("report-failed-unchecked", '        if rec.get("failed") != failed or rec["pass"] != (not failed):', "        if False:")
 mut("report-values-unchecked", 'for m in members.values()):\n            return "it holds values',
     'for m in []):\n            return "it holds values')
