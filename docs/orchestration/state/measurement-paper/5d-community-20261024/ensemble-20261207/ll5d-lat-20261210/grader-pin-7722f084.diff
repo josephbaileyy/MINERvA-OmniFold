@@ -1,0 +1,6 @@
+32,33c32,33
+< GRADER_COMMIT = "40112a3e7"                                  # tier3-design, 2026-12-08: pin this, not 95361000
+< GRADER_BLOB = "2fa3c6376be84771bb386ac60751b3af5d3eaa52"     # git rev-parse 40112a3e7:nd-unfolding/v2_f2d_grade.py
+---
+> GRADER_COMMIT = "7722f0848e8c3a263ed7b23a673b705fce3d28ba"
+> GRADER_BLOB = "e9c096e3ec112a1acf5eee6e0580bc028a4eb57c"
