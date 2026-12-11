@@ -1,9 +1,15 @@
 # 2b admission at 139.57 MeV (U-C): G3 on 175 universes, G5 on the seed block, C-ZERO-SEED; the U-C readout
 
-**Status:** BUILT AND PRE-REGISTERED 2026-12-09, **NOT RUN**. The U-C job's products had not been fetched when this
-package was written: no U-C product exists on the laptop, and the gates and readings below are fixed before any of
-them is read (EAVAIL139-BINDING-U1.md section 9, "after the fetch, not here"). Recording 2b's admission is the
-director's.
+**Status:** **ADMITTED** by the director (director-bailey 12-11): "2b ADMISSION: ADMITTED. I verified
+admission-2b/receipts/run-20261209/gate/stdout.txt:454 at 258a4217 (on main): "ALL PASS 2b-admission (G3 175
+universes, G5 100 seed products, C-ZERO-SEED 80 pairs)"." Record:
+`docs/orchestration/DECISION-20261211-director-eavail139-2b-admitted.md`. RUN 2026-12-09T09:59:29Z–09:59:37Z at code
+head `b4c9b77b0c0e1fcc1c7848d622227f363b20844b`: **ALL PASS** (454 lines, rc 0; `receipts/run-20261209/`, commit
+`258a4217`), on the fetch of U-C job `62880831` `eav139_u1c`.
+*Status as first written, kept:* BUILT AND PRE-REGISTERED 2026-12-09, NOT RUN. The U-C job's products had not been
+fetched when this package was written: no U-C product exists on the laptop, and the gates and readings below are fixed
+before any of them is read (EAVAIL139-BINDING-U1.md section 9, "after the fetch, not here"). Recording 2b's admission
+is the director's.
 **Owner:** the eav139 lane. **Governing records:** the director, 2026-12-08 (c)
 (`DECISION-20261208c-director-eavail139-2a-admitted-2b-own-job.md`); EAVAIL139-BINDING-U1.md section 9;
 EAVAIL139-V1-DECLARATION.md section 4 (C-ZERO-SEED) and section 2 (row 2b); S1-DECLARATION.md section 4 (G3, G5).
