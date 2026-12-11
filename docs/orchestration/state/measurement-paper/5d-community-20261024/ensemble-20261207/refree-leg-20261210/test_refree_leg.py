@@ -578,6 +578,23 @@ class Resolved(unittest.TestCase):
             else:
                 self.assertLessEqual(mrl.VALIDATION.items(), row["reads_hashed"].items())
 
+    def test_each_committed_table_step_declares_exactly_its_argvs_reads(self):
+        for doc in (table(), json.loads((HERE / "tables/smoke-members.json").read_text())):
+            rows = {r["attempt"]: r for r in table()["attempts"]}
+            for step in doc["tables"]:
+                cmd = step["cmd"]
+                src = re.fullmatch(r".*/tables/attempts/(r[0-9])/argv\.json", cmd[cmd.index("--argv-json") + 1])[1]
+                argv = rows[src]["producer_argv"]
+                named = {argv[argv.index("--npz") + 1], argv[argv.index("--bkg") + 1]}
+                self.assertEqual(set(step["reads_hashed"]) | set(step["reads_receipted"]), named, step["key"])
+                self.assertEqual(rr.attempt_roots({**step, "attempt": step["key"]}, {"W": "/w", "PROD": "/p"}),
+                                 list(mrl.ROOTS_139 if step["definition"] == "139" else mrl.ROOTS_135))
+                for k, v in step["reads_hashed"].items():
+                    self.assertEqual(v, rows[src]["reads_hashed"][k])
+                for k, v in step["reads_receipted"].items():
+                    self.assertEqual(v, rows[src]["reads_receipted"][k])
+                self.assertEqual(step["definition"] == "135", bool(step["reads_receipted"]))
+
 
 class Runner(unittest.TestCase):
     """run_refree.py end to end on a stand-in world: two table steps, the members on their own table, the repeat pass
@@ -617,10 +634,16 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         self.root_in = self.d / "inputs"
         self.root_in.mkdir()
         (self.root_in / "in.npz").write_bytes(b"in")
+        (self.root_in / "bk.npz").write_bytes(b"bk")
+        st = os.lstat(self.root_in / "bk.npz")
+        self.bk_row = {"size": st.st_size, "mtime_ns": st.st_mtime_ns}
         doc = {"schema": "ensemble-refree-tables/1",
                "fence": {"path": "fence.json", "sha256": sha((self.w / "fence.json").read_bytes())},
                "tables": [{"key": k, "path": f"table/{k.lower()}.npz", "producer_commit": self.commit,
-                           "cmd": ["{W}/fake_writer.py", "--make-table", "--table", "{" + k + "}", "--definition", d]}
+                           "cmd": ["{W}/fake_writer.py", "--make-table", "--table", "{" + k + "}", "--definition", d,
+                                   "--input-root", str(self.root_in)],
+                           "reads_hashed": {str(self.root_in / "in.npz"): sha(b"in")} if d == "139" else {},
+                           "reads_receipted": {str(self.root_in / "bk.npz"): self.bk_row} if d == "135" else {}}
                           for k, d in (("TABLE", "135"), ("TABLE139", "139"))],
                "attempts": [self.row("a1", "TABLE"), self.row("a2", "TABLE139")]}
         self.tables = self.write_tables(doc)
@@ -707,6 +730,53 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         self.assertEqual(rc, 2)
         self.assertIn("outside its declared roots", err)
         self.assertFalse((self.d / "main").exists())
+
+    def test_a_table_steps_reads_are_resolved_and_checked(self):
+        # second read 1 (2026-12-11): in the smoke no member reads the 135 inputs its 135 table step reads
+        rc, out, err = self.run_pass("preflight", "n0", "0")
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn(f"resolved make-table: {self.root_in}/bk.npz -> {self.root_in}/bk.npz", out)
+        self.assertIn(f"resolved make-table139: {self.root_in}/in.npz -> {self.root_in}/in.npz", out)
+        doc = json.loads(Path(self.tables.rpartition(":")[0]).read_text())
+        (self.d / "out.npz").write_bytes(b"bk")
+        (self.root_in / "sub").mkdir()                       # inside the roots, but a fence entry links onto it
+        (self.root_in / "sub/bk.npz").write_bytes(b"bk")
+        (self.d / "fenced3").symlink_to(self.root_in / "sub")
+        (self.root_in / "link.npz").symlink_to(self.d / "out.npz")
+        (self.root_in / "fen.npz").symlink_to(self.root_in / "sub/bk.npz")
+        for path, row, said in ((self.root_in / "bk.npz", dict(self.bk_row, size=3), "not the receipted file"),
+                                (self.root_in / "link.npz", self.bk_row, "outside its declared roots"),
+                                (self.root_in / "fen.npz", self.bk_row, "cov2d protected path")):
+            bad = copy.deepcopy(doc)
+            bad["tables"][0]["reads_receipted"] = {str(path): row}
+            rr._HASHED.clear()
+            rc, out, err = self.run_pass("preflight", "n0", "0", tables=self.write_tables(bad))
+            self.assertEqual(rc, 2, said)
+            self.assertIn(f"make-table: ", err)
+            self.assertIn(said, err)
+            self.assertNotIn("preflight: 2 attempts", out)
+
+    def test_a_members_receipted_read_is_resolved_before_its_lstat(self):
+        # second read 1 (2026-12-11): resolve and fence first, so a link off the roots is refused before it is stat'ed
+        doc = json.loads(Path(self.tables.rpartition(":")[0]).read_text())
+        (self.d / "out.npz").write_bytes(b"other bytes")
+        (self.root_in / "esc.npz").symlink_to(self.d / "out.npz")
+        doc["attempts"][0]["reads_receipted"] = {str(self.root_in / "esc.npz"): {"size": 1, "mtime_ns": 1}}
+        rc, out, err = self.run_pass("preflight", "n0", "0", tables=self.write_tables(doc))
+        self.assertEqual(rc, 2)
+        self.assertIn("a1: ", err)
+        self.assertIn("outside its declared roots", err)
+
+    def test_an_argv_read_that_is_not_declared_is_refused(self):
+        argv = self.w / "argv.json"
+        argv.write_text(json.dumps(["--npz", str(self.root_in / "in.npz"), "--bkg", str(self.root_in / "bk.npz")]))
+        att = {"attempt": "x", "cmd": ["{W}/w.py", "--argv-json", "{W}/argv.json", "--input-root", str(self.root_in)],
+               "reads_hashed": {str(self.root_in / "in.npz"): sha(b"in")}}
+        fence = [f"{self.d}/fenced{i}" for i in range(36)]
+        with self.assertRaisesRegex(rr.Refused, "its argv reads .*bk.npz.*which it does not declare"):
+            rr.check_resolved(att, {}, fence, {"W": self.w})
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(rr.check_resolved(att, {"b": str(self.root_in / "bk.npz")}, fence, {"W": self.w}), 1)
 
     def test_table_steps_are_checked(self):
         doc = json.loads(Path(self.tables.rpartition(":")[0]).read_text())
@@ -950,8 +1020,13 @@ class CapGate(unittest.TestCase):
             self.cg.measured(bad)
 
     def test_a_limit_too_short_or_a_reserve_not_2x_tl_fails(self):
-        with unittest.mock.patch.object(mrl, "TL_SMOKE", "00:20:00"):
-            self.assertFalse(self.cg.gate()["pass"])
+        # a 20-minute smoke with its reserve kept at 2 x TL: only the projection (1378 s > 1200 s) can fail it
+        with unittest.mock.patch.object(mrl, "TL_SMOKE", "00:20:00"), \
+                unittest.mock.patch.object(mrl, "THIS_SMOKE", "0.667"):
+            g = self.cg.gate()
+            self.assertEqual(g["modes"]["smoke"]["reserve_gpu_node_h"], 0.667)
+            self.assertFalse(g["modes"]["smoke"]["fits_limit"])
+            self.assertFalse(g["pass"])
         with unittest.mock.patch.object(mrl, "THIS_SUBMIT", "1.0"):
             self.assertFalse(self.cg.gate()["pass"])
         with unittest.mock.patch.object(mrl, "ROSTER_SUBMIT", "r1,r2,r3,r4,r1"):

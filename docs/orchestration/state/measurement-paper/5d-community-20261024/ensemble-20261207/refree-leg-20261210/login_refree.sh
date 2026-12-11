@@ -31,9 +31,9 @@ HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-2
 HC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 # --- TABLES (written by make_refree_leg.py; its --check fails on any drift)
-TABLES_SUBMIT="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/refree-members.json:5f3b18f9341b9d29508178f944fdf4050a6513492f4c1f39fc57d64ae047a0b7"
+TABLES_SUBMIT="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/refree-members.json:0d35089fb13317555e80c3627c5425e697cbedd1a0864982194922342329f175"
 FLUX_SUBMIT=0
-TABLES_SMOKE="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/smoke-members.json:7fb85b2208619f7681a8d38c5372e4741c4bb4f5d744938cdbc471f3cba465df"
+TABLES_SMOKE="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/smoke-members.json:df347d25eef22b5b27906604137ab393124931b4a90d7f264316728fca506b0b"
 FLUX_SMOKE=0
 # --- end TABLES
 FLUX=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/flux_integral_universes_MEFHC.root
@@ -84,14 +84,14 @@ fe20f752b92c30cf700cbf019776c3e501f31a06cf599bc50b355c5484efed76  docs/orchestra
 b8b930dc92366e389c868409a4a669946cbce696fe24944dc0e4090f643cbd4b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/inputs/inputs-139.json
 b8c2a75df13da462f7c65f4fad2573acc361a637144770b61fe73275b2b83339  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/anchor-139.tsv
 79d3eb2cc35059e72ece00de6a9523eaab295487eb2296596abf4d671d17896d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/refree.tsv
-f371971ed405738e82f75f687337472d3eb6a912ca7625443e8a385e221eb798  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/run_refree.py
+0b46508f520ba644fa9df5b78dcb32bcd6144fcaf2443388671d896a3f88500b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/run_refree.py
 73fc63c96288e355bc1f45107813b58e4c362dfcf40dbb0513d24b32c0492181  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/sbatch_refree.sh
 0b4ceb2e7b85c3a8e8cb6857002b3739079b1a28381164edddb1b210bd739ccf  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r1/argv.json
 9020d026f68aec2efbedf791682ea6e84ed98b7ac12f8db8f7b48865281e8b74  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r2/argv.json
 c8cc8854fec22081e0904cc4c183f45574edb2328e45d7a020760c2cb9054264  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r3/argv.json
 b6982a37abb7283a4324243aa4965e5ad8620a3c1b0498628bc5d4233d6aec43  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r4/argv.json
-5f3b18f9341b9d29508178f944fdf4050a6513492f4c1f39fc57d64ae047a0b7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/refree-members.json
-7fb85b2208619f7681a8d38c5372e4741c4bb4f5d744938cdbc471f3cba465df  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/smoke-members.json
+0d35089fb13317555e80c3627c5425e697cbedd1a0864982194922342329f175  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/refree-members.json
+df347d25eef22b5b27906604137ab393124931b4a90d7f264316728fca506b0b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/smoke-members.json
 c77784f85ce809a2d6cde012cbd69c243ade5ef2b03c92fc1ca95fc63f6ee326  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/c.out
 f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json
 b4c08b1ee3ba83dcf1615ae49a162b8dbbab82fd2ab1ee85db2f383349ef9c94  docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/npz.manifest.txt

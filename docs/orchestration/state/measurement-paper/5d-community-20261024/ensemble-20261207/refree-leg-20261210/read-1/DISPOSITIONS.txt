@@ -1,0 +1,63 @@
+Second read 1 of the reference-free pilot leg, at 32116607a129dd69b85aa9e76b9a0904419a124a (fs4-readout, 2026-12-11)
+
+Readers:
+- codex-school gpt-6.2-sol (high, read-only), the full packet, as the director named it. NO REPORT: the run stopped
+  with "Your workspace is out of credits" after 178,889 tokens (codex-school-and-grok-no-report.txt).
+- Grok 1.0.100: a one-line probe the same hour was refused at the free usage limit. Not run.
+- Copilot CLI, --model auto -> mai-code-2-flash (0.92 AI credits): a TARGETED read of the critical function,
+  check_resolved and its callers, with run_refree.py, its diff against pilot-c, check_roots_refree.py, the members'
+  table and the README (copilot-prompt.txt, copilot-report.txt).
+  The full-packet questions (the members against the wrapper, the cap gate, the other derived files) have NO second
+  reader yet. Owner: the director's choice of reader. Until a full-packet read lands, this read covers only the
+  resolved-path rule.
+
+Line numbers below are in run_refree.py after the fix (it is generated: each change is made in make_refree_leg.py).
+
+C1 [BLOCKING, as reported] check_resolved does not cover every file a member reads.
+  ACCEPTED IN PART. Real: nothing compared the producer's own reads (its argv's --npz/--bkg) against the checked set;
+  only a test on the committed rows did. FIX: check_resolved refuses an attempt whose --argv-json names a --npz or a
+  --bkg outside its checked reads (run_refree.py:253). Test test_an_argv_read_that_is_not_declared_is_refused;
+  mutant SB.
+  Not changed: --roster, --input-manifest, --argv-json, --definition data, the wrapper ({W}) and the producer
+  checkout ({PROD}). These are deploy files that the login creates fresh under PW at M (a clone and one detached
+  worktree per producer commit), not input reads. Each is checked by sha256 before use: the bound blobs
+  (`sha256sum -c bound.sha256`), inputs_sha256 and code_sha256. The tables a member reads are the job's own outputs
+  under ROOT, re-hashed on the repeat (RH). README "Inputs read in place" now says so.
+
+C2 [BLOCKING] receipted reads were lstat'ed before check_resolved.
+  ACCEPTED (as a SHOULD: lstat does not follow the final link, and pilot-c's as-written fence check already ran
+  first, but a parent-directory link could still route the stat through a path that had not been resolved). FIX:
+  check_resolved now runs before the lstat loop (run_refree.py:309, before :311). Test
+  test_a_members_receipted_read_is_resolved_before_its_lstat (an escaping link with a wrong size must be refused as
+  "outside its declared roots", not as a size mismatch); mutant SD.
+
+C3 [BLOCKING] the receipted reads' sha256 pins are never checked.
+  NOT CHANGED. The receipted reads are r4's 135 stage inputs. pilot-c's accepted rule checks them by size and
+  mtime_ns against the staging receipt. The director's re-hash rule names the 139 inputs ("the login re-hashes every
+  139 input"). The producer refuses any byte change itself, on its argv's --expect-npz-sha256 07fccc1a... and
+  --expect-bkg-sha256 2addac8f... (tables/attempts/r4/argv.json; test_r1_r2_are_ua_task_argv /
+  test_r3_is_r1s_argv_at_another_pair bind the argv).
+
+C4 [BLOCKING] the table steps' reads are never resolved; C7 [BLOCKING] the same, as a weakening against pilot-c.
+  ACCEPTED. Real for the smoke: its members are r1 and r3, but its 135 table step reads the 135 stage inputs through
+  r4's argv, which no smoke member checks. FIX: each committed table step declares exactly its argv's --npz and --bkg
+  (copied from that member's row: hashed for 139, receipted for 135). check_step_reads (run_refree.py:276) gives them
+  check_resolved and then the receipt's size and mtime_ns, on every pass, before any table is built
+  (run_refree.py:487). Tests test_a_table_steps_reads_are_resolved_and_checked (a changed, an escaping and a fenced
+  read) and test_each_committed_table_step_declares_exactly_its_argvs_reads; mutants SA, SC, SE, SF.
+
+C5 [SHOULD] check_roots_refree.py checks paths lexically, not by realpath.
+  NOT CHANGED. By design: it checks the committed tables on the laptop and at the login, where the declared paths are
+  text. The runtime check_resolved is the realpath gate, and it runs in the login's preflight and at each pass's
+  start. The two now cover the same read set: C1 and C4 close the members' argv and the table steps.
+
+C6 [NIT] equal-root paths and root links.
+  NO CHANGE NEEDED (the reader agrees: prefix collisions refused by r + "/", `..` resolved, fence entries that are
+  links resolved). A declared root that is itself a link is resolved, and its reads are judged against the resolved
+  target (test_a_root_that_is_a_link_is_resolved_too). Every read is also refused if, as written or resolved, it
+  lies on the fence (test_a_link_onto_the_fence_is_refused), wherever its root points.
+  C3's argv binding: r4's argv is pilot-c m1's argv but for the pair (test_r3_is_r1s_argv_at_another_pair), and that
+  argv carries the two --expect shas.
+
+Also fixed while reading: the cap-gate mutant CA survived the first mutant run (the short-TL test also broke the
+THIS = 2 x TL check). The test now keeps THIS consistent, so only the projection can fail it.

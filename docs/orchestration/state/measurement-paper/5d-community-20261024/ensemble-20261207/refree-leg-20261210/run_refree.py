@@ -2,15 +2,17 @@
 step per definition (the "tables" list, each keyed by its placeholder, {TABLE} 135 and {TABLE139} 139), the repeat
 pass re-hashing each of the main pass's tables, and the preflight's check_resolved (every reads_hashed file hashed
 against its pin; every read, symlinks resolved, inside its attempt's declared roots and off the fence, each resolved
-path printed: the director, 2026-12-10).
+path printed: the director, 2026-12-10), run BEFORE any read is stat'ed, refusing an argv --npz/--bkg the
+attempt does not declare, and the same checks on each table step's reads (check_step_reads; second read 1,
+2026-12-11).
 
 The ENSEMBLE pilot's job driver: runs every scheduled attempt of the committed tables, wave by wave, each as one
 srun step, and on the repeat pass checks C-REPEAT against the main pass.
 
-    python3 -I -B run_pilot.py --pass preflight --wrapper W --producers DIR --roster A,B,... --tables T.json:SHA [...]
-    python3 -I -B run_pilot.py --pass main   --wrapper W --producers DIR --root ROOT --roster ... --tables ... \\
+    python3 -I -B run_refree.py --pass preflight --wrapper W --producers DIR --roster A,B,... --tables T.json:SHA [...]
+    python3 -I -B run_refree.py --pass main   --wrapper W --producers DIR --root ROOT --roster ... --tables ... \\
         [--refs REFS] [--srun-json '[...]']
-    python3 -I -B run_pilot.py --pass repeat --wrapper W --producers DIR --root ROOT2 --main-root ROOT --roster ... \\
+    python3 -I -B run_refree.py --pass repeat --wrapper W --producers DIR --root ROOT2 --main-root ROOT --roster ... \\
         --tables ... [--refs REFS]
 
 PREFLIGHT (run by the login step before any sbatch, and again at the start of each pass): the tables' attempts are
@@ -241,10 +243,19 @@ def check_resolved(att, filled, fence, values):
     """Every read the attempt names (reads, reads_receipted, reads_hashed), with every symlink resolved, lies inside
     one of its declared roots (each also resolved) and, as written or resolved, under no cov2d protected path (each
     also resolved); each reads_hashed file hashes to its pin (hashed once per path). Each resolved path is printed,
-    so the login's OUT records it (the director, 2026-12-10: cov2d answered for the path lists, not link targets)."""
+    so the login's OUT records it (the director, 2026-12-10: cov2d answered for the path lists, not link targets).
+    Every --npz and --bkg in the attempt's --argv-json (the producer's own reads) must be among the checked reads."""
     roots = [os.path.realpath(r) for r in attempt_roots(att, values)]
     fence = [*fence, *(os.path.realpath(r) for r in fence)]
     hashed = att.get("reads_hashed") or {}
+    cmd = fill(att["cmd"], {**BLIND_DUMMIES, **values})
+    for i, t in enumerate(cmd[:-1]):
+        if t == "--argv-json":                         # the producer's own reads (second read 1, 2026-12-11)
+            argv = json.loads(Path(cmd[i + 1]).read_bytes())
+            named = {argv[j + 1] for j, u in enumerate(argv[:-1]) if u in ("--npz", "--bkg")}
+            if not named or not named <= {*filled.values(), *hashed}:
+                raise Refused(f"{att['attempt']}: its argv reads {sorted(named - {*filled.values(), *hashed})}, "
+                              "which it does not declare")
     for path in sorted({*filled.values(), *hashed}):
         real = os.path.realpath(path)
         if not any(real == r or real.startswith(r + "/") for r in roots):
@@ -260,6 +271,21 @@ def check_resolved(att, filled, fence, values):
         if _HASHED[path] != digest:
             raise Refused(f"{att['attempt']}: {path} is {_HASHED[path]}, not its pin {digest}")
     return len(hashed)
+
+
+def check_step_reads(s, values, fence):
+    """A table step's reads get the members' checks (second read 1, 2026-12-11: the smoke has no member reading the
+    135 inputs its 135 table step reads): resolved inside the step's declared roots and off the fence, each pinned read
+    hashed, then each receipted read by size and mtime_ns. Run before any table step is built, on every pass."""
+    att = {"attempt": f"make-{s['key'].lower()}", "cmd": s["cmd"], "reads_hashed": s.get("reads_hashed") or {}}
+    receipted = s.get("reads_receipted") or {}
+    checked = check_resolved(att, {p: p for p in receipted}, fence, values)
+    for path, row in sorted(receipted.items()):
+        st = os.lstat(path)
+        if (st.st_size, st.st_mtime_ns) != (row["size"], row["mtime_ns"]):
+            raise Refused(f"{att['attempt']}: {path} is not the receipted file (size or mtime_ns differs)")
+        checked += 1
+    return checked
 
 
 def preflight(attempts, a, wrapper, fence):
@@ -280,12 +306,12 @@ def preflight(attempts, a, wrapper, fence):
         for path in sorted(reads):
             if fenced(filled[path], roots):
                 raise Refused(f"{att['attempt']}: {filled[path]} lies under a cov2d protected path")
+        checked += check_resolved(att, filled, roots, values)
         for path, row in sorted(reads.items()):
             st = os.lstat(filled[path])
             if row is not None and (st.st_size, st.st_mtime_ns) != (row["size"], row["mtime_ns"]):
                 raise Refused(f"{att['attempt']}: {filled[path]} is not the receipted file (size or mtime_ns differs)")
             checked += 1
-        checked += check_resolved(att, filled, roots, values)
     return checked
 
 
@@ -456,8 +482,9 @@ def main(argv=None):
         wrapper = a.wrapper.resolve()
         checked = preflight(attempts, a, wrapper, fence)
         for s in spec:
-            check_blinding(s["key"], fill(s["cmd"], {**BLIND_DUMMIES, "W": wrapper,
-                                                     "PROD": producer(a.producers, s["producer_commit"])}), [], wrapper)
+            values = {"W": wrapper, "PROD": producer(a.producers, s["producer_commit"])}
+            check_blinding(s["key"], fill(s["cmd"], {**BLIND_DUMMIES, **values}), [], wrapper)
+            checked += check_step_reads(s, values, fence_roots(wrapper, fence))
         print(f"preflight: {len(attempts)} attempts, {sum(1 for x in attempts if x.get('deferred'))} deferred, "
               f"{checked} reads checked", flush=True)
         if a.which == "preflight":

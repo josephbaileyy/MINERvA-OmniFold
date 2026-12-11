@@ -46,18 +46,29 @@ All four use writer `s5p_numerics` at producer `abdc88c5` through `nd-unfolding/
 - **The director's ruling (2026-12-10):** "every input path, with symlinks RESOLVED (realpath), must lie inside the
   declared roots and outside the protected list. Refuse on any escape, and record the resolved paths in the
   receipt."
-- Implemented as `check_resolved` in `run_refree.py`, called by the preflight for every attempt before any member
-  runs:
+- Implemented as `check_resolved` in `run_refree.py`. The preflight calls it for every attempt before any member
+  runs and before any of the attempt's reads is stat'ed (pilot-c's as-written fence check still comes first):
   - every read path and every sha-pinned read is resolved with `realpath`;
   - each must equal or lie under one of its attempt's resolved declared roots (`--input-root`, the `--reference`'s
     directory and the `--validation`'s directory);
   - neither the path as written nor the resolved path may lie on the fence. The fence is pilot-c's pinned fence,
     `production-config.ready.json` `f92d034d`: 36 protected paths, with the fence's own entries also resolved;
   - each line `resolved <attempt>: <path> -> <real>` goes into the job's OUT, which the fetch records;
+  - every `--npz` and `--bkg` in the attempt's `--argv-json` (the producer's own reads) must be among the checked
+    reads, or the attempt is refused;
   - each sha-pinned read (the 139 npz, the dumps, the U-A references, the validation records) is then hashed once
     against its pin. The login re-hashes the same set before the submit (the director: "refuses on any mismatch").
-- Tests: class Resolved (a link escaping the roots, a link onto the fence, a fence entry that is itself a link, a
-  pinned read off its pin, the resolved lines printed). Mutants RA–RG.
+  - The 135 stage inputs (r4) are receipted reads, checked by size and mtime_ns as in pilot-c, and the producer
+    itself refuses them on its argv's `--expect-npz-sha256` / `--expect-bkg-sha256`.
+- Each table step declares its reads too (exactly its argv's `--npz` and `--bkg`, copied from that member's row).
+  `check_step_reads` gives them the same checks on every pass, before either table is built. In the smoke, no member
+  reads the 135 inputs that the 135 table step reads.
+- Files under the deploy (`{W}`: the wrapper clone at M, its rosters, manifests, argv and fence) and the producer
+  worktrees (`{PROD}`) are not input reads. The login builds them fresh under PW and checks them by sha256 (the
+  bound blobs, `inputs_sha256`, `code_sha256`).
+- Tests: class Resolved (a link escaping the roots, a link onto the fence, a root that is itself a link, a pinned
+  read off its pin, the resolved lines printed) and class Runner (a table step's escaping, fenced or changed read; a
+  member's escaping receipted read refused before its stat; an argv read not declared). Mutants RA–RG, SA–SF.
 
 ## Two kinematics tables (D3)
 
@@ -121,3 +132,5 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 - `test_refree_leg.py`: the suite. Its result at the package head is recorded in `tests-at-head.txt`.
 - `mutants-refree-leg.txt`: every mutant in `mutants_refree_leg.py` on a clean mirror at the package head.
 - `capgate.json`: the cap gate's record.
+- `read-1/`: the second read and its dispositions. codex-school stopped at its credit limit with no report. Grok was
+  at its free limit. Copilot CLI read the resolved-path check (the critical function).

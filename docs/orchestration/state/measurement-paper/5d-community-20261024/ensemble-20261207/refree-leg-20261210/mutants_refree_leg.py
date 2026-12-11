@@ -40,8 +40,31 @@ MUTANTS = [
     ("RE a pinned read's digest is not compared", GEN,
      "        if _HASHED[path] != digest:\n", "        if False:\n"),
     ("RF the preflight never runs check_resolved", GEN,
-     r'"            checked += 1\n        checked += check_resolved(att, filled, roots, values)\n    return checked\n", 1),',
-     r'"            checked += 1\n    return checked\n", 1),'),
+     r'"        checked += check_resolved(att, filled, roots, values)\n"' + "\n" +
+     r'     "        for path, row in sorted(reads.items()):\n            st = os.lstat(filled[path])\n", 1),',
+     r'"        for path, row in sorted(reads.items()):\n            st = os.lstat(filled[path])\n", 1),'),
+    ("SA the table steps' reads are not checked", GEN,
+     "            checked += check_step_reads(s, values, fence_roots(wrapper, fence))\n", ""),
+    ("SB an argv's --npz/--bkg need not be declared", GEN,
+     "            if not named or not named <= {*filled.values(), *hashed}:\n", "            if False:\n"),
+    ("SC a table step's receipted read is not compared", GEN,
+     "            raise Refused(f\"{att['attempt']}: {path} is not the receipted file (size or mtime_ns differs)\")\n"
+     "        checked += 1\n    return checked\n",
+     "            pass\n        checked += 1\n    return checked\n"),
+    ("SD a member's reads are lstat'ed before they are resolved", GEN,
+     r'''    ("        for path, row in sorted(reads.items()):\n            st = os.lstat(filled[path])\n",
+     "        checked += check_resolved(att, filled, roots, values)\n"
+     "        for path, row in sorted(reads.items()):\n            st = os.lstat(filled[path])\n", 1),''',
+     r'''    ("            checked += 1\n    return checked\n",
+     "            checked += 1\n        checked += check_resolved(att, filled, roots, values)\n    return checked\n", 1),'''),
+    ("SE a table step's reads are lstat-only, never resolved", GEN,
+     "    checked = check_resolved(att, {p: p for p in receipted}, fence, values)\n"
+     "    for path, row in sorted(receipted.items()):\n        st = os.lstat(path)\n",
+     "    checked = 0\n    for path, row in sorted(receipted.items()):\n        st = os.lstat(path)\n"
+     "        checked += check_resolved(att, {path: path}, fence, values) if False else 0\n"),
+    ("SF the committed table steps declare no reads", GEN,
+     '        step["reads_receipted"] = {k: v for k, v in rows[src]["reads_receipted"].items() if k in named}\n',
+     '        step["reads_receipted"] = {}\n'),
     ("RG the validation's directory is not a declared root", GEN,
      '    roots += [os.path.dirname(cmd[i + 1]) for i, t in enumerate(cmd[:-1]) if t == "--validation"]\n', ""),
     # the two table steps
