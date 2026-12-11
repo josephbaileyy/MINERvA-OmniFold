@@ -15,6 +15,7 @@ ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/connect_refree.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/connect_part.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/connect_verify.sh
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/connect_ms.sh
 
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/ §8 lateral redump, run 3 PASS at M 153429a9 (62963094/62963095/62963096, the director 2026-12-10): history
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/ pilot-c, run at smoke-pass M 66426a73 (submit 62947820/62947821 PASS, the director 2026-12-10): history

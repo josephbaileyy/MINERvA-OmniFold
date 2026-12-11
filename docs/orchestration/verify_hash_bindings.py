@@ -636,8 +636,14 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: Power-tested before the bump: every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 258
 #: tracked paths (178 universes + 80 seeds) and on nothing else, rc 1 (binding_power.py). Delta and controls:
 #: .../arrays-a-20261210/binding-delta.txt (its seeds section, appended).
-RECEIPT_BINDING_COUNT = 463
-RECEIPT_BINDING_SHA256 = "b4c8f1ca2b9385050d9a60edf546b7f9a8e95b906f55f0665b83ab2ecb4776ba"
+#: 463 -> 464, digest b4c8f1ca -> 0077cba6 (2026-12-11, the model spread (B) package; APPROVED by director-bailey
+#: 2026-12-11, count taken from merged main after #2084). Enumerated with and without the package's JSON
+#: (receipt_inventory(), arrays-a-20261210/binding_delta.py): 1 ADDED, the class table's `from` pin
+#: .../repilot-lr-20261209/tables/final-members.json 1bcae8ad; nothing removed or repointed, all OK. Power-tested on the
+#: merged tree (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 3
+#: tracked paths and on nothing else, rc 1. Delta and controls: .../ensemble-20261207/model-spread-b-20261211/binding-delta.txt.
+RECEIPT_BINDING_COUNT = 464
+RECEIPT_BINDING_SHA256 = "0077cba68e225fb256cb3ae70da97413a206523c3a5aa6550564bd12e75b3abd"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
