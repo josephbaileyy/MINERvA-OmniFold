@@ -10,7 +10,7 @@ The plants (LL5D smoke 62995317's defect (c): an attempt that stopped before its
 * a task whose ``launch-run.json`` was never written: every log under its ``logs/`` is tailed (``ll5d_fetch.sh:62-68``);
 * a production task with a record: a STOP member's err is tailed although the member made no directory; a PASS
   member's is not (production tails non-PASS only, ``:60``);
-* a symlinked err is SKIPPED, never read (``:69-71``);
+* a symlinked err is SKIPPED, never read (``:39``, ``:69-71``), and so is a hard-linked one (``:40``);
 * a debug PW: every member is tailed.
 The fetch must exit 0, print each planted line exactly once, and change nothing under PW.
 """
@@ -74,11 +74,14 @@ class Fetch(unittest.TestCase):
             (pw / "main/task-1/logs").mkdir(parents=True)
             (pw / "main/task-1/launch-run.json").write_text(
                 '{"attempts": {"ll5d_b": {"verdict": "STOP"}, "ll5d_c": {"verdict": "PASS"},'
-                ' "ll5d_d": {"verdict": "STOP"}}}\n')
+                ' "ll5d_d": {"verdict": "STOP"}, "ll5d_h": {"verdict": "STOP"}}}\n')
             (pw / "main/task-1/logs/ll5d_b.err").write_text("PLANT-STOP-NODIR-ERR\n")
             (pw / "main/task-1/logs/ll5d_c.err").write_text("PLANT-PASS-ERR\n")
             (ps / "secret.txt").write_text("PLANT-OUTSIDE-PW\n")
             (pw / "main/task-1/logs/ll5d_d.err").symlink_to(ps / "secret.txt")
+            # ll5d_h STOP, its err a second hard link of a file outside the logs: SKIPPED, never read (:40)
+            (ps / "linked.txt").write_text("PLANT-HARDLINK-ERR\n")
+            os.link(ps / "linked.txt", pw / "main/task-1/logs/ll5d_h.err")
             r = self.run_fetch(ps, name)
             self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
             out = r.stdout
@@ -90,6 +93,8 @@ class Fetch(unittest.TestCase):
             self.assertNotIn("PLANT-PASS-ERR", out)
             self.assertNotIn("PLANT-OUTSIDE-PW", out)
             self.assertIn("== SKIPPED main/task-1/logs/ll5d_d.err (not a plain file)", out)
+            self.assertNotIn("PLANT-HARDLINK-ERR", out)
+            self.assertIn("== SKIPPED main/task-1/logs/ll5d_h.err (not a plain file)", out)
             self.assertIn("jobs: none recorded (partial submit)", out)
             self.assertIn("main/task-0/logs/ll5d_a.err\n", out.split("== MANIFEST", 1)[1])
 
