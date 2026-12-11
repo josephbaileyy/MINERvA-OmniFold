@@ -176,3 +176,656 @@
    204	  }
    205	
 
+
+# ============================================================================================================
+# ADDENDUM 1 (2026-12-11, after HIGH read 1: C4 not decidable, E2 'other mechanisms'): the remaining reweighters,
+# the CV universe, the signal-reco weight path, and WHOLE-TREE caller searches (both repos as tarballs at the pins).
+# Additional fetches (UTC, what, sha256, size or lines):
+#   2026-12-11T05:09:46Z MAT-MINERvA@50d7631416d1c93edd4db6886a2ca29da64fee60 weighters/GENIEReweighter.h b9f9b063d0b8541b118344a7fad5672f708db2afd0c4d5896cac00587347780c       53
+#   2026-12-11T05:09:46Z MAT-MINERvA@50d7631416d1c93edd4db6886a2ca29da64fee60 weighters/LowRecoil2p2hReweighter.h 02cd38fb135202a6073938f4b1d0eb8ba92597544d2450d8ee7cc2afe939556e       43
+#   2026-12-11T05:09:46Z MAT-MINERvA@50d7631416d1c93edd4db6886a2ca29da64fee60 weighters/RPAReweighter.h ee6c5d25346a0791dc59ad50add84e182a0411f49f43229c2460f4274f888bd6       43
+#   2026-12-11T05:10:01Z matm.tgz 19b25f645707e2a63ce2294d068c7702004734b1315cd9d99ea61385cc71bd48   200861
+#   2026-12-11T05:10:01Z mat.tgz 3e89140216adde3eba1e66826146ddb46382611dc7d29f221f67b14c75b366fd   333570
+#   2026-12-11T05:11:02Z MINERvA-101-Cross-Section@5fdc3f86cc86f4efe0d7740e1cd308d8651b7a0b (UNPINNED: main at read time) systematics/Systematics.h 1bdfa4f028e7e5f3d4e39a60d2cadc0c05b366fd12ff345d5183177a9b555086       94
+# Tarballs: gh api repos/MinervaExpt/MAT-MINERvA/tarball/50d7631416d1c93edd4db6886a2ca29da64fee60 (matm/), repos/MinervaExpt/MAT/tarball/35097b65ab1680db8058f9ede18fecffdc3a1ea3 (mat/).
+# MINERvA-101-Cross-Section has NO recorded pin (mat-upstream-audit README §1): its Systematics.h is read at upstream main, labelled UNPINNED.
+
+## MAT-MINERvA weighters/GENIEReweighter.h lines 31-45 (verbatim)
+    31	      double GetWeight(const UNIVERSE& univ, const EVENT& /*event*/) const override
+    32	      {
+    33	        double nonResPiWgt = fUseNonResPiReweight && PlotUtils::IsNonResPi(univ)
+    34	                           ? PlotUtils::kNonResPiWeight : 1.;
+    35	        double deutWgt = fUseDeuteriumPionTune && PlotUtils::IsCCRes(univ) ?
+    36	                         ( PlotUtils::GetGenieParReweight(univ,"truth_genie_wgt_MaRES",
+    37	                                                        NSFDefaults::DEUTERIUM_MaRES,
+    38	                                                        NSFDefaults::GENIE_MaRES,
+    39	                                                        NSFDefaults::GENIE_MaRES_1Sig ) * 
+    40	                          NSFDefaults::DEUTERIUM_RES_NORM ) : 1.;
+    41	        return nonResPiWgt * deutWgt;
+    42	      }
+    43	
+    44	      std::string GetName() const override { return "GENIE"; }
+    45	      bool DependsReco() const override { return false; }
+
+## MAT-MINERvA weighters/LowRecoil2p2hReweighter.h lines 27-36 (verbatim)
+    27	      double GetWeight(const UNIVERSE& univ, const EVENT& /*event*/) const override
+    28	      {
+    29	        //variation 0 is the CV
+    30	        return PlotUtils::GetLowRecoil2p2hWeight(univ, univ.Getq0True() / 1000 /* GeV */,
+    31	                                           univ.Getq3True() / 1000 /* GeV */,
+    32	                                           fMode);
+    33	      }
+    34	
+    35	      std::string GetName() const override { return "LowRecoil2p2hTune"; }
+    36	      bool DependsReco() const override { return false; }
+
+## MAT-MINERvA weighters/RPAReweighter.h lines 27-39 (verbatim)
+    27	      double GetWeight(const UNIVERSE& univ, const EVENT& /*event*/) const override
+    28	      {
+    29	        //variation 0 is the CV
+    30	        return PlotUtils::GetRPAWeight(univ, univ.Getq0True() / 1000 /* GeV */,
+    31	                                 univ.Getq3True() / 1000 /* GeV */, 0,
+    32	                                 univ.IsProcessingNX(),
+    33					 univ.GetTargetZTrue(),
+    34	                                 univ.GetAnalysisNuPDG(),
+    35					 univ.GetRPAMaterials());
+    36	      }
+    37	
+    38	      std::string GetName() const override { return "RPA"; }
+    39	      bool DependsReco() const override { return false; }
+
+## MAT PlotUtils/BaseUniverse.h lines 20-56 (verbatim)
+    20	      PlotUtils::TreeWrapper* m_chw; // chain of events
+    21	      double m_nsigma;               // n sigma that universe event shifts
+    22	      Long64_t m_entry;              // current chain entry
+    23	      static bool m_is_truth;
+    24	      
+    25	    public:
+    26	      BaseUniverse() {}
+    27	  
+    28	      typedef PlotUtils::ChainWrapper* config_t;
+    29	  
+    30	      //! Constructor
+    31	      BaseUniverse(PlotUtils::TreeWrapper* config, double nsigma = 0);
+    32	  
+    33	      //! Destructor
+    34	      virtual ~BaseUniverse() {}
+    35	
+    36	      //===============================================
+    37	      // Qualities of an abstract Universe
+    38	      //===============================================
+    39	      virtual bool IsVerticalOnly() const { return false; }
+    40	
+    41	      //Hook for systematic universes that explicitly modify weights to override
+    42	      virtual double GetWeightRatioToCV() const { return 1; }
+    43	
+    44	    protected:
+    45	      // Set per-entry member variables here.  This function
+    46	      // is called in SetEntry(), so you are guaranteed not
+    47	      // to be stuck with "stale" event information.
+    48	      virtual void OnNewEntry() {}
+    49	
+    50	    public:
+    51	      // Some systematics (e.g. muon efficiency) should only be applied to reco,
+    52	      // hence the need for m_is_truth
+    53	      static void SetTruth(bool is_truth) { m_is_truth = is_truth; }
+    54	      bool IsTruth() const { return m_is_truth; }
+    55	  
+    56	      void SetEntry(Long64_t entry) {
+
+## MAT-MINERvA calculators/MuonFunctions.h lines 84-112 (verbatim)
+    84	
+    85	  return minerva_p;
+    86	}
+    87	
+    88	virtual double GetPmuMinos() const { /* MeV */
+    89	  // this method can be overridden by systematics universes.
+    90	  // note that it includes a mechanism for introducing an overall
+    91	  // multiplicative factor
+    92	  double minos_p_nominal = GetPmuMinos_nominal();
+    93	
+    94	  // this CV offset is set by CVUniverse.SetCVMuonMomentumOffset method
+    95	  double momentum_offset = GetCVMuonMomentumOffset();
+    96	  if (momentum_offset == 0.0) {
+    97	    return minos_p_nominal;
+    98	  } else {
+    99	    double minos_p_shifted = minos_p_nominal * (1. + momentum_offset);
+   100	    return minos_p_shifted;
+   101	  }
+   102	}
+   103	
+   104	//==============================================================================
+   105	// User, public functions
+   106	//==============================================================================
+   107	virtual double GetPmu() const { /* MeV */
+   108	  double Pmu_minerva = GetPmuMinerva();
+   109	  double Pmu_minos = GetPmuMinos();
+   110	
+   111	  return Pmu_minerva + Pmu_minos;
+   112	}
+
+## MAT-MINERvA calculators/MuonFunctions.h lines 159-175 (verbatim)
+   159	virtual double GetMinosEfficiencyWeight() const {
+   160	  if (m_is_truth) return 1.;  // No efficiency reweigting for truth events
+   161	  if (!isFHC() && !isRHC())
+   162	    return 1.;  // LE or nonstandard playlist.  Don't have away of dealing with
+   163	                // this yet
+   164	  if (IsPlaylistME(GetPlaylist())) {  // The correction factors are different
+   165	                                      // between ME and LE
+   166	    double pmu = GetPmuMinos() / 1000;  // GetCorrection expects GeV
+   167	    return PlotUtils::MinosMuonEfficiencyCorrection::Get(isFHC()).GetCorrection(
+   168	        pmu, GetBatchPOT(), isFHC());
+   169	  } else {                       // Assume if not ME, then it's LE
+   170	    double pmu = GetPmuMinos();  // MnVnormalizer GetCorrection expects MeV
+   171	#ifndef __CINT__
+   172	    static PlotUtils::MnvNormalizer mnvNormalizer =
+   173	        PlotUtils::MnvNormalizer("Eroica", GetPlaylist());
+   174	#endif // __CINT__
+   175	    return mnvNormalizer.GetCorrection(pmu);
+
+## MINERvA-101-Cross-Section systematics/Systematics.h (UNPINNED, upstream main 5fdc3f86) lines 20-30 (verbatim)
+    20	{
+    21	  // return map
+    22	  UniverseMap error_bands;
+    23	
+    24	  // CV
+    25	  error_bands[std::string("cv")].push_back(new CVUniverse(chain));
+    26	
+    27	  //========================================================================
+    28	  // FLUX
+    29	  //========================================================================
+    30	  UniverseMap bands_flux =
+
+## MINERvA-101-Cross-Section systematics/Systematics.h (UNPINNED, upstream main 5fdc3f86) lines 60-75 (verbatim)
+    60	  error_bands.insert(bands_muon_minerva.begin(), bands_muon_minerva.end());
+    61	
+    62	  // Muons in MINOS -- Catchall systematic for wiggle solution -- correlates
+    63	  // flux universes and minos muon momentum reco.
+    64	  // Lateral AND Vertical systematic. Shifts Pmu and GetFluxAndCVUniverse.
+    65	  //
+    66	  // Expect a non-zero systematic even when no pmu involved.
+    67	  UniverseMap bands_muon_minos =
+    68	     PlotUtils::GetMinosMuonSystematicsMap<CVUniverse>(chain);
+    69	  error_bands.insert(bands_muon_minos.begin(), bands_muon_minos.end());
+    70	
+    71	  // Vertical only
+    72	  UniverseMap bands_minoseff =
+    73	      PlotUtils::GetMinosEfficiencySystematicsMap<CVUniverse>(chain);
+    74	  error_bands.insert(bands_minoseff.begin(), bands_minoseff.end());
+    75	
+
+## WHOLE-TREE searches over both tarballs (*.h *.cxx *.cpp *.hpp *.C; lines that are only a // comment dropped). Command:
+##   grep -rn --include=... '<fn>\s*(' matm mat | grep -v -E ':[0-9]+:\s*//'
+### GetFluxAndCVWeight
+matm/calculators/WeightFunctions.h:64:virtual double GetFluxAndCVWeight(double Enu = -99. /*GeV*/,
+matm/universes/MuonSystematics.h:39:      virtual double GetFluxAndCVWeight( double Enu = -99. /*GeV*/, int nu_pdg = -99) const /* override */; 
+matm/universes/MuonSystematics.cxx:163:  double PlotUtils::MuonUniverseMinos<T>::GetFluxAndCVWeight(double Enu,
+matm/universes/MuonSystematics.cxx:173:    if (!T::IsPlaylistME(T::GetPlaylist())) return T::GetFluxAndCVWeight();
+matm/universes/MuonSystematics.cxx:185:    return wgtMod*T::GetFluxAndCVWeight();
+mat/PlotUtils/FluxSystematics.h:21:      virtual double GetFluxAndCVWeight( double Enu = -99. /*GeV*/, int nu_pdg = -99) const /* override */; 
+mat/PlotUtils/FluxSystematics.cxx:49:double PlotUtils::FluxUniverse<T>::GetFluxAndCVWeight(double Enu,
+mat/PlotUtils/FluxSystematics.cxx:62:  return sysWgt*T::GetFluxAndCVWeight();
+### GetWeightRatioToCV
+matm/weighters/Model.h:66:        return weight * univ.GetWeightRatioToCV();
+matm/universes/TargetMassSystematics.h:18:      double GetWeightRatioToCV() const;
+matm/universes/TargetMassSystematics.h:32:      double GetWeightRatioToCV() const;
+matm/universes/TargetMassSystematics.h:46:      double GetWeightRatioToCV() const;
+matm/universes/TargetMassSystematics.h:60:      double GetWeightRatioToCV() const;
+matm/universes/TargetMassSystematics.h:74:      double GetWeightRatioToCV() const;
+matm/universes/GenieSystematics.cxx:438:double GenieUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/GenieSystematics.cxx:489:double GenieMvResUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/GenieSystematics.cxx:540:double GenieNormCCResUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/GenieSystematics.cxx:607:double GenieMaResUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/GenieSystematics.cxx:674:double GenieRvx1piUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/GenieSystematics.cxx:770:double GenieMaNormResCovUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/GenieSystematics.cxx:856:double GenieFaCCQEUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/MuonSystematics.h:41:      double GetWeightRatioToCV() const;
+matm/universes/GenieSystematics.h:28:      double GetWeightRatioToCV() const;
+matm/universes/GenieSystematics.h:48:      double GetWeightRatioToCV() const;
+matm/universes/GenieSystematics.h:68:      double GetWeightRatioToCV() const;
+matm/universes/GenieSystematics.h:88:      double GetWeightRatioToCV() const;
+matm/universes/GenieSystematics.h:108:      double GetWeightRatioToCV() const;
+matm/universes/GenieSystematics.h:128:      double GetWeightRatioToCV() const;
+matm/universes/GenieSystematics.h:150:      double GetWeightRatioToCV() const;
+matm/universes/MinosEfficiencySystematics.h:17:      virtual double GetWeightRatioToCV() const;
+matm/universes/TargetMassSystematics.cxx:264:double PlotUtils::TargetMassScintillatorUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/TargetMassSystematics.cxx:320:double PlotUtils::TargetMassCarbonUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/TargetMassSystematics.cxx:370:double PlotUtils::TargetMassWaterUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/TargetMassSystematics.cxx:420:double PlotUtils::TargetMassIronUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/TargetMassSystematics.cxx:468:double PlotUtils::TargetMassLeadUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/MnvTuneSystematics.h:22:        double GetWeightRatioToCV() const;
+matm/universes/MnvTuneSystematics.h:44:        double GetWeightRatioToCV() const;
+matm/universes/GeantHadronSystematics.cxx:153:double GeantHadronUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/MnvTuneSystematics.cxx:208:  double Universe2p2h<T>::GetWeightRatioToCV() const {
+matm/universes/MnvTuneSystematics.cxx:243:  double RPAUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/MnvTuneSystematics.cxx:281:  double LowQ2PionUniverse<T>::GetWeightRatioToCV() {
+matm/universes/GeantHadronSystematics.h:24:    double GetWeightRatioToCV() const;
+matm/universes/GenericVerticalSystematic.h:20:      double GetWeightRatioToCV() const override
+matm/universes/GenericVerticalSystematic.h:22:        const EVENT empty; //TODO: Update GetWeightRatioToCV() to work with EVENT?  For now, this harness just won't work with Reweighters that rely on a 
+matm/universes/MinosEfficiencySystematics.cxx:73:double  PlotUtils::MinosEfficiencyUniverse<T>::GetWeightRatioToCV() const {
+matm/universes/MuonSystematics.cxx:189:  double PlotUtils::MuonUniverseMinos<T>::GetWeightRatioToCV() const {
+mat/PlotUtils/FluxSystematics.h:23:      double GetWeightRatioToCV() const;
+mat/PlotUtils/BaseUniverse.h:42:      virtual double GetWeightRatioToCV() const { return 1; }
+mat/PlotUtils/FluxSystematics.cxx:66:double PlotUtils::FluxUniverse<T>::GetWeightRatioToCV() const
+### GetPmuMinos
+matm/weighters/MINOSEfficiencyReweighter.h:37:        double pmu = univ.GetPmuMinos() / 1000;  // GetCorrection expects GeV
+matm/weighters/MINOSEfficiencyReweighter.h:40:          double pmu = univ.GetPmuMinos();  // MnVnormalizer GetCorrection expects MeV
+matm/calculators/MuonFunctions.h:88:virtual double GetPmuMinos() const { /* MeV */
+matm/calculators/MuonFunctions.h:109:  double Pmu_minos = GetPmuMinos();
+matm/calculators/MuonFunctions.h:166:    double pmu = GetPmuMinos() / 1000;  // GetCorrection expects GeV
+matm/calculators/MuonFunctions.h:170:    double pmu = GetPmuMinos();  // MnVnormalizer GetCorrection expects MeV
+matm/universes/MuonSystematics.h:40:      virtual double GetPmuMinos() const /*override*/;
+matm/universes/MinosEfficiencySystematics.cxx:52:  double pmu = T::GetPmuMinos()/1000;          // GetCorrectionErr takes GeV
+matm/universes/MinosEfficiencySystematics.cxx:83:    double pmu = T::GetPmuMinos() / 1000;  // GetCorrection expects GeV
+matm/universes/MinosEfficiencySystematics.cxx:87:    double pmu = T::GetPmuMinos();  // MnVnormalizer GetCorrection expects MeV
+matm/universes/MinosEfficiencySystematics.cxx:96:  double pmu = T::GetPmuMinos()/1000;          // GetCorrectionErr takes GeV
+matm/universes/MuonSystematics.cxx:134:    double minosCVMomentum = T::GetPmuMinos();
+matm/universes/MuonSystematics.cxx:155:  double PlotUtils::MuonUniverseMinos<T>::GetPmuMinos() const {
+matm/universes/MuonSystematics.cxx:159:    return shift_val+T::GetPmuMinos();
+### GetMinosEfficiencyWeight
+matm/calculators/MuonFunctions.h:15:- double GetMinosEfficiencyWeight() const
+matm/calculators/MuonFunctions.h:159:virtual double GetMinosEfficiencyWeight() const {
+matm/universes/MinosEfficiencySystematics.h:16:      virtual double GetMinosEfficiencyWeight() const /*override*/;
+matm/universes/MinosEfficiencySystematics.cxx:45:double PlotUtils::MinosEfficiencyUniverse<T>::GetMinosEfficiencyWeight() const {
+matm/universes/MinosEfficiencySystematics.cxx:49:  double cv_wgt = T::GetMinosEfficiencyWeight();
+### IsVerticalOnly
+matm/weighters/Model.h:57:        if(!univ.IsVerticalOnly())
+matm/universes/TargetMassSystematics.h:22:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+matm/universes/TargetMassSystematics.h:36:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+matm/universes/TargetMassSystematics.h:50:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+matm/universes/TargetMassSystematics.h:64:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+matm/universes/TargetMassSystematics.h:78:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+matm/universes/CCQE3DFitsSystematics.h:18:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+matm/universes/MuonSystematics.h:27:      virtual bool IsVerticalOnly()  const  { return false; }/*override*/
+matm/universes/MuonSystematics.h:45:      virtual bool IsVerticalOnly()  const  { return false; }/*override*/
+matm/universes/DiffractiveUncSystematics.h:26:      virtual bool IsVerticalOnly()  const  { return true; }/*override*/
+matm/universes/RecoProtonKECutSystematics.h:19:      virtual bool IsVerticalOnly()  const  { return false; }/*override*/
+matm/universes/GenieSystematics.h:32:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+matm/universes/GenieSystematics.h:52:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+matm/universes/GenieSystematics.h:72:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+matm/universes/GenieSystematics.h:92:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+matm/universes/GenieSystematics.h:112:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+matm/universes/GenieSystematics.h:132:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+matm/universes/GenieSystematics.h:154:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+matm/universes/MichelSystematics.h:19:      virtual bool IsVerticalOnly()  const  { return true; }/*override*/
+matm/universes/MichelSystematics.h:34:      virtual bool IsVerticalOnly()  const  { return false; } /*override*/
+matm/universes/MinosEfficiencySystematics.h:21:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+matm/universes/AngleSystematics.h:25:      virtual bool IsVerticalOnly()  const  { return false; }/*override*/
+matm/universes/AngleSystematics.h:41:      virtual bool IsVerticalOnly()  const  { return false; }/*override*/
+matm/universes/MnvTuneSystematics.h:26:        virtual bool IsVerticalOnly() const   { return true; }/*override*/;
+matm/universes/MnvTuneSystematics.h:48:        virtual bool IsVerticalOnly() const   { return true; }/*override*/;
+matm/universes/MnvTuneSystematics.h:70:        virtual bool IsVerticalOnly() const   { return true; }/*override*/;
+matm/universes/MuonResolutionSystematics.h:27:      virtual bool IsVerticalOnly()  const  { return false; }/*override*/
+matm/universes/MuonResolutionSystematics.h:44:      virtual bool IsVerticalOnly()  const  { return false; }/*override*/
+matm/universes/MuonResolutionSystematics.h:61:      virtual bool IsVerticalOnly()  const  { return false; }/*override*/
+matm/universes/GeantHadronSystematics.h:28:    virtual bool IsVerticalOnly() const { return true; } /* override */
+matm/universes/GenericVerticalSystematic.h:27:      bool IsVerticalOnly() const override { return true; } //By definition
+matm/universes/ResponseSystematics.h:34:      virtual bool IsVerticalOnly()  const  { return false; }/*override*/
+matm/universes/TrueProtonKECutSystematics.h:19:      virtual bool IsVerticalOnly()  const  { return false; }/*override*/
+mat/PlotUtils/FluxSystematics.h:27:      virtual bool IsVerticalOnly() const   { return true; }/* override */;
+mat/PlotUtils/Cutter.cxx:39:    if(univ.IsVerticalOnly())
+mat/PlotUtils/BaseUniverse.h:39:      virtual bool IsVerticalOnly() const { return false; }
+
+# ============================================================================================================
+# ADDENDUM 2 (2026-12-11, after HIGH read 2: C1 'DependsReco of MINOSEfficiency not shown', C4 'helpers not shown').
+# Same tarballs as ADDENDUM 1 (matm/ = MAT-MINERvA 50d76314, mat/ = MAT 35097b65).
+
+## MAT-MINERvA weighters/MINOSEfficiencyReweighter.h (the tail the first excerpt skipped) lines 44-54 (verbatim)
+    44	        #endif // __CINT__
+    45	          return mnvNormalizer.GetCorrection(pmu);
+    46	        }
+    47	      }
+    48	
+    49	      std::string GetName() const override { return "MINOSEfficiency"; }
+    50	      bool DependsReco() const override { return true; }
+    51	  };
+    52	}
+    53	
+    54	#endif //PLOTUTILS_MINOSEfficiencyREWEIGHTER_H
+
+## MAT-MINERvA weighters/Reweighter.h (the base: DependsReco is pure virtual, so every reweighter states it) lines 30-49 (verbatim)
+    30	
+    31	  template <class UNIVERSE, class EVENT = PlotUtils::detail::empty>
+    32	  class Reweighter
+    33	  {
+    34	    public:
+    35	      Reweighter() = default;
+    36	      virtual ~Reweighter() = default;
+    37	
+    38	      virtual double GetWeight(const UNIVERSE& univ, const EVENT& event) const = 0;
+    39	      virtual std::string GetName() const = 0;
+    40	
+    41	      virtual bool DependsReco() const = 0;
+    42	      /*virtual bool DependsTruth() const;*/ //Not needed as of time of writing.
+    43	
+    44	      virtual bool IsCompatible(const Reweighter& /*other*/) const { return true; }
+    45	      virtual std::vector<UNIVERSE*> GetRequiredUniverses() const { return std::vector<UNIVERSE*>{}; }
+    46	  };
+    47	}
+    48	
+    49	#endif //PLOTUTILS_REWEIGHTER_H
+
+## MAT-MINERvA universes/GenieSystematics.cxx IsNonResPi lines 368-373 (verbatim)
+   368	  bool IsNonResPi(const T& universe) {
+   369	    bool is_nonrespi = universe.GetVecElem("truth_genie_wgt_Rvn1pi", 2) < 1.0
+   370	                       ||
+   371	                       universe.GetVecElem("truth_genie_wgt_Rvp1pi", 2) < 1.0;
+   372	    return is_nonrespi;
+   373	  }
+
+## MAT-MINERvA universes/GenieSystematics.cxx GetGenieParReweight lines 391-398 (verbatim)
+   391	  double GetGenieParReweight( const T& universe, std::string branch_name, 
+   392	                                double newPar, double oldPar, double oldSigma )
+   393	  {
+   394	    int wgtIdx = (newPar < oldPar) ? 2 : 4;
+   395	    // This should return 
+   396	    //((difference between parameters)/(1 old sigma))*(shift in weight based off 1 old sigma)
+   397	    return 1.0 + ( fabs(newPar - oldPar) / oldSigma )*(universe.GetVecElem(branch_name.c_str(),wgtIdx) - 1.0);
+   398	  }
+
+## MAT-MINERvA universes/MnvTuneSystematics.cxx GetLowRecoil2p2hWeight lines 19-61 (verbatim)
+    19	    double GetLowRecoil2p2hWeight(const T& universe, double q0, double q3, int variation) {
+    20	      //variations
+    21	      //0 : CV value
+    22	      //1 : nn+pp pair only
+    23	      //2 : np pair only
+    24	      //3 : qe 1p1h variation.
+    25	      //4 : wgt = 1
+    26	      if(variation>=4 /*|| !do2p2h*/ ){
+    27	        return 1.0;
+    28	      }
+    29	      if(universe.GetInt("mc_intType")!=1 && universe.GetInt("mc_intType")!=8){
+    30	        return 1.0; //if given invalid variations or the user doesn't want to apply
+    31	                    // this modification or the MC event is not CCQE or MEC
+    32	      }
+    33	
+    34	      if(universe.GetInt("mc_targetZ")<2) {
+    35		return 1.0; //There is no 2p2h on hydrogen. The QE variation is not appropriate for QE on hydrogen.
+    36	      }
+    37	      bool applyOn2p2h = false;
+    38	      bool applyOn1p1h = false;
+    39	
+    40	      if(variation==0 || variation==1 || variation==2) applyOn2p2h = true;//CV, nn+pp pair only, np pair only fits
+    41	      else if (variation ==3) applyOn1p1h = true;
+    42	      if(universe.GetInt("mc_intType")==1 && !applyOn1p1h) return 1.0; //if CCQE and don't apply 1p1h, don't apply weights
+    43	      if(universe.GetInt("mc_intType")==8 && !applyOn2p2h) return 1.0; //if MEC and don't apply 2p2h, don't apply weights
+    44	      if(universe.GetInt("mc_intType")==8 && applyOn1p1h)  return 1.0; //if MEC and don't apply 1p1h, don't apply weights
+    45	      bool isnnorpp = false;
+    46	      bool isnp = false;
+    47	      //now target analysis
+    48	      int target = universe.GetInt("mc_targetNucleon");
+    49	      if(target-2000000200==0 || target-2000000200==2) isnnorpp = true;
+    50	      if(target-2000000200==1) isnp = true;
+    51	
+    52	      if(variation==1 && !isnnorpp) return 1.0;//variation 1 is for nn/pp only interactions
+    53	      if(variation==2 && !isnp) return 1.0;//variation 2 is for np only interactions
+    54	      double ret = 1.0;
+    55	      if(variation==0)      ret=PlotUtils::weight_2p2h_cv().getWeight(q0,q3); // pass as GeV
+    56	      else if(variation==1) ret=PlotUtils::weight_2p2h_nn().getWeight(q0,q3); // pass as GeV
+    57	      else if(variation==2) ret=PlotUtils::weight_2p2h_np().getWeight(q0,q3); // pass as GeV
+    58	      else if(variation==3) ret=PlotUtils::weight_2p2h_qe().getWeight(q0,q3); // pass as GeV
+    59	      else std::cout <<"Should not have gotten here. GetLowRecoil2p2hWeight."<< std::endl;
+    60	      return ret;
+    61	    }
+
+## MAT-MINERvA universes/MnvTuneSystematics.cxx GetRPAWeight lines 91-114 (verbatim)
+    91	    double GetRPAWeight(const T& universe, double q0, double q3, int variation, bool useNX, int targetZTrue, int nuMode ,bool rpaMat) {
+    92	      double ret = 1.0;
+    93	      //variations
+    94	      //0 : CV value
+    95	      //1 : hq2pos
+    96	      //2 : hq2neg
+    97	      //3 : lq2pos
+    98	      //4 : lq2neg
+    99	      if(variation > 4/*|| !doRPA*/){
+   100	        return 1.0;
+   101	      }
+   102	
+   103	      if(universe.GetInt("mc_intType")!=1) return 1.0;
+   104	      if(universe.GetInt("mc_targetZ")<6) return 1.0;
+   105	      if(variation==0) ret=PlotUtils::weightRPA_cv_and_var(useNX,targetZTrue,nuMode,rpaMat).getWeight(q0,q3);
+   106	      else if(variation==1) ret=PlotUtils::weightRPA_cv_and_var(useNX,targetZTrue,nuMode,rpaMat).getWeightHighQ2(q0,q3,1);
+   107	      else if(variation==2) ret=PlotUtils::weightRPA_cv_and_var(useNX,targetZTrue,nuMode,rpaMat).getWeightHighQ2(q0,q3,-1);
+   108	      else if(variation==3) ret=PlotUtils::weightRPA_cv_and_var(useNX,targetZTrue,nuMode,rpaMat).getWeightLowQ2(q0,q3,1);
+   109	      else if(variation==4) ret=PlotUtils::weightRPA_cv_and_var(useNX,targetZTrue,nuMode,rpaMat).getWeightLowQ2(q0,q3,-1);
+   110	      else 
+   111	        throw std::runtime_error("RPAUniverse::GetRPAWeight: invalid variation");
+   112	
+   113	      return ret;
+   114	    }
+
+## MAT-MINERvA universes/MnvTuneSystematics.cxx IsCCRes lines 143-148 (verbatim)
+   143	    bool IsCCRes(const T& universe) {
+   144	      bool is_ccres = universe.GetInt("mc_intType") == 2  // Res
+   145	                      &&
+   146	                      universe.GetInt("mc_current") == 1; // CC
+   147	      return is_ccres;
+   148	    }
+
+## MAT-MINERvA universes/MuonSystematics.h MuonUniverseMinos: its COMPLETE member list lines 30-47 (verbatim)
+    30	  // Minos muon-momentum-shifted universe
+    31	  //=================================================================================
+    32	  template<class T>
+    33	  class MuonUniverseMinos: public T
+    34	  {
+    35	    public:
+    36	      MuonUniverseMinos(typename T::config_t chw, double nsigma );
+    37	
+    38	      double GetMuonMomentumShiftMinos() const;
+    39	      virtual double GetFluxAndCVWeight( double Enu = -99. /*GeV*/, int nu_pdg = -99) const /* override */; 
+    40	      virtual double GetPmuMinos() const /*override*/;
+    41	      double GetWeightRatioToCV() const;
+    42	
+    43	      virtual std::string ShortName() const /*override*/;
+    44	      virtual std::string LatexName() const /*override*/;
+    45	      virtual bool IsVerticalOnly()  const  { return false; }/*override*/
+    46	  };
+    47	
+
+## MAT-MINERvA universes/MuonSystematics.cxx GetMinosMuonSystematicsMap (index 0 = nsigma -1, index 1 = nsigma +1; universe = m_nsigma<0 ? 0 : 1) lines 46-53 (verbatim)
+    46	  template <class T>
+    47	  std::map< std::string, std::vector<T*> > GetMinosMuonSystematicsMap( typename T::config_t chain ) {
+    48	    std::map< std::string, std::vector<T*> > ret;
+    49	    
+    50	    ret["Muon_Energy_MINOS"].push_back(new PlotUtils::MuonUniverseMinos<T>(chain, -1.));
+    51	    ret["Muon_Energy_MINOS"].push_back(new PlotUtils::MuonUniverseMinos<T>(chain, 1.));
+    52	
+    53	    return ret;
+
+## Every universe method the truth-only helpers call, against MuonUniverseMinos's overrides
+##   (overrides: GetMuonMomentumShiftMinos, GetFluxAndCVWeight, GetPmuMinos, GetWeightRatioToCV, ShortName, LatexName, IsVerticalOnly)
+##   IsNonResPi -> universe.GetVecElem; GetGenieParReweight -> universe.GetVecElem; IsCCRes, GetLowRecoil2p2hWeight, GetRPAWeight -> universe.GetInt.
+##   The reweighters themselves (ADDENDUM 1) call Getq0True, Getq3True, GetTargetZTrue, GetAnalysisNuPDG, GetRPAMaterials, IsProcessingNX,
+##   GetPlaylist, IsPlaylistME, GetInt, GetDouble, UseNuEConstraint, GetNFluxUniverses. NONE is overridden by MuonUniverseMinos.
+## Who reads m_nsigma (the one data member a band universe sets differently): grep -rln m_nsigma matm mat ->
+##   mat/PlotUtils/BaseUniverse.cxx
+##   mat/PlotUtils/BaseUniverse.h
+##   mat/PlotUtils/Hist2DWrapper.cxx
+##   mat/PlotUtils/Hist2DWrapper.h
+##   mat/PlotUtils/HistWrapper.cxx
+##   mat/PlotUtils/HistWrapper.h
+##   matm/universes/AngleSystematics.cxx
+##   matm/universes/CCQE3DFitsSystematics.cxx
+##   matm/universes/DiffractiveUncSystematics.cxx
+##   matm/universes/GeantHadronSystematics.cxx
+##   matm/universes/GenieSystematics.cxx
+##   matm/universes/MichelSystematics.cxx
+##   matm/universes/MinosEfficiencySystematics.cxx
+##   matm/universes/MnvTuneSystematics.cxx
+##   matm/universes/MuonResolutionSystematics.cxx
+##   matm/universes/MuonSystematics.cxx
+##   matm/universes/RecoProtonKECutSystematics.cxx
+##   matm/universes/ResponseSystematics.cxx
+##   matm/universes/TargetMassSystematics.cxx
+##   matm/universes/TrueProtonKECutSystematics.cxx
+##   i.e. systematic-universe classes, BaseUniverse itself, and the histogram wrappers; no weighter, calculator or helper above.
+
+# ============================================================================================================
+# ADDENDUM 3 (2026-12-11, after HIGH read 3: C4 'Getq0True/Getq3True bodies, or a transitive trace, needed').
+# Same tarballs (matm/ = MAT-MINERvA 50d76314, mat/ = MAT 35097b65); fork = MINERvA101/MINERvA-101-Cross-Section at 7ed9627a33b6cac9cd81b6dbc662a70113ddb761.
+
+## MAT-MINERvA calculators/TruthFunctions.h (the whole file) lines 1-57 (verbatim)
+     1	#ifndef TRUTHFUNCTIONS_H
+     2	#define TRUTHFUNCTIONS_H
+     3	
+     4	//! Get true event quantities -- these are needed to calculate several
+     5	//! event weights
+     6	double GetEnuTrue() const { /* MeV */
+     7	  return GetDouble("mc_incomingE");
+     8	}
+     9	
+    10	double GetElepTrue() const { /* MeV */
+    11	  return GetVecElem("mc_primFSLepton", 3);
+    12	}
+    13	
+    14	double GetPlepTrue() const { /* MeV */
+    15	  TVector3 p3lep(GetVecElem("mc_primFSLepton", 0),
+    16	                 GetVecElem("mc_primFSLepton", 1),
+    17	                 GetVecElem("mc_primFSLepton", 2));
+    18	  return p3lep.Mag();
+    19	}
+    20	
+    21	double GetThetalepTrue() const { /* radians w.r.t. incident nu dirn */
+    22	  TVector3 p3lep(GetVecElem("mc_primFSLepton", 0),
+    23	                 GetVecElem("mc_primFSLepton", 1),
+    24	                 GetVecElem("mc_primFSLepton", 2));
+    25	  p3lep.RotateX(MinervaUnits::numi_beam_angle_rad);
+    26	  return p3lep.Theta();
+    27	}
+    28	
+    29	double GetPhilepTrue() const { /* radians w.r.t. incident nu dirn */
+    30	  TVector3 p3lep(GetVecElem("mc_primFSLepton", 0),
+    31	                 GetVecElem("mc_primFSLepton", 1),
+    32	                 GetVecElem("mc_primFSLepton", 2));
+    33	  p3lep.RotateX(MinervaUnits::numi_beam_angle_rad);
+    34	  return p3lep.Phi();
+    35	}
+    36	
+    37	double GetQ2True() const { /* MeV^2 */
+    38	  return GetDouble("mc_Q2");
+    39	}
+    40	
+    41	double Getq0True() const { /* MeV */
+    42	  return calcq0(GetEnuTrue(), GetElepTrue());
+    43	}
+    44	
+    45	double Getq3True() const { /* MeV */
+    46	  return calcq3(GetQ2True(), GetEnuTrue(), GetElepTrue());
+    47	}
+    48	
+    49	int GetTargetZTrue() const { /* atomic number (Z) of struck nucleus */
+    50	  return GetInt("mc_targetZ");
+    51	}
+    52	
+    53	double GetVertexZTrue() const { /* longitudinal coord of interaction vertex */
+    54	  return GetVecElem("mc_vtx",2);
+    55	}
+    56	
+    57	#endif  // TRUTHFUNCTIONS
+
+## MAT PlotUtils/BaseUniverse.h (calcq0/calcq3 declarations: non-virtual) lines 10-17 (verbatim)
+    10	  class BaseUniverse {
+    11	    protected:
+    12	      // MOVE THESE TO A PHYSICSCALCULATORS.H HEADER
+    13	      //! helper functions for calculating physics angles from measured angles
+    14	      double phi3D(double thetaX, double thetaY) const;
+    15	      double theta3D(double thetaX, double thetaY) const;
+    16	      double calcq0(const double Enu, const double Elep) const;
+    17	      double calcq3(const double Q2, const double Enu, const double Elep) const;
+
+## MAT PlotUtils/BaseUniverse.h (branch accessors: non-virtual) lines 84-89 (verbatim)
+    84	      int GetInt(const char* name) const;
+    85	      bool GetBool(const char* name) const;
+    86	      double GetDouble(const char* name) const;
+    87	      int GetVecElemInt(const char* name, const int i) const;
+    88	      double GetVecElem(const char* name, const int i) const;
+    89	      double GetVecElem(const char* name, const int i, const int j) const;
+
+## MAT PlotUtils/BaseUniverse.cxx (accessor bodies: the chain at m_entry) lines 18-40 (verbatim)
+    18	  int BaseUniverse::GetInt(const char* name) const {
+    19	    return m_chw->GetInt(name, m_entry); 
+    20	  }
+    21	
+    22	
+    23	  bool BaseUniverse::GetBool(const char* name) const {
+    24	    return m_chw->GetValue(name, m_entry);
+    25	  }
+    26	
+    27	
+    28	  double BaseUniverse::GetDouble(const char* name) const {
+    29	    return m_chw->GetValue(name, m_entry); 
+    30	  }
+    31	
+    32	
+    33	  int BaseUniverse::GetVecElemInt(const char* name, const int i) const {
+    34	    return m_chw->GetValue(name, m_entry, i);
+    35	  }
+    36	
+    37	
+    38	  double BaseUniverse::GetVecElem(const char* name, const int i) const {
+    39	    return m_chw->GetValue(name, m_entry, i); 
+    40	  }
+
+## MAT PlotUtils/BaseUniverse.cxx (calcq0/calcq3 bodies) lines 77-83 (verbatim)
+    77	  double BaseUniverse::calcq0(const double Enu, const double Elep) const {
+    78	    return Enu-Elep;
+    79	  }
+    80	
+    81	  double BaseUniverse::calcq3(const double Q2, const double Enu, const double Elep) const {
+    82	    return sqrt(Q2 + pow(Enu - Elep,2.0)); 
+    83	  }
+
+## MAT-MINERvA calculators/WeightFunctions.h (pulls TruthFunctions.h in) lines 1-6 (verbatim)
+     1	#ifndef WEIGHTFUNCTIONS_H
+     2	#define WEIGHTFUNCTIONS_H
+     3	
+     4	#include "TruthFunctions.h"
+     5	#include "PlotUtils/NSFDefaults.h" 
+     6	
+
+## fork event/CVUniverse.h (TruthFunctions.h included INSIDE the class body: the getters are CVUniverse members) lines 19-25 (verbatim)
+    19	#include "PlotUtils/MinervaUniverse.h"
+    20	
+    21	class CVUniverse : public PlotUtils::MinervaUniverse {
+    22	
+    23	  public:
+    24	  #include "PlotUtils/MuonFunctions.h" // GetMinosEfficiencyWeight
+    25	  #include "PlotUtils/TruthFunctions.h" //Getq3True
+
+## fork event/CVUniverse.h (WeightFunctions.h, same) lines 412-415 (verbatim)
+   412	  //Still needed for some systematics to compile, but shouldn't be used for reweighting anymore.
+   413	  protected:
+   414	  #include "PlotUtils/WeightFunctions.h" // Get*Weight
+   415	};
+
+## Transitive trace for the 2p2h/RPA inputs:
+##   Getq0True = calcq0(GetEnuTrue, GetElepTrue) = GetDouble("mc_incomingE") - GetVecElem("mc_primFSLepton",3)
+##   Getq3True = calcq3(GetQ2True, GetEnuTrue, GetElepTrue) = sqrt(GetDouble("mc_Q2") + q0^2)
+##   GetTargetZTrue = GetInt("mc_targetZ").  All are truth branches read from m_chw at m_entry; none touches m_nsigma,
+##   GetPmuMinos or GetMuonMomentumShiftMinos.
+## Override search (who could change these for a band universe), both tarballs and the fork's event/ + runEventLoopOmniFold.cpp:
+##   grep -rn -E '(GetInt|GetDouble|GetVecElem|calcq0|calcq3|GetEnuTrue|GetElepTrue|GetQ2True|Getq0True|Getq3True|GetTargetZTrue)\s*\([^)]*\)\s*(const)?\s*(override|/\*\s*override)' matm mat
+##   -> NO LINES
+##   Definitions of those names, both tarballs (any line '<type> Name(...) ... {' or 'Class::Name('):
+##     matm/calculators/TruthFunctions.h:6:double GetEnuTrue() const { /* MeV */
+##     matm/calculators/TruthFunctions.h:10:double GetElepTrue() const { /* MeV */
+##     matm/calculators/TruthFunctions.h:37:double GetQ2True() const { /* MeV^2 */
+##     matm/calculators/TruthFunctions.h:41:double Getq0True() const { /* MeV */
+##     matm/calculators/TruthFunctions.h:45:double Getq3True() const { /* MeV */
+##     matm/calculators/TruthFunctions.h:49:int GetTargetZTrue() const { /* atomic number (Z) of struck nucleus */
+##     mat/PlotUtils/BaseUniverse.h:16:      double calcq0(const double Enu, const double Elep) const;
+##     mat/PlotUtils/BaseUniverse.h:17:      double calcq3(const double Q2, const double Enu, const double Elep) const;
+##     mat/PlotUtils/BaseUniverse.h:84:      int GetInt(const char* name) const;
+##     mat/PlotUtils/BaseUniverse.h:86:      double GetDouble(const char* name) const;
+##     mat/PlotUtils/BaseUniverse.h:88:      double GetVecElem(const char* name, const int i) const;
+##     mat/PlotUtils/BaseUniverse.h:89:      double GetVecElem(const char* name, const int i, const int j) const;
+##     mat/PlotUtils/TreeWrapper.h:96:        virtual int GetInt(const std::string& branchName, Long64_t ientry, int leafVal=0)
+##     mat/PlotUtils/BaseUniverse.cxx:18:  int BaseUniverse::GetInt(const char* name) const {
+##     mat/PlotUtils/BaseUniverse.cxx:28:  double BaseUniverse::GetDouble(const char* name) const {
+##     mat/PlotUtils/BaseUniverse.cxx:38:  double BaseUniverse::GetVecElem(const char* name, const int i) const {
+##     mat/PlotUtils/BaseUniverse.cxx:42:  double BaseUniverse::GetVecElem(const char* name,
+##     mat/PlotUtils/BaseUniverse.cxx:77:  double BaseUniverse::calcq0(const double Enu, const double Elep) const {
+##     mat/PlotUtils/BaseUniverse.cxx:81:  double BaseUniverse::calcq3(const double Q2, const double Enu, const double Elep) const {
+##   Definitions of those names in the fork (event/CVUniverse.h, runEventLoopOmniFold.cpp) -> NO LINES
+##   MuonUniverseMinos's member list (ADDENDUM 2, MuonSystematics.h:30-47) holds none of them.
+##   TreeWrapper::GetInt (virtual) is the chain wrapper m_chw itself, the data source shared by every universe built on the chain, not a universe method; MuonUniverseMinos cannot override it.

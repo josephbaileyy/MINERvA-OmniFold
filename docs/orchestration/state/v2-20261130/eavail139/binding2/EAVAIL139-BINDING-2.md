@@ -894,13 +894,54 @@ TRUTH loop, for the CV and for the laterals? And if it does, does the CV truth d
     So the factor enters `w_truth` exactly once, through `GetWeightRatioToCV`.
   - `MuonUniverseMinerva` has no such override (`MuonSystematics.h:20-28`), and our fork overrides neither function
     (`event/CVUniverse.h`: no `GetWeightRatioToCV`).
+- **Exactly once, and no other mechanism.** This was added after HIGH read 1 (`reads/mat-read-1/`), which found C4
+  and E2 undecidable from excerpts. The evidence is `MAT-SOURCE-READ.txt` ADDENDUM 1, with whole-tree searches of both
+  repos as tarballs at the pins.
+  - **The weight in both trees is one expression.** In the truth-denominator loop, `w_truth` is
+    `model.GetWeight(*truthCV, evt)` under `SetTruth(true)` (`runEventLoopOmniFold.cpp:547,551,595`). In the
+    signal-reco loop it is `model.GetWeight(*recoCV, evt)`, also under `SetTruth(true)` (`:1131-1132,1146`).
+  - `recoCV` and `truthCV` are the active universes (`:1934-1935`): the CV is `error_bands["cv"]`, a plain
+    `CVUniverse` (`:1807-1808`; upstream `systematics/Systematics.h:25`, UNPINNED), or the band's universe
+    (`:1830-1831`).
+  - **Every universe here re-evaluates the reco-dependent reweighters at `GetWeight` time.**
+    `BaseUniverse::IsVerticalOnly()` defaults to false (`BaseUniverse.h:39`), our `CVUniverse` does not override it,
+    and `MuonUniverseMinos` returns false (`MuonSystematics.h:45`). So `Model::GetWeight` re-runs the reco-dependent
+    reweighters in truth mode (`Model.h:57-60`).
+  - MINOS efficiency is the only reco-dependent reweighter in MnvTune v1: `DependsReco()` is true for it
+    (`MINOSEfficiencyReweighter.h:50`) and false for the other four. `DependsReco` is pure virtual in `Reweighter.h:41`,
+    so every reweighter states it. It returns 1 there in both trees, even where `SetEntry` ran in reco mode
+    (`:1125-1128`): its cached reco-mode value is not used for a non-vertical-only universe (`Model.h:57-60`).
+  - **The truth-only reweighters see no shifted input.** GENIE, LowRecoil2p2h and RPA (`DependsReco` false) are
+    evaluated in `SetEntry` on the active universe. They read only GENIE truth weights and true q0, q3, target Z and
+    flavour. Those getters (`TruthFunctions.h:6-51`, ADDENDUM 3) are non-virtual `CVUniverse` members, through a
+    class-body include (fork `event/CVUniverse.h:25`). They reduce to the branches `mc_incomingE`, `mc_primFSLepton`,
+    `mc_Q2` and `mc_targetZ`, read from the chain at the current entry by the non-virtual `BaseUniverse` accessors
+    (`BaseUniverse.cxx:18-40,77-83`). Neither tree nor the fork overrides any of them, so a MINOS-band universe
+    reads the same truth values as the CV.
+  - `MuonUniverseMinos` overrides only `GetMuonMomentumShiftMinos`, `GetFluxAndCVWeight`, `GetPmuMinos`,
+    `GetWeightRatioToCV`, the names and `IsVerticalOnly` (`MuonSystematics.h:33-46`). None of those reweighters, nor
+    their helpers, calls these. `IsNonResPi` and `GetGenieParReweight` call only `GetVecElem`; `IsCCRes`,
+    `GetLowRecoil2p2hWeight` and `GetRPAWeight` call only `GetInt` (ADDENDUM 2). The one data member a band
+    universe sets differently, `m_nsigma`, is read only by systematic-universe classes, `BaseUniverse` and the
+    histogram wrappers. `FluxAndCVReweighter` calls `flux_reweighter(...).GetFluxCVWeight(...)` directly
+    (`FluxAndCVReweighter.h:32-33`).
+  - **The callers, over the whole trees:**
+    - `GetFluxAndCVWeight(` is called only inside the overrides themselves, chaining to the base
+      (`MuonSystematics.cxx:173,185`; `FluxSystematics.cxx:62`). Our fork calls it nowhere.
+    - `GetWeightRatioToCV()` is called only at `Model.h:66`.
+    - `GetPmuMinos()` feeds only reco quantities (`MuonFunctions.h:109`), the MINOS efficiency weight (1 in truth:
+      `MuonFunctions.h:160`, `MINOSEfficiencyReweighter.h:32`) and the MINOS-efficiency universes.
+  - So for the two MINOS bands, lateral `w_truth` / CV `w_truth` = `GetSysUniFluxWeightCorrection(Enu, nu_pdg,
+    "Muon_Energy_MINOS", universe)` exactly once, with universe index 0 for MINOS_0 (nsigma −1) and 1 for MINOS_1
+    (nsigma +1) (`MuonSystematics.cxx:46-53,198-202`). For every other non-flux band the factor is 1. Both trees and all three
+    files agree with this.
 - **The measured data agree with the source on each point:**
   - only the two MINOS bands DIFFER, while Muon_Energy_MINERvA, MuonResolution and BeamAngle were EQUAL (§10.1);
   - only `w_truth` moves, and no kinematic column does (§10.8);
   - the change is a smooth per-event factor of a few percent (§10.8);
   - the two trees carry the same factor (§10.8).
 - **Not shown.**
-  - The source read predicts that the ratio is a function of the true Enu alone. The diag report cannot test that: Enu is not in
+  - The source read predicts that the ratio is a function of the true neutrino energy and flavour alone. The diag report cannot test that: they are not in
     the 7-tuple.
   - Part (b) needs per-reweighter branches, and the existing fetched record has none. The CV omnifile's truth trees
     hold 9 branches, the 7-tuple plus `MC_nproton` and `MC_hadangle`
@@ -919,8 +960,8 @@ TRUTH loop, for the CV and for the laterals? And if it does, does the CV truth d
 - **Scope.** This amends the C-EXACT test (§4 step 7) for the two Muon_Energy_MINOS bands. **Every other band keeps
   the 7-tuple rule unchanged.**
 - **Why** (§10.10; `receipts/mat-source-20261211/MAT-SOURCE-READ.txt`, MAT `35097b65`, MAT-MINERvA `50d76314`):
-  - `MuonUniverseMinos::GetWeightRatioToCV` returns the Muon_Energy_MINOS flux correction of the true Enu
-    (`universes/MuonSystematics.cxx:189-205`).
+  - `MuonUniverseMinos::GetWeightRatioToCV` returns the Muon_Energy_MINOS flux correction of the true neutrino energy
+    and flavour (`universes/MuonSystematics.cxx:189-205`).
   - MAT applies it in truth on purpose (`:166-170`).
   - `Model::GetWeight` multiplies it into the truth weight once (`weighters/Model.h:66`).
   - The MINOS efficiency weight is 1 in the truth loop: `weighters/MINOSEfficiencyReweighter.h:32`, MAT
@@ -933,18 +974,41 @@ TRUTH loop, for the CV and for the laterals? And if it does, does the CV truth d
      - be finite and positive in every row;
      - have a lateral/CV ratio within [0.90, 1.10] in every row;
      - reproduce the diag's committed per-band ratio summary (`receipts/diag-analysis-20261211/analysis.txt`):
-       MINOS_0 min 0.94131 and max 1.04851; MINOS_1 min 0.98190 and max 1.02213.
+       MINOS_0 min 0.94131 and max 1.04851; MINOS_1 min 0.98190 and max 1.02213. "Reproduced" means equal after
+       rounding to 5 decimals, the precision `analysis.txt` prints.
 - **What job 62991871's diag already shows for production's two files** (§10.8):
   - Item 1 holds in both trees: `row_alignment` gives 32,849,103 of 32,849,103 rows equal on all six columns.
     The NaN counts match (MC_W 1,474, MC_q3 1,327), and `positional_rows_nan_against_a_number` is 0 for each column.
   - For item 2, `w_truth` has 0 NaN rows in either file. The ratio's extremes are finite and lie inside
     [0.90, 1.10] for both bands, and they are the summary values above.
+  - **Coverage of that ratio summary:** the 30,245,258 rows where `w_truth` differs, restricted to a non-zero CV
+    value, with non-finite ratios dropped before the quantiles (`eavail139_cexact_diag.py:85,93,114-115`). The other
+    2,603,845 rows have lateral = CV, so their ratio is exactly 1 wherever the CV value is finite and non-zero. Rows with a zero
+    CV value, or a non-finite ratio, are not counted by the report.
   - **Not shown:** the sign and finiteness of `w_truth` itself. The report records NaN counts and the ratio, not
     the minimum or the infinite count of `w_truth`. A positive ratio shows only that the lateral and the CV have the
-    same sign in each row. That part of item 2 needs one measurement before release.
+    same sign in each row. That part of item 2, and the ratio on every row, needs one measurement before release:
+    finite, positive and zero counts of `w_truth` in the lateral AND in the CV, and every row's ratio checked to be
+    finite and inside [0.90, 1.10]. Finite positive operands can still overflow on division, so the ratio is checked
+    directly, not inferred.
 - **The release** of the two WITHHELD products (5e091b83…, e4f5269b…) is approved by the director on two
   conditions:
   - an independent HIGH read confirms the MAT reading;
   - a release check re-hashes the kept files against those shas and `receipts/prod-kept-20261210.txt`.
 - **Open point.** Production STOPped these two endpoints at C-EXACT, so step 9 (`check --target-mev 139.57`) never
   ran on their v2 files. All seven KEPT products passed it.
+- **The read (condition 1): MET, 2026-12-11.** Four HIGH reads ran on codex-school (gpt-6.2-sol, effort high), each a
+  fresh session on a three-file packet (`reads/mat-read-N/`: prompt, packet SHA256SUMS, run record, report).
+  - Read 1 CONFIRMED C1–C3. C4 and E2 were not decidable.
+  - Read 2 left C1 and C4 open (MINOS efficiency's `DependsReco`; the helpers). It also raised NITs on flavour and
+    the universe index.
+  - Read 3 left C4 open (the bodies of `Getq0True`/`Getq3True`).
+  - Each gap was answered with source at the pins: `MAT-SOURCE-READ.txt` ADDENDUM 1–3 and the §10.10 and §10.11
+    edits above. Read 4 returned **VERDICT: CONFIRMED (all four)**.
+  - Read 4 lists as MINOR the two caveats already stated: the installed build vs the pins (KI 108) and the unpinned
+    `Systematics.h`.
+- **Still to measure before release (the release phase):**
+  - the sha256 recheck against prod-kept;
+  - finite, positive and zero counts of `w_truth` in the lateral and the CV, and a direct per-row ratio check in
+    [0.90, 1.10], in each tree that carries `w_truth`, for both bands;
+  - step 9 `check --target-mev 139.57` on each v2 file.
