@@ -827,6 +827,7 @@ by exact substitution with an asserted count:
 - Plan fields: this package MEASURES the walls, MaxRSS and sizes. The marking in SCOPING.md §3 stands.
   `array_max_concurrent` is proposed, with its basis, when the plan is bound (the director, ruling 3).
 - Cost: ≈ 0.8 GPU node-h plus a smoke of at most 0.5 h, reserve ≈ 2 GPU node-h. Approved for planning (ruling 4).
+  Superseded for the smoke from re-smoke 3: regular QOS, TL 1:00, reserve 2.0 GPU node-h ("Re-smoke 2" below).
 
 ## Build steps (EST lane hours, in SCOPING.md's message to the director)
 
@@ -837,3 +838,122 @@ by exact substitution with an asserted count:
    references) and the fetch's exclusion of the sealed path.
 4. Tests, then mutants on a copy (nice 19), then a Copilot read, then hosted CI, then PR:head. After that, LR's owner
    read.
+
+## Re-smoke 2 (main 63020952, FAILED 3:0): the atime class; the fix (the director's ruling, 2026-12-11)
+
+**What failed.** The evidence is the fetch OUT `ll5d-pilot-part-run-20261211/fetch-smoke-20261211T160743Z/s.out`.
+The `{REF}` fix worked: data-central ran with rc 0 in 744 s (`:12`). The three `ll5d_b` members each finished and
+passed their unfold, then exited 8 (`:10`, `:11`, `:13`). At its end, each member's guard
+(`nd-unfolding/ll5d_b.py:324-329`, `inv.atime_check`; `ATIME_RC = 8` at `nd-unfolding/ll5d.py:103`) printed
+`[ll5d-b] DEVIATION: atime moved on [... inputs/bkg_dump.npz', ... inputs/of_inputs_5d.npz']` (`:1536`, `:1876`, `:2212`).
+`run_waves` then returned not-ok, and `main()` returned 3 (`run_pilot_part.py`, `return 0 if ok else 3`). The repeat
+63020954 was cancelled before it started (DIR-GO-LL5DPART-RESMOKE2-CANCEL-20261211).
+
+**Why.** Two jobs read those two shared stage inputs with plain opens while the members were running:
+- data-central itself. It was in wave 1 with the members, from 15:38:33 to 15:50:57Z. Its writer is `s5p_numerics` at
+  abdc88c5 (`:159` `sha256_path` is `open(path, "rb")`; `:163` and `:164` are `np.load`).
+- refree's main 63016699 (15:33:56 to 15:48:29Z). Its TABLE step and member r4 run the same writer on the same files
+  (`refree-leg-20261210` at ea6d4e4c; fs4-readout confirmed that all its reads are plain).
+
+The director spent no window on telling the two apart: either reader alone explains the trip, so the fix covers both.
+Smoke 1 never showed this class, because its data-central stopped after 7 s, before it read anything.
+
+**Fix (the director's ruling).** Option (1) plus a cov2d window rule. Rejected: relaxing the guard. Not chosen now:
+private staged copies, because they need a new NERSC staging write and a new fenced copy.
+- **In the job:** data-central moves to wave 2. `run_waves` launches a wave and waits on every one of its attempts
+  before it starts the next wave. What it guarantees is process EXIT (read 12 D3): every member process has exited
+  before data-central launches. A member that reached its guard ran it with no plain reader of this job open; a member
+  that exits before its guard is a failed attempt in any case.
+- **`atime_order` (generator):** it REFUSES the tables when a row without the atime guard shares a staged path with an
+  `ll5d_b` row and is not in a strictly later wave. It also refuses when a guarded row names no staged path, or when no
+  row is guarded.
+  - A shared path is an absolute cmd token (including a `--flag=PATH` value) or a recorded-read key under
+    `staging_root`.
+  - A directory covers everything under it. An `--input-root` admits its whole tree, so it covers the files inside.
+  - The login regenerates the tables with `--out`, so the check also runs on NERSC.
+- **Outside the job:** cov2d's window rule. While any LL5D member job is queued or running, no other registered job
+  whose fence lists reads under `ensemble-stage-20261208/inputs` may be queued or running, and vice versa. The director
+  records it as rule L07: an input-read guard on a SHARED, unprotected input is valid only inside an exclusive-reader
+  window. So re-smoke 3 is not fenced until refree's repeat 63016700 has ended.
+
+**Timing (the director accepted it).** Serial waves do not fit debug's 0:30. All figures are measured from the
+fetched sacct of smoke 1 (`fetch-smoke-20261211T055152Z`) and smoke 2:
+
+| pass | preflight | table | slowest member | data-central | post | serial worst case |
+|---|---|---|---|---|---|---|
+| main | 326 s / 259 s | 24 s / 17 s | 1109 s / 1010 s | 744 s (smoke 2 only) | 27 s / 14 s | 2231 s, plus S7 |
+| repeat | 314 s | (none) | 1119 s | 744 s | 24 s | 2201 s |
+
+- In main, the serial worst case also adds a 1 s gap between steps.
+- S7 (C-SURR) is UNMEASURED: it was skipped in both smokes.
+  Search: `grep -n "C-LAT/C-SURR"` over both smokes' fetch `s.out` @ 8f568f92 (PR #2058's head). The two hits,
+  smoke 1 `fetch-smoke-20261211T055152Z/s.out:30` and smoke 2 `fetch-smoke-20261211T160743Z/s.out:24`, both read
+  `S7: C-LAT/C-SURR STOP max_rel=None an attempt did not exit 0 with PASS`: the skip, with no S7 run timed.
+- TL 1:00 leaves a margin of 1.61× over main's worst case before S7. The smoke now runs on regular QOS with TL
+  01:00:00 and THIS 2.0 node-h.
+- The submit (same roster) keeps regular 1:30.
+
+**Bookkeeping.**
+- `PW_SMOKE` is now `ensemble-ll5d-pilot-part-resmoke3-20261211`, and `USED_PW` gains re-smoke 2's work dir.
+- Tests: `AtimeOrder`, with planted tables for each way a path is named, a sibling prefix that is not shared, the
+  same-wave and earlier-wave cases, and the generator refusing the central in wave 1.
+  `Record.test_run_waves_ends_every_guarded_member_before_the_central_starts` uses real child processes. A further test
+  checks the smoke mode line.
+- Mutants: `centralwave` is INVALID by design (the generator refuses). The others are `atimecall`, `atimeorder`,
+  `atimesame`, `atimeprefix`, `atimereads`, `atimeflag`, `atimevacuous` and `atimenone`, with `usedpw` and
+  `usedpwbypass` re-anchored on re-smoke 3.
+
+## Read 12 (codex-school2 gpt-6.2-sol MEDIUM, the atime fix at 87819d0c): REVISE; the fixes
+
+Q1, the barrier in `run_waves`, and Q2, the check catching the real overlap and refusing the central in wave 1, were
+both SOUND. The reader ran the extracted check against the regenerated table.
+
+- **D1. Path spellings the check could miss.** None of them occurs in these tables: data-central's two files are also
+  named by literal keys of its `reads_receipted` and under its `--input-root`. Two are now closed:
+  - `staged_paths` reads `producer_argv`. That is the writer's argv behind `--argv-json`, where data-central's
+    `--npz`/`--bkg` actually live.
+  - It normalizes each path with `posixpath.normpath`, which handles `..`, `.`, `//` and trailing slashes.
+
+  Still not seen, and HYPOTHETICAL here:
+  - a symlink into the stage, which can't be resolved at generation time because the paths are on NERSC;
+  - a relative path or a placeholder that resolves into the stage (`{REF}` expands to `<PW>/refs`, outside it);
+  - a path inside another token form (`-I/path`, a comma list).
+
+  None of these is in this roster. Against a reader outside the job, the guard is the cov2d window rule (L07).
+- **D2. Behaviours the reader asked to pin.** Each now has a killing test and a mutant:
+  - the path-separator boundary (`/s/inputs` does not hold `/s/inputs-flux/f.npz`; mutant `atimeslash`);
+  - every guarded row is checked, not only the first (`atimefirst`);
+  - the staging root itself counts (`atimerootself`);
+  - spellings are normalized (`atimenorm`);
+  - `producer_argv` is read (`atimeargv`).
+
+  The `run_waves` test now asserts `poll()` at the instant wave 2 launches: every wave-1 process has EXITED, with its
+  rc. It runs both with every member at rc 0 and with one member exiting 3. Deferral launches no process. An exception
+  in `run_waves` leaves the function before wave 2, so neither path can launch wave 2 early.
+- **D3. The guarantee is process exit, not "the guard ran".** The wording under "Re-smoke 2" is corrected. A member that
+  exits before its guard is a failed attempt in any case.
+
+## Read 13 (codex-school2 gpt-6.2-sol HIGH, the LAST read for this PR; ops under E06): REVISE; the fixes
+
+The reader replayed the check on the regenerated table: it passes, and the central in wave 1 is refused. The reader
+then found two fail-opens in the generator check. Both are now FIXED, each with a test and a mutant.
+
+- **F1. Exactly two leading slashes.** `posixpath.normpath` keeps a `//` prefix (POSIX leaves it
+  implementation-defined), and Linux reads it as `/`. So `//pscratch/...` fell outside the staging-root filter.
+  `staged_paths` now collapses the leading slashes to one, on the root and on every key.
+  - Test: `//` and `///` on the plain row, and `//` on the guarded row. Mutant: `atimelead`.
+  - The guarded-row form could not reach a launch anyway. The driver's preflight requires each `ll5d_b` row's cmd to
+    equal the class table's `step_cmd` (`run_pilot_part.py` `ll5d_gates`). The plain-row form, however, is checked
+    only here.
+- **F2. The writer label was trusted.** A plain reader relabelled `ll5d_b` was exempt from the check. `atime_order` now
+  refuses a row labelled `ll5d_b` unless its cmd runs `rll.WRAPPER` (`nd-unfolding/ensemble/ens_ll5d_b.py`) and names
+  no other `--writer`.
+  - The preflight would also refuse such a row, because it is not a class-table row.
+  - Test: `test_a_row_labelled_guarded_must_run_the_guarded_wrapper_alone`. Mutant: `atimelabel`.
+- **Read 12 D1 (the rest), and deferral and exceptions in the `run_waves` test: HYPOTHETICAL.** None of these occurs in
+  this roster: a symlink into the stage, a relative path or a placeholder that resolves into it, another token form,
+  drift between `producer_argv` and the argv file, or the table step (which runs before every wave). The `run_waves`
+  control flow launches no process for a deferred row and leaves the function on an exception. Recorded as
+  KNOWN_ISSUES row 112.
+- **DOC.** The process test's docstring now claims process exit, and the read 12 wording stands. `atimecall` and
+  `atimenorm` are re-anchored on the new lines.

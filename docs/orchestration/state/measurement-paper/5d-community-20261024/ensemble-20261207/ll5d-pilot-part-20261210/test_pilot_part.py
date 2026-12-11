@@ -54,6 +54,7 @@ class UsedWorkDirs(unittest.TestCase):
         self.assertEqual({mpp.PW_SUBMIT, mpp.PW_SMOKE} & mpp.USED_PW, set())
         self.assertIn("ensemble-ll5d-pilot-part-smoke-20261210", mpp.USED_PW)
         self.assertIn("ensemble-ll5d-pilot-part-resmoke-20261211", mpp.USED_PW)
+        self.assertIn("ensemble-ll5d-pilot-part-resmoke2-20261211", mpp.USED_PW)
         login = (HERE / "login_part.sh").read_text()
         for pw in mpp.USED_PW:
             self.assertNotIn(pw, login)
@@ -510,6 +511,15 @@ class Generation(unittest.TestCase):
                 self.assertEqual((Path(d) / Path(rel).name).read_bytes(), self.out[rel])
             self.assertEqual(mpp.main(["--out", d]), 2)
 
+    def test_the_smoke_runs_regular_for_one_hour(self):
+        """The serial waves do not fit debug's 0:30: main's worst case is 2231 s plus the unmeasured S7 (the director
+        accepted regular, TL 1:00, 2.0 node-h, 2026-12-11; DESIGN.md "Re-smoke 2")."""
+        modes = [l.split(";")[1:5] for l in self.out["login_part.sh"].decode().splitlines()
+                 if l.startswith(("  submit) J=", "  smoke)  J="))]
+        self.assertEqual([[f.strip() for f in m] for m in modes],
+                         [[f"PW=$P/{mpp.PW_SUBMIT}", "QOS=regular", "THIS=3.0", "TL=01:30:00"],
+                          [f"PW=$P/{mpp.PW_SMOKE}", "QOS=regular", "THIS=2.0", "TL=01:00:00"]])
+
     def test_the_launcher_pins_the_login_and_fetch_it_ships(self):
         src = self.out["connect_part.sh"].decode()
         self.assertIn(f"\nSL_SHA={sha(self.out['login_part.sh'])}\n", src)
@@ -741,7 +751,7 @@ class Record(unittest.TestCase):
         cls.table, _, _ = mpp.class_table()
         cls.attempts = json.loads(mpp.build()["tables/pilot-part-members.json"])["attempts"]
 
-    def fake_launch(self, root):
+    def fake_launch(self, root, spawn=None):
         def launch(cmd, log, srun, python, name):
             att = {a["attempt"]: a for a in self.attempts}[name]
             out = root / name
@@ -756,10 +766,10 @@ class Record(unittest.TestCase):
             else:
                 (out / "run.json").write_text(json.dumps({"verdict": "PASS", "node": "nid1"}))
             fo.flush()
-            return subprocess.Popen(["true"]), [*srun, name], (fo, fe)
+            return (spawn(name) if spawn else subprocess.Popen(["true"])), [*srun, name], (fo, fe)
         return launch
 
-    def run_driver(self, checks_pass=True):
+    def run_driver(self, checks_pass=True, spawn=None):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         d = Path(tmp.name)
@@ -772,7 +782,7 @@ class Record(unittest.TestCase):
                                ll5d=({"members": members}, argparse.Namespace()))
         record = {"schema": "ensemble-pilot-run/1", "pass": "main", "attempts": {}}
         values = {"W": d, "ROOT": root, "REF": d / "refs", "TABLE": d / "table.npz"}
-        with mock.patch.object(rpp, "launch", self.fake_launch(root)), \
+        with mock.patch.object(rpp, "launch", self.fake_launch(root, spawn)), \
                 mock.patch.object(rll, "member_checks", lambda g, ns, m, out, r: {"pass": checks_pass}):
             ok = rpp.run_waves(self.attempts, values, a, root, record)
         record["pass_all"] = ok
@@ -800,6 +810,42 @@ class Record(unittest.TestCase):
             self.assertEqual("checks" in row, a.get("writer") == "ll5d_b")
         self.assertEqual(self.gate(d, record, self.names(8, 9)), {"pass": True, "attempts": self.names(8, 9)})
 
+    def test_run_waves_ends_every_guarded_member_before_the_central_starts(self):
+        """Rule L07 inside the job: every attempt of a wave has EXITED before the next wave launches (read 12 D3: process
+        exit is the guarantee; a member that reaches its atime guard runs it before exiting). Real child processes, each
+        ll5d_b row sleeping longest, stamp their end; the data central (wave 2) must launch after the last stamp and
+        after every wave-1 process has exited (re-smoke 2, main 63020952)."""
+        waves = {a["attempt"]: a["wave"] for a in self.attempts}
+        guarded = [a["attempt"] for a in self.attempts if a.get("writer") == "ll5d_b"]
+        plain = [a["attempt"] for a in self.attempts if a.get("writer") != "ll5d_b"]
+        self.assertEqual((len(guarded), len(plain), {waves[n] for n in guarded}, {waves[n] for n in plain}),
+                         (3, 1, {1}, {2}))
+        for failing_rc in (0, 3):           # a member that exits nonzero (read 12 D2) still ends before wave 2
+            with self.subTest(failing_rc=failing_rc):
+                stamps = tempfile.TemporaryDirectory()
+                self.addCleanup(stamps.cleanup)
+                procs, started, exited_at_launch = {}, {}, {}
+
+                def spawn(name):
+                    started[name] = time.time()
+                    if waves[name] == 2:    # the instant wave 2 launches: has every wave-1 process EXITED?
+                        exited_at_launch[name] = {n: procs[n].poll() for n in guarded}
+                    nap = 0.8 if waves[name] == 1 else 0.05
+                    rc = failing_rc if name == guarded[0] else 0
+                    end = str(Path(stamps.name) / name)
+                    procs[name] = subprocess.Popen([sys.executable, "-I", "-c", f"import time, sys; time.sleep({nap}); "
+                                                    f"open({end!r}, 'w').write(repr(time.time())); sys.exit({rc})"])
+                    return procs[name]
+
+                d, record = self.run_driver(spawn=spawn)
+                self.assertEqual(record["pass_all"], failing_rc == 0)
+                self.assertEqual(record["attempts"][guarded[0]]["rc"], failing_rc)
+                self.assertEqual(sorted(started), sorted(waves))
+                self.assertEqual(exited_at_launch, {plain[0]: {n: (failing_rc if n == guarded[0] else 0)
+                                                               for n in guarded}})
+                last_end = max(float((Path(stamps.name) / n).read_text()) for n in guarded)
+                self.assertGreater(min(started[n] for n in plain), last_end)
+
     def test_the_real_gate_refuses_the_extra_in_place_of_a_member(self):
         d, record = self.run_driver()
         with self.assertRaises(rll.Refused):
@@ -819,6 +865,98 @@ class Record(unittest.TestCase):
         with mock.patch.object(rll, "member_checks", side_effect=OSError("gone")):
             self.assertEqual(rpp.ll5d_member_checks(a, {"attempt": "x"}, Path("/o"), Path("/r")),
                              {"pass": False, "error": "OSError: gone"})
+
+
+class AtimeOrder(unittest.TestCase):
+    """make_pilot_part.atime_order: a row without the atime guard that shares a staged path with an ll5d_b row runs in
+    a strictly later wave (the director's ruling and rule L07, 2026-12-11; re-smoke 2, main 63020952)."""
+
+    ROOT = "/s"
+    WRAPPER = "nd-unfolding/ensemble/ens_ll5d_b.py"
+
+    def row(self, name, wave, writer="s5p_numerics", cmd=(), **kw):
+        head = [f"{{W}}/{self.WRAPPER}"] if writer == "ll5d_b" else ["{W}/x.py"]
+        return {"attempt": name, "wave": wave, "writer": writer, "cmd": [*head, *cmd], **kw}
+
+    def guard(self, wave=1, cmd=("--npz", "/s/inputs/a.npz", "--bank", "/s/bank")):
+        return self.row("g", wave, "ll5d_b", cmd)
+
+    def check(self, *rows):
+        mpp.atime_order(list(rows), self.ROOT, "ll5d_b", self.WRAPPER)
+
+    def refused(self, *rows):
+        with self.assertRaisesRegex(SystemExit, "REFUSED: atime order"):
+            self.check(*rows)
+
+    def test_the_generated_tables_put_the_central_after_every_member_and_share_its_inputs(self):
+        doc = json.loads(mpp.build()["tables/pilot-part-members.json"])
+        root, atts = doc["staging_root"], doc["attempts"]
+        guarded = [a for a in atts if a["writer"] == "ll5d_b"]
+        plain = [a for a in atts if a["writer"] != "ll5d_b"]
+        self.assertEqual(([a["wave"] for a in guarded], [(a["attempt"], a["wave"]) for a in plain]),
+                         ([1, 1, 1], [("data-central", 2)]))
+        shared = {p for p in mpp.staged_paths(plain[0], root) for g in guarded
+                  for q in mpp.staged_paths(g, root) if mpp.shares(p, q)}
+        for f in ("inputs/of_inputs_5d.npz", "inputs/bkg_dump.npz"):        # the two files re-smoke 2 tripped on
+            self.assertIn(f"{root}/{f}", shared)
+        mpp.atime_order(atts, root, "ll5d_b", rll.WRAPPER)
+        self.assertEqual(rll.WRAPPER, self.WRAPPER)
+
+    def test_the_generator_refuses_the_central_back_in_wave_1(self):
+        real = mpp.central_row
+
+        def wave1(*a, **kw):
+            return {**real(*a, **kw), "wave": 1}
+
+        with mock.patch.object(mpp, "central_row", wave1), \
+                self.assertRaisesRegex(SystemExit, "REFUSED: atime order: data-central \\(wave 1\\) reads"):
+            mpp.build()
+
+    def test_a_plain_reader_in_the_same_or_an_earlier_wave_is_refused(self):
+        for wave in (1, 0):
+            self.refused(self.guard(), self.row("p", wave, cmd=("--npz", "/s/inputs/a.npz")))
+        self.refused(self.guard(wave=2), self.row("p", 2, cmd=("--npz", "/s/inputs/a.npz")))
+        self.check(self.guard(wave=2), self.row("p", 3, cmd=("--npz", "/s/inputs/a.npz")))
+        self.check(self.guard(), self.row("p", 2, cmd=("--npz", "/s/inputs/a.npz")))
+
+    def test_each_way_a_row_names_a_staged_path_counts(self):
+        for plain in (self.row("p", 1, cmd=("--input-root", "/s/inputs")),          # a root over the guarded file
+                      self.row("p", 1, cmd=("--input-root", "/s/inputs/")),
+                      self.row("p", 1, cmd=("--npz=/s/inputs/a.npz",)),              # a --flag=PATH value
+                      self.row("p", 1, reads_receipted={"/s/inputs/a.npz": {}}),    # a recorded read only
+                      self.row("p", 1, reads_hashed={"/s/bank/cv.npz": "0" * 64}),  # under the guarded row's dir
+                      self.row("p", 1, reads={"/s/inputs/a.npz": "0" * 64}),
+                      self.row("p", 1, producer_argv=["--npz", "/s/inputs/a.npz"]),  # the writer's argv (read 12 D1)
+                      self.row("p", 1, cmd=("--npz", "/s/other/../inputs/a.npz")),  # spellings normalized
+                      self.row("p", 1, cmd=("--npz", "/s//inputs/./a.npz")),
+                      self.row("p", 1, cmd=("--input-root", "/s")),                  # the staging root itself
+                      self.row("p", 1, cmd=("--npz", "//s/inputs/a.npz")),           # two leading slashes (read 13 F1)
+                      self.row("p", 1, cmd=("--npz", "///s/inputs/a.npz"))):
+            self.refused(self.guard(), plain)
+        self.refused(self.guard(cmd=("--npz", "//s/inputs/a.npz")), self.row("p", 1, cmd=("--npz", "/s/inputs/a.npz")))
+
+    def test_a_row_labelled_guarded_must_run_the_guarded_wrapper_alone(self):
+        """Read 13 F2: the label alone would exempt a plain reader relabelled ll5d_b."""
+        plain_cmd = ["{W}/nd-unfolding/ensemble/ensemble_data.py", "--writer", "s5p_numerics", "--npz", "/s/inputs/a.npz"]
+        for cmd in (plain_cmd, [f"{{W}}/{self.WRAPPER}", *plain_cmd[1:]],
+                    [f"{{W}}/{self.WRAPPER}", "--writer=s5p_numerics", "--npz", "/s/inputs/a.npz"]):
+            with self.assertRaisesRegex(SystemExit, "labelled ll5d_b but its cmd does not run"):
+                self.check(self.guard(), {"attempt": "p", "wave": 1, "writer": "ll5d_b", "cmd": cmd})
+
+    def test_every_guarded_row_is_checked_not_only_the_first(self):
+        late = self.row("g2", 2, "ll5d_b", ("--x", "/s/b.npz"))
+        self.refused(self.guard(), late, self.row("p", 2, cmd=("--x", "/s/b.npz")))
+        self.check(self.guard(), late, self.row("p", 3, cmd=("--x", "/s/b.npz")))
+
+    def test_disjoint_reads_and_a_sibling_prefix_are_not_shared(self):
+        self.check(self.guard(), self.row("p", 1, cmd=("--npz", "/s/other/b.npz", "--input-root", "/s/inputs-flux",
+                                                       "--x", "/elsewhere/inputs/a.npz")))
+        # the boundary is a path separator: /s/inputs does not hold /s/inputs-flux/f.npz (read 12 D2)
+        self.check(self.guard(cmd=("--x", "/s/inputs-flux/f.npz")), self.row("p", 1, cmd=("--input-root", "/s/inputs")))
+
+    def test_a_guarded_row_without_a_staged_path_or_no_guarded_row_is_refused(self):
+        self.refused(self.guard(cmd=("--npz", "/elsewhere/a.npz")), self.row("p", 2))
+        self.refused(self.row("p", 1, cmd=("--npz", "/s/inputs/a.npz")))
 
 
 class Parse(unittest.TestCase):

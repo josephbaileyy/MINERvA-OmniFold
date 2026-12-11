@@ -1,0 +1,11 @@
+read: 12
+reader: codex-school2 (MEDIUM: the director's ruling, one read scoped to the atime-fix diff under E06)
+before this: codex-school out of credits ('ERROR: Your workspace is out of credits...' at 2026-12-11T12:56:52Z, read 11's run.txt; until 12-15)
+started: 2026-12-11T16:35:56Z  rc=0; report non-empty (4730 B); no limit error in the err tail
+header: model: gpt-6.2-sol
+packet: diff.txt (git diff 117e8dd4..87819d0c of the package's make_pilot_part.py, test_pilot_part.py, mutants_pilot_part.py, DESIGN.md, login_part.sh); excerpts at 87819d0c of run_pilot_part.py 50-60 and 600-700, nd-unfolding/ll5d_b.py 300-330, nd-unfolding/fd_1b_inv.py 90-112, make_pilot_part.py from def staged_paths +75; the regenerated tables/pilot-part-members.json. Not committed.
+account: codex-school2
+model: gpt-6.2-sol
+effort: medium
+argv: CODEX_HOME=~/.codex-school2 codex exec --skip-git-repo-check -C $SCRATCH/read-atime --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=medium --output-last-message $SCRATCH/read-atime/last.md "$(cat $SCRATCH/read-atime/PROMPT.md)" </dev/null > $SCRATCH/read-atime/codex.out 2> $SCRATCH/read-atime/codex.err
+($SCRATCH = the lane's scratchpad)

@@ -19,7 +19,8 @@ regenerates them with ``--out`` and refuses other bytes. The generator is determ
 * ``tables/endpoints.json``: §8 run 3's ten endpoint side files. Each path and sha256 is parsed from the committed
   final fetch (``lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out``) with its line number. The job reads
   them IN PLACE and refuses on a mismatch (the director, ruling 1).
-* ``tables/pilot-part-members.json``: the four attempts, all in wave 1. The first three are rows of the LL5D class
+* ``tables/pilot-part-members.json``: the four attempts, the three ll5d_b rows in wave 1 and the data central in wave 2
+  (``atime_order``). The first three are rows of the LL5D class
   table (``make_launch_tables.build`` at the login's pinned COMMIT and PRODUCER, checked against
   ``ll5d-launch-20261209/tables/SHA256SUMS``). Their commands come from ``run_ll5d_launch.step_cmd``, the production
   builder. pilot-c's table step and fence are carried unchanged.
@@ -57,6 +58,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -273,12 +275,70 @@ def central_row(argv_rel, argv_sha, ref):
          '"--input-root", "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux", "--input-root", "{REF}"', 1),
     ], "pilot-c m1-float32 row")
     row = json.loads(text)
-    row.update({"attempt": "data-central", "member": "data-central", "name": CENTRAL, "wave": 1,
+    # Wave 2, after every ll5d_b member: its plain reads of the shared stage inputs moved their atime under the
+    # members' guards when it shared wave 1 (re-smoke 2, main 63020952; the director's ruling, 2026-12-11).
+    row.update({"attempt": "data-central", "member": "data-central", "name": CENTRAL, "wave": 2,
                 "reference": "{REF}/" + ref["member"], "reference_tape": ref,
                 "inputs_sha256": {argv_rel: argv_sha},
                 "note": "the 135 data central, C-BIND against its tape copy (RELEASE-MANIFEST.tsv:52; ENSEMBLE §6). "
                         "pilot-c's m1-float32 row with the central's argv (tables/central/argv.json) and reference."})
     return row
+
+
+def staged_paths(att, root):
+    """Every path under the staging root that an attempt names: each absolute token of its cmd and of its
+    producer_argv (the writer's argv behind --argv-json), a --flag=PATH's value included, and each key of its recorded
+    reads, spelled by posixpath.normpath (a `..`, `.` or `//` spelling, a trailing slash) with its leading slashes
+    collapsed to one (normpath keeps exactly two; read 13 F1). A directory stands for
+    everything under it (an --input-root admits its whole tree to the reader). Not seen (read 12 D1; none occurs in
+    these tables): a symlink into the stage, a relative path or a placeholder that resolves into it, a path inside
+    another token form (-I/path, a comma list)."""
+    toks = [*att["cmd"], *(att.get("producer_argv") or ())]
+    keys = [t.split("=", 1)[1] if t.startswith("--") and "=" in t else t for t in toks]
+    for field in ("reads", "reads_hashed", "reads_receipted"):
+        keys += list(att.get(field) or ())
+    root = "/" + posixpath.normpath(root).lstrip("/")
+    keys = ["/" + posixpath.normpath(k).lstrip("/") for k in keys if k.startswith("/")]
+    return {k for k in keys if k == root or k.startswith(root + "/")}
+
+
+def shares(p, q):
+    return p == q or p.startswith(q + "/") or q.startswith(p + "/")
+
+
+def writer_flags(cmd):
+    return [t.split("=", 1)[1] for t in cmd if t.startswith("--writer=")] + \
+        [cmd[i + 1] for i, t in enumerate(cmd[:-1]) if t == "--writer"]
+
+
+def atime_order(attempts, root, guarded, wrapper):
+    """An ll5d_b member's atime guard (ll5d_b.py: inv.atime_check at its end, exit ATIME_RC) is valid only if no plain
+    reader touches its inputs while it runs: in re-smoke 2 (main 63020952) the data central's plain reads in the same
+    wave moved the atime of two shared stage inputs and failed all three members (the director's ruling and rule L07,
+    2026-12-11). run_waves ends every attempt of a wave before the next wave starts, so any other row that shares a
+    staged path with an ll5d_b row must be in a strictly later wave. A guarded row that names no staged path is refused:
+    the check would hold vacuously. A row is taken as guarded only if its label says so AND its cmd runs the guarded
+    wrapper with no other --writer (read 13 F2: a plain reader relabelled would be exempt). A plain reader OUTSIDE this
+    job is the cov2d window rule's, not this check's."""
+    for x in attempts:
+        if x.get("writer") == guarded and (not any(t.endswith("/" + wrapper) for t in x["cmd"])
+                                           or any(w != guarded for w in writer_flags(x["cmd"]))):
+            raise SystemExit(f"REFUSED: atime order: {x['attempt']} is labelled {guarded} but its cmd does not run "
+                             f"{wrapper} alone")
+    rows = [x for x in attempts if x.get("writer") == guarded]
+    if not rows:
+        raise SystemExit("REFUSED: atime order: the tables have no atime-guarded row")
+    for g in rows:
+        mine = staged_paths(g, root)
+        if not mine:
+            raise SystemExit(f"REFUSED: atime order: {g['attempt']} names no path under {root}")
+        for x in attempts:
+            if x.get("writer") == guarded:
+                continue
+            both = sorted(p for p in staged_paths(x, root) if any(shares(p, q) for q in mine))
+            if both and not x["wave"] > g["wave"]:
+                raise SystemExit(f"REFUSED: atime order: {x['attempt']} (wave {x['wave']}) reads {both[0]}, an input "
+                                 f"of the atime-guarded {g['attempt']} (wave {g['wave']}), and is not in a later wave")
 
 
 def tables():
@@ -295,6 +355,7 @@ def tables():
            "attempts": ll5d_rows(table, rll) + [central_row(argv_rel, sha(argv), ref)],
            "note": f"GENERATED by {REL}/make_pilot_part.py: the LL5D pilot part's four attempts (DESIGN.md); "
                    "pilot-c's table step, fence and staging carried unchanged."}
+    atime_order(doc["attempts"], doc["staging_root"], rll.WRITER, rll.WRAPPER)
     return {"tables/central/argv.json": argv, "tables/endpoints.json": dump(endpoints()),
             "tables/pilot-part-members.json": dump(doc), "tables/s7-inputs.json": dump(s7_table())}
 
@@ -757,7 +818,7 @@ def run_src():
 # passed by absolute PATH:SHA; the driver's --class-table/--endpoints/--sealed; the sealed directory <PW>.sealed,
 # created 0700 by the login, OUTSIDE PW, so no fetch lists it; the bound heredoc at this checkout.
 
-PW_SUBMIT, PW_SMOKE = "ensemble-ll5d-pilot-part-20261210", "ensemble-ll5d-pilot-part-resmoke2-20261211"
+PW_SUBMIT, PW_SMOKE = "ensemble-ll5d-pilot-part-20261210", "ensemble-ll5d-pilot-part-resmoke3-20261211"
 #: pscratch work dirs a pilot-part login already created: the login STOPs on an existing PW (login_part.sh "STOP $PW
 #: exists"), so a mode may never be given one of these again. Each is kept untouched as its run's evidence (pilot-c's
 #: USED_PW precedent, make_pilot_c.py).
@@ -770,6 +831,10 @@ USED_PW = {
     # OUT lists /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211/tables/class/ll5d-launch.json
     # (ll5d-pilot-part-run-20261211/smoke-20261211T111700Z/s.out:87)
     "ensemble-ll5d-pilot-part-resmoke-20261211",
+    # re-smoke 2 at M e52c0a88, jobs 63020952 (FAILED 3:0, the atime class)/63020954 (CANCELLED): its OUT lists
+    # /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs (ll5d-pilot-part-run-20261211/
+    # smoke-20261211T152229Z/s.out:90)
+    "ensemble-ll5d-pilot-part-resmoke2-20261211",
 }
 J_SUBMIT, J_SMOKE = "enspilotp", "enspilotps"          # under the enspilot* squeue gate of every pilot login
 OUTROOT = "/Users/josephbailey/ens-build-data/ll5d-pilot-part"
@@ -855,7 +920,7 @@ def login_src(generated):
     modes = (
         'case "$MODE" in\n'
         f'  submit) J={J_SUBMIT}; PW=$P/{PW_SUBMIT}; QOS=regular; THIS=3.0; TL=01:30:00 ;;\n'
-        f'  smoke)  J={J_SMOKE}; PW=$P/{PW_SMOKE}; QOS=debug; THIS=1.0; TL=00:30:00 ;;\n'
+        f'  smoke)  J={J_SMOKE}; PW=$P/{PW_SMOKE}; QOS=regular; THIS=2.0; TL=01:00:00 ;;\n'
         '  *) echo "STOP mode must be submit or smoke"; exit 2 ;;\n'
         'esac\n'
         f'ROSTER={roster()}\n'
