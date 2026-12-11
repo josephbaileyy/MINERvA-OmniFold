@@ -61,7 +61,7 @@ class Base(unittest.TestCase):
         return rc, report
 
     def list_argv(self, report, out=None, **over):
-        args = {"--class": self.klass, "--stage": str(self.f.d), "--root": str(self.f.root),
+        args = {"--class": self.klass, "--layout": "reruns", "--stage": str(self.f.d), "--root": str(self.f.root),
                 "--manifest": str(self.f.manifest), "--expect-manifest-sha256": sha(self.f.manifest.read_bytes()),
                 "--report": str(report), "--expect-report-sha256": sha(report.read_bytes()),
                 "--out": str(out or self.d / "list.tsv")}
@@ -588,6 +588,173 @@ class Read2(Base):
             rc = ec.main(argv, protected=self.protected)
         self.assertEqual(rc, 9, so.text)
         self.assertIn("a symlink refuses", so.text)
+
+
+VD = "verify-20261211T000000Z"
+
+
+class ArraysA(Base):
+    """The arrays-a layout (verify-arrays-20261211's PW): the class root IS the stage; the attempts sit at
+    main|repeat/task-N/<stem>; the PW's own records are copied as `context` rows; ONLY the top-level deploy/ and
+    verify-<UTC>/ directories are skipped, by declaration (the director, 2026-12-11)."""
+
+    CONTEXT = ["bound.sha256", "first.jobid", "main.jobid", "repeat.jobid", "job/sbatch_arrays_a.sh",
+               "preflight/preflight.json", "tables/arrays-a-laterals.json", "first/arrays-run.json",
+               "first/table/of_inputs_5d.table.npz", "first/logs-table/make-table.out",
+               "first/logs-table/make-table.err", "main/task-0/arrays-run.json", "main/task-2/arrays-run.json",
+               "repeat/task-0/arrays-run.json", "logs/login.log", "logs/tee.rc", "logs/ensarra_first_uni_62992537.out",
+               "logs/ensarra_main_uni_62992538_0.out", "logs/ensarra_rep_uni_62992540_10.out",
+               "logs/env-first-62992537-x.log", "logs/env-main-62992538-0.log", "logs/env-repeat-62992540-1.log",
+               "main/task-0/logs/lat_E0_b-_j-.out", "main/task-0/logs/lat_E0_b-_j-.err",
+               "main/task-2/logs/lat_E2_b-_j-.out", "repeat/task-0/logs/lat_E0_b-_j-.out",
+               "repeat/task-0/logs/lat_E0_b-_j-.err"]
+
+    def setUp(self):
+        super().setUp()
+        root = self.f.root
+        for i, row in enumerate(self.f.rows):                 # root/<stem> -> root/main/task-i/<stem>
+            task = "main/task-%d" % i
+            (root / task).mkdir(parents=True)
+            os.rename(root / row["attempt"], root / task / row["attempt"])
+            for k in ("done", "product", "side", "column", "attempt"):
+                row[k] = task + "/" + row[k]
+        self.f.write()
+        w = self.f.add_member("lat_E0_b-_j-.npz", 0, node="nid00200", attempt="repeat/task-0/lat_E0_b-_j-",
+                              job="2000", register=False)
+        self.repeats = self.f.write_repeats([w])
+        for rel in self.CONTEXT:
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_bytes(("context " + rel).encode())
+        for d in ("deploy/wrapper/.git", VD + "/deploy/wrapper"):  # skipped trees: a link and a fifo inside them
+            (root / d).mkdir(parents=True)
+            (root / d / "f").write_text("x")
+        os.symlink("/etc/hosts", root / "deploy" / "wrapper" / "link")
+        os.mkfifo(str(root / VD / "fifo"))
+
+    def make_aa_list(self, expect_rc=0, needle=None, **over):
+        rc, report = self.verify()
+        self.assertEqual(rc, 0, "the class verifier did not pass the fixture")
+        out_dir = self.f.root / VD / "out"
+        if out_dir.exists():
+            shutil.rmtree(out_dir)
+        out_dir.mkdir()
+        rec = {}
+        for name, src in (("class-manifest.tsv", self.f.manifest), ("class-verify.json", report),
+                          ("class-repeats.tsv", self.repeats)):
+            shutil.copyfile(src, out_dir / name)
+            rec[name] = str(out_dir / name)
+        out = self.d / "list.tsv"
+        if out.exists():
+            out.unlink()
+        args = {"--layout": "arrays-a", "--stage": str(self.f.root), "--root": str(self.f.root),
+                "--manifest": rec["class-manifest.tsv"], "--report": rec["class-verify.json"],
+                "--repeats": rec["class-repeats.tsv"]}
+        args.update(over)
+        argv = self.list_argv(report)
+        for k, val in args.items():
+            argv[argv.index(k) + 1] = val
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err, \
+                mock.patch("sys.stdout", new_callable=_Buf) as so:
+            got = ecl.main(argv, protected=self.protected)
+        self.assertEqual(got, expect_rc, err.text)
+        if needle:
+            self.assertIn(needle, err.text)
+        return (out if got == 0 else None), so.text
+
+    def test_evidence_context_and_receipts_are_listed_and_only_the_declared_dirs_skipped(self):
+        out, log = self.make_aa_list()
+        rows = self.rows(out)
+        by = {k: sorted(r[1] for r in rows if r[0] == k) for k in ec.KINDS}
+        self.assertEqual(len(by["evidence"]), 4 * 6)          # 3 members + 1 witness, 6 files each
+        self.assertTrue(all(p.startswith(("main/task-", "repeat/task-0/lat_E0_b-_j-/")) for p in by["evidence"]))
+        self.assertEqual(by["context"], sorted(self.CONTEXT))
+        self.assertEqual(by["receipt"], [VD + "/out/class-manifest.tsv", VD + "/out/class-repeats.tsv",
+                                         VD + "/out/class-verify.json"])
+        self.assertEqual(by["rejected"], [])
+        for kind, rel, size, digest in rows:              # every digest and size is the file's own
+            raw = (self.f.root / rel).read_bytes()
+            self.assertEqual((sha(raw), len(raw)), (digest, size), rel)
+        self.assertIn("skipped (declared, arrays-a): deploy %s" % VD, log)
+        self.assertFalse(any(p.startswith("deploy/") for p in by["evidence"] + by["context"]))
+
+    def test_a_stray_file_anywhere_but_under_the_declared_skips_refuses(self):
+        strays = ["stray", "main/stray", "main/task-0/stray", "main/task-0/lat_E0_b-_j-/stray",
+                  "main/task-0/lat_E0_b-_j-/product/stray.npz", "main/task-0/logs/stranger.out",
+                  "main/task-0/logs/lat_E1_b-_j-.out",              # a stem, but not this task's attempt
+                  "repeat/task-0/logs/lat_E2_b-_j-.err", "main/task-0/logs/lat_E0_b-_j-.log",
+                  "first/stray", "first/table/other.table.npz", "first/logs-table/other.out", "logs/stray.txt",
+                  "logs/ensarra_main_uni_1_x.out", "tables/x.json", "tables/arrays-a-x.json.bak",
+                  "preflight/other.json", "job/other.sh", "deploy.txt", "deployx/f", "verify-x/f",
+                  "verify-20261211T000000Zx/f", "main/task-0/deploy/f", "main/" + VD + "/f", "repeat/stray"]
+        for rel in strays:
+            p = self.f.root / rel
+            made = [q for q in reversed(p.relative_to(self.f.root).parents) if not (self.f.root / q).exists()]
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("stray")
+            self.make_aa_list(2, "CENSUS: %s is neither evidence" % rel)
+            p.unlink()
+            for q in reversed(made):
+                if str(q) != ".":
+                    (self.f.root / q).rmdir()
+        self.make_aa_list()                                   # the fixture is clean again
+
+    def test_a_declared_skip_name_must_be_a_real_directory(self):
+        root = self.f.root
+        shutil.rmtree(root / "deploy")
+        (root / "deploy").write_text("x")
+        self.make_aa_list(2, "deploy is a declared skip but not a directory")
+        (root / "deploy").unlink()
+        os.symlink(str(root / "main"), root / "deploy")
+        self.make_aa_list(2, "deploy is a declared skip but not a directory")
+        (root / "deploy").unlink()
+        self.make_aa_list()                                   # no deploy/ at all is fine
+
+    def test_a_link_or_special_file_outside_the_skips_still_refuses(self):
+        os.symlink("/etc/hosts", self.f.root / "logs" / "login2.log")
+        self.make_aa_list(2, "is neither a directory nor a regular file")
+        (self.f.root / "logs" / "login2.log").unlink()
+        os.mkfifo(str(self.f.root / "first" / "fifo"))
+        self.make_aa_list(2, "first/fifo is neither a directory nor a regular file")
+
+    def test_the_arrays_a_root_is_the_stage(self):
+        self.make_aa_list(2, "--root is the PW itself", **{"--root": str(self.f.root / "main")})
+
+    def test_the_reruns_layout_skips_nothing(self):
+        """Under `reruns` the same PW refuses: deploy/ is entered (its link refuses), and without it a context file
+        is not context."""
+        over = {"--layout": "reruns", "--stage": str(self.f.d)}
+        self.make_aa_list(2, "CENSUS: deploy/wrapper/link is neither a directory nor a regular file", **over)
+        shutil.rmtree(self.f.root / "deploy")
+        shutil.rmtree(self.f.root / VD / "deploy")
+        os.unlink(self.f.root / VD / "fifo")
+        self.make_aa_list(2, "CENSUS: bound.sha256 is neither evidence nor under a rejected attempt\n", **over)
+
+    def test_an_unknown_layout_refuses(self):
+        rc, report = self.verify()
+        argv = self.list_argv(report)
+        argv[argv.index("--layout") + 1] = "flat"
+        with self.roster(), self.assertRaises(SystemExit), mock.patch("sys.stderr", new_callable=_Buf):
+            ecl.main(argv, protected=self.protected)
+
+    def test_the_arrays_a_list_is_copied_and_a_changed_context_file_fails(self):
+        out, _ = self.make_aa_list()
+        rows = self.rows(out)
+        (self.d / "cfs").mkdir()
+        argv = ["--stage", str(self.f.root), "--list", str(out), "--expect-list-sha256", sha(out.read_bytes()),
+                "--dest-parent", str(self.d / "cfs"), "--dest-name", "aa", "--cap-bytes", str(1 << 40)]
+        with mock.patch("sys.stdout", new_callable=_Buf) as so:
+            self.assertEqual(ec.main(argv, protected=self.protected), 0, so.text)
+        self.assertIn("ENS-COPY DONE files=%d" % len(rows), so.text)
+        dest = self.d / "cfs" / "aa"
+        for r in rows:
+            self.assertEqual((dest / r[1]).read_bytes(), (self.f.root / r[1]).read_bytes())
+        self.assertFalse((dest / "deploy").exists())
+        ctx = self.f.root / "first" / "arrays-run.json"       # same size, other bytes: the list's digest catches it
+        ctx.write_bytes(ctx.read_bytes().upper())
+        argv[argv.index("--dest-name") + 1] = "aa2"
+        with mock.patch("sys.stdout", new_callable=_Buf) as so:
+            self.assertEqual(ec.main(argv, protected=self.protected), 1, so.text)
+        self.assertIn("not the list's", so.text.strip().split("\n")[-1])
 
 
 if __name__ == "__main__":

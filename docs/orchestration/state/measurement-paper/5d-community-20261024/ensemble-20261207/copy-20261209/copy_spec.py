@@ -31,7 +31,8 @@ HEX = re.compile(r"^[0-9a-f]{64}$")
 STAGE_ROOT = "/pscratch/sd/j/josephrb"
 TL = re.compile(r"^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$")
 MODES = ("list", "copy", "hpss")
-KEYS = {"stage": PATH, "root": PATH, "manifest": PATH, "manifest_sha256": HEX, "report": PATH, "report_sha256": HEX,
+LAYOUT = re.compile(r"^(reruns|arrays-a)$")
+KEYS = {"layout": LAYOUT, "stage": PATH, "root": PATH, "manifest": PATH, "manifest_sha256": HEX, "report": PATH, "report_sha256": HEX,
         "repeats": PATH, "repeats_sha256": HEX, "dest_name": NAME, "cap_bytes": None, "hpss_dir": PATH,
         "archive_name": NAME, "tl": None}
 

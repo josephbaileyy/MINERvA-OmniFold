@@ -1,4 +1,25 @@
 {
  "schema": "ensemble-copy-specs/1",
- "classes": {}
+ "classes": {
+  "universes": {
+   "layout": "arrays-a",
+   "stage": "/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z",
+   "root": "/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z",
+   "manifest": "/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T071438Z/out/class-manifest.tsv",
+   "manifest_sha256": "f05244e39a20eee3a852a666b795cd49e14cead5dbfeff1bccc3979fd46e807c",
+   "report": "/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T071438Z/out/class-verify.json",
+   "report_sha256": "4a26867b8279926ac43c3fdf4a1a87c8f7abbf8c0230f7ae127058af8e203398",
+   "repeats": "/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T071438Z/out/class-repeats.tsv",
+   "repeats_sha256": "3c9f272c206af28f4ef420f40969e7a03640d2c0b8c3b1f32ab6ce6bde0075ca",
+   "dest_name": "ensemble-arraysa-universes-20261211T033148Z",
+   "cap_bytes": 26000000000,
+   "hpss_dir": "/home/j/josephrb/mnv-ensemble-copy-20261211",
+   "archive_name": "ensemble-arraysa-universes-20261211T033148Z",
+   "tl": {
+    "list": "00:30:00",
+    "copy": "01:00:00",
+    "hpss": "01:00:00"
+   }
+  }
+ }
 }

@@ -107,7 +107,7 @@ def gnu_tools(d):
 
 
 class Spec(unittest.TestCase):
-    ROW = {"stage": "/pscratch/sd/j/josephrb/s", "root": "/pscratch/sd/j/josephrb/s/root",
+    ROW = {"layout": "reruns", "stage": "/pscratch/sd/j/josephrb/s", "root": "/pscratch/sd/j/josephrb/s/root",
            "manifest": "/pscratch/sd/j/josephrb/s/m.tsv", "manifest_sha256": "a" * 64,
            "report": "/pscratch/sd/j/josephrb/s/r.json", "report_sha256": "b" * 64, "repeats": None,
            "repeats_sha256": None, "dest_name": "ensemble-laterals-x", "cap_bytes": 10, "hpss_dir": "/home/j/josephrb/e",
@@ -147,12 +147,26 @@ class Spec(unittest.TestCase):
         out = copy_spec.row(self.doc(repeats="/pscratch/sd/j/josephrb/s/rep.tsv", repeats_sha256="c" * 64), CLASS)
         self.assertEqual(out["repeats_sha256"], "c" * 64)
 
-    def test_the_committed_table_is_well_formed_and_holds_no_class_yet(self):
+    def test_the_committed_table_holds_exactly_the_universes_row_at_its_verified_receipts(self):
+        """The universes row (arrays-a layout) names the PW and the class verification's out/ receipts at the digests
+        the committed verify fetch printed (verify-arrays-run-20261211/fetch-20261211T074107Z/s.out)."""
         doc = json.loads((HERE / "copy-specs.json").read_text())
-        self.assertEqual(doc, {"schema": copy_spec.SCHEMA, "classes": {}})
+        self.assertEqual(sorted(doc["classes"]), ["universes"])
+        r = doc["classes"]["universes"]
+        pw = "/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z"
+        out = pw + "/verify-20261211T071438Z/out"
+        self.assertEqual((r["layout"], r["stage"], r["root"]), ("arrays-a", pw, pw))
+        fetch = (HERE.parent / "verify-arrays-run-20261211" / "fetch-20261211T074107Z" / "s.out").read_text()
+        for k, name in (("manifest", "class-manifest.tsv"), ("report", "class-verify.json"),
+                         ("repeats", "class-repeats.tsv")):
+            self.assertEqual(r[k], out + "/" + name)
+            self.assertIn("== FILE out/%s sha256=%s " % (name, r[k + "_sha256"]), fetch)
+        self.assertEqual(copy_spec.row(doc, "universes")["layout"], "arrays-a")
 
     def test_refusals(self):
         cases = [
+            (self.doc(layout="flat"), "does not match"),
+            (self.doc(layout=None), "does not match"),
             (self.doc(stage="/pscratch/sd/j/josephrb/../s"), "not a clean absolute path"),
             (self.doc(root="/pscratch/sd/j/josephrb/s/.tape/root"), "not a clean absolute path"),
             (self.doc(root="/pscratch/sd/j/josephrb/t/root"), "is not under the stage"),
@@ -287,7 +301,7 @@ class World(tec.Base):
         assert cv.name == "ensemble_class_verify.py"
         src = cv.read_text()
         cv.write_text(src.replace('ROSTER_SHA = "%s"' % v.ROSTER_SHA, 'ROSTER_SHA = "%s"' % sha(self.f.roster.read_bytes()), 1))
-        self.row = {"stage": str(self.f.d), "root": str(self.f.root), "manifest": str(self.f.manifest),
+        self.row = {"layout": "reruns", "stage": str(self.f.d), "root": str(self.f.root), "manifest": str(self.f.manifest),
                     "manifest_sha256": sha(self.f.manifest.read_bytes()), "report": str(self.report),
                     "report_sha256": sha(self.report.read_bytes()), "repeats": None, "repeats_sha256": None,
                     "dest_name": "ens-copy-laterals", "cap_bytes": 1 << 40, "hpss_dir": H,
