@@ -320,3 +320,10 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 - `read-19/`: the MEDIUM read of the PYTHONPATH fix after the first smoke's STOP (codex-school gpt-6.2-sol,
   medium) at 87582bd7: NO BLOCKER; the clear before the environment's activation, printf, and the empty-value
   test (mutants VP, VT) came from it; its dispositions.
+- `l06-local-preflight/`: register row L06 (the director, 2026-12-11), run before the second smoke's fence.
+  `local_preflight.sh` runs the committed login and its real preflight locally, then the committed job script
+  on the deploy the login made. Both run with PYTHONPATH=/opt/nersc/pymon planted, plus a BASH_ENV that sets it
+  again. `local-preflight-at-ea6d4e4c.txt` is its output at M ea6d4e4c (sha256 28ddf899).
+  - Every gate that needs only committed files passes.
+  - The login stops at the first /pscratch root, and the job script at its version check: the inputs and
+    NERSC's conda are not on the laptop.
