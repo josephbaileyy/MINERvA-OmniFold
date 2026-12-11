@@ -1,0 +1,32 @@
+# rev fe3f0fa9277c9c429d763707eaf9d05907e4a7d5; 30 mutants; killed 27; expected survivors 3; gaps 0 []
+name	file	verdict	rc	seconds	first
+jc-tres-unchecked	login_verify.sh	KILLED	1	1.3	FAIL: test_the_token_in_a_whole_line_field_never_supplies_it (__main__.JobCheck.test_the_token_in_a_whole_line_field_never_supplies_it)
+jc-free-extra-dropped	login_verify.sh	KILLED	1	0.2	FAIL: test_a_comment_type_field_anywhere_stops (__main__.JobCheck.test_a_comment_type_field_anywhere_stops) (field='Extra')
+jc-free-comment-dropped	login_verify.sh	KILLED	1	0.1	FAIL: test_a_comment_type_field_anywhere_stops (__main__.JobCheck.test_a_comment_type_field_anywhere_stops) (field='Comment')
+jc-whole-whitespace-allowed	login_verify.sh	KILLED	1	1.4	FAIL: test_the_token_in_a_whole_line_field_never_supplies_it (__main__.JobCheck.test_the_token_in_a_whole_line_field_never_supplies_it)
+jc-whole-line-tokens-parsed	login_verify.sh	KILLED	1	0.5	FAIL: test_a_missing_or_duplicated_tres_per_node_stops (__main__.JobCheck.test_a_missing_or_duplicated_tres_per_node_stops)
+jc-whole-repeat-allowed	login_verify.sh	KILLED	1	1.3	FAIL: test_a_repeated_whole_line_field_stops (__main__.JobCheck.test_a_repeated_whole_line_field_stops)
+jc-checked-count-any	login_verify.sh	KILLED	1	1.0	FAIL: test_a_missing_or_duplicated_tres_per_node_stops (__main__.JobCheck.test_a_missing_or_duplicated_tres_per_node_stops)
+jc-held-unchecked	login_verify.sh	KILLED	1	1.0	FAIL: test_each_checked_value_is_compared_exactly (__main__.JobCheck.test_each_checked_value_is_compared_exactly) (new='Reason=None')
+jc-state-unchecked	login_verify.sh	KILLED	1	0.9	FAIL: test_each_checked_value_is_compared_exactly (__main__.JobCheck.test_each_checked_value_is_compared_exactly) (new='JobState=RUNNING')
+jc-jobid-unchecked	login_verify.sh	KILLED	1	0.6	FAIL: test_each_checked_value_is_compared_exactly (__main__.JobCheck.test_each_checked_value_is_compared_exactly) (new='JobId=124 ')
+jc-numnodes-any	login_verify.sh	KILLED	1	0.9	FAIL: test_submitline_free_text_never_supplies_a_checked_value (__main__.JobCheck.test_submitline_free_text_never_supplies_a_checked_value) (new='NumNodes=2')
+jc-tl-unchecked	login_verify.sh	KILLED	1	1.2	FAIL: test_submitline_free_text_never_supplies_a_checked_value (__main__.JobCheck.test_submitline_free_text_never_supplies_a_checked_value) (new='TimeLimit=01:00:00')
+jc-parse-status-ignored	login_verify.sh	KILLED	1	0.3	FAIL: test_a_comment_type_field_anywhere_stops (__main__.JobCheck.test_a_comment_type_field_anywhere_stops) (field='Comment')
+jc-records-unchecked	login_verify.sh	SURVIVED-EXPECTED	0	6.3	
+relock-wbits-unchecked	login_verify.sh	KILLED	1	2.3	FAIL: test_a_chmod_that_leaves_a_write_bit_is_a_warning_not_a_relock (__main__.Relock.test_a_chmod_that_leaves_a_write_bit_is_a_warning_not_a_relock) (stub='chmod() { return 0; }')
+relock-chmod-status-ignored	login_verify.sh	SURVIVED-EXPECTED	0	2.7	
+stop-no-relock	login_verify.sh	KILLED	1	3.7	FAIL: test_a_chmod_that_leaves_a_write_bit_is_a_warning_not_a_relock (__main__.Relock.test_a_chmod_that_leaves_a_write_bit_is_a_warning_not_a_relock) (stub='chmod() { return 0; }')
+term-trap-dropped	login_verify.sh	KILLED	1	2.2	ERROR: test_a_chmod_that_leaves_a_write_bit_is_a_warning_not_a_relock (__main__.Relock.test_a_chmod_that_leaves_a_write_bit_is_a_warning_not_a_relock) (stub='chmod() { return 0; }')
+wbits-mask-dropped	login_verify.sh	KILLED	1	2.3	FAIL: test_wbits_reads_the_mode (__main__.Relock.test_wbits_reads_the_mode)
+reply-cluster-loose	login_verify.sh	KILLED	1	2.6	FAIL: test_any_other_reply_keeps_the_name_cancel (__main__.SbatchReply.test_any_other_reply_keeps_the_name_cancel) (reply='123;bad name')
+reply-bare-check-loose	login_verify.sh	KILLED	1	2.5	FAIL: test_a_cluster_routed_id_clears_the_name_cancel (__main__.SbatchReply.test_a_cluster_routed_id_clears_the_name_cancel)
+plain-enoent-contains	fetch_verify.sh	KILLED	1	1.3	FAIL: test_a_name_holding_the_enoent_text_is_still_a_lookup_error (__main__.Plain.test_a_name_holding_the_enoent_text_is_still_a_lookup_error)
+plain-lookup-error-absent	fetch_verify.sh	KILLED	1	1.3	FAIL: test_a_lookup_error_is_2_not_absent (__main__.Plain.test_a_lookup_error_is_2_not_absent)
+plain-symlink-followed	fetch_verify.sh	KILLED	1	1.7	FAIL: test_policy_skips_are_1 (__main__.Plain.test_policy_skips_are_1) (what='a symlinked directory')
+plain-nlink-unchecked	fetch_verify.sh	KILLED	1	1.7	FAIL: test_policy_skips_are_1 (__main__.Plain.test_policy_skips_are_1) (what='a hard link')
+plain-newline-allowed	fetch_verify.sh	KILLED	1	1.7	FAIL: test_policy_skips_are_1 (__main__.Plain.test_policy_skips_are_1) (what='a newline')
+plain-deploy-allowed	fetch_verify.sh	KILLED	1	2.4	FAIL: test_policy_skips_are_1 (__main__.Plain.test_policy_skips_are_1) (what='under deploy/')
+plain-dotdot-allowed	fetch_verify.sh	KILLED	1	2.1	FAIL: test_policy_skips_are_1 (__main__.Plain.test_policy_skips_are_1) (what='a .. component')
+plain-outside-allowed	fetch_verify.sh	SURVIVED-EXPECTED	0	3.8	
+plain-dir-allowed	fetch_verify.sh	KILLED	1	2.5	FAIL: test_policy_skips_are_1 (__main__.Plain.test_policy_skips_are_1) (what='a socket')

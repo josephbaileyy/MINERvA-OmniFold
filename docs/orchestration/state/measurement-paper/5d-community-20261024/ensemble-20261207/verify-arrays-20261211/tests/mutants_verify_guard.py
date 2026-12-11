@@ -151,10 +151,6 @@ mut("vdir-name-dropped", "not VDIR_RE.fullmatch(vdir.name) or ", "")
 mut("vdir-name-prefix-match", "VDIR_RE.fullmatch(vdir.name)", "VDIR_RE.match(vdir.name)")
 
 EXPECTED_SURVIVORS = {
-    "refused-event-dropped:os.setxattr": "macOS os has no setxattr (its test skips here; it runs on Linux)",
-    "refused-event-dropped:os.removexattr": "macOS os has no removexattr",
-    "close-inherited-bounded": "macOS caps descriptors at 61440 (kern.maxfilesperproc): no fd above 65535 "
-                               "exists here; the test runs on Linux",
     "first-census-error-not-5": "the lock reads every entry the first census reads, so a first-census error "
                                 "is not reachable from outside without a race between them",
     "refused-event-dropped:os.spawn": "CPython raises os.spawn only on Windows; POSIX os.spawnv forks (os.fork, "
@@ -166,6 +162,17 @@ EXPECTED_SURVIVORS = {
     "refused-event-dropped:os.forkpty": "the match is startswith: the os.fork entry already refuses os.forkpty "
                                         "(the forkpty test records os.forkpty either way)",
 }
+
+# Platform-dependent (the VM run at 3432ea2a, LR 2026-12-11): each holds only where its test cannot run.
+if not hasattr(os, "setxattr"):
+    EXPECTED_SURVIVORS["refused-event-dropped:os.setxattr"] = "this os has no setxattr (its test skips here; it runs on Linux)"
+if not hasattr(os, "removexattr"):
+    EXPECTED_SURVIVORS["refused-event-dropped:os.removexattr"] = "this os has no removexattr (its test skips here; it runs on Linux)"
+if not hasattr(os, "chflags"):
+    EXPECTED_SURVIVORS["refused-event-dropped:os.chflags"] = "this os has no chflags (its test skips here; it runs on macOS)"
+if sys.platform == "darwin":
+    EXPECTED_SURVIVORS["close-inherited-bounded"] = ("macOS caps descriptors at 61440 (kern.maxfilesperproc): no fd above "
+                                                     "65535 exists here; the test runs on Linux")
 
 
 def sh(cmd, **kw):

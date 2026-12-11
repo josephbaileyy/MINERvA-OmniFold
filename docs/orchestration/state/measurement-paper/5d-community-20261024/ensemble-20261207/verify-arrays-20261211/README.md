@@ -738,6 +738,26 @@ PARTIAL, through finding 1 and the stated residue bounds (which the reader confi
   refuses a wrong key; an EXTRA row beside the witness's reaches only the keys check, so the new test plants one:
   test_a_c_repeat_with_an_extra_row_refuses.
 
+
+### ll5d-rerun mutation receipts (final head fe3f0fa9)
+
+- Local (macOS, ops' SLOT): `tests/mutants-{scripts_ll5d,scripts_verify,scripts_second_reader,verify_guard_ll5d}-results-20261211-fe3f0fa9.tsv`
+  (39/39; 27 + 3 expected; 20/20; 53/53) and `../ll5d-class-verify-20261211/mutation-at-fe3f0fa9.txt` (74/74).
+- VM (Linux, `tests/vm-mutants-3432ea2a.txt`): the verify-mode guard set and the second-reader guard set at 3432ea2a,
+  whose verify_guard.py and guard runners are byte-identical at fe3f0fa9:
+  `tests/mutants-guard-results-20261211-vm-3432ea2a.tsv` (96 killed, 6 expected, 1 gap) and
+  `tests/mutants-sr-guard-results-20261211-vm-3432ea2a.tsv` (63 killed, 2 expected, 0 gaps).
+- The VM gap and what it showed. The expected-survivor table was written for macOS.
+  - `refused-event-dropped:os.chflags` survived on Linux, which has no `os.chflags`: its test skips there. macOS
+    kills it (`mutants-guard-results-20261211-full.tsv`).
+  - `refused-event-dropped:os.removexattr` was listed as expected with "macOS os has no removexattr". It survived on
+    Linux too, where the call exists: the suite planted only setxattr. That gap predates this PR (the census would still see a
+    removal through ctime).
+  - Fix (verify_guard.py unchanged): `test_an_xattr_removal_is_blocked`; and the table is now platform-aware. The
+    setxattr and removexattr entries are expected only where os lacks them, chflags only where os lacks it, and
+    close-inherited-bounded only on macOS. A targeted run of those four on both platforms at the fix's head is in
+    `tests/platform-mutants-*.txt`.
+
 ## Tests
 
 eav139 writes the tests and mutants (fixture PW, a planted write for each hook event, an out-of-process census

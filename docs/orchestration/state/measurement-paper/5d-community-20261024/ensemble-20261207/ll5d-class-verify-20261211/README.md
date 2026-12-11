@@ -74,4 +74,6 @@ fixes for findings 1, 2, 4, 5, 7 and 8 above. Read 2 (`read-l5r2/` there, sectio
 c_repeat row check, the `WRITTEN` record of the bytes `run` writes (verify_guard.py compares it), the PW
 canonicalized once in `main` (run_ll5d_launch records resolved paths), and the required lists pinned exactly. Read 3 (`read-l5r3/`, GO-READY) added the refusal of a `--pw` that is itself a
 symlink. The receipts at 6a8c899f (`tests-at-6a8c899f.txt`,
-`mutation-at-6a8c899f.txt`) are of the earlier revision; new receipts land with the revision's head.
+`mutation-at-6a8c899f.txt`) are of the first revision. The receipts of the final head are `tests-at-fe3f0fa9.txt` (every
+suite of both packages, clean tree) and `mutation-at-fe3f0fa9.txt` (74 of 74 killed); the verify-arrays sets' TSVs at
+that head are in `../verify-arrays-20261211/tests/*-results-20261211-fe3f0fa9.tsv`.
