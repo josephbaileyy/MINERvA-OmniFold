@@ -34,7 +34,7 @@ Abbreviations: `E/` = `docs/orchestration/state/measurement-paper/5d-community-2
 | 1 | `E/pilot-20261208` (superseded by pilot-c) | GPU `pilot_login.sh:125` | **NO**: `sbatch_pilot.sh:5` (no `--gres`) | **NO**: `E/pilot-c-20261209/check_input_roots.py:5` says so | **NO**: `pilot_fetch.sh:33` | N/A | `pilot_login.sh:97`; `fill_pins.py` | `pilot_login.sh:43`; `pilot_fetch.sh:38` | none |
 | 2 | `E/pilot-c-20261209` (template for 7, 9) | GPU `login_c.sh:141` | YES `run_pilot_c.py:62`, refuses `:238` | YES `check_input_roots.py:1`, bound `login_c.sh:93` | **NO**: `fetch_c.sh:38` | N/A | `login_c.sh:112` | `login_c.sh:52`; `fetch_c.sh:43` | none |
 | 3 | `E/repilot-lr-20261209` | GPU `repilot_login.sh:128` | **NO**: runs pilot's `run_pilot.py` (`repilot_login.sh:117`) | **NO** (same driver) | **NO**: `repilot_fetch.sh:34` | N/A | `repilot_login.sh:100` | `repilot_login.sh:45`; `repilot_fetch.sh:39` | none |
-| 4 | `E/copy-20261209` | xfer QOS `copy_login.sh:116` | N/A | N/A (not ensemble_data) | YES, one job, named list `copy_fetch.sh:48` | N/A | `copy_login.sh:104`; `fill_pins.py` | `copy_login.sh:56`; `copy_fetch.sh:54` | none |
+| 4 | `E/copy-20261209` | xfer QOS `copy_login.sh:116` | N/A | N/A (not ensemble_data) | YES, one job, named list `copy_fetch.sh:48` | N/A | `copy_login.sh:104`; `fill_pins.py` | `copy_login.sh:56`; `copy_fetch.sh:54` | YES: `mutants_ensemble_copy.py` (corrected 2026-12-11: this row said none) |
 | 5 | `E/lateral-redump-20261209` (§8) | CPU+GPU `latredump_login.sh:115-116` | YES `run_latredump.py:77` | YES `run_latredump.py:547-555`; sweep `inputroot-fix-20261210/sweep_real_roots.py:51` | **PARTIAL**: dump glob `latredump_fetch.sh:32`; main/repeat per-dir `:40` | in-process `check_rerun` `run_latredump.py:728` (N/A) | `latredump_login.sh:101`; `fill_pins.py` | `latredump_login.sh:48`; `latredump_fetch.sh:45` | none |
 | 6 | `E/ll5d-launch-20261209` | GPU `ll5d_login.sh:212` | YES `run_ll5d_launch.py:136`, refuses `:836` | N/A today (ens_ll5d_b has no guard) | YES for roots with no run record: `ll5d_fetch.sh:63-68` globs `logs/*.err` | **NO on main**: class manifest `run_ll5d_launch.py:737`; fix `proposal/ll5d-member-rerun-manifest-20261211` @40ee46f2 (open) | `ll5d_login.sh:158,167`; `fill_ll5d_pins.py` | `ll5d_login.sh:109`; `ll5d_fetch.sh:9` | none |
 | 7 | `E/ll5d-pilot-part-20261210` | GPU `login_part.sh:198` | YES `run_pilot_part.py:89`, refuses `:586` | **NO on main** for `{REF}` (stage pairs only, `login_part.sh:172`); fix ec4d28f0 on `lane/ll5d-pilotpart-fix-20261211` @768c31ed (open) | **NO on main**: `fetch_part.sh:35-41`; same fix branch | **NO**: inherits row 6's `member_checks` (LR pending) | `login_part.sh:153,156,158` | `login_part.sh:55-56`; `fetch_part.sh:46` | none |
@@ -95,6 +95,22 @@ and the set -u probe. Only rows 7 (on its branch) and 11 run the real callee.
 | **C4 Wrapper argv + roots** | `check_input_roots.py` (pilot-c), `check_input_roots_f.py` (generated copy), `run_latredump.input_roots` `:547`, `make_arrays_a_tables.py:159` | `launchlib/roots.py`: derive `--input-root` from the row's declared reads, then judge the row with the REAL `ensemble_data.parse_cli`/`allowed_roots`/`check_reads_within` (row 7's `RealDataRoots`) |
 | **C5 Fetch** | `*_fetch.sh`: sacct block, `show()`, per-pass tails, MANIFEST (`fetch_part.sh:28-46`) | `launchlib/fetch_lib.sh`: tail EVERY `logs/*.err` by glob (fixes (c) once, F1 included), then the run-record files a spec lists, then the MANIFEST with sha256 under a size cap (`ll5d_fetch.sh:74`) |
 | **C6 Test kit** | each package's fakes | `launchlib/testkit.py`: (i) every generated row through the real callee's argv/root check; (ii) generated shell run in bash with a recording `srun` shim that asserts `--gres=none`; (iii) a planted never-started attempt the fetch must tail; (iv) the one production-like pre-submit probe per package from the test-environment scope |
+
+**Approved items for the library, by piece** (added 2026-12-11; each names its ruling):
+
+- **C2 Login preamble**
+  - C2-a (eav139, director RULED 2026-12-11 08:11Z): a preflight refuses a non-empty `LD_PRELOAD`, and the env's
+    `activate.d` scripts are hashed into the env sha.
+  - C2-b, copy_login N1 (copy parity review, director 2026-12-11): the Slurm input-variable gate.
+    `SBATCH_*`/`SALLOC_*`/`SRUN_*`/`SLURM_JOB_ID` (and verify's `SLURM_CLUSTERS`/`SLURM_CONF`/`SLURM_CONF_SERVER`)
+    STOP, as `login_arrays_a.sh:94-95` and `login_verify.sh:98` do. `copy_login.sh` (ba073892, at b48ac6c1) has none.
+  - C2-c, copy_login N3: the job record readback. Compare JobName/QOS/Account/NumNodes/TimeLimit, not only TimeLimit
+    (`copy_login.sh:120-122`), as verify's `jobcheck` does (`login_verify.sh:260-310`). Submit held, check, then
+    release, where the QOS allows it.
+  - C2-d, copy_login N4: the cancel path. `timeout 20 scancel`, plus a name-based `scancel -u josephrb -n` fallback
+    and a TERM/PIPE trap (`login_verify.sh:42-78`). Refuse or flag a cluster-routed `<id>;<cluster>` rather than
+    strip it (`copy_login.sh:118` strips it, as arrays-a does; `login_verify.sh:318-322` refuses it).
+  - Until the next copy_login revision, cov2d's start+10 sacct check compensates (director 2026-12-11).
 
 **Must stay per-package:**
 - the roster and table generators (`make_*_tables.py`) and the member semantics;
