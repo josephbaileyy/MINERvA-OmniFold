@@ -38687,6 +38687,7 @@ docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/logline-2026121
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/logline-20261210/test_eavail139_cexact_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/logline-20261210/test_fill_b2_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/logline-20261210/test_refill_b2_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/mat-source-20261211/MAT-SOURCE-READ.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/pilot-fetch-20261210T080522Z/STOP-LINES.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/pilot-fetch-20261210T080522Z/awake.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/pilot-fetch-20261210T080522Z/call.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
