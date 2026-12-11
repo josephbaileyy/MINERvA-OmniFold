@@ -608,8 +608,17 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: Its dumper pin is at the producer commit, so it carries `revision` and is routed to the revision-pinned set
 #: (test_hash_bindings.py REVIEWED_REVISION_PINNED). Power-tested before the bump: one flipped hex digit in each of the
 #: twelve tracked pins gives MISMATCH on that path, rc 1. Delta and controls: .../lateral-redump-20261209/binding-delta.txt.
-RECEIPT_BINDING_COUNT = 205
-RECEIPT_BINDING_SHA256 = "af10353bac7d5bf9325ae4d05e9f99c581510c38588467ce9f9e13efaa0a6390"
+#: 205 -> 378, digest af10353b -> 1dc0ad7b (2026-12-10, the ENSEMBLE §7 item 1 (A) array package, class universes;
+#: PENDING the director's ruling at its PR:head). Its table (.../ensemble-20261207/arrays-a-20261210/tables/
+#: arrays-a-universes.json, make_arrays_a_tables.py's output) pins the frozen roster, the fence and the 175 committed
+#: universe references the members must reproduce (C-BIND); its plan.json pins pilot-c's submit verdict, the TL basis.
+#: Enumerated with and without the package's JSON (receipt_inventory(), arrays-a-20261210/binding_delta.py): 173 ADDED
+#: (172 references .../s1/readout/s1_assembly/S1_<universe>.npz, 3 already inventoried by the pilot; and
+#: .../pilot-c-run-20261209/submit-verdict-20261210.txt 59a2479f), nothing removed or repointed, all OK.
+#: Power-tested before the bump: every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 178
+#: tracked paths and on nothing else, rc 1 (binding_power.py). Delta and controls: .../arrays-a-20261210/binding-delta.txt.
+RECEIPT_BINDING_COUNT = 378
+RECEIPT_BINDING_SHA256 = "1dc0ad7b75c0e75d31177704f160dd668ff020c98cac086ce3d7a42001c27f00"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

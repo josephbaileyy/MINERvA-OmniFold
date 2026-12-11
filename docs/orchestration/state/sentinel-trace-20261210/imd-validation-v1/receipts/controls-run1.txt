@@ -1,0 +1,10 @@
+OK   baseline rc=0 
+OK   wrong-weights-sha rc=3 REFUSED: /Users/josephbailey/ibu-chi-ops/proj5d-r2-20261210/inputs/weights.npz is 0fceefcdcfcd5c48070453707b55f40e55787909f98481dadcdc82dd0897aba6, not the pinned 0000000000000000000000000000000000000000000000000000000000000000
+OK   committed-density-differs rc=3 REFUSED: the recomputed IMD density differs from the committed imd-term.json
+OK   committed-term-other-weights rc=3 REFUSED: the committed imd-term.json is not of these weights and constants
+OK   proj-other-weights rc=3 REFUSED: proj5d-out.json is not of these weights and constants
+OK   pull-pub-differs rc=3 REFUSED: pT [0,0.075) x p|| [20,40): pull now -2.5423288804300674 is not proj5d's pull_pub -2.5423278804300673
+OK   bin-missing rc=3 REFUSED: pT [0.075,0.15) x p|| [20,40): 0 bins in proj5d-out.json, not 1
+OK   bin-duplicated rc=3 REFUSED: pT [0,0.075) x p|| [10,15): 2 bins in proj5d-out.json, not 1
+OK   out-exists rc=3
+CONTROLS :: PASS
