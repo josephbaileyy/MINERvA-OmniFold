@@ -745,7 +745,7 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ("STOP M is not 40 hex", ("abc", "debug", CLS), {}),
             "mode": ("STOP mode must be debug or submit", (M, "fetch", CLS), {}),
-            "class": ("STOP class must be universes or seeds", (M, "debug", "spectators"), {}),
+            "class": ("STOP class must be universes, seeds or universes139", (M, "debug", "spectators"), {}),
             "debug with a receipt": ("STOP usage: <M> debug <class>", (M, "debug", CLS, rec), {}),
             "submit without one": ("STOP usage: <M> submit", (M, "submit", CLS), {}),
             "a receipt outside a debug PW": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("ensemble-debug-arraysa", "ensemble-arraysa")), {}),
@@ -951,7 +951,8 @@ exec {sys.executable} "$@"''')
         [pat] = re.findall(r"^NAME_RE='([^']+)'", src, flags=re.M)
         ours = {n for c in ra.CLASSES for n in ra.job_names(c).values()}
         self.assertEqual(ours, {"ensarradbg_uni", *NAMES, "ensarradbg_see", "ensarra_first_see", "ensarra_main_see",
-                                "ensarra_rep_see"})
+                                "ensarra_rep_see", "ensarradbg_u39", "ensarra_first_u39", "ensarra_main_u39",
+                                "ensarra_rep_u39"})
         self.assertEqual({n for n in ours if re.fullmatch(pat, n)}, ours)
         foreign = {"enspilot_main", "ensrepilot_main", "latredump", "cov2d", "cov2d_writer", "ensll5d_rerun_main",
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",

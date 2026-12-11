@@ -124,7 +124,10 @@ class Layout(Base):
     def test_the_class_is_frozen(self):
         self.assertEqual(ra.CLASSES, {CLS: {"n_members": N_MEMBERS, "writer": "s5p_universe",
                                             "manifest_ensemble": "universes"},
-                                      "seeds": {"n_members": 80, "writer": "s5p_numerics", "manifest_ensemble": "C_seed"}})
+                                      "seeds": {"n_members": 80, "writer": "s5p_numerics", "manifest_ensemble": "C_seed"},
+                                      "universes139": {"n_members": 175, "writer": "s5p_universe",
+                                                       "roster_class": "universes", "definition": "139",
+                                                       "job_tag": "u39", "n_anchors": 7}})
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))

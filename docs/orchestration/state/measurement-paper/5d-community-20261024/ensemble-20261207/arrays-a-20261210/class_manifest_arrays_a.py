@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The class verifier hook: write a production PW's class manifest and repeats TSVs for ensemble_class_verify.py.
 
-    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds> --out DIR
+    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139> --out DIR
 
 Reads ONLY the driver's records and the members' done markers in the PW; it neither searches for products nor judges
 them (that is ensemble_class_verify.py's job, which hashes every file the manifest names):
@@ -19,6 +19,13 @@ Writes DIR/class-manifest.tsv (``ensemble-class-manifest/2``'s columns) and DIR/
 no record of is LEFT OUT: the verifier then reports the class INCOMPLETE; nothing is substituted. ``rejected_attempts``
 is ``-``: the driver refuses an existing task root, so each task runs once. ``rerun_sha256`` is ``-`` (an (A) class).
 Exit 0 written; 2 refused.
+
+universes139 (DEF 139 production, reference-free; the director's ruling, 2026-12-11: roster-keyed rows): the same
+records and rules, but a member has no saved reference: its row is keyed by its frozen ensemble-roster/1 stem,
+``member`` = ``<stem>.npz`` (the product file name), ``reference_sha256`` = ``-``, the product ``product/<stem>.npz``,
+the attempt ``main/task-<k>/<stem>``. The first pass's record (which must PASS) includes the 7 C-ANCHOR
+reproductions; they are a gate, never rows. The class VERDICT waits on ens-build's verifier --roster mode: the hook
+prints the roster it would be checked against instead of a verifier command.
 """
 from __future__ import annotations
 
@@ -83,6 +90,15 @@ def files_of(pw: Path, attempt: str, reference_name: str | None) -> dict:
     return {"done": f"{attempt}/{DONE}", "done_sha256": sha256(done), "product": f"{attempt}/{product}",
             "product_sha256": product_sha, "side": f"{attempt}/{side}", "side_sha256": side_sha,
             "column": f"{attempt}/{column}", "column_sha256": column_sha, "attempt": attempt}
+
+
+def product_name(m: dict) -> str:
+    """The member's product file name: its reference's (135), or ``<stem>.npz`` (DEF 139, reference-free)."""
+    return Path(m["reference"]).name if "reference" in m else f"{m['name']}.npz"
+
+
+def reference_sha(m: dict) -> str:
+    return m["reference_sha256"] if "reference" in m else "-"
 
 
 def want_identity(pw: Path, pre: dict, cls: str) -> dict:
@@ -151,9 +167,8 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
             if not (isinstance(name, str) and NAME.fullmatch(name)) or name in seen or name not in refs:
                 raise Refused(f"{rec_path}: member {name!r} is not a plain, unique roster name of the table")
             seen.add(name)
-            row = files_of(pw, f"main/task-{k}/{name}", Path(refs[name]["reference"]).name)
-            rows.append({"member": Path(refs[name]["reference"]).name,
-                         "reference_sha256": refs[name]["reference_sha256"], **row,
+            row = files_of(pw, f"main/task-{k}/{name}", product_name(refs[name]))
+            rows.append({"member": product_name(refs[name]), "reference_sha256": reference_sha(refs[name]), **row,
                          "rejected_attempts": "-", "rerun_sha256": "-"})
         # C-REPEAT is this package's own requirement (one witness per main task, run_arrays_a's repeat pass); the
         # verifier demands witnesses only of reference-free members, so a missing or failed one is refused HERE
@@ -169,8 +184,8 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
                 and rep.get("pass_all") is True and obj(rep.get("c_repeat")).get("pass") is True):
             raise Refused(f"{rep_path} is not a passing C-REPEAT of main task {k}'s first member {first!r} on the same "
                           "table, plan, preflight and kinematics table")
-        row = files_of(pw, f"repeat/task-{k}/{wit[0]}", Path(refs[wit[0]]["reference"]).name)
-        reps.append({"member": Path(refs[wit[0]]["reference"]).name,
+        row = files_of(pw, f"repeat/task-{k}/{wit[0]}", product_name(refs[wit[0]]))
+        reps.append({"member": product_name(refs[wit[0]]),
                      **{c: row[c] for c in REPEATS_COLUMNS if c != "member"}})
     return rows, reps
 
@@ -186,7 +201,7 @@ def tsv(schema, columns, rows) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--pw", type=Path, required=True)
-    ap.add_argument("--class", dest="cls", required=True, choices=("universes", "seeds"))
+    ap.add_argument("--class", dest="cls", required=True, choices=("universes", "seeds", "universes139"))
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
@@ -203,6 +218,12 @@ def main(argv=None) -> int:
         ms, rs = sha256(man), sha256(rep)
         print(json.dumps({"members": len(rows), "witnesses": len(reps), "manifest": f"{man}:{ms}",
                           "repeats": f"{rep}:{rs}"}))
+        if a.cls == "universes139":
+            pre = load(pw / "preflight" / "preflight.json")
+            roster = obj(json.loads(Path(pre["table"]["path"]).read_bytes())).get("roster")
+            print(f"VERIFIER: waits on ens-build's --roster mode (ensemble_class_verify.py has none); roster "
+                  f"{obj(roster).get('path')}:{obj(roster).get('sha256')}")
+            return 0
         print(" ".join(["python3", "-I", "-B", str(VERIFIER), "--class", a.cls, "--manifest", str(man),
                         "--expect-manifest-sha256", ms, "--root", str(pw), "--repeats", str(rep),
                         "--expect-repeats-sha256", rs, "--report", str(a.out / "class-verify.json")]))

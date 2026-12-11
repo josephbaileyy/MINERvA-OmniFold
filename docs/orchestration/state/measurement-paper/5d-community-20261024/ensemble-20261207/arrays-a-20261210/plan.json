@@ -29,6 +29,21 @@
    "run_tag": "uni",
    "scratch_need_kib": 36537144,
    "time_limit": "01:15:00"
+  },
+  "universes139": {
+   "array_max_concurrent": 11,
+   "basis": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/submit-verdict-20261210.txt",
+    "sha256": "59a2479f2ee5c1c94666f5c831b1432a6c26f9e7eb298ee6f03a914bc9c03265"
+   },
+   "cap_node_h": 20.5,
+   "first_time_limit": "00:45:00",
+   "members_per_task": 16,
+   "repeat_time_limit": "00:30:00",
+   "reservation_node_h": 20.5,
+   "run_tag": "u39",
+   "scratch_need_kib": 37666392,
+   "time_limit": "01:15:00"
   }
  },
  "gates": {
@@ -37,6 +52,6 @@
    "sha256": "59a2479f2ee5c1c94666f5c831b1432a6c26f9e7eb298ee6f03a914bc9c03265"
   }
  },
- "note": "ENSEMBLE \u00a77 item 1 (A), universes. Time limits from pilot-c's measured member steps (basis: max step 799 s; universes 742-778 s): main = 4 waves x 799 s x 1.25 + gates, rounded up; repeat = 1 wave x 799 s x 1.25 + gates, rounded up; first = the table step (18 s) + gates. cap_node_h = the reservation (held 19.5 at full TL). array_max_concurrent = n_tasks (no throttle; held node-h is the same at any %C). scratch_need_kib = 1.25 x (186 universes outputs x 132,154,086 B + the 1,215,420,643 B kinematics table + 4,135,148,544 B deploy), from pilot-c's submit fetch MANIFEST (README). Filled BEFORE M: the smoke's receipt must be at the submit's M; the director rules them at PR:head. SEEDS (ibu-chi 2026-12-11, the director's GO for the widening delta): the same time limits and basis (pilot-c's data member m1, s5p_numerics, 770/796 s, inside the 799 s basis); 80 members / 16 = 5 tasks; held 0.25 + 5 x 1.25 + 5 x 0.5 = 9.0 node-h, reservation and cap 9.5; array_max_concurrent = n_tasks; scratch_need_kib = ceil(1.25 x (85 outputs (80 + 5 witnesses) x 132,154,086 B + the table + the deploy) / 1024).",
+ "note": "ENSEMBLE \u00a77 item 1 (A), universes. Time limits from pilot-c's measured member steps (basis: max step 799 s; universes 742-778 s): main = 4 waves x 799 s x 1.25 + gates, rounded up; repeat = 1 wave x 799 s x 1.25 + gates, rounded up; first = the table step (18 s) + gates. cap_node_h = the reservation (held 19.5 at full TL). array_max_concurrent = n_tasks (no throttle; held node-h is the same at any %C). scratch_need_kib = 1.25 x (186 universes outputs x 132,154,086 B + the 1,215,420,643 B kinematics table + 4,135,148,544 B deploy), from pilot-c's submit fetch MANIFEST (README). Filled BEFORE M: the smoke's receipt must be at the submit's M; the director rules them at PR:head. SEEDS (ibu-chi 2026-12-11, the director's GO for the widening delta): the same time limits and basis (pilot-c's data member m1, s5p_numerics, 770/796 s, inside the 799 s basis); 80 members / 16 = 5 tasks; held 0.25 + 5 x 1.25 + 5 x 0.5 = 9.0 node-h, reservation and cap 9.5; array_max_concurrent = n_tasks; scratch_need_kib = ceil(1.25 x (85 outputs (80 + 5 witnesses) x 132,154,086 B + the table + the deploy) / 1024). UNIVERSES139 (ibu-chi 2026-12-11, the DEF 139 production; the director's D1-D3): the same main and repeat time limits and basis (the 139 members run the same producer and argv shapes); 175 members / 16 = 11 tasks; first = the table step + the 7 C-ANCHOR reproductions in 2 waves (2 x 799 s x 1.25 = 1,998 s, + gates), 00:45:00; held 0.75 + 11 x 1.25 + 11 x 0.5 = 20.0 node-h, reservation and cap 20.5; array_max_concurrent = n_tasks; scratch_need_kib = ceil(1.25 x (193 outputs (175 + 11 witnesses + 7 anchors) x 132,154,086 B + the table 1,215,420,643 B + the deploy 4,135,148,544 B) / 1024), EXACTLY (test_plan_139_scratch_is_the_exact_ceil); the 139 table's size is taken as the 135 table's (no DEF 139 table size is committed; the login's headroom gate is >= 1.5x).",
  "schema": "ensemble-arrays-a-plan/1"
 }

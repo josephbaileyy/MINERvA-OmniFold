@@ -636,8 +636,19 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: Power-tested before the bump: every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 258
 #: tracked paths (178 universes + 80 seeds) and on nothing else, rc 1 (binding_power.py). Delta and controls:
 #: .../arrays-a-20261210/binding-delta.txt (its seeds section, appended).
-RECEIPT_BINDING_COUNT = 463
-RECEIPT_BINDING_SHA256 = "b4c8f1ca2b9385050d9a60edf546b7f9a8e95b906f55f0665b83ab2ecb4776ba"
+#: 463 -> 466, digest b4c8f1ca -> cc5210a7 (2026-12-11, the (A) array package's DEF 139 production mode, class
+#: universes139; PENDING the director's ruling at its PR:head). Its table (.../arrays-a-20261210/tables/
+#: arrays-a-universes139.json, make_arrays_a_tables.py --class universes139) pins the frozen ensemble-roster/1, the
+#: anchor roster, the DEF 139 input manifest and the fence (already inventoried). Enumerated against main's constant
+#: (receipt_inventory(), arrays-a-20261210/binding_delta.py): 3 ADDED, nothing removed or repointed, all OK:
+#:   ADDED   .../arrays-a-20261210/tables/rosters/universes-139.tsv                         095dd813
+#:   ADDED   .../arrays-a-20261210/tables/rosters/anchors-139.tsv                           a293b146
+#:   ADDED   .../ensemble-20261207/inputs-139-20261211/inputs-139.json                      527d9cd2
+#: Power-tested before the bump: every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 261
+#: tracked paths and on nothing else, rc 1 (binding_power.py). Delta and controls: .../arrays-a-20261210/
+#: binding-delta.txt (its universes139 section, appended).
+RECEIPT_BINDING_COUNT = 466
+RECEIPT_BINDING_SHA256 = "cc5210a74afb3d2e3af0fe6bd1c734928852377ec7206e5233057998fe6c4b82"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
