@@ -42,7 +42,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_refree.sh
 SF=$HERE/fetch_refree.sh
-SL_SHA=ae1ee160f8c62101c50c7d4f1722cc6c243a58ebbb27c93975ac62923ac9bedd
+SL_SHA=6dcc6d0e4e4c06868811b9d5c5c2dfb59dd0df3cf1dd190b2b90ae906d530410
 SF_SHA=026d6d7a86eb42ed07790a6ebcc05b1d7b2e1793aab361707a2aac54f99fcf03
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in

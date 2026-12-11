@@ -958,7 +958,7 @@ then found two fail-opens in the generator check. Both are now FIXED, each with 
 - **DOC.** The process test's docstring now claims process exit, and the read 12 wording stands. `atimecall` and
   `atimenorm` are re-anchored on the new lines.
 
-## Re-smoke 3 (main 63030116, FAILED 3:0): a member's plain read at its start; the fix (the director's rulings, 2026-12-11)
+## Re-smoke 3 (main 63030116, FAILED 3:0): the npz's atime moved during the members' start; the fix (the director's rulings, 2026-12-11)
 
 **What failed.** Receipts: `ll5d-pilot-part-run-20261211/fetch-smoke-20261211T223458Z/s.out`.
 - `ll5d_ar23_toy_all` and `ll5d_ar23_clipmean_all` exited 8. Their unfolds passed, but each printed
@@ -974,14 +974,16 @@ then found two fail-opens in the generator check. Both are now FIXED, each with 
 | toy_all | 21:53:35Z | 21:53:36Z (moved) | 18:07:20Z |
 | central_T | 21:53:36Z | 21:53:36Z | 18:07:20Z |
 
-**Verdict: a plain read during the members' start, not the end re-hash and not the table step.**
-- The npz's atime last moved at 21:53:36Z. That is 11 s after the members started (21:53:25Z) and 15 min before the
-  first member ended (22:08:13Z). The table step had ended at 21:53:24Z, before any guard's first open.
-- The members run in reproduction mode, where C-INPUT and `recheck_inputs` read nothing. The one wrapper read of the
-  npz is `ens_capture.normalization` (the npz only, never the bkg). It opened the npz plainly before the writer
-  started, so a member still starting moved the atime under its siblings' guards, whose first opens came earlier.
-- central_T took its first open last (21:53:36Z), so it saw no move.
-- bkg_dump.npz's atime (18:07:20Z, from an earlier job) did not change during the run.
+**Reading (the guard samples atime VALUES; it does not record which process set them).**
+- The npz's atime value at the members' ends is 21:53:36Z: 11 s after the member steps started (21:53:25Z) and
+  15 min before the first one ended (22:08:13Z). So the move is consistent with a read during the members' start.
+  It is not consistent with the end re-hash, and the table step had ended at 21:53:24Z.
+- The members run in reproduction mode, where C-INPUT and `recheck_inputs` read nothing. The one in-job wrapper
+  read of the npz before the writers is `ens_capture.normalization`: a plain `np.load`, of the npz only, never the
+  bkg. It is the leading candidate, not a proven one.
+- central_T's first and end samples are equal (21:53:36Z). The two failing members' first samples are earlier
+  (21:53:34Z, 21:53:35Z).
+- bkg_dump.npz's value (18:07:20Z) did not change during the run.
 
 **The fix (the director's ruling (B)).**
 - `ens_capture`: `open_noatime`, `sha256_file_noatime` and `read_bytes_noatime`. A Linux python without

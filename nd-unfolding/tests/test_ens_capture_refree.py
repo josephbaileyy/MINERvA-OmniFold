@@ -1285,7 +1285,18 @@ class Wrappers(unittest.TestCase):
         with noatime_kernel():
             cap.dir_census("139", world.manifest, ec.sha256_file(world.manifest), world.dirs,
                            self.root / "census-noatime.json")
-        self.assertEqual(inv.atime_check()["moved"], [])
+        chk = inv.atime_check()
+        self.assertEqual(sorted(chk["files"]), sorted(map(str, files)))
+        self.assertEqual(chk["moved"], [])
+        # the control: the same census with a plain hash moves every one of those atimes under the same guard
+        for q in files:
+            st = os.stat(q)
+            os.utime(q, ns=(st.st_mtime_ns - 10 ** 10, st.st_mtime_ns))
+        inv = sibling_guard(files)
+        with noatime_kernel(), mock.patch.object(cap, "sha256_file_noatime", ec.sha256_file):
+            cap.dir_census("139", world.manifest, ec.sha256_file(world.manifest), world.dirs,
+                           self.root / "census-plain.json")
+        self.assertEqual(inv.atime_check()["moved"], sorted(map(str, files)))
 
     def test_census_cli(self):
         world = self.ll5d_world()

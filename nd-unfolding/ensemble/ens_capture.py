@@ -138,7 +138,7 @@ NEED_NOATIME = sys.platform.startswith("linux")     # where the jobs run: never 
 def open_noatime(p: Path):
     """A binary file object on ``p`` opened O_RDONLY | O_NOATIME, for the wrapper's own reads of a SHARED input: a plain
     read moves the input's atime under a sibling member's atime guard (LL5D re-smoke 3, 2026-12-11: two of three
-    members exited 8 on of_inputs_5d.npz). On Linux a python without os.O_NOATIME refuses; an EPERM (a file the caller
+    members exited 8 on of_inputs_5d.npz, its atime moved during the members' start). On Linux a python without os.O_NOATIME refuses; an EPERM (a file the caller
     does not own) is raised, never retried as a plain read. Off Linux (the laptop's tests) the read is plain."""
     if NEED_NOATIME and not NOATIME:
         raise ec.Refused("no os.O_NOATIME on Linux: refusing a plain read of a shared input")
@@ -1593,8 +1593,8 @@ class RunMode:
             try:
                 if Path(path) in self._census_files:
                     continue
-                if sha256_file_noatime(path) != want:   # LL5D re-smoke 3: a plain re-hash here moved a
-                    changed[path] = "not its pin"         # sibling member's input atime (exit 8)
+                if sha256_file_noatime(path) != want:   # a shared input: no atime move under a sibling's guard
+                    changed[path] = "not its pin"
             except Exception as exc:
                 changed[path] = f"{type(exc).__name__}: {exc}"
         for d, role in self._census_dirs.items():

@@ -835,8 +835,14 @@ class Record(unittest.TestCase):
                 rpp.guarded_order(moved)
         with self.assertRaisesRegex(rpp.Refused, "no atime-guarded attempt"):
             rpp.guarded_order([a for a in self.attempts if a.get("writer") != "ll5d_b"])
+        launched = []
+
+        def spawn(name):
+            launched.append(name)
+            return subprocess.Popen(["true"])
         with self.assertRaisesRegex(rpp.Refused, "atime order"):     # run_waves checks it too, before any launch
-            self.run_driver(attempts=[dict(a, wave=1) for a in self.attempts])
+            self.run_driver(attempts=[dict(a, wave=1) for a in self.attempts], spawn=spawn)
+        self.assertEqual(launched, [])
 
     def gate(self, d, record, names):
         (d / "rec").mkdir()
