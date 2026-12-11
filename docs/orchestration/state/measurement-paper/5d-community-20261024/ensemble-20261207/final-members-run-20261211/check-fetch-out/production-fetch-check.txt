@@ -1,0 +1,9 @@
+$ check_fetch_out_f.py <0de29456:fetch s.out> /pscratch/sd/j/josephrb/ensemble-final-20261211 m5,m6,m7,m7b,m7g
+check_fetch_out_f: /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/lrsr/prodfetch-s.out sha256=1f56af851e31e0f646be54832c9d5c1c8ac9599165bea4f6d53eb08c731d228d PW=/pscratch/sd/j/josephrb/ensemble-final-20261211 ROSTER=m5,m6,m7,m7b,m7g PASSES=main,repeat
+framed: 18 FILE sections, 91 MANIFEST rows, 10 attempts
+(a) ok
+(b) ok
+(c) ok
+(frame) ok
+RESULT PASS
+rc=0
