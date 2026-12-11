@@ -791,10 +791,10 @@ directories' own records, and every file it reads is pinned to the committed run
 - each of the 20 endpoint directories' `ensemble_data.done`, `SHA256SUMS` and `run.json` (60 pins, generated from
   the fetch's blocks, each re-hashed).
 
-Each file is read once, through descriptors. The PW is opened O_DIRECTORY | O_NOFOLLOW. Each directory below it is
+Each file is read once, through descriptors walked from `/`. Every component of the PW, and of the path below it, is
 opened relative to its parent's descriptor (O_DIRECTORY | O_NOFOLLOW), and the leaf O_NOFOLLOW | O_NONBLOCK. So no
-symlink, even one swapped in mid-read, is followed at any level. The leaf must be a regular file with one link, and
-the bytes hashed are the bytes parsed.
+symlink at any level, even one swapped in mid-read, is followed. The leaf must be a regular file with one link, and
+the bytes hashed are the bytes parsed. Every descriptor taken is closed.
 
 Both run records must be passing passes over that table (as their pscratch path). The C-REPEAT record must pass.
 The table must have exactly 10 unique endpoints, and every record must name exactly those. The main and repeat
@@ -884,6 +884,38 @@ witnesses, with 0 blocked events.
   under reruns only if a reviewed specs row says so, and its row will say latredump. Adding a reruns shape rule
   would change the reruns contract of every rerun class. It is reported to the director as a copy-package item, not
   folded into this delta. <!-- absence-ok: a code-history statement (git show e08ea6ad), not a result claim -->
+
+### latredump read 3 (codex-school2 gpt-6.2-sol, high, scoped closure at 7ef4189c): NOT GO-READY. Dispositions
+
+The record is in `read-lat3/`. The reader confirmed:
+- CPython 3.11 audits `os.open(..., dir_fd=...)` as `open(<relative name>, None, flags)`, and read-only flags miss
+  the guard's write mask. Run 3's reads produced 246 opens and 0 blocked events.
+- All 63 pins matched.
+- The FIFO, hard-link and same-bytes checks are sound.
+
+1. **MAJOR, an ancestor symlink above the PW.** FIXED. `read_pinned` walks from `/`: every component of the
+   resolved PW is opened relative to its parent with O_NOFOLLOW. Replayed: a planted ancestor symlink refuses
+   (ENOTDIR at the link), and the good case is byte-identical.
+2. **MINOR, cleanup could stop early.** FIXED. Every close is attempted even if one raises. Replayed: 50 digest
+   mismatches leave 0 extra open descriptors.
+3. **Read-1 #5 disposition, rejected for want of the baseline source.** Here is that source, `git show
+   e08ea6ad:copy-20261209/ensemble_copy_list.py`:
+
+       299:    if a.layout == "arrays-a":                 (the --root is --stage rule)
+       330:    if a.layout == "arrays-a":                 (the attempt-shape block)
+       334:            if not ATTEMPT_ARRAYS_A.fullmatch(att):
+       343:    arrays = a.layout == "arrays-a"
+       346:    files = census(root_abs, protected, skip, a.skipped, locked=arrays)
+
+   Tracing `--layout reruns` with an attempt `main/BeamAngleX_0` at e08ea6ad: line 299 false, so --root must lie
+   under --stage; line 330 false, so no shape check; line 343 gives arrays False, so the census runs with
+   locked=False. That is the reader's observed behavior, at the baseline.
+
+   This delta changes only those three conditions, to `a.layout in PW_LAYOUTS` with PW_LAYOUTS = {arrays-a,
+   latredump}. For `reruns` each evaluates exactly as before. `git diff e08ea6ad HEAD` of the file has no other code
+   change: the rest is docstrings, the new constants and messages. So the reruns path is the baseline's, and the
+   finding stays PRE-EXISTING. It is reported to the director as a copy-package item (whether reruns should refuse
+   PW-shaped attempts). <!-- absence-ok: a code-history trace (git show e08ea6ad; git diff e08ea6ad HEAD), not a result claim -->
 
 ## Tests
 

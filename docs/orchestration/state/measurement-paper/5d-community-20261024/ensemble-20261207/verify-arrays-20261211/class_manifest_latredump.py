@@ -13,9 +13,9 @@ data wrapper `ensemble_data.py`, so each endpoint's output directory has the (A)
 PW must resolve to exactly `PW_PATH`. Every file this hook reads is PINNED to the committed run-3 fetch
 (`FETCH`, its '== FILE' blocks): the three run records (`RECORDS`), the table (`TABLE_SHA`, latredump_login.sh's
 TSPEC) and, for each of the 20 endpoint directories, its done marker, SHA256SUMS and run.json (`ENDPOINT_FILES`).
-Each is read once (`read_pinned`), through descriptors: the PW opened O_DIRECTORY | O_NOFOLLOW, each directory below
-it opened relative to its parent (O_DIRECTORY | O_NOFOLLOW), the leaf O_NOFOLLOW | O_NONBLOCK, which must be a
-regular file with one link; the bytes hashed are the bytes parsed.
+Each is read once (`read_pinned`), through descriptors walked from `/`: every component of the PW and below it is
+opened relative to its parent (O_DIRECTORY | O_NOFOLLOW), the leaf O_NOFOLLOW | O_NONBLOCK, which must be a regular
+file with one link; the bytes hashed are the bytes parsed.
 Then, for each of the table's ten endpoints, in table order:
 - the main and repeat records each name it, with step rc 0 and (iv) PASS, on two different named nodes in the two
   passes' (different, named) Slurm jobs; c-repeat.json's row for it passes, with those nodes and jobs;
@@ -125,17 +125,22 @@ obj = cm.obj
 
 
 def read_pinned(pw: Path, rel: str, digest: str) -> bytes:
-    """rel's bytes at digest, read through descriptors: the PW is opened once (O_DIRECTORY | O_NOFOLLOW) and every
-    component below it is opened relative to its parent's descriptor (directories O_DIRECTORY | O_NOFOLLOW, the leaf
-    O_NOFOLLOW | O_NONBLOCK, so neither a symlink swapped in at any level nor a FIFO is followed or waited on). The
-    leaf must be a regular file with one link; the bytes hashed are the bytes returned. Read-only opens: the guard's
-    audit hook admits them (it checks dir_fd on write-path events only)."""
+    """rel's bytes at digest, read through descriptors from the filesystem root: every component of the (resolved,
+    absolute) PW and of rel is opened relative to its parent's descriptor (directories O_DIRECTORY | O_NOFOLLOW, the
+    leaf O_NOFOLLOW | O_NONBLOCK), so no symlink at ANY level, even one swapped in mid-read, is followed, and a FIFO is
+    never waited on. The leaf must be a regular file with one link; the bytes hashed are the bytes returned. Every
+    descriptor taken is closed, each close attempted even if another fails. Read-only opens: the guard's audit hook
+    admits them (it checks dir_fd on write-path events only)."""
     parts = rel.split("/")
     if any(p in ("", ".", "..") for p in parts):
         raise Refused(f"{rel} is not a clean relative path")
-    fds = [os.open(pw, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)]
+    if not pw.is_absolute() or any(p in ("", ".", "..") for p in pw.parts[1:]):
+        raise Refused(f"{pw} is not a clean absolute path")
+    dirs = [*pw.parts[1:], *parts[:-1]]
+    fds: list = []
     try:
-        for p in parts[:-1]:
+        fds.append(os.open("/", os.O_RDONLY | os.O_DIRECTORY))
+        for p in dirs:
             fds.append(os.open(p, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fds[-1]))
         fds.append(os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-1]))
         st = os.fstat(fds[-1])
@@ -149,7 +154,10 @@ def read_pinned(pw: Path, rel: str, digest: str) -> bytes:
             chunks.append(b)
     finally:
         for fd in reversed(fds):
-            os.close(fd)
+            try:
+                os.close(fd)
+            except OSError:
+                pass
     raw = b"".join(chunks)
     if hashlib.sha256(raw).hexdigest() != digest:
         raise Refused(f"{pw / rel} is not the file the committed run-3 fetch holds ({digest})")
