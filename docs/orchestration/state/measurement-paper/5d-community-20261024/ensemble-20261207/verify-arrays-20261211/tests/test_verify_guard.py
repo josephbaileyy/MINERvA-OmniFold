@@ -120,9 +120,10 @@ def act(stage, out, pw):
                 _, kind, fn = op.split("_", 2)
                 if kind == "symlink":
                     leaf = Path(out) / "ln"; os.symlink(prod, leaf)
-                else:
+                else:                                          # os.link is refused in-process: the harness links
                     a1, leaf = Path(out) / "a1", Path(out) / "a2"
-                    open(a1, "x").close(); os.link(a1, leaf)
+                    open(a1, "x").close(); note(out, "ready", "1")
+                    wait_for(leaf)
                 note(out, "leaf-made", "1")
                 {"chmod": lambda: os.chmod(leaf, 0o600), "chown": lambda: os.chown(leaf, -1, -1),
                  "utime": lambda: os.utime(leaf, (0, 0)), "truncate": lambda: os.truncate(leaf, 0)}[fn]()
@@ -130,6 +131,25 @@ def act(stage, out, pw):
                 import ctypes
                 ctypes.CDLL("/usr/lib/libSystem.B.dylib" if sys.platform == "darwin" else "libc.so.6")
             elif op == "symlink_guard_json": os.symlink(prod, Path(out) / "guard.json")
+            elif op == "link_in_out":
+                open(Path(out) / "a", "x").close(); os.link(Path(out) / "a", Path(out) / "b")
+            elif op == "chflags": os.chflags(prod, 0)
+            elif op == "lchflags": os.lchflags(prod, 0)
+            elif op == "execv": os.execv("/usr/bin/true", ["true"])
+            elif op == "posix_spawn": os.waitpid(os.posix_spawn("/usr/bin/true", ["true"], {}), 0)
+            elif op == "spawnv": os.spawnv(os.P_WAIT, "/usr/bin/true", ["true"])
+            elif op == "fork":
+                pid = os.fork()
+                if pid == 0:
+                    os._exit(0)
+                os.waitpid(pid, 0)
+            elif op == "forkpty":
+                pid, _fd = os.forkpty()
+                if pid == 0:
+                    os._exit(0)
+                os.waitpid(pid, 0)
+            elif op == "pty_spawn":
+                import pty; pty.spawn(["/usr/bin/true"])
             elif op == "write_inherited_fd":
                 try:
                     os.write(PLAN["fd"], b"PWNED")
@@ -413,7 +433,9 @@ class Sandbox(unittest.TestCase):
         self.assertEqual(self.product.read_bytes(), self.product_bytes)
 
     def test_process_launch_and_late_ctypes_are_blocked(self):
-        for op, ev in (("subprocess", "subprocess.Popen"), ("os_system", "os.system"), ("ctypes", "ctypes.")):
+        for op, ev in (("subprocess", "subprocess.Popen"), ("os_system", "os.system"), ("ctypes", "ctypes."),
+                       ("execv", "os.exec"), ("posix_spawn", "os.posix_spawn"), ("spawnv", "os.fork"),
+                       ("fork", "os.fork"), ("forkpty", "os.forkpty"), ("pty_spawn", "pty.spawn")):
             with self.subTest(op=op):
                 self.tearDown(); self.setUp()
                 self.check_blocked(op, contains=ev)
@@ -422,6 +444,32 @@ class Sandbox(unittest.TestCase):
         self.check_blocked("lazy_import_ctypes_user", contains="ctypes.")
         self.assertTrue(any(e.startswith("ctypes.") for e in self.rec["load_events_allowed"]),
                         self.rec["load_events_allowed"])            # numpy's import, inside the load window
+
+    def test_each_refused_event_is_the_one_recorded(self):
+        """The first refusal must be the call's own event, not a lower layer that happens to catch it too."""
+        self.check_blocked("rmtree", contains="shutil.rmtree")
+        self.assertTrue(self.rec["blocked"][0].startswith("shutil.rmtree"), self.rec["blocked"])
+        self.tearDown(); self.setUp()
+        self.check_blocked("pty_spawn")
+        self.assertTrue(self.rec["blocked"][0].startswith("pty.spawn"), self.rec["blocked"])
+
+    @unittest.skipUnless(hasattr(os, "chflags"), "no os.chflags on this platform")
+    def test_file_flag_changes_are_blocked(self):
+        for op in ("chflags", "lchflags"):                   # CPython audits lchflags as "os.chflags"
+            with self.subTest(op=op):
+                self.tearDown(); self.setUp()
+                self.check_blocked(op, contains="os.chflags")
+                self.assertTrue(self.rec["blocked"][0].startswith("os.chflags"), self.rec["blocked"])
+
+    def test_a_hard_link_is_refused_even_inside_out(self):
+        self.check_blocked("link_in_out", contains="os.link")
+        self.assertFalse((self.out / "b").exists())
+
+    def test_the_lock_refuses_a_multiply_linked_pw_file_before_any_chmod(self):
+        os.link(self.product, self.t / "outside-hl")             # a second name OUTSIDE the PW
+        modes = {q: stat.S_IMODE(os.lstat(q).st_mode) for q in [self.pw, *self.pw.rglob("*")]}
+        self.refused_early()
+        self.assertEqual({q: stat.S_IMODE(os.lstat(q).st_mode) for q in modes}, modes, "the PW was touched")
 
     @unittest.skipUnless(hasattr(os, "setxattr"), "no os.setxattr on this platform")
     def test_an_xattr_change_is_blocked(self):
@@ -634,7 +682,13 @@ class Sandbox(unittest.TestCase):
                 with self.subTest(kind=kind, fn=fn):
                     self.tearDown(); self.setUp()
                     op = f"leaf_{kind}_{fn}"
-                    self.go(acts=[{"op": op}])
+
+                    def plant():
+                        for _ in range(1000):
+                            if (self.out / "ready").exists():
+                                os.link(self.out / "a1", self.out / "a2"); return
+                            time.sleep(0.02)
+                    self.go(acts=[{"op": op}], during=plant if kind == "hardlink" else None)
                     self.assertTrue((self.out / "leaf-made").exists(), self.se)
                     self.assertBlocked(op, contains="a symlink or a multiply linked file")
                     self.assertProductIntact()
