@@ -9,12 +9,16 @@
 #      GO's list sha; for hpss, the copy phase's pscratch copy of COPY.SHA256SUMS is at the GO's sums sha and its
 #      copy.out ends in the DONE line naming it. NOTHING ON CFS IS READ HERE (cov2d, 2026-12-09: never login x CFS,
 #      not even a stat): the copy job itself refuses an existing CFS destination;
-#   2. no enscopy_ job is queued; no cov2d job is unended (squeue, sacct);
+#   2. no Slurm input variable (SBATCH_*, SALLOC_*, SRUN_*, SLURM_JOB_ID, ...) is set in the login environment (the
+#      siblings' gate; the PYTHON* variables are shown, and every python here runs -I); no enscopy_ job is queued; no
+#      cov2d job is unended (squeue, sacct);
 #   3. lfs quota: the pscratch headroom holds NEED_KIB;
 #   4. PW is reserved by an exclusive mkdir;
 #   5. the deploy: a fresh clone at M, clean, the bound blobs; the class row (copy_spec.py) reads;
-#   6. sbatch of a PRIVATE copy of the job script whose sha256 is the bound one, as ONE xfer-QOS job (no CPU or GPU
-#      node-h is charged), its TimeLimit read back; a failure after the job id exists cancels it.
+#   6. sbatch --hold of a PRIVATE copy of the job script whose sha256 is the bound one, as ONE xfer-QOS job (no CPU or
+#      GPU node-h is charged); a bare job id only; its ONE scontrol record parsed and checked (held, JobName, Account,
+#      QOS, TimeLimit, one node, no array; Licenses shown), and only then released. Any STOP or signal before the
+#      release cancels it by id and by name (timeout 20 each) and reports what is still queued.
 # Writes only under PW. Not under set -u.
 M=$1; C=$2; MODE=$3; LSHA=$4; SSHA=$5
 J=enscopy
@@ -26,14 +30,40 @@ URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 NEED_KIB=4194304                   # 4 GiB on pscratch: the deploy clone, the list, the logs and the HPSS receipts
-JOBS=()
-stop() {
-  echo "STOP $*"
-  if [ "${#JOBS[@]}" -gt 0 ]; then
-    if scancel "${JOBS[@]}"; then echo "cancelled ${JOBS[*]}"; else echo "CANCEL FAILED rc=$? for ${JOBS[*]}: check squeue by hand"; fi
+JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
+NAME_RE='^enscopy_(list|copy|hpss)$'       # this package's job names, and only those
+cancel_all() {   # verify-arrays' cancel: idempotent; never stops on its own output (PIPE ignored); nothing once DONE
+  [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
+  CANCELLED=1
+  trap '' PIPE TERM INT HUP
+  [ "${#JOBS[@]}" -gt 0 ] || [ "${#NAMES[@]}" -gt 0 ] || return 0
+  local rc=0 n left= msg q=
+  if [ "${#JOBS[@]}" -gt 0 ]; then timeout 20 scancel "${JOBS[@]}" || rc=1; fi
+  for n in "${NAMES[@]}"; do
+    [[ $n =~ $NAME_RE ]] || { rc=1; continue; }
+    timeout 20 scancel -u josephrb -n "$n" || rc=1
+  done
+  if [ "${#NAMES[@]}" -gt 0 ]; then
+    q=$(timeout 20 squeue -u josephrb -h -o '%i %j %T' -n "$(IFS=,; echo "${NAMES[*]}")") || { rc=1; q="(squeue failed)"; }
+    left=$(awk '$3 != "CANCELLED" && $3 != "COMPLETING" && NF' <<< "$q") || { rc=1; left="(awk failed)"; }
+    [ -z "$left" ] || rc=1
   fi
-  echo "end=$(date -u +%FT%TZ)"; exit 2
+  q=${q//$'\n'/;}; left=${left//$'\n'/;}
+  if [ "$rc" -eq 0 ]; then msg="cancelled ids=[${JOBS[*]}] names=[${NAMES[*]}] queue after=[$q]"
+  else msg="CANCEL FAILED ids=[${JOBS[*]}] names=[${NAMES[*]}] still queued=[$left] queue after=[$q]: check squeue by hand"; fi
+  [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"
+  echo "$msg"
 }
+stop() {
+  trap '' PIPE; cancel_all
+  echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2
+}
+trap 'stop "signal TERM"' TERM
+trap 'stop "signal INT"' INT
+trap 'stop "signal HUP"' HUP
+trap 'trap "" PIPE; exec >> "${CLOG:-/dev/null}" 2>&1; echo "SIGPIPE: the console is gone; the rest is here"
+      stop "SIGPIPE (the log tee or the connection is gone)"' PIPE
+trap '[ -n "$DONE" ] || cancel_all' EXIT
 case "$MODE" in
   list) [ "$#" -eq 3 ] || { echo "STOP usage: <M> <class> list"; exit 2; } ;;
   copy) [ "$#" -eq 4 ] || { echo "STOP usage: <M> <class> copy <list sha256>"; exit 2; } ;;
@@ -44,6 +74,11 @@ esac
 [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
 [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
 [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID|SLURM_CLUSTERS|SLURM_CONF|SLURM_CONF_SERVER) bad="$bad $v" ;; esac; done
+[ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE; do
+  [ -z "${!v+x}" ] || echo "env $v is set (ignored: every python here runs -I)"
+done
 # no symlink on the way down from $CR (an lstat of each name, top-down, so nothing is followed): every pscratch read
 # below is of a regular file in real directories, never a link that could reach CFS from this login node
 # -L first: a link is refused on its own lstat, so its target is never stat'd
@@ -83,6 +118,7 @@ head=$(echo "$q" | awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~
 mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
 mkdir "$PW" || stop "could not reserve $PW (exists?)"
 mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+CLOG=$PW/logs/cancel.log
 exec > >(tee -a "$PW/logs/login.log") 2>&1
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M class=$C mode=$MODE pid=$$"
 git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
@@ -93,8 +129,8 @@ cat > "$PW/bound.sha256" <<'SUMS'
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
 e4a3d479ac939f06c92c7ab4ec08506405ec81c998b0690ee13de92906e34946  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy-specs.json
 8f847dad72208265a89ee23908179d8a8a28ffc88fa988ed2b9d28bbf05f33eb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py
-0865581964bb0250d822ab758ca41b24f67e053352cd99d79864d410951fb9ea  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
-1d4c9ca3e225a8dfb1e0d28fb28618104c37e8e2758c4236a7442b849a5cb288  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
+ef6f8f589536af7cfaa05b6f2f491c1ce40b088d14244ac56bc139ccc51aea46  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
+f73f715a678bf9e8df5b03d469d7019ba1a8fd87015d0f01530694a9fc713af9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
 c4a84b2d8b4f33908274bdf76d1ee6eb48b7ad75043ed1b4896b50f714432c16  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.py
 f7c4189f95f57d2cc952c4d66d8fabb2b567c99362083848d5a077d918e51e72  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.sh
 86f544d5d2dd792183367ed4453c42dbf12d3eaa693cf48456368b05ab7fb35c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh
@@ -113,13 +149,60 @@ want=$(awk -v f="$HERE/sbatch_ensemble_copy.sh" '$2 == f {print $1}' "$PW/bound.
 args=("$PW" "$M" "$C" "$MODE")
 [ "$MODE" = list ] || args+=("$LSHA")
 [ "$MODE" = hpss ] && args+=("$SSHA")
-id=$(sbatch --parsable -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t "$tl" -J "${J}_$MODE" \
+jobcheck() {   # verify-arrays' parsed jobcheck for this job: <job id> <time limit> <job name>
+  local sj
+  sj=$(timeout 20 scontrol show job "$1") || stop "scontrol show $1"
+  printf '%s\n' "$sj" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|Licenses)=[^ ]*" | tr '\n' ' '; echo
+  # ONE record, parsed: whole-line free-text fields never enter the token parse; a comment-type field in a token line
+  # refuses; each checked key occurs exactly once and is compared by exact value, so no free text can supply a field
+  "$PYL" -I -B -c 'import re, sys
+jid, tl, name = sys.argv[1:4]
+WHOLE = {"Command", "SubmitLine", "WorkDir", "StdIn", "StdOut", "StdErr"}
+FREE = {"Comment", "AdminComment", "SystemComment", "Extra", "Container", "ContainerID"}
+KEY = re.compile(r"([A-Za-z][A-Za-z0-9_:/]*)=(.*)\Z", re.S)
+CHECKED = ("JobId", "JobState", "Reason", "JobName", "Account", "QOS", "TimeLimit", "NumNodes")
+seen, vals, recs = {}, {}, 0
+for line in sys.stdin.read().split("\n"):
+    s = line.strip()
+    if not s:
+        continue
+    m = KEY.match(s)
+    if m and m.group(1) in WHOLE:
+        seen[m.group(1)] = seen.get(m.group(1), 0) + 1
+        assert m.group(1) == "SubmitLine" or not re.search(r"\s", m.group(2)), f"{m.group(1)} holds whitespace"
+        continue
+    for tok in s.split():
+        m = KEY.match(tok)
+        if not m:
+            continue
+        k, v = m.groups()
+        assert k not in FREE and k not in WHOLE, f"field {k} inside a token line"
+        vals.setdefault(k, []).append(v)
+assert all(n == 1 for n in seen.values()), f"a whole-line field more than once: {seen}"
+for k in CHECKED:
+    assert len(vals.get(k, [])) == 1, f"{k} occurs {len(vals.get(k, []))} times"
+kv = {k: vals[k][0] for k in CHECKED}
+assert kv["JobId"] == jid, "JobId " + kv["JobId"]
+assert kv["JobState"] == "PENDING" and kv["Reason"] in ("JobHeld", "JobHeldUser"), "not held"
+assert kv["JobName"] == name and kv["Account"] == "m3246", "name or account"
+assert kv["QOS"] == "xfer" and kv["TimeLimit"] == tl and kv["NumNodes"] in ("1", "1-1"), "QOS/TL/nodes"
+assert "ArrayJobId" not in vals and "ArrayTaskId" not in vals, "an array"
+print("record parsed:", " ".join(f"{k}={kv[k]}" for k in CHECKED))' "$1" "$2" "$3" <<< "$sj" \
+    || stop "job $1's parsed record is not the requested held xfer job"
+}
+NAMES=("${J}_$MODE")
+[[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+id=$(timeout 60 sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t "$tl" -J "${J}_$MODE" \
      -o "$PW/logs/%x_%j.out" "$JOB" "${args[@]}") || stop "sbatch"
-id=${id%%;*}; [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id]"
+if [[ ! $id =~ ^[0-9]+$ ]]; then
+  if [[ $id =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]]; then
+    NAMES=(); stop "sbatch printed [$id]: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>"
+  fi
+  stop "sbatch printed [$id], not a job id (the name-based cancel runs)"
+fi
 JOBS+=("$id"); echo "$id" > "$PW/$MODE.jobid" || stop "$MODE.jobid"
-sj=$(scontrol show job "$id") || stop "scontrol show $id"
-got=$(printf '%s\n' "$sj" | grep -oE "TimeLimit=[^ ]*"); echo "$id $got"
-[ "$got" = "TimeLimit=$tl" ] || stop "job $id's time limit is ${got#TimeLimit=}, not $tl"
-printf '%s\n' "$sj" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account)=[^ ]*" | tr '\n' ' '; echo
+jobcheck "$id" "$tl" "${J}_$MODE"
+timeout 20 scontrol release "$id" || stop "release $id"
+DONE=1
 echo "SUBMITTED $MODE=$id"
 echo "end=$(date -u +%FT%TZ)"

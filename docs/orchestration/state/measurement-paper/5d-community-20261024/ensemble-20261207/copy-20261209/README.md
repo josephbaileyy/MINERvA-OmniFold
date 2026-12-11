@@ -353,9 +353,41 @@ python3 -B test_ensemble_copy.py && python3 -B test_ensemble_hpss.py && python3 
 python3 -B fill_pins.py --check
 ```
 
+## The login revision after tier3-design's parity review (2026-12-11; before the HPSS GO)
+
+tier3-design's parity review of the package at `b48ac6c1` found PARITY OK, with 0 blockers and notes N1–N7. The
+director's ruling: the copy phase runs at `b48ac6c1`, with cov2d's start+10 checking the job's fields as a
+compensating term, and N1, N3, N4 and N5 land in ONE revision before the HPSS GO. That revision:
+
+- **N1**: `copy_login.sh` refuses, before any Slurm call, if a Slurm input variable is set in the login environment:
+  SBATCH_*, SALLOC_*, SRUN_*, SLURM_JOB_ID/JOBID, SLURM_CLUSTERS, SLURM_CONF or SLURM_CONF_SERVER. These are the
+  siblings' list. **N2**: PYTHONPATH, PYTHONHOME, PYTHONSTARTUP and PYTHONUSERBASE are shown, not refused, because
+  every python here runs `-I`.
+- **N3**: the submit is `sbatch --hold`, with a bare job id only. A cluster-routed `id;cluster` stays held and is
+  never released; a non-id refuses. The job's ONE `scontrol show job` record is then parsed as verify-arrays parses
+  it: whole-line free-text fields are kept out of the token parse; a comment-type field refuses; each checked key
+  occurs exactly once. It must show PENDING with Reason JobHeld or JobHeldUser, the asked JobName, Account m3246,
+  QOS xfer, the row's TimeLimit, one node, and no array. Only then is the job released. `Licenses=` is printed but
+  not asserted, because its real format is not yet on record; cov2d's start+10 of the copy phase records it, and a
+  later revision may pin it.
+- **N4**: the cancel is verify-arrays': by id and by the armed job name (`enscopy_<phase>`, checked against
+  `^enscopy_(list|copy|hpss)$`). Each scancel and the squeue after run under `timeout 20`, and sbatch under
+  `timeout 60`. What is still queued is reported, and a failed cancel says CANCEL FAILED, in the output and in
+  `logs/cancel.log`. TERM, INT, HUP and PIPE traps stop and cancel; EXIT cancels unless the release completed.
+- **N5**: on Linux, `ensemble_copy.py` and `ensemble_copy_list.py` refuse when the python has no `os.O_NOATIME`
+  (rc 3 for the copy, 2 for the list), as `pfb_s_copy_remote.py` does, instead of falling back to a plain open.
+  Off Linux (these tests) the rule is off, and `test_need_noatime_is_exactly_linux` pins the switch.
+- **N6** (creates by path string, not `dir_fd`) and **N7** (no fsync of the parent directories after the
+  link/unlink) are kept as residuals. The destination is a new 0750 directory this job made, and the per-file
+  re-read and the DONE line make a lost directory entry detectable.
+
+Tests: `LoginJobGates` (launch suite, 8 tests) and `NoAtime` (copy suite, 2 tests). Mutants V1–V28 cover each new
+check; G10 is re-anchored to the jobcheck's TimeLimit. The signal traps are ported unchanged from verify-arrays and
+are not exercised by a test here.
+
 ## Mutants
 
-`mutants_ensemble_copy.py` defines 144 mutants across the nine files; each one removes or weakens one check.
+`mutants_ensemble_copy.py` defines 218 mutants across the nine files; each one removes or weakens one check.
 - It runs on a mirror, with a baseline first.
 - After each mutation, `fill_pins.py` refills the mirror's pins, so the pins test alone cannot kill a mutant.
 - It runs all three suites.
