@@ -282,6 +282,7 @@ class CheckRunsTheLoginGates(unittest.TestCase):
         first = 'pick() { awk -v f="$2" \'$2 == f {print $1}\' "$1"; }'
         for gate, old, new in (("L2", first, '( stop "planted in a subshell" ); true\n' + first),
                                ("L2", first, '( echo "STOP planted on stderr" >&2; exit 2 ); true\n' + first),
+                               ("L2", first, "trap 'exit 7' EXIT\n" + first),     # sentinel printed, rc 7 (read 11 #3)
                                ("L2", roots, "# " + roots)):
             with self.subTest(new=new[:50]):
                 self.assertEqual(login.count(old), 1, old)
@@ -363,12 +364,12 @@ class ConnectRunsTheCheck(unittest.TestCase):
                 f'if [ -n "${{T_BLOCK:-}}" ]; then touch {d}/pyc-ready; '
                 f'n=0; while [ ! -e {d}/pyc-release ] && [ $n -lt 1200 ]; do sleep 0.05; n=$((n + 1)); done; fi',
                 'printf "%b" "$T_OUT"; exit "$T_RC"']),
-            "git": "\n".join([
+            "git": "\n".join(l.replace("{IGN}", mpp.REL.rsplit("/", 2)[0]) for l in [
                 '[ "$1" = -C ] && { R=$2; shift 2; }',
                 'case "$1 $2" in',
                 f'  "rev-parse HEAD") echo "${{T_HEAD:-{M}}}" ;;',
                 '  "status --porcelain") [ -n "${T_DIRTY:-}" ] && echo "?? planted"',
-                '                        case " $* " in *" --ignored "*) [ -n "${T_IGNORED:-}" ] && echo "!! planted.pyc";; esac',
+                '                        case " $* " in *" --ignored "*) [ -n "${T_IGNORED:-}" ] && [ "${!#}" = "{IGN}" ] && echo "!! planted.pyc";; esac',
                 '                        exit 0 ;;',
                 '  "ls-files --error-unmatch") [ -n "${T_SP:-}" ] ;;',
                 f'  "cat-file -t") [ "$3" = {M} ] && echo commit || exit 128 ;;',
@@ -377,7 +378,7 @@ class ConnectRunsTheCheck(unittest.TestCase):
                 f'                   if [ "$rel" = "${{T_CHANGED:-}}" ]; then echo changed; else cat "{self.mt}/$rel"; fi ;;',
                 '  *) exit 2 ;;',
                 'esac']),
-        }
+        }   # the --ignored census answers only for its own pathspec, the 5d-community tree (read 11 #2)
         for name, body in fakes.items():
             (bindir / name).write_text(f"#!/bin/bash\n{body}\n")
             (bindir / name).chmod(0o755)
@@ -427,6 +428,8 @@ class ConnectRunsTheCheck(unittest.TestCase):
                 p.communicate()
         self.assertIn("generator check: 2 login gates PASS", so)
         self.assertTrue((self.d / "ssh-ran").exists(), so + se)
+        self.assertEqual(p.returncode, 0, so + se)                               # read 11 #4: the fake ssh's status
+        self.assertEqual(so.splitlines()[-1], "step s ssh_rc=0 (output not shown: commit OUT first)")
 
     def test_a_failing_or_unfinished_check_refuses_before_any_connect(self):
         for args in (("smoke", self.M), ("smoke", self.M, "--check-only")):

@@ -771,6 +771,28 @@ Mutants: gatefallback, gatestderr and connectignored are added. gaterc is RETIRE
 `replay` the rc check is implied by the end sentinel: a script that reaches the final `echo` exits 0, and one that
 exits earlier prints no sentinel.
 
+## Read 11 (codex-school2 gpt-6.2-sol HIGH, the LAST read for this PR): REVISE, all class (b); dispositions
+
+The report is `read-codex-school2-11-roots-last/report.txt`, at `2518c3b0`. This is the last read, under the
+director's cap and register E06. A class-(b) finding blocks only if it makes the NERSC run itself unsafe, and none of
+these does. The reader closed read 10 #3 (STOP on stderr) and read 10 #4's visibility.
+
+1. **"BLOCKER (b)": L4's fallback searches only `refs/remotes/origin`. OPEN, KNOWN_ISSUES 109 (tier3 L06 kit).**
+   The risk is a false refusal: a producer outside M's history on a branch tracked under another remote name. The
+   failure scenario is hypothetical here: `origin` is the only remote for `$URL` (measured: `git remote -v`), and
+   both current producers are ancestors of HEAD. A false exit 9 also shows in the launch's `--check-only` step,
+   before any connect, so it spends no window.
+2. **"BLOCKER (b)": the ignored-file census could refuse a smoke after a hook writes an irrelevant ignored file. OPEN,
+   KNOWN_ISSUES 109.** This is also a false refusal and also hypothetical: `core.hooksPath` is `.githooks`, which
+   holds only commit-msg and pre-commit, with no post-checkout (measured). The `--check-only` argument above applies
+   too. The fixture weakness is FIXED: the fake git now answers `--ignored` only for the 5d-community pathspec, so a
+   wrong pathspec fails the test.
+3. **NIT: `gaterc` is not equivalent. FIXED: my claim at read 10 was wrong.** A slice with `trap 'exit 7' EXIT`
+   prints the sentinel and exits 7. The production rc check refuses it, and the check is kept. The mutant is
+   restored with an anchor unique to `replay`, and the EXIT-trap case is a test.
+4. **NIT: M7 dropped the launcher's final status. FIXED.** The test asserts rc 0 and the last line
+   `step s ssh_rc=0 …` after the fake ssh.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made
