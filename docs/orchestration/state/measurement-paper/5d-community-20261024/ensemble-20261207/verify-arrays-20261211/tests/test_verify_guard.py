@@ -836,7 +836,8 @@ class Sandbox(unittest.TestCase):
     def test_an_earlier_hook_that_raises_on_the_sentinel_stops_before_out(self):
         r = self.run_wrapped("def h(e, a):\n    if e == 'verify_guard.sentinel': raise RuntimeError('swallow')\n"
                              "sys.addaudithook(h)")
-        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)      # 82cc9d39: Refused, not an uncaught rc 1
+        self.assertNotIn("Traceback", r.stderr)
         self.assertFalse(self.out.exists(), "out/ was made although the sentinel failed")
         self.assertNotIn('"guard": "PASS"', r.stdout)
 
