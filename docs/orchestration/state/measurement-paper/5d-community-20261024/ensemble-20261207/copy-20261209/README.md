@@ -62,7 +62,9 @@ census walked the whole class root and would have refused the PW's own records. 
   re-checked on the descriptor after the hash and on the path; the digest must equal the pin.
 - **The PW must be write-locked** (the verification's `verify_guard.lock`: no write bit on the root or any entry the
   census enters), and the list refuses an entry with a write bit. This is a mitigation, not writer exclusion (read
-  4): a process of this uid can restore a bit, change the PW and relock it. The GO's sequencing is the exclusion.
+  4): a process of this uid can restore a bit, change the PW and relock it. The GO's sequencing coordinates the named
+  jobs; it is not exclusion of every process of this uid. The census of a locked PW also refuses any file that is
+  not this uid's with one link.
 - **Attempts** (accepted, witness and rejected) must have the shape `<main|repeat>/task-N/<name>`, so none lies
   inside another. arrays-a takes NO rejected attempt (read 4); under reruns a rejected attempt must hold a
   `rejected` row.
@@ -149,6 +151,45 @@ attempts' SHA256SUMS and the 1,572-row, 25,799,261,794-byte list from the packet
 - #14: no defect. The live PW's entry types, uids and links are first checked by the list phase itself; its GO is
   that check.
 
+### Read 5 (codex-school gpt-6.2-sol HIGH at d37106ef, closure of read 4: NOT GO-READY): dispositions
+
+codex-school had credits again (`reads/read5-*`). Read 5 replayed `build()` on the real row and receipts with
+reconstructed markers. It got the expected 1,572 rows and 25,799,261,794 bytes, with 0 unclassified files, and
+confirmed that R3 #1, #2, #6 and #8 and read 4's #10 are fixed.
+- R4 #13, the mutant runner: A8d, A8e and A22 matched twice and R1 matched zero times, so run 9 (begun at
+  d37106ef) was STOPPED as void. FIXED: the context and receipt readers now have distinct text, and every one of
+  the 185 anchors matches exactly once (checked before run 10). Two more mutants survived by inspection:
+  - the uid check in `read_own` alone;
+  - the report sha256 alone.
+  Each now has a test (A23b, A27b).
+- R4 #11, the specs read. FIXED:
+  - The specs are fenced lexically before any lookup, then every directory to them is lstat'd (the walk no
+    longer builds `//pscratch`).
+  - The list hashes the bytes it parses and compares them with `--expect-specs-sha256`, which the job takes from
+    its checked `bound.sha256`.
+  - A row/receipt mismatch names the field.
+  - `read_own` reports the real open error.
+- R4 #5, the done markers. FIXED for arrays-a: the census of a locked PW now refuses any file that is not this
+  uid's with one link, and it runs before any marker is read (tested with a hard-linked marker, with no
+  `load_hashed` call). RESIDUAL: a FIFO swapped in for a marker after the census, by this uid, can still block the
+  verifier's own reader. This needs the owner, and the job's time limit ends it.
+- New #15, a reruns regression: the census could enter a linked root before `v.Root` refused it. FIXED: the
+  root's whole chain is lstat'd before the census (a test checks that no `listdir` runs under the link).
+- R4 #4, the write lock: the wording is now "coordination of the named jobs", not exclusion. Unchanged otherwise
+  (RESIDUAL, as above).
+- R4 #3 (reruns rejections, A20), R4 #7 (`ArraysARealPW` does not rebuild the SHA256SUMS sets; read 4 and read 5
+  each did it by hand: 1,116 evidence files) and R4 #12 (a standalone caller supplies `--stage-root`): RECORDED, as
+  before.
+- R4 #9 and new #16, OPEN for the GOs, not code:
+  - The hpss time limit needs a measured throughput.
+  - A copy or hpss timeout leaves its phase PW, the CFS destination or `.tar.part` occupied, so a retry refuses.
+  - The copy phase's hour moves about 77.4 GB of I/O.
+  - If `hsi mv` succeeds but the next `hsi ls` fails, the archive is reported under its part name.
+  The director decides each GO's limit and a recovery path for occupied names.
+- R4 #14: no defect. Read 5 expects the real list to pass. It asks that the authorized list run record the
+  canonical paths and the eligibility (uid, links) of the three receipts and the deploy specs on the xfer node. A
+  symlinked ancestor there refuses, which is the intended outcome.
+
 ## Commands (laptop, from this directory, on the director's GO)
 
 ```
@@ -163,8 +204,8 @@ connect_ensemble_copy.sh <sha> <token> fetch <class> hpss
 Every row names its `layout` (`reruns` or `arrays-a`, above). `<class>` is the class's launch slug: the declaration's name in lowercase, with each run of other characters turned
 into one `-` (`C_PL,5D` is `c-pl-5d`, `model spread` is `model-spread`). `ensemble_copy_list.py` resolves it to exactly
 one class, and the slug keys the class's row. M is a commit holding this package and the class's row in
-`copy-specs.json`. The committed table has NO rows: a row is
-added, from the class verifier's receipts, once that class has landed. After each submit:
+`copy-specs.json`. The committed table holds one row, `universes` (above); each further class's row is added, from
+its class verifier's receipts, once that class has landed. After each submit:
 - register the job id with cov2d (`cov2d-window-release.sh TOKEN --register 'ID:enscopy_<phase>' --fence FENCE_OUT
   --out COMMIT:PATH`);
 - schedule a status check at start + 10 min (the director's rule for every submit).
@@ -296,6 +337,8 @@ python3 -B fill_pins.py --check
   BASELINE PASS (copy 62, hpss 37, launch 53); 40 of 42 killed, A15 included. A7 survived because it is equivalent
   (`return pin` after `got == pin`) and is retired. A20 survived; see read 4, R3 #3. Read 4's fixes add A19
   (rewritten) and A21–A27; run 9 tests them.
+- **Run 9** at `d37106ef`: STOPPED early and VOID. Read 5 found that 3 anchors matched twice and R1 matched none, and
+  the code was about to change. No OUT is committed.
 
 ## Read 1 and its triage (2026-12-09)
 
@@ -360,6 +403,7 @@ Further residuals from read 2, for the director (added to the table above in sub
 - cov2d's look at the read-2 deltas N1–N3 (F1–F7 re-review: OK at `e583a814`).
 - Hosted record-checks SUCCESS at the head, then PR:head to the director.
 - Per class: its row in `copy-specs.json` (a merge); then the three GOs.
-- universes (arrays-a): read 4's closure read (HIGH: read 4 found a new BLOCKER), then hosted record-checks, then
-  PR:head; ens-build's parity review; cov2d's fence at the new M; the hpss time limit (read 4, R3 #9); then the
-  list, copy and hpss GOs.
+- universes (arrays-a): mutant run 10, then read 6, a closure read (HIGH, because read 5 found new defects); hosted
+  record-checks; PR:head. Then ens-build's parity review, cov2d's fence at the new M, and the director's GO terms
+  (read 5's R4 #9 and #16: the time limits and a recovery path for occupied names). Then the list, copy and hpss
+  GOs.

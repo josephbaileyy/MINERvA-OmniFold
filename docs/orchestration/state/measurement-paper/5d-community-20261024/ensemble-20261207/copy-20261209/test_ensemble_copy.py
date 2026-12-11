@@ -75,6 +75,9 @@ class Base(unittest.TestCase):
         args.setdefault("--stage-root", os.path.dirname(args["--stage"]))
         if "--specs" not in over:
             args["--specs"] = str(self.write_list_specs(args))
+        if "--expect-specs-sha256" not in over:              # the job passes the bound digest of the specs it read
+            spec = Path(args["--specs"])
+            args["--expect-specs-sha256"] = sha(spec.read_bytes()) if spec.is_file() else "0" * 64
         return [x for k, val in args.items() if val is not None for x in (k, val)]
 
     skip, pins = [], {}
@@ -274,6 +277,27 @@ class List(Base):
         with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err:
             self.assertEqual(ecl.main(argv, protected=self.protected), 2)
         self.assertIn("is UNDER protected %s" % target, err.text)
+
+    def test_a_linked_root_refuses_before_the_census_enters_it(self):
+        rc, report = self.verify()
+        real = self.f.root.parent / (self.f.root.name + "-real")
+        os.rename(self.f.root, real)
+        os.symlink(str(real), self.f.root)
+        listed = []
+        real_listdir = os.listdir
+
+        def listdir(p):
+            listed.append(str(p))
+            return real_listdir(p)
+        try:
+            with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err, \
+                    mock.patch.object(ecl.os, "listdir", listdir):
+                self.assertEqual(ecl.main(self.list_argv(report), protected=self.protected), 2)
+            self.assertIn("is not a directory, or is a symlink (--root)", err.text)
+        finally:
+            os.unlink(self.f.root)
+            os.rename(real, self.f.root)
+        self.assertFalse([p for p in listed if p.startswith(str(self.f.root))])
 
     def test_receipts_and_root_must_lie_under_the_stage(self):
         rc, report = self.verify()
@@ -495,7 +519,7 @@ class Read1List(Base):
     def test_f1_a_symlinked_receipt_or_receipt_directory_refuses(self):
         link = self.f.d / "m-link.tsv"
         os.symlink(self.f.manifest, link)
-        self.make_list(2, "a symlink refuses", **{"--manifest": str(link)})
+        self.make_list(2, "the open refused", **{"--manifest": str(link)})
         real = self.f.d / "realdir"
         real.mkdir()
         shutil.copyfile(self.f.manifest, real / "manifest.tsv")
@@ -787,11 +811,55 @@ class ArraysA(Base):
         self.plant("first/arrays-run.json", body.upper())          # same size, other bytes
         self.make_aa_list(2, "the context file first/arrays-run.json is %s, not the row's" % sha(body.upper()))
 
-    def test_a_hard_linked_context_file_refuses_before_it_is_read(self):
-        unlock_tree(self.f.root)
+    def test_a_hard_linked_file_refuses_in_the_census_before_any_read(self):
         os.link(self.f.root / "logs" / "tee.rc", self.d / "alias")
-        lock_tree(self.f.root, self.skip)
-        self.make_aa_list(2, "the context file logs/tee.rc is not a regular file of this uid with one link")
+        self.make_aa_list(2, "CENSUS: logs/tee.rc is not a file of this uid with one link")
+        (self.d / "alias").unlink()
+        done = self.f.rows[0]["done"]                         # a done marker: the census refuses before it is read
+        os.link(self.f.root / done, self.d / "alias")
+        reads = []
+        real = ecl.v.load_hashed
+
+        def load_hashed(*args):
+            reads.append(args)
+            return real(*args)
+        self.make_aa_list(2, "CENSUS: %s is not a file of this uid with one link" % done,
+                          during=mock.patch.object(ecl.v, "load_hashed", load_hashed))
+        self.assertEqual(reads, [])
+
+    def fake_fstat(self, path, **field):
+        """mock.patch of os.fstat: for the inode of ``path`` only, report the given st_uid / st_nlink offsets."""
+        ino, real = os.lstat(path).st_ino, os.fstat
+
+        def fstat(fd):
+            st = real(fd)
+            if st.st_ino != ino:
+                return st
+            t = list(st)
+            for k, d in field.items():
+                t[{"uid": stat.ST_UID, "nlink": stat.ST_NLINK}[k]] += d
+            return os.stat_result(t)
+        return mock.patch.object(ecl.os, "fstat", fstat)
+
+    def test_a_context_file_with_a_second_link_at_the_open_refuses(self):
+        self.make_aa_list(2, "the context file logs/tee.rc is not a regular file of this uid with one link",
+                          during=self.fake_fstat(self.f.root / "logs" / "tee.rc", nlink=1))
+
+    def test_a_receipt_of_another_uid_refuses_before_it_is_read(self):
+        self.make_aa_list()                                   # makes the receipts
+        rep = self.f.root / VD / "out" / "class-verify.json"
+        real = ecl.pinned
+
+        def pinned(stage, rel, digest, what):                 # the receipts are rewritten by make_aa_list: patch late
+            if rel.endswith("class-verify.json"):
+                with self.fake_fstat(rep, uid=1):
+                    return real(stage, rel, digest, what)
+            return real(stage, rel, digest, what)
+        self.make_aa_list(2, "the report %s is not a regular file of this uid with one link" % rep,
+                          during=mock.patch.object(ecl, "pinned", pinned))
+
+    def test_the_specs_must_be_the_bound_bytes(self):
+        self.make_aa_list(2, "not the bound %s" % ("0" * 64), **{"--expect-specs-sha256": "0" * 64})
 
     def test_the_pw_must_be_write_locked(self):
         os.chmod(self.f.root / "logs" / "tee.rc", 0o644)
@@ -1046,13 +1114,13 @@ class ArraysA(Base):
         self.make_aa_list()
         doc = json.loads((self.d / "specs.json").read_text())
         for k, val in (("manifest_sha256", "0" * 64), ("report", str(self.f.root / VD / "out" / "other.json")),
-                       ("repeats_sha256", "1" * 64)):
+                       ("report_sha256", "2" * 64), ("repeats_sha256", "1" * 64)):
             with self.subTest(k=k):
                 stale = self.d / ("stale-%s.json" % k)
                 d2 = json.loads(json.dumps(doc))
                 d2["classes"]["laterals"][k] = val
                 stale.write_text(json.dumps(d2))
-                self.make_aa_list(2, "the class row's receipts are not the receipts given", **{"--specs": str(stale)})
+                self.make_aa_list(2, "the class row's %s is %r" % (k, val), **{"--specs": str(stale)})
 
     def test_build_refuses_an_unknown_layout_without_argparse(self):
         rc, report = self.verify()

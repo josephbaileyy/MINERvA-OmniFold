@@ -1,6 +1,7 @@
 """ENSEMBLE §7 item 3, the copy list: every file of one VERIFIED class, for ensemble_copy.py.
 
     python3 -I -B ensemble_copy_list.py --class K --layout reruns|arrays-a --specs /ABS/copy-specs.json \\
+        --expect-specs-sha256 SHA \\
         --stage-root P --stage STAGE \\
         --root ROOT --manifest M.tsv --expect-manifest-sha256 SHA --report R.json --expect-report-sha256 SHA \\
         [--repeats R.tsv --expect-repeats-sha256 SHA] --out LIST.tsv
@@ -81,12 +82,12 @@ def read_own(path, what):
     """The bytes of ``path``, opened O_NOFOLLOW and O_NONBLOCK (a FIFO cannot stall the list); BEFORE any byte is read
     it must be a regular file of this uid with one link (a hard link to a protected inode is never read)."""
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | ec.NOATIME)
+        fd = os.open(path, ec.NOATIME | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_RDONLY)
     except OSError as e:
-        raise Refused("%s %s: %s (a symlink refuses)" % (what, path, e))
+        raise Refused("%s %s: the open refused: %s" % (what, path, e))
     try:
         st = os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_nlink != 1:
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_uid != os.getuid():
             raise Refused("%s %s is not a regular file of this uid with one link" % (what, path))
         chunks = []
         while True:
@@ -196,6 +197,8 @@ def census(root_path, protected, skip=(), skipped=None, locked=False):
             if stat.S_ISDIR(s.st_mode):
                 walk(r)
             elif stat.S_ISREG(s.st_mode):
+                if locked and (s.st_nlink != 1 or s.st_uid != os.getuid()):
+                    raise Refused("CENSUS: %s is not a file of this uid with one link" % r)
                 files.append((r, s))
             else:
                 raise Refused("CENSUS: %s is neither a directory nor a regular file (mode %o)" % (r, s.st_mode))
@@ -241,21 +244,28 @@ def context_sha(root_abs, rel, census_st, pin):
 
 
 def row_of(a, protected):
-    """The class's copy-specs.json row (copy_spec.row: every value validated and fenced). The specs path is fenced,
-    every directory to it lstat'd and the file read by read_own. The row must agree with --layout, --stage, --root and
-    the receipts' paths and sha256s. Returns its pinned skip names and context."""
+    """The class's copy-specs.json row (copy_spec.row: every value validated and fenced). The specs path is fenced
+    lexically (before any lookup), every directory to it lstat'd (no link), and the file read by read_own; the bytes parsed must
+    be at --expect-specs-sha256 (the job's bound digest). The row must agree with --layout, --stage and --root; its
+    receipt paths and sha256s are returned for build() to compare field by field. Returns (skip, context, receipts)."""
     path = plain(a.specs, "--specs")
-    ec.fence(path, protected, "--specs")
-    ec.lstat_dirs("/", path.split("/")[1:-1], "--specs")
+    ec.fence(path, protected, "--specs", resolve=False)          # lexical first: no lookup inside a protected tree
+    parts = path.split("/")[1:-1]
+    ec.lstat_dirs("/" + parts[0], parts[1:], "--specs")           # no link on the way: the lexical fence is the real one
+    raw_specs = read_own(path, "--specs")
+    got = hashlib.sha256(raw_specs).hexdigest()
+    if got != a.expect_specs_sha256:
+        raise Refused("--specs %s is %s, not the bound %s" % (path, got, a.expect_specs_sha256))
     try:
-        doc = json.loads(read_own(path, "--specs").decode("utf-8"))
+        doc = json.loads(raw_specs.decode("utf-8"))
         r = copy_spec.row(doc, slug(a.klass), protected, stage_root=plain(a.stage_root, "--stage-root"))
     except copy_spec.Refuse as exc:
         raise Refused("the class row: %s" % exc)
     if (r["layout"], r["stage"], r["root"]) != (a.layout, a.stage, a.root):
         raise Refused("the class row's layout, stage and root are not --layout, --stage and --root")
-    recs = (r["manifest"], r["manifest_sha256"], r["report"], r["report_sha256"], r["repeats"] or None,
-            r["repeats_sha256"] or None)
+    recs = {"manifest": r["manifest"], "manifest_sha256": r["manifest_sha256"], "report": r["report"],
+            "report_sha256": r["report_sha256"], "repeats": r["repeats"] or None,
+            "repeats_sha256": r["repeats_sha256"] or None}
     raw = doc["classes"][slug(a.klass)]
     return raw["skip"], raw["context"], recs
 
@@ -306,9 +316,11 @@ def build(a, protected=None):
     for what, path, digest in receipts:
         rels[what] = under(stage, path, "the " + what)
         ec.fence(stage + "/" + rels[what], protected, "the " + what)
-    if recs != (a.manifest, a.expect_manifest_sha256, a.report, a.expect_report_sha256, a.repeats,
-                a.expect_repeats_sha256):
-        raise Refused("the class row's receipts are not the receipts given")
+    given = {"manifest": a.manifest, "manifest_sha256": a.expect_manifest_sha256, "report": a.report,
+             "report_sha256": a.expect_report_sha256, "repeats": a.repeats, "repeats_sha256": a.expect_repeats_sha256}
+    for k in sorted(given):
+        if recs[k] != given[k]:
+            raise Refused("the class row's %s is %r, not the %r given" % (k, recs[k], given[k]))
     for what, path, digest in receipts:
         rel = rels[what]
         raws[what] = pinned(stage, rel, digest, "the " + what)
@@ -330,6 +342,7 @@ def build(a, protected=None):
     check_report(rep, a, rows, reps, a.expect_manifest_sha256)
     arrays = a.layout == "arrays-a"
     a.skipped = []
+    ec.lstat_dirs(root_abs, [], "--root")                                 # no link anywhere on the root's chain
     files = census(root_abs, protected, skip, a.skipped, locked=arrays)    # the write lock before any marker is read
     root = v.Root(root_abs)
     try:
@@ -375,6 +388,7 @@ def parse(argv):
     ap.add_argument("--class", dest="klass", required=True)
     ap.add_argument("--layout", required=True, choices=LAYOUTS)
     ap.add_argument("--specs", required=True)
+    ap.add_argument("--expect-specs-sha256", required=True)
     ap.add_argument("--stage-root", required=True)
     ap.add_argument("--stage", required=True)
     ap.add_argument("--root", required=True)
