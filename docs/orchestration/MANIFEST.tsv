@@ -36018,6 +36018,7 @@ docs/orchestration/state/p5a-nominal-vs-cstat-family-percell-20260815.json	track
 docs/orchestration/state/pet-typed-descriptor-fixed-source-smoke-20260901.json	tracked	MACHINE	state-artifact		20260901	generated		exact-path-only	yes
 docs/orchestration/state/pm-root-inspection-20260909c-report-58127048.json	tracked	MACHINE	state-artifact		20260909	generated		exact-path-only	yes
 docs/orchestration/state/pm-root-inspection-20260909c-verdict-58127048.json	tracked	MACHINE	state-artifact		20260909	generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/REGISTER-CATCHES-20261211.md	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211	20261211	generated		exact-path-only	yes
 docs/orchestration/state/precharge-20261125/HANDOFF.md	tracked	MACHINE	state-artifact	precharge-20261125		generated		exact-path-only	yes
 docs/orchestration/state/precharge-20261125/README.md	tracked	MACHINE	state-artifact	precharge-20261125		generated		exact-path-only	yes
 docs/orchestration/state/precharge-20261125/REPLAY.md	tracked	MACHINE	state-artifact	precharge-20261125		generated		exact-path-only	yes
