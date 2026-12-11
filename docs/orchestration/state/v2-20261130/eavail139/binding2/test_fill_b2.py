@@ -114,7 +114,7 @@ DIAG_STEPS = "receipts/diag-fetch-20261211T044301Z/sacct-steps.txt"
 def _release(self):
     """the release phase's inputs: its tool, the spent rows and the diag job's rows, and make_release_cfg's configs"""
     shutil.copy2(HERE / "eavail139_release_ratio.py", self.bdir / "eavail139_release_ratio.py")
-    for rel in sorted({*fill.RELEASE_SPENT_RECEIPTS, DIAG_STEPS}):
+    for rel in sorted({*fill.RELEASE_SPENT_RECEIPTS, DIAG_STEPS, f"{fill.DIAG_JOB}/sacct-job.txt"}):
         (self.bdir / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(Path(WT) / B / rel, self.bdir / rel)
     prot = mk.protected(WT)
@@ -1141,6 +1141,8 @@ class TestRelease(Case):
                 + fill.RELEASE_SPENT_RECEIPTS + [DIAG_STEPS, f"{out}/sacct-job.txt"]:
             self.assertIn(f"{hashlib.sha256((r.bdir / n).read_bytes()).hexdigest()} {B}/{n}", t, n)
         self.assertNotIn("eavail139_cexact_diag.py", t)
+        tool = "eavail139_release_ratio.py"            # named here, not through RELEASE_FIXED
+        self.assertIn(f"{hashlib.sha256((r.bdir / tool).read_bytes()).hexdigest()} {B}/{tool}", t)
         self.assertNotIn(S8REL, t)
         for rel in [*fill.RELEASE_SPENT_RECEIPTS, DIAG_STEPS]:
             self.assertEqual(t.count(f" {B}/{rel}"), 1, rel)
