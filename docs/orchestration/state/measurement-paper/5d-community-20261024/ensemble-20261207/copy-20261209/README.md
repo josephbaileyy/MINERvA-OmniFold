@@ -39,6 +39,33 @@ charges no CPU or GPU node-h. The connect is attached, and the OUT is committed 
   `$P`, the job `${CR%/*}`. A CFS-rooted row is refused before anything is looked up. The job's tools then re-fence
   everything by realpath.
 
+## The arrays-a layout (universes, 2026-12-11)
+
+The (A) arrays classes (`../arrays-a-20261210/`) were verified on their production work directory (PW) itself
+(`../verify-arrays-20261211/`), so their row says `layout: arrays-a`, and `stage` = `root` = the PW. The original
+census walked the whole class root and would have refused the PW's own records. The director approved this delta
+(2026-12-11):
+- **The census covers the whole PW except two top-level directories, skipped by declaration:** `deploy/` (the clone
+  at M) and `verify-<YYYYMMDDTHHMMSSZ>/` (each class verification's directory). A skipped name must be a real
+  directory (lstat; a file or a link refuses), and the job prints the skipped names. Nothing else is skipped: a file
+  anywhere else that is not evidence, rejected or context refuses the list (test `ArraysA`, 25 planted places).
+- **`context` rows** copy the PW's own records at the digest read at list time (streamed, O_NOFOLLOW, size
+  re-checked). They are the names in `CONTEXT_ARRAYS_A` (bound.sha256, the three jobids, job/, preflight/, tables/,
+  first/ with the class table `of_inputs_5d.table.npz`, the per-task `arrays-run.json`, logs/) and each attempt's
+  task logs `<main|repeat>/task-N/logs/<stem>.<out|err>`, accepted only where `<main|repeat>/task-N/<stem>` is an
+  attempt of the manifest or the repeats table.
+- **The receipts** are the verification's `out/` files (`receipt` rows at the row's pins). They lie in a skipped
+  directory, so they are never also census files.
+- **Under `layout: reruns`** nothing changes: no skips, no context rows, and the root must lie strictly under the
+  stage.
+
+The universes row is `copy-specs.json` `universes`. Its receipts are verify-20261211T071438Z's `out/`, at the
+digests the committed verify fetch printed (`../verify-arrays-run-20261211/fetch-20261211T074107Z/s.out`; a test
+checks them). From the production PW manifest the copy is 1,116 evidence files (186 attempts, 24.581 GB) plus about
+1.22 GB of context, under `cap_bytes` 26,000,000,000. The director's reserves: 0.1 CPU node-h per phase, 0 GPU, cfs
+25 GiB, pscratch 4. Each phase gets its own fence and GO. The list and LR's §7.2 second-reader job are never live on
+the PW together (cov2d sequences them).
+
 ## Commands (laptop, from this directory, on the director's GO)
 
 ```
@@ -50,7 +77,7 @@ connect_ensemble_copy.sh <sha> <token> submit <M> <class> hpss <list sha256> <su
 connect_ensemble_copy.sh <sha> <token> fetch <class> hpss
 ```
 
-`<class>` is the class's launch slug: the declaration's name in lowercase, with each run of other characters turned
+Every row names its `layout` (`reruns` or `arrays-a`, above). `<class>` is the class's launch slug: the declaration's name in lowercase, with each run of other characters turned
 into one `-` (`C_PL,5D` is `c-pl-5d`, `model spread` is `model-spread`). `ensemble_copy_list.py` resolves it to exactly
 one class, and the slug keys the class's row. M is a commit holding this package and the class's row in
 `copy-specs.json`. The committed table has NO rows: a row is
@@ -243,3 +270,5 @@ Further residuals from read 2, for the director (added to the table above in sub
 - cov2d's look at the read-2 deltas N1–N3 (F1–F7 re-review: OK at `e583a814`).
 - Hosted record-checks SUCCESS at the head, then PR:head to the director.
 - Per class: its row in `copy-specs.json` (a merge); then the three GOs.
+- universes (arrays-a): the delta's codex HIGH read, then hosted record-checks, then PR:head; ens-build's parity
+  review; cov2d's fence at the new M; then the list, copy and hpss GOs.

@@ -23,6 +23,7 @@ REPO = HERE.parents[6]
 REL = HERE.relative_to(REPO)
 CVREL = REL.parent / "class-verifier-20261209"
 VFETCH = REL.parent / "verify-arrays-run-20261211/fetch-20261211T074107Z/s.out"
+PFETCH = REL.parent / "arrays-a-run-20261211/fetch-20261211T051000Z/s.out"
 PROTECTED_SOURCE = REL.parent.parent / "fd/rpd-reco/d2s0e1-20261127/production-config.ready.json"
 SUITES = ("test_ensemble_copy.py", "test_ensemble_hpss.py", "test_ensemble_copy_launch.py")
 EC, ECL, EH, EHS = "ensemble_copy.py", "ensemble_copy_list.py", "ensemble_hpss.py", "ensemble_hpss.sh"
@@ -312,8 +313,9 @@ def mirror(root):
     for rel in (REL, CVREL):
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(REPO / rel, dst / rel, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt", "read-*"))
-    (dst / VFETCH).parent.mkdir(parents=True)          # the universes row's receipts (test_ensemble_copy_launch Spec)
-    shutil.copy(REPO / VFETCH, dst / VFETCH)
+    for rel in (VFETCH, PFETCH):                       # the universes receipts (Spec; ArraysARealPW)
+        (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO / rel, dst / rel)
     (dst / PROTECTED_SOURCE).parent.mkdir(parents=True)
     shutil.copy(REPO / PROTECTED_SOURCE, dst / PROTECTED_SOURCE)
     shutil.copy(REPO / ".git", dst / ".git") if (REPO / ".git").is_file() else os.symlink(REPO / ".git", dst / ".git")

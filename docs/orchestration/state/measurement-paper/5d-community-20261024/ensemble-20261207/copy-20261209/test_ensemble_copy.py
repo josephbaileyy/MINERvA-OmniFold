@@ -774,5 +774,35 @@ class ArraysA(Base):
         self.assertIn("not the list's", so.text.strip().split("\n")[-1])
 
 
+
+class ArraysARealPW(unittest.TestCase):
+    """The universes PW's real file names (the committed production fetch's MANIFEST, which lists every file under
+    the PW but deploy/) all classify: inside an attempt of the class manifest or a witness, or context. None is left
+    for the census to refuse, and only deploy/ and the verify directory are skipped."""
+
+    def test_every_real_universes_path_is_an_attempt_file_or_context(self):
+        run = HERE.parent / "arrays-a-run-20261211" / "fetch-20261211T051000Z" / "s.out"
+        vfy = HERE.parent / "verify-arrays-run-20261211" / "fetch-20261211T074107Z" / "s.out"
+        text = run.read_text()
+        man = text[text.index("== MANIFEST"):].splitlines()[1:]
+        paths = [l.split("\t")[2] for l in man if l.count("\t") == 2]
+        self.assertEqual(len(paths), 1569)
+        v = vfy.read_text()
+        start = v.index("== FILE out/class-manifest.tsv ")
+        body = v[v.index("\n", start) + 1:]
+        rows = [l.split("\t") for l in body.split("\n== ")[0].splitlines() if l and not l.startswith(("#", "member\t"))]
+        attempts = {r[10] for r in rows}
+        self.assertEqual(len(attempts), 175)
+        attempts |= {p.rsplit("/", 1)[0] for p in paths if p.startswith("repeat/") and p.endswith("/ensemble_data.done")}
+        self.assertEqual(len(attempts), 186)
+        inside = [p for p in paths if any(p.startswith(a + "/") for a in attempts)]
+        rest = [p for p in paths if not any(p.startswith(a + "/") for a in attempts)]
+        self.assertEqual((len(inside), len(rest)), (1116, 453))
+        self.assertEqual([p for p in rest if not ecl.context(p, attempts)], [])
+        self.assertEqual({p.split("/")[0] for p in paths} & {"deploy"}, set())
+        for name in ("deploy", "verify-20261211T071438Z"):
+            self.assertTrue(ecl.SKIP_ARRAYS_A.fullmatch(name))
+
+
 if __name__ == "__main__":
     unittest.main()
