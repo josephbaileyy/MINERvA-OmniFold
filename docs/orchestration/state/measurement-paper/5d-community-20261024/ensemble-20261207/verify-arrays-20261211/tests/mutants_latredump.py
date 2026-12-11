@@ -75,16 +75,19 @@ mut("Z-control-FT", 'run-3 latredump PW name: $2"; exit 2; }\n', 'run-3 latredum
 
 # --- the hook ------------------------------------------------------------------------------------------------------
 mut("H-pw-path-check-dropped", "        if str(pw) != PW_PATH:", "        if False:")
-mut("H-pw-open-follows", "fds = [os.open(pw, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)]",
-    "fds = [os.open(pw, os.O_RDONLY | os.O_DIRECTORY)]")
-mut("H-component-open-follows", "fds.append(os.open(p, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fds[-1]))",
-    "fds.append(os.open(p, os.O_RDONLY | os.O_DIRECTORY, dir_fd=fds[-1]))")
-mut("H-component-open-by-path", "fds.append(os.open(p, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fds[-1]))",
-    "fds.append(os.open(os.path.join(pw, *parts[:parts.index(p) + 1]), os.O_RDONLY | os.O_DIRECTORY))")
-mut("H-leaf-open-follows", "fds.append(os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-1]))",
-    "fds.append(os.open(parts[-1], os.O_RDONLY | os.O_NONBLOCK, dir_fd=fds[-1]))")
-mut("H-leaf-open-blocks", "fds.append(os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-1]))",
-    "fds.append(os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW, dir_fd=fds[-1]))")
+mut("H-pw-clean-check-dropped", '    if not pw.is_absolute() or any(p in ("", ".", "..") for p in pw.parts[1:]):', "    if False:")
+mut("H-dir-flags-rdonly", 'DIR_FLAGS = getattr(os, "O_PATH", os.O_RDONLY) | os.O_DIRECTORY', "DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY")
+mut("H-component-open-follows", "fds[i] = os.open(p, DIR_FLAGS | os.O_NOFOLLOW, dir_fd=fds[i - 1])",
+    "fds[i] = os.open(p, DIR_FLAGS, dir_fd=fds[i - 1])")
+mut("H-component-open-by-path", "fds[i] = os.open(p, DIR_FLAGS | os.O_NOFOLLOW, dir_fd=fds[i - 1])",
+    'fds[i] = os.open(os.path.join("/", *dirs[:i]), DIR_FLAGS)')
+mut("H-leaf-open-follows", "fds[-1] = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-2])",
+    "fds[-1] = os.open(parts[-1], os.O_RDONLY | os.O_NONBLOCK, dir_fd=fds[-2])")
+mut("H-leaf-open-blocks", "fds[-1] = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-2])",
+    "fds[-1] = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW, dir_fd=fds[-2])")
+mut("H-marker-own-files-unchecked", '    if (products.get("run.json"), marker.get("sha256sums_sha256")) != (', "    if False and (")
+mut("H-marker-own-sums-unchecked", 'marker.get("sha256sums_sha256")) != (\n            ENDPOINT_FILES[f"{attempt}/run.json"], ENDPOINT_FILES[f"{attempt}/SHA256SUMS"]):',
+    'ENDPOINT_FILES[f"{attempt}/SHA256SUMS"]) != (\n            ENDPOINT_FILES[f"{attempt}/run.json"], ENDPOINT_FILES[f"{attempt}/SHA256SUMS"]):')
 mut("H-regular-check-dropped", "if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:", "if st.st_nlink != 1:")
 mut("H-nlink-check-dropped", "if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:", "if not stat.S_ISREG(st.st_mode):")
 mut("H-digest-check-dropped", "    if hashlib.sha256(raw).hexdigest() != digest:", "    if False:")
@@ -183,7 +186,15 @@ mut("CN-login-mode-verify", "bash -s $M latredump $CLS $PWN", "bash -s $M verify
 mut("CN-fetch-refuses-lat-pw", ' || "$PWN" = ensemble-latredump-20261210b ]]', " ]]")
 mut("FT-refuses-lat-pw", " || $2 = ensemble-latredump-20261210b ]]", " ]]")
 
-EXPECTED_SURVIVORS: dict = {}
+EXPECTED_SURVIVORS: dict = {
+    "H-json-object-check-dropped": "equivalent: a pinned record, table or run.json that is not an object fails its first "
+                                   ".get() with AttributeError, which main() also turns into STOP, rc 2",
+    "H-endpoint-unique-unchecked": "equivalent: a repeated table name can never equal the records' endpoint keys (dict "
+                                   "keys are unique), and the next check compares those sorted lists",
+}
+if not hasattr(os, "O_PATH"):
+    EXPECTED_SURVIVORS["H-dir-flags-rdonly"] = ("this os has no O_PATH, so DIR_FLAGS is O_RDONLY | O_DIRECTORY either way; "
+                                                "the search-only-ancestor test kills it on Linux")
 
 
 def sh(cmd, **kw):

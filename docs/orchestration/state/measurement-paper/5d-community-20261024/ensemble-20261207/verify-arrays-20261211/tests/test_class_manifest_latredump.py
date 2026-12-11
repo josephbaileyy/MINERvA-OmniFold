@@ -372,6 +372,11 @@ class PastThePins(unittest.TestCase):
             "repeat column digest edited": js(f"repeat/{e}/ensemble_data.done",
                                               lambda d: d["products"].update({col(d): "1" * 64})),
             "a done marker from another endpoint": {f"main/{e}/ensemble_data.done": FILES[f"main/{ENDPOINTS[7]}/ensemble_data.done"]},
+            # ibu-chi's cross-check, each half alone
+            "a marker naming another run.json": js(f"main/{e}/ensemble_data.done",
+                                                   lambda d: d["products"].update({"run.json": "0" * 64})),
+            "a marker naming another SHA256SUMS": js(f"repeat/{e}/ensemble_data.done",
+                                                     lambda d: d.update(sha256sums_sha256="1" * 64)),
         }
         for what, edits in cases.items():
             with self.subTest(what):
@@ -392,6 +397,184 @@ class PastThePins(unittest.TestCase):
         self.refuses({rel: dump(d)})
         rel = f"repeat/{ENDPOINTS[5]}/ensemble_data.done"
         self.refuses({rel: None})
+
+
+class Consistent(unittest.TestCase):
+    """Each check behind the pins, reached with EVERYTHING else consistent: the edited world is re-pinned whole (every
+    record, endpoint file and the table at its new bytes), the records name the table's new sha256 and each done marker
+    names its own directory's new run.json and SHA256SUMS. So each refusal below can come only from the one check its
+    case breaks (each was a surviving mutant at a2b60d25 when the cases changed one file only), and the controls show
+    the re-pinned world itself passes."""
+    M, R, C = "main/main-run.json", "repeat/repeat-run.json", "repeat/c-repeat.json"
+
+    def world(self) -> dict:
+        w = {rel: json.loads(FILES[rel]) for rel in (*lm.RECORDS, *(r for r in lm.ENDPOINT_FILES if not r.endswith("SHA256SUMS")))}
+        w.update({r: FILES[r] for r in lm.ENDPOINT_FILES if r.endswith("SHA256SUMS")})
+        w[lm.TABLE_REL] = json.loads(TABLE_BYTES)
+        return w
+
+    def go(self, w: dict, fifo=()):
+        """write w as a PW, re-pinned and re-bound; fifo: rels made FIFOs (their pin: the empty file's sha256)"""
+        enc = lambda v: v if isinstance(v, bytes) else dump(v)
+        w = copy.deepcopy(w)
+        tsha = sha(enc(w[lm.TABLE_REL]))
+        for rel in (self.M, self.R):
+            if isinstance(w.get(rel), dict) and isinstance(w[rel].get("table"), dict):
+                w[rel]["table"]["sha256"] = tsha
+        for rel in [r for r in w if r.endswith("/ensemble_data.done")]:
+            att = rel.rsplit("/", 1)[0]
+            if isinstance(w[rel], dict) and isinstance(w[rel].get("products"), dict):
+                w[rel]["products"]["run.json"] = sha(enc(w[f"{att}/run.json"]))
+                w[rel]["sha256sums_sha256"] = sha(b"") if f"{att}/SHA256SUMS" in fifo else sha(enc(w[f"{att}/SHA256SUMS"]))
+        raw = {rel: enc(v) for rel, v in w.items()}
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            pw = d / PWN
+            for rel, b in raw.items():
+                (pw / rel).parent.mkdir(parents=True, exist_ok=True)
+                if rel in fifo:
+                    os.mkfifo(pw / rel)
+                else:
+                    (pw / rel).write_bytes(b)
+            pins = {rel: (sha(b"") if rel in fifo else sha(b)) for rel, b in raw.items()}
+            with mock.patch.object(lm, "RECORDS", {r: pins[r] for r in lm.RECORDS}), \
+                    mock.patch.object(lm, "ENDPOINT_FILES", {r: pins[r] for r in pins if r not in lm.RECORDS and r != lm.TABLE_REL}), \
+                    mock.patch.object(lm, "TABLE_SHA", pins[lm.TABLE_REL]):
+                rc, so, se = run(pw, d / "out")
+                reps = tsv_rows(d / "out" / "class-repeats.tsv") if rc == 0 else None
+        self.assertNotIn("Traceback", se)
+        return rc, se, reps
+
+    def refuses(self, w, **kw):
+        rc, se, _ = self.go(w, **kw)
+        self.assertEqual(rc, 2, se)
+        self.assertTrue(se.startswith("STOP"), se)
+        return se
+
+    @staticmethod
+    def marker_key(w, att, part):
+        return next(k for k in w[f"{att}/ensemble_data.done"]["products"] if part in k)
+
+    def test_the_re_pinned_world_passes(self):
+        rc, se, reps = self.go(self.world())
+        self.assertEqual(rc, 0, se)
+        self.assertEqual(len(reps), lm.N_ENDPOINTS)
+
+    def test_nine_endpoints_everywhere_refuse(self):
+        w = self.world()
+        gone = w[lm.TABLE_REL]["endpoints"].pop()["endpoint"]
+        for rel in (self.M, self.R, self.C):
+            w[rel]["endpoints"].pop(gone)
+        self.assertIn("are not 10 plain, unique names", self.refuses(w))
+
+    def test_an_endpoint_name_that_is_not_plain_refuses(self):
+        w = self.world()
+        old, new = ENDPOINTS[4], ENDPOINTS[4].replace("_", ":", 1)
+        w[lm.TABLE_REL]["endpoints"][4]["endpoint"] = new
+        for rel in (self.M, self.R, self.C):
+            w[rel]["endpoints"][new] = w[rel]["endpoints"].pop(old)
+        for p in ("main", "repeat"):
+            for leaf in ("ensemble_data.done", "run.json", "SHA256SUMS"):
+                w[f"{p}/{new}/{leaf}"] = w.pop(f"{p}/{old}/{leaf}")
+        self.assertIn("plain, unique names", self.refuses(w))
+
+    def test_one_node_for_both_passes_refuses(self):
+        w = self.world()
+        e = ENDPOINTS[3]
+        n = w[self.M]["endpoints"][e]["node"]
+        w[self.R]["endpoints"][e]["node"] = n
+        w[self.C]["endpoints"][e]["nodes"] = [n, n]
+        w[f"repeat/{e}/run.json"]["node"] = n
+        self.assertIn("nodes", self.refuses(w))
+
+    def test_a_reference_that_is_not_npz_refuses(self):
+        w = self.world()
+        ref = w[lm.TABLE_REL]["endpoints"][2]["reference"]
+        old = ref["name"]
+        ref["name"] = old[:-4] + ".npy"
+        for p in ("main", "repeat"):
+            prods = w[f"{p}/{ENDPOINTS[2]}/ensemble_data.done"]["products"]
+            prods[f"product/{ref['name']}"] = prods.pop(f"product/{old}")
+        self.assertIn("plain .npz name", self.refuses(w))
+
+    def test_a_reference_sha_that_is_not_hex_refuses(self):
+        w = self.world()
+        w[lm.TABLE_REL]["endpoints"][2]["reference"]["sha256"] = "Z" * 64
+        self.assertIn("plain .npz name with a sha256", self.refuses(w))
+
+    def test_a_products_value_that_is_not_a_sha256_refuses(self):
+        w = self.world()
+        w[f"main/{ENDPOINTS[1]}/ensemble_data.done"]["products"]["product/extra.log"] = "not-a-digest"
+        self.assertIn("no products map of sha256s", self.refuses(w))
+
+    def test_a_c_repeat_pair_of_three_refuses(self):
+        w = self.world()
+        e = ENDPOINTS[8]
+        k = self.marker_key(w, f"main/{e}", "ensemble-union")
+        pair = w[self.C]["endpoints"][e]["bitwise"][k]
+        w[self.C]["endpoints"][e]["bitwise"][k] = [*pair, pair[1]]
+        self.assertIn("the digest C-REPEAT compared", self.refuses(w))
+
+    def test_each_pass_is_read_against_its_own_side_of_the_c_repeat_pair(self):
+        """real run 3's pairs are equal ([d, d]); here repeat's side differs: the repeat marker at the pair's [1]
+        passes, and its witness row carries that digest; the repeat marker at [0] refuses"""
+        w = self.world()
+        e = ENDPOINTS[5]
+        k = self.marker_key(w, f"repeat/{e}", "ensemble-union")
+        main_d = w[f"main/{e}/ensemble_data.done"]["products"][k]
+        w[self.C]["endpoints"][e]["bitwise"][k] = [main_d, "e" * 64]
+        w[f"repeat/{e}/ensemble_data.done"]["products"][k] = "e" * 64
+        rc, se, reps = self.go(w)
+        self.assertEqual(rc, 0, se)
+        member = w[lm.TABLE_REL]["endpoints"][5]["reference"]["name"]
+        (row,) = [r for r in reps if r["member"] == member]
+        self.assertEqual(row["side_sha256"], "e" * 64)
+        w[f"repeat/{e}/ensemble_data.done"]["products"][k] = main_d
+        self.assertIn("the digest C-REPEAT compared", self.refuses(w))
+
+    def test_a_pinned_fifo_refuses_even_at_the_empty_files_digest(self):
+        """a FIFO opened O_NONBLOCK with no writer reads as empty: pinned at the empty file's sha256 (and named so by
+        its marker), only the regular-file check refuses it"""
+        self.assertIn("not a regular file", self.refuses(self.world(), fifo=(f"repeat/{ENDPOINTS[2]}/SHA256SUMS",)))
+
+
+class ReadPinned(unittest.TestCase):
+    """read_pinned's own refusals, called directly."""
+
+    def test_an_unclean_rel_or_pw_is_refused_before_any_open(self):
+        with tempfile.TemporaryDirectory() as d:
+            pw = build_pw(Path(d).resolve())
+            rel, digest = "main/main-run.json", lm.RECORDS["main/main-run.json"]
+            self.assertEqual(lm.read_pinned(pw, rel, digest), FILES[rel])
+            for bad in ("main/../main/main-run.json", "./main/main-run.json", "main//main-run.json"):
+                with self.subTest(rel=bad), self.assertRaises(lm.Refused):
+                    lm.read_pinned(pw, bad, digest)
+            for bad in (Path(PWN), pw / ".." / PWN):                          # (Path itself drops a "." part)
+                with self.subTest(pw=str(bad)), self.assertRaises(lm.Refused):
+                    lm.read_pinned(bad, rel, digest)
+
+    def test_a_search_only_ancestor_is_walked_where_o_path_exists(self):
+        """ibu-chi read 4: the directory walk opens O_PATH where the OS has it (Linux), which needs search but not read
+        permission on an ancestor (a 0711 /pscratch/sd/<x> of another user in production). Here the ancestor is the
+        test user's own, mode 0311 (no read for its owner either): with O_PATH the hook reads run 3's PW below it; without
+        O_PATH (macOS) the O_RDONLY directory open is refused (EACCES, rc 2). As root permission checks are bypassed,
+        so the test skips there."""
+        if os.geteuid() == 0:
+            self.skipTest("root bypasses directory permissions")
+        with tempfile.TemporaryDirectory() as d:
+            locked = Path(d).resolve() / "locked"
+            pw = build_pw(locked)
+            os.chmod(locked, 0o311)
+            try:
+                self.assertRaises(PermissionError, os.listdir, locked)       # the premise: no read, search only
+                rc, so, se = run(pw, Path(d) / "out")
+            finally:
+                os.chmod(locked, 0o755)
+        if hasattr(os, "O_PATH"):
+            self.assertEqual(rc, 0, se)
+        else:
+            self.assertEqual(rc, 2, se)
+            self.assertIn("Permission denied", se)
 
 
 if __name__ == "__main__":
