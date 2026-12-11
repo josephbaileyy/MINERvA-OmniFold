@@ -6,8 +6,8 @@ additions, all in this package: a real-input test once smoke 2's fetch is commit
 committed plan (a null field refuses, it is never guessed); and the scope-limit line in the verdict file.
 
     python3 -I -B verify_ll5d_class.py --pw PW --expect-plan-sha256 SHA --out DIR
-    python3 -I -B test_verify_ll5d_class.py            # 81 tests
-    python3 -I -B mutants_verify_ll5d_class.py         # 70 mutants, each on a temporary mirror
+    python3 -I -B test_verify_ll5d_class.py            # 85 tests
+    python3 -I -B mutants_verify_ll5d_class.py         # 73 mutants, each on a temporary mirror
 
 Exit 0 PASS; 3 INCOMPLETE or FAIL; 2 refused. It runs on NERSC through the verify-arrays package's `ll5d-rerun` mode
 (the director's choice (a), 2026-12-11), with its own fence and GO. Its verdict file is committed, and then named in
@@ -36,7 +36,7 @@ roster's LL5D rows. `ensemble_class_verify.KIND` marks all three classes (B).
 | C-COMPLETE | `ensemble_class_verify.py`, per class, every file a manifest names hashed, C-LINK recomputed | 1,200 + 454 + 8 |
 | C-RERUN | each `main/task-K/rerun/<name>.json`, hashed and read: `ensemble-rerun/1`, pass, one product, no missing or extra member, saved sha256 = the reference, remade sha256 = the product. Its digest is the manifest's `rerun_sha256` (the class verifier checks only that it is 64 hex) | 1,662 |
 | driver-attested | each attempt: rc 0, PASS, `checks.pass`, `exact_products`, `zip_members`, the driver's rerun check, and the side controls | 1,662; result controls on all, truth controls on the 1,558 XTRUE-role members, none on the 104 stat and control members |
-| C-REPEAT | `repeat/task-K`: `pass_all` and a passing `c_repeat` of the task's first member (its attempt and `c_repeat.attempts` exactly that member, the attempt driver-attested), checked by the class verifier on another node, bit for bit | n_tasks witnesses |
+| C-REPEAT | `repeat/task-K`: `pass_all` and a passing `c_repeat` of the task's first member (its attempt and `c_repeat.attempts` exactly that member, that row passing with `jobs` the main and repeat records' own `slurm_job`, the attempt driver-attested), checked by the class verifier on another node, bit for bit | n_tasks witnesses |
 | C-SAMECODE | one launch code set; each class report `code_uniform` with one side-file code set holding every SIDE_REQUIRED file (the six ens_capture keys); on the `nd-unfolding/ensemble/` files both name, which must include SHARED_REQUIRED (`ens_capture.py`, `ensemble_common.py`, `ensemble_data.py`, `ens_ll5d_b.py`), equal. An omission fails, not only a mismatch | |
 
 n_tasks is `ceil(1,662 / members_per_task)` from the committed plan. The plan's field is null today, so the tool
@@ -70,5 +70,7 @@ A (B) member stores no rows column, so no reader of the stored files can re-deri
 
 The read of the whole ll5d-rerun change (both packages) is committed verbatim, with its dispositions, in
 `../verify-arrays-20261211/` under `read-l5r1/` and its README's "ll5d-rerun read 1" section. This tool took the
-fixes for findings 1, 2, 4, 5, 7 and 8 above. The receipts at 6a8c899f (`tests-at-6a8c899f.txt`,
+fixes for findings 1, 2, 4, 5, 7 and 8 above. Read 2 (`read-l5r2/` there, section "ll5d-rerun read 2") added: the
+c_repeat row check, the `WRITTEN` record of the bytes `run` writes (verify_guard.py compares it), the PW
+canonicalized once in `main` (run_ll5d_launch records resolved paths), and the required lists pinned exactly. The receipts at 6a8c899f (`tests-at-6a8c899f.txt`,
 `mutation-at-6a8c899f.txt`) are of the earlier revision; new receipts land with the revision's head.

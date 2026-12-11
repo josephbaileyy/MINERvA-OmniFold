@@ -37,8 +37,8 @@ names. The checks:
    TRUTH_CONTROLS too on an XTRUE role), as ``run_ll5d_launch.member_checks`` records them.
 5. C-REPEAT: each main task with a record has ``repeat/task-K/launch-run.json``, a passing ``c_repeat`` of the task's
    FIRST member (a missing or failing one refuses, as in arrays-a's hook): ``pass_all`` and ``c_repeat.pass`` true,
-   its attempt and ``c_repeat.attempts`` exactly that member, and the attempt driver-attested as in 4. Its witness row
-   goes to that member's
+   its attempt and ``c_repeat.attempts`` exactly that member, that c_repeat row passing with ``jobs`` the main and
+   repeat records' own slurm_job, and the attempt driver-attested as in 4. Its witness row goes to that member's
    class, where the class verifier checks it on another node, bit for bit. A witness whose member was not accepted
    above is dropped from the repeats (the verifier refuses a witness outside its manifest) and FAILS the class.
 6. C-SAMECODE: one launch code set over every record; each class report ``code_uniform`` with one side-file code set
@@ -87,6 +87,9 @@ PW_RE = re.compile(r"ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z")
 PRODUCT_RE = re.compile(r"ll5d_(g18|ar23|data)_(central|seed|block|stat|toy|clipmean|control)_([A-Za-z0-9_+-]+)\.npz")   # make_launch_tables.PRODUCT
 NAME_RE = re.compile(r"[A-Za-z0-9_.+-]+")
 HEX = re.compile(r"[0-9a-f]{64}")
+#: the record this process wrote: its path and write_x's sha256 of the bytes. verify_guard.py --mode ll5d-rerun compares
+#: the file it reads with this (ll5d read 2, finding 3: a well-formed record put there by another process is refused)
+WRITTEN: dict = {}
 SCOPE_LIMIT = ("SCOPE: C-UNION (a)/(b) and C-IDX are writer- and driver-attested, not re-derived ((B) stores no rows "
                "column); C-LINK is recomputed by the class verifier; C-RERUN results are re-read and bound here.")
 
@@ -389,8 +392,10 @@ def build(pw: Path, expect_plan_sha256: str, classes: dict) -> dict:
         check_identity(rep, want, f"repeat task {k}")
         m = by_name[first]
         ratt, cr = obj(rep.get("attempts")), obj(rep.get("c_repeat"))
+        crow = obj(obj(cr.get("attempts")).get(first))   # run_pilot.c_repeat's row (ll5d read 2, finding 4)
         if not (rep.get("pass") == "repeat" and rep.get("task") == k and rep.get("members") == [first]
                 and rep.get("pass_all") is True and cr.get("pass") is True and sorted(obj(cr.get("attempts"))) == [first]
+                and crow.get("pass") is True and crow.get("jobs") == [rec.get("slurm_job"), rep.get("slurm_job")]
                 and sorted(ratt) == [first] and obj(ratt[first]).get("member") == first
                 and not attested(ratt[first], m) and rep.get("array_job") == ids["repeat"]):
             raise Refused(f"{rep_path} is not a passing C-REPEAT of main task {k}'s first member {first!r} "
@@ -494,7 +499,9 @@ def run(pw: Path, expect_plan_sha256: str, out: Path, v=None) -> tuple[int, dict
            "member_refused": b["member_refused"],
            "C-REPEAT": {"n_witnesses": b["n_witnesses"], "witness_dropped": b["witness_dropped"]},
            "C-SAMECODE": same, "scope_limit": SCOPE_LIMIT}
-    write_x(out / "ll5d-class.json", json.dumps(rec, indent=1, sort_keys=True) + "\n")
+    WRITTEN.clear()
+    WRITTEN.update(path=str(out / "ll5d-class.json"),
+                   sha256=write_x(out / "ll5d-class.json", json.dumps(rec, indent=1, sort_keys=True) + "\n"))
     return (0 if verdict == "PASS" else 3), rec
 
 
@@ -528,9 +535,9 @@ def main(argv=None) -> int:
     try:
         if not HEX.fullmatch(a.expect_plan_sha256):
             raise Refused("--expect-plan-sha256 is not 64 hex")
-        # absolute but NOT resolved: the records name their paths as ll5d_login.sh wrote them under $PW, and a symlink
-        # above the PW (macOS /var) is no concern; below it, below() refuses every one
-        rc, rec = run(Path(os.path.abspath(a.pw)), a.expect_plan_sha256, a.out)
+        # canonical, as run_ll5d_launch resolves the PW and records resolved table and plan paths (ll5d read 2, new
+        # finding 1): a symlink ABOVE the PW is resolved here once; below it, below() still refuses every one
+        rc, rec = run(Path(os.path.realpath(a.pw)), a.expect_plan_sha256, a.out)
     except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         print(f"STOP: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2

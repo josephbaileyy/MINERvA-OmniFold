@@ -583,6 +583,8 @@ otherwise one MEDIUM read scoped to that diff. This is that read.
   callee's own load of that module then runs from the import cache.
 - After the second census, `out/ll5d/ll5d-class.json` is read once (O_NOFOLLOW, one link, the same inode as its
   lstat) and must be the record of that argv. Its checks:
+  - its bytes are the ones the callee wrote in this process: the sha256 and path in the verifier module's `WRITTEN`,
+    which `run` fills from `write_x` (a well-formed record another process put there is refused);
   - schema `ensemble-ll5d-class/1` and set rerun;
   - a verdict that agrees with the return code (PASS with 0; INCOMPLETE or FAIL with 3);
   - the GO's plan sha256 and this PW's name;
@@ -624,7 +626,7 @@ and extended them):
    the intended `new` deploy, with the table sha256 and code digests computed independently from that deploy.
    That extraction step is not written yet.
 
-**Tests.** `tests/test_verify_guard_ll5d.py` has 29 cases:
+**Tests.** `tests/test_verify_guard_ll5d.py` has 30 cases:
 - stub-callee cases: the clean path, every return code, each planted record fault, writes and ctypes blocked, a
   planted guard.json, and the usage and PW-name refusals;
 - in-process unit tests of `read_plain`, `exit_code_l5` and `ll5d_problem`;
@@ -683,6 +685,45 @@ two packages: this one and `../ll5d-class-verify-20261211/`.
      hand-built until the real-input test (Open item 1) replaces them with driver-emitted ones.
 9. **MAJOR, the Open items.** KEPT and EXTENDED as finding 9 asks: sacct rows, plan digest and packing; link counts
    across the whole lock scope; extraction through class_gate on the `new` deploy.
+
+
+### ll5d-rerun read 2 (codex-school2 gpt-6.2-sol, high, at 3e2ebd0f): NOT GO-READY (no new BLOCKER or MAJOR). Dispositions
+
+Committed verbatim in `read-l5r2/`. A gap-closure read of read 1: findings 2, 5, 6 and 9 CLOSED; 1, 3, 4, 7 and 8
+PARTIAL; one NEW MINOR. Under ops' E06 rule, the next read is a scoped HIGH and the LAST for this PR.
+
+- **1 (PARTIAL): Slurm binding and the path walk.**
+  - RESIDUE, the job ids: login checks the three ids it read in sacct, and the verifier re-reads the `.jobid`
+    files later. Between the two, only ll5d_login.sh's own ended jobs have written the PW. From the guard's lock
+    on, the PW is write-locked (lock() clears write bits on every entry outside VDIR), so the files cannot change
+    while the verifier runs.
+  - RESIDUE, the walk: `below` lstats the components, then opens by pathname. Under the guard the components sit
+    in write-locked directories, so no entry can be renamed or replaced between the two. The standalone CLI has
+    no lock; it is a laptop and test tool, not the production path.
+  - The comparator digest: the reader agrees it is correctly bounded driver residue.
+- **3 (PARTIAL → FIXED): substituted guard output.** The verifier module now records `WRITTEN` (the record's path
+  and `write_x`'s sha256 of the bytes). The guard captures that dict when it loads the module. `ll5d_problem`
+  refuses a record whose bytes or path differ: a substitution, a missing WRITTEN, another path. The class-file
+  digests inside the record are then the verifier's own, and the guard re-hashes each class file against them.
+  Tests: the stub cases `substitute`, `no_written`, `written_path`; the real-callee PASS under the guard. Mutants:
+  l5-written-unchecked, l5-written-path-unchecked, l5-written-not-captured, written record not kept.
+- **4 (PARTIAL → FIXED): the c_repeat row.** The witness's own `c_repeat.attempts` row (run_pilot.c_repeat's) must
+  have `pass` true and `jobs` equal to the main and repeat records' own `slurm_job`. Before, only its key was
+  checked. Tests: pass false, null and absent; other jobs. Two mutants.
+- **7 (PARTIAL): fetch.** RESIDUE as dispositioned in read 1 (inherited from arrays-a). The reader's added worry, a
+  FIFO swapped in before the `cat`, is bounded: connect runs the fetch under `timeout -k 10 900`, and the
+  laptop's extraction re-hashes each section against its header.
+- **8 (PARTIAL).**
+  - FIXED: the required lists are now pinned exactly. SIDE_REQUIRED must equal the keys the wrapper's
+    code_digests writes, and SHARED_REQUIRED the driver's nd-unfolding/ensemble CODE_FILES. Both are also pinned
+    as literals, so a shared omission or a shrunk list fails.
+  - RESIDUE until real inputs: the hand-built C-RERUN and C-REPEAT records (Open item 1); the sbatch and
+    publication script tests, which cut text rather than run the scripts end to end (a full run needs NERSC's
+    sbatch and the clone); the whole fetch on a GNU host.
+- **NEW 1 (MINOR) → FIXED: an ancestor symlink.** `main` canonicalizes the PW once (`os.path.realpath`), as
+  run_ll5d_launch resolves the PW and records resolved table and plan paths. `below` still refuses any symlink
+  below the PW root. The test fixture now writes canonical paths as the driver does. A new test passes `--pw`
+  through a symlinked ancestor. Mutant: pw not canonical in main.
 
 ## Tests
 

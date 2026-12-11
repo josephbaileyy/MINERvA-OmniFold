@@ -251,10 +251,10 @@ echo "clone porcelain=[$st] head=$h"
 cat > "$VDIR/bound.sha256" <<'SUMS'
 1c3e0a596f91df467b9e82c1efe5e0d4c12f15d4507fb28a58eadd46fe8a56ed  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
-05ecd131ccb9fd661f519617aa19e7d2cbe681b866cf82b3a9365cf5babeb644  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
+fbd41d5dc78c82c0cedfe68803a105d5a85944d9ff8650f41f643718da697193  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
 5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
 57b6cec69dcb21ac23ac5cb6b7519b3cb1d67c4cb66774d5f598853129620d7a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
-f25b72735695d206935cd8bc30b0d5eb555d5cf595000d739b36821c3faebe19  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+01b154cfeeec8e086acd4c31002efbc13775f1be8f8558d84a409fce19030d59  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  nd-unfolding/pv-ladder/readouts/h2_definition.json

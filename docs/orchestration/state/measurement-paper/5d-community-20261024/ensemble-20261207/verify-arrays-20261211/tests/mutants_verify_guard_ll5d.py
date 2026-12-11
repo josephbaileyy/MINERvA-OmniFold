@@ -69,6 +69,10 @@ mut("l5-pw-unchecked", 'want = {"plan_sha256": a.expect_plan_sha256, "pw": pw.na
 mut("l5-scope-unchecked", ' and rec.get("scope_limit") == L5_SCOPE[0]):', "):")
 mut("l5-scope-none-accepted", 'if not (L5_SCOPE and isinstance(L5_SCOPE[0], str) and L5_SCOPE[0] and rec.get',
     'if not (L5_SCOPE and rec.get')
+mut("l5-written-unchecked", '        if not isinstance(w, dict) or w.get("path") != str(root / "ll5d-class.json") or \\',
+    '        if False and \\')
+mut("l5-written-path-unchecked", ' or w.get("path") != str(root / "ll5d-class.json") or \\', " or \\")
+mut("l5-written-not-captured", '        L5_WRITTEN[:] = [getattr(mod, "WRITTEN", None)]\n', "")
 mut("l5-table-unchecked", ' or not SHA_RE.fullmatch(rec["table_sha256"]) or \\', " or \\")
 mut("l5-code-unchecked", '                not isinstance(code, dict) or not code or \\', "                \\")
 mut("l5-code-values-unchecked", '                not all(isinstance(v, str) and SHA_RE.fullmatch(v) for v in code.values()) or \\', "                \\")

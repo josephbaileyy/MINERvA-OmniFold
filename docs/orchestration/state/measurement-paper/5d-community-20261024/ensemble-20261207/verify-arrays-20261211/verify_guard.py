@@ -85,7 +85,8 @@ plan's sha256, named in the GO. Steps 1, 2, 3, 5 and 6 are the same as in verify
   VDIR/out/ll5d``. The class verifier is loaded first, inside the load window, so numpy is imported there; the callee
   re-runs that module from the import cache. It writes out/ll5d/<toys|null-roles|extras>/{class-manifest.tsv,
   class-repeats.tsv, class-verify.json} and out/ll5d/ll5d-class.json.
-- After the second census, ll5d-class.json is read once (O_NOFOLLOW) and must be the record of THAT argv: schema
+- After the second census, ll5d-class.json is read once (O_NOFOLLOW) and must be the bytes the callee wrote in this
+  process (the sha256 its module's WRITTEN holds, from write_x) and the record of THAT argv: schema
   ensemble-ll5d-class/1, set rerun, a verdict of PASS, INCOMPLETE or FAIL that agrees with the return code (PASS with
   0, otherwise 3), the GO's plan sha256, this PW's name, the callee's own SCOPE_LIMIT line, a 64-hex table sha256, a
   40-hex producer commit, a code set of 64-hex values (the fields class_gate compares), and exactly the three classes. The manifest, repeats and report sha256 of each class must re-hash from the
@@ -150,6 +151,7 @@ OUT_ROOT: list = []         # [realpath of VDIR/out], set once before the hook i
 LOCK_SCOPE: list = []       # --mode second-reader: [a check of the paths lock() would change], run before any chmod
 MANIFEST_MEMBERS: list = [] # --mode second-reader: the member column of the pinned manifest, from its hashed bytes
 L5_SCOPE: list = []         # --mode ll5d-rerun: [the loaded callee's SCOPE_LIMIT]
+L5_WRITTEN: list = []      # --mode ll5d-rerun: [the callee module's WRITTEN dict] (ll5d read 2, finding 3)
 READER_SCHEMA = "ensemble-second-reader/1 class"     # second_reader.SCHEMA + " class"
 READER_FLAGS = ("--manifest", "--expect-manifest-sha256", "--root", "--kind", "--definition", "--tables", "--out")
 
@@ -587,6 +589,7 @@ def ll5d_callee(argv: list):
         load(VERIFIER, "ensemble_class_verify")
         mod = load(LL5D_CLASS, "verify_ll5d_class")
         L5_SCOPE[:] = [getattr(mod, "SCOPE_LIMIT", None)]
+        L5_WRITTEN[:] = [getattr(mod, "WRITTEN", None)]
     except (Exception, SystemExit) as exc:          # noqa: BLE001
         return f"exception {type(exc).__name__} loading the LL5D class verifier: {exc}"
     finally:
@@ -613,6 +616,12 @@ def ll5d_problem(root: Path, pw: Path, a, rc) -> tuple:
     Never raises."""
     try:
         raw = read_plain(root / "ll5d-class.json")
+        # ll5d read 2, finding 3: the bytes on disk are the ones the callee wrote in THIS process (its WRITTEN record
+        # of write_x's digest), not a well-formed replacement put there by another process (the census skips VDIR)
+        w = L5_WRITTEN[0] if L5_WRITTEN else None
+        if not isinstance(w, dict) or w.get("path") != str(root / "ll5d-class.json") or \
+                w.get("sha256") != hashlib.sha256(raw).hexdigest():
+            return "it is not the record the callee wrote in this process (its WRITTEN digest)", None
         rec = json.loads(raw)
         if not isinstance(rec, dict) or rec.get("schema") != LL5D_SCHEMA or rec.get("set") != "rerun":
             return f"not an {LL5D_SCHEMA} record of set rerun", None

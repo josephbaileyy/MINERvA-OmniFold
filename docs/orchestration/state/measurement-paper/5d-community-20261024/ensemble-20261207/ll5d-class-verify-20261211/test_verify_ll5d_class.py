@@ -185,7 +185,8 @@ class Fixture:
         dump(rroot / "launch-run.json", {**self.ident, "preflight": self.pf, "pass": "repeat", "task": k,
                                          "members": [first[:-4]], "pass_all": True,
                                          "attempts": {first[:-4]: self.attempt_row(first[:-4], first)},
-                                         "c_repeat": {"pass": True, "attempts": {first[:-4]: {"jobs": ["a", "b"]}}},
+                                         "c_repeat": {"pass": True, "attempts": {first[:-4]: {
+                                             "jobs": [str(63000100 + k), str(63000200 + k)], "pass": True}}},
                                          "slurm_job": str(63000200 + k), "array_job": IDS["repeat"]})
 
     def attempt_row(self, name, product):
@@ -223,7 +224,7 @@ class Fixture:
 class Base(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
-        self.d = Path(self._tmp.name)
+        self.d = Path(self._tmp.name).resolve()     # canonical, as run_ll5d_launch records its paths
         self.f = Fixture(self.d)
 
     def tearDown(self):
@@ -306,6 +307,23 @@ class Clean(Base):
         rec["driver_attested"]["failed"] = {"x": ["rc 1"]}
         rec["tasks_missing"] = [2]
         self.assertTrue(vl.summary(rec).endswith(": 1 tasks missing, 1 driver-attested failures"))
+
+    def test_main_takes_a_pw_reached_through_an_ancestor_symlink(self):
+        """ll5d read 2, new finding 1: the records hold canonical paths (run_ll5d_launch resolves them); a --pw spelt
+        through a symlinked ancestor is canonicalized once, so it is not refused as outside the PW."""
+        alias = self.d / "alias"
+        alias.symlink_to(self.d, target_is_directory=True)
+        with mock.patch.object(vl, "load_verifier", return_value=self.f.verifier()), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+            rc = vl.main(["--pw", str(alias / self.f.pw.name), "--expect-plan-sha256", self.f.plan_ref["sha256"],
+                          "--out", str(self.d / "out3")])
+        self.assertEqual(0, rc, err.getvalue())
+
+    def test_run_records_the_bytes_it_wrote(self):
+        """WRITTEN holds the record's path and the sha256 of its bytes, for verify_guard.py's comparison."""
+        self.verdict("PASS")
+        self.assertEqual({"path": str(self.d / "out" / "ll5d-class.json"),
+                          "sha256": fsha(self.d / "out" / "ll5d-class.json")}, vl.WRITTEN)
 
     def test_main_prints_the_summary_and_the_scope_limit(self):
         v = self.f.verifier()
@@ -771,6 +789,19 @@ class ReadOne(Base):
             signal.alarm(0)
             signal.signal(signal.SIGALRM, old)
 
+    def test_a_c_repeat_row_that_did_not_pass_refuses(self):
+        """ll5d read 2, finding 4: the witness's own c_repeat row must pass, not only c_repeat.pass."""
+        for row in ({"jobs": ["63000101", "63000201"], "pass": False}, None, {"jobs": ["63000101", "63000201"]}):
+            with self.subTest(row=row):
+                self.f.edit("repeat/task-1/launch-run.json",
+                            lambda d, row=row: d["c_repeat"]["attempts"].update(ll5d_g18_stat_7=row))
+                self.refused("is not a passing C-REPEAT of main task 1")
+
+    def test_a_c_repeat_row_of_other_jobs_refuses(self):
+        self.f.edit("repeat/task-1/launch-run.json",
+                    lambda d: d["c_repeat"]["attempts"]["ll5d_g18_stat_7"].update(jobs=["63000101", "63000101"]))
+        self.refused("is not a passing C-REPEAT of main task 1")
+
     def test_a_repeat_record_not_pass_all_refuses(self):
         self.f.edit("repeat/task-1/launch-run.json", lambda d: d.update(pass_all=False))
         self.refused("is not a passing C-REPEAT of main task 1")
@@ -814,11 +845,15 @@ class ReadOne(Base):
         self.assertEqual("INCOMPLETE", vl.verdict_of(b, {"toys": rep}, {"toys": 3}, unit_codes()[1])[0])
 
     def test_the_required_sets_are_the_drivers_and_the_wrappers(self):
-        """SHARED_REQUIRED is within the driver's CODE_FILES, SIDE_REQUIRED within what the wrapper keys."""
-        launch = {p.rsplit("/", 1)[1] for p in rll.code_digests(REPO) if p.startswith(vl.ENSEMBLE_DIR)}
-        self.assertLessEqual(set(vl.SHARED_REQUIRED), launch)
-        self.assertLessEqual(set(vl.SIDE_REQUIRED), set(self.f.side_code))
-        self.assertLessEqual(set(vl.SHARED_REQUIRED), set(vl.SIDE_REQUIRED))
+        """SHARED_REQUIRED is exactly the driver's nd-unfolding/ensemble CODE_FILES, SIDE_REQUIRED exactly the keys the
+        wrapper's code_digests writes, both pinned as literals too (ll5d read 2: a subset test let the lists shrink)."""
+        launch = {p.rsplit("/", 1)[1] for p in rll.CODE_FILES if p.startswith(vl.ENSEMBLE_DIR)}
+        self.assertEqual(launch, set(vl.SHARED_REQUIRED))
+        self.assertEqual(set(self.f.side_code), set(vl.SIDE_REQUIRED))
+        self.assertEqual(("ens_capture.py", "ensemble_common.py", "ensemble_data.py", "evw5d.py", "ess_capture.py",
+                          "ens_ll5d_b.py"), vl.SIDE_REQUIRED)
+        self.assertEqual(("ens_capture.py", "ensemble_common.py", "ensemble_data.py", "ens_ll5d_b.py"),
+                         vl.SHARED_REQUIRED)
 
 
 if __name__ == "__main__":

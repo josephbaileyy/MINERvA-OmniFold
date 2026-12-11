@@ -46,6 +46,7 @@ import hashlib, importlib.util, json, os, sys, time
 from pathlib import Path
 PLAN = json.loads(Path(os.environ["VG_PLAN"]).read_text())
 SCOPE_LIMIT = PLAN.get("scope_attr", "SCOPE: stub scope line")
+WRITTEN = {}                                     # as verify_ll5d_class.run records write_x's digest
 VERIFIER = Path(__file__).resolve().parent.parent / "class-verifier-20261209" / "ensemble_class_verify.py"
 
 def main(argv=None):
@@ -94,8 +95,16 @@ def main(argv=None):
             rec.pop(k, None)
         else:
             rec[k] = v
+    text = PLAN.get("raw_record") or json.dumps(rec, indent=1, sort_keys=True) + "\n"
     with open(out / "ll5d-class.json", "x") as fh:
-        fh.write(json.dumps(rec, indent=1, sort_keys=True) + "\n")
+        fh.write(text)
+    if not PLAN.get("no_written"):
+        WRITTEN.update(path=str(out / "ll5d-class.json"), sha256=hashlib.sha256(text.encode()).hexdigest())
+    if PLAN.get("written_path"):
+        WRITTEN["path"] = PLAN["written_path"]
+    if PLAN.get("substitute"):                   # another writer's well-formed record, same fields, other bytes
+        with open(out / "ll5d-class.json", "w") as fh:
+            fh.write(json.dumps(rec, indent=2, sort_keys=True) + "\n")
     for rel in PLAN.get("rewrite", []):              # a class file changed after its digest was recorded
         with open(out / rel, "a") as fh:
             fh.write("changed\n")
@@ -315,12 +324,24 @@ class StubCallee(Sandbox):
                 self.assertIsNone(self.rec["ll5d_class_sha256"])
                 self.assertIn(needle, self.rec["ll5d_class_json_problem"])
 
+    def test_a_record_other_than_the_callees_written_bytes_is_exit_2(self):
+        """ll5d read 2, finding 3: a well-formed record whose bytes are not the ones the callee wrote in process (a
+        substitution), no WRITTEN record, or a WRITTEN path other than out/ll5d/ll5d-class.json: no certified digest."""
+        for i, plan in enumerate(({"substitute": True}, {"no_written": True}, {"written_path": "/elsewhere/ll5d-class.json"})):
+            with self.subTest(plan=plan):
+                unlock(self.pw)
+                self.make_vdir(f"verify-20261211T1730{i:02d}Z")
+                self.assertEqual(self.go(plan), 2, f"{plan}: {self.se}")
+                self.assertFalse(self.rec["ll5d_class_json"])
+                self.assertIsNone(self.rec["ll5d_class_sha256"])
+                self.assertIn("not the record the callee wrote in this process", self.rec["ll5d_class_json_problem"])
+
     def test_a_non_json_record_is_exit_2(self):
         self.go({"report": {}})                       # baseline passes
         self.assertEqual(self.rc, 0)
         unlock(self.pw)
         self.make_vdir("verify-20261211T173000Z")
-        self.go({"rewrite": ["ll5d-class.json"]})
+        self.go({"raw_record": "not json\n"})          # the callee's own bytes (WRITTEN agrees), not JSON
         self.assertEqual(self.rc, 2)
         self.assertIn("JSONDecodeError", self.rec["ll5d_class_json_problem"])
 
