@@ -734,14 +734,25 @@ def member_checks(g: dict, a, member: dict, out: Path, root: Path) -> dict:
         saved = a.refs / table["ref_dir"]
         o = root / "rerun" / f"{member['name']}.json"
         o.parent.mkdir(exist_ok=True)
-        r = subprocess.run([a.python, "-B", str(wrapper / WRAPPER), "rerun-check", "--remade", str(out),
-                            "--saved", str(saved), "--manifest", str(wrapper / table["rerun_manifest"]),
-                            "--out", str(o), "--pins-old", table["pins_pair"]["old"],
-                            "--pins-new", table["pins_pair"]["new"], "--relocation-verdict", g["relocation_verdict"]],
-                           stdin=subprocess.DEVNULL, capture_output=True, text=True)
-        doc = json.loads(o.read_text()) if o.is_file() else {}
-        res["rerun"] = {"rc": r.returncode, "n_checked": doc.get("n_checked"), "stdout": r.stdout.strip()[-300:],
-                        "pass": r.returncode == 0 and doc.get("pass") is True and doc.get("n_checked") == 1}
+        # rerun-check wants the remade directory to hold exactly its manifest's products (ens_capture.rerun_member_set,
+        # 3305e3b0f), and each member has a directory of its own: it gets the class manifest's row for its product only,
+        # as pilot-readout's pilot_rerun.sh does (LL5D pilot-part smoke 62995317: the whole manifest gave missing=1661)
+        rows = [l for l in (wrapper / table["rerun_manifest"]).read_text().splitlines()
+                if l.split("\t")[0] == member["product"]]
+        if len(rows) != 1:      # a failed member is reported, not raised: the wave's other members go on
+            res["rerun"] = {"rc": None, "n_checked": 0, "pass": False,
+                            "stdout": f"{len(rows)} rerun manifest rows name {member['product']}, not 1"}
+        else:
+            one = o.with_suffix(".manifest.tsv")
+            one.write_text(rows[0] + "\n")
+            r = subprocess.run([a.python, "-B", str(wrapper / WRAPPER), "rerun-check", "--remade", str(out),
+                                "--saved", str(saved), "--manifest", str(one),
+                                "--out", str(o), "--pins-old", table["pins_pair"]["old"],
+                                "--pins-new", table["pins_pair"]["new"], "--relocation-verdict", g["relocation_verdict"]],
+                               stdin=subprocess.DEVNULL, capture_output=True, text=True)
+            doc = json.loads(o.read_text()) if o.is_file() else {}
+            res["rerun"] = {"rc": r.returncode, "n_checked": doc.get("n_checked"), "stdout": r.stdout.strip()[-300:],
+                            "pass": r.returncode == 0 and doc.get("pass") is True and doc.get("n_checked") == 1}
         try:
             with zipfile.ZipFile(out / member["product"]) as z1, zipfile.ZipFile(saved / member["product"]) as z2:
                 res["zip_members"] = sorted(z1.namelist()) == sorted(z2.namelist())
