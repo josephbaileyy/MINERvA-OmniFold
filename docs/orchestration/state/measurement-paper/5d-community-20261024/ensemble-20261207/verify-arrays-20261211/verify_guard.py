@@ -615,7 +615,7 @@ def ll5d_problem(root: Path, pw: Path, a, rc) -> tuple:
         rec = json.loads(raw)
         if not isinstance(rec, dict) or rec.get("schema") != LL5D_SCHEMA or rec.get("set") != "rerun":
             return f"not an {LL5D_SCHEMA} record of set rerun", None
-        if rec.get("verdict") not in ("PASS", "INCOMPLETE", "FAIL") or rc not in (0, 3) or \
+        if rec.get("verdict") not in ("PASS", "INCOMPLETE", "FAIL") or isinstance(rc, bool) or rc not in (0, 3) or \
                 (rec["verdict"] == "PASS") != (rc == 0):
             return f"its verdict {rec.get('verdict')!r} disagrees with the return code {rc!r}", None
         want = {"plan_sha256": a.expect_plan_sha256, "pw": pw.name}

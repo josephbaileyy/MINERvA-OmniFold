@@ -44,8 +44,8 @@ LOADED = True
 STUB_L5 = r'''
 import hashlib, importlib.util, json, os, sys, time
 from pathlib import Path
-SCOPE_LIMIT = "SCOPE: stub scope line"
 PLAN = json.loads(Path(os.environ["VG_PLAN"]).read_text())
+SCOPE_LIMIT = PLAN.get("scope_attr", "SCOPE: stub scope line")
 VERIFIER = Path(__file__).resolve().parent.parent / "class-verifier-20261209" / "ensemble_class_verify.py"
 
 def main(argv=None):
@@ -99,7 +99,7 @@ def main(argv=None):
     for rel in PLAN.get("rewrite", []):              # a class file changed after its digest was recorded
         with open(out / rel, "a") as fh:
             fh.write("changed\n")
-    return True if rc == "bool" else rc
+    return True if rc == "bool" else False if rc == "false" else rc
 '''
 
 
@@ -250,6 +250,39 @@ class StubCallee(Sandbox):
                 self.assertEqual(self.rec["verdict"], "NOT PASS")
                 self.assertFalse(self.rec["ll5d_class_json"])
 
+    def test_a_false_return_is_exit_2_and_flags_the_record(self):
+        """False == 0 in Python: the record check and the exit must both treat a bool as no return code."""
+        self.assertEqual(self.go({"rc": "false"}), 2, self.se)
+        self.assertIs(self.rec["ll5d_rc"], False)
+        self.assertFalse(self.rec["ll5d_class_json"])
+        self.assertIn("disagrees", self.rec["ll5d_class_json_problem"])
+
+    def test_a_verdict_outside_the_three_is_flagged_with_either_return_code(self):
+        for i, rc in enumerate((0, 3)):
+            with self.subTest(rc=rc):
+                unlock(self.pw)
+                self.make_vdir(f"verify-20261211T17400{i}Z")
+                self.go({"rc": rc, "report": {"verdict": "MAYBE"}})
+                self.assertEqual(self.rc, 2 if rc == 0 else 3, self.se)
+                self.assertIn("disagrees", self.rec["ll5d_class_json_problem"])
+
+    def test_a_callee_without_a_scope_line_never_matches(self):
+        """A callee whose SCOPE_LIMIT is absent (None) or empty cannot validate a record that carries the same."""
+        for i, (attr, rec_scope) in enumerate(((None, None), ("", ""))):
+            with self.subTest(attr=attr):
+                unlock(self.pw)
+                self.make_vdir(f"verify-20261211T17500{i}Z")
+                self.go({"scope_attr": attr, "report": {"scope_limit": rec_scope}})
+                self.assertEqual(self.rc, 2, self.se)
+                self.assertIn("scope_limit", self.rec["ll5d_class_json_problem"])
+
+    def test_the_callee_gets_the_resolved_pw(self):
+        alias = self.t / "alias"
+        alias.symlink_to(self.t)
+        self.assertEqual(self.go(argv=self.argv(**{"--pw": str(alias / PWN)})), 0, self.se)
+        self.assertEqual(self.called()[1], str(self.pw))
+        self.assertEqual(self.rec["ll5d_argv"][1], str(self.pw))
+
     def test_the_bool_return_is_recorded_as_given(self):
         self.go({"rc": "bool"})
         self.assertIs(self.rec["ll5d_rc"], True)
@@ -264,7 +297,6 @@ class StubCallee(Sandbox):
                  ({"report": {"scope_limit": None}}, "scope_limit"),
                  ({"report": {"table_sha256": "X" * 64}}, "table_sha256 or code"),
                  ({"report": {"code": {}}}, "table_sha256 or code"),
-                 ({"report": {"verdict": "MAYBE"}}, "disagrees"),
                  ({"report": {"classes": {"toys": {}, "null-roles": {}}}}, "its classes"),
                  ({"rewrite": ["toys/class-verify.json"]}, "toys report_sha256"),
                  ({"rewrite": ["extras/class-manifest.tsv"]}, "extras manifest_sha256"),
@@ -319,6 +351,14 @@ class StubCallee(Sandbox):
 
     def test_ll5d_mode_refuses_an_arrays_a_pw(self):
         other = self.t / "ensemble-arraysa-universes-20261211T033148Z"
+        other.mkdir()
+        self.pw = other
+        self.make_vdir()
+        self.go()
+        self.assertRefusedBeforeCallee("only that mode does")
+
+    def test_ll5d_mode_refuses_a_new_set_pw(self):
+        other = self.t / "ensemble-ll5d-new-20261211T150000Z"
         other.mkdir()
         self.pw = other
         self.make_vdir()
@@ -400,8 +440,9 @@ class Units(unittest.TestCase):
         e = self.vg.exit_code_l5
         self.assertEqual([e(0, True, True, True), e(3, True, True, True), e(1, True, True, True),
                           e(True, True, True, True), e("exception x", True, True, True), e(0, False, True, True),
-                          e(3, False, True, True), e(0, True, True, False), e(0, True, False, True)],
-                         [0, 3, 2, 2, 2, 2, 3, 2, 5])
+                          e(3, False, True, True), e(0, True, True, False), e(0, True, False, True),
+                          e(False, True, True, True)],
+                         [0, 3, 2, 2, 2, 2, 3, 2, 5, 2])
         self.vg.BLOCKED.append("x")
         try:
             self.assertEqual(e(0, True, True, True), 4)
