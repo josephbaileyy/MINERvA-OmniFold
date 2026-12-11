@@ -616,6 +616,183 @@ dir stays untouched as its evidence. Test `UsedWorkDirs`. A constant rename gets
 `usedpw` restores the old name and is refused by `build()` itself (INVALID: the generator's guard catches it
 before any test); `usedpwbypass` restores it AND drops it from `USED_PW`, and both `UsedWorkDirs` tests KILL it.
 
+## The re-smoke's login refusal and the ruled fix (the director, 2026-12-11)
+
+**What happened.** The re-smoke at M `077bb060` ran under GO DIR-GO-LL5DPART-RESMOKE-20261211. Its login refused
+before any sbatch, and no jobs ran. The OUT is `ll5d-pilot-part-run-20261211/smoke-20261211T111700Z/`, committed
+unread, and its s.out:90 reads:
+`REFUSED: input roots: pilot-part-members.json: data-central: --input-root is [... the 4 stage roots ..., '{REF}'],
+not the stage roots [...]`. Fix (a) had given the data central a fifth root, `{REF}`, and the login's own gate,
+pilot-c's `check_input_roots.py`, still demanded exactly four. The package contradicted itself at M.
+`RealDataRoots` tested ensemble_data's roots on the node, not the LOGIN gate. The login had already created
+`ensemble-ll5d-pilot-part-resmoke-20261211` (s.out:87), so that dir is now in `USED_PW`.
+
+**The fix, one change class.**
+1. `check_input_roots_p.py`, generated from pilot-c's checker by `roots_src()`, with each substitution asserted.
+   Only the data central's entry (`REF_ATTEMPT`) carries `{REF}`, as the last root. `{REF}` is compared on its
+   EXPANDED path: `--ref-root`, which the login passes as `$PW/refs` (`REF_ROOT`). That is the same directory as
+   the preflight's `--refs` and pilot_refs.py's `--dest`. Every other entry still needs exactly the four stage
+   roots. The `--ref-root` must be absolute and normal, and must lie apart from the stage roots. The login runs
+   this checker, and it is bound. Pilot-c's checker is no longer bound.
+2. Register L06: `login_gates()` runs, from this checkout and on every `--check`, each login gate that depends
+   only on committed files. `connect_part.sh` runs `make_pilot_part.py --check` before every submit or smoke
+   connect, and exits 9 unless the check passes; a fetch skips it. The gates moved local:
+   - L1: the filled constants (COMMIT, PRODUCER, FLUX_SCHEDULED, P);
+   - L2: the class table regenerated with the login's own arguments, checked against the launch SHA256SUMS;
+   - L3: the pilot-part tables against this package's SHA256SUMS;
+   - L4: each SHA256SUMS names each of the four tables once;
+   - L5: the tables' --input-root pairs, by the login's OWN line run in bash for both modes' PW. `--ref-root`,
+     `--refs` and `--dest` must also be one directory;
+   - L6: the producer commits, listed by the login's OWN snippet, are commits here.
+
+   Not moved, because they need NERSC state: squeue, sacct, iris, quota, the PW and sealed reservation, the clone
+   and its cleanliness, the producer worktrees, S7's tape input, the preflight's staged reads, the flux file and
+   the tape references. The bound-blob gate (`sha256sum -c`) was already local, as the connect's pins (exit 7) and
+   the drift check.
+3. `PW_SMOKE` is now `ensemble-ll5d-pilot-part-resmoke2-20261211`.
+
+**Tests:**
+- `LoginRootsGate`: the login's own line on the generated tables, in both modes; pilot-c's checker refusing those
+  tables (the incident); the checker's admissions and refusals.
+- `CheckRunsTheLoginGates`.
+- `ConnectRunsTheCheck`: a fake interpreter. A failing or unfinished check gives exit 9 with no ssh; a fetch skips
+  the check.
+- `UsedWorkDirs`.
+
+**Mutants:** refallow, refexpand, refanyrow, loginchecker, refsame, checkgates, connectcheck, usedpw and
+usedpwbypass.
+
+## Read 8 (codex-school2 gpt-6.2-sol HIGH, the first read of the new gate): REVISE, and the fixes
+
+The report is `read-codex-school2-8-roots/report.txt`, at `3ea9b4a9`; codex-school was out of credits. The director
+accepted the fixes as scoped and set the closure read at HIGH.
+
+1. **BLOCKER B1: exit 9 certified the working tree, not M. FIXED.** Before `--check`, the connect's gate now
+   requires two things. First, the checkout is clean, untracked files included. Second, the login, the fetch and
+   this launcher hash to `SL_SHA`, `SF_SHA` and the launcher's own hash (the GO quotes the same sha), both here and
+   at M. Every bound row of the login snapshot must also hash to its pin here. Only then does it run `--check`. The
+   bash 3.2 diagnostic is fixed: short output is kept whole and only the last 600 characters of long output.
+2. **BLOCKER B2: `--ref-root //` passed. FIXED.** A leading `//` is refused.
+3. **MAJOR M3: L1, L2/L4 and L5 rebuilt the login's inputs in Python. FIXED.** `login_gates()` now replays the
+   RENDERED login in bash:
+   - L1: the constants block, for each mode;
+   - L2: the table stanza after "bound blobs differ", through the PRODUCERS listing. It runs with the deploy
+     pointed at this checkout and PW at a scratch dir, using the login's own sha256sum (shimmed to
+     `shasum -a 256` where macOS has none), pick, TF/RT and roots lines;
+   - L3: the roots line with each mode's real PW, from L1, and L2's TF.
+4. **MAJOR M4: coverage. FIXED, with one exception KEPT.** Added:
+   - L5: the job script's lines, replayed against the login's bound.sha256 heredoc;
+   - L6: ROSTER is the tables' attempts;
+   - L4: a producer commit must be on a remote-tracking ref (`producer_published`), so a fresh clone has it.
+
+   KEPT: the preflight's other static predicates (class-table producer and command/repeat agreement, the `..`
+   check on S1's path) run inside run_pilot_part.py on staged files. Smoke 1's preflight passed them with these
+   tables, which differ only in the data central's roots.
+5. **MAJOR M5: tests. FIXED.**
+   - A second data-central entry is refused, and tested.
+   - `refanyrow` now models an optional `{REF}` on any row.
+   - A gate refusal is tested through `main --check` (CHECK FAIL, rc 1).
+   - `ConnectRunsTheCheck` drives a fake repo of symlinks to "check-only: no connect made". It covers a slow child,
+     dirty and not-M checkouts, and a fetch that skips the check. It needs macOS (BSD stat) and a private TMPDIR.
+     Hosted CI does not run this file.
+6. **MINOR: `${gc: -600}` was empty under bash 3.2. FIXED.**
+
+Mutants: refallow, refexpand, refanyrow, refslash, refdup, loginchecker, refsame, gaterc, gatepublished, gatejob,
+gateroster, checkgates, connectcheck, connectclean, connectatm, connectbound, usedpw and usedpwbypass.
+
+## Read 9 (codex-school2 gpt-6.2-sol HIGH, the closure of read 8): REVISE; the director's scope, and the fixes
+
+The report is `read-codex-school2-9-roots-closure/report.txt`, at `e34c53b1`. An earlier attempt failed at the reader's
+usage limit with an empty report (`…-attempt1-FAILED/`). Read 9 closed read 8's #2 (the `//` root) and #6 (bash 3.2),
+and judged the KEPT preflight predicates reasonable.
+
+**The director's reclassification (2026-12-11).** There are two classes of finding.
+- (a) The NERSC-side change: `check_input_roots_p.py`, its bound login wiring, and its tests and mutants. These keep
+  full BLOCKER weight.
+- (b) The LOCAL `--check` and its replay. These are ADVISORY. They run on the laptop over our own committed code,
+  authorize nothing, and are never cited as evidence in a GO. A fail-open costs at most one window, because the NERSC
+  login's own gates still fail closed. Read 9's B1, B3, M4 and M5 fall in (b), so they are MAJOR, not BLOCKER.
+
+Each finding and its disposition:
+1. **B1 (exit 9 ran Python before the tree was M's): FIXED as ruled.** A smoke requires `HEAD == M` and a clean
+   checkout, so every input of `--check`, including generation inputs outside the bound rows, is M's. A submit skips
+   exit 9, because exit 8 binds it to the smoke's M, where exit 9 ran. The three pins and the bound rows are still
+   checked.
+2. **B2 (L4 trusted remote-tracking refs): FIXED.** A producer must be an ancestor of HEAD (`producer_ancestor`). At
+   the smoke's connect HEAD is M, and the login clones `$URL` whole at M (login: `git clone` and then
+   `checkout --detach "$M"`), so M's ancestors are all in that clone.
+3. **B3 (an argument-level check of the preflight for each mode): DEFERRED** to the follow-up "tier3 L06 kit" (the
+   director's ruling). The login's own preflight still refuses a bad argument at NERSC.
+4. **M4 (replay hardening): minimal fix, and the rest DEFERRED to the "tier3 L06 kit".**
+   - FIXED: every replay runs under `env -i` with a fixed PATH (git's dir, `/usr/bin`, `/bin`, and a sha256sum shim),
+     `LC_ALL=C` and no BASH_ENV or ENV, via `/bin/bash --norc --noprofile`.
+   - FIXED: a replay must end on a random sentinel and print no `STOP` line, including one from a subshell.
+   - FIXED: TF is counted, so an empty TF is not read as one entry, and duplicates are refused.
+   - FIXED: the roots line must start with the `"$PYL"` command, so a commented-out line is no roots line.
+   - DEFERRED: the lexical deny-list and the per-command write constraints.
+5. **M5 (L5 region bounds): FIXED.** The job block runs between two unique full lines, which must be exactly four
+   lines apart. The heredoc is the body after the one `cat > "$PW/bound.sha256" <<'SUMS'` line, up to its `SUMS`.
+   L2's stanza bounds are also unique, ordered and non-empty (`region`).
+6. **M6 (duplicate mutant rows): FIXED.** Nine IDs ran twice, because my rewrite left the old rows in place. The
+   module now asserts that IDs are unique. `refanyrow` now keeps both accepted forms of the central and admits an
+   optional `{REF}` on any other row.
+7. **M7 (the launcher test inferred waiting from a finished child): FIXED.**
+   - A fake interpreter blocks until released. While it runs the launcher has neither exited nor reached ssh; once
+     released with `CHECK PASS`, it proceeds to the end of `--check-only`.
+   - M's three scripts are separate copies served by a fake git.
+   - A submit with a committed `smoke-pass.txt` reaches the end of check-only without the check; without one it
+     refuses with exit 8.
+   - Everything runs under `/bin/bash`.
+
+New mutants: gateancestor, gatesentinel, gateenv, gaterootsline, gatejobbounds, connecthead and connectsubmit.
+gatepublished is retired with `producer_published`.
+
+## Read 10 (codex-school2 gpt-6.2-sol HIGH, the closure of read 9): REVISE, all in class (b); the fixes
+
+The report is `read-codex-school2-10-roots-closure/report.txt`, at `c36be49a`. Class (a), the NERSC-side checker and
+its wiring, was found sound. In memory the reader regenerated the checker byte for byte, and probed both forms of the
+central and the refusals. Read 9's M5 and M6 are closed.
+
+1. **BLOCKER (b): the ancestry-only L4 could refuse a legitimate smoke. FIXED.** A producer on a published branch
+   outside M's history is in the login's whole clone. L4 now passes an ancestor of HEAD. Otherwise it passes, with a
+   note, a commit on a remote-tracking ref. Anything else is refused. The two current producers are both ancestors of
+   HEAD (`--check`: "all ancestors of HEAD"), so the next smoke was not at risk. The fallback re-admits read 9's
+   stale-ref fail-open, but only for commits outside M's history. The trade-off is the director's ruling: (b) is
+   advisory, and a false refusal blocks the launch while a fail-open costs at most one window.
+2. **MAJOR (b): ignored files escape `git status`. FIXED.** A smoke's exit 9 also refuses any ignored or untracked
+   file under the 5d-community tree, the root of the generator's unbound inputs. Bound rows elsewhere are hashed. A
+   fresh `new_wt.sh` worktree has none, and this one has none (measured).
+3. **MAJOR (b): a STOP on stderr was missed. FIXED.** `replay` now scans stdout AND stderr for STOP, and a test
+   plants one on stderr.
+4. **NIT (b): M7 could not see an early ssh. FIXED.** The blocking case now runs without `--check-only`. The fake ssh
+   marker must be absent while the check is blocked and present after release.
+
+Mutants: gatefallback, gatestderr and connectignored are added. gaterc is RETIRED as an equivalent mutant. Inside
+`replay` the rc check is implied by the end sentinel: a script that reaches the final `echo` exits 0, and one that
+exits earlier prints no sentinel.
+
+## Read 11 (codex-school2 gpt-6.2-sol HIGH, the LAST read for this PR): REVISE, all class (b); dispositions
+
+The report is `read-codex-school2-11-roots-last/report.txt`, at `2518c3b0`. This is the last read, under the
+director's cap and register E06. A class-(b) finding blocks only if it makes the NERSC run itself unsafe, and none of
+these does. The reader closed read 10 #3 (STOP on stderr) and read 10 #4's visibility.
+
+1. **"BLOCKER (b)": L4's fallback searches only `refs/remotes/origin`. OPEN, KNOWN_ISSUES 109 (tier3 L06 kit).**
+   The risk is a false refusal: a producer outside M's history on a branch tracked under another remote name. The
+   failure scenario is hypothetical here: `origin` is the only remote for `$URL` (measured: `git remote -v`), and
+   both current producers are ancestors of HEAD. A false exit 9 also shows in the launch's `--check-only` step,
+   before any connect, so it spends no window.
+2. **"BLOCKER (b)": the ignored-file census could refuse a smoke after a hook writes an irrelevant ignored file. OPEN,
+   KNOWN_ISSUES 109.** This is also a false refusal and also hypothetical: `core.hooksPath` is `.githooks`, which
+   holds only commit-msg and pre-commit, with no post-checkout (measured). The `--check-only` argument above applies
+   too. The fixture weakness is FIXED: the fake git now answers `--ignored` only for the 5d-community pathspec, so a
+   wrong pathspec fails the test.
+3. **NIT: `gaterc` is not equivalent. FIXED: my claim at read 10 was wrong.** A slice with `trap 'exit 7' EXIT`
+   prints the sentinel and exits 7. The production rc check refuses it, and the check is kept. The mutant is
+   restored with an anchor unique to `replay`, and the EXIT-trap case is a test.
+4. **NIT: M7 dropped the launcher's final status. FIXED.** The test asserts rc 0 and the last line
+   `step s ssh_rc=0 …` after the fake ssh.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made
