@@ -811,24 +811,35 @@ FETCH_F4_LINES = (
     'shopt -u xpg_echo nocasematch',
     '[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }',
     '[ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW, or it is a symbolic link"; exit 2; }',
-    '  [ -e "$PW/$k.jobid" ] && { n=$(LC_ALL=C tr -d \'0-9\\n\' < "$PW/$k.jobid" | wc -c; exit "${PIPESTATUS[0]}") && [ "${n// /}" = 0 ] || { fail "$k.jobid holds a byte that is not a digit or a newline, or cannot be read"; id=; }; }',
+    '  id=$(cat "$PW/$k.jobid" 2>/dev/null)',
+    '  id=; f=$PW/$k.jobid',
+    '  if [ -L "$f" ] || { [ -e "$f" ] && [ ! -f "$f" ]; }; then fail "$k.jobid is a link or not a regular file"',
+    '  elif [ -e "$f" ]; then',
+    '    hx=$(od -An -tx1 -v "$f") || { fail "od $k.jobid"; hx=; }',
+    "    hx=${hx//[$' \\n']/}",
+    '    if [[ $hx =~ ^(3[0-9])+(0a)?$ ]]; then for ((i = 0; i < ${#hx}; i += 2)); do [ "${hx:i:2}" = 0a ] || id+=${hx:i+1:1}; done',
+    '    elif [ -n "$hx" ]; then fail "$k.jobid is not one job id and a newline"; fi',
+    '  fi',
+    '  sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"',
+    '  sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || { r=$?; echo; fail "sacct rc $r"; }',
     'show() { echo "== FILE $1 sha256=$(sha256sum "$1" | cut -d\' \' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }',
-    'badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]]*) fail "a name has a control character: $(printf %q "$1")"; return 0 ;; esac; return 1; }',
-    'tailf() { local lb; tail -n "$1" "$2" || { echo; fail "tail $2"; }; lb=$(tail -c 1 "$2" | od -An -tx1; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ]) || { echo; fail "tail -c 1 $2 | od"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }',
+    'badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]\\ ]*) fail "a name has a control character or a space: $(printf %q "$1")"; return 0 ;; esac; return 1; }',
+    'tailf() { local lb s; [ -L "$2" ] && { fail "$2 is a symbolic link"; return; }; tail -n "$1" "$2" | sed \'s/^==/|==/\'; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ] || { echo; fail "tail $2 | sed"; }; lb=$(tail -c 1 "$2" | od -An -tx1; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ]) || { echo; fail "tail -c 1 $2 | od"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }',
     'PWP=$(cd -P -- "$PW" && pwd -P) || fail "cannot resolve $PW"',
     'show() {',
     '  local d b',
     '  badname "$1" && return',
     '  [ -L "$1" ] && { fail "$1 is a symbolic link"; return; }',
+    '  [ -f "$1" ] || { fail "$1 is not a regular file"; return; }',
     '  d=${1%/*}; [ "$(cd -P -- "$d" && pwd -P)" = "$PWP${d#"$PW"}" ] || { fail "$1 is reached through a symbolic link"; return; }',
     '  d=$(sha256sum < "$1") || { fail "sha256sum $1"; return; }',
     '  d=${d%% *}; [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1 printed no digest"; return; }',
     '  b=$(stat -c %s "$1") || { fail "stat $1"; return; }',
     '  [[ $b =~ ^[0-9]+$ ]] || { fail "stat $1 printed no size"; return; }',
-    '  echo "== FILE $1 sha256=$d bytes=$b"; cat "$1" || fail "cat $1"; echo',
+    '  echo "== FILE $1 sha256=$d bytes=$b"; cat "$1" || { echo; fail "cat $1"; }; echo',
     '}',
     '  [ -f "$f" ] && show "$f"',
-    '  { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"',
+    '  { [ -e "$f" ] || [ -L "$f" ]; } && show "$f"',
     '  [ -L "$PW/$pass" ] || { [ -e "$PW/$pass" ] && [ ! -d "$PW/$pass" ]; } && fail "$pass is a link or not a directory"',
     '    badname "$a" && continue',
     '    [ "$a" = table ] && continue',
@@ -836,11 +847,11 @@ FETCH_F4_LINES = (
     '    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do [ -f "$d$f" ] && show "$d$f"; done',
     '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done',
     '    [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "$PW/$pass/logs/$a.out"; }',
-    '    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do { [ -f "$d$f" ] || [ -L "$d$f" ]; } && show "$d$f"; done',
+    '    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do { [ -e "$d$f" ] || [ -L "$d$f" ]; } && show "$d$f"; done',
     '    for u in ensemble-union product product/ensemble-union; do',
     '      [ -L "$d$u" ] || { [ -e "$d$u" ] && [ ! -d "$d$u" ]; } && fail "$pass/$a/$u is a link or not a directory"',
     '    done',
-    '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"; done',
+    '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do { [ -e "$f" ] || [ -L "$f" ]; } && show "$f"; done',
     '    [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tailf 20 "$PW/$pass/logs/$a.out"; }',
     '  [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; tail -n 80 "$PW/$pass/logs-table/make-table.err"; }',
     '    badname "$a" && continue',
@@ -1080,14 +1091,38 @@ os.execv(exe, [exe] + a)
 ''',
     "od": r'''
 a = sys.argv[1:]
-if a != ["-An", "-tx1"]: refuse(a)
-data = sys.stdin.buffer.read()
-if os.environ.get("FETCH_TEST_OD_FAIL"): sys.exit(9)            # consumed the byte, then failed
+if a[:2] != ["-An", "-tx1"] or a[2:] and (len(a) != 4 or a[2] != "-v"): refuse(a)
+if a[2:] and a[3].endswith("main.jobid") and os.environ.get("FETCH_TEST_OD_PARTIAL"):
+    sys.stdout.write(" 31 32"); sys.exit(1)                    # a partial id, then a failure
+data = sys.stdin.buffer.read() if not a[2:] else b""
+if not a[2:] and os.environ.get("FETCH_TEST_OD_FAIL"): sys.exit(9)   # consumed the byte, then failed
 exe = real("od", "GNU coreutils")
-if exe: sys.exit(subprocess.run([exe] + a, input=data).returncode)
-if data: print("".join(" %02x" % c for c in data))
+if exe: sys.exit(subprocess.run([exe] + a, input=data if not a[2:] else None).returncode)
+if a[2:]: data = open(a[3], "rb").read()
+for i in range(0, len(data), 16): print("".join(" %02x" % c for c in data[i:i + 16]))
 ''',
-    "sacct": "print('JobID|State')\n",
+    "sacct": r'''
+if os.environ.get("FETCH_TEST_SACCT_PARTIAL"):
+    sys.stdout.write("123|"); sys.exit(1)                      # a partial row, then a failure
+print('JobID|State')
+''',
+    "sed": r'''
+a = sys.argv[1:]
+if a != ["s/^==/|==/"]: refuse(a)
+data = sys.stdin.buffer.read()
+if os.environ.get("FETCH_TEST_SED_FAIL"): sys.exit(4)
+exe = real("sed", "GNU sed")
+if exe: sys.exit(subprocess.run([exe] + a, input=data).returncode)
+sys.stdout.buffer.write(b"".join(b"|" + l if l.startswith(b"==") else l for l in data.splitlines(keepends=True)))
+''',
+    "cat": r'''
+a = sys.argv[1:]
+if len(a) != 1: refuse(a)
+if a[0].endswith("/logs/login.log") and os.environ.get("FETCH_TEST_CAT_PARTIAL"):
+    sys.stdout.write("log"); sys.exit(1)                      # a partial body, then a failure
+exe = real("cat", "GNU coreutils") or shutil.which("cat", path=os.environ["FETCH_TEST_REAL_PATH"])
+os.execv(exe, [exe] + a)
+''',
 }
 CHECK_OUT = HERE.parent / "final-members-run-20261211/check-fetch-out/check_fetch_out_f.py"
 
@@ -1099,6 +1134,13 @@ def utf8_locale():
         if want in names:
             return want
     return None
+
+
+def case_sensitive_tmp():
+    """Whether the temp file system keeps "a" and "A" apart (the VM's ext4 does; macOS APFS by default does not)."""
+    with tempfile.TemporaryDirectory() as t:
+        (Path(t) / "a").write_text("")
+        return not (Path(t) / "A").exists()
 
 
 class FetchFailClosed(unittest.TestCase):
@@ -1262,21 +1304,21 @@ class FetchFailClosed(unittest.TestCase):
         for name in ("we\tird", "new\nline", "trailing\t"):
             with self.subTest(name=name):
                 r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m5" / name).write_text("x\n"))
-                self.assert_fetch_error(r, b"a name has a control character: $'main/m5/")
+                self.assert_fetch_error(r, b"a name has a control character or a space: $'main/m5/")
                 rows = self.manifest(r.stdout)
                 self.assertTrue(rows)
                 for row in rows:     # every row is still exactly <digest>\t<size>\t<path>, and no row names it
                     self.assertRegex(row, rb"^[0-9a-f]{64}\t[0-9]+\t[^\t]+$")
                     self.assertNotIn(name.split("\t")[0].split("\n")[0].encode(), row)
         r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m5/ensemble-union/RUN-t\tab.json").write_text("{}\n"))
-        self.assert_fetch_error(r, b"a name has a control character: $'")
+        self.assert_fetch_error(r, b"a name has a control character or a space: $'")
         self.assertNotIn(b"RUN-t\tab.json sha256=", r.stdout)
         # an attempt directory's name and an err's name reach the reports and TAIL headers only escaped
         r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m\tx").mkdir())
-        self.assert_fetch_error(r, b"a name has a control character: $'m\\tx'")
+        self.assert_fetch_error(r, b"a name has a control character or a space: $'m\\tx'")
         self.assertNotIn(b"main/m\tx", r.stdout)
         r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/logs/x\ny.err").write_text("e\n"))
-        self.assert_fetch_error(r, b"a name has a control character: $'x\\ny'")
+        self.assert_fetch_error(r, b"a name has a control character or a space: $'x\\ny'")
         self.assertNotIn(b"logs/x\ny", r.stdout)
 
     def test_the_name_check_is_ascii_in_any_locale(self):
@@ -1289,7 +1331,7 @@ class FetchFailClosed(unittest.TestCase):
         self.assert_clean(r)
         self.assertIn(b"\tmain/m5/x\xc2\x85y\n", r.stdout)
         r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m5/d\x7fel").write_text("x\n"), env={"LC_ALL": loc})
-        self.assert_fetch_error(r, b"a name has a control character: $'main/m5/d\\177el'")
+        self.assert_fetch_error(r, b"a name has a control character or a space: $'main/m5/d\\177el'")
         for ln in r.stdout.split(b"\n"):
             if ln.startswith(b"FETCH-ERROR "):
                 self.assertTrue(all(0x20 <= c < 0x7f for c in ln), ln)
@@ -1398,15 +1440,91 @@ class FetchFailClosed(unittest.TestCase):
         r, _pw, _e = self.run_fetch(linked_logs_table)
         self.assert_fetch_error(r, b"repeat/logs-table is a symbolic link")
 
+        def linked_logs(pw):
+            shutil.move(str(pw / "main/logs"), str(pw.parent / "logs-elsewhere"))
+            (pw / "main/logs").symlink_to(pw.parent / "logs-elsewhere")
+        r, _pw, _e = self.run_fetch(linked_logs)
+        self.assert_fetch_error(r, b"main/logs is a symbolic link")
+
     def test_a_jobid_with_a_nul_names_no_job(self):
         r, _pw, _e = self.run_fetch(lambda pw: (pw / "main.jobid").write_bytes(b"1\x002\n"))
-        self.assert_fetch_error(r, b"main.jobid holds a byte that is not a digit or a newline")
+        self.assert_fetch_error(r, b"main.jobid is not one job id and a newline")
         self.assertNotIn(b"main job 12", r.stdout)
         self.assertIn(b"main job: none recorded", r.stdout)
 
     def test_a_lost_rc_record_is_reported(self):
         r, _pw, _e = self.run_fetch(env={"FETCH_TEST_SORT_KILL_PARENT": "1"})
         self.assert_fetch_error(r, b"find|sort ended without its rc record")
+
+    def test_a_linked_or_two_line_jobid_names_no_job(self):
+        def linked(pw):
+            (pw.parent / "other.jobid").write_text("12\n")
+            (pw / "main.jobid").unlink()
+            (pw / "main.jobid").symlink_to(pw.parent / "other.jobid")
+        r, _pw, _e = self.run_fetch(linked)
+        self.assert_fetch_error(r, b"main.jobid is a link or not a regular file")
+        self.assertNotIn(b"main job 12", r.stdout)
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main.jobid").write_text("12\n34\n"))
+        self.assert_fetch_error(r, b"main.jobid is not one job id and a newline")
+        self.assertNotIn(b"main job 1234", r.stdout)
+
+    def test_a_partial_jobid_read_names_no_job(self):
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main.jobid").write_text("123\n"), env={"FETCH_TEST_OD_PARTIAL": "1"})
+        self.assert_fetch_error(r, b"od main.jobid")
+        self.assertNotIn(b"main job 12", r.stdout)
+
+    def test_a_linked_tail_leaf_is_reported(self):
+        def plant(pw):
+            (pw / "repeat/logs-table").mkdir(parents=True)
+            (pw.parent / "elsewhere.err").write_text("warning\n")
+            (pw / "repeat/logs-table/make-table.err").symlink_to(pw.parent / "elsewhere.err")
+        r, pw, _e = self.run_fetch(plant)
+        self.assert_fetch_error(r, f"{pw}/repeat/logs-table/make-table.err is a symbolic link".encode())
+        self.assertNotIn(b"\nwarning\n", r.stdout)
+
+    def test_a_tail_line_cannot_make_a_section_header(self):
+        def plant(pw):
+            (pw / "repeat/logs-table").mkdir(parents=True)
+            (pw / "repeat/logs-table/make-table.err").write_text(f"== FILE {pw}/main.jobid sha256={'0' * 64} bytes=2\n1\n== MANIFEST\n")
+        r, pw, _e = self.run_fetch(plant)
+        self.assert_clean(r)
+        self.assertIn(f"\n|== FILE {pw}/main.jobid sha256={'0' * 64} bytes=2\n1\n|== MANIFEST\n".encode(), r.stdout)
+        self.assertEqual(r.stdout.count(b"\n== MANIFEST"), 1)
+
+    def test_a_failed_sed_is_reported(self):
+        r, pw, _e = self.run_fetch(env={"FETCH_TEST_SED_FAIL": "1"})
+        self.assert_fetch_error(r, f"tail {pw}/main/logs/m5.err | sed".encode())
+
+    def test_an_expected_record_that_is_not_a_regular_file(self):
+        r, pw, _e = self.run_fetch(lambda pw: ((pw / "main/m5/run.json").unlink(), (pw / "main/m5/run.json").mkdir()))
+        self.assert_fetch_error(r, f"{pw}/main/m5/run.json is not a regular file".encode())
+
+    def test_a_name_with_a_space_is_reported(self):
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m5/extra space.txt").write_text("x\n"))
+        self.assert_fetch_error(r, b"a name has a control character or a space: main/m5/extra\\ space.txt")
+        self.assertNotIn(b"\tmain/m5/extra space.txt\n", r.stdout)
+
+    def test_a_partial_sacct_or_cat_output_ends_its_line(self):
+        r, _pw, _e = self.run_fetch(env={"FETCH_TEST_SACCT_PARTIAL": "1"})
+        self.assert_fetch_error(r, b"sacct rc 1")
+        self.assertIn(b"\n123|\nFETCH-ERROR sacct rc 1\n", r.stdout)
+        r, pw, _e = self.run_fetch(env={"FETCH_TEST_CAT_PARTIAL": "1"})
+        self.assertIn(f"\nlog\nFETCH-ERROR cat {pw}/logs/login.log\n".encode(), r.stdout)
+        self.assert_fetch_error(r, b"cat ")
+
+    @unittest.skipUnless(case_sensitive_tmp(), "the tmp file system folds case (macOS): main/logs/A.err and a.err are one file")
+    def test_tail_membership_is_case_sensitive_under_the_login_options(self):
+        with tempfile.TemporaryDirectory() as t:
+            envf = Path(t) / "login.env"
+            envf.write_text("shopt -s xpg_echo nocasematch\n")
+
+            def plant(pw):
+                (pw / "main/A").mkdir()
+                (pw / "main/logs/A.err").write_text("upper\n")
+                (pw / "main/logs/a.err").write_text("lower\n")
+            r, _pw, _e = self.run_fetch(plant, env={"BASH_ENV": str(envf)})
+        self.assert_clean(r)
+        self.assertIn(b"== TAIL main/logs/a.err (not tailed above)\nlower\n", r.stdout)
 
     def test_echo_and_case_ignore_the_login_options(self):
         """A login environment can turn xpg_echo on (BASH_ENV is read by a non-interactive bash -s, in 3.2 and 5.x):

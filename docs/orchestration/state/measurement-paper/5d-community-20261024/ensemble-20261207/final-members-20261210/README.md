@@ -391,8 +391,17 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
   - A FILE section's path holds a symbolic link below PW. Its header, body and MANIFEST row must name one regular
     file. An attempt directory that is a link is reported, not walked.
   - A `tail` fails, or the last-byte probe (`tail -c 1 | od`) fails; its error starts a line.
-  - A `.jobid` file holds a byte other than a digit or a newline (`$( )` drops a NUL, so `1<NUL>2` read as job 12).
-  - `logs/` or `logs-table/` is a symbolic link (its TAILs would come from outside PW). Only `table/` may be one.
+  - A `.jobid` file is a link, not a regular file, or not one job id and an optional newline. It is read once,
+    through `od` (`$( )` drops a NUL, so `1<NUL>2` read as job 12), and `od`'s status is checked.
+  - `logs/` or `logs-table/` is a symbolic link, or a TAIL's own file is one (its text would come from outside PW).
+    Only `table/` may be a link.
+  - An expected FILE (a `run.json`, `STOP.json`, ...) exists but is not a regular file.
+  - A name holds a space: the smoke parser reads paths as `\S+`.
+  - A partial `sacct` or `cat` output before a failure: the FETCH-ERROR starts its own line.
+- **No section header from log text.** A TAIL line that starts with `==` is printed with a `|` in front, so a
+  log line never reads as a FILE, TAIL or MANIFEST header. TAIL bodies are never decoded, so no parser changes.
+  The three committed fetch receipts (pilot-c's submit fetch, final-members' `fetch-20261211T073740Z` and
+  `fetch-20261211T094714Z`) have no such line, and no name with a space.
 - **A TAIL ends on a newline.** A log whose last line has no newline no longer runs into the next header. A log
   that ends on one gets nothing added.
 - **TAILED matches whole names.** Entries are newline-delimited, and no name reaching TAILED holds a control
@@ -407,7 +416,7 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
   roster-aware laptop gates judge verdicts.
 - **Regenerated.** `fetch_f.sh` and `connect_f.sh` (its `SF_SHA`). `login_f.sh` is unchanged: it binds no fetch
   file. No bound blob moved.
-- **Tests (`FetchFailClosed`, 25).**
+- **Tests (`FetchFailClosed`, 34; one runs only on a case-sensitive file system, the VM's).**
   - The real bash runs the generated fetch on a local PW, behind wrappers for `sha256sum`, `stat`, `find`, `sort`
     and `sacct`. Each wrapper takes only the argv form the fetch uses (anything else exits 99). It fails on demand,
     including a tool that prints a valid-looking value and then exits non-zero. Otherwise it runs the real GNU tool
@@ -428,7 +437,7 @@ ruled that the port lands before the fetch's next use. The P member's fetches (s
   - The new fetch prints no FETCH-ERROR. It prints the same FILE sections with the same digests, and the same
     MANIFEST paths.
   - A mutant that restores the first build's nested-RUN/STOP rule is killed by this test.
-- **Mutants (38 new, 123 in all).** Each reverts one fail-closed line, and its named test kills it. The
+- **Mutants (49 new, 134 in all).** Each reverts one fail-closed line, and its named test kills it. The
   missing-rc-record check has one too: the `sort` wrapper can kill its parent shell, the process substitution, before
   the rc record is written.
 
@@ -456,7 +465,7 @@ The report is in `read-f4-delta2/`. Dispositions:
 | 3 | a dangling link (or a link to a directory) at a FILE candidate is skipped by `-f` | **fixed**: each FILE candidate is shown when it is a regular file or a link, and `show` reports the link |
 | 4 | a linked reserved directory (`table/`) is a false FETCH-ERROR; dot-names; auxiliary paths with a `product` file | **fixed** for the order: the reserved-name skip comes before the link check. **Not changed** for the rest: no roster name starts with `.`, and the fetch does not know the roster; a hidden or auxiliary path stays a MANIFEST row, and the roster-aware laptop gates judge the attempts. |
 | 5 | `product/ensemble-union/RUN-*.json` is not a FILE section | **not changed**: no table the launcher passes uses it. Their `record` fields: `ensemble-union/RUN-*` (8 rows, in `repilot-lr-20261209/tables/final-members.json` and `tables/smoke-final.json`), `run.json` (1, `tables/period-members.json`); `tables/carrier-members.json` has no attempts. Such a file is a MANIFEST row either way. |
-| 6 | TAIL text can forge a `== FILE` header that a receipt reader trusts | **known limitation, reported to the director**: closing it frames or escapes TAIL bodies, which changes the receipt format and the pinned parsers (`check_smoke_receipt_f.py`, the compensating check). A forged header needs a log line written by the job itself, and the smoke gate still requires each FILE section to re-hash to its header's digest and to match a MANIFEST row (Gates). |
+| 6 | TAIL text can forge a `== FILE` header that a receipt reader trusts | **fixed in rev 5** (read 4 showed the containment argument below was wrong: the smoke checker accepts a forged section). Rev 3's text, kept for the record: **known limitation, reported to the director**: closing it frames or escapes TAIL bodies, which changes the receipt format and the pinned parsers (`check_smoke_receipt_f.py`, the compensating check). A forged header needs a log line written by the job itself, and the smoke gate still requires each FILE section to re-hash to its header's digest and to match a MANIFEST row (Gates). |
 | 7 | a NUL in a `.jobid` file makes `$( )` read another job id | **not changed**: the login writes those files from sbatch's own output; a fetch reads them after its jobs end |
 | 8 | `xpg_echo` / `nocasematch` from the login break headers and TAILED membership | **fixed**: the fetch turns both off first (`shopt -u xpg_echo nocasematch`); the test turns them on through `BASH_ENV`, which a non-interactive `bash -s` reads in 3.2 and 5.x |
 | 9 | test gaps: a linked pass (only the `-L` arm), a linked PW, a NUL-ended TAIL, a failing `tail -c 1` | **fixed**: five new tests and eight new mutants (each revert above). The missing-rc-record case has no mutant (see Mutants). |
@@ -472,13 +481,32 @@ The report is in `read-f4-delta3/`. It found three new defects in rev 3, and it 
 | NEW MAJOR: rev 3's order lets a linked `logs-table/` (or `logs/`) supply TAILs from outside PW with rc 0 | **fixed**: only `table/` is skipped before the link check; `logs/` and `logs-table/` are reported as links |
 | read 2 #1 (failed probe on an unterminated TAIL) | **fixed**, as the second row |
 | read 2 #4 (an auxiliary `main/notes/product` regular file gives rc 3) | **not changed**: in the three committed fetch receipts (pilot-c's submit fetch, and final-members' `fetch-20261211T073740Z` and `fetch-20261211T094714Z`), every directory in a pass is an attempt, `logs/`, `logs-table/` or `table/`. A stray directory gives a false FETCH-ERROR, which fails on the safe side: the fetch is re-read, never passed. |
-| read 2 #6 (TAIL text forging a FILE header) | **known limitation; the director's decision**, as in the rev 3 table |
-| read 2 #7 (a NUL in a `.jobid` file) | **fixed** rather than disposed: the raw bytes are checked before use (`tr -d '0-9\n' \| wc -c`, both statuses read) |
+| read 2 #6 (TAIL text forging a FILE header) | **fixed in rev 5**: TAIL lines that start with `==` are prefixed |
+| read 2 #7 (a NUL in a `.jobid` file) | **fixed** rather than disposed: the raw bytes are checked before use (`tr -d '0-9\n' \| wc -c`). **Correction (rev 5):** this row said both statuses were read; only `tr`'s was, and the file was read twice. Rev 5 reads it once, through `od`. |
 | read 2 #8 (a test of the `main/A` vs `logs/a.err` TAIL membership case) | **partly fixed**: the option reset now comes first, before the kind is matched (`SMOKE-P` under `nocasematch` is a STOP; tested). The membership case cannot be planted portably: on a case-insensitive file system (macOS) `logs/A.err` and `logs/a.err` are one file. The same one-line reset covers both cases, and the `TABLE` case kills the nocasematch mutant. |
 | read 2 #9 (a test of a lost rc record) | **fixed**: the `sort` wrapper kills the process substitution before its rc record; test and mutant. The order-test point (a format revert can fail at a wrapper first) is not changed: such a revert still fails the test. |
 
 The real-layout test (`FetchRealPLayout`) now plants the receipt's two `.jobid` files with the job ids the receipt
 prints. They re-hash to the receipt's MANIFEST rows (asserted). A placeholder there would now be a FETCH-ERROR.
+
+### The HIGH read of rev 4 (codex-school2, gpt-6.2-sol, high, at `74b04343`, read 4): NO-GO; what changed (rev 5)
+
+The report is in `read-f4-delta4/`. After it, the director ruled (stopping rule E06): read 5 (HIGH, on rev 5) is the
+last. A new finding there is fixed with a test and a mutant, with no further read, if it is a fail-open on real
+behaviour (real NERSC tools, real outputs, plausible output of our own jobs). It goes to KNOWN_ISSUES if it needs a
+hypothetical partial tool failure or adversarial content from a same-account writer.
+
+| # | finding | disposition |
+|---|---|---|
+| 1 | the job id is read twice; a partial read, a linked `.jobid` or two ids mislead; `wc`'s status is unread | **fixed**: one read through `od`, status checked; a link, a non-regular file or anything but digits and one optional newline is a FETCH-ERROR |
+| 2 | a TAIL's own file that is a symbolic link prints outside text with rc 0 | **fixed**: `tailf` refuses a link |
+| 3 | an expected record that is not a regular file (a directory at `run.json`) disappears with rc 0 | **fixed**: each FILE candidate that exists is shown, and `show` refuses a non-regular file |
+| 4 | a name with a space: printed, but the smoke parser (`\S+`) cannot read it | **fixed**: a space joins the name check |
+| 5 | TAIL text forges a FILE section that the smoke checker accepts | **fixed**: a TAIL line that starts with `==` is prefixed with `\|` (the director: a job's own stderr could plausibly hold such a line) |
+| 6 | a stray regular `main/notes/product` gives a repeatable false FETCH-ERROR | **known limitation, ACCEPTED by the director (2026-12-11)**: it fails safe. Every directory in a pass of the three committed receipts is an attempt, `logs/`, `logs-table/` or `table/`. |
+| 7 | a partial `sacct` or `cat` output runs into its FETCH-ERROR | **fixed**: a newline first |
+| disp. | read 2 #8: the case-sensitive membership case can be tested on GNU | **fixed**: a test that runs where the file system keeps `A.err` and `a.err` apart (the VM), skipped on macOS; the `TABLE` case still kills the nocasematch mutant locally |
+| disp. | `logs/` has no fixture of its own | **fixed**: the linked-log test covers `logs/` as well |
 
 ## Commands (laptop, from this directory, on the director's GO for the launcher's sha and the mode)
 
@@ -492,7 +520,7 @@ prints. They re-hash to the receipt's MANIFEST rows (asserted). A placeholder th
 
 ## Open
 
-- #2046: the read of rev 4 is HIGH (ops-director's policy: the gap-closure read found new defects).
+- #2046: read 5 (HIGH, on rev 5) is the last read (the director's stopping rule E06).
 
 - Delta read 2 (codex-school, gpt-6.2-sol, high) over the smoke-gate ruling and the delta-read-1 fixes.
 - C-COMPLETE on this job's roster, and the class validation it feeds: the reference-free leg (§6) is not part of this

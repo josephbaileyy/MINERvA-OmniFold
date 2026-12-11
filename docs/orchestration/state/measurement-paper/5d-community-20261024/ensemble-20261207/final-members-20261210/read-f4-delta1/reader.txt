@@ -1,4 +1,5 @@
 # The F4 delta read of PR #2046 (the director: one MEDIUM read scoped to the fetch_f/connect_f diff).
+read: 1
 account: codex-school2
 model: gpt-6.2-sol
 effort: medium

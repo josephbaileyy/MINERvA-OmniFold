@@ -513,7 +513,11 @@ def fetch_src():
     # a linked reserved directory (table/) misreported, and the login's xpg_echo / nocasematch options. The gap-closure
     # read (rev 3) added: od's status, a failed probe's error on its own line, a linked logs/ or logs-table/ (its
     # TAILs come from outside PW: only table/ may be a link), the kind matched before the option reset, and a NUL
-    # in a .jobid file ($( ) drops it, so 1<NUL>2 read as job 12).
+    # in a .jobid file ($( ) drops it, so 1<NUL>2 read as job 12). The HIGH read (rev 4) added: the .jobid read once
+    # (od; a link, a non-regular file or more than one id is a FETCH-ERROR), a linked TAIL leaf, a TAIL line that
+    # starts with "==" (prefixed with "|", so log text never makes a section header), an expected record that
+    # is not a regular file, a name with a space (the smoke parser reads paths as \S+), and a partial sacct or cat
+    # output before its FETCH-ERROR.
     return subst(src, [
         ('[ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }\n',
          "shopt -u xpg_echo nocasematch\n"
@@ -521,8 +525,16 @@ def fetch_src():
         ('[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }\n',
          '[ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW, or it is a symbolic link"; exit 2; }\n', 1),
         ('  id=$(cat "$PW/$k.jobid" 2>/dev/null)\n',
-         '  id=$(cat "$PW/$k.jobid" 2>/dev/null)\n'
-         '  [ -e "$PW/$k.jobid" ] && { n=$(LC_ALL=C tr -d \'0-9\\n\' < "$PW/$k.jobid" | wc -c; exit "${PIPESTATUS[0]}") && [ "${n// /}" = 0 ] || { fail "$k.jobid holds a byte that is not a digit or a newline, or cannot be read"; id=; }; }\n', 1),
+         '  id=; f=$PW/$k.jobid\n'
+         '  if [ -L "$f" ] || { [ -e "$f" ] && [ ! -f "$f" ]; }; then fail "$k.jobid is a link or not a regular file"\n'
+         '  elif [ -e "$f" ]; then\n'
+         '    hx=$(od -An -tx1 -v "$f") || { fail "od $k.jobid"; hx=; }\n'
+         '    hx=${hx//[$\' \\n\']/}\n'
+         '    if [[ $hx =~ ^(3[0-9])+(0a)?$ ]]; then for ((i = 0; i < ${#hx}; i += 2)); do [ "${hx:i:2}" = 0a ] || id+=${hx:i+1:1}; done\n'
+         '    elif [ -n "$hx" ]; then fail "$k.jobid is not one job id and a newline"; fi\n'
+         '  fi\n', 1),
+        # 7: a partial sacct output, then a failure: the FETCH-ERROR starts a line
+        ('|| fail "sacct rc $?"\n', '|| { r=$?; echo; fail "sacct rc $r"; }\n', 1),
         ("# before making its directory has only that). Not under set -u.",
          "# before making its directory has only that). Not under set -u. Fail-closed (tier3's F4): a digest or size that\n"
          "# cannot be measured, a name with an ASCII control character, a link or non-directory where a pass,\n"
@@ -530,9 +542,9 @@ def fetch_src():
          "# tail are each a FETCH-ERROR (rc 3). A TAIL whose file lacks a final newline gets one.", 1),
         ('show() { echo "== FILE $1 sha256=$(sha256sum "$1" | cut -d\' \' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }\n',
          "# ASCII controls only, in any login locale: the C locale's [[:cntrl:]], and %q escapes every byte above 0x7e\n"
-         'badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]]*) fail "a name has a control character: $(printf %q "$1")"; return 0 ;; esac; return 1; }\n'
+         'badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]\\ ]*) fail "a name has a control character or a space: $(printf %q "$1")"; return 0 ;; esac; return 1; }\n'
          "# a TAIL ends on a newline, so the next header starts a line (the last byte through od: $( ) drops a NUL)\n"
-         'tailf() { local lb; tail -n "$1" "$2" || { echo; fail "tail $2"; }; lb=$(tail -c 1 "$2" | od -An -tx1; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ]) || { echo; fail "tail -c 1 $2 | od"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }\n'
+         'tailf() { local lb s; [ -L "$2" ] && { fail "$2 is a symbolic link"; return; }; tail -n "$1" "$2" | sed \'s/^==/|==/\'; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ] || { echo; fail "tail $2 | sed"; }; lb=$(tail -c 1 "$2" | od -An -tx1; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ]) || { echo; fail "tail -c 1 $2 | od"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }\n'
          'PWP=$(cd -P -- "$PW" && pwd -P) || fail "cannot resolve $PW"\n'
          "# one FILE section; a name, digest or size it cannot print faithfully is a FETCH-ERROR and no section is printed.\n"
          "# Its path holds no symbolic link below PW, so it is the regular file find lists in the MANIFEST.\n"
@@ -540,12 +552,13 @@ def fetch_src():
          "  local d b\n"
          '  badname "$1" && return\n'
          '  [ -L "$1" ] && { fail "$1 is a symbolic link"; return; }\n'
+         '  [ -f "$1" ] || { fail "$1 is not a regular file"; return; }\n'
          '  d=${1%/*}; [ "$(cd -P -- "$d" && pwd -P)" = "$PWP${d#"$PW"}" ] || { fail "$1 is reached through a symbolic link"; return; }\n'
          '  d=$(sha256sum < "$1") || { fail "sha256sum $1"; return; }\n'
          '  d=${d%% *}; [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1 printed no digest"; return; }\n'
          '  b=$(stat -c %s "$1") || { fail "stat $1"; return; }\n'
          '  [[ $b =~ ^[0-9]+$ ]] || { fail "stat $1 printed no size"; return; }\n'
-         '  echo "== FILE $1 sha256=$d bytes=$b"; cat "$1" || fail "cat $1"; echo\n'
+         '  echo "== FILE $1 sha256=$d bytes=$b"; cat "$1" || { echo; fail "cat $1"; }; echo\n'
          "}\n", 1),
         ('  for d in "$PW/$pass"/*/; do\n',
          '  [ -L "$PW/$pass" ] || { [ -e "$PW/$pass" ] && [ ! -d "$PW/$pass" ]; } && fail "$pass is a link or not a directory"\n'
@@ -561,9 +574,9 @@ def fetch_src():
          "    for u in ensemble-union product product/ensemble-union; do\n"
          '      [ -L "$d$u" ] || { [ -e "$d$u" ] && [ ! -d "$d$u" ]; } && fail "$pass/$a/$u is a link or not a directory"\n'
          "    done\n"
-         '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"; done\n', 1),
-        ('  [ -f "$f" ] && show "$f"\n', '  { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"\n', 1),
-        ('do [ -f "$d$f" ] && show "$d$f"; done', 'do { [ -f "$d$f" ] || [ -L "$d$f" ]; } && show "$d$f"; done', 1),
+         '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do { [ -e "$f" ] || [ -L "$f" ]; } && show "$f"; done\n', 1),
+        ('  [ -f "$f" ] && show "$f"\n', '  { [ -e "$f" ] || [ -L "$f" ]; } && show "$f"\n', 1),
+        ('do [ -f "$d$f" ] && show "$d$f"; done', 'do { [ -e "$d$f" ] || [ -L "$d$f" ]; } && show "$d$f"; done', 1),
         ('tail -n 80 "', 'tailf 80 "', 3),
         ('tail -n 20 "', 'tailf 20 "', 2),
         ("    [ -f \"$f\" ] || continue; a=${f##*/}; a=${a%.err}\n",

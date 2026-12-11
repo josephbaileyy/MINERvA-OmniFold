@@ -26,18 +26,24 @@ RC=0
 fail() { echo "FETCH-ERROR $*"; RC=3; }
 ids=
 for k in main repeat; do
-  id=$(cat "$PW/$k.jobid" 2>/dev/null)
-  [ -e "$PW/$k.jobid" ] && { n=$(LC_ALL=C tr -d '0-9\n' < "$PW/$k.jobid" | wc -c; exit "${PIPESTATUS[0]}") && [ "${n// /}" = 0 ] || { fail "$k.jobid holds a byte that is not a digit or a newline, or cannot be read"; id=; }; }
+  id=; f=$PW/$k.jobid
+  if [ -L "$f" ] || { [ -e "$f" ] && [ ! -f "$f" ]; }; then fail "$k.jobid is a link or not a regular file"
+  elif [ -e "$f" ]; then
+    hx=$(od -An -tx1 -v "$f") || { fail "od $k.jobid"; hx=; }
+    hx=${hx//[$' \n']/}
+    if [[ $hx =~ ^(3[0-9])+(0a)?$ ]]; then for ((i = 0; i < ${#hx}; i += 2)); do [ "${hx:i:2}" = 0a ] || id+=${hx:i+1:1}; done
+    elif [ -n "$hx" ]; then fail "$k.jobid is not one job id and a newline"; fi
+  fi
   if [[ $id =~ ^[0-9]+$ ]]; then ids=${ids:+$ids,}$id; echo "$k job $id"; else echo "$k job: none recorded (partial submit)"; fi
 done
 if [ -n "$ids" ]; then
   echo "== sacct $ids"
-  sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
+  sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || { r=$?; echo; fail "sacct rc $r"; }
 fi
 # ASCII controls only, in any login locale: the C locale's [[:cntrl:]], and %q escapes every byte above 0x7e
-badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]]*) fail "a name has a control character: $(printf %q "$1")"; return 0 ;; esac; return 1; }
+badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]\ ]*) fail "a name has a control character or a space: $(printf %q "$1")"; return 0 ;; esac; return 1; }
 # a TAIL ends on a newline, so the next header starts a line (the last byte through od: $( ) drops a NUL)
-tailf() { local lb; tail -n "$1" "$2" || { echo; fail "tail $2"; }; lb=$(tail -c 1 "$2" | od -An -tx1; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ]) || { echo; fail "tail -c 1 $2 | od"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }
+tailf() { local lb s; [ -L "$2" ] && { fail "$2 is a symbolic link"; return; }; tail -n "$1" "$2" | sed 's/^==/|==/'; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ] || { echo; fail "tail $2 | sed"; }; lb=$(tail -c 1 "$2" | od -An -tx1; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ]) || { echo; fail "tail -c 1 $2 | od"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }
 PWP=$(cd -P -- "$PW" && pwd -P) || fail "cannot resolve $PW"
 # one FILE section; a name, digest or size it cannot print faithfully is a FETCH-ERROR and no section is printed.
 # Its path holds no symbolic link below PW, so it is the regular file find lists in the MANIFEST.
@@ -45,15 +51,16 @@ show() {
   local d b
   badname "$1" && return
   [ -L "$1" ] && { fail "$1 is a symbolic link"; return; }
+  [ -f "$1" ] || { fail "$1 is not a regular file"; return; }
   d=${1%/*}; [ "$(cd -P -- "$d" && pwd -P)" = "$PWP${d#"$PW"}" ] || { fail "$1 is reached through a symbolic link"; return; }
   d=$(sha256sum < "$1") || { fail "sha256sum $1"; return; }
   d=${d%% *}; [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1 printed no digest"; return; }
   b=$(stat -c %s "$1") || { fail "stat $1"; return; }
   [[ $b =~ ^[0-9]+$ ]] || { fail "stat $1 printed no size"; return; }
-  echo "== FILE $1 sha256=$d bytes=$b"; cat "$1" || fail "cat $1"; echo
+  echo "== FILE $1 sha256=$d bytes=$b"; cat "$1" || { echo; fail "cat $1"; }; echo
 }
 for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/main/pilot-run.json "$PW"/repeat/pilot-run.json "$PW"/repeat/c-repeat.json; do
-  { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"
+  { [ -e "$f" ] || [ -L "$f" ]; } && show "$f"
 done
 TAILED=$'\n'
 for pass in main repeat; do
@@ -64,11 +71,11 @@ for pass in main repeat; do
     [ "$a" = table ] && continue
     [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }
     case "$a" in logs|logs-table|table) continue ;; esac
-    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do { [ -f "$d$f" ] || [ -L "$d$f" ]; } && show "$d$f"; done
+    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do { [ -e "$d$f" ] || [ -L "$d$f" ]; } && show "$d$f"; done
     for u in ensemble-union product product/ensemble-union; do
       [ -L "$d$u" ] || { [ -e "$d$u" ] && [ ! -d "$d$u" ]; } && fail "$pass/$a/$u is a link or not a directory"
     done
-    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do { [ -f "$f" ] || [ -L "$f" ]; } && show "$f"; done
+    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do { [ -e "$f" ] || [ -L "$f" ]; } && show "$f"; done
     [ -f "$PW/$pass/logs/$a.err" ] && { TAILED="$TAILED$pass/$a"$'\n'; echo "== TAIL $pass/logs/$a.err"; tailf 80 "$PW/$pass/logs/$a.err"; }
     [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tailf 20 "$PW/$pass/logs/$a.out"; }
   done

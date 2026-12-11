@@ -1,4 +1,5 @@
 # The gap-closure read of PR #2046 rev 3 (ops-director's policy, hub/model-effort-policy.md: MEDIUM; a new defect sends the next read to HIGH).
+read: 3
 account: codex-school2
 model: gpt-6.2-sol
 effort: medium

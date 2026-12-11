@@ -1,4 +1,5 @@
 # The HIGH read of PR #2046 rev 2 (the director: HIGH for the read after read 1's NO-GO).
+read: 2
 account: codex-school2
 model: gpt-6.2-sol
 effort: high
