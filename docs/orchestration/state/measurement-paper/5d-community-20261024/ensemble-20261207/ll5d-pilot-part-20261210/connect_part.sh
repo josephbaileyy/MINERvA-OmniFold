@@ -43,7 +43,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_part.sh
 SF=$HERE/fetch_part.sh
-SL_SHA=038c24d886c45e608f7c5e8224e6c0a136a685deda7e66e3fe9c76db00882b88
+SL_SHA=2bf8dc9a2ad772b5b1d6b1d8f60a3cf74652ccd076e17bf47bac1e55a82b2616
 SF_SHA=bec9dee38c7145c7f068517a974ac66288310a5f14c656e19a83f6d6d9d1dbed
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -103,13 +103,37 @@ case "$batt" in
 esac
 [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
 if [ "$MODE" != fetch ]; then
-  # register L06 (the director, 2026-12-11): the generator's check, which runs every login gate that depends only on
-  # committed files (make_pilot_part.login_gates), BEFORE any submit or smoke connect. The re-smoke spent a window
-  # on a login gate (the tables' --input-root pairs) that this checkout could have run.
+  # register L06 (the director, 2026-12-11): every login gate that depends only on committed files runs HERE, before any
+  # submit or smoke connect (make_pilot_part.py --check: login_gates replays the rendered login), on a checkout proven
+  # to be M's tree for what the login binds and the connect sends (read 8 B1): clean; the login's bound rows, the login,
+  # the fetch and this launcher hashed here and at M against their pins. The re-smoke spent a window on such a gate.
+  g9() { echo "REFUSED: the generator check: $*"; exit 9; }
+  GROOT=$(cd "$REPOROOT" && pwd -P) || g9 "no repo root $REPOROOT"
+  GREL=${HERE#"$GROOT"/}
+  [ "$GREL" != "$HERE" ] || g9 "$HERE is not under $GROOT"
+  dirty=$("$GIT" -C "$GROOT" status --porcelain --untracked-files=all) || g9 "git status failed"
+  [ -z "$dirty" ] || g9 "the checkout is not clean: ${dirty:0:300}"
+  for pin in "login_part.sh $SL_SHA" "fetch_part.sh $SF_SHA" "connect_part.sh ${l%% *}"; do
+    f=${pin% *}; want=${pin#* }
+    s=$(shasum -a 256 "$HERE/$f") || g9 "cannot hash $f"
+    [ "${s%% *}" = "$want" ] || g9 "$f here is ${s%% *}, not its pin $want"
+    "$GIT" -C "$GROOT" cat-file blob "$M:$GREL/$f" >| "$SNAPDIR/blob" || g9 "$f is not a file at M"
+    s=$(shasum -a 256 "$SNAPDIR/blob") || g9 "cannot hash $f at M"
+    [ "${s%% *}" = "$want" ] || g9 "$f at M is ${s%% *}, not its pin $want"
+  done
+  brows=$(/usr/bin/awk '/^cat > .*bound[.]sha256.* <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0} on' "$SNAP") || g9 "awk failed"
+  nb=0
+  while read -r want rel; do
+    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ -n "$rel" ] || g9 "a malformed bound row [$want $rel]"
+    s=$(shasum -a 256 "$GROOT/$rel") || g9 "cannot hash $rel"
+    [ "${s%% *}" = "$want" ] || g9 "$rel here is ${s%% *}, not the bound $want"
+    nb=$((nb + 1))
+  done <<< "$brows"
+  [ "$nb" -gt 0 ] || g9 "the login snapshot binds no file"
   gc=$("$PYC" -I -B "$HERE/make_pilot_part.py" --check 2>&1); rc=$?
   last=$(printf '%s\n' "$gc" | /usr/bin/tail -n 1)
-  [ "$rc" -eq 0 ] && [ "$last" = "CHECK PASS" ] || { echo "REFUSED: the generator check (make_pilot_part.py --check rc $rc): ${gc: -600}"; exit 9; }
-  echo "generator check: $(printf '%s\n' "$gc" | /usr/bin/grep -c '^login gate .*: PASS$') login gates PASS, the committed files are its output"
+  [ "$rc" -eq 0 ] && [ "$last" = "CHECK PASS" ] || g9 "make_pilot_part.py --check rc $rc: ${gc:$(( ${#gc} > 600 ? ${#gc} - 600 : 0 ))}"
+  echo "generator check: $(printf '%s\n' "$gc" | /usr/bin/grep -c '^login gate .*: PASS$') login gates PASS on a clean checkout; $nb bound files, the login, the fetch and this launcher are their pins here and at M"
 fi
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.

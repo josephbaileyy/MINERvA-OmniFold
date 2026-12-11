@@ -662,6 +662,44 @@ pilot-c's `check_input_roots.py`, still demanded exactly four. The package contr
 **Mutants:** refallow, refexpand, refanyrow, loginchecker, refsame, checkgates, connectcheck, usedpw and
 usedpwbypass.
 
+## Read 8 (codex-school2 gpt-6.2-sol HIGH, the first read of the new gate): REVISE, and the fixes
+
+The report is `read-codex-school2-8-roots/report.txt`, at `3ea9b4a9`; codex-school was out of credits. The director
+accepted the fixes as scoped and set the closure read at HIGH.
+
+1. **BLOCKER B1: exit 9 certified the working tree, not M. FIXED.** Before `--check`, the connect's gate now
+   requires two things. First, the checkout is clean, untracked files included. Second, the login, the fetch and
+   this launcher hash to `SL_SHA`, `SF_SHA` and the launcher's own hash (the GO quotes the same sha), both here and
+   at M. Every bound row of the login snapshot must also hash to its pin here. Only then does it run `--check`. The
+   bash 3.2 diagnostic is fixed: short output is kept whole and only the last 600 characters of long output.
+2. **BLOCKER B2: `--ref-root //` passed. FIXED.** A leading `//` is refused.
+3. **MAJOR M3: L1, L2/L4 and L5 rebuilt the login's inputs in Python. FIXED.** `login_gates()` now replays the
+   RENDERED login in bash:
+   - L1: the constants block, for each mode;
+   - L2: the table stanza after "bound blobs differ", through the PRODUCERS listing. It runs with the deploy
+     pointed at this checkout and PW at a scratch dir, using the login's own sha256sum (shimmed to
+     `shasum -a 256` where macOS has none), pick, TF/RT and roots lines;
+   - L3: the roots line with each mode's real PW, from L1, and L2's TF.
+4. **MAJOR M4: coverage. FIXED, with one exception KEPT.** Added:
+   - L5: the job script's lines, replayed against the login's bound.sha256 heredoc;
+   - L6: ROSTER is the tables' attempts;
+   - L4: a producer commit must be on a remote-tracking ref (`producer_published`), so a fresh clone has it.
+
+   KEPT: the preflight's other static predicates (class-table producer and command/repeat agreement, the `..`
+   check on S1's path) run inside run_pilot_part.py on staged files. Smoke 1's preflight passed them with these
+   tables, which differ only in the data central's roots.
+5. **MAJOR M5: tests. FIXED.**
+   - A second data-central entry is refused, and tested.
+   - `refanyrow` now models an optional `{REF}` on any row.
+   - A gate refusal is tested through `main --check` (CHECK FAIL, rc 1).
+   - `ConnectRunsTheCheck` drives a fake repo of symlinks to "check-only: no connect made". It covers a slow child,
+     dirty and not-M checkouts, and a fetch that skips the check. It needs macOS (BSD stat) and a private TMPDIR.
+     Hosted CI does not run this file.
+6. **MINOR: `${gc: -600}` was empty under bash 3.2. FIXED.**
+
+Mutants: refallow, refexpand, refanyrow, refslash, refdup, loginchecker, refsame, gaterc, gatepublished, gatejob,
+gateroster, checkgates, connectcheck, connectclean, connectatm, connectbound, usedpw and usedpwbypass.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made

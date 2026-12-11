@@ -132,7 +132,7 @@ def check_entry(cmd, label, attempt=None, ref_root=None):
 
 
 def check(files, ref_root):
-    entries = paths = 0
+    entries = paths = centrals = 0
     for f in files:
         doc = json.loads(Path(f).read_text())
         rows = []
@@ -143,10 +143,13 @@ def check(files, ref_root):
             if cmd and cmd[0] == ENTRY:
                 paths += check_entry(cmd, label, attempt, ref_root)
                 entries += 1
+                centrals += attempt is not None and attempt.get("attempt") == REF_ATTEMPT
             elif runs_ensemble_data(cmd):
                 raise Refused(f"{label}: runs ensemble_data by another spelling than {ENTRY}: {cmd[:3]}")
             elif any(t == "--input-root" or t.startswith("--input-root=") for t in cmd):
                 raise Refused(f"{label}: --input-root on a command that is not ensemble_data's")
+    if centrals > 1:
+        raise Refused(f"{centrals} ensemble_data entries are the {REF_ATTEMPT}, not one")   # one {REF} reader
     if not entries:
         raise Refused("no ensemble_data entry in the tables")
     return entries, paths
@@ -158,7 +161,8 @@ def main(argv=None):
         print("REFUSED: usage: check_input_roots_p.py --ref-root DIR TABLE.json [...]")
         return 1
     ref_root, files = args[1], args[2:]
-    if not (ref_root.startswith("/") and ref_root != "/" and posixpath.normpath(ref_root) == ref_root
+    if not (ref_root.startswith("/") and not ref_root.startswith("//") and ref_root != "/"
+            and posixpath.normpath(ref_root) == ref_root
             and "{" not in ref_root and "}" not in ref_root and not inside(ref_root)
             and not any(r.startswith(ref_root + "/") for r in ROOTS)):
         print(f"REFUSED: input roots: --ref-root {ref_root!r} is not an absolute normal directory apart from the stage roots")
