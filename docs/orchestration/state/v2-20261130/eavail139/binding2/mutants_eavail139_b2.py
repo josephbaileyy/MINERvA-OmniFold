@@ -76,10 +76,13 @@ TARGETS = {"job": ("eavail139_b2_job.py", "test_eavail139_b2_job.py"),
            # section 8's run 2 moved to a new PW (2026-12-10): binding 2 must keep reading run 1's dumps
            "makerefill": ("make_config_b2.py", "test_refill_b2.py"),
            # the director (2026-12-11): the release phase's ratio tool
-           "ratio": ("eavail139_release_ratio.py", "test_release_ratio_b2.py")}
+           "ratio": ("eavail139_release_ratio.py", "test_release_ratio_b2.py"),
+           # the director (2026-12-11, 10.13): the rerun's kept-npz lstat tool
+           "lstat": ("eavail139_lstat.py", "test_lstat_b2.py")}
 SUPPORT = ["eavail139_b2_connect.template.sh", "eavail139_b2.sbatch.template", "protected-list.txt", "b2_fixture.py",
            "eavail139_cexact_diag.py",           # the diag phase's tool (the director, 2026-12-10): fill rigs copy it
-           "eavail139_release_ratio.py"]         # the release phase's tool (the director, 2026-12-11): likewise
+           "eavail139_release_ratio.py",         # the release phase's tool (the director, 2026-12-11): likewise
+           "eavail139_lstat.py"]                 # the rerun's lstat tool (the director, 2026-12-11, 10.13): likewise
 # test_fill_b2.py's fixture reads this checkout's committed records (read-only); the copy has no git
 SRC_REPO = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                           check=True).stdout.strip()
@@ -193,7 +196,7 @@ MUTANTS = [
     ('fill', 'R1_FILL_CONSUME_SHAS_UNCHECKED', '        if got[3] != want or cons != {"npz": got[0], "bkg": got[1]}:', '        if got[3] != want:', 'test_a_config_whose_consume_sha_is_not_its_records_refuses'),
     ('fill', 'R1_FILL_RECORD_UNVALIDATED', '        got = mk.s8_records(repo, os.path.dirname(rel), [e], mk.latunf_refs(repo))[e]', '        got = [{x.get("role"): x.get("sha256") for x in c["steps"] if x.get("kind") == "consume"}.get(k) for k in ("npz", "bkg")] + [rel, want]', 'test_an_embedded_record_failing_the_bind_time_cnull_refuses'),
     ('fill', 'A1_FILL_S8_SINGLE_OFF', '        if not (isinstance(rec, dict) and len(rec) == 1):', '        if not (isinstance(rec, dict) and len(rec) >= 1):', 'test_a_config_naming_two_s8_records_refuses'),
-    ('fill', 'A1_FILL_S8_NOT_PINNED', '+ ([] if phase in ("diag", "release") else s8_files(bdir, configs, parsed))', '+ ([] if phase in ("diag", "release") or s8_files(bdir, configs, parsed) else [])', 'test_the_s8_record_is_in_files_sha'),
+    ('fill', 'A1_FILL_S8_NOT_PINNED', '+ ([] if phase in ("diag", "release", "rerun") else s8_files(bdir, configs, parsed))', '+ ([] if phase in ("diag", "release", "rerun") or s8_files(bdir, configs, parsed) else [])', 'test_the_s8_record_is_in_files_sha'),
     ('fill', 'A1_FILL_KEEP_WITHOUT_V2', 'KEEP_BYTES = str(1576830768 + 1548357412 + ', 'KEEP_BYTES = str(1576830768 + ', 'test_keep_bytes_and_no_stage_anchor'),
     ('fill', 'A1_FILL_CHECK_WITHOUT_S8', '    if argv[0] == "check" and not s8:', '    if False:', 'test_check_without_s8_refuses'),
     ('make', 'A1_MK_REL_DIR_OFF', '    if os.path.isabs(rel_dir) or ".." in rel_dir.split("/"):', '    if False:', 'test_a_non_relative_records_dir_refuses'),
@@ -376,7 +379,7 @@ MUTANTS = [
     ('fill', 'RL_DU_LINE_OFF', 'RELEASE_LINES[_QUOTA_LINE] = (', '_UNUSED = (', 'test_only_release_gets_the_release_lines'),
     ('fill', 'RL_KEEP_BYTES_PRODS', "f\"KEEP_BYTES={RELEASE_KEEP_BYTES if phase == 'release' else KEEP_BYTES}\"", 'f"KEEP_BYTES={KEEP_BYTES}"', 'test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha'),
     ('fill', 'RL_ROSTER_ONE_ENDPOINT', '"release": mk.RELEASE_ENDPOINTS}.get(', '"release": mk.RELEASE_ENDPOINTS[:1]}.get(', 'test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha'),
-    ('fill', 'RL_S8_DEMANDED', '+ ([] if phase in ("diag", "release") else s8_files', '+ ([] if phase == "diag" else s8_files', 'test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha'),
+    ('fill', 'RL_S8_DEMANDED', '+ ([] if phase in ("diag", "release", "rerun") else s8_files', '+ ([] if phase in ("diag", "rerun") else s8_files', 'test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha'),
     ('make', 'RM_KEPT_UNTRACKED_OK', '    if not tracked(repo, PROD_KEPT):\n', '    if False:\n', 'test_an_untracked_prod_kept_or_diag_report_refuses'),
     ('make', 'RM_KEPT_REPEAT_OK', 'if not m or m.group(1) in got:', 'if not m:', 'test_a_bad_prod_kept_refuses'),
     ('make', 'RM_KEPT_ROSTER_OFF', '    if sorted(got) != sorted(RELEASE_ENDPOINTS):\n', '    if False:\n', 'test_a_bad_prod_kept_refuses'),
@@ -420,6 +423,45 @@ MUTANTS = [
     ('make', 'RL4_UNTRACKED_CODE_ACCEPTED', '    if untracked:                                     # read r4 (MINOR)', '    if False:                                     # read r4 (MINOR)', 'test_untracked_code_or_a_shell_character_in_pilot_out_refuses'),
     ('fill', 'RL2_ZERO_RSS_DIVIDES', '    if not mem or not rss[0]:', '    if not mem:', 'test_the_memory_rows_are_the_diag_jobs_batch_step'),
     ('job', 'R1_B2_EXEMPT_UNREAD_ACCEPTED', '    miss = [p for p in exempt if p not in seen]', '    miss = []', 'test_b2_an_exempt_input_the_receipt_never_reads_stops'),
+    # the MINOS_0 rerun (the director, 2026-12-11, EAVAIL139-BINDING-2.md 10.13)
+    ('fill', 'RR_CAP_NOT_RAISED', '    if spent + limit_s + RERUN_OVERRUN_S > RERUN_CAP_S:\n', '    if spent + limit_s + RERUN_OVERRUN_S > CAP_S:\n', 'test_rerun_fills_par_1_its_limit_keep_bytes_and_the_pilots_env_sha'),
+    ('fill', 'RR_RELEASE_JOB_NOT_CHARGED', 'RERUN_SPENT_RECEIPTS = [*RELEASE_SPENT_RECEIPTS, f"{RELEASE_JOB}/sacct-job.txt"]', 'RERUN_SPENT_RECEIPTS = list(RELEASE_SPENT_RECEIPTS)', 'test_a_rerun_past_the_raised_cap_refuses_and_the_boundary_fills'),
+    ('fill', 'RR_LSTAT_TOOL_UNPINNED', 'RERUN_FIXED = [*RELEASE_FIXED, "eavail139_lstat.py"]', 'RERUN_FIXED = list(RELEASE_FIXED)', 'test_rerun_pins_both_tools_its_config_and_every_spent_row'),
+    ('fill', 'RR_SHAPE_NOT_CHECKED', '        if phase == "rerun":\n            release_cfg_ok(c, e, mk, bdir, "rerun")', '        if False:\n            release_cfg_ok(c, e, mk, bdir, "rerun")', 'test_a_rerun_config_outside_the_rerun_shape_refuses'),
+    ('fill', 'RR_RELEASE_LINES', '    out.update(RERUN_LINES)\n', '    out.update(RELEASE_LINES)\n', 'test_only_rerun_gets_the_rerun_lines_and_release_is_unchanged'),
+    ('fill', 'RR_MEM_GATE_NOT_CALLED', '        mpins = release_par(bdir)                    # release\'s memory gate', '        mpins = []                    # release\'s memory gate', 'test_the_rerun_memory_gate_is_releases'),
+    ('make', 'RRM_NO_LSTAT_STEPS', 'withheld(repo), lstat=mode == "rerun")', 'withheld(repo), lstat=False)', 'test_the_rerun_is_the_committed_release_config_with_its_own_root_and_the_lstat_steps'),
+    ('make', 'RRM_AFTER_WITHOUT_BEFORE', '"argv": ["--path", v2, "--out", after, "--before", before],', '"argv": ["--path", v2, "--out", after],', 'test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out'),
+    ('make', 'RRM_RELEASE_ROOT', '    root = job_root(mode)\n    cl = closure(repo, ROOTS[mode])', '    root = job_root("release")\n    cl = closure(repo, ROOTS[mode])', 'test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out'),
+    ('make', 'RRM_MODE_UNCHECKED', '    if mode not in ("release", "rerun"):\n        sys.exit(f"REFUSED: release_cfg mode', '    if False:\n        sys.exit(f"REFUSED: release_cfg mode', 'test_an_unknown_mode_refuses'),
+    ('lstat', 'LS_NO_COMPARISON', '        differ = [k for k in IDENT if k not in prev or prev[k] != b[k]]', '        differ = []', 'test_each_identity_change_exits_3'),
+    ('lstat', 'LS_CTIME_NOT_COMPARED', 'IDENT = ("ino", "dev", "size", "mtime_ns", "ctime_ns", "mode", "nlink")', 'IDENT = ("ino", "dev", "size", "mtime_ns", "mode", "nlink")', 'test_ctime_moves_with_a_metadata_change_and_is_compared'),
+    ('lstat', 'LS_FOLLOWS_LINKS', '    st = os.lstat(p)', '    st = os.stat(p)', 'test_a_symlink_or_a_directory_is_not_followed'),
+    ('lstat', 'LS_OVERWRITES', 'os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644', 'os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644', 'test_an_existing_receipt_is_never_overwritten'),
+    ('lstat', 'LS_BAD_BEFORE_ACCEPTED', '        if not isinstance(prev, dict):\n', '        if False:\n', 'test_a_bad_before_receipt_or_usage_refuses_2'),
+    # read rr0-1's fixes
+    ('lstat', 'LS_SAMPLES_NOT_COMPARED', '    moved = [k for k in IDENT if a[k] != b[k]]', '    moved = []', 'test_two_samples_that_differ_exit_3'),
+    ('lstat', 'LS_SECOND_SAMPLE_UNCHECKED', '    if not (a["regular"] and b["regular"]):', '    if not a["regular"]:', 'test_two_samples_that_differ_exit_3'),
+    ('lstat', 'LS_WRONG_PATH_ACCEPTED', '        if brec.get("path") != path:\n', '        if False:\n', 'test_a_before_receipt_of_another_path_refuses'),
+    ('lstat', 'LS_BEFORE_FOLLOWS_LINK', 'os.open(before_rec, os.O_RDONLY | os.O_NOFOLLOW)', 'os.open(before_rec, os.O_RDONLY)', 'test_a_linked_before_receipt_or_receipt_directory_refuses'),
+    ('lstat', 'LS_LINKED_DIR_ACCEPTED', '        if f is not None and os.path.realpath(os.path.dirname(f)) != os.path.dirname(f):', '        if False:', 'test_a_linked_before_receipt_or_receipt_directory_refuses'),
+    ('make', 'RRM_NO_CONSUMES', '                  "consumes": [{"step": f"lstat-before-{e}", "field": "path", "out": v2}],\n', '', 'test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out'),
+    ('fill', 'RR_RELEASE_JOB_ID_UNCHECKED', '        if row[:2] != [RELEASE_JOB_ID, "eav139_b2rl"]:', '        if False:', 'test_the_release_row_must_be_the_release_job'),
+    # read rr0-2's fix
+    # read rr0-5's fixes
+    ('fill', 'RR_FETCH_LSTAT_CHECK_OFF', 'RERUN_LINES[RERUN_SUMS_ANCHOR] = (', '_UNUSED_CHECK = (', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    # read rr0-6's fixes
+    ('fill', 'RR_FC_BEFORE_RECEIPT_UNCHECKED', ' and r["before_receipt"] == arg(s, "--before")', '', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_FC_ROWS_UNCHECKED', '        elif rows != [{"path": r["path"], "before": lst, "after": lst, "atime_changed": False,', '        elif False and rows != [{"path": r["path"], "before": lst, "after": lst, "atime_changed": False,', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_FC_STDOUT_UNCHECKED', '        if not (len(out) == 1 and json.loads(out[0]) == {', '        if False and (len(out) == 1 and json.loads(out[0]) == {', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_FC_CROSS_UNCHECKED', '    if not bad and any(L["before"][k] != L["after"][k] for k in I):', '    if False:', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_FC_MODE_UNCHECKED', '        if not (r["mode"] == "lstat" and r["path"]', '        if not (r["path"]', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_STDOUT_NOT_REQUIRED', '\'"lstat-after-$e.json" "lstat-before-$e.stdout.txt" \'', '\'"lstat-after-$e.json" \'', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_FC_FIRST_SAMPLE_PARTIAL', '"before": lst, "after": lst, "atime_changed": False,', '"before": rows[0]["before"], "after": lst, "atime_changed": rows[0]["atime_changed"],', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_STDERR_NOT_REQUIRED', """'"lstat-after-$e.stdout.txt" "lstat-before-$e.stderr.txt" '""", """'"lstat-after-$e.stdout.txt" '""", 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_NO_OVERRUN_ROOM', '    if spent + limit_s + RERUN_OVERRUN_S > RERUN_CAP_S:\n', '    if spent + limit_s > RERUN_CAP_S:\n', 'test_the_rerun_spent_is_every_job_so_far_and_needs_the_raised_cap'),
+    ('fill', 'RR_SUMS_WITHOUT_STEPS_JSON', '''"sys.exit(1 if bad else 0)' steps.json preflight.json"))''', '''"sys.exit(1 if bad else 0)' preflight.json"))''', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_ROW_NOT_THE_PRICED_BYTES', '        if dict(spins).get(rel_row) != hashlib.sha256(data).hexdigest():', '        if False:', 'test_the_release_row_is_checked_on_the_bytes_that_were_priced'),
 ]
 
 
