@@ -107,7 +107,7 @@ def gnu_tools(d):
 
 
 class Spec(unittest.TestCase):
-    ROW = {"layout": "reruns", "stage": "/pscratch/sd/j/josephrb/s", "root": "/pscratch/sd/j/josephrb/s/root",
+    ROW = {"layout": "reruns", "skip": [], "context": {}, "stage": "/pscratch/sd/j/josephrb/s", "root": "/pscratch/sd/j/josephrb/s/root",
            "manifest": "/pscratch/sd/j/josephrb/s/m.tsv", "manifest_sha256": "a" * 64,
            "report": "/pscratch/sd/j/josephrb/s/r.json", "report_sha256": "b" * 64, "repeats": None,
            "repeats_sha256": None, "dest_name": "ensemble-laterals-x", "cap_bytes": 10, "hpss_dir": "/home/j/josephrb/e",
@@ -166,6 +166,17 @@ class Spec(unittest.TestCase):
     def test_refusals(self):
         cases = [
             (self.doc(layout="flat"), "does not match"),
+            (self.doc(layout="arrays-a\n"), "does not match"),
+            (self.doc(skip=["deploy"]), "a reruns row pins no skip and no context"),
+            (self.doc(context={"a": "c" * 64}), "a reruns row pins no skip and no context"),
+            (self.doc(layout="arrays-a", skip=[], context={"a": "c" * 64}), "skip must be a non-empty list"),
+            (self.doc(layout="arrays-a", skip=["a/b"], context={"a": "c" * 64}), "skip must be a non-empty list"),
+            (self.doc(layout="arrays-a", skip=["d", "d"], context={"a": "c" * 64}), "skip must be a non-empty list"),
+            (self.doc(layout="arrays-a", skip=["d"], context={}), "context must be a non-empty object"),
+            (self.doc(layout="arrays-a", skip=["d"], context={"../a": "c" * 64}), "is not a clean relative path"),
+            (self.doc(layout="arrays-a", skip=["d"], context={"a/.tape/b": "c" * 64}), "is not a clean relative path"),
+            (self.doc(layout="arrays-a", skip=["d"], context={"a": "C" * 64}), "is not a clean relative path"),
+            (self.doc(layout="arrays-a", skip=["d"], context={"d/a": "c" * 64}), "lies in a skipped directory"),
             (self.doc(layout=None), "does not match"),
             (self.doc(stage="/pscratch/sd/j/josephrb/../s"), "not a clean absolute path"),
             (self.doc(root="/pscratch/sd/j/josephrb/s/.tape/root"), "not a clean absolute path"),
@@ -286,8 +297,12 @@ class World(tec.Base):
     """The fixture class, a fixture repo (BOUND from this tree; the verifier pinned to the fixture's roster; a class
     row for the fixture in copy-specs.json), pscratch and CFS stand-ins, and the GNU / HPSS stubs."""
 
+    def prepare(self):
+        """A hook before the class is verified (the arrays-a job relays the fixture out)."""
+
     def setUp(self):
         super().setUp()
+        self.prepare()
         rc, self.report = self.verify()
         self.assertEqual(rc, 0)
         self.repo = self.d / "repo"
@@ -301,7 +316,7 @@ class World(tec.Base):
         assert cv.name == "ensemble_class_verify.py"
         src = cv.read_text()
         cv.write_text(src.replace('ROSTER_SHA = "%s"' % v.ROSTER_SHA, 'ROSTER_SHA = "%s"' % sha(self.f.roster.read_bytes()), 1))
-        self.row = {"layout": "reruns", "stage": str(self.f.d), "root": str(self.f.root), "manifest": str(self.f.manifest),
+        self.row = {"layout": "reruns", "skip": [], "context": {}, "stage": str(self.f.d), "root": str(self.f.root), "manifest": str(self.f.manifest),
                     "manifest_sha256": sha(self.f.manifest.read_bytes()), "report": str(self.report),
                     "report_sha256": sha(self.report.read_bytes()), "repeats": None, "repeats_sha256": None,
                     "dest_name": "ens-copy-laterals", "cap_bytes": 1 << 40, "hpss_dir": H,
@@ -364,6 +379,45 @@ class World(tec.Base):
         self.assertEqual(rc, 0, out)
         ssha = sha((pw / "COPY.SHA256SUMS").read_bytes())
         return lsha, ssha
+
+
+class JobArraysA(World):
+    """The job's list phase runs the row's layout: the arrays-a fixture PW (root = stage, write-locked, pinned skips
+    and context, receipts in the verify dir) lists only under `arrays-a`, and a planted context lookalike refuses."""
+
+    def prepare(self):
+        tec.relayout(self)
+
+    def setUp(self):
+        super().setUp()
+        out = self.f.root / tec.VD / "out"
+        out.mkdir()
+        rec = {}
+        for k, name, src in (("manifest", "class-manifest.tsv", self.f.manifest), ("report", "class-verify.json",
+                             self.report), ("repeats", "class-repeats.tsv", self.repeats)):
+            shutil.copyfile(src, out / name)
+            rec[k], rec[k + "_sha256"] = str(out / name), sha((out / name).read_bytes())
+        self.row.update(layout="arrays-a", skip=self.skip, context=self.pins, stage=str(self.f.root),
+                        root=str(self.f.root), **rec)
+        self.write_specs()
+
+    def tearDown(self):
+        tec.unlock_tree(self.f.root)
+        super().tearDown()
+
+    def test_the_job_lists_the_arrays_a_pw_and_refuses_a_planted_lookalike(self):
+        rc, out, pw = self.job("list")
+        self.assertEqual(rc, 0, out)
+        kinds = [r[0] for r in tec.ec.parse_list((pw / "list.tsv").read_bytes())]
+        self.assertEqual({k: kinds.count(k) for k in set(kinds)},
+                         {"evidence": 24, "context": len(tec.CONTEXT), "receipt": 3})
+        shutil.rmtree(pw)
+        tec.unlock_tree(self.f.root)
+        (self.f.root / "tables" / "arrays-a-planted.json").write_text("{}")
+        tec.lock_tree(self.f.root, self.skip)
+        rc, out, pw = self.job("list")
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("CENSUS: tables/arrays-a-planted.json is neither evidence", (pw / "list.err").read_text())
 
 
 class Job(World):

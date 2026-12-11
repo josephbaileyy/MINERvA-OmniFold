@@ -72,7 +72,7 @@ case "$MODE" in
     echo "numpy $npv"
     rep=()
     [ -n "$S_repeats" ] && rep=(--repeats "$S_repeats" --expect-repeats-sha256 "$S_repeats_sha256")
-    "$PY" -I -B "$W/$HERE/ensemble_copy_list.py" --class "$C" --layout "$S_layout" --stage "$S_stage" --root "$S_root" \
+    "$PY" -I -B "$W/$HERE/ensemble_copy_list.py" --class "$C" --layout "$S_layout" --specs "$W/$HERE/copy-specs.json" --stage "$S_stage" --root "$S_root" \
       --manifest "$S_manifest" --expect-manifest-sha256 "$S_manifest_sha256" --report "$S_report" \
       --expect-report-sha256 "$S_report_sha256" ${rep[@]+"${rep[@]}"} --out "$PW/list.tsv" > "$out.out" 2> "$out.err"
     rc=$?

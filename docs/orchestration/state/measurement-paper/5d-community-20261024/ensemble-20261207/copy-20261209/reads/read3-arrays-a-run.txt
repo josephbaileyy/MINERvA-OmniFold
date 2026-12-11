@@ -1,0 +1,10 @@
+reader: codex-school2 (codex-school: 'ERROR: Your workspace is out of credits.' see school-attempt)
+workdir: /Users/josephbailey/second-reads/copy-aa-r1
+model: gpt-6.2-sol
+reasoning effort: high
+reasoning summaries: none
+session id: 01a2643e-f4ed-7743-b4af-456a26e065a9
+rc=0
+head under review: 5880571d40a71c87192b52affd9b1529d9d9aada
+ERROR: Your workspace is out of credits. Ask your workspace owner to refill in order to continue.
+ERROR: Your workspace is out of credits. Ask your workspace owner to refill in order to continue.

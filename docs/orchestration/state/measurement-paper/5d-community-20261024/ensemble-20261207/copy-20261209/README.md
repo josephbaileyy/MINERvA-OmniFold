@@ -44,27 +44,66 @@ charges no CPU or GPU node-h. The connect is attached, and the OUT is committed 
 The (A) arrays classes (`../arrays-a-20261210/`) were verified on their production work directory (PW) itself
 (`../verify-arrays-20261211/`), so their row says `layout: arrays-a`, and `stage` = `root` = the PW. The original
 census walked the whole class root and would have refused the PW's own records. The director approved this delta
-(2026-12-11):
-- **The census covers the whole PW except two top-level directories, skipped by declaration:** `deploy/` (the clone
-  at M) and `verify-<YYYYMMDDTHHMMSSZ>/` (each class verification's directory). A skipped name must be a real
-  directory (lstat; a file or a link refuses), and the job prints the skipped names. Nothing else is skipped: a file
-  anywhere else that is not evidence, rejected or context refuses the list (test `ArraysA`, 25 planted places).
-- **`context` rows** copy the PW's own records at the digest read at list time (streamed, O_NOFOLLOW, size
-  re-checked). They are the names in `CONTEXT_ARRAYS_A` (bound.sha256, the three jobids, job/, preflight/, tables/,
-  first/ with the class table `of_inputs_5d.table.npz`, the per-task `arrays-run.json`, logs/) and each attempt's
-  task logs `<main|repeat>/task-N/logs/<stem>.<out|err>`, accepted only where `<main|repeat>/task-N/<stem>` is an
-  attempt of the manifest or the repeats table.
+(2026-12-11). After read 3 (below) the row PINS everything the list may take besides the evidence:
+- **`skip`: the exact top-level directory names the census does not enter.** For universes they are `deploy` (the
+  clone at M) and `verify-20261211T071438Z` (the class verification). A pinned name must be a real directory (lstat;
+  a file or a link refuses), and the job prints the skipped names. Nothing else is skipped: a file anywhere else that
+  is not evidence, rejected or a pinned context path refuses the list (test `ArraysA`, 29 planted places, including
+  an impossible-timestamp verify name and three lookalikes of real record names). A later verification directory in
+  the PW (e.g. LR's §7.2 second-reader job) is NOT skipped until a new row names it, so the list refuses until then.
+- **`context`: every other file of the PW, by exact path, at its sha256.** The 453 pins come from the committed
+  production fetch's MANIFEST (`../arrays-a-run-20261211/fetch-20261211T051000Z/s.out`: every PW file but deploy/);
+  the one file over its 64 MiB hash limit, `first/table/of_inputs_5d.table.npz`, is pinned at the producer's own
+  sha256sum line in the same fetch. Attempts are taken from the pinned manifest and repeats table, not from names
+  (test `ArraysARealPW` re-derives the pins and must equal the row). A pinned path that is absent refuses.
+- **How a context file is read.** Every directory to it is lstat'd; the leaf is opened O_NOFOLLOW and O_NONBLOCK (a
+  FIFO cannot stall the list) and, before any byte is read, must be a regular file of this uid with one link (a hard
+  link to a protected inode is never read) and the census's identity (ino, dev, size, mtime, ctime). The identity is
+  re-checked on the descriptor after the hash and on the path; the digest must equal the pin.
+- **The PW must be write-locked** (the verification's `verify_guard.lock`: no write bit on the root or any entry the
+  census enters). So no one but the owner, by first restoring a write bit, can add, swap or change an entry while
+  the list is made; the list refuses an entry with a write bit.
+- **Attempts** (accepted, witness and rejected) must have the shape `<main|repeat>/task-N/<name>`, so none lies
+  inside another, and no attempt is both accepted and rejected. A rejected attempt must hold a `rejected` row.
+- **The row must agree with the job's arguments**: the list reads `--specs` (copy-specs.json, a bound blob) and
+  refuses unless the class row's layout, stage and root are `--layout`, `--stage` and `--root`. `--out` may not lie
+  inside `--root`.
 - **The receipts** are the verification's `out/` files (`receipt` rows at the row's pins). They lie in a skipped
   directory, so they are never also census files.
-- **Under `layout: reruns`** nothing changes: no skips, no context rows, and the root must lie strictly under the
-  stage.
+- **Under `layout: reruns`** nothing changes: the row pins `skip: []` and `context: {}` (anything else refuses), no
+  lock is required, and the root must lie strictly under the stage.
 
 The universes row is `copy-specs.json` `universes`. Its receipts are verify-20261211T071438Z's `out/`, at the
 digests the committed verify fetch printed (`../verify-arrays-run-20261211/fetch-20261211T074107Z/s.out`; a test
-checks them). From the production PW manifest the copy is 1,116 evidence files (186 attempts, 24.581 GB) plus about
-1.22 GB of context, under `cap_bytes` 26,000,000,000. The director's reserves: 0.1 CPU node-h per phase, 0 GPU, cfs
-25 GiB, pscratch 4. Each phase gets its own fence and GO. The list and LR's §7.2 second-reader job are never live on
-the PW together (cov2d sequences them).
+checks them). The copy is 1,116 attempt files (186 attempts, 24,580,767,963 B) plus 453 context files
+(1,218,257,881 B) plus the three receipts: 25,799,261,794 B, under `cap_bytes` 26,000,000,000 (read 3 re-derived
+these). The hpss time limit is 02:00:00 (read 3: 01:00:00 needed about 14.3 MB/s across both HPSS transfers). The
+director's reserves: 0.1 CPU node-h per phase, 0 GPU, cfs 25 GiB, pscratch 4. Each phase gets its own fence and GO.
+The list and LR's §7.2 second-reader job are never live on the PW together (cov2d sequences them).
+
+### Read 3 (codex-school2 gpt-6.2-sol HIGH at 5880571d, NOT GO-READY): dispositions
+
+codex-school refused with "Your workspace is out of credits", so the read went to codex-school2 (`reads/read3-*`).
+1. BLOCKER, context names were filename families: FIXED, exact path pins at sha256 (above); tests plant
+   `tables/arrays-a-planted.json`, `main/task-999/arrays-run.json`, `logs/env-main-0-999.log` and more.
+2. MAJOR, `verify-20261399T999999Z/` skipped: FIXED, the skips are exact names in the row.
+3. MAJOR, a rejected container could exempt files: FIXED, the attempt shape (no nesting), accepted/rejected
+   disjoint, and the presence check counts `rejected` rows only.
+4. MAJOR, the walk relies on a frozen PW: MITIGATED, not FIXED. The list now requires the write lock (only the owner
+   can change an entry, by first restoring a write bit), checks each context file's identity before and after it is
+   read, and refuses `--out` inside `--root`. The walk itself is still path-based, not dirfd-relative. The verify
+   directory is not locked (the guard skips its own VDIR), but it is mode 0700 to the owner, and every receipt is
+   checked against its pin. Residual: the owner's own processes, which the GO sequencing (cov2d) excludes.
+5. BLOCKER, a hard link read before copy refuses it, and a FIFO could block: FIXED, uid and nlink and type are
+   checked on the descriptor before any read, with O_NONBLOCK. The uid check has no test (a test cannot chown). <!-- absence-ok: a statement about this package's own test coverage, not a result -->
+6. MAJOR, a same-size edit while hashing: FIXED, the identity key at the open, after the hash, and on the path, and
+   the digest must equal the pin.
+7. MAJOR, A15 survived: FIXED, `JobArraysA` runs the job's list phase on an arrays-a fixture PW and a planted
+   lookalike (run 7 recorded A15 SURVIVED at 5880571d; the next run must kill it).
+8. MINOR, `"arrays-a\n"` accepted: FIXED, every row pattern uses `fullmatch` (tested).
+9. MAJOR (before this delta), the HPSS read-back's tee into `tar -tvf`: NOT CHANGED. A broken pipe fails closed
+   (the archive keeps its part name, see Premises), and the `.part` stream can be re-read by hand. The wall time:
+   the limit is now 02:00:00. Throughput is measured by the hpss phase's own pilot, not assumed.
 
 ## Commands (laptop, from this directory, on the director's GO)
 
@@ -206,6 +245,9 @@ python3 -B fill_pins.py --check
   R29 R29b R35): BASELINE PASS (copy 42, hpss 37, launch 52); 4 of 4 killed, each by its intended test.
   - R13: a dangling class-directory link (no `-e`, so `pdir` never sees it). R29/R29b: the fetch now STOPs on a
     linked `logs/` or `lane/hpss/`. R35: an unprotected `--dest` link, with `realpath` mocked to raise.
+- **Run 7** at `5880571d`, the arrays-a delta before read 3 (`mutants-ensemble-copy-run7.txt`, `--only` L7 A1–A15):
+  BASELINE PASS (copy 53, hpss 37, launch 52); 15 of 16 killed. **A15 SURVIVED** (the job passes a fixed
+  `--layout`), which read 3 also found (its finding 7). Read 3 rewrote the A series; run 8 tests it.
 
 ## Read 1 and its triage (2026-12-09)
 
@@ -270,5 +312,5 @@ Further residuals from read 2, for the director (added to the table above in sub
 - cov2d's look at the read-2 deltas N1–N3 (F1–F7 re-review: OK at `e583a814`).
 - Hosted record-checks SUCCESS at the head, then PR:head to the director.
 - Per class: its row in `copy-specs.json` (a merge); then the three GOs.
-- universes (arrays-a): the delta's codex HIGH read, then hosted record-checks, then PR:head; ens-build's parity
-  review; cov2d's fence at the new M; then the list, copy and hpss GOs.
+- universes (arrays-a): read 3's closure read (HIGH: read 3 found new defects), then hosted record-checks, then
+  PR:head; ens-build's parity review; cov2d's fence at the new M; then the list, copy and hpss GOs.

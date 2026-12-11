@@ -3,10 +3,14 @@
 
     python3 -B test_ensemble_copy.py
 """
+import contextlib
 import hashlib
 import json
 import os
+import re
 import shutil
+import signal
+import stat
 import sys
 import tempfile
 import unittest
@@ -68,7 +72,26 @@ class Base(unittest.TestCase):
         if self.repeats is not None:
             args.update({"--repeats": str(self.repeats), "--expect-repeats-sha256": sha(self.repeats.read_bytes())})
         args.update(over)
+        if "--specs" not in over:
+            args["--specs"] = str(self.write_list_specs(args))
         return [x for k, val in args.items() if val is not None for x in (k, val)]
+
+    skip, pins = [], {}
+
+    def write_list_specs(self, args):
+        """A copy-specs.json whose row for the class agrees with ``args`` (the job builds both from one row)."""
+        row = {"layout": args["--layout"], "skip": list(self.skip), "context": dict(self.pins),
+               "stage": args["--stage"], "root": args["--root"], "manifest": args["--manifest"],
+               "manifest_sha256": args["--expect-manifest-sha256"], "report": args["--report"],
+               "report_sha256": args["--expect-report-sha256"], "repeats": args.get("--repeats"),
+               "repeats_sha256": args.get("--expect-repeats-sha256"), "dest_name": "x", "cap_bytes": 1 << 40,
+               "hpss_dir": "/home/j/josephrb/e", "archive_name": "x",
+               "tl": {"list": "00:30:00", "copy": "01:00:00", "hpss": "02:00:00"}}
+        if args["--layout"] != "arrays-a":
+            row["skip"], row["context"] = [], {}
+        f = self.d / "specs.json"
+        f.write_text(json.dumps({"schema": "ensemble-copy-specs/1", "classes": {ecl.slug(self.klass): row}}))
+        return f
 
     def make_list(self, expect_rc=0, needle=None, **over):
         rc, report = self.verify()
@@ -593,45 +616,101 @@ class Read2(Base):
 VD = "verify-20261211T000000Z"
 
 
+def lock_tree(root, skip):
+    """verify_guard.lock's effect on the fixture PW: every write bit cleared, the skipped top-level dirs untouched."""
+    for dirpath, dirnames, filenames in os.walk(root, topdown=True):
+        if dirpath == str(root):
+            dirnames[:] = [d for d in dirnames if d not in skip]
+        for n in dirnames + filenames:
+            p = os.path.join(dirpath, n)
+            if not os.path.islink(p):
+                os.chmod(p, stat.S_IMODE(os.lstat(p).st_mode) & ~0o222)
+    os.chmod(root, stat.S_IMODE(os.lstat(root).st_mode) & ~0o222)
+
+
+def unlock_tree(root):
+    os.chmod(root, 0o755)
+    for dirpath, dirnames, filenames in os.walk(root):
+        for n in dirnames + filenames:
+            p = os.path.join(dirpath, n)
+            if not os.path.islink(p):
+                os.chmod(p, stat.S_IMODE(os.lstat(p).st_mode) | 0o200)
+
+
+CONTEXT = ["bound.sha256", "first.jobid", "main.jobid", "repeat.jobid", "job/sbatch_arrays_a.sh",
+           "preflight/preflight.json", "tables/arrays-a-laterals.json", "first/arrays-run.json",
+           "first/table/of_inputs_5d.table.npz", "first/logs-table/make-table.out",
+           "first/logs-table/make-table.err", "main/task-0/arrays-run.json", "main/task-2/arrays-run.json",
+           "repeat/task-0/arrays-run.json", "logs/login.log", "logs/tee.rc", "logs/ensarra_first_uni_62992537.out",
+           "logs/ensarra_main_uni_62992538_0.out", "logs/ensarra_rep_uni_62992540_10.out",
+           "logs/env-first-62992537-x.log", "logs/env-main-62992538-0.log", "logs/env-repeat-62992540-1.log",
+           "main/task-0/logs/lat_E0_b-_j-.out", "main/task-0/logs/lat_E0_b-_j-.err",
+           "main/task-2/logs/lat_E2_b-_j-.out", "repeat/task-0/logs/lat_E0_b-_j-.out",
+           "repeat/task-0/logs/lat_E0_b-_j-.err"]
+
+
+def relayout(t):
+    """The arrays-a PW from the reruns fixture: root/<stem> -> root/main/task-i/<stem>; a witness at repeat/task-0;
+    the run's records as context files (t.pins); deploy/ and a verify dir (t.skip, holding a link and a fifo); the PW
+    then write-locked."""
+    root = t.f.root
+    for i, row in enumerate(t.f.rows):
+        task = "main/task-%d" % i
+        (root / task).mkdir(parents=True)
+        os.rename(root / row["attempt"], root / task / row["attempt"])
+        for k in ("done", "product", "side", "column", "attempt"):
+            row[k] = task + "/" + row[k]
+    t.f.write()
+    w = t.f.add_member("lat_E0_b-_j-.npz", 0, node="nid00200", attempt="repeat/task-0/lat_E0_b-_j-",
+                         job="2000", register=False)
+    t.repeats = t.f.write_repeats([w])
+    t.pins = {}
+    for rel in CONTEXT:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_bytes(("context " + rel).encode())
+        t.pins[rel] = sha(("context " + rel).encode())
+    for d in ("deploy/wrapper/.git", VD + "/deploy/wrapper"):  # skipped trees: a link and a fifo inside them
+        (root / d).mkdir(parents=True)
+        (root / d / "f").write_text("x")
+    os.symlink("/etc/hosts", root / "deploy" / "wrapper" / "link")
+    os.mkfifo(str(root / VD / "fifo"))
+    t.skip = ["deploy", VD]
+    lock_tree(root, t.skip)
+
+
 class ArraysA(Base):
     """The arrays-a layout (verify-arrays-20261211's PW): the class root IS the stage; the attempts sit at
-    main|repeat/task-N/<stem>; the PW's own records are copied as `context` rows; ONLY the top-level deploy/ and
-    verify-<UTC>/ directories are skipped, by declaration (the director, 2026-12-11)."""
-
-    CONTEXT = ["bound.sha256", "first.jobid", "main.jobid", "repeat.jobid", "job/sbatch_arrays_a.sh",
-               "preflight/preflight.json", "tables/arrays-a-laterals.json", "first/arrays-run.json",
-               "first/table/of_inputs_5d.table.npz", "first/logs-table/make-table.out",
-               "first/logs-table/make-table.err", "main/task-0/arrays-run.json", "main/task-2/arrays-run.json",
-               "repeat/task-0/arrays-run.json", "logs/login.log", "logs/tee.rc", "logs/ensarra_first_uni_62992537.out",
-               "logs/ensarra_main_uni_62992538_0.out", "logs/ensarra_rep_uni_62992540_10.out",
-               "logs/env-first-62992537-x.log", "logs/env-main-62992538-0.log", "logs/env-repeat-62992540-1.log",
-               "main/task-0/logs/lat_E0_b-_j-.out", "main/task-0/logs/lat_E0_b-_j-.err",
-               "main/task-2/logs/lat_E2_b-_j-.out", "repeat/task-0/logs/lat_E0_b-_j-.out",
-               "repeat/task-0/logs/lat_E0_b-_j-.err"]
+    main|repeat/task-N/<stem>; the row PINS the skipped top-level names and every context file (path and sha256); the
+    PW is write-locked. Only the pinned skips are not entered (the director, 2026-12-11; second read 1)."""
 
     def setUp(self):
         super().setUp()
-        root = self.f.root
-        for i, row in enumerate(self.f.rows):                 # root/<stem> -> root/main/task-i/<stem>
-            task = "main/task-%d" % i
-            (root / task).mkdir(parents=True)
-            os.rename(root / row["attempt"], root / task / row["attempt"])
-            for k in ("done", "product", "side", "column", "attempt"):
-                row[k] = task + "/" + row[k]
-        self.f.write()
-        w = self.f.add_member("lat_E0_b-_j-.npz", 0, node="nid00200", attempt="repeat/task-0/lat_E0_b-_j-",
-                              job="2000", register=False)
-        self.repeats = self.f.write_repeats([w])
-        for rel in self.CONTEXT:
-            (root / rel).parent.mkdir(parents=True, exist_ok=True)
-            (root / rel).write_bytes(("context " + rel).encode())
-        for d in ("deploy/wrapper/.git", VD + "/deploy/wrapper"):  # skipped trees: a link and a fifo inside them
-            (root / d).mkdir(parents=True)
-            (root / d / "f").write_text("x")
-        os.symlink("/etc/hosts", root / "deploy" / "wrapper" / "link")
-        os.mkfifo(str(root / VD / "fifo"))
+        relayout(self)
 
-    def make_aa_list(self, expect_rc=0, needle=None, **over):
+    def tearDown(self):
+        unlock_tree(self.f.root)
+        super().tearDown()
+
+    def plant(self, rel, body=b"stray"):
+        """Create root/rel (and its new directories) as the owner would by first restoring write bits, then relock."""
+        unlock_tree(self.f.root)
+        p = self.f.root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(body)
+        lock_tree(self.f.root, self.skip)
+        return p
+
+    def unplant(self, rel):
+        unlock_tree(self.f.root)
+        p = self.f.root / rel
+        p.unlink()
+        for q in p.relative_to(self.f.root).parents:
+            d = self.f.root / q
+            if str(q) != "." and not any(d.iterdir()):
+                d.rmdir()
+        lock_tree(self.f.root, self.skip)
+
+    def make_aa_list(self, expect_rc=0, needle=None, during=None, **over):
         rc, report = self.verify()
         self.assertEqual(rc, 0, "the class verifier did not pass the fixture")
         out_dir = self.f.root / VD / "out"
@@ -650,24 +729,21 @@ class ArraysA(Base):
                 "--manifest": rec["class-manifest.tsv"], "--report": rec["class-verify.json"],
                 "--repeats": rec["class-repeats.tsv"]}
         args.update(over)
-        argv = self.list_argv(report)
-        for k, val in args.items():
-            argv[argv.index(k) + 1] = val
         with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err, \
-                mock.patch("sys.stdout", new_callable=_Buf) as so:
-            got = ecl.main(argv, protected=self.protected)
+                mock.patch("sys.stdout", new_callable=_Buf) as so, during or contextlib.nullcontext():
+            got = ecl.main(self.list_argv(report, **args), protected=self.protected)
         self.assertEqual(got, expect_rc, err.text)
         if needle:
             self.assertIn(needle, err.text)
         return (out if got == 0 else None), so.text
 
-    def test_evidence_context_and_receipts_are_listed_and_only_the_declared_dirs_skipped(self):
+    def test_evidence_context_and_receipts_are_listed_and_only_the_pinned_skips_skipped(self):
         out, log = self.make_aa_list()
         rows = self.rows(out)
         by = {k: sorted(r[1] for r in rows if r[0] == k) for k in ec.KINDS}
         self.assertEqual(len(by["evidence"]), 4 * 6)          # 3 members + 1 witness, 6 files each
         self.assertTrue(all(p.startswith(("main/task-", "repeat/task-0/lat_E0_b-_j-/")) for p in by["evidence"]))
-        self.assertEqual(by["context"], sorted(self.CONTEXT))
+        self.assertEqual(by["context"], sorted(CONTEXT))
         self.assertEqual(by["receipt"], [VD + "/out/class-manifest.tsv", VD + "/out/class-repeats.tsv",
                                          VD + "/out/class-verify.json"])
         self.assertEqual(by["rejected"], [])
@@ -675,59 +751,120 @@ class ArraysA(Base):
             raw = (self.f.root / rel).read_bytes()
             self.assertEqual((sha(raw), len(raw)), (digest, size), rel)
         self.assertIn("skipped (declared, arrays-a): deploy %s" % VD, log)
-        self.assertFalse(any(p.startswith("deploy/") for p in by["evidence"] + by["context"]))
 
-    def test_a_stray_file_anywhere_but_under_the_declared_skips_refuses(self):
+    def test_a_stray_file_anywhere_but_under_the_pinned_skips_refuses(self):
         strays = ["stray", "main/stray", "main/task-0/stray", "main/task-0/lat_E0_b-_j-/stray",
                   "main/task-0/lat_E0_b-_j-/product/stray.npz", "main/task-0/logs/stranger.out",
-                  "main/task-0/logs/lat_E1_b-_j-.out",              # a stem, but not this task's attempt
-                  "repeat/task-0/logs/lat_E2_b-_j-.err", "main/task-0/logs/lat_E0_b-_j-.log",
+                  "main/task-0/logs/lat_E1_b-_j-.out", "repeat/task-0/logs/lat_E2_b-_j-.err",
+                  "main/task-0/logs/lat_E0_b-_j-.log", "main/task-999/arrays-run.json", "main/task-1/arrays-run.json",
+                  "tables/arrays-a-planted.json", "logs/env-main-0-999.log", "logs/ensarra_main_uni_62992538_1.out",
                   "first/stray", "first/table/other.table.npz", "first/logs-table/other.out", "logs/stray.txt",
-                  "logs/ensarra_main_uni_1_x.out", "tables/x.json", "tables/arrays-a-x.json.bak",
                   "preflight/other.json", "job/other.sh", "deploy.txt", "deployx/f", "verify-x/f",
-                  "verify-20261211T000000Zx/f", "main/task-0/deploy/f", "main/" + VD + "/f", "repeat/stray"]
+                  "verify-20261399T999999Z/stray", "verify-20261211T000001Z/f", VD + "x/f", "main/task-0/deploy/f",
+                  "main/" + VD + "/f", "repeat/stray"]
         for rel in strays:
-            p = self.f.root / rel
-            made = [q for q in reversed(p.relative_to(self.f.root).parents) if not (self.f.root / q).exists()]
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text("stray")
-            self.make_aa_list(2, "CENSUS: %s is neither evidence" % rel)
-            p.unlink()
-            for q in reversed(made):
-                if str(q) != ".":
-                    (self.f.root / q).rmdir()
+            with self.subTest(rel=rel):
+                self.plant(rel)
+                self.make_aa_list(2, "CENSUS: %s is neither evidence" % rel)
+                self.unplant(rel)
         self.make_aa_list()                                   # the fixture is clean again
 
-    def test_a_declared_skip_name_must_be_a_real_directory(self):
+    def test_a_pinned_context_file_absent_or_at_other_bytes_refuses(self):
+        p = self.f.root / "first" / "arrays-run.json"
+        body = p.read_bytes()
+        self.unplant("first/arrays-run.json")
+        self.make_aa_list(2, "pinned context files missing from the census: ['first/arrays-run.json']")
+        self.plant("first/arrays-run.json", body.upper())          # same size, other bytes
+        self.make_aa_list(2, "the context file first/arrays-run.json is %s, not the row's" % sha(body.upper()))
+
+    def test_a_hard_linked_context_file_refuses_before_it_is_read(self):
+        unlock_tree(self.f.root)
+        os.link(self.f.root / "logs" / "tee.rc", self.d / "alias")
+        lock_tree(self.f.root, self.skip)
+        self.make_aa_list(2, "the context file logs/tee.rc is not a regular file of this uid with one link")
+
+    def test_the_pw_must_be_write_locked(self):
+        os.chmod(self.f.root / "logs" / "tee.rc", 0o644)
+        self.make_aa_list(2, "CENSUS: logs/tee.rc is not write-locked")
+        os.chmod(self.f.root / "logs" / "tee.rc", 0o444)
+        os.chmod(self.f.root / "main", 0o755)
+        self.make_aa_list(2, "CENSUS: main is not write-locked")
+        os.chmod(self.f.root / "main", 0o555)
+        os.chmod(self.f.root, 0o755)
+        self.make_aa_list(2, "is not write-locked")
+
+    def test_a_pinned_skip_name_must_be_a_real_directory(self):
         root = self.f.root
+        unlock_tree(root)
         shutil.rmtree(root / "deploy")
         (root / "deploy").write_text("x")
+        lock_tree(root, [VD])
         self.make_aa_list(2, "deploy is a declared skip but not a directory")
+        unlock_tree(root)
         (root / "deploy").unlink()
         os.symlink(str(root / "main"), root / "deploy")
+        lock_tree(root, self.skip)
         self.make_aa_list(2, "deploy is a declared skip but not a directory")
+        unlock_tree(root)
         (root / "deploy").unlink()
-        self.make_aa_list()                                   # no deploy/ at all is fine
+        lock_tree(root, self.skip)
+        self.make_aa_list()                                   # a pinned skip that is absent is fine
 
     def test_a_link_or_special_file_outside_the_skips_still_refuses(self):
+        unlock_tree(self.f.root)
         os.symlink("/etc/hosts", self.f.root / "logs" / "login2.log")
+        lock_tree(self.f.root, self.skip)
         self.make_aa_list(2, "is neither a directory nor a regular file")
+        unlock_tree(self.f.root)
         (self.f.root / "logs" / "login2.log").unlink()
         os.mkfifo(str(self.f.root / "first" / "fifo"))
+        lock_tree(self.f.root, self.skip)
         self.make_aa_list(2, "first/fifo is neither a directory nor a regular file")
 
     def test_the_arrays_a_root_is_the_stage(self):
         self.make_aa_list(2, "--root is the PW itself", **{"--root": str(self.f.root / "main")})
 
+    def test_the_out_may_not_lie_in_the_root(self):
+        self.make_aa_list(2, "lies inside --root", **{"--out": str(self.f.root / VD / "list.tsv")})
+
+    def test_the_row_must_agree_with_the_arguments(self):
+        stale = self.d / "stale.json"
+        self.make_aa_list()
+        shutil.copy(self.d / "specs.json", stale)
+        doc = json.loads(stale.read_text())
+        doc["classes"]["laterals"]["layout"] = "reruns"
+        stale.write_text(json.dumps(doc))
+        self.make_aa_list(2, "the class row: a reruns row pins no skip and no context", **{"--specs": str(stale)})
+        doc["classes"]["laterals"].update(layout="arrays-a", root=str(self.f.root / "main"))
+        stale.write_text(json.dumps(doc))
+        self.make_aa_list(2, "the class row's layout, stage and root are not", **{"--specs": str(stale)})
+
+    def test_every_attempt_has_the_task_shape(self):
+        real = ecl.v.repeats_rows
+
+        def nested(*args):
+            return [dict(r, attempt="main/task-0") for r in real(*args)]
+
+        def flat(*args):
+            return [dict(r, attempt="lat_E0_b-_j-") for r in real(*args)]
+        self.make_aa_list(2, "the attempt main/task-0 is not <main|repeat>/task-N/<name>",
+                          during=mock.patch.object(ecl.v, "repeats_rows", nested))
+        self.make_aa_list(2, "the attempt lat_E0_b-_j- is not <main|repeat>/task-N/<name>",
+                          during=mock.patch.object(ecl.v, "repeats_rows", flat))
+        real_m = ecl.v.manifest_rows
+
+        def rejects_an_accepted(*args):
+            rows = real_m(*args)
+            first, last = sorted(rows)[0], sorted(rows)[-1]
+            rows[first] = dict(rows[first], rejected=list(rows[first]["rejected"]) + [rows[last]["attempt"]])
+            return rows
+        self.make_aa_list(2, "the attempt main/task-2/lat_E2_b-_j- is both accepted and rejected",
+                          during=mock.patch.object(ecl.v, "manifest_rows", rejects_an_accepted))
+
     def test_the_reruns_layout_skips_nothing(self):
-        """Under `reruns` the same PW refuses: deploy/ is entered (its link refuses), and without it a context file
-        is not context."""
-        over = {"--layout": "reruns", "--stage": str(self.f.d)}
-        self.make_aa_list(2, "CENSUS: deploy/wrapper/link is neither a directory nor a regular file", **over)
-        shutil.rmtree(self.f.root / "deploy")
-        shutil.rmtree(self.f.root / VD / "deploy")
-        os.unlink(self.f.root / VD / "fifo")
-        self.make_aa_list(2, "CENSUS: bound.sha256 is neither evidence nor under a rejected attempt\n", **over)
+        """Under `reruns` the same PW refuses: deploy/ is entered (its link refuses)."""
+        self.make_aa_list(2, "CENSUS: deploy/wrapper/link is neither a directory nor a regular file",
+                          **{"--layout": "reruns", "--stage": str(self.f.d)})
 
     def test_an_unknown_layout_refuses(self):
         rc, report = self.verify()
@@ -736,15 +873,86 @@ class ArraysA(Base):
         with self.roster(), self.assertRaises(SystemExit), mock.patch("sys.stderr", new_callable=_Buf):
             ecl.main(argv, protected=self.protected)
 
-    def test_a_context_file_whose_size_moved_after_the_census_refuses(self):
+    def test_a_context_file_changed_after_the_census_refuses(self):
         real = ecl.census
 
-        def grown(*args):
-            files = real(*args)
-            files["first/arrays-run.json"] += 1
+        def touched(*args, **kw):
+            files = real(*args, **kw)
+            p = self.f.root / "first" / "arrays-run.json"
+            os.chmod(p, 0o644)
+            p.write_bytes(p.read_bytes())                     # same bytes, new mtime/ctime
+            os.chmod(p, 0o444)
             return files
-        with mock.patch.object(ecl, "census", grown):
+        with mock.patch.object(ecl, "census", touched):
             self.make_aa_list(2, "the context file first/arrays-run.json changed after the census")
+
+    def after_census(self, act):
+        """mock.patch of census that runs ``act`` once the census has been taken."""
+        real = ecl.census
+
+        def wrapped(*args, **kw):
+            files = real(*args, **kw)
+            act()
+            return files
+        return mock.patch.object(ecl, "census", wrapped)
+
+    def while_hashing(self, act, body=None):
+        """mock.patch of the list's sha256 that runs ``act`` once a chunk (``body``, else any) has been hashed."""
+        real, done = hashlib.sha256, []
+
+        class H:
+            def __init__(self, *a):
+                self.h = real(*a)
+
+            def update(self, b):
+                self.h.update(b)
+                if not done and body in (None, b):
+                    done.append(1)
+                    act()
+
+            def hexdigest(self):
+                return self.h.hexdigest()
+        return mock.patch.object(ecl.hashlib, "sha256", H)
+
+    def test_a_context_file_edited_while_it_is_hashed_refuses(self):
+        p = self.f.root / "bound.sha256"                      # the first context file in path order
+
+        def edit():
+            os.chmod(p, 0o644)
+            p.write_bytes(p.read_bytes().upper())             # same size
+            os.chmod(p, 0o444)
+        self.make_aa_list(2, "the context file bound.sha256 changed while it was hashed", during=self.while_hashing(edit))
+
+    def test_a_context_file_replaced_while_it_is_hashed_refuses(self):
+        root = self.f.root
+
+        def swap():                                           # the file's inode is untouched; its path now names
+            os.chmod(root, 0o755)                             # another file with the same bytes
+            os.rename(root / "preflight", root / "preflight.old")
+            (root / "preflight").mkdir()
+            shutil.copy2(root / "preflight.old" / "preflight.json", root / "preflight" / "preflight.json")
+            os.chmod(root, 0o555)
+        self.make_aa_list(2, "the context file preflight/preflight.json was replaced while it was hashed",
+                          during=self.while_hashing(swap, b"context preflight/preflight.json"))
+
+    def test_a_fifo_swapped_in_after_the_census_refuses_without_blocking(self):
+        p = self.f.root / "logs" / "tee.rc"
+
+        def swap():
+            os.chmod(p.parent, 0o755)
+            p.unlink()
+            os.mkfifo(str(p))
+            os.chmod(p.parent, 0o555)
+
+        def alarm(*_):
+            raise TimeoutError("the list blocked opening a FIFO")
+        old = signal.signal(signal.SIGALRM, alarm)
+        signal.alarm(20)
+        try:
+            self.make_aa_list(2, "the context file logs/tee.rc is not a regular file", during=self.after_census(swap))
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old)
 
     def test_build_refuses_an_unknown_layout_without_argparse(self):
         rc, report = self.verify()
@@ -767,42 +975,53 @@ class ArraysA(Base):
             self.assertEqual((dest / r[1]).read_bytes(), (self.f.root / r[1]).read_bytes())
         self.assertFalse((dest / "deploy").exists())
         ctx = self.f.root / "first" / "arrays-run.json"       # same size, other bytes: the list's digest catches it
+        unlock_tree(self.f.root)
         ctx.write_bytes(ctx.read_bytes().upper())
+        lock_tree(self.f.root, self.skip)
         argv[argv.index("--dest-name") + 1] = "aa2"
         with mock.patch("sys.stdout", new_callable=_Buf) as so:
             self.assertEqual(ec.main(argv, protected=self.protected), 1, so.text)
         self.assertIn("not the list's", so.text.strip().split("\n")[-1])
 
 
-
 class ArraysARealPW(unittest.TestCase):
-    """The universes PW's real file names (the committed production fetch's MANIFEST, which lists every file under
-    the PW but deploy/) all classify: inside an attempt of the class manifest or a witness, or context. None is left
-    for the census to refuse, and only deploy/ and the verify directory are skipped."""
+    """The universes row pins EXACTLY the real PW's non-attempt files, at the digests the committed receipts give:
+    the production fetch's MANIFEST (every file under the PW but deploy/; sha256 under 64 MiB) and, for the one larger
+    context file, the table, the producer's own sha256sum line in the first job's log. Attempts come from the PINNED
+    manifest and repeats table (the verify fetch), not from the file names."""
 
-    def test_every_real_universes_path_is_an_attempt_file_or_context(self):
-        run = HERE.parent / "arrays-a-run-20261211" / "fetch-20261211T051000Z" / "s.out"
-        vfy = HERE.parent / "verify-arrays-run-20261211" / "fetch-20261211T074107Z" / "s.out"
-        text = run.read_text()
-        man = text[text.index("== MANIFEST"):].splitlines()[1:]
-        paths = [l.split("\t")[2] for l in man if l.count("\t") == 2]
-        self.assertEqual(len(paths), 1569)
-        v = vfy.read_text()
-        start = v.index("== FILE out/class-manifest.tsv ")
-        body = v[v.index("\n", start) + 1:]
-        rows = [l.split("\t") for l in body.split("\n== ")[0].splitlines() if l and not l.startswith(("#", "member\t"))]
-        attempts = {r[10] for r in rows}
-        self.assertEqual(len(attempts), 175)
-        attempts |= {p.rsplit("/", 1)[0] for p in paths if p.startswith("repeat/") and p.endswith("/ensemble_data.done")}
-        self.assertEqual(len(attempts), 186)
-        inside = [p for p in paths if any(p.startswith(a + "/") for a in attempts)]
-        rest = [p for p in paths if not any(p.startswith(a + "/") for a in attempts)]
-        self.assertEqual((len(inside), len(rest)), (1116, 453))
-        self.assertEqual([p for p in rest if not ecl.context(p, attempts)], [])
-        self.assertEqual({p.split("/")[0] for p in paths} & {"deploy"}, set())
-        for name in ("deploy", "verify-20261211T071438Z"):
-            self.assertTrue(ecl.SKIP_ARRAYS_A.fullmatch(name))
+    def test_the_universes_pins_are_the_real_pw_files_outside_the_attempts(self):
+        run = (HERE.parent / "arrays-a-run-20261211" / "fetch-20261211T051000Z" / "s.out").read_text()
+        vfy = (HERE.parent / "verify-arrays-run-20261211" / "fetch-20261211T074107Z" / "s.out").read_text()
 
+        def section(text, name):
+            m = re.search(r"^== FILE %s sha256=\S+ bytes=(\d+)\n" % re.escape(name), text, re.M)
+            return text[m.end():m.end() + int(m.group(1))]
+
+        def attempts(text, col):
+            lines = [l.split("\t") for l in text.splitlines() if l and not l.startswith("#")]
+            return {r[lines[0].index(col)] for r in lines[1:]}
+        att = attempts(section(vfy, "out/class-manifest.tsv"), "attempt")
+        self.assertEqual(len(att), 175)
+        att |= attempts(section(vfy, "out/class-repeats.tsv"), "attempt")
+        self.assertEqual(len(att), 186)
+        man = {}
+        for l in run[run.index("== MANIFEST"):].splitlines()[1:]:
+            t = l.split("\t")
+            if len(t) == 3:
+                man[t[2]] = t[0]
+        self.assertEqual(len(man), 1569)
+        rest = {p: h for p, h in man.items() if not any(p.startswith(a + "/") for a in att)}
+        self.assertEqual((len(man) - len(rest), len(rest)), (1116, 453))
+        pw = "/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z"
+        table = set(re.findall(r"^([0-9a-f]{64})  %s/first/table/of_inputs_5d\.table\.npz$" % re.escape(pw), run, re.M))
+        self.assertEqual(len(table), 1)
+        self.assertEqual(rest.pop("first/table/of_inputs_5d.table.npz"), "size-only")
+        rest["first/table/of_inputs_5d.table.npz"] = table.pop()
+        row = json.loads((HERE / "copy-specs.json").read_text())["classes"]["universes"]
+        self.assertEqual(row["context"], rest)
+        self.assertEqual(row["skip"], ["deploy", "verify-20261211T071438Z"])
+        self.assertNotIn("deploy", {p.split("/")[0] for p in man})
 
 if __name__ == "__main__":
     unittest.main()
