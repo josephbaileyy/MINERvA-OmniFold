@@ -149,9 +149,9 @@ for c in $PRODUCERS; do
   echo "producer $c porcelain=[$st] head=$h"
   [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"
 done
+"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$W" "$W/$HC/run_pilot_c.py" "$ROSTER" "${TF[@]}" || stop "a declared root or read is missing, not a directory or file, or resolves into the fence"
 (cd "$PW" && "$PYL" -I -B "$W/$HC/run_pilot_c.py" --pass preflight --wrapper "$W" --producers "$DD" --roster "$ROSTER" \
   --refs "$PW/refs" "${RT[@]}") || stop "the preflight"
-"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$W" "$W/$HC/run_pilot_c.py" "$ROSTER" "${TF[@]}" || stop "a declared root or read is missing, not a directory or file, or resolves into the fence"
 if [ "$FLUX_SCHEDULED" = 1 ]; then
   f=$(sha256sum "$FLUX" | cut -d' ' -f1); echo "flux $f"
   [ "$f" = "$FLUX_SHA" ] || stop "the staged flux file is not $FLUX_SHA (the Flux member is scheduled)"

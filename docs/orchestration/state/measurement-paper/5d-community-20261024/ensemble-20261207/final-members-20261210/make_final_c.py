@@ -436,9 +436,10 @@ def login_src(tables_doc, sums):
         ('[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }\n',
          '[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }\n'
          '[ "$MODE" = submit-p ] && [ -e "$P/' + SUBMIT_PW + '" ] && { echo "STOP $P/' + SUBMIT_PW + ' exists (main.jobid: $(cat "$P/' + SUBMIT_PW + '/main.jobid" 2>/dev/null || echo none), repeat.jobid: $(cat "$P/' + SUBMIT_PW + '/repeat.jobid" 2>/dev/null || echo none)); whether submit ran, and at which M, is not checked here: the director decides by GO between p-only and a regeneration"; exit 2; }\n', 1),
-        ('  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"\n',
-         '  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"\n'
-         '"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$W" "$W/$HC/run_pilot_c.py" "$ROSTER" "${TF[@]}" || stop "a declared root or read is missing, not a directory or file, or resolves into the fence"\n', 1),
+        # before the preflight, which lstats reads fenced by their declared spelling only (delta read 6, finding 3)
+        ('(cd "$PW" && "$PYL" -I -B "$W/$HC/run_pilot_c.py" --pass preflight ',
+         '"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$W" "$W/$HC/run_pilot_c.py" "$ROSTER" "${TF[@]}" || stop "a declared root or read is missing, not a directory or file, or resolves into the fence"\n'
+         '(cd "$PW" && "$PYL" -I -B "$W/$HC/run_pilot_c.py" --pass preflight ', 1),
     ], "login_c.sh (the final-members additions)")
     src, n = re.subn(r'case "\$MODE" in\n.*?\nesac\n', lambda m: modes, src, count=1, flags=re.S)
     if n != 1:

@@ -424,13 +424,13 @@ class Presubmit(unittest.TestCase):
         self.assertEqual(self.problems("m7g", [self.table(gone, deferred="flux")]), [])
         self.assertEqual(self.ps.main([str(self.t), str(PC / "run_pilot_c.py"), "m7g", self.table(gone)]), 1)
 
-    def test_the_login_runs_it_after_the_preflight_and_binds_it(self):
+    def test_the_login_runs_it_before_the_preflight_and_binds_it(self):
         login = mf.LOGIN.read_text()
         call = '"$W/$HF/check_presubmit_f.py" "$W" "$W/$HC/run_pilot_c.py" "$ROSTER" "${TF[@]}"'
         self.assertIn(call, login)
         i, j = login.index('stop "the preflight"'), login.index(call)
-        self.assertLess(i, j)
-        self.assertLess(j, login.index("main=$(sbatch"))
+        self.assertLess(j, login.index('"$W/$HC/run_pilot_c.py" --pass preflight'))     # fence before any touch
+        self.assertLess(i, login.index("main=$(sbatch"))
         self.assertIn(f"{hashlib.sha256(mf.PRESUB.read_bytes()).hexdigest()}  {mf.PRESUB.relative_to(REPO).as_posix()}\n", login)
 
     def test_the_real_tables_name_no_placeholder_read_outside_w(self):
@@ -690,6 +690,9 @@ class SmokeGate(unittest.TestCase):
             # delta read 5
             "a top row under another job name": fetch_receipt(k, self.M, names=("main", "main")),
             "a row of a third job": fetch_receipt(k, self.M, fetch_extra=["999|other|COMPLETED|0:0|a|b|1|n||t"]),
+            "a C-REPEAT step rc false": fetch_receipt(k, self.M, crep_over={"attempts": {
+                a: {"pass": True, "jobs": ["100", "101"], "steps": [[False, "PASS"], [0, "PASS"]]} for a in roster}}),
+            "two MANIFEST headers": fetch_receipt(k, self.M, manifest_first=["== MANIFEST (every file under PW except the deploy)"]),
             "a failed step row": fetch_receipt(k, self.M, fetch_extra=["100.3|m5|FAILED|1:0|a|b|1|n||t"]),
             "a C-REPEAT step at STOP": fetch_receipt(k, self.M, crep_over={"attempts": {
                 a: {"pass": True, "jobs": ["100", "101"], "steps": [[1, "STOP"], [0, "PASS"]]} for a in roster}}),
@@ -716,6 +719,15 @@ class SmokeGate(unittest.TestCase):
                 "@@\n== MANIFEST", "== MANIFEST"),
         }.items():
             self.assertEqual(self.gate("submit", [line], {rel: body})[0], 0, what)
+
+    def test_a_lagging_extern_step_passes(self):
+        """Delta read 6, finding 1: an .extern step can lag the job; earlier receipts show RUNNING and CANCELLED."""
+        k, rel = "smoke", "run/smoke/s.out"
+        line = f"{k} PASS M={self.M} RECEIPT={rel} SHA256={{sha:{rel}}}"
+        rec = fetch_receipt(k, self.M, fetch_extra=["101.extern|extern|RUNNING|0:0|a|b|1|n||t"])
+        self.assertEqual(self.gate("submit", [line], {rel: rec})[0], 0)
+        rec = fetch_receipt(k, self.M, fetch_extra=["101.batch|batch|RUNNING|0:0|a|b|1|n||t"])
+        self.assertEqual(self.gate("submit", [line], {rel: rec})[0], 8)
 
     def test_one_job_cannot_serve_two_kinds(self):
         """Delta read 5: two receipts, each consistent, reusing the same two jobs under the two kinds' names."""

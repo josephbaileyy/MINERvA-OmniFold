@@ -114,10 +114,11 @@ These are pilot-c's, unchanged, in the order its README gives, with these change
   section read as exactly `<n>` bytes:
   1. the host line, then `main job <id>` and `repeat job <id>`, two distinct ids;
   2. `== sacct <main>,<repeat>`, sacct's column header, then only rows of ten fields belonging to the two jobs or
-     their steps, every one `COMPLETED|0:0`. Each job has exactly one top-level row, `<id>|<prefix>_<pass>|…`;
+     their steps, every one `COMPLETED|0:0` except `.extern`, which can lag (earlier receipts show it RUNNING and
+     CANCELLED). Each job has exactly one top-level row, `<id>|<prefix>_<pass>|…`;
   3. the leading FILE sections, which must hold both job logs, both `pilot-run.json` and `c-repeat.json`; then the
      per-attempt FILE and TAIL sections, whose text is free;
-  4. `== MANIFEST` (a last TAIL without a final newline runs into it), one manifest row per path, then the last
+  4. one `== MANIFEST` header (a last TAIL without a final newline runs into it), one row per path, then the last
      line `end=… rc=0`. `fetch_f.sh`'s `fail()` sets rc 3, so rc 0 means it printed no `FETCH-ERROR`.
 
   Every FILE section is under the PW, appears once, re-hashes to its sha256, and has that sha256 and size in the
@@ -126,7 +127,7 @@ These are pilot-c's, unchanged, in the order its README gives, with these change
   `pilot <pass>: PASS`, one `run_pilot rc=0` line, and no FAIL verdict; the repeat's log also has `C-REPEAT PASS`.
   Each `pilot-run.json` records its pass and job, `pass_all` true (the boolean), the kind's tables as deployed,
   and exactly the roster, each attempt at rc 0 with verdict PASS. `c-repeat.json` records pass true, and each
-  attempt pass true for the two jobs with both steps `[0, "PASS"]`. The checker prints the two job ids, and the
+  attempt pass true for the two jobs with steps exactly `[[0, "PASS"], [0, "PASS"]]` (`false` or `0.0` is not 0). The checker prints the two job ids, and the
   launcher refuses a job that serves two kinds.
 
   Positive control on real data: pilot-c's re-smoke 2 fetch (`pilot-c-run-20261209/re2fetch-20261210T051040Z/s.out`)
@@ -136,7 +137,8 @@ These are pilot-c's, unchanged, in the order its README gives, with these change
   on the laptop, where HEAD carries the receipt, not in the login, which clones M, which predates the smoke. The
   director accepted that placement on 2026-12-11;
 - the P modes' STOP without a receipt, and `submit-p`'s STOP once `submit` has run;
-- `check_presubmit_f.py` after the preflight (delta reads 1 to 5). The runner only `lstat`s unreceipted reads, and
+- `check_presubmit_f.py` before the preflight (delta reads 1 to 6). It runs first because the preflight `lstat`s
+  reads fenced only by their declared spelling. The runner only `lstat`s unreceipted reads, and
   its fence compares the declared spelling. So the login also requires, for the mode's tables and roster:
   - every read of a scheduled attempt is a regular file after following links: m7g's `genie_mec.json` (§6's
     `stat` before the submit), m5's `rho-genie_cv-F.npz`, and the rest. A dangling link fails;
@@ -154,11 +156,11 @@ These are pilot-c's, unchanged, in the order its README gives, with these change
 | file | what |
 |---|---|
 | `check.txt` | `make_final_c.py --check`: OK |
-| `tests.txt` | 54 tests, OK |
-| `mutants.txt` | baseline 54 of 54; **78 of 78** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
+| `tests.txt` | 55 tests, OK |
+| `mutants.txt` | baseline 55 of 55; **82 of 82** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
 | `syntax.txt` | `bash -n` on the three scripts; Python 3.9 parses every `.py` |
 
-These ran at the commit that added the delta-read-5 fixes, on a clean tree (named in each file). The tests call git, so
+These ran at the commit that added the delta-read-6 fixes, on a clean tree (named in each file). The tests call git, so
 they run in the checkout, not in an archive. Four mutants die by ERROR, not FAIL: each is a refusal raised by design
 (`run_pilot_c.load_tables` on a bad roster, or the generator's own refusal under the test's build).
 
@@ -216,15 +218,15 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 
 | file | sha256 |
 |---|---|
-| `make_final_c.py` | `e1012b223b8cb361e7b3ac34e83f519e4d820450302111a351d6ce94b4d80f85` |
-| `test_final_c.py` | `7eedf03eddc7418557b326c9ad6d32abf770977dd806879eedd21edfc291d34f` |
-| `mutants_final_c.py` | `6efc928a60babfd3dc74fdbffa40e2120fda904a7a81df4aaa9bf5c9596c51e8` |
+| `make_final_c.py` | `bf8b3c68b96296363cb1118f9c8fb52b1777761ef171f64e9ad1f38ef4db389f` |
+| `test_final_c.py` | `2d356dbe851b94da035e71a028f3bcf3334bf15a0c52e2b505697a8dd4a630ff` |
+| `mutants_final_c.py` | `fe14ad4fc7d71fe9261c836b5158f8af56c5dc87bfa0747e620f47e4287ec4de` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
 | `check_presubmit_f.py` | `8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a` |
-| `check_smoke_receipt_f.py` | `2e6c982dbd99613c335c27ed8e70978cf41521c7e8d7fe07d13761799a536720` |
-| `login_f.sh` | `1996164e264180a45d41aeb240144a00d0c33381e1de6c5d35272bc284f44008` |
+| `check_smoke_receipt_f.py` | `b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7` |
+| `login_f.sh` | `1003a3df3ceb3124fa3690a7b49a0d4c33681b19d532095aa13cb761f404b272` |
 | `fetch_f.sh` | `16d7078d57f1f7774a17d0b6f79a92751eed3a5e642bf67af8fa5aa3d7f16f80` |
-| `connect_f.sh` (the launcher the GO names) | `e5e428175ae37d2d057a6d99618bab00ef26fa0ca9d9e2f18deb9752d3e0456f` |
+| `connect_f.sh` (the launcher the GO names) | `b2f3b27df0e2f192311d92d5e505c5130998720325139dbeee4b431b88c3dcbf` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
 | `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
 | `tables/period-members.json` | `fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68` |
@@ -303,6 +305,22 @@ The implementer's restatement. Five findings:
     such line.
   - A `FETCH-ERROR` line inside the TAIL region with rc 0 cannot come from `fetch_f.sh`, whose `fail()` sets rc 3.
   - `p-only` is not made to depend on a verified same-M completion: the director names the mode in each GO.
+
+## Delta read 6 (codex-school, gpt-6.2-sol, high, over `c465c69b..08151451`): FIX-BEFORE-SUBMIT; what changed
+
+The implementer's restatement. The reader classed each finding by whether an unedited fetch could hit it:
+
+- **Fixed:**
+  - (1, a real fetch) An `.extern` step row that lags the job refused the receipt. `.extern` is now exempt from
+    the COMPLETED rule; the jobs, `.batch` and the workload steps are not.
+  - (3, a real login) The preflight `lstat`s reads before the presubmit fences their resolved spelling. The
+    presubmit now runs before the preflight. It still resolves links, which `lstat`s the target.
+  - (4, an edited receipt only) A second MANIFEST header now refuses.
+  - (5, an edited receipt only) A C-REPEAT step rc of `false` or `0.0` now refuses.
+- **Not changed:**
+  - (2) A TAIL line that is a literal, well-formed FILE header with a matching byte count still frames. TAIL output
+    has no length to frame by. Nothing on the job side prints `== FILE`: only the fetch scripts and the tests do.
+  - (4, rest) A `FETCH-ERROR` line inside the TAIL region with rc 0: `fetch_f.sh`'s `fail()` sets rc 3.
 
 ## Commands (laptop, from this directory, on the director's GO for the launcher's sha and the mode)
 

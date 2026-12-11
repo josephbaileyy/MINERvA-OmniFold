@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 54
+EXPECTED_TESTS = 55
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 SC = "check_smoke_receipt_f.py"
@@ -164,8 +164,14 @@ MUTATIONS = [
     ("only the fenced table is checked", "check_presubmit_f.py", "    for doc in docs:\n", "    for doc in docs[-1:]:\n",
      "Presubmit.test_the_jobs_one_fence_covers_every_table"),
     # delta read 5
-    ("a failed step row is accepted", SC, 'if r[2:4] != ["COMPLETED", "0:0"]:', "if False:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
-    ("a C-REPEAT step need not PASS", SC, '\n                                             and r.get("steps") == [[0, "PASS"], [0, "PASS"]])]', ")]", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a failed step row is accepted", SC, 'if r[2:4] != ["COMPLETED", "0:0"] and not r[0].endswith(".extern"):', "if False:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a C-REPEAT step need not PASS", SC, '\n                                             and json.dumps(r.get("steps")) == \'[[0, "PASS"], [0, "PASS"]]\')]', ")]", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a C-REPEAT step rc need only equal 0", SC, 'json.dumps(r.get("steps")) == \'[[0, "PASS"], [0, "PASS"]]\'', 'r.get("steps") == [[0, "PASS"], [0, "PASS"]]', "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a lagging extern step refuses", SC, ' and not r[0].endswith(".extern"):', ":", "SmokeGate.test_a_lagging_extern_step_passes"),
+    ("two MANIFEST headers are accepted", SC, "    if len(heads) != 1:", "    if not heads:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("the presubmit runs after the preflight", "gen", '        # before the preflight, which lstats reads fenced by their declared spelling only (delta read 6, finding 3)\n        (\'(cd "$PW" && "$PYL" -I -B "$W/$HC/run_pilot_c.py" --pass preflight \',\n         \'"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$W" "$W/$HC/run_pilot_c.py" "$ROSTER" "${TF[@]}" || stop "a declared root or read is missing, not a directory or file, or resolves into the fence"\\n\'\n         \'(cd "$PW" && "$PYL" -I -B "$W/$HC/run_pilot_c.py" --pass preflight \', 1),',
+     '        (\'  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"\\n\',\n         \'  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"\\n\'\n         \'"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$W" "$W/$HC/run_pilot_c.py" "$ROSTER" "${TF[@]}" || stop "a declared root or read is missing, not a directory or file, or resolves into the fence"\\n\', 1),',
+     "Presubmit.test_the_login_runs_it_before_the_preflight_and_binds_it"),
     ("a MANIFEST row may repeat", SC, "        if mm.group(3) in manifest:", "        if False:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
     ("a TAIL without a final newline hides the MANIFEST", SC, "isinstance(it, str) and it.endswith(MANIFEST_HDR)", "it == MANIFEST_HDR",
      "SmokeGate.test_payload_text_is_not_framing"),
@@ -178,9 +184,9 @@ MUTATIONS = [
      'if a["attempt"] in names and not a.get("deferred")]', 'if not a.get("deferred")]',
      "Presubmit.test_only_the_scheduled_roster"),
     ("the login does not run the presubmit", "gen", """'"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$W" "$W/$HC/run_pilot_c.py" "$ROSTER" "${TF[@]}" || stop""",
-     """'true || stop""", "Presubmit.test_the_login_runs_it_after_the_preflight_and_binds_it"),
+     """'true || stop""", "Presubmit.test_the_login_runs_it_before_the_preflight_and_binds_it"),
     ("the presubmit is not bound", "gen", "    files[rel(PRESUB)] = sha(PRESUB)\n", "\n",
-     "Presubmit.test_the_login_runs_it_after_the_preflight_and_binds_it"),
+     "Presubmit.test_the_login_runs_it_before_the_preflight_and_binds_it"),
     ("submit-p after submit is admitted", "gen", """'[ "$MODE" = submit-p ] && [ -e "$P/' + SUBMIT_PW""", """'[ "$MODE" = submit-p ] && [ -f "$P/' + SUBMIT_PW""",
      "SubmitPAfterSubmit.test_submit_p_after_submit_refuses"),
     ("a bound row is stale", "login_f.sh", "  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_input_roots_f.py\n",

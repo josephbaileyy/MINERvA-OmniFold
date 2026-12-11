@@ -11,7 +11,8 @@ A ``== FILE <path> sha256=<h> bytes=<n>`` section is read as exactly ``<n>`` byt
 
 1. ``host=… start=…``; ``main job <id>``; ``repeat job <id>`` (two distinct ids; a partial submit refuses);
 2. ``== sacct <main>,<repeat>``, sacct's column header, then only sacct rows, each of ten fields, each of one of the
-   two jobs or their steps, every one ``COMPLETED|0:0``. Each job has exactly one top-level row,
+   two jobs or their steps, every one but ``.extern`` (which can lag) ``COMPLETED|0:0``. Each job has exactly one
+   top-level row,
    ``<id>|<JOB_PREFIX>_<pass>|COMPLETED|0:0|…``;
 3. the leading FILE sections, which must hold each job's log ``<PW>/logs/<JOB_PREFIX>_<pass>_<id>.out``, both
    ``pilot-run.json`` and ``repeat/c-repeat.json``; then the per-attempt FILE and TAIL sections (TAIL text is free);
@@ -93,7 +94,7 @@ def check_receipt(blob, m, prefix, pw, roster, tables):
         r = items[k].split("|")
         if len(r) != 10 or not re.fullmatch(rf"({ids['main']}|{ids['repeat']})(\.[\w-]+)?", r[0]):
             raise Refuse(f"sacct section: [{items[k]}] is not a row of the two jobs")
-        if r[2:4] != ["COMPLETED", "0:0"]:
+        if r[2:4] != ["COMPLETED", "0:0"] and not r[0].endswith(".extern"):    # extern can lag (delta read 6)
             raise Refuse(f"sacct section: [{items[k]}] is not COMPLETED|0:0")
         rows.append(r)
         k += 1
@@ -108,8 +109,8 @@ def check_receipt(blob, m, prefix, pw, roster, tables):
                 raise Refuse(f"two FILE sections for {it[0]}")
             files[it[0]] = it
     heads = [j for j, it in enumerate(items) if isinstance(it, str) and it.endswith(MANIFEST_HDR)]
-    if not heads:
-        raise Refuse("no MANIFEST section")
+    if len(heads) != 1:
+        raise Refuse(f"{len(heads)} MANIFEST headers, not one")
     manifest = {}
     for it in items[heads[-1] + 1:-1]:
         mm = re.fullmatch(r"([0-9a-f]{64})\t(\d+)\t(\S+)", it) if isinstance(it, str) else None
@@ -170,7 +171,7 @@ def check_receipt(blob, m, prefix, pw, roster, tables):
         raise Refuse(f"repeat/c-repeat.json does not record pass true for {roster}")
     bad = [a for a, r in att.items() if not (isinstance(r, dict) and r.get("pass") is True
                                              and r.get("jobs") == [ids["main"], ids["repeat"]]
-                                             and r.get("steps") == [[0, "PASS"], [0, "PASS"]])]
+                                             and json.dumps(r.get("steps")) == '[[0, "PASS"], [0, "PASS"]]')]
     if bad:
         raise Refuse(f"repeat/c-repeat.json: {bad} not pass true, both steps PASS, for jobs {ids['main']}, {ids['repeat']}")
     return ids["main"], ids["repeat"]
