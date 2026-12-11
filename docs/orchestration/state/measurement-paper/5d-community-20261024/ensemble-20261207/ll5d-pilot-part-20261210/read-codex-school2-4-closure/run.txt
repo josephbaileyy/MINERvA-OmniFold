@@ -1,0 +1,4 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), model gpt-6.2-sol, -c model_reasoning_effort=medium (closure round)
+started: 2026-12-11T08:04:49Z  rc=0
+header: model: gpt-6.2-sol
+packet: excerpts/diff (git show at 022daaf1a831c93dc00ea7b6526a056990ed957a) named in prompt.txt; not committed
