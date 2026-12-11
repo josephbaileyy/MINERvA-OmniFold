@@ -6,7 +6,11 @@
 # reported as such), the job logs,
 # login.log, both passes' pilot-run.json, c-repeat.json, and per attempt run.json or STOP.json, ensemble_data.done,
 # SHA256SUMS and the last 80 lines of its stderr; then every other logs/*.err of the pass (an attempt that stopped
-# before making its directory has only that). Not under set -u.
+# before making its directory has only that). Not under set -u. Fail-closed (tier3's F4): a digest or size that
+# cannot be measured, a name with an ASCII control character, a link or non-directory where a pass,
+# ensemble-union/ or product/ directory is expected, a symbolic link on a FILE section's path, and a failed
+# tail are each a FETCH-ERROR (rc 3). A TAIL whose file lacks a final newline gets one.
+shopt -u xpg_echo nocasematch
 [ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }
 case "$2" in
   submit) PW=/pscratch/sd/j/josephrb/ensemble-final-20261211 ;;
@@ -16,47 +20,87 @@ case "$2" in
   smoke-p) PW=/pscratch/sd/j/josephrb/ensemble-final-smoke-p-20261211 ;;
   *) echo "STOP the kind must be one of submit|submit-p|p-only|smoke|smoke-p"; exit 2 ;;
 esac
-[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }
+[ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW, or it is a symbolic link"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 RC=0
 fail() { echo "FETCH-ERROR $*"; RC=3; }
 ids=
 for k in main repeat; do
-  id=$(cat "$PW/$k.jobid" 2>/dev/null)
+  id=; f=$PW/$k.jobid
+  if [ -L "$f" ] || { [ -e "$f" ] && [ ! -f "$f" ]; }; then fail "$k.jobid is a link or not a regular file"
+  elif [ -e "$f" ]; then
+    hx=$(od -An -tx1 -v "$f") || { fail "od $k.jobid"; hx=; }
+    hx=${hx//[$' \n']/}
+    if [[ $hx =~ ^(3[0-9])+(0a)?$ ]]; then for ((i = 0; i < ${#hx}; i += 2)); do [ "${hx:i:2}" = 0a ] || id+=${hx:i+1:1}; done
+    else fail "$k.jobid is not one job id and a newline (an empty file is a failed write)"; fi
+  fi
   if [[ $id =~ ^[0-9]+$ ]]; then ids=${ids:+$ids,}$id; echo "$k job $id"; else echo "$k job: none recorded (partial submit)"; fi
 done
 if [ -n "$ids" ]; then
   echo "== sacct $ids"
-  sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
+  sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || { r=$?; echo; fail "sacct rc $r"; }
 fi
-show() { echo "== FILE $1 sha256=$(sha256sum "$1" | cut -d' ' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }
+# ASCII controls only, in any login locale: the C locale's [[:cntrl:]], and %q escapes every byte above 0x7e
+badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]\ ]*) fail "a name has a control character or a space: $(printf %q "$1")"; return 0 ;; esac; return 1; }
+# a TAIL ends on a newline, so the next header starts a line (the last byte through od: $( ) drops a NUL)
+tailf() { local lb s; [ -L "$2" ] && { fail "$2 is a symbolic link"; return; }; tail -n "$1" "$2" | sed 's/^==/|==/'; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ] || { echo; fail "tail $2 | sed"; }; lb=$(tail -c 1 "$2" | od -An -tx1; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ]) || { echo; fail "tail -c 1 $2 | od"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }
+PWP=$(cd -P -- "$PW" && pwd -P) || fail "cannot resolve $PW"
+# one FILE section; a name, digest or size it cannot print faithfully is a FETCH-ERROR and no section is printed.
+# Its path holds no symbolic link below PW, so it is the regular file find lists in the MANIFEST.
+show() {
+  local d b
+  badname "$1" && return
+  [ -L "$1" ] && { fail "$1 is a symbolic link"; return; }
+  [ -f "$1" ] || { fail "$1 is not a regular file"; return; }
+  d=${1%/*}; [ "$(cd -P -- "$d" && pwd -P)" = "$PWP${d#"$PW"}" ] || { fail "$1 is reached through a symbolic link"; return; }
+  d=$(sha256sum < "$1") || { fail "sha256sum $1"; return; }
+  d=${d%% *}; [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1 printed no digest"; return; }
+  b=$(stat -c %s "$1") || { fail "stat $1"; return; }
+  [[ $b =~ ^[0-9]+$ ]] || { fail "stat $1 printed no size"; return; }
+  echo "== FILE $1 sha256=$d bytes=$b"; cat "$1" || { echo; fail "cat $1"; }; echo
+}
 for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/main/pilot-run.json "$PW"/repeat/pilot-run.json "$PW"/repeat/c-repeat.json; do
-  [ -f "$f" ] && show "$f"
+  { [ -e "$f" ] || [ -L "$f" ]; } && show "$f"
 done
-TAILED='|'
+TAILED=$'\n'
 for pass in main repeat; do
+  [ -L "$PW/$pass" ] || { [ -e "$PW/$pass" ] && [ ! -d "$PW/$pass" ]; } && fail "$pass is a link or not a directory"
   for d in "$PW/$pass"/*/; do
     a=${d%/}; a=${a##*/}
+    badname "$a" && continue
+    [ "$a" = table ] && continue
+    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }
     case "$a" in logs|logs-table|table) continue ;; esac
-    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do [ -f "$d$f" ] && show "$d$f"; done
-    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done
-    [ -f "$PW/$pass/logs/$a.err" ] && { TAILED="$TAILED$pass/$a|"; echo "== TAIL $pass/logs/$a.err"; tail -n 80 "$PW/$pass/logs/$a.err"; }
-    [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "$PW/$pass/logs/$a.out"; }
+    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do { [ -e "$d$f" ] || [ -L "$d$f" ]; } && show "$d$f"; done
+    for u in ensemble-union product product/ensemble-union; do
+      [ -L "$d$u" ] || { [ -e "$d$u" ] && [ ! -d "$d$u" ]; } && fail "$pass/$a/$u is a link or not a directory"
+    done
+    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do { [ -e "$f" ] || [ -L "$f" ]; } && show "$f"; done
+    [ -f "$PW/$pass/logs/$a.err" ] && { TAILED="$TAILED$pass/$a"$'\n'; echo "== TAIL $pass/logs/$a.err"; tailf 80 "$PW/$pass/logs/$a.err"; }
+    [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tailf 20 "$PW/$pass/logs/$a.out"; }
   done
   for f in "$PW/$pass"/logs/*.err; do
     [ -f "$f" ] || continue; a=${f##*/}; a=${a%.err}
-    case "$TAILED" in *"|$pass/$a|"*) continue ;; esac
-    echo "== TAIL $pass/logs/$a.err (not tailed above)"; tail -n 80 "$f"
-    [ -f "${f%.err}.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "${f%.err}.out"; }
+    badname "$a" && continue
+    case "$TAILED" in *$'\n'"$pass/$a"$'\n'*) continue ;; esac
+    echo "== TAIL $pass/logs/$a.err (not tailed above)"; tailf 80 "$f"
+    [ -f "${f%.err}.out" ] && { echo "== TAIL $pass/logs/$a.out"; tailf 20 "${f%.err}.out"; }
   done
-  [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; tail -n 80 "$PW/$pass/logs-table/make-table.err"; }
+  [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; tailf 80 "$PW/$pass/logs-table/make-table.err"; }
 done
 echo "== MANIFEST (every file under PW except the deploy)"
-list=$(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\n') || fail "find rc $?"
-while IFS=$'\t' read -r rel size; do
-  [ -n "$rel" ] || continue
-  d=$(sha256sum "$PW/$rel" | cut -d' ' -f1) || fail "sha256sum $rel"
+# NUL-ended records <path>\t<size>, sorted as before: a path may hold any byte but NUL, and the size is the text
+# after the record's last tab. find's and sort's rcs arrive as a last record that no relative path can be.
+seen=
+while IFS= read -r -d '' rec; do
+  case "$rec" in "//rc "*) seen=1; [ "$rec" = "//rc 0 0" ] || fail "find|sort rcs ${rec#//rc }"; continue ;; esac
+  rel=${rec%$'\t'*}; size=${rec##*$'\t'}
+  badname "$rel" && continue
+  [[ $rec == *$'\t'* && $size =~ ^[0-9]+$ ]] || { fail "find printed a record without a size"; continue; }
+  d=$(sha256sum < "$PW/$rel") || { fail "sha256sum $rel"; continue; }
+  d=${d%% *}; [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $rel printed no digest"; continue; }
   printf '%s\t%s\t%s\n' "$d" "$size" "$rel"
-done <<< "$(printf '%s\n' "$list" | sort)"
+done < <(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\0' | sort -z; printf '//rc %s %s\0' "${PIPESTATUS[0]}" "${PIPESTATUS[1]}")
+[ -n "$seen" ] || fail "find|sort ended without its rc record"
 echo "end=$(date -u +%FT%TZ) rc=$RC"
 exit $RC

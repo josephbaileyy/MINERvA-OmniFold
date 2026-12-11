@@ -1,0 +1,10 @@
+# The F4 delta read of PR #2046 (the director: one MEDIUM read scoped to the fetch_f/connect_f diff).
+read: 1
+account: codex-school2
+model: gpt-6.2-sol
+effort: medium
+argv: CODEX_HOME=~/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=medium --output-last-message <packet>/last.md "$(cat PROMPT.txt)" </dev/null
+head read: 88966468a9cbfff0935e283e0bafe197df01bdc8 (packet: git-archive excerpts; range in RANGE.txt: base 077bb06057cf782498efcfa30556b1f1d4f90e5f)
+first attempt: codex-school, same argv with CODEX_HOME=~/.codex-school: stopped with 'Your workspace is out of credits' before any report (empty last.md); reader order then moved to codex-school2.
+report.txt: the reader's last message verbatim, with the absolute packet path replaced by <packet>/ (sed, nothing else changed).
+verdict: NO-GO (6 BLOCKER, 1 MAJOR, 1 NIT); dispositions in ../README.md, 'The delta read'.
