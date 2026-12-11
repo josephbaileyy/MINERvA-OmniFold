@@ -161,6 +161,8 @@ EXPECTED_SURVIVORS = {
                                       "tested by name)",
     "refused-event-dropped:os.lchflags": "CPython audits os.lchflags as os.chflags (observed: the lchflags test "
                                          "records os.chflags), so this entry never fires",
+    "mismatch-object-check-dropped": "a line 1 that is not an object then fails info.get(...) inside the same try, "
+                                     "which records the mismatch anyway",
     "refused-event-dropped:os.forkpty": "the match is startswith: the os.fork entry already refuses os.forkpty "
                                         "(the forkpty test records os.forkpty either way)",
 }
