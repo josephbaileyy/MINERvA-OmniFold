@@ -285,6 +285,19 @@ Fixed:
 Accepted: a job log that vanishes between the fetch's glob and its read is omitted silently. The fetch runs after
 the job has ENDED, when nothing writes VDIR.
 
+## Read 6 (codex-school gpt-6.2-sol, medium, at 79337896): NOT GO-READY (the read-5 MAJOR PARTIAL). Dispositions
+
+- **The GPU gate:** Slurm's free-text `Extra` field could also carry the token. `Extra`, `Container` and
+  `ContainerID` are now refused alongside the three comment fields. Accepted residual: a free-text field this package
+  never sets, which only an admin could set, carrying `TresPerNode=gres/gpu:4`. The GPU request itself is the bound
+  sbatch argv (`--gpus-per-node=4` in `SB`); the read-back confirms it, it does not create it. Read 6 confirmed from
+  Slurm 25.11.8's source that the ordinary held record for this exact submission carries `TresPerNode=gres/gpu:4`
+  and no comment field, so the rule does not refuse a real job.
+- **The malformed-reply message:** a well-formed `<id>;<cluster>` reply gets the manual-cancel instruction; any other
+  malformed reply says the name-based cancel runs.
+- **The report race:** accepted. The no-overwrite check precedes the write, and only one writer exists per VDIR.
+- The temporary-file ownership and the guarded diagnostics and argparse exit are CLOSED.
+
 ## Tests
 
 eav139 writes the tests and mutants (fixture PW, a planted write for each hook event, an out-of-process census

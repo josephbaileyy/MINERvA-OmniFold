@@ -1,0 +1,15 @@
+Read 6 reviewed `79337896` against `ec28f8de` using `delta-r5.diff`. **The GPU-gate MAJOR is PARTIAL.** The delta blocks all three comment fields, but the gate still accepts a matching token from another Slurm field.
+
+| Read 5 finding | Disposition |
+|---|---|
+| **MAJOR** · Free text can satisfy the GPU gate | **PARTIAL.** Local shell probes rejected `Comment`, `AdminComment`, and `SystemComment`. A held-job fixture with no actual `TresPerNode` still passed when Slurm’s free-text `Extra` field carried the expected token. The package does not set `Extra`, but the readback still fails to establish that the GPU count came from the actual field. The shell probe used pipes in place of here-strings to run read-only. `login_verify.sh:234,247–255,263–264`. [Slurm formatter](https://github.com/SchedMD/slurm/blob/slurm-25-11-8-1/src/scontrol/info_job.c#L691-L723), [Slurm `--extra` documentation](https://slurm.schedmd.com/sbatch.html#OPT_extra) |
+| **MINOR** · Malformed `sbatch` reply | **PARTIAL.** Only a well-formed cluster suffix clears `NAMES`. Empty and noisy replies preserve name-based cleanup, but still print the cluster-routed manual-cancel instruction. `login_verify.sh:257–261` |
+| **MINOR** · Report no-overwrite race | **OPEN.** `lexists(final)` still precedes the temp open, write, flush, and fsync. In an in-memory probe, a final report inserted during fsync was overwritten at rename. The one-writer workflow limits exposure. `verify_guard.py:364–375`, `README.md:280–281` |
+| **MINOR** · Temp-file ownership | **CLOSED.** An exclusive-open collision left the existing temp untouched. An fsync failure after successful creation triggered cleanup. `verify_guard.py:366–383` |
+| **MINOR** · Broken diagnostics and argparse exit | **CLOSED.** `_say` protects the mismatch diagnostic so the caller can record `argv_mismatch` after the final census. Local CLI probes returned 2 for invalid arguments and 0 for `--help` with both output pipes closed. `verify_guard.py:298–300,341–359,400–404,423–433` |
+
+**Exact Perlmutter submission:** The new comment rule should allow the ordinary held single-job record. In Slurm 25.11.8, `--gpus-per-node=4` populates `TresPerNode=gres/gpu:4`, and the text formatter omits all three comment fields when unset. If the site populates any of those fields, the rule will refuse the job while it is still held. The cited receipt was absent from the excerpt, so this conclusion comes from the Slurm source and local fixtures. [NERSC timeline](https://docs.nersc.gov/systems/perlmutter/timeline/), [Slurm option handling](https://github.com/SchedMD/slurm/blob/slurm-25-11-8-1/src/common/slurm_opt.c#L5543-L5555), [Slurm formatter](https://github.com/SchedMD/slurm/blob/slurm-25-11-8-1/src/scontrol/info_job.c#L703-L718)
+
+**New findings:** No new BLOCKER or MAJOR introduced by the delta. The `Extra` case is a surviving instance of the Read 5 MAJOR. No additional MINOR or NIT findings.
+
+NOT GO-READY

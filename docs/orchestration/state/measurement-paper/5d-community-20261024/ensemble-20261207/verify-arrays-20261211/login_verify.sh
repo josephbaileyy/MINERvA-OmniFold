@@ -244,7 +244,7 @@ jobcheck() {   # arrays-a's jobcheck, non-array form, plus id/GPU/held: <job id>
   local key
   # No free-text field may be present at all: this package never sets a comment, and a real committed record
   # (ibub run 61924744) carries none when unset (read 5). The remaining fields are this package's own names and paths.
-  for key in Comment AdminComment SystemComment; do
+  for key in Comment AdminComment SystemComment Extra Container ContainerID; do      # read 6: Extra too
     [[ $kv != *" $key="* ]] || stop "job $1's record carries a $key field"
   done
   for key in JobId TresPerNode JobState Reason JobName Account QOS TimeLimit NumNodes; do
@@ -258,7 +258,12 @@ NAMES=("${J}_$TAG")
 [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
 vj=$(sbatch --parsable --hold "${SB[@]}" -q debug -t "$TL" -J "${J}_$TAG" -o "$VDIR/job-%j.out" \
      "$JOB" "$PW" "$M" "$CLS" "$VDIR") || stop "sbatch verify"
-[[ $vj =~ ^[0-9]+$ ]] || { [[ $vj =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]] && NAMES=(); stop "sbatch verify printed [$vj], not a bare job id: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>"; }
+if [[ ! $vj =~ ^[0-9]+$ ]]; then
+  if [[ $vj =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]]; then
+    NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>"
+  fi
+  stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+fi
 JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
 jobcheck "$vj" debug "$TL" "${J}_$TAG"
 scontrol release "$vj" || stop "release $vj"
