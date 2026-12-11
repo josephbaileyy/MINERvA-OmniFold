@@ -95,7 +95,8 @@ def young(row):
 def bound_plan(files):
     """(members_per_task, n_members, n_tasks) from the COMMITTED plan and table beside this checker (read 2, #4: never
     from the driver's own summary), and the fetched preflight.json's plan_summary must agree with them."""
-    n, total = bound_names()[0], len(bound_names()[1])
+    n, names = bound_names(fetched_class(files))
+    total = len(names)
     if not (isinstance(n, int) and not isinstance(n, bool) and n >= 1 and total >= 1):
         raise Unreadable(f"the committed plan's members_per_task {n!r} / the table's {total} members")
     tasks = -(-total // n)
@@ -105,11 +106,21 @@ def bound_plan(files):
     return n, total, tasks
 
 
-def bound_names():
-    """(members_per_task, the roster's member names in table order) from the committed plan and table."""
+def fetched_class(files):
+    """The class the fetched preflight ran (a production fetch holds preflight/preflight.json); it must be one the
+    committed plan names, so its committed table is read below (never inferred from member names)."""
+    cls = (files.get("preflight/preflight.json") or {}).get("class")
     here = Path(__file__).resolve().parent
-    s = json.loads((here / "plan.json").read_bytes())["classes"]["universes"]
-    names = [m["name"] for m in json.loads((here / "tables" / "arrays-a-universes.json").read_bytes())["members"]]
+    if not (isinstance(cls, str) and cls in json.loads((here / "plan.json").read_bytes())["classes"]):
+        raise Unreadable(f"the fetched preflight's class {cls!r} is not a class of the committed plan")
+    return cls
+
+
+def bound_names(cls):
+    """(members_per_task, the roster's member names in table order) from the committed plan and the class's table."""
+    here = Path(__file__).resolve().parent
+    s = json.loads((here / "plan.json").read_bytes())["classes"][cls]
+    names = [m["name"] for m in json.loads((here / "tables" / f"arrays-a-{cls}.json").read_bytes())["members"]]
     return s["members_per_task"], names
 
 
@@ -120,7 +131,7 @@ def roster_slice(job_id, kind, files):
     k = int(job_id.split("_", 1)[1])
     if not 0 <= k < tasks:                                 # never an empty slice for an index past the plan (read 4)
         raise Unreadable(f"{kind} task {job_id}: task {k} is outside the plan's 0..{tasks - 1}")
-    names = bound_names()[1][k * n:(k + 1) * n]
+    names = bound_names(fetched_class(files))[1][k * n:(k + 1) * n]
     return names[:1] if kind == "repeat" else names
 
 

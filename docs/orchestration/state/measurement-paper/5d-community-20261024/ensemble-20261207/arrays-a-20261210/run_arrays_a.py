@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ENSEMBLE §7 item 1 (A), the universes class: the array job driver. One class table, run as Slurm arrays of members
+"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds): the array job driver. One class table, run as Slurm arrays of members
 under the bound plan, every gate checked in code. Built from ll5d-launch's driver (the passes, the plan, the debug
 receipt and its sacct gate, the witness rule) and pilot-c's runner (the data wrapper's members, their verdict rule,
 C-REPEAT), whose functions it imports (``run_pilot``, FROZEN) rather than copies.
@@ -80,15 +80,18 @@ import run_pilot as rp  # noqa: E402
 
 PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210"
 PILOT_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py"
-TABLE_NAME = "arrays-a-universes.json"
 TABLE_SCHEMA = "ensemble-arrays-a/1"
 PLAN_SCHEMA = "ensemble-arrays-a-plan/1"
 RUN_SCHEMA = "ensemble-arrays-a-run/1"
 DEBUG_RECEIPT = "ensemble-arrays-a-debug/1"
-CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_ensemble": "universes"}}
+CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_ensemble": "universes"},
+           "seeds": {"n_members": 80, "writer": "s5p_numerics", "manifest_ensemble": "C_seed"}}
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
-DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0")}
+#: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both
+#: task lines of each seed (tasks-seed.tsv:2-9)
+DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"),
+                 "seeds": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120")}
 DRY_ENV = "ENS_DRY_RUN"                  # never set by this driver; refused if inherited (no dry run exists here)
 DEBUG_PW = re.compile(r"ensemble-debug-arraysa-[a-z]+-\d{8}T\d{6}Z")
 DEBUG_MARKER = "ENS-DEBUG-PW.json"
@@ -115,6 +118,11 @@ POLL_S = 1.0
 
 def now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def table_name(cls: str) -> str:
+    """The class's committed table file (make_arrays_a_tables.py --class)."""
+    return f"arrays-a-{cls}.json"
 
 
 def job_names(cls: str) -> dict:
@@ -168,11 +176,11 @@ def committed(wrapper: Path, ref, what: str) -> bytes:
     return raw
 
 
-def committed_table(wrapper: Path, table_ref: dict) -> None:
+def committed_table(wrapper: Path, table_ref: dict, cls: str) -> None:
     sums = [l.split() for l in (wrapper / PKG / "tables" / "SHA256SUMS").read_text().splitlines() if l.strip()]
-    want = [s[0] for s in sums if len(s) == 2 and s[1] == TABLE_NAME]
+    want = [s[0] for s in sums if len(s) == 2 and s[1] == table_name(cls)]
     if len(want) != 1 or table_ref["sha256"] != want[0]:
-        raise Refused(f"the table {table_ref['sha256']} is not the committed tables/SHA256SUMS' {TABLE_NAME} {want}")
+        raise Refused(f"the table {table_ref['sha256']} is not the committed tables/SHA256SUMS' {table_name(cls)} {want}")
 
 
 def deploy_head(wrapper: Path) -> str:
@@ -501,7 +509,7 @@ def smoke_submit_line_ok(line: str, pw: Path, d: dict, cls: str) -> bool:
     toks = line.split()
     pairs = set(zip(toks, toks[1:]))
     tail = [f"{pw}/job/sbatch_arrays_a.sh", str(pw), str(d.get("deploy_commit")), cls, "debug",
-            f"{pw}/tables/{TABLE_NAME}:{obj(d.get('table')).get('sha256')}"]
+            f"{pw}/tables/{table_name(cls)}:{obj(d.get('table')).get('sha256')}"]
     return (toks[:1] == ["sbatch"] and toks[-len(tail):] == tail and ("-q", "debug") in pairs
             and ("-J", job_names(cls)["debug"]) in pairs)
 
@@ -770,16 +778,17 @@ def gates(a) -> dict:
         raise Refused(f"--producer {a.producer} is not this PW's own {deploy}/producer-<commit>")
     # each named file is checked by PATH before a byte of it is read (read 2, r1 6a): the login's copy in this PW,
     # and the deploy's committed plan; no symlink at or below either base
-    if (regular(a.pw, f"tables/{TABLE_NAME}") is None
-            or Path(str(a.table).rpartition(":")[0]).resolve() != a.pw / "tables" / TABLE_NAME):
-        raise Refused(f"the table {a.table} is not this PW's plain tables/{TABLE_NAME} (the login's copy)")
+    tn = table_name(a.cls)
+    if (regular(a.pw, f"tables/{tn}") is None
+            or Path(str(a.table).rpartition(":")[0]).resolve() != a.pw / "tables" / tn):
+        raise Refused(f"the table {a.table} is not this PW's plain tables/{tn} (the login's copy)")
     if a.plan is not None and (regular(wrapper, f"{PKG}/plan.json") is None
                                or Path(str(a.plan).rpartition(":")[0]).resolve() != wrapper / PKG / "plan.json"):
         raise Refused(f"the plan {a.plan} is not the deploy's plain committed {PKG}/plan.json")
     table, table_ref = load_named(a.table, TABLE_SCHEMA)
     if producer.name != f"producer-{table.get('producer_commit')}":
         raise Refused(f"--producer {a.producer} is not this PW's producer-{table.get('producer_commit')}")
-    committed_table(wrapper, table_ref)
+    committed_table(wrapper, table_ref, a.cls)
     members = check_table(table, a.cls, wrapper)
     check_inputs(members, wrapper)
     check_producer(members, a.producer)

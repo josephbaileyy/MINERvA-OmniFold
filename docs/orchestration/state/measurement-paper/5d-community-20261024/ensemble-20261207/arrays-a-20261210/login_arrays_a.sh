@@ -38,11 +38,11 @@ P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
-PRODUCER=4231b14de5ea693e92cb31b1358a816b5c2f6625    # the universes class's producer code set (README, "Class")
+PRODUCER=4231b14de5ea693e92cb31b1358a816b5c2f6625    # the universes and seeds classes' producer code set (README, "Class")
 DEBUG_TL=00:30:00; DEBUG_NODE_H=0.5         # the director, 2026-12-10: the smoke is -q debug, TL 0:30
 DEBUG_NEED_KIB=20971520                     # 20 GiB: the deploy, the table step and four members' products
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
-NAME_RE='^ensarra(dbg|_(first|main|rep))_uni$'   # this package's job names (run_arrays_a.job_names), and only those
+NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see)$'   # this package's job names (run_arrays_a.job_names), and only those
 cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
   [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
   CANCELLED=1
@@ -88,7 +88,7 @@ case "$MODE" in
   *) echo "STOP mode must be debug or submit"; exit 2 ;;
 esac
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-case "$CLS" in universes) ;; *) echo "STOP class must be universes"; exit 2 ;; esac
+case "$CLS" in universes|seeds) ;; *) echo "STOP class must be universes or seeds"; exit 2 ;; esac
 TAG=${CLS:0:3}
 [[ $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the producer commit is not filled"; exit 2; }
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment (sbatch would export it)"; exit 2; }
@@ -149,11 +149,12 @@ echo "wrapper porcelain=[$st] head=$h"
 # --- BOUND (written by fill_arrays_a_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
 cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
-06f62884442a2291a1ea3a3d91581796f55c08b63de6891d4b3c9511a8989878  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
-107cdb3eea0796ff72356e16df0a7737f96df4ead1c5b4e6ced440b6c87b5268  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-59e8facf0a38ab08fe8a5a3aabb16f9cdca5b3d936828b10ef489cd9fe4dee44  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
-3d9f283ae5d619e20f998af2783ea18e18262d4b81e927a2ebc590c08a43a983  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
-c5d5e263e7ca8598dbd301d310af4516db70075e34f64ba61989b49291e776fb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
+56533d0b217a40e6ae28cfa111643b9ac072d34f1ab4cc845c654a3d9803a8e0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
+7ac77382c20c984c19b95892336ae9c2bcee475d1cdf1900f66cb9ed034a3374  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
+71fe4c048980b90c4409718df69386d1cdb5e7893c1949bd51732e2f3467983c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
+18020c487a57fbd4294dadb4394e0670114cea72643bc645de8a73cb781ba156  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
+5e4db2df76e00ee4ba28c9f358d7c4a31cb3347658b8cfa9917ef705baa05986  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
+c727a797ed815b53e5711d8136299b2204151e3393e795a8af543beed113da3c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
 0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json
 7c1b94e542d08f12be435906165a06c4a33cf0aa6fb2aa3542b1609d5ddb4967  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py
 108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
@@ -180,8 +181,9 @@ echo "producer $PRODUCER porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$PRODUCER" ] || stop "producer $PRODUCER is not clean at its commit"
 TN=arrays-a-$CLS.json
 cp "$W/$HERE/tables/$TN" "$PW/tables/$TN" && chmod 0400 "$PW/tables/$TN" || stop "copy the class table"
-(cd "$PW/tables" && sha256sum -c "$W/$HERE/tables/SHA256SUMS") || stop "the class table is not tables/SHA256SUMS'"
 tsha=$(awk -v t="$TN" '$2 == t {print $1}' "$W/$HERE/tables/SHA256SUMS")
+[ "$(awk -v t="$TN" '$2 == t' "$W/$HERE/tables/SHA256SUMS" | wc -l)" -eq 1 ] || stop "tables/SHA256SUMS names $TN not exactly once"
+(cd "$PW/tables" && printf '%s  %s\n' "$tsha" "$TN" | sha256sum -c -) || stop "the class table is not tables/SHA256SUMS' $TN line"
 [[ $tsha =~ ^[0-9a-f]{64}$ ]] || stop "tables/SHA256SUMS names no $TN"
 tp=$("$PYL" -I -B -c 'import json, sys; print(json.load(open(sys.argv[1]))["producer_commit"])' "$PW/tables/$TN") \
   || stop "could not read the table's producer commit"

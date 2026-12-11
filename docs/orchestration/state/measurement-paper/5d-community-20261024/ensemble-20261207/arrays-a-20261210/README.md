@@ -1,4 +1,4 @@
-# ENSEMBLE §7 item 1 (A), the array package: class `universes` (ibu-chi, 2026-12-10)
+# ENSEMBLE §7 item 1 (A), the array package: classes `universes` and `seeds` (ibu-chi, 2026-12-10; seeds 2026-12-11)
 
 ENSEMBLE-DECLARATION.md §7 item 1: "**The arrays:** (A) by class, then (B) by class, after the pilot's PASS, with
 rates re-derived from it." The director assigned this package on 2026-12-10. It covers the non-LL5D reproduction
@@ -17,13 +17,41 @@ inside a cov2d window.
   hpss, which would need a tape-fetch step. The director accepted universes first.
 - **Producer:** the universes code set `4231b14de5ea693e92cb31b1358a816b5c2f6625`, which the table records as
   `producer_commit`.
+- **Definition:** DEF 135, the wrapper's default (`ensemble_data.py` `DEFAULT_DEFINITION`; no `--definition` in any
+  cmd). This is a **reproduction**: C-REPEAT against the stored references, NOT a v2 (139) number. The 139 universes
+  wait on S1 admission and step 2b (ENSEMBLE-DECLARATION.md:169). The committed universes table is left byte-identical
+  (it ran, `../arrays-a-run-20261211/`), so this README states its DEF; the seeds table carries a `definition` field.
+
+## The class: seeds (the widening delta, 2026-12-11; the director's GO, "SEEDS FIRST")
+
+- **Size:** 80 members (`C_seed`: 4 estimator seeds × 20 data bootstrap/jitter pairs). Writer `s5p_numerics`, through
+  the same data wrapper; pilot-c's m1 was this argv shape.
+- **Roster:** RELEASE-MANIFEST.tsv's `C_seed` × `fine-grid unfold` rows; references `s1/readout/s1_assembly/<name>.npz`,
+  all in git.
+- **Argv:** `s1/tasks-seed.tsv:2-9` (ENSEMBLE §1), each line's `--pairs=` CUT to one `b:j` (`one_pair`: §1 "One member
+  per run", pilot-c's m1 rule); the member name is `<--tag>_b<b>_j<j>`. Reads: the staged central npz (`07fccc1a…`) and
+  background dump (`2addac8f…`), each a staging RECEIPT row; no bank, relocation or read pins.
+- **Producer:** `4231b14de5ea693e92cb31b1358a816b5c2f6625`, the universes' code set: the seed references' meta code
+  digests are reproduced there (`code_set` OK on S1seed45_b1_j101, S1seed48_b11_j111, S1seed54_b20_j120), and NOT at
+  pilot-c m1's `abdc88c5`. So the login's single `PRODUCER` pin holds both classes.
+- **Definition:** DEF 135 (the table's `definition` field), a **reproduction**: C-REPEAT against the stored S1
+  references, NOT a v2 number. The 139 seeds wait on S1 admission and step 2b (ENSEMBLE-DECLARATION.md:169).
+- **Plan:** the universes' time limits and basis (pilot-c's data member m1 took 770/796 s, inside the 799 s basis);
+  80 / 16 = 5 tasks; held 0.25 + 5 × 1.25 + 5 × 0.5 = 9.0 node-h (cap and reservation 9.5); scratch 1.25 × (85 outputs
+  × 132,154,086 B + the table + the deploy). Jobs `ensarra*_see`; PWs `ensemble-(debug-)arraysa-seeds-<UTC>`.
+- **Debug members:** one per estimator seed, from both task lines of the seeds: `S1seed45_b1_j101`,
+  `S1seed48_b11_j111`, `S1seed51_b10_j110`, `S1seed54_b20_j120`.
+- **What changed for it:** `--class` on the generator (universes regenerates byte-identical, `0d4963ac…`); the driver's
+  `CLASSES`, `DEBUG_MEMBERS` and `table_name(cls)`; tables/SHA256SUMS has one line per class and the login checks the
+  class's line only; the class gates in login, connect, sbatch and fetch; `check_packing_arrays_a.py` reads the fetched
+  preflight's `class`; `class_manifest_arrays_a.py --class` and the verify package's `SUPPORTED` gain seeds.
 
 ## Files
 
 | file | what |
 |---|---|
-| `make_arrays_a_tables.py` | the class table, generated from committed records only, reusing the frozen pilot generator's functions (imported). It refuses a count other than 175 or a member not in the manifest |
-| `tables/arrays-a-universes.json`, `tables/SHA256SUMS`, `tables/attempts/` | the committed class table (`ensemble-arrays-a/1`, 175 members, 450 files) and its one sha256 |
+| `make_arrays_a_tables.py` | the class table, generated from committed records only, reusing the frozen pilot generator's functions (imported). It refuses a count other than the class's (175, 80) or a member not in the manifest |
+| `tables/arrays-a-universes.json`, `tables/arrays-a-seeds.json`, `tables/SHA256SUMS`, `tables/attempts/` | the committed class tables (`ensemble-arrays-a/1`; universes 175 members, 450 files; seeds 80 members, 80 files) and one sha256 line per table |
 | `run_arrays_a.py` | the job driver: passes `preflight`, `first`, `main`, `repeat`, `debug`; every gate in code (module docstring = the contract) |
 | `cap_arrays_a.py` | the cap gate: held node-h at FULL time limits, within the reservation, the director's cap and (login) half the iris balance. Owned by eav139 (tests, hardening) behind its signature |
 | `plan.json` | the bound plan. Every null is UNBOUND, and the driver refuses while one is null |
@@ -196,18 +224,21 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
    - the flux ROOT file, through its addendum receipt.
    Also tell cov2d about the new job family `ensarra*` and the PW prefixes `ensemble-debug-arraysa-` and
    `ensemble-arraysa-`.
-3. Debug smoke: `connect_arrays_a.sh <sha> <token> debug <M> universes`. Commit the OUT unread.
+3. Debug smoke: `connect_arrays_a.sh <sha> <token> debug <M> <class>`. Commit the OUT unread.
 4. Fetch: `connect_arrays_a.sh <sha> <token> fetch <debug PW name>`. Commit the OUT unread. Then run
    `check_packing_arrays_a.py <s.out>` and write the verdict.
 5. Director: rule the smoke against the plan's confirmation rule (above). The receipt lands on main; M is unchanged.
-6. Submit: `connect_arrays_a.sh <sha> <token> submit <M> universes <debug PW>/debug/debug-run.json:<sha256>`.
-7. After the arrays, fetch each PW. Then `class_manifest_arrays_a.py --pw PW --class universes --out DIR` (on NERSC,
+6. Submit: `connect_arrays_a.sh <sha> <token> submit <M> <class> <debug PW>/debug/debug-run.json:<sha256>`.
+7. After the arrays, fetch each PW. Then `class_manifest_arrays_a.py --pw PW --class <class> --out DIR` (on NERSC,
    where the products are) and the printed `ensemble_class_verify.py` command. Both run under their own GO.
 
 ## Regenerating
 
-- **Table:** `python3 -I -B make_arrays_a_tables.py --repo <wt> --commit <base> --producer 4231b14de5ea693e92cb31b1358a816b5c2f6625 --out tables`
-  prints `0d4963ac…  members=175 files=450`. Two runs were byte-identical.
+- **Tables:** `python3 -I -B make_arrays_a_tables.py --class <universes|seeds> --repo <wt> --commit <C> --producer 4231b14de5ea693e92cb31b1358a816b5c2f6625 --out <empty dir>`,
+  then copy into `tables/` and append the sha256 line. universes at C = `c524ea25…` prints
+  `0d4963ac…  members=175 files=450` (two runs byte-identical; re-checked after `--class`, 2026-12-11); seeds at
+  C = `628df344…` prints `c727a797…  members=80 files=80`. The generator refuses an out dir that already holds the
+  table or `attempts/`.
 - **Pins:** `python3 -B fill_arrays_a_pins.py`, then `--check`.
 - **Diff:** for each pair (connect_ll5d.sh, connect_arrays_a.sh), (ll5d_login.sh, login_arrays_a.sh),
   (ll5d_fetch.sh, fetch_arrays_a.sh), (sbatch_ll5d.sh, sbatch_arrays_a.sh), (check_packing.py,
