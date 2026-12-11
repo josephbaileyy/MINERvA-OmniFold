@@ -637,7 +637,9 @@ def main(argv=None) -> int:
     else:
         print(f"second reader: {'PASS' if rec['pass'] else 'FAIL'} {rec['n_members'] - len(rec['failed'])} of "
               f"{rec['n_members']} members ({rec['scopes']['rows']} re-derived from rows, "
-              f"{rec['scopes']['side-only']} side-only: 16 cells re-derived, {ATTESTED})"
+              f"{rec['scopes']['side-only']} side-only"
+              # the attestation clause describes side-only members; with none, it would misstate an (A) class's scope
+              + (f": 16 cells re-derived, {ATTESTED})" if rec["scopes"]["side-only"] else ")")
               + (f" failed {rec['failed']}" if rec["failed"] else ""))
     return 0 if rec["pass"] else 1
 
