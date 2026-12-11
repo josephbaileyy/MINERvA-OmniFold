@@ -1173,8 +1173,10 @@ records are in `reads/release-read-{1,2,3,4}/`.
     - one sample row that agrees with the top-level lstat;
     - the one JSON line the tool printed, in the driver's `<step>.stdout.txt`.
     Then the two must agree on all seven fields. A receipt swapped for the other step's, or for one inconsistent with
-    its own samples or its stdout, refuses. A same-account writer who forges a consistent receipt AND stdout inside
-    the job's own `out/` belongs to the ruled race class above; the check does not claim to stop it.
+    its own samples or its stdout, refuses. The check does not stop a concurrent same-account writer who forges a
+    consistent receipt AND stdout inside the job's own `out/` after the after step ran, before the driver hashes
+    `out/`. That is the same writer as the ruled race class above but a later interval, so it is put to the director
+    to accept explicitly in the GO; it is not yet ruled.
   - The rerun fetch's SHA256SUMS check also requires `steps.json` (read rr0-5) and both stdout transcripts (rr0-6).
   - Both receipts and both stdout transcripts are fetched (`lstat-{before,after}-<E>.json`,
     `lstat-{before,after}-<E>.stdout.txt`).
