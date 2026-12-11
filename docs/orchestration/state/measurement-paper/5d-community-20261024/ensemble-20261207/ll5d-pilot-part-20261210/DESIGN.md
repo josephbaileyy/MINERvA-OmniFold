@@ -522,6 +522,61 @@ and record reader behind the gate. The reader found two readers left before or o
 4. **MINOR, the BSD-branch comment.** Moot: the manifest no longer needs GNU `find`. `show`'s `stat -c` still writes
    to stderr on macOS, without changing RC. On NERSC it is GNU `stat`.
 
+## Read 6, the whole fetch script (codex-school2 gpt-6.2-sol, high, 2026-12-11): NOT CLOSED; fixed; the class RULED
+
+The report is `read-codex-school2-6-wholefetch/report.txt`, at `a0392cfd`. Reads 3-5 had each found one more reader that
+could reach `<PW>.sealed`, so read 6 walked every command in the script.
+
+**The new fetch body.** Every finding below was fixed, as the director approved on 2026-12-11. The fetch's body after
+the PW choice is now ONE change class from pilot-c's fetch: `make_pilot_part.FETCH_BODY`. The generator refuses if
+pilot-c's body is not the one it replaces.
+
+1. **BLOCKER, a hard link to a sealed inode. FIXED.**
+   - A present file is read only if it is regular, is not a link and has ONE name: `one()`, by `find -links 1`, which
+     must succeed and print the path.
+   - The gate lists every file with another name in `logs`, `main` and `repeat`, and then no log or record is read.
+   - In the manifest, a file with another name is listed `not-hashed` and is NOT an error: tar extraction under `refs/`
+     can legitimately make hard links.
+   - The job id must be absent, or one regular single-name file holding one id.
+2. **MINOR, the gate statted link targets. FIXED.** It tests `-L` before `-d`.
+3. **MAJOR, readers that fail open. FIXED.**
+   - `show` hashes and sizes from stdin and checks each status.
+   - Every tail is checked (`tl`).
+   - A present file of the wrong type (`run.json` as a directory) is a FETCH-ERROR.
+   - A non-directory where `logs`, `main`, `repeat`, or a pass's `logs`, `logs-table` or `rerun` must be stops the
+     readers.
+   - A malformed or failed job id is a FETCH-ERROR.
+   - KEPT: `hostname` and `date`. They are decoration.
+4. **MAJOR, the manifest's status inferred from its text. FIXED.** Its status is the pipeline's: all three
+   PIPESTATUS entries, with the row stage's sticky failure as its exit, and the substitution's own status. A failure
+   prints "the manifest is incomplete".
+5. **MINOR, odd names in the display. FIXED.**
+   - A control-character name in the read set stops the readers.
+   - The gate lists `%q`-escaped paths.
+   - The manifest refuses any control-character name, unhashed.
+   - `show` hashes stdin, so GNU's escaped-name digest prefix cannot occur.
+6. **MINOR, the tests. FIXED.** FetchTails now has:
+   - a clean tree that exercises every reader;
+   - 14 placements, by link, second name, control-character name or non-directory, at every depth;
+   - a linked PW;
+   - four bad job ids;
+   - the manifest's second name and odd names;
+   - stubbed failures of the gate's scan, each tail, a hash and a silent `sort`;
+   - wrong-type files.
+   Mutants: 17 fetch mutants on `FETCH_BODY`, run against FetchTails (`--tests FetchTails`; the fetch is its only
+   reader).
+7. **NOTE, check-then-open (concurrent writer).** KEPT, as read 2's race class.
+
+**The director's ruling (2026-12-11), a RULED residual class.** From here on, a finding of the class "a link or file
+ALREADY PRESENT in the PW reaches `.sealed`" is a RESIDUAL, not a fix. It holds on the same single-user condition as
+the race and toolchain rulings: only this account writes the PW, and no job step creates a link to `.sealed`.
+- A finding outside that class that is a BLOCKER, such as the fetch printing sealed bytes WITHOUT any pre-existing
+  link, is fixed.
+- Everything else is KEPT.
+- Read 7, one HIGH whole-script read at the fixed head, is the LAST. There is no read 8.
+- Post-v2: this inherited pilot-c fetch logic is what tier3's C5 `fetch_lib` replaces, and reads 4-6's findings go
+  on that list.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made

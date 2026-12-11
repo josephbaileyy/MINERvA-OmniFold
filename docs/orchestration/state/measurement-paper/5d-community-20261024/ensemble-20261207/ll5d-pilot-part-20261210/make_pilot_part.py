@@ -963,89 +963,134 @@ def s7_refs_src():
     ], "pilot_refs.py")
 
 
-#: read 5 (codex-school2), finding 1: a linked PW, or a linked <pass>.jobid, is read through by nothing
-FETCH_PW = ('[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }\n',
-            '[ -L "$PW" ] && { echo "STOP $PW is a link: nothing under it is read"; exit 2; }\n'
-            '[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }\n')
-FETCH_JOBID = ('  id=$(cat "$PW/$k.jobid" 2>/dev/null)\n',
-               '  id=\n'
-               '  if [ -L "$PW/$k.jobid" ]; then fail "$k.jobid is a link; not read"\n'
-               '  elif [ -f "$PW/$k.jobid" ]; then id=$(cat "$PW/$k.jobid" 2>/dev/null); fi\n')
-#: read 5, finding 2: the manifest hashes find's own NUL-delimited paths, as they are. None crosses a link: find -P
-#: descends no linked directory, and -type f lists no link. A name holding a tab or a newline is refused, shown
-#: escaped; every failure (find, sort, a hash, a size) is a FETCH-ERROR line, and any such line makes RC 3
-FETCH_MANIFEST = (r"""list=$(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\n') || fail "find rc $?"
-while IFS=$'\t' read -r rel size; do
-  [ -n "$rel" ] || continue
-  d=$(sha256sum "$PW/$rel" | cut -d' ' -f1) || fail "sha256sum $rel"
-  printf '%s\t%s\t%s\n' "$d" "$size" "$rel"
-done <<< "$(printf '%s\n' "$list" | sort)"
-""", r"""man=$(
-  find "$PW" -path "$PW/deploy" -prune -o -type f -print0 | sort -z | while IFS= read -r -d '' p; do
-    rel=${p#"$PW"/}
-    if [[ $rel == *$'\t'* || $rel == *$'\n'* ]]; then
-      printf 'FETCH-ERROR a file name holds a tab or a newline, not hashed: %q\n' "$rel"; continue
-    fi
-    d=$(sha256sum < "$p") || { echo "FETCH-ERROR sha256sum $rel"; continue; }
-    s=$(wc -c < "$p") || { echo "FETCH-ERROR size $rel"; continue; }
-    printf '%s\t%s\t%s\n' "${d%% *}" "${s//[[:space:]]/}" "$rel"
+#: The fetch's body after the PW choice, which replaces pilot-c's (fetch_c.sh from `[ -d "$PW" ]` to its end) as ONE
+#: change class. Reads 3-6 (codex-school2, 2026-12-11) found readers in it that could reach <PW>.sealed through a link
+#: or another name already in PW, or that failed open; the director approved this body and ruled the class residual
+#: after it (DESIGN.md "Read 6"). Every reader reads a present file only if it is regular with ONE name; a link, a
+#: second name, a control-character name or a non-directory in the read set stops every log and record reader; every
+#: failure is a FETCH-ERROR (RC 3); the manifest's status is its pipeline's, not its text.
+FETCH_BODY_START = '[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }\n'
+FETCH_BODY = r"""[ -L "$PW" ] && { echo "STOP $PW is a link: nothing under it is read"; exit 2; }
+[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }
+echo "host=$(hostname) start=$(date -u +%FT%TZ)"
+RC=0
+fail() { printf 'FETCH-ERROR %s\n' "$*"; RC=3; }
+present() { [ -e "$1" ] || [ -L "$1" ]; }
+# one F: F is a regular file, not a link, with exactly one name (find must succeed AND print it)
+one() { local n; [ -f "$1" ] && [ ! -L "$1" ] && n=$(find "$1" -maxdepth 0 -links 1 -print) && [ "$n" = "$1" ]; }
+ids=
+for k in main repeat; do
+  j=$PW/$k.jobid
+  present "$j" || { echo "$k job: none recorded (partial submit)"; continue; }
+  one "$j" || { fail "$k.jobid is a link, has another name or is not a regular file; not read"; continue; }
+  id=$(cat "$j") || { fail "cat $k.jobid"; continue; }
+  [[ $id =~ ^[0-9]+$ ]] || { fail "$k.jobid does not hold one job id"; continue; }
+  ids=${ids:+$ids,}$id; echo "$k job $id"
+done
+if [ -n "$ids" ]; then
+  echo "== sacct $ids"
+  sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
+fi
+# the gate: nothing below reads a log or record if the read set holds a link, another name of a file, a
+# control-character name, or a non-directory where logs/main/repeat must be (each listed, %q-escaped)
+bad=
+for r in logs main repeat; do
+  p=$PW/$r
+  if [ -L "$p" ]; then bad="$bad$p (a link)"$'\n'; continue; fi
+  present "$p" || continue
+  [ -d "$p" ] || { bad="$bad$p (not a directory)"$'\n'; continue; }
+  l=$(find -P "$p" \( -type l -o \( ! -type d -links +1 \) -o -name '*[[:cntrl:]]*' \) -print0 |
+      while IFS= read -r -d '' x; do printf '%q\n' "$x"; done; exit "${PIPESTATUS[0]}") \
+    || { fail "the scan of $r failed"; l="(the scan of $r failed)"; }
+  bad="$bad${l:+$l$'\n'}"
+done
+for q in main/logs main/logs-table main/rerun repeat/logs repeat/logs-table repeat/rerun; do
+  { [ -L "$PW/$q" ] || ! present "$PW/$q" || [ -d "$PW/$q" ]; } || bad="$bad$PW/$q (not a directory)"$'\n'
+done
+if [ -n "$bad" ]; then
+  fail "links, other names, odd names or non-directories in the read set (below): no log or record is read"
+  printf '%s' "$bad"
+else
+show() {
+  one "$1" || { fail "$1 is not a regular single-name file; not read"; return; }
+  local d s
+  { d=$(sha256sum < "$1") && s=$(wc -c < "$1"); } || { fail "hash or size of $1"; return; }
+  echo "== FILE $1 sha256=${d%% *} bytes=${s//[[:space:]]/}"; cat "$1" || fail "cat $1"; echo
+}
+tl() {  # tl N FILE LABEL
+  one "$2" || { fail "$3 is not a regular single-name file; not read"; return; }
+  echo "== TAIL $3"; tail -n "$1" "$2" || fail "tail $3"
+}
+for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/main/pilot-run.json "$PW"/repeat/pilot-run.json "$PW"/repeat/c-repeat.json \
+         "$PW"/main/relocation.json "$PW"/repeat/relocation.json "$PW"/main/rerun/*.json "$PW"/repeat/rerun/*.json; do
+  present "$f" && show "$f"
+done
+for pass in main repeat; do
+  for d in "$PW/$pass"/*/; do
+    present "${d%/}" || continue
+    a=${d%/}; a=${a##*/}
+    case "$a" in logs|logs-table|table|rerun) continue ;; esac
+    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do present "$d$f" && show "$d$f"; done
+    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do
+      present "$f" && show "$f"
+    done
+    present "$PW/$pass/logs/$a.err" && tl 80 "$PW/$pass/logs/$a.err" "$pass/logs/$a.err"
+    present "$PW/$pass/logs/$a.out" && tl 20 "$PW/$pass/logs/$a.out" "$pass/logs/$a.out"
   done
+  # an attempt that stopped before making its directory leaves only logs/<attempt>.err (smoke 62995317)
+  for f in "$PW/$pass"/logs/*.err; do
+    present "$f" || continue; a=${f##*/}; a=${a%.err}
+    [ -d "$PW/$pass/$a" ] && continue
+    tl 80 "$f" "$pass/logs/$a.err (no attempt directory)"
+    present "${f%.err}.out" && tl 20 "${f%.err}.out" "$pass/logs/$a.out"
+  done
+  present "$PW/$pass/logs-table/make-table.err" && tl 80 "$PW/$pass/logs-table/make-table.err" "$pass/logs-table/make-table.err"
+done
+fi
+echo "== MANIFEST (every file under PW except the deploy; a file with another name is listed, not hashed)"
+man=$(
+  find "$PW" -path "$PW/deploy" -prune -o -type f -print0 | sort -z | {
+    bad=0
+    while IFS= read -r -d '' p; do
+      rel=${p#"$PW"/}
+      if [[ $rel == *[[:cntrl:]]* ]]; then
+        printf 'FETCH-ERROR a file name holds a control character, not hashed: %q\n' "$rel"; bad=1; continue
+      fi
+      n=$(find "$p" -maxdepth 0 -links 1 -print) || { echo "FETCH-ERROR the link count of $rel"; bad=1; continue; }
+      if [ "$n" != "$p" ]; then printf 'not-hashed\t-\t%s\t(the file has another name)\n' "$rel"; continue; fi
+      { d=$(sha256sum < "$p") && s=$(wc -c < "$p"); } || { echo "FETCH-ERROR hash or size of $rel"; bad=1; continue; }
+      printf '%s\t%s\t%s\n' "${d%% *}" "${s//[[:space:]]/}" "$rel"
+    done
+    exit $bad
+  }
   st=("${PIPESTATUS[@]}")
   [ "${st[0]}" = 0 ] || echo "FETCH-ERROR find rc ${st[0]}"
   [ "${st[1]}" = 0 ] || echo "FETCH-ERROR sort rc ${st[1]}"
-)
+  [ "${st[0]}${st[1]}${st[2]}" = 000 ]
+) || fail "the manifest is incomplete (its FETCH-ERROR lines follow)"
 printf '%s\n' "$man"
-printf '%s\n' "$man" | grep -q '^FETCH-ERROR' && RC=3
-""")
+echo "end=$(date -u +%FT%TZ) rc=$RC"
+exit $RC
+"""
 
 
 def fetch_src():
-    return subst((PILOT_C / "fetch_c.sh").read_text(), [
+    src = (PILOT_C / "fetch_c.sh").read_text()
+    body = src[src.index(FETCH_BODY_START):]
+    if src.count(FETCH_BODY_START) != 1 or not body.endswith('echo "end=$(date -u +%FT%TZ) rc=$RC"\nexit $RC\n'):
+        raise SystemExit("REFUSED: fetch_c.sh's body is not the one FETCH_BODY replaces")
+    return subst(src, [
         ("# The COMBINED re-pilot's fetch (saul), sent on stdin by connect_c.sh as `bash -s fetch submit|smoke`. GENERATED\n"
          "# by pilot-c-20261209/make_pilot_c.py from pilot-20261208/pilot_fetch.sh: only the choice of PW differs.",
          "# The LL5D pilot part's fetch (saul), sent on stdin by connect_part.sh as `bash -s fetch submit|smoke`. GENERATED\n"
          "# by ll5d-pilot-part-20261210/make_pilot_part.py from pilot-c-20261209/fetch_c.sh: the PWs; each pass's\n"
          "# relocation.json and rerun/*.json are printed too. The sealed directory <PW>.sealed lies outside PW and is never\n"
-         "# read or listed (ENSEMBLE :648, sealed until the bind).", 1),
+         "# read or listed (ENSEMBLE :648, sealed until the bind). The body after the PW choice is make_pilot_part.py's\n"
+         "# FETCH_BODY (reads 3-6; DESIGN.md \"Read 6\").", 1),
         ("  submit) PW=/pscratch/sd/j/josephrb/ensemble-pilot-c-20261209 ;;\n"
          "  smoke)  PW=/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210 ;;\n",
          f"  submit) PW=/pscratch/sd/j/josephrb/{PW_SUBMIT} ;;\n  smoke)  PW=/pscratch/sd/j/josephrb/{PW_SMOKE} ;;\n", 1),
-        ('"$PW"/repeat/c-repeat.json; do', '"$PW"/repeat/c-repeat.json "$PW"/main/relocation.json "$PW"/repeat/relocation.json \\\n'
-         '         "$PW"/main/rerun/*.json "$PW"/repeat/rerun/*.json; do', 1),
-        ("    case \"$a\" in logs|logs-table|table) continue ;; esac\n",
-         "    case \"$a\" in logs|logs-table|table|rerun) continue ;; esac\n", 1),
-        # an attempt that stops before making its directory leaves only logs/<attempt>.err (smoke 62995317's
-        # data-central): every logs/*.err is tailed, here the ones the loop above did not reach (the director's (c))
-        # read 4 (codex-school2), findings 1-2: no reader follows a link. Before any log or record is read, a link AT
-        # PW, logs, main or repeat, or anywhere inside the last three (find -P follows none), is listed by path only
-        # and is a FETCH-ERROR, and then no log or record is read at all; sacct and the manifest (-type f) still run
-        ("show() {",
-         "links=\n"
-         "for r in \"$PW\" \"$PW/logs\" \"$PW/main\" \"$PW/repeat\"; do [ -L \"$r\" ] && links=\"$links$r\"$'\\n'; done\n"
-         "for r in logs main repeat; do\n"
-         "  { [ -d \"$PW/$r\" ] && [ ! -L \"$PW/$r\" ]; } || continue\n"
-         "  l=$(find -P \"$PW/$r\" -type l) || { fail \"the link scan of $r failed\"; l=\"(the scan of $r failed)\"; }\n"
-         "  links=\"$links${l:+$l$'\\n'}\"\n"
-         "done\n"
-         "if [ -n \"$links\" ]; then\n"
-         "  fail \"links under the read set (paths below): no log or record is read\"; printf '%s' \"$links\"\n"
-         "else\n"
-         "show() {", 1),
-        ("done\necho \"== MANIFEST", "done\nfi\necho \"== MANIFEST", 1),
-        ("  done\n  [ -f \"$PW/$pass/logs-table/make-table.err\" ]",
-         "  done\n"
-         "  for f in \"$PW/$pass\"/logs/*.err; do\n"
-         "    { [ -e \"$f\" ] || [ -L \"$f\" ]; } || continue; a=${f##*/}; a=${a%.err}; o=${f%.err}.out\n"
-         "    [ -d \"$PW/$pass/$a\" ] && continue\n"
-         "    [ -f \"$f\" ] || { fail \"$pass/logs/$a.err is not a regular file; not read\"; continue; }\n"
-         "    echo \"== TAIL $pass/logs/$a.err (no attempt directory)\"; tail -n 80 \"$f\" || fail \"tail $pass/logs/$a.err\"\n"
-         "    if [ -e \"$o\" ]; then\n"
-         "      [ -f \"$o\" ] || { fail \"$pass/logs/$a.out is not a regular file; not read\"; continue; }\n"
-         "      echo \"== TAIL $pass/logs/$a.out\"; tail -n 20 \"$o\" || fail \"tail $pass/logs/$a.out\"\n"
-         "    fi\n"
-         "  done\n"
-         "  [ -f \"$PW/$pass/logs-table/make-table.err\" ]", 1),
-        (*FETCH_PW, 1), (*FETCH_JOBID, 1), (*FETCH_MANIFEST, 1),
+        (body, FETCH_BODY, 1),
     ], "fetch_c.sh")
 
 

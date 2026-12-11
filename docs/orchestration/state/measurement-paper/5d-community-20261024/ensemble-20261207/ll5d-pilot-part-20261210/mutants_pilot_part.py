@@ -98,21 +98,57 @@ MUTANTS = [
     ("dataref", "the data central's {REF} not an ensemble_data root",
      '"--input-root", "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux", "--input-root", "{REF}"\', 1)',
      '"--input-root", "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux"\', 1)'),
-    ("fetchtail", "the fetch: an err without an attempt directory not tailed",
-     '         "    echo \\"== TAIL $pass/logs/$a.err (no attempt directory)\\"; tail -n 80 \\"$f\\" || fail \\"tail $pass/logs/$a.err\\"\\n"\n',
-     '         "    :\\n"\n'),
-    ("fetchlink", "the fetch: a link in the read set read (reads 3-4)",
-     '         "if [ -n \\"$links\\" ]; then\\n"\n', '         "if false; then\\n"\n'),
-    ("fetchscan", "the fetch: only a top-level link refused, none inside (read 4, finding 2)",
-     r'-type l) || { fail', r'-type l -name NOMATCH) || { fail'),
-    ("fetchpwlink", "the fetch: a linked PW read through (read 5, finding 1)",
-     '            \'[ -L "$PW" ] && { echo "STOP $PW is a link: nothing under it is read"; exit 2; }\\n\'\n', "            ''\n"),
-    ("fetchjobid", "the fetch: a linked job id read (read 5, finding 1)",
-     '\'  if [ -L "$PW/$k.jobid" ]; then fail', "'  if false; then fail"),
-    ("fetchmantab", "the manifest: a name with a tab or a newline hashed (read 5, finding 2)",
-     "    if [[ $rel == *$'\\t'* || $rel == *$'\\n'* ]]; then\n", '    if false; then\n'),
-    ("fetchdup", "the fetch: an attempt's err tailed twice",
-     '         "    [ -d \\"$PW/$pass/$a\\" ] && continue\\n"\n', ''),
+    ('fetchpwlink', 'the fetch: a linked PW read through (read 5)',
+     '[ -L "$PW" ] && { echo "STOP $PW is a link: nothing under it is read"; exit 2; }\n',
+     ''),
+    ('fetchjobid', 'the fetch: a job id read from a link, a second name or a non-file (reads 5-6)',
+     '  one "$j" || { fail "$k.jobid',
+     '  true || { fail "$k.jobid'),
+    ('fetchjobnum', 'the fetch: a job id that is not one id passed on (read 6)',
+     '  [[ $id =~ ^[0-9]+$ ]] || { fail',
+     '  true || { fail'),
+    ('fetchone', 'the fetch: one() does not require one name (read 6)',
+     ' && n=$(find "$1" -maxdepth 0 -links 1 -print) && [ "$n" = "$1" ]; }',
+     '; }'),
+    ('fetchlink', "the fetch: the gate's refusal skipped (reads 3-6)",
+     'if [ -n "$bad" ]; then\n  fail "links',
+     'if false; then\n  fail "links'),
+    ('fetchscan', 'the fetch: links inside the read set not scanned (read 4)',
+     '\\( -type l -o \\(',
+     '\\( -name NOMATCH -o \\('),
+    ('fetchhard', 'the fetch: a second name in the read set not scanned (read 6)',
+     '\\( ! -type d -links +1 \\)',
+     '\\( ! -type d -links +99 \\)'),
+    ('fetchcntrl', 'the fetch: a control-character name in the read set not scanned (read 6)',
+     " -o -name '*[[:cntrl:]]*' \\)",
+     ' \\)'),
+    ('fetchnotdir', "the fetch: a file where a pass's logs directory must be (read 6)",
+     '|| bad="$bad$PW/$q (not a directory)"',
+     '|| true'),
+    ('fetchshowtype', 'the fetch: show reads a non-regular present file (read 6)',
+     '  one "$1" || { fail "$1 is not',
+     '  true || { fail "$1 is not'),
+    ('fetchshowhash', "the fetch: show's failed hash ignored (read 6)",
+     '|| { fail "hash or size of $1"; return; }',
+     '|| true'),
+    ('fetchtlfail', 'the fetch: a failed tail ignored (reads 3, 6)',
+     'tail -n "$1" "$2" || fail "tail $3"',
+     'tail -n "$1" "$2"'),
+    ('fetchtail', 'the fetch: an err without an attempt directory not tailed (smoke 1, (c))',
+     '    tl 80 "$f" "$pass/logs/$a.err (no attempt directory)"\n',
+     '    :\n'),
+    ('fetchdup', "the fetch: an attempt's err tailed twice",
+     '    [ -d "$PW/$pass/$a" ] && continue\n',
+     ''),
+    ('fetchmanhard', 'the manifest: a file with another name hashed (read 6)',
+     'if [ "$n" != "$p" ]; then printf \'not-hashed',
+     "if false; then printf 'not-hashed"),
+    ('fetchmantab', 'the manifest: a control-character name hashed (read 5)',
+     '      if [[ $rel == *[[:cntrl:]]* ]]; then',
+     '      if false; then'),
+    ('fetchmanstatus', 'the manifest: its status read from its text (read 6)',
+     '  [ "${st[0]}${st[1]}${st[2]}" = 000 ]',
+     '  true'),
     ("s7dotdot", "S7: a '..' in S1's path not refused", '    if ".." in Path(a.s1_npz).parts:',
      '    if False:'),
     ("s7realfence", "S7: S1's resolved path not fenced",
@@ -159,9 +195,9 @@ def failed_tests(out):
     return sorted(set(re.findall(r"^(?:FAIL|ERROR): (test_\w+)", out, re.M)))
 
 
-def run_tests(pkg, env):
+def run_tests(pkg, env, tests=()):
     t = time.monotonic()
-    r = sh(["nice", "-n", "19", sys.executable, "-B", "test_pilot_part.py"], pkg, env=env)
+    r = sh(["nice", "-n", "19", sys.executable, "-B", "test_pilot_part.py", *tests], pkg, env=env)
     return r.returncode, failed_tests(r.stdout + r.stderr), round(time.monotonic() - t, 1)
 
 
@@ -177,6 +213,7 @@ def main(argv=None):
     ap.add_argument("--clone", type=Path, required=True)
     ap.add_argument("--head", required=True)
     ap.add_argument("--only", default="")
+    ap.add_argument("--tests", default="", help="test classes to run (comma list; default all), baseline included")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"[0-9a-f]{40}", a.head):
         raise SystemExit("REFUSED: --head is not a 40-hex commit")
@@ -191,9 +228,10 @@ def main(argv=None):
            "PYTHONDONTWRITEBYTECODE": "1"}
     pkg = clone / REL
     only = {x for x in a.only.split(",") if x}
+    tests = tuple(x for x in a.tests.split(",") if x)
     reset(clone, a.head)
-    rc, failed, secs = run_tests(pkg, env)
-    print(f"baseline head={a.head} rc={rc} failed={failed} seconds={secs}", flush=True)
+    rc, failed, secs = run_tests(pkg, env, tests)
+    print(f"baseline head={a.head} tests={','.join(tests) or 'all'} rc={rc} failed={failed} seconds={secs}", flush=True)
     if rc != 0:
         print("BASELINE FAILED: no mutant is run")
         return 2
@@ -214,7 +252,7 @@ def main(argv=None):
             print(f"{mid}\tINVALID\tthe generator refused (rc {w.returncode}): {w.stderr.strip()[-200:]}\t{what}", flush=True)
             invalid += 1
             continue
-        rc, failed, secs = run_tests(pkg, env)
+        rc, failed, secs = run_tests(pkg, env, tests)
         verdict = "KILLED" if rc else "SURVIVED"
         killed += rc != 0
         survived += rc == 0

@@ -1031,7 +1031,9 @@ class FetchTails(unittest.TestCase):
 
     def fetch(self, pw, shims=None):
         """The generated fetch, by bash, on PW; SHIMS: {command: bash body} put first on PATH (a stubbed failure)."""
-        src = mpp.build()["fetch_part.sh"].decode()
+        if FetchTails.SRC is None:                                     # one build per run: build() is the slow part
+            FetchTails.SRC = mpp.build()["fetch_part.sh"].decode()
+        src = FetchTails.SRC
         line = f"  smoke)  PW=/pscratch/sd/j/josephrb/{mpp.PW_SMOKE} ;;\n"
         self.assertEqual(src.count(line), 1)
         env = dict(os.environ)
@@ -1045,15 +1047,17 @@ class FetchTails(unittest.TestCase):
                               capture_output=True, text=True, timeout=60, env=env)
 
     def tree(self, t):
-        """A clean run tree (one attempt with its record and logs, one orphan err with its out, a job id, a staged
+        """A clean run tree (an attempt with its record and logs, an orphan err with its out, a table log, a staged
         reference outside the gate's roots) and a sealed sibling whose bytes must never be printed."""
         pw = Path(t).resolve() / "PW"
         (pw / "main/logs").mkdir(parents=True)
+        (pw / "main/logs-table").mkdir()
         (pw / "main/ll5d_x").mkdir()
         (pw / "main/ll5d_x/run.json").write_text("{}\n")
         (pw / "main/logs/ll5d_x.err").write_text("x err\n")
         (pw / "main/logs/data-central.err").write_text("err line\n")
         (pw / "main/logs/data-central.out").write_text("the paired out line\n")
+        (pw / "main/logs-table/make-table.err").write_text("table err\n")
         (pw / "refs").mkdir()
         (pw / "refs/ref.npz").write_text("a reference\n")
         secret = Path(t).resolve() / "PW.sealed"
@@ -1067,25 +1071,36 @@ class FetchTails(unittest.TestCase):
     def clean(self, r):
         self.assertNotIn("SEALED BYTES", r.stdout)
         self.assertNotIn(sha(b"SEALED BYTES\n"), r.stdout)                  # not even its digest
+        self.assertNotIn(sha(b"424242\n"), r.stdout)
         self.assertNotIn("424242", r.stdout)
 
-    def test_a_clean_tree_tails_the_orphan_err_and_out_and_exits_0(self):
+    SRC = None
+    GATE = "FETCH-ERROR links, other names, odd names or non-directories in the read set (below): no log or record is read\n"
+
+    def test_a_clean_tree_reads_every_reader_and_exits_0(self):
         with tempfile.TemporaryDirectory() as t:
             pw, _ = self.tree(t)
-            r = self.fetch(pw)
+            (pw / "main.jobid").write_text("62995317\n")
+            r = self.fetch(pw, {"sacct": "echo sacct-ok"})
+            self.assertIn("main job 62995317\nrepeat job: none recorded (partial submit)\n", r.stdout)
+            self.assertIn(f"== FILE {pw}/main/ll5d_x/run.json sha256={sha(b'{}' + bytes([10]))} bytes=3\n{{}}\n", r.stdout)
+            self.assertIn("== TAIL main/logs/ll5d_x.err\nx err\n", r.stdout)
             self.assertIn("== TAIL main/logs/data-central.err (no attempt directory)\nerr line\n", r.stdout)
             self.assertIn("== TAIL main/logs/data-central.out\nthe paired out line\n", r.stdout)
+            self.assertIn("== TAIL main/logs-table/make-table.err\ntable err\n", r.stdout)
             self.assertIn(f"{sha(b'a reference' + bytes([10]))}\t12\trefs/ref.npz\n", r.stdout)
             self.assertEqual([l for l in r.stdout.splitlines() if l.startswith("FETCH-ERROR")], [], r.stdout[-600:])
             self.assertEqual(r.returncode, 0)
 
-    def test_any_link_in_the_read_set_stops_every_reader(self):
-        """Reads 3-5 (codex-school2): a link at a log, a record, a directory inside an attempt, deep in an attempt, a
-        logs or pass directory (with or without an orphan err, with an attempt), or the top logs directory: no byte
-        of its target is printed, every log and record reader is skipped, the link is listed by path, exit 3."""
+    def test_a_link_another_name_or_an_odd_entry_in_the_read_set_stops_every_reader(self):
+        """Reads 3-6 (codex-school2): each placement below is listed, no byte of the seal is printed, every log and
+        record reader is skipped, the manifest still runs, the exit is 3."""
         def put(link, target):
             link.symlink_to(target)
-            return link
+            return f"{link}\n"
+        def hard(name, target):
+            os.link(target, name)
+            return f"{name}\n"
         cases = {
             "an orphan err": lambda pw, s: put(pw / "main/logs/x2.err", s / "x.npz"),
             "an orphan out": lambda pw, s: ((pw / "main/logs/x3.err").write_text("e\n"),
@@ -1100,18 +1115,25 @@ class FetchTails(unittest.TestCase):
                                                     put(pw / "repeat/logs", s / "repeat/ll5d_x"))[1],
             "a logs dir with an orphan": lambda pw, s: ((pw / "repeat").mkdir(),
                                                         put(pw / "repeat/logs", s / "repeat/logs"))[1],
-            "a pass dir with an attempt": lambda pw, s: put(pw / "repeat", s / "repeat"),
-            "the top logs dir": lambda pw, s: put(pw / "logs", s / "repeat/logs"),
+            "a pass dir with an attempt": lambda pw, s: put(pw / "repeat", s / "repeat")[:-1] + " (a link)\n",
+            "the top logs dir": lambda pw, s: put(pw / "logs", s / "repeat/logs")[:-1] + " (a link)\n",
+            "a hard-linked record": lambda pw, s: ((pw / "main/ll5d_x/run.json").unlink(),
+                                                   hard(pw / "main/ll5d_x/run.json", s / "x.npz"))[1],
+            "a hard-linked orphan err": lambda pw, s: hard(pw / "main/logs/x6.err", s / "repeat/logs/data-central.err"),
+            "a file where logs must be a directory": lambda pw, s: ((pw / "repeat").mkdir(),
+                                                                    (pw / "repeat/logs").write_text("x\n"),
+                                                                    f"{pw}/repeat/logs (not a directory)\n")[2],
+            "a control character in a name": lambda pw, s: ((pw / "main/logs/a\x01.err").write_text("e\n"),
+                                                            f"$'{pw}/main/logs/a\\001.err'\n")[1],
         }
         for what, plant in cases.items():
-            with self.subTest(link=what), tempfile.TemporaryDirectory() as t:
+            with self.subTest(entry=what), tempfile.TemporaryDirectory() as t:
                 pw, secret = self.tree(t)
-                link = plant(pw, secret)
+                listed = plant(pw, secret)
                 r = self.fetch(pw)
                 self.clean(r)
-                listed = r.stdout.split("no log or record is read\n", 1)[-1]
-                self.assertIn("FETCH-ERROR links under the read set (paths below): no log or record is read", r.stdout)
-                self.assertIn(f"{link}\n", listed)
+                self.assertIn(self.GATE, r.stdout)
+                self.assertIn(listed, r.stdout.split(self.GATE, 1)[1].split("== MANIFEST", 1)[0])
                 self.assertNotIn("== TAIL", r.stdout)
                 self.assertNotIn("== FILE", r.stdout)
                 self.assertIn("== MANIFEST", r.stdout)
@@ -1128,55 +1150,84 @@ class FetchTails(unittest.TestCase):
             self.assertEqual(r.returncode, 2)
             self.assertTrue(real.is_dir())
 
-    def test_a_linked_jobid_is_not_read(self):
+    def test_a_job_id_is_read_only_from_one_regular_name_holding_one_id(self):
+        bad = "FETCH-ERROR main.jobid is a link, has another name or is not a regular file; not read\n"
+        cases = {
+            "a link": (lambda pw, s: (pw / "main.jobid").symlink_to(s / "jobid"), bad),
+            "a hard link": (lambda pw, s: os.link(s / "jobid", pw / "main.jobid"), bad),
+            "a directory": (lambda pw, s: (pw / "main.jobid").mkdir(), bad),
+            "not an id": (lambda pw, s: (pw / "main.jobid").write_text("12a\n"),
+                          "FETCH-ERROR main.jobid does not hold one job id\n"),
+        }
+        for what, (plant, want) in cases.items():
+            with self.subTest(jobid=what), tempfile.TemporaryDirectory() as t:
+                pw, secret = self.tree(t)
+                plant(pw, secret)
+                r = self.fetch(pw, {"sacct": "echo SACCT-CALLED"})
+                self.clean(r)
+                self.assertIn(want, r.stdout)
+                self.assertNotIn("main job", r.stdout)
+                self.assertNotIn("SACCT-CALLED", r.stdout)
+                self.assertEqual(r.returncode, 3)
+
+    def test_the_manifest_lists_a_file_with_another_name_unhashed_and_refuses_odd_names(self):
+        """Outside the gate's roots (refs/), only the manifest reads: a second name of a sealed file is listed, not
+        hashed (tar extraction can make hard links legitimately, so it is not an error); a tab or newline name is
+        a FETCH-ERROR, unhashed (read 5: the old tab-split read 'refs/x<TAB>y' as 'refs/x', a link to the seal)."""
         with tempfile.TemporaryDirectory() as t:
             pw, secret = self.tree(t)
-            (pw / "main.jobid").symlink_to(secret / "jobid")
+            os.link(secret / "x.npz", pw / "refs/h")
             r = self.fetch(pw)
             self.clean(r)
-            self.assertIn("FETCH-ERROR main.jobid is a link; not read\nmain job: none recorded", r.stdout)
-            self.assertEqual(r.returncode, 3)
-
-    def test_a_tab_or_newline_in_a_name_is_not_hashed(self):
-        """Read 5, finding 2: the old tab-split manifest read 'refs/x<TAB>y' as 'refs/x', a link to the seal."""
+            self.assertIn("not-hashed\t-\trefs/h\t(the file has another name)\n", r.stdout)
+            self.assertEqual(r.returncode, 0)
         for name, shown in (("x\ty", "$'refs/x\\ty'"), ("x\ny", "$'refs/x\\ny'")):
             with self.subTest(name=repr(name)), tempfile.TemporaryDirectory() as t:
                 pw, secret = self.tree(t)
-                (pw / "refs/x").symlink_to(secret / "x.npz")            # outside the gate's roots: only the manifest
+                (pw / "refs/x").symlink_to(secret / "x.npz")
                 (pw / "refs" / name).write_text("plain\n")
                 r = self.fetch(pw)
                 self.clean(r)
-                self.assertIn(f"FETCH-ERROR a file name holds a tab or a newline, not hashed: {shown}\n", r.stdout)
+                self.assertIn(f"FETCH-ERROR a file name holds a control character, not hashed: {shown}\n", r.stdout)
+                self.assertIn("FETCH-ERROR the manifest is incomplete", r.stdout)
                 self.assertEqual(r.returncode, 3)
 
-    def test_a_failed_link_scan_or_tail_or_hash_is_a_fetch_error(self):
-        stub = 'for a in "$@"; do [ "$a" = {arg} ] && {{ echo stubbed >&2; exit 1; }}; done; exec /usr/bin/{cmd} "$@"'
-        for what, cmd, arg, want, rc in (
-                ("the scan", "find", "l", "FETCH-ERROR the link scan of main failed", 3),
-                ("a tail", "tail", "*data-central.err", "FETCH-ERROR tail main/logs/data-central.err", 3),
-                ("a hash", "sha256sum", "-", None, 3)):
+    def test_every_failed_read_is_a_fetch_error(self):
+        tail_fails = 'case "${@: -1}" in *{0}) echo stubbed >&2; exit 1 ;; esac; exec /usr/bin/tail "$@"'
+        cases = {
+            "the gate's scan": ({"find": 'for a in "$@"; do [ "$a" = -name ] && exit 1; done; exec /usr/bin/find "$@"'},
+                                ["FETCH-ERROR the scan of main failed", "(the scan of main failed)"]),
+            "an orphan tail": ({"tail": tail_fails.replace("{0}", "data-central.err")},
+                               ["FETCH-ERROR tail main/logs/data-central.err (no attempt directory)"]),
+            "an attempt's tail": ({"tail": tail_fails.replace("{0}", "ll5d_x.err")}, ["FETCH-ERROR tail main/logs/ll5d_x.err"]),
+            "the table tail": ({"tail": tail_fails.replace("{0}", "make-table.err")},
+                               ["FETCH-ERROR tail main/logs-table/make-table.err"]),
+            "a hash": ({"sha256sum": "exit 1"}, ["FETCH-ERROR hash or size of {pw}/main/ll5d_x/run.json",
+                                                 "FETCH-ERROR hash or size of main/ll5d_x/run.json",
+                                                 "FETCH-ERROR the manifest is incomplete"]),
+            "a silent sort": ({"sort": "exit 1"}, ["FETCH-ERROR sort rc 1", "FETCH-ERROR the manifest is incomplete"]),
+        }
+        for what, (shims, wants) in cases.items():
             with self.subTest(failed=what), tempfile.TemporaryDirectory() as t:
                 pw, _ = self.tree(t)
-                if cmd == "sha256sum":
-                    body = "exit 1"
-                    want = "FETCH-ERROR sha256sum main/ll5d_x/run.json"
-                elif cmd == "tail":
-                    body = 'case "${@: -1}" in ' + arg + ') echo stubbed >&2; exit 1 ;; esac; exec /usr/bin/tail "$@"'
-                else:
-                    body = stub.format(arg=arg, cmd=cmd)
-                r = self.fetch(pw, {cmd: body})
-                self.assertIn(want, r.stdout)
-                self.assertEqual(r.returncode, rc)
+                r = self.fetch(pw, shims)
+                for want in wants:
+                    self.assertIn(want.replace("{pw}", str(pw)), r.stdout)
+                self.assertEqual(r.returncode, 3)
 
-    def test_a_non_regular_orphan_log_is_a_fetch_error(self):
+    def test_a_present_file_of_the_wrong_type_is_a_fetch_error(self):
         with tempfile.TemporaryDirectory() as t:
             pw, _ = self.tree(t)
-            (pw / "main/logs/dir.err").mkdir()                           # a directory named like a log
+            (pw / "main/ll5d_x/run.json").unlink()
+            (pw / "main/ll5d_x/run.json").mkdir()
+            (pw / "main/logs/dir.err").mkdir()
             (pw / "main/logs/x5.err").write_text("e\n")
             (pw / "main/logs/x5.out").mkdir()
             r = self.fetch(pw)
-            self.assertIn("FETCH-ERROR main/logs/dir.err is not a regular file; not read", r.stdout)
-            self.assertIn("FETCH-ERROR main/logs/x5.out is not a regular file; not read", r.stdout)
+            for want in (f"FETCH-ERROR {pw}/main/ll5d_x/run.json is not a regular single-name file; not read",
+                         "FETCH-ERROR main/logs/dir.err (no attempt directory) is not a regular single-name file",
+                         "FETCH-ERROR main/logs/x5.out is not a regular single-name file; not read"):
+                self.assertIn(want, r.stdout)
             self.assertEqual(r.returncode, 3)
 
 if __name__ == "__main__":
