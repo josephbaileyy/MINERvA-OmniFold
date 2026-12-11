@@ -608,16 +608,26 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: Its dumper pin is at the producer commit, so it carries `revision` and is routed to the revision-pinned set
 #: (test_hash_bindings.py REVIEWED_REVISION_PINNED). Power-tested before the bump: one flipped hex digit in each of the
 #: twelve tracked pins gives MISMATCH on that path, rc 1. Delta and controls: .../lateral-redump-20261209/binding-delta.txt.
-#: 205 -> 210, digest af10353b -> 870a29e5 (2026-12-10, the fix study step (iv) T0 fix after job 62963719; ACCEPTED by
-#: the director 2026-12-10T21:49:35Z). Its ratio-relocation.json maps the generator F nulls' fine ratios to cov2d's staged
+#: 205 -> 378, digest af10353b -> 1dc0ad7b (2026-12-10, the ENSEMBLE §7 item 1 (A) array package, class universes;
+#: PENDING the director's ruling at its PR:head). Its table (.../ensemble-20261207/arrays-a-20261210/tables/
+#: arrays-a-universes.json, make_arrays_a_tables.py's output) pins the frozen roster, the fence and the 175 committed
+#: universe references the members must reproduce (C-BIND); its plan.json pins pilot-c's submit verdict, the TL basis.
+#: Enumerated with and without the package's JSON (receipt_inventory(), arrays-a-20261210/binding_delta.py): 173 ADDED
+#: (172 references .../s1/readout/s1_assembly/S1_<universe>.npz, 3 already inventoried by the pilot; and
+#: .../pilot-c-run-20261209/submit-verdict-20261210.txt 59a2479f), nothing removed or repointed, all OK.
+#: Power-tested before the bump: every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 178
+#: tracked paths and on nothing else, rc 1 (binding_power.py). Delta and controls: .../arrays-a-20261210/binding-delta.txt.
+#: 378 -> 383, digest 1dc0ad7b -> 29965727 (2026-12-10, the fix study step (iv) T0 fix after job 62963719, merged
+#: after #2008; first measured alone as 205 -> 210, af10353b -> 870a29e5, ACCEPTED by the director 2026-12-10T21:49:35Z;
+#: the union is the director's instruction at the #2008 merge). Its ratio-relocation.json maps the generator F nulls' fine ratios to cov2d's staged
 #: copies, holding each F-null hypothesis file at its pin and the map to cov2d's stage receipt. Enumerated with and
 #: without that file (receipt_inventory()): 5 ADDED, nothing removed or repointed, all OK:
 #:   ADDED   .../step4/t0-run/stage-nullsF-20261210/run-20261210T210614Z/s.out              181fbe54
 #:   ADDED   .../s5p/ratios/nullsF/null-{genie_cv,genie_mec,gibuu_cv,nuwro_cv}-F.json   8c37f545 9033c952 0080495c 9297a698
 #: Power-tested before the bump: one flipped hex digit in each of the five pins gives MISMATCH on that path, rc 1.
-#: Delta and controls: .../fix-study-20261209/step4/t0-fix/binding-delta.txt.
-RECEIPT_BINDING_COUNT = 210
-RECEIPT_BINDING_SHA256 = "870a29e511ee0f4bde829a8db66fa402d9053d550c03e79264990117948e41fe"
+#: Delta and controls: .../fix-study-20261209/step4/t0-fix/binding-delta.txt and binding-delta-union.txt.
+RECEIPT_BINDING_COUNT = 383
+RECEIPT_BINDING_SHA256 = "2996572730d3f5ebba919a1f941beed0936ccfe457e2829d2d83dff2f86a982e"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
