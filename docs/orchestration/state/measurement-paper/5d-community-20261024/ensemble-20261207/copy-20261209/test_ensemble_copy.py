@@ -827,6 +827,55 @@ class ArraysA(Base):
                           during=mock.patch.object(ecl.v, "load_hashed", load_hashed))
         self.assertEqual(reads, [])
 
+    def test_a_census_file_of_another_uid_refuses_before_any_marker_is_read(self):
+        done = self.f.rows[0]["done"]
+        ino, real = os.lstat(self.f.root / done).st_ino, os.lstat
+
+        def lstat(p, *a, **k):
+            st = real(p, *a, **k)
+            if st.st_ino != ino:
+                return st
+            t = list(st)
+            t[stat.ST_UID] += 1
+            return os.stat_result(t)
+        reads, real_load = [], ecl.v.load_hashed
+
+        def load_hashed(*args):
+            reads.append(args)
+            return real_load(*args)
+        @contextlib.contextmanager
+        def both():
+            with mock.patch.object(ecl.os, "lstat", lstat), mock.patch.object(ecl.v, "load_hashed", load_hashed):
+                yield
+        self.make_aa_list(2, "CENSUS: %s is not a file of this uid with one link" % done, during=both())
+        self.assertEqual(reads, [])
+
+    def test_a_row_that_skips_the_attempts_refuses_before_any_marker_is_read(self):
+        self.make_aa_list()
+        doc = json.loads((self.d / "specs.json").read_text())
+        row = doc["classes"]["laterals"]
+        row["skip"] = row["skip"] + ["main"]
+        row["context"] = {p: h for p, h in row["context"].items() if not p.startswith("main/")}
+        wide = self.d / "wide-specs.json"
+        wide.write_text(json.dumps(doc))
+        reads, real_load = [], ecl.v.load_hashed
+
+        def load_hashed(*args):
+            reads.append(args)
+            return real_load(*args)
+        self.make_aa_list(2, "the done marker main/task-0/", **{"--specs": str(wide)},
+                          during=mock.patch.object(ecl.v, "load_hashed", load_hashed))
+        self.assertEqual(reads, [])
+
+    def test_the_specs_path_is_never_resolved(self):
+        calls, real = [], os.path.realpath
+
+        def realpath(p, *a, **k):
+            calls.append(str(p))
+            return real(p, *a, **k)
+        self.make_aa_list(during=mock.patch.object(ecl.os.path, "realpath", realpath))
+        self.assertFalse([c for c in calls if c.endswith("specs.json")], calls)
+
     def fake_fstat(self, path, **field):
         """mock.patch of os.fstat: for the inode of ``path`` only, report the given st_uid / st_nlink offsets."""
         ino, real = os.lstat(path).st_ino, os.fstat
@@ -1114,7 +1163,9 @@ class ArraysA(Base):
         self.make_aa_list()
         doc = json.loads((self.d / "specs.json").read_text())
         for k, val in (("manifest_sha256", "0" * 64), ("report", str(self.f.root / VD / "out" / "other.json")),
-                       ("report_sha256", "2" * 64), ("repeats_sha256", "1" * 64)):
+                       ("report_sha256", "2" * 64), ("repeats_sha256", "1" * 64),
+                       ("manifest", str(self.f.root / VD / "out" / "other.tsv")),
+                       ("repeats", str(self.f.root / VD / "out" / "other-repeats.tsv"))):
             with self.subTest(k=k):
                 stale = self.d / ("stale-%s.json" % k)
                 d2 = json.loads(json.dumps(doc))

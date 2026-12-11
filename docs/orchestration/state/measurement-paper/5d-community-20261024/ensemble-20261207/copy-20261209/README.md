@@ -113,8 +113,9 @@ codex-school refused with "Your workspace is out of credits", so the read went t
 4. MAJOR, the walk relies on a frozen PW: MITIGATED, not FIXED. The list now requires the write lock (only the owner
    can change an entry, by first restoring a write bit), checks each context file's identity before and after it is
    read, and refuses `--out` inside `--root`. The walk itself is still path-based, not dirfd-relative. The verify
-   directory is not locked (the guard skips its own VDIR), but it is mode 0700 to the owner, and every receipt is
-   checked against its pin. Residual: the owner's own processes, which the GO sequencing (cov2d) excludes.
+   directory is not locked (the guard skips its own VDIR); `login_verify.sh` makes it `mkdir -m 0700` (its live
+   mode is not recorded), and every receipt is checked against its pin. Residual: the owner's own processes, which
+   the GO sequencing coordinates for the named jobs only (read 4's wording).
 5. BLOCKER, a hard link read before copy refuses it, and a FIFO could block: FIXED, uid and nlink and type are
    checked on the descriptor before any read, with O_NONBLOCK. The uid check has no test (a test cannot chown). <!-- absence-ok: a statement about this package's own test coverage, not a result -->
 6. MAJOR, a same-size edit while hashing: FIXED, the identity key at the open, after the hash, and on the path, and
@@ -203,6 +204,31 @@ confirmed that R3 #1, #2, #6 and #8 and read 4's #10 are fixed.
 - R4 #14: no defect. Read 5 expects the real list to pass. It asks that the authorized list run record the
   canonical paths and the eligibility (uid, links) of the three receipts and the deploy specs on the xfer node. A
   symlinked ancestor there refuses, which is the intended outcome.
+
+### Read 6 (codex-school gpt-6.2-sol at 91905a21, the last read under the director's budget): dispositions
+
+The first attempt at HIGH was stopped by the reader's content filter while it was modelling a link change after
+the census (`reads/read6-attempt1-run.txt`). Its partial output had already rebuilt the expected 1,116 + 453 + 3
+rows and 25,799,261,794 bytes. The retry ran at MEDIUM, with the director's ruled classes (timing windows, the
+toolchain, pre-existing PW links) marked out of scope. Verdict: NOT GO-READY, with **no BLOCKER**. Under the
+budget there is no read 7, and the items below are FIXED or KEPT:
+- #5, MAJOR: a bound row that adds `main` to `skip` let the verifier read a marker before the missing-evidence
+  refusal. FIXED: every done marker must be a census file (eligible, not skipped) before any marker is read. Tested
+  with no `load_hashed` call.
+- #13, MAJOR: four more mutants survived by inspection. Each now has a test:
+  - the census uid alone (A30b: a marker of another uid, by a mocked lstat);
+  - the specs fence resolving (A25b: `realpath` is never called on the specs);
+  - the manifest path alone (A27c);
+  - the repeats path alone (A27d).
+  A31 covers the new marker check. A20 is KEPT, as recorded.
+- #11, MINOR: the job now stops if reading the specs digest fails. KEPT:
+  - the refusal-order details (a missing specs file is reported before a malformed receipt argument);
+  - the shared directory walker's `PASS 1` prefix in list messages.
+- #12, MINOR: KEPT. A standalone caller's `--stage-root` is trusted configuration; the job passes `${CR%/*}`.
+- #4, NIT: FIXED. The older read-3 wording ("excludes", "mode 0700") is corrected below to match read 4's.
+- #16, NIT: KEPT for the director's GO terms (above). The hpss `fin` line can name the part name after a successful
+  `hsi mv` whose `hsi ls` fails; the recovery GO checks both names.
+- #1-#3, #6-#10, #14 and #15: confirmed fixed or accurately recorded.
 
 ## Commands (laptop, from this directory, on the director's GO)
 
@@ -417,7 +443,6 @@ Further residuals from read 2, for the director (added to the table above in sub
 - cov2d's look at the read-2 deltas N1–N3 (F1–F7 re-review: OK at `e583a814`).
 - Hosted record-checks SUCCESS at the head, then PR:head to the director.
 - Per class: its row in `copy-specs.json` (a merge); then the three GOs.
-- universes (arrays-a): mutant run 10, then read 6, a closure read (HIGH, because read 5 found new defects); hosted
-  record-checks; PR:head. Then ens-build's parity review, cov2d's fence at the new M, and the director's GO terms
+- universes (arrays-a): mutant run 10 at the final head (read 6 was the last read); hosted record-checks; PR:head. Then ens-build's parity review, cov2d's fence at the new M, and the director's GO terms
   (read 5's R4 #9 and #16: the time limits and a recovery path for occupied names). Then the list, copy and hpss
   GOs.

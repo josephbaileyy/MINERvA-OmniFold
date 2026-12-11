@@ -53,7 +53,7 @@ got=$(awk 'NF == 2 && $1 ~ /^[0-9a-f]+$/ && length($1) == 64 {print $2; next} {p
       | LC_ALL=C sort | tr '\n' ' ') || stop "reading bound.sha256"
 [ "$got" = "$(printf '%s\n' $BOUND_NAMES | LC_ALL=C sort | tr '\n' ' ')" ] || stop "bound.sha256 does not list exactly the 9 bound files"
 (cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop "bound blobs differ"
-SPECS_SHA=$(awk -v f="$HERE/copy-specs.json" '$2 == f {print $1}' "$PW/bound.sha256")
+SPECS_SHA=$(awk -v f="$HERE/copy-specs.json" '$2 == f {print $1}' "$PW/bound.sha256") || stop "reading the specs digest"
 [[ $SPECS_SHA =~ ^[0-9a-f]{64}$ ]] || stop "no bound digest for copy-specs.json"
 [ -x "$PY" ] || stop "no $PY"
 spec=$("$PY" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "${CR%/*}") || stop "the class row (copy_spec.py)"

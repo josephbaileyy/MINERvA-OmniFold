@@ -344,10 +344,13 @@ def build(a, protected=None):
     a.skipped = []
     ec.lstat_dirs(root_abs, [], "--root")                                 # no link anywhere on the root's chain
     files = census(root_abs, protected, skip, a.skipped, locked=arrays)    # the write lock before any marker is read
+    sources = [(r["done"], r["done_sha256"]) for r in rows.values()] + [(r["done"], r["done_sha256"]) for r in reps]
+    for done_rel, _ in sources:                       # every marker is a census file (eligible, not skipped) first
+        if done_rel not in files:
+            raise Refused("the done marker %s is not an eligible census file" % done_rel)
     root = v.Root(root_abs)
     try:
         listed = {}
-        sources = [(r["done"], r["done_sha256"]) for r in rows.values()] + [(r["done"], r["done_sha256"]) for r in reps]
         for done_rel, done_sha in sorted(set(sources)):
             for rel, digest in evidence(root, kind, done_rel, done_sha).items():
                 if listed.setdefault(rel, digest) != digest:
