@@ -51,10 +51,16 @@ replicas validated against pilot-c's set-A m1:
   - The wrapper, the producers directory, the refs and the pass roots must lie inside the scratch tree
     `/pscratch/sd/j/josephrb`. Each is written in normal form and must resolve to its own place under the scratch
     tree's target. A link ABOVE the scratch tree is followed; a link below it is refused (`inside_scratch`).
-  - Each producer clone must be a directory, not a link, directly inside the producers directory.
+  - Each producer clone must be a directory, not a link, directly inside the producers directory, and every link in
+    it (`.git` aside) must resolve inside it, since the preflight hashes its code files and the members run them
+    (read 6, D1).
   - Every `--tables` file must resolve inside the wrapper.
   - Every link in the deploy (`.git` aside) must resolve inside it. Each link is printed with its target (the
-    inventory, `resolved launch: link …`), and so is the count.
+    inventory, `resolved the deploy: link …`), and so is the count. So the receipt fixes every deploy file's resolved
+    name, the wrapper's implicit reads (the H2 grid, the 135 release roster) included: `<wrapper target>/<its
+    path>`, or through a listed link. The wrapper hashes those reads at use (`pinned_bytes`).
+  - The job script refuses, before its first read, if `<PW>`, the deploy, the wrapper, `bound.sha256`,
+    `repeat.jobid` or `logs` is a link: those are the files it opens under `<PW>` outside the checkout (read 6, D1).
   - Right after the pinned fence is read, `check_launch_fence` refuses a wrapper, producers directory, refs, root or
     main root that lies on or contains a protected path (the fence's entries also resolved). Every file the job
     reads from these trees, and every attempt directory C-REPEAT compares, lies inside one of them, so none is a
@@ -102,12 +108,14 @@ replicas validated against pilot-c's set-A m1:
   off the fence and off `.tape`, before it hashes the table. The members then read that resolved path, the one that
   was hashed; the record gives both the path and its target. C-REPEAT first checks each attempt directory, in both
   passes (`check_attempt_dir`): it must be a directory that resolves to its own place in its pass's root, off `.tape`,
-  so a redirected `main/<attempt>` cannot become its own comparison base (read 5, A4). It then compares only regular
-  files, not links, that lie inside their attempt directory, in both the products and the bitwise branch.
-  `c-repeat.json` records each attempt's resolved directories and files (`resolved`).
+  so a redirected `main/<attempt>` cannot become its own comparison base (read 5, A4). Every link below it must
+  resolve inside it, checked before any glob in it (read 6, A4). It then compares only regular files, not links, that
+  lie inside their attempt directory, in both the products and the bitwise branch. `c-repeat.json` records each
+  attempt's resolved directories and files (`resolved`).
 - At each pass's end, `recheck_resolved` resolves every path again, and the repeat re-hashes its tables. If any target
-  or table changed, the pass FAILS, and `pilot-run.json` records `resolved_after` with what changed. The login's
-  preflight ends with the same recheck.
+  or table changed, the pass FAILS, and `pilot-run.json` records `resolved_after` with what changed and with every
+  path the pass resolved and its target (`resolved`; the main record and the tables among them, read 6, D9). The
+  login's preflight ends with the same recheck.
 - **Residual, accepted (the director, 2026-12-11):** a check/use race on this single-user scratch launch. That covers
   a file or link swapped between two syscalls of one job, or retargeted and restored within one pass. The members
   run with the declared spellings, because the wrapper's C-INPUT matches them. The defence the acceptance rests on is
@@ -128,8 +136,10 @@ replicas validated against pilot-c's set-A m1:
     directories, and links in the deploy, refused before any table is loaded; a link retargeted mid-pass; the
     preflight's recheck; and in the repeat: a failed main, the record as a link, a product as a link, a table on
     `.tape` or changed mid-pass, the table directory and the handoff (through a link inside `main/table`), a
-    redirected attempt directory, a product as a link, and a main root holding a protected path.
-  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL and TN–TX. Read 5 dropped RD and SQ: their guards can no longer be
+    redirected attempt directory, a link out of an attempt directory, a product as a link, a main root holding a
+    protected path, a link out of a producer clone, and the resolved map in the receipt. Class Shell runs the job
+    script up to its git check, with and without a link under `<PW>`.
+  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ, UA and UB. Read 5 dropped RD and SQ: their guards can no longer be
     reached, because earlier checks (the root and fence checks, the `--opt=` refusal) refuse first.
 
 ## Two kinematics tables (D3)
@@ -158,11 +168,13 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
   - the slowest m1-float32 step is 796 s;
   - ASSUMPTION: the preflight's hashing takes ≤ 110 s (1.6 GB at 20 MB/s, plus 30 s). The smoke measures it;
   - ASSUMPTION: each member takes ≤ 1.5 × 796 s.
-  - ASSUMPTION: the repeat's end-of-pass re-hash of its two tables takes ≤ 110 s (2 × 1.1 GB at 20 MB/s), added to
-    the repeat (read 5);
+  - ASSUMPTION: the repeat's table hashes take ≤ 182.3 s, added to the repeat (reads 5, 6). pilot-c's measured repeat
+    hashed one table at its start; this repeat hashes two at its start and both again at its end. That is three more
+    table hashes, each of at most 1.2154 GB (ENSEMBLE-DECLARATION.md:406, the central's table) at 20 MB/s. The
+    smoke's sacct gives these with the rest of the overhead (job elapsed minus the steps), not one by one;
   - the repeat's overhead is its own pass's: 39 s = repeat 1634 s − its two waves' slowest steps (796 s, 799 s);
-  - Bounded projection: main 1378 s, repeat 1453 s. That gives margin 1.86 on the submit's 2700 s and 1.24 on the
-    smoke's 1800 s. The central projection (1.0 × 796 s) is 980 s main and 1055 s repeat.
+  - Bounded projection: main 1378 s, repeat 1525.3 s. That gives margin 1.77 on the submit's 2700 s and 1.18 on the
+    smoke's 1800 s. The central projection (1.0 × 796 s) is 980 s main and 1127.3 s repeat.
   - The login's THIS must equal 2 × TL for each mode (class CapGate; mutants CA–CC).
   - The gate reads only the pinned verdict (sha256 `59a2479f`). Its parse also fails closed. It refuses a repeated,
     partial or unparseable wave line, a wave other than 1 or 2, conflicting preflight counts, a pass whose waves time
@@ -200,7 +212,7 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 
 ## Evidence
 
-- `test_refree_leg.py`: the suite (91 tests). Its result at the package head is recorded in `tests-at-head.txt`.
+- `test_refree_leg.py`: the suite (95 tests). Its result at the package head is recorded in `tests-at-head.txt`.
 - `mutants-refree-leg.txt`: every mutant in `mutants_refree_leg.py` on a clean mirror at the package head.
 - `capgate.json`: the cap gate's record.
 - `read-1/`: the first second read and its dispositions. codex-school stopped at its credit limit with no report.
@@ -211,3 +223,4 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 - `read-4/`: the read of read 3's answer (codex-school gpt-6.2-sol, high) at 9826c135, and its dispositions,
   including the residual race class the director accepted.
 - `read-5/`: the read of read 4's fixes (codex-school gpt-6.2-sol, high) at 01d5e0a1, and its dispositions.
+- `read-6/`: the read of read 5's fixes (codex-school gpt-6.2-sol, high) at f9532aa4, and its dispositions.

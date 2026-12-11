@@ -2,11 +2,11 @@
  "assumptions": {
   "hash_s": 110.0,
   "member_factor": 1.5,
-  "table_rehash_s": 110.0
+  "table_hash_s": 182.31000000000003
  },
  "central_projection_s": {
   "main": 980.0,
-  "repeat": 1055.0
+  "repeat": 1127.3
  },
  "measured": {
   "m1_float32_max_s": 796,
@@ -47,9 +47,9 @@
    "fits_limit": true,
    "limit_s": 1800,
    "login_THIS": "1.0",
-   "margin_bounded": 1.24,
-   "margin_central": 1.71,
-   "projected_use_gpu_node_h": 0.786,
+   "margin_bounded": 1.18,
+   "margin_central": 1.6,
+   "projected_use_gpu_node_h": 0.806,
    "reserve_gpu_node_h": 1.0,
    "time_limit": "00:30:00"
   },
@@ -57,9 +57,9 @@
    "fits_limit": true,
    "limit_s": 2700,
    "login_THIS": "1.5",
-   "margin_bounded": 1.86,
-   "margin_central": 2.56,
-   "projected_use_gpu_node_h": 0.786,
+   "margin_bounded": 1.77,
+   "margin_central": 2.4,
+   "projected_use_gpu_node_h": 0.806,
    "reserve_gpu_node_h": 1.5,
    "time_limit": "00:45:00"
   }
@@ -67,7 +67,7 @@
  "pass": true,
  "projection_s": {
   "main": 1378.0,
-  "repeat": 1453.0
+  "repeat": 1525.3
  },
  "schema": "ensemble-refree-capgate/1",
  "verdict_file": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/submit-verdict-20261210.txt"

@@ -926,7 +926,8 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         rc, out, err = self.run_pass("preflight", "n0", "0")
         self.assertEqual(rc, 0, out + err)
         self.assertIn("(1 links, all inside)", out)
-        self.assertIn(f"resolved launch: link {self.w}/sub/in.json -> {self.w}/fence.json", out)   # read 5: inventory
+        self.assertIn(f"resolved the deploy: link {self.w}/sub/in.json -> {self.w}/fence.json", out)   # read 5: inventory
+        self.assertIn(f"every deploy file resolves to {self.w}/<its path>, or through a link listed above", out)
 
     def test_a_link_retargeted_during_a_pass_fails_it(self):
         # closure read 3 (2026-12-11, D4): the recheck at the pass's end sees a read whose link moved
@@ -980,10 +981,9 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
     def test_the_repeat_compares_only_files_inside_the_passes(self):
         # read 4 (2026-12-11, A4): a main-pass product that is a link to a same-byte copy elsewhere fails C-REPEAT
         self.assertEqual(self.run_pass("main", "n1", "11")[0], 0)
-        f = self.d / "main/a1/product/ensemble-columns/p.w.npz"
-        (self.d / "copy.w.npz").write_bytes(f.read_bytes())
-        f.unlink()
-        f.symlink_to(self.d / "copy.w.npz")
+        f = self.d / "main/a1/product/ensemble-columns/p.w.npz"      # read 6: a link to a sibling, inside a1
+        f.rename(f.with_name("p.w.real"))
+        f.symlink_to(f.with_name("p.w.real"))
         rc, out, err = self.run_pass("repeat", "n2", "12")
         self.assertEqual(rc, 3, out + err)
         rep = json.loads((self.d / "repeat/c-repeat.json").read_text())["attempts"]["a1"]
@@ -1034,15 +1034,55 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
     def test_the_repeat_compares_only_products_inside_the_passes(self):
         # read 5 (2026-12-11, A4): the products branch locates its files as the bitwise branch does
         self.assertEqual(self.run_pass("main", "n1", "11")[0], 0)
-        f = self.d / "main/a1/product/p.npz"
-        (self.d / "copy.npz").write_bytes(f.read_bytes())
-        f.unlink()
-        f.symlink_to(self.d / "copy.npz")
+        f = self.d / "main/a1/product/p.npz"                          # read 6: a link to a sibling, inside a1
+        f.rename(f.with_name("p.real"))
+        f.symlink_to(f.with_name("p.real"))
         rc, out, err = self.run_pass("repeat", "n2", "12")
         self.assertEqual(rc, 3, out + err)
         rep = json.loads((self.d / "repeat/c-repeat.json").read_text())["attempts"]["a1"]
         self.assertIn(f"{f} is a link", rep["error"])
         self.assertNotIn("products", rep)
+
+    def test_the_repeat_globs_no_link_that_leaves_an_attempt_directory(self):
+        # read 6 (2026-12-11, A4): main/a1/product as a link out of a1 refuses at the walk, before any glob in it
+        self.assertEqual(self.run_pass("main", "n1", "11")[0], 0)
+        prod = self.d / "main/a1/product"
+        prod.rename(self.d / "outside-product")
+        prod.symlink_to(self.d / "outside-product")
+        rc, out, err = self.run_pass("repeat", "n2", "12")
+        self.assertEqual(rc, 3, out + err)
+        rows = json.loads((self.d / "repeat/c-repeat.json").read_text())["attempts"]
+        self.assertIn(f"the attempt directory's link {prod} resolves to {self.d}/outside-product", rows["a1"]["error"])
+        self.assertTrue(rows["a2"]["pass"])
+
+    def test_the_receipt_names_every_resolved_path(self):
+        # read 6 (2026-12-11, D9): resolved_after holds the whole map, the main record and tables included (C-REPEAT,
+        # which runs after it, records its own directories and files in c-repeat.json)
+        self.assertEqual(self.run_pass("main", "n1", "11")[0], 0)
+        got = json.loads((self.d / "main/pilot-run.json").read_text())["resolved_after"]["resolved"]
+        self.assertEqual(got[str(self.root_in / "in.npz")], str(self.root_in / "in.npz"))
+        self.assertEqual(self.run_pass("repeat", "n2", "12")[0], 0)
+        got = json.loads((self.d / "repeat/pilot-run.json").read_text())["resolved_after"]["resolved"]
+        for p in ("main/pilot-run.json", "main/table/table.npz", "main/table/table139.npz"):
+            self.assertEqual(got[str(self.d / p)], str(self.d / p), p)
+        rows = json.loads((self.d / "repeat/c-repeat.json").read_text())["attempts"]
+        self.assertEqual(rows["a1"]["resolved"]["dirs"], [str(self.d / "main/a1"), str(self.d / "repeat/a1")])
+
+    def test_a_link_in_a_producer_clone_may_not_leave_it(self):
+        # read 6 (2026-12-11, D1): the preflight hashes producer code files; none may be a link out of its clone
+        prod = self.d / "producers" / f"producer-{self.commit}"
+        (prod / "g.py").symlink_to(prod / "f.py")                     # inside the clone: allowed, inventoried
+        rc, out, err = self.run_pass("preflight", "n0", "0")
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn(f"resolved the producer clone: link {prod}/g.py -> {prod}/f.py", out)
+        (prod / "g.py").unlink()
+        (prod / "f.py").rename(self.d / "f-elsewhere.py")
+        (prod / "f.py").symlink_to(self.d / "f-elsewhere.py")
+        never = unittest.mock.patch.object(rr, "load_tables", side_effect=AssertionError("read before authorized"))
+        with never:
+            rc, out, err = self.run_pass("preflight", "n0", "0")
+        self.assertEqual(rc, 2)
+        self.assertIn(f"the producer clone's link {prod}/f.py resolves to {self.d}/f-elsewhere.py", err)
 
     def test_the_repeat_refuses_a_main_table_on_tape_and_sees_its_bytes_change(self):
         # read 4 (2026-12-11, A4, D9): a table resolving onto .tape; a table whose bytes change during the repeat
@@ -1490,12 +1530,15 @@ class CapGate(unittest.TestCase):
         self.assertEqual(m["repeat_overhead_s"], rep - max(nums[2]) - max(nums[3]))
         g = self.cg.gate()
         self.assertEqual(g["projection_s"]["repeat"],
-                         round(m["repeat_overhead_s"] + self.cg.HASH_S + self.cg.TABLE_REHASH_S
+                         round(m["repeat_overhead_s"] + self.cg.HASH_S + self.cg.TABLE_HASH_S
                                + self.cg.MEMBER_FACTOR * m["m1_float32_max_s"], 1))
-        self.assertEqual(self.cg.TABLE_REHASH_S, 110.0)               # read 5: two 1.1 GB tables at 20 MB/s
+        # reads 5, 6: one more startup hash than pilot-c's repeat, and two end hashes, of the declaration's bound
+        decl = (HERE.parent / "ENSEMBLE-DECLARATION.md").read_text()
+        self.assertIn("each at most the central's 1.2154 GB", decl)
+        self.assertAlmostEqual(self.cg.TABLE_HASH_S, 3 * 1.2154e9 / 20e6)
 
     def test_a_limit_too_short_or_a_reserve_not_2x_tl_fails(self):
-        # a 20-minute smoke with its reserve kept at 2 x TL: only the projection (1453 s > 1200 s) can fail it
+        # a 20-minute smoke with its reserve kept at 2 x TL: only the projection (the repeat's > 1200 s) can fail it
         with unittest.mock.patch.object(mrl, "TL_SMOKE", "00:20:00"), \
                 unittest.mock.patch.object(mrl, "THIS_SMOKE", "0.667"):
             g = self.cg.gate()
@@ -1524,6 +1567,25 @@ class Shell(unittest.TestCase):
         text = (HERE / "fetch_refree.sh").read_text()
         self.assertIn(f"PW=/pscratch/sd/j/josephrb/{mrl.PW_SUBMIT}", text)
         self.assertIn(f"PW=/pscratch/sd/j/josephrb/{mrl.PW_SMOKE}", text)
+
+    def test_the_job_script_follows_no_link_under_pw(self):
+        # read 6 (2026-12-11, D1): bound.sha256, repeat.jobid, logs and the deploy dirs are not links when it starts
+        with tempfile.TemporaryDirectory() as d:
+            pw = Path(d).resolve() / "pw"
+            (pw / "logs").mkdir(parents=True)
+            (pw / "deploy/wrapper").mkdir(parents=True)
+            (Path(d) / "elsewhere").write_text("x")
+            run = lambda: subprocess.run(["bash", str(HERE / "sbatch_refree.sh"), str(pw), "a" * 40, "main", "r1",  # noqa: E731
+                                          "t.json"], capture_output=True, text=True, env={"PATH": os.environ["PATH"]})
+            r = run()                                                  # no link: past the guard, to git
+            self.assertEqual(r.returncode, 2)
+            self.assertIn("STOP git rev-parse", r.stdout)
+            for name in ("bound.sha256", "repeat.jobid"):
+                (pw / name).symlink_to(Path(d) / "elsewhere")
+                r = run()
+                self.assertEqual(r.returncode, 2)
+                self.assertIn(f"STOP {pw}/{name} is a link", r.stdout)
+                (pw / name).unlink()
 
 
 if __name__ == "__main__":

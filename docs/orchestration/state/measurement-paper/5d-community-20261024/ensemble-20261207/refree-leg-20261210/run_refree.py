@@ -269,15 +269,32 @@ def check_inside(path, base):
     return Path(note(path, real))
 
 
+def walk_links(top, what):
+    """Every link under ``top`` (``.git`` aside, links not followed) resolves inside it, else refuse (reads 4-6, D1,
+    A4). Each link is printed with its target, the inventory; returns how many there are."""
+    links = 0
+    for d, dirs, files in os.walk(top):
+        dirs[:] = [x for x in dirs if x != ".git"]
+        for name in [*dirs, *files]:
+            p = os.path.join(d, name)
+            if os.path.islink(p):
+                links += 1
+                if not os.path.realpath(p).startswith(top + "/"):
+                    raise Refused(f"{what}'s link {p} resolves to {os.path.realpath(p)}, outside {top}")
+                print(f"resolved {what}: link {p} -> {os.path.realpath(p)}", flush=True)
+    return links
+
+
 def check_attempt_dir(path, base):
     """An attempt directory C-REPEAT compares: a directory resolving to its own place in its pass's directory
     ``base`` (read 5, A4: a redirected main/<attempt> may not authorize itself). So it and every file check_inside
     locates in it lie inside realpath(--main-root) or realpath(--root), which check_launch_fence proved neither lies
     on nor contains a protected path; .tape is refused by name."""
     real = os.path.realpath(path)
-    if not os.path.isdir(path) or real != os.path.join(os.path.realpath(base), Path(path).name) or names_tape(real):
+    if real != os.path.join(os.path.realpath(base), Path(path).name) or names_tape(real) or not os.path.isdir(real):
         raise Refused(f"the attempt directory {path} is not a directory at its own place in {base}, or is on .tape "
                       f"({real})")
+    walk_links(real, "the attempt directory")        # read 6 (A4): no link below it leaves it before any glob
     return note(path, real)
 
 
@@ -322,23 +339,17 @@ def authorize_launch(a):
         if d.is_symlink() or not d.is_dir() or os.path.realpath(d) != os.path.join(prods, d.name):
             raise Refused(f"the producer clone {d} is a link, not a directory, or outside {prods}")
         note(d, os.path.realpath(d))
+        walk_links(os.path.realpath(d), "the producer clone")   # read 6 (D1): its code files are read and hashed
     for spec in a.tables:
         path = spec.rpartition(":")[0]
         if not os.path.realpath(path).startswith(wrapper + "/"):
             raise Refused(f"--tables {path} resolves to {os.path.realpath(path)}, outside the wrapper {wrapper}")
         note(path, os.path.realpath(path))
-    links = 0
-    for d, dirs, files in os.walk(wrapper):          # every link in the deploy resolves inside it (read 4, D1)
-        dirs[:] = [x for x in dirs if x != ".git"]
-        for name in [*dirs, *files]:
-            p = os.path.join(d, name)
-            if os.path.islink(p):
-                links += 1
-                if not os.path.realpath(p).startswith(wrapper + "/"):
-                    raise Refused(f"the deploy's link {p} resolves to {os.path.realpath(p)}, outside {wrapper}")
-                print(f"resolved launch: link {p} -> {os.path.realpath(p)}", flush=True)   # the inventory (read 5)
+    links = walk_links(wrapper, "the deploy")         # every link in the deploy resolves inside it (read 4, D1)
     print(f"resolved launch: --wrapper {a.wrapper} -> {wrapper} ({links} links, all inside), "
           f"--producers {a.producers} -> {prods}", flush=True)
+    print(f"resolved launch: so every deploy file resolves to {wrapper}/<its path>, or through a link listed above",
+          flush=True)                                # read 6 (D1): the wrapper's implicit reads (H2 grid, roster)
     return wrapper
 
 
@@ -764,7 +775,8 @@ def main(argv=None):
             for k, t in sorted(checked_tables.items()):
                 if sha256_file(t) != made[k]["sha256"]:
                     changed[str(t)] = "its bytes changed during the pass"
-        record["resolved_after"] = {"pass": not changed, "paths": len(RESOLVED), "changed": changed}
+        record["resolved_after"] = {"pass": not changed, "paths": len(RESOLVED), "changed": changed,
+                                    "resolved": {str(k): v for k, v in sorted(RESOLVED.items())}}   # read 6, D9
         if changed:
             print(f"STOP: resolved paths changed during the pass: {changed}", file=sys.stderr)
         ok &= not changed

@@ -3,7 +3,7 @@
 Every measured number is parsed from the committed verdict (``../pilot-c-run-20261209/submit-verdict-20261210.txt``,
 jobs 62947820/62947821, read from their sacct); nothing is typed. The projection, per pass:
 
-    wall = overhead + tables + hash + slowest member              (the repeat adds its table re-hash)
+    wall = overhead + tables + hash + slowest member              (the repeat adds its table hashes)
 
 * overhead: pilot-c's main ElapsedRaw minus its table step and its two waves' slowest steps (the job script, the
   deploy checks, the environment, the preflight's lstat reads, the records); the repeat's from the repeat pass's
@@ -11,8 +11,10 @@ jobs 62947820/62947821, read from their sacct); nothing is typed. The projection
 * tables: the measured 135 table step, twice (this leg builds 135 and 139 on the main pass, none on the repeat);
 * hash: ASSUMPTION (not measured; the smoke measures it): the preflight at each pass's start hashes the 1.55 GB 139
   input once, the two U-A dumps and the small records, at >= 20 MB/s, so at most HASH_S;
-* table re-hash: ASSUMPTION (read 5): the repeat re-hashes the main pass's two tables at its end (resolved_after),
-  taken as 2 x 1.1 GB at >= 20 MB/s, so at most TABLE_REHASH_S, on top of pilot-c's measured repeat overhead;
+* table hashes: ASSUMPTION (reads 5, 6): the repeat hashes the main pass's two tables at its start and again at its
+  end (resolved_after). pilot-c's measured repeat overhead holds ONE startup table hash, so the repeat adds one
+  startup hash and two end hashes: 3 x TABLE_GB at >= 20 MB/s, TABLE_GB being the declaration's bound on a table
+  (ENSEMBLE-DECLARATION.md:406, "at most the central's 1.2154 GB"), so at most TABLE_HASH_S;
 * slowest member: ASSUMPTION: each member takes at most MEMBER_FACTOR x the slowest measured m1 step (m1 is the same
   writer, code set and threads at the same packing; r1 is a central with no bootstrap, r2-r4 a replica as m1).
 
@@ -38,7 +40,8 @@ sys.path.insert(0, str(HERE))
 import make_refree_leg as mrl  # noqa: E402
 
 HASH_S = 1600 * 1.0e6 / 20.0e6 + 30          # 1.6 GB at 20 MB/s, plus 30 s for the rest: 110 s
-TABLE_REHASH_S = 2 * 1100 * 1.0e6 / 20.0e6    # the repeat's end-of-pass re-hash of two 1.1 GB tables: 110 s
+TABLE_GB = 1.2154                              # ENSEMBLE-DECLARATION.md:406: a table is at most the central's
+TABLE_HASH_S = 3 * TABLE_GB * 1.0e9 / 20.0e6    # the repeat's 2nd startup hash + 2 end hashes at 20 MB/s: 182.3 s
 MEMBER_FACTOR = 1.5
 
 
@@ -111,10 +114,10 @@ def gate():
     def project(factor):
         member = factor * m["m1_float32_max_s"]
         return {"main": m["overhead_s"] + 2 * m["table_s"] + HASH_S + member,
-                "repeat": m["repeat_overhead_s"] + HASH_S + TABLE_REHASH_S + member}   # its own measured overhead
+                "repeat": m["repeat_overhead_s"] + HASH_S + TABLE_HASH_S + member}   # its own measured overhead
     passes, central = project(MEMBER_FACTOR), project(1.0)
     out = {"schema": "ensemble-refree-capgate/1", "verdict_file": VERDICT.relative_to(mrl.REPO).as_posix(),
-           "measured": m, "assumptions": {"hash_s": HASH_S, "member_factor": MEMBER_FACTOR, "table_rehash_s": TABLE_REHASH_S},
+           "measured": m, "assumptions": {"hash_s": HASH_S, "member_factor": MEMBER_FACTOR, "table_hash_s": TABLE_HASH_S},
            "projection_s": {k: round(v, 1) for k, v in passes.items()},
            "central_projection_s": {k: round(v, 1) for k, v in central.items()}, "modes": {}}
     ok = True
