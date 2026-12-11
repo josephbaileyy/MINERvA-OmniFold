@@ -24,7 +24,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -77,36 +76,6 @@ def sha256_file(p: Path) -> str:
         for b in iter(lambda: fh.read(1 << 22), b""):
             h.update(b)
     return h.hexdigest()
-
-
-NOATIME = getattr(os, "O_NOATIME", 0)
-NEED_NOATIME = sys.platform.startswith("linux")     # where the jobs run: never a silent plain read there
-
-
-def open_noatime(p: Path):
-    """A binary file object on ``p`` opened O_RDONLY | O_NOATIME, for a wrapper's own reads of a SHARED input: a plain
-    read moves the input's atime under a sibling member's atime guard (LL5D re-smoke 3, 2026-12-11: each member's
-    recheck_inputs re-hashed of_inputs_5d.npz plainly after its writer ended, and the two members still running
-    exited 8). On Linux a python without os.O_NOATIME refuses; an EPERM (a file the caller does not own) is raised,
-    never retried as a plain read. Off Linux (the laptop's tests) the flag does not exist and the read is plain."""
-    if NEED_NOATIME and not NOATIME:
-        raise Refused("no os.O_NOATIME on Linux: refusing a plain read of a shared input")
-    return os.fdopen(os.open(p, os.O_RDONLY | NOATIME), "rb")
-
-
-def sha256_file_noatime(p: Path) -> str:
-    """sha256_file through open_noatime."""
-    h = hashlib.sha256()
-    with open_noatime(p) as fh:
-        for b in iter(lambda: fh.read(1 << 22), b""):
-            h.update(b)
-    return h.hexdigest()
-
-
-def read_bytes_noatime(p: Path) -> bytes:
-    """Path.read_bytes through open_noatime."""
-    with open_noatime(p) as fh:
-        return fh.read()
 
 
 def edges_sha256(edges) -> str:

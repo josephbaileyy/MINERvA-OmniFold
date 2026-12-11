@@ -102,9 +102,7 @@ def pinned_bytes(path, digest):
 
 
 def hash_pin(path, digest):
-    # Through O_NOATIME: the pinned inputs are shared with members whose writers guard their atimes (LL5D re-smoke 3,
-    # 2026-12-11: plain reads of the shared --npz moved its atime under those guards).
-    if common.sha256_file_noatime(path) != digest:
+    if common.sha256_file(path) != digest:
         raise Stop(f"C-PINS: {path} differs from its SHA-256 pin")
 
 
@@ -612,7 +610,7 @@ def capture_unfold(writer, driver, argv):
 def base_rows(path, npz_sha, flat_index, definition):
     # The same NPZ keys as s5c_unfold.load_inputs (:97-103), with no pickle
     # or unrelated arrays loaded for table creation/validation.
-    with common.open_noatime(path) as fh, np.load(fh, allow_pickle=False) as archive:     # the shared --npz
+    with np.load(path, allow_pickle=False) as archive:
         inputs = {key: archive[key] for key in ("pass_truth", "pass_reco", "w_truth", "MCgen")}
         edges = [np.asarray(archive[f"edges_{i}"], float) for i in range(int(archive["nedges"]))]
     inputs["edges"] = edges

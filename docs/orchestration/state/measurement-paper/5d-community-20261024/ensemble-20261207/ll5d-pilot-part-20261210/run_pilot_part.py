@@ -14,7 +14,9 @@ S7 after the members, in the main pass: C-LAT per lateral band and C-SURR on mem
    (ens_ll5d_lat.py, tier3-design's v2_f2d_grade.py) against fd_1b_score.surrogate as ll5d_b.py:613 calls it; parse()
    takes --s1-npz (S1's staged assembly, checked in the preflight); a miss above 1e-12 or a refusal sets
    c_surr.stop (a STOP to the director), never pass_all; the arrays go to --sealed only;
-S8 main() also catches rll.Refused (run_pilot.Refused).
+S8 main() also catches rll.Refused (run_pilot.Refused);
+S9 the atime order at run time (guarded_order: every attempt that is not ll5d_b runs after the last ll5d_b wave), and
+   the main pass's table step, a plain reader of the shared --npz, runs after that wave, not before the members.
 
 pilot-c's own header follows.
 
@@ -104,6 +106,21 @@ def sha256_file(path):
     return h.hexdigest()
 
 
+def guarded_order(attempts):
+    """S9, at run time, whatever the generator did: every attempt that is not atime-guarded (writer != ll5d_b) runs in a
+    wave strictly after the last guarded wave, so no plain reader of this job (a data member; the table step, which
+    run_waves runs after that wave) is alive while a guarded member's writer runs. Re-smoke 2 (63020952): data-central
+    in the same wave; re-smoke 3 (63030116): a plain read at a member's start (the director, 2026-12-11)."""
+    waves = [x["wave"] for x in attempts if x.get("writer") == rll.WRITER]
+    if not waves:
+        raise Refused("atime order: no atime-guarded attempt")
+    for x in attempts:
+        if x.get("writer") != rll.WRITER and not x["wave"] > max(waves):
+            raise Refused(f"atime order: {x['attempt']} (wave {x['wave']}) is not atime-guarded and is not after "
+                          f"the last guarded wave {max(waves)}")
+    return max(waves)
+
+
 def load_tables(specs, roster):
     attempts, tables, fences = [], [], []
     for spec in specs:
@@ -143,6 +160,7 @@ def load_tables(specs, roster):
         n = sum(1 for a in attempts if a["wave"] == wave and not a.get("deferred"))
         if n > LANES:
             raise Refused(f"wave {wave} schedules {n} attempts, over {LANES} lanes")
+    guarded_order(attempts)
     with_table = [t for t in tables if t["table"] is not None]
     if len(with_table) != 1:
         raise Refused(f"{len(with_table)} --tables files carry a table entry, not exactly 1")
@@ -631,11 +649,19 @@ def read_record(out, attempt, log, rc):
     return {"file": None, "verdict": None, "node": None}
 
 
-def run_waves(attempts, values, a, root, record):
+def run_waves(attempts, values, a, root, record, after_guarded=None):
+    """Each wave runs to the exit of every attempt before the next. ``after_guarded`` (S9: the main pass's table step,
+    a plain reader of the shared --npz) runs once, after the last atime-guarded wave and before any later wave; if it
+    returns False no later wave runs."""
     logs = root / "logs"
     logs.mkdir()
     ok = True
+    last_guarded = guarded_order(attempts)
     for wave in sorted({x["wave"] for x in attempts}):
+        if after_guarded is not None and wave > last_guarded:
+            step, after_guarded = after_guarded, None
+            if not step():
+                return False
         running = []
         for att in (x for x in attempts if x["wave"] == wave):
             row = record["attempts"][att["attempt"]] = {"wave": wave, "member": att.get("member")}
@@ -667,6 +693,8 @@ def run_waves(attempts, values, a, root, record):
             ok &= rc == 0 and row["verdict"] == "PASS"
         print(f"wave {wave}: " + " ".join(f"{att['attempt']}=rc{record['attempts'][att['attempt']]['rc']}"
                                          for att, *_ in running), flush=True)
+    if after_guarded is not None and not after_guarded():
+        return False
     return ok
 
 
@@ -797,27 +825,32 @@ def main(argv=None):
         record["sealed"] = str(a.sealed)
         a.ll5d = (g, ns)
         values = {"W": wrapper, "ROOT": root.resolve(), **({"REF": a.refs.resolve()} if a.refs else {})}
+        table_step = None
         if a.which == "main":
             table = root / rel
-            cmd = fill(spec["cmd"], {**values, "PROD": producer(a.producers, spec["producer_commit"]),
-                                     "TABLE": table})
-            (root / "logs-table").mkdir()
-            started = time.monotonic()
-            proc, argv_, files = launch(cmd, root / "logs-table" / "make-table", a.srun, a.python, "make-table")
-            rc = proc.wait()
-            for fh in files:
-                fh.close()
-            record["table"] = {"path": str(table), "argv": argv_, "rc": rc,
-                               "seconds": round(time.monotonic() - started, 3),
-                               "sha256": sha256_file(table) if rc == 0 and table.is_file() else None}
-            if record["table"]["sha256"] is None:
-                (root / "pilot-run.json").write_text(json.dumps(record, indent=1, sort_keys=True) + "\n")
-                print(f"STOP: the table step exited {rc}", file=sys.stderr)
-                return 2
+
+            def table_step():                 # S9: a plain reader of the shared --npz, after the guarded waves only
+                cmd = fill(spec["cmd"], {**values, "PROD": producer(a.producers, spec["producer_commit"]),
+                                         "TABLE": table})
+                (root / "logs-table").mkdir()
+                started = time.monotonic()
+                proc, argv_, files = launch(cmd, root / "logs-table" / "make-table", a.srun, a.python, "make-table")
+                rc = proc.wait()
+                for fh in files:
+                    fh.close()
+                record["table"] = {"path": str(table), "argv": argv_, "rc": rc,
+                                   "seconds": round(time.monotonic() - started, 3),
+                                   "sha256": sha256_file(table) if rc == 0 and table.is_file() else None}
+                values["TABLE"] = table.resolve()
+                return record["table"]["sha256"] is not None
         else:
             record["table"] = {"path": str(table), "sha256": main_rec["table"]["sha256"], "from": "main pass"}
-        values["TABLE"] = table.resolve()
-        ok = run_waves(attempts, values, a, root, record)
+            values["TABLE"] = table.resolve()
+        ok = run_waves(attempts, values, a, root, record, after_guarded=table_step)
+        if record.get("table", {}).get("sha256") is None:
+            (root / "pilot-run.json").write_text(json.dumps(record, indent=1, sort_keys=True) + "\n")
+            print(f"STOP: the table step exited {record.get('table', {}).get('rc')}", file=sys.stderr)
+            return 2
         if a.which == "repeat":
             sys.path.insert(0, str(wrapper / "nd-unfolding/ensemble"))
             import ensemble_common as common

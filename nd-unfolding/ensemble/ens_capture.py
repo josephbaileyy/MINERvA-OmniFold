@@ -127,6 +127,44 @@ SIDE_SUFFIX = ".union.npz"
 SCHEMA_SIDE = ec.SCHEMA_UNION
 
 
+# ---------------------------------------------------------------------------------- O_NOATIME reads of shared inputs
+# Here, not in ensemble_common: ensemble_common.py and ensemble_data.py are ensemble_data's wrapper_code_digests, which
+# every 135 validation binds (C-SAMECODE); a byte there voids them (the director, 2026-12-11).
+
+NOATIME = getattr(os, "O_NOATIME", 0)
+NEED_NOATIME = sys.platform.startswith("linux")     # where the jobs run: never a silent plain read there
+
+
+def open_noatime(p: Path):
+    """A binary file object on ``p`` opened O_RDONLY | O_NOATIME, for the wrapper's own reads of a SHARED input: a plain
+    read moves the input's atime under a sibling member's atime guard (LL5D re-smoke 3, 2026-12-11: two of three
+    members exited 8 on of_inputs_5d.npz). On Linux a python without os.O_NOATIME refuses; an EPERM (a file the caller
+    does not own) is raised, never retried as a plain read. Off Linux (the laptop's tests) the read is plain."""
+    if NEED_NOATIME and not NOATIME:
+        raise ec.Refused("no os.O_NOATIME on Linux: refusing a plain read of a shared input")
+    fd = os.open(p, os.O_RDONLY | NOATIME)
+    try:
+        return os.fdopen(fd, "rb")
+    except BaseException:                   # e.g. a directory: the descriptor is closed, never leaked (HIGH read 1)
+        os.close(fd)
+        raise
+
+
+def sha256_file_noatime(p: Path) -> str:
+    """ensemble_common.sha256_file through open_noatime."""
+    h = hashlib.sha256()
+    with open_noatime(p) as fh:
+        for b in iter(lambda: fh.read(1 << 22), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def read_bytes_noatime(p: Path) -> bytes:
+    """Path.read_bytes through open_noatime."""
+    with open_noatime(p) as fh:
+        return fh.read()
+
+
 def _unlink_quietly(p: Path) -> None:
     """Remove p if present; a failure to remove it must not mask the error being raised (the STOP marker that
     _write_product writes then fails the product in complete())."""
@@ -952,7 +990,7 @@ def normalization(npz, mode: "RunMode") -> dict:
         pin = mode.matched.get(str(Path(os.path.abspath(npz))))
         if pin is None:
             raise ec.Refused(f"normalization: C-INPUT did not pin the --npz {npz}")
-    with ec.open_noatime(npz) as fh:              # a shared input: never a plain read (LL5D re-smoke 3)
+    with open_noatime(npz) as fh:              # a shared input: never a plain read (LL5D re-smoke 3)
         return ec.normalization_of_npz(fh, pin)
 
 
@@ -1324,7 +1362,7 @@ def dir_census(definition: str, manifest: Path, manifest_sha256: str, dirs: dict
             q = d / rel
             if ec.match_input(q, entries) is not want[rel]:
                 raise ec.Refused(f"C-INPUT: {q} matches another manifest entry than {want[rel]['name']}")
-            got = ec.sha256_file_noatime(q)
+            got = sha256_file_noatime(q)
             after = os.lstat(q)
             if _lstat_key(after) != _lstat_key(have[rel]) or got != want[rel]["sha256"]:
                 raise ec.Refused(f"C-INPUT: {q} ({role}) is not its manifest pin {want[rel]['name']}, or changed "
@@ -1501,7 +1539,7 @@ class RunMode:
             ratio = Path(ratio)
             if not stat.S_ISREG(os.lstat(ratio).st_mode):
                 raise ec.Refused(f"C-INPUT: {ratio} ({role}) is not a regular file")
-            raw = ec.read_bytes_noatime(ratio)          # ONE read: pinned, then parsed (read 1, B4); no atime move
+            raw = read_bytes_noatime(ratio)          # ONE read: pinned, then parsed (read 1, B4); no atime move
             entry = ec.match_input(ratio, self.entries)
             if ec.sha256_bytes(raw) != entry["sha256"]:
                 raise ec.Refused(f"C-INPUT: {ratio} ({role}) is not its manifest pin {entry['name']}")
@@ -1520,7 +1558,7 @@ class RunMode:
             if not stat.S_ISREG(os.lstat(path).st_mode):
                 raise ec.Refused(f"C-INPUT: {path} ({role}) is not a regular file")
             entry = ec.match_input(path, self.entries)
-            if ec.sha256_file_noatime(path) != entry["sha256"]:       # a shared input: no atime move
+            if sha256_file_noatime(path) != entry["sha256"]:       # a shared input: no atime move
                 raise ec.Refused(f"C-INPUT: {path} ({role}) is not its manifest pin {entry['name']}")
             self.matched[str(Path(os.path.abspath(path)))] = entry["sha256"]
             used.append(entry)
@@ -1555,7 +1593,7 @@ class RunMode:
             try:
                 if Path(path) in self._census_files:
                     continue
-                if ec.sha256_file_noatime(path) != want:   # LL5D re-smoke 3: a plain re-hash here moved a
+                if sha256_file_noatime(path) != want:   # LL5D re-smoke 3: a plain re-hash here moved a
                     changed[path] = "not its pin"         # sibling member's input atime (exit 8)
             except Exception as exc:
                 changed[path] = f"{type(exc).__name__}: {exc}"

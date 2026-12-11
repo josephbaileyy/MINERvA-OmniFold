@@ -390,17 +390,13 @@ def period(staged):
 #: pilot-c's bound blobs that main has since moved, each to exactly one named blob; any other drift still refuses.
 #: ens_ll5d_lat.py: #2004's C-LAT read-1 fixes (839f79ba). No module on the final roster's path imports it; it is
 #: bound only as part of the deployed wrapper.
-#: ens_capture.py, ensemble_common.py, ensemble_data.py: the LL5D re-smoke 3 fix (shared-input reads through
-#: O_NOATIME, 2026-12-11): the same bytes are read with one more open flag (a Linux python without it refuses).
+#: ens_capture.py: the LL5D re-smoke 3 fix (its shared-input reads through O_NOATIME, 2026-12-11): the same bytes
+#: are read with one more open flag (a Linux python without it refuses).
 BOUND_MOVED = {
     ("nd-unfolding/ensemble/ens_ll5d_lat.py", "4b9748877d13c21dc4750ad0f33c031fbdf335c71bfb2f7e3d6286648c9e1f83"):
         "a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60",
     ("nd-unfolding/ensemble/ens_capture.py", "fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5"):
-        "dff66ff3756fe49ef89559376cfe13727bcf4dd3501abbb429ed0c87f47c1d79",
-    ("nd-unfolding/ensemble/ensemble_common.py", "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70"):
-        "14417b971873722a610f76fec90c5f73a9abb3e13dcb20a19b3e6906f1c1f90f",
-    ("nd-unfolding/ensemble/ensemble_data.py", "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"):
-        "f46f5c432c96dcec3698c8339d63c76628dc94e2927b8d1b03bb7b32f8c6149d",
+        "a3a54f3eaf09ef1503adcd32213dfe1bde1670a56ef2d4be91c61cb11ef5f930",
 }
 
 

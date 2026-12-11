@@ -543,7 +543,7 @@ class FreeB(unittest.TestCase):
         with self.assertRaisesRegex(ec.Refused, r"h.json \(hypothesis\) is not its manifest pin"):
             mode_with("c" * 64).check_inputs(files={self.npz: "npz"}, ratios={ratio: "hypothesis"})
         reads, plain = [], []
-        real, real_plain = ec.open_noatime, Path.read_bytes
+        real, real_plain = cap.open_noatime, Path.read_bytes
 
         def counting(path):                             # every open of the ratio, all through O_NOATIME (re-smoke 3)
             if Path(path) == ratio:
@@ -554,7 +554,7 @@ class FreeB(unittest.TestCase):
             if Path(path) == ratio:
                 plain.append(path)
             return real_plain(path)
-        with mock.patch.object(ec, "open_noatime", counting), mock.patch.object(Path, "read_bytes", plain_read):
+        with mock.patch.object(cap, "open_noatime", counting), mock.patch.object(Path, "read_bytes", plain_read):
             res = mode_with(ec.sha256_file(ratio)).check_inputs(files={self.npz: "npz"}, ratios={ratio: "hypothesis"})
         self.assertEqual((len(reads), plain), (1, []))
         self.assertEqual(res["n_files"], 3)                     # the signal, the ratio and the rho it names
@@ -821,7 +821,7 @@ class _AtimeKept:
 
 @contextlib.contextmanager
 def noatime_kernel():
-    """On Linux, the real O_NOATIME. Elsewhere (macOS has none) an emulation inside ensemble_common only: an os.open
+    """On Linux, the real O_NOATIME. Elsewhere (macOS has none) an emulation inside ens_capture only: an os.open
     carrying FAKE_NOATIME keeps the file's atime; every other open, and every open by any other module, is plain."""
     if sys.platform.startswith("linux") and getattr(os, "O_NOATIME", 0):
         yield
@@ -841,7 +841,7 @@ def noatime_kernel():
         def fdopen(self, fd, *a, **kw):
             fh = real_fdopen(fd, *a, **kw)
             return _AtimeKept(fh, *kept.pop(fd)) if fd in kept else fh
-    with mock.patch.object(ec, "os", OsView()), mock.patch.object(ec, "NOATIME", FAKE_NOATIME):
+    with mock.patch.object(cap, "os", OsView()), mock.patch.object(cap, "NOATIME", FAKE_NOATIME):
         yield
 
 
@@ -902,7 +902,7 @@ class SharedInputAtime(unittest.TestCase):
         mode.check_inputs(files={self.npz: "npz", self.bkg: "bkg"})
         self.age(self.npz, self.bkg)
         inv = sibling_guard([self.npz, self.bkg])
-        with mock.patch.object(ec, "sha256_file_noatime", ec.sha256_file):
+        with mock.patch.object(cap, "sha256_file_noatime", ec.sha256_file):
             self.assertTrue(mode.recheck_inputs()["pass"])
         self.assertEqual(inv.atime_check()["moved"], sorted(map(str, (self.npz, self.bkg))))
 
@@ -917,7 +917,7 @@ class SharedInputAtime(unittest.TestCase):
                         mode.check_inputs(files={self.npz: "npz", self.bkg: "bkg"})
                 self.age(self.npz, self.bkg)
                 inv = sibling_guard([self.npz, self.bkg])
-                with noatime_kernel(), mock.patch.object(ec, "open_noatime", plain_open):
+                with noatime_kernel(), mock.patch.object(cap, "open_noatime", plain_open):
                     if name == "check_inputs":
                         mode.check_inputs(files={self.npz: "npz", self.bkg: "bkg"})
                     elif name == "normalization":
@@ -932,39 +932,41 @@ class SharedInputAtime(unittest.TestCase):
         self.age(self.npz, self.bkg)
         inv = sibling_guard([self.npz, self.bkg])
         with noatime_kernel():
-            self.assertEqual(ec.sha256_file_noatime(self.npz), self.npz_sha)
-            self.assertEqual(ec.read_bytes_noatime(self.bkg), b"background")
+            self.assertEqual(cap.sha256_file_noatime(self.npz), self.npz_sha)
+            self.assertEqual(cap.read_bytes_noatime(self.bkg), b"background")
         self.assertEqual(inv.atime_check()["moved"], [])
 
-    def test_ensemble_data_pins_and_its_table_read_keep_atimes(self):
-        """ensemble_data.py (make-table, a data member) pins every input with hash_pin, and make-table parses the
-        --npz in base_rows: both through O_NOATIME. Re-smoke 3's make-table step read of_inputs_5d.npz alone (and not
-        bkg_dump.npz), plainly, three times, just before the members started."""
-        import ensemble_data as data
-        self.assertIs(data.common, ec)
-        self.age(self.npz, self.bkg)
-        inv = sibling_guard([self.npz, self.bkg])
-        with noatime_kernel():
-            data.hash_pin(self.npz, self.npz_sha)
-            data.hash_pin(self.bkg, self.bkg_sha)
-            with self.assertRaises(KeyError):           # the fixture npz lacks the table keys: the open is the point
-                data.base_rows(self.npz, self.npz_sha, None, "139")
-        self.assertEqual(inv.atime_check()["moved"], [])
-        with self.assertRaisesRegex(data.Stop, "differs from its SHA-256 pin"):
-            data.hash_pin(self.bkg, self.npz_sha)
-        for f, args in ((data.hash_pin, (self.npz, self.npz_sha)), (data.base_rows, (self.npz, self.npz_sha, None, "139"))):
-            with self.subTest(f=f.__name__), mock.patch.object(ec, "open_noatime", side_effect=OSError("noatime open")), \
-                    self.assertRaisesRegex(OSError, "noatime open"):
-                f(*args)
+    def test_ensemble_common_and_ensemble_data_are_main_s_bytes(self):
+        """The helpers live in ens_capture.py, not in these two: they are ensemble_data's wrapper_code_digests, which
+        every 135 validation binds (C-SAMECODE: refree-leg's, and pilot-c's that 139 production uses), so a byte here
+        voids them (the director, 2026-12-11). The digests are main's at 0ccc77bde556."""
+        want = {"ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+                "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"}
+        here = _T.parent / "ensemble"
+        self.assertEqual({n: ec.sha256_file(here / n) for n in want}, want)
+        self.assertFalse(hasattr(ec, "open_noatime") or hasattr(ec, "sha256_file_noatime"))
 
     def test_linux_without_the_flag_refuses_instead_of_a_plain_read(self):
-        with mock.patch.object(ec, "NEED_NOATIME", True), mock.patch.object(ec, "NOATIME", 0), \
-                mock.patch.object(ec.os, "open", side_effect=AssertionError("opened")):
-            for f in (ec.sha256_file_noatime, ec.read_bytes_noatime, ec.open_noatime):
+        with mock.patch.object(cap, "NEED_NOATIME", True), mock.patch.object(cap, "NOATIME", 0), \
+                mock.patch.object(cap.os, "open", side_effect=AssertionError("opened")):
+            for f in (cap.sha256_file_noatime, cap.read_bytes_noatime, cap.open_noatime):
                 with self.subTest(f=f.__name__), self.assertRaisesRegex(ec.Refused, "no os.O_NOATIME on Linux"):
                     f(self.npz)
             with self.assertRaisesRegex(ec.Refused, "no os.O_NOATIME on Linux"):
                 self.mode().check_inputs(files={self.npz: "npz"})
+
+    def test_a_failed_wrap_closes_the_descriptor(self):
+        fds = []
+        real = os.open
+
+        def spy(path, flags, *a):
+            fds.append(real(path, flags, *a))
+            return fds[-1]
+        with mock.patch.object(cap.os, "open", spy), self.assertRaises(IsADirectoryError):
+            cap.open_noatime(self.npz.parent)
+        self.assertEqual(len(fds), 1)
+        with self.assertRaises(OSError):
+            os.fstat(fds[0])
 
     def test_the_noatime_flag_is_passed_to_the_open(self):
         seen = []
@@ -973,8 +975,8 @@ class SharedInputAtime(unittest.TestCase):
         def spy(path, flags, *a):
             seen.append((Path(path), flags))
             return real(path, flags & ~FAKE_NOATIME, *a)
-        with mock.patch.object(ec, "NOATIME", FAKE_NOATIME), mock.patch.object(ec.os, "open", spy):
-            ec.sha256_file_noatime(self.npz)
+        with mock.patch.object(cap, "NOATIME", FAKE_NOATIME), mock.patch.object(cap.os, "open", spy):
+            cap.sha256_file_noatime(self.npz)
         self.assertEqual(seen, [(self.npz, os.O_RDONLY | FAKE_NOATIME)])
 
 

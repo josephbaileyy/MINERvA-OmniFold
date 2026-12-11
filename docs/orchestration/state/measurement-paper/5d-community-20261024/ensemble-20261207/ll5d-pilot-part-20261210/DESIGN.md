@@ -958,39 +958,52 @@ then found two fail-opens in the generator check. Both are now FIXED, each with 
 - **DOC.** The process test's docstring now claims process exit, and the read 12 wording stands. `atimecall` and
   `atimenorm` are re-anchored on the new lines.
 
-## Re-smoke 3 (main 63030116, FAILED 3:0): the members' own plain reads; the fix (the director's ruling, 2026-12-11)
+## Re-smoke 3 (main 63030116, FAILED 3:0): a member's plain read at its start; the fix (the director's rulings, 2026-12-11)
 
 **What failed.** Receipts: `ll5d-pilot-part-run-20261211/fetch-smoke-20261211T223458Z/s.out`.
 - `ll5d_ar23_toy_all` and `ll5d_ar23_clipmean_all` exited 8. Their unfolds passed, but each printed
   `[ll5d-b] DEVIATION: atime moved on [... inputs/of_inputs_5d.npz]` (`:1874`, `:2210`).
-- Only `of_inputs_5d.npz` moved. `bkg_dump.npz` did not, although the guard watches it too: the writer opens both
-  through `inv.sha256_noatime` and `inv.load_npz` (`fd_1b_mc._load_world`).
 - `ll5d_ar23_central_T` passed. data-central started at 22:10:02Z, after the last member (re-smoke 2's wave rule held).
 
-**The plain readers of the shared `--npz` inside this job.** All of them read it without O_NOATIME:
-- the make-table step (`ensemble_data.make_table`: `hash_pin`, `base_rows`, `hash_pin`), 21:53:07-21:53:24Z; it
-  never reads `bkg_dump.npz`;
-- each member's wrapper at its start (`ens_capture` C-INPUT hash and `normalization`; the normalization reads the
-  npz only);
-- each member's wrapper after its writer (`recheck_inputs`, both files), first at 22:08:13Z when central_T ended.
+**The guard's numbers** (`ll5d-pilot-part-run-20261211/fetch-atimeread-20261211T231519Z/s.out`, the three
+`atime-*.json`, fetched under DIR-GO-LL5DRESMOKE3-ATIMEREAD-20261211):
 
-`test_ens_capture_refree.SharedInputAtime.test_the_old_plain_reads_move_both_inputs_under_the_guard` shows that a plain
-re-hash after the writer moves BOTH inputs under a sibling's real guard. So the end re-hash alone does not explain a
-bkg that stayed put. The reads that touch only the npz (make-table, the normalization) fit it. The guard's measured
-atime values (`atime-*.json`, fetched under DIR-GO-LL5DRESMOKE3-ATIMEREAD-20261211) decide between them: see below.
+| member | of_inputs_5d.npz first open | at its end | bkg_dump.npz first = end |
+|---|---|---|---|
+| clipmean_all | 21:53:34Z | 21:53:36Z (moved) | 18:07:20Z |
+| toy_all | 21:53:35Z | 21:53:36Z (moved) | 18:07:20Z |
+| central_T | 21:53:36Z | 21:53:36Z | 18:07:20Z |
 
-**The fix** (all wrapper-side reads of a shared input go through O_NOATIME):
-- `ensemble_common.open_noatime`, `sha256_file_noatime` and `read_bytes_noatime`. A Linux python without
-  `os.O_NOATIME` refuses; an EPERM is raised and is never retried as a plain read.
-- `ens_capture`: C-INPUT (files and a coarse ratio), `dir_census`, `normalization` and `recheck_inputs`.
-- `ensemble_data`: `hash_pin` (every pinned input, before and after its writer) and `base_rows` (make-table).
-- Tests (`SharedInputAtime`, plus `Wrappers.test_census_hash_keeps_a_sibling_s_guarded_atimes`): each read runs
-  under a sibling's real `fd_1b_inv` guard on both inputs. Off Linux, O_NOATIME is emulated inside
-  `ensemble_common` only. Spot mutants, each read made plain again (on a copy): 10 of 10 killed.
-- The fetch now prints each attempt's `atime-*.json`.
+**Verdict: a plain read during the members' start, not the end re-hash and not the table step.**
+- The npz's atime last moved at 21:53:36Z. That is 11 s after the members started (21:53:25Z) and 15 min before the
+  first member ended (22:08:13Z). The table step had ended at 21:53:24Z, before any guard's first open.
+- The members run in reproduction mode, where C-INPUT and `recheck_inputs` read nothing. The one wrapper read of the
+  npz is `ens_capture.normalization` (the npz only, never the bkg). It opened the npz plainly before the writer
+  started, so a member still starting moved the atime under its siblings' guards, whose first opens came earlier.
+- central_T took its first open last (21:53:36Z), so it saw no move.
+- bkg_dump.npz's atime (18:07:20Z, from an earlier job) did not change during the run.
+
+**The fix (the director's ruling (B)).**
+- `ens_capture`: `open_noatime`, `sha256_file_noatime` and `read_bytes_noatime`. A Linux python without
+  `os.O_NOATIME` refuses; an EPERM is raised and is never retried plainly; a failed wrap closes the descriptor.
+- The helpers are used by normalization, C-INPUT (files and a coarse ratio), `dir_census` and `recheck_inputs`.
+- `ensemble_common.py` and `ensemble_data.py` stay at main's bytes, and a test pins them. They are ensemble_data's
+  `wrapper_code_digests`, which every 135 validation binds (C-SAMECODE). A byte there would void refree-leg's
+  validation and pilot-c's (used by the 139 production mode).
+- **S9 in the driver:** `guarded_order` refuses, at run time, any attempt that is not `ll5d_b` in a wave at or
+  before the last `ll5d_b` wave. `run_waves` runs the main pass's table step (`ensemble_data`, a plain reader of
+  the npz) after that wave and before any later one; a failed table step launches no later wave.
+- The fetch prints each attempt's `atime-*.json`.
+- Tests: `test_ens_capture_refree.SharedInputAtime` and `Wrappers.test_census_hash_keeps_a_sibling_s_guarded_atimes`
+  run each read under a sibling's real `fd_1b_inv` guard. Off Linux, O_NOATIME is emulated inside `ens_capture` only;
+  the hub VM runs the same tests under the real kernel. In `test_pilot_part.Record`, the `test_s9_*` tests cover the
+  order and the table step on real child processes.
 
 **Not fixed here: the data writers' own reads.** `s5c_unfold.load_inputs` and `s5p_numerics` read the npz plainly
-inside an ensemble_data member. The order rule stays in force:
-- inside this package, `atime_order` enforces it at generation;
-- across jobs, no login refuses an LL5D job while another package's data job reads the same stage. That is cov2d's
-  window rule, and a blocking item (below).
+inside an ensemble_data member.
+- Inside this job: S9 and `atime_order` (generation) hold them after the LL5D wave.
+- arrays-a, final-members and refree-leg schedule no `ll5d_b` member, and ll5d-launch schedules no data member. Their
+  tables cannot mix the two on one stage.
+- ACROSS jobs no login refuses the other family: ll5d_login.sh refuses only `ensll5d`, login_arrays_a.sh only
+  `ensarra`, and the pilot, final-members and refree-leg logins only `enspilot*`. That is cov2d's window rule
+  (L07), and the PR names it as a blocking item.

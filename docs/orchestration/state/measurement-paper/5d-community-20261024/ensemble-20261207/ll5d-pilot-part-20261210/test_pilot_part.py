@@ -769,7 +769,7 @@ class Record(unittest.TestCase):
             return (spawn(name) if spawn else subprocess.Popen(["true"])), [*srun, name], (fo, fe)
         return launch
 
-    def run_driver(self, checks_pass=True, spawn=None):
+    def run_driver(self, checks_pass=True, spawn=None, after_guarded=None, attempts=None):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         d = Path(tmp.name)
@@ -784,9 +784,59 @@ class Record(unittest.TestCase):
         values = {"W": d, "ROOT": root, "REF": d / "refs", "TABLE": d / "table.npz"}
         with mock.patch.object(rpp, "launch", self.fake_launch(root, spawn)), \
                 mock.patch.object(rll, "member_checks", lambda g, ns, m, out, r: {"pass": checks_pass}):
-            ok = rpp.run_waves(self.attempts, values, a, root, record)
+            ok = rpp.run_waves(attempts or self.attempts, values, a, root, record, after_guarded=after_guarded)
         record["pass_all"] = ok
         return d, record
+
+    def test_s9_the_table_step_runs_after_the_guarded_wave_and_before_the_central(self):
+        """Re-smoke 3 (63030116): the table step is a plain reader of the shared --npz; it runs once, after every
+        wave-1 (ll5d_b) process has EXITED and before data-central launches."""
+        waves = {a["attempt"]: a["wave"] for a in self.attempts}
+        guarded = [n for n, w in waves.items() if w == 1]
+        procs, started, seen = {}, {}, []
+
+        def spawn(name):
+            started[name] = time.time()
+            procs[name] = subprocess.Popen([sys.executable, "-I", "-c", "import time; time.sleep(0.4)"])
+            return procs[name]
+
+        def table_step():
+            seen.append((time.time(), {n: procs[n].poll() for n in guarded}, sorted(n for n in started if waves[n] == 2)))
+            return True
+        d, record = self.run_driver(spawn=spawn, after_guarded=table_step)
+        self.assertTrue(record["pass_all"])
+        self.assertEqual(len(seen), 1)
+        at, exited, wave2_started = seen[0]
+        self.assertEqual((exited, wave2_started), ({n: 0 for n in guarded}, []))
+        self.assertLess(at, min(t for n, t in started.items() if waves[n] == 2))
+
+    def test_s9_a_failed_table_step_launches_no_later_wave(self):
+        launched = []
+
+        def spawn(name):
+            launched.append(name)
+            return subprocess.Popen(["true"])
+        d, record = self.run_driver(spawn=spawn, after_guarded=lambda: False)
+        self.assertFalse(record["pass_all"])
+        self.assertEqual(sorted(launched), sorted(a["attempt"] for a in self.attempts if a["wave"] == 1))
+
+    def test_s9_with_no_later_wave_the_table_step_still_runs_after_the_guarded_ones(self):
+        calls = []
+        only = [a for a in self.attempts if a.get("writer") == "ll5d_b"]
+        d, record = self.run_driver(after_guarded=lambda: calls.append(1) or True, attempts=only)
+        self.assertEqual(calls, [1])
+        self.assertTrue(record["pass_all"])
+
+    def test_s9_guarded_order_refuses_a_plain_reader_before_or_beside_a_guarded_wave(self):
+        self.assertEqual(rpp.guarded_order(self.attempts), 1)
+        for wave in (0, 1):
+            moved = [dict(a, wave=wave) if a.get("writer") != "ll5d_b" else a for a in self.attempts]
+            with self.subTest(wave=wave), self.assertRaisesRegex(rpp.Refused, "atime order: data-central"):
+                rpp.guarded_order(moved)
+        with self.assertRaisesRegex(rpp.Refused, "no atime-guarded attempt"):
+            rpp.guarded_order([a for a in self.attempts if a.get("writer") != "ll5d_b"])
+        with self.assertRaisesRegex(rpp.Refused, "atime order"):     # run_waves checks it too, before any launch
+            self.run_driver(attempts=[dict(a, wave=1) for a in self.attempts])
 
     def gate(self, d, record, names):
         (d / "rec").mkdir()
@@ -1308,8 +1358,7 @@ class S7Step(unittest.TestCase):
 
     def test_the_driver_calls_s7_in_the_main_pass_only_and_never_moves_pass_all(self):
         src = (HERE / "run_pilot_part.py").read_text()
-        block = ('        ok = run_waves(attempts, values, a, root, record)\n'
-                 '        if a.which == "repeat":\n')
+        block = '        ok = run_waves(attempts, values, a, root, record, after_guarded=table_step)\n'
         call = ('        if a.which == "main":\n'
                 '            record["c_surr"] = c_surr_step(a, wrapper, attempts, root, record, fence)\n')
         self.assertEqual((src.count(block), src.count(call)), (1, 1))
