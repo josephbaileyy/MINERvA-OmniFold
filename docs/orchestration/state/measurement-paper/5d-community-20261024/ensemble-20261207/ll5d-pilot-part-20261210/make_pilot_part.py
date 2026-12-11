@@ -1031,6 +1031,9 @@ for pass in main repeat; do
     a=${d%/}; a=${a##*/}
     case "$a" in logs|logs-table|table|rerun) continue ;; esac
     for f in run.json STOP.json ensemble_data.done SHA256SUMS; do present "$d$f" && show "$d$f"; done
+    for q in ensemble-union product product/ensemble-union; do      # read 7: a record parent that is not a directory
+      { ! present "$d$q" || { [ -d "$d$q" ] && [ ! -L "$d$q" ]; }; } || fail "$pass/$a/$q is not a directory; its records are not read"
+    done
     for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do
       present "$f" && show "$f"
     done
@@ -1049,7 +1052,7 @@ done
 fi
 echo "== MANIFEST (every file under PW except the deploy; a file with another name is listed, not hashed)"
 man=$(
-  find "$PW" -path "$PW/deploy" -prune -o -type f -print0 | sort -z | {
+  find "$PW" -path "$PW/deploy" -prune -o -type f -print0 | sort -z | (   # a subshell even under lastpipe (read 7)
     bad=0
     while IFS= read -r -d '' p; do
       rel=${p#"$PW"/}
@@ -1062,7 +1065,7 @@ man=$(
       printf '%s\t%s\t%s\n' "${d%% *}" "${s//[[:space:]]/}" "$rel"
     done
     exit $bad
-  }
+  )
   st=("${PIPESTATUS[@]}")
   [ "${st[0]}" = 0 ] || echo "FETCH-ERROR find rc ${st[0]}"
   [ "${st[1]}" = 0 ] || echo "FETCH-ERROR sort rc ${st[1]}"

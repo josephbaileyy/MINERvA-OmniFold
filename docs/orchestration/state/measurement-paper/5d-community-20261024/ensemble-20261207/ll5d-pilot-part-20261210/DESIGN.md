@@ -577,6 +577,35 @@ the race and toolchain rulings: only this account writes the PW, and no job step
 - Post-v2: this inherited pilot-c fetch logic is what tier3's C5 `fetch_lib` replaces, and reads 4-6's findings go
   on that list.
 
+## Read 7, the last read (codex-school gpt-6.2-sol, high, 2026-12-11): dispositions under the director's ruling
+
+The report is `read-codex-school-7-last/report.txt`, at `d4afff34`. The prompt carried the ruling and defined a
+BLOCKER as one of three things: a sealed read with no precondition, a fail-open, or a refusal of the legitimate
+tree. The reader found no direct path to `.sealed` in a static tree without a pre-existing alias or planted copy.
+Read 6's findings 1, 2 and 5 are fixed. Its 3 and 4 were fixed except for the items below.
+
+1. **BLOCKER, a record parent that is not a directory. FIXED.** A regular file at an attempt's `ensemble-union`,
+   `product` or `product/ensemble-union` made the union-record globs miss silently, and the fetch exited 0. Each of
+   those, when present, must now be a directory, or the fetch reports FETCH-ERROR. New test
+   (`test_a_record_parent_that_is_not_a_directory_is_a_fetch_error`) and new mutant (`fetchunionparent`).
+2. **BLOCKER only under bash's `lastpipe`. FIXED.** `lastpipe` is off by default and nothing here sets it. The
+   manifest's row stage is now an explicit subshell, so `PIPESTATUS` is read under either setting. Its test
+   (`test_a_silent_sort_failure_is_caught_even_under_lastpipe`) runs where bash ≥ 4.2 exists (NERSC) and is skipped on
+   this Mac's bash 3.2. There is no mutant, because it could not be killed here.
+3. **MAJOR, a NUL byte in a job-id file. KEPT.** It needs a planted job id. The login writes the file from
+   `sbatch --parsable`.
+4. **MAJOR, output-write failures. KEPT.** The fetch's stdout is the ssh pipe, and `connect_part.sh` records and
+   propagates the ssh status.
+5. **MAJOR, a tail with no final newline runs into the next heading. KEPT.** This is display only. The heading
+   lines are still distinct `== ` lines.
+6. **MINOR, test coverage. KEPT**, beyond the two tests above.
+7. **RESIDUAL (the ruled class and the race class)**, each recorded here and not fixed:
+   - a pre-existing link at a job id or a pass root is statted before it is rejected;
+   - an ordinary planted copy of sealed content passes the readers;
+   - concurrent replacement.
+
+By the ruling there is no read 8. The fetch is closed at this head.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made

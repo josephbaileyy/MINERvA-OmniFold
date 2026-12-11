@@ -1215,6 +1215,37 @@ class FetchTails(unittest.TestCase):
                     self.assertIn(want.replace("{pw}", str(pw)), r.stdout)
                 self.assertEqual(r.returncode, 3)
 
+    def test_a_record_parent_that_is_not_a_directory_is_a_fetch_error(self):
+        """Read 7, BLOCKER 1: a file where an attempt's ensemble-union, product or product/ensemble-union must be
+        made the union-record globs miss silently, exit 0."""
+        for q in ("ensemble-union", "product", "product/ensemble-union"):
+            with self.subTest(parent=q), tempfile.TemporaryDirectory() as t:
+                pw, _ = self.tree(t)
+                (pw / "main/ll5d_x" / q).parent.mkdir(parents=True, exist_ok=True)
+                (pw / "main/ll5d_x" / q).write_text("x\n")
+                r = self.fetch(pw)
+                self.assertIn(f"FETCH-ERROR main/ll5d_x/{q} is not a directory; its records are not read\n", r.stdout)
+                self.assertEqual(r.returncode, 3)
+
+    @unittest.skipUnless(subprocess.run(["bash", "-O", "lastpipe", "-c", "true"], capture_output=True).returncode == 0,
+                         "this bash has no lastpipe (macOS ships 3.2); NERSC's bash 5 does")
+    def test_a_silent_sort_failure_is_caught_even_under_lastpipe(self):
+        """Read 7, BLOCKER 2: under lastpipe the manifest's row stage must still be a subshell, so PIPESTATUS is read."""
+        if FetchTails.SRC is None:
+            FetchTails.SRC = mpp.build()["fetch_part.sh"].decode()
+        with tempfile.TemporaryDirectory() as t:
+            pw, _ = self.tree(t)
+            bindir = Path(t) / "bin"
+            bindir.mkdir()
+            (bindir / "sort").write_text("#!/bin/bash\nexit 1\n")
+            (bindir / "sort").chmod(0o755)
+            line = f"  smoke)  PW=/pscratch/sd/j/josephrb/{mpp.PW_SMOKE} ;;\n"
+            r = subprocess.run(["bash", "-O", "lastpipe", "-s", "fetch", "smoke"],
+                               input=FetchTails.SRC.replace(line, f"  smoke)  PW={pw} ;;\n"), capture_output=True,
+                               text=True, timeout=60, env={**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}"})
+            self.assertIn("FETCH-ERROR sort rc 1", r.stdout)
+            self.assertEqual(r.returncode, 3)
+
     def test_a_present_file_of_the_wrong_type_is_a_fetch_error(self):
         with tempfile.TemporaryDirectory() as t:
             pw, _ = self.tree(t)
