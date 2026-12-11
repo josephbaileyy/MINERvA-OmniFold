@@ -952,7 +952,8 @@ def normalization(npz, mode: "RunMode") -> dict:
         pin = mode.matched.get(str(Path(os.path.abspath(npz))))
         if pin is None:
             raise ec.Refused(f"normalization: C-INPUT did not pin the --npz {npz}")
-    return ec.normalization_of_npz(npz, pin)
+    with ec.open_noatime(npz) as fh:              # a shared input: never a plain read (LL5D re-smoke 3)
+        return ec.normalization_of_npz(fh, pin)
 
 
 # ---------------------------------------------------------------------- the reference-free mode (design note, (B))
@@ -1323,7 +1324,7 @@ def dir_census(definition: str, manifest: Path, manifest_sha256: str, dirs: dict
             q = d / rel
             if ec.match_input(q, entries) is not want[rel]:
                 raise ec.Refused(f"C-INPUT: {q} matches another manifest entry than {want[rel]['name']}")
-            got = ec.sha256_file(q)
+            got = ec.sha256_file_noatime(q)
             after = os.lstat(q)
             if _lstat_key(after) != _lstat_key(have[rel]) or got != want[rel]["sha256"]:
                 raise ec.Refused(f"C-INPUT: {q} ({role}) is not its manifest pin {want[rel]['name']}, or changed "
@@ -1500,7 +1501,7 @@ class RunMode:
             ratio = Path(ratio)
             if not stat.S_ISREG(os.lstat(ratio).st_mode):
                 raise ec.Refused(f"C-INPUT: {ratio} ({role}) is not a regular file")
-            raw = ratio.read_bytes()                    # ONE read: pinned, then parsed (read 1, B4)
+            raw = ec.read_bytes_noatime(ratio)          # ONE read: pinned, then parsed (read 1, B4); no atime move
             entry = ec.match_input(ratio, self.entries)
             if ec.sha256_bytes(raw) != entry["sha256"]:
                 raise ec.Refused(f"C-INPUT: {ratio} ({role}) is not its manifest pin {entry['name']}")
@@ -1519,7 +1520,7 @@ class RunMode:
             if not stat.S_ISREG(os.lstat(path).st_mode):
                 raise ec.Refused(f"C-INPUT: {path} ({role}) is not a regular file")
             entry = ec.match_input(path, self.entries)
-            if ec.sha256_file(path) != entry["sha256"]:
+            if ec.sha256_file_noatime(path) != entry["sha256"]:       # a shared input: no atime move
                 raise ec.Refused(f"C-INPUT: {path} ({role}) is not its manifest pin {entry['name']}")
             self.matched[str(Path(os.path.abspath(path)))] = entry["sha256"]
             used.append(entry)
@@ -1554,8 +1555,8 @@ class RunMode:
             try:
                 if Path(path) in self._census_files:
                     continue
-                if ec.sha256_file(path) != want:
-                    changed[path] = "not its pin"
+                if ec.sha256_file_noatime(path) != want:   # LL5D re-smoke 3: a plain re-hash here moved a
+                    changed[path] = "not its pin"         # sibling member's input atime (exit 8)
             except Exception as exc:
                 changed[path] = f"{type(exc).__name__}: {exc}"
         for d, role in self._census_dirs.items():
