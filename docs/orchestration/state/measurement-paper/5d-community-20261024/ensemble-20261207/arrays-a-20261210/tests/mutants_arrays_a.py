@@ -22,6 +22,8 @@ PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble
 COPY_PATHS = [
     PKG,
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208",
+    # the class verifier the hook's tests parse their TSVs with (test_class_manifest_arrays_a)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209",
     "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv",
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/"
     "submit-verdict-20261210.txt",
