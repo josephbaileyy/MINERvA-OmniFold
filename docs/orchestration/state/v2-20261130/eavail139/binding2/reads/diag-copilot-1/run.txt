@@ -1,0 +1,9 @@
+reader: GitHub Copilot CLI 1.0.123 (copilot -p, headless), --model auto
+model (from usage.json modelMetrics): gpt-6-luna
+AI credits: 0.75; premium requests: 1
+start 2026-12-11T00:29:00Z; end 2026-12-11T00:29:41Z (date -u before and after); rc=0
+packet head: 283fc15d29d0c3c5c509f8d44b5fe79e85e07803 (lane/eav139-b2-diag)
+named model refused at the probe: gpt-6.1-sol (rc 1, 0 credits); auto then ran
+command: cd ~/second-reads/eav139-b2diag-20261211 && copilot -p "$(cat prompt.txt)" --model auto --usage-output-file usage.json </dev/null > report.txt 2> copilot.err
+routing: Copilot, routine second read, as the director asked for the diag phase (2026-12-10)
+outcome: BLOCKER none, MAJOR none; MINOR 1 (digest_equal) and MINOR 2 (strict JSON) FIXED in the next commit, each with a test

@@ -1,0 +1,9 @@
+spec commit 675893f230e7a478f79c753221e620d65d454905 | prot 9de02274bd834d11 (36)
+1. spec table rows: 3 == script FILES
+1. D /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods | tape /home/j/josephrb/mnv-at-risk-20261111/cpl.tar
+2. driver pins = current script/meta shas; RCMDs as stated
+3. sources = check_ALL.json files.lat_npz/lat_bkg; tar 3934720 B md5 51e7492b = archive records
+4. 9 path literals, none vs the 36: ['/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python', '/home/j/josephrb/mnv-at-risk-20261111/cpl.tar', '/pscratch/sd/j/josephrb', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods', '/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps', '/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz', '/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL_bkg.npz', '/pscratch/sd/j/josephrb/period-stage-', '/pscratch/sd/j/josephrb/period-stage-20261210']
+4. write calls: ['fchmod(fd_out)', 'link(parts[n])', 'mkdir(D)', 'mkdir(p)', 'open(dst)', 'open(p)', 'open(src)', 'unlink(path)']
+5. carried code byte-identical to 46583f54 (verdict word only)
+RESULT: CLEAR
