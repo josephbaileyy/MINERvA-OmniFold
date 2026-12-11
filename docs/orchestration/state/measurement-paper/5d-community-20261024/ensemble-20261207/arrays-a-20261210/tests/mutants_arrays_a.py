@@ -553,6 +553,15 @@ SCRIPT_MUTANTS = {
                          'arraysa-(universes)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
 }
 
+# equivalent mutants (VM run seeds-mut at fda47cdb, 2026-12-11): each survives because another check refuses the
+# same input; counted as expected, not killed
+EXPECTED_SURVIVORS = {
+    "MT-seed-pairs-count": "equivalent: two --pairs= tokens are a repeated option, which roster_seeds refuses first",
+    "SD-sums-empty-ok": "equivalent: an empty SHA256SUMS has no line for the class, so the one-line want check refuses it",
+    "CK-plan-class-fixed": "equivalent at the committed plan: universes and seeds both pack 16 members per task, the "
+                           "one plan field bound_names reads",
+}
+
 
 def failures(text: str) -> set:
     return {TMP_RE.sub("<TMP>", l) for l in text.splitlines() if l.startswith(("FAIL:", "ERROR:"))}
@@ -629,7 +638,10 @@ def main(argv: list[str]) -> int:
             new_fails = sorted(fails - base)
             killed = bool(new_fails) or not ran
             why = new_fails[0] if new_fails else ("the tests did not run to their end" if not ran else "no new failure")
-            out.append(f"{'KILLED' if killed else 'SURVIVED'} {name} [{fname}]: {why}")
+            if not killed and name in EXPECTED_SURVIVORS:
+                out.append(f"SURVIVED-EXPECTED {name} [{fname}]: {EXPECTED_SURVIVORS[name]}")
+            else:
+                out.append(f"{'KILLED' if killed else 'SURVIVED'} {name} [{fname}]: {why}")
         print("\n".join(out))
         bad_controls = [l for l in out if l.split(" ", 2)[1:2] and l.split(" ", 2)[1] in CONTROLS
                         and not l.startswith("SURVIVED")]
@@ -638,8 +650,10 @@ def main(argv: list[str]) -> int:
             return 2
         total = len(only) if only else len(ALL)
         killed = sum(l.startswith("KILLED") and l.split(" ", 2)[1] not in CONTROLS for l in out)
-        print(f"controls survived {len(CONTROLS)} of {len(CONTROLS)}; killed {killed} of {total}")
-        return 0 if killed == total else 1
+        expected = sum(l.startswith("SURVIVED-EXPECTED ") for l in out)
+        print(f"controls survived {len(CONTROLS)} of {len(CONTROLS)}; killed {killed} of {total}; "
+              f"expected survivors {expected}")
+        return 0 if killed + expected == total else 1
 
 
 if __name__ == "__main__":
