@@ -1,0 +1,45 @@
+You are an independent checker. This is the LAST read (read 7) of one generated bash fetch script at commit d4afff34.
+The previous whole-script read (read 6, x/E_read6_report.md) found a BLOCKER and two MAJORs. The author replaced
+the script's body with one reviewed block. Read only this directory (x/). Work read-only and create no files. Your
+FINAL MESSAGE is the report.
+
+The files:
+- x/A_fetch_part.sh.txt: the whole generated script.
+- x/B_make_pilot_part_FETCH_BODY.py.txt: the generator's FETCH_BODY, and how it replaces the body of pilot-c's fetch.
+- x/B_pilot-c_fetch_c.sh.txt: pilot-c's fetch, the source of the generated script.
+- x/C_test_FetchTails.py.txt: the tests.
+- x/C_mutants-run10.txt: the mutants, 17 of 17 killed.
+- x/D_sbatch_part.sh.txt: the job that writes the run tree.
+- x/D_connect_part.sh.txt: the laptop launcher that sends the fetch and keeps its output.
+- x/E_DESIGN_read6_and_ruling.md.txt: the dispositions and the director's RULING.
+
+The setting:
+- The fetch runs as `bash -s fetch smoke|submit` on a NERSC login node (GNU bash 5, coreutils, findutils), as the one
+  user who owns the run tree PW.
+- Its stdout is committed to git UNREAD.
+- `<PW>.sealed`, a sibling of PW, must never be read or printed.
+
+THE DIRECTOR'S RULING binds this read. A finding of the class "a link or file ALREADY PRESENT in the PW reaches
+`.sealed`" is a RESIDUAL. It holds on the condition that only this account writes the PW and that no job step creates a
+link to `.sealed`. A concurrent writer during the fetch is likewise a declared race class. Report such findings as
+RESIDUAL in one line each. Do not rank them as defects.
+
+What counts:
+- BLOCKER: the fetch prints or reads sealed bytes WITHOUT any pre-existing link or planted file and without a
+  concurrent writer. Or it leaves RC 0 while it skipped a reader or a read failed (a fail-open). Or it refuses a
+  legitimate run tree that the job writes, so the real smoke fetch would fail.
+- MAJOR: a correctness defect in what the fetch prints that a reader of the committed output would be misled by.
+- MINOR / NOTE: everything else.
+
+Tasks:
+1. Check that read 6's findings 1-6 are fixed as DESIGN.md says. Name any that is not.
+2. Walk every command in the generated script once, for fail-open behaviour and for no-precondition sealed reads.
+   Be concrete: give the line and the scenario.
+3. Check the legitimate tree. Would the gate or the readers refuse what x/D_sbatch_part.sh.txt and the job write?
+   Cover the attempt directories, logs, logs-table, rerun, table, the pass records, and the env and login logs. Would
+   `one()` (`find -links 1`) behave as intended on Lustre?
+4. Do the tests and the 17 mutants each catch their target?
+
+Report format: first line `CLOSED | NOT CLOSED` (NOT CLOSED only for a BLOCKER or MAJOR as defined above). Then
+numbered findings with severity, file:line, scenario and fix. Then the RESIDUAL lines. Then what you checked and
+found sound. If you need lines you do not have, name them.
