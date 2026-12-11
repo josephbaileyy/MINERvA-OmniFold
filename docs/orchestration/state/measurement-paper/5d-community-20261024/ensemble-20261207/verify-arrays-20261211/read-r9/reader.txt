@@ -1,0 +1,6 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), codex-cli v0.172.0
+model: gpt-6.2-sol
+sandbox: read-only
+reasoning effort: medium
+packet: git archive of 25cbd918bb632f4fe443402cb09e35c75ebeedee (package only) + delta-r8.diff (82cc9d39..25cbd918, tests/ excluded)
+verdict: GO-READY; one MINOR and one NIT (README wording) applied, see ../README.md 'Read 9'

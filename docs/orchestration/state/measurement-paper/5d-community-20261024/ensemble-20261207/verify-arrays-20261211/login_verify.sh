@@ -1,0 +1,301 @@
+#!/bin/bash
+# The class verification's login script (verify-arrays-20261211), sent by connect_verify.sh as its verified snapshot:
+#   bash -s <M'> verify <class> <PW name>     ONE job: verify_guard.py on a production PW of the §7 (A) arrays
+# Built from arrays-a's login_arrays_a.sh: its cancel, stop, traps, publish, finish, jobcheck, iris and quota code is
+# carried over, with the job set reduced to one debug-QOS job. In order, each refusing with STOP before any sbatch:
+#   1. the arguments; ENS_DRY_RUN and Slurm input variables are not in the environment;
+#   2. the PW: $P/ensemble-arraysa-<class>-<UTC>, a directory, not a symlink, production (no ENS-DEBUG-PW.json), whose
+#      three jobs (three distinct ids from plain first/main/repeat.jobid) have all ENDED and are all accounted in
+#      sacct (names, no pending range, main and repeat on the same tasks): a class is verified after its END;
+#   3. no ensvrfy job is queued and no cov2d job is unended;
+#   4. VDIR = PW/verify-<UTC>, made NEW (exclusive mkdir, 0700): the only place anything is written. On a PW an
+#      earlier verification locked, the root alone is reopened for that mkdir and relocked at once;
+#   5. a fresh clone at M' into VDIR/deploy/wrapper, clean, and the bound blobs (the BOUND block);
+#   6. iris: this job's node-h within half the m3246_g balance (exact); pscratch headroom for the clone;
+#   7. sbatch --hold of a PRIVATE copy of the bound job script: m3246_g, one GPU node, QOS debug, TL 00:30:00
+#      (README, "Account"), read back (ONE record, name, account, QOS, time limit, one node, not an array,
+#      gres/gpu:4, held), then released.
+# SUBMITTED is published LAST (arrays-a's publish: the tee drained, then the line written straight to the connection,
+# its status checked, DONE at once). Any way out before DONE cancels the job. Writes only under VDIR.
+# Not under set -u.
+M=$1; MODE=$2; CLS=$3; PWN=${4:-}
+J=ensvrfy
+P=/pscratch/sd/j/josephrb
+URL=https://github.com/josephbaileyy/MINERvA-OmniFold
+HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211
+PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+TL=00:30:00; THIS=0.5                       # one GPU node, 30 min (README, "Account")
+NEED_KIB=4194304                            # 4 GiB: the clone and the reports
+JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=; RELOCK=
+NAME_RE='^ensvrfy_[a-z0-9_]{1,3}$'          # this package's job names, and only those
+cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
+  [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
+  CANCELLED=1
+  trap '' PIPE TERM INT HUP
+  [ "${#JOBS[@]}" -gt 0 ] || [ "${#NAMES[@]}" -gt 0 ] || return 0
+  local rc=0 n left msg
+  local q=
+  if [ "${#JOBS[@]}" -gt 0 ]; then timeout 20 scancel "${JOBS[@]}" || rc=1; fi
+  for n in "${NAMES[@]}"; do
+    [[ $n =~ $NAME_RE ]] || { rc=1; continue; }
+    timeout 20 scancel -u josephrb -n "$n" || rc=1
+  done
+  if [ "${#NAMES[@]}" -gt 0 ]; then
+    q=$(timeout 20 squeue -u josephrb -h -o '%i %j %T' -n "$(IFS=,; echo "${NAMES[*]}")") || { rc=1; q="(squeue failed)"; }
+    left=$(awk '$3 != "CANCELLED" && $3 != "COMPLETING" && NF' <<< "$q") || { rc=1; left="(awk failed)"; }
+    [ -z "$left" ] || rc=1
+  fi
+  q=${q//$'\n'/;}; left=${left//$'\n'/;}
+  if [ "$rc" -eq 0 ]; then msg="cancelled ids=[${JOBS[*]}] names=[${NAMES[*]}] queue after=[$q]"
+  else msg="CANCEL FAILED ids=[${JOBS[*]}] names=[${NAMES[*]}] still queued=[$left] queue after=[$q]"; fi
+  [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"
+  echo "$msg"
+}
+wbits() {   # wbits <path>: its write bits (octal mode & 0222), from the mode itself, not from access(2)
+  local m; m=$(stat -c %a -- "$1") && [[ $m =~ ^[0-7]+$ ]] || return 1
+  echo $(( 8#$m & 8#222 ))
+}
+relock_pending() {   # a PW root reopened for the mkdir is relocked on EVERY way out (reads 3, 4)
+  [ -n "$RELOCK" ] || return 0
+  if chmod a-w "$PW" && [ "$(wbits "$PW")" = 0 ]; then RELOCK=; echo "PW root relocked"
+  else echo "WARNING the PW root $PW could not be relocked: run chmod a-w on it by hand"; fi
+}
+stop() {
+  trap '' PIPE; relock_pending; cancel_all
+  if [ -n "$DONE" ]; then
+    msg="AFTER SUBMITTED: ids=[${JOBS[*]}] stay queued (the submit completed); STOP $*"
+    [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"; echo "$msg"
+  fi
+  echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }
+trap 'stop "signal TERM"' TERM
+trap 'stop "signal INT"' INT
+trap 'stop "signal HUP"' HUP
+trap 'trap "" PIPE; exec >> "${CLOG:-/dev/null}" 2>&1; echo "SIGPIPE: the console is gone; the rest is here"
+      stop "SIGPIPE (the log tee or the connection is gone)"' PIPE
+trap 'relock_pending; [ -n "$DONE" ] || cancel_all' EXIT
+[ "$MODE" = verify ] && [ "$#" -eq 4 ] || { echo "STOP usage: <M'> verify <class> <PW name>"; exit 2; }
+[[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
+[[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
+SUPPORTED=" universes "                     # the classes class_manifest_arrays_a.py accepts; extend with it
+[[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED)"; exit 2; }
+[[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-<UTC> PW"; exit 2; }
+TAG=${CLS:0:3}; TAG=${TAG,,}     # the arrays-a jobs use the same three-letter tag
+[ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
+bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID|SLURM_CLUSTERS|SLURM_CONF|SLURM_CONF_SERVER) bad="$bad $v" ;; esac; done
+[ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do
+  [ -z "${!v+x}" ] || echo "login env: $v=[${!v}] (the job unsets it)"; done
+PW=$P/$PWN
+[ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP $PW is not a directory"; exit 2; }
+[ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && { echo "STOP $PW is a debug PW"; exit 2; }
+echo "host=$(hostname) start=$(date -u +%FT%TZ) M'=$M mode=$MODE class=$CLS PW=$PW pid=$$"
+ids=()
+for f in first main repeat; do                      # plain files only; three distinct ids
+  [ -f "$PW/$f.jobid" ] && [ ! -L "$PW/$f.jobid" ] && [ "$(stat -c %h "$PW/$f.jobid")" = 1 ] \
+    || { echo "STOP no plain single-link $f.jobid in $PW"; exit 2; }
+  id=$(cat "$PW/$f.jobid") || { echo "STOP could not read $f.jobid"; exit 2; }
+  [[ $id =~ ^[0-9]+$ ]] || { echo "STOP $f.jobid holds [$id]"; exit 2; }; ids+=("$id")
+done
+PF=$PW/preflight/preflight.json
+[ -f "$PF" ] && [ ! -L "$PF" ] && [ ! -L "$PW/preflight" ] || { echo "STOP no plain preflight/preflight.json in $PW"; exit 2; }
+nt=$("$PYL" -I -B -c 'import json, sys
+d = json.load(open(sys.argv[1]))
+ps = d["plan_summary"]
+n, m, k = ps["n_tasks"], ps["n_members"], ps["members_per_task"]
+assert d.get("pass") == "preflight" and d.get("pass_all") is True and d.get("class") == sys.argv[2]
+assert all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in (n, m, k)) and n <= 1000
+assert n == -(-m // k), f"n_tasks {n} is not ceil({m} / {k})"
+print(n)' "$PF" "$CLS") || { echo "STOP the PW's preflight record is not a PASS of class $CLS with a consistent plan_summary.n_tasks"; exit 2; }
+echo "PW preflight: PASS, n_tasks=$nt"
+st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+echo "PW jobs: [${st//$'\n'/;}]"
+# Every row belongs to one of the three ids and has its job's name; no row is a pending range ("_[...]") or unended;
+# first is exactly ONE bare row; main and repeat each show exactly ONE row per task 0..n_tasks-1 (the preflight's).
+"$PYL" -I -B -c 'import re, sys
+first, main, rep, tag, nt = sys.argv[1:6]
+want = {first: "ensarra_first_" + tag, main: "ensarra_main_" + tag, rep: "ensarra_rep_" + tag}
+END = re.compile(r"(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)\b")
+assert len(want) == 3, "the three job ids are not distinct"
+seen, tasks = {k: 0 for k in want}, {main: [], rep: []}
+for line in sys.stdin.read().splitlines():
+    if not line.strip():
+        continue
+    jid, name, state = line.split("|")
+    m = re.fullmatch(r"(\d+)(?:_(\d+))?", jid)
+    assert m and m.group(1) in want, f"row {line!r} is not one of the PW jobs, or is a pending range"
+    assert name == want[m.group(1)], f"row {line!r}: the name is not {want[m.group(1)]}"
+    assert END.match(state), f"row {line!r} has not ended"
+    seen[m.group(1)] += 1
+    if m.group(1) in tasks:
+        assert m.group(2) is not None, f"row {line!r}: an array job without a task index"
+        tasks[m.group(1)].append(int(m.group(2)))
+    else:
+        assert m.group(2) is None, f"row {line!r}: the first job is not a bare job"
+assert all(seen.values()), f"no sacct rows for {[k for k, v in seen.items() if not v]}"
+assert seen[first] == 1, f"first shows {seen[first]} rows, not one"
+for j in (main, rep):
+    assert sorted(tasks[j]) == list(range(int(nt))), f"job {j} shows tasks {sorted(tasks[j])}, not exactly 0..{int(nt) - 1}"
+print(f"PW jobs ended: first 1, main {len(tasks[main])} tasks, repeat {len(tasks[rep])} tasks")' \
+  "${ids[0]}" "${ids[1]}" "${ids[2]}" "$TAG" "$nt" <<< "$st" || { echo "STOP the PW's jobs are not all ended and accounted"; exit 2; }
+sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
+nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the queued jobs"; exit 2; }
+[ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
+sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
+cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") \
+  || { echo "STOP could not read sacct's rows"; exit 2; }
+[ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+TS=$(date -u +%Y%m%dT%H%M%SZ)
+VDIR=$PW/verify-$TS
+# A PW that an earlier verification locked (verify_guard.py's write lock: no write bits) gets its ROOT reopened for
+# this one mkdir only, then relocked at once; nothing below the root is touched (the director's ruling, 2026-12-11).
+wb=$(wbits "$PW") || { echo "STOP could not read the PW root's mode"; exit 2; }
+if [ "$wb" = 0 ]; then                      # locked by an earlier verification: no write bit at all
+  RELOCK=1                                  # armed BEFORE the reopen: stop, the signal traps and EXIT all relock
+  chmod u+w "$PW" || stop "could not reopen the locked PW root for the mkdir"
+fi
+mkdir -m 0700 "$VDIR"; mrc=$?
+if [ -n "$RELOCK" ]; then
+  relock_pending
+  [ -z "$RELOCK" ] || stop "could not relock the PW root"
+  echo "PW root was reopened for the mkdir and is relocked"
+fi
+[ "$mrc" = 0 ] || stop "could not make $VDIR (exists?)"
+mkdir "$VDIR/deploy" "$VDIR/job" || stop "mkdir under $VDIR"
+CLOG=$VDIR/cancel.txt
+exec 3>&1
+exec > >(tee -a "$VDIR/login.log"; echo "$?" > "$VDIR/tee.rc") 2>&1
+TRC=
+publish() {   # arrays-a's publish: drain the tee, write SUBMITTED straight to the connection (checked), DONE at once
+  exec 1>&3 2>&3
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+    [ -s "$VDIR/tee.rc" ] && { TRC=$(cat "$VDIR/tee.rc"); break; }; sleep 1
+  done
+  echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
+  echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  DONE=1
+  echo "$1" >> "$VDIR/login.log" || echo "WARNING login.log append failed (this output is the receipt)"
+}
+finish() {
+  [ "$TRC" = 0 ] && exit 0
+  echo "AFTER SUBMITTED: the job stays queued; the login.log tee ended [${TRC:-none}], so login.log may be short"
+  exit 4
+}
+echo "VDIR=$VDIR"
+W=$VDIR/deploy/wrapper
+for v in $(compgen -e); do case "$v" in GIT_*) echo "login env: $v unset before the clone"; unset "$v" ;; esac; done
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null    # no system or user config reaches the clone (read 2)
+git -c core.hooksPath=/dev/null clone --quiet "$URL" "$W" && git -C "$W" -c core.hooksPath=/dev/null checkout --quiet --detach "$M" \
+  || stop clone
+st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"
+echo "clone porcelain=[$st] head=$h"
+[ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
+# --- BOUND (written by fill_verify_pins.py from the files at this commit; its --check fails on any drift)
+cat > "$VDIR/bound.sha256" <<'SUMS'
+1c3e0a596f91df467b9e82c1efe5e0d4c12f15d4507fb28a58eadd46fe8a56ed  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
+f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
+fc424e6225f57d105ddde8789967922b059368199438fe63121f9fedfdfeb7d4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
+282f696750f6d8c9bb3467dd9353d910e1650e08b959356aabfa8ab6254db30c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
+6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
+SUMS
+# --- end BOUND
+[ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run)"
+(cd "$W" && sha256sum -c "$VDIR/bound.sha256") || stop "bound blobs differ"
+ir=$(iris 2>&1) || stop "iris failed"
+row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; echo "$row"
+bal=$("$PYL" -I -B -c 'import re, sys
+from fractions import Fraction
+rows = [l.split() for l in sys.stdin.read().splitlines() if l.split()[:1] == ["m3246_g"]]
+dec = re.compile(r"\d+(\.\d+)?")
+assert len(rows) == 1 and len(rows[0]) >= 5 and dec.fullmatch(rows[0][3]) and dec.fullmatch(rows[0][4]), rows
+assert dec.fullmatch(sys.argv[1]), sys.argv[1]
+b = Fraction(rows[0][4]) - Fraction(rows[0][3])
+print(f"{rows[0][4]} - {rows[0][3]}")
+sys.exit(0 if Fraction(sys.argv[1]) <= b / 2 else 3)' "$THIS" <<< "$ir"); brc=$?
+echo "balance_node_h=$bal this=$THIS rc=$brc"
+[ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unreadable (rc $brc)"
+q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+echo "== lfs quota"; echo "$q"
+head=$(awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/) print $3-u}' <<< "$q") \
+  || stop "could not read the pscratch quota"
+[[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+[ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+JOB=$VDIR/job/sbatch_verify.sh
+cp "$W/$HERE/sbatch_verify.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+want=$(awk -v f="$HERE/sbatch_verify.sh" '$2 == f {print $1}' "$VDIR/bound.sha256")
+[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
+SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)
+jobcheck() {   # arrays-a's jobcheck, non-array form, plus id/GPU/held: <job id> <qos> <time limit> <job name>
+  local sj n kv
+  sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  kv=" $(tr '\n' ' ' <<< "$sj") "
+  echo "$1 records=$n$(grep -oE ' (JobName|Account|QOS|TimeLimit|ArrayJobId|ArrayTaskId)=[^ ]*' <<< "$kv" | tr -d '\n')"
+  [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
+  [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+  # The same ONE record, parsed (reads 3-7): lines that start with a whole-line free-text field (Command, SubmitLine,
+  # WorkDir, StdIn, StdOut, StdErr) never enter the token parse, and only SubmitLine may hold whitespace; every other
+  # line is split into Key=value tokens; a comment-type field anywhere refuses; each checked key occurs exactly once
+  # and is compared by exact value, so no free-text value can supply a field.
+  "$PYL" -I -B -c 'import re, sys
+jid, qos, tl, name = sys.argv[1:5]
+WHOLE = {"Command", "SubmitLine", "WorkDir", "StdIn", "StdOut", "StdErr"}
+FREE = {"Comment", "AdminComment", "SystemComment", "Extra", "Container", "ContainerID"}
+KEY = re.compile(r"([A-Za-z][A-Za-z0-9_:/]*)=(.*)\Z", re.S)
+CHECKED = ("JobId", "TresPerNode", "JobState", "Reason", "JobName", "Account", "QOS", "TimeLimit", "NumNodes")
+seen, vals = {}, {}
+for line in sys.stdin.read().split("\n"):
+    s = line.strip()
+    if not s:
+        continue
+    m = KEY.match(s)
+    if m and m.group(1) in WHOLE:
+        seen[m.group(1)] = seen.get(m.group(1), 0) + 1
+        assert m.group(1) == "SubmitLine" or not re.search(r"\s", m.group(2)), f"{m.group(1)} holds whitespace"
+        continue
+    for tok in s.split():
+        m = KEY.match(tok)
+        if not m:
+            continue                                  # e.g. a bare NtasksPerTRES:0: it supplies no key
+        k, v = m.groups()
+        assert k not in FREE and k not in WHOLE, f"field {k} inside a token line"
+        vals.setdefault(k, []).append(v)
+assert all(n == 1 for n in seen.values()), f"a whole-line field more than once: {seen}"
+for k in CHECKED:
+    assert len(vals.get(k, [])) == 1, f"{k} occurs {len(vals.get(k, []))} times"
+kv = {k: vals[k][0] for k in CHECKED}
+assert kv["JobId"] == jid, "JobId " + kv["JobId"]
+assert kv["TresPerNode"] == "gres/gpu:4", "TresPerNode " + kv["TresPerNode"]
+assert kv["JobState"] == "PENDING" and kv["Reason"] in ("JobHeld", "JobHeldUser"), "not held"
+assert kv["JobName"] == name and kv["Account"] == "m3246_g", "name or account"
+assert kv["QOS"] in (qos, "gpu_" + qos) and kv["TimeLimit"] == tl and kv["NumNodes"] in ("1", "1-1"), "QOS/TL/nodes"
+assert "ArrayJobId" not in vals and "ArrayTaskId" not in vals, "an array"
+print("record parsed:", " ".join(f"{k}={kv[k]}" for k in CHECKED))' "$1" "$2" "$3" "$4" <<< "$sj" \
+    || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
+}
+NAMES=("${J}_$TAG")
+[[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
+# the job's WorkDir is set explicitly (read 8), never the login's current directory: a plain path without whitespace
+[[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
+vj=$(sbatch --parsable --hold "${SB[@]}" -q debug -t "$TL" -J "${J}_$TAG" --chdir "$VDIR" -o "$VDIR/job-%j.out" \
+     "$JOB" "$PW" "$M" "$CLS" "$VDIR") || stop "sbatch verify"
+if [[ ! $vj =~ ^[0-9]+$ ]]; then
+  if [[ $vj =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]]; then
+    NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>"
+  fi
+  stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
+fi
+JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
+jobcheck "$vj" debug "$TL" "${J}_$TAG"
+scontrol release "$vj" || stop "release $vj"
+sqs=$(squeue -j "$vj" --start -o '%i %T %r %S' 2>&1); sqrc=$?
+echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
+echo "end=$(date -u +%FT%TZ)"
+publish "SUBMITTED verify=$vj PW=$PW VDIR=$VDIR"
+finish

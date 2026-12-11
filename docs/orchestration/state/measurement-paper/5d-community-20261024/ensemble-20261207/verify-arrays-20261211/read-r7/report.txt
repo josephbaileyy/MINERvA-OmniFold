@@ -1,0 +1,15 @@
+The GPU read-back remains **PARTIAL (MAJOR)**. The delta closes the reported `Extra` case, but other fields can still supply the GPU token without administrator privileges.
+
+| Read 6 item | Disposition | Evidence |
+|---|---|---|
+| GPU read-back | **PARTIAL** | `login_verify.sh:247–254` rejects all six named fields, including `Extra`, `Container`, and `ContainerID`. It still searches the flattened record. Local fixtures passed with the token in `WorkDir` or `StdIn` and no actual `TresPerNode` field. |
+| Malformed `sbatch` reply | **CLOSED** | `login_verify.sh:257–266` clears `NAMES` and gives cluster-specific manual cancellation only for a well-formed `<id>;<cluster>` reply. Empty and noisy replies retain name-based cleanup through `stop` at `login_verify.sh:63–69`. Local fixtures confirmed both branches. |
+| Report no-overwrite race | **ACCEPTED** | `verify_guard.py:364–375` still checks before the temp write and rename. `README.md:298` explicitly accepts the race under the one-writer-per-VDIR workflow. |
+| Temp-file ownership | **CLOSED** | `verify_guard.py:366–383` uses exclusive creation and unlinks the temp only after this run successfully opened it. Unchanged by the delta. |
+| Broken diagnostics and argparse exit | **CLOSED** | `verify_guard.py:298–300,341–359,400–404,423–433` preserves the guarded mismatch diagnostic, final census, and flush-and-exit path. Unchanged by the delta. |
+
+**New findings from the delta:** No new BLOCKER or MAJOR. The surviving parser defect is the same MAJOR from read 6. No additional MINOR or NIT findings.
+
+**README residual:** `README.md:290–295` correctly identifies the bound `--gpus-per-node=4` at `login_verify.sh:229,259–260`. Its admin-only claim is inaccurate. The package leaves `WorkDir` to the submission working directory, Slurm prints that path verbatim, and the job owner can update it while the job is pending. The flattened token check therefore cannot independently confirm the actual scheduler field. Verification was read-only, using local fixtures and Slurm 25.11.8 source. [Slurm submission working directory](https://slurm.schedmd.com/sbatch.html#OPT_chdir), [Slurm job formatter](https://github.com/SchedMD/slurm/blob/slurm-25-11-8-1/src/scontrol/info_job.c#L691-L741), [Slurm job update permissions](https://slurm.schedmd.com/scontrol.html#SECTION_AUTHORIZATION)
+
+NOT GO-READY
