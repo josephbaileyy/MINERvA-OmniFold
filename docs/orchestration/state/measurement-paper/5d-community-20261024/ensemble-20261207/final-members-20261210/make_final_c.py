@@ -477,6 +477,25 @@ def fetch_src():
          "  smoke)  PW=/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210 ;;\n"
          '  *) echo "STOP the kind must be submit or smoke"; exit 2 ;;\n',
          cases + f'  *) echo "STOP the kind must be one of {"|".join(MODES)}"; exit 2 ;;\n', 1),
+        # the director's (c), 2026-12-11 (ens-build's ec4d28f0 is the model): an attempt that stops before making its
+        # directory leaves only logs/<attempt>.err, which the attempt loop never reaches. Every logs/*.err the loop
+        # did not tail is tailed after it. The tailed names are tracked (a plain string: bash 3.2 has no assoc arrays)
+        # rather than inferred from a directory test, so logs/table.err and the like are never skipped.
+        ("# SHA256SUMS and the last 80 lines of its stderr. Not under set -u.",
+         "# SHA256SUMS and the last 80 lines of its stderr; then every other logs/*.err of the pass (an attempt that stopped\n"
+         "# before making its directory has only that). Not under set -u.", 1),
+        ("for pass in main repeat; do\n  for d in", "TAILED='|'\nfor pass in main repeat; do\n  for d in", 1),
+        ('    [ -f "$PW/$pass/logs/$a.err" ] && { echo "== TAIL $pass/logs/$a.err";',
+         '    [ -f "$PW/$pass/logs/$a.err" ] && { TAILED="$TAILED$pass/$a|"; echo "== TAIL $pass/logs/$a.err";', 1),
+        ('  done\n  [ -f "$PW/$pass/logs-table/make-table.err" ]',
+         '  done\n'
+         '  for f in "$PW/$pass"/logs/*.err; do\n'
+         '    [ -f "$f" ] || continue; a=${f##*/}; a=${a%.err}\n'
+         '    case "$TAILED" in *"|$pass/$a|"*) continue ;; esac\n'
+         '    echo "== TAIL $pass/logs/$a.err (not tailed above)"; tail -n 80 "$f"\n'
+         '    [ -f "${f%.err}.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "${f%.err}.out"; }\n'
+         '  done\n'
+         '  [ -f "$PW/$pass/logs-table/make-table.err" ]', 1),
     ], "fetch_c.sh")
 
 
