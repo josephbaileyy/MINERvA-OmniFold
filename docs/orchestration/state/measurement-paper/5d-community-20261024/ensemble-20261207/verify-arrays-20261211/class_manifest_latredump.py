@@ -121,6 +121,9 @@ ENDPOINT_FILES = {   # generated from FETCH's '== FILE' blocks (each re-hashed):
     "repeat/Muon_Energy_MINOS_1/ensemble_data.done": "692332717c9d9b02d0af94c7423731302d63d573f0fdffc427e07cf139ebbf3e",
     "repeat/Muon_Energy_MINOS_1/run.json": "89133b26f75bde1a4d2aa15e8115844eb800a33d7af13db7a1619ddb54da207a",
 }
+#: the directory walk's flags: O_PATH on Linux needs only search permission on each directory, as a path lookup does
+#: (a 0711 ancestor such as /pscratch/sd/<x> stays walkable); O_RDONLY where there is no O_PATH (macOS, the tests)
+DIR_FLAGS = getattr(os, "O_PATH", os.O_RDONLY) | os.O_DIRECTORY
 Refused = cm.Refused
 obj = cm.obj
 
@@ -138,12 +141,12 @@ def read_pinned(pw: Path, rel: str, digest: str) -> bytes:
     if not pw.is_absolute() or any(p in ("", ".", "..") for p in pw.parts[1:]):
         raise Refused(f"{pw} is not a clean absolute path")
     dirs = [*pw.parts[1:], *parts[:-1]]
-    fds: list = []
+    fds = [-1] * (len(dirs) + 2)                     # every slot allocated before the first open
     try:
-        fds.append(os.open("/", os.O_RDONLY | os.O_DIRECTORY))
-        for p in dirs:
-            fds.append(os.open(p, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fds[-1]))
-        fds.append(os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-1]))
+        fds[0] = os.open("/", DIR_FLAGS)
+        for i, p in enumerate(dirs, 1):
+            fds[i] = os.open(p, DIR_FLAGS | os.O_NOFOLLOW, dir_fd=fds[i - 1])
+        fds[-1] = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-2])
         st = os.fstat(fds[-1])
         if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
             raise Refused(f"{pw / rel} is not a regular file with one link")
@@ -155,10 +158,11 @@ def read_pinned(pw: Path, rel: str, digest: str) -> bytes:
             chunks.append(b)
     finally:
         for fd in reversed(fds):
-            try:
-                os.close(fd)
-            except OSError:
-                pass
+            if fd >= 0:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
     raw = b"".join(chunks)
     if hashlib.sha256(raw).hexdigest() != digest:
         raise Refused(f"{pw / rel} is not the file the committed run-3 fetch holds ({digest})")

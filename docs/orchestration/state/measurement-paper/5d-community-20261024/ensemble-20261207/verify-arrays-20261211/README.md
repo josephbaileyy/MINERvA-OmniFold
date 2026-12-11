@@ -917,6 +917,29 @@ The record is in `read-lat3/`. The reader confirmed:
    finding stays PRE-EXISTING. It is reported to the director as a copy-package item (whether reruns should refuse
    PW-shaped attempts). <!-- absence-ok: a code-history trace (git show e08ea6ad; git diff e08ea6ad HEAD), not a result claim -->
 
+### latredump read 4 (codex-school2 gpt-6.2-sol, high, final scoped closure at 6fb1e9c8). Dispositions
+
+The record is in `read-lat4/`. The reader's verdict is NOT GO-READY on two MINORs only:
+- The ancestor symlink race is CLOSED.
+- The read-1 #5 PRE-EXISTING disposition is ACCEPTED. The reader traced `--layout reruns` with `main/BeamAngleX_0`
+  through the baseline (lines 299, 330, 346) and the current file (306, 337, 353): the same branches, and an
+  identical replay.
+- All 63 pins pass, with 0 audit blocks, 0 leaked descriptors and the FIFO refused.
+
+1. **MINOR, a descriptor lost if the list append raises MemoryError.** FIXED as the reader prescribed: every slot is
+   allocated before the first open, and each fd is assigned to its slot.
+2. **MINOR, a permission regression.** Opening each ancestor O_RDONLY needs read permission, where a path lookup
+   needs only search permission (for example on a 0711 `/pscratch/sd/<x>`). FIXED as the reader prescribed: the
+   directory walk uses `O_PATH | O_DIRECTORY | O_NOFOLLOW` where the platform has O_PATH (Linux, the job's node), and
+   `O_RDONLY | O_DIRECTORY | O_NOFOLLOW` where it does not (macOS, these tests). The leaf keeps O_RDONLY |
+   O_NOFOLLOW | O_NONBLOCK. O_PATH is not in the guard's write mask. The O_PATH branch cannot run on this laptop, so
+   tier3 is asked to exercise it on the Linux VM: a non-root user under a 0711 ancestor, plus the symlinked-component
+   cases. The job's own run is the final check.
+
+tier3's GAP (a done marker not tied to its own directory's run.json and SHA256SUMS pins) is CLOSED: the marker's
+`products["run.json"]` and `sha256sums_sha256` must equal that directory's pins. tier3's expected-failure test for
+it now passes as a plain test.
+
 ## Tests
 
 eav139 writes the tests and mutants (fixture PW, a planted write for each hook event, an out-of-process census
