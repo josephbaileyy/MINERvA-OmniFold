@@ -379,6 +379,10 @@ python3 -B fill_pins.py --check
   (rewritten) and A21–A27; run 9 tests them.
 - **Run 9** at `d37106ef`: STOPPED early and VOID. Read 5 found that 3 anchors matched twice and R1 matched none, and
   the code was about to change. No OUT is committed.
+- **Run 10** at `f06a70b2`, the final head (`mutants-ensemble-copy-run10.txt`, `--only` every list, copy_spec and job
+  mutant, 90, on the ops-director's slot GO): BASELINE PASS (copy 75, hpss 37, launch 53); **89 of 90 killed**. The
+  one survivor is A20, the recorded reruns-only case. A first start at 09:50Z, on the head before read 6's fixes,
+  was stopped after about 4 mutants and is not committed.
 
 ## Read 1 and its triage (2026-12-09)
 
@@ -443,6 +447,6 @@ Further residuals from read 2, for the director (added to the table above in sub
 - cov2d's look at the read-2 deltas N1–N3 (F1–F7 re-review: OK at `e583a814`).
 - Hosted record-checks SUCCESS at the head, then PR:head to the director.
 - Per class: its row in `copy-specs.json` (a merge); then the three GOs.
-- universes (arrays-a): mutant run 10 at the final head (read 6 was the last read); hosted record-checks; PR:head. Then ens-build's parity review, cov2d's fence at the new M, and the director's GO terms
+- universes (arrays-a): hosted record-checks at the head, then PR:head (run 10 at the final head: 89/90, A20 recorded). Then ens-build's parity review, cov2d's fence at the new M, and the director's GO terms
   (read 5's R4 #9 and #16: the time limits and a recovery path for occupied names). Then the list, copy and hpss
   GOs.

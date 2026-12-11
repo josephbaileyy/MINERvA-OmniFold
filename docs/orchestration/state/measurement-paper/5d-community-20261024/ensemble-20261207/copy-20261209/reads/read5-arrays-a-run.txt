@@ -1,3 +1,8 @@
+account: codex-school (CODEX_HOME=~/.codex-school)
+model: gpt-6.2-sol
+effort: high
+argv: bash -c 'export CODEX_HOME=$HOME/.codex-school; cd $HOME/second-reads/copy-aa-r3; /Users/josephbailey/.local/bin/codex exec -m gpt-6.2-sol -c model_reasoning_effort=high --skip-git-repo-check -s read-only --output-last-message last.md "$(cat prompt.txt)" </dev/null > codex.out 2> codex.err; echo $? > rc.txt'
+--- as recorded at the read:
 reader: codex-school
 workdir: /Users/josephbailey/second-reads/copy-aa-r3
 model: gpt-6.2-sol

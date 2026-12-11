@@ -1,3 +1,9 @@
+account: codex-school2 (CODEX_HOME=~/.codex-school2)
+model: gpt-6.2-sol
+effort: high
+argv: bash -c 'export CODEX_HOME=$HOME/.codex-school2; cd $HOME/second-reads/copy-aa-r2; /Users/josephbailey/.local/bin/codex exec -m gpt-6.2-sol -c model_reasoning_effort=high --skip-git-repo-check -s read-only --output-last-message last.md "$(cat prompt.txt)" </dev/null > codex.out 2> codex.err; echo $? > rc.txt'
+note: codex-school was tried first with the same argv and CODEX_HOME=$HOME/.codex-school: 'Your workspace is out of credits' (a real limit).
+--- as recorded at the read:
 reader: codex-school2 (codex-school: 'ERROR: Your workspace is out of credits.' see school-attempt)
 workdir: /Users/josephbailey/second-reads/copy-aa-r2
 model: gpt-6.2-sol
