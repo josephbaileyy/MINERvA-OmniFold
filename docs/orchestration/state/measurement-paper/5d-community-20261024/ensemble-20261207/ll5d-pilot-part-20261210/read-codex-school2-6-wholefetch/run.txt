@@ -2,3 +2,9 @@ reader: codex-school2 (CODEX_HOME=~/.codex-school2), model gpt-6.2-sol, -c model
 started: 2026-12-11T08:32:20Z  rc=0
 header: model: gpt-6.2-sol
 packet: excerpts/diff (git show at a0392cfd36bcf5bbfa4b5feeabb14e021a3859bd) named in prompt.txt, plus reads 4-5's reports; not committed
+
+(required fields, added 2026-12-11 per the ops register rule E04/Q05; argv from this session's transcript; $SCRATCH = the lane's scratchpad)
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: CODEX_HOME=~/.codex-school2 codex exec --skip-git-repo-check -C $SCRATCH/read-pp5 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/read-pp5/last.md "$(cat $SCRATCH/read-pp5/PROMPT.md)" </dev/null > $SCRATCH/read-pp5/codex.out 2> $SCRATCH/read-pp5/codex.err
