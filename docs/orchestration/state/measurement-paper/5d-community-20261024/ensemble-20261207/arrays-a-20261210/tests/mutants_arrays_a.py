@@ -405,6 +405,25 @@ MUTANTS = {
     "MT-seed-lines": ("SEED_LINES = range(2, 10)", "SEED_LINES = range(2, 9)", MT),
     "MT-seed-ensemble": ('"ensemble": "C_seed"}', '"ensemble": "universes"}', MT),
     "MT-builders-seeds": ('BUILDERS = {"universes": build, "seeds": build_seeds}', 'BUILDERS = {"universes": build, "seeds": build}', MT),
+    # --- read 1 of the seeds widening (98b6082f/ae67c15c)
+    "SD-sums-shape-ok": ("if not lines or not all(sums) or len(", "if not lines or len(", D),
+    "SD-sums-dup-ok": (" or len({m[2] for m in sums}) != len(sums):", ":", D),
+    "SD-sums-empty-ok": ("if not lines or not all(sums)", "if not all(sums)", D),
+    "SD-sums-loose-line": ('SUMS_LINE = re.compile(r"([0-9a-f]{64})  ([A-Za-z0-9_.+-]+)")',
+                           'SUMS_LINE = re.compile(r"([0-9a-fA-F]{64})\\s+(\\S+)")', D),
+    "CK-one-class-uncalled": ("    one_class(rows, files)\n", "", CK),
+    "CK-class-type-off": ("    if not all(isinstance(c, str) for c in named):", "    if False:", CK),
+    "CK-classes-many-ok": ("if len(classes) > 1 or not classes <= set(CLASS_TAGS):", "if not classes <= set(CLASS_TAGS):", CK),
+    "CK-class-unknown-ok": ("if len(classes) > 1 or not classes <= set(CLASS_TAGS):", "if len(classes) > 1:", CK),
+    "CK-tags-many-ok": ("if len(tags) > 1 or (want and tags - want):", "if want and tags - want:", CK),
+    "CK-tags-want-off": ("if len(tags) > 1 or (want and tags - want):", "if len(tags) > 1:", CK),
+    "CK-class-tag-wrong": ('CLASS_TAGS = {"universes": "uni", "seeds": "see"}', 'CLASS_TAGS = {"universes": "uni", "seeds": "sed"}', CK),
+    "CK-anyjob-no-dbg": ('ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)', 'ANY_JOB = re.compile(r"ensarra(?:_(?:first|main|rep)_)', CK),
+    "MT-seed-opts-repeat-ok": ('if "--" in opts or len(opts) != len(set(opts)):', 'if "--" in opts:', MT),
+    "MT-seed-dashdash-ok": ('if "--" in opts or len(opts) != len(set(opts)):', "if len(opts) != len(set(opts)):", MT),
+    "MT-seed-opt-eq-kept": ('opts = [t.partition("=")[0] for t in argv if t.startswith("--")]', 'opts = [t for t in argv if t.startswith("--")]', MT),
+    "MT-seed-tag-seed-off": ("""        if tag != f"S1seed{mpt.option(argv, '--estimator-seed')}":""", "        if False:", MT),
+    "MT-seed-input-roots": ('SEED_INPUT_ROOTS = (f"{mpt.S}/inputs",)', "SEED_INPUT_ROOTS = INPUT_ROOTS", MT),
 }
 
 
@@ -527,6 +546,9 @@ SCRIPT_MUTANTS = {
     "CN-fetch-seeds-dropped": ('arraysa-(universes|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"',
                                'arraysa-(universes)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
     "CN-receipt-any-class": ("ensemble-debug-arraysa-$CLS-[0-9]{8}", "ensemble-debug-arraysa-[a-z]+-[0-9]{8}", CN),
+    "LG-sums-shape-off": ("""[ -s "$SUMS" ] && ! grep -q -v -E -x '[0-9a-f]{64}  [A-Za-z0-9_.+-]+' "$SUMS" \\""", '[ -s "$SUMS" ] && true \\', LG),
+    "LG-sums-dup-off": ("""&& [ -z "$(cut -c67- "$SUMS" | sort | uniq -d)" ] ||""", "&& true ||", LG),
+    "LG-sums-unanchored": ("grep -q -v -E -x '[0-9a-f]{64}", "grep -q -v -E '[0-9a-f]{64}", LG),
     "FT-seeds-dropped": ('arraysa-(universes|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name',
                          'arraysa-(universes)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
 }
