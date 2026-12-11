@@ -44,8 +44,12 @@ JOB = re.compile(r"ensarra(?:dbg_(?P<dtag>[a-z0-9]{1,16})|_(?P<pass>main|rep)_(?
 KIND = {"main": "main", "rep": "repeat"}
 TABLE_STEP = "make-table"                   # run_arrays_a.table_step's step name (the debug job's first step)
 #: run_arrays_a.DEBUG_MEMBERS (the test binds the two): a smoke's record must run exactly these
-DEBUG_NAMES = {"uni": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"}}
+DEBUG_NAMES = {"uni": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"},
+               "see": {"S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"}}
 LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
+#: run_arrays_a.job_names' class tag, cls[:3] (the test binds the two)
+CLASS_TAGS = {"universes": "uni", "seeds": "see"}
+ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)(?P<tag>[a-z0-9]{1,16})")
 
 
 class Unreadable(Exception):
@@ -95,7 +99,8 @@ def young(row):
 def bound_plan(files):
     """(members_per_task, n_members, n_tasks) from the COMMITTED plan and table beside this checker (read 2, #4: never
     from the driver's own summary), and the fetched preflight.json's plan_summary must agree with them."""
-    n, total = bound_names()[0], len(bound_names()[1])
+    n, names = bound_names(fetched_class(files))
+    total = len(names)
     if not (isinstance(n, int) and not isinstance(n, bool) and n >= 1 and total >= 1):
         raise Unreadable(f"the committed plan's members_per_task {n!r} / the table's {total} members")
     tasks = -(-total // n)
@@ -105,11 +110,21 @@ def bound_plan(files):
     return n, total, tasks
 
 
-def bound_names():
-    """(members_per_task, the roster's member names in table order) from the committed plan and table."""
+def fetched_class(files):
+    """The class the fetched preflight ran (a production fetch holds preflight/preflight.json); it must be one the
+    committed plan names, so its committed table is read below (never inferred from member names)."""
+    cls = (files.get("preflight/preflight.json") or {}).get("class")
     here = Path(__file__).resolve().parent
-    s = json.loads((here / "plan.json").read_bytes())["classes"]["universes"]
-    names = [m["name"] for m in json.loads((here / "tables" / "arrays-a-universes.json").read_bytes())["members"]]
+    if not (isinstance(cls, str) and cls in json.loads((here / "plan.json").read_bytes())["classes"]):
+        raise Unreadable(f"the fetched preflight's class {cls!r} is not a class of the committed plan")
+    return cls
+
+
+def bound_names(cls):
+    """(members_per_task, the roster's member names in table order) from the committed plan and the class's table."""
+    here = Path(__file__).resolve().parent
+    s = json.loads((here / "plan.json").read_bytes())["classes"][cls]
+    names = [m["name"] for m in json.loads((here / "tables" / f"arrays-a-{cls}.json").read_bytes())["members"]]
     return s["members_per_task"], names
 
 
@@ -120,7 +135,7 @@ def roster_slice(job_id, kind, files):
     k = int(job_id.split("_", 1)[1])
     if not 0 <= k < tasks:                                 # never an empty slice for an index past the plan (read 4)
         raise Unreadable(f"{kind} task {job_id}: task {k} is outside the plan's 0..{tasks - 1}")
-    names = bound_names()[1][k * n:(k + 1) * n]
+    names = bound_names(fetched_class(files))[1][k * n:(k + 1) * n]
     return names[:1] if kind == "repeat" else names
 
 
@@ -174,8 +189,28 @@ def expected(job_id, kind, files, tag=None):
     return want, len(want), None
 
 
+def one_class(rows, files):
+    """The fetch is ONE class's (read 1 of the seeds widening, MAJOR 2): every fetched record that names a class (the
+    preflight, the debug receipt and marker, each run record) names the same one, of CLASS_TAGS; and every arrays-a
+    job name in the accounting carries that class's tag. A fetch mixing classes, or a job of another class, is
+    unreadable before any wave is checked. Returns the class, or None when no record names one yet (a live fetch);
+    the job tags must then still be one."""
+    named = [d["class"] for d in files.values() if isinstance(d, dict) and "class" in d]
+    if not all(isinstance(c, str) for c in named):         # a list or number is refused, never hashed (a crash)
+        raise Unreadable(f"a fetched record's class is not a string: {named}")
+    classes = set(named)
+    if len(classes) > 1 or not classes <= set(CLASS_TAGS):
+        raise Unreadable(f"the fetched records name the classes {sorted(map(str, classes))}, not one of {sorted(CLASS_TAGS)}")
+    tags = {m["tag"] for r in rows if (m := ANY_JOB.fullmatch(r["JobName"]))}
+    want = {CLASS_TAGS[c] for c in classes}
+    if len(tags) > 1 or (want and tags - want):
+        raise Unreadable(f"the job names carry the class tags {sorted(tags)}, not the records' {sorted(want)}")
+    return classes.pop() if classes else None
+
+
 def check(text):
     rows, files = sacct_rows(text), fetched_files(text)
+    one_class(rows, files)
     jobs = {}
     for r in rows:
         m = JOB.fullmatch(r["JobName"])

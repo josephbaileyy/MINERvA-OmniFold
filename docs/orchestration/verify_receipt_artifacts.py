@@ -227,6 +227,12 @@ ENSEMBLE_FINAL_LR_TOKENS = ("L-5D-PV_e_nuwro.npz", ".union.npz")
 #: (C-REPEAT's bitwise pattern, not rewritten). A cluster product under a pilot $PW, not a deliverable. Pinned at the
 #: table's bytes only.
 ENSEMBLE_FINAL_SMOKE_TOKENS = (".union.npz",)
+#: 2026-12-11, the MODEL SPREAD (B) package (limitation-resolver; director-bailey approved the two triples 2026-12-11 with
+#: their shas, on the reason of the final-members ruling above): make_ms.py's model-spread-b-20261211/tables/
+#: model-spread.json and smoke-ms.json derive their rows from final-members.json's m7b and m7g, so each carries the
+#: side-file glob's tail ".union.npz" (C-REPEAT's bitwise pattern, not rewritten). A cluster product under the job's
+#: $PW, not a deliverable. Pinned at each table's bytes only.
+ENSEMBLE_MS_TOKENS = (".union.npz",)
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
      "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
@@ -247,6 +253,14 @@ EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
      "smoke-final.json", "a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf", tok)
     for tok in ENSEMBLE_FINAL_SMOKE_TOKENS
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/tables/"
+     "model-spread.json", "1f44bad2111ca4dcad62f51e388e26cda225bc58de7d5d4a1ec3f299f0a46784", tok)
+    for tok in ENSEMBLE_MS_TOKENS
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/tables/"
+     "smoke-ms.json", "93d9d74da7b946fcaec3b6fdbaaaa3985ceee8417fc45005f8e27390a090000b", tok)
+    for tok in ENSEMBLE_MS_TOKENS
 } | {
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/center2d-v2-20261128/run/center2d.json",
      "b90070e12e544cc160ef8b9e44c21052f331b1e074f926e44a59543977684344", "cov2d_Q_205.npz"),

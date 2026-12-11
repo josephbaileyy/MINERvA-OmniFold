@@ -758,6 +758,188 @@ PARTIAL, through finding 1 and the stated residue bounds (which the reader confi
     close-inherited-bounded only on macOS. A targeted run of those four on both platforms at the fix's head is in
     `tests/platform-mutants-*.txt`.
 
+## The latredump mode (the laterals class from §8 run 3's PW; the director's ruling, 2026-12-11)
+
+The laterals class (C_lat, 10 members) was not made by the (A) arrays. It was captured by the §8 lateral re-dump's
+run 3 (`../lateral-redump-20261209/`, README "Run 3 passed"): PW `ensemble-latredump-20261210b`, jobs 62963094
+(enslat_dump), 62963095 (enslat_main) and 62963096 (enslat_repeat). Every endpoint passed its (iv) C-BIND and its
+C-REPEAT. Its re-unfolds ran under `ensemble_data.py`, so each endpoint's directory has the (A) layout the class
+verifier reads, but at `main/<endpoint>` and `repeat/<endpoint>`, not at `<pass>/task-N/<name>`. So this mode keeps
+verify mode's guard and verifier, and swaps only the class-manifest hook.
+
+- connect: `connect_verify.sh <sha> <token> latredump <M'> [--check-only]` (class and PW fixed). Fetch also accepts
+  the PW name `ensemble-latredump-20261210b`.
+- login: `bash -s <M'> latredump laterals ensemble-latredump-20261210b`.
+- job: `sbatch_verify.sh /pscratch/sd/j/josephrb/ensemble-latredump-20261210b <M'> laterals <VDIR> latredump`.
+- guard: `verify_guard.py --pw PW --class laterals --vdir VDIR --mode latredump`.
+
+**The login**, changed from verify mode:
+- The class must be `laterals` and the PW exactly `ensemble-latredump-20261210b`.
+- The job ids come from plain, single-link `dump.jobid`, `main.jobid` and `repeat.jobid` (latredump_login.sh writes
+  them), and must be run 3's own 62963094, 62963095 and 62963096, in that order (read 1, finding 2). sacct must show exactly one bare row per id (run 3 ran no arrays), named `enslat_dump`, `enslat_main` and
+  `enslat_repeat`, and each must be `COMPLETED`. The check was replayed on run 3's real rows (from the committed
+  fetch) and on planted cases: a TIMEOUT, an extra row, a missing row, a renamed job and swapped ids all refuse.
+- No arrays-a preflight record is read. The hook pins run 3's records instead (below).
+- The job is `ensvrfy_lat`, and SUBMITTED reads `SUBMITTED latredump=<id> …`.
+
+**The hook** (`class_manifest_latredump.py`, bound): the PW must resolve to exactly
+`/pscratch/sd/j/josephrb/ensemble-latredump-20261210b`. It reads only the driver's records and the endpoint
+directories' own records, and every file it reads is pinned to the committed run-3 fetch
+(`../lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out`):
+- `main/main-run.json`, `repeat/repeat-run.json` and `repeat/c-repeat.json`;
+- the table at `deploy/wrapper/.../tables/latredump.json`, at latredump_login.sh's TSPEC sha256;
+- each of the 20 endpoint directories' `ensemble_data.done`, `SHA256SUMS` and `run.json` (60 pins, generated from
+  the fetch's blocks, each re-hashed).
+
+Each file is read once, through descriptors walked from `/`. Every component of the PW, and of the path below it, is
+opened relative to its parent's descriptor (O_DIRECTORY | O_NOFOLLOW), and the leaf O_NOFOLLOW | O_NONBLOCK. So no
+symlink at any level, even one swapped in mid-read, is followed. The leaf must be a regular file with one link, and
+the bytes hashed are the bytes parsed. Every descriptor taken is closed.
+
+Both run records must be passing passes over that table (as their pscratch path). The C-REPEAT record must pass.
+The table must have exactly 10 unique endpoints, and every record must name exactly those. The main and repeat
+jobs must be two different named jobs. For each endpoint, in table order:
+- both steps rc 0 with (iv) PASS;
+- two different named nodes, matching the C-REPEAT row's nodes and jobs;
+- a C-REPEAT row that passes;
+- each pass's `run.json` names that pass's job (62963095 or 62963096) and the endpoint's node;
+- each done marker's side file and column are at the digests C-REPEAT compared bitwise.
+
+It writes one manifest row (member = the table's reference file name, at its pinned sha256, attempt
+`main/<endpoint>`) and one witness row (attempt `repeat/<endpoint>`). The files and printed lines are exactly
+class_manifest_arrays_a's, so the guard's argv check, the verifier call, guard.json (plus `"mode": "latredump"` and
+the hook's path) and the exit codes are verify mode's.
+
+**The guard:** this mode takes only the resolved PW `/pscratch/sd/j/josephrb/ensemble-latredump-20261210b` and
+class `laterals`. No other mode takes a PW of that name. Other modes keep their own class rules, so a later laterals
+second read is not blocked here.
+
+**Local evidence** (not a substitute for the real run):
+- The hook ran on a PW built from run 3's committed records, with its 60 real `run.json`, `ensemble_data.done` and
+  `SHA256SUMS` files, all re-hashed against the fetch. Result: 10 members and 10 witnesses, and the manifest's
+  (member, reference_sha256) pairs EQUAL the frozen roster's 10 `laterals` rows.
+- The guard ran end to end on a mock PW in this mode: hook rc 0, argv check matched, verifier ran, census
+  unchanged, nothing blocked. The members failed there only because that mock's products were placeholder bytes.
+- The existing suites pass after the change: test_verify_guard 54 (3 skipped), test_scripts_verify 20,
+  test_scripts_ll5d 26, test_scripts_second_reader 14, test_verify_guard_ll5d 30, test_verify_guard_second_reader
+  43. The new mode's own tests and mutants are tier3-design's.
+
+**Open before a GO:** the verifier's per-member checks have not yet been run on run 3's real products. They run
+only on NERSC, and this mode's job is that run. The guard's write lock also locks run 3's PW, which only reads
+follow (the copy). <!-- absence-ok: the scope of a pending job (this mode's own run), not a claim that a result does not exist -->
+
+### latredump read 1 (codex-school2 gpt-6.2-sol, high, at 6e1a2bcf): NOT GO-READY. Dispositions
+
+The record is in `read-lat1/`. It confirmed the three record pins, the table path and sha256, the launcher pins and
+the connect → login → sbatch → guard argv chain.
+
+1. **BLOCKER, substituted endpoint evidence.** FIXED. Every endpoint directory's done marker, SHA256SUMS and
+   run.json is pinned to the fetch (60 pins). Each run.json must name its pass's job and the endpoint's node. The
+   markers' side and column digests must equal C-REPEAT's bitwise pairs. Replayed on copies of a PW holding run 3's
+   real files: the reader's union-digest edit, a repeat run.json naming the main job, and a done marker copied from
+   another endpoint all refuse (exit 2).
+2. **MAJOR, the login built its expected ids from the files it checks.** FIXED. dump/main/repeat.jobid must hold
+   62963094, 62963095 and 62963096, in that order.
+3. **MAJOR, a PW of the same name elsewhere.** FIXED. The guard and the hook compare the resolved path with
+   `/pscratch/sd/j/josephrb/ensemble-latredump-20261210b`. Replayed: the guard refuses the laptop mock before its
+   lock (the PW root's mode is unchanged).
+4. **MAJOR, unsafe reads.** FIXED. `read_pinned`: no symlinked directory below the PW, the leaf opened O_NOFOLLOW |
+   O_NONBLOCK, a regular single-link file, one read hashed and parsed. Replayed: a FIFO record, a symlinked
+   `deploy/` and a hard-linked done marker each refuse at once (none hangs).
+5. **MAJOR, the reruns layout accepts latredump-shaped attempts.** PRE-EXISTING, not in this delta. The reruns
+   layout has never checked attempt shapes: at e08ea6ad the only shape check was arrays-a's. This change adds a
+   check for latredump and leaves reruns as it was (see the copy README's reruns RESIDUAL, read 4). <!-- absence-ok: a code-history statement (git show e08ea6ad of ensemble_copy_list.py: one shape check, arrays-a), not a result claim -->
+6. **MAJOR, the class gate changed second-reader.** FIXED. Only `--mode latredump` requires class `laterals`.
+   Replayed: `--mode second-reader --class laterals` passes argument validation again.
+7. **MINOR, SUBMITTED said verify.** FIXED. It is now `SUBMITTED latredump=<id> …`.
+8. **MINOR, stale login pin in connect-vs-arrays-a.diff.** FIXED. The diff is regenerated after the last pin fill.
+9. **MINOR, the copy README said "was verified".** FIXED. It now says the verification is pending.
+
+After the fixes, the guard ran end to end from a scratch copy of this tree with only the two PW-path constants
+pointed at the mock: hook rc 0, census unchanged, 0 blocked. The verifier passed the real done markers and
+SHA256SUMS, and stopped only at the product files, which are not in the fetch.
+
+### latredump read 2 (codex-school2 gpt-6.2-sol, high, closure at c24bfaa8): NOT GO-READY. Dispositions
+
+The record is in `read-lat2/`. Read-1 findings 1, 2, 3, 6, 7, 8 and 9 are CLOSED. All 3 record pins and 60
+endpoint pins matched the real bytes. The reader then ran the hook under the guard's audit callback: 10 rows and 10
+witnesses, with 0 blocked events.
+
+- **Read-1 #4 PARTIAL, and new MAJOR: a parent directory swapped to a symlink between its lstat and the next lookup.**
+  FIXED as the reader proposed. `read_pinned` now walks descriptors:
+  - the PW is opened O_DIRECTORY | O_NOFOLLOW;
+  - each component is opened relative to its parent's descriptor (O_DIRECTORY | O_NOFOLLOW);
+  - the leaf is opened O_NOFOLLOW | O_NONBLOCK.
+
+  These are read-only opens, which the guard's hook admits (it checks dir_fd on write-path events only;
+  verify_guard.hook). Replayed: the six attack cases still refuse with none hanging, and a symlinked `deploy/` now
+  fails at its own open (ENOTDIR). The good case gives a byte-identical manifest. The guard ran end to end under its
+  real hook from a scratch copy, with only the PW constants pointed at the mock: hook rc 0, 0 blocked, census
+  unchanged, and the verifier stopped only at the absent product files.
+- **Read-1 #5 (reruns accepts latredump-shaped attempts): kept as PRE-EXISTING, not changed here.** Evidence:
+  `git show e08ea6ad:<copy-20261209>/ensemble_copy_list.py` has exactly one attempt-shape check, at line 334
+  (`if not ATTEMPT_ARRAYS_A.fullmatch(att)`), inside `if a.layout == "arrays-a":`. reruns attempts have never been
+  shape-checked, and their tree is not write-locked by design (the copy README's reruns RESIDUAL, read 4). A row's
+  layout is fixed by the bound, reviewed copy-specs.json (copy_spec.row must equal --layout). So run 3's PW is listed
+  under reruns only if a reviewed specs row says so, and its row will say latredump. Adding a reruns shape rule
+  would change the reruns contract of every rerun class. It is reported to the director as a copy-package item, not
+  folded into this delta. <!-- absence-ok: a code-history statement (git show e08ea6ad), not a result claim -->
+
+### latredump read 3 (codex-school2 gpt-6.2-sol, high, scoped closure at 7ef4189c): NOT GO-READY. Dispositions
+
+The record is in `read-lat3/`. The reader confirmed:
+- CPython 3.11 audits `os.open(..., dir_fd=...)` as `open(<relative name>, None, flags)`, and read-only flags miss
+  the guard's write mask. Run 3's reads produced 246 opens and 0 blocked events.
+- All 63 pins matched.
+- The FIFO, hard-link and same-bytes checks are sound.
+
+1. **MAJOR, an ancestor symlink above the PW.** FIXED. `read_pinned` walks from `/`: every component of the
+   resolved PW is opened relative to its parent with O_NOFOLLOW. Replayed: a planted ancestor symlink refuses
+   (ENOTDIR at the link), and the good case is byte-identical.
+2. **MINOR, cleanup could stop early.** FIXED. Every close is attempted even if one raises. Replayed: 50 digest
+   mismatches leave 0 extra open descriptors.
+3. **Read-1 #5 disposition, rejected for want of the baseline source.** Here is that source, `git show
+   e08ea6ad:copy-20261209/ensemble_copy_list.py`:
+
+       299:    if a.layout == "arrays-a":                 (the --root is --stage rule)
+       330:    if a.layout == "arrays-a":                 (the attempt-shape block)
+       334:            if not ATTEMPT_ARRAYS_A.fullmatch(att):
+       343:    arrays = a.layout == "arrays-a"
+       346:    files = census(root_abs, protected, skip, a.skipped, locked=arrays)
+
+   Tracing `--layout reruns` with an attempt `main/BeamAngleX_0` at e08ea6ad: line 299 false, so --root must lie
+   under --stage; line 330 false, so no shape check; line 343 gives arrays False, so the census runs with
+   locked=False. That is the reader's observed behavior, at the baseline.
+
+   This delta changes only those three conditions, to `a.layout in PW_LAYOUTS` with PW_LAYOUTS = {arrays-a,
+   latredump}. For `reruns` each evaluates exactly as before. `git diff e08ea6ad HEAD` of the file has no other code
+   change: the rest is docstrings, the new constants and messages. So the reruns path is the baseline's, and the
+   finding stays PRE-EXISTING. It is reported to the director as a copy-package item (whether reruns should refuse
+   PW-shaped attempts). <!-- absence-ok: a code-history trace (git show e08ea6ad; git diff e08ea6ad HEAD), not a result claim -->
+
+### latredump read 4 (codex-school2 gpt-6.2-sol, high, final scoped closure at 6fb1e9c8). Dispositions
+
+The record is in `read-lat4/`. The reader's verdict is NOT GO-READY on two MINORs only:
+- The ancestor symlink race is CLOSED.
+- The read-1 #5 PRE-EXISTING disposition is ACCEPTED. The reader traced `--layout reruns` with `main/BeamAngleX_0`
+  through the baseline (lines 299, 330, 346) and the current file (306, 337, 353): the same branches, and an
+  identical replay.
+- All 63 pins pass, with 0 audit blocks, 0 leaked descriptors and the FIFO refused.
+
+1. **MINOR, a descriptor lost if the list append raises MemoryError.** FIXED as the reader prescribed: every slot is
+   allocated before the first open, and each fd is assigned to its slot.
+2. **MINOR, a permission regression.** Opening each ancestor O_RDONLY needs read permission, where a path lookup
+   needs only search permission (for example on a 0711 `/pscratch/sd/<x>`). FIXED as the reader prescribed: the
+   directory walk uses `O_PATH | O_DIRECTORY | O_NOFOLLOW` where the platform has O_PATH (Linux, the job's node), and
+   `O_RDONLY | O_DIRECTORY | O_NOFOLLOW` where it does not (macOS, these tests). The leaf keeps O_RDONLY |
+   O_NOFOLLOW | O_NONBLOCK. O_PATH is not in the guard's write mask. The O_PATH branch cannot run on this laptop, so
+   tier3 is asked to exercise it on the Linux VM: a non-root user under a 0711 ancestor, plus the symlinked-component
+   cases. The job's own run is the final check.
+
+tier3's GAP (a done marker not tied to its own directory's run.json and SHA256SUMS pins) is CLOSED: the marker's
+`products["run.json"]` and `sha256sums_sha256` must equal that directory's pins. tier3's expected-failure test for
+it now passes as a plain test.
+
 ## Tests
 
 eav139 writes the tests and mutants (fixture PW, a planted write for each hook event, an out-of-process census
