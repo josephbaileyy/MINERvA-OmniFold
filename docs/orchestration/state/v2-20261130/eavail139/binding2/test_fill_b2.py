@@ -1594,8 +1594,11 @@ class TestRerun(Case):
     def test_a_rerun_config_outside_the_rerun_shape_refuses(self):
         """the config is, whole, release_cfg(..., "rerun"): no lstat step can be dropped, reordered, repointed, or
         lose its --before"""
-        def step(c, name):
-            return [x for x in c["steps"] if x["name"].startswith(name)][0]
+        def step(c, name):            # a missing step is a FAIL, never an ERROR (the VM campaign, RRM_NO_LSTAT_STEPS)
+            got = [x for x in c["steps"] if x["name"].startswith(name)]
+            if not got:
+                raise self.failureException(f"the generated config has no {name} step")
+            return got[0]
         cases = {
             "no before step": lambda c: c["steps"].pop(0),
             "no after step": lambda c: c["steps"].pop(),
@@ -1682,13 +1685,15 @@ class TestMakeRerun(unittest.TestCase):
         self.assertEqual(kept, "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/"
                                "lat_Muon_Energy_MINOS_0_v2.npz")
         c = self.cfg()
+        self.assertEqual([c["steps"][0]["name"], c["steps"][-1]["name"]],
+                         ["lstat-before-Muon_Energy_MINOS_0", "lstat-after-Muon_Energy_MINOS_0"])
         b, a = c["steps"][0], c["steps"][-1]
         out = "/pscratch/sd/j/josephrb/eav139-b2-rr0/Muon_Energy_MINOS_0/out"
         self.assertEqual(b["argv"], ["--path", kept, "--out", f"{out}/lstat-before-Muon_Energy_MINOS_0.json"])
         self.assertEqual(a["argv"], ["--path", kept, "--out", f"{out}/lstat-after-Muon_Energy_MINOS_0.json",
                                      "--before", f"{out}/lstat-before-Muon_Energy_MINOS_0.json"])
         self.assertNotIn("consumes", b)
-        self.assertEqual(a["consumes"], [{"step": "lstat-before-Muon_Energy_MINOS_0", "field": "path", "out": kept}])
+        self.assertEqual(a.get("consumes"), [{"step": "lstat-before-Muon_Energy_MINOS_0", "field": "path", "out": kept}])
         for s in (b, a):
             self.assertEqual((s["kind"], s["inputs"], s["receipt"], s.get("outputs"), s.get("ok_rc")),
                              ("tool", [kept], s["argv"][3], None, None))
