@@ -10,6 +10,7 @@
 
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/connect_ensemble_copy.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/connect_ll5d.sh
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/connect_f.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/connect_arrays_a.sh
 
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/ §8 lateral redump, run 3 PASS at M 153429a9 (62963094/62963095/62963096, the director 2026-12-10): history
