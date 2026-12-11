@@ -398,16 +398,19 @@ produced no report. The retry used the same packet, model, effort and questions 
 3. **The reader runs in-process under the same hook.** Its argv is fixed: `--manifest M --expect-manifest-sha256 S
    --root PW --kind A --definition <clone>/nd-unfolding/pv-ladder/readouts/h2_definition.json --tables T --out
    VDIR/out/second-reader.json --verdicts-only`. Before the call it must match a fixed template (flag order,
-   `--kind A`, `--verdicts-only` once and last), or the run refuses (exit 2; first read, finding 5). guard.json
+   `--kind A`, `--verdicts-only` once and last) and its values must equal those rebuilt from the command line alone
+   (`argv_values_ok`), or the run refuses (exit 2; first read, finding 5; read 2). guard.json
    (verify-arrays-guard-second-reader/1) records the argv, both sha256s, the reader's rc, and the lock's changes per
    earlier VDIR.
 4. **The record is checked against the argv** (first read, findings 4 to 6). After the second census,
    `second-reader.json` is read once through an O_NOFOLLOW descriptor and must be the record of THIS argv: schema
    `ensemble-second-reader/1 class`; manifest path and sha256; root; kind A; the definition path; values omitted;
    every table entry the GO's table path with the GO's sha256, exactly one on a pass; pass, failed and n_members
-   consistent with the members and with the reader's rc. `second_reader.load_npz` hashes the bytes it parses, so
-   the GO table digest is checked on the parsed bytes, which closes the lstat-to-reopen window. Any problem is
-   recorded (`second_reader_json_problem`) and is an exit 2; it never masks a census 5.
+   consistent with the members and with the reader's rc; the members exactly the pinned manifest's member column
+   (taken from the bytes the guard hashed), n_members an int. The open is identity-checked (fstat vs lstat).
+   `second_reader.load_npz` hashes the bytes it parses, so the GO table digest is checked on the parsed bytes: wrong
+   bytes can never PASS. Any problem is recorded (`second_reader_json_problem`) and contributes exit 2 (a reader
+   exit 1 stays 3, flagged); it never masks a census 5.
 - **Exits:**
   - 0: the reader passed every member and wrote a record that passes step 4;
   - 3: the reader reported a failed or refused member or class;
@@ -441,7 +444,7 @@ about 2–3 min against the 30-min TL: at most 0.5 GPU node-h reserved, about 0.
   is HIGH.
 
 **Tests and mutants (this mode).**
-- `tests/test_verify_guard_second_reader.py`: 38 tests (29 before the first read). They include the REAL second_reader.py on a fixture PW
+- `tests/test_verify_guard_second_reader.py`: 42 tests (29 before the first read, 38 at read 2). They include the REAL second_reader.py on a fixture PW
   written by the reader's own test helper (PASS 2/2; a changed product gives exit 3).
 - `tests/test_scripts_second_reader.py`: 14 tests, on the real text of the login, sbatch and connect blocks.
 - `tests/mutants_verify_guard_second_reader.py`: 31 guard mutants.
@@ -458,7 +461,11 @@ about 2–3 min against the 30-min TL: at most 0.5 GPU node-h reserved, about 0.
   - After the first read: 55 mutants. The two race-only survivors are now killed by in-process tests that observe
     the open flags and feed a different fstat identity. One expected survivor is declared:
     argv-template-call-dropped, reachable only through a second fault in reader_argv. The receipt is
-    `tests/mutants-sr-guard-results-20261211-read1.tsv`.
+    `tests/mutants-sr-guard-results-20261211-read1.tsv` (at 2b001f59: 52 killed, 1 expected, 2 gaps in the argv
+    template's unit cases, closed by sharper cases).
+  - After read 2: 63 mutants; two declared survivors (argv-template-call-dropped, argv-values-call-dropped: each
+    reachable only through a second fault in reader_argv; both functions are tested directly). Receipt
+    `tests/mutants-sr-guard-results-20261211-read2.tsv`.
 - `tests/mutants_scripts_second_reader.py`: the shell mutants (receipt `tests/mutants-sr-scripts-*.tsv`).
 
 ### Second-reader read 1 (codex-school2 gpt-6.2-sol, high, at e69d965f): NO-GO (5 blockers). Dispositions
@@ -488,6 +495,22 @@ was out of credits, so the read ran on codex-school2. Each finding was checked a
    added; census-failure handling is covered by test_a_census_stop_is_not_masked_by_a_bad_record).
 10. **The reader source pin ends before import: PRE-EXISTING.** The verifier is loaded the same way from the same
     clone. Raised with 1.
+
+### Second-reader read 2 (codex-school2 gpt-6.2-sol, medium, at 2b001f59): NO-GO (2 residuals). Dispositions
+
+Verbatim: `read-sr2/report.txt`. Read 2 agreed 1, 2 and 10 are PRE-EXISTING (ibu-chi agrees; a separate verify-mode
+change at a new M), and CLOSED 7 and 8.
+- **5, 6, 9 PARTIAL: CLOSED here.** argv values rebuilt from the command line (`argv_values_ok`); the member roster
+  from the pinned manifest's hashed bytes; n_members an int, not a bool; a refused class needs a string reason; the
+  record's open is fstat identity-checked (read 2's new SHOULD-FIX); a CensusError in the second census is tested
+  (exit 5); the argv-template unit cases sharpened. The README NIT (invalid record "contributes" 2) is applied.
+- **R3, the lock's pathname chmod after lstat (residual of 3): TO THE DIRECTOR.** lock() is eav139's code, shared
+  with the verify mode; second-reader mode newly applies it to the writable earlier VDIR. A swap needs a concurrent
+  writer in the PW during the lock pass, which condition (1) and cov2d's fence exclude. The fix (fd-based fchmod
+  with identity checks) belongs to the verify-mode change above.
+- **R4, the reader reopening the table (residual of 4): TO THE DIRECTOR.** Wrong bytes can reach np.load
+  (allow_pickle=False) but cannot PASS (step 4). The fix needs second_reader.py to check the digest before parsing,
+  but its sha 234fff20 is pinned by fetch_control.sh and validated by the D3 positive control on real data.
 
 ## Tests
 

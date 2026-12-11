@@ -103,6 +103,15 @@ mut("report-members-unchecked", '        if not isinstance(members, dict) or not
 mut("report-failed-unchecked", '        if rec.get("failed") != failed or rec["pass"] != (not failed):', "        if False:")
 mut("report-values-unchecked", 'for m in members.values()):\n            return "it holds values',
     'for m in []):\n            return "it holds values')
+mut("report-fstat-identity-dropped", '        if not stat.S_ISREG(fs.st_mode) or fs.st_nlink != 1 or (fs.st_ino, fs.st_dev) != (st.st_ino, st.st_dev):\n            os.close(fd)\n            return "it changed',
+    '        if False:\n            os.close(fd)\n            return "it changed')
+mut("report-roster-unchecked", "        if sorted(members) != sorted(MANIFEST_MEMBERS):", "        if False:")
+mut("report-roster-not-kept", "        MANIFEST_MEMBERS[:] = [x.split", "        _ = [x.split")
+mut("report-n-members-bool-allowed", " or isinstance(n, bool) or \\", " or \\")
+mut("report-refused-reason-any", ' and isinstance(rec["refused"], str) else', " else")
+mut("argv-values-call-dropped", ' or not argv_values_ok(sr["argv"], a, definition):', ":")
+mut("argv-values-root-unchecked", "os.path.realpath(a.pw), \"A\"", "argv[5], \"A\"")
+mut("argv-values-table-unchecked", "os.path.normpath(str(a.table)), os.path.join", "argv[11], os.path.join")
 mut("report-exception-escapes", '        return f"{type(exc).__name__}: {exc}"\n    return None', "        raise\n    return None")
 # the exit
 mut("exit-reader-fail-is-2", "{0: 0, 1: 3}.get(rc_r, 2)", "{0: 0, 1: 2}.get(rc_r, 2)")
@@ -124,6 +133,8 @@ mut("record-keeps-verifier-rc", '("class_manifest", "verifier", "class_manifest_
 mut("record-reader-argv-dropped", '"reader_argv": sr["argv"], ', "")
 
 base.EXPECTED_SURVIVORS = {
+    "argv-values-call-dropped": "like argv-template-call-dropped: reachable only through a second fault in reader_argv; "
+                                "argv_values_ok is tested directly (Units.test_the_argv_values_come_from_the_command_line)",
     "argv-template-call-dropped": "the template check refuses only an argv reader_argv itself got wrong (a second "
                                   "fault); argv_shape_ok is tested directly (Units.test_the_argv_template) and the "
                                   "argv-* mutants show reader_argv's own defects are killed",

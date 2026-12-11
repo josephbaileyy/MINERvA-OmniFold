@@ -69,9 +69,10 @@ Steps 1, 2, 3, 5 and 6 are the same. Their changes, in order:
   manifest path and sha256, root, kind A, definition path, values omitted, and every table entry the GO's table
   path with the GO's sha256. The reader hashes the bytes it parses, so the GO digest is checked on those bytes
   (first read, finding 4). Exactly one such entry is required on a pass, and pass/failed/n_members must agree with
-  the members and the return code.
+  the members and the return code; the members must be exactly the pinned manifest's member column (read 2).
 - Exit 0: the reader passed every member and wrote that record. 3: it reported a failed or refused member or class
-  (its exit 1). 2: any other return, an exception, or no valid second-reader.json. 4 and 5 are as above.
+  (its exit 1). 2: any other return or an exception; an invalid second-reader.json contributes 2 (so a reader exit 1
+  with an invalid record is still 3, flagged in guard.json). 4 and 5 are as above; the highest wins.
 
 Limits (README, "Write confinement"): the hook sees Python-level events only.
 CPython 3.11 audits neither ``os.mkfifo`` nor ``os.mknod``, and C code can write without an audited event. The census
@@ -119,6 +120,7 @@ LOADING: list = []          # non-empty only while the callees are imported
 SENTINEL: list = []         # the hook saw "verify_guard.sentinel": it is installed and running
 OUT_ROOT: list = []         # [realpath of VDIR/out], set once before the hook is installed
 LOCK_SCOPE: list = []       # --mode second-reader: [a check of the paths lock() would change], run before any chmod
+MANIFEST_MEMBERS: list = [] # --mode second-reader: the member column of the pinned manifest, from its hashed bytes
 READER_SCHEMA = "ensemble-second-reader/1 class"     # second_reader.SCHEMA + " class"
 READER_FLAGS = ("--manifest", "--expect-manifest-sha256", "--root", "--kind", "--definition", "--tables", "--out")
 
@@ -392,6 +394,14 @@ def argv_shape_ok(argv: list) -> bool:
             and argv[7] == "A" and argv[-1] == "--verdicts-only" and argv.count("--verdicts-only") == 1)
 
 
+def argv_values_ok(argv: list, a, definition: Path) -> bool:
+    """The reader argv's values, rebuilt from the command line alone (read 2, finding 5): the GO's manifest, its sha256,
+    the PW, the clone's definition, the GO's table and VDIR/out/second-reader.json."""
+    want = [os.path.normpath(str(a.manifest)), a.expect_manifest_sha256, os.path.realpath(a.pw), "A", str(definition),
+            os.path.normpath(str(a.table)), os.path.join(os.path.realpath(a.vdir), "out", "second-reader.json")]
+    return len(argv) == 15 and argv[1:14:2] == want
+
+
 def report_problem(path: Path, sr: dict, pw: Path, a, rc) -> str | None:
     """None when second-reader.json is the record of this run's argv; else why not. Never raises."""
     try:
@@ -399,6 +409,10 @@ def report_problem(path: Path, sr: dict, pw: Path, a, rc) -> str | None:
         if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
             return "not a regular file with one link"
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        fs = os.fstat(fd)
+        if not stat.S_ISREG(fs.st_mode) or fs.st_nlink != 1 or (fs.st_ino, fs.st_dev) != (st.st_ino, st.st_dev):
+            os.close(fd)
+            return "it changed between its lstat and its open (read 2)"
         with os.fdopen(fd, "rb") as fh:
             rec = json.loads(fh.read())
         if not isinstance(rec, dict) or rec.get("schema") != READER_SCHEMA or not isinstance(rec.get("pass"), bool):
@@ -406,7 +420,7 @@ def report_problem(path: Path, sr: dict, pw: Path, a, rc) -> str | None:
         if rec["pass"] != (rc == 0):
             return f"its pass {rec['pass']} disagrees with the reader's return code {rc!r}"
         if "refused" in rec:
-            return None if not rec["pass"] else "a refused class that passes"
+            return None if not rec["pass"] and isinstance(rec["refused"], str) else "a malformed refused class"
         want = {"manifest": {"path": sr["manifest"], "sha256": a.expect_manifest_sha256}, "root": str(pw),
                 "kind": "A", "values": "omitted (--verdicts-only)"}
         for k, v in want.items():
@@ -420,8 +434,12 @@ def report_problem(path: Path, sr: dict, pw: Path, a, rc) -> str | None:
         if pairs is None or any(x != (sr["table"], a.expect_table_sha256) for x in pairs) or \
                 (rec["pass"] and len(pairs) != 1):
             return f"its tables {pairs!r} are not the GO's table parsed with the GO's sha256"
-        if not isinstance(members, dict) or not members or rec.get("n_members") != len(members):
+        n = rec.get("n_members")
+        if not isinstance(members, dict) or not members or not isinstance(n, int) or isinstance(n, bool) or \
+                n != len(members):
             return "its members and n_members disagree"
+        if sorted(members) != sorted(MANIFEST_MEMBERS):
+            return f"its members are not the pinned manifest's {len(MANIFEST_MEMBERS)}"
         failed = sorted(k for k, m in members.items() if not (isinstance(m, dict) and m.get("pass") is True))
         if rec.get("failed") != failed or rec["pass"] != (not failed):
             return "its failed list and pass disagree with its members"
@@ -462,12 +480,20 @@ def pinned_input(pw: Path, given: Path, want_sha: str, shape: str, vdir: Path) -
     if not stat.S_ISREG(fs.st_mode) or fs.st_nlink != 1 or (fs.st_ino, fs.st_dev) != (st.st_ino, st.st_dev):
         os.close(fd)
         raise Refused(f"the {shape} {q} changed between its lstat and its open (ibu-chi's review NIT 2)")
-    h = hashlib.sha256()
+    h, kept = hashlib.sha256(), []
     with os.fdopen(fd, "rb") as fh:
         for b in iter(lambda: fh.read(1 << 20), b""):
             h.update(b)
+            if shape == "manifest":
+                kept.append(b)
     if h.hexdigest() != want_sha:
         raise Refused(f"the {shape} {q} has sha256 {h.hexdigest()}, not the GO's {want_sha}")
+    if shape == "manifest":                           # the roster the record must hold, from the bytes just hashed
+        try:
+            lines = b"".join(kept).decode("utf-8").split("\n")
+        except UnicodeDecodeError as exc:
+            raise Refused(f"the manifest {q} is not UTF-8") from exc
+        MANIFEST_MEMBERS[:] = [x.split("\t")[0] for x in lines[2:-1]]
     return str(q)
 
 
@@ -545,7 +571,7 @@ def run(a) -> int:
         definition = definition_path()
         sr.update(manifest=man, table=table, definition=definition,
                   argv=reader_argv(man, a.expect_manifest_sha256, pw, definition, table, out))
-        if not argv_shape_ok(sr["argv"]):
+        if not argv_shape_ok(sr["argv"]) or not argv_values_ok(sr["argv"], a, definition):
             raise Refused(f"the reader argv is not of the fixed template: {sr['argv']!r}")
     OUT_ROOT.append(str(out))
     sys.addaudithook(hook)

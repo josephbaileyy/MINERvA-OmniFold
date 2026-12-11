@@ -135,7 +135,7 @@ class SecondReader(unittest.TestCase):
         (self.old / "deploy" / "wrapper" / "f.py").write_text("clone\n")
         (self.old / "login.log").write_text("log\n")
         self.manifest = self.old / "out" / "class-manifest.tsv"
-        self.manifest.write_text("# ensemble-class-manifest/2\nmember\n")
+        self.manifest.write_text("# ensemble-class-manifest/2\nmember\nm-0\n")   # the stub's record lists m-0
         self.n_old = 1 + sum(1 for _ in self.old.rglob("*"))    # the earlier VDIR and everything in it
         lock_tree(self.pw, self.old)
         os.chmod(self.pw, 0o755)                     # the login reopens the root for the mkdir ...
@@ -459,7 +459,9 @@ class SecondReader(unittest.TestCase):
                  "definition": {"report": {"definition": {"path": "/elsewhere/h2_definition.json"}}},
                  "n_members": {"report": {"n_members": 175}},
                  "failed list": {"report": {"failed": ["m-0"]}},
-                 "refused but passing": {"report": {"refused": "x"}}}
+                 "refused but passing": {"report": {"refused": "x"}},
+                 "n_members a bool": {"report": {"n_members": True}},
+                 "a member not in the manifest": {"report": {"members": {"m-9": {"pass": True}}, "failed": []}}}
         for name, plan in cases.items():
             with self.subTest(case=name):
                 unlock(self.vdir)
@@ -482,6 +484,22 @@ class SecondReader(unittest.TestCase):
                          3, self.se)                  # the reader's 1 is a 3; the record is flagged as not its own
         self.assertEqual((self.rec["exit"], self.rec["second_reader_json"]), (3, False))
         self.assertIn("disagrees with the reader's return code", self.rec["second_reader_json_problem"])
+
+    def test_a_refused_class_with_a_non_string_reason_is_flagged(self):
+        self.assertEqual(self.go({"rc": 1, "report_raw": json.dumps(
+            {"schema": "ensemble-second-reader/1 class", "pass": False, "refused": {"x": 1}})}), 3, self.se)
+        self.assertFalse(self.rec["second_reader_json"])
+
+    def test_a_census_scan_error_after_the_reader_is_exit_5(self):
+        """Read 2, finding 9: the second census raising CensusError (an unlistable directory) is a 5."""
+        def hide():
+            deadline = time.time() + 30
+            while not (self.out / "reader-sleeping").exists() and time.time() < deadline:
+                time.sleep(0.05)
+            os.chmod(self.product.parent, 0o000)
+        self.assertEqual(self.go({"sleep": 2}, during=hide), 5, self.se)
+        self.assertIsNotNone(self.rec["census_error"])
+        self.assertIsNone(self.rec["census_after"])
 
     def test_a_refused_class_record_is_exit_3(self):
         self.assertEqual(self.go({"rc": 1, "report_raw": json.dumps(
@@ -538,6 +556,36 @@ class Units(unittest.TestCase):
             self.vg.os.fstat = real
         self.assertIn("changed between its lstat and its open", str(cm.exception))
 
+    def test_a_record_swapped_between_lstat_and_open_is_refused(self):
+        """Read 2, new finding: the record's fstat identity must be its lstat's."""
+        rec = self.pw / "second-reader.json"
+        rec.write_text("{}")
+        real = os.fstat
+        def other(fd):
+            s = real(fd)
+            return os.stat_result((s.st_mode, s.st_ino + 1) + tuple(s)[2:])
+        self.vg.os.fstat = other
+        try:
+            why = self.vg.report_problem(rec, {}, self.pw, None, 0)
+        finally:
+            self.vg.os.fstat = real
+        self.assertIn("changed between its lstat and its open", why)
+
+    def test_the_argv_values_come_from_the_command_line(self):
+        vg = self.vg
+        man = self.pw / OLD / "out" / "class-manifest.tsv"
+        a = type("A", (), {"manifest": man, "expect_manifest_sha256": "a" * 64, "pw": self.pw, "table": self.table,
+                           "vdir": self.vdir})()
+        d = Path("/clone/h2_definition.json")
+        good = vg.reader_argv(str(man), "a" * 64, self.pw, d, str(self.table), self.vdir / "out")
+        self.assertTrue(vg.argv_values_ok(good, a, d))
+        for i, v in ((1, str(self.table)), (3, "b" * 64), (5, str(self.vdir)), (9, "/elsewhere"), (11, str(man)),
+                     (13, str(self.vdir / "out" / "reader.json"))):
+            with self.subTest(index=i):
+                bad = list(good)
+                bad[i] = v
+                self.assertFalse(vg.argv_values_ok(bad, a, d))
+
     def test_the_argv_template(self):
         vg = self.vg
         good = vg.reader_argv("/m", "a" * 64, self.pw, Path("/d"), "/t", Path("/o"))
@@ -545,6 +593,8 @@ class Units(unittest.TestCase):
         bad = {"no --verdicts-only": good[:-1], "kind B": good[:7] + ["B"] + good[8:],
                "two --verdicts-only": good + ["--verdicts-only"],
                "swapped flags": good[:4] + good[6:8] + good[4:6] + good[8:],
+               "swapped definition and tables (index 7 kept)": good[:8] + good[10:12] + good[8:10] + good[12:],
+               "last is not --verdicts-only (length kept)": good[:-1] + ["--verdicts-onlx"],
                "extra flag": good[:-1] + ["--x", "y", "--verdicts-only"]}
         for name, argv in bad.items():
             with self.subTest(case=name):
