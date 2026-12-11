@@ -44,10 +44,10 @@ PHASES = {"ua": {"ROOT": "/pscratch/sd/j/josephrb/eav139-u1a", "NAME": "eav139_u
 # sbatch supervisor launches each lane as a slot frees). The limit's basis is uc_schedule.py: U-A's measured maxima
 # in the supervisor's launch order give a 32,650 s makespan, 37,548 s with 15% headroom, under 43,200 s.
 PHASES["uc"] = {"ROOT": "/pscratch/sd/j/josephrb/eav139-u1c", "NAME": "eav139_u1c", "LIMIT": "12:00:00",
-                "LIMIT_S": "43200", "PAR": "8", "WAVES": "3", "LANES": "24",
-                "TEMPLATE_REV": "0b66e4d0b136a9524524bc2d2c1971f50477e9ed"}
+                "LIMIT_S": "43200", "PAR": "8", "WAVES": "3", "LANES": "24"}
 # U-C ran from the template at TEMPLATE_REV (the last commit that touched it before U-B's registration-row change,
 # git log -1 -- the template, at origin/main 043152de), so its committed connect stays byte-identical.
+PHASES["uc"]["TEMPLATE_REV"] = "0b66e4d0b136a9524524bc2d2c1971f50477e9ed"
 # U-B (2e + 2f; section 4): ONE job, 8 lanes, PAR 8 (one wave). Lane 0 is the 2f chain, historically 2,078 s (job A;
 # v1-declaration/EAVAIL139-V1-DECLARATION.md:72, M); lanes 1-4 hold two 2e unfolds of <= 722 s each (line 71, M).
 # Eight 32-thread lanes share one node, so each is scaled by U-A's measured slow-down, 826 s per bank universe
