@@ -24,6 +24,7 @@ PKG_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/ense
 TEST_REL = PKG_REL + "/tests/test_scripts_second_reader.py"
 LOGIN, SBATCH, CONNECT = "login_verify.sh", "sbatch_verify.sh", "connect_verify.sh"
 FILES = (LOGIN, SBATCH, CONNECT)
+ARCHIVE = (PKG_REL,)        # the paths archived for the suite (an importing runner may add its test's inputs)
 M = []
 
 
@@ -115,7 +116,7 @@ def main() -> int:
         root = Path(td)
         arc = root / "a.tar"
         with open(arc, "wb") as fh:
-            subprocess.run(["git", "-C", str(repo), "archive", rev, PKG_REL], stdout=fh, check=True)
+            subprocess.run(["git", "-C", str(repo), "archive", rev, *ARCHIVE], stdout=fh, check=True)
         with tarfile.open(arc) as tf:
             tf.extractall(root, filter="tar")
         arc.unlink()

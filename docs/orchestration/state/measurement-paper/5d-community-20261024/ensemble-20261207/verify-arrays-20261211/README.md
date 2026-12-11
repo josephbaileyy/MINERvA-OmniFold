@@ -35,7 +35,7 @@ GB, which hashes well inside 30 min. The login refuses if 0.5 node-h is more tha
 
 | file | role |
 |---|---|
-| `connect_verify.sh` | laptop launcher: one attached connect to saul per call (modes `verify`, `fetch`, each with `--check-only`) |
+| `connect_verify.sh` | laptop launcher: one attached connect to saul per call (modes `verify`, `second-reader`, `ll5d-rerun`, `fetch`, each with `--check-only`) |
 | `login_verify.sh` | sent as `bash -s <M'> verify <class> <PW name>`: gates, a new VDIR, a fresh clone at M', one sbatch |
 | `sbatch_verify.sh` | the job: re-checks the clone and the bound blobs, clears `PYTHON*`, runs the guard with root_6_28's python 3.11 |
 | `verify_guard.py` | runs class_manifest then the verifier, in-process, under a write-confining audit hook, with a census before and after |
@@ -539,6 +539,224 @@ otherwise one MEDIUM read scoped to that diff. This is that read.
   silently.
 - Read 3 confirmed that the roster check matches the real reader's member keys, and that MANIFEST_MEMBERS is fresh
   on every path to report_problem.
+
+## The ll5d-rerun mode (the LL5D rerun set's class verdict; LR, 2026-12-11)
+
+**What and why.**
+- ll5d-launch's `run_ll5d_launch.class_gate` reads `rerun_class_pass`: a committed `ensemble-ll5d-class/1` record
+  with verdict PASS for set rerun, on the launch's table, producer and code. Its producer is
+  `../ll5d-class-verify-20261211/verify_ll5d_class.py`. It runs `ensemble_class_verify.main` once for each of the
+  three roster classes the set spans (LL5D toys 1200, LL5D null roles 454, LL5D extras 8; 1662 in all), and it
+  re-reads each member's C-RERUN result.
+- The director confirmed its scope and chose run option (a) on 2026-12-11: "an ll5d-rerun mode in verify-arrays.
+  It's one reviewed launcher, the ensvrfy family, and the re-pin of connect_verify is expected."
+- It is ONE new job at a new M with an extended bound set (`verify_ll5d_class.py` joins it). It needs its own GO,
+  cov2d fence and window.
+- The verify and second-reader modes behave as before. Their tests pass unchanged. The bound set now also holds
+  `verify_ll5d_class.py`, so every mode refuses a clone where that file is missing or has drifted. It is tracked at
+  M.
+
+**The chain.**
+- connect: `connect_verify.sh <sha> <token> ll5d-rerun <M'> <PW name> <plan sha256> [--check-only]`. Fetch now also
+  accepts an `ensemble-ll5d-rerun-<UTC>` PW name.
+- login: `bash -s <M'> ll5d-rerun rerun <PW name> <plan sha256>`.
+- job: `sbatch_verify.sh <PW> <M'> rerun <VDIR> ll5d-rerun <plan sha256>`.
+- guard: `verify_guard.py --pw PW --class rerun --vdir VDIR --mode ll5d-rerun --expect-plan-sha256 <plan sha256>`.
+- `<plan sha256>` is the sha256 of the committed submit plan, named in the GO.
+
+**The login's changes** (the other gates are as in verify mode):
+- The PW is `$P/ensemble-ll5d-rerun-<UTC>` and the set must be `rerun`.
+- Its three jobs are ll5d_login.sh's `ensll5d_rerun_first`, `ensll5d_rerun_main` and `ensll5d_rerun_repeat`. All
+  must have ended and be accounted in sacct, with main and repeat showing exactly the tasks `0..n_tasks-1` from the
+  preflight.
+- The preflight record has no class field. It must be an `ensemble-ll5d-run/1` PASS of set rerun whose
+  `plan.sha256` is the GO's, with a consistent `plan_summary.n_tasks`. arrays-a's 1000-task cap does not apply:
+  run_ll5d_launch derives n_tasks from the table with no cap (1662 tasks at one member per task). Verify mode keeps
+  the cap.
+- The job is `ensvrfy_l5r`, and SUBMITTED reads `SUBMITTED ll5d-rerun=<id> …`.
+
+**The guard** (verify_guard.py's docstring, "--mode ll5d-rerun"):
+- Only this mode takes an `ensemble-ll5d-rerun-<UTC>` PW, and this mode takes no other kind.
+- The lock, the census, the hook, the atomic guard.json and the exit rules are those of verify mode.
+- The callee runs in process with a fixed argv: `--pw PW --expect-plan-sha256 SHA --out VDIR/out/ll5d`. The class
+  verifier is loaded first, inside the load window, so numpy's single `ctypes.dlopen(None)` happens there. The
+  callee's own load of that module then runs from the import cache.
+- After the second census, `out/ll5d/ll5d-class.json` is read once (O_NOFOLLOW, one link, the same inode as its
+  lstat) and must be the record of that argv. Its checks:
+  - its bytes are the ones the callee wrote in this process: the sha256 and path in the verifier module's `WRITTEN`,
+    which `run` fills from `write_x` (a well-formed record another process put there is refused);
+  - schema `ensemble-ll5d-class/1` and set rerun;
+  - a verdict that agrees with the return code (PASS with 0; INCOMPLETE or FAIL with 3);
+  - the GO's plan sha256 and this PW's name;
+  - the callee's own SCOPE_LIMIT line;
+  - a 64-hex `table_sha256`, a 40-hex `producer_commit`, and a non-empty `code` whose values are all 64-hex (the
+    three fields `run_ll5d_launch.class_gate` compares);
+  - exactly the three classes, with each class's manifest, repeats and report sha256 re-hashed from
+    `out/ll5d/<slug>/`.
+- guard.json (`verify-arrays-guard-ll5d-rerun/1`) records the argv, the callee's return code, and the sha256 of
+  ll5d-class.json.
+- Exit 0 means PASS. 3 means INCOMPLETE or FAIL. 2 is a refusal, an exception or an invalid record. 4 and 5 are as
+  in verify mode.
+
+**The scope limit.** It is printed by the callee and kept in ll5d-class.json:
+"SCOPE: C-UNION (a)/(b) and C-IDX are writer- and driver-attested, not re-derived ((B) stores no rows column);
+C-LINK is recomputed by the class verifier; C-RERUN results are re-read and bound here."
+
+**Account.** As in verify mode: one GPU node of m3246_g, QOS debug, TL 00:30:00, 0.5 node-h at most.
+- Measured basis: the universes verification (job 63000716, fetch `../verify-arrays-run-20261211/fetch-20261211T074107Z/`)
+  took 167 s and locked 81,105 entries.
+- The LL5D references total 0.50 GB (RELEASE-MANIFEST's `bytes` for the three LL5D classes). Hashing is therefore
+  small next to the census.
+- An LL5D PW's entry count is an estimate, not a measurement: the deploy clone plus about ten entries per member.
+  That is expected to be the same order as the universes PW.
+
+**Open before a GO** (each a premise without real-input evidence yet; ll5d-rerun read 1, finding 9, kept all three
+and extended them):
+1. **The real-input test.** The director asked for a test that parses the committed fetch OUT of ens-build's LL5D
+   re-smoke 2 (launch-run.json fields, the rerun layout, the `<step>.jobid` files). It must fail if a field the
+   class verdict relies on is absent or renamed. It must also check, on those real records, the sacct rows the
+   login accounts (names, task rows), the filled plan's sha256, and its packing (`members_per_task`, `n_tasks`). No
+   such OUT is on main as of this commit. The test lands when it is committed.
+2. **Hard links in an LL5D PW.** The lock refuses a file with more than one link (exit 2, nothing changed). The
+   universes PW had none. The check is the link count of every entry in the lock's whole scope (the PW, its
+   deploy clone included), not only the records the verifier reads. Whether an LL5D PW has any is not yet observed.
+3. **The committed ref, through class_gate.** class_gate reads ll5d-class.json from a commit. The fetch prints its
+   FILE section (sha256, bytes, content). The committed copy must be cut from that section by its byte count and
+   re-hash to both the section's sha256 and guard.json's `ll5d_class_sha256`. Then `class_gate` must accept it on
+   the intended `new` deploy, with the table sha256 and code digests computed independently from that deploy.
+   That extraction step is not written yet.
+
+**Tests.** `tests/test_verify_guard_ll5d.py` has 30 cases:
+- stub-callee cases: the clean path, every return code, each planted record fault, writes and ctypes blocked, a
+  planted guard.json, and the usage and PW-name refusals;
+- in-process unit tests of `read_plain`, `exit_code_l5` and `ll5d_problem`;
+- two REAL-callee cases. These run the real `verify_ll5d_class.py`, `ensemble_class_verify.py` and
+  `ensemble_common.py` under the guard, on test_verify_ll5d_class's production-PW fixture: a PASS, and the callee's
+  own refusal of a wrong plan sha. The one changed byte range is the class verifier's ROSTER_SHA line in the sandbox
+  copy, set to the fixture roster's digest.
+
+`tests/test_scripts_ll5d.py` has 26 cases. They run the shipped text cut from the four scripts: the arguments and PW
+names, the preflight's inline python (schema, set, plan, the task cap per mode), the sacct accounting, the job name
+and sbatch arguments, the guard arguments, the remote command, fetch's name rule, and fetch's real FILE loop over a
+planted LL5D VDIR (each class file printed once with its own sha256 and bytes; a hard-linked one SKIPPED). Mutants: `tests/mutants_verify_guard_ll5d.py` and
+`tests/mutants_scripts_ll5d.py`, with results under `tests/`.
+
+
+### ll5d-rerun read 1 (codex-school2 gpt-6.2-sol, high, at 84ee6718): NOT GO-READY (4 blockers). Dispositions
+
+The read is committed verbatim in `read-l5r1/` (report.txt, prompt.txt, reader.txt). File names below are in the
+two packages: this one and `../ll5d-class-verify-20261211/`.
+
+1. **BLOCKER, C-RERUN binding: symlinked parents, the Slurm ids.** FIXED in verify_ll5d_class.py.
+   - Every record, table and plan must be a path inside the PW with no `..` and no symlink at any component below
+     the PW root (`below`).
+   - The three `<step>.jobid` files must hold distinct decimal ids. The first record's `slurm_job` and every main
+     and repeat record's `array_job` must be those ids.
+   - Not fixable here (RESIDUE): a digest of the driver's own attestation. The verifier cannot add one to records
+     the driver already wrote.
+2. **BLOCKER, C-SAMECODE accepts an omission.** FIXED. The side code must hold every SIDE_REQUIRED file (the six
+   ens_capture keys). The files both sets name must include SHARED_REQUIRED (the four nd-unfolding/ensemble files
+   the driver's CODE_FILES name). Before, only a mismatch failed.
+3. **BLOCKER, the guard accepts a substituted record.** PARTLY FIXED. `ll5d_problem` now also requires a 40-hex
+   producer_commit and 64-hex code values, the fields class_gate compares. RESIDUE: a writer racing between the
+   callee's return and the guard's read is the class of the earlier PRE-EXISTING-AGREED census finding (the census
+   excludes VDIR). The guard's single read, inode match and re-hash of each class file bound what it records.
+4. **BLOCKER, a record that contradicts itself.** FIXED. A main record's attempts must be exactly its members, each
+   naming itself, and `pass_all` must be exactly "every attempt rc 0 with verdict PASS" (run_members' rule). A repeat
+   record must be `pass_all`, its attempt and `c_repeat.attempts` exactly the witness, and the attempt itself
+   driver-attested. Each case refuses.
+5. **MAJOR, zero members read as FAIL.** FIXED. With no member in any class there is no side code to compare. That
+   is INCOMPLETE (members missing), not a C-SAMECODE failure. An observed code disagreement still fails.
+6. **MAJOR, the login caps tasks at 1000.** FIXED. In ll5d-rerun mode the cap is gone (the driver sets none) and
+   the preflight's schema must be `ensemble-ll5d-run/1`. Verify mode keeps the cap.
+7. **MAJOR, plain-file reads.** FIXED in the verifier: O_NONBLOCK with O_NOFOLLOW, then fstat for a regular file,
+   so a FIFO refuses without blocking (tested under an alarm). RESIDUE: fetch's check-then-read by pathname is
+   inherited from arrays-a's fetch. A file swapped between the header and the `cat` shows on the laptop: the
+   extraction (Open item 3) re-hashes each section's bytes against its header sha256, and the class files against
+   the digests in ll5d-class.json.
+8. **MAJOR, tests miss the handoff.**
+   - FIXED: class_gate is now tested without a mock, on a wrapper holding the driver's CODE_FILES. It refuses a
+     changed byte, another producer and another table.
+   - FIXED: the fixture's launch code is `run_ll5d_launch.code_digests` itself.
+   - FIXED: a constants test ties XTRUE_ROLES, the controls, the product pattern and the hex pattern to the driver,
+     ens_ll5d_b and make_launch_tables.
+   - FIXED: fetch's FILE loop is run for real.
+   - RESIDUE: the whole fetch needs GNU find, so it is still not run here. The C-RERUN and C-REPEAT records stay
+     hand-built until the real-input test (Open item 1) replaces them with driver-emitted ones.
+9. **MAJOR, the Open items.** KEPT and EXTENDED as finding 9 asks: sacct rows, plan digest and packing; link counts
+   across the whole lock scope; extraction through class_gate on the `new` deploy.
+
+
+### ll5d-rerun read 2 (codex-school2 gpt-6.2-sol, high, at 3e2ebd0f): NOT GO-READY (no new BLOCKER or MAJOR). Dispositions
+
+Committed verbatim in `read-l5r2/`. A gap-closure read of read 1: findings 2, 5, 6 and 9 CLOSED; 1, 3, 4, 7 and 8
+PARTIAL; one NEW MINOR. Under ops' E06 rule, the next read is a scoped HIGH and the LAST for this PR.
+
+- **1 (PARTIAL): Slurm binding and the path walk.**
+  - RESIDUE, the job ids: login checks the three ids it read in sacct, and the verifier re-reads the `.jobid`
+    files later. Between the two, only ll5d_login.sh's own ended jobs have written the PW. From the guard's lock
+    on, the PW is write-locked (lock() clears write bits on every entry outside VDIR), so the files cannot change
+    while the verifier runs.
+  - RESIDUE, the walk: `below` lstats the components, then opens by pathname. Under the guard the components sit
+    in write-locked directories, so no entry can be renamed or replaced between the two. The standalone CLI has
+    no lock; it is a laptop and test tool, not the production path.
+  - The comparator digest: the reader agrees it is correctly bounded driver residue.
+- **3 (PARTIAL → FIXED): substituted guard output.** The verifier module now records `WRITTEN` (the record's path
+  and `write_x`'s sha256 of the bytes). The guard captures that dict when it loads the module. `ll5d_problem`
+  refuses a record whose bytes or path differ: a substitution, a missing WRITTEN, another path. The class-file
+  digests inside the record are then the verifier's own, and the guard re-hashes each class file against them.
+  Tests: the stub cases `substitute`, `no_written`, `written_path`; the real-callee PASS under the guard. Mutants:
+  l5-written-unchecked, l5-written-path-unchecked, l5-written-not-captured, written record not kept.
+- **4 (PARTIAL → FIXED): the c_repeat row.** The witness's own `c_repeat.attempts` row (run_pilot.c_repeat's) must
+  have `pass` true and `jobs` equal to the main and repeat records' own `slurm_job`. Before, only its key was
+  checked. Tests: pass false, null and absent; other jobs. Two mutants.
+- **7 (PARTIAL): fetch.** RESIDUE as dispositioned in read 1 (inherited from arrays-a). The reader's added worry, a
+  FIFO swapped in before the `cat`, is bounded: connect runs the fetch under `timeout -k 10 900`, and the
+  laptop's extraction re-hashes each section against its header.
+- **8 (PARTIAL).**
+  - FIXED: the required lists are now pinned exactly. SIDE_REQUIRED must equal the keys the wrapper's
+    code_digests writes, and SHARED_REQUIRED the driver's nd-unfolding/ensemble CODE_FILES. Both are also pinned
+    as literals, so a shared omission or a shrunk list fails.
+  - RESIDUE until real inputs: the hand-built C-RERUN and C-REPEAT records (Open item 1); the sbatch and
+    publication script tests, which cut text rather than run the scripts end to end (a full run needs NERSC's
+    sbatch and the clone); the whole fetch on a GNU host.
+- **NEW 1 (MINOR) → FIXED: an ancestor symlink.** `main` canonicalizes the PW once (`os.path.realpath`), as
+  run_ll5d_launch resolves the PW and records resolved table and plan paths. `below` still refuses any symlink
+  below the PW root. The test fixture now writes canonical paths as the driver does. A new test passes `--pw`
+  through a symlinked ancestor. Mutant: pw not canonical in main.
+
+
+### ll5d-rerun read 3 (codex-school2 gpt-6.2-sol, high, scoped to 3e2ebd0f..3432ea2a): GO-READY. Disposition
+
+Committed verbatim in `read-l5r3/`. The last read for this PR (ops' E06 rule). Items 1, 2, 4 and 6 CLOSED; 3 and 5
+PARTIAL, through finding 1 and the stated residue bounds (which the reader confirmed true from the code).
+- **Finding 1 (MINOR) → FIXED, with no new read (E06):** the standalone CLI resolved a `--pw` that was itself a symlink,
+  so an earlier PW name pointing at a complete PW from the same plan could PASS that other PW. `main` now refuses a
+  symlinked `--pw` before resolving it, as verify_guard.py already did; an ancestor symlink still resolves. Test:
+  test_main_refuses_a_pw_that_is_itself_a_symlink. Mutant: symlinked pw leaf followed.
+- **A mutant survivor at 3432ea2a, closed with it:** `c_repeat attempts unchecked` (72 of 73 killed). The new row check
+  refuses a wrong key; an EXTRA row beside the witness's reaches only the keys check, so the new test plants one:
+  test_a_c_repeat_with_an_extra_row_refuses.
+
+
+### ll5d-rerun mutation receipts (final head fe3f0fa9)
+
+- Local (macOS, ops' SLOT): `tests/mutants-{scripts_ll5d,scripts_verify,scripts_second_reader,verify_guard_ll5d}-results-20261211-fe3f0fa9.tsv`
+  (39/39; 27 + 3 expected; 20/20; 53/53) and `../ll5d-class-verify-20261211/mutation-at-fe3f0fa9.txt` (74/74).
+- VM (Linux, `tests/vm-mutants-3432ea2a.txt`): the verify-mode guard set and the second-reader guard set at 3432ea2a,
+  whose verify_guard.py and guard runners are byte-identical at fe3f0fa9:
+  `tests/mutants-guard-results-20261211-vm-3432ea2a.tsv` (96 killed, 6 expected, 1 gap) and
+  `tests/mutants-sr-guard-results-20261211-vm-3432ea2a.tsv` (63 killed, 2 expected, 0 gaps).
+- The VM gap and what it showed. The expected-survivor table was written for macOS.
+  - `refused-event-dropped:os.chflags` survived on Linux, which has no `os.chflags`: its test skips there. macOS
+    kills it (`mutants-guard-results-20261211-full.tsv`).
+  - `refused-event-dropped:os.removexattr` was listed as expected with "macOS os has no removexattr". It survived on
+    Linux too, where the call exists: the suite planted only setxattr. That gap predates this PR (the census would still see a
+    removal through ctime).
+  - Fix (verify_guard.py unchanged): `test_an_xattr_removal_is_blocked`; and the table is now platform-aware. The
+    setxattr and removexattr entries are expected only where os lacks them, chflags only where os lacks it, and
+    close-inherited-bounded only on macOS. A targeted run of those four on both platforms at the fix's head is in
+    `tests/platform-mutants-*.txt`.
 
 ## Tests
 

@@ -1,0 +1,11 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), codex-cli v0.172.0
+account: codex-school2 (codex-school was at its weekly limit, openusage 2026-12-11T16:45:59Z)
+model: gpt-6.2-sol
+sandbox: read-only
+reasoning effort: high (critical-path launch read; LR's HIGH floor)
+argv: bash -c 'CODEX_HOME=~/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C /Users/josephbailey/second-reads/ll5d-rerun-r2-20261211 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /Users/josephbailey/second-reads/ll5d-rerun-r2-20261211/last.md "$(cat PROMPT.txt)" </dev/null'
+packet: git archive of 3e2ebd0ff6494478fcef17fd0f4c3d84629a067e (verify-arrays-20261211/ without read-* and tests/*.tsv; ll5d-class-verify-20261211/; class-verifier ensemble_class_verify.py; ll5d-launch run_ll5d_launch.py, ll5d_login.sh, make_launch_tables.py; nd-unfolding/ensemble/{ens_capture,ensemble_common,ensemble_data,ens_ll5d_b}.py) + read1-report.md (read 1 verbatim) + delta.diff (84ee6718..3e2ebd0f, *.tsv and read-l5r1 excluded)
+read: 2 (gap closure of read 1)
+rc: 0; last.md 16006 bytes; no limit error in codex.err's tail
+verdict: NOT GO-READY (no NEW BLOCKER or MAJOR; read-1 findings 2, 5, 6, 9 CLOSED; 1, 3, 4, 7, 8 PARTIAL; 1 NEW MINOR); dispositions in ../README.md 'll5d-rerun read 2'
+report.txt: verbatim last.md; prompt.txt: verbatim PROMPT.txt

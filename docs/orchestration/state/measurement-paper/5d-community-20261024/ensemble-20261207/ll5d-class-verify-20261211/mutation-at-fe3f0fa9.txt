@@ -1,0 +1,81 @@
+head=fe3f0fa9277c9c429d763707eaf9d05907e4a7d5
+# run on the committed head (clean tree; the runner copies the tool and tests from the live package at that head)
+# 1b8275b6ec000a81334c7443eae451e1a9ff893cb44251999dbb71b9600b9647  verify_ll5d_class.py (= git show fe3f0fa9277c9c429d763707eaf9d05907e4a7d5:...)
+# d03c52c5e8a053d53134432b041aa6ad6c96f6f45b45c7e8168c35c0d82ffe87  test_verify_ll5d_class.py (= git show fe3f0fa9277c9c429d763707eaf9d05907e4a7d5:...)
+# 1ece48e0b19b35839cafedb629a0dc0a6631b34c9b5911ef97d5446e8b125c97  mutants_verify_ll5d_class.py (= git show fe3f0fa9277c9c429d763707eaf9d05907e4a7d5:...)
+baseline: rc=0 Ran 87 tests in 5.114s
+KILLED  plan sha not the GO's
+KILLED  null members_per_task guessed
+KILLED  preflight n_tasks unchecked
+KILLED  pw name unchecked
+KILLED  debug marker unchecked
+KILLED  identity unchecked
+KILLED  main members not the slice
+KILLED  relocation verdict unchecked
+KILLED  producer commit unchecked
+KILLED  first step unchecked
+KILLED  first identity unchecked
+KILLED  debug job unchecked
+KILLED  deploy commit unchecked
+KILLED  preflight set unchecked
+KILLED  driver rc unchecked
+KILLED  driver verdict unchecked
+KILLED  driver checks.pass unchecked
+KILLED  exact_products unchecked
+KILLED  zip_members unchecked
+KILLED  driver rerun n_checked unchecked
+KILLED  driver rerun rc unchecked
+KILLED  truth controls never required
+KILLED  truth controls always required
+KILLED  failed_or_missing unchecked
+KILLED  side controls pass unchecked
+KILLED  rerun schema/pass unchecked
+KILLED  rerun member set unchecked
+KILLED  rerun row product unchecked
+KILLED  rerun saved sha unchecked
+KILLED  rerun remade sha unchecked
+KILLED  dropped witness not a failure
+KILLED  missing repeat record ignored
+KILLED  c_repeat pass unchecked
+KILLED  repeat pass_all unchecked
+KILLED  c_repeat attempts unchecked
+KILLED  repeat attempts not only the witness
+KILLED  repeat attempt not attested
+KILLED  repeat array unchecked
+KILLED  repeat witness member unchecked
+KILLED  repeat identity unchecked
+KILLED  witness count unchecked
+KILLED  shared files agreement unchecked
+KILLED  side files completeness unchecked
+KILLED  shared floor dropped
+KILLED  side floor dropped
+KILLED  side code uniformity unchecked
+KILLED  zero members read as a code FAIL
+KILLED  product in two classes allowed
+KILLED  table reference unchecked
+KILLED  product outside the roster allowed
+KILLED  symlink leaf followed
+KILLED  fifo open blocks
+KILLED  symlinked parent followed
+KILLED  dotdot allowed
+KILLED  path outside the pw allowed
+KILLED  symlinked pw leaf followed
+KILLED  pw not canonical in main
+KILLED  written record not kept
+KILLED  c_repeat row pass unchecked
+KILLED  c_repeat row jobs unchecked
+KILLED  jobid not decimal allowed
+KILLED  jobids not distinct allowed
+KILLED  first slurm job unchecked
+KILLED  main array unchecked
+KILLED  main attempts not its members
+KILLED  main attempt member unchecked
+KILLED  main pass_all contradiction allowed
+KILLED  two done markers allowed
+KILLED  duplicate table names allowed
+KILLED  scope limit left out of the record
+KILLED  missing members read as FAIL
+KILLED  exit 0 on a non-PASS
+KILLED  tasks-missing clause always printed
+KILLED  member refusal ignored
+74 of 74 killed

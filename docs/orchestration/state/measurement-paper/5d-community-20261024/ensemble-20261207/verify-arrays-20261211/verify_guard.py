@@ -74,6 +74,27 @@ Steps 1, 2, 3, 5 and 6 are the same. Their changes, in order:
   (its exit 1). 2: any other return or an exception; an invalid second-reader.json contributes 2 (so a reader exit 1
   with an invalid record is still 3, flagged in guard.json). 4 and 5 are as above; the highest wins.
 
+``--mode ll5d-rerun`` (the LL5D rerun set's class verdict; the director's run option (a), 2026-12-11):
+
+    python3 -I -B verify_guard.py --pw PW --class rerun --vdir PW/verify-<UTC> --mode ll5d-rerun \
+        --expect-plan-sha256 SHA
+
+PW must be an ``ensemble-ll5d-rerun-<UTC>`` production PW (and no other mode takes one). SHA is the committed submit
+plan's sha256, named in the GO. Steps 1, 2, 3, 5 and 6 are the same as in verify mode. Their changes, in order:
+- Step 4: ``verify_ll5d_class.main`` from this clone, with the fixed argv ``--pw PW --expect-plan-sha256 SHA --out
+  VDIR/out/ll5d``. The class verifier is loaded first, inside the load window, so numpy is imported there; the callee
+  re-runs that module from the import cache. It writes out/ll5d/<toys|null-roles|extras>/{class-manifest.tsv,
+  class-repeats.tsv, class-verify.json} and out/ll5d/ll5d-class.json.
+- After the second census, ll5d-class.json is read once (O_NOFOLLOW) and must be the bytes the callee wrote in this
+  process (the sha256 its module's WRITTEN holds, from write_x) and the record of THAT argv: schema
+  ensemble-ll5d-class/1, set rerun, a verdict of PASS, INCOMPLETE or FAIL that agrees with the return code (PASS with
+  0, otherwise 3), the GO's plan sha256, this PW's name, the callee's own SCOPE_LIMIT line, a 64-hex table sha256, a
+  40-hex producer commit, a code set of 64-hex values (the fields class_gate compares), and exactly the three classes. The manifest, repeats and report sha256 of each class must re-hash from the
+  files in out/ll5d/<slug>/. guard.json (schema verify-arrays-guard-ll5d-rerun/1) records the argv, the return code
+  and the sha256 of ll5d-class.json (the bytes run_ll5d_launch.class_gate reads once committed).
+- Exit 0: the callee returned 0 and wrote that record. 3: it returned 3 (INCOMPLETE or FAIL). 2: any other return or an
+  exception; an invalid record contributes 2. 4 and 5 are as above; the highest wins.
+
 Limits (README, "Write confinement"): the hook sees Python-level events only.
 CPython 3.11 audits neither ``os.mkfifo`` nor ``os.mknod``, and C code can write without an audited event. The census
 is the backstop for every such route.
@@ -97,11 +118,19 @@ ENS = HERE.parent
 CLASS_MANIFEST = ENS / "arrays-a-20261210" / "class_manifest_arrays_a.py"
 VERIFIER = ENS / "class-verifier-20261209" / "ensemble_class_verify.py"
 SECOND_READER = ENS / "second-reader-20261211" / "second_reader.py"
+LL5D_CLASS = ENS / "ll5d-class-verify-20261211" / "verify_ll5d_class.py"
 DEFINITION_REL = ("nd-unfolding", "pv-ladder", "readouts", "h2_definition.json")   # from the clone's root (ENS.parents[5])
 SCHEMA = "verify-arrays-guard/3"
 SCHEMA_SR = "verify-arrays-guard-second-reader/1"
+SCHEMA_L5 = "verify-arrays-guard-ll5d-rerun/1"
+LL5D_SCHEMA = "ensemble-ll5d-class/1"                 # verify_ll5d_class.SCHEMA
+LL5D_PW_RE = re.compile(r"ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z")    # verify_ll5d_class.PW_RE
+LL5D_SLUGS = ("extras", "null-roles", "toys")         # verify_ll5d_class.CLASSES, sorted
+LL5D_FILES = (("class-manifest.tsv", "manifest_sha256"), ("class-repeats.tsv", "repeats_sha256"),
+              ("class-verify.json", "report_sha256"))
 VDIR_RE = re.compile(r"verify-[0-9]{8}T[0-9]{6}Z")
 SHA_RE = re.compile(r"[0-9a-f]{64}")
+COMMIT_RE = re.compile(r"[0-9a-f]{40}")
 TABLE_RE = re.compile(r"[A-Za-z0-9_.-]+\.table\.npz")
 WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
 PATH_EVENTS = {             # event -> (indexes of its path arguments, indexes of its dir_fd arguments); CPython 3.11
@@ -121,6 +150,8 @@ SENTINEL: list = []         # the hook saw "verify_guard.sentinel": it is instal
 OUT_ROOT: list = []         # [realpath of VDIR/out], set once before the hook is installed
 LOCK_SCOPE: list = []       # --mode second-reader: [a check of the paths lock() would change], run before any chmod
 MANIFEST_MEMBERS: list = [] # --mode second-reader: the member column of the pinned manifest, from its hashed bytes
+L5_SCOPE: list = []         # --mode ll5d-rerun: [the loaded callee's SCOPE_LIMIT]
+L5_WRITTEN: list = []      # --mode ll5d-rerun: [the callee module's WRITTEN dict] (ll5d read 2, finding 3)
 READER_SCHEMA = "ensemble-second-reader/1 class"     # second_reader.SCHEMA + " class"
 READER_FLAGS = ("--manifest", "--expect-manifest-sha256", "--root", "--kind", "--definition", "--tables", "--out")
 
@@ -545,6 +576,91 @@ def exit_code_sr(rc_r, report: bool, same: bool, written: bool) -> int:
                0 if report else 2, 0 if written else 2, 4 if BLOCKED else 0, 0 if same else 5)
 
 
+def ll5d_argv(pw: Path, a, out: Path) -> list:
+    return ["--pw", str(pw), "--expect-plan-sha256", a.expect_plan_sha256, "--out", str(out / "ll5d")]
+
+
+def ll5d_callee(argv: list):
+    """verify_ll5d_class.main under the hook. The class verifier is loaded first, inside the load window, so numpy's
+    import happens there; the callee's own load of it then runs from the import cache. Returns its return code or
+    'exception ...'; never raises."""
+    LOADING.append(1)
+    try:
+        load(VERIFIER, "ensemble_class_verify")
+        mod = load(LL5D_CLASS, "verify_ll5d_class")
+        L5_SCOPE[:] = [getattr(mod, "SCOPE_LIMIT", None)]
+        L5_WRITTEN[:] = [getattr(mod, "WRITTEN", None)]
+    except (Exception, SystemExit) as exc:          # noqa: BLE001
+        return f"exception {type(exc).__name__} loading the LL5D class verifier: {exc}"
+    finally:
+        LOADING[:] = []                               # the load window closes
+    rc, _ = call(mod.main, argv)
+    return rc
+
+
+def read_plain(path: Path) -> bytes:
+    """A regular single-link file read once through an O_NOFOLLOW descriptor that is still the file lstat saw."""
+    st = os.lstat(path)
+    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+        raise ValueError(f"{path.name} is not a regular file with one link")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as fh:
+        fs = os.fstat(fh.fileno())
+        if not stat.S_ISREG(fs.st_mode) or fs.st_nlink != 1 or (fs.st_ino, fs.st_dev) != (st.st_ino, st.st_dev):
+            raise ValueError(f"{path.name} changed between its lstat and its open")
+        return fh.read()
+
+
+def ll5d_problem(root: Path, pw: Path, a, rc) -> tuple:
+    """(None, sha256 of ll5d-class.json) when out/ll5d holds the record of this run's argv; else (why not, None).
+    Never raises."""
+    try:
+        raw = read_plain(root / "ll5d-class.json")
+        # ll5d read 2, finding 3: the bytes on disk are the ones the callee wrote in THIS process (its WRITTEN record
+        # of write_x's digest), not a well-formed replacement put there by another process (the census skips VDIR)
+        w = L5_WRITTEN[0] if L5_WRITTEN else None
+        if not isinstance(w, dict) or w.get("path") != str(root / "ll5d-class.json") or \
+                w.get("sha256") != hashlib.sha256(raw).hexdigest():
+            return "it is not the record the callee wrote in this process (its WRITTEN digest)", None
+        rec = json.loads(raw)
+        if not isinstance(rec, dict) or rec.get("schema") != LL5D_SCHEMA or rec.get("set") != "rerun":
+            return f"not an {LL5D_SCHEMA} record of set rerun", None
+        if rec.get("verdict") not in ("PASS", "INCOMPLETE", "FAIL") or isinstance(rc, bool) or rc not in (0, 3) or \
+                (rec["verdict"] == "PASS") != (rc == 0):
+            return f"its verdict {rec.get('verdict')!r} disagrees with the return code {rc!r}", None
+        want = {"plan_sha256": a.expect_plan_sha256, "pw": pw.name}
+        for k in sorted(want):
+            if want[k] != rec.get(k):
+                return f"its {k} is {rec.get(k)!r}, not {want[k]!r}", None
+        if not (L5_SCOPE and isinstance(L5_SCOPE[0], str) and L5_SCOPE[0] and rec.get("scope_limit") == L5_SCOPE[0]):
+            return "its scope_limit is not the callee's SCOPE_LIMIT", None
+        code = rec.get("code")                         # read 1, finding 3: the fields class_gate compares, well formed
+        if not isinstance(rec.get("table_sha256"), str) or not SHA_RE.fullmatch(rec["table_sha256"]) or \
+                not isinstance(code, dict) or not code or \
+                not all(isinstance(v, str) and SHA_RE.fullmatch(v) for v in code.values()) or \
+                not isinstance(rec.get("producer_commit"), str) or not COMMIT_RE.fullmatch(rec["producer_commit"]):
+            return "its table_sha256, producer_commit or code is not what run_ll5d_launch.class_gate compares", None
+        classes = rec.get("classes")
+        if not isinstance(classes, dict) or sorted(classes) != list(LL5D_SLUGS):
+            return f"its classes are not {list(LL5D_SLUGS)}", None
+        for slug in LL5D_SLUGS:
+            for name, key in LL5D_FILES:
+                got = hashlib.sha256(read_plain(root / slug / name)).hexdigest()
+                if not isinstance(classes[slug], dict) or classes[slug].get(key) != got:
+                    return f"its {slug} {key} is not the sha256 of {slug}/{name} ({got})", None
+    except Exception as exc:                          # noqa: BLE001 - an unreadable record is a 2, never a lost 5
+        return f"{type(exc).__name__}: {exc}", None
+    return None, hashlib.sha256(raw).hexdigest()
+
+
+def exit_code_l5(rc, report: bool, same: bool, written: bool) -> int:
+    """0 the callee returned 0; 3 it returned 3 (INCOMPLETE or FAIL); 2 any other return, an exception, an invalid
+    ll5d-class.json, or no guard.json; 4 blocked; 5 census. The highest wins."""
+    is_int = isinstance(rc, int) and not isinstance(rc, bool)
+    return max({0: 0, 3: 3}.get(rc, 2) if is_int else 2,
+               2 * (not report), 2 * (not written), 4 if BLOCKED else 0, 0 if same else 5)
+
+
 def run(a) -> int:
     for given in (a.pw, a.vdir):
         if os.path.islink(given) or os.path.islink(str(given).rstrip("/")):
@@ -552,6 +668,9 @@ def run(a) -> int:
     pw, vdir = Path(os.path.realpath(a.pw)), Path(os.path.realpath(a.vdir))
     if pw.name.startswith("ensemble-debug-") or os.path.lexists(pw / "ENS-DEBUG-PW.json"):
         raise Refused(f"{pw} is a debug PW: a class is verified from production only")
+    l5 = a.mode == "ll5d-rerun"
+    if l5 != bool(LL5D_PW_RE.fullmatch(pw.name)):
+        raise Refused(f"{pw.name}: --mode ll5d-rerun takes an ensemble-ll5d-rerun-<UTC> PW, and only that mode does")
     if vdir.parent != pw or not VDIR_RE.fullmatch(vdir.name) or not vdir.is_dir():
         raise Refused(f"{a.vdir} is not a verify-<UTC> directory directly inside {pw}")
     out = vdir / "out"
@@ -591,6 +710,8 @@ def run(a) -> int:
         made_out = True                               # guard.json is published only into an out this run made
         if sr is not None:
             rc_m = reader_callee(sr["argv"])          # rc_m holds the reader's rc in this mode
+        elif l5:
+            rc_m = ll5d_callee(ll5d_argv(pw, a, out))     # and the LL5D class verifier's in this one
         else:
             rc_m, rc_v, mismatch = callees(a, pw, out)
     except Exception as exc:                          # noqa: BLE001 - recorded; the second census still runs
@@ -627,6 +748,14 @@ def run(a) -> int:
                     "write_lock_changed_outside_prior_vdirs": [],
                     "write_lock_changed_by_prior_vdir": sr["by_vdir"],
                     "exit": exit_code_sr(rc_m, has_report, same, True)})
+    if l5:
+        problem, l5sha = ll5d_problem(out / "ll5d", pw, a, rc_m)
+        for k in ("class", "class_manifest", "class_manifest_rc", "verifier_rc", "argv_mismatch"):
+            del rec[k]
+        rec.update({"schema": SCHEMA_L5, "mode": "ll5d-rerun", "ll5d_class_verifier": str(LL5D_CLASS),
+                    "set": "rerun", "plan_sha256": a.expect_plan_sha256, "ll5d_argv": ll5d_argv(pw, a, out),
+                    "ll5d_rc": rc_m, "ll5d_class_json": problem is None, "ll5d_class_json_problem": problem,
+                    "ll5d_class_sha256": l5sha, "exit": exit_code_l5(rc_m, problem is None, same, True)})
     rec["verdict"] = "PASS" if rec["exit"] == 0 else "NOT PASS"
     written, why = False, None
     if made_out:                                      # atomic: a temporary name in out, then one rename into place
@@ -654,9 +783,12 @@ def run(a) -> int:
     code = exit_code(rc_m, rc_v, same, written)       # recomputed: a blocked guard.json open is a 4, not a 2
     if sr is not None:
         code = exit_code_sr(rc_m, rec["second_reader_json"], same, written)   # the same, in this mode
+    if l5:
+        code = exit_code_l5(rc_m, rec["ll5d_class_json"], same, written)
     summary = {"guard": "PASS" if code == 0 else "NOT PASS", "exit": code, "census_unchanged": same,
                "blocked": len(BLOCKED)}
     summary.update({"mode": "second-reader", "reader_rc": rc_m} if sr is not None else
+                   {"mode": "ll5d-rerun", "ll5d_rc": rc_m} if l5 else
                    {"class_manifest_rc": rc_m, "verifier_rc": rc_v})
     for line, stream in ((f"STOP: guard.json not written: {why}", sys.stderr) if why else (None, None),
                          (json.dumps(summary), sys.stdout)):
@@ -681,13 +813,19 @@ def main(argv=None) -> int:
     ap.add_argument("--pw", type=Path, required=True)
     ap.add_argument("--class", dest="cls", required=True)
     ap.add_argument("--vdir", type=Path, required=True)
-    ap.add_argument("--mode", choices=("verify", "second-reader"), default="verify")
+    ap.add_argument("--mode", choices=("verify", "second-reader", "ll5d-rerun"), default="verify")
     ap.add_argument("--manifest", type=Path)
     ap.add_argument("--expect-manifest-sha256")
     ap.add_argument("--table", type=Path)
     ap.add_argument("--expect-table-sha256")
+    ap.add_argument("--expect-plan-sha256")
     a = ap.parse_args(argv)
     sr_args = (a.manifest, a.expect_manifest_sha256, a.table, a.expect_table_sha256)
+    if (a.mode == "ll5d-rerun") != (a.expect_plan_sha256 is not None) or (a.mode == "ll5d-rerun" and (
+            any(x is not None for x in sr_args) or a.cls != "rerun" or not SHA_RE.fullmatch(a.expect_plan_sha256))):
+        _say("STOP: --mode ll5d-rerun takes --class rerun and exactly --expect-plan-sha256 (64 hex); no other mode "
+             "takes --expect-plan-sha256")
+        return 2
     if (a.mode == "second-reader") != all(x is not None for x in sr_args) or \
             (a.mode == "verify" and any(x is not None for x in sr_args)):
         _say("STOP: --mode second-reader takes exactly --manifest, --expect-manifest-sha256, --table and "

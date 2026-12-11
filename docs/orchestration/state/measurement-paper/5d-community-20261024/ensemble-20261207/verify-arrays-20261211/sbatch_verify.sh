@@ -15,6 +15,10 @@
 #   sbatch ... sbatch_verify.sh <PW> <M'> <class> <VDIR> second-reader <earlier VDIR name> <manifest sha256>
 #                                 <table file name> <table sha256>
 # the same steps 1-4, the five extra arguments checked by shape here (the guard checks the files themselves).
+# LL5D-RERUN form (the LL5D rerun set's class verdict; verify_guard.py --mode ll5d-rerun):
+#   sbatch ... sbatch_verify.sh <PW> <M'> rerun <VDIR> ll5d-rerun <plan sha256>
+# the same steps 1-4 on an ensemble-ll5d-rerun-<UTC> PW; the plan sha256 is checked by shape here (the guard's callee
+# checks the preflight's plan against it).
 PW=$1; M=$2; CLS=$3; VDIR=$4; GMODE=${5:-verify}
 PKG=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -27,13 +31,22 @@ if [ "$#" -eq 9 ] && [ "$GMODE" = second-reader ]; then
   [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || stop "the table name [$TN] is not <name>.table.npz"
   GARGS=(--mode second-reader --manifest "$PW/$MV/out/class-manifest.tsv" --expect-manifest-sha256 "$MSHA"
          --table "$PW/first/table/$TN" --expect-table-sha256 "$TSHA")
+elif [ "$#" -eq 6 ] && [ "$GMODE" = ll5d-rerun ]; then
+  PSHA=$6
+  [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || stop "the plan sha256 is not 64 hex"
+  [ "$CLS" = rerun ] || stop "ll5d-rerun verifies set rerun only, not [$CLS]"
+  GARGS=(--mode ll5d-rerun --expect-plan-sha256 "$PSHA")
 else
-  [ "$#" -eq 4 ] || stop "usage: <PW> <M'> <class> <VDIR> [second-reader <earlier VDIR> <manifest sha> <table> <table sha>]"
+  [ "$#" -eq 4 ] || stop "usage: <PW> <M'> <class> <VDIR> [second-reader <earlier VDIR> <manifest sha> <table> <table sha> | ll5d-rerun <plan sha>]"
   GARGS=()
 fi
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M' is not 40 hex"
 [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || stop "the class is not a plain name"
-[[ $PW == /pscratch/sd/j/josephrb/ensemble-arraysa-$CLS-* ]] || stop "$PW is not an ensemble-arraysa-$CLS PW"
+if [ "$GMODE" = ll5d-rerun ]; then
+  [[ $PW =~ ^/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || stop "$PW is not an ensemble-ll5d-rerun PW"
+else
+  [[ $PW == /pscratch/sd/j/josephrb/ensemble-arraysa-$CLS-* ]] || stop "$PW is not an ensemble-arraysa-$CLS PW"
+fi
 [[ $VDIR =~ ^$PW/verify-[0-9]{8}T[0-9]{6}Z$ ]] && [ -d "$VDIR" ] && [ ! -L "$VDIR" ] || stop "$VDIR is not a verify-<UTC> dir of $PW"
 name=${PW##*/}
 { [[ $name == ensemble-debug-* ]] || [ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ]; } \
