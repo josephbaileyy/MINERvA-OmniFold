@@ -2665,7 +2665,7 @@ BATCH3W_CLAIMS = (
      lambda d, s: _b3w_tested_cov(d)),
     ("B3-5: Fig. 5 right: data and simulation statistics before unfolding; bootstrap and simulation-truth after "
      "(make_fig5_rfinal.py a_sig; fd_rpd.py r1_reading, t_noise)", "sec3_strategy.tex",
-     "Right: $s$ for each playlist before unfolding (data and simulation statistical uncertainties) and after the "
+     "Right: $s$ for each run period before unfolding (data and simulation statistical uncertainties) and after the "
      "five-observable unfolding (bootstrap and simulation-truth uncertainties).",
      lambda d, s: _b3w_fig5_bars(d)),
     ("B3-6: every flagged bin's deficit is attributed to bias (attribution driven_by, both grades), as App. A states",
@@ -5816,6 +5816,36 @@ def _q2(fact):
 
 
 # (label, sentence in sec5_xsec.tex, fact(sources)); the families' own loaders are called inside the facts
+# Q8 (note-exec, 2026-12-11; director-note's caption round on outside reviewer reads): two caption sentences.
+# - fig:modedecomp: the refined 3D projection has no reported uncertainty. The release manifest lists the refined 3D
+#   result's one-dimensional projections, dsigma/dE_avail among them, as central values only (UPLOAD-MANIFEST.md,
+#   "3D projections"). The red points carry no error bars in the installed figure, the file make_figures.sh pins last
+#   (474e918b, note-figlabels-20261129): TEXT == FIGURE AS INSTALLED, so a redraw changes the sha256 and this row
+#   fails until the figure is read again.
+# - fig:muon-standardized-differences: not statistical pulls, for the reason Sec. 5.1 gives (the covariance between
+#   the two results is not public), which the records' quadrant comparison binds to its design (R10-4).
+Q8_FIG8 = "figures/mode_decomp_mec_eavail_central.pdf"
+Q8_FIG8_SHA = "474e918bbdf8b6ab14f754142d3d9a12fda0838d1383cb2b3d12cbfe260be14e"
+Q8_PULL_BODY = ("A test against the combined uncertainty would need the covariance between the two results, which "
+                "requires MINERvA's systematic variations and is not public.")
+
+
+def _q8_fig8(s: dict[str, str]) -> bool:
+    """The refined 3D projections are released as central values only, and the installed figure is the pinned one."""
+    m = [ln for ln in audit1()["manifest"].splitlines()
+         if ln.startswith("- **3D projections.** The refined 3D result's one-dimensional projections")]
+    pins = re.findall(r"^install_current_fig mode_decomp_mec_eavail_central\.pdf\s+([0-9a-f]{64})\s*$",
+                      (HERE / "make_figures.sh").read_text(), re.M)
+    return (len(m) == 1 and "dσ/dE_avail" in m[0] and "central values only" in m[0]
+            and bool(pins) and pins[-1] == Q8_FIG8_SHA
+            and hashlib.sha256((HERE / Q8_FIG8).read_bytes()).hexdigest() == Q8_FIG8_SHA)
+
+
+def _q8_pulls(s: dict[str, str]) -> bool:
+    """Sec. 5.1 states the reason once, and the records' design says the cross covariance cannot be formed."""
+    return text("sec5_xsec.tex", s).count(Q8_PULL_BODY) == 1 and _r10_nojoint(s)
+
+
 S5R_CLAIMS = (
     ("S5R-1 Sec. 5.1: our three low-pT edges differ from Ref. [7]'s (the edge sentence's three, all below 0.6 GeV/c)",
      "comparisons that need our uncertainties use our own grid, whose three low-$p_T$ edges differ from it by",
@@ -5936,6 +5966,14 @@ S5R_CLAIMS = (
      "The largest remaining gap is at $0.10\\leq E_{\\mathrm{avail}}<0.20~\\mathrm{GeV}$.", _q2(_q2_gap)),
     ("S5R-40 Sec. 5.2: both pion-FSI dials move [0.10,0.20) by under 1% at +-1 sigma (genie_fsi_*_xsec3d_summary.txt)",
      "The tested pion final-state-interaction variations move the prediction there by less than $1\\%$,", _q2(_q2_fsi)),
+    ("S5R-41 Fig. modedecomp caption: the refined 3D points carry no error bars; the projection has no reported "
+     "uncertainty, so no significance (UPLOAD-MANIFEST.md 3D projections: central values only; installed figure 474e918b)",
+     "They carry no error bars because the refined 3D projection has no reported uncertainty, so the comparison makes no "
+     "statement of significance.", _q8_fig8),
+    ("S5R-42 Fig. muon-standardized-differences caption: not statistical pulls, since the covariance between the two "
+     "results is not public (Sec. 5.1's sentence; R10-4's quad4 design)",
+     "These are not statistical pulls: a test against the combined uncertainty would need the covariance between the "
+     "two results, which is not public.}", _q8_pulls),
 )
 
 # (label, pattern in sec5_xsec.tex or records_noteapp_statmethods.tex, values from the record); each printed value must
@@ -7197,7 +7235,12 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-38", S5, "by $8\\%$ to $36\\%$,", "by $9\\%$ to $36\\%$,"),
               ("S5R-39", S5, "gap is at $0.10\\leq E_", "gap is at $0.20\\leq E_"),
               ("S5R-40", S5, "there by less than $1\\%$,", "there by less than $0.5\\%$,"),
-              ("S5R-P12", S5, "above about 0.1, they differ", "above about 0.3, they differ"))
+              ("S5R-P12", S5, "above about 0.1, they differ", "above about 0.3, they differ"),
+              ("S5R-41", S5, "They carry no error bars because the refined", "They carry error bars because the refined"),
+              ("S5R-41", S5, "makes no statement of significance.", "makes a statement of significance."),
+              ("S5R-42", S5, "These are not statistical pulls:", "These are statistical pulls:"),
+              ("S5R-42", S5, "the two results, which is not public.}", "the two results, which is public.}"),
+              ("S5R-42", S5, "systematic variations and is not public.", "systematic variations and is public."))
     labs = {r[0].split(" ")[0]: r[0] for r in sec5r_claims(base)}
     for key, f, old_s, new_s in plants:
         if base[f].count(old_s) != 1:
@@ -7309,6 +7352,31 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ok = False; print(f"  NOT CAUGHT  S5R Q2: {desc}")
         else:
             caught += 1; print(f"  caught      S5R Q2: {desc}")
+    # Q8's rows: the manifest says the 3D projections carry uncertainties, the figure pin moves, the records' design
+    # says the cross covariance can be formed.
+    a1 = audit1()
+    r10 = r10_records()
+    for key, desc, name, val in (
+            ("S5R-41", "the manifest's 3D projections gain uncertainties", "AUDIT1_OVERRIDE",
+             {**a1, "manifest": a1["manifest"].replace("plot, central values only (section H)",
+                                                       "plot, with their uncertainties (section H)", 1)}),
+            ("S5R-41", "the installed figure's sha256 pin moved", "Q8_FIG8_SHA", "0" * 64),
+            ("S5R-42", "the quad4 design says the universes are public", "R10_OVERRIDE",
+             {**r10, "qdesign": (r10["qdesign"] or "").replace("replicas are not public", "replicas are public")})):
+        if name == "AUDIT1_OVERRIDE" and val["manifest"] == a1["manifest"]:
+            ok = False; print(f"  NOT FOUND   S5R Q8 plant {desc}"); continue
+        if name == "R10_OVERRIDE" and val["qdesign"] == r10["qdesign"]:
+            ok = False; print(f"  NOT FOUND   S5R Q8 plant {desc}"); continue
+        old = globals()[name]
+        try:
+            globals()[name] = val
+            got = dict((r[0], r[1]) for r in sec5r_claims(dict(base)))[labs[key]]
+        finally:
+            globals()[name] = old
+        if got:
+            ok = False; print(f"  NOT CAUGHT  S5R Q8: {desc}")
+        else:
+            caught += 1; print(f"  caught      S5R Q8: {desc}")
     return caught, ok
 
 
