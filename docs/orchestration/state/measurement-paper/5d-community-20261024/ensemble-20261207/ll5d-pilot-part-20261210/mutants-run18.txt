@@ -1,0 +1,11 @@
+# mutants run 18: read 12's atime mutants at 5f62491376f36174b7c25cc18af318352cb7fe6c (the fix head plus run 17's receipt); ops SLOT GO ens-build (scope +6); nice 19, BLAS=1, --shared clone
+# start 2026-12-11T16:56:11Z  end 2026-12-11T17:06:10Z
+baseline head=5f62491376f36174b7c25cc18af318352cb7fe6c tests=AtimeOrder,Record,UsedWorkDirs,Generation rc=0 failed=[] seconds=75.8
+atimeflag	KILLED	rc=1 by=test_each_way_a_row_names_a_staged_path_counts seconds=70.2	atime: a --flag=PATH value ignored
+atimeslash	KILLED	rc=1 by=test_disjoint_reads_and_a_sibling_prefix_are_not_shared seconds=60.2	atime: the path-separator boundary dropped (/s/inputs taken to hold /s/inputs-flux/...)
+atimefirst	KILLED	rc=1 by=test_every_guarded_row_is_checked_not_only_the_first seconds=75.0	atime: only the first guarded row checked
+atimerootself	KILLED	rc=1 by=test_each_way_a_row_names_a_staged_path_counts seconds=63.2	atime: the staging root itself not counted
+atimenorm	KILLED	rc=1 by=test_each_way_a_row_names_a_staged_path_counts seconds=82.0	atime: path spellings not normalized
+atimeargv	KILLED	rc=1 by=test_each_way_a_row_names_a_staged_path_counts seconds=115.4	atime: the writer's producer_argv ignored
+mutants: 6 killed, 0 survived, 0 invalid, of 6
+rc=0

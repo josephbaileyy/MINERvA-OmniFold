@@ -67,7 +67,7 @@ In simulation, where the truth is known, purity subtraction leaves a bias at the
 
 In five dimensions, the purity bias disappears when the background is removed, so the background causes it. With background, the purity result is $3.5\%$ to $4.1\%$ low in most of the highest-$W$ column of the $E_{\mathrm{avail}}$--$W$ plane, where background is about $13\%$ of the signal. Negative-weight subtraction brings those cells to within $0.11\%$--$0.24\%$ (Fig.~\ref{fig:bkg-residual-note}), though some joint cells still come out up to $1.0\%$ high.
 
-\begin{figure}[H]
+\begin{figure}[!tbp]
   \centering
   \includegraphics[width=\linewidth]{figures/paper_fig_bkg_residual.pdf}
   \caption{At nominal truth, the \estLowCap{} removes most of the purity control's background bias in the $(E_{\mathrm{avail}},W)$ plane but leaves residuals of about $1\%$ in some joint cells. (a)~Mean fractional closure residual with simulated backgrounds in the 42 $(E_{\mathrm{avail}},W)$ cells, for the deterministic purity control (9 pseudo-experiments, left) and the \estLowCap{} (60, right), on one color scale. (b)~The same for the \jtNcells{} supported joint cells, in blocks of one $p_T$ and one $p_\parallel$ bin, then the integrated total: circles for the purity control, squares for the refinement, with bars giving the standard error of the mean of each unpaired ensemble. A refinement value is bold, or its square filled, when $|t|>3.6$, where $t$ is the mean residual in standard errors and 3.6 is the per-quantity threshold of the nominal closure criterion.}
@@ -113,10 +113,10 @@ On the real data, where the truth is unknown, switching methods changes the resu
 
 The run-period term covers a change in the data between run periods that we do not understand. Before unfolding, the data-to-simulation ratio of the middle periods (1G--1M) steps up by $\fvval{rp-pb-reco}\%$ across $p_\parallel=8~\mathrm{GeV}/c$ relative to the early periods (1A--1F) (Fig.~\ref{fig:runperiod-steps}). The step persists after unfolding, at $(\fvval{rp-pb-unf}\pm\fvval{rp-pb-unf-se})\%$ in 2D and $(\fvval{rpd-s0}\pm\fvval{rpd-s0-sigma})\%$ in five observables. Because we cannot tell which period is right, the term is built from the spread of the early, middle, and late (1N--1P) groups of periods.
 
-\begin{figure}[H]
+\begin{figure}[!t]
   \centering
   \includegraphics[width=\linewidth]{figures/runperiod_steps.pdf}
-  \caption{The run-period step across $p_\parallel=8$~GeV/$c$ is visible before unfolding, persists at similar magnitude after unfolding, and is largest in the middle run periods (1G--1M). Left: the reconstructed ratio of background-subtracted data to simulated signal for the middle group, divided by that of the early group (1A--1F), with data statistical uncertainties. The dashed levels give $q$, the same double ratio formed from yields integrated within each shaded window, and the step is $s=q(8\text{--}15)/q(1.5\text{--}8)-1$. Right: $s$ for each playlist before unfolding (data and simulation statistical uncertainties) and after the five-observable unfolding (bootstrap and simulation-truth uncertainties). Both points for a playlist use the same selected events, so their uncertainties are correlated and the bars alone cannot show whether they differ.}
+  \caption{The run-period step across $p_\parallel=8$~GeV/$c$ is visible before unfolding, persists at similar magnitude after unfolding, and is largest in the middle run periods (1G--1M). Left: the reconstructed ratio of background-subtracted data to simulated signal for the middle group, divided by that of the early group (1A--1F), with data statistical uncertainties. The dashed levels give $q$, the same double ratio formed from yields integrated within each shaded window, and the step is $s=q(8\text{--}15)/q(1.5\text{--}8)-1$. Right: $s$ for each run period before unfolding (data and simulation statistical uncertainties) and after the five-observable unfolding (bootstrap and simulation-truth uncertainties). Both points for a run period use the same selected events, so their uncertainties are correlated and the bars alone cannot show whether they differ.}
   \label{fig:runperiod-steps}
 \end{figure}
 

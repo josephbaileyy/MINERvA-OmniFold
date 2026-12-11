@@ -1,0 +1,1 @@
+{"atime_changed": [], "differ": [], "lstat": {"atime_ns": 1796944489000000000, "ctime_ns": 1796944490000000000, "dev": 3592384858, "ino": 882727961726287950, "mode": 33184, "mtime_ns": 1796944488000000000, "nlink": 1, "regular": true, "size": 1546180089}, "out": "/pscratch/sd/j/josephrb/eav139-b2-rr0/Muon_Energy_MINOS_0/out/lstat-before-Muon_Energy_MINOS_0.json"}

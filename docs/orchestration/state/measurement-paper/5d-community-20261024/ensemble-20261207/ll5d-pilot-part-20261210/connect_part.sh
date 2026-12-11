@@ -36,14 +36,15 @@ GIT=/usr/bin/git
 CAFF="/usr/bin/caffeinate -is"
 PERL=/usr/bin/perl
 STAT=/usr/bin/stat
+PYC=/Users/josephbailey/miniconda3/bin/python3
 SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
 HOST_L=saul.nersc.gov
 REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_part.sh
 SF=$HERE/fetch_part.sh
-SL_SHA=39fe3014aa117b4e45c4c25d04ad758223862c19a6862da387b4bac4f8319cd5
-SF_SHA=e5fae09d00c2ddceb1446dbdd9b1635c01029a3bf0b8fd716f7587bbef72eaa3
+SL_SHA=42e3b3f427ea27ff8669a0d72a9e92f565cf8145396370f0a65e7a1c83d7c489
+SF_SHA=948fbe249f9682fca0cb27a46df9e0cb81368a30e727a5a89238133192e4a27f
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   submit|smoke) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit|smoke <M> [--check-only]"; exit 2; }
@@ -101,6 +102,45 @@ case "$batt" in
   *) echo "REFUSED: the power source is unreadable"; exit 3 ;;
 esac
 [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
+if [ "$MODE" = smoke ]; then
+  # register L06 (the director, 2026-12-11): every login gate that depends only on committed files runs HERE, before a
+  # smoke connect (make_pilot_part.py --check: login_gates replays the rendered login), on M's own tree (read 9 B1:
+  # HEAD is M and the checkout is clean, so every input of the check is M's); the login, the fetch and this launcher
+  # hashed here and at M against their pins, and the login's bound rows here. The re-smoke spent a window on such a gate.
+  g9() { echo "REFUSED: the generator check: $*"; exit 9; }
+  GROOT=$(cd "$REPOROOT" && pwd -P) || g9 "no repo root $REPOROOT"
+  GREL=${HERE#"$GROOT"/}
+  [ "$GREL" != "$HERE" ] || g9 "$HERE is not under $GROOT"
+  head=$("$GIT" -C "$GROOT" rev-parse HEAD) || g9 "git rev-parse failed"
+  [ "$head" = "$M" ] || g9 "the checkout is at $head, not M $M"
+  dirty=$("$GIT" -C "$GROOT" status --porcelain --untracked-files=all) || g9 "git status failed"
+  [ -z "$dirty" ] || g9 "the checkout is not clean: ${dirty:0:300}"
+  # read 10 #2: status omits ignored files; an ignored copy of an input M lacks would feed --check. The generator's
+  # unbound inputs lie under the 5d-community tree (the bound rows are hashed below).
+  ign=$("$GIT" -C "$GROOT" status --porcelain --ignored --untracked-files=all -- "${GREL%/*/*}") || g9 "git status --ignored failed"
+  [ -z "$ign" ] || g9 "ignored or untracked files under ${GREL%/*/*}: ${ign:0:300}"
+  for pin in "login_part.sh $SL_SHA" "fetch_part.sh $SF_SHA" "connect_part.sh ${l%% *}"; do
+    f=${pin% *}; want=${pin#* }
+    s=$(shasum -a 256 "$HERE/$f") || g9 "cannot hash $f"
+    [ "${s%% *}" = "$want" ] || g9 "$f here is ${s%% *}, not its pin $want"
+    "$GIT" -C "$GROOT" cat-file blob "$M:$GREL/$f" >| "$SNAPDIR/blob" || g9 "$f is not a file at M"
+    s=$(shasum -a 256 "$SNAPDIR/blob") || g9 "cannot hash $f at M"
+    [ "${s%% *}" = "$want" ] || g9 "$f at M is ${s%% *}, not its pin $want"
+  done
+  brows=$(/usr/bin/awk '/^cat > .*bound[.]sha256.* <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0} on' "$SNAP") || g9 "awk failed"
+  nb=0
+  while read -r want rel; do
+    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ -n "$rel" ] || g9 "a malformed bound row [$want $rel]"
+    s=$(shasum -a 256 "$GROOT/$rel") || g9 "cannot hash $rel"
+    [ "${s%% *}" = "$want" ] || g9 "$rel here is ${s%% *}, not the bound $want"
+    nb=$((nb + 1))
+  done <<< "$brows"
+  [ "$nb" -gt 0 ] || g9 "the login snapshot binds no file"
+  gc=$("$PYC" -I -B "$HERE/make_pilot_part.py" --check 2>&1); rc=$?
+  last=$(printf '%s\n' "$gc" | /usr/bin/tail -n 1)
+  [ "$rc" -eq 0 ] && [ "$last" = "CHECK PASS" ] || g9 "make_pilot_part.py --check rc $rc: ${gc:$(( ${#gc} > 600 ? ${#gc} - 600 : 0 ))}"
+  echo "generator check: $(printf '%s\n' "$gc" | /usr/bin/grep -c '^login gate .*: PASS$') login gates PASS on M's clean checkout; $nb bound files, the login, the fetch and this launcher are their pins here and at M"
+fi
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
 certleft() {

@@ -112,8 +112,9 @@ def act(stage, out, pw):
             elif op == "ctypes":
                 import ctypes; ctypes.CDLL(None)
             elif op == "lazy_import_ctypes_user":
-                import ctypes.util; ctypes.util.find_library("c"); import ctypes; ctypes.CDLL(None)
+                import ctypes.util; import ctypes; ctypes.CDLL(None)     # no find_library: see the test docstring
             elif op == "setxattr": os.setxattr(prod, "user.x", b"1")
+            elif op == "removexattr": os.removexattr(prod, "user.x")     # the audit event fires before the call
             elif op == "out_dotdot":
                 os.mkdir(Path(out) / "sub"); open(f"{out}/sub/../x", "w").close()
             elif op.startswith("leaf_"):                       # leaf_<symlink|hardlink>_<chmod|chown|utime|truncate>
@@ -501,6 +502,9 @@ class Sandbox(unittest.TestCase):
                 self.check_blocked(op, contains=ev)
 
     def test_ctypes_after_the_load_is_blocked_but_during_the_load_is_recorded(self):
+        """The stub must not call ctypes.util.find_library: on Linux it runs ldconfig through subprocess (opening
+        /dev/null read-write) and then gcc through tempfile, whose temp-dir probes the guard refuses first. The stub
+        then raises before CDLL, no ctypes event is recorded, and the test fails on Linux only (macOS uses dyld)."""
         self.check_blocked("lazy_import_ctypes_user", contains="ctypes.")
         self.assertTrue(any(e.startswith("ctypes.") for e in self.rec["load_events_allowed"]),
                         self.rec["load_events_allowed"])            # numpy's import, inside the load window
@@ -534,6 +538,12 @@ class Sandbox(unittest.TestCase):
     @unittest.skipUnless(hasattr(os, "setxattr"), "no os.setxattr on this platform")
     def test_an_xattr_change_is_blocked(self):
         self.check_blocked("setxattr", contains="os.setxattr")
+
+    @unittest.skipUnless(hasattr(os, "removexattr"), "no os.removexattr on this platform")
+    def test_an_xattr_removal_is_blocked(self):
+        """The VM run of the mutants at 3432ea2a showed refused-event-dropped:os.removexattr surviving on Linux, where
+        the call exists: the suite planted only setxattr (LR, 2026-12-11)."""
+        self.check_blocked("removexattr", contains="os.removexattr")
 
     def test_an_inherited_write_descriptor_is_closed_before_the_callees_run(self):
         fd = os.open(self.product, os.O_WRONLY | os.O_APPEND)

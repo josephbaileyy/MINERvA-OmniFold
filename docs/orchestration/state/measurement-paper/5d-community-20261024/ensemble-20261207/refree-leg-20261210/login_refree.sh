@@ -44,7 +44,7 @@ stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo
 case "$MODE" in
   submit) J=ensrefree; PW=$P/ensemble-refree-leg-20261211; ROSTER=r1,r2,r3,r4
           TABLES=$TABLES_SUBMIT; FLUX_SCHEDULED=$FLUX_SUBMIT; QOS=regular; THIS=1.5; TL=00:45:00 ;;
-  smoke)  J=ensrefrees; PW=$P/ensemble-refree-smoke-20261211; ROSTER=r1,r3
+  smoke)  J=ensrefrees; PW=$P/ensemble-refree-smoke2-20261211; ROSTER=r1,r3
           TABLES=$TABLES_SMOKE; FLUX_SCHEDULED=$FLUX_SMOKE; QOS=debug; THIS=1.0; TL=00:30:00 ;;
   *) echo "STOP mode must be submit or smoke"; exit 2 ;;
 esac
@@ -74,6 +74,12 @@ mkdir "$PW" || stop "could not reserve $PW (exists?)"
 mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
 exec > >(tee -a "$PW/logs/login.log") 2>&1
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M pid=$$"
+# the director, 2026-12-11: no python started below reads PYTHONPATH. NERSC's environment sets it to its pymon
+# usage monitor (/opt/nersc/pymon), which nothing here needs, and run_refree.py's gate refuses an entry outside
+# the declared roots. The value removed is printed into the receipt.
+if [ -n "${PYTHONPATH+x}" ]; then printf 'PYTHONPATH removed at the login: [%s]\n' "$PYTHONPATH"
+else echo "PYTHONPATH removed at the login: none"; fi
+unset PYTHONPATH
 # read 13 (D1): every git call here runs as the job script's bgit() does (no GIT_* variable, no global config, an
 # empty HOME), and the clone takes no template, so no account config or template names a file git reads. The
 # clone alone keeps the system config (the installed git: the ruled toolchain class), for the site's https.
@@ -93,7 +99,7 @@ b8b930dc92366e389c868409a4a669946cbce696fe24944dc0e4090f643cbd4b  docs/orchestra
 b8c2a75df13da462f7c65f4fad2573acc361a637144770b61fe73275b2b83339  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/anchor-139.tsv
 79d3eb2cc35059e72ece00de6a9523eaab295487eb2296596abf4d671d17896d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/refree.tsv
 ea328ecff044be854acf9e780b11347e034b8ffeeb7172c87a4decc6cca757f4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/run_refree.py
-07c9c385089346b3cdc78b45275753902c523b5d25c37a281fdb9961065de6e9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/sbatch_refree.sh
+278a5f1191f1c31e94c812a90c25d50a396d149001ad5b030cbaec0db68ad1b4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/sbatch_refree.sh
 0b4ceb2e7b85c3a8e8cb6857002b3739079b1a28381164edddb1b210bd739ccf  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r1/argv.json
 9020d026f68aec2efbedf791682ea6e84ed98b7ac12f8db8f7b48865281e8b74  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r2/argv.json
 c8cc8854fec22081e0904cc4c183f45574edb2328e45d7a020760c2cb9054264  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r3/argv.json

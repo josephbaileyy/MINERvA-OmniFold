@@ -15,7 +15,8 @@
 #   4. PW is reserved by an exclusive mkdir (two concurrent submits cannot share it), and <PW>.sealed beside it (0700);
 #   5. the deploy: a fresh clone at M, clean, the bound blobs; the class table and the pilot part's tables REGENERATED
 #      and checked against their committed SHA256SUMS; one detached worktree per producer commit the tables
-#      schedule, each clean at its commit; the data central's --input-root pairs (check_input_roots.py);
+#      schedule, each clean at its commit; the tables' --input-root pairs (check_input_roots_p.py: the data central's
+#      {REF} root compared on its expanded path, $PW/refs);
 #   6. the PREFLIGHT (run_pilot_part.py --pass preflight): the exact ROSTER, committed inputs, every read fenced
 #      before it is touched, receipted reads by size and mtime_ns; rll.gates() whole (which=debug: all but the plan);
 #      the ten endpoint side files re-hashed in place;
@@ -43,7 +44,7 @@ JOBS=()
 stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo "cancelled ${JOBS[*]}"; }; echo "end=$(date -u +%FT%TZ)"; exit 2; }
 case "$MODE" in
   submit) J=enspilotp; PW=$P/ensemble-ll5d-pilot-part-20261210; QOS=regular; THIS=3.0; TL=01:30:00 ;;
-  smoke)  J=enspilotps; PW=$P/ensemble-ll5d-pilot-part-smoke-20261210; QOS=debug; THIS=1.0; TL=00:30:00 ;;
+  smoke)  J=enspilotps; PW=$P/ensemble-ll5d-pilot-part-resmoke3-20261211; QOS=regular; THIS=2.0; TL=01:00:00 ;;
   *) echo "STOP mode must be submit or smoke"; exit 2 ;;
 esac
 ROSTER=ll5d_ar23_toy_all_4761060,ll5d_ar23_central_T,ll5d_ar23_clipmean_all,data-central
@@ -92,16 +93,16 @@ c80e260d54968956d87744419f934423404cc196c645ca4be047ca9522836396  docs/orchestra
 eacdd56e4393f91b9df6db06e307352837da5976433cc20dc06ddc99cf4d9c58  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
 23af60edc59561b7eba7e2ada12471ffbf71e638c8a57af35f11295a4507977d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS
 04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv
-25ff661305f65c55ac623a8e747d30e2abfc925bd17b35da26098dc18c19ebd9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/make_pilot_part.py
+8b17882cecd5f4260d79ac2a1e73f3123fe952d8e5fb3c97ca750ee746d515ba  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/check_input_roots_p.py
+dc7a3ca57613055d62645ead02e18897e83b8c7e13a23a0a36feeeefdf833db2  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/make_pilot_part.py
 89a9588d23cb8619ca9d89d74e766ae462c9fde625eded8e9459cab7f0a4bab5  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/run_pilot_part.py
 c57510ce06a4a0354273153bb0a46a6ab394b23b6ff34973ce2b0b30b2dce490  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/s7_refs.py
 516aa8cf9adb5717f8847dc2b39451d8ecac90e336133b6206d9b1e11b3fd920  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/sbatch_part.sh
-7c516b485e120b7aeed2eb71728d00af6839ddde49f95bb1b74b959aa9ca1036  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/tables/SHA256SUMS
+47536ba651e84a379c85bfe2423c486f595b91e20a152e34b185cde3b535307c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/tables/SHA256SUMS
 2c08b798a336d7356c9de441712195ac46f740cdd0c872e6e5dfd7230ffbb6f2  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/tables/central/argv.json
 c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
 108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
 eeb5b285956e1072edb12ffd3bdd7e5b7412b37f2243b83c1838edd108c2d321  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json
-7544abfb7721010fa31fcc3c2c8d33c4013179608088e2001985f142346a60ea  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/check_input_roots.py
 1ba17edad993c4f2f5006c476dd048d001500b208fcef3f5649aad1af08e12af  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/pilot-members.json
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
 2e9613f9c464ddf957cc41d960dccfb6c6d28be5c45a4e3ad91535cd3fd79309  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_BeamAngleX_0_b-_j-.npz
@@ -169,7 +170,7 @@ for t in $TABLES; do
   [ "$(sha256sum "${t%:*}" | cut -d' ' -f1)" = "${t##*:}" ] || stop "${t%:*} is not ${t##*:}"
   TF+=("${t%:*}"); RT+=(--tables "$t")
 done
-"$PYL" -I -B "$W/$HC/check_input_roots.py" "${TF[@]}" || stop "the committed tables' --input-root pairs"
+"$PYL" -I -B "$W/$HPP/check_input_roots_p.py" --ref-root "$PW/refs" "${TF[@]}" || stop "the committed tables' --input-root pairs"
 PRODUCERS=$("$PYL" -I -B -c 'import json, re, sys
 c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(open(t))["attempts"] if not a.get("deferred")}
 assert c and all(re.fullmatch(r"[0-9a-f]{40}", x) for x in c), c

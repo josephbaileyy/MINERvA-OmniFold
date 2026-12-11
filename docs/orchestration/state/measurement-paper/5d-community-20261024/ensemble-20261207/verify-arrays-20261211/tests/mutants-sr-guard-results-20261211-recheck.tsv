@@ -1,0 +1,5 @@
+# rev 58fbef492987b7c65bc842aa540f2baa709e2cad; 3 mutants; killed 3; expected survivors 0; gaps 0 []
+name	verdict	rc	seconds	note
+manifest-any-tail	KILLED	1	5.6	FAIL: test_real_files_of_the_wrong_shape_refuse_on_shape_alone (__main__.SecondReader.test_real_files_of_the_wrong_shape_refuse_on_shape_alone) (flag='--manifest')
+table-any-dir	KILLED	1	5.4	FAIL: test_real_files_of_the_wrong_shape_refuse_on_shape_alone (__main__.SecondReader.test_real_files_of_the_wrong_shape_refuse_on_shape_alone) (flag='--table')
+verify-mode-accepts-sr-args	KILLED	1	5.4	FAIL: test_verify_mode_refuses_any_single_second_reader_argument (__main__.SecondReader.test_verify_mode_refuses_any_single_second_reader_argument) (k='--manifest')

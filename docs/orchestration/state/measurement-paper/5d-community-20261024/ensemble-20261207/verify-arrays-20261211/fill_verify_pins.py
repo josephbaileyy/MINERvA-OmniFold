@@ -14,7 +14,8 @@ login_verify.sh's heredoc (the clone's blobs, checked by the login and by the jo
 fetch_verify.sh's sha256 in connect_verify.sh -> the launcher's sha256 in the GO.
 BOUND: the job script, the guard, the class manifest hook it runs (arrays-a's class_manifest_arrays_a.py), the class
 verifier (ensemble_class_verify.py), the module it imports (ensemble_common.py), and the roster the verifier pins
-(RELEASE-MANIFEST.tsv). Files are read and written as bytes; a carriage return refuses. Every digest is computed
+(RELEASE-MANIFEST.tsv); for --mode second-reader, the second reader (second_reader.py) and its H2 definition
+(h2_definition.json); for --mode ll5d-rerun, the LL5D class verdict (verify_ll5d_class.py). Files are read and written as bytes; a carriage return refuses. Every digest is computed
 here from the bytes; none is typed.
 """
 from __future__ import annotations
@@ -38,6 +39,9 @@ def bound_files() -> list[str]:
                     f"{ENS}/arrays-a-20261210/class_manifest_arrays_a.py",
                     f"{ENS}/class-verifier-20261209/ensemble_class_verify.py",
                     "nd-unfolding/ensemble/ensemble_common.py",      # the verifier imports it (verify read 1)
+                    f"{ENS}/second-reader-20261211/second_reader.py",  # --mode second-reader runs it (plan rev 2)
+                    "nd-unfolding/pv-ladder/readouts/h2_definition.json",   # the reader's --definition
+                    f"{ENS}/ll5d-class-verify-20261211/verify_ll5d_class.py",   # --mode ll5d-rerun runs it
                     "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/"
                     "RELEASE-MANIFEST.tsv"})
     missing = [f for f in files if not (REPO / f).is_file()]

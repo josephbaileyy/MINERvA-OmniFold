@@ -1,0 +1,58 @@
+head=6a8c899f7dd2537b2224f4e994bd910c8b1e1d01
+# run 2026-12-11T15:39:54Z-15:42:36Z (ops SLOT GO) on the working tree just before this commit; these bytes were committed unchanged at this head:
+# dcc083ecc0b8e90b830e8c7262737258078958ec5fe4c2e82b1fb06accd884f0  verify_ll5d_class.py
+# b082cf05276fcabafe4b032545684f5d68172542fe970b797b1b2b6868304a97  test_verify_ll5d_class.py
+# 8e5ccd70730d76338f8acd1f86536736fd582f3f13fd722981ef89d31c7f5700  mutants_verify_ll5d_class.py
+baseline: rc=0 Ran 56 tests in 2.988s
+KILLED  plan sha not the GO's
+KILLED  null members_per_task guessed
+KILLED  preflight n_tasks unchecked
+KILLED  pw name unchecked
+KILLED  debug marker unchecked
+KILLED  identity unchecked
+KILLED  main members not the slice
+KILLED  relocation verdict unchecked
+KILLED  producer commit unchecked
+KILLED  first step unchecked
+KILLED  first identity unchecked
+KILLED  debug job unchecked
+KILLED  deploy commit unchecked
+KILLED  preflight set unchecked
+KILLED  driver rc unchecked
+KILLED  driver verdict unchecked
+KILLED  driver checks.pass unchecked
+KILLED  exact_products unchecked
+KILLED  zip_members unchecked
+KILLED  driver rerun n_checked unchecked
+KILLED  driver rerun rc unchecked
+KILLED  truth controls never required
+KILLED  truth controls always required
+KILLED  failed_or_missing unchecked
+KILLED  side controls pass unchecked
+KILLED  rerun schema/pass unchecked
+KILLED  rerun member set unchecked
+KILLED  rerun row product unchecked
+KILLED  rerun saved sha unchecked
+KILLED  rerun remade sha unchecked
+KILLED  dropped witness not a failure
+KILLED  missing repeat record ignored
+KILLED  c_repeat pass unchecked
+KILLED  repeat witness member unchecked
+KILLED  repeat identity unchecked
+KILLED  witness count unchecked
+KILLED  shared files agreement unchecked
+KILLED  shared floor dropped
+KILLED  side code uniformity unchecked
+KILLED  product in two classes allowed
+KILLED  table reference unchecked
+KILLED  product outside the roster allowed
+KILLED  symlink leaf followed
+KILLED  two done markers allowed
+KILLED  duplicate table names allowed
+KILLED  scope limit left out of the record
+KILLED  missing members read as FAIL
+KILLED  exit 0 on a non-PASS
+KILLED  tasks-missing clause always printed
+KILLED  member refusal ignored
+50 of 50 killed
+rc=0

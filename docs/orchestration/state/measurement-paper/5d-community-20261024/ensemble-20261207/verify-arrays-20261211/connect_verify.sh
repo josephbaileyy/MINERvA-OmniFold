@@ -5,6 +5,12 @@
 # difference). CLASS-GENERIC (the director, 2026-12-11): the class is an argument, never a copy of this file.
 #   connect_verify.sh <sha256 of this file named in the GO> <cov2d window token> verify <M'> <class> <PW name> [--check-only]
 #   connect_verify.sh <sha256 of this file named in the GO> <cov2d window token> fetch  <PW name> <VDIR name> [--check-only]
+#   connect_verify.sh <sha256 of this file named in the GO> <cov2d window token> second-reader <M'> <class> <PW name>
+#     <earlier VDIR name> <manifest sha256> <table file name> <table sha256> [--check-only]   (login_verify.sh's
+#     second-reader mode: one GPU debug job running the §7 second reader on a verified class into a NEW verify-<UTC>/)
+#   connect_verify.sh <sha256 of this file named in the GO> <cov2d window token> ll5d-rerun <M'> <PW name> <plan sha256>
+#     [--check-only]   (login_verify.sh's ll5d-rerun mode: one GPU debug job giving the LL5D rerun set's class verdict
+#     into a NEW verify-<UTC>/ of an ensemble-ll5d-rerun-<UTC> PW)
 # verify sends login_verify.sh as `bash -s <M'> verify <class> <PW name>` (one GPU debug job verifying that production
 # PW into a NEW <PW>/verify-<UTC>/); fetch sends fetch_verify.sh as `bash -s fetch <PW name> <VDIR name>` (read-only).
 # Each script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is sent. ssh
@@ -37,8 +43,8 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_verify.sh
 SF=$HERE/fetch_verify.sh
-SL_SHA=e7fbaaf8793c080d925d105543c9f63d1843825e59673ce681bac45c7e1e3aed
-SF_SHA=67c5a700e11e6d5b5dc6af1ada8c159171174a6ff23ce42093f56498f948e965
+SL_SHA=fc7e9387fe84fa36fcae76cee221a42c5d64b495cd5e3cd011e63e6b66c4d048
+SF_SHA=edfae9cb08fd55594bbb33f9cbfb608030b755ba60ff557f595677067da2ae6c
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -48,12 +54,29 @@ case "$MODE" in
           [[ "$CLS" =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "REFUSED: the class is not a plain name"; exit 2; }
           [[ "$PWN" =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production arrays-a PW of class $CLS"; exit 2; }
           RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M verify $CLS $PWN" ;;
+  second-reader)
+          [ "$#" -eq 10 ] || { [ "$#" -eq 11 ] && [ "${11}" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> second-reader <M'> <class> <PW name> <earlier VDIR> <manifest sha256> <table> <table sha256> [--check-only]"; exit 2; }
+          M=$4; CLS=$5; PWN=$6; MV=$7; MSHA=$8; TN=$9; TSHA=${10}; FLAG=${11:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800
+          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M' is not 40 hex"; exit 2; }
+          [[ "$CLS" =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "REFUSED: the class is not a plain name"; exit 2; }
+          [[ "$PWN" =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production arrays-a PW of class $CLS"; exit 2; }
+          [[ "$MV" =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: the earlier VDIR is not a verify-<UTC> name"; exit 2; }
+          [[ "$MSHA" =~ ^[0-9a-f]{64}$ && "$TSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: a pinned sha256 is not 64 hex"; exit 2; }
+          [[ "$TN" =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "REFUSED: the table is not a <name>.table.npz file name"; exit 2; }
+          RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M second-reader $CLS $PWN $MV $MSHA $TN $TSHA" ;;
+  ll5d-rerun)
+          [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> ll5d-rerun <M'> <PW name> <plan sha256> [--check-only]"; exit 2; }
+          M=$4; PWN=$5; PSHA=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800
+          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M' is not 40 hex"; exit 2; }
+          [[ "$PWN" =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production LL5D rerun PW"; exit 2; }
+          [[ "$PSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the plan sha256 is not 64 hex"; exit 2; }
+          RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M ll5d-rerun rerun $PWN $PSHA" ;;
   fetch)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> <VDIR name> [--check-only]"; exit 2; }
           PWN=$4; VDN=$5; FLAG=${6:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
-          [[ "$PWN" =~ ^ensemble-arraysa-[A-Za-z][A-Za-z0-9_]*-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production arrays-a PW name"; exit 2; }
+          [[ "$PWN" =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production arrays-a or LL5D rerun PW name"; exit 2; }
           [[ "$VDN" =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a verify-<UTC> name"; exit 2; }
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN $VDN" ;;
-  *) echo "REFUSED: usage: <sha> <token> verify <M'> <class> <PW name> | fetch <PW name> <VDIR name> [--check-only]"; exit 2 ;;
+  *) echo "REFUSED: usage: <sha> <token> verify <M'> <class> <PW name> | second-reader <M'> <class> <PW name> <earlier VDIR> <manifest sha256> <table> <table sha256> | ll5d-rerun <M'> <PW name> <plan sha256> | fetch <PW name> <VDIR name> [--check-only]"; exit 2 ;;
 esac
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }

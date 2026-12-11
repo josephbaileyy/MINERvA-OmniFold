@@ -127,6 +127,8 @@ MUTANTS = (
     ("duplicate identities allowed", "            if ident in identities:\n", "            if False:\n"),
     ("main exits 0 on FAIL", '    return 0 if rec["pass"] else 1\n', "    return 0\n"),
     ("main overwrites an existing out", "    if a.out.exists():\n", "    if False:\n"),
+    ("attestation clause printed for an (A) class", 'if rec["scopes"]["side-only"] else ")")', 'if True else ")")'),
+    ("attestation clause dropped for a (B) class", 'if rec["scopes"]["side-only"] else ")")', 'if False else ")")'),
 )
 
 

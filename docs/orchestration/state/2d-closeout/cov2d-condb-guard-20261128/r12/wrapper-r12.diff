@@ -1,0 +1,11 @@
+--- cov2d-window-guard.r111.sh	2026-12-10 19:49:59
++++ cov2d-window-guard.sh	2026-12-10 19:49:59
+@@ -43,7 +43,7 @@
+ export LC_ALL=C
+ S=$(cd "$(dirname "$0")" && pwd)
+ GUARD=$S/guard-main.sh
+-GUARD_SHA=002bb915bc30726dc613fef0571111b3f485417cfa11f2565452a445da643aa0
++GUARD_SHA=ff39c2675f7c0cb8b27b01839c46493cf056dcbba564a0a404085d4678c7ee4b
+ WAIT=1200
+ MUTEX_TRIES=60
+ POLL=15

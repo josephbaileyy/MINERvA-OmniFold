@@ -1,0 +1,44 @@
+start=2026-12-11T13:02:56Z host=omnifold-hub sha=3610fa5fd54ab616adf647caf03e41424d32c2f8
+lstat:LS_NO_COMPARISON: killed (test_each_identity_change_exits_3 FAIL (+1 more))
+lstat:LS_CTIME_NOT_COMPARED: killed (test_ctime_moves_with_a_metadata_change_and_is_compared FAIL)
+lstat:LS_FOLLOWS_LINKS: killed (test_a_symlink_or_a_directory_is_not_followed FAIL)
+lstat:LS_OVERWRITES: killed (test_an_existing_receipt_is_never_overwritten FAIL)
+lstat:LS_BAD_BEFORE_ACCEPTED: killed (test_a_bad_before_receipt_or_usage_refuses_2 FAIL)
+lstat:LS_SAMPLES_NOT_COMPARED: killed (test_two_samples_that_differ_exit_3 FAIL)
+lstat:LS_SECOND_SAMPLE_UNCHECKED: killed (test_two_samples_that_differ_exit_3 FAIL)
+lstat:LS_WRONG_PATH_ACCEPTED: killed (test_a_before_receipt_of_another_path_refuses FAIL)
+lstat:LS_BEFORE_FOLLOWS_LINK: killed (test_a_linked_before_receipt_or_receipt_directory_refuses FAIL)
+lstat:LS_LINKED_DIR_ACCEPTED: killed (test_a_linked_before_receipt_or_receipt_directory_refuses FAIL)
+mutants: 10/10 killed
+lstat rc=0
+make:RRM_NO_LSTAT_STEPS: killed (test_the_rerun_is_the_committed_release_config_with_its_own_root_and_the_lstat_steps FAIL (+3 more))
+make:RRM_AFTER_WITHOUT_BEFORE: killed (test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out FAIL (+2 more))
+make:RRM_RELEASE_ROOT: killed (test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out FAIL (+10 more))
+make:RRM_MODE_UNCHECKED: killed (test_an_unknown_mode_refuses FAIL)
+make:RRM_NO_CONSUMES: killed (test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out FAIL)
+mutants: 5/5 killed
+make rc=0
+fill:A1_FILL_S8_NOT_PINNED: killed (test_the_s8_record_is_in_files_sha FAIL)
+fill:RL_S8_DEMANDED: killed (test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha FAIL (+6 more))
+fill:RR_CAP_NOT_RAISED: INVALID (ERROR in ['test_the_rerun_spent_is_every_job_so_far_and_needs_the_raised_cap'])
+fill:RR_RELEASE_JOB_NOT_CHARGED: killed (test_a_rerun_past_the_raised_cap_refuses_and_the_boundary_fills FAIL (+7 more))
+fill:RR_LSTAT_TOOL_UNPINNED: killed (test_rerun_pins_both_tools_its_config_and_every_spent_row FAIL (+1 more))
+fill:RR_SHAPE_NOT_CHECKED: killed (test_a_rerun_config_outside_the_rerun_shape_refuses FAIL)
+fill:RR_RELEASE_LINES: killed (test_only_rerun_gets_the_rerun_lines_and_release_is_unchanged FAIL (+1 more))
+fill:RR_MEM_GATE_NOT_CALLED: killed (test_the_rerun_memory_gate_is_releases FAIL (+1 more))
+fill:RR_RELEASE_JOB_ID_UNCHECKED: killed (test_the_release_row_must_be_the_release_job FAIL)
+fill:RR_FETCH_LSTAT_CHECK_OFF: killed (test_the_fetch_refuses_contradictory_lstat_receipts FAIL (+1 more))
+fill:RR_FC_BEFORE_RECEIPT_UNCHECKED: killed (test_the_fetch_refuses_contradictory_lstat_receipts FAIL)
+fill:RR_FC_ROWS_UNCHECKED: killed (test_the_fetch_refuses_contradictory_lstat_receipts FAIL)
+fill:RR_FC_STDOUT_UNCHECKED: killed (test_the_fetch_refuses_contradictory_lstat_receipts FAIL)
+fill:RR_FC_CROSS_UNCHECKED: killed (test_the_fetch_refuses_contradictory_lstat_receipts FAIL)
+fill:RR_FC_MODE_UNCHECKED: killed (test_the_fetch_refuses_contradictory_lstat_receipts FAIL)
+fill:RR_STDOUT_NOT_REQUIRED: killed (test_the_fetch_refuses_contradictory_lstat_receipts FAIL)
+fill:RR_FC_FIRST_SAMPLE_PARTIAL: killed (test_the_fetch_refuses_contradictory_lstat_receipts FAIL)
+fill:RR_STDERR_NOT_REQUIRED: killed (test_the_fetch_refuses_contradictory_lstat_receipts FAIL)
+fill:RR_SUMS_WITHOUT_STEPS_JSON: killed (test_the_fetch_refuses_contradictory_lstat_receipts FAIL)
+fill:RR_ROW_NOT_THE_PRICED_BYTES: killed (test_the_release_row_is_checked_on_the_bytes_that_were_priced FAIL)
+mutants: 19/20 killed
+fill rc=1
+tree: []
+end=2026-12-11T14:16:33Z secs=4417 rc=1

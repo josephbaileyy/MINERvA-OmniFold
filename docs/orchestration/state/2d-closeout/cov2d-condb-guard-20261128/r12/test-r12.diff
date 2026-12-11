@@ -1,0 +1,103 @@
+--- test.r111.sh	2026-12-10 19:46:07
++++ test_cov2d_condb_guard.sh	2026-12-10 20:25:00
+@@ -386,16 +386,16 @@
+ if [ -s "$T_RES" ]; then echo "FAIL r11 balances read after a sacct refusal"; fail=1; else echo "ok   r11 no balance read after a sacct refusal"; fi
+ # Registry pairs: exempt by exact pair only; the grammar and uniqueness of EXEMPT_PAIRS apply; names are open.
+ REG_ARG='62899491:enspilot_main 62899492:enspilot_repeat' SACCT_OUT='62899491|enspilot_main|RUNNING\n62899492|enspilot_repeat|PENDING\n' case_ r11_reg_two_live 0
+-has_ r11_reg_two_live 'sacct exempt: 62899491|enspilot_main|RUNNING' 'sacct exempt: 62899492|enspilot_repeat|PENDING' 'sacct exempt rows: 2' 'sacct matching rows: 2'
++has_ r11_reg_two_live 'sacct exempt: 62899491|enspilot_main|RUNNING (rows 1)' 'sacct exempt: 62899492|enspilot_repeat|PENDING (rows 1)' 'sacct exempt rows: 2' 'sacct matching rows: 2'
+ has_ r11_reg_two_live 'guard host=stubhost utc='"$(printf '%s\n' "$out" | sed -n 's/^guard host=stubhost utc=\([^ ]*\) .*/\1/p')"' families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=62899491:enspilot_main 62899492:enspilot_repeat'
+ REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491|enspilot_main|RUNNING\n62899492|enspilot_repeat|PENDING\n' case_ r11_reg_one_of_two 3
+ has_ r11_reg_one_of_two 'sacct unended: 62899492|enspilot_repeat|PENDING' 'sacct exempt rows: 1'
+ REG_ARG='62899491:enspilot_main' SACCT_OUT='62899492|enspilot_main|RUNNING\n'   case_ r11_reg_other_id 3
+ REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491|enspilot_mainx|RUNNING\n'  case_ r11_reg_other_name 3
+-REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491_1|enspilot_main|RUNNING\n' case_ r11_reg_array_task 3
++REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491_1|enspilot_main|RUNNING\n' case_ r12_reg_array_task 0   # rev 12: a task row is the pair's row
+ REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491|ENSPILOT_MAIN|RUNNING\n'   case_ r11_reg_upper 3
+ REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491|enspilot_main|RUNNING\n62899491|enspilot_main|PENDING\n' case_ r11_reg_twice 3
+-has_ r11_reg_twice 'sacct more than one row for exempt pair 62899491:enspilot_main'
++has_ r11_reg_twice 'sacct row twice for registry pair 62899491:enspilot_main: 62899491'
+ REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491|enspilot_main|RUNNING\n7|zzq|PENDING\n' case_ r11_reg_plus_unknown 3
+ REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491|enspilot_main|COMPLETED\n' case_ r11_reg_ended 0
+ REG_ARG='' SACCT_OUT='62899491|enspilot_main|RUNNING\n'             case_ r11_reg_empty_refuses 3
+@@ -436,7 +436,7 @@
+ cnt_() { n=$(printf '%s\n' "$out" | /usr/bin/grep -c -- "$2"); if [ "$n" = "$3" ]; then echo "ok   $1 ($2 x$n)"; else echo "FAIL $1: $2 x$n, want $3"; fail=1; fi; }
+ R2='62927881:enspilotcs_main 62927882:enspilotcs_repeat'
+ REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|RUNNING\n' SACCT_J_OUT='62927881|enspilotcs_main|RUNNING\n62927882|enspilotcs_repeat|PENDING\n' case_ r111_dependency_pending_via_j 0
+-has_ r111_dependency_pending_via_j 'sacct exempt: 62927882|enspilotcs_repeat|PENDING' 'sacct from -j: 62927882|enspilotcs_repeat|PENDING' 'sacct exempt rows: 2' 'sacct rows from the -j query only: 1'
++has_ r111_dependency_pending_via_j 'sacct exempt: 62927882|enspilotcs_repeat|PENDING (rows 1)' 'sacct from -j: 62927882|enspilotcs_repeat|PENDING' 'sacct exempt rows: 2' 'sacct rows from the -j query only: 1'
+ cnt_ r111_one_exempt_row_main '^sacct exempt: 62927881|' 1; cnt_ r111_one_exempt_row_repeat '^sacct exempt: 62927882|' 1
+ if /usr/bin/grep -qxF -- '-X -n -P -j 62927881,62927882 -o JobID,JobName,State' "$T_LOG"; then echo "ok   r111 -j query names exactly the registry ids"; else echo "FAIL r111 -j query args"; cat "$T_LOG"; fail=1; fi
+ REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|RUNNING\n' SACCT_J_OUT='62927881|enspilotcs_main|RUNNING\n' case_ r111_absent_from_both 3
+@@ -450,7 +450,7 @@
+ REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|RUNNING\n62927882|enspilotcs_repeat|PENDING\n' SACCT_J_OUT='62927881|enspilotcs_main|RUNNING\n62927882|enspilotcs_repeat|PENDING\n' case_ r111_window_row_wins 0
+ has_ r111_window_row_wins 'sacct exempt rows: 2' 'sacct rows from the -j query only: 0'
+ REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|COMPLETED\n' SACCT_J_OUT='62927881|enspilotcs_main|COMPLETED\n62927882|enspilotcs_repeat|COMPLETED\n' case_ r111_j_terminal 0
+-has_ r111_j_terminal 'sacct exempt: 62927882|enspilotcs_repeat|COMPLETED'
++has_ r111_j_terminal 'sacct exempt: 62927882|enspilotcs_repeat|COMPLETED (rows 1)'
+ SACCT_OUT='' SACCT_J_OUT='62927882|enspilotcs_repeat|PENDING\n' case_ r111_no_registry_no_j 0
+ if /usr/bin/grep -q -- ' -j ' "$T_LOG"; then echo "FAIL r111 -j called without a registry"; fail=1; else echo "ok   r111 no -j call without a registry"; fi
+ # After the codex-school read (2026-12-09): a JobID in both listings whose rows differ refuses; a malformed or extra -j
+@@ -463,6 +463,62 @@
+ has_ r111_j_malformed_pairs_present 'sacct malformed: 62927882|enspilotcs_repeat'
+ REG_ARG='62927882:enspilotcs_repeat' SACCT_OUT='' SACCT_J_OUT='62927882|enspilotcs_repeat|PENDING\n62927882|other|PENDING\n' case_ r111_j_extra_name_pair_present 3
+ has_ r111_j_extra_name_pair_present 'sacct unended: 62927882|other|PENDING'
++# ---- Rev 12 (the director, 2026-12-11): job arrays. Fixtures are tonight's sacct -X rows (login38, 03:43:25Z).
++RT='62991871:eav139_b2dg 62992537:ensarra_first_uni 62992538:ensarra_main_uni 62992540:ensarra_rep_uni'
++MAIN11=; for i in 0 1 2 3 4 5 6 7 8 9 10; do MAIN11="${MAIN11}62992538_$i|ensarra_main_uni|RUNNING\n"; done
++TONIGHT="62991871|eav139_b2dg|RUNNING\n62992537|ensarra_first_uni|COMPLETED\n${MAIN11}62992540_[10%11]|ensarra_rep_uni|PENDING\n"
++REG_ARG=$RT SACCT_OUT=$TONIGHT case_ r12_tonight_tasks_only 0
++has_ r12_tonight_tasks_only 'sacct exempt: 62991871|eav139_b2dg|RUNNING (rows 1)' 'sacct exempt: 62992537|ensarra_first_uni|COMPLETED (rows 1)' \
++  'sacct exempt: 62992538|ensarra_main_uni|RUNNING (rows 11)' 'sacct exempt: 62992540|ensarra_rep_uni|PENDING (rows 1)' \
++  'sacct member: 62992538_10|ensarra_main_uni|RUNNING' 'sacct member: 62992540_[10%11]|ensarra_rep_uni|PENDING' 'sacct exempt rows: 14'
++# exactly ONE "exempt:" line per registry pair (the window wrapper counts them)
++for p in 62991871 62992537 62992538 62992540; do
++  c=$(printf '%s\n' "$out" | /usr/bin/grep -c "^sacct exempt: $p|")
++  if [ "$c" = 1 ]; then echo "ok   r12 one exempt line for $p"; else echo "FAIL r12 $c exempt lines for $p"; fail=1; fi
++done
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='62992538|ensarra_main_uni|PENDING\n' case_ r12_parent_only 0
++has_ r12_parent_only 'sacct exempt: 62992538|ensarra_main_uni|PENDING (rows 1)'
++MIXED=; for i in 0 1 2 3 4 5 6 7 8 9; do MIXED="${MIXED}62992540_$i|ensarra_rep_uni|COMPLETED\n"; done
++REG_ARG='62992540:ensarra_rep_uni' SACCT_OUT="${MIXED}62992540_[10%11]|ensarra_rep_uni|PENDING\n" case_ r12_mixed_pending_range 0
++has_ r12_mixed_pending_range 'sacct exempt: 62992540|ensarra_rep_uni|PENDING (rows 11)'
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='62992538|ensarra_main_uni|RUNNING\n62992538_0|ensarra_main_uni|COMPLETED\n' case_ r12_parent_and_tasks 0
++has_ r12_parent_and_tasks 'sacct exempt: 62992538|ensarra_main_uni|RUNNING (rows 2)'
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='62992538_0|ensarra_main_uni|COMPLETED\n62992538_1|ensarra_main_uni|RUNNING\n' case_ r12_first_terminal_then_live 0
++has_ r12_first_terminal_then_live 'sacct exempt: 62992538|ensarra_main_uni|RUNNING (rows 2)'
++DONE11=; for i in 0 1 2 3 4 5 6 7 8 9 10; do DONE11="${DONE11}62992538_$i|ensarra_main_uni|COMPLETED\n"; done
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT=$DONE11 case_ r12_all_completed 0
++has_ r12_all_completed 'sacct exempt: 62992538|ensarra_main_uni|COMPLETED (rows 11)'
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT="62992538_0|ensarra_main_uni|COMPLETED\n62992538_1|ensarra_main_uni|FAILED\n62992538_2|ensarra_main_uni|TIMEOUT\n" case_ r12_terminal_failed 0
++has_ r12_terminal_failed 'sacct exempt: 62992538|ensarra_main_uni|FAILED (rows 3)'
++# anchoring: a longer id that starts with the registry id, or a junk suffix, is not the pair's row
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='629925380|ensarra_main_uni|RUNNING\n' case_ r12_prefix_id 3
++has_ r12_prefix_id 'sacct unended: 629925380|ensarra_main_uni|RUNNING' 'sacct no row for registry pair 62992538:ensarra_main_uni'
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='62992538_0|ensarra_main_uni|RUNNING\n629925380_1|ensarra_main_uni|RUNNING\n' case_ r12_prefix_id_task 3
++has_ r12_prefix_id_task 'sacct unended: 629925380_1|ensarra_main_uni|RUNNING'
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='62992538_0|ensarra_main_uni|RUNNING\n62992538_1x|ensarra_main_uni|RUNNING\n' case_ r12_suffix_junk 3
++has_ r12_suffix_junk 'sacct unended: 62992538_1x|ensarra_main_uni|RUNNING'
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='62992538_0|ensarra_main_uni|RUNNING\n162992538_1|ensarra_main_uni|RUNNING\n' case_ r12_leading_digit_id 3
++has_ r12_leading_digit_id 'sacct unended: 162992538_1|ensarra_main_uni|RUNNING'
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='62992538_0|ensarra_main_uni|RUNNING\n62992539_5|ensarra_main_uni|RUNNING\n' case_ r12_same_length_other_id 3
++has_ r12_same_length_other_id 'sacct unended: 62992539_5|ensarra_main_uni|RUNNING'
++# a refusing row BEFORE a registry member row still refuses (no member row resets the verdict)
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='7|zzq|PENDING\n62992538_0|ensarra_main_uni|RUNNING\n' case_ r12_unknown_then_member 3
++has_ r12_unknown_then_member 'sacct unended: 7|zzq|PENDING'
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='62992538_0|ensarra_main_uni|RUNNING\n62992538_x1|ensarra_main_uni|RUNNING\n' case_ r12_suffix_lead_junk 3
++has_ r12_suffix_lead_junk 'sacct unended: 62992538_x1|ensarra_main_uni|RUNNING'
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='62992538_0|ensarra_main_uni|RUNNING\n62992538+0|ensarra_main_uni|RUNNING\n' case_ r12_het_not_array 3
++# name: a task row of the registry id under another name is not the pair's row
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='62992538_0|ensarra_main_uni|RUNNING\n62992538_3|ensarra_main_unx|RUNNING\n' case_ r12_task_other_name 3
++has_ r12_task_other_name 'sacct unended: 62992538_3|ensarra_main_unx|RUNNING'
++# no row at all still refuses; a task twice refuses; committed pins keep the exact single-row match
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='' SACCT_J_OUT='' case_ r12_no_row 3
++has_ r12_no_row 'sacct no row for registry pair 62992538:ensarra_main_uni'
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='62992538_1|ensarra_main_uni|RUNNING\n62992538_1|ensarra_main_uni|RUNNING\n' case_ r12_task_twice 3
++has_ r12_task_twice 'sacct row twice for registry pair 62992538:ensarra_main_uni: 62992538_1'
++G=$PR REG_ARG='' SACCT_OUT='99999_1|ibucovf_manifest|RUNNING\n' case_ r12_pin_task_not_matched 3
++# tasks across the two queries: a -j-only task row is merged and counted for the pair
++REG_ARG='62992538:ensarra_main_uni' SACCT_OUT='62992538_0|ensarra_main_uni|RUNNING\n' SACCT_J_OUT='62992538_0|ensarra_main_uni|RUNNING\n62992538_1|ensarra_main_uni|PENDING\n' case_ r12_j_task_merged 0
++has_ r12_j_task_merged 'sacct exempt: 62992538|ensarra_main_uni|RUNNING (rows 2)' 'sacct from -j: 62992538_1|ensarra_main_uni|PENDING'
+ if [ -s "$T_SQ" ]; then echo "FAIL squeue was called"; fail=1; else echo "ok   squeue never called"; fi
+ [ "$fail" = 0 ] && echo "ALL PASS" || echo "SOME FAILED"
+ exit "$fail"

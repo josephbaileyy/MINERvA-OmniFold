@@ -17,8 +17,23 @@
 #      gres/gpu:4, held), then released.
 # SUBMITTED is published LAST (arrays-a's publish: the tee drained, then the line written straight to the connection,
 # its status checked, DONE at once). Any way out before DONE cancels the job. Writes only under VDIR.
+# SECOND-READER mode (§7 item 2 on a verified class; ibu-chi and LR, 2026-12-11; the director's plan rev 2):
+#   bash -s <M'> second-reader <class> <PW name> <earlier VDIR name> <manifest sha256> <table file name> <table sha256>
+# The same steps, with these changes:
+# - before the mkdir (so a refusal leaves no new directory in the PW), the earlier VDIR's out/class-manifest.tsv must be
+#   a plain single-link file with that sha256, and first/table/<table> a plain single-link file;
+# - the job is named ensvrfy_sr;
+# - the job runs verify_guard.py --mode second-reader with those inputs. The guard re-checks them after its lock and
+#   census, hashing the table too.
+# LL5D-RERUN mode (the LL5D rerun set's class verdict; the director's run option (a), 2026-12-11):
+#   bash -s <M'> ll5d-rerun rerun <PW name> <plan sha256>
+# The same steps, with these changes:
+# - the PW is $P/ensemble-ll5d-rerun-<UTC> (ll5d-launch's set rerun); its jobs are ensll5d_rerun_first/main/repeat;
+# - its preflight record is an ensemble-ll5d-run/1 PASS of set rerun whose plan sha256 is the GO's (the record has
+#   no class field), with no 1000-task cap (run_ll5d_launch sets none);
+# - the job is named ensvrfy_l5r and runs verify_guard.py --mode ll5d-rerun --expect-plan-sha256 <plan sha256>.
 # Not under set -u.
-M=$1; MODE=$2; CLS=$3; PWN=${4:-}
+M=$1; MODE=$2; CLS=$3; PWN=${4:-}; MV=${5:-}; MSHA=${6:-}; TN=${7:-}; TSHA=${8:-}
 J=ensvrfy
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
@@ -73,13 +88,32 @@ trap 'stop "signal HUP"' HUP
 trap 'trap "" PIPE; exec >> "${CLOG:-/dev/null}" 2>&1; echo "SIGPIPE: the console is gone; the rest is here"
       stop "SIGPIPE (the log tee or the connection is gone)"' PIPE
 trap 'relock_pending; [ -n "$DONE" ] || cancel_all' EXIT
-[ "$MODE" = verify ] && [ "$#" -eq 4 ] || { echo "STOP usage: <M'> verify <class> <PW name>"; exit 2; }
+{ [ "$MODE" = verify ] && [ "$#" -eq 4 ]; } || { [ "$MODE" = second-reader ] && [ "$#" -eq 8 ]; } \
+  || { [ "$MODE" = ll5d-rerun ] && [ "$#" -eq 5 ]; } \
+  || { echo "STOP usage: <M'> verify <class> <PW name> | <M'> second-reader <class> <PW name> <earlier VDIR> <manifest sha256> <table> <table sha256> | <M'> ll5d-rerun rerun <PW name> <plan sha256>"; exit 2; }
+if [ "$MODE" = second-reader ]; then
+  [[ $MV =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP the earlier VDIR name [$MV] is not verify-<UTC>"; exit 2; }
+  [[ $MSHA =~ ^[0-9a-f]{64}$ && $TSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a pinned sha256 is not 64 hex"; exit 2; }
+  [[ $TN =~ ^[A-Za-z0-9_.-]+\.table\.npz$ ]] || { echo "STOP the table name [$TN] is not <name>.table.npz"; exit 2; }
+fi
+PSHA=
+if [ "$MODE" = ll5d-rerun ]; then
+  PSHA=$MV; MV=
+  [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256 is not 64 hex"; exit 2; }
+fi
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M' is not 40 hex"; exit 2; }
 [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || { echo "STOP the class is not a plain name"; exit 2; }
-SUPPORTED=" universes "                     # the classes class_manifest_arrays_a.py accepts; extend with it
-[[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED)"; exit 2; }
-[[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-<UTC> PW"; exit 2; }
-TAG=${CLS:0:3}; TAG=${TAG,,}     # the arrays-a jobs use the same three-letter tag
+if [ "$MODE" = ll5d-rerun ]; then
+  [ "$CLS" = rerun ] || { echo "STOP ll5d-rerun verifies set rerun only, not [$CLS]"; exit 2; }
+  [[ $PWN =~ ^ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-ll5d-rerun-<UTC> PW"; exit 2; }
+  TAG=l5r; JFIRST=ensll5d_rerun_first; JMAIN=ensll5d_rerun_main; JREP=ensll5d_rerun_repeat   # ll5d_login.sh's names
+else
+  SUPPORTED=" universes "                   # the classes class_manifest_arrays_a.py accepts; extend with it
+  [[ $SUPPORTED == *" $CLS "* ]] || { echo "STOP class $CLS has no class-manifest hook yet (supported:$SUPPORTED)"; exit 2; }
+  [[ $PWN =~ ^ensemble-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP $PWN is not an ensemble-arraysa-$CLS-<UTC> PW"; exit 2; }
+  TAG=${CLS:0:3}; TAG=${TAG,,}   # the arrays-a jobs use the same three-letter tag
+  JFIRST=ensarra_first_$TAG; JMAIN=ensarra_main_$TAG; JREP=ensarra_rep_$TAG
+fi
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment"; exit 2; }
 bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID|SLURM_CLUSTERS|SLURM_CONF|SLURM_CONF_SERVER) bad="$bad $v" ;; esac; done
 [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
@@ -102,18 +136,24 @@ nt=$("$PYL" -I -B -c 'import json, sys
 d = json.load(open(sys.argv[1]))
 ps = d["plan_summary"]
 n, m, k = ps["n_tasks"], ps["n_members"], ps["members_per_task"]
-assert d.get("pass") == "preflight" and d.get("pass_all") is True and d.get("class") == sys.argv[2]
-assert all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in (n, m, k)) and n <= 1000
+mode, cls, psha = sys.argv[2:5]
+assert d.get("pass") == "preflight" and d.get("pass_all") is True
+if mode == "ll5d-rerun":                     # run_ll5d_launch.base_record: schema, set and plan, no class field
+    assert d.get("schema") == "ensemble-ll5d-run/1"
+    assert d.get("set") == "rerun" and isinstance(d.get("plan"), dict) and d["plan"].get("sha256") == psha
+else:                                        # arrays-a caps its arrays at 1000; run_ll5d_launch sets no cap (ll5d read 1)
+    assert d.get("class") == cls and n <= 1000
+assert all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in (n, m, k))
 assert n == -(-m // k), f"n_tasks {n} is not ceil({m} / {k})"
-print(n)' "$PF" "$CLS") || { echo "STOP the PW's preflight record is not a PASS of class $CLS with a consistent plan_summary.n_tasks"; exit 2; }
+print(n)' "$PF" "$MODE" "$CLS" "$PSHA") || { echo "STOP the PW's preflight record is not a PASS of $CLS (plan $PSHA) with a consistent plan_summary.n_tasks"; exit 2; }
 echo "PW preflight: PASS, n_tasks=$nt"
 st=$(sacct -n -P -X -j "$(IFS=,; echo "${ids[*]}")" -o JobID,JobName,State) || { echo "STOP sacct failed"; exit 2; }
 echo "PW jobs: [${st//$'\n'/;}]"
 # Every row belongs to one of the three ids and has its job's name; no row is a pending range ("_[...]") or unended;
 # first is exactly ONE bare row; main and repeat each show exactly ONE row per task 0..n_tasks-1 (the preflight's).
 "$PYL" -I -B -c 'import re, sys
-first, main, rep, tag, nt = sys.argv[1:6]
-want = {first: "ensarra_first_" + tag, main: "ensarra_main_" + tag, rep: "ensarra_rep_" + tag}
+first, main, rep, nt, jf, jm, jr = sys.argv[1:8]
+want = {first: jf, main: jm, rep: jr}
 END = re.compile(r"(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)\b")
 assert len(want) == 3, "the three job ids are not distinct"
 seen, tasks = {k: 0 for k in want}, {main: [], rep: []}
@@ -136,7 +176,7 @@ assert seen[first] == 1, f"first shows {seen[first]} rows, not one"
 for j in (main, rep):
     assert sorted(tasks[j]) == list(range(int(nt))), f"job {j} shows tasks {sorted(tasks[j])}, not exactly 0..{int(nt) - 1}"
 print(f"PW jobs ended: first 1, main {len(tasks[main])} tasks, repeat {len(tasks[rep])} tasks")' \
-  "${ids[0]}" "${ids[1]}" "${ids[2]}" "$TAG" "$nt" <<< "$st" || { echo "STOP the PW's jobs are not all ended and accounted"; exit 2; }
+  "${ids[0]}" "${ids[1]}" "${ids[2]}" "$nt" "$JFIRST" "$JMAIN" "$JREP" <<< "$st" || { echo "STOP the PW's jobs are not all ended and accounted"; exit 2; }
 sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
 nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the queued jobs"; exit 2; }
@@ -145,6 +185,22 @@ sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo 
 cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") \
   || { echo "STOP could not read sacct's rows"; exit 2; }
 [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+SRARGS=(); JN=${J}_$TAG
+if [ "$MODE" = second-reader ]; then        # before the mkdir: a refusal here leaves no new directory in the PW
+  for f in "$PW/$MV" "$PW/$MV/out" "$PW/first" "$PW/first/table"; do
+    [ -d "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a plain directory"; exit 2; }
+  done
+  MANP=$PW/$MV/out/class-manifest.tsv; TABP=$PW/first/table/$TN
+  for f in "$MANP" "$TABP"; do
+    [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %h -- "$f")" = 1 ] || { echo "STOP $f is not a plain single-link file"; exit 2; }
+  done
+  got=$(sha256sum < "$MANP") && got=${got%% *} || { echo "STOP could not hash $MANP"; exit 2; }
+  [ "$got" = "$MSHA" ] || { echo "STOP $MANP has sha256 $got, not the GO's $MSHA"; exit 2; }
+  echo "second-reader inputs: manifest $MANP sha256 $got (the GO's); table $TABP present (the job's guard hashes it)"
+  SRARGS=(second-reader "$MV" "$MSHA" "$TN" "$TSHA"); JN=${J}_sr
+elif [ "$MODE" = ll5d-rerun ]; then
+  SRARGS=(ll5d-rerun "$PSHA"); JN=${J}_l5r
+fi
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 VDIR=$PW/verify-$TS
 # A PW that an earlier verification locked (verify_guard.py's write lock: no write bits) gets its ROOT reopened for
@@ -195,10 +251,13 @@ echo "clone porcelain=[$st] head=$h"
 cat > "$VDIR/bound.sha256" <<'SUMS'
 1c3e0a596f91df467b9e82c1efe5e0d4c12f15d4507fb28a58eadd46fe8a56ed  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
-fc424e6225f57d105ddde8789967922b059368199438fe63121f9fedfdfeb7d4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
-282f696750f6d8c9bb3467dd9353d910e1650e08b959356aabfa8ab6254db30c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+1b8275b6ec000a81334c7443eae451e1a9ff893cb44251999dbb71b9600b9647  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
+5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
+57b6cec69dcb21ac23ac5cb6b7519b3cb1d67c4cb66774d5f598853129620d7a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
+01b154cfeeec8e086acd4c31002efbc13775f1be8f8558d84a409fce19030d59  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
+b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  nd-unfolding/pv-ladder/readouts/h2_definition.json
 SUMS
 # --- end BOUND
 [ "$?" = 0 ] && [ -s "$VDIR/bound.sha256" ] || stop "the BOUND block is empty (fill_verify_pins.py was not run)"
@@ -279,12 +338,12 @@ assert "ArrayJobId" not in vals and "ArrayTaskId" not in vals, "an array"
 print("record parsed:", " ".join(f"{k}={kv[k]}" for k in CHECKED))' "$1" "$2" "$3" "$4" <<< "$sj" \
     || stop "job $1's parsed record is not the requested held one-node 4-GPU job"
 }
-NAMES=("${J}_$TAG")
+NAMES=("$JN")
 [[ ${NAMES[0]} =~ $NAME_RE ]] || stop "job name ${NAMES[0]} is not this package's"
 # the job's WorkDir is set explicitly (read 8), never the login's current directory: a plain path without whitespace
 [[ $VDIR =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "VDIR [$VDIR] is not a plain absolute path"
-vj=$(sbatch --parsable --hold "${SB[@]}" -q debug -t "$TL" -J "${J}_$TAG" --chdir "$VDIR" -o "$VDIR/job-%j.out" \
-     "$JOB" "$PW" "$M" "$CLS" "$VDIR") || stop "sbatch verify"
+vj=$(sbatch --parsable --hold "${SB[@]}" -q debug -t "$TL" -J "$JN" --chdir "$VDIR" -o "$VDIR/job-%j.out" \
+     "$JOB" "$PW" "$M" "$CLS" "$VDIR" "${SRARGS[@]}") || stop "sbatch verify"
 if [[ ! $vj =~ ^[0-9]+$ ]]; then
   if [[ $vj =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]]; then
     NAMES=(); stop "sbatch verify printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>"
@@ -292,10 +351,12 @@ if [[ ! $vj =~ ^[0-9]+$ ]]; then
   stop "sbatch verify printed [$vj], not a job id (the name-based cancel runs)"
 fi
 JOBS+=("$vj"); echo "$vj" > "$VDIR/verify.jobid" || stop "verify.jobid"
-jobcheck "$vj" debug "$TL" "${J}_$TAG"
+jobcheck "$vj" debug "$TL" "$JN"
 scontrol release "$vj" || stop "release $vj"
 sqs=$(squeue -j "$vj" --start -o '%i %T %r %S' 2>&1); sqrc=$?
 echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
 echo "end=$(date -u +%FT%TZ)"
-publish "SUBMITTED verify=$vj PW=$PW VDIR=$VDIR"
+if [ "$MODE" = second-reader ]; then publish "SUBMITTED second-reader=$vj PW=$PW VDIR=$VDIR"
+elif [ "$MODE" = ll5d-rerun ]; then publish "SUBMITTED ll5d-rerun=$vj PW=$PW VDIR=$VDIR"
+else publish "SUBMITTED verify=$vj PW=$PW VDIR=$VDIR"; fi
 finish

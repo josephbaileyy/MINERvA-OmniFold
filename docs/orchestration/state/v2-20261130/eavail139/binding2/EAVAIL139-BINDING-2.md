@@ -1012,3 +1012,264 @@ TRUTH loop, for the CV and for the laterals? And if it does, does the CV truth d
   - finite, positive and zero counts of `w_truth` in the lateral and the CV, and a direct per-row ratio check in
     [0.90, 1.10], in each tree that carries `w_truth`, for both bands;
   - step 9 `check --target-mev 139.57` on each v2 file.
+  The release package that measures these is §10.12.
+
+### 10.12 The release phase: one read-only job for both WITHHELD bands (the director, 2026-12-11)
+
+The director approved the outline and accepted LIMIT 00:20:00 at PAR 2. This section describes the package; it
+measures the three items §10.11 leaves "still to measure before release".
+
+- **Configs.** `make_config_b2.py release` writes `config-release-Muon_Energy_MINOS_0.json` and `_1.json` (root
+  `eav139-b2-rel`). Every pin comes from a tracked receipt:
+  - the kept v2 path and sha256 from prod-kept's indented `WITHHELD` rows (`withheld()`: exactly the two bands, at
+    prod's `<E>/out/lat_<E>_v2.npz`; a repeated, malformed, extra or missing row refuses);
+  - the four digests and the extremes from the diag report (`diag_pins()`: the report must be the diag of that
+    band's omnifile, and the two trees' extremes must agree).
+- **Steps per band**, all read-only (no step declares an output):
+  1. `verify-<E>`: the CFS lateral at its active sha256.
+  2. `check-<E>`: step 9, `eavail139_patch.py check --target-mev 139.57` on the kept v2, pinned to its prod-kept sha
+     (MINOS_0 `5e091b83…`, MINOS_1 `e4f5269b…`). A sha mismatch refuses, so this step is also the sha256 recheck.
+  3. `ratio-<E>`: `eavail139_release_ratio.py`. In this order:
+     - it reproduces the diag's four digests (both trees, CV and lateral, with row counts) and reports no count
+       before they hold;
+     - it requires row alignment on the six non-weight columns;
+     - it counts `w_truth` (finite, positive, zero, negative, NaN, +inf, −inf) in the lateral and the CV of each tree;
+     - it requires a direct per-row ratio lateral/CV, finite and inside [0.90, 1.10] inclusive, on every row;
+     - it requires the extremes over the differing rows, to 5 decimals, to equal the diag's (MINOS_0 0.94131 /
+       1.04851; MINOS_1 0.98190 / 1.02213);
+     - it requires the npz's `w_truth` to be finite and positive on every row.
+
+     Exit 0 is PASS. Exit 3 is FAIL: STOP, no release. Exit 2 is a refusal, and no report is written.
+- **Fill** (`fill_connect_b2.py fill release`):
+  - NAME `eav139_b2rl`; ENV_SHA is the pilot's.
+  - Memory: PAR 2 ≤ floor(0.80 × MEM_node / RSS_diag) = floor(0.80 × 511,497,469,952 / 14,876,041,216) = 27. Both
+    figures come from the DIAG job's committed sacct rows (62991871, COMPLETED 0:0; the batch step's MaxRSS
+    14527384K, which holds the diag tool reading both omnifiles: the ratio tool's reads). They do not come from the
+    driver's own RSS.
+  - Cap: pilot 1 + pilot 2 + prod + diag = 5,345 node-s spent, + 1,200 = 6,545 ≤ 7,848. That leaves 1,303 node-s.
+  - KEEP_BYTES 153,600 per endpoint: the diag fetch's whole `out.tar`, for both endpoints' kept files.
+  - A read-only `du -sb /pscratch/sd/j/josephrb/eav139-b2-diag` runs after showquota. It is recorded, never a gate.
+  - The fetch lists `ratio-<E>.json` and `pins-check.json`.
+  - `fill_connect_b2.py check release` regenerates every phase's configs and compares them byte for byte (REGEN OK).
+    The pilot, prod and diag connects still fill byte-identically.
+- **Tests and mutants.**
+  - Tests: `test_fill_b2.py` (TestRelease 13, TestMakeRelease 8) and `test_release_ratio_b2.py` (18).
+  - Mutants: 42 release mutants in `mutants_eavail139_b2.py` (fill 18, make 13, ratio 11), all killed, plus 17 for
+    the read fixes (RL1–RL4: fill 11, make 3, ratio 3).
+- **Before any submit:** the reads below, a cov2d window token, and a director GO naming the package sha.
+
+#### 10.12.1 The reads of the release package, and one accepted residual (2026-12-11)
+
+Four reads on codex-school2 (gpt-6.2-sol): read 1 HIGH (the first read of a launch package), reads 2–4 MEDIUM
+(follow-up rounds). Each returned REVISE. Every finding in the package is fixed, with a test and a mutant. The
+records are in `reads/release-read-{1,2,3,4}/`.
+
+- **Read 1:**
+  - BLOCKER: the ratio tool read and counted the npz before the reproduction gate, and computed ratios on
+    misaligned rows. Both are now gated.
+  - MAJOR: the memory rule took any job's rows and any MaxRSS row. It now takes job 62991871, one node, its single
+    `.batch` row.
+  - MAJOR: a refilled config could widen `ok_rc` or move `pins_file`.
+  - MINOR: a complex `w_truth` refuses.
+  - MINOR: the diag report's CV is checked.
+- **Read 2:**
+  - MAJOR: the step checks of read 1 still accepted a changed digest, extreme or product sha.
+  - MINOR: a zero MaxRSS divided by zero; it now refuses.
+- **Read 3:** MAJOR: an added `env.LD_PRELOAD` passed. After three rounds of field-by-field findings, the fill now
+  requires each release config to EQUAL `make_config_b2.release_cfg(repo, e, pl_sha)`, the function `main` writes
+  them with. A test checks `main`'s output against it byte for byte.
+- **Read 4:**
+  - MAJOR: `--pilot-out` is filled into shell source; it is now restricted to `[A-Za-z0-9._/-]+`.
+  - MINOR: the comparison is canonical JSON per key (null ≠ absent, 0 ≠ false).
+  - MINOR: `release_cfg` refuses untracked code or records.
+  - MAJOR, ACCEPTED as residual (below).
+- **ACCEPTED RESIDUAL. The director (director-bailey) ruled at 2026-12-11T08:11Z.**
+  - The finding: `eavail139_b2.sbatch.template` runs the conda shell hook and activates `root_6_28` before any
+    verification. An activation hook could set `LD_PRELOAD` or `LD_LIBRARY_PATH`, which reach step 9 and the ratio
+    tool. The M15 env sha covers only the `conda-meta/*.json` names.
+  - The ruling's grounds: it is the same toolchain class the director accepted for fs4-readout and ibu-chi, reads
+    of the INSTALLED env in the account's own home under the single-user condition. It is also the same env and
+    template the four completed binding-2 jobs used. Exit-3 handling is intact: read 4 injected rc 3 on both
+    endpoints and got STOP 11.
+  - Approved post-v2 hardening, also on tier3's launcher-library list as a C2 preamble item: a preflight that
+    refuses a non-empty `LD_PRELOAD`, and the env's `activate.d` scripts hashed into the env sha.
+- **Read 5** (MEDIUM; the director asked for one only if code had changed since read 4, and it had): **GO WITH
+  NITS**, no stopper. It confirmed the `--pilot-out` rule is the only caller-supplied value filled into the shell
+  source. It found two MINORs, left as nits because the regeneration check covers them:
+  - duplicate JSON members (`"pilot": null, "pilot": false`) pass the parsed comparison;
+  - the tracking guard checks path membership, not the working-tree bytes, and the closure opens a file before the
+    guard runs.
+  Both are caught by `fill_connect_b2.py check release`. It regenerates from a CLEAN tree (the working tree is the
+  commit) and compares bytes. The connect then re-verifies every pinned file against the commit (`ls-tree`).
+- **Mutants:** the 17 RL1–RL4 mutants are all killed (`receipts/release-mutants-20261211/subset5-*.json`).
+
+### 10.13 The release job (63009841): Muon_Energy_MINOS_1 RELEASED; MINOS_0 TIMEOUT, re-run approved (2026-12-11)
+
+- **The job.** 63009841, eav139_b2rl, at M bd53e32b (connect 9ee288fc).
+  - Submitted 09:58Z on GO DIR-GO-EAV139-B2-RELEASE-20261211.
+  - Ran 10:07:20Z–10:27:40Z and ended **TIMEOUT** (00:20:20 of 00:20:00, ExitCode 0:0, 1220 node-s). Batch MaxRSS 16271256K.
+  - Fetched under DIR-GO-EAV139-B2-RELFETCH-20261211. The fetch's COMPLETED gate refused with rc 7, after the
+    evidence was collected: `receipts/release-fetch-20261211T102940Z/`, committed unread at ec39fd2e.
+- **Muon_Energy_MINOS_1: RELEASED.** The director (director-bailey) ruled it; eav139 received the ruling by 2026-12-11T10:37Z. The
+  director verified the committed fetch:
+  - ratio verdict PASS, fails [], reproduced true;
+  - the extremes ["0.98190","1.02213"] are inside [0.90, 1.10] and equal to the diag's;
+  - step 9's check is clean on the pinned npz (e4f5269b…, prod-kept's pin), atime_changed [];
+  - ratio json sha256 d4dd1275e87d8e21c1f6edd2ce57dd86300c3b11fa3161c73b85f5b23188b902.
+  The band finished on its own: verify 100.6 s, check 5.7 s, ratio 572.5 s; driver exit 0, "RESULT ok".
+- **Muon_Energy_MINOS_0: still WITHHELD** (npz 5e091b83…).
+  - Its verify (sha256 of the CFS lateral) took 1092.0 s. In the diag it took 94.0 s.
+  - Its check passed (5.4 s, pins-check.json = prod-kept's pin).
+  - Its ratio was still reading the omnifiles at the kill: stdout and stderr empty, no report.
+- **The diagnosis, which the director accepted:** a single-file CFS slow read, not contention. The two bands ran
+  in parallel (both drivers started 10:07:37Z on nid004433). In the same window, MINOS_1's verify (100.6 s) and its
+  CV and CFS reads (325.7 s) ran at normal speed. The OUT cannot say why the one file was slow. Sizing assumes it
+  can recur.
+- **The re-run, APPROVED by the director:** a MINOS_0-only package.
+  - PAR 1, LIMIT 00:50:00, sized as 1092 + 6 + 885 = 1983 s × 1.4 = 2776 s ≤ 3000 s.
+  - The binding cap is raised 7848 → 9565 node-s: 5345 + 1220 spent, + 3000.
+  - The director's addition: eav139-b2-prod is not in the protected list, so the job's own receipt records an lstat
+    of the MINOS_0 kept npz before and after. Step 9's pin covers its content; the lstat covers its metadata.
+  - Then a MEDIUM read scoped to the diff, PR:head, and cov2d's re-fence at the new M.
+- **Ledger:** `receipts/release-ledger.txt`.
+
+### 10.14 The MINOS_0 rerun package (phase `rerun`, the director's approval of 2026-12-11, §10.13)
+
+- **What runs.** One config, `config-rerun-Muon_Energy_MINOS_0.json`, in a fresh root `eav139-b2-rr0`. Its steps:
+  1. `lstat-before-Muon_Energy_MINOS_0`
+  2. verify
+  3. check (step 9, pinned to prod-kept's 5e091b83…)
+  4. ratio (pinned to the diag's digests and extremes, 0.94131 / 1.04851)
+  5. `lstat-after-Muon_Energy_MINOS_0`
+
+  Steps 2–4 are release's, unchanged: apart from its root and the two lstat steps, the config is exactly the committed
+  `config-release-Muon_Energy_MINOS_0.json`. A test checks this.
+- **The director's addition: an lstat of the kept npz.** `eavail139_lstat.py` (new) lstats
+  `eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_v2.npz`. It never opens the file. Its receipt is in
+  the driver's read-row form, and the driver checks it like any tool receipt.
+  - Each step takes two lstats, and both must be of a regular file with the same identity.
+  - The after step `consumes` the before step, so the driver re-hashes the before receipt and checks that it names the
+    npz. The tool then opens the receipt with O_NOFOLLOW, refuses a baseline of another path, and compares ino, dev,
+    size, mtime_ns, ctime_ns, mode and nlink. It exits 3 on any difference: a STOP.
+  - Neither receipt's directory may hold a link when the tool checks it (read rr0-1). O_NOFOLLOW guards the final
+    component of each receipt path. A swap of `out/` for a link after that check is in the residual below.
+  - **Ruled race class (director 12-11; read rr0-2, MAJOR partly closed):** the driver re-hashes the before receipt
+    immediately before the after step, and the tool then reopens it. A same-account process that swaps a same-path
+    receipt into this job's own `out/` in that interval could supply a false baseline. This is the driver's existing
+    `consumes` contract (the patch step's receipts have the same shape). Closing it in-job would change the driver,
+    which every phase pins. The same applies to a swap of the fresh, mode-0700 `out/` directory for a link between
+    the tool's directory check and its receipt open. Both need a concurrent same-account writer inside this job's own
+    root while the job runs. The director ACCEPTED it (2026-12-11) and restates it in the GO: the race class already
+    ruled under the single-user condition, the existing consumes contract, and step 9's pin re-checks the npz's
+    content in the same job.
+  - atime between the BEFORE and AFTER steps is recorded but not compared, since the check and ratio steps open the
+    file. WITHIN one step, the two back-to-back lstats must not see an atime change. lstat itself never moves it, so a
+    change there means a concurrent reader, and the driver's receipt check STOPs on it (exit 11, read rr0-5).
+  - The fetch (rerun only) runs `fill_connect_b2.LSTAT_FETCH_CHECK` on the two hash-verified receipts, writing
+    `lstat-check-<E>.txt` (reads rr0-5 and rr0-6, MAJOR). Each receipt must be the one its own config step writes:
+    - mode lstat, the config's path and `--out`, and the config's `--before` (none for the before step);
+    - no reported difference;
+    - a regular file with all seven identity fields;
+    - one sample row whose two samples both EQUAL the top-level lstat, in every field, atime and `regular` included
+      (a good run's back-to-back lstats are identical; read rr0-7);
+    - the one JSON line the tool printed, in the driver's `<step>.stdout.txt`.
+    Then the two must agree on all seven fields. A receipt swapped for the other step's, or for one inconsistent with
+    its own samples or its stdout, refuses.
+  - **Ruled race class (director 12-11, after read rr0-7):** "a concurrent same-account writer modifying files in
+    the job's own `out/` after a step wrote them and before the driver hashes `out/`" is accepted as a residual. That
+    covers a consistent forged lstat receipt and stdout, and read rr0-7's MAJOR 2: a replaced `pins-check.json`,
+    ratio receipt or `steps.json`. It is the race class under the single-user condition, the same ruling as the
+    consumes interval. The gap is pre-existing in release's fetch, under which MINOS_1 was RELEASED. A real pin or
+    step failure still STOPs the driver before `RESULT ok`. The director restates it in the GO.
+  - **Post-v2 hardening, NOT in this package (director 12-11), every phase:** make the fetch cross-check the
+    evidence records against each other (pins-check digest vs the config, the ratio receipt's npz identity vs the
+    lstat receipts, steps.json vs the RESULT line). Today `EVIDENCE OK` checks receipt structure, the out_field
+    digests and the RESULT line against the config's step names only; it does NOT do these cross-checks (read rr0-8).
+  - The rerun fetch's SHA256SUMS check also requires `steps.json` (read rr0-5), both stdout transcripts (rr0-6) and
+    both stderr transcripts (rr0-7).
+  - Both receipts and both stdout transcripts are fetched (`lstat-{before,after}-<E>.json`,
+    `lstat-{before,after}-<E>.stdout.txt`).
+  - Step 9's pin covers the file's content; the lstat covers its metadata.
+- **Fill** (`fill_connect_b2.py fill rerun`, connect sha256 cfa014fb…):
+  - NAME `eav139_b2r0`, PAR 1, ENV_SHA the pilot's, KEEP_BYTES release's 153,600.
+  - LIMIT 00:50:00 (3000 s), sized from release 63009841's measured MINOS_0 verify, 1092.0 s (its driver log):
+    1092 + 6 (check) + 885 (the diag's ratio bound) = 1983 s; × 1.4 = 2776 s; rounded up to 3000 s, a 51% margin.
+  - Cap: pilot 1 + pilot 2 + prod + diag + release (1220) = 6565 node-s spent. The release row is checked to be job
+    63009841's (eav139_b2rl) on the same bytes that were priced and pinned. Reserved: 6565 + 3000 = 9565 node-s, plus
+    RERUN_OVERRUN_S = 120 s of termination overrun = 9685 ≤ RERUN_CAP_S 9900. The cap history: the director raised
+    it 7848 → 9565 → 9600 (2026-12-11); eav139 raised it to 9900 after read rr0-8 (caps are runaway guards that we
+    raise ourselves, Joseph 12-10; the director is informed at PR:head). `rerun_cap_gate` refuses one node-second
+    over (limit + overrun room). The old cap cannot hold it, and a test checks that.
+  - The CHARGED time can pass the limit. Slurm ended the release job 20 s past its limit (1220 for 1200), and its
+    kill wait can add 30 s more. Read rr0-8 (BLOCKER) showed that 9600 left only 35 s, so a 36 s overrun would have
+    breached it. The gate now ENFORCES 120 s of overrun room (20 observed + 30 kill wait + margin). The 335 node-s
+    left after the limit cover an overrun up to 335 s. The cost is about 0.08 CPU node-h over 9600. The connect's
+    iris gate still checks the held node-h against m3246's balance at submit.
+  - Memory: release's own gate (PAR 2 ≤ 27 on the diag job's measured MaxRSS), so PAR 1 fits.
+  - The fetch lists the two lstat receipts as well as `ratio-<E>.json` and `pins-check.json`.
+- **Release's outputs are unchanged.** `check release` still fills 9ee288fc…, `check diag` still fills 11914cce…, and
+  the release configs regenerate byte for byte. REGEN covers all five phases. In the source, rerun is added beside
+  release. Three release lines are generalized, not left as they were:
+  - `release_cfg` takes a mode, so its root and closure lines read `job_root(mode)` and `ROOTS[mode]`;
+  - `release_cfg_ok` takes a phase;
+  - the fill's s8 line names rerun.
+  305 of the 307 mutants that existed before the rerun keep their anchors unchanged. The two on the s8 line are
+  re-anchored and re-run (read rr0-1 corrected the "byte-identical source" claim).
+- **Tests:**
+  - `test_fill_b2.py` TestRerun (14) and TestMakeRerun (4);
+  - `test_lstat_b2.py` (14), including an open-spy test (builtins.open, io.open, os.open) that fails on an open of the
+    npz, whatever the mount's atime mode;
+  - not re-tested here: the driver's STOP when a tool step exits non-zero (no later step runs, no `RESULT ok`). That is
+    the driver's own contract for every tool step, unchanged, and its suite covers it
+    (`test_a_non_zero_tool_exit_stops_even_with_good_json`; mutant TOOL_RC_OFF). Read rr0-3 confirmed it in memory for
+    both lstat steps.
+  - TestProbeImports, which holds the lstat tool's probe list to its own imports.
+- **Mutants:**
+  - 34 new: fill 19, make 5, lstat 10 (341 in all);
+  - the 2 fill mutants on the one shared line (the s8 line), re-anchored;
+  - run on the hub VM (vm_campaign.sh, the >30-minute rule);
+  - receipts in `receipts/rerun-mutants-20261211/` (README): **all 36 KILLED**, none EXPECTED. mut9 at 3610fa5f ran
+    the full set: 34 killed, plus RR_CAP_NOT_RAISED INVALID (read rr0-8's MINOR). At 5d85359b, the three mutants
+    whose named tests changed there were re-run and killed: RR_CAP_NOT_RAISED and RR_NO_OVERRUN_ROOM in mut10,
+    RR_RELEASE_JOB_NOT_CHARGED locally while the VM was held for the awk switch.
+- **Reads** (`reads/rerun-read-{1,2,...}/`, MEDIUM, scoped to the diff):
+  - read 1 (codex-school): REVISE, 2 MAJOR, fixed;
+  - read 2 (codex-school2; codex-school was out of credits): REVISE. The release-row check and the no-read test were
+    fixed. The receipt reopen race is the residual above;
+  - read 3 (codex-school2): REVISE on the doc only, with no new runtime defect. The counts were corrected, the `out/`
+    swap was added to the residual, the spy now covers io.open, and the STOP coverage is stated.
+  - read 4 (codex-school2): **GO**. Every read-3 finding is closed, or recorded accurately as a residual for the
+    director's explicit acceptance.
+  - read 5 (codex-school2, **HIGH**, the full rerun diff; the director's floor after reads that found defects):
+    REVISE, with 2 MAJOR, both fixed:
+    - the fetch accepted contradictory lstat receipts; it now runs the lstat check;
+    - RRM_RELEASE_ROOT scored INVALID on a test KeyError; that test now fails instead.
+    The MINORs were fixed too: steps.json joins the sums check, and the atime and cap-buffer statements and the
+    checklist were corrected.
+  - read 6 (codex-school2, HIGH; the first attempt hit the account's 5-hour window and was retried after its reset):
+    REVISE, with 2 MAJOR, both fixed:
+    - the fetch accepted one receipt in place of the other, and a receipt whose samples contradicted it. The check
+      now ties each receipt to its config step, its sample row and the tool's stdout.
+    - RR_FETCH_LSTAT_CHECK_OFF and RR_RELEASE_LINES would score INVALID on a regex AttributeError. The test now
+      asserts the check's text first, so a missing check FAILs.
+    MINOR, fixed: the stdout transcripts are required and verified. Six mutants were added for the new clauses; a
+    spot check in a temp copy had all nine fetch-check mutants FAIL their named test, with no ERROR.
+  - read 7 (codex-school2, HIGH): REVISE.
+    - MAJOR 1, fixed: a first sample whose atime moved, or that was not regular, passed. The sample row must now
+      equal its lstat exactly. Mutant: RR_FC_FIRST_SAMPLE_PARTIAL.
+    - MAJOR 2: inside the class the director then RULED (above).
+    - MINOR, fixed: the stderr transcripts are required. Mutant: RR_STDERR_NOT_REQUIRED.
+  - read 8 (codex-school2, HIGH) was the LAST read (director 12-11; ops E06), with both ruled classes out of scope.
+    It returned REVISE:
+    - BLOCKER, fixed: the 9600 cap left 35 s for termination overrun. Now the cap is 9900 with 120 s of overrun room
+      enforced; there is a test, and the mutant RR_NO_OVERRUN_ROOM.
+    - MINOR, fixed: RR_CAP_NOT_RAISED would score INVALID on a SystemExit in the positive assertion; the test now
+      FAILs instead.
+    - MINOR, fixed: the post-v2 cross-checks read as shipped; they are now marked NOT in this package.
+    - MINOR: the read packet's checksum list held its own (empty-at-hash-time) entry. This is a packet defect, not a
+      repo one, and is recorded in the read's run.txt.
+    Under the stopping rule, a real fail-open found by the last read gets a fix, a test and a killed mutant, with no
+    further read.
+- **Before the submit:** a GO from a HIGH read of the full rerun diff at the final code head (the director's floor; reads
+  2–4 at MEDIUM do not count), PR:head, cov2d's re-fence at the new M, a window token, and a director GO naming the
+  sha. That GO restates both ruled race classes (the consumes interval; out/ before the driver's hash).

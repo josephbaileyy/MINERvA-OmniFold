@@ -404,6 +404,395 @@ Its three notes, no change asked:
   This is the same race class as Read 2's KEPT items 3 and 4.
 - **N3.** Run 4 is at 694719ff. The `..` guard is covered by run 5 at 2746c655, which matches the head's package.
 
+## Smoke 1 (2026-12-11, M 0e13ea20): two defects, and the fixes (the director's ruling)
+
+Jobs 62995317 (main) and 62995318 (repeat) both ended FAILED 3:0. The fetch is
+`../ll5d-pilot-part-run-20261211/fetch-smoke-20261211T055152Z/`, and check_packing gives PACKING PASS. Exit 3 is
+`pass_all = false`. It is not LR's N1: S7 skipped itself because an attempt failed. The two defects behaved the same
+in both passes:
+
+1. **The three LL5D members: rerun-check fails on a one-member directory. Fix (b) is LR's.** Each member exits 0 with
+   stdout PASS and record_rule true, but `rll.member_checks` gets rc 9 from rerun-check. The row itself passes. Its
+   `member_set.missing` lists 1661 names, because `member_checks` passes the whole class manifest and, since 3305e3b0f,
+   `ens_capture.rerun_member_set` requires the directory to hold exactly the manifest's products.
+2. **The data central: its staged reference is outside ensemble_data's roots. Fix (a), here.** `ensemble_data` exits 8
+   (`RC_STOP`) before `create_out`, so no attempt directory is made. `allowed_roots` admits out-root, the wrapper, the
+   producer and each `--input-root`, and the read guard is held to those roots. The row's `--reference {REF}/…`, the tape
+   copy staged under `$PW/refs`, lay outside all of them. The row now adds `--input-root {REF}`.
+3. **The fetch missed that err file. Fix (c), here.** `fetch_part.sh` tailed `logs/<attempt>.err` only for attempts that
+   made a directory. It now also tails every other `logs/*.err` in each pass. The data central's own line is fetched by
+   the next smoke, not by a separate window (the director).
+
+**The test-environment lesson.** The package tests ran the driver against a fake wrapper, which hid both defects. Two
+new test classes now use the real code on local fixtures:
+- `RealDataRoots` runs the data central's generated row through the REAL `ensemble_data.parse_cli`, `cli_paths`,
+  `allowed_roots` and `check_reads_within`. Without the `{REF}` root it stops exactly as the smoke did.
+- `FetchTails` runs the generated `fetch_part.sh` in bash on a local PW.
+
+**Fix (b) landed as #2027 (main `da13d10a`), adopted by LR unchanged from ens-build's proposal.** `member_checks` now
+gives rerun-check a one-row manifest: the class manifest's row for the member's product, as pilot-readout's
+`pilot_rerun.sh` does. Any other row count is that member's STOP. #2027 also re-pinned this package's `login_part.sh`,
+and the merge into this branch kept those pins unchanged. A third new test class covers it:
+- `RealMemberChecks` runs `ll5d_member_checks` → the REAL `rll.member_checks` → `ens_ll5d_b.py rerun-check` →
+  `ens_capture.rerun_member_set` on this package's layout (one product in `<root>/<attempt>`). It uses the committed
+  1662-row class manifest, with only the member's own sha256 replaced by the fixture reference's. Member 9 and the
+  clipmean extra pass (rc 0, n_checked 1, member_set empty). Member 8's name is a seed token that the Seeds test bars
+  from tracked files.
+- On a clone with `run_ll5d_launch.py` mutated by LR's `C-rerun-whole-class-manifest` text, both members gave rc 9 and
+  `missing` 1661, with the row itself passing: smoke 1's signature. The test fails (`mutants-run7.txt`).
+
+New mutants: `dataref`, `fetchtail` and `fetchdup`.
+
+## Read 3, the fix round (codex-school2 gpt-6.2-sol, high, 2026-12-11): dispositions
+
+The read covered fixes (a) and (c) and #2027's `member_checks` diff (b), at `a62d6e34`. codex-school failed first with
+"Your workspace is out of credits", a real limit error, so the read went to codex-school2 by the read order. Verdict:
+**READY, 0 blockers.** The report is `read-codex-school2-3-fixround/report.txt`.
+
+1. **NOTE, the rc 8.** The old `{REF}` read explains it. No other named read in the central's argv lies outside the
+   roots. The err file itself is fetched by the next smoke (fix (c)), which confirms or refutes the diagnosis.
+2. **NOTE, the widened root.** `--input-root {REF}` permits reads under `$PW/refs` but selects no other input. The row
+   still names one reference and its sha256. S7's staging is the sibling `$PW/refs-s7`. No change.
+3. **NOTE, the rest of the data path is beyond the excerpts.** The re-smoke exercises it, as the precedent (pilot-c's m1)
+   did on the same `ensemble_data` path. No change.
+4. **NOTE, the fetch loop under bash's defaults.** Sound. No change.
+5. **MAJOR, a linked log in the new fetch loop. FIXED, and widened by read 4 (below).** The fetch now has one
+   gate in front of every log and record reader. A failed `tail` is a `fail`.
+6. **NOTE, the one-row manifest keeps C-RERUN.** The exact first-field match equals the full parser's on every case the
+   reader tried, and a duplicate is now refused. `extra` still catches a second product. No change.
+7. **NOTE, the names and the remaining checks.** In smoke 1, `exact_products`, `side_controls` and `zip_members` were
+   true for all three members, so the rerun failure masked no other check. No change.
+8. **MINOR, the tests' reach.** Each test fails when its fix is undone. FetchTails now asserts the paired `.out` and the
+   exit status (5). The real producer and tape paths are the re-smoke's to exercise.
+
+## Read 4, the closure of read 3's finding 5 (codex-school2 gpt-6.2-sol, medium, 2026-12-11): NOT CLOSED, then fixed
+
+The report is `read-codex-school2-4-closure/report.txt`, at `022daaf1`.
+
+1. **MAJOR, the glob runs before the directory checks. FIXED.** `logs/*.err` expanded through a linked pass or logs
+   directory before the loop tested either. With no orphan under it, no check ran and RC stayed 0.
+2. **MAJOR, the readers kept from pilot-c follow a link that is already in place. FIXED, not KEPT.** The reader
+   accepted read 3's race-class disposition for a change during the fetch. It did not accept it for a link already in
+   the tree, which takes no concurrent writer. One gate now covers both findings:
+   - It runs before any log or record reader.
+   - It lists every link AT `<PW>`, `logs`, `main` or `repeat`, and every link INSIDE the last three. It uses
+     `find -P`, which follows none, and prints paths only.
+   - Any link is a FETCH-ERROR, and then no log or record is read at all. sacct and the manifest (`-type f`, file
+     digests only) still run.
+   - The orphan loop keeps only its not-a-regular-file checks.
+   - The job creates no link in these trees. Smoke 1's tree under them held only the attempt directories, `logs`,
+     `logs-table`, `rerun`, `table` and the pass records. Neither `sbatch_part.sh` nor `login_part.sh` makes a link. A
+     link would mean someone other than the job wrote there, so the fetch reports it and reads nothing.
+3. **NOTE, check-then-open.** A path replaced by a link between the gate and a read is read 2's race class: it needs
+   a writer running during the fetch. KEPT.
+4. **MINOR, the tests. FIXED.** FetchTails now covers these, each with an exact exit status:
+   - a clean tree;
+   - nine link placements: a log, a record, deep in an attempt, a dangling link, a linked logs directory with and
+     without an orphan, a linked pass directory with an attempt, and the top logs directory;
+   - a non-regular `.err` and `.out`;
+   - a deterministic failed `tail`.
+   The clean case is 0 on GNU find. On macOS's BSD find, pilot-c's manifest line (`find -printf`) is the one
+   expected error, and the test says so. New mutant: `fetchscan`. `fetchlink` now removes the gate.
+
+## Read 5, the closure of read 4 (codex-school2 gpt-6.2-sol, medium, 2026-12-11): NOT CLOSED, then fixed
+
+The report is `read-codex-school2-5-closure/report.txt`, at `897de5ab`. Read 4's findings 1 and 2 close for every log
+and record reader behind the gate. The reader found two readers left before or outside it, both inherited from pilot-c:
+
+1. **MAJOR, the job-id reader and a linked PW. FIXED.**
+   - A linked `<PW>` is a STOP (exit 2) before anything under it is touched.
+   - A linked `main.jobid` or `repeat.jobid` is a FETCH-ERROR and is not read.
+   - Mutants: `fetchpwlink` and `fetchjobid`.
+2. **MAJOR, the manifest's tab-split list. FIXED.** pilot-c's manifest read `find -printf '%P\t%s\n'` back with a tab
+   split. So a regular file named `refs/x<TAB>y` was hashed as `refs/x`, and if that was a link, its target's bytes
+   were hashed. Its status was also `cut`'s.
+   - Now `find -print0 | sort -z` feeds each path, exactly as found, to `sha256sum <` and `wc -c <`. None of those
+     paths crosses a link: `find -P` descends no linked directory, and `-type f` lists no link.
+   - A name holding a tab or a newline is a FETCH-ERROR and is shown `%q`-escaped, unhashed.
+   - Each failure (find, sort, a hash, a size) prints a FETCH-ERROR line inside the substitution, and any such line
+     makes RC 3. macOS's bash 3.2, which the tests run, has no `lastpipe`.
+   - This also drops the GNU-only `-printf`, so the clean-tree test now exits 0 on both platforms.
+   - Mutant: `fetchmantab`.
+3. **MINOR, the tests. FIXED.**
+   - Each link case asserts its own path in the listing. New cases: a directory link inside an attempt, a linked PW
+     and a linked job id.
+   - The failed link scan, the failed `tail` and the failed hash are stubbed with PATH shims, not `chmod 0`, which a
+     privileged runner ignores.
+   - No test output may carry the sealed bytes, their sha256, or the linked job id's digits.
+4. **MINOR, the BSD-branch comment.** Moot: the manifest no longer needs GNU `find`. `show`'s `stat -c` still writes
+   to stderr on macOS, without changing RC. On NERSC it is GNU `stat`.
+
+## Read 6, the whole fetch script (codex-school2 gpt-6.2-sol, high, 2026-12-11): NOT CLOSED; fixed; the class RULED
+
+The report is `read-codex-school2-6-wholefetch/report.txt`, at `a0392cfd`. Reads 3-5 had each found one more reader that
+could reach `<PW>.sealed`, so read 6 walked every command in the script.
+
+**The new fetch body.** Every finding below was fixed, as the director approved on 2026-12-11. The fetch's body after
+the PW choice is now ONE change class from pilot-c's fetch: `make_pilot_part.FETCH_BODY`. The generator refuses if
+pilot-c's body is not the one it replaces.
+
+1. **BLOCKER, a hard link to a sealed inode. FIXED.**
+   - A present file is read only if it is regular, is not a link and has ONE name: `one()`, by `find -links 1`, which
+     must succeed and print the path.
+   - The gate lists every file with another name in `logs`, `main` and `repeat`, and then no log or record is read.
+   - In the manifest, a file with another name is listed `not-hashed` and is NOT an error: tar extraction under `refs/`
+     can legitimately make hard links.
+   - The job id must be absent, or one regular single-name file holding one id.
+2. **MINOR, the gate statted link targets. FIXED.** It tests `-L` before `-d`.
+3. **MAJOR, readers that fail open. FIXED.**
+   - `show` hashes and sizes from stdin and checks each status.
+   - Every tail is checked (`tl`).
+   - A present file of the wrong type (`run.json` as a directory) is a FETCH-ERROR.
+   - A non-directory where `logs`, `main`, `repeat`, or a pass's `logs`, `logs-table` or `rerun` must be stops the
+     readers.
+   - A malformed or failed job id is a FETCH-ERROR.
+   - KEPT: `hostname` and `date`. They are decoration.
+4. **MAJOR, the manifest's status inferred from its text. FIXED.** Its status is the pipeline's: all three
+   PIPESTATUS entries, with the row stage's sticky failure as its exit, and the substitution's own status. A failure
+   prints "the manifest is incomplete".
+5. **MINOR, odd names in the display. FIXED.**
+   - A control-character name in the read set stops the readers.
+   - The gate lists `%q`-escaped paths.
+   - The manifest refuses any control-character name, unhashed.
+   - `show` hashes stdin, so GNU's escaped-name digest prefix cannot occur.
+6. **MINOR, the tests. FIXED.** FetchTails now has:
+   - a clean tree that exercises every reader;
+   - 14 placements, by link, second name, control-character name or non-directory, at every depth;
+   - a linked PW;
+   - four bad job ids;
+   - the manifest's second name and odd names;
+   - stubbed failures of the gate's scan, each tail, a hash and a silent `sort`;
+   - wrong-type files.
+   Mutants: 17 fetch mutants on `FETCH_BODY`, run against FetchTails (`--tests FetchTails`; the fetch is its only
+   reader).
+7. **NOTE, check-then-open (concurrent writer).** KEPT, as read 2's race class.
+
+**The director's ruling (2026-12-11), a RULED residual class.** From here on, a finding of the class "a link or file
+ALREADY PRESENT in the PW reaches `.sealed`" is a RESIDUAL, not a fix. It holds on the same single-user condition as
+the race and toolchain rulings: only this account writes the PW, and no job step creates a link to `.sealed`.
+- A finding outside that class that is a BLOCKER, such as the fetch printing sealed bytes WITHOUT any pre-existing
+  link, is fixed.
+- Everything else is KEPT.
+- Read 7, one HIGH whole-script read at the fixed head, is the LAST. There is no read 8.
+- Post-v2: this inherited pilot-c fetch logic is what tier3's C5 `fetch_lib` replaces, and reads 4-6's findings go
+  on that list.
+
+## Read 7, the last read (codex-school gpt-6.2-sol, high, 2026-12-11): dispositions under the director's ruling
+
+The report is `read-codex-school-7-last/report.txt`, at `d4afff34`. The prompt carried the ruling and defined a
+BLOCKER as one of three things: a sealed read with no precondition, a fail-open, or a refusal of the legitimate
+tree. The reader found no direct path to `.sealed` in a static tree without a pre-existing alias or planted copy.
+Read 6's findings 1, 2 and 5 are fixed. Its 3 and 4 were fixed except for the items below.
+
+1. **BLOCKER, a record parent that is not a directory. FIXED.** A regular file at an attempt's `ensemble-union`,
+   `product` or `product/ensemble-union` made the union-record globs miss silently, and the fetch exited 0. Each of
+   those, when present, must now be a directory, or the fetch reports FETCH-ERROR. New test
+   (`test_a_record_parent_that_is_not_a_directory_is_a_fetch_error`) and new mutant (`fetchunionparent`).
+2. **BLOCKER only under bash's `lastpipe`. FIXED.** `lastpipe` is off by default and nothing here sets it. The
+   manifest's row stage is now an explicit subshell, so `PIPESTATUS` is read under either setting. Its test
+   (`test_a_silent_sort_failure_is_caught_even_under_lastpipe`) runs where bash ≥ 4.2 exists (NERSC) and is skipped on
+   this Mac's bash 3.2. There is no mutant, because it could not be killed here.
+3. **MAJOR, a NUL byte in a job-id file. KEPT.** It needs a planted job id. The login writes the file from
+   `sbatch --parsable`.
+4. **MAJOR, output-write failures. KEPT.** The fetch's stdout is the ssh pipe, and `connect_part.sh` records and
+   propagates the ssh status.
+5. **MAJOR, a tail with no final newline runs into the next heading. KEPT.** This is display only. The heading
+   lines are still distinct `== ` lines.
+6. **MINOR, test coverage. KEPT**, beyond the two tests above.
+7. **RESIDUAL (the ruled class and the race class)**, each recorded here and not fixed:
+   - a pre-existing link at a job id or a pass root is statted before it is rejected;
+   - an ordinary planted copy of sealed content passes the readers;
+   - concurrent replacement.
+
+By the ruling there is no read 8. The fetch is closed at this head.
+
+## The re-smoke's work dir (the director's ruling, 2026-12-11)
+
+Smoke 1's login made `ensemble-ll5d-pilot-part-smoke-20261210`, and the login STOPs on an existing PW. Moving that
+directory aside would be an unpackaged write on NERSC, so the ruling bumps the constant instead: `PW_SMOKE` is now
+`ensemble-ll5d-pilot-part-resmoke-20261211`, following pilot-c's naming. The submit PW is unchanged. As in pilot-c,
+`USED_PW` lists smoke 1's dir with its evidence, and `build()` refuses any mode that names a used dir. Smoke 1's
+dir stays untouched as its evidence. Test `UsedWorkDirs`. A constant rename gets no new read, per the ruling. Mutants (`mutants-run12.txt`):
+`usedpw` restores the old name and is refused by `build()` itself (INVALID: the generator's guard catches it
+before any test); `usedpwbypass` restores it AND drops it from `USED_PW`, and both `UsedWorkDirs` tests KILL it.
+
+## The re-smoke's login refusal and the ruled fix (the director, 2026-12-11)
+
+**What happened.** The re-smoke at M `077bb060` ran under GO DIR-GO-LL5DPART-RESMOKE-20261211. Its login refused
+before any sbatch, and no jobs ran. The OUT is `ll5d-pilot-part-run-20261211/smoke-20261211T111700Z/`, committed
+unread, and its s.out:90 reads:
+`REFUSED: input roots: pilot-part-members.json: data-central: --input-root is [... the 4 stage roots ..., '{REF}'],
+not the stage roots [...]`. Fix (a) had given the data central a fifth root, `{REF}`, and the login's own gate,
+pilot-c's `check_input_roots.py`, still demanded exactly four. The package contradicted itself at M.
+`RealDataRoots` tested ensemble_data's roots on the node, not the LOGIN gate. The login had already created
+`ensemble-ll5d-pilot-part-resmoke-20261211` (s.out:87), so that dir is now in `USED_PW`.
+
+**The fix, one change class.**
+1. `check_input_roots_p.py`, generated from pilot-c's checker by `roots_src()`, with each substitution asserted.
+   Only the data central's entry (`REF_ATTEMPT`) carries `{REF}`, as the last root. `{REF}` is compared on its
+   EXPANDED path: `--ref-root`, which the login passes as `$PW/refs` (`REF_ROOT`). That is the same directory as
+   the preflight's `--refs` and pilot_refs.py's `--dest`. Every other entry still needs exactly the four stage
+   roots. The `--ref-root` must be absolute and normal, and must lie apart from the stage roots. The login runs
+   this checker, and it is bound. Pilot-c's checker is no longer bound.
+2. Register L06: `login_gates()` runs, from this checkout and on every `--check`, each login gate that depends
+   only on committed files. `connect_part.sh` runs `make_pilot_part.py --check` before every submit or smoke
+   connect, and exits 9 unless the check passes; a fetch skips it. The gates moved local:
+   - L1: the filled constants (COMMIT, PRODUCER, FLUX_SCHEDULED, P);
+   - L2: the class table regenerated with the login's own arguments, checked against the launch SHA256SUMS;
+   - L3: the pilot-part tables against this package's SHA256SUMS;
+   - L4: each SHA256SUMS names each of the four tables once;
+   - L5: the tables' --input-root pairs, by the login's OWN line run in bash for both modes' PW. `--ref-root`,
+     `--refs` and `--dest` must also be one directory;
+   - L6: the producer commits, listed by the login's OWN snippet, are commits here.
+
+   Not moved, because they need NERSC state: squeue, sacct, iris, quota, the PW and sealed reservation, the clone
+   and its cleanliness, the producer worktrees, S7's tape input, the preflight's staged reads, the flux file and
+   the tape references. The bound-blob gate (`sha256sum -c`) was already local, as the connect's pins (exit 7) and
+   the drift check.
+3. `PW_SMOKE` is now `ensemble-ll5d-pilot-part-resmoke2-20261211`.
+
+**Tests:**
+- `LoginRootsGate`: the login's own line on the generated tables, in both modes; pilot-c's checker refusing those
+  tables (the incident); the checker's admissions and refusals.
+- `CheckRunsTheLoginGates`.
+- `ConnectRunsTheCheck`: a fake interpreter. A failing or unfinished check gives exit 9 with no ssh; a fetch skips
+  the check.
+- `UsedWorkDirs`.
+
+**Mutants:** refallow, refexpand, refanyrow, loginchecker, refsame, checkgates, connectcheck, usedpw and
+usedpwbypass.
+
+## Read 8 (codex-school2 gpt-6.2-sol HIGH, the first read of the new gate): REVISE, and the fixes
+
+The report is `read-codex-school2-8-roots/report.txt`, at `3ea9b4a9`; codex-school was out of credits. The director
+accepted the fixes as scoped and set the closure read at HIGH.
+
+1. **BLOCKER B1: exit 9 certified the working tree, not M. FIXED.** Before `--check`, the connect's gate now
+   requires two things. First, the checkout is clean, untracked files included. Second, the login, the fetch and
+   this launcher hash to `SL_SHA`, `SF_SHA` and the launcher's own hash (the GO quotes the same sha), both here and
+   at M. Every bound row of the login snapshot must also hash to its pin here. Only then does it run `--check`. The
+   bash 3.2 diagnostic is fixed: short output is kept whole and only the last 600 characters of long output.
+2. **BLOCKER B2: `--ref-root //` passed. FIXED.** A leading `//` is refused.
+3. **MAJOR M3: L1, L2/L4 and L5 rebuilt the login's inputs in Python. FIXED.** `login_gates()` now replays the
+   RENDERED login in bash:
+   - L1: the constants block, for each mode;
+   - L2: the table stanza after "bound blobs differ", through the PRODUCERS listing. It runs with the deploy
+     pointed at this checkout and PW at a scratch dir, using the login's own sha256sum (shimmed to
+     `shasum -a 256` where macOS has none), pick, TF/RT and roots lines;
+   - L3: the roots line with each mode's real PW, from L1, and L2's TF.
+4. **MAJOR M4: coverage. FIXED, with one exception KEPT.** Added:
+   - L5: the job script's lines, replayed against the login's bound.sha256 heredoc;
+   - L6: ROSTER is the tables' attempts;
+   - L4: a producer commit must be on a remote-tracking ref (`producer_published`), so a fresh clone has it.
+
+   KEPT: the preflight's other static predicates (class-table producer and command/repeat agreement, the `..`
+   check on S1's path) run inside run_pilot_part.py on staged files. Smoke 1's preflight passed them with these
+   tables, which differ only in the data central's roots.
+5. **MAJOR M5: tests. FIXED.**
+   - A second data-central entry is refused, and tested.
+   - `refanyrow` now models an optional `{REF}` on any row.
+   - A gate refusal is tested through `main --check` (CHECK FAIL, rc 1).
+   - `ConnectRunsTheCheck` drives a fake repo of symlinks to "check-only: no connect made". It covers a slow child,
+     dirty and not-M checkouts, and a fetch that skips the check. It needs macOS (BSD stat) and a private TMPDIR.
+     Hosted CI does not run this file.
+6. **MINOR: `${gc: -600}` was empty under bash 3.2. FIXED.**
+
+Mutants: refallow, refexpand, refanyrow, refslash, refdup, loginchecker, refsame, gaterc, gatepublished, gatejob,
+gateroster, checkgates, connectcheck, connectclean, connectatm, connectbound, usedpw and usedpwbypass.
+
+## Read 9 (codex-school2 gpt-6.2-sol HIGH, the closure of read 8): REVISE; the director's scope, and the fixes
+
+The report is `read-codex-school2-9-roots-closure/report.txt`, at `e34c53b1`. An earlier attempt failed at the reader's
+usage limit with an empty report (`…-attempt1-FAILED/`). Read 9 closed read 8's #2 (the `//` root) and #6 (bash 3.2),
+and judged the KEPT preflight predicates reasonable.
+
+**The director's reclassification (2026-12-11).** There are two classes of finding.
+- (a) The NERSC-side change: `check_input_roots_p.py`, its bound login wiring, and its tests and mutants. These keep
+  full BLOCKER weight.
+- (b) The LOCAL `--check` and its replay. These are ADVISORY. They run on the laptop over our own committed code,
+  authorize nothing, and are never cited as evidence in a GO. A fail-open costs at most one window, because the NERSC
+  login's own gates still fail closed. Read 9's B1, B3, M4 and M5 fall in (b), so they are MAJOR, not BLOCKER.
+
+Each finding and its disposition:
+1. **B1 (exit 9 ran Python before the tree was M's): FIXED as ruled.** A smoke requires `HEAD == M` and a clean
+   checkout, so every input of `--check`, including generation inputs outside the bound rows, is M's. A submit skips
+   exit 9, because exit 8 binds it to the smoke's M, where exit 9 ran. The three pins and the bound rows are still
+   checked.
+2. **B2 (L4 trusted remote-tracking refs): FIXED.** A producer must be an ancestor of HEAD (`producer_ancestor`). At
+   the smoke's connect HEAD is M, and the login clones `$URL` whole at M (login: `git clone` and then
+   `checkout --detach "$M"`), so M's ancestors are all in that clone.
+3. **B3 (an argument-level check of the preflight for each mode): DEFERRED** to the follow-up "tier3 L06 kit" (the
+   director's ruling). The login's own preflight still refuses a bad argument at NERSC.
+4. **M4 (replay hardening): minimal fix, and the rest DEFERRED to the "tier3 L06 kit".**
+   - FIXED: every replay runs under `env -i` with a fixed PATH (git's dir, `/usr/bin`, `/bin`, and a sha256sum shim),
+     `LC_ALL=C` and no BASH_ENV or ENV, via `/bin/bash --norc --noprofile`.
+   - FIXED: a replay must end on a random sentinel and print no `STOP` line, including one from a subshell.
+   - FIXED: TF is counted, so an empty TF is not read as one entry, and duplicates are refused.
+   - FIXED: the roots line must start with the `"$PYL"` command, so a commented-out line is no roots line.
+   - DEFERRED: the lexical deny-list and the per-command write constraints.
+5. **M5 (L5 region bounds): FIXED.** The job block runs between two unique full lines, which must be exactly four
+   lines apart. The heredoc is the body after the one `cat > "$PW/bound.sha256" <<'SUMS'` line, up to its `SUMS`.
+   L2's stanza bounds are also unique, ordered and non-empty (`region`).
+6. **M6 (duplicate mutant rows): FIXED.** Nine IDs ran twice, because my rewrite left the old rows in place. The
+   module now asserts that IDs are unique. `refanyrow` now keeps both accepted forms of the central and admits an
+   optional `{REF}` on any other row.
+7. **M7 (the launcher test inferred waiting from a finished child): FIXED.**
+   - A fake interpreter blocks until released. While it runs the launcher has neither exited nor reached ssh; once
+     released with `CHECK PASS`, it proceeds to the end of `--check-only`.
+   - M's three scripts are separate copies served by a fake git.
+   - A submit with a committed `smoke-pass.txt` reaches the end of check-only without the check; without one it
+     refuses with exit 8.
+   - Everything runs under `/bin/bash`.
+
+New mutants: gateancestor, gatesentinel, gateenv, gaterootsline, gatejobbounds, connecthead and connectsubmit.
+gatepublished is retired with `producer_published`.
+
+## Read 10 (codex-school2 gpt-6.2-sol HIGH, the closure of read 9): REVISE, all in class (b); the fixes
+
+The report is `read-codex-school2-10-roots-closure/report.txt`, at `c36be49a`. Class (a), the NERSC-side checker and
+its wiring, was found sound. In memory the reader regenerated the checker byte for byte, and probed both forms of the
+central and the refusals. Read 9's M5 and M6 are closed.
+
+1. **BLOCKER (b): the ancestry-only L4 could refuse a legitimate smoke. FIXED.** A producer on a published branch
+   outside M's history is in the login's whole clone. L4 now passes an ancestor of HEAD. Otherwise it passes, with a
+   note, a commit on a remote-tracking ref. Anything else is refused. The two current producers are both ancestors of
+   HEAD (`--check`: "all ancestors of HEAD"), so the next smoke was not at risk. The fallback re-admits read 9's
+   stale-ref fail-open, but only for commits outside M's history. The trade-off is the director's ruling: (b) is
+   advisory, and a false refusal blocks the launch while a fail-open costs at most one window.
+2. **MAJOR (b): ignored files escape `git status`. FIXED.** A smoke's exit 9 also refuses any ignored or untracked
+   file under the 5d-community tree, the root of the generator's unbound inputs. Bound rows elsewhere are hashed. A
+   fresh `new_wt.sh` worktree has none, and this one has none (measured).
+3. **MAJOR (b): a STOP on stderr was missed. FIXED.** `replay` now scans stdout AND stderr for STOP, and a test
+   plants one on stderr.
+4. **NIT (b): M7 could not see an early ssh. FIXED.** The blocking case now runs without `--check-only`. The fake ssh
+   marker must be absent while the check is blocked and present after release.
+
+Mutants: gatefallback, gatestderr and connectignored are added. gaterc is RETIRED as an equivalent mutant. Inside
+`replay` the rc check is implied by the end sentinel: a script that reaches the final `echo` exits 0, and one that
+exits earlier prints no sentinel.
+
+## Read 11 (codex-school2 gpt-6.2-sol HIGH, the LAST read for this PR): REVISE, all class (b); dispositions
+
+The report is `read-codex-school2-11-roots-last/report.txt`, at `2518c3b0`. This is the last read, under the
+director's cap and register E06. A class-(b) finding blocks only if it makes the NERSC run itself unsafe, and none of
+these does. The reader closed read 10 #3 (STOP on stderr) and read 10 #4's visibility.
+
+1. **"BLOCKER (b)": L4's fallback searches only `refs/remotes/origin`. OPEN, KNOWN_ISSUES 109 (tier3 L06 kit).**
+   The risk is a false refusal: a producer outside M's history on a branch tracked under another remote name. The
+   failure scenario is hypothetical here: `origin` is the only remote for `$URL` (measured: `git remote -v`), and
+   both current producers are ancestors of HEAD. A false exit 9 also shows in the launch's `--check-only` step,
+   before any connect, so it spends no window.
+2. **"BLOCKER (b)": the ignored-file census could refuse a smoke after a hook writes an irrelevant ignored file. OPEN,
+   KNOWN_ISSUES 109.** This is also a false refusal and also hypothetical: `core.hooksPath` is `.githooks`, which
+   holds only commit-msg and pre-commit, with no post-checkout (measured). The `--check-only` argument above applies
+   too. The fixture weakness is FIXED: the fake git now answers `--ignored` only for the 5d-community pathspec, so a
+   wrong pathspec fails the test.
+3. **NIT: `gaterc` is not equivalent. FIXED: my claim at read 10 was wrong.** A slice with `trap 'exit 7' EXIT`
+   prints the sentinel and exits 7. The production rc check refuses it, and the check is kept. The mutant is
+   restored with an anchor unique to `replay`, and the EXIT-trap case is a test.
+4. **NIT: M7 dropped the launcher's final status. FIXED.** The test asserts rc 0 and the last line
+   `step s ssh_rc=0 …` after the fake ssh.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made
@@ -438,6 +827,7 @@ by exact substitution with an asserted count:
 - Plan fields: this package MEASURES the walls, MaxRSS and sizes. The marking in SCOPING.md §3 stands.
   `array_max_concurrent` is proposed, with its basis, when the plan is bound (the director, ruling 3).
 - Cost: ≈ 0.8 GPU node-h plus a smoke of at most 0.5 h, reserve ≈ 2 GPU node-h. Approved for planning (ruling 4).
+  Superseded for the smoke from re-smoke 3: regular QOS, TL 1:00, reserve 2.0 GPU node-h ("Re-smoke 2" below).
 
 ## Build steps (EST lane hours, in SCOPING.md's message to the director)
 
@@ -448,3 +838,122 @@ by exact substitution with an asserted count:
    references) and the fetch's exclusion of the sealed path.
 4. Tests, then mutants on a copy (nice 19), then a Copilot read, then hosted CI, then PR:head. After that, LR's owner
    read.
+
+## Re-smoke 2 (main 63020952, FAILED 3:0): the atime class; the fix (the director's ruling, 2026-12-11)
+
+**What failed.** The evidence is the fetch OUT `ll5d-pilot-part-run-20261211/fetch-smoke-20261211T160743Z/s.out`.
+The `{REF}` fix worked: data-central ran with rc 0 in 744 s (`:12`). The three `ll5d_b` members each finished and
+passed their unfold, then exited 8 (`:10`, `:11`, `:13`). At its end, each member's guard
+(`nd-unfolding/ll5d_b.py:324-329`, `inv.atime_check`; `ATIME_RC = 8` at `nd-unfolding/ll5d.py:103`) printed
+`[ll5d-b] DEVIATION: atime moved on [... inputs/bkg_dump.npz', ... inputs/of_inputs_5d.npz']` (`:1536`, `:1876`, `:2212`).
+`run_waves` then returned not-ok, and `main()` returned 3 (`run_pilot_part.py`, `return 0 if ok else 3`). The repeat
+63020954 was cancelled before it started (DIR-GO-LL5DPART-RESMOKE2-CANCEL-20261211).
+
+**Why.** Two jobs read those two shared stage inputs with plain opens while the members were running:
+- data-central itself. It was in wave 1 with the members, from 15:38:33 to 15:50:57Z. Its writer is `s5p_numerics` at
+  abdc88c5 (`:159` `sha256_path` is `open(path, "rb")`; `:163` and `:164` are `np.load`).
+- refree's main 63016699 (15:33:56 to 15:48:29Z). Its TABLE step and member r4 run the same writer on the same files
+  (`refree-leg-20261210` at ea6d4e4c; fs4-readout confirmed that all its reads are plain).
+
+The director spent no window on telling the two apart: either reader alone explains the trip, so the fix covers both.
+Smoke 1 never showed this class, because its data-central stopped after 7 s, before it read anything.
+
+**Fix (the director's ruling).** Option (1) plus a cov2d window rule. Rejected: relaxing the guard. Not chosen now:
+private staged copies, because they need a new NERSC staging write and a new fenced copy.
+- **In the job:** data-central moves to wave 2. `run_waves` launches a wave and waits on every one of its attempts
+  before it starts the next wave. What it guarantees is process EXIT (read 12 D3): every member process has exited
+  before data-central launches. A member that reached its guard ran it with no plain reader of this job open; a member
+  that exits before its guard is a failed attempt in any case.
+- **`atime_order` (generator):** it REFUSES the tables when a row without the atime guard shares a staged path with an
+  `ll5d_b` row and is not in a strictly later wave. It also refuses when a guarded row names no staged path, or when no
+  row is guarded.
+  - A shared path is an absolute cmd token (including a `--flag=PATH` value) or a recorded-read key under
+    `staging_root`.
+  - A directory covers everything under it. An `--input-root` admits its whole tree, so it covers the files inside.
+  - The login regenerates the tables with `--out`, so the check also runs on NERSC.
+- **Outside the job:** cov2d's window rule. While any LL5D member job is queued or running, no other registered job
+  whose fence lists reads under `ensemble-stage-20261208/inputs` may be queued or running, and vice versa. The director
+  records it as rule L07: an input-read guard on a SHARED, unprotected input is valid only inside an exclusive-reader
+  window. So re-smoke 3 is not fenced until refree's repeat 63016700 has ended.
+
+**Timing (the director accepted it).** Serial waves do not fit debug's 0:30. All figures are measured from the
+fetched sacct of smoke 1 (`fetch-smoke-20261211T055152Z`) and smoke 2:
+
+| pass | preflight | table | slowest member | data-central | post | serial worst case |
+|---|---|---|---|---|---|---|
+| main | 326 s / 259 s | 24 s / 17 s | 1109 s / 1010 s | 744 s (smoke 2 only) | 27 s / 14 s | 2231 s, plus S7 |
+| repeat | 314 s | (none) | 1119 s | 744 s | 24 s | 2201 s |
+
+- In main, the serial worst case also adds a 1 s gap between steps.
+- S7 (C-SURR) is UNMEASURED: it was skipped in both smokes.
+  Search: `grep -n "C-LAT/C-SURR"` over both smokes' fetch `s.out` @ 8f568f92 (PR #2058's head). The two hits,
+  smoke 1 `fetch-smoke-20261211T055152Z/s.out:30` and smoke 2 `fetch-smoke-20261211T160743Z/s.out:24`, both read
+  `S7: C-LAT/C-SURR STOP max_rel=None an attempt did not exit 0 with PASS`: the skip, with no S7 run timed.
+- TL 1:00 leaves a margin of 1.61× over main's worst case before S7. The smoke now runs on regular QOS with TL
+  01:00:00 and THIS 2.0 node-h.
+- The submit (same roster) keeps regular 1:30.
+
+**Bookkeeping.**
+- `PW_SMOKE` is now `ensemble-ll5d-pilot-part-resmoke3-20261211`, and `USED_PW` gains re-smoke 2's work dir.
+- Tests: `AtimeOrder`, with planted tables for each way a path is named, a sibling prefix that is not shared, the
+  same-wave and earlier-wave cases, and the generator refusing the central in wave 1.
+  `Record.test_run_waves_ends_every_guarded_member_before_the_central_starts` uses real child processes. A further test
+  checks the smoke mode line.
+- Mutants: `centralwave` is INVALID by design (the generator refuses). The others are `atimecall`, `atimeorder`,
+  `atimesame`, `atimeprefix`, `atimereads`, `atimeflag`, `atimevacuous` and `atimenone`, with `usedpw` and
+  `usedpwbypass` re-anchored on re-smoke 3.
+
+## Read 12 (codex-school2 gpt-6.2-sol MEDIUM, the atime fix at 87819d0c): REVISE; the fixes
+
+Q1, the barrier in `run_waves`, and Q2, the check catching the real overlap and refusing the central in wave 1, were
+both SOUND. The reader ran the extracted check against the regenerated table.
+
+- **D1. Path spellings the check could miss.** None of them occurs in these tables: data-central's two files are also
+  named by literal keys of its `reads_receipted` and under its `--input-root`. Two are now closed:
+  - `staged_paths` reads `producer_argv`. That is the writer's argv behind `--argv-json`, where data-central's
+    `--npz`/`--bkg` actually live.
+  - It normalizes each path with `posixpath.normpath`, which handles `..`, `.`, `//` and trailing slashes.
+
+  Still not seen, and HYPOTHETICAL here:
+  - a symlink into the stage, which can't be resolved at generation time because the paths are on NERSC;
+  - a relative path or a placeholder that resolves into the stage (`{REF}` expands to `<PW>/refs`, outside it);
+  - a path inside another token form (`-I/path`, a comma list).
+
+  None of these is in this roster. Against a reader outside the job, the guard is the cov2d window rule (L07).
+- **D2. Behaviours the reader asked to pin.** Each now has a killing test and a mutant:
+  - the path-separator boundary (`/s/inputs` does not hold `/s/inputs-flux/f.npz`; mutant `atimeslash`);
+  - every guarded row is checked, not only the first (`atimefirst`);
+  - the staging root itself counts (`atimerootself`);
+  - spellings are normalized (`atimenorm`);
+  - `producer_argv` is read (`atimeargv`).
+
+  The `run_waves` test now asserts `poll()` at the instant wave 2 launches: every wave-1 process has EXITED, with its
+  rc. It runs both with every member at rc 0 and with one member exiting 3. Deferral launches no process. An exception
+  in `run_waves` leaves the function before wave 2, so neither path can launch wave 2 early.
+- **D3. The guarantee is process exit, not "the guard ran".** The wording under "Re-smoke 2" is corrected. A member that
+  exits before its guard is a failed attempt in any case.
+
+## Read 13 (codex-school2 gpt-6.2-sol HIGH, the LAST read for this PR; ops under E06): REVISE; the fixes
+
+The reader replayed the check on the regenerated table: it passes, and the central in wave 1 is refused. The reader
+then found two fail-opens in the generator check. Both are now FIXED, each with a test and a mutant.
+
+- **F1. Exactly two leading slashes.** `posixpath.normpath` keeps a `//` prefix (POSIX leaves it
+  implementation-defined), and Linux reads it as `/`. So `//pscratch/...` fell outside the staging-root filter.
+  `staged_paths` now collapses the leading slashes to one, on the root and on every key.
+  - Test: `//` and `///` on the plain row, and `//` on the guarded row. Mutant: `atimelead`.
+  - The guarded-row form could not reach a launch anyway. The driver's preflight requires each `ll5d_b` row's cmd to
+    equal the class table's `step_cmd` (`run_pilot_part.py` `ll5d_gates`). The plain-row form, however, is checked
+    only here.
+- **F2. The writer label was trusted.** A plain reader relabelled `ll5d_b` was exempt from the check. `atime_order` now
+  refuses a row labelled `ll5d_b` unless its cmd runs `rll.WRAPPER` (`nd-unfolding/ensemble/ens_ll5d_b.py`) and names
+  no other `--writer`.
+  - The preflight would also refuse such a row, because it is not a class-table row.
+  - Test: `test_a_row_labelled_guarded_must_run_the_guarded_wrapper_alone`. Mutant: `atimelabel`.
+- **Read 12 D1 (the rest), and deferral and exceptions in the `run_waves` test: HYPOTHETICAL.** None of these occurs in
+  this roster: a symlink into the stage, a relative path or a placeholder that resolves into it, another token form,
+  drift between `producer_argv` and the argv file, or the table step (which runs before every wave). The `run_waves`
+  control flow launches no process for a deferred row and leaves the function on an exception. Recorded as
+  KNOWN_ISSUES row 112.
+- **DOC.** The process test's docstring now claims process exit, and the read 12 wording stands. `atimecall` and
+  `atimenorm` are re-anchored on the new lines.

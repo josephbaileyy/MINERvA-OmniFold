@@ -1,0 +1,8 @@
+curl -sI https://github.com 200
+check-only (real ack/GO) rc=0 at 2026-12-11T15:44:08Z
+call-start 2026-12-11T15:44:20Z
+local gates passed: phase rerun, 21 binding files at their shas, M 9cc149b1dcbaffc1991bd95ea1958fb47cdf917f, ack ACK-COV2D-EAV139RR0FETCH-20261211T154352Z, GO DIR-GO-EAV139-RR0-FETCH-20261211
+power: AC
+cert: 44651 s left
+eav139_b2r0 fetch OK: 2026-12-11T15:44:21Z to 2026-12-11T15:44:40Z
+launcher rc=0

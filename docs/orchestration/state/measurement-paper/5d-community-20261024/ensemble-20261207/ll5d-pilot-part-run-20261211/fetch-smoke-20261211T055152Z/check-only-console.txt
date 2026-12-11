@@ -1,0 +1,3 @@
+# connect_part.sh ebfeb2af2003fb957ba52d2d43fc699467509215ec68ba8fec198a2111c0b377 ACK-COV2D-LL5DSMOKEFETCH-20261211T055126Z fetch smoke --check-only   (2026-12-11T05:51:48Z, rc=0)
+gates passed: launcher ebfeb2af2003fb957ba52d2d43fc699467509215ec68ba8fec198a2111c0b377, mode fetch, script e5fae09d00c2ddceb1446dbdd9b1635c01029a3bf0b8fd716f7587bbef72eaa3, token ACK-COV2D-LL5DSMOKEFETCH-20261211T055126Z, AC, cert 80204s
+check-only: no connect made

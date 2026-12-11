@@ -1,0 +1,9 @@
+# mutants run 19: read 13's atime mutants at 3ada89e86b69f0695f759986d0835322d711f0ed (the read-13 fix head); ops SLOT GO ens-build run 19; nice 19, BLAS=1, --shared clone
+# start 2026-12-11T17:27:47Z  end 2026-12-11T17:34:46Z
+baseline head=3ada89e86b69f0695f759986d0835322d711f0ed tests=AtimeOrder,Record,UsedWorkDirs,Generation rc=0 failed=[] seconds=79.9
+atimecall	KILLED	rc=1 by=test_the_generator_refuses_the_central_back_in_wave_1 seconds=76.6	atime: the order check never called
+atimenorm	KILLED	rc=1 by=test_each_way_a_row_names_a_staged_path_counts seconds=74.1	atime: path spellings not normalized
+atimelead	KILLED	rc=1 by=test_each_way_a_row_names_a_staged_path_counts seconds=75.8	atime: two leading slashes kept (normpath's POSIX rule; read 13 F1)
+atimelabel	KILLED	rc=1 by=test_a_row_labelled_guarded_must_run_the_guarded_wrapper_alone seconds=71.9	atime: the writer label trusted without the cmd (read 13 F2)
+mutants: 4 killed, 0 survived, 0 invalid, of 4
+rc=0

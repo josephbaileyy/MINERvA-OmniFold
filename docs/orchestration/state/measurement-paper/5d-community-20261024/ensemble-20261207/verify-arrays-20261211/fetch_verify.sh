@@ -2,7 +2,9 @@
 # The class verification's fetch (verify-arrays-20261211), sent by connect_verify.sh as `bash -s fetch <PW name> <VDIR
 # name>`. Read-only: it prints what one verification directory holds, for the laptop to commit UNREAD.
 # Printed: sacct of VDIR/verify.jobid; then FILE sections (sha256, bytes, content) for the job log, login.log,
-# cancel.txt, bound.sha256 and out/{guard.json, class-verify.json, class-manifest.tsv, class-repeats.tsv}; then a
+# cancel.txt, bound.sha256 and out/{guard.json, class-verify.json, class-manifest.tsv, class-repeats.tsv,
+# second-reader.json (a second-reader VDIR; --verdicts-only)} and, for an LL5D rerun VDIR, out/ll5d/ll5d-class.json and
+# out/ll5d/<toys|null-roles|extras>/{class-verify.json, class-manifest.tsv, class-repeats.tsv}; then a
 # MANIFEST of every non-directory entry under VDIR except deploy/ (sha256 and size; SKIPPED for a symlink, a hard
 # link, a special file or a name with a newline, printed %q-quoted). Content is printed only from a PLAIN file
 # (arrays-a's fetch rule): every component below VDIR a real directory or file, no symlink, one hard link, not under
@@ -10,7 +12,7 @@
 # Not under set -u.
 PS=/pscratch/sd/j/josephrb
 [ "$1" = fetch ] && [ "$#" -eq 3 ] || { echo "STOP usage: fetch <PW name> <VDIR name>"; exit 2; }
-[[ $2 =~ ^ensemble-arraysa-[A-Za-z][A-Za-z0-9_]*-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not a production arrays-a PW name: $2"; exit 2; }
+[[ $2 =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not a production arrays-a or LL5D rerun PW name: $2"; exit 2; }
 [[ $3 =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not a verify-<UTC> name: $3"; exit 2; }
 PW=$PS/$2; VDIR=$PW/$3
 [ -d "$PW" ] && [ ! -L "$PW" ] && [ -d "$VDIR" ] && [ ! -L "$VDIR" ] || { echo "STOP no $VDIR"; exit 2; }
@@ -56,7 +58,9 @@ if [ -n "$id" ]; then
   sacct -j "$id" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
 fi
 for f in "$VDIR"/job-*.out "$VDIR"/login.log "$VDIR"/cancel.txt "$VDIR"/bound.sha256 \
-         "$VDIR"/out/guard.json "$VDIR"/out/class-verify.json "$VDIR"/out/class-manifest.tsv "$VDIR"/out/class-repeats.tsv; do
+         "$VDIR"/out/guard.json "$VDIR"/out/class-verify.json "$VDIR"/out/class-manifest.tsv "$VDIR"/out/class-repeats.tsv \
+         "$VDIR"/out/second-reader.json "$VDIR"/out/ll5d/ll5d-class.json \
+         "$VDIR"/out/ll5d/{toys,null-roles,extras}/{class-verify.json,class-manifest.tsv,class-repeats.tsv}; do
   plain "$f"; prc=$?
   if [ "$prc" = 0 ]; then show "$f"
   elif [ "$prc" = 2 ]; then fail "lookup $(printf %q "${f#$VDIR/}")"

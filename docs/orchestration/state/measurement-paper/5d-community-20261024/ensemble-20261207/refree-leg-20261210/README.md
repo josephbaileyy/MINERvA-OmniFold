@@ -4,8 +4,38 @@ This is the small package that ENSEMBLE-DECLARATION.md §6 names "the reference-
 is the reference-free mode's first run, after the mode was bound on main (`ef599627`). The director assigned it to
 fs4-readout on 2026-12-10, outranking the fix study (Joseph agreed). ens-build reads this package for wrapper parity.
 
-Status: **package only. Nothing has run.** The smoke, the submit and their fetches each need a GO from the director
-and a cov2d window.
+Status: **the submit PASSED in fs4-readout's reading (2026-12-11, at M ea6d4e4c); the director rules on it.** The
+reading is `receipts/submit-verdict-20261211.txt`.
+
+**The first smoke (2026-12-11, GO DIR-GO-REFREE-SMOKE-20261211 at M 44a6adc4) STOPped at the login's preflight,
+before any sbatch: nothing was charged.** cov2d's OUT is `receipts/smoke-20261211T104056Z/` on branch
+`receipts/refree-smoke-20261211` (commit 29ded244, committed unread). Its STOP, verbatim: "the environment's
+PYTHONPATH entry /opt/nersc/pymon resolves to /opt/nersc/pymon, outside the declared roots [...]". NERSC's login
+environment puts its pymon usage monitor on PYTHONPATH (see also `fd/rpd-reco/pymon-fetch-20261107/README.txt`,
+which found it there after `setup_salloc_env.sh` too). The local tests never ran in that environment.
+The director's ruling (2026-12-11): KEEP the gate and CLEAR the variable. Do not allowlist `/opt/nersc/pymon`,
+because nothing in the job needs it, and a work dir the first smoke's login created is not reused:
+- the login unsets PYTHONPATH before its first python. The job script unsets it before it sources its environment,
+  whose conda activation is a python (read 19), and again after, before its first python. Each prints the value it
+  removed, literally, into the receipt (`PYTHONPATH removed at the login: [...]`, `... before the environment: ...`,
+  `... after the environment: ...`, or `none`);
+- the smoke's work dir is now `ensemble-refree-smoke2-20261211`. The first one stays in place, and the generator
+  refuses its name (`USED_PW`).
+
+**Smoke 2 (2026-12-11, GO DIR-GO-REFREE-SMOKE2-20261211 at M ea6d4e4c) PASSED.** Main 63013925 ran 887 s and repeat
+63013928 ran 823 s, both COMPLETED 0:0. Every control passed, C-REPEAT passed, and check_packing.py printed PACKING PASS.
+The login removed `/opt/nersc/pymon`; both job logs say `none` before and after the environment. cov2d's OUTs are
+`receipts/smoke-20261211T115719Z/` (e228296e) and `receipts/fetch-smoke2-20261211T124119Z/` (47204646), both
+committed unread. The reading is `receipts/smoke2-verdict-20261211.txt`, with the submit's projection from this
+smoke's sacct. `smoke-pass.txt` names M ea6d4e4c.
+
+**The submit (2026-12-11, GOs DIR-GO-REFREE-SUBMIT-20261211 and DIR-GO-REFREE-SUBMITFETCH-20261211, at M ea6d4e4c)
+PASSED in fs4-readout's reading.** r1-r4 ran in one wave of 4 at regular QOS. Main 63016699 ran 873 s and repeat
+63016700 ran 833 s, both COMPLETED 0:0 (TL 2700 s), using 0.474 GPU node-h of the 1.5 reserve. All 8 RUN records have
+verdict PASS with every control true. C-REPEAT passed for r1-r4 (bit-identical across nodes), and check_packing.py
+printed PACKING PASS. cov2d's OUTs are `receipts/submit-20261211T133825Z/` (62eeb343) and
+`receipts/fetch-submit-20261211T182158Z/` (1dae6c71), both committed unread. The reading is
+`receipts/submit-verdict-20261211.txt`.
 
 ## Members (D1, accepted by the director 2026-12-10)
 
@@ -165,7 +195,9 @@ replicas validated against pilot-c's set-A m1:
   - PYTHONPATH entries are taken as CPython builds them. An empty value adds none, and each component is made
     absolute and normalized with `os.path.abspath` (an empty one is the working directory; read 17).
   - Each entry must lie inside a declared root: the wrapper, or the interpreter's `sys.prefix` or
-    `sys.base_prefix`. That is where `setup_salloc_env.sh` puts everything it sources (read 16).
+    `sys.base_prefix` (read 16). The launch clears PYTHONPATH before any python starts (above), so on the real
+    launch the gate sees no entry. `setup_salloc_env.sh` leaves NERSC's `/opt/nersc/pymon` on it, which the
+    first smoke's preflight refused.
   - No entry may contain a protected path. Every link below an entry, through linked directories too (each walked
     once), must resolve inside a declared root and neither onto nor above a protected path. Each link is
     recorded in the receipt with its target (reads 13-15).
@@ -185,7 +217,7 @@ replicas validated against pilot-c's set-A m1:
     script on a real clone and producer worktree, through every check to the main pass's repeat-id check, and
     with each guarded path linked, a pre-existing `<PW>/main`, a producer gitfile pointing to another checkout, and
     a linked producer. It also checks that the guard's list holds no glob and that nothing before it opens a file.
-  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ, UA–UX and VA–VM. Each anchor must match its file
+  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ, UA–UX and VA–VT. Each anchor must match its file
     exactly once (a test), and the campaign fails on one that does not. Read 5 dropped RD and SQ: their guards
     can no longer be reached, because earlier checks (the root and fence checks, the `--opt=` refusal) refuse first.
 
@@ -238,8 +270,9 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 
 ## Work directories
 
-`ensemble-refree-smoke-20261211` (smoke) and `ensemble-refree-leg-20261211` (submit), both under
-`/pscratch/sd/j/josephrb/`. The generator refuses a name that pilot-c already used.
+`ensemble-refree-smoke2-20261211` (smoke) and `ensemble-refree-leg-20261211` (submit), both under
+`/pscratch/sd/j/josephrb/`. The generator refuses a name that pilot-c already used, and the first smoke's
+`ensemble-refree-smoke-20261211`.
 
 ## Commands
 
@@ -257,13 +290,15 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 2. The director's GO names M, the connect script's sha256 and the mode. A cov2d window token is open.
 3. Smoke first. The submit comes only after the smoke's fetch shows every control PASS and pilot-c's
    `check_packing.py` prints PACKING PASS on it (`check_packing.py <fetch s.out> tables/smoke-members.json`). That
-   verdict goes into `smoke-pass.txt` (OPEN: written after the smoke, not part of this package).
+   verdict goes into `smoke-pass.txt` (written after smoke 2: `receipts/smoke2-verdict-20261211.txt`).
 4. A status check is scheduled for each job's start plus 10 minutes (decl §6).
 
 ## Evidence
 
-- `test_refree_leg.py`: the suite (99 tests). Its result is recorded in `tests-at-head.txt`.
-- `mutants-refree-leg.txt`: every mutant in `mutants_refree_leg.py`, run on a clean mirror.
+- `test_refree_leg.py`: the suite (102 tests). Its result is recorded in `tests-at-head.txt`.
+- `mutants-refree-leg.txt`: every mutant in `mutants_refree_leg.py` up to VM, run on a clean mirror. Then the
+  change-only run of VN–VT (the PYTHONPATH unsets and the new smoke work dir) with its baseline, on a clean mirror
+  at the fix's commit. The director set change-only for this fix.
 - Both receipts name, in their first line, the commit they ran at. Commits after it change only this README,
   the `read-*/` records and the receipts themselves (`git diff --stat <that commit> HEAD -- .`).
 - `capgate.json`: the cap gate's record.
@@ -297,3 +332,16 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
   dispositions.
 - `read-18/`: the gap-closure read of read 17's fixes (codex-school2 gpt-6.2-sol, medium) at bce29a1b: no new
   blocker; one item put to the director (the login's ssh-shell `BASH_ENV`); its dispositions.
+- `read-19/`: the MEDIUM read of the PYTHONPATH fix after the first smoke's STOP (codex-school gpt-6.2-sol,
+  medium) at 87582bd7: NO BLOCKER; the clear before the environment's activation, printf, and the empty-value
+  test (mutants VP, VT) came from it; its dispositions.
+- `l06-local-preflight/`: register row L06 (the director, 2026-12-11), run before the second smoke's fence.
+  `local_preflight.sh` runs the committed login and its real preflight locally, then the committed job script
+  on the deploy the login made. Both run with PYTHONPATH=/opt/nersc/pymon planted, plus a BASH_ENV that sets it
+  again. `local-preflight-at-ea6d4e4c.txt` is its output at M ea6d4e4c (sha256 28ddf899).
+  - Every gate that needs only committed files passes.
+  - The login stops at the first /pscratch root, and the job script at its version check: the inputs and
+    NERSC's conda are not on the laptop.
+- `receipts/`: cov2d's smoke 2 connect and fetch OUTs (committed unread), and `smoke2-verdict-20261211.txt`, the
+  reading of the fetch OUT that `smoke-pass.txt` cites. Also cov2d's submit connect and fetch OUTs (committed
+  unread), and `submit-verdict-20261211.txt`, the reading of the submit's fetch OUT.

@@ -1,0 +1,24 @@
+You are the third-round (follow-up) reader of a launch package for a read-only NERSC Slurm job: the "release" phase
+of EAVAIL139 binding 2 (per WITHHELD band Muon_Energy_MINOS_0 and _1: verify the CFS lateral, step 9 check at 139.57
+MeV on prod's kept v2, then eavail139_release_ratio.py; exit 3 = STOP).
+
+Everything is in the current directory, a git archive at the head named in run.txt. Read-only: do not modify any
+file. Your round-2 report is docs/orchestration/state/v2-20261130/eavail139/binding2/reads/release-read-2/report.txt
+(REVISE: 1 MAJOR, 1 MINOR). FIXES-050744cc-to-head.diff is the binding directory's diff from the head you read.
+The packet now also holds the records the generator reads (SHA256SUMS.active.src, eavail_step0.py, mp2_s1_dump.py),
+so make_config_b2.release_cfg_from_records can be called on this directory as the repo (its tracked() check uses
+git; if there is no git repo, say so and check it statically).
+
+Questions:
+A. Your MAJOR: does release_steps_ok in fill_connect_b2.py now refuse each of your three edits (a zeroed first diag
+   digest; the minimum extreme 0.94131 -> 1.00000; the kept-product sha zeroed in both the step-9 pin and
+   --npz-sha256)? Is there any field of a release config's steps or records that the fill still accepts at a value
+   the generator would not write? Which other top-level config fields are left to check_configs, the connect's
+   pins and the driver, and is any of them a way around the STOP?
+B. Your MINOR: does a zero .batch MaxRSS now refuse without a traceback?
+C. Regressions: do the shipped configs and connect still pass; is release_cfg_from_records the same computation
+   make_config_b2.main runs for release (could the two drift)?
+D. Anything else that would stop this job from being submitted.
+
+Output: first line "VERDICT: GO / GO WITH NITS / REVISE". Then findings labelled BLOCKER/MAJOR/MINOR/NIT with
+file:line and the concrete input. Say what you could not check.

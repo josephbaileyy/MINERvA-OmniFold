@@ -1,0 +1,13 @@
+read: 7
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: bash -c "cd $SCRATCH/rr0read7/pkt && CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C $SCRATCH/rr0read7/pkt --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/rr0read7/last.md \"$(cat $SCRATCH/rr0read7/prompt.txt)\" </dev/null > $SCRATCH/rr0read7/codex.out 2> $SCRATCH/rr0read7/codex.err"
+argv-note: $SCRATCH = the eav139 session scratchpad; prompt.txt there is this directory's prompt.txt
+header (codex.err): model: gpt-6.2-sol / reasoning effort: high
+scope: HIGH, read 6's fixes AND the full rerun diff at 4d8eaec345763c14945fc82615da89f4fa59caf6
+sandbox: read-only, -C the packet (git archive of the binding-2 files at 4d8eaec3, with RERUN-DIFF-45c86496-to-head.diff, FIXES-since-read-6.diff, SECTION-10.14.md, READ-5/6-REPORT.md)
+start: 2026-12-11T12:40:00Z   end: 2026-12-11T12:46:23Z   rc=0
+verdict: VERDICT: REVISE
+disposition: MAJOR 1 and MINOR fixed; MAJOR 2 inside the class the director RULED 12-11 (§10.14); read 8 is the last (HIGH)
+packet-note: SHA256SUMS-packet.txt holds its own entry, hashed while the file was empty (found by read 8); every other entry verified

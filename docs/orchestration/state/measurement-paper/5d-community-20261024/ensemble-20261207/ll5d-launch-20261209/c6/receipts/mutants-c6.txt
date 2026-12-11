@@ -1,0 +1,19 @@
+# C6 change-only mutants, ll5d-launch-20261209, run 2, runner c6/mutants_c6.py at lane head 2d1ee65c439206f6d4aa731e62cc8a6ae1f8203b; scratch tree /Users/josephbailey/c6mut-wt; nice 19, serial, BLAS 1
+# mutants_c6.py sha256 2cf4479f551bbe20756308b27083583c1bb5b6be326765737f651fcf5eb15e67; c6_kit.py sha256 6abbeddb0744b833916a67a7068bb09d04a44f8bbc9cc2a745eff819e79365f6
+tree=/Users/josephbailey/c6mut-wt head=2d1ee65c439206f6d4aa731e62cc8a6ae1f8203b utc=2026-12-11T08:53:07Z
+BASELINE test_c6_fetch.py rc=0 ['Ran 4 tests in 0.956s']
+BASELINE test_c6_srun.py rc=0 ['Ran 7 tests in 14.403s']
+KILLED rc=5 test_c6_fetch.py (whole file) :: GUARD: the fetch changes without a re-pin
+KILLED rc=1 test_c6_fetch.py Fetch.test_production_plants :: a task without its record is not tailed
+KILLED rc=1 test_c6_fetch.py Fetch.test_production_plants :: a hard-linked err counts as plain
+KILLED rc=1 test_c6_fetch.py Fetch.test_production_plants :: a symlinked component counts as plain
+KILLED rc=1 test_c6_fetch.py Fetch.test_production_plants :: production tails PASS members too
+KILLED rc=1 test_c6_fetch.py Fetch.test_production_plants :: the fetch writes under PW
+KILLED rc=5 test_c6_srun.py (whole file) :: GUARD: the driver changes without a re-pin
+KILLED rc=1 test_c6_srun.py Members.test_rerun_set_steps_carry_srun_and_pack :: the steps carry no --gres=none
+KILLED rc=1 test_c6_srun.py Members.test_new_set_steps_carry_srun_and_pack :: a wave's members run one at a time
+KILLED rc=1 test_c6_srun.py Members.test_rerun_set_steps_carry_srun_and_pack :: two waves launch at once
+KILLED rc=1 test_c6_srun.py Members.test_the_job_passes_no_other_launcher :: the job's default launcher is not SRUN
+END tree clean at head: True
+RESULT PASS: 11/11 killed
+rc=0

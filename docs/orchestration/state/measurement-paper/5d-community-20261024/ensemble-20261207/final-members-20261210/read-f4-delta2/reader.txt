@@ -1,0 +1,11 @@
+# The HIGH read of PR #2046 rev 2 (the director: HIGH for the read after read 1's NO-GO).
+read: 2
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: CODEX_HOME=~/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "$(cat PROMPT.txt)" </dev/null
+head read: cae1ca3100e0a32641fccb1425e2b5e3db49f440 (packet: git-archive excerpts; RANGE.txt: base 3c91901132547efcdfb7466bc59beb8e742bc83f; read 1 was at 88966468a9cbfff0935e283e0bafe197df01bdc8)
+codex.err header: model gpt-6.2-sol, reasoning effort high, sandbox read-only, session 01a264f8-9c3d-7951-91bd-509c80bd4708; tokens used 72,093
+codex-school not tried: it was out of credits at read 1's attempt (11:20Z); reader order moved to codex-school2.
+report.txt: the reader's last message verbatim, with the absolute packet path replaced by <packet>/ (sed, nothing else changed).
+verdict: NO-GO (7 BLOCKER, 1 MAJOR, 1 NIT); dispositions in ../README.md, 'The HIGH read'.

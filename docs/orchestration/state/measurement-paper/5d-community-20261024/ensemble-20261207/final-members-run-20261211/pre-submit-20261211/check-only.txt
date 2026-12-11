@@ -1,0 +1,7 @@
+blinding: 19 bound table files and the login snapshot name no .tape path
+pins: the 40 bound files are their blobs at M
+smoke smoke: PASS at M=07d8a932f1511d632035bf8e659b518098e0bfb7 (receipt at 7e32eca25e23f48a4e8abaa762d77f5264f22a75 bound to its jobs) jobs=62999421,62999422
+smoke: [smoke] passed at this M (receipts bound to their jobs at 7e32eca25e23f48a4e8abaa762d77f5264f22a75)
+gates passed: launcher d9040182ef59ddd33c82c3bce7109535424ff876cbf8b0f1df131e3a47ca840a, mode submit, script d7fe6ca78abfb2a07a5049460b130795177940f63564fe95d5510ad0b041a0d9, token ACK-COV2D-FINALCPROD-20261211T083705Z, AC, cert 70264s
+check-only: no connect made
+rc=0
