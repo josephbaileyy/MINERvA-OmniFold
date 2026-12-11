@@ -162,14 +162,16 @@ if [ -n "$NEED" ]; then
   hc=$("$GIT" -C "$top" rev-parse --verify 'HEAD^{commit}') || { echo "REFUSED: HEAD"; exit 8; }
   SC=$HERE/check_smoke_receipt_f.py
   sc=$(shasum -a 256 "$SC") || { echo "REFUSED: cannot hash $SC"; exit 8; }
-  [ "${sc%% *}" = 3dfc59f470de6eb2e6e79a5afd25d1a34ceed3584ee664841616ee45a420193f ] || { echo "REFUSED: $SC is ${sc%% *}, not the pinned one"; exit 8; }
+  [ "${sc%% *}" = dfb4d934287b121d6e414f2a3b10482d12981f1f6f35e6a82bc1e9e35126b02c ] || { echo "REFUSED: $SC is ${sc%% *}, not the pinned one"; exit 8; }
   for k in $NEED; do
     case "$k" in
-      smoke) KJ=enspilotfs; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke-20261211; KROSTER=m5,m6,m7g ;;
-      smoke-p) KJ=enspilotfsp; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke-p-20261211; KROSTER=mP ;;
+      smoke) KJ=enspilotfs; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke-20261211; KROSTER=m5,m6,m7g
+        KTABLES="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/smoke-final.json:a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/carrier-members.json:736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a" ;;
+      smoke-p) KJ=enspilotfsp; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke-p-20261211; KROSTER=mP
+        KTABLES="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/period-members.json:fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68" ;;
       *) echo "REFUSED: unknown smoke kind $k"; exit 8 ;;
     esac
-    /usr/bin/python3 -I -B "$SC" "$top" "$hc" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" || { echo "REFUSED: the $k smoke's receipt"; exit 8; }
+    /usr/bin/python3 -I -B "$SC" "$top" "$hc" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" "$KTABLES" || { echo "REFUSED: the $k smoke's receipt"; exit 8; }
   done
   echo "smoke: [$NEED] passed at this M (receipts bound to their jobs at $hc)"
 fi

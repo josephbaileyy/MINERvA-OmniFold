@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 50
+EXPECTED_TESTS = 51
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 SC = "check_smoke_receipt_f.py"
@@ -50,13 +50,15 @@ MUTATIONS = [
      'blob = open(f"{top}/{rp}", "rb").read()', "SmokeGate.test_the_receipt_must_be_the_cited_blob_of_head"),
     ("a receipt off the cited sha is accepted", SC, "if hashlib.sha256(blob).hexdigest() != want:", "if False:",
      "SmokeGate.test_the_receipt_must_be_the_cited_blob_of_head"),
-    ("a FETCH-ERROR is accepted", SC, 'if any(x.startswith("FETCH-ERROR ") for x in outer):', "if False:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
-    ("the fetch's rc is not checked", SC, 'if not outer or not re.fullmatch(r"end=\\S+ rc=0", outer[-1]):', "if not outer:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
-    ("payload text becomes framing", SC, "        m = FILE_HDR.fullmatch(line)\n", "        m = None\n",
+    ("the fetch's rc is not checked", SC, 'line(items, len(items) - 1, r"end=\\S+ rc=0",', 'line(items, len(items) - 1, r"end=\\S+ rc=\\d+",', "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("payload text becomes framing", SC, "        m = FILE_HDR.fullmatch(blob[i:nl])\n", "        m = None\n",
      "SmokeGate.test_payload_text_is_not_framing"),
+    ("a non-row line in the sacct section is accepted", SC,
+     "if len(r) != 10 or not re.fullmatch(rf\"({ids['main']}|{ids['repeat']})(\\.[\\w-]+)?\", r[0]):", "if False:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a FILE need not be in the MANIFEST", SC, "if manifest.get(path[len(pw) + 1:]) != (h, len(body)):", "if False:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a required FILE may come after a TAIL", SC, "        if path not in lead:", "        if path not in files:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
     # (no mutant for the distinct-ids check: one sacct row per id, under that pass's job name, already implies it;
     # the "one job id for both" case refuses either way. The check stays for its message.)
-    ("job ids are read from anywhere", SC, "    pre = outer[:s]\n", "    pre = outer\n", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
     ("the sacct row's job and state are not checked", SC,
      'if len(top) != 1 or top[0][1:4] != [f"{prefix}_{p}", "COMPLETED", "0:0"]:', "if len(top) != 1:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
     ("a FILE section's sha is not checked", SC, "    if hashlib.sha256(body).hexdigest() != h:", "    if False:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
@@ -70,7 +72,13 @@ MUTATIONS = [
      "if False:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
     ("a wave token need not be exactly =rc0", SC, 'if any(not re.fullmatch(r"[A-Za-z0-9_.+-]+=rc0", t) for t in toks) or ', "if ", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
     ("the waves need not be the roster", SC, ' or sorted(t[:-4] for t in toks) != names:', ":", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
-    ("the run record is not checked", SC, "            raise Refuse(f\"{p}/pilot-run.json", "            pass  # (f\"{p}/pilot-run.json", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("the run record's job is not checked", SC, 'str(run.get("slurm_job")) != jid', "False", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("pass_all need only be truthy", SC, 'run.get("pass_all") is not True', 'not run.get("pass_all")', "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("the run record's tables are not checked", SC, " or got_tables != want_tables:", ":", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("an attempt's rc in the run record is not checked", SC, 'type(r.get("rc")) is int and r["rc"] == 0', "True", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("an attempt's verdict in the run record is not checked", SC, '\n                                                 and r.get("verdict") == "PASS")]', ")]", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a C-REPEAT attempt need not pass", SC, 'isinstance(r, dict) and r.get("pass") is True', "isinstance(r, dict)", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a C-REPEAT attempt need not be of the two jobs", SC, '\n                                             and r.get("jobs") == [ids["main"], ids["repeat"]])]', ")]", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
     ("the C-REPEAT record is not checked", SC, '    if rep.get("pass") is not True or ', "    if False and ", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
     ("the carrier keeps pilot-c's attempts", "gen", '    doc["attempts"] = []\n', "\n",
      "Separable.test_carrier_has_no_attempts"),
@@ -111,8 +119,8 @@ MUTATIONS = [
     ("an unlisted change in the launcher", "connect_f.sh", "WALL=1800", "WALL=1900",
      "DerivedDiffs.test_only_allowlisted_lines_differ"),
     ("the launcher pins the fetch as the login", "gen",
-     'out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(sha(login), sha(fetch)).encode()})',
-     'out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(sha(fetch), sha(fetch)).encode()})',
+     'out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(sha(login), sha(fetch), tables_doc).encode()})',
+     'out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(sha(fetch), sha(fetch), tables_doc).encode()})',
      "DerivedDiffs.test_launcher_pins_the_login_and_fetch"),
     # codex-school read 1's fixes
     ("the receipt's digest is not checked against the pin", "gen", "if sha(blob) != P_RECEIPT_SHA:", "if False:",
