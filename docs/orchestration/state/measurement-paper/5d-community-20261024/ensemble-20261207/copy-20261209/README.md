@@ -232,6 +232,19 @@ budget there is no read 7, and the items below are FIXED or KEPT:
 
 ## Commands (laptop, from this directory, on the director's GO)
 
+Before each phase's fence, at that phase's M (register row L06, the director 2026-12-11):
+
+```
+TMPDIR=<a private dir> bash gates_local.sh <M> <class> <repo path of the class's committed verify fetch s.out>
+```
+
+It runs every gate that depends ONLY on committed files on `git archive M`: the login's (L1a–L5), the job's before
+the builder (J1–J3), and the list builder's before it touches the PW (J4–J8: `row_of` on the job's exact argv, the
+committed receipts). Exit 0 only when all 17 pass; 1 on any FAIL; 2 on a usage or setup error. Its output, with the
+command and the script's sha256, goes into that phase's pre-record under `pre/`, committed before the fence. Live
+state (the window, squeue and sacct, the quota, the PW mkdir, the clone, the scontrol readback, the census of the
+live PW) is checked only in the window.
+
 ```
 connect_ensemble_copy.sh <this file's sha256> <cov2d token> submit <M> <class> list   [--check-only]
 connect_ensemble_copy.sh <sha> <token> fetch <class> list                              # commit the OUT unread
@@ -264,6 +277,7 @@ Each fetch's OUT gives the sha the next GO names:
 | `sbatch_ensemble_copy.sh` | (d) the job script for the three phases: the deploy at M (clean, bound blobs), the class row, then one phase. It fills `ensemble_hpss.sh`'s value block in the job. |
 | `copy_login.sh`, `copy_fetch.sh`, `connect_ensemble_copy.sh` | (d) the login step (gates, deploy, one sbatch), the read-only fetch, and the laptop launcher. The launcher's gates, snapshot and ssh step are `connect_latredump.sh`'s (#1898) unchanged. |
 | `copy_spec.py`, `copy-specs.json` | one strict row per class, printed as `S_*=` lines that are safe to eval |
+| `gates_local.sh` | the L06 replay of the committed-file gates at a GO's M (above) |
 | `fill_pins.py` | writes the bound blobs into `copy_login.sh` and the two script pins into the launcher; `--check` fails on drift |
 
 ## cov2d's fences (2026-12-09), and where each is met
@@ -447,6 +461,6 @@ Further residuals from read 2, for the director (added to the table above in sub
 - cov2d's look at the read-2 deltas N1–N3 (F1–F7 re-review: OK at `e583a814`).
 - Hosted record-checks SUCCESS at the head, then PR:head to the director.
 - Per class: its row in `copy-specs.json` (a merge); then the three GOs.
-- universes (arrays-a): hosted record-checks at the head, then PR:head (run 10 at the final head: 89/90, A20 recorded). Then ens-build's parity review, cov2d's fence at the new M, and the director's GO terms
-  (read 5's R4 #9 and #16: the time limits and a recovery path for occupied names). Then the list, copy and hpss
-  GOs.
+- universes (arrays-a): merged as #2044 (`b48ac6c1`). The L06 replay at that M passes 17/17
+  (`pre/universes-list-b48ac6c1/`). Next: cov2d's fence at M, then the list GO. ens-build's parity review gates the
+  COPY GO, not the list (the director, 2026-12-11). Each later phase reruns `gates_local.sh` at its own M.
