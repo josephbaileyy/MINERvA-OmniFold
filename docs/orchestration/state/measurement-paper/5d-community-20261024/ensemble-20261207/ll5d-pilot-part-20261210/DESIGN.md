@@ -382,6 +382,22 @@ fence. Verdict: **A1 CONFIRM, A2 CONFIRM, no new blockers.** The report is `read
    3, 4 and 6 and are not tested.
    <!-- absence-ok: scoping, not a result claim: which of this package's own races its unit tests exercise -->
 
+## LR's owner read (limitation-resolver, 2026-12-11, at 4cdd754a): READY
+
+Nothing is needed before merge. LR checked:
+- S7's reference against `ll5d_b.py:613` at a08982da, term by term (f, X_T, X_raw, the draws, U);
+- the mirror of `:444-449`, by its own ast comparison (the next three lines are the omitted pair and normalization);
+- the ten endpoints, re-derived from the run-3 `s.out`: exactly `LATERAL_BANDS` × {0, 1};
+- the C-LAT call's orientation and MINOS scale, against `lateral_deltas`.
+
+Its three notes, no change asked:
+- **N1.** `g.lateral_signs` needs 1e-12 against S1's stored block, but `lateral_deltas` proves only 1e-10. A "no frozen
+  sign" STOP on real data is therefore possible. It would go to re-declaration, not be fixed as a bug, and it stops safely
+  (`c_surr.stop`).
+- **N2.** `side_union` discards its own read's digest, so its parse is a third read inside the before and after hashes.
+  This is the same race class as Read 2's KEPT items 3 and 4.
+- **N3.** Run 4 is at 694719ff. The `..` guard is covered by run 5 at 2746c655, which matches the head's package.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made
