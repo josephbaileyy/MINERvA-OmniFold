@@ -791,18 +791,86 @@ class SmokeGate(unittest.TestCase):
         self.assertEqual(self.gate("smoke", []), (0, "GATE-OK\n"))
 
 
-#: the director's (c), 2026-12-11: fetch_f.sh's lines that tail every logs/*.err the attempt loop did not reach
+#: the director's (c), 2026-12-11: fetch_f.sh's lines that tail every logs/*.err the attempt loop did not reach (TAILED
+#: newline-delimited and matched whole since the F4 delta read; every tail through tailf)
 FETCH_ERR_LINES = (
-    "TAILED='|'",
-    # pilot-c's attempt-loop tail, replaced by the same line recording the tailed name
+    "TAILED=$'\\n'",
     '    [ -f "$PW/$pass/logs/$a.err" ] && { echo "== TAIL $pass/logs/$a.err"; tail -n 80 "$PW/$pass/logs/$a.err"; }',
-    '    [ -f "$PW/$pass/logs/$a.err" ] && { TAILED="$TAILED$pass/$a|"; echo "== TAIL $pass/logs/$a.err"; tail -n 80 "$PW/$pass/logs/$a.err"; }',
+    '    [ -f "$PW/$pass/logs/$a.err" ] && { TAILED="$TAILED$pass/$a"$\'\\n\'; echo "== TAIL $pass/logs/$a.err"; tailf 80 "$PW/$pass/logs/$a.err"; }',
     '  for f in "$PW/$pass"/logs/*.err; do',
     '    [ -f "$f" ] || continue; a=${f##*/}; a=${a%.err}',
-    '    case "$TAILED" in *"|$pass/$a|"*) continue ;; esac',
-    '    echo "== TAIL $pass/logs/$a.err (not tailed above)"; tail -n 80 "$f"',
-    '    [ -f "${f%.err}.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "${f%.err}.out"; }',
-    "  done",
+    '    case "$TAILED" in *$\'\\n\'"$pass/$a"$\'\\n\'*) continue ;; esac',
+    '    echo "== TAIL $pass/logs/$a.err (not tailed above)"; tailf 80 "$f"',
+    '    [ -f "${f%.err}.out" ] && { echo "== TAIL $pass/logs/$a.out"; tailf 20 "${f%.err}.out"; }',
+    '  done',
+)
+
+
+#: tier3's F4 and its delta read, 2026-12-11: fetch_f.sh's fail-closed lines, and the pilot-c lines they replace
+FETCH_F4_LINES = (
+    'shopt -u xpg_echo nocasematch',
+    '[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }',
+    '[ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW, or it is a symbolic link"; exit 2; }',
+    '  id=$(cat "$PW/$k.jobid" 2>/dev/null)',
+    '  id=; f=$PW/$k.jobid',
+    '  if [ -L "$f" ] || { [ -e "$f" ] && [ ! -f "$f" ]; }; then fail "$k.jobid is a link or not a regular file"',
+    '  elif [ -e "$f" ]; then',
+    '    hx=$(od -An -tx1 -v "$f") || { fail "od $k.jobid"; hx=; }',
+    "    hx=${hx//[$' \\n']/}",
+    '    if [[ $hx =~ ^(3[0-9])+(0a)?$ ]]; then for ((i = 0; i < ${#hx}; i += 2)); do [ "${hx:i:2}" = 0a ] || id+=${hx:i+1:1}; done',
+    '    else fail "$k.jobid is not one job id and a newline (an empty file is a failed write)"; fi',
+    '  fi',
+    '  sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"',
+    '  sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || { r=$?; echo; fail "sacct rc $r"; }',
+    'show() { echo "== FILE $1 sha256=$(sha256sum "$1" | cut -d\' \' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }',
+    'badname() { local LC_ALL=C; case "$1" in *[[:cntrl:]\\ ]*) fail "a name has a control character or a space: $(printf %q "$1")"; return 0 ;; esac; return 1; }',
+    'tailf() { local lb s; [ -L "$2" ] && { fail "$2 is a symbolic link"; return; }; tail -n "$1" "$2" | sed \'s/^==/|==/\'; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ] || { echo; fail "tail $2 | sed"; }; lb=$(tail -c 1 "$2" | od -An -tx1; s=("${PIPESTATUS[@]}"); [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ]) || { echo; fail "tail -c 1 $2 | od"; return; }; [ ! -s "$2" ] || [ "${lb// /}" = 0a ] || echo; }',
+    'PWP=$(cd -P -- "$PW" && pwd -P) || fail "cannot resolve $PW"',
+    'show() {',
+    '  local d b',
+    '  badname "$1" && return',
+    '  [ -L "$1" ] && { fail "$1 is a symbolic link"; return; }',
+    '  [ -f "$1" ] || { fail "$1 is not a regular file"; return; }',
+    '  d=${1%/*}; [ "$(cd -P -- "$d" && pwd -P)" = "$PWP${d#"$PW"}" ] || { fail "$1 is reached through a symbolic link"; return; }',
+    '  d=$(sha256sum < "$1") || { fail "sha256sum $1"; return; }',
+    '  d=${d%% *}; [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1 printed no digest"; return; }',
+    '  b=$(stat -c %s "$1") || { fail "stat $1"; return; }',
+    '  [[ $b =~ ^[0-9]+$ ]] || { fail "stat $1 printed no size"; return; }',
+    '  echo "== FILE $1 sha256=$d bytes=$b"; cat "$1" || { echo; fail "cat $1"; }; echo',
+    '}',
+    '  [ -f "$f" ] && show "$f"',
+    '  { [ -e "$f" ] || [ -L "$f" ]; } && show "$f"',
+    '  [ -L "$PW/$pass" ] || { [ -e "$PW/$pass" ] && [ ! -d "$PW/$pass" ]; } && fail "$pass is a link or not a directory"',
+    '    badname "$a" && continue',
+    '    [ "$a" = table ] && continue',
+    '    [ -L "${d%/}" ] && { fail "$pass/$a is a symbolic link"; continue; }',
+    '    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do [ -f "$d$f" ] && show "$d$f"; done',
+    '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done',
+    '    [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "$PW/$pass/logs/$a.out"; }',
+    '    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do { [ -e "$d$f" ] || [ -L "$d$f" ]; } && show "$d$f"; done',
+    '    for u in ensemble-union product product/ensemble-union; do',
+    '      [ -L "$d$u" ] || { [ -e "$d$u" ] && [ ! -d "$d$u" ]; } && fail "$pass/$a/$u is a link or not a directory"',
+    '    done',
+    '    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do { [ -e "$f" ] || [ -L "$f" ]; } && show "$f"; done',
+    '    [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tailf 20 "$PW/$pass/logs/$a.out"; }',
+    '  [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; tail -n 80 "$PW/$pass/logs-table/make-table.err"; }',
+    '    badname "$a" && continue',
+    '  [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; tailf 80 "$PW/$pass/logs-table/make-table.err"; }',
+    'list=$(find "$PW" -path "$PW/deploy" -prune -o -type f -printf \'%P\\t%s\\n\') || fail "find rc $?"',
+    "while IFS=$'\\t' read -r rel size; do",
+    '  [ -n "$rel" ] || continue',
+    '  d=$(sha256sum "$PW/$rel" | cut -d\' \' -f1) || fail "sha256sum $rel"',
+    'seen=',
+    "while IFS= read -r -d '' rec; do",
+    '  case "$rec" in "//rc "*) seen=1; [ "$rec" = "//rc 0 0" ] || fail "find|sort rcs ${rec#//rc }"; continue ;; esac',
+    "  rel=${rec%$'\\t'*}; size=${rec##*$'\\t'}",
+    '  badname "$rel" && continue',
+    '  [[ $rec == *$\'\\t\'* && $size =~ ^[0-9]+$ ]] || { fail "find printed a record without a size"; continue; }',
+    '  d=$(sha256sum < "$PW/$rel") || { fail "sha256sum $rel"; continue; }',
+    '  d=${d%% *}; [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $rel printed no digest"; continue; }',
+    'done <<< "$(printf \'%s\\n\' "$list" | sort)"',
+    'done < <(find "$PW" -path "$PW/deploy" -prune -o -type f -printf \'%P\\t%s\\0\' | sort -z; printf \'//rc %s %s\\0\' "${PIPESTATUS[0]}" "${PIPESTATUS[1]}")',
+    '[ -n "$seen" ] || fail "find|sort ended without its rc record"',
 )
 
 
@@ -819,7 +887,7 @@ ALLOW = {   # derived file: (parent, the regexes every changed line must match)
         r'^"\$PYL" -I -B "\$W/\$HC/check_input_roots.py"', r'^c = \{a\["producer_commit"\] for t in sys.argv'],
     ),
     "fetch_f.sh": ("fetch_c.sh", [r"^# ", r"^  [a-z-]+\) +PW=/pscratch/sd/j/josephrb/ensemble-(final|pilot-c)", r'^  \*\) echo "STOP the kind must be',
-                                  *(f"^{re.escape(x)}$" for x in FETCH_ERR_LINES)]),
+                                  *(f"^{re.escape(x)}$" for x in FETCH_ERR_LINES + FETCH_F4_LINES)]),
     "connect_f.sh": ("connect_c.sh", [
         r"^# ", r"^OUTROOT=", r"^SL=\$HERE/login_", r"^SF=\$HERE/fetch_", r"^SL_SHA=", r"^SF_SHA=",
         r"^  (submit\|smoke|submit\|submit-p)", r'^          case "\$KIND" in', r'^  \*\) echo "REFUSED: usage:',
@@ -939,6 +1007,636 @@ class FetchTails(unittest.TestCase):
         j, pw, roster = mf.MODES[k][:3]
         sc.check_receipt(fetch_receipt(k, self.M, tail=block.splitlines()).encode(), self.M, j,
                          f"/pscratch/sd/j/josephrb/{pw}", ",".join(roster), kind_tables(k))     # raises on refusal
+
+
+#: the wrappers FetchFailClosed puts first on PATH. Each takes ONLY the argv form fetch_f.sh uses (else exit 99), can
+#: be made to fail on demand, and otherwise runs the real GNU tool when PATH has one. Without one it emulates the GNU
+#: form (macOS has no `stat -c`), unless FETCH_TEST_REQUIRE_GNU is set: then it exits 98, so a run that sets it has
+#: used the real tools throughout.
+SHIM_LIB = r'''
+import hashlib, os, shutil, stat, subprocess, sys
+def real(name, probe):
+    path = os.environ["FETCH_TEST_REAL_PATH"]
+    exe = shutil.which(name, path=path)
+    if exe and probe in subprocess.run([exe, "--version"], capture_output=True, text=True).stdout:
+        return exe
+    if os.environ.get("FETCH_TEST_REQUIRE_GNU"):
+        sys.stderr.write(f"shim: no GNU {name} on PATH\n"); sys.exit(98)
+    return None
+def refuse(a):
+    sys.stderr.write(f"shim: unexpected argv {a}\n"); sys.exit(99)
+'''
+SHIMS = {
+    "sha256sum": r'''
+a = sys.argv[1:]
+if a: refuse(a)
+data = sys.stdin.buffer.read()
+if data == b"BREAK-SHA-RC\n": sys.exit(1)
+if data == b"BREAK-SHA-EMPTY\n": sys.exit(0)                 # pilot-c's failure mode: no digest, rc 0
+if data == b"BREAK-SHA-RCVALID\n":                            # a digest that looks right, then rc 1
+    print(hashlib.sha256(data).hexdigest() + "  -"); sys.exit(1)
+exe = real("sha256sum", "GNU coreutils")
+if exe: sys.exit(subprocess.run([exe], input=data).returncode)
+print(hashlib.sha256(data).hexdigest() + "  -")
+''',
+    "stat": r'''
+a = sys.argv[1:]
+if len(a) != 3 or a[:2] != ["-c", "%s"]: refuse(a)
+if a[2].endswith("BREAK-STAT.json"): sys.exit(1)
+if a[2].endswith("BREAK-STAT-EMPTY.json"): sys.exit(0)        # no size, rc 0
+if a[2].endswith("BREAK-STAT-RCVALID.json"):                  # a size that looks right, then rc 1
+    print(os.stat(a[2]).st_size); sys.exit(1)
+exe = real("stat", "GNU coreutils")
+if exe: os.execv(exe, [exe] + a)
+print(os.stat(a[2]).st_size)
+''',
+    "find": r'''
+a = sys.argv[1:]
+if len(a) != 9 or a[1:] != ["-path", a[0] + "/deploy", "-prune", "-o", "-type", "f", "-printf", "%P\\t%s\\0"]: refuse(a)
+exe = real("find", "GNU findutils")
+if exe:
+    rc = subprocess.run([exe] + a).returncode
+else:
+    rc, root = 0, a[0]
+    for dp, dns, fns in os.walk(root):
+        if dp == root and "deploy" in dns:
+            dns.remove("deploy")
+        for n in dns + fns:
+            p = os.path.join(dp, n)
+            st = os.lstat(p)
+            if stat.S_ISREG(st.st_mode):
+                sys.stdout.buffer.write(os.fsencode(os.path.relpath(p, root)) + b"\t" + str(st.st_size).encode() + b"\0")
+if os.environ.get("FETCH_TEST_FIND_JUNK"):
+    sys.stdout.buffer.write(b"main.jobid\0")                   # a record with no size
+sys.stdout.flush()
+sys.exit(1 if os.environ.get("FETCH_TEST_FIND_FAIL") else rc)
+''',
+    "sort": r'''
+a = sys.argv[1:]
+if a != ["-z"]: refuse(a)
+data = sys.stdin.buffer.read()
+if os.environ.get("FETCH_TEST_SORT_FAIL"): sys.exit(2)
+exe = real("sort", "GNU coreutils") or shutil.which("sort", path=os.environ["FETCH_TEST_REAL_PATH"])
+rc = subprocess.run([exe, "-z"], input=data).returncode
+if os.environ.get("FETCH_TEST_SORT_KILL_PARENT"):              # the process substitution dies before its rc record
+    sys.stdout.flush(); os.kill(os.getppid(), 9)
+sys.exit(rc)
+''',
+    "tail": r'''
+a = sys.argv[1:]
+if not (len(a) == 3 and ((a[0] == "-n" and a[1].isdigit()) or a[:2] == ["-c", "1"])): refuse(a)
+if a[0] == "-c" and os.environ.get("FETCH_TEST_TAILC_FAIL"): sys.exit(1)
+exe = shutil.which("tail", path=os.environ["FETCH_TEST_REAL_PATH"])
+os.execv(exe, [exe] + a)
+''',
+    "od": r'''
+a = sys.argv[1:]
+if a[:2] != ["-An", "-tx1"] or a[2:] and (len(a) != 4 or a[2] != "-v"): refuse(a)
+if a[2:] and a[3].endswith("main.jobid") and os.environ.get("FETCH_TEST_OD_PARTIAL"):
+    sys.stdout.write(" 31 32"); sys.exit(1)                    # a partial id, then a failure
+data = sys.stdin.buffer.read() if not a[2:] else b""
+if not a[2:] and os.environ.get("FETCH_TEST_OD_FAIL"): sys.exit(9)   # consumed the byte, then failed
+exe = real("od", "GNU coreutils")
+if exe: sys.exit(subprocess.run([exe] + a, input=data if not a[2:] else None).returncode)
+if a[2:]: data = open(a[3], "rb").read()
+for i in range(0, len(data), 16): print("".join(" %02x" % c for c in data[i:i + 16]))
+''',
+    "sacct": r'''
+if os.environ.get("FETCH_TEST_SACCT_PARTIAL"):
+    sys.stdout.write("123|"); sys.exit(1)                      # a partial row, then a failure
+print('JobID|State')
+''',
+    "sed": r'''
+a = sys.argv[1:]
+if a != ["s/^==/|==/"]: refuse(a)
+data = sys.stdin.buffer.read()
+if os.environ.get("FETCH_TEST_SED_FAIL"): sys.exit(4)
+exe = real("sed", "GNU sed")
+if exe: sys.exit(subprocess.run([exe] + a, input=data).returncode)
+sys.stdout.buffer.write(b"".join(b"|" + l if l.startswith(b"==") else l for l in data.splitlines(keepends=True)))
+''',
+    "cat": r'''
+a = sys.argv[1:]
+if len(a) > 1: refuse(a)                                     # cat FILE, or cat on stdin (a mutant's pass-through)
+if a and a[0].endswith("/logs/login.log") and os.environ.get("FETCH_TEST_CAT_PARTIAL"):
+    sys.stdout.write("log"); sys.exit(1)                      # a partial body, then a failure
+exe = real("cat", "GNU coreutils") or shutil.which("cat", path=os.environ["FETCH_TEST_REAL_PATH"])
+os.execv(exe, [exe] + a)
+''',
+}
+CHECK_OUT = HERE.parent / "final-members-run-20261211/check-fetch-out/check_fetch_out_f.py"
+
+
+def utf8_locale():
+    """A UTF-8 locale this machine has, or None."""
+    names = subprocess.run(["locale", "-a"], capture_output=True, text=True).stdout.split()
+    for want in ("C.UTF-8", "C.utf8", "en_US.UTF-8", "en_US.utf8"):
+        if want in names:
+            return want
+    return None
+
+
+def case_sensitive_tmp():
+    """Whether the temp file system keeps "a" and "A" apart (the VM's ext4 does; macOS APFS by default does not)."""
+    with tempfile.TemporaryDirectory() as t:
+        (Path(t) / "a").write_text("")
+        return not (Path(t) / "A").exists()
+
+
+class FetchFailClosed(unittest.TestCase):
+    """fetch_f.sh's fail-closed lines (tier3's F4 and its delta read, 2026-12-11), run by the real bash on a local PW.
+    A link or non-directory where a pass, ensemble-union/ or product/ directory is expected; a symbolic link on a FILE
+    section's path; an ASCII control character in a name; a digest, size, find, sort or tail that fails are each a
+    FETCH-ERROR with rc 3. A TAIL ends on a newline. A clean PW, and attempts whose verdict is a top-level run.json or
+    STOP.json or absent, give rc 0, and the MANIFEST equals an independent walk, which the laptop-side compensating
+    check (check_fetch_out_f.py) passes."""
+    KIND = "smoke"
+
+    def plant(self, pw):
+        files = {"main.jobid": "1\n", "repeat.jobid": "2\n", "logs/login.log": "login\n",
+                 "main/m5/run.json": "{}\n", "main/m5/ensemble-union/RUN-m5.json": '{"ok": 1}\n',
+                 "repeat/m5/product/ensemble-union/STOP-m5.json": '{"stop": 1}\n',
+                 "main/logs/m5.err": "e\n", "main/table": "a regular file the loop skips\n",
+                 "deploy/code.py": "never listed\n"}
+        for rel, text in files.items():
+            (pw / rel).parent.mkdir(parents=True, exist_ok=True)
+            (pw / rel).write_text(text)
+
+    def run_fetch(self, mutate=None, env=None, pw_link=False):
+        src = mf.FETCH.read_text()
+        line = f"  {self.KIND}) PW=/pscratch/sd/j/josephrb/{mf.MODES[self.KIND][1]} ;;\n"
+        self.assertEqual(src.count(line), 1)
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t).resolve()
+            pw, shim = t / "PW", t / "shim"
+            pw.mkdir(); shim.mkdir()
+            for name, body in SHIMS.items():
+                (shim / name).write_text(f"#!{sys.executable} -I\n{SHIM_LIB}{body}")
+                (shim / name).chmod(0o755)
+            self.plant(pw)
+            if mutate:
+                mutate(pw)
+            expected = {}
+            for dp, dns, fns in os.walk(pw):
+                if Path(dp) == pw and "deploy" in dns:
+                    dns.remove("deploy")
+                for n in fns:
+                    p = Path(dp) / n
+                    if p.is_file() and not p.is_symlink() and os.access(p, os.R_OK):
+                        b = p.read_bytes()
+                        expected[os.fsencode(p.relative_to(pw))] = (hashlib.sha256(b).hexdigest().encode(), str(len(b)).encode())
+            e = {**os.environ, "FETCH_TEST_REAL_PATH": os.environ["PATH"], "PATH": f"{shim}{os.pathsep}{os.environ['PATH']}",
+                 **(env or {})}
+            if pw_link:
+                (t / "PWL").symlink_to(pw)
+            try:
+                r = subprocess.run(["bash", "-s", "fetch", self.KIND], input=src.replace(line, f"  {self.KIND}) PW={t / 'PWL' if pw_link else pw} ;;\n").encode(),
+                                   capture_output=True, env=e, timeout=60)
+            finally:
+                for dp, dns, fns in os.walk(pw):     # an unreadable planted file must not block the cleanup
+                    for n in dns + fns:
+                        q = Path(dp) / n
+                        if not q.is_symlink():
+                            q.chmod(0o700)
+            self.assertNotIn(b"shim: unexpected argv", r.stderr, r.stderr)
+            self.assertNotIn(b"shim: no GNU", r.stderr, r.stderr)
+            return r, str(pw), expected
+
+    def manifest(self, out):
+        rows = out[out.index(b"== MANIFEST"):].split(b"\n")[1:]
+        return [x for x in rows if x and not x.startswith((b"FETCH-ERROR ", b"end="))]
+
+    def assert_clean(self, r):
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn(b"FETCH-ERROR", r.stdout)
+
+    def assert_fetch_error(self, r, needle):
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertRegex(r.stdout.rstrip(b"\n").split(b"\n")[-1], rb"^end=\S+ rc=3$")
+        self.assertIn(b"FETCH-ERROR " + needle, r.stdout)
+
+    def test_a_clean_pw_passes_and_its_manifest_is_the_walk(self):
+        r, pw, expected = self.run_fetch()
+        self.assert_clean(r)
+        rows = self.manifest(r.stdout)
+        self.assertEqual(len(rows), len(set(rows)))
+        got = {}
+        for row in rows:
+            d, size, rel = row.split(b"\t")
+            got[rel] = (d, size)
+        self.assertEqual(got, expected)
+        self.assertNotIn(b"deploy/", r.stdout[r.stdout.index(b"== MANIFEST"):])
+        self.assertIn(f"== FILE {pw}/main/m5/ensemble-union/RUN-m5.json sha256=".encode(), r.stdout)
+        chk = load("check_fetch_out_f", CHECK_OUT)
+        fails, _counts = chk.check(r.stdout, pw, ["m5"], ["main", "repeat"])
+        self.assertEqual(fails, [])
+
+    def test_the_manifest_order_in_the_c_locale(self):
+        """In the C locale, sort -z orders the records <path>\\t<size> bytewise: the rows come in that order."""
+        r, _pw, _e = self.run_fetch(env={"LC_ALL": "C"})
+        self.assert_clean(r)
+        recs = [rel + b"\t" + size for _d, size, rel in (row.split(b"\t") for row in self.manifest(r.stdout))]
+        self.assertEqual(recs, sorted(recs))
+
+    def test_a_missing_pass_is_not_an_attempt(self):
+        r, _pw, _e = self.run_fetch(lambda pw: shutil.rmtree(pw / "repeat"))
+        self.assert_clean(r)
+
+    def test_a_verdict_at_the_attempt_top_or_none_is_not_judged(self):
+        """P's record is <attempt>/run.json; an early stop writes <attempt>/STOP.json; a wrapper that dies leaves
+        neither. The roster-aware laptop gates judge verdicts, so none of these is a FETCH-ERROR."""
+        def plant(pw):
+            (pw / "main/mP").mkdir(); (pw / "main/mP/run.json").write_text('{"p": 1}\n')
+            (pw / "main/m6").mkdir(); (pw / "main/m6/STOP.json").write_text('{"verdict": "STOP"}\n')
+            (pw / "main/m7").mkdir()
+        r, pw, _e = self.run_fetch(plant)
+        self.assert_clean(r)
+        self.assertIn(f"== FILE {pw}/main/mP/run.json sha256=".encode(), r.stdout)
+        self.assertIn(f"== FILE {pw}/main/m6/STOP.json sha256=".encode(), r.stdout)
+
+    def test_a_link_or_file_where_a_directory_is_expected(self):
+        def file_union(pw):
+            shutil.rmtree(pw / "main/m5/ensemble-union")
+            (pw / "main/m5/ensemble-union").write_text("not a dir\n")
+        r, _pw, _e = self.run_fetch(file_union)
+        self.assert_fetch_error(r, b"main/m5/ensemble-union is a link or not a directory")
+        r, _pw, _e = self.run_fetch(lambda pw: (shutil.rmtree(pw / "repeat/m5/product"), (pw / "repeat/m5/product").write_text("x\n")))
+        self.assert_fetch_error(r, b"repeat/m5/product is a link or not a directory")
+        r, _pw, _e = self.run_fetch(lambda pw: (shutil.rmtree(pw / "repeat/m5/product/ensemble-union"),
+                                                (pw / "repeat/m5/product/ensemble-union").symlink_to(pw / "nowhere")))
+        self.assert_fetch_error(r, b"repeat/m5/product/ensemble-union is a link or not a directory")
+
+        def linked_union(pw):
+            (pw / "elsewhere").mkdir()
+            shutil.move(str(pw / "main/m5/ensemble-union"), str(pw / "elsewhere/eu"))
+            (pw / "main/m5/ensemble-union").symlink_to(pw / "elsewhere/eu")
+        r, _pw, _e = self.run_fetch(linked_union)
+        self.assert_fetch_error(r, b"main/m5/ensemble-union is a link or not a directory")
+
+        def file_pass(pw):
+            shutil.rmtree(pw / "repeat")
+            (pw / "repeat").write_text("not a dir\n")
+        r, _pw, _e = self.run_fetch(file_pass)
+        self.assert_fetch_error(r, b"repeat is a link or not a directory")
+
+    def test_a_symbolic_link_on_a_file_sections_path(self):
+        """A FILE section's header, body and MANIFEST row must name one regular file: a link anywhere on its path
+        below PW is a FETCH-ERROR, and no section is printed for it."""
+        def linked_file(pw):
+            (pw / "logs/login.log").unlink()
+            (pw / "logs/login.log").symlink_to(pw / "main.jobid")
+        r, pw, _e = self.run_fetch(linked_file)
+        self.assert_fetch_error(r, f"{pw}/logs/login.log is a symbolic link".encode())
+        self.assertNotIn(b"logs/login.log sha256=", r.stdout)
+
+        def linked_dir(pw):
+            shutil.move(str(pw / "logs"), str(pw / "logs-real"))
+            (pw / "logs").symlink_to(pw / "logs-real")
+        r, pw, _e = self.run_fetch(linked_dir)
+        self.assert_fetch_error(r, f"{pw}/logs/login.log is reached through a symbolic link".encode())
+        self.assertNotIn(f"{pw}/logs/login.log sha256=".encode(), r.stdout)
+
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m9").symlink_to(pw / "main/m5"))
+        self.assert_fetch_error(r, b"main/m9 is a symbolic link")
+        self.assertNotIn(b"/main/m9/", r.stdout)
+
+    def test_a_control_character_in_a_name_is_escaped_never_printed(self):
+        for name in ("we\tird", "new\nline", "trailing\t"):
+            with self.subTest(name=name):
+                r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m5" / name).write_text("x\n"))
+                self.assert_fetch_error(r, b"a name has a control character or a space: $'main/m5/")
+                rows = self.manifest(r.stdout)
+                self.assertTrue(rows)
+                for row in rows:     # every row is still exactly <digest>\t<size>\t<path>, and no row names it
+                    self.assertRegex(row, rb"^[0-9a-f]{64}\t[0-9]+\t[^\t]+$")
+                    self.assertNotIn(name.split("\t")[0].split("\n")[0].encode(), row)
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m5/ensemble-union/RUN-t\tab.json").write_text("{}\n"))
+        self.assert_fetch_error(r, b"a name has a control character or a space: $'")
+        self.assertNotIn(b"RUN-t\tab.json sha256=", r.stdout)
+        # an attempt directory's name and an err's name reach the reports and TAIL headers only escaped
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m\tx").mkdir())
+        self.assert_fetch_error(r, b"a name has a control character or a space: $'m\\tx'")
+        self.assertNotIn(b"main/m\tx", r.stdout)
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/logs/x\ny.err").write_text("e\n"))
+        self.assert_fetch_error(r, b"a name has a control character or a space: $'x\\ny'")
+        self.assertNotIn(b"logs/x\ny", r.stdout)
+
+    def test_the_name_check_is_ascii_in_any_locale(self):
+        """The laptop check's policy is ASCII controls (below 0x20, and 0x7f). Under a UTF-8 login locale, U+0085 is
+        not one, and DEL is reported in pure ASCII."""
+        loc = utf8_locale()
+        if loc is None:
+            self.skipTest("no UTF-8 locale on this machine")
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / os.fsdecode(b"main/m5/x\xc2\x85y")).write_text("x\n"), env={"LC_ALL": loc})
+        self.assert_clean(r)
+        self.assertIn(b"\tmain/m5/x\xc2\x85y\n", r.stdout)
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m5/d\x7fel").write_text("x\n"), env={"LC_ALL": loc})
+        self.assert_fetch_error(r, b"a name has a control character or a space: $'main/m5/d\\177el'")
+        for ln in r.stdout.split(b"\n"):
+            if ln.startswith(b"FETCH-ERROR "):
+                self.assertTrue(all(0x20 <= c < 0x7f for c in ln), ln)
+
+    def test_a_digest_that_cannot_be_measured(self):
+        for marker in ("BREAK-SHA-RC", "BREAK-SHA-EMPTY", "BREAK-SHA-RCVALID"):
+            with self.subTest(marker=marker, where="manifest"):
+                r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m5/data.bin").write_text(marker + "\n"))
+                self.assert_fetch_error(r, b"sha256sum main/m5/data.bin")
+                self.assertNotRegex(r.stdout, rb"\n[^\n]*\tmain/m5/data\.bin\n")
+            with self.subTest(marker=marker, where="show"):
+                r, pw, _e = self.run_fetch(lambda pw: (pw / "main/m5/ensemble-union/RUN-m5.json").write_text(marker + "\n"))
+                self.assert_fetch_error(r, f"sha256sum {pw}/main/m5/ensemble-union/RUN-m5.json".encode())
+                self.assertNotIn(b"RUN-m5.json sha256=", r.stdout)
+
+    def test_a_size_that_cannot_be_measured(self):
+        for name in ("RUN-BREAK-STAT.json", "RUN-BREAK-STAT-EMPTY.json", "RUN-BREAK-STAT-RCVALID.json"):
+            with self.subTest(name=name):
+                r, pw, _e = self.run_fetch(lambda pw: (pw / "main/m5/ensemble-union" / name).write_text("{}\n"))
+                self.assert_fetch_error(r, f"stat {pw}/main/m5/ensemble-union/{name}".encode())
+                self.assertNotIn(f"{name} sha256=".encode(), r.stdout)
+
+    def test_a_find_record_without_a_size(self):
+        r, _pw, _e = self.run_fetch(env={"FETCH_TEST_FIND_JUNK": "1"})
+        self.assert_fetch_error(r, b"find printed a record without a size")
+
+    def test_a_failed_find_or_sort(self):
+        r, _pw, _e = self.run_fetch(env={"FETCH_TEST_FIND_FAIL": "1"})
+        self.assert_fetch_error(r, b"find|sort rcs 1 0")
+        r, _pw, _e = self.run_fetch(env={"FETCH_TEST_SORT_FAIL": "1"})
+        self.assert_fetch_error(r, b"find|sort rcs 0 2")
+
+    def test_a_tail_ends_on_a_newline(self):
+        """A log whose last line has no newline must not run into the next header; one that has one gets no extra."""
+        def plant(pw):
+            (pw / "repeat/logs-table").mkdir(parents=True)
+            (pw / "repeat/logs-table/make-table.err").write_text("warning")
+            (pw / "main/logs/m5.out").write_text("partial")
+        r, _pw, _e = self.run_fetch(plant)
+        self.assert_clean(r)
+        self.assertIn(b"== TAIL repeat/logs-table/make-table.err\nwarning\n== MANIFEST", r.stdout)
+        self.assertIn(b"== TAIL main/logs/m5.err\ne\n== TAIL main/logs/m5.out\npartial\n", r.stdout)
+
+    def test_a_failed_tail(self):
+        if os.geteuid() == 0:
+            self.skipTest("root reads a mode-000 file")
+        r, pw, _e = self.run_fetch(lambda pw: (pw / "main/logs/m5.err").chmod(0))
+        self.assert_fetch_error(r, f"tail {pw}/main/logs/m5.err".encode())
+
+    def test_pw_itself_a_link_stops(self):
+        """find does not descend a link at its start point: a linked PW would print FILEs and an empty MANIFEST."""
+        r, _pw, _e = self.run_fetch(pw_link=True)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn(b"or it is a symbolic link", r.stdout)
+        self.assertNotIn(b"== FILE", r.stdout)
+
+    def test_a_linked_pass_and_a_dangling_file_candidate(self):
+        def linked_pass(pw):
+            shutil.move(str(pw / "repeat"), str(pw / "repeat-real"))
+            (pw / "repeat").symlink_to(pw / "repeat-real")
+        r, _pw, _e = self.run_fetch(linked_pass)
+        self.assert_fetch_error(r, b"repeat is a link or not a directory")
+
+        def dangling(pw):
+            (pw / "logs/login.log").unlink()
+            (pw / "logs/login.log").symlink_to(pw / "nowhere")
+        r, pw, _e = self.run_fetch(dangling)
+        self.assert_fetch_error(r, f"{pw}/logs/login.log is a symbolic link".encode())
+
+    def test_a_linked_reserved_directory_is_not_an_attempt(self):
+        def linked_table(pw):
+            (pw / "main/table").unlink()
+            (pw / "tables-real").mkdir()
+            (pw / "main/table").symlink_to(pw / "tables-real")
+        r, _pw, _e = self.run_fetch(linked_table)
+        self.assert_clean(r)
+
+    def test_a_tail_ending_in_nul_and_a_failed_last_byte_probe(self):
+        def plant(pw):
+            (pw / "repeat/logs-table").mkdir(parents=True)
+            (pw / "repeat/logs-table/make-table.err").write_bytes(b"warning\x00")
+        r, _pw, _e = self.run_fetch(plant)
+        self.assert_clean(r)
+        self.assertIn(b"== TAIL repeat/logs-table/make-table.err\nwarning\x00\n== MANIFEST", r.stdout)
+        r, pw, _e = self.run_fetch(env={"FETCH_TEST_TAILC_FAIL": "1"})
+        self.assert_fetch_error(r, f"tail -c 1 {pw}/main/logs/m5.err".encode())
+
+    def test_a_failed_probe_after_an_unterminated_tail_starts_a_line(self):
+        def plant(pw):
+            (pw / "repeat/logs-table").mkdir(parents=True)
+            (pw / "repeat/logs-table/make-table.err").write_bytes(b"warning")
+        r, pw, _e = self.run_fetch(plant, env={"FETCH_TEST_TAILC_FAIL": "1"})
+        self.assert_fetch_error(r, b"tail -c 1 ")
+        self.assertIn(f"== TAIL repeat/logs-table/make-table.err\nwarning\nFETCH-ERROR tail -c 1 {pw}/repeat/logs-table/make-table.err | od\n".encode(),
+                      r.stdout)
+
+    def test_a_failed_od_is_reported(self):
+        r, pw, _e = self.run_fetch(env={"FETCH_TEST_OD_FAIL": "1"})
+        self.assert_fetch_error(r, f"tail -c 1 {pw}/main/logs/m5.err | od".encode())
+
+    def test_a_linked_log_directory_is_reported(self):
+        def linked_logs_table(pw):
+            (pw.parent / "elsewhere").mkdir()
+            (pw.parent / "elsewhere/make-table.err").write_text("warning\n")
+            (pw / "repeat/logs-table").symlink_to(pw.parent / "elsewhere")
+        r, _pw, _e = self.run_fetch(linked_logs_table)
+        self.assert_fetch_error(r, b"repeat/logs-table is a symbolic link")
+
+        def linked_logs(pw):
+            shutil.move(str(pw / "main/logs"), str(pw.parent / "logs-elsewhere"))
+            (pw / "main/logs").symlink_to(pw.parent / "logs-elsewhere")
+        r, _pw, _e = self.run_fetch(linked_logs)
+        self.assert_fetch_error(r, b"main/logs is a symbolic link")
+
+    def test_a_jobid_with_a_nul_names_no_job(self):
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main.jobid").write_bytes(b"1\x002\n"))
+        self.assert_fetch_error(r, b"main.jobid is not one job id and a newline")
+        self.assertNotIn(b"main job 12", r.stdout)
+        self.assertIn(b"main job: none recorded", r.stdout)
+
+    def test_an_empty_jobid_is_a_failed_write_not_a_partial_submit(self):
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "repeat.jobid").write_bytes(b""))
+        self.assert_fetch_error(r, b"repeat.jobid is not one job id and a newline (an empty file is a failed write)")
+        self.assertIn(b"repeat job: none recorded", r.stdout)
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "repeat.jobid").unlink())    # an absent file is a partial submit
+        self.assert_clean(r)
+        self.assertIn(b"repeat job: none recorded (partial submit)", r.stdout)
+
+    def test_a_lost_rc_record_is_reported(self):
+        r, _pw, _e = self.run_fetch(env={"FETCH_TEST_SORT_KILL_PARENT": "1"})
+        self.assert_fetch_error(r, b"find|sort ended without its rc record")
+
+    def test_a_linked_or_two_line_jobid_names_no_job(self):
+        def linked(pw):
+            (pw.parent / "other.jobid").write_text("12\n")
+            (pw / "main.jobid").unlink()
+            (pw / "main.jobid").symlink_to(pw.parent / "other.jobid")
+        r, _pw, _e = self.run_fetch(linked)
+        self.assert_fetch_error(r, b"main.jobid is a link or not a regular file")
+        self.assertNotIn(b"main job 12", r.stdout)
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main.jobid").write_text("12\n34\n"))
+        self.assert_fetch_error(r, b"main.jobid is not one job id and a newline")
+        self.assertNotIn(b"main job 1234", r.stdout)
+
+    def test_a_partial_jobid_read_names_no_job(self):
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main.jobid").write_text("123\n"), env={"FETCH_TEST_OD_PARTIAL": "1"})
+        self.assert_fetch_error(r, b"od main.jobid")
+        self.assertNotIn(b"main job 12", r.stdout)
+
+    def test_a_linked_tail_leaf_is_reported(self):
+        def plant(pw):
+            (pw / "repeat/logs-table").mkdir(parents=True)
+            (pw.parent / "elsewhere.err").write_text("warning\n")
+            (pw / "repeat/logs-table/make-table.err").symlink_to(pw.parent / "elsewhere.err")
+        r, pw, _e = self.run_fetch(plant)
+        self.assert_fetch_error(r, f"{pw}/repeat/logs-table/make-table.err is a symbolic link".encode())
+        self.assertNotIn(b"\nwarning\n", r.stdout)
+
+    def test_a_tail_line_cannot_make_a_section_header(self):
+        def plant(pw):
+            (pw / "repeat/logs-table").mkdir(parents=True)
+            (pw / "repeat/logs-table/make-table.err").write_text(f"== FILE {pw}/main.jobid sha256={'0' * 64} bytes=2\n1\n== MANIFEST\n")
+        r, pw, _e = self.run_fetch(plant)
+        self.assert_clean(r)
+        self.assertIn(f"\n|== FILE {pw}/main.jobid sha256={'0' * 64} bytes=2\n1\n|== MANIFEST\n".encode(), r.stdout)
+        self.assertEqual(r.stdout.count(b"\n== MANIFEST"), 1)
+
+    def test_a_failed_sed_is_reported(self):
+        r, pw, _e = self.run_fetch(env={"FETCH_TEST_SED_FAIL": "1"})
+        self.assert_fetch_error(r, f"tail {pw}/main/logs/m5.err | sed".encode())
+
+    def test_an_expected_record_that_is_not_a_regular_file(self):
+        r, pw, _e = self.run_fetch(lambda pw: ((pw / "main/m5/run.json").unlink(), (pw / "main/m5/run.json").mkdir()))
+        self.assert_fetch_error(r, f"{pw}/main/m5/run.json is not a regular file".encode())
+
+    def test_a_name_with_a_space_is_reported(self):
+        r, _pw, _e = self.run_fetch(lambda pw: (pw / "main/m5/extra space.txt").write_text("x\n"))
+        self.assert_fetch_error(r, b"a name has a control character or a space: main/m5/extra\\ space.txt")
+        self.assertNotIn(b"\tmain/m5/extra space.txt\n", r.stdout)
+
+    def test_a_partial_sacct_or_cat_output_ends_its_line(self):
+        r, _pw, _e = self.run_fetch(env={"FETCH_TEST_SACCT_PARTIAL": "1"})
+        self.assert_fetch_error(r, b"sacct rc 1")
+        self.assertIn(b"\n123|\nFETCH-ERROR sacct rc 1\n", r.stdout)
+        r, pw, _e = self.run_fetch(env={"FETCH_TEST_CAT_PARTIAL": "1"})
+        self.assertIn(f"\nlog\nFETCH-ERROR cat {pw}/logs/login.log\n".encode(), r.stdout)
+        self.assert_fetch_error(r, b"cat ")
+
+    @unittest.skipUnless(case_sensitive_tmp(), "the tmp file system folds case (macOS): main/logs/A.err and a.err are one file")
+    def test_tail_membership_is_case_sensitive_under_the_login_options(self):
+        with tempfile.TemporaryDirectory() as t:
+            envf = Path(t) / "login.env"
+            envf.write_text("shopt -s xpg_echo nocasematch\n")
+
+            def plant(pw):
+                (pw / "main/A").mkdir()
+                (pw / "main/logs/A.err").write_text("upper\n")
+                (pw / "main/logs/a.err").write_text("lower\n")
+            r, _pw, _e = self.run_fetch(plant, env={"BASH_ENV": str(envf)})
+        self.assert_clean(r)
+        self.assertIn(b"== TAIL main/logs/a.err (not tailed above)\nlower\n", r.stdout)
+
+    def test_echo_and_case_ignore_the_login_options(self):
+        """A login environment can turn xpg_echo on (BASH_ENV is read by a non-interactive bash -s, in 3.2 and 5.x):
+        a FILE name holding a literal backslash-n must still print as one header line."""
+        with tempfile.TemporaryDirectory() as t:
+            envf = Path(t) / "login.env"
+            envf.write_text("shopt -s xpg_echo nocasematch\n")
+            src = mf.FETCH.read_text()
+            r = subprocess.run(["bash", "-s", "fetch", self.KIND.upper()], input=src.encode(), capture_output=True,
+                               env={**os.environ, "BASH_ENV": str(envf)}, timeout=60)
+            self.assertEqual(r.returncode, 2, r.stdout)
+            self.assertIn(b"STOP the kind must be one of", r.stdout)       # the kind is matched after the reset
+
+            def plant(pw):
+                (pw / "main/m5/ensemble-union/RUN-a\\nb.json").write_text("{}\n")
+                (pw / "repeat/TABLE/ensemble-union").mkdir(parents=True)          # not the reserved table/ under nocasematch
+                (pw / "repeat/TABLE/ensemble-union/RUN-c.json").write_text("{}\n")
+            r, pw, _e = self.run_fetch(plant, env={"BASH_ENV": str(envf)})
+        self.assert_clean(r)
+        self.assertIn(f"== FILE {pw}/main/m5/ensemble-union/RUN-a\\nb.json sha256=".encode(), r.stdout)
+        self.assertIn(f"== FILE {pw}/repeat/TABLE/ensemble-union/RUN-c.json sha256=".encode(), r.stdout)
+
+    def test_a_pipe_in_a_name_hides_no_other_tail(self):
+        """TAILED matches whole names: attempt "a|", tailed in the loop, must not hide logs/a.err (an attempt that
+        stopped before making its directory)."""
+        def plant(pw):
+            (pw / "main/a|").mkdir()
+            (pw / "main/logs/a|.err").write_text("the pipe attempt's err\n")
+            (pw / "main/logs/a.err").write_text("the never-started attempt's err\n")
+        r, _pw, _e = self.run_fetch(plant)
+        self.assert_clean(r)
+        self.assertEqual(r.stdout.count(b"the pipe attempt's err\n"), 1)
+        self.assertIn(b"== TAIL main/logs/a.err (not tailed above)\nthe never-started attempt's err\n", r.stdout)
+
+
+#: a committed pilot-c fetch receipt whose m1-* attempts have P's layout: a top-level run.json with product/ beside
+#: it and no nested RUN-*.json or STOP-*.json (P's record is <attempt>/run.json, "as m1's is"); the director, 2026-12-11
+REAL_RECEIPT = PC.parent / "pilot-c-run-20261209/submit-fetch-20261210T093229Z/s.out"
+REAL_RECEIPT_SHA = "fdfef4ea4f4ae74ea75781213b1335b0853817a31d68221abafd1d997f7546f1"
+REAL_PW = "/pscratch/sd/j/josephrb/ensemble-pilot-c-20261209"
+
+
+def receipt_sections(blob, pw):
+    """(FILE sections {rel: (sha256, bytes, body)}, MANIFEST rows {rel: (sha256, size)}) of a fetch receipt."""
+    files, rows, i = {}, {}, 0
+    hdr = re.compile(rb"== FILE (\S+) sha256=([0-9a-f]{64}) bytes=([0-9]+)")
+    while i < len(blob):
+        nl = blob.index(b"\n", i)
+        line = blob[i:nl]
+        m = hdr.fullmatch(line)
+        if m:
+            n = int(m[3])
+            body = blob[nl + 1:nl + 1 + n]
+            files[os.fsdecode(m[1])[len(pw) + 1:]] = (m[2].decode(), n, body)
+            i = nl + 1 + n + 1
+            continue
+        if line == b"== MANIFEST (every file under PW except the deploy)":
+            for row in blob[nl + 1:].split(b"\n"):
+                if row.startswith(b"end=") or not row:
+                    break
+                d, size, rel = row.split(b"\t")
+                rows[os.fsdecode(rel)] = (d.decode(), int(size))
+            break
+        i = nl + 1
+    return files, rows
+
+
+class FetchRealPLayout(unittest.TestCase):
+    """The new fetch on a PW rebuilt from a COMMITTED receipt (pilot-c's submit fetch, fetch_c.sh): every MANIFEST
+    path is planted, FILE sections with their real bytes. Its m1-* attempts have P's layout. The fetch must print no
+    FETCH-ERROR, the same FILE sections with the same digests, and the same MANIFEST paths (the director, 2026-12-11:
+    a test from a real P attempt layout, not a fixture)."""
+
+    def test_the_pilot_c_submit_fetch_layout_fetches_clean(self):
+        blob = REAL_RECEIPT.read_bytes()
+        self.assertEqual(hashlib.sha256(blob).hexdigest(), REAL_RECEIPT_SHA)
+        files, rows = receipt_sections(blob, REAL_PW)
+        p_like = sorted({rel.rsplit("/", 1)[0] for rel in rows if re.fullmatch(r"(main|repeat)/m1-float(32|64)/run\.json", rel)})
+        self.assertTrue(p_like)
+        for att in p_like:      # P's layout: run.json and product/, no nested RUN or STOP
+            self.assertTrue(any(r.startswith(att + "/product/") for r in rows), att)
+            self.assertFalse(any(re.match(re.escape(att) + r"/(product/)?ensemble-union/(RUN|STOP)-", r) for r in rows), att)
+        ff = FetchFailClosed("run_fetch")
+        # the .jobid files are MANIFEST rows only; their bytes are the job ids the receipt prints, which re-hash to the rows
+        jobids = {f"{k}.jobid": (re.search(rb"^" + k.encode() + rb" job (\d+)$", blob, re.M).group(1) + b"\n") for k in ("main", "repeat")}
+        for rel, body in jobids.items():
+            self.assertEqual(hashlib.sha256(body).hexdigest(), rows[rel][0], rel)
+
+        def plant(pw):
+            shutil.rmtree(pw)
+            pw.mkdir()
+            for rel, (_d, size) in rows.items():
+                (pw / rel).parent.mkdir(parents=True, exist_ok=True)
+                (pw / rel).write_bytes(files[rel][2] if rel in files else jobids.get(rel, b"placeholder\n"))
+        r, pw, _e = ff.run_fetch(plant)
+        self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr)
+        self.assertNotIn(b"FETCH-ERROR", r.stdout)
+        got_files, got_rows = receipt_sections(r.stdout, pw)
+        self.assertEqual({k: v[:2] for k, v in got_files.items()}, {k: v[:2] for k, v in files.items()})
+        self.assertEqual(set(got_rows), set(rows))
+        for rel in files:
+            self.assertEqual(got_rows[rel], rows[rel], rel)
+        for att in p_like:
+            self.assertIn(att + "/run.json", got_files)
 
 
 if __name__ == "__main__":
