@@ -58,8 +58,8 @@ mut("l5-read-follows", "    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.
 # the record
 mut("l5-schema-unchecked", 'rec.get("schema") != LL5D_SCHEMA or rec.get("set") != "rerun"', 'rec.get("set") != "rerun"')
 mut("l5-set-unchecked", ' or rec.get("set") != "rerun":\n            return f"not an', ':\n            return f"not an')
-mut("l5-verdict-any", 'if rec.get("verdict") not in ("PASS", "INCOMPLETE", "FAIL") or rc not in (0, 3) or',
-    "if rc not in (0, 3) or")
+mut("l5-verdict-any", 'if rec.get("verdict") not in ("PASS", "INCOMPLETE", "FAIL") or isinstance(rc, bool)',
+    "if isinstance(rc, bool)")
 mut("l5-bool-rc-accepted", ' or isinstance(rc, bool) or rc not in (0, 3) or', " or rc not in (0, 3) or")
 mut("l5-verdict-rc-unchecked", '                (rec["verdict"] == "PASS") != (rc == 0):', "                False:")
 mut("l5-plan-unchecked", 'want = {"plan_sha256": a.expect_plan_sha256, "pw": pw.name}', 'want = {"pw": pw.name}')
