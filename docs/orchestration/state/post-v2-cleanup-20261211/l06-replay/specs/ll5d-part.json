@@ -292,7 +292,7 @@
    "plants": [
     {
      "kind": "dir",
-     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke-20261211.sealed"
+     "path": "{ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211.sealed"
     }
    ],
    "expect": "FAIL@L56",
