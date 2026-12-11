@@ -13,10 +13,12 @@ import importlib.util
 import inspect
 import io
 import json
+import math
 import os
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -277,6 +279,20 @@ class Gates(unittest.TestCase):
         with self.assertRaisesRegex(rpp.Refused, r"^endpoint E0_0: .* lies under a cov2d protected path$"):
             self.run_gates(rows=rows)
 
+    def test_an_endpoint_through_a_linked_parent_into_a_protected_path_is_refused(self):
+        """The lexical fence passes this path and the file itself is no link: only the resolved fence refuses it."""
+        prot = self.d / "prot"
+        f = prot / "e0.union.npz"
+        prot.mkdir()
+        f.write_bytes(b"endpoint 0")
+        os.symlink(prot, self.d / "alias")
+        rows = [{**self.rows[0], "path": str(self.d / "alias" / "e0.union.npz"), "sha256": sha(b"endpoint 0")},
+                *self.rows[1:]]
+        self.run_gates(rows=rows)
+        self.fence = fake_fence(self.d, real=prot)
+        with self.assertRaisesRegex(rpp.Refused, r"^endpoint E0_0: .* resolves under a cov2d protected path$"):
+            self.run_gates(rows=rows)
+
 
 class Record(unittest.TestCase):
     """S5 and S6 through the driver's own run_waves, judged by the REAL pilot_part_gate."""
@@ -372,13 +388,22 @@ class Parse(unittest.TestCase):
 
     def test_sealed_is_absolute_and_outside_the_fetched_roots(self):
         self.assertEqual(rpp.parse(["--pass", "preflight", *self.BASE, "--sealed", "/S"]).sealed, Path("/S"))
-        self.assertEqual(rpp.parse(["--pass", "main", *self.BASE, "--root", "/R", "--sealed", "/R.sealed/main"]).sealed,
-                         Path("/R.sealed/main"))
-        for bad in (["--pass", "main", "--root", "/R", "--sealed", "/R/s"], ["--pass", "main", "--root", "/R", "--sealed", "s"],
-                    ["--pass", "repeat", "--root", "/R2", "--main-root", "/R", "--sealed", "/R/x"],
-                    ["--pass", "main", "--root", "/R"]):
+        self.assertEqual(rpp.parse(["--pass", "main", *self.BASE, "--root", "/PW/main", "--sealed", "/PW.sealed/main"]).sealed,
+                         Path("/PW.sealed/main"))
+        for bad in (["--pass", "main", "--root", "/PW/main", "--sealed", "/PW/main/s"],
+                    ["--pass", "main", "--root", "/PW/main", "--sealed", "/PW/diagnostics"],   # the fetch lists all of <PW>
+                    ["--pass", "main", "--root", "/PW/main", "--sealed", "s"],
+                    ["--pass", "repeat", "--root", "/PW/repeat", "--main-root", "/PW/main", "--sealed", "/PW/main/x"],
+                    ["--pass", "main", "--root", "/PW/main"]):
             with self.assertRaises(SystemExit), mock.patch("sys.stderr"):
                 rpp.parse([*bad, *self.BASE])
+
+    def test_a_sealed_alias_into_pw_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "PW").mkdir()
+            os.symlink(Path(d) / "PW", Path(d) / "alias")
+            with self.assertRaises(SystemExit), mock.patch("sys.stderr"):
+                rpp.parse(["--pass", "main", *self.BASE, "--root", f"{d}/PW/main", "--sealed", f"{d}/alias/s"])
 
 
 # ------------------------------------------------------------------------------------- S7: C-LAT and C-SURR (DESIGN.md)
@@ -387,14 +412,16 @@ import numpy as np  # noqa: E402
 
 REPO = mpp.REPO
 S7M = rpp.s7_modules(REPO)                       # the bound modules, from this checkout, as the job loads them
+TOY, CT, DC = "toy.npz", "central_T.npz", "data_b-_j-.npz"
 
 
 class S7World:
-    """Union ingredients written as the job's files: the ten endpoint side files, member 8's toy product and side file,
-    member 9's central-at-T, the data central's; S1's f and lat: blocks made from them, so the real reference
-    reproduces; the REAL definition's 16-cell map. Every band has MIXED-sign 16-cell shifts (an asymmetric band: the
-    pivot's sign is not every cell's). ``flip``: that band's endpoints swapped, its pivot negative. ``miss``: the
-    toy's side file scaled by (1 + miss) in Ω, so ours and the reference differ by about miss."""
+    """Union ingredients written as the job's files: the ten endpoint side files; member 8's toy and member 9's
+    central-at-T, each with its side file and an ll5d_b run record naming both digests; the data central's product,
+    side file and ensemble_data.done; S1's f, U and lat: blocks made from them, so the real reference reproduces; the
+    REAL definition's 16-cell map. Every band has MIXED-sign 16-cell shifts (an asymmetric band: the pivot's sign is
+    not every cell's). ``flip``: that band's endpoints swapped, its pivot negative. ``miss``: the toy's side file
+    scaled by (1 + miss) in Ω, so ours and the reference differ by about miss."""
 
     def __init__(self, root, seed=7, flip=None, miss=0.0):
         lat, g, fs, sa = (S7M[n] for n in rpp.S7_MODULES)
@@ -426,13 +453,21 @@ class S7World:
         self.xT, self.f, self.raw = dens(1.0, 2.0), dens(0.8, 1.2), dens(1.0, 2.0)
         self.draw = {"lateral_s": {b: float(rng.choice([-1.0, 1.0])) for b in sa.LATERAL_BANDS},
                      "normalization_z": float(rng.normal())}
-        self.s1 = {"f": P(self.f), "blocks": {f"lat:{b}": 0.25 * np.outer(d, d) for b, d in self.delta16.items()}}
+        self.s1 = {"f": P(self.f), "U": self.U16.astype(np.float32),
+                   "blocks": {f"lat:{b}": 0.25 * np.outer(d, d) for b, d in self.delta16.items()}}
         self.rows = [{"endpoint": f"{b}_{i}", "path": str(p), "sha256": sha(p.read_bytes())}
                      for b, ends in self.ends.items() for i, xu in enumerate(ends)
                      for p in [self.side(root / "ep" / f"{b}_{i}" / "ensemble-union" / f"lat_{b}_{i}.union.npz", xu)]]
-        self.toy = self.product(root / "m8", "toy.npz", self.raw * np.where(om, 1.0 + miss, 1.0), self.raw, self.draw)
-        self.ct = self.product(root / "m9", "central_T.npz", self.xT)
-        self.dc = self.product(root / "dc" / "product", "data_b-_j-.npz", self.f)
+        self.toy = self.product(root / "m8", TOY, self.raw * np.where(om, 1.0 + miss, 1.0), self.raw, self.draw)
+        self.ct = self.product(root / "m9", CT, self.xT)
+        self.dc = self.product(root / "dc" / "product", DC, self.f)
+        for p in (self.toy, self.ct):                       # ens_capture's run record (s.out:575's shape)
+            (p.parent / "ensemble-union" / f"RUN-{p.stem}-1-2.json").write_text(json.dumps({"side_files": [
+                {"product": p.name, "product_sha256": sha(p.read_bytes()), "side": rpp.side_of(p).name,
+                 "side_sha256": sha(rpp.side_of(p).read_bytes())}]}))
+        (root / "dc" / "ensemble_data.done").write_text(json.dumps({"verdict": "PASS", "products": {   # s.out:335's shape
+            f"product/{DC}": sha(self.dc.read_bytes()),
+            f"product/ensemble-union/{rpp.side_of(self.dc).name}": sha(rpp.side_of(self.dc).read_bytes())}}))
         self.ins = {"s1": self.s1, "fm": self.fm, "U16": self.U16, "scale": self.scale, "delta16": self.delta16,
                     "files": {}}
         self.lat, self.sa = lat, sa
@@ -457,6 +492,11 @@ class S7World:
         return {b: int(np.sign(d[int(np.argmax(np.abs(d)))])) for b, d in self.delta16.items()}
 
 
+def sealed_dir(d):
+    (d / "sealed").mkdir(mode=0o700)
+    return d / "sealed" / "main"
+
+
 class S7(unittest.TestCase):
     """S7 through the package's own call site, with the REAL bound modules (C-LAT, the grader) and the REAL
     fd_1b_score.surrogate."""
@@ -465,11 +505,14 @@ class S7(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.d = Path(self.tmp.name)
-        self.sealed = self.d / "sealed" / "main"
+        self.sealed = sealed_dir(self.d)
+
+    def c_surr(self, w):
+        return rpp.c_surr(S7M, w.ins, w.rows, w.toy, w.ct, w.dc, self.sealed)
 
     def run_c_surr(self, **kw):
         w = S7World(self.d / "w", **kw)
-        return w, rpp.c_surr(S7M, w.ins, w.rows, w.toy, w.ct, w.dc, self.sealed)
+        return w, self.c_surr(w)
 
     def test_clean_ingredients_pass_with_the_oracle_signs(self):
         w, r = self.run_c_surr()
@@ -489,8 +532,6 @@ class S7(unittest.TestCase):
         g = S7M["v2_f2d_grade"]
         with mock.patch.object(g, "lateral_signs", lambda v, d, rtol=1e-12: {b: 1 for b in v}):
             w, r = self.run_c_surr(flip="MuonResolution", seed=11)
-        if w.draw["lateral_s"]["MuonResolution"] == 0:
-            self.fail("the fixture draws s = ±1")
         self.assertGreater(r["max_rel"], 1e-6)
         self.assertTrue(r["stop"] and not r["pass"])
 
@@ -498,6 +539,29 @@ class S7(unittest.TestCase):
         _, r = self.run_c_surr(miss=1e-9)
         self.assertGreater(r["max_rel"], 1e-12)
         self.assertTrue(r["stop"] and not r["pass"])
+
+    def test_the_verdict_is_the_bound_call_at_1e12(self):
+        """DESIGN step 5: the verdict is surrogate_c16_check at rtol=1e-12 not refusing, whatever the number says."""
+        g = S7M["v2_f2d_grade"]
+        real = g.surrogate_c16_check
+
+        def check(ours, ref, rtol=1e-12):
+            if rtol != math.inf:
+                raise g.Refusal("planted")
+            return real(ours, ref, rtol=rtol)
+        with mock.patch.object(g, "surrogate_c16_check", check):
+            _, r = self.run_c_surr()
+        self.assertLess(r["max_rel"], 1e-13)
+        self.assertTrue(r["stop"] and not r["pass"])
+
+    def test_a_zero_or_nonfinite_reference_is_refused(self):
+        fs = S7M["fd_1b_score"]
+        for bad in (np.zeros_like, lambda x: np.full_like(x, np.nan)):
+            w = S7World(self.d / f"w{id(bad)}")
+            real = fs.surrogate
+            with self.subTest(bad=bad), mock.patch.object(fs, "surrogate", lambda *a, real=real, bad=bad: bad(real(*a))):
+                with self.assertRaisesRegex(rpp.Refused, "nonzero reference"):
+                    self.c_surr(w)
 
     def test_the_arrays_go_to_sealed_only(self):
         w, _ = self.run_c_surr()
@@ -508,19 +572,68 @@ class S7(unittest.TestCase):
             self.assertEqual(sorted(k for k in z.files if k.startswith("delta16_")),
                              sorted(f"delta16_{b}" for b in w.sa.LATERAL_BANDS))
 
+    def test_an_existing_pass_directory_or_a_linked_sealed_parent_is_refused(self):
+        w = S7World(self.d / "w")
+        self.sealed.mkdir(mode=0o700)
+        with self.assertRaises(FileExistsError):
+            self.c_surr(w)
+        os.symlink(self.d / "sealed", self.d / "alias")
+        with self.assertRaisesRegex(rpp.Refused, "is not a directory"):
+            rpp.c_surr(S7M, w.ins, w.rows, w.toy, w.ct, w.dc, self.d / "alias" / "main")
+
     def test_an_endpoint_changed_after_s4_is_refused(self):
         w = S7World(self.d / "w")
         Path(w.rows[2]["path"]).write_bytes(Path(w.rows[3]["path"]).read_bytes())
-        with self.assertRaises(rpp.Refused):
-            rpp.c_surr(S7M, w.ins, w.rows, w.toy, w.ct, w.dc, self.sealed)
+        with self.assertRaisesRegex(rpp.Refused, "at re-read"):
+            self.c_surr(w)
 
-    def test_c_lat_fails_on_a_wrong_16_cell_reference(self):
+    def test_an_endpoint_changed_while_s7_reads_it_is_refused(self):
+        w = S7World(self.d / "w")
+        lat = S7M["ens_ll5d_lat"]
+        real = lat.side_union
+
+        def swap(path, FE):
+            out = real(path, FE)
+            if str(path) == w.rows[0]["path"]:
+                Path(path).write_bytes(Path(w.rows[1]["path"]).read_bytes())
+            return out
+        with mock.patch.object(lat, "side_union", swap), self.assertRaisesRegex(rpp.Refused, "changed while S7 read it"):
+            self.c_surr(w)
+
+    def test_c_lat_judges_each_band_on_its_own_endpoints(self):
+        """One band's endpoint off by 1e-6: C-LAT fails that band alone (C-SURR, which sums every band, moves too)."""
+        w = S7World(self.d / "w")
+        i = next(k for k, r in enumerate(w.rows) if r["endpoint"] == "BeamAngleY_1")
+        w.side(Path(w.rows[i]["path"]), w.ends["BeamAngleY"][1] * (1 + 1e-6))
+        w.rows[i]["sha256"] = sha(Path(w.rows[i]["path"]).read_bytes())
+        r = self.c_surr(w)
+        self.assertEqual([b for b, c in r["c_lat"].items() if not c["pass"]], ["BeamAngleY"])
+        self.assertTrue(r["stop"])
+
+    def test_a_reference_side_delta_not_s1s_is_refused_by_the_grader(self):
+        """C-LAT's 16-cell reference Δ_b is also lateral_signs' delta_ref: a miss there alone is control 5 (b)'s
+        refusal (a STOP through c_surr_step), never a silent pass."""
         w = S7World(self.d / "w")
         w.ins["delta16"] = {**w.delta16, "BeamAngleY": w.delta16["BeamAngleY"] * (1 + 1e-9)}
-        w.s1["blocks"]["lat:BeamAngleY"] = 0.25 * np.outer(w.ins["delta16"]["BeamAngleY"], w.ins["delta16"]["BeamAngleY"])
-        r = rpp.c_surr(S7M, w.ins, w.rows, w.toy, w.ct, w.dc, self.sealed)
-        self.assertFalse(r["c_lat"]["BeamAngleY"]["pass"])
-        self.assertTrue(r["stop"])
+        with self.assertRaisesRegex(S7M["v2_f2d_grade"].Refusal, "BeamAngleY"):
+            self.c_surr(w)
+
+
+class S7Inputs(unittest.TestCase):
+    def test_a_definition_functional_not_s1s_is_refused(self):
+        """U16 against S1's stored U, in S1's float32, as ll5d.same_functional; before any input is read."""
+        fs = S7M["fd_1b_score"]
+        U = S7M["s1_assemble"].functional_matrix(S7M["s1_assemble"].fine_map(REPO / rpp.DEFINITION))
+        sys.path.insert(0, str(REPO / "nd-unfolding"))
+        import ll5d
+        bad = U.copy()
+        bad[3, int(np.argmax(np.abs(U[3])))] *= 1.001
+        self.assertTrue(ll5d.same_functional(U, U.astype(np.float32)))
+        self.assertFalse(ll5d.same_functional(U, bad))
+        a = argparse.Namespace(s1_npz=Path("/S1.npz"), inputs_npz=Path("/nonexistent/of_inputs_5d.npz"))
+        with mock.patch.object(fs, "load_s1", lambda p: {"U": bad}):
+            with self.assertRaisesRegex(rpp.Refused, "not S1's U"):
+                rpp.s7_inputs(S7M, a, REPO, Path("/nonexistent"))
 
 
 class S7Step(unittest.TestCase):
@@ -531,29 +644,63 @@ class S7Step(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.d = Path(self.tmp.name)
         self.w = S7World(self.d / "w")
-        self.attempts = [{"attempt": "m8", "member": 8, "writer": rll.WRITER}, {"attempt": "m9", "member": 9, "writer": rll.WRITER},
-                         {"attempt": "x", "member": None, "writer": rll.WRITER}, {"attempt": "dc", "member": "data-central"}]
-        root = self.d / "w"
-        for name, src in (("m8", self.w.toy), ("m9", self.w.ct)):
-            (root / name).mkdir(exist_ok=True)
-            if src.parent != root / name:
-                raise AssertionError(src)
-        self.root = root
-        self.a = argparse.Namespace(sealed=self.d / "sealed" / "main", s1_npz=self.d / "s1.npz",
+        rec = "ensemble-union/RUN-*-*-*.json"
+        self.attempts = [
+            {"attempt": "m8", "member": 8, "writer": rll.WRITER, "repeat": {"record": rec, "products": [TOY]}},
+            {"attempt": "m9", "member": 9, "writer": rll.WRITER, "repeat": {"record": rec, "products": [CT]}},
+            {"attempt": "x", "member": "clipmean-extra", "writer": rll.WRITER, "repeat": {"record": rec, "products": []}},
+            {"attempt": "dc", "member": "data-central", "writer": "s5p_numerics", "repeat": {"record": "run.json"}}]
+        self.root = self.d / "w"
+        self.a = argparse.Namespace(sealed=sealed_dir(self.d), s1_npz=self.d / "s1.npz",
                                     ll5d=({"table": {"world": {"files": {"--npz": "/staged/of_inputs_5d.npz"}}}}, None))
-        self.record = {"attempts": {x["attempt"]: {"verdict": "PASS"} for x in self.attempts},
+        self.record = {"attempts": {x["attempt"]: {"verdict": "PASS", "rc": 0} for x in self.attempts},
                        "endpoints": {"endpoints": self.w.rows}}
+        self.pre = mock.patch.object(rpp, "s7_preflight", lambda a, w, f: {"sha256": "db00", "modules": {}})
+        self.pre.start()
+        self.addCleanup(self.pre.stop)
 
-    def step(self, inputs):
-        with mock.patch.object(rpp, "s7_inputs", inputs):
-            return rpp.c_surr_step(self.a, REPO, self.attempts, self.root, self.record, mods=S7M)
+    def step(self, inputs=None, attempts=None):
+        with mock.patch.object(rpp, "s7_inputs", inputs or (lambda m, a, wrapper, root: self.w.ins)):
+            return rpp.c_surr_step(self.a, REPO, attempts or self.attempts, self.root, self.record, "FENCE", mods=S7M)
 
-    def test_the_step_finds_the_three_products_and_passes(self):
+    def test_the_step_finds_the_three_recorded_products_and_passes(self):
         seen = []
         r = self.step(lambda m, a, wrapper, root: seen.append(a.inputs_npz) or self.w.ins)
         self.assertTrue(r["pass"] and not r["stop"], r)
         self.assertEqual(seen, [Path("/staged/of_inputs_5d.npz")])          # the class table's staged --npz
         self.assertEqual((r["inputs"]["toy"], r["inputs"]["data_central"]), (str(self.w.toy), str(self.w.dc)))
+        rs = r["inputs"]["recorded_sha256"]
+        self.assertEqual(rs["toy"][str(rpp.side_of(self.w.toy))], sha(rpp.side_of(self.w.toy).read_bytes()))
+        self.assertEqual(rs["data_central"][str(self.w.dc)], sha(self.w.dc.read_bytes()))
+        self.assertEqual(r["s7_inputs"]["sha256"], "db00")
+
+    def test_a_side_file_that_is_not_its_writers_recorded_bytes_is_a_stop(self):
+        for p in (rpp.side_of(self.w.toy), rpp.side_of(self.w.dc), self.w.ct):
+            with self.subTest(p=p.name):
+                keep = p.read_bytes()
+                p.write_bytes(rpp.side_of(self.w.ct).read_bytes() if p != self.w.ct else self.w.toy.read_bytes())
+                r = self.step()
+                p.write_bytes(keep)
+                self.assertEqual((r["stop"], r["pass"]), (True, False))
+                self.assertIn("is not the regular file its writer recorded", r["refused"])
+
+    def test_a_product_changed_during_s7_is_a_stop(self):
+        def c_surr(*a):
+            self.w.ct.write_bytes(self.w.toy.read_bytes())
+            return {"pass": True, "stop": False, "inputs": {}}
+        with mock.patch.object(rpp, "c_surr", c_surr):
+            r = self.step()
+        self.assertTrue(r["stop"])
+        self.assertIn("changed while S7 read them", r["refused"])
+
+    def test_s7s_own_input_check_is_inside_the_step(self):
+        def refuse(a, w, f):
+            raise rpp.Refused("S7: S1 is gone " + "x" * 2000)
+        with mock.patch.object(rpp, "s7_preflight", refuse):
+            r = self.step(lambda *_: self.fail("S7 read its inputs after its check refused"))
+        self.assertEqual((r["stop"], r["pass"]), (True, False))
+        self.assertTrue(r["refused"].startswith("Refused: S7: S1 is gone"))
+        self.assertEqual(len(r["refused"]), rpp.REFUSAL_CHARS)
 
     def test_a_refusal_by_systemexit_is_recorded_as_a_stop(self):
         def boom(*_):
@@ -562,31 +709,53 @@ class S7Step(unittest.TestCase):
         self.assertEqual((r["stop"], r["pass"]), (True, False))
         self.assertIn("SystemExit: S1 assembly", r["refused"])
 
-    def test_it_is_skipped_unless_every_attempt_passed(self):
-        self.record["attempts"]["x"]["verdict"] = "STOP"
-        r = self.step(lambda *_: self.fail("S7 ran after a failed attempt"))
-        self.assertEqual((r["stop"], r.get("skipped")), (True, "an attempt did not pass"))
+    def test_it_is_skipped_unless_every_roster_row_exited_0_with_pass(self):
+        for change in ({"verdict": "STOP"}, {"rc": 1}, None):
+            with self.subTest(change=change):
+                rows = {k: dict(v) for k, v in self.record["attempts"].items()}
+                if change is None:
+                    del rows["x"]
+                else:
+                    rows["x"].update(change)
+                self.record["attempts"], keep = rows, self.record["attempts"]
+                r = self.step(lambda *_: self.fail("S7 ran after a failed attempt"))
+                self.record["attempts"] = keep
+                self.assertEqual((r["stop"], r.get("skipped")), (True, "an attempt did not exit 0 with PASS"))
 
-    def test_the_driver_calls_s7_in_the_main_pass_before_pass_all(self):
+    def test_a_second_member_8_is_refused(self):
+        dup = [*self.attempts, {**self.attempts[0], "attempt": "m8b"}]
+        self.record["attempts"]["m8b"] = {"verdict": "PASS", "rc": 0}
+        r = self.step(attempts=dup)
+        self.assertTrue(r["stop"])
+        self.assertIn("not exactly one member 8", r["refused"])
+
+    def test_the_driver_calls_s7_in_the_main_pass_only_and_never_moves_pass_all(self):
         src = (HERE / "run_pilot_part.py").read_text()
-        call = src.index('            record["c_surr"] = c_surr_step(a, wrapper, attempts, root, record)\n')
-        self.assertLess(src.rindex('        if a.which == "main":\n', 0, call), call)
-        self.assertLess(call, src.index('        record["pass_all"] = ok\n'))
-        self.assertLess(src.index("        ok = run_waves(attempts, values, a, root, record)\n"), call)
-        self.assertNotIn("c_surr", src[src.index('        record["pass_all"] = ok\n'):].split("\n", 1)[0])
+        block = ('        ok = run_waves(attempts, values, a, root, record)\n'
+                 '        if a.which == "repeat":\n')
+        call = ('        if a.which == "main":\n'
+                '            record["c_surr"] = c_surr_step(a, wrapper, attempts, root, record, fence)\n')
+        self.assertEqual((src.count(block), src.count(call)), (1, 1))
+        end = src.index('        record["pass_all"] = ok\n')
+        self.assertLess(src.index(block), src.index(call))
+        self.assertLess(src.index(call), end)
+        self.assertNotRegex(src[src.index(block) + len(block):end].split("C-REPEAT", 1)[1], r"\bok\s*(=|&=|\|=)")
+        self.assertEqual([ln.strip() for ln in src.splitlines()
+                          if "s7_preflight(a, wrapper, fence)" in ln and not ln.startswith("def ")],
+                         ["pre = s7_preflight(a, wrapper, fence)", "s7 = s7_preflight(a, wrapper, fence)"])  # step, preflight
 
 
 class S7Bound(unittest.TestCase):
     """What S7 runs is what is bound: the mirror against the PRODUCER's blob, the import closure, the lateral manifest
     on the real committed copies, the S1 staging check."""
 
-    OMITTED = ('blocks[f"lat:{b}"] = np.outer(v * g, v * g)',
-               'laws.append((f"lat:{b}", fn.Discrete.two_point(2 * v * g), None))')
+    OMITTED = ('    blocks[f"lat:{b}"] = np.outer(v * g, v * g)',
+               '    laws.append((f"lat:{b}", fn.Discrete.two_point(2 * v * g), None))')
 
     def test_the_mirror_is_the_producers_remade_lines(self):
         """limitation-resolver's conditions (2026-12-10): ll5d_b.py from the PRODUCER commit the class table pins (its
-        blob's sha256 = the table's producer_code_sha256), dedented lines compared, the two omitted lines named, and
-        the span contiguous: a dropped, added or reordered line fails."""
+        blob's sha256 = the table's producer_code_sha256); the lines compared with their RELATIVE indentation, the two
+        omitted lines named, and the span contiguous: a dropped, added, reordered or re-indented line fails."""
         table, _, pins = mpp.class_table()
         blob = subprocess.run(["git", "-C", str(REPO), "show", f"{pins['PRODUCER']}:nd-unfolding/ll5d_b.py"],
                               capture_output=True, check=True).stdout
@@ -594,12 +763,17 @@ class S7Bound(unittest.TestCase):
         src = blob.decode()
         fn = [n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "remade"]
         self.assertEqual(len(fn), 1)
-        prod = [ln.strip() for ln in ast.get_source_segment(src, fn[0]).splitlines()]
-        mine = [ln.strip() for ln in inspect.getsource(rpp.remade_deltas).splitlines()]
-        mine = mine[mine.index("deltas = {}"):mine.index("return deltas")]
-        start = prod.index("deltas = {}")
-        self.assertEqual(prod[start:start + len(mine) + 2], [*mine, *self.OMITTED])
-        self.assertTrue(prod[start + len(mine) + 2].startswith('blocks["normalization"]'), prod[start + len(mine) + 2])
+        prod = ast.get_source_segment(src, fn[0], padded=True).splitlines()
+        mine = inspect.getsource(rpp.remade_deltas).splitlines()
+        lo = [i for i, ln in enumerate(mine) if ln.strip() == "deltas = {}"]
+        hi = [i for i, ln in enumerate(mine) if ln.strip() == "return deltas"]
+        self.assertEqual((len(lo), len(hi)), (1, 1))
+        mine = textwrap.dedent("\n".join(mine[lo[0]:hi[0]])).splitlines()
+        start = [i for i, ln in enumerate(prod) if ln.strip() == "deltas = {}"]
+        self.assertEqual(len(start), 1)
+        span = textwrap.dedent("\n".join(prod[start[0]:start[0] + len(mine) + 3])).splitlines()
+        self.assertEqual(span[:-1], [*mine, *self.OMITTED])
+        self.assertTrue(span[-1].startswith('blocks["normalization"]'), span[-1])
         self.assertEqual(len(mine), 6)
 
     def test_s7_bound_covers_the_import_closure(self):
@@ -675,16 +849,28 @@ class S7Bound(unittest.TestCase):
             (t / "prot").mkdir()
             f = t / "prot" / "s1_assembly.npz"
             f.write_bytes(b"not S1")
+            (t / "free.npz").write_bytes(b"not S1")
             link = t / "link.npz"
-            os.symlink(f, link)
+            os.symlink(t / "free.npz", link)
+            os.symlink(t / "prot", t / "alias")
             fence = fake_fence(t, real=t / "prot")
-            for p, why in ((f, "protected path"), (link, "regular file")):
-                with self.assertRaisesRegex(rpp.Refused, why):
+            for p, why in ((f, "protected path"), (t / "alias" / "s1_assembly.npz", "protected path"),
+                           (link, "regular file")):
+                with self.subTest(p=p), self.assertRaisesRegex(rpp.Refused, why):
                     rpp.s7_preflight(argparse.Namespace(s1_npz=p), t, fence)
             other = t / "other.npz"
             other.write_bytes(b"not S1")
             with self.assertRaisesRegex(rpp.Refused, "not S1's"):
                 rpp.s7_preflight(argparse.Namespace(s1_npz=other), t, fake_fence(t))
+
+    def test_the_two_bound_files_are_their_pinned_sha256(self):
+        """The checkout's files pass; a pin that is not the file's bytes is refused, for each of the two."""
+        self.assertEqual(sha((REPO / "nd-unfolding/ensemble/ens_ll5d_lat.py").read_bytes()), rpp.LAT_SHA256)
+        self.assertEqual(sha((REPO / "nd-unfolding/v2_f2d_grade.py").read_bytes()), rpp.GRADER_SHA256)
+        for name in ("LAT_SHA256", "GRADER_SHA256"):
+            with self.subTest(name=name), mock.patch.object(rpp, name, "0" * 64):
+                with self.assertRaisesRegex(rpp.Refused, "not the bound " + "0" * 64):
+                    rpp.s7_modules(REPO)
 
     def test_a_module_loaded_from_elsewhere_is_refused(self):
         fake = type(sys)("s1_assemble")

@@ -284,6 +284,76 @@ sha256 in `tables/SHA256SUMS`.
 - The lateral manifest is tested on the REAL committed copies through `s1_assemble.require_listed`.
 - The receipt cites the ten sha256 (`c_surr.inputs.lateral_sha256`).
 
+## After the fetch: acceptance (not run by the job)
+
+- **Packing.** Run pilot-c's bound `check_packing.py` on the fetch, with this package's member table:
+  `python3 -I -B ../pilot-c-20261209/check_packing.py <fetch s.out> <PW>/tables/pilot-part-members.json`. This is
+  pilot-c's precedent (`pilot-c-20261209/README.md:156`). The table carries the `attempts[].wave` the check reads. The
+  fetch prints the `sacct` block it parses, and the pass jobs are named `<J>_main` and `<J>_repeat`. A FAIL is a STOP.
+- **The data central as the central class's capture (R4).** It counts as the capture only if the class verifier
+  (`class-verifier-20261209/ensemble_class_verify.py --class "central (CV) result"`) passes C-COMPLETE on a one-row
+  manifest of the fetched central. Otherwise the central runs in the (A) array package. This gates the central's
+  class status only, not `pilot_part_gate` (members 8 and 9).
+
+## Read 1 (codex-school gpt-6.2-sol, high, 2026-12-10): dispositions
+
+Verdict NOT READY, 12 findings. The report is `read-codex-school-1/report.txt`.
+
+1. **BLOCKER, the preflight runs before the references are staged. REJECTED, no defect.** At the preflight, `gates` touches `refs`
+   only in two places:
+   - `check_reads` puts it in `step_cmd` argv strings;
+   - `check_blinding` opens only existing `.json` files under the wrapper.
+
+   `reads_of(table)` lists staged `/pscratch` files. None of the four attempts has a `{REF}` read. The order is
+   pilot-c's (`login_c.sh:130-136`). The job's `rerun-check` reads `refs/<ref_dir>/<product>`, and `pilot_refs.py`
+   stages exactly those three tape members before `sbatch`.
+2. **BLOCKER, `--relocation-verdict` is missing from the worker command. REJECTED, no defect.** The wrapper's `run` takes no such option:
+   `ens_capture.split_run_args` refuses any unknown run option. Only `rerun-check` takes the verdict, and
+   `rll.member_checks` passes it there. The production `step_cmd` omits it too.
+3. **MAJOR, S7 can read a side file other than the accepted one. FIXED.** `recorded_product`:
+   - reads each product and side file at the bytes its writer recorded: the ll5d_b run record's `side_files`, or the
+     data central's `ensemble_data.done` (real shapes: pilot-c smoke `s.out:575` and `:335`);
+   - takes members by exact attempt and recorded product name;
+   - refuses a second member 8 or 9;
+   - re-hashes every recorded file after S7 has read it.
+4. **MAJOR, the fence misses a linked ancestor; time-of-check gap. FIXED.**
+   - The endpoint fence (S4) and S1's fence (S7) also test the RESOLVED path against the literal and resolved roots.
+   - S7 re-hashes each endpoint after `side_union` reads it.
+5. **MAJOR, S7's own checks are outside the STOP handler; `rc` is not checked. FIXED.** S7's job-time input check now runs inside
+   `c_surr_step` (main pass only), so a refusal there is `c_surr.stop` and never ends the pass. The login's preflight
+   keeps its own check. S7 runs only if the rows are exactly the roster's and each has `rc == 0` and `PASS`.
+6. **MAJOR, the seal. FIXED in part.**
+   - FIXED: `--sealed` must resolve outside `<PW>` as a whole, not only outside the pass roots; an alias is refused.
+     The pass directory and `c_surr.npz` are created exclusively, under a parent that is not a link. The fetched
+     refusal text is bounded (400 characters).
+   - KEPT: `eps`. It is ±1 per band, the sign of an MC systematic shift computed from S1's own blocks, and carries
+     nothing graded. The arrays stay sealed.
+7. **MAJOR, the tests. FIXED.**
+   - The `s7call` guard is now an exact-block test. Another test asserts that nothing between C-REPEAT and
+     `pass_all` assigns `ok`.
+   - New tests: per-band C-LAT on one band's endpoint; a reference-side miss (the grader's control 5 (b) refuses it, so
+     a C-LAT-only miss on that side cannot pass silently); a second member 8; a non-recorded side file; an endpoint or
+     product changed during the read; a seal alias.
+   - The 18 new mutants are in `mutants_pilot_part.py`.
+   - Not done: a `main()`-level execution fixture for the login argv. Findings 1 and 2 were rejected on the code
+     itself.
+8. **MAJOR, packing and C-COMPLETE are not wired. FIXED as acceptance steps.** See "After the fetch" above. Both are post-fetch
+   checks in pilot-c's precedent, now with their commands.
+9. **MINOR, the mirror test drops indentation. FIXED.** It now compares the span with relative indentation, and
+   `s7dedent` is a mutant.
+10. **MINOR, the zero reference; the bound call. FIXED.**
+    - Both operands must be finite (1, 16) arrays, with a nonzero reference.
+    - The verdict is the grader's own call at `rtol=1e-12` not refusing (DESIGN step 5), as well as max_rel ≤ 1e-12.
+11. **MINOR, shell statuses. KEPT, as NOTES.**
+    - The exit status of `setup_salloc_env.sh` on Perlmutter is unmeasured, and a new hard gate on an unmeasured
+      premise could kill the real job. The Python 3.11 check after it remains the guard.
+    - The `awk | wc` queue filter follows a checked `squeue`.
+    - The `$TABLES` specs are validated one by one against `<PW>/tables/...:<sha256>` in the job script.
+    <!-- absence-ok: scoping, not a result claim: pilot-c's and this job script send setup_salloc_env.sh's output to env-<pass>.log and never record its exit status -->
+12. **MINOR, U is unchecked; the receipt has no digests. FIXED.** `U16` is compared with S1's `U` in float32, as
+    `ll5d.same_functional` does (`ll5d.py` is outside S7's bound closure, so the one line is mirrored, and a test
+    compares it with the real function). The receipt carries `recorded_sha256` for the six product and side files.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made

@@ -336,8 +336,10 @@ S3_ARGS = '''    ap.add_argument("--python", default=sys.executable)
 '''
 
 S3_CHECK = '''    a.roster = [x for x in a.roster.split(",") if x]
-    if not a.sealed.is_absolute() or any(r is not None and Path(os.path.abspath(a.sealed)).is_relative_to(
-            os.path.abspath(r)) for r in (a.root, a.main_root)):
+    fetched = [r for r in (a.root, a.main_root) if r is not None]
+    fetched += [r.parent for r in fetched]              # <PW>/<pass>: the fetch lists all of <PW>
+    if not a.sealed.is_absolute() or any(Path(os.path.realpath(a.sealed)).is_relative_to(os.path.realpath(r))
+                                         for r in fetched):
         ap.error("--sealed must be absolute and outside --root and --main-root (the fetch takes those)")
     return a
 '''
@@ -362,6 +364,7 @@ def check_endpoints(spec, wrapper, fence):
             or len({r["path"] for r in rows}) != N_ENDPOINTS:
         raise Refused(f"the endpoint manifest lists {len(rows)} rows, not {N_ENDPOINTS} distinct endpoints")
     roots = fence_roots(wrapper, fence)
+    real_roots = [*roots, *(os.path.realpath(x) for x in roots)]
     for r in rows:
         check_blinding(f"endpoint {r['endpoint']}", [], [r["path"]], wrapper)
         if not os.path.isabs(r["path"]) or fenced(r["path"], roots):
@@ -371,6 +374,8 @@ def check_endpoints(spec, wrapper, fence):
         p = Path(r["path"])
         if p.is_symlink() or not p.is_file():
             raise Refused(f"endpoint {r['endpoint']}: {p} is not a regular file")
+        if fenced(os.path.realpath(p), real_roots):
+            raise Refused(f"endpoint {r['endpoint']}: {p} resolves under a cov2d protected path")
         got = sha256_file(p)
         if got != r["sha256"]:
             raise Refused(f"endpoint {r['endpoint']}: {p} is {got}, not {r['sha256']}")
@@ -434,7 +439,6 @@ S4_MAIN = '''        root.mkdir(parents=True)
         g, ns, record["ll5d_gates"], record["endpoints"] = ll5d_gates(a, wrapper, attempts, fence,
                                                                        root / "relocation.json")
         record["sealed"] = str(a.sealed)
-        record["s7_inputs"] = s7_preflight(a, wrapper, fence)
         a.ll5d = (g, ns)
 '''
 
@@ -469,6 +473,7 @@ LAT_DIR = "@LAT_DIR@"
 LAT_SF1 = "@LAT_SF1@"
 LAT_SF1_DIR = "@LAT_SF1_DIR@"
 SURR_RTOL = 1e-12
+REFUSAL_CHARS = 400       # the fetched record carries a bounded refusal; the detail is in the job log
 S7_MODULES = ("ens_ll5d_lat", "v2_f2d_grade", "fd_1b_score", "s1_assemble")
 
 
@@ -495,7 +500,8 @@ def s7_preflight(a, wrapper, fence):
     modules load."""
     m = s7_modules(wrapper)
     p = Path(os.path.abspath(a.s1_npz))
-    if fenced(p, fence_roots(wrapper, fence)):
+    roots = fence_roots(wrapper, fence)
+    if fenced(p, roots) or fenced(os.path.realpath(p), [*roots, *(os.path.realpath(x) for x in roots)]):
         raise Refused(f"S7: {p} lies under a cov2d protected path")
     if p.is_symlink() or not p.is_file():
         raise Refused(f"S7: {p} is not a regular file")
@@ -561,12 +567,15 @@ def s7_inputs(m, a, wrapper, root):
     definition, x01 = wrapper / DEFINITION, wrapper / X01
     s1 = fs.load_s1(a.s1_npz)
     fm = sa.fine_map(definition)
+    U16 = sa.functional_matrix(fm)
+    if not np.array_equal(U16.astype(np.float32), np.asarray(s1["U"]).astype(np.float32)):   # ll5d.same_functional
+        raise Refused("S7: the definition's 16-cell functional is not S1's U (ll5d.same_functional)")
     sa.require_sha(a.inputs_npz, sa.INPUT_NPZ_SHA256, "of_inputs_5d.npz")
     with np.load(a.inputs_npz, allow_pickle=False) as z:
         flux = np.asarray(z["flux"], float)
     manifest, lat_shas = lateral_manifest(wrapper, root)
     delta16 = fs.lateral_deltas(s1, wrapper / LAT_DIR, definition, a.inputs_npz, x01, manifest)
-    return {"s1": s1, "fm": fm, "U16": sa.functional_matrix(fm), "scale": sa.x01_scale(x01, flux), "delta16": delta16,
+    return {"s1": s1, "fm": fm, "U16": U16, "scale": sa.x01_scale(x01, flux), "delta16": delta16,
             "files": {"s1_npz": str(a.s1_npz), "inputs_npz": str(a.inputs_npz), "definition": str(definition),
                       "x01": str(x01), "lateral_manifest": str(manifest), "lateral_sha256": lat_shas}}
 
@@ -585,6 +594,8 @@ def c_surr(m, ins, endpoints, toy, ct, dc, sealed):
         if got != r["sha256"]:
             raise Refused(f"S7: endpoint {r['endpoint']} is {got} at re-read, not {r['sha256']}")
         side[r["endpoint"]], _ = lat.side_union(Path(r["path"]), FE)
+        if sha256_file(Path(r["path"])) != got:
+            raise Refused(f"S7: endpoint {r['endpoint']} changed while S7 read it")
     du, c_lat = {}, {}
     for b in sa.LATERAL_BANDS:
         du[b] = lat.lateral_delta_union(b, side[f"{b}_0"], side[f"{b}_1"], UE, FE,
@@ -602,12 +613,23 @@ def c_surr(m, ins, endpoints, toy, ct, dc, sealed):
                              sa.NORM_FRACTION)
     X_raw = (ins["U16"] @ sa.xs(toy))[None, :]
     reference = fs.surrogate(X_raw, [draw], rm_deltas, ins["s1"]["f"], X_T)        # as ll5d_b.py:613 calls it
+    if ours.shape != (1, len(X_T)) or reference.shape != ours.shape or not (
+            np.isfinite(ours).all() and np.isfinite(reference).all() and (reference != 0).all()):
+        raise Refused(f"S7: C-SURR's operands are not finite (1, {len(X_T)}) arrays with a nonzero reference")
     max_rel = g.surrogate_c16_check(ours, reference, rtol=math.inf)               # the number; the verdict is below
-    sealed.mkdir(mode=0o700, parents=True, exist_ok=True)
-    np.savez(sealed / "c_surr.npz", ours=ours, reference=reference,
-             **{f"delta16_{b}": ins["delta16"][b] for b in sa.LATERAL_BANDS},
-             **{f"delta_union_{b}": du[b] for b in sa.LATERAL_BANDS})
-    ok = bool(max_rel <= SURR_RTOL)
+    try:
+        g.surrogate_c16_check(ours, reference, rtol=SURR_RTOL)                    # the verdict, by the bound call
+        bound_ok = True
+    except g.Refusal:
+        bound_ok = False
+    if sealed.parent.is_symlink() or not sealed.parent.is_dir():
+        raise Refused(f"S7: the sealed directory {sealed.parent} is not a directory")
+    sealed.mkdir(mode=0o700)
+    with open(sealed / "c_surr.npz", "xb") as fh:
+        np.savez(fh, ours=ours, reference=reference,
+                 **{f"delta16_{b}": ins["delta16"][b] for b in sa.LATERAL_BANDS},
+                 **{f"delta_union_{b}": du[b] for b in sa.LATERAL_BANDS})
+    ok = bool(bound_ok and max_rel <= SURR_RTOL)
     return {"c_lat": {b: {k: r[k] for k in ("pass", "max_rel", "rtol", "vanished")} for b, r in c_lat.items()},
             "max_rel": max_rel, "N": int(ours.shape[0]), "rtol": SURR_RTOL, "pass": ok, "eps": eps,
             "stop": not (ok and all(r["pass"] for r in c_lat.values())),
@@ -615,31 +637,73 @@ def c_surr(m, ins, endpoints, toy, ct, dc, sealed):
                        "endpoints": {r["endpoint"]: r["sha256"] for r in endpoints}}}
 
 
-def c_surr_step(a, wrapper, attempts, root, record, mods=None):
-    """S7 in the main pass, after every row is final. It never raises: a refusal is recorded with stop = true."""
+def recorded_product(out, att):
+    """A product and its side file, each at the bytes its writer recorded: an ll5d_b run record's side_files entry
+    (ens_capture: product, product_sha256, side, side_sha256), or the data central's ensemble_data.done (products: path
+    under the attempt -> sha256). Both shapes are in the pilot-c smoke's fetch (fetch-smoke-20261209T205425Z/s.out:575,
+    m5's RUN record; :335, m1's done file)."""
+    if att.get("writer") == rll.WRITER:
+        hits = sorted(p for p in out.glob(att["repeat"]["record"]) if p.is_file() and not p.is_symlink())
+        if len(hits) != 1:
+            raise Refused(f"S7: {att['attempt']}: {len(hits)} run records")
+        rows = [s for s in json.loads(hits[0].read_text()).get("side_files") or [] if isinstance(s, dict)]
+        if len(rows) != 1 or [rows[0].get("product")] != att["repeat"]["products"]:
+            raise Refused(f"S7: {att['attempt']}: its run record does not name exactly its product")
+        prod = out / rows[0]["product"]
+        if rows[0].get("side") != side_of(prod).name:
+            raise Refused(f"S7: {att['attempt']}: the recorded side file is {rows[0].get('side')}")
+        want = {prod: rows[0].get("product_sha256"), side_of(prod): rows[0].get("side_sha256")}
+    else:
+        done = json.loads((out / "ensemble_data.done").read_text())
+        listed = done.get("products") or {}
+        prods = [k for k in listed if re.fullmatch(r"product/[^/]+\.npz", k)]
+        if done.get("verdict") != "PASS" or len(prods) != 1:
+            raise Refused(f"S7: {att['attempt']}: its done file does not pass with exactly one product")
+        prod = out / prods[0]
+        want = {prod: listed[prods[0]], side_of(prod): listed.get(side_of(prod).relative_to(out).as_posix())}
+    for p, h in want.items():
+        if p.is_symlink() or not p.is_file() or sha256_file(p) != h:
+            raise Refused(f"S7: {p} is not the regular file its writer recorded ({h})")
+    return prod, {str(p): h for p, h in want.items()}
+
+
+def c_surr_step(a, wrapper, attempts, root, record, fence, mods=None):
+    """S7 in the main pass, after every row is final. It never raises: a refusal, S7's own input checks included, is
+    recorded with stop = true, and pass_all stays the attempts' alone."""
     try:
-        if not all(r.get("verdict") == "PASS" for r in record["attempts"].values()):
-            return {"skipped": "an attempt did not pass", "stop": True, "pass": False}
+        rows = record["attempts"]
+        if sorted(rows) != sorted(x["attempt"] for x in attempts) or not all(
+                r.get("rc") == 0 and r.get("verdict") == "PASS" for r in rows.values()):
+            return {"skipped": "an attempt did not exit 0 with PASS", "stop": True, "pass": False}
+        pre = s7_preflight(a, wrapper, fence)
         m = mods or s7_modules(wrapper)
         g, _ = a.ll5d
         a.inputs_npz = Path(g["table"]["world"]["files"]["--npz"])
-        by = {x.get("member"): x["attempt"] for x in attempts}
-        data = [x["attempt"] for x in attempts if x.get("writer") != rll.WRITER]
-        if len(data) != 1 or 8 not in by or 9 not in by:
-            raise Refused("S7: the roster has no member 8, member 9 and one data central")
+        pick = {k: [x for x in attempts if x.get("member") == k] for k in (8, 9)}
+        data = [x for x in attempts if x.get("writer") != rll.WRITER]
+        if len(data) != 1 or any(len(v) != 1 or v[0].get("writer") != rll.WRITER for v in pick.values()):
+            raise Refused("S7: the roster has not exactly one member 8, one member 9 and one data central")
+        files = {}
+        toy, files["toy"] = recorded_product(root / pick[8][0]["attempt"], pick[8][0])
+        ct, files["central_T"] = recorded_product(root / pick[9][0]["attempt"], pick[9][0])
+        dc, files["data_central"] = recorded_product(root / data[0]["attempt"], data[0])
         ins = s7_inputs(m, a, wrapper, root)
-        return c_surr(m, ins, record["endpoints"]["endpoints"], only_product(root / by[8], "member 8"),
-                      only_product(root / by[9], "member 9"), only_product(root / data[0] / "product", "data central"),
-                      a.sealed)
+        res = c_surr(m, ins, record["endpoints"]["endpoints"], toy, ct, dc, a.sealed)
+        changed = [p for f in files.values() for p, h in f.items() if sha256_file(Path(p)) != h]
+        if changed:
+            raise Refused(f"S7: {changed} changed while S7 read them")
+        res["inputs"]["recorded_sha256"] = files
+        res["s7_inputs"] = pre
+        return res
     except (Exception, SystemExit) as exc:  # noqa: BLE001 (s1_assemble refuses by SystemExit; any S7 failure is a STOP)
-        return {"refused": f"{type(exc).__name__}: {exc}", "stop": True, "pass": False}
+        return {"refused": f"{type(exc).__name__}: {exc}"[:REFUSAL_CHARS], "stop": True, "pass": False}
 
 
 def launch(cmd, log, srun, python, name):
 '''
 
 S7_CALL = '''        if a.which == "main":
-            record["c_surr"] = c_surr_step(a, wrapper, attempts, root, record)
+            record["c_surr"] = c_surr_step(a, wrapper, attempts, root, record, fence)
             cs = record["c_surr"]
             print(f"S7: C-LAT/C-SURR {'STOP' if cs['stop'] else 'PASS'} max_rel={cs.get('max_rel')} "
                   f"{cs.get('refused') or cs.get('skipped') or ''}", file=sys.stderr if cs["stop"] else sys.stdout,
