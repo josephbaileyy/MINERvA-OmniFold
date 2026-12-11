@@ -1271,6 +1271,7 @@ class TestMakeRelease(unittest.TestCase):
             self.assertEqual(a[a.index("--cv-sha256") + 1], cvomni_sha)
             self.assertEqual(a.count("--expect-digest"), 4)
             _, ext, _, _ = mk.diag_pins(WT, e, f"{mk.CFSDIR}/{active[e][0]}")
+            self.assertIn("--expect-extremes", a)
             i = a.index("--expect-extremes")
             self.assertEqual(a[i:i + 3], ext)
             self.assertEqual(a.count("--expect-extremes"), 1)
@@ -1348,7 +1349,7 @@ class TestMakeRelease(unittest.TestCase):
                     mk.withheld(self.tampered(edit))
                 self.assertTrue(str(cm.exception.code).startswith("REFUSED"), cm.exception.code)
 
-    def test_an_untracked_record_refuses(self):
+    def test_an_untracked_prod_kept_or_diag_report_refuses(self):
         repo = self.tampered(lambda t: t)
         subprocess.run(["git", "-C", repo, "rm", "-q", "--cached", mk.PROD_KEPT], check=True)
         with self.assertRaises(SystemExit) as cm:

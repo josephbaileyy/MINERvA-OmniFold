@@ -92,6 +92,10 @@ class R(unittest.TextTestResult):
     def addSuccess(self, x): super().addSuccess(x); res[x._testMethodName] = "ok"
     def addFailure(self, x, e): super().addFailure(x, e); res[x._testMethodName] = "FAIL"
     def addError(self, x, e): super().addError(x, e); res[getattr(x, "_testMethodName", str(x))] = "ERROR"
+    def addSubTest(self, x, s, e):        # a subTest's failure is its test's FAIL (eav139, 2026-12-11: was unrecorded)
+        super().addSubTest(x, s, e)
+        if e is not None and res.get(x._testMethodName) != "ERROR":
+            res[x._testMethodName] = "FAIL" if issubclass(e[0], x.failureException) else "ERROR"
 r = unittest.TextTestRunner(resultclass=R, verbosity=0).run(unittest.defaultTestLoader.loadTestsFromModule(t))
 json.dump(res, open("results.json", "w"))
 sys.exit(0 if r.wasSuccessful() else 1)
@@ -373,11 +377,11 @@ MUTANTS = [
     ('fill', 'RL_KEEP_BYTES_PRODS', "f\"KEEP_BYTES={RELEASE_KEEP_BYTES if phase == 'release' else KEEP_BYTES}\"", 'f"KEEP_BYTES={KEEP_BYTES}"', 'test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha'),
     ('fill', 'RL_ROSTER_ONE_ENDPOINT', '"release": mk.RELEASE_ENDPOINTS}.get(', '"release": mk.RELEASE_ENDPOINTS[:1]}.get(', 'test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha'),
     ('fill', 'RL_S8_DEMANDED', '+ ([] if phase in ("diag", "release") else s8_files', '+ ([] if phase == "diag" else s8_files', 'test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha'),
-    ('make', 'RM_KEPT_UNTRACKED_OK', '    if not tracked(repo, PROD_KEPT):\n', '    if False:\n', 'test_an_untracked_record_refuses'),
+    ('make', 'RM_KEPT_UNTRACKED_OK', '    if not tracked(repo, PROD_KEPT):\n', '    if False:\n', 'test_an_untracked_prod_kept_or_diag_report_refuses'),
     ('make', 'RM_KEPT_REPEAT_OK', 'if not m or m.group(1) in got:', 'if not m:', 'test_a_bad_prod_kept_refuses'),
     ('make', 'RM_KEPT_ROSTER_OFF', '    if sorted(got) != sorted(RELEASE_ENDPOINTS):\n', '    if False:\n', 'test_a_bad_prod_kept_refuses'),
     ('make', 'RM_KEPT_PATH_OFF', "        if path != f\"{job_root('prod')}/{e}/out/lat_{e}_v2.npz\":", '        if False:', 'test_a_bad_prod_kept_refuses'),
-    ('make', 'RM_DIAG_UNTRACKED_OK', '    if not tracked(repo, rel):\n        sys.exit(f"REFUSED: {rel} is not tracked")\n    with open(os.path.join(repo, rel)) as f:\n        d', '    if False:\n        sys.exit(f"REFUSED: {rel} is not tracked")\n    with open(os.path.join(repo, rel)) as f:\n        d', 'test_an_untracked_record_refuses'),
+    ('make', 'RM_DIAG_UNTRACKED_OK', '    if not tracked(repo, rel):\n        sys.exit(f"REFUSED: {rel} is not tracked")\n    with open(os.path.join(repo, rel)) as f:\n        d', '    if False:\n        sys.exit(f"REFUSED: {rel} is not tracked")\n    with open(os.path.join(repo, rel)) as f:\n        d', 'test_an_untracked_prod_kept_or_diag_report_refuses'),
     ('make', 'RM_DIAG_OMNI_UNCHECKED', '    if list(d.get("laterals", {})) != [omni]:\n', '    if False:\n', 'test_diag_pins_refuse_another_omnifile_and_differing_tree_extremes'),
     ('make', 'RM_DIAG_EXTREMES_DIFFER_OK', '    if len(ext) != 1:\n', '    if False:\n', 'test_diag_pins_refuse_another_omnifile_and_differing_tree_extremes'),
     ('make', 'RM_CHECK_UNPINNED', '"pins": {v2: v2_sha}, "pins_file"', '"pins": {}, "pins_file"', 'test_a_release_config_reads_the_kept_file_in_place_and_writes_only_its_namespace'),
@@ -388,7 +392,7 @@ MUTANTS = [
     ('make', 'RM_RATIO_TOOL_UNDEPLOYED', '"release": [*ROOTS_M, RATIO_TOOL]}', '"release": ROOTS_M}', 'test_every_release_tool_is_deployed_code'),
     ('ratio', 'RR_GATE_OFF', '            if got != want[(tree, role)]:\n', '            if False:\n', 'test_a_digest_that_does_not_reproduce_fails_before_any_count'),
     ('ratio', 'RR_COUNTS_BEFORE_THE_GATE', '    if not fails:                                         # no count', '    if True:                                         # no count', 'test_a_digest_that_does_not_reproduce_fails_before_any_count'),
-    ('ratio', 'RR_ALIGNMENT_OFF', '            if not rep["aligned"]:\n', '            if False:\n', 'test_rows_exchanged_in_a_non_weight_column_fail_alignment'),
+    ('ratio', 'RR_ROW_ALIGNMENT_OFF', '            if not rep["aligned"]:\n', '            if not rep["aligned"] and "ratio" not in rep:\n', 'test_rows_exchanged_in_a_non_weight_column_fail_alignment'),
     ('ratio', 'RR_ALIGNED_IF_ANY_ROW', 'rep["aligned"] = bool(row_eq.all())', 'rep["aligned"] = bool(row_eq.any())', 'test_rows_exchanged_in_a_non_weight_column_fail_alignment'),
     ('ratio', 'RR_POSITIVE_OFF', '                if not all_finite_positive(rep["w_truth"][role]):\n', '                if False:\n', 'test_both_negative_fails_although_the_ratio_is_one'),
     ('ratio', 'RR_POSITIVE_IS_FINITE', 'return c["rows"] > 0 and c["positive"] == c["rows"]', 'return c["rows"] > 0 and c["finite"] == c["rows"]', 'test_both_negative_fails_although_the_ratio_is_one'),
