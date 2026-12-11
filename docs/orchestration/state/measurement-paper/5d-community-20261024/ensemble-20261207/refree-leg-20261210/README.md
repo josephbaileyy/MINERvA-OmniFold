@@ -163,7 +163,8 @@ replicas validated against pilot-c's set-A m1:
   receipt (read 14). A linked directory below an entry is walked in turn, once each (read 15). Each entry, and each link's target,
   must lie inside a declared root: the wrapper, or the interpreter's `sys.prefix`/`sys.base_prefix`. That is
   where `setup_salloc_env.sh` puts all it sources (read 16). Every "contains" check treats `/` as above
-  every path (`holds()`). The login's own shell startup over ssh, and the system git
+  every path (`holds()`). The entries are taken as CPython builds them: an empty value adds none, and each
+  component is `os.path.abspath`-normalized (an empty one is the working directory) before it is resolved (read 17). The login's own shell startup over ssh, and the system git
   config at its clone, are this class too.
 - Tests: class Resolved and class Runner.
   - Resolved covers: a link escaping the roots; a link onto the fence or onto `.tape`; a root outside the scratch
@@ -180,7 +181,7 @@ replicas validated against pilot-c's set-A m1:
     script on a real clone and producer worktree, through every check to the main pass's repeat-id check, and
     with each guarded path linked, a pre-existing `<PW>/main`, a producer gitfile pointing to another checkout, and
     a linked producer. It also checks that the guard's list holds no glob and that nothing before it opens a file.
-  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ, UA–UX and VA–VK. Each anchor must match its file exactly once (a test), and the
+  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ, UA–UX and VA–VL. Each anchor must match its file exactly once (a test), and the
     campaign fails on one that does not. Read 5 dropped RD and SQ: their guards can no longer be
     reached, because earlier checks (the root and fence checks, the `--opt=` refusal) refuse first.
 
@@ -285,4 +286,6 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
   provider's content filter stopped it with no report; its last probe lines and the dispositions are kept.
 - `read-15/`: the retry of read 14 (codex-school2 gpt-6.2-sol, medium) at 728175db, and its dispositions.
 - `read-16/`: the gap-closure read of read 15's fixes (codex-school2 gpt-6.2-sol, medium) at 7cb6b171, and its
+  dispositions.
+- `read-17/`: the gap-closure read of read 16's fixes (codex-school2 gpt-6.2-sol, medium) at c57ae340, and its
   dispositions.

@@ -304,8 +304,8 @@ MUTANTS = [
      '''[[ $k =~ $ok ]] || stop''', "true || stop"),
     ("UW the ROOT probe reads PYTHONPATH before the runner's check", GEN,
      "python3 -I -c 'import ROOT'", "python3 -c 'import ROOT'"),
-    ("UX an empty PYTHONPATH entry is not read as the working directory", GEN,
-     "real = os.path.realpath(p or os.getcwd())", 'real = os.path.realpath(p or "/nonexistent-empty-entry")'),
+    ("UX a PYTHONPATH entry is not made absolute and normalized as CPython does", GEN,
+     "real = os.path.realpath(os.path.abspath(p))", "real = os.path.realpath(p)"),
     # read 13 (codex-school2, medium, 2026-12-11)
     ("VA BASH_ENV and ENV may be expanded or relative", GEN,
      '''if value and (not value.startswith("/") or any(''', '''if False and (not value.startswith("/") or any('''),
@@ -332,6 +332,9 @@ MUTANTS = [
      'base = str(path).rstrip("/") + "/"', 'base = str(path) + "/"'),
     ('VJ a PYTHONPATH entry may lie outside the declared roots', GEN,
      'if not any(real == r or real.startswith(r + "/") for r in declared):', 'if False:'),
+    # read 17 (codex-school2, medium, 2026-12-11)
+    ("VL an empty PYTHONPATH value is read as the working directory", GEN,
+     "for p in (pythonpath.split(os.pathsep) if pythonpath else []):", "for p in pythonpath.split(os.pathsep):"),
     ('VK a link below a PYTHONPATH entry may leave the declared roots', GEN,
      'if os.path.islink(q) and not any(t == r or t.startswith(r + "/") for r in declared):', 'if False:'),
     ("UK the producers directory is listed before the fence check", GEN,

@@ -369,8 +369,11 @@ def check_launch_fence(a, fence):
         if value and (not value.startswith("/") or any(c in value for c in "$`\\\\")):   # the file it opens
             raise Refused(f"the environment's {name} {value} is not a literal absolute path")
     env = [(name, os.environ.get(name, "")) for name in ("BASH_ENV", "ENV", "PYTHONHOME", "PYTHONUSERBASE")]
-    for p in (os.environ["PYTHONPATH"].split(os.pathsep) if "PYTHONPATH" in os.environ else []):
-        real = os.path.realpath(p or os.getcwd())    # read 13 (D1): a member's python imports from below each entry:
+    #: read 17 (D1): the entries as CPython builds them: an empty value adds none, and each component (an empty one is
+    #: the working directory) is made absolute and normalized, os.path.abspath, before anything is searched
+    pythonpath = os.environ.get("PYTHONPATH", "")
+    for p in (pythonpath.split(os.pathsep) if pythonpath else []):
+        real = os.path.realpath(os.path.abspath(p))  # read 13 (D1): a member's python imports from below each entry:
         if fenced(real, fence) or holds(real, fence):   # so none contains a protected
             raise Refused(f"the environment's PYTHONPATH entry {p or '(empty)'} resolves to {real}, on or containing "
                           f"a cov2d protected path")       # path, and no link below it resolves onto or above one
@@ -399,7 +402,7 @@ def check_launch_fence(a, fence):
                         print(f"resolved environment: PYTHONPATH link {q} -> {t}", flush=True)
                         if os.path.isdir(t):
                             tops.append(t)
-        env.append(("PYTHONPATH", p or os.getcwd()))
+        env.append(("PYTHONPATH", os.path.abspath(p)))
     env += [("sys.path", p) for p in sys.path]
     for name, path in env:
         if path:

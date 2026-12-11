@@ -978,6 +978,22 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": str(self.d / "elsewhere-pp")}):
             with self.assertRaisesRegex(rr.Refused, "PYTHONPATH entry .*elsewhere-pp resolves to .*, outside the declared roots"):
                 rr.check_launch_fence(a, [str(fz)])
+        (self.w / "a/b/c/d").mkdir(parents=True)                       # read 17: normalized as CPython does, so a
+        (self.w / "lnk").symlink_to(self.w / "a/b/c/d")                  # link then ".." is not followed back inside
+        raw = f"{self.w}/lnk/../../../../pkgdir"
+        self.assertEqual(os.path.realpath(raw), f"{os.path.realpath(self.w)}/pkgdir")   # the link's way: inside
+        with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": raw}):
+            with self.assertRaisesRegex(rr.Refused, f"PYTHONPATH entry {re.escape(raw)} resolves to .*, outside the declared roots"):
+                rr.check_launch_fence(a, [str(fz)])
+        (self.w / "lnk").unlink()
+        shutil.rmtree(self.w / "a")
+        cwd = os.getcwd()
+        try:
+            os.chdir(fz / "lib")                                         # read 17: an empty value adds no entry, so
+            with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": ""}), contextlib.redirect_stdout(io.StringIO()):
+                rr.check_launch_fence(a, [str(fz)])                      # the working directory is not checked
+        finally:
+            os.chdir(cwd)
         shutil.rmtree(pp)                                                # the wrapper as the later preflight walks it
         shutil.rmtree(self.w / "via")
         (self.w / "okfile").unlink()
