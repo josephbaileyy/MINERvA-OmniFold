@@ -22,7 +22,7 @@ The predictions serve as the prior, as truths for the closure and coverage tests
 \label{sec:minerva-data}
 \label{sec:experiment}
 
-The data come from two detectors in the NuMI beam at Fermilab: MINERvA, which measured the hadronic recoil, and the MINOS near detector just downstream, which measured the muon~\cite{MINERvA:2013zvz}. MINERvA was a fine-grained scintillator detector. Its central tracker is the hydrocarbon target and reconstructs the vertex and charged tracks. The tracker and the electromagnetic calorimeter measure the recoil energy calorimetrically. The MINOS spectrometer measures the charge and momentum of muons matched to MINERvA tracks. These data were taken with the beam in neutrino mode (forward horn current).
+The data come from two detectors in the NuMI beam at Fermilab: MINERvA, which measured the hadronic recoil, and the MINOS near detector just downstream, which measured the muon~\cite{MINERvA:2013zvz}. MINERvA was a fine-grained scintillator detector. Its central tracker is the hydrocarbon target and reconstructs the vertex and charged tracks. The tracker and the electromagnetic calorimeter measure the recoil energy calorimetrically. The MINOS spectrometer measures the charge and momentum of muons matched to MINERvA tracks. These data, from MINERvA's open data release~\cite{MINERvA:2025cfj}, were taken with the beam in neutrino mode (forward horn current).
 
 Our flux prediction comes from MINERvA's public data release, and its constraint differs from that of MINERvA's measurement~\cite{MINERvA:2021owq}. It includes the PPFX hadron-production reweighting~\cite{MINERvA:2016iqn} and an in situ constraint. For the medium-energy run periods, the toolkit version we use constrains the flux with neutrino--electron scattering in both horn polarities and with inverse muon decay. Ref.~\cite{MINERvA:2021owq} reports using the forward-horn-current neutrino--electron scattering measurement of Ref.~\cite{Valencia:2019nue}. Over 0--100~GeV, the constrained flux that Ref.~\cite{Valencia:2019nue} published for the exposure of that measurement integrates to $0.4\%$ above ours.
 
@@ -48,7 +48,7 @@ Before unfolding, the data already differ from the simulation: they are about \S
 \begin{figure}[!b]
   \centering
   \includegraphics[width=\textwidth]{control_plots}
-  \caption{Reconstructed $p_T$, $p_\parallel$, $E_{\mathrm{avail}}$, $q_3$, and $W$ in data and simulation before unfolding. Axis breaks mark the compressed final bins in $E_{\mathrm{avail}}$, $q_3$, and $W$, each with upper edge 100 in the units shown.}
+  \caption{Reconstructed $p_T$, $p_\parallel$, $E_{\mathrm{avail}}$, $q_3$, and $W$ in data and simulation before unfolding. The simulation stacks the MINERvA Tune~v1 signal on the background, scaled to the data exposure, and the lower panels give the data-to-simulation ratio. Axis breaks mark the compressed final bins in $E_{\mathrm{avail}}$, $q_3$, and $W$, each with upper edge 100 in the units shown.}
   \label{fig:control}
 \end{figure}
 
