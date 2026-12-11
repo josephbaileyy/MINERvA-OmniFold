@@ -63,7 +63,8 @@ CX_PYTHON = CX_ENV_PREFIX + "/bin/python"
 # the modules each tool's interpreter must import (P11): the tool file's own imports at every level, and the module-level
 # imports of its local closure (test_fill_b2's TestProbeImports holds these to an AST scan of the code)
 PROBE = {"patch": ["numpy", "ROOT"], "cexact": ["numpy", "uproot"], "diag": ["numpy", "uproot"],
-         "ratio": ["numpy", "uproot"], "lstat": ["json", "os", "stat", "sys"]}
+         "ratio": ["numpy", "uproot"]}
+PROBE["lstat"] = ["json", "os", "stat", "sys"]     # the rerun's lstat tool: stdlib only (its own imports, exactly)
 ND = f"{P}/MINERvA-OmniFold/nd-unfolding"
 CVOMNI = f"{ND}/runEventLoopOmniFold_5D_MEFHC.root"
 S8_DUMPS = f"{P}/ensemble-latredump-20261209/dump/dumps"     # ENSEMBLE section 8's dump directory (PR #1898)
@@ -80,7 +81,8 @@ ENDPOINTS = [f"{b}_{k}" for b in ("BeamAngleX", "BeamAngleY", "MuonResolution", 
 PILOT = "BeamAngleX_1"            # the first line of s3-latdump-tasks.tsv, a c1cba7bf product
 # AMENDMENT 2 (the director, 2026-12-10): a fresh pilot root; eav139-b2-pilot stays as job 62948219's incident record
 ROOT_NAMES = {"pilot": "eav139-b2-pilot2", "prod": "eav139-b2-prod", "diag": "eav139-b2-diag",
-              "release": "eav139-b2-rel", "rerun": "eav139-b2-rr0"}
+              "release": "eav139-b2-rel"}
+ROOT_NAMES["rerun"] = "eav139-b2-rr0"            # the director, 2026-12-11 (10.13): a fresh root for the rerun
 #: the director (2026-12-10): the two endpoints whose C-EXACT returned DIFFER in prod 62979872
 DIAG_ENDPOINTS = ["Muon_Energy_MINOS_0", "Muon_Energy_MINOS_1"]
 #: the director (2026-12-11): the two WITHHELD bands whose release is checked
@@ -101,8 +103,8 @@ DIAG_TOOL = f"{BINDING}/eavail139_cexact_diag.py"
 RATIO_TOOL = f"{BINDING}/eavail139_release_ratio.py"
 LSTAT_TOOL = f"{BINDING}/eavail139_lstat.py"
 #: the code each phase's configs pin (diag and release add their tool; pilot and prod are unchanged)
-ROOTS = {"pilot": ROOTS_M, "prod": ROOTS_M, "diag": [*ROOTS_M, DIAG_TOOL], "release": [*ROOTS_M, RATIO_TOOL],
-         "rerun": [*ROOTS_M, RATIO_TOOL, LSTAT_TOOL]}
+ROOTS = {"pilot": ROOTS_M, "prod": ROOTS_M, "diag": [*ROOTS_M, DIAG_TOOL], "release": [*ROOTS_M, RATIO_TOOL]}
+ROOTS["rerun"] = [*ROOTS_M, RATIO_TOOL, LSTAT_TOOL]
 
 
 def root_opener(repo):
@@ -458,8 +460,10 @@ def main(argv):
         if related(S8_DUMPS, q) or related(CFSDIR, q):
             sys.exit(f"REFUSED: {S8_DUMPS} or {CFSDIR} is related to the protected path {q}")
     deploy = f"{root}/deploy"
-    eps = {"pilot": [PILOT], "diag": DIAG_ENDPOINTS, "release": RELEASE_ENDPOINTS, "rerun": RERUN_ENDPOINTS}.get(
+    eps = {"pilot": [PILOT], "diag": DIAG_ENDPOINTS, "release": RELEASE_ENDPOINTS}.get(
         mode, [e for e in ENDPOINTS if e != PILOT])
+    if mode == "rerun":
+        eps = RERUN_ENDPOINTS
     # the BIND-TIME C-NULL, before anything is written (diag and release consume no dump and read no section 8 record)
     s8 = None if mode in ("diag", "release", "rerun") else s8_records(repo, s8_dir, eps, ref)
     kept = withheld(repo) if mode in ("release", "rerun") else None
@@ -478,8 +482,10 @@ def main(argv):
     for e in eps:
         if mode == "diag":
             cfg = make_diag_cfg(e, root, prot, sha256(plf), code, opener, active, cvomni_sha)
-        elif mode in ("release", "rerun"):
-            cfg = release_cfg(repo, e, sha256(plf), mode)
+        elif mode == "release":
+            cfg = release_cfg(repo, e, sha256(plf))
+        elif mode == "rerun":
+            cfg = release_cfg(repo, e, sha256(plf), "rerun")
         else:
             cfg = make_cfg(mode, e, root, prot, sha256(plf), code, opener, active, ref, cvomni_sha, s8)
         name = f"config-{mode}-{e}.json"

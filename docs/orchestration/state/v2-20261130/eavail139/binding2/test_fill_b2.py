@@ -1462,13 +1462,14 @@ class TestMakeRelease(unittest.TestCase):
 
 
 RELEASE_LOG0 = "receipts/release-fetch-20261211T102940Z/out/driver-config-release-Muon_Energy_MINOS_0.log"
+RELEASE_ROW = "receipts/release-fetch-20261211T102940Z/sacct-job.txt"
 
 
 def _rerun(self):
     """the rerun phase's inputs: release's, the lstat tool, the release job's sacct row, and its one config"""
     self.release()
     shutil.copy2(HERE / "eavail139_lstat.py", self.bdir / "eavail139_lstat.py")
-    for rel in fill.RERUN_SPENT_RECEIPTS:
+    for rel in sorted({*fill.RERUN_SPENT_RECEIPTS, RELEASE_ROW}):  # named here too: a mutant may edit the list
         (self.bdir / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(Path(WT) / B / rel, self.bdir / rel)
     for rel in mk.closure(WT, mk.ROOTS["rerun"]):
@@ -1520,11 +1521,12 @@ class TestRerun(Case):
         spent, _ = fill.spent_s(str(Path(WT) / B), None, fill.RERUN_SPENT_RECEIPTS)
         self.assertEqual(spent, sum(n for _, n in rows))
         self.assertEqual(spent, 6565)
-        self.assertEqual(fill.diag_cap_gate(spent, 3000, fill.RERUN_CAP_S), 0)
+        self.assertEqual(fill.rerun_cap_gate(spent, 3000), 0)
         with self.assertRaises(SystemExit):
             fill.diag_cap_gate(spent, 3000)              # the old cap cannot hold it
-        with self.assertRaises(SystemExit):
-            fill.diag_cap_gate(spent, 3060, fill.RERUN_CAP_S)
+        for bad in (3060, 2999, 0, "3000"):
+            with self.subTest(limit=bad), self.assertRaises(SystemExit):
+                fill.rerun_cap_gate(spent, bad)
 
     def test_rerun_fills_par_1_its_limit_keep_bytes_and_the_pilots_env_sha(self):
         r = self.rrig()
@@ -1571,22 +1573,23 @@ class TestRerun(Case):
     def test_a_rerun_past_the_raised_cap_refuses_and_the_boundary_fills(self):
         for elapsed, ok in ((1220, True), (1221, False)):
             r = self.rrig()
-            p = r.bdir / "receipts/release-fetch-20261211T102940Z/sacct-job.txt"
+            p = r.bdir / RELEASE_ROW
             p.write_text(p.read_text().replace("|1220|", f"|{elapsed}|"))
             if ok:
                 self.built(r, "rerun", r.pilot_fetch())
             else:
-                self.refuses(r, "rerun", r.pilot_fetch(), "over the 9565 s cap")
+                self.refuses(r, "rerun", r.pilot_fetch(), "over the 9565 s raised cap")
 
-    def test_the_rerun_memory_gate_is_par_1(self):
-        for rss, ok in (("390240M", True), ("390250M", False)):    # floor(0.80 * 487802M / RSS) >= 1
+    def test_the_rerun_memory_gate_is_releases(self):
+        """release's own gate (PAR 2 fits the diag job's measured memory, so PAR 1 does), with release's boundary"""
+        for rss, ok in (("195120M", True), ("195130M", False)):
             r = self.rrig()
             p = r.bdir / DIAG_STEPS
             p.write_text(p.read_text().replace("14527384K", rss))
             if ok:
                 self.built(r, "rerun", r.pilot_fetch())
             else:
-                self.refuses(r, "rerun", r.pilot_fetch(), "release PAR 1 >")
+                self.refuses(r, "rerun", r.pilot_fetch(), "release PAR 2 >")
 
     def test_a_rerun_config_outside_the_rerun_shape_refuses(self):
         """the config is, whole, release_cfg(..., "rerun"): no lstat step can be dropped, reordered, repointed, or
