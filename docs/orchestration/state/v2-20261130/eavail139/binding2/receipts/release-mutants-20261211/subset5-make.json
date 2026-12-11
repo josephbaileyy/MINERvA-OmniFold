@@ -1,0 +1,54 @@
+{
+ "schema": "eavail139-b2-mutation/1",
+ "harness_sha256": "52f740727d2f0666f2ffc1b6f47e5bea84c81f13f144d8d180dec05416d1a7d3",
+ "files": {
+  "eavail139_b2_job.py": "a5fb37d45ebee8004c216c0634f730cf6a84b5828cc62aaf4bc7c22d1bc902b5",
+  "test_eavail139_b2_job.py": "3c197d23cfc03cf8cd56153c161bacffdd7c961fa786c5d9a2fd0d182144009b",
+  "eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
+  "test_eavail139_cexact.py": "b759c3c704c60f8c0d60d1e6c6ed5851d821b1b6a375d995281ce31ae6d92710",
+  "fill_connect_b2.py": "ec0430eac3f54304f49516c125d15aef51392ae9ecae5032ee1b06676e61eb66",
+  "test_fill_b2.py": "7f8898a4e94ed2a2873b1d01ea8401afa9a6dd0bd61a0809ea160ea552b81d68",
+  "make_config_b2.py": "82fc4d1fa8aca5a563d9331101b3053fbe756ba266e06c786b2a9c4905311b6d",
+  "eavail139_b2_connect.template.sh": "f6f069c3d2936b56993575e129addf8e5c2558363e3a461b80a95ed5e234ace6",
+  "test_connect_code_b2.py": "af6e2028e313c4dbafe62ab3e7375b5fb483b7045fec05acca140cb68ff39739",
+  "extract_s8_records.py": "a75ccde90b97dc267897d48231172f2b5ce7a42dc7b78325abaaf8b8583d5826",
+  "test_refill_b2.py": "c7a6f29ff50b38be65a869d5d9618194c5921781f957d4cd229537fcfbe9e5e4",
+  "eavail139_release_ratio.py": "ea4d382ee9a7dfe069c84b2e51f47f722cbdc2b08efcb094355e72197a607e2e",
+  "test_release_ratio_b2.py": "27668c3b32689039fce1abbb043c23c41a0b854f3971e5a3c294b75945b4d3d8"
+ },
+ "controls": {
+  "make": {
+   "rc": 0,
+   "tests": 103,
+   "not_ok": []
+  }
+ },
+ "mutants": [
+  {
+   "target": "make",
+   "name": "RL1_DIAG_CV_UNCHECKED",
+   "test": "test_diag_pins_refuse_another_omnifile_and_differing_tree_extremes",
+   "verdict": "killed",
+   "why": "test_diag_pins_refuse_another_omnifile_and_differing_tree_extremes FAIL"
+  },
+  {
+   "target": "make",
+   "name": "RL3_MAIN_NOT_RELEASE_CFG",
+   "test": "test_main_writes_release_cfg",
+   "verdict": "killed",
+   "why": "test_main_writes_release_cfg FAIL"
+  },
+  {
+   "target": "make",
+   "name": "RL4_UNTRACKED_CODE_ACCEPTED",
+   "test": "test_untracked_code_or_a_shell_character_in_pilot_out_refuses",
+   "verdict": "killed",
+   "why": "test_untracked_code_or_a_shell_character_in_pilot_out_refuses FAIL"
+  }
+ ],
+ "only": "make",
+ "summary": {
+  "mutants": 3,
+  "killed": 3
+ }
+}
