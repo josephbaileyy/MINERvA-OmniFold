@@ -1,4 +1,4 @@
-# HEAD 3fffa750d719b7535e3379dc08edf9112435d5df, clean tree
+# HEAD ba4588a5f19ea523511e849f6d1b0e8de9c59d2f, clean tree
 test_bash_parses (__main__.DerivedDiffs.test_bash_parses) ... ok
 test_bound_rows_are_the_files (__main__.DerivedDiffs.test_bound_rows_are_the_files) ... ok
 test_fetch_and_login_know_every_mode (__main__.DerivedDiffs.test_fetch_and_login_know_every_mode) ... ok
@@ -20,6 +20,8 @@ test_input_pins_off_the_meta_refuse (__main__.PeriodTables.test_input_pins_off_t
 test_p_argv_is_the_launchers_child (__main__.PeriodTables.test_p_argv_is_the_launchers_child)
 Independent anchor: the B-roster's literal child line (drafts/B-roster.txt:27), RP/... re-pointed. ... ok
 test_p_reads_and_reference_are_inside_the_fifth_root (__main__.PeriodTables.test_p_reads_and_reference_are_inside_the_fifth_root) ... ok
+test_a_fence_root_that_is_an_alias (__main__.Presubmit.test_a_fence_root_that_is_an_alias)
+Delta read 5: the fence names an alias of the protected tree; a read through another alias refuses. ... ok
 test_a_path_resolving_into_the_fence_refuses (__main__.Presubmit.test_a_path_resolving_into_the_fence_refuses)
 Delta read 3, finding 4: the declared spelling is outside, the resolved one inside. ... ok
 test_alias_spellings_pass (__main__.Presubmit.test_alias_spellings_pass)
@@ -27,8 +29,9 @@ Delta reads 2-3: the wrapper accepts alias spellings; a link to a regular file o
 test_links_missing_and_non_files_refuse (__main__.Presubmit.test_links_missing_and_non_files_refuse) ... ok
 test_only_the_scheduled_roster (__main__.Presubmit.test_only_the_scheduled_roster) ... ok
 test_real_files_and_roots_pass (__main__.Presubmit.test_real_files_and_roots_pass) ... ok
+test_the_equals_spelling_of_input_root (__main__.Presubmit.test_the_equals_spelling_of_input_root) ... ok
 test_the_jobs_one_fence_covers_every_table (__main__.Presubmit.test_the_jobs_one_fence_covers_every_table) ... ok
-test_the_login_runs_it_after_the_preflight_and_binds_it (__main__.Presubmit.test_the_login_runs_it_after_the_preflight_and_binds_it) ... ok
+test_the_login_runs_it_before_the_preflight_and_binds_it (__main__.Presubmit.test_the_login_runs_it_before_the_preflight_and_binds_it) ... ok
 test_the_real_tables_name_no_placeholder_read_outside_w (__main__.Presubmit.test_the_real_tables_name_no_placeholder_read_outside_w)
 Every read the check skips is a {W}, {PROD} or {REF} path (in the verified clones, or fetched by sha); the ... ok
 test_table_producer_is_deployed (__main__.Producers.test_table_producer_is_deployed)
@@ -47,8 +50,14 @@ test_p_modes_stop_without_a_receipt (__main__.Separable.test_p_modes_stop_withou
 test_smoke_is_one_wave (__main__.Separable.test_smoke_is_one_wave) ... ok
 test_submit_and_smoke_load_without_p (__main__.Separable.test_submit_and_smoke_load_without_p) ... ok
 test_a_checker_off_its_pin_refuses (__main__.SmokeGate.test_a_checker_off_its_pin_refuses) ... ok
+test_a_lagging_extern_step_passes (__main__.SmokeGate.test_a_lagging_extern_step_passes)
+Delta read 6, finding 1: an .extern step can lag the job; earlier receipts show RUNNING and CANCELLED. ... ok
+test_a_tail_of_non_utf8_bytes_passes (__main__.SmokeGate.test_a_tail_of_non_utf8_bytes_passes)
+Delta read 4: a TAIL is a log's raw tail; its bytes need not decode. ... ok
 test_another_m_or_uncommitted_refuses (__main__.SmokeGate.test_another_m_or_uncommitted_refuses) ... ok
 test_each_submit_needs_its_smokes (__main__.SmokeGate.test_each_submit_needs_its_smokes) ... ok
+test_one_job_cannot_serve_two_kinds (__main__.SmokeGate.test_one_job_cannot_serve_two_kinds)
+Delta read 5: two receipts, each consistent, reusing the same two jobs under the two kinds' names. ... ok
 test_one_receipt_cannot_serve_both_kinds (__main__.SmokeGate.test_one_receipt_cannot_serve_both_kinds) ... ok
 test_payload_text_is_not_framing (__main__.SmokeGate.test_payload_text_is_not_framing)
 Delta read 3, finding 3: text inside a hash-valid log or a TAIL cannot become framing or a fetch error. ... ok
@@ -56,17 +65,17 @@ test_smokes_need_no_pass (__main__.SmokeGate.test_smokes_need_no_pass) ... ok
 test_the_checker_passes_pilot_cs_real_smoke_receipt (__main__.SmokeGate.test_the_checker_passes_pilot_cs_real_smoke_receipt)
 Positive control on real data: pilot-c's re-smoke 2 fetch (PASS by the director's ruling). ... ok
 test_the_receipt_binds_each_verdict_to_its_job (__main__.SmokeGate.test_the_receipt_binds_each_verdict_to_its_job)
-Delta read 2, finding 1: each verdict in its own job's log, in that kind's work dir, at M. ... ok
+Delta reads 2 to 4: each verdict in its own job's log and records, in that kind's work dir, at M, in the ... ok
 test_the_receipt_must_be_the_cited_blob_of_head (__main__.SmokeGate.test_the_receipt_must_be_the_cited_blob_of_head) ... ok
 test_submit_p_after_submit_refuses (__main__.SubmitPAfterSubmit.test_submit_p_after_submit_refuses) ... ok
 
 ----------------------------------------------------------------------
-Ran 50 tests in 24.650s
+Ran 55 tests in 33.838s
 
 OK
 input roots: 1 ensemble_data entries carry the 5 stage roots; 2 named paths inside
 REFUSED: input roots: pilot-members.json: the table step: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods']
 input roots: 3 ensemble_data entries carry the 5 stage roots; 8 named paths inside
-REFUSED: m7g: read /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpicnxsuk0/root/gone.json: not a regular file (missing, a directory, or a dangling link)
+REFUSED: m7g: read /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpx62kavdh/root/gone.json: not a regular file (missing, a directory, or a dangling link)
 presubmit: REFUSED (1 tables, roster m7g)
 rc=0

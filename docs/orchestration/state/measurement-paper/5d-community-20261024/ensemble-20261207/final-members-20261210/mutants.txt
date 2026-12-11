@@ -1,5 +1,5 @@
-# HEAD 3fffa750d719b7535e3379dc08edf9112435d5df, clean tree (the harness mutates in place and restores; RESTORED line below)
-BASELINE PASS: rc=0, ran 50 of 50
+# HEAD ba4588a5f19ea523511e849f6d1b0e8de9c59d2f, clean tree (the harness mutates in place and restores; RESTORED line below)
+BASELINE PASS: rc=0, ran 55 of 55
 KILLED   FAIL  the carrier lacks the fifth root  [InputRoots.test_carrier_carries_the_five]
 KILLED   FAIL  the derived root check keeps pilot-c's four roots  [InputRoots.test_five_roots_refuse_pilot_cs_four]
 KILLED   FAIL  the login calls pilot-c's four-root check  [DerivedDiffs.test_node_code_is_pilot_cs]
@@ -10,10 +10,11 @@ KILLED   FAIL  the gate does not check the checker's pin  [SmokeGate.test_a_chec
 KILLED   FAIL  two lines for one kind are accepted  [SmokeGate.test_another_m_or_uncommitted_refuses]
 KILLED   FAIL  the receipt is read from the working tree  [SmokeGate.test_the_receipt_must_be_the_cited_blob_of_head]
 KILLED   FAIL  a receipt off the cited sha is accepted  [SmokeGate.test_the_receipt_must_be_the_cited_blob_of_head]
-KILLED   FAIL  a FETCH-ERROR is accepted  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
 KILLED   FAIL  the fetch's rc is not checked  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
 KILLED   FAIL  payload text becomes framing  [SmokeGate.test_payload_text_is_not_framing]
-KILLED   FAIL  job ids are read from anywhere  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  a non-row line in the sacct section is accepted  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  a FILE need not be in the MANIFEST  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  a required FILE may come after a TAIL  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
 KILLED   FAIL  the sacct row's job and state are not checked  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
 KILLED   FAIL  a FILE section's sha is not checked  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
 KILLED   FAIL  a log need not open with its own job  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
@@ -24,7 +25,13 @@ KILLED   FAIL  a nonzero run_pilot rc is accepted  [SmokeGate.test_the_receipt_b
 KILLED   FAIL  a FAIL verdict is accepted  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
 KILLED   FAIL  a wave token need not be exactly =rc0  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
 KILLED   FAIL  the waves need not be the roster  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
-KILLED   FAIL  the run record is not checked  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  the run record's job is not checked  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  pass_all need only be truthy  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  the run record's tables are not checked  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  an attempt's rc in the run record is not checked  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  an attempt's verdict in the run record is not checked  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  a C-REPEAT attempt need not pass  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  a C-REPEAT attempt need not be of the two jobs  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
 KILLED   FAIL  the C-REPEAT record is not checked  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
 KILLED   FAIL  the carrier keeps pilot-c's attempts (generation refused)  [Separable.test_carrier_has_no_attempts]
 KILLED   FAIL  the smoke is two waves  [Separable.test_smoke_is_one_wave]
@@ -59,11 +66,22 @@ KILLED   FAIL  a directory or dangling link passes as a read  [Presubmit.test_li
 KILLED   FAIL  an alias root is refused  [Presubmit.test_alias_spellings_pass]
 KILLED   FAIL  a leaf link to a file is refused  [Presubmit.test_alias_spellings_pass]
 KILLED   FAIL  only the fenced table is checked  [Presubmit.test_the_jobs_one_fence_covers_every_table]
+KILLED   FAIL  a failed step row is accepted  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  a C-REPEAT step need not PASS  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  a C-REPEAT step rc need only equal 0  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  a lagging extern step refuses  [SmokeGate.test_a_lagging_extern_step_passes]
+KILLED   FAIL  two MANIFEST headers are accepted  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  the presubmit runs after the preflight  [Presubmit.test_the_login_runs_it_before_the_preflight_and_binds_it]
+KILLED   FAIL  a MANIFEST row may repeat  [SmokeGate.test_the_receipt_binds_each_verdict_to_its_job]
+KILLED   FAIL  a TAIL without a final newline hides the MANIFEST  [SmokeGate.test_payload_text_is_not_framing]
+KILLED   FAIL  one job may serve two kinds  [SmokeGate.test_one_job_cannot_serve_two_kinds]
+KILLED   FAIL  a fence root counts only as spelled  [Presubmit.test_a_fence_root_that_is_an_alias]
+KILLED   FAIL  --input-root=PATH is not read  [Presubmit.test_the_equals_spelling_of_input_root]
 KILLED   FAIL  the presubmit counts unscheduled attempts  [Presubmit.test_only_the_scheduled_roster]
-KILLED   FAIL  the login does not run the presubmit  [Presubmit.test_the_login_runs_it_after_the_preflight_and_binds_it]
-KILLED   FAIL  the presubmit is not bound  [Presubmit.test_the_login_runs_it_after_the_preflight_and_binds_it]
+KILLED   FAIL  the login does not run the presubmit  [Presubmit.test_the_login_runs_it_before_the_preflight_and_binds_it]
+KILLED   FAIL  the presubmit is not bound  [Presubmit.test_the_login_runs_it_before_the_preflight_and_binds_it]
 KILLED   FAIL  submit-p after submit is admitted  [SubmitPAfterSubmit.test_submit_p_after_submit_refuses]
 KILLED   FAIL  a bound row is stale  [DerivedDiffs.test_bound_rows_are_the_files]
-MUTANTS 64/64 killed by their named tests
+MUTANTS 82/82 killed by their named tests
 RESTORED OK; make_final_c --check: final-members: OK
 rc=0
