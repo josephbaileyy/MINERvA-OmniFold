@@ -1,4 +1,4 @@
-# HEAD 67e2184cd70065d39ad551313698e993297b93bb, clean tree
+# HEAD eb572c6111bc9a6bc8f6535ac780be8d257a6ccc, clean tree
 test_bash_parses (__main__.DerivedDiffs.test_bash_parses) ... ok
 test_bound_rows_are_the_files (__main__.DerivedDiffs.test_bound_rows_are_the_files) ... ok
 test_fetch_and_login_know_every_mode (__main__.DerivedDiffs.test_fetch_and_login_know_every_mode) ... ok
@@ -37,6 +37,7 @@ A log whose last line has no newline must not run into the next header; one that
 test_a_tail_line_cannot_make_a_section_header (__main__.FetchFailClosed.test_a_tail_line_cannot_make_a_section_header) ... ok
 test_a_verdict_at_the_attempt_top_or_none_is_not_judged (__main__.FetchFailClosed.test_a_verdict_at_the_attempt_top_or_none_is_not_judged)
 P's record is <attempt>/run.json; an early stop writes <attempt>/STOP.json; a wrapper that dies leaves ... ok
+test_an_empty_jobid_is_a_failed_write_not_a_partial_submit (__main__.FetchFailClosed.test_an_empty_jobid_is_a_failed_write_not_a_partial_submit) ... ok
 test_an_expected_record_that_is_not_a_regular_file (__main__.FetchFailClosed.test_an_expected_record_that_is_not_a_regular_file) ... ok
 test_echo_and_case_ignore_the_login_options (__main__.FetchFailClosed.test_echo_and_case_ignore_the_login_options)
 A login environment can turn xpg_echo on (BASH_ENV is read by a non-interactive bash -s, in 3.2 and 5.x): ... ok
@@ -118,12 +119,12 @@ test_the_receipt_must_be_the_cited_blob_of_head (__main__.SmokeGate.test_the_rec
 test_submit_p_after_submit_refuses (__main__.SubmitPAfterSubmit.test_submit_p_after_submit_refuses) ... ok
 
 ----------------------------------------------------------------------
-Ran 93 tests in 127.305s
+Ran 94 tests in 122.720s
 
 OK (skipped=1)
 input roots: 1 ensemble_data entries carry the 5 stage roots; 2 named paths inside
 REFUSED: input roots: pilot-members.json: the table step: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods']
 input roots: 3 ensemble_data entries carry the 5 stage roots; 8 named paths inside
-REFUSED: m7g: read /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/lrsr/tmpqf_5l349/root/gone.json: not a regular file (missing, a directory, or a dangling link)
+REFUSED: m7g: read /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/lrsr/tmp0pzn1pv3/root/gone.json: not a regular file (missing, a directory, or a dangling link)
 presubmit: REFUSED (1 tables, roster m7g)
 rc=0
