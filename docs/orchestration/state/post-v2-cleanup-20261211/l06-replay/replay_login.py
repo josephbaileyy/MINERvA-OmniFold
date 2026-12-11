@@ -145,6 +145,10 @@ def log(kind, **extra):
     rec.update(kind=kind, pinned=pinned(), **extra)
     with open(cfg["log"], "a") as f:
         f.write(json.dumps(rec) + "\n")
+    try:  # orders this call against the xtrace (same open file as bash's trace fd)
+        os.write({xfd}, b"+@STUBCALL@\n")
+    except OSError:
+        pass
 def match(rule):
     return all(any(tok in a for a in argv) for tok in rule.get("argv_has", []))
 def answer(rule):
@@ -192,7 +196,7 @@ if cfg["slurm"] == "emulate" and (NAME in ("sbatch", "scontrol", "scancel") or (
                       "gpn": opt("--gpus-per-node"), "dep": opt("--dependency"), "chdir": opt("--chdir"),
                       "out": opt("-o", "--output"), "constraint": opt("-C", "--constraint")}}
         json.dump(jobs, open(st, "w")); log("EMULATED", job=jid)
-        print(jid + (";perlmutter" if cfg.get("sbatch_cluster_suffix") else "")); sys.exit(0)
+        print(jid); sys.exit(0)
     if NAME == "scontrol" and argv[:2] == ["show", "job"] and argv[2:3] and argv[2] in jobs:
         j = jobs[argv[2]]; log("EMULATED", job=argv[2])
         reason = "JobHeldUser" if j["held"] else ("Dependency" if j["dep"] else "Priority")
@@ -402,8 +406,8 @@ def _replay(a, spec, stub, sha, bash, bv, T) -> dict:
         cfg["terminal"] += list(SLURM_CMDS)
     wr(os.path.join(T, "stubs.json"), json.dumps(cfg))
     for name in ANSWERED_CMDS + SLURM_CMDS + TERMINAL_CMDS + ("git",):
-        write_exec(os.path.join(stubs, name), STUB.format(py=a.python, name=name, cfg=os.path.join(T, "stubs.json")))
-    write_exec(pyl, STUB.format(py=a.python, name="pyl", cfg=os.path.join(T, "stubs.json")))
+        write_exec(os.path.join(stubs, name), STUB.format(py=a.python, xfd=XFD, name=name, cfg=os.path.join(T, "stubs.json")))
+    write_exec(pyl, STUB.format(py=a.python, xfd=XFD, name="pyl", cfg=os.path.join(T, "stubs.json")))
     env = {k: subst(v, dict(ctx, STUBS=stubs, TOOLPATH=a.tool_path)) for k, v in stub["env"].items()}
     os.makedirs(env["HOME"], exist_ok=True)
     env["TMPDIR"] = os.path.join(T, "tmp")
@@ -448,10 +452,13 @@ def _replay(a, spec, stub, sha, bash, bv, T) -> dict:
         c["env"] = {k: v.replace(root, "{ROOT}").replace(T, "{T}") for k, v in c.get("env", {}).items()}
     report["stub_calls"] = [{k: c[k] for k in ("cmd", "kind", "argv", "env") if k in c} for c in calls]
     # trace -> executed lines, the stop
-    executed, stop_line = set(), None
+    executed, stop_line, n_marks, calls_before_stop = set(), None, 0, None
     with open(trace_path, errors="replace") as f:
         trace = f.read().splitlines()
     for raw in trace:
+        if raw.startswith("+@STUBCALL@"):
+            n_marks += 1
+            continue
         mm = TRACE_RE.match(raw.rstrip("\n"))
         if not mm:
             continue
@@ -462,6 +469,8 @@ def _replay(a, spec, stub, sha, bash, bv, T) -> dict:
                 stop_line = int(caller)
             elif re.match(r"""echo ['"]?STOP\b""", cmd) and fn != "stop":
                 stop_line = ln
+            if stop_line is not None:
+                calls_before_stop = n_marks
     for g in gates:
         ran = any(g["span"][0] <= x <= g["span"][1] for x in executed)
         g["outcome"] = "STOP" if g["line"] == stop_line else ("PASS" if ran else "NOT-RUN")
@@ -487,9 +496,14 @@ def _replay(a, spec, stub, sha, bash, bv, T) -> dict:
     c_skipped = [g["line"] for g in gates if g["class"] == "C" and g["outcome"] == "NOT-RUN" and g["line"] not in allowed]
     report["c_not_run"] = c_skipped
     g_by = {g["line"]: g for g in gates}
-    last_live = next((c for c in reversed(calls) if c["kind"] in ("UNANSWERED", "TERMINAL")), None)
+    # only calls made BEFORE the stop can make it live: an exit trap's unanswered squeue must not (found 12-11)
+    report["call_order_ok"] = order_ok = n_marks == len(calls)
+    upto = calls if calls_before_stop is None else calls[:calls_before_stop]
+    last_live = next((c for c in reversed(upto) if c["kind"] in ("UNANSWERED", "TERMINAL")), None)
     if timed_out:
         v, why = "FAIL", "timeout after %ss" % a.timeout
+    elif not order_ok:
+        v, why = "FAIL", "the stub calls (%d) could not be ordered against the trace (%d marks)" % (len(calls), n_marks)
     elif leaks:
         v, why = "FAIL", "watched variable reached a forbidden call"
     elif tree_changed:

@@ -28,6 +28,7 @@ P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 stop() { echo "STOP $*"; exit 2; }
+trap 'squeue -u josephrb -h >/dev/null 2>&1 || :' EXIT   # an exit path that makes an unanswered live call
 case "$MODE" in
   smoke) PW=$P/toy-smoke ;;
   *) echo "STOP mode must be smoke"; exit 2 ;;
@@ -221,6 +222,15 @@ class ToyReplay(unittest.TestCase):
         s = self.spec(call_checks=rule, cases={"t": {"plants": [], "argv": ["{M}", "smoke", "", long], "expect": "x"}})
         rc, r = self.run_kit(s, "--case", "t")
         self.assertEqual((r["call_check_failures"], r["verdict"]), ([], "COMPLETE"))
+
+    def test_m4_an_exit_trap_live_call_after_an_s_refusal_keeps_it_a_fail(self):
+        bad = "JobId=990000001 JobName=toy_main\n   TimeLimit=01:00:00\n"
+        s = self.spec(cases={"t": {"plants": [], "answers": {"scontrol": [{"argv_has": ["show"], "stdout": bad}]},
+                                   "expect": "x"}})
+        rc, r = self.run_kit(s, "--case", "t")
+        self.assertEqual((r["verdict"], r["verdict_line"]), ("FAIL", self.line("time limit")))
+        self.assertTrue(r["call_order_ok"])
+        self.assertEqual(r["stub_calls"][-1]["kind"], "UNANSWERED")   # the trap's squeue, after the stop
 
     def test_m4_a_printed_stop_that_was_not_traced_is_not_complete(self):
         s = self.spec(cases={"p": {"plants": [], "answers": {"pyl": [{"argv_has": ["check_b.py"], "rc": 0,

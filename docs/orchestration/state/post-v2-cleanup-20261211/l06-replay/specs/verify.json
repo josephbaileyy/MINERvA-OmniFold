@@ -301,6 +301,55 @@
    "plants": [],
    "expect": "FAIL@L85",
    "note": "the mode/usage branch refuses"
+  },
+  "plant-record-not-held": {
+   "plants": [],
+   "answers": {
+    "scontrol": [
+     {
+      "argv_has": [
+       "show",
+       "job"
+      ],
+      "stdout": "JobId=990000001 JobName=ensvrfy_uni\n   Priority=0 Nice=0 Account=m3246_g QOS=gpu_debug\n   JobState=RUNNING Reason=None Dependency=(null)\n   Partition=gpu_ss11 OverSubscribe=NO\n   TimeLimit=00:30:00 TimeMin=N/A\n   NumNodes=1-1 NumCPUs=1 NumTasks=1 CPUs/Task=1\n   TresPerNode=gres/gpu:4\n",
+      "why": "a well-formed record of a RUNNING (released) job: not the requested held job"
+     }
+    ]
+   },
+   "expect": "FAIL@L310",
+   "note": "jobcheck refuses a record that is not the held one-node 4-GPU job"
+  },
+  "plant-sbatch-cluster-routed": {
+   "plants": [],
+   "answers": {
+    "sbatch": [
+     {
+      "argv_has": [
+       "--parsable"
+      ],
+      "stdout": "990000001;perlmutter\n",
+      "why": "sbatch --parsable prints <id>;<cluster> for a cluster-routed job"
+     }
+    ]
+   },
+   "expect": "FAIL@L320",
+   "note": "a cluster-routed job stays held and is left for a by-hand scancel -M"
+  },
+  "plant-sbatch-not-an-id": {
+   "plants": [],
+   "answers": {
+    "sbatch": [
+     {
+      "argv_has": [
+       "--parsable"
+      ],
+      "stdout": "Submitted batch job 990000001\n",
+      "why": "sbatch output that is not a bare job id"
+     }
+    ]
+   },
+   "expect": "FAIL@L322",
+   "note": "the name-based cancel runs"
   }
  }
 }
