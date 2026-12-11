@@ -312,11 +312,10 @@ def check_inside(path, base):
 
 
 def walk_links(top, what):
-    """Every link under ``top`` (``.git`` aside, links not followed) resolves inside it, else refuse (reads 4-6, D1,
-    A4). Each link is printed with its target, the inventory; returns how many there are."""
+    """Every link under ``top`` (links not followed, nothing skipped: read 7, A4) resolves inside it, else refuse
+    (reads 4-7, D1, A4). Each link is printed with its target, the inventory; returns how many there are."""
     links = 0
     for d, dirs, files in os.walk(top):
-        dirs[:] = [x for x in dirs if x != ".git"]
         for name in [*dirs, *files]:
             p = os.path.join(d, name)
             if os.path.islink(p):
@@ -381,18 +380,24 @@ def authorize_launch(a):
         if d.is_symlink() or not d.is_dir() or os.path.realpath(d) != os.path.join(prods, d.name):
             raise Refused(f"the producer clone {d} is a link, not a directory, or outside {prods}")
         note(d, os.path.realpath(d))
-        walk_links(os.path.realpath(d), "the producer clone")   # read 6 (D1): its code files are read and hashed
     for spec in a.tables:
         path = spec.rpartition(":")[0]
         if not os.path.realpath(path).startswith(wrapper + "/"):
             raise Refused(f"--tables {path} resolves to {os.path.realpath(path)}, outside the wrapper {wrapper}")
         note(path, os.path.realpath(path))
-    links = walk_links(wrapper, "the deploy")         # every link in the deploy resolves inside it (read 4, D1)
-    print(f"resolved launch: --wrapper {a.wrapper} -> {wrapper} ({links} links, all inside), "
-          f"--producers {a.producers} -> {prods}", flush=True)
+    print(f"resolved launch: --wrapper {a.wrapper} -> {wrapper}, --producers {a.producers} -> {prods}", flush=True)
+    return wrapper
+
+
+def walk_launch(a, wrapper):
+    """After check_launch_fence and before any other read (read 7, D1): every link in the deploy and in each producer
+    clone resolves inside it. Listing a tree before the fence check could list a protected directory."""
+    links = walk_links(str(wrapper), "the deploy")    # every link in the deploy resolves inside it (read 4, D1)
+    for d in sorted(Path(a.producers).glob("producer-*")):
+        links += walk_links(os.path.realpath(d), "the producer clone")   # read 6 (D1): its code is read and hashed
+    print(f"resolved launch: {links} links in the deploy and the producer clones, all inside", flush=True)
     print(f"resolved launch: so every deploy file resolves to {wrapper}/<its path>, or through a link listed above",
           flush=True)                                # read 6 (D1): the wrapper's implicit reads (H2 grid, roster)
-    return wrapper
 
 
 def attempt_roots(att, values):
@@ -648,6 +653,8 @@ BUILD_NEW = '''        record["table"] = {}
 '''
 RUN_PAIRS = [
     ('"""The ENSEMBLE pilot\'s job driver: runs every', None, 1),
+    ('    raw = (Path(wrapper) / fence["path"]).read_bytes()\n',
+     '    raw = check_inside(Path(wrapper) / fence["path"], wrapper).read_bytes()   # read 7 (D1): inside the wrapper\n', 1),
     ("    python3 -I -B run_pilot.py --pass ", "    python3 -I -B run_refree.py --pass ", 3),
     ('The main pass builds the table once (the one "table" entry among the table files) at ROOT/<path>, its "path" being\n'
      "table/<file name>. The repeat pass reads the main pass's table at MAIN_ROOT/<path>, after re-hashing it against the main pass's record: the\n"
@@ -700,6 +707,7 @@ RUN_PAIRS = [
      "            m1, m2 = main_rec[\"attempts\"][name], rec[\"attempts\"][name]\n", 1),
     ("    roots = fence_roots(wrapper, fence)\n    checked = 0\n",
      "    roots = fence_roots(wrapper, fence)\n    check_launch_fence(a, roots)                     # read 5, D1\n"
+     "    walk_launch(a, wrapper)                          # read 7, D1: no tree is listed before the fence check\n"
      "    checked = 0\n", 1),
     ("        ok = run_waves(attempts, values, a, root, record)\n",
      "        ok = run_waves(attempts, values, a, root, record)\n"
@@ -746,7 +754,9 @@ SBATCH_PAIRS = [
     ('case "$PASS" in main|repeat) ;; *) stop "pass must be main or repeat" ;; esac\n',
      'case "$PASS" in main|repeat) ;; *) stop "pass must be main or repeat" ;; esac\n'
      '# read 6 (D1): the files this script opens under <PW> outside the checkout are not links\n'
-     'for f in "$PW" "$DD" "$W" "$PW/bound.sha256" "$PW/repeat.jobid" "$PW/logs"; do [ ! -L "$f" ] || stop "$f is a link"; done\n', 1),
+     'for f in "$PW" "$DD" "$W" "$PW/bound.sha256" "$PW/repeat.jobid" "$PW/logs" "$DD"/producer-*; do\n'
+     '  [ ! -L "$f" ] || stop "$f is a link"           # read 7 (D1): also each producer directory, before git reads it\n'
+     'done\n', 1),
 ]
 
 

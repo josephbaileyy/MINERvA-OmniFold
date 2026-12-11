@@ -1,11 +1,12 @@
 {
  "assumptions": {
   "hash_s": 110.0,
+  "main_table_hash_s": 121.54,
   "member_factor": 1.5,
   "table_hash_s": 182.31000000000003
  },
  "central_projection_s": {
-  "main": 980.0,
+  "main": 1101.5,
   "repeat": 1127.3
  },
  "measured": {
@@ -49,7 +50,7 @@
    "login_THIS": "1.0",
    "margin_bounded": 1.18,
    "margin_central": 1.6,
-   "projected_use_gpu_node_h": 0.806,
+   "projected_use_gpu_node_h": 0.84,
    "reserve_gpu_node_h": 1.0,
    "time_limit": "00:30:00"
   },
@@ -59,14 +60,14 @@
    "login_THIS": "1.5",
    "margin_bounded": 1.77,
    "margin_central": 2.4,
-   "projected_use_gpu_node_h": 0.806,
+   "projected_use_gpu_node_h": 0.84,
    "reserve_gpu_node_h": 1.5,
    "time_limit": "00:45:00"
   }
  },
  "pass": true,
  "projection_s": {
-  "main": 1378.0,
+  "main": 1499.5,
   "repeat": 1525.3
  },
  "schema": "ensemble-refree-capgate/1",

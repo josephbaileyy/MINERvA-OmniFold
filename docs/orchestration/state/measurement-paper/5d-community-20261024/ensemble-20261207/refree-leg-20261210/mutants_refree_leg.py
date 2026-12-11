@@ -243,9 +243,9 @@ MUTANTS = [
     ("TY a link below an attempt directory may leave it", GEN,
      '    walk_links(real, "the attempt directory")', "    0"),
     ("TZ a link in a producer clone may leave it", GEN,
-     '        walk_links(os.path.realpath(d), "the producer clone")', "        0"),
+     'links += walk_links(os.path.realpath(d), "the producer clone")', "links += 0"),
     ("UA the job script follows a link under <PW>", GEN,
-     """ do [ ! -L "$f" ] || stop "$f is a link"; done""", """ do :; done"""),
+     '[ ! -L "$f" ] || stop "$f is a link"', ":"),
     ("UB the receipt omits the resolved paths", GEN,
      ',\\n"\n     "                                    \\"resolved\\": {str(k): v for k, v in sorted(RESOLVED.items())}}   # read 6, D9\\n"',
      '}\\n"'),
@@ -253,6 +253,23 @@ MUTANTS = [
      '        if re.match(r"^\\s*(main|repeat)?\\s*wave\\b", line)', '        if re.match(r"^ +(main|repeat)? *wave\\b", line)'),
     ("CL the repeat's projection omits its table hashes", CAP,
      "HASH_S + TABLE_HASH_S + member}", "HASH_S + member}"),
+    # read 7 (codex-school, high, 2026-12-11)
+    ("UC the deploy and producer clones are not walked", GEN,
+     '     "    walk_launch(a, wrapper)                          # read 7, D1: no tree is listed before the fence check\\n"\n', ""),
+    ("UD the trees are walked before the fence check", GEN,
+     '"    roots = fence_roots(wrapper, fence)\\n    check_launch_fence(a, roots)                     # read 5, D1\\n"\n'
+     '     "    walk_launch(a, wrapper)                          # read 7, D1: no tree is listed before the fence check\\n"\n',
+     '"    roots = fence_roots(wrapper, fence)\\n    walk_launch(a, wrapper)\\n    check_launch_fence(a, roots)\\n"\n'),
+    ("UE the walks skip .git", GEN,
+     "    for d, dirs, files in os.walk(top):\n        for name in [*dirs, *files]:",
+     "    for d, dirs, files in os.walk(top):\n        dirs[:] = [x for x in dirs if x != \".git\"]\n        for name in [*dirs, *files]:"),
+    ("UF the fence file is read without locating it", GEN,
+     """'    raw = check_inside(Path(wrapper) / fence["path"], wrapper).read_bytes()""",
+     """'    raw = (Path(wrapper) / fence["path"]).read_bytes()"""),
+    ("UG the job script lets git read through a linked producer directory", GEN,
+     ' "$PW/logs" "$DD"/producer-*; do', ' "$PW/logs"; do'),
+    ("CM the main pass's projection omits its second table's hashes", CAP,
+     "HASH_S + MAIN_TABLE_HASH_S + member,", "HASH_S + member,"),
 ]
 
 

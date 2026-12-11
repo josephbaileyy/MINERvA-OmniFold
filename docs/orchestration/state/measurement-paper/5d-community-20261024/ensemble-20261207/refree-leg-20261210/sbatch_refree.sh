@@ -20,7 +20,9 @@ echo "host=$(hostname) node=$SLURMD_NODENAME job=$SLURM_JOB_ID pass=$PASS start=
 [ "$#" -ge 1 ] || stop "no tables"
 case "$PASS" in main|repeat) ;; *) stop "pass must be main or repeat" ;; esac
 # read 6 (D1): the files this script opens under <PW> outside the checkout are not links
-for f in "$PW" "$DD" "$W" "$PW/bound.sha256" "$PW/repeat.jobid" "$PW/logs"; do [ ! -L "$f" ] || stop "$f is a link"; done
+for f in "$PW" "$DD" "$W" "$PW/bound.sha256" "$PW/repeat.jobid" "$PW/logs" "$DD"/producer-*; do
+  [ ! -L "$f" ] || stop "$f is a link"           # read 7 (D1): also each producer directory, before git reads it
+done
 h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain) || stop "git status"
 echo "wrapper head=$h porcelain=[$st]"
 [ "$h" = "$M" ] && [ -z "$st" ] || stop "the wrapper is not clean at M"

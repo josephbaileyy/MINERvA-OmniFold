@@ -1,0 +1,38 @@
+# codex-school (CODEX_HOME ~/.codex-school), read of read 6's answer, packet from git archive at fa72f532a7ee019b7ae8c54cdd7c83ef4092d41f; effort HIGH (the director, 2026-12-11: a read deciding BLOCKERs is on the critical-path floor). Second attempt: the first (same model and effort) was stopped by the provider content filter ("flagged for possible cybersecurity risk", 108,585 tokens, no report); the prompt was then reframed as a data-provenance review.
+# OpenAI Codex v0.172.0
+# --------
+# workdir: /private/tmp/claude-501/s/214275408380/scratchpad/read-refree-8
+# model: gpt-6.2-sol
+# provider: openai
+# approval: on-request
+# sandbox: read-only
+# reasoning effort: high
+# reasoning summaries: none
+# session id: 01a26382-216d-7e00-b77c-3bb64edb90ef
+# tokens used: 136,555
+
+## Read-6 disposition at `fa72f532`
+
+| Item | Status | Finding |
+|---|---|---|
+| **D1 · BLOCKING** | **PARTLY CLOSED** | The wrapper target and link inventory identify the H2 grid and 135 release roster, and the wrapper pins their bytes at use (`run_refree.py:348–352`, `ensemble_data.py:672,967`). The new shell guard also catches stable links at `bound.sha256` and `repeat.jobid` before opening them (`sbatch_refree.sh:23–34`). The producer walk and the job script still have the read-order gaps below. |
+| **D9 · BLOCKING** | **CLOSED** | The repeat records the resolved `main/pilot-run.json` and both main tables in `pilot-run.json`. Both tables are hashed at startup and again at the end. The subsequent comparison records its directories and files in `c-repeat.json` (`run_refree.py:728–743,774–789`). The remaining comparison-order defect is under A4. |
+| **A4 · BLOCKING** | **PARTLY CLOSED** | The attempt’s resolved location and `.tape` checks now precede `isdir`. A direct `main/r1/product` link out of the attempt is refused before the glob. The shared walk’s `.git` exclusion still lets a committed comparison glob list a protected directory through stable links (`run_refree.py:272–298,656–664`). |
+| **A7 TI/TP · SHOULD** | **CLOSED** | I regenerated both mutants in memory. TI and TP each remove only their branch’s `check_inside` calls and receipt assignment. Both unmutated sibling-link fixtures refuse, and each mutant makes only its own fixture pass. The tests have no host-specific skip (`mutants_refree_leg.py:141–146`, `test_refree_leg.py:981–992,1034–1044`). |
+| **D11 · SHOULD** | **CLOSED** | The repeat budget includes the extra startup hash and both end hashes. The README describes the Slurm timing as aggregate overhead (`capgate.py:42–44,114–117`, `README.md:171–177`). The main-pass budget has a separate omission below. |
+
+## Defects and launch checks
+
+- **BLOCKING · D1 — The producer walk lists directories before checking the fence.** `authorize_launch` recursively scans the producer before `preflight` reads and applies the pinned fence. In a read-only simulation, a fence entry resolving to `$DD/producer-<commit>/nd-unfolding` caused a `scandir` of that directory before the later `--producers` refusal. The compute shell also runs `git -C "$d"` before the Python guard. A producer directory linked to a protected checkout when the job starts reaches Git through that link. Neither trigger needs a mid-job change. (`run_refree.py:276,338–342,506–508,700–706`, `sbatch_refree.sh:23–31`.)
+- **BLOCKING · A4 — The `.git` exclusion leaves a gap in the attempt walk.** With `main/r1/product -> main/r1/.git` and `main/r1/.git/ensemble-columns` linking to a protected directory, the walk accepts `product` because its target is inside `r1` and skips the `.git` subtree. I reproduced the committed `product/ensemble-columns/*.npz` glob listing the protected target before the leaf check refused it. Both links were already present when repeat started. (`run_refree.py:276–284,297,656–664`, `tables/refree-members.json:97`.)
+- **SHOULD · TY’s test verifies the refusal, but does not observe the listing.** A walk moved after the glob and before the leaf check can emit the same diagnostic. TY changes the intended generated call, and the test detects its removal, but it misses that ordering regression. (`test_refree_leg.py:1046–1056`, `mutants_refree_leg.py:243–244`.)
+
+The committed table hashes match the login pins, and the static root checker passed. The fresh layout created by the login satisfies the new `<PW>` guard. A normal linked Git worktree has a regular `.git` file, which the walk accepts. The extract lacks the full checkout inventories and live scratch, so I could not confirm every tracked link in the pinned producer or live fence disjointness. `RESOLVED` and `_HASHED` clear at every invocation, and I found no cross-pass or cross-attempt state leak. I used in-memory probes and did not run the write-producing suites.
+
+## Cap gate
+
+`capgate.py --check` passed. The code, JSON, and README agree on **182.31 s** for `TABLE_HASH_S` (`3 × 1.2154 GB ÷ 20 MB/s`), bounded main/repeat times of **1378/1525.3 s**, central times of **980/1127.3 s**, and bounded margins of **1.77 submit** and **1.18 smoke**. `ENSEMBLE-DECLARATION.md:406` supplies the 1.2154 GB estimate for the central table and the listed extra tables. Applying it to the 139 pilot table is a projection assumption. (`capgate.py:42–44,114–134`, `capgate.json:2–10,45–71`, `README.md:165–177`.)
+
+**SHOULD · Main-pass hash time is undercounted.** The second table adds a full runner hash after the table step and a full shell receipt hash at job end. Pilot-c’s main overhead includes one table at each site. At the gate’s assumed size and rate, those extra hashes add **121.54 s**, bringing bounded main to about **1499.5 s**. Repeat still sets both margins. (`run_refree.py:751–762`, `sbatch_refree.sh:57–58`, `run_pilot_c.py:429–441`, `sbatch_c.sh:53–54`, `capgate.py:116`.)
+
+**NOT READY (BLOCKING items D1 and A4).**

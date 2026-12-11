@@ -891,6 +891,17 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
             rc, out, err = self.run_pass("preflight", "n0", "0")
         self.assertEqual(rc, 2)
         self.assertIn(f"--producers {prods} lies on or contains a cov2d protected path", err)
+        nowalk = unittest.mock.patch.object(rr, "walk_links", side_effect=AssertionError("listed before the fence check"))
+        with unittest.mock.patch.object(rr, "fence_roots", lambda w, f: [prods + "/p"] + [f"/fenced{i}" for i in range(35)]), \
+                nowalk:                                               # read 7 (D1): no tree is listed first
+            rc, out, err = self.run_pass("preflight", "n0", "0")
+        self.assertEqual(rc, 2)
+        self.assertIn("lies on or contains a cov2d protected path", err)
+        (self.w / "fence.json").rename(self.w / "fence-real.json")    # read 7 (D1): the fence file itself is no link
+        (self.w / "fence.json").symlink_to(self.w / "fence-real.json")
+        rc, out, err = self.run_pass("preflight", "n0", "0")
+        self.assertEqual(rc, 2)
+        self.assertIn(f"{self.w}/fence.json is a link", err)
 
     def test_the_launch_directories_are_checked_before_any_read(self):
         # closure read 3 (2026-12-11, D1): the wrapper, the producers and the tables cannot approve themselves
@@ -917,7 +928,8 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         self.assertIn("outside the wrapper", err)
         (self.w / "sub").mkdir()                                      # read 4 (D1): a link in the deploy
         (self.w / "sub/out.json").symlink_to(self.d / "t-out.json")
-        with never:
+        no_input = unittest.mock.patch.object(rr, "check_inputs", side_effect=AssertionError("read before the walk"))
+        with no_input:                                                # read 7: the walk runs after the fence check
             rc, out, err = self.run_pass("preflight", "n0", "0")
         self.assertEqual(rc, 2)
         self.assertIn(f"the deploy's link {self.w}/sub/out.json resolves to {self.d}/t-out.json", err)
@@ -925,7 +937,7 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         (self.w / "sub/in.json").symlink_to(self.w / "fence.json")
         rc, out, err = self.run_pass("preflight", "n0", "0")
         self.assertEqual(rc, 0, out + err)
-        self.assertIn("(1 links, all inside)", out)
+        self.assertIn("resolved launch: 1 links in the deploy and the producer clones, all inside", out)
         self.assertIn(f"resolved the deploy: link {self.w}/sub/in.json -> {self.w}/fence.json", out)   # read 5: inventory
         self.assertIn(f"every deploy file resolves to {self.w}/<its path>, or through a link listed above", out)
 
@@ -1054,6 +1066,24 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         rows = json.loads((self.d / "repeat/c-repeat.json").read_text())["attempts"]
         self.assertIn(f"the attempt directory's link {prod} resolves to {self.d}/outside-product", rows["a1"]["error"])
         self.assertTrue(rows["a2"]["pass"])
+        # read 7 (A4): the walk runs before any glob in a1 (observed), and walks .git too
+        prod.unlink()
+        (self.d / "outside-product").rename(prod)
+        shutil.rmtree(self.d / "repeat")
+        (self.d / "main/a1/.git").mkdir()
+        (self.d / "main/a1/.git/cols").symlink_to(self.d / "outside-product-2", target_is_directory=True)
+        (self.d / "outside-product-2").mkdir()
+        globbed, glob = [], Path.glob
+        def spy(self_, pattern, *args, **kw):
+            globbed.append(str(self_))
+            return glob(self_, pattern, *args, **kw)
+        with unittest.mock.patch.object(Path, "glob", spy):
+            rc, out, err = self.run_pass("repeat", "n2", "12")
+        self.assertEqual(rc, 3, out + err)
+        rows = json.loads((self.d / "repeat/c-repeat.json").read_text())["attempts"]
+        self.assertIn(f"the attempt directory's link {self.d}/main/a1/.git/cols resolves to", rows["a1"]["error"])
+        self.assertFalse([g for g in globbed if g.startswith(str(self.d / "main/a1"))], globbed)
+        self.assertIn(str(self.d / "main/a2"), globbed)
 
     def test_the_receipt_names_every_resolved_path(self):
         # read 6 (2026-12-11, D9): resolved_after holds the whole map, the main record and tables included (C-REPEAT,
@@ -1078,8 +1108,8 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         (prod / "g.py").unlink()
         (prod / "f.py").rename(self.d / "f-elsewhere.py")
         (prod / "f.py").symlink_to(self.d / "f-elsewhere.py")
-        never = unittest.mock.patch.object(rr, "load_tables", side_effect=AssertionError("read before authorized"))
-        with never:
+        no_input = unittest.mock.patch.object(rr, "check_inputs", side_effect=AssertionError("read before the walk"))
+        with no_input:
             rc, out, err = self.run_pass("preflight", "n0", "0")
         self.assertEqual(rc, 2)
         self.assertIn(f"the producer clone's link {prod}/f.py resolves to {self.d}/f-elsewhere.py", err)
@@ -1536,6 +1566,10 @@ class CapGate(unittest.TestCase):
         decl = (HERE.parent / "ENSEMBLE-DECLARATION.md").read_text()
         self.assertIn("each at most the central's 1.2154 GB", decl)
         self.assertAlmostEqual(self.cg.TABLE_HASH_S, 3 * 1.2154e9 / 20e6)
+        main = int(re.search(r"\(ElapsedRaw ([0-9]+) s\)", self.text)[1]) - m["table_s"] - max(nums[0]) - max(nums[1])
+        self.assertEqual(g["projection_s"]["main"],                  # read 7: the main pass's second table, hashed twice
+                         round(main + 2 * m["table_s"] + self.cg.HASH_S + 2 * 1.2154e9 / 20e6
+                               + self.cg.MEMBER_FACTOR * m["m1_float32_max_s"], 1))
 
     def test_a_limit_too_short_or_a_reserve_not_2x_tl_fails(self):
         # a 20-minute smoke with its reserve kept at 2 x TL: only the projection (the repeat's > 1200 s) can fail it
@@ -1586,6 +1620,11 @@ class Shell(unittest.TestCase):
                 self.assertEqual(r.returncode, 2)
                 self.assertIn(f"STOP {pw}/{name} is a link", r.stdout)
                 (pw / name).unlink()
+            (Path(d) / "prod").mkdir()                                 # read 7 (D1): before git reads through it
+            (pw / "deploy/producer-x").symlink_to(Path(d) / "prod")
+            r = run()
+            self.assertEqual(r.returncode, 2)
+            self.assertIn(f"STOP {pw}/deploy/producer-x is a link", r.stdout)
 
 
 if __name__ == "__main__":
