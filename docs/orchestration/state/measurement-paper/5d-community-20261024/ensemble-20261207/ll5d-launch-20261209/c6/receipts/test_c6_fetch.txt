@@ -1,0 +1,14 @@
+# C6 receipt: ll5d-launch-20261209/c6/test_c6_fetch.py
+# tree base (HEAD before this commit): 02e258e48d7224f94d821ae1f20efb40425e7d9a
+# test sha256: 95ea659b03ffc4968164f09ff0c5b9c592c077edba1a33ddcd1076375a29369d
+# kit sha256: 0b37d7d99d4424e98f8bde5b889ac822d8dfc432d0b8aec6b8942560ee716836
+# python: /Users/josephbailey/miniconda3/bin/python3 3.12.2
+# host: Darwin arm64; nice 19; OMP/OPENBLAS/MKL threads 1
+# utc: 2026-12-11T07:15:15Z
+test_debug_pw_tails_every_member (__main__.Fetch.test_debug_pw_tails_every_member) ... ok
+test_production_plants (__main__.Fetch.test_production_plants) ... ok
+The twin: drop the no-record branch (lines 62-64's loop) and the norecord plant is no longer tailed. ... ok
+test_tool_shims_refuse_other_forms (__main__.Negatives.test_tool_shims_refuse_other_forms) ... ok
+Ran 4 tests in 0.714s
+OK
+rc=0

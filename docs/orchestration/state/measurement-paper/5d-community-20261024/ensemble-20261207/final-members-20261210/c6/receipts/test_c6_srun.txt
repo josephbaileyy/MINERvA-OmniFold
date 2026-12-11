@@ -1,0 +1,16 @@
+# C6 receipt: final-members-20261210/c6/test_c6_srun.py
+# tree base (HEAD before this commit): 02e258e48d7224f94d821ae1f20efb40425e7d9a
+# test sha256: ce2b774445dd63948ee2806e826cd9c7aa479ea116a2072a22bf1a29f162d65e
+# kit sha256: 0b37d7d99d4424e98f8bde5b889ac822d8dfc432d0b8aec6b8942560ee716836
+# python: /Users/josephbailey/miniconda3/bin/python3 3.12.2
+# host: Darwin arm64; nice 19; OMP/OPENBLAS/MKL threads 1
+# utc: 2026-12-11T07:15:14Z
+test_a_serial_launcher_fails_the_overlap_check (__main__.Negatives.test_a_serial_launcher_fails_the_overlap_check) ... ok
+test_driver_refuses_a_launcher_without_gres_none (__main__.Negatives.test_driver_refuses_a_launcher_without_gres_none) ... ok
+test_the_node_shim_refuses_a_step_without_gres_none (__main__.Negatives.test_the_node_shim_refuses_a_step_without_gres_none) ... ok
+test_period_members_steps_carry_srun (__main__.Waves.test_period_members_steps_carry_srun) ... wave 2: mP=rc0
+test_smoke_final_steps_carry_srun_and_pack (__main__.Waves.test_smoke_final_steps_carry_srun_and_pack) ... wave 2: m5=rc0 m6=rc0 m7g=rc0
+sbatch_c.sh gives no --srun-json, so parse()'s default (SRUN) is what the node runs. ... ok
+Ran 6 tests in 1.183s
+OK
+rc=0
