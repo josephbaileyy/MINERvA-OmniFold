@@ -356,8 +356,8 @@ MUTANTS = [
      r'''    "unset PYTHONPATH\n")''', r'''    "\n")'''),
     ("VR the receipt line does not name the value removed", GEN,
      '''echo "PYTHONPATH removed: [$PYTHONPATH]"''', '''echo "PYTHONPATH removed"'''),
-    ("VS the smoke reuses the work dir the first smoke's login created", GEN,
-     '''"ensemble-refree-smoke2-20261211"''', '''"ensemble-refree-smoke-20261211"'''),
+    ("VS the first smoke's work dir is not recorded as used", GEN,
+     '''"ensemble-refree-smoke-20261211"}''', '''}'''),
     ("CM the main pass's projection omits its second table's hashes", CAP,
      "HASH_S + MAIN_TABLE_HASH_S + member,", "HASH_S + member,"),
 ]

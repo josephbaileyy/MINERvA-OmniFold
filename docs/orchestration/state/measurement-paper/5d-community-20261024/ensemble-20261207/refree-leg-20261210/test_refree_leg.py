@@ -222,6 +222,9 @@ class Generator(unittest.TestCase):
 
     def test_work_dirs_and_job_names_are_new(self):
         self.assertFalse({mrl.PW_SUBMIT, mrl.PW_SMOKE} & mrl.USED_PW)
+        # the director, 2026-12-11: the first smoke's login created this work dir before its preflight STOPped; it is
+        # recorded as used, so no later mode or rename takes it again
+        self.assertIn("ensemble-refree-smoke-20261211", mrl.USED_PW)
         pc = (PC / "make_pilot_c.py").read_text()
         for used in re.findall(r'"(ensemble-pilot[A-Za-z0-9-]*-2026[0-9]{4})"', pc):
             self.assertIn(used, mrl.USED_PW | {"ensemble-pilot-c-resmoke-20261210"})
