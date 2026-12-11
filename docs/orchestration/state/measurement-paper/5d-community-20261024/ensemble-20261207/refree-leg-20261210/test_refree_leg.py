@@ -145,11 +145,26 @@ class Generator(unittest.TestCase):
             '+cp "$W/$HC/sbatch_refree.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"',
             "+want=$(awk -v f=\"$HC/sbatch_refree.sh\" '$2 == f {print $1}' \"$PW/bound.sha256\")",
         }
+        lines = ours.splitlines()                                       # read 13 (D1): the bounded-git block
+        i = lines.index("# read 13 (D1): every git call here runs as the job script's bgit() does (no GIT_* variable, no global config, an")
+        block = lines[i:i + 10]
+        self.assertEqual(block[3:6], [l for l in (HERE / "sbatch_refree.sh").read_text().splitlines()
+                                      if l.startswith(("bgit() {", "  HOME=/nonexistent", "    GIT_CONFIG_GLOBAL=/dev/null git"))])
+        self.assertEqual(block[6:10], [
+            '( for v in $(compgen -e GIT_); do unset "$v"; done',
+            '  HOME=/nonexistent-ensemble-git-home XDG_CONFIG_HOME=/nonexistent-ensemble-git-home GIT_CONFIG_GLOBAL=/dev/null \\',
+            '    git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M" || stop clone',
+            'st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-parse"'])
+        allowed_new |= {"+" + l for l in block} | {
+            '+  bgit -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"',
+            '+  st=$(bgit -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(bgit -C "$DD/producer-$c" rev-parse HEAD) || stop "git rev-parse $c"'}
+        self.assertEqual([l for l in ours.splitlines() if re.search(r"(^|[^b])git -C|^git |[;&|] *git ", l)], [])
         added = [l for l in changed if l.startswith("+")]
         removed = [l for l in changed if l.startswith("-")]
         self.assertEqual(sorted(set(added) - allowed_new), [])
         self.assertEqual(len(added), len(allowed_new))
-        self.assertEqual(len(removed), len(allowed_new) - 3 + 1)    # 3 header lines replace 2; +1 the refs line dropped
+        # 3 header lines replace 2; +1 the refs line dropped; read 13: 12 bounded-git lines replace pilot-c's 4
+        self.assertEqual(len(removed), len(allowed_new) - 3 + 1 - 12 + 4)
         self.assertIn('-(cd "$PW" && "$PYL" -I -B "$W/$HERE/pilot_refs.py" "${RT[@]}" --dest "$PW/refs" '
                       '--work "$PW/refs-tar") || stop "the tape references"', removed)
 
@@ -885,19 +900,37 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         a = types.SimpleNamespace(wrapper=self.w, producers=self.d / "pw/producers", refs=None, root=None, main_root=None)
         fz = self.d / "fenced0"                                         # read 12 (D1): the environment's startup files
         (fz / "lib").mkdir(parents=True)
+        pp = self.d / "pp"                                              # an off-fence PYTHONPATH directory
+        (pp / "pkg").mkdir(parents=True)
+        (pp / "pkg/ok.py").symlink_to(self.d / "pw")                    # a link off the fence is allowed
         for name, value in (("BASH_ENV", f"{fz}/env.sh"), ("ENV", str(fz)), ("PYTHONHOME", f"{fz}/lib"),
-                            ("PYTHONUSERBASE", str(fz)), ("PYTHONPATH", f"/usr/lib:{fz}/lib")):
+                            ("PYTHONUSERBASE", str(fz)), ("PYTHONPATH", f"{pp}:{fz}/lib")):
             with unittest.mock.patch.dict(os.environ, {name: value}):
-                with self.assertRaisesRegex(rr.Refused, f"the environment's {name} .* on a cov2d protected path"):
+                with self.assertRaisesRegex(rr.Refused, f"the environment's {name} .* on (or containing )?a cov2d protected path"):
                     rr.check_launch_fence(a, [str(fz)])
         cwd = os.getcwd()
         try:
             os.chdir(fz / "lib")
-            with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": "/usr/lib:"}):  # an empty entry: the cwd
-                with self.assertRaisesRegex(rr.Refused, "the environment's PYTHONPATH .* on a cov2d protected path"):
+            with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": f"{pp}:"}):  # an empty entry: the cwd
+                with self.assertRaisesRegex(rr.Refused, r"the environment's PYTHONPATH entry \(empty\) resolves to .* on or containing"):
                     rr.check_launch_fence(a, [str(fz)])
         finally:
             os.chdir(cwd)
+        for name, value in (("BASH_ENV", "$PWD/env.sh"), ("BASH_ENV", "env.sh"), ("ENV", f"{self.d}/`x`")):   # read 13
+            with unittest.mock.patch.dict(os.environ, {name: value}):
+                with self.assertRaisesRegex(rr.Refused, f"the environment's {name} .* is not a literal absolute path"):
+                    rr.check_launch_fence(a, [str(fz)])
+        with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": str(self.d)}):   # read 13: an entry above the fence
+            with self.assertRaisesRegex(rr.Refused, "PYTHONPATH entry .* on or containing a cov2d protected path"):
+                rr.check_launch_fence(a, [str(fz)])
+        for target in (fz / "lib/x.py", self.d):                        # read 13: a link below an entry, onto or above it
+            (pp / "pkg/sitecustomize.py").symlink_to(target)
+            with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": str(pp)}):
+                with self.assertRaisesRegex(rr.Refused, f"PYTHONPATH entry {pp}: its link {pp}/pkg/sitecustomize.py resolves"):
+                    rr.check_launch_fence(a, [str(fz)])
+            (pp / "pkg/sitecustomize.py").unlink()
+        with unittest.mock.patch.dict(os.environ, {"PYTHONPATH": str(pp)}), contextlib.redirect_stdout(io.StringIO()):
+            rr.check_launch_fence(a, [str(fz)])                         # off the fence, links included: passes
         with unittest.mock.patch.object(sys, "path", [*sys.path, f"{fz}/lib"]):
             with self.assertRaisesRegex(rr.Refused, "the environment's sys.path .* on a cov2d protected path"):
                 rr.check_launch_fence(a, [str(fz)])
@@ -1319,7 +1352,7 @@ class Login(unittest.TestCase):
             shutil.copy(REPO / r, self.clone_src / r)
         log = self.log
         fake_bin(self.d, "git", f'''echo "git $*" >> {log}
-if [ "$1" = clone ]; then mkdir -p "$4"; (cd {self.clone_src} && tar cf - .) | (cd "$4" && tar xf -); exit 0; fi
+if [ "$1" = clone ]; then dst=${{@: -1}}; mkdir -p "$dst"; (cd {self.clone_src} && tar cf - .) | (cd "$dst" && tar xf -); exit 0; fi
 dir=$2; shift 2
 case "$1" in
   checkout) echo "$4" > "$dir/.head" ;;

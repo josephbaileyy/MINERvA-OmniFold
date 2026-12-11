@@ -315,9 +315,24 @@ def check_launch_fence(a, fence):
     #: path variables, and this interpreter's sys.path, which each member's `python -B` also starts from) lie on no
     #: protected path, and the receipt records them. The installed toolchain itself is a ruled residual (the
     #: director, 2026-12-11). An empty PYTHONPATH entry is the working directory.
+    for name in ("BASH_ENV", "ENV"):                 # read 13 (D1): bash expands these, and opens a relative one
+        value = os.environ.get(name, "")             # from its own directory, so only a literal absolute path is
+        if value and (not value.startswith("/") or any(c in value for c in "$`\\")):   # the file it opens
+            raise Refused(f"the environment's {name} {value} is not a literal absolute path")
     env = [(name, os.environ.get(name, "")) for name in ("BASH_ENV", "ENV", "PYTHONHOME", "PYTHONUSERBASE")]
-    if "PYTHONPATH" in os.environ:
-        env += [("PYTHONPATH", p or os.getcwd()) for p in os.environ["PYTHONPATH"].split(os.pathsep)]
+    for p in (os.environ["PYTHONPATH"].split(os.pathsep) if "PYTHONPATH" in os.environ else []):
+        real = os.path.realpath(p or os.getcwd())    # read 13 (D1): a member's python imports from below each entry:
+        if fenced(real, fence) or any(f.startswith(real + "/") for f in fence):   # so none contains a protected
+            raise Refused(f"the environment's PYTHONPATH entry {p or '(empty)'} resolves to {real}, on or containing "
+                          f"a cov2d protected path")       # path, and no link below it resolves onto or above one
+        for d, dirs, files in os.walk(real):
+            for name in [*dirs, *files]:
+                q = os.path.join(d, name)
+                t = os.path.realpath(q)
+                if os.path.islink(q) and (fenced(t, fence) or any(f.startswith(t + "/") for f in fence)):
+                    raise Refused(f"the environment's PYTHONPATH entry {p}: its link {q} resolves to {t}, on or "
+                                  f"containing a cov2d protected path")
+        env.append(("PYTHONPATH", p or os.getcwd()))
     env += [("sys.path", p) for p in sys.path]
     for name, path in env:
         if path:

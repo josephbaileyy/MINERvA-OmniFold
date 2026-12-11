@@ -1,0 +1,56 @@
+Read 13 of the reference-free pilot leg (the gap-closure read of read 12's answer), at 22a8dcf2 (fs4-readout, 2026-12-11)
+
+Reader: codex-school2, gpt-6.2-sol, reasoning MEDIUM, sandbox read-only, packet from git archive (report.txt;
+prompt.txt). MEDIUM is the director's floor for gap-closure reads, 2026-12-11.
+Verdict: NOT READY. Blocking, each partly outside the two ruled classes:
+  - the login's git, before the job's allowlist;
+  - the BASH_ENV pre-submit check, against a different target;
+  - files below a PYTHONPATH search directory.
+The US/UT witness is closed. Under the director's budget, read 13 was to be the last read unless it found a new
+defect outside the accepted classes (races, toolchain). It did, so the parts outside are fixed here, and the parts
+inside are recorded as ruled residuals.
+
+Before the fix, git's reads were measured on git 2.39.3, with an unreadable excludesFile, which makes git warn when
+it tries the file. A template's config and the account's core.excludesFile are each read by `git clone`'s
+checkout, by `git status` and by `git worktree add`. `git clone --template=` copies no template, and its config
+holds only the clone's own keys.
+
+Each line: finding, disposition, and what in this commit answers it.
+
+Login git [BLOCKING, PARTLY CLOSED] the login runs unbounded git on the fresh clone, before preflight; a template's
+   config can name a protected ignore file.
+   ACCEPTED, FIXED. The login defines the job script's bgit() (the same three lines). Its checkout, status,
+   rev-parse, worktree add and producer status/rev-parse all go through it. The clone takes `--template=` and
+   runs with no GIT_* variable, an empty HOME and no global config. Only the system config is kept, which is the
+   installed git (toolchain class b) and may carry the site's https settings. The deploy URL is a public https
+   repository, so no account credential config is needed.
+   Generator.test_the_login_differs_only_in_the_allowlisted_places pins the block line for line. Its bgit lines
+   must equal the job script's. The test also asserts that the login has no other git call. The Login fake git
+   takes the clone's destination from its last argument. Mutants VD (template), VE (unbounded status).
+
+BASH_ENV [BLOCKING, PARTLY CLOSED] bash expands BASH_ENV (e.g. a literal $PWD/env.sh) and opens a relative one from
+   its startup directory, so the check can resolve a different file from the one bash opens.
+   ACCEPTED, FIXED. check_launch_fence refuses a BASH_ENV or ENV that is not a literal absolute path: one with no
+   `$`, backtick or backslash. The file bash opens is then the one resolved, checked and receipted. Lmod's
+   value is such a path. The runner test refuses "$PWD/env.sh", "env.sh" and a backtick value. Mutant VA.
+   RULED RESIDUAL: the login's own `bash -s` startup over ssh, before any check. That is the account's session
+   shell on the login node, in toolchain class (b), as BASH_ENV at the job's startup is.
+
+Python startup [BLOCKING, PARTLY CLOSED] (i) a .pth in the installed env can name a protected directory holding
+   sitecustomize.py, which the probe imports before any check; (ii, NEW) an off-fence PYTHONPATH directory can hold
+   a link (e.g. sitecustomize.py) into a protected tree, which a member's python follows at startup.
+   (ii) ACCEPTED, FIXED. A PYTHONPATH entry (an empty one is the working directory) may now neither lie on nor
+   contain a protected path. Every link below it, found by walking it with links not followed, may neither resolve
+   onto nor above one. The runner test covers an entry above the fence, a sitecustomize.py link onto a fenced file
+   and onto a directory above the fence, and an off-fence link that passes. Mutants VB, VC. UX is re-anchored on
+   the realpath line, because `p or os.getcwd()` now occurs twice. Its mutation now maps an empty entry to a
+   nonexistent path.
+   (i) RULED RESIDUAL (toolchain class b): what the installed env's site-packages and their .pth files name is
+   read at any python start (the probe's and the runner's own). The runner's sys.path check refuses the job before
+   any member runs if such a directory is on the fence, and records each sys.path entry.
+
+US/UT witness [SHOULD]: CLOSED by the reader. No change.
+
+The reader's launch and cap-gate checks (no refusal in the default https clone and worktree layout or with ordinary
+   off-fence Lmod and conda paths; the table pins; the six mode/pass combinations; capgate --check; all 111 anchors)
+   found no defect. No change.

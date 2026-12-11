@@ -66,6 +66,9 @@ replicas validated against pilot-c's set-A m1:
     `.git/config` may hold only the keys a fresh `git clone` and `git worktree add` write (an allowlist of
     `core.*` format keys, `remote.origin.url/fetch`, `branch.*.remote/merge`), so it names no outside file, such as
     a `core.excludesFile` (read 12). The ROOT probe before the runner runs as `python3 -I`, reading no PYTHONPATH.
+    The login runs its git the same way (read 13). Its clone takes no template (`--template=`), and every git
+    call after the clone goes through the same `bgit()`. The clone itself keeps only the system config, the
+    installed git, which may carry the site's https settings.
   - The job script's own git and hash steps (pilot-c's order) still come before the runner's fence check. The login
     runs the same `check_launch_fence` in its preflight on the same `--wrapper`, `--producers` and `--refs`, after
     reserving `<PW>` by an exclusive mkdir and cloning the deploy fresh into it, and before it submits either job.
@@ -153,7 +156,11 @@ replicas validated against pilot-c's set-A m1:
   the environment names for a process's startup: `BASH_ENV`, `ENV`, `PYTHONHOME`, `PYTHONUSERBASE`, each
   `PYTHONPATH` entry (an empty one is the working directory) and every `sys.path` entry. It refuses any that lies
   on a protected path, and records each in the receipt (`resolved environment:`). It runs at the login's
-  pre-submit preflight and in each pass before any member starts (read 12).
+  pre-submit preflight and in each pass before any member starts (read 12). `BASH_ENV` and `ENV` must be literal
+  absolute paths, because bash expands them and opens a relative one from its own directory. A PYTHONPATH entry
+  may not contain a protected path either, and no link below it may resolve onto or above one, because a
+  member's python imports from below it (read 13). The login's own shell startup over ssh, and the system git
+  config at its clone, are this class too.
 - Tests: class Resolved and class Runner.
   - Resolved covers: a link escaping the roots; a link onto the fence or onto `.tape`; a root outside the scratch
     tree or linked within it; a pinned read off its pin; a file replaced after its hash, or rewritten with its mtime
@@ -169,7 +176,7 @@ replicas validated against pilot-c's set-A m1:
     script on a real clone and producer worktree, through every check to the main pass's repeat-id check, and
     with each guarded path linked, a pre-existing `<PW>/main`, a producer gitfile pointing to another checkout, and
     a linked producer. It also checks that the guard's list holds no glob and that nothing before it opens a file.
-  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ and UA–UX. Read 5 dropped RD and SQ: their guards can no longer be
+  - Mutants RA–RC, RE–RG, SA–SM, SR–SU, SW–SZ, TA–TL, TN–TZ, UA–UX and VA–VE. Read 5 dropped RD and SQ: their guards can no longer be
     reached, because earlier checks (the root and fence checks, the `--opt=` refusal) refuse first.
 
 ## Two kinematics tables (D3)
@@ -267,3 +274,5 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 - `read-11/`: the read of read 10's fixes (codex-school2 gpt-6.2-sol, high, after codex-school ran out of credits)
   at e8ce37a6, and its dispositions.
 - `read-12/`: the read of read 11's fixes (codex-school2 gpt-6.2-sol, high) at ee325c62, and its dispositions.
+- `read-13/`: the gap-closure read of read 12's fixes (codex-school2 gpt-6.2-sol, medium, the director's floor) at
+  22a8dcf2, and its dispositions.

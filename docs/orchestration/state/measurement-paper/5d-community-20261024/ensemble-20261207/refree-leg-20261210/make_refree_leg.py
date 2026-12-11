@@ -357,9 +357,24 @@ def check_launch_fence(a, fence):
     #: path variables, and this interpreter's sys.path, which each member's `python -B` also starts from) lie on no
     #: protected path, and the receipt records them. The installed toolchain itself is a ruled residual (the
     #: director, 2026-12-11). An empty PYTHONPATH entry is the working directory.
+    for name in ("BASH_ENV", "ENV"):                 # read 13 (D1): bash expands these, and opens a relative one
+        value = os.environ.get(name, "")             # from its own directory, so only a literal absolute path is
+        if value and (not value.startswith("/") or any(c in value for c in "$`\\\\")):   # the file it opens
+            raise Refused(f"the environment's {name} {value} is not a literal absolute path")
     env = [(name, os.environ.get(name, "")) for name in ("BASH_ENV", "ENV", "PYTHONHOME", "PYTHONUSERBASE")]
-    if "PYTHONPATH" in os.environ:
-        env += [("PYTHONPATH", p or os.getcwd()) for p in os.environ["PYTHONPATH"].split(os.pathsep)]
+    for p in (os.environ["PYTHONPATH"].split(os.pathsep) if "PYTHONPATH" in os.environ else []):
+        real = os.path.realpath(p or os.getcwd())    # read 13 (D1): a member's python imports from below each entry:
+        if fenced(real, fence) or any(f.startswith(real + "/") for f in fence):   # so none contains a protected
+            raise Refused(f"the environment's PYTHONPATH entry {p or '(empty)'} resolves to {real}, on or containing "
+                          f"a cov2d protected path")       # path, and no link below it resolves onto or above one
+        for d, dirs, files in os.walk(real):
+            for name in [*dirs, *files]:
+                q = os.path.join(d, name)
+                t = os.path.realpath(q)
+                if os.path.islink(q) and (fenced(t, fence) or any(f.startswith(t + "/") for f in fence)):
+                    raise Refused(f"the environment's PYTHONPATH entry {p}: its link {q} resolves to {t}, on or "
+                                  f"containing a cov2d protected path")
+        env.append(("PYTHONPATH", p or os.getcwd()))
     env += [("sys.path", p) for p in sys.path]
     for name, path in env:
         if path:
@@ -916,6 +931,22 @@ def login_src(full, smoke, files):
         ('(cd "$PW" && "$PYL" -I -B "$W/$HERE/pilot_refs.py" "${RT[@]}" --dest "$PW/refs" --work "$PW/refs-tar") || stop "the tape references"\n',
          "", 1),
         ("\nJOB=$PW/job/sbatch_c.sh\n", "\nJOB=$PW/job/sbatch_refree.sh\n", 1),
+        ('git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone\n'
+         'st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"\n',
+         '# read 13 (D1): every git call here runs as the job script\'s bgit() does (no GIT_* variable, no global config, an\n'
+         '# empty HOME), and the clone takes no template, so no account config or template names a file git reads. The\n'
+         '# clone alone keeps the system config (the installed git: the ruled toolchain class), for the site\'s https.\n'
+         'bgit() { ( for v in $(compgen -e GIT_); do unset "$v"; done\n'
+         '  HOME=/nonexistent-ensemble-git-home XDG_CONFIG_HOME=/nonexistent-ensemble-git-home GIT_CONFIG_NOSYSTEM=1 \\\n'
+         '    GIT_CONFIG_GLOBAL=/dev/null git "$@" ); }\n'
+         '( for v in $(compgen -e GIT_); do unset "$v"; done\n'
+         '  HOME=/nonexistent-ensemble-git-home XDG_CONFIG_HOME=/nonexistent-ensemble-git-home GIT_CONFIG_GLOBAL=/dev/null \\\n'
+         '    git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M" || stop clone\n'
+         'st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-parse"\n', 1),
+        ('  git -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"\n'
+         '  st=$(git -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(git -C "$DD/producer-$c" rev-parse HEAD)',
+         '  bgit -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"\n'
+         '  st=$(bgit -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(bgit -C "$DD/producer-$c" rev-parse HEAD)', 1),
         ('cp "$W/$HC/sbatch_c.sh" "$JOB"', 'cp "$W/$HC/sbatch_refree.sh" "$JOB"', 1),
         ("awk -v f=\"$HC/sbatch_c.sh\"", "awk -v f=\"$HC/sbatch_refree.sh\"", 1),
     ], "login_c.sh")

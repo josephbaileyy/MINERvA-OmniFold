@@ -74,8 +74,16 @@ mkdir "$PW" || stop "could not reserve $PW (exists?)"
 mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
 exec > >(tee -a "$PW/logs/login.log") 2>&1
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M pid=$$"
-git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
-st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"
+# read 13 (D1): every git call here runs as the job script's bgit() does (no GIT_* variable, no global config, an
+# empty HOME), and the clone takes no template, so no account config or template names a file git reads. The
+# clone alone keeps the system config (the installed git: the ruled toolchain class), for the site's https.
+bgit() { ( for v in $(compgen -e GIT_); do unset "$v"; done
+  HOME=/nonexistent-ensemble-git-home XDG_CONFIG_HOME=/nonexistent-ensemble-git-home GIT_CONFIG_NOSYSTEM=1 \
+    GIT_CONFIG_GLOBAL=/dev/null git "$@" ); }
+( for v in $(compgen -e GIT_); do unset "$v"; done
+  HOME=/nonexistent-ensemble-git-home XDG_CONFIG_HOME=/nonexistent-ensemble-git-home GIT_CONFIG_GLOBAL=/dev/null \
+    git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M" || stop clone
+st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-parse"
 echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 cat > "$PW/bound.sha256" <<'SUMS'
@@ -84,7 +92,7 @@ fe20f752b92c30cf700cbf019776c3e501f31a06cf599bc50b355c5484efed76  docs/orchestra
 b8b930dc92366e389c868409a4a669946cbce696fe24944dc0e4090f643cbd4b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/inputs/inputs-139.json
 b8c2a75df13da462f7c65f4fad2573acc361a637144770b61fe73275b2b83339  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/anchor-139.tsv
 79d3eb2cc35059e72ece00de6a9523eaab295487eb2296596abf4d671d17896d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/refree.tsv
-de585dc7bd138069d556fc3ddb42d7fcfe0156443c69166d0c77c328876a0977  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/run_refree.py
+c74c4c0dc4c23a06c2e190e8dd21d78ea1b87572b161c401db9f7b801f9da679  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/run_refree.py
 07c9c385089346b3cdc78b45275753902c523b5d25c37a281fdb9961065de6e9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/sbatch_refree.sh
 0b4ceb2e7b85c3a8e8cb6857002b3739079b1a28381164edddb1b210bd739ccf  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r1/argv.json
 9020d026f68aec2efbedf791682ea6e84ed98b7ac12f8db8f7b48865281e8b74  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r2/argv.json
@@ -122,8 +130,8 @@ assert c and all(re.fullmatch(r"[0-9a-f]{40}", x) for x in c), c
 print(" ".join(sorted(c)))' "${TF[@]}") || stop "could not list the producer commits"
 echo "producers: $PRODUCERS"
 for c in $PRODUCERS; do
-  git -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"
-  st=$(git -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(git -C "$DD/producer-$c" rev-parse HEAD) || stop "git rev-parse $c"
+  bgit -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"
+  st=$(bgit -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(bgit -C "$DD/producer-$c" rev-parse HEAD) || stop "git rev-parse $c"
   echo "producer $c porcelain=[$st] head=$h"
   [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"
 done
