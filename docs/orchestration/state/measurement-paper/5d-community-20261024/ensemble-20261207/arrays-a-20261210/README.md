@@ -170,6 +170,21 @@ then writes the SUBMITTED line straight to the connection with its status checke
 set at once after that write, so nothing later can cancel. The exit is rc 0, or rc 4 if the tee did not end cleanly
 (the jobs stay queued).
 
+## Known limits (the director's rulings at PR:head, 2026-12-11)
+
+These three RECORDED items were accepted as they are; none is a gate of this package.
+- **A startup `.pth` inside the bound conda prefix** (read 3 #8; read 6 RECORDED-NOT-OK). An executable line in a
+  `site-packages/*.pth` of the environment's own prefix runs when the interpreter starts, before the startup-hook
+  probe's body. The probe checks only where `sitecustomize`/`usercustomize` come from and refuses user-site `.pth`
+  files. The prefix is trusted as pilot-c's validated environment, pinned by path and identity: refusing such files
+  would refuse standard packaging ones. If this is to be closed later, the remedy is a pinned sha256 list of the
+  prefix's `site-packages/*.pth`, taken on NERSC under its own GO and checked by the job.
+- **No laptop acknowledgement of SUBMITTED** (read 3 #2). The job ids are written to the PW before SUBMITTED is
+  published, and the next fetch recovers them. A TERM between the write and DONE can still cancel the jobs; their
+  ids stay fetchable.
+- **The CFS quota** (read 1 #12b) is not checked here. This package writes nothing to CFS. The check belongs to the
+  §7 item 3 copy gate.
+
 ## The launch sequence (each step on its own GO)
 
 1. Merge this package, giving M. Run `fill_arrays_a_pins.py --check` at M. The launcher sha256 is
