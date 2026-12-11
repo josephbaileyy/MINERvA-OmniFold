@@ -52,6 +52,13 @@ The tests take `s1_assemble`, `fd_1b_score` and the grader from ONE commit, `401
 byte-identical between `40112a3e7` and origin/main `7722f084` (each function's source compared). If the pilot-part
 package binds a grader at another commit, re-run these tests at that pin before the GO.
 
+**Re-run at the pilot part's grader pin (2026-12-10).** The LL5D pilot part binds the grader at `7722f084`
+(`nd-unfolding/v2_f2d_grade.py`, blob `e9c096e3…`), not `40112a3e7`. Both scripts were re-run on a `git archive` of
+#2004's head `6c27c60d`, whose three files are byte-identical to merged main `e0886ba5` (module `a9b41ee6…`, test
+`186e850e…`, harness `99bb2636…`). In the test, only the `GRADER_COMMIT` and `GRADER_BLOB` lines were substituted
+(`grader-pin-7722f084.diff`). Results: `tests-at-7722f084.txt`, 17 tests OK; `mutation-at-7722f084.txt`, 22 of 22
+mutants killed by their named tests.
+
 ## Receipts
 
 - `tests.txt`: 17 tests, OK (rc 0).
