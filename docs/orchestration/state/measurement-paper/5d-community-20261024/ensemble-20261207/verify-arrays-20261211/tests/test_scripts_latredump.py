@@ -88,7 +88,8 @@ class LoginArgs(Shell):
 
 
 class LoginJobids(Shell):
-    BLOCK = span(LOGIN, "ids=(); JF=(first main repeat)", "done")
+    # the jobid loop through run 3's ordered-ids check (ibu-chi read 1, 95243b1c)
+    BLOCK = span(LOGIN, "ids=(); JF=(first main repeat)", '  [ "${ids[*]}" = "62963094 62963095 62963096" ]') + "fi\n"
 
     def go(self, mode, files):
         pw = self.t / f"{len(list(self.t.iterdir()))}" / PWN          # a fresh PW per call
@@ -110,6 +111,26 @@ class LoginJobids(Shell):
         rc, so, _ = self.go("verify", {"dump.jobid": "1\n", "main.jobid": "2\n", "repeat.jobid": "3\n"})
         self.assertEqual(rc, 2, so)
         self.assertIn("first.jobid", so)
+
+    def test_latredump_needs_run_3s_ids_in_order(self):
+        good = {"dump.jobid": "62963094\n", "main.jobid": "62963095\n", "repeat.jobid": "62963096\n"}
+        cases = {
+            "main and repeat swapped": {"main.jobid": "62963096\n", "repeat.jobid": "62963095\n"},
+            "dump and main swapped": {"dump.jobid": "62963095\n", "main.jobid": "62963094\n"},
+            "another dump job": {"dump.jobid": "62963093\n"},
+            "another repeat job": {"repeat.jobid": "62963097\n"},
+            "a leading zero": {"dump.jobid": "062963094\n"},
+        }
+        for name, edit in cases.items():
+            with self.subTest(name):
+                rc, so, _ = self.go("latredump", {**good, **edit})
+                self.assertEqual(rc, 2, so)
+                self.assertIn("not run 3's 62963094 62963095 62963096", so)
+
+    def test_verify_mode_takes_any_three_ids(self):
+        rc, so, se = self.go("verify", {"first.jobid": "7\n", "main.jobid": "8\n", "repeat.jobid": "9\n"})
+        self.assertEqual(rc, 0, so + se)
+        self.assertEqual(so.strip().splitlines()[-1], "IDS=7 8 9")
 
 
 class LoginSacct(Shell):
@@ -166,10 +187,17 @@ class LoginJobName(Shell):
         self.assertIn("NAME-OK", so)
         self.assertEqual([l[4:] for l in so.splitlines() if l.startswith("ARG ")], ["latredump"])
 
-    def test_the_publish_line_for_latredump_is_verify_s(self):
-        """latredump has no publish branch of its own: it publishes SUBMITTED verify=<job> (pinned here as it is)"""
-        block = cut(LOGIN, 'if [ "$MODE" = second-reader ]; then publish', 'else publish "SUBMITTED verify=$vj PW=$PW VDIR=$VDIR"; fi')
-        self.assertNotIn("latredump", block)
+    def test_latredump_publishes_its_own_submitted_line(self):
+        """each mode publishes its own SUBMITTED <mode>=<job> (ibu-chi read 1, 95243b1c): run the real publish chain"""
+        chain = span(LOGIN, 'if [ "$MODE" = second-reader ]; then publish', 'else publish "SUBMITTED verify=$vj')
+        for mode, want in (("latredump", "SUBMITTED latredump=77 PW=/p VDIR=/v"),
+                           ("verify", "SUBMITTED verify=77 PW=/p VDIR=/v"),
+                           ("second-reader", "SUBMITTED second-reader=77 PW=/p VDIR=/v"),
+                           ("ll5d-rerun", "SUBMITTED ll5d-rerun=77 PW=/p VDIR=/v")):
+            with self.subTest(mode):
+                rc, so, se = self.bash(f'publish() {{ echo "PUB $1"; }}; MODE={q(mode)}; vj=77; PW=/p; VDIR=/v\n' + chain)
+                self.assertEqual(rc, 0, so + se)
+                self.assertEqual(so.strip(), "PUB " + want)
 
 
 class SbatchArgs(Shell):

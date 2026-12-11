@@ -972,6 +972,18 @@ class RealCallees(unittest.TestCase):
 LAT_PW = "ensemble-latredump-20261210b"
 #: loading the arrays hook in latredump mode is an exception at import (recorded; exit 2), never a quiet success
 STUB_RAISES = "raise RuntimeError('the arrays-a hook was loaded in latredump mode')\n"
+GUARD_LAT_LINE = 'LAT_PW_PATH = f"/pscratch/sd/j/josephrb/{LAT_PW}"'
+HOOK_LAT_LINE = "PW_PATH = RECORD_PW "
+
+
+def point_at(path: Path, line: str, name: str, pw: Path) -> None:
+    """Rewrite the one `line` of the copy at `path` so that `name` is the sandbox PW (the shipped value is the
+    /pscratch path); every other byte stays the shipped one."""
+    text = path.read_text()
+    assert text.count(line) == 1, (path, line)
+    new = text.replace(line, f"{name} = {str(pw)!r} ")
+    assert sum(a != b for a, b in zip(text.splitlines(), new.splitlines())) == 1
+    path.write_text(new)
 
 
 class Latredump(unittest.TestCase):
@@ -988,6 +1000,7 @@ class Latredump(unittest.TestCase):
         self.pw, self.vdir = lat, lat / self.vdir.name
         self.out, self.product = self.vdir / "out", lat / rel
         self.lat_hook = ens / "verify-arrays-20261211" / "class_manifest_latredump.py"
+        point_at(self.guard, GUARD_LAT_LINE, "LAT_PW_PATH", lat)     # ibu-chi read 1 (95243b1c): the resolved PW
 
     def go(self, pw=None, cls="laterals", extra=("--mode", "latredump"), **kw):
         pw = pw or self.pw
@@ -1025,12 +1038,15 @@ class Latredump(unittest.TestCase):
                 ("verify on run 3's PW, class universes", None, "universes", ()),
                 ("latredump, class universes", None, "universes", ("--mode", "latredump")),
                 ("latredump, class seeds", None, "seeds", ("--mode", "latredump")),
-                ("verify, class laterals, arrays PW", arrays, "laterals", ()),
                 ("latredump with second-reader args", None, "laterals",
                  ("--mode", "latredump", "--manifest", "m", "--expect-manifest-sha256", "0" * 64, "--table", "t",
                   "--expect-table-sha256", "0" * 64)),
-                ("latredump with a plan sha", None, "laterals", ("--mode", "latredump", "--expect-plan-sha256", "0" * 64))):
+                ("latredump with a plan sha", None, "laterals", ("--mode", "latredump", "--expect-plan-sha256", "0" * 64)),
+                ("latredump on another dir named as run 3's PW", "other", "laterals", ("--mode", "latredump"))):
             with self.subTest(what):
+                if pw == "other":
+                    pw = self.pw.parent / "elsewhere" / LAT_PW
+                    (pw / self.vdir.name).mkdir(parents=True)
                 self.assertEqual(self.go(pw=pw, cls=cls, extra=extra), 2, self.so + self.se)
                 self.assertIsNone(self.rec)
                 self.assertFalse((self.out).exists())
@@ -1046,6 +1062,19 @@ class Latredump(unittest.TestCase):
         self.assertNotIn("mode", self.rec)
         self.assertEqual(self.rec["class_manifest"], str(ens / "arrays-a-20261210" / "class_manifest_arrays_a.py"))
 
+    def test_verify_mode_takes_class_laterals_on_an_arrays_pw(self):
+        """only latredump REQUIRES laterals (ibu-chi read 1): verify mode, class laterals, an arrays PW loads the
+        ARRAYS hook and records no mode"""
+        ens = self.guard.parent.parent
+        (ens / "arrays-a-20261210" / "class_manifest_arrays_a.py").write_text(STUB_CM)
+        (ens / "verify-arrays-20261211" / "class_manifest_latredump.py").write_text(STUB_RAISES)
+        arrays = self.pw.rename(self.pw.parent / "ensemble-arraysa-laterals-20261211T010000Z")
+        self.pw, self.out = arrays, arrays / self.vdir.name / "out"
+        self.assertEqual(self.go(pw=arrays, cls="laterals", extra=()), 0, self.so + self.se)
+        self.assertNotIn("mode", self.rec)
+        self.assertEqual((self.rec["class"], self.rec["class_manifest"]),
+                         ("laterals", str(ens / "arrays-a-20261210" / "class_manifest_arrays_a.py")))
+
 
 class RealLatredump(unittest.TestCase):
     """The real laterals hook and the real verifier, under the guard, on run 3's PW rebuilt from the fetch (products
@@ -1056,6 +1085,20 @@ class RealLatredump(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d).resolve()
             pw = tl.build_pw(root)
+            # the guard and the hook as shipped except their one resolved-PW line (now the /pscratch path, ibu-chi
+            # read 1); the arrays hook a byte copy (it prints the verifier's path from its own place); the verifier
+            # the real directory, symlinked (it finds the repo by resolving its own path)
+            ens = root / "ens"
+            (ens / "verify-arrays-20261211").mkdir(parents=True)
+            (ens / "arrays-a-20261210").mkdir()
+            (ens / "arrays-a-20261210" / "class_manifest_arrays_a.py").write_bytes(
+                (PKG.parent / "arrays-a-20261210" / "class_manifest_arrays_a.py").read_bytes())
+            (ens / "class-verifier-20261209").symlink_to(PKG.parent / "class-verifier-20261209")
+            guard, hook = ens / "verify-arrays-20261211" / "verify_guard.py", ens / "verify-arrays-20261211" / "class_manifest_latredump.py"
+            guard.write_bytes(GUARD.read_bytes())
+            hook.write_bytes((PKG / "class_manifest_latredump.py").read_bytes())
+            point_at(guard, GUARD_LAT_LINE, "LAT_PW_PATH", pw)
+            point_at(hook, HOOK_LAT_LINE, "PW_PATH", pw)
             for done in pw.rglob("ensemble_data.done"):
                 for rel in json.loads(done.read_text())["products"]:
                     p = done.parent / rel
@@ -1067,11 +1110,11 @@ class RealLatredump(unittest.TestCase):
             before = sorted((str(p.relative_to(pw)), p.stat().st_size, p.stat().st_mtime_ns)
                             for p in pw.rglob("*") if vdir not in p.parents and p != vdir)
             try:
-                rc, so, se = run_guard(GUARD, pw, vdir, argv=["--pw", str(pw), "--class", "laterals", "--vdir",
+                rc, so, se = run_guard(guard, pw, vdir, argv=["--pw", str(pw), "--class", "laterals", "--vdir",
                                                               str(vdir), "--mode", "latredump"])
                 rec = json.loads((vdir / "out" / "guard.json").read_text())
                 self.assertEqual((rec["mode"], rec["class_manifest_rc"]), ("latredump", 0), so + se)
-                self.assertEqual(rec["class_manifest"], str(PKG / "class_manifest_latredump.py"))
+                self.assertEqual(rec["class_manifest"], str(hook))
                 self.assertIsNone(rec["argv_mismatch"], so + se)
                 self.assertIsInstance(rec["verifier_rc"], int)
                 self.assertNotEqual(rec["verifier_rc"], 0)          # placeholder products are not the class

@@ -8,8 +8,9 @@ are not in the fetch, and the hook never reads them (it reads only records and d
 
 * Real: the hook writes ten members and ten witnesses whose (member, reference sha256) pairs ARE the frozen roster's
   laterals rows (RELEASE-MANIFEST.tsv), each attempt main/<E> and each witness repeat/<E>.
-* Pins: each pinned file changed by one byte, replaced by a symlink, or missing refuses (rc 2); so do another PW name
-  and another class.
+* Pins (95243b1c): each pinned file (3 records, the table, and a sample of the 60 endpoint files) changed by one byte,
+  replaced by a symlink, a FIFO or a second hard link, or missing refuses (rc 2) without hanging; a symlinked directory
+  below the PW refuses; a PW that is not PW_PATH, and another class, refuse. Each test points PW_PATH at its fixture.
 * Past the pins: every check of build() gets one corrupted real record, with the hook's pin moved to the corrupted
   bytes (mock), so the refusal comes from that check and not from the pin.
 Expected values are computed here from the fetch and the roster, apart from the code under test.
@@ -70,7 +71,7 @@ def roster_laterals() -> dict:
 def build_pw(root: Path, edits: dict | None = None) -> Path:
     """Run 3's PW under root: the pinned records, the done markers, the table; edits: rel -> bytes (None drops)."""
     pw = root / PWN
-    files = {k: v for k, v in FILES.items() if k in lm.RECORDS or k.endswith("/ensemble_data.done")}
+    files = {k: v for k, v in FILES.items() if k in lm.RECORDS or k in lm.ENDPOINT_FILES}
     files[lm.TABLE_REL] = TABLE_BYTES
     for k, v in (edits or {}).items():
         if v is None:
@@ -83,9 +84,11 @@ def build_pw(root: Path, edits: dict | None = None) -> Path:
     return pw
 
 
-def run(pw: Path, out: Path, cls="laterals"):
+def run(pw: Path, out: Path, cls="laterals", pw_path=None):
+    """the hook on pw, with PW_PATH pointed at pw (the fixture's run-3 PW) unless pw_path names another"""
     so, se = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(so), contextlib.redirect_stderr(se):
+    with contextlib.redirect_stdout(so), contextlib.redirect_stderr(se), \
+            mock.patch.object(lm, "PW_PATH", str(pw_path or pw.resolve())):
         try:
             rc = lm.main(["--pw", str(pw), "--class", cls, "--out", str(out)])
         except SystemExit as e:
@@ -108,6 +111,14 @@ class Constants(unittest.TestCase):
         self.assertTrue(lm.TABLE_REL.endswith(TABLE.relative_to(ENS.parents[3]).as_posix()), lm.TABLE_REL)
         self.assertEqual((lm.PW_NAME, lm.CLASS, lm.N_ENDPOINTS), (PWN, "laterals", 10))
         self.assertEqual(len(roster_laterals()), lm.N_ENDPOINTS)
+        ends = {k: heads[k] for k in heads if re.fullmatch(r"(main|repeat)/[A-Za-z0-9_]+/(ensemble_data\.done|SHA256SUMS|run\.json)", k)}
+        self.assertEqual(len(ends), 60)
+        self.assertEqual(lm.ENDPOINT_FILES, ends)
+        sacct = FETCH.read_text().split("== sacct ", 1)[1].split("\n== ", 1)[0]
+        ids = {r.split("|")[1]: r.split("|")[0] for r in sacct.splitlines() if r.count("|") > 3 and "." not in r.split("|")[0]}
+        self.assertEqual(lm.JOBS, (ids["enslat_main"], ids["enslat_repeat"]))
+        self.assertEqual(lm.PW_PATH, lm.RECORD_PW)
+        self.assertEqual(lm.RECORD_PW, PSCRATCH.rstrip("/"))
 
 
 class Hook(unittest.TestCase):
@@ -147,8 +158,10 @@ class Hook(unittest.TestCase):
         self.assertEqual(argv[argv.index("--expect-manifest-sha256") + 1], sha((self.out / "class-manifest.tsv").read_bytes()))
 
     def test_pinned_files_changed_linked_or_missing_refuse(self):
-        for rel in [*lm.RECORDS, lm.TABLE_REL]:
-            for how in ("byte", "link", "missing"):
+        sample = [f"main/{ENDPOINTS[0]}/ensemble_data.done", f"repeat/{ENDPOINTS[9]}/run.json",
+                  f"main/{ENDPOINTS[4]}/SHA256SUMS"]
+        for rel in [*lm.RECORDS, lm.TABLE_REL, *sample]:
+            for how in ("byte", "link", "missing", "fifo", "hardlink"):
                 with self.subTest(rel=rel, how=how), tempfile.TemporaryDirectory() as d:
                     d = Path(d)
                     real = FILES.get(rel, TABLE_BYTES)
@@ -156,6 +169,15 @@ class Hook(unittest.TestCase):
                         pw = build_pw(d, {rel: real[:-1] + (b" " if real[-1:] != b" " else b"\n")})
                     elif how == "missing":
                         pw = build_pw(d, {rel: None})
+                    elif how == "fifo":
+                        pw = build_pw(d, {rel: None})
+                        (pw / rel).parent.mkdir(parents=True, exist_ok=True)
+                        import os
+                        os.mkfifo(pw / rel)
+                    elif how == "hardlink":
+                        pw = build_pw(d)
+                        import os
+                        os.link(pw / rel, d / "second-link")
                     else:
                         pw = build_pw(d, {rel: None})
                         (d / "copy").write_bytes(real)
@@ -166,10 +188,23 @@ class Hook(unittest.TestCase):
                     self.assertTrue(se.startswith("STOP"), se)
                     self.assertFalse((d / "out" / "class-manifest.tsv").exists())
 
-    def test_another_pw_name_or_class_refuses(self):
+    def test_a_symlinked_directory_below_the_pw_refuses(self):
+        for top in ("main", "repeat", f"main/{ENDPOINTS[2]}", "deploy"):
+            with self.subTest(top=top), tempfile.TemporaryDirectory() as d:
+                d = Path(d)
+                pw = build_pw(d)
+                moved = d / "elsewhere"
+                (pw / top).rename(moved)
+                (pw / top).symlink_to(moved)
+                rc, _, se = run(pw, d / "out")
+                self.assertEqual(rc, 2, se)
+
+    def test_a_pw_that_is_not_pw_path_refuses(self):
         pw = build_pw(self.t)
+        rc, _, se = run(pw, self.out, pw_path=lm.RECORD_PW)            # the shipped constant: not this fixture
+        self.assertEqual(rc, 2, se)
         other = pw.rename(self.t / "ensemble-latredump-20261210a")
-        rc, _, se = run(other, self.out)
+        rc, _, se = run(other, self.out, pw_path=pw)
         self.assertEqual(rc, 2, se)
         other.rename(pw)
         for cls in ("universes", "seeds", "Laterals"):
@@ -203,9 +238,11 @@ class PastThePins(unittest.TestCase):
             d = Path(d)
             raw = {rel: (dump(v) if isinstance(v, dict) else v) for rel, v in edits.items()}
             pw = build_pw(d, raw)
-            pins = {rel: sha(b) for rel, b in raw.items() if rel in lm.RECORDS}
+            pins = {rel: sha(b) for rel, b in raw.items() if rel in lm.RECORDS and b is not None}
+            epins = {rel: sha(b) for rel, b in raw.items() if rel in lm.ENDPOINT_FILES and b is not None}
             tsha = sha(raw[lm.TABLE_REL]) if lm.TABLE_REL in raw else lm.TABLE_SHA
-            with mock.patch.dict(lm.RECORDS, pins), mock.patch.object(lm, "TABLE_SHA", tsha):
+            with mock.patch.dict(lm.RECORDS, pins), mock.patch.dict(lm.ENDPOINT_FILES, epins), \
+                    mock.patch.object(lm, "TABLE_SHA", tsha):
                 rc, so, se = run(pw, d / "out")
             self.assertEqual(rc, 2, f"rc {rc}: {se}")
             self.assertTrue(se.startswith("STOP"), se)
@@ -247,6 +284,8 @@ class PastThePins(unittest.TestCase):
             "one Slurm job": with_(R, lambda d: d.update(slurm_job=record(M)["slurm_job"])),
             "an unnamed job": with_(M, lambda d: d.update(slurm_job="")),
             "a job not a string": with_(M, lambda d: d.update(slurm_job=62963095)),
+            "main names the repeat job": with_(M, lambda d: d.update(slurm_job=lm.JOBS[1])),
+            "c-repeat row has no bitwise": with_(C, lambda d: d["endpoints"][ENDPOINTS[1]].pop("bitwise")),
         }
         e = ENDPOINTS[3]
         for rel, key, val in ((M, "step", {"rc": 1}), (R, "step", {"rc": None}), (M, "test_iv", {"pass": False}),
@@ -281,6 +320,38 @@ class PastThePins(unittest.TestCase):
         for what, edits in cases.items():
             with self.subTest(what):
                 self.refuses(edits)
+
+    def test_endpoint_file_refusals(self):
+        e = ENDPOINTS[6]
+
+        def js(rel, fn):
+            d = json.loads(FILES[rel])
+            fn(d)
+            return {rel: dump(d)}
+        side = lambda d: next(k for k in d["products"] if "ensemble-union" in k)
+        col = lambda d: next(k for k in d["products"] if "ensemble-columns" in k)
+        cases = {
+            "repeat run.json names the main job": js(f"repeat/{e}/run.json", lambda d: d.update(slurm_job=lm.JOBS[0])),
+            "main run.json names another node": js(f"main/{e}/run.json", lambda d: d.update(node="nid000001")),
+            "main union digest edited": js(f"main/{e}/ensemble_data.done",
+                                           lambda d: d["products"].update({side(d): "0" * 64})),
+            "repeat column digest edited": js(f"repeat/{e}/ensemble_data.done",
+                                              lambda d: d["products"].update({col(d): "1" * 64})),
+            "a done marker from another endpoint": {f"main/{e}/ensemble_data.done": FILES[f"main/{ENDPOINTS[7]}/ensemble_data.done"]},
+        }
+        for what, edits in cases.items():
+            with self.subTest(what):
+                self.refuses(edits)
+
+    @unittest.expectedFailure
+    def test_a_marker_must_name_its_own_run_json_and_sums(self):
+        """GAP (reported to ibu-chi, MINOR): a done marker's products["run.json"] and sha256sums_sha256 are not tied to
+        the pinned run.json and SHA256SUMS of its own directory, so main's and repeat's markers swapped (pins moved
+        with them) pass: C-REPEAT's union/column digests are the same in both passes. Unreachable while the pins are
+        the fetch's; this test turns into an unexpected success when the cross-check lands."""
+        e = ENDPOINTS[6]
+        self.refuses({f"main/{e}/ensemble_data.done": FILES[f"repeat/{e}/ensemble_data.done"],
+                      f"repeat/{e}/ensemble_data.done": FILES[f"main/{e}/ensemble_data.done"]})
 
     def test_a_done_marker_without_one_column_refuses(self):
         rel = f"main/{ENDPOINTS[5]}/ensemble_data.done"
