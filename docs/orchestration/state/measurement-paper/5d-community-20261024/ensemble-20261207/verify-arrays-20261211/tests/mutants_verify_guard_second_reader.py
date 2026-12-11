@@ -32,7 +32,8 @@ mut("lock-scope-refusal-dropped", "    if outside:\n        raise Refused(f\"the
 mut("lock-scope-any-top-dir-is-a-vdir", "bool(VDIR_RE.fullmatch(top)) and top < vdir.name", "top < vdir.name")
 mut("lock-scope-later-vdir-allowed", "and top < vdir.name and is_dir", "and top != vdir.name and is_dir")
 mut("lock-scope-non-dir-allowed", "and top < vdir.name and is_dir", "and top < vdir.name")
-mut("lock-scope-hook-dropped", "        if LOCK_SCOPE:\n            LOCK_SCOPE[0](", "        if False:\n            LOCK_SCOPE[0](")
+mut("lock-scope-hook-dropped", "            LOCK_SCOPE[0]([p for p, s in entries if s.st_mode & 0o222])\n        n = 0",
+    "            pass\n        n = 0")
 mut("lock-scope-judged-after-chmod",
     "        if LOCK_SCOPE:                                # --mode second-reader: the scope is judged before any chmod\n"
     "            LOCK_SCOPE[0]([p for p, s in entries if s.st_mode & 0o222])\n"
@@ -56,7 +57,8 @@ mut("input-sha-hex-check-dropped", ' or not SHA_RE.fullmatch(want_sha or "")', "
 mut("input-not-inside-pw-allowed", "    if not norm.is_relative_to(pw):", "    if False:")
 mut("input-symlink-walk-dropped", "        if stat.S_ISLNK(st.st_mode):\n            raise Refused(f\"the {shape} path",
     "        if False:\n            raise Refused(f\"the {shape} path")
-mut("input-regular-check-dropped", "    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:", "    if False:")
+mut("input-regular-check-dropped", "    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:\n        raise Refused(f\"the {shape}",
+    "    if False:\n        raise Refused(f\"the {shape}")
 mut("input-nofollow-dropped", "    fd = os.open(q, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)",
     "    fd = os.open(q, os.O_RDONLY | os.O_NONBLOCK)")
 mut("input-nonblock-dropped", "    fd = os.open(q, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)",
