@@ -8,7 +8,8 @@ allows that xfer x CFS: a write to a NEW dir and a re-read of that same copy, ne
 
 THE LIST is an `ensemble-copy-list/1` TSV made by ensemble_copy_list.py from the class's VERIFIED manifest, report and
 repeats, and pinned by sha256. Its rows are `kind path size sha256`, with paths relative to STAGE. `sha256` is the
-evidence digest, or "-" for a rejected attempt's file, which has none. The tool never lists a directory: it copies
+evidence digest (or, for an arrays-a `context` row, the digest the list builder read), or "-" for a rejected
+attempt's file, which has none. The tool never lists a directory: it copies
 exactly the listed paths.
 
 THE FENCE runs before anything is opened or written, and a miss exits 9:
@@ -50,7 +51,7 @@ import time
 
 LIST_SCHEMA = "ensemble-copy-list/1"
 LIST_COLUMNS = ("kind", "path", "size", "sha256")
-KINDS = ("evidence", "rejected", "receipt")
+KINDS = ("evidence", "rejected", "receipt", "context")
 RECORD_SCHEMA = "ensemble-copy-record/1"
 CHUNK = 8 << 20
 PROGRESS_EVERY = 1 << 30
