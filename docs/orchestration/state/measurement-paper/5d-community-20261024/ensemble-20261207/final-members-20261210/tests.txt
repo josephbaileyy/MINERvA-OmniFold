@@ -1,4 +1,4 @@
-# HEAD a3928d90976ad196c674c00b270589efc61067e6, clean tree
+# HEAD 67e2184cd70065d39ad551313698e993297b93bb, clean tree
 test_bash_parses (__main__.DerivedDiffs.test_bash_parses) ... ok
 test_bound_rows_are_the_files (__main__.DerivedDiffs.test_bound_rows_are_the_files) ... ok
 test_fetch_and_login_know_every_mode (__main__.DerivedDiffs.test_fetch_and_login_know_every_mode) ... ok
@@ -11,15 +11,21 @@ test_a_digest_that_cannot_be_measured (__main__.FetchFailClosed.test_a_digest_th
 test_a_failed_find_or_sort (__main__.FetchFailClosed.test_a_failed_find_or_sort) ... ok
 test_a_failed_od_is_reported (__main__.FetchFailClosed.test_a_failed_od_is_reported) ... ok
 test_a_failed_probe_after_an_unterminated_tail_starts_a_line (__main__.FetchFailClosed.test_a_failed_probe_after_an_unterminated_tail_starts_a_line) ... ok
+test_a_failed_sed_is_reported (__main__.FetchFailClosed.test_a_failed_sed_is_reported) ... ok
 test_a_failed_tail (__main__.FetchFailClosed.test_a_failed_tail) ... ok
 test_a_find_record_without_a_size (__main__.FetchFailClosed.test_a_find_record_without_a_size) ... ok
 test_a_jobid_with_a_nul_names_no_job (__main__.FetchFailClosed.test_a_jobid_with_a_nul_names_no_job) ... ok
 test_a_link_or_file_where_a_directory_is_expected (__main__.FetchFailClosed.test_a_link_or_file_where_a_directory_is_expected) ... ok
 test_a_linked_log_directory_is_reported (__main__.FetchFailClosed.test_a_linked_log_directory_is_reported) ... ok
+test_a_linked_or_two_line_jobid_names_no_job (__main__.FetchFailClosed.test_a_linked_or_two_line_jobid_names_no_job) ... ok
 test_a_linked_pass_and_a_dangling_file_candidate (__main__.FetchFailClosed.test_a_linked_pass_and_a_dangling_file_candidate) ... ok
 test_a_linked_reserved_directory_is_not_an_attempt (__main__.FetchFailClosed.test_a_linked_reserved_directory_is_not_an_attempt) ... ok
+test_a_linked_tail_leaf_is_reported (__main__.FetchFailClosed.test_a_linked_tail_leaf_is_reported) ... ok
 test_a_lost_rc_record_is_reported (__main__.FetchFailClosed.test_a_lost_rc_record_is_reported) ... ok
 test_a_missing_pass_is_not_an_attempt (__main__.FetchFailClosed.test_a_missing_pass_is_not_an_attempt) ... ok
+test_a_name_with_a_space_is_reported (__main__.FetchFailClosed.test_a_name_with_a_space_is_reported) ... ok
+test_a_partial_jobid_read_names_no_job (__main__.FetchFailClosed.test_a_partial_jobid_read_names_no_job) ... ok
+test_a_partial_sacct_or_cat_output_ends_its_line (__main__.FetchFailClosed.test_a_partial_sacct_or_cat_output_ends_its_line) ... ok
 test_a_pipe_in_a_name_hides_no_other_tail (__main__.FetchFailClosed.test_a_pipe_in_a_name_hides_no_other_tail)
 TAILED matches whole names: attempt "a|", tailed in the loop, must not hide logs/a.err (an attempt that ... ok
 test_a_size_that_cannot_be_measured (__main__.FetchFailClosed.test_a_size_that_cannot_be_measured) ... ok
@@ -28,12 +34,15 @@ A FILE section's header, body and MANIFEST row must name one regular file: a lin
 test_a_tail_ending_in_nul_and_a_failed_last_byte_probe (__main__.FetchFailClosed.test_a_tail_ending_in_nul_and_a_failed_last_byte_probe) ... ok
 test_a_tail_ends_on_a_newline (__main__.FetchFailClosed.test_a_tail_ends_on_a_newline)
 A log whose last line has no newline must not run into the next header; one that has one gets no extra. ... ok
+test_a_tail_line_cannot_make_a_section_header (__main__.FetchFailClosed.test_a_tail_line_cannot_make_a_section_header) ... ok
 test_a_verdict_at_the_attempt_top_or_none_is_not_judged (__main__.FetchFailClosed.test_a_verdict_at_the_attempt_top_or_none_is_not_judged)
 P's record is <attempt>/run.json; an early stop writes <attempt>/STOP.json; a wrapper that dies leaves ... ok
+test_an_expected_record_that_is_not_a_regular_file (__main__.FetchFailClosed.test_an_expected_record_that_is_not_a_regular_file) ... ok
 test_echo_and_case_ignore_the_login_options (__main__.FetchFailClosed.test_echo_and_case_ignore_the_login_options)
 A login environment can turn xpg_echo on (BASH_ENV is read by a non-interactive bash -s, in 3.2 and 5.x): ... ok
 test_pw_itself_a_link_stops (__main__.FetchFailClosed.test_pw_itself_a_link_stops)
 find does not descend a link at its start point: a linked PW would print FILEs and an empty MANIFEST. ... ok
+test_tail_membership_is_case_sensitive_under_the_login_options (__main__.FetchFailClosed.test_tail_membership_is_case_sensitive_under_the_login_options) ... skipped 'the tmp file system folds case (macOS): main/logs/A.err and a.err are one file'
 test_the_manifest_order_in_the_c_locale (__main__.FetchFailClosed.test_the_manifest_order_in_the_c_locale)
 In the C locale, sort -z orders the records <path>\t<size> bytewise: the rows come in that order. ... ok
 test_the_name_check_is_ascii_in_any_locale (__main__.FetchFailClosed.test_the_name_check_is_ascii_in_any_locale)
@@ -109,12 +118,12 @@ test_the_receipt_must_be_the_cited_blob_of_head (__main__.SmokeGate.test_the_rec
 test_submit_p_after_submit_refuses (__main__.SubmitPAfterSubmit.test_submit_p_after_submit_refuses) ... ok
 
 ----------------------------------------------------------------------
-Ran 84 tests in 94.482s
+Ran 93 tests in 127.305s
 
-OK
+OK (skipped=1)
 input roots: 1 ensemble_data entries carry the 5 stage roots; 2 named paths inside
 REFUSED: input roots: pilot-members.json: the table step: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods']
 input roots: 3 ensemble_data entries carry the 5 stage roots; 8 named paths inside
-REFUSED: m7g: read /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/lrsr/tmptlv32ubl/root/gone.json: not a regular file (missing, a directory, or a dangling link)
+REFUSED: m7g: read /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/lrsr/tmpqf_5l349/root/gone.json: not a regular file (missing, a directory, or a dangling link)
 presubmit: REFUSED (1 tables, roster m7g)
 rc=0
