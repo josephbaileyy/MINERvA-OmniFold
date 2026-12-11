@@ -1,0 +1,83 @@
+# HEAD 7560722328077241c71177698505bccdb4f152ab, clean tree
+test_bash_parses (__main__.DerivedDiffs.test_bash_parses) ... ok
+test_bound_rows_are_the_files (__main__.DerivedDiffs.test_bound_rows_are_the_files) ... ok
+test_fetch_and_login_know_every_mode (__main__.DerivedDiffs.test_fetch_and_login_know_every_mode) ... ok
+test_launcher_pins_the_login_and_fetch (__main__.DerivedDiffs.test_launcher_pins_the_login_and_fetch) ... ok
+test_node_code_is_pilot_cs (__main__.DerivedDiffs.test_node_code_is_pilot_cs) ... ok
+test_only_allowlisted_lines_differ (__main__.DerivedDiffs.test_only_allowlisted_lines_differ) ... ok
+test_check_is_ok_and_p_files_follow_the_receipt (__main__.Generator.test_check_is_ok_and_p_files_follow_the_receipt)
+Both stage states (read 1, finding 9): P's files exist exactly when HEAD tracks the receipt. ... ok
+test_only_the_named_bound_blob_moved (__main__.Generator.test_only_the_named_bound_blob_moved)
+main moved one of pilot-c's bound blobs (#2004, ens_ll5d_lat.py); only that move, to that blob, passes. ... ok
+test_rosters_are_the_directors (__main__.Generator.test_rosters_are_the_directors) ... ok
+test_work_dirs_and_prefixes_are_fresh_and_distinct (__main__.Generator.test_work_dirs_and_prefixes_are_fresh_and_distinct) ... ok
+test_carrier_carries_the_five (__main__.InputRoots.test_carrier_carries_the_five) ... ok
+test_five_roots_refuse_pilot_cs_four (__main__.InputRoots.test_five_roots_refuse_pilot_cs_four) ... ok
+test_a_producer_parameter_off_the_meta_refuses (__main__.PeriodTables.test_a_producer_parameter_off_the_meta_refuses) ... ok
+test_a_staged_digest_off_the_spec_refuses (__main__.PeriodTables.test_a_staged_digest_off_the_spec_refuses) ... ok
+test_code_digest_off_the_deploy_refuses (__main__.PeriodTables.test_code_digest_off_the_deploy_refuses) ... ok
+test_every_roster_loads (__main__.PeriodTables.test_every_roster_loads) ... ok
+test_five_root_check_passes_this_jobs_tables (__main__.PeriodTables.test_five_root_check_passes_this_jobs_tables) ... ok
+test_input_pins_off_the_meta_refuse (__main__.PeriodTables.test_input_pins_off_the_meta_refuse) ... ok
+test_p_argv_is_the_launchers_child (__main__.PeriodTables.test_p_argv_is_the_launchers_child)
+Independent anchor: the B-roster's literal child line (drafts/B-roster.txt:27), RP/... re-pointed. ... ok
+test_p_reads_and_reference_are_inside_the_fifth_root (__main__.PeriodTables.test_p_reads_and_reference_are_inside_the_fifth_root) ... ok
+test_a_fence_root_that_is_an_alias (__main__.Presubmit.test_a_fence_root_that_is_an_alias)
+Delta read 5: the fence names an alias of the protected tree; a read through another alias refuses. ... ok
+test_a_path_resolving_into_the_fence_refuses (__main__.Presubmit.test_a_path_resolving_into_the_fence_refuses)
+Delta read 3, finding 4: the declared spelling is outside, the resolved one inside. ... ok
+test_alias_spellings_pass (__main__.Presubmit.test_alias_spellings_pass)
+Delta reads 2-3: the wrapper accepts alias spellings; a link to a regular file outside the fence passes. ... ok
+test_links_missing_and_non_files_refuse (__main__.Presubmit.test_links_missing_and_non_files_refuse) ... ok
+test_only_the_scheduled_roster (__main__.Presubmit.test_only_the_scheduled_roster) ... ok
+test_real_files_and_roots_pass (__main__.Presubmit.test_real_files_and_roots_pass) ... ok
+test_the_equals_spelling_of_input_root (__main__.Presubmit.test_the_equals_spelling_of_input_root) ... ok
+test_the_jobs_one_fence_covers_every_table (__main__.Presubmit.test_the_jobs_one_fence_covers_every_table) ... ok
+test_the_login_runs_it_before_the_preflight_and_binds_it (__main__.Presubmit.test_the_login_runs_it_before_the_preflight_and_binds_it) ... ok
+test_the_real_tables_name_no_placeholder_read_outside_w (__main__.Presubmit.test_the_real_tables_name_no_placeholder_read_outside_w)
+Every read the check skips is a {W}, {PROD} or {REF} path (in the verified clones, or fetched by sha); the ... ok
+test_table_producer_is_deployed (__main__.Producers.test_table_producer_is_deployed)
+The guard: a table entry's producer is deployed even when no attempt runs at it. In these rosters m6 runs ... ok
+test_a_flux_row_refuses (__main__.Receipt.test_a_flux_row_refuses) ... ok
+test_a_receipt_off_the_pin_refuses (__main__.Receipt.test_a_receipt_off_the_pin_refuses) ... ok
+test_a_table_code_pin_off_the_wrapper_refuses (__main__.Receipt.test_a_table_code_pin_off_the_wrapper_refuses) ... ok
+test_an_argv_off_the_b_roster_refuses (__main__.Receipt.test_an_argv_off_the_b_roster_refuses) ... ok
+test_both_anchors_drifting_together_refuse (__main__.Receipt.test_both_anchors_drifting_together_refuse)
+Delta read 1, finding 1: the step row and the B-roster line both at seed 43 still refuse (their pins). ... ok
+test_each_anchor_is_pinned_on_its_own (__main__.Receipt.test_each_anchor_is_pinned_on_its_own) ... ok
+test_the_committed_receipt_is_the_approved_blob_and_bound (__main__.Receipt.test_the_committed_receipt_is_the_approved_blob_and_bound) ... ok
+test_the_launcher_is_the_deploys_blob_not_the_working_tree (__main__.Receipt.test_the_launcher_is_the_deploys_blob_not_the_working_tree) ... ok
+test_carrier_has_no_attempts (__main__.Separable.test_carrier_has_no_attempts) ... ok
+test_p_modes_stop_without_a_receipt (__main__.Separable.test_p_modes_stop_without_a_receipt) ... ok
+test_smoke_is_one_wave (__main__.Separable.test_smoke_is_one_wave) ... ok
+test_submit_and_smoke_load_without_p (__main__.Separable.test_submit_and_smoke_load_without_p) ... ok
+test_a_checker_off_its_pin_refuses (__main__.SmokeGate.test_a_checker_off_its_pin_refuses) ... ok
+test_a_lagging_extern_step_passes (__main__.SmokeGate.test_a_lagging_extern_step_passes)
+Delta read 6, finding 1: an .extern step can lag the job; earlier receipts show RUNNING and CANCELLED. ... ok
+test_a_tail_of_non_utf8_bytes_passes (__main__.SmokeGate.test_a_tail_of_non_utf8_bytes_passes)
+Delta read 4: a TAIL is a log's raw tail; its bytes need not decode. ... ok
+test_another_m_or_uncommitted_refuses (__main__.SmokeGate.test_another_m_or_uncommitted_refuses) ... ok
+test_each_submit_needs_its_smokes (__main__.SmokeGate.test_each_submit_needs_its_smokes) ... ok
+test_one_job_cannot_serve_two_kinds (__main__.SmokeGate.test_one_job_cannot_serve_two_kinds)
+Delta read 5: two receipts, each consistent, reusing the same two jobs under the two kinds' names. ... ok
+test_one_receipt_cannot_serve_both_kinds (__main__.SmokeGate.test_one_receipt_cannot_serve_both_kinds) ... ok
+test_payload_text_is_not_framing (__main__.SmokeGate.test_payload_text_is_not_framing)
+Delta read 3, finding 3: text inside a hash-valid log or a TAIL cannot become framing or a fetch error. ... ok
+test_smokes_need_no_pass (__main__.SmokeGate.test_smokes_need_no_pass) ... ok
+test_the_checker_passes_pilot_cs_real_smoke_receipt (__main__.SmokeGate.test_the_checker_passes_pilot_cs_real_smoke_receipt)
+Positive control on real data: pilot-c's re-smoke 2 fetch (PASS by the director's ruling). ... ok
+test_the_receipt_binds_each_verdict_to_its_job (__main__.SmokeGate.test_the_receipt_binds_each_verdict_to_its_job)
+Delta reads 2 to 4: each verdict in its own job's log and records, in that kind's work dir, at M, in the ... ok
+test_the_receipt_must_be_the_cited_blob_of_head (__main__.SmokeGate.test_the_receipt_must_be_the_cited_blob_of_head) ... ok
+test_submit_p_after_submit_refuses (__main__.SubmitPAfterSubmit.test_submit_p_after_submit_refuses) ... ok
+
+----------------------------------------------------------------------
+Ran 56 tests in 35.929s
+
+OK
+input roots: 1 ensemble_data entries carry the 5 stage roots; 2 named paths inside
+REFUSED: input roots: pilot-members.json: the table step: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods']
+input roots: 3 ensemble_data entries carry the 5 stage roots; 8 named paths inside
+REFUSED: m7g: read /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmplwai9p1u/root/gone.json: not a regular file (missing, a directory, or a dangling link)
+presubmit: REFUSED (1 tables, roster m7g)
+rc=0

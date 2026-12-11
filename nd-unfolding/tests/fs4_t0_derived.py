@@ -23,7 +23,12 @@ The changes, each a row below:
 * the queue files the job reads must be the committed ``fs4_t0_queue.sha256`` (made at the GO's root);
 * fail closed where the parent does not: a failed ``git status`` counts as a dirty deploy, and a failed products
   SHA256SUMS fails the run;
-* the truth control runs through ``fs4_t0_entry.py --audit-only``: the rows' audit hook, with a record of its opens.
+* the truth control runs through ``fs4_t0_entry.py --audit-only``: the rows' audit hook, with a record of its opens;
+* the T0 fix (2026-12-10, after 62963719): the smoke runs on 2 debug nodes, one round of smoke-2-<k>.tsv each; every
+  node step is placed by host name from the job's own host list (``--relative`` put two shards on one node), the CPU
+  check also checks the host, and each lane step first checks its host, records it with its start in node-k/STEP,
+  and waits for every node's STEP (a barrier) before its gate opens; a node whose lanes fail or stop writes a STOP
+  into every node's log, so no node starts anything further.
 
 An entry is {parent line number (1-based): change}. A change is ("tokens", [(old, new), ...]): every old token occurs
 in that line and is replaced; or ("lines", [line, ...]): the parent line is replaced by these lines (an insertion
@@ -31,23 +36,25 @@ repeats the parent line; [] deletes it).
 """
 PARENT = "sbatch_fd_stab.sh"
 DERIVED = "sbatch_fs4_t0.sh"
-SRUN = ('srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --relative="$k"')
+SRUN = ('srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --nodelist="${HOSTS[$k]}"')
 
 SBATCH_T0 = {
     4: ("tokens", [("--qos=regular", "--qos=debug")]),
-    5: ("lines", ["#SBATCH --nodes=1", "#SBATCH --time=00:30:00"]),
+    5: ("lines", ["#SBATCH --nodes=2", "#SBATCH --time=00:30:00"]),
     9: ("lines", [
         "# Fix study step (iv), the T0 cells (STEP4-T0-INTERFACE-SPEC.md §3 W3, §9 Q6; AMENDMENT-1 §A): FD-STAB's job,",
         "# sbatch_fd_stab.sh, with only the lines in tests/fs4_t0_derived.py changed. One unfold per queue row.",
-        "#   smoke: the header's debug, 1 node, 0:30. The truth control (ADDENDUM-A1 §2) on truth-control.tsv, then the",
-        "#          8 rows of smoke.tsv on 8 lanes. A sixth argument names the pinned F0b closure product the control reads.",
+        "#   smoke: the header's debug, 2 nodes, 0:30. The truth control (ADDENDUM-A1 §2) on truth-control.tsv, then the",
+        "#          16 rows of smoke.tsv, one round of smoke-2-<k>.tsv on each node's 8 lanes, in one srun step per node,",
+        "#          at a per-node cap of CAP_LEFT/2. A sixth argument names the pinned F0b closure product the control reads.",
         "#   full:  n = 8 nodes (the GO's --qos=regular --nodes=8 --time=0:45) or the one-node fallback n = 1. Each node",
         "#          runs its own shard-<n>-<k>.tsv (the rows outside the smoke) on 8 lanes, in one srun step, under the",
         "#          bound gate at a per-node cap of CAP_LEFT/n. Refuses without the smoke's DONE and its readout's rc 0.",
         "#          Its sixth and seventh arguments are the GO's QOS and TimeLimit, read back from Slurm before anything runs.",
         "# Both modes refuse unless Slurm's readback shows the mode's QOS and TimeLimit, the per-node cap fits that limit less",
         "# the time already spent and a readout reserve (at start and at T0), and the queue files are fs4_t0_queue.sha256's.",
-        "# A readout rc other than 0 fails the job.",
+        "# A readout rc other than 0 fails the job. Each node step is placed by host name and checks its host; no gate opens",
+        "# until every node's step has started (a barrier, at most BARRIER_S s); a node whose lanes fail or stop STOPs all.",
     ]),
     10: ("lines", []),
     11: ("lines", []),
@@ -70,7 +77,7 @@ SBATCH_T0 = {
         'dirty=$(printf \'%s\' "$st" | grep -c .)',
     ]),
     30: ("tokens", [("dry)  Q=\"$OUT/dry.tsv\"; P=8",
-                     "smoke) Q=\"$OUT/smoke.tsv\"; P=8; NODES=1; QOS_WANT=debug; TL_WANT=00:30:00; RESERVE_S=300")]),
+                     "smoke) Q=\"$OUT/smoke.tsv\"; P=8; NODES=2; QOS_WANT=debug; TL_WANT=00:30:00; RESERVE_S=300")]),
     31: ("tokens", [("the dry run needs", "the smoke needs")]),
     32: ("lines", ['    full)  Q="$OUT/queue.tsv"; P=8; NODES="$SLURM_JOB_NUM_NODES"; QOS_WANT="$6"; TL_WANT="$7"; RESERVE_S=600',
                    '           [ "$NODES" = 8 ] || [ "$NODES" = 1 ] || { echo "[stab] refusing: the full run is 8 nodes '
@@ -79,11 +86,11 @@ SBATCH_T0 = {
         '[ -s "$Q" ] || { echo "[stab] refusing: no queue $Q" >&2; exit 2; }',
         '[ "$SLURM_JOB_NUM_NODES" = "$NODES" ] || { echo "[stab] refusing: $MODE runs on $NODES nodes, the job has '
         '${SLURM_JOB_NUM_NODES:-none}" >&2; exit 2; }',
-        'if [ "$MODE" = full ]; then',
-        '    for k in $(seq 0 $((NODES - 1))); do',
-        '        [ -s "$OUT/shard-$NODES-$k.tsv" ] || { echo "[stab] refusing: no shard $OUT/shard-$NODES-$k.tsv" >&2; exit 2; }',
-        '    done',
-        'else',
+        'if [ "$MODE" = full ]; then SH=shard; else SH=smoke; fi',
+        'for k in $(seq 0 $((NODES - 1))); do',
+        '    [ -s "$OUT/$SH-$NODES-$k.tsv" ] || { echo "[stab] refusing: no shard $OUT/$SH-$NODES-$k.tsv" >&2; exit 2; }',
+        'done',
+        'if [ "$MODE" = smoke ]; then',
         '    [ -s "$OUT/truth-control.tsv" ] || { echo "[stab] refusing: no $OUT/truth-control.tsv" >&2; exit 2; }',
         'fi',
         'CAP_NODE=$(awk -v c="$CAP_LEFT" -v n="$NODES" \'BEGIN { print c / n }\')',
@@ -113,7 +120,8 @@ SBATCH_T0 = {
         'not pass (log-smoke/READOUT)" >&2; exit 2; }',
     ]),
     40: ("tokens", [('"$OUT/dry.tsv"', '"$OUT/smoke.tsv"')]),
-    41: ("tokens", [('"$OUT/log-dry/$id.end"', '"$OUT/log-smoke/node-0/$id.end"'), ("dry-run task", "smoke task")]),
+    41: ("lines", ['        ls "$OUT"/log-smoke/node-*/"$id.end" > /dev/null 2>&1 || { echo "[stab] refusing: smoke task $id '
+                   'never ended" >&2; exit 2; }']),
     45: ("lines", []),
     46: ("lines", []),
     47: ("lines", []),
@@ -125,10 +133,15 @@ SBATCH_T0 = {
         '( cd "$D/nd-unfolding" && python3 -c "import s5c_coverage, s1_assemble" ) >> "$L/env.log" 2>&1 || { echo '
         '"[stab] refusing: the environment cannot import the bound analyzer\'s modules" >&2; exit 7; }',
         'NCPU=$(nproc)',
+        '# Node k is the k-th host of the job\'s own list, and every step names its host (the T0 fix).',
+        'HOSTS=($(scontrol show hostnames "$SLURM_JOB_NODELIST" 2>> "$L/env.log"))',
+        '[ "${#HOSTS[@]}" = "$NODES" ] || { echo "[stab] refusing: the job\'s host list has ${#HOSTS[@]} hosts, not $NODES" >&2; '
+        'exit 7; }',
         'for k in $(seq 0 $((NODES - 1))); do',
-        f'    n=$({SRUN} nproc 2>> "$L/env.log")',
-        '    echo "node $k: nproc=$n of $NCPU" >> "$L/env.log"',
-        '    [ "$n" = "$NCPU" ] || { echo "[stab] refusing: node $k\'s step sees $n CPUs, not $NCPU" >&2; exit 7; }',
+        f'    hn=$({SRUN} bash -c \'echo "$(hostname) $(nproc)"\' 2>> "$L/env.log")',
+        '    echo "node $k: host=${HOSTS[$k]} step=\'$hn\' of $NCPU CPUs" >> "$L/env.log"',
+        '    [ "$hn" = "${HOSTS[$k]} $NCPU" ] || { echo "[stab] refusing: node $k\'s step is \'$hn\', not \'${HOSTS[$k]} $NCPU\'" '
+        '>&2; exit 7; }',
         'done',
     ]),
     51: ("tokens", [('"$MODE" = dry', '"$MODE" = smoke')]),
@@ -143,7 +156,42 @@ SBATCH_T0 = {
         '${RESERVE_S} s reserve)" > "$L/STOP"; echo "[stab] STOP: $(cat "$L/STOP")" >&2; exit 1; }',
     ]),
     63: ("tokens", [("lanes=$P cap_left=$CAP_LEFT", "nodes=$NODES lanes=$P cap_left=$CAP_LEFT cap_node=$CAP_NODE")]),
-    65: ("lines", ["export D T0 TIME_BIN P"]),
+    65: ("lines", [
+        'BARRIER_S="${STAB_BARRIER_S:-120}"  # how long a node step waits for the others; the local test shortens it',
+        "export D T0 TIME_BIN P NODES BARRIER_S",
+        "# Before its lanes, a node step checks it runs on host k, records its start and host in node-k/STEP, and waits up",
+        "# to BARRIER_S s for every node's STEP: a wrong host, a missing step or another node's STOP is its STOP. After its",
+        "# lanes, a node whose lanes failed or stopped writes a STOP into every node's log (one already there is kept).",
+        "IFS= read -r -d '' STEP_PRE <<'EOF'",
+        'k="$4"; host="$5"; me=$(hostname)',
+        '[ "$me" = "$host" ] || { echo "{\\"reason\\": \\"node $k\'s step runs on $me, not $host\\"}" > "$2/STOP"; exit 9; }',
+        'printf \'%s %s\\n\' "$(python3 -c \'import time; print(time.time())\')" "$me" > "$2/STEP.tmp" && mv "$2/STEP.tmp" "$2/STEP"',
+        'w=0',
+        'while :; do',
+        '    up=0',
+        '    for d in "$2"/../node-*; do',
+        '        [ -e "$d/STOP" ] && { echo "{\\"reason\\": \\"node $k: another node stopped before every step started\\"}" '
+        '> "$2/STOP"; exit 9; }',
+        '        [ -s "$d/STEP" ] && up=$((up + 1))',
+        '    done',
+        '    [ "$up" -ge "$NODES" ] && break',
+        '    [ "$w" -ge "$BARRIER_S" ] && { echo "{\\"reason\\": \\"node $k: $up of $NODES node steps started within '
+        '$BARRIER_S s: a step was not created\\"}" > "$2/STOP"; exit 9; }',
+        '    sleep 1; w=$((w + 1))',
+        'done',
+        "EOF",
+        "IFS= read -r -d '' STEP_POST <<'EOF'",
+        'rc=$?',
+        'if [ "$rc" -ne 0 ]; then',
+        '    if [ -e "$L/STOP" ]; then why="node $k stopped"; else why="a task failed on node $k"; fi',
+        '    for d in "$L"/../node-*; do',
+        '        ( set -C; echo "{\\"reason\\": \\"$why (lanes rc=$rc): every node stops\\", \\"node\\": $k}" > "$d/STOP" ) '
+        '2> /dev/null',
+        '    done',
+        'fi',
+        'exit "$rc"',
+        "EOF",
+    ]),
     66: ("lines", [
         "# One node's lanes: the bound pipeline, byte for byte, on the node's shard (Q), log (L) and cap (CAP_LEFT).",
         "IFS= read -r -d '' LANES <<'EOF'",
@@ -155,9 +203,9 @@ SBATCH_T0 = {
         "EOF",
         "pids=()",
         'for k in $(seq 0 $((NODES - 1))); do',
-        '    if [ "$MODE" = smoke ]; then S="$Q"; else S="$OUT/shard-$NODES-$k.tsv"; fi',
+        '    S="$OUT/$SH-$NODES-$k.tsv"',
         '    mkdir -p "$L/node-$k/tasks"',
-        f'    {SRUN} bash -c "$LANES" _ "$S" "$L/node-$k" "$CAP_NODE" &',
+        f'    {SRUN} bash -c "$STEP_PRE$LANES$STEP_POST" _ "$S" "$L/node-$k" "$CAP_NODE" "$k" "${{HOSTS[$k]}}" &',
         '    pids+=($!)',
         'done',
     ]),

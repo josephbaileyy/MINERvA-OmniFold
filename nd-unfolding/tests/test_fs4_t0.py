@@ -42,7 +42,7 @@ for _m in (E, Q, DV):
         raise SystemExit(f"{_m.__name__} was imported from {_m.__file__}, not this tree's {ND}")
 B0 = {"n_estimators": 100, "num_leaves": 8}  # §4.1: the base refine_params (s5n_pseudo.DRIVER_CLASSIFIER_DEFAULTS)
 R = {"n_estimators": 400, "num_leaves": 31}  # s5e_candidate.CANDIDATES["R"]
-ROOT = "/pscratch/sd/j/josephrb/fs4-20261210"
+ROOT = "/pscratch/sd/j/josephrb/fs4-20261210b"
 PROBE_HEAD = ["estimator_stability_probe.py", "--candidate", "control"]
 
 
@@ -90,8 +90,19 @@ def write_fixture(d: Path) -> dict:
     (d / "hyp.json").write_text(json.dumps({"schema": "s5p-coarse-ratio/1", "label": "t",
                                             "coarse_edges": [[0.0, 1.0]] * 5, "rho": [1.0]}))
     (d / "ratio.json").write_text(json.dumps({"schema": "test"}))
+    # a generator F null, as the committed ones: its rho_npz under an original root, with a staged copy
+    rho = np.full(32, 1.25)
+    np.savez(d / "orig" / "rho-g-F.npz", rho=rho)
+    (d / "stage/ratios").mkdir(parents=True)
+    np.savez(d / "stage/ratios" / "rho-g-F.npz", rho=rho)
+    rho_sha = s5n_pseudo.sha256_path(d / "orig" / "rho-g-F.npz")
+    (d / "hyp-F.json").write_text(json.dumps({
+        "schema": "s5p-fine-ratio/1", "label": "t F", "fine_edges": [e.tolist() for e in trm.EDGES],
+        "coarse_edges": [[0.0, 1.0]] * 5, "rho_npz": {"path": str(d / "orig" / "rho-g-F.npz"), "sha256": rho_sha}}))
     staged = {k: str(v) for k, v in st.items()}
     staged["forbid"] = [str(d / "orig")]
+    staged["ratios_root"] = str(d / "stage/ratios")
+    staged["ratios"] = {str(d / "orig" / "rho-g-F.npz"): (str(d / "stage/ratios" / "rho-g-F.npz"), rho_sha)}
     staged["sha"] = (s5n_pseudo.sha256_path(st["npz"]), s5n_pseudo.sha256_path(st["bkg"]))
     return staged
 
@@ -583,23 +594,41 @@ class T4Queue(unittest.TestCase):
         self.assertEqual(sorted(p[4] for p in self.prod), sorted(r[0] for r in self.rows), "one product per row")
         self.assertEqual(len({p[5] for p in self.prod}), 117, "no two rows write one path")
 
-    def test_the_smoke_is_its_eight_rows_first(self):
+    def test_the_smoke_is_its_sixteen_rows_first(self):
+        """§5's and AMENDMENT-1's 8, then (the T0 fix) the first row of each input class those 8 do not run: the J
+        null at each alternative truth kind, and the F null alone and at each of its two alternative kinds."""
         smoke = [l.split("\t")[0] for l in (self.q / "smoke.tsv").read_text().splitlines()]
-        self.assertEqual(smoke, [r[0] for r in self.rows[:8]])
-        self.assertEqual(sorted(smoke), sorted([
+        self.assertEqual(smoke, [r[0] for r in self.rows[:16]])
+        self.assertEqual(sorted(smoke[:8]), sorted([
             "fs4_T0R_w_stability_j1", "fs4_T0R_w_stability_j4", "fs4_T0R_w_B_nominal", "fs4_T0R_w_C3_s800000",
             "fs4_T0R_w_C3_s800004", "fs4_T0R_E_sig", "fs4_T0B0_E_sig", "fs4_T0B0_stability_j01"]))
+        self.assertEqual(smoke[8:], [f"fs4_T0B0_B_{n}" for n in
+                                     ("W1", "W2", "q3", "closure_nuwro", "A7_genie_cv", "P2r", "P1g", "P2g")])
+
+    def test_the_smoke_is_one_round_on_its_two_nodes(self):
+        smoke = [l.split("\t")[0] for l in (self.q / "smoke.tsv").read_text().splitlines()]
+        whole = {r[0]: r for r in self.rows}
+        got = []
+        for k in range(Q.SMOKE_NODES):
+            lines = (self.q / f"smoke-{Q.SMOKE_NODES}-{k}.tsv").read_text().splitlines()
+            self.assertLessEqual(len(lines), 8, f"node {k}: at most one row per lane")
+            for l in lines:
+                self.assertEqual(l.split("\t"), whole[l.split("\t")[0]], "a smoke shard row is its queue row")
+            got += [l.split("\t")[0] for l in lines]
+        self.assertEqual(Q.SMOKE_NODES, 2)
+        self.assertEqual(sorted(got), sorted(smoke))
+        self.assertEqual(len(got), len(set(got)))
 
     def test_the_shards_are_disjoint_and_their_union_is_the_rest(self):
         """For the ruled 8 nodes and the one-node fallback; no other shard file."""
         self.assertEqual(Q.NODE_SETS, (8, 1))
-        self.assertEqual(sorted(p.name for p in self.q.glob("shard-*.tsv")),
-                         sorted([f"shard-8-{k}.tsv" for k in range(8)] + ["shard-1-0.tsv"]))
+        self.assertEqual(sorted(p.name for p in self.q.glob("*shard-*.tsv")) + sorted(p.name for p in self.q.glob("smoke-*.tsv")),
+                         sorted([f"shard-8-{k}.tsv" for k in range(8)] + ["shard-1-0.tsv"]) + ["smoke-2-0.tsv", "smoke-2-1.tsv"])
         whole = {r[0]: r for r in self.rows}
         for n in Q.NODE_SETS:
             ids = [l.split("\t")[0] for k in range(n) for l in (self.q / f"shard-{n}-{k}.tsv").read_text().splitlines()]
             self.assertEqual(len(ids), len(set(ids)), n)
-            self.assertEqual(sorted(ids), sorted(r[0] for r in self.rows[8:]), n)
+            self.assertEqual(sorted(ids), sorted(r[0] for r in self.rows[16:]), n)
             for k in range(n):
                 for l in (self.q / f"shard-{n}-{k}.tsv").read_text().splitlines():
                     self.assertEqual(l.split("\t"), whole[l.split("\t")[0]], "a shard row is its queue row")
@@ -716,7 +745,8 @@ class T7Opened(Runs):
         for key in ("E_bkg_R", "E_bkg_B0", "E_sig_R", "E_sig_B0"):
             _, m = self.one(key)
             self.assertEqual(m["fs4"]["opened"], [str(Path(self.st["bank"]) / "cv.npz")], key)
-            self.assertEqual(m["fs4"]["opened_roots"], {"bank": self.st["bank"], "detector_dir": self.st["detector_dir"]})
+            self.assertEqual(m["fs4"]["opened_roots"], {"bank": self.st["bank"], "detector_dir": self.st["detector_dir"],
+                                                        "ratios": self.st["ratios_root"]})
 
     def test_the_globs_list_but_do_not_open_the_unpinned_kinds(self):
         _, m = self.one("E_bkg_R")
@@ -725,6 +755,128 @@ class T7Opened(Runs):
     def test_the_other_rows_open_nothing_under_the_roots(self):
         for key in ("S_B0", "S_R", "C3_B0", "C3_R"):
             self.assertEqual(self.one(key)[1]["fs4"]["opened"], [], key)
+
+
+class T7FineRatios(unittest.TestCase):
+    """The T0 fix: a closure at a generator F null reads its rho_npz from the staged copy (ratio-relocation.json), held
+    to the hypothesis file's sha256; without a staged copy it refuses, and the bound loader alone opens the original,
+    which the hook refuses (job 62963719's six failures, reproduced on the committed F nulls' schema)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.d = d = Path(cls.tmp.name)
+        cls.st = st = write_fixture(d)
+        cls.argv = lambda tag: ["--install", "B0", "--"] + closure_argv(st, d, tag, d / "runs" / tag,
+                                                                      **{"--hypothesis": str(d / "hyp-F.json")})
+        cls.ok = run_entry(st, cls.argv("A7_g"))
+        cls.none = run_entry({**st, "ratios": {}}, cls.argv("A7_none"))
+        bad = d / "stage/ratios-bad"
+        bad.mkdir()
+        np.savez(bad / "rho-g-F.npz", rho=np.full(32, 2.0))
+        orig = next(iter(st["ratios"]))
+        cls.wrong = run_entry({**st, "ratios_root": str(bad), "ratios": {orig: (str(bad / "rho-g-F.npz"), st["ratios"][orig][1])}},
+                              cls.argv("A7_wrong"))
+        cls.repinned = run_entry({**st, "ratios": {orig: (st["ratios"][orig][0], "0" * 64)}}, cls.argv("A7_repinned"))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_the_f_null_closure_reads_the_staged_copy_and_writes_its_product(self):
+        self.assertEqual(self.ok[0], 0, self.ok[1])
+        got = products(self.d / "runs" / "A7_g")
+        self.assertEqual(len(got), 1)
+        fs4 = got[0][1]["fs4"]
+        staged = str(Path(self.st["ratios_root"]) / "rho-g-F.npz")
+        self.assertIn(staged, fs4["opened"])
+        self.assertEqual(fs4["opened_roots"]["ratios"], self.st["ratios_root"])
+        self.assertEqual(got[0][1]["hypothesis"]["path"], str(self.d / "hyp-F.json"), "the hypothesis file is unchanged")
+
+    def test_an_f_null_without_a_staged_copy_refuses(self):
+        self.assertNotEqual(self.none[0], 0)
+        self.assertIn("has no staged copy", self.none[1])
+        self.assertEqual(products(self.d / "runs" / "A7_none"), [])
+
+    def test_a_staged_copy_whose_bytes_differ_refuses(self):
+        self.assertNotEqual(self.wrong[0], 0)
+        self.assertIn("digest differs", self.wrong[1])
+        self.assertEqual(products(self.d / "runs" / "A7_wrong"), [])
+
+    def test_a_map_pin_other_than_the_hypothesis_files_refuses(self):
+        self.assertNotEqual(self.repinned[0], 0)
+        self.assertIn("is pinned " + "0" * 64 + ", the hypothesis file says", self.repinned[1])
+        self.assertEqual(products(self.d / "runs" / "A7_repinned"), [])
+
+    def test_the_bound_loader_alone_opens_the_original_and_the_hook_refuses_it(self):
+        import s5p_truths
+        st = {"opened": set(), "forbidden": []}
+        sys.addaudithook(E.audit_hook(self.st, st))
+        try:
+            with self.assertRaisesRegex(PermissionError, "open of an original path is refused"):
+                s5p_truths.load_fine_rho(json.loads((self.d / "hyp-F.json").read_text()))
+        finally:
+            st["live"] = False
+
+    def test_the_committed_map_covers_every_f_null_row_with_a_staged_copy_outside_the_originals(self):
+        st = E.roots(REPO)
+        q = Path(self.tmp.name) / "q"
+        Q.write(Q.build(REPO, ROOT), q)
+        fine = set()
+        for line in (q / "queue.tsv").read_text().splitlines():
+            cols = line.split("\t")
+            if "--hypothesis" in cols:
+                hyp = json.loads((REPO / cols[cols.index("--hypothesis") + 1]).read_text())
+                if hyp["schema"] == "s5p-fine-ratio/1":
+                    fine.add(hyp["rho_npz"]["path"])
+                    with self.subTest(row=cols[0]):
+                        self.assertTrue(E.touches(hyp["rho_npz"]["path"], st["forbid"]), "the original is forbidden")
+                        self.assertEqual(st["ratios"][hyp["rho_npz"]["path"]][1], hyp["rho_npz"]["sha256"])
+        self.assertEqual(len(fine), 4)
+        self.assertEqual(set(st["ratios"]), fine)
+        for staged, _ in st["ratios"].values():
+            self.assertFalse(E.touches(staged, st["forbid"]))
+            self.assertTrue(E.under(staged, st["ratios_root"]))
+
+    def test_every_staged_copy_is_cov2ds_stage_receipt(self):
+        """The map is the staging run's receipt: each staged path, at its sha256 and mode 444, and nothing else."""
+        doc = json.loads((REPO / E.RATIO_RELOCATION).read_text())
+        rc = doc["receipt"]
+        sout = REPO / rc["s_out"]
+        self.assertEqual(esp.sha256_path(sout), rc["s_out_sha256"])
+        lines = sout.read_text().splitlines()
+        self.assertEqual(lines[-1], "FS4-STAGE-NULLSF DONE files=4 bytes=157927 copied=4 resume_skips=0")
+        got = {}
+        for l in lines:
+            if l.startswith("{") and json.loads(l).get("step") == "receipt":
+                r = json.loads(l)
+                self.assertEqual((r["mode"], r["sha256"]), ("444", r["want"]), r["file"])
+                got[r["file"]] = r["sha256"]
+        self.assertEqual(got, {f["staged"]: f["sha256"] for f in doc["files"]})
+        self.assertTrue(all(E.under(p, doc["stage_root"]) for p in got))
+        self.assertRegex(rc["commit"], r"^[0-9a-f]{40}$")
+        self.assertEqual(rc["branch"], "run/fs4-stage-nullsF-20261210")
+
+    def test_the_ratio_map_fails_closed(self):
+        doc = json.loads((REPO / E.RATIO_RELOCATION).read_text())
+        f0 = doc["files"][0]
+        forbid = E.roots(REPO)["forbid"]
+        cases = {
+            "a sha256 other than the hypothesis file's": {**f0, "sha256": "0" * 64},
+            "another basename": {**f0, "staged": f0["staged"].replace("rho-", "rhoX-")},
+            "outside the stage root": {**f0, "staged": "/elsewhere/" + f0["staged"].rsplit("/", 1)[1]},
+            "a hypothesis file not at its pin": {**f0, "hypothesis_sha256": "0" * 64},
+        }
+        for case, f in cases.items():
+            with self.subTest(case=case), self.assertRaises(E.Refusal):
+                E.ratio_map({**doc, "files": [f] + doc["files"][1:]}, REPO, forbid)
+        with self.assertRaises(E.Refusal):
+            E.ratio_map({**doc, "files": doc["files"] + [f0]}, REPO, forbid)  # a second entry for one rho_npz
+        with self.assertRaises(E.Refusal):
+            E.ratio_map({**doc, "stage_root": forbid[0] + "/x"}, REPO, forbid)  # the root under an original
+        with self.assertRaises(E.Refusal):  # a hypothesis that is not a fine ratio
+            E.ratio_map({**doc, "files": [{**f0, "hypothesis": esp.NULL_J_MNVTUNE,
+                                           "hypothesis_sha256": E.sha256_path(REPO / esp.NULL_J_MNVTUNE)}]}, REPO, forbid)
 
 
 # ------------------------------------------------------------------------------------------------ 8. the runner
@@ -740,11 +892,18 @@ class T8Derived(unittest.TestCase):
         end = job.index("EOF", start)
         self.assertEqual(job[start:end], parent[65:78])
 
-    def test_the_header_is_the_smokes_debug_1_node_30_minutes(self):
+    def test_the_header_is_the_smokes_debug_2_nodes_30_minutes(self):
         head = [l for l in (ND / DV.DERIVED).read_text().splitlines() if l.startswith("#SBATCH")]
-        for want in ("#SBATCH --qos=debug", "#SBATCH --nodes=1", "#SBATCH --time=00:30:00", "#SBATCH --exclusive"):
+        for want in ("#SBATCH --qos=debug", "#SBATCH --nodes=2", "#SBATCH --time=00:30:00", "#SBATCH --exclusive"):
             self.assertIn(want, head)
         self.assertFalse(any("regular" in l for l in head))
+
+    def test_every_step_is_placed_by_host_name(self):
+        job = (ND / DV.DERIVED).read_text()
+        self.assertNotIn("--relative", job, "62963719: --relative placed a step on another node")
+        steps = [l for l in job.splitlines() if l.lstrip().startswith(("srun ", "hn=$(srun "))]
+        self.assertEqual(len(steps), 2)
+        self.assertTrue(all('--nodelist="${HOSTS[$k]}"' in l for l in steps), steps)
 
     def test_the_bound_parent_is_unchanged(self):
         self.assertEqual(esp.sha256_path(ND / DV.PARENT), "8fbfb7031fbb09147db18c619286b0ca656513eb4ead946d5215dda83850b1df")
@@ -783,7 +942,7 @@ class T8Job(unittest.TestCase):
             "    pathlib.Path(sys.argv[2]).write_text(json.dumps({'argv': sys.argv[1:]}))\n"
             "    time.sleep(float(os.environ.get('FS4_TC_SLEEP', '0')))\n"
             "    os.execv(sys.executable, [sys.executable, 'nd-unfolding/estimator_stability_probe.py'] + sys.argv[5:])\n"
-            "line = ' '.join(sys.argv)\n"
+            "line = ' '.join(sys.argv) + ' '\n"
             "if os.environ.get('FS4_FAIL') and os.environ['FS4_FAIL'] in line: sys.exit(1)\n"
             "time.sleep(0.2)\n"
             "out = pathlib.Path(sys.argv[sys.argv.index('--out') + 1])\n"
@@ -809,16 +968,27 @@ class T8Job(unittest.TestCase):
             "fake_time": '#!/bin/bash\nshift 3\nexec "$@"\n',
             "sha256sum": '#!/bin/bash\n[ -n "$FS4_SHA_FAIL" ] && [ "$1" != -c ] && exit 1\nexec shasum -a 256 "$@"\n',
             # Slurm's readback: the QOS and TimeLimit the test sets
-            "scontrol": '#!/bin/bash\n[ "$1 $2" = "show job" ] || exit 1\n'
-                        'echo "JobId=$3 JobName=fs4_t0 QOS=${FS4_QOS:-debug} TimeLimit=${FS4_TL:-00:30:00} NumNodes=1"\n',
+            "scontrol": '#!/bin/bash\n'
+                        'if [ "$1 $2" = "show hostnames" ]; then\n'  # the job's hosts, nid0 .. nid<n-1>
+                        '  [ "$3" = "$SLURM_JOB_NODELIST" ] || exit 1\n'
+                        '  for i in $(seq 0 $((SLURM_JOB_NUM_NODES - 1 - ${FS4_HOSTS_SHORT:-0}))); do echo "nid$i"; done; exit 0\n'
+                        'fi\n[ "$1 $2" = "show job" ] || exit 1\n'
+                        'echo "JobId=$3 JobName=fs4_t0 QOS=${FS4_QOS:-debug} TimeLimit=${FS4_TL:-00:30:00} NumNodes=$SLURM_JOB_NUM_NODES"\n',
             "git": '#!/bin/bash\n[ -n "$FS4_GIT_STATUS_FAIL" ] && [ "$3" = status ] && exit 128\n'
                    f'exec {shutil.which("git")} "$@"\n',
-            # the stand-in srun: records each call in its own file (8 run at once), records its options, exports SLURM_CPUS_PER_TASK as srun -c does, runs the step
-            "srun": '#!/bin/bash\nf=$(mktemp "$FS4_SRUN_LOG/call.XXXXXX")\nprintf "%s\\037" "$@" | tr "\\n" " " > "$f"\nc=""\nwhile [ "${1#--}" != "$1" ]; do\n'
-                    '  case "$1" in --cpus-per-task=*) c="${1#*=}";; esac; shift\ndone\n'
-                    'export SLURM_CPUS_PER_TASK="$c"\n'
-                    '[ -n "$FS4_NPROC_OFF" ] && [ "$1" = nproc ] && { echo 1; exit 0; }\nexec "$@"\n',
-            "nproc": '#!/bin/bash\necho 16\n',
+            # the stand-in srun: records each call in its own file (8 run at once), records its options, exports
+            # SLURM_CPUS_PER_TASK as srun -c does and the --nodelist host as the step's hostname, runs the step.
+            # FS4_WRONG_HOST_AT / FS4_SRUN_SKIP_AT / FS4_SRUN_FAIL_AT: a call whose argv contains it runs on another
+            # host / is never created (srun exits 0) / fails in srun itself (exit 1, nothing runs).
+            "srun": '#!/bin/bash\nf=$(mktemp "$FS4_SRUN_LOG/call.XXXXXX")\nprintf "%s\\037" "$@" | tr "\\n" " " > "$f"\nline="$*"\n'
+                    '[ -n "$FS4_SRUN_SKIP_AT" ] && [ "${line#*"$FS4_SRUN_SKIP_AT"}" != "$line" ] && exit 0\n'
+                    '[ -n "$FS4_SRUN_FAIL_AT" ] && [ "${line#*"$FS4_SRUN_FAIL_AT"}" != "$line" ] && exit 1\n'
+                    'c=""; h=""\nwhile [ "${1#--}" != "$1" ]; do\n'
+                    '  case "$1" in --cpus-per-task=*) c="${1#*=}";; --nodelist=*) h="${1#*=}";; esac; shift\ndone\n'
+                    '[ -n "$FS4_WRONG_HOST_AT" ] && [ "${line#*"$FS4_WRONG_HOST_AT"}" != "$line" ] && h=nid99\n'
+                    'export SLURM_CPUS_PER_TASK="$c" FS4_STEP_HOST="$h" FS4_IN_STEP=1\nexec "$@"\n',
+            "nproc": '#!/bin/bash\n[ -n "$FS4_NPROC_OFF" ] && [ -n "$FS4_IN_STEP" ] && { echo 1; exit 0; }\necho 16\n',
+            "hostname": '#!/bin/bash\necho "${FS4_STEP_HOST:-laptop}"\n',
         }
         for name, text in stubs.items():
             (b / name).write_text(text)
@@ -834,38 +1004,50 @@ class T8Job(unittest.TestCase):
         self.F0B = r / "f0b.npz"
         self.F0B.write_text("stand-in")
         self.env = {**os.environ, "STAB_TIME_BIN": str(b / "fake_time"), "PATH": f"{b}:{os.environ['PATH']}",
-                    "FS4_SRUN_LOG": str(r / "srun")}
+                    "FS4_SRUN_LOG": str(r / "srun"), "STAB_BARRIER_S": "20"}
         (r / "srun").mkdir()
 
     def tearDown(self):
         self.tmp.cleanup()
 
-    # The GO's values: smoke debug 0:30 (the header); full regular 0:45 at 8 nodes, a longer limit at 1. Each cap fits
-    # its TimeLimit less the readout reserve (300 s smoke, 600 s full).
-    CAPS = {("smoke", 1): 0.35, ("full", 8): 4.0, ("full", 1): 3.0}
-    LIMITS = {("smoke", 1): ("debug", "00:30:00"), ("full", 8): ("regular", "00:45:00"), ("full", 1): ("regular", "03:30:00")}
+    # The GO's values: smoke debug 0:30 at 2 nodes (the header), CAP_LEFT 0.60 (the director, 2026-12-10); full regular
+    # 0:45 at 8 nodes, a longer limit at 1.
+    # Each per-node cap fits its TimeLimit less the readout reserve (300 s smoke, 600 s full).
+    CAPS = {("smoke", 2): 0.6, ("full", 8): 4.0, ("full", 1): 3.0}
+    LIMITS = {("smoke", 2): ("debug", "00:30:00"), ("full", 8): ("regular", "00:45:00"), ("full", 1): ("regular", "03:30:00")}
 
     def job(self, mode, nodes, cap=None, qos=None, tl=None, want=None):
         script = os.environ.get("FS4_SBATCH", str(ND / "sbatch_fs4_t0.sh"))  # the harness's mutant
-        key = ("smoke", 1) if mode == "smoke" else (mode, nodes)  # a smoke is debug 0:30 at any node count
+        key = ("smoke", 2) if mode == "smoke" else (mode, nodes)  # a smoke is debug 0:30 at any node count
         go_qos, go_tl = self.LIMITS.get(key, ("regular", "00:45:00"))
         cap = self.CAPS.get(key, 4.0) if cap is None else cap
         extra = [str(self.F0B)] if mode == "smoke" else list(want or (go_qos, go_tl))
-        env = {**self.env, "SLURM_JOB_NUM_NODES": str(nodes), "SLURM_JOB_ID": "1",
+        env = {**self.env, "SLURM_JOB_NUM_NODES": str(nodes), "SLURM_JOB_ID": "1", "SLURM_JOB_NODELIST": f"nid[0-{nodes - 1}]",
                "FS4_QOS": qos or {"debug": "debug", "regular": "regular_1"}[go_qos], "FS4_TL": tl or go_tl}
         return subprocess.run(["bash", script, mode, str(self.D), self.pin, str(self.OUT), str(cap)] + extra,
                               capture_output=True, text=True, env=env, timeout=900)
+
+    def calls(self):
+        return [f.read_text().split("\x1f")[:-1] for f in sorted((self.r / "srun").iterdir())]
+
+    @staticmethod
+    def lane_steps(calls):
+        return [c for c in calls if "bash" in c and c[c.index("bash") + 3:c.index("bash") + 4] == ["_"]]
 
     def ended(self, mode):
         return sorted(p.stem for p in (self.OUT / f"log-{mode}").glob("node-*/*.end"))
 
     def test_smoke_then_full(self):
-        p = self.job("smoke", 1)
+        p = self.job("smoke", 2)
         self.assertEqual(p.returncode, 0, p.stderr)
         L = self.OUT / "log-smoke"
         smoke = [l.split("\t")[0] for l in (self.OUT / "smoke.tsv").read_text().splitlines()]
         self.assertEqual(self.ended("smoke"), sorted(smoke))
-        self.assertEqual(json.loads((L / "DONE").read_text())["tasks"], 8)
+        self.assertEqual(json.loads((L / "DONE").read_text())["tasks"], 16)
+        for k in range(2):
+            shard = {l.split("\t")[0] for l in (self.OUT / f"smoke-2-{k}.tsv").read_text().splitlines()}
+            self.assertEqual({x.stem for x in (L / f"node-{k}").glob("*.end")}, shard, f"smoke node {k} ran its shard")
+            self.assertEqual((L / f"node-{k}" / "STEP").read_text().split()[1], f"nid{k}", "the step ran on host k")
         self.assertEqual((L / "READOUT").read_text().strip(), "0")
         tc = json.loads((L / "truth-control.json").read_text())["argv"]
         self.assertEqual(tc[tc.index("--queue") + 1], str(self.OUT / "truth-control.tsv"))
@@ -875,31 +1057,37 @@ class T8Job(unittest.TestCase):
         p = self.job("full", 8)
         self.assertEqual(p.returncode, 0, p.stderr)
         F = self.OUT / "log-full"
-        rest = [l.split("\t")[0] for l in (self.OUT / "queue.tsv").read_text().splitlines()][8:]
+        rest = [l.split("\t")[0] for l in (self.OUT / "queue.tsv").read_text().splitlines()][16:]
         self.assertEqual(self.ended("full"), sorted(rest), "the full run runs only the rows outside the smoke")
         for k in range(8):
             shard = {l.split("\t")[0] for l in (self.OUT / f"shard-8-{k}.tsv").read_text().splitlines()}
             self.assertEqual({p.stem for p in (F / f"node-{k}").glob("*.end")}, shard, f"node {k} ran its shard")
         self.assertEqual(json.loads((F / "DONE").read_text())["ended"], 117)
-        calls = [f.read_text().split("\x1f")[:-1] for f in sorted((self.r / "srun").iterdir())]
-        self.assertEqual(len(calls), 2 * (1 + 8), "a CPU check and a lane step per node, smoke then full")
-        steps = [c for c in calls if "bash" in c]
-        self.assertEqual([c[c.index("bash") + 4:] for c in steps if "log-smoke" in c[-2]],
-                         [[str(self.OUT / "smoke.tsv"), str(self.OUT / "log-smoke/node-0"), "0.35"]])
-        rel = sorted(int(c[5].split("=")[1]) for c in steps)
-        self.assertEqual(rel, [0] + list(range(8)), "one lane step per node, smoke then full")
+        calls = self.calls()
+        self.assertEqual(len(calls), 2 * 2 + 2 * 8, "a host and CPU check and a lane step per node, smoke then full")
+        steps = self.lane_steps(calls)
+        self.assertEqual(sorted(c[c.index("bash") + 4:] for c in steps if "log-smoke" in c[-4]),
+                         [[str(self.OUT / f"smoke-2-{k}.tsv"), str(self.OUT / f"log-smoke/node-{k}"), "0.3", str(k), f"nid{k}"]
+                          for k in range(2)])
+        self.assertEqual(sorted(c[c.index("bash") + 4:] for c in steps if "log-full" in c[-4]),
+                         sorted([str(self.OUT / f"shard-8-{k}.tsv"), str(self.OUT / f"log-full/node-{k}"), "0.5", str(k), f"nid{k}"]
+                                for k in range(8)), "each node's gate cap is CAP_LEFT/8")
         for c in calls:
             self.assertEqual(c[:5], ["--nodes=1", "--ntasks=1", "--cpus-per-task=16", "--cpu-bind=none", "--exclusive"])
-        self.assertEqual(sorted(c[c.index("bash") + 5] for c in steps if "log-full" in c[c.index("bash") + 5]),
-                         sorted(str(self.OUT / f"log-full/node-{k}") for k in range(8)))
-        self.assertEqual({c[-1] for c in steps if "log-full" in c[-2]}, {"0.5"}, "each node's gate cap is CAP_LEFT/8")
+            self.assertEqual(c[5], f"--nodelist={c[-1]}" if c in steps else c[5])
+        checks = [c for c in calls if c not in steps]
+        self.assertEqual(sorted(c[5] for c in checks), sorted([f"--nodelist=nid{k}" for k in range(2)] +
+                                                             [f"--nodelist=nid{k}" for k in range(8)]))
+        env_log = (F / "env.log").read_text()
+        for k in range(8):
+            self.assertIn(f"node {k}: host=nid{k} step='nid{k} 16' of 16 CPUs", env_log)
         cpus = {json.loads(p.read_text())["cpus"] for p in (self.OUT / "runs").rglob("*.npz")}
         self.assertEqual(cpus, {None}, "the lanes unset srun's SLURM_CPUS_PER_TASK")
         self.assertIn("cap_node=0.5", p.stdout)
 
     def test_full_refuses_without_the_smokes_readout_rc_0(self):
         self.env["FS4_READOUT_RC"] = "4"
-        self.assertEqual(self.job("smoke", 1).returncode, 1, "a failed readout fails the job")
+        self.assertEqual(self.job("smoke", 2).returncode, 1, "a failed readout fails the job")
         self.assertEqual((self.OUT / "log-smoke" / "READOUT").read_text().strip(), "4")
         f = self.job("full", 8)
         self.assertEqual(f.returncode, 2)
@@ -912,19 +1100,20 @@ class T8Job(unittest.TestCase):
         self.assertIn("DONE", f.stderr)
 
     def test_full_refuses_after_a_smoke_stop(self):
-        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        self.assertEqual(self.job("smoke", 2).returncode, 0)
         (self.OUT / "log-smoke" / "STOP").write_text("planted")
         self.refused_before_any_log(self.job("full", 8), "full")
 
     def test_full_refuses_if_a_smoke_task_never_ended(self):
-        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        self.assertEqual(self.job("smoke", 2).returncode, 0)
         next((self.OUT / "log-smoke" / "node-0").glob("*.end")).unlink()
         self.assertEqual(self.job("full", 8).returncode, 2)
 
     def test_the_node_count_must_be_the_modes(self):
-        self.assertEqual(self.job("smoke", 8).returncode, 2)
-        self.assertFalse((self.OUT / "log-smoke").exists())
-        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        for n in (8, 1):
+            self.assertEqual(self.job("smoke", n).returncode, 2, n)
+            self.assertFalse((self.OUT / "log-smoke").exists())
+        self.assertEqual(self.job("smoke", 2).returncode, 0)
         for n in (3, 2):
             f = self.job("full", n)
             self.assertEqual(f.returncode, 2, n)
@@ -932,11 +1121,11 @@ class T8Job(unittest.TestCase):
         self.assertFalse((self.OUT / "log-full").exists())
 
     def test_the_one_node_fallback_runs_every_other_row_on_node_0(self):
-        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        self.assertEqual(self.job("smoke", 2).returncode, 0)
         p = self.job("full", 1)
         self.assertEqual(p.returncode, 0, p.stderr)
         F = self.OUT / "log-full"
-        rest = [l.split("\t")[0] for l in (self.OUT / "queue.tsv").read_text().splitlines()][8:]
+        rest = [l.split("\t")[0] for l in (self.OUT / "queue.tsv").read_text().splitlines()][16:]
         self.assertEqual(sorted(x.stem for x in (F / "node-0").glob("*.end")), sorted(rest))
         self.assertEqual(sorted(x.name for x in F.glob("node-*")), ["node-0"])
         self.assertEqual(json.loads((F / "DONE").read_text())["ended"], 117)
@@ -944,40 +1133,92 @@ class T8Job(unittest.TestCase):
 
     def test_a_step_that_does_not_see_the_whole_node_refuses(self):
         self.env["FS4_NPROC_OFF"] = "1"
-        p = self.job("smoke", 1)
+        p = self.job("smoke", 2)
         self.assertEqual(p.returncode, 7)
         self.assertEqual(list((self.OUT / "log-smoke").glob("node-*/*.start")), [])
 
     def test_a_failed_truth_control_stops_before_any_task(self):
         self.env["FS4_TC_RC"] = "1"
-        p = self.job("smoke", 1)
+        p = self.job("smoke", 2)
         self.assertEqual(p.returncode, 1)
         self.assertTrue((self.OUT / "log-smoke" / "STOP").exists())
         self.assertEqual(self.ended("smoke"), [])
 
     def test_a_failed_task_on_one_node_fails_the_run(self):
-        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        self.assertEqual(self.job("smoke", 2).returncode, 0)
         victim = (self.OUT / "shard-8-3.tsv").read_text().splitlines()[0].split("\t")[0]
         row = next(l for l in (self.OUT / "queue.tsv").read_text().splitlines() if l.startswith(victim + "\t"))
         self.env["FS4_FAIL"] = opt(row.split("\t"), "--out") + " "
         p = self.job("full", 8)
         self.assertEqual(p.returncode, 1, p.stderr)
-        self.assertTrue((self.OUT / "log-full" / "FAILED").read_text().startswith("rc="), "the failed lane's rc")
-        self.assertFalse((self.OUT / "log-full" / "DONE").exists())
+        F = self.OUT / "log-full"
+        self.assertIn("a task failed on node 3", json.loads((F / "node-3" / "STOP").read_text())["reason"])
+        for k in range(8):  # the abort reaches every node: its gate starts nothing further
+            self.assertTrue((F / f"node-{k}" / "STOP").exists(), f"node {k} sees the abort")
+        self.assertFalse((F / "DONE").exists())
+
+    def test_a_host_list_that_is_not_the_jobs_refuses(self):
+        self.env["FS4_HOSTS_SHORT"] = "1"
+        p = self.job("smoke", 2)
+        self.assertEqual(p.returncode, 7)
+        self.assertIn("the job's host list has 1 hosts, not 2", p.stderr)
+        self.assertEqual(self.calls(), [], "no step runs")
+
+    def test_a_check_step_on_the_wrong_host_refuses(self):
+        self.env["FS4_WRONG_HOST_AT"] = "--nodelist=nid1 bash -c echo"
+        p = self.job("smoke", 2)
+        self.assertEqual(p.returncode, 7, p.stderr)
+        self.assertIn("node 1's step is 'nid99 16', not 'nid1 16'", p.stderr)
+        self.assertEqual(self.lane_steps(self.calls()), [])
+
+    def test_a_lane_step_on_the_wrong_host_stops_every_node_before_any_task(self):
+        self.env["FS4_WRONG_HOST_AT"] = "log-smoke/node-1"
+        p = self.job("smoke", 2)
+        self.assertEqual(p.returncode, 1, p.stderr)
+        L = self.OUT / "log-smoke"
+        self.assertIn("runs on nid99, not nid1", json.loads((L / "node-1" / "STOP").read_text())["reason"])
+        self.assertIn("another node stopped", json.loads((L / "node-0" / "STOP").read_text())["reason"])
+        self.assertEqual(list(L.glob("node-*/*.start")), [])
+        self.assertFalse((L / "DONE").exists())
+
+    def test_a_step_that_was_not_created_trips_the_barrier_before_any_task(self):
+        self.assertEqual(self.job("smoke", 2).returncode, 0)
+        self.env["FS4_SRUN_SKIP_AT"] = "log-full/node-5"
+        p = self.job("full", 8)
+        self.assertEqual(p.returncode, 1, p.stderr)
+        F = self.OUT / "log-full"
+        self.assertFalse((F / "node-5" / "STEP").exists())
+        why = [json.loads((F / f"node-{k}" / "STOP").read_text())["reason"] for k in sorted(set(range(8)) - {5})]
+        timed_out = [w for w in why if "7 of 8 node steps started within 20 s: a step was not created" in w]
+        self.assertTrue(timed_out, why)  # the first to time out; the rest may see its STOP first
+        self.assertEqual([w for w in why if w not in timed_out and "another node stopped" not in w], [])
+        self.assertEqual(list(F.glob("node-*/*.start")), [], "no gate opened")
+        self.assertFalse((F / "DONE").exists())
+
+    def test_a_step_that_srun_fails_without_a_stop_fails_the_run(self):
+        """No node writes a STOP when srun itself fails the one-node fallback's step: the step's rc is the failure."""
+        self.assertEqual(self.job("smoke", 2).returncode, 0)
+        self.env["FS4_SRUN_FAIL_AT"] = "log-full/node-0"
+        p = self.job("full", 1)
+        self.assertEqual(p.returncode, 1, p.stderr)
+        F = self.OUT / "log-full"
+        self.assertEqual(list(F.glob("node-*/STOP")) + list(F.glob("STOP")), [])
+        self.assertEqual((F / "FAILED").read_text(), "rc=1\n")
+        self.assertFalse((F / "DONE").exists())
 
     def refused_before_any_log(self, p, mode="smoke"):
         self.assertEqual(p.returncode, 2, p.stderr)
         self.assertFalse((self.OUT / f"log-{mode}").exists(), "a refusal at start leaves no trace")
 
     def test_the_smoke_refuses_a_qos_other_than_debug(self):
-        self.refused_before_any_log(self.job("smoke", 1, qos="regular_1"))
-        self.assertEqual(self.job("smoke", 1, qos="debug_preempt").returncode, 0, "debug_* is debug")
+        self.refused_before_any_log(self.job("smoke", 2, qos="regular_1"))
+        self.assertEqual(self.job("smoke", 2, qos="debug_preempt").returncode, 0, "debug_* is debug")
 
     def test_the_smoke_refuses_a_timelimit_other_than_0_30(self):
-        self.refused_before_any_log(self.job("smoke", 1, tl="03:00:00"))
+        self.refused_before_any_log(self.job("smoke", 2, tl="03:00:00"))
 
     def test_the_full_run_refuses_a_qos_or_timelimit_other_than_the_gos(self):
-        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        self.assertEqual(self.job("smoke", 2).returncode, 0)
         self.refused_before_any_log(self.job("full", 8, tl="01:00:00"), "full")
         self.refused_before_any_log(self.job("full", 8, qos="debug"), "full")
         self.refused_before_any_log(self.job("full", 8, want=["regular"]), "full")
@@ -985,13 +1226,13 @@ class T8Job(unittest.TestCase):
                          "the GO's 1:00 at 8 nodes runs")
 
     def test_a_cap_that_does_not_fit_the_timelimit_refuses(self):
-        self.refused_before_any_log(self.job("smoke", 1, cap=0.45))  # 1620 s > 1800 - 300
-        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        self.refused_before_any_log(self.job("smoke", 2, cap=0.9))  # 1620 s per node > 1800 - 300
+        self.assertEqual(self.job("smoke", 2).returncode, 0)
         self.refused_before_any_log(self.job("full", 8, cap=5.0), "full")  # 2250 s per node > 2700 - 600
 
     def test_the_cap_is_checked_again_at_t0(self):
         self.env["FS4_TC_SLEEP"] = "8"  # the truth control's time counts: 1494 s fits at start, not 8 s later
-        p = self.job("smoke", 1, cap=1494 / 3600)
+        p = self.job("smoke", 2, cap=2 * 1494 / 3600)
         self.assertEqual(p.returncode, 1, p.stderr)
         self.assertIn("at T0", (self.OUT / "log-smoke" / "STOP").read_text())
         self.assertEqual(list((self.OUT / "log-smoke").glob("node-*/*.start")), [])
@@ -999,14 +1240,14 @@ class T8Job(unittest.TestCase):
     def test_a_cap_left_that_is_not_a_positive_decimal_refuses(self):
         for v in ("nan", "inf", "-1", "0", "1e3", "abc", ".5"):
             with self.subTest(v=v):
-                self.refused_before_any_log(self.job("smoke", 1, cap=v))
+                self.refused_before_any_log(self.job("smoke", 2, cap=v))
 
     def test_a_failed_git_status_is_a_dirty_deploy(self):
         self.env["FS4_GIT_STATUS_FAIL"] = "1"
-        self.refused_before_any_log(self.job("smoke", 1))
+        self.refused_before_any_log(self.job("smoke", 2))
 
     def test_queue_files_other_than_the_committed_sums_refuse(self):
-        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        self.assertEqual(self.job("smoke", 2).returncode, 0)
         shard = self.OUT / "shard-8-3.tsv"
         text = shard.read_text()
         self.assertIn("--install\tB0", text)
@@ -1014,25 +1255,25 @@ class T8Job(unittest.TestCase):
         self.refused_before_any_log(self.job("full", 8), "full")
 
     def test_the_full_run_refuses_without_smoke_tsv(self):
-        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        self.assertEqual(self.job("smoke", 2).returncode, 0)
         (self.OUT / "smoke.tsv").unlink()
         self.refused_before_any_log(self.job("full", 8), "full")
 
     def test_the_full_run_refuses_a_smoke_done_that_does_not_count_its_tasks(self):
-        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        self.assertEqual(self.job("smoke", 2).returncode, 0)
         done = self.OUT / "log-smoke" / "DONE"
-        done.write_text(done.read_text().replace('"tasks": 8,', '"tasks": 7,'))
+        done.write_text(done.read_text().replace('"tasks": 16,', '"tasks": 15,'))
         self.refused_before_any_log(self.job("full", 8), "full")
 
     def test_a_failed_products_sha256sums_fails_the_run(self):
         self.env["FS4_SHA_FAIL"] = "1"
-        p = self.job("smoke", 1)
+        p = self.job("smoke", 2)
         self.assertEqual(p.returncode, 1, p.stderr)
         self.assertTrue((self.OUT / "log-smoke" / "FAILED").read_text().startswith("SHA256SUMS"))
         self.assertFalse((self.OUT / "log-smoke" / "DONE").exists())
 
     def test_a_gate_stop_on_one_node_stops_the_run(self):
-        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        self.assertEqual(self.job("smoke", 2).returncode, 0)
         p = self.job("full", 8, cap=0.01)
         self.assertEqual(p.returncode, 1)
         self.assertTrue(list((self.OUT / "log-full").glob("node-*/STOP")))
