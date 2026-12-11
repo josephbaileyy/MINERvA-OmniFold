@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """EAVAIL139 binding 2: fill the connect template for one phase, line-anchored, every sha by command.
 
-Usage: fill_connect_b2.py fill  {pilot|prod|diag|release} BINDING_DIR [--pilot-out DIR]   writes BINDING_DIR/eavail139_b2_connect_<phase>.sh
-       fill_connect_b2.py check {pilot|prod|diag|release} BINDING_DIR --s8 DIR [--pilot-out DIR]
+Usage: fill_connect_b2.py fill  {pilot|prod|diag|release|rerun} BINDING_DIR [--pilot-out DIR]   writes BINDING_DIR/eavail139_b2_connect_<phase>.sh
+       fill_connect_b2.py check {pilot|prod|diag|release|rerun} BINDING_DIR --s8 DIR [--pilot-out DIR]
                                      regenerates every config and refills in memory; compares both byte for byte
 
 diag (the director, 2026-12-10, after prod 62979872's C-EXACT DIFFER on Muon_Energy_MINOS_0 and _1): the READ-ONLY
@@ -21,6 +21,14 @@ memory gate (the director): RELEASE_PAR <= floor(0.80 * MEM_node / RSS_diag), ME
 job's committed sacct rows (the batch step's MaxRSS, which holds the diag tool reading both omnifiles: the ratio
 tool's reads), all rows of that one job. KEEP_BYTES is the phase's own measured bound (RELEASE_KEEP_BYTES). The ratio
 tool joins FILES_SHA; the same three template lines as diag are anchored for release only.
+
+rerun (the director, 2026-12-11, EAVAIL139-BINDING-2.md 10.13, after release 63009841 ended TIMEOUT 00:20:20 with
+MINOS_0's verify at 1092.0 s, a single-file CFS slow read): make_config_b2.RERUN_ENDPOINTS' one config (release's steps
+plus lstat-before/after of the kept npz), PAR 1 (RERUN_PAR), LIMIT 00:50:00 (3000 s: the measured 1092 s verify + 6 s
+check + the diag's 885 s ratio bound = 1983 s, x 1.4 = 2776 s, rounded up), NAME eav139_b2r0, root eav139-b2-rr0.
+Its cap gate: SPENT over RERUN_SPENT_RECEIPTS (release's and the release job) + LIMIT_S <= RERUN_CAP_S, the binding
+cap the director raised for it (7848 -> 9565 node-s). Its memory gate is release's at PAR 1. The lstat tool joins
+FILES_SHA; release's anchored lines are anchored for rerun, naming rerun and also fetching the two lstat receipts.
 
 check's regeneration (the director, 2026-12-05, closing M18 of read b2-r4): make_config_b2.py runs for EVERY phase on
 the binding's repository (clean, at HEAD) with --s8 (binding 2 AMENDMENT 1: the REPO-relative directory of ENSEMBLE
@@ -77,6 +85,7 @@ PHASES = {
     "prod": {"NAME": "eav139_b2prd", "LIMIT": "06:00:00", "LIMIT_S": "21600"},
     "diag": {"NAME": "eav139_b2dg", "LIMIT": "00:35:00", "LIMIT_S": "2100"},     # the director, 2026-12-10
     "release": {"NAME": "eav139_b2rl", "LIMIT": "00:20:00", "LIMIT_S": "1200"},  # the director, 2026-12-11
+    "rerun": {"NAME": "eav139_b2r0", "LIMIT": "00:50:00", "LIMIT_S": "3000"},    # the director, 2026-12-11 (10.13)
 }
 # G2 (read b2-r1) and the director's 2026-12-04 rule that both be MEASURED sizes with their source lines. binding 2
 # AMENDMENT 1 stages nothing (the CFS omnifiles are read in place) and copies neither the CV npz nor the MC file, so
@@ -107,7 +116,14 @@ RELEASE_PAR = 2                                   # the director, 2026-12-11 (tw
 # whole out.tar, 153,600 B for BOTH endpoints' kept files (DIAG_JOB/out.tar, ls -l), taken per endpoint: release keeps
 # the same kinds of file plus pins-check.json, and its report is smaller than the diag's.
 RELEASE_KEEP_BYTES = "153600"
-COUNT = {"pilot": 1, "prod": 9, "diag": 2, "release": 2}
+# the director (2026-12-11, 10.13): the rerun is charged after every job so far, the release job 63009841 included,
+# against the binding cap the director raised for it (5345 + 1220 spent + 3000 = 9565 node-s)
+RELEASE_JOB = "receipts/release-fetch-20261211T102940Z"
+RERUN_SPENT_RECEIPTS = [*RELEASE_SPENT_RECEIPTS, f"{RELEASE_JOB}/sacct-job.txt"]
+RERUN_FIXED = [*RELEASE_FIXED, "eavail139_lstat.py"]
+RERUN_PAR = 1
+RERUN_CAP_S = 9565
+COUNT = {"pilot": 1, "prod": 9, "diag": 2, "release": 2, "rerun": 1}
 
 
 def sha256(p):
@@ -247,8 +263,8 @@ def check_configs(bdir, phase, configs, parsed=None):
     """M18 (read b2-r2): exactly the roster's endpoints, each config as the generator writes it."""
     sys.path.insert(0, bdir)
     import make_config_b2 as mk
-    eps = {"pilot": [mk.PILOT], "diag": mk.DIAG_ENDPOINTS, "release": mk.RELEASE_ENDPOINTS}.get(
-        phase, [e for e in mk.ENDPOINTS if e != mk.PILOT])
+    eps = {"pilot": [mk.PILOT], "diag": mk.DIAG_ENDPOINTS, "release": mk.RELEASE_ENDPOINTS,
+           "rerun": mk.RERUN_ENDPOINTS}.get(phase, [e for e in mk.ENDPOINTS if e != mk.PILOT])
     want_names = sorted(f"config-{phase}-{e}.json" for e in eps)
     if sorted(configs) != want_names:
         sys.exit(f"REFUSED: the {phase} configs are {sorted(configs)}, not the roster's {want_names}")
@@ -263,22 +279,22 @@ def check_configs(bdir, phase, configs, parsed=None):
                 pl_sha)
         if got != want:
             sys.exit(f"REFUSED: config-{phase}-{e}.json has {got}, not {want}")
-        if phase == "release":
-            release_cfg_ok(c, e, mk, bdir)
+        if phase in ("release", "rerun"):
+            release_cfg_ok(c, e, mk, bdir, phase)
 
 
-def release_cfg_ok(c, e, mk, bdir):
+def release_cfg_ok(c, e, mk, bdir, phase="release"):
     """reads r1-r3 (MAJOR): a release config is, whole, what make_config_b2.release_cfg writes from the committed
     records (the active list, the CV records, prod-kept, the diag reports, the protected list, the code closure).
     No field is checked by hand, so no exit code, path, digest, extreme, product sha or environment variable can
     differ from the generator's."""
     repo = subprocess.run(["git", "-C", bdir, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                           check=True).stdout.strip()
-    want = json.loads(json.dumps(mk.release_cfg(repo, e, sha256(os.path.join(bdir, "protected-list.txt")))))
+    want = json.loads(json.dumps(mk.release_cfg(repo, e, sha256(os.path.join(bdir, "protected-list.txt")), phase)))
     canon = lambda v: json.dumps(v, sort_keys=True)   # read r4: null is not absent, 0 is not false
     differ = sorted(k for k in {*c, *want} if k not in c or k not in want or canon(c[k]) != canon(want[k]))
     if differ:
-        sys.exit(f"REFUSED: config-release-{e}.json is not what make_config_b2.py writes from the committed records: "
+        sys.exit(f"REFUSED: config-{phase}-{e}.json is not what make_config_b2.py writes from the committed records: "
                  f"{differ} differ")
 
 
@@ -352,16 +368,17 @@ def regen_check(bdir, s8):
     return len(outs)
 
 
-def diag_cap_gate(spent, limit_s):
-    """The director (2026-12-10): the diag job's limit fits the cap left after every binding 2 job so far."""
+def diag_cap_gate(spent, limit_s, cap_s=CAP_S):
+    """The director (2026-12-10): the diag job's limit fits the cap left after every binding 2 job so far (cap_s: the
+    rerun's raised cap, RERUN_CAP_S)."""
     if not (type(limit_s) is int and limit_s > 0 and limit_s % 60 == 0):
         sys.exit(f"REFUSED: diag LIMIT_S {limit_s!r} is not a positive whole number of minutes")
     if not (type(spent) is int and spent > 0):
         sys.exit(f"REFUSED: the diag cap gate needs whole node-seconds spent ({spent!r})")
-    if spent + limit_s > CAP_S:
+    if spent + limit_s > cap_s:
         sys.exit(f"REFUSED: diag LIMIT_S {limit_s} s with {spent} node-s spent is {spent + limit_s} node-s, over the "
-                 f"{CAP_S} s cap")
-    return CAP_S - spent - limit_s
+                 f"{cap_s} s cap")
+    return cap_s - spent - limit_s
 
 
 def cap_gate(spent, elapsed, limit_s):
@@ -413,9 +430,15 @@ _QUOTA_LINE = ('  "${SSH[@]}" "$HOST" \'showquota\' < /dev/null > "$OUT/showquot
 RELEASE_LINES[_QUOTA_LINE] = (_QUOTA_LINE + '; "${SSH[@]}" "$HOST" \'du -sb /pscratch/sd/j/josephrb/eav139-b2-diag\' '
                               '< /dev/null > "$OUT/du-diag.txt" 2>&1 '
                               '|| echo "du rc $? (recorded, not a gate)" >> "$OUT/du-diag.txt"')
+#: rerun ONLY: release's lines, naming rerun, and the fetch lists the two lstat receipts as well
+RERUN_LINES = {
+    k: (v.replace("release:*)", "rerun:*)").replace("release's ENV_SHA", "rerun's ENV_SHA")
+         .replace('"ratio-$e.json" pins-check.json', '"ratio-$e.json" pins-check.json "lstat-before-$e.json" '
+                                                     '"lstat-after-$e.json"'))
+    for k, v in RELEASE_LINES.items()}
 
 
-def release_par(bdir):
+def release_par(bdir, par=RELEASE_PAR):
     """The director (2026-12-11): PAR 2 passes the memory rule on the DIAG job's measured MaxRSS. Returns the evidence
     (path, sha256) pins."""
     pins = []
@@ -450,9 +473,9 @@ def release_par(bdir):
     if not mem or not rss[0]:                         # read r2 (MINOR): a zero measurement refuses, never divides
         sys.exit(f"REFUSED: the diag job's MEM_node ({mem}) or its .batch MaxRSS ({rss[0]}) is zero or missing")
     cap = math.floor(0.80 * mem / max(rss))
-    if cap < RELEASE_PAR:
-        sys.exit(f"REFUSED: release PAR {RELEASE_PAR} > floor(0.80 * {mem:.0f} / {max(rss):.0f}) = {cap}")
-    print(f"release memory: PAR {RELEASE_PAR} <= floor(0.80 * MEM_node {mem:.0f} B / RSS_diag {max(rss):.0f} B) = {cap}",
+    if not (type(par) is int and par >= 1) or cap < par:
+        sys.exit(f"REFUSED: release PAR {par} > floor(0.80 * {mem:.0f} / {max(rss):.0f}) = {cap}")
+    print(f"release memory: PAR {par} <= floor(0.80 * MEM_node {mem:.0f} B / RSS_diag {max(rss):.0f} B) = {cap}",
           file=sys.stderr)
     return pins
 
@@ -464,7 +487,7 @@ def anchors(phase, configs, files_sha, par, env_sha="none", limit_s=None):
         sys.exit("REFUSED: prod has no priced LIMIT_S")
     if limit_s is not None:
         v.update(LIMIT=f"{limit_s // 3600:02d}:{limit_s % 3600 // 60:02d}:00", LIMIT_S=str(limit_s))
-    extra = dict(DIAG_LINES) if phase == "diag" else dict(RELEASE_LINES) if phase == "release" else {}
+    extra = {"diag": DIAG_LINES, "release": RELEASE_LINES, "rerun": RERUN_LINES}.get(phase, {})
     return {
         **extra,
         "# EAVAIL139 binding 2: the connects for one phase (__PHASE__: pilot = BeamAngleX_1; prod = the other nine), per":
@@ -476,7 +499,7 @@ def anchors(phase, configs, files_sha, par, env_sha="none", limit_s=None):
         "LIMIT_S=__LIMIT_S__": f"LIMIT_S={v['LIMIT_S']}",
         "PAR=__PAR__": f"PAR={v['PAR']}",
         "ENV_SHA=__ENV_SHA__": f"ENV_SHA={env_sha}",
-        "KEEP_BYTES=__KEEP_BYTES__": f"KEEP_BYTES={RELEASE_KEEP_BYTES if phase == 'release' else KEEP_BYTES}",
+        "KEEP_BYTES=__KEEP_BYTES__": f"KEEP_BYTES={RELEASE_KEEP_BYTES if phase in ('release', 'rerun') else KEEP_BYTES}",
         "DEPLOY_BYTES=__DEPLOY_BYTES__": f"DEPLOY_BYTES={deploy_bytes()}",
         'CONFIGS="__CONFIGS__"': f'CONFIGS="{" ".join(configs)}"',
         'FILES_SHA="__FILES_SHA__"': 'FILES_SHA="' + "\n".join(f"{s} {r}" for r, s in files_sha) + '"',
@@ -519,15 +542,17 @@ def build(phase, bdir, pilot_out):
             if pins.setdefault(n, h) != h:
                 sys.exit(f"REFUSED: {n} was read twice with different bytes")
         evidence = sorted(pins.items())
-    elif phase == "release":
+    elif phase in ("release", "rerun"):
         if pilot_out is None:
-            sys.exit("REFUSED: release needs --pilot-out DIR (the committed pilot fetch): its ENV_SHA is the pilot's")
+            sys.exit(f"REFUSED: {phase} needs --pilot-out DIR (the committed pilot fetch): its ENV_SHA is the pilot's")
         pp = pilot_par(bdir, pilot_out)
-        par, env_sha = RELEASE_PAR, pp["env_sha"]
-        mpins = release_par(bdir)
-        spent, spins = spent_s(bdir, None, RELEASE_SPENT_RECEIPTS)
-        room = diag_cap_gate(spent, int(PHASES["release"]["LIMIT_S"]))
-        print(f"release cap: {spent} node-s spent + {PHASES['release']['LIMIT_S']} s limit <= {CAP_S} s cap "
+        par, receipts, cap_s = ((RELEASE_PAR, RELEASE_SPENT_RECEIPTS, CAP_S) if phase == "release"
+                                else (RERUN_PAR, RERUN_SPENT_RECEIPTS, RERUN_CAP_S))
+        env_sha = pp["env_sha"]
+        mpins = release_par(bdir, par)
+        spent, spins = spent_s(bdir, None, receipts)
+        room = diag_cap_gate(spent, int(PHASES[phase]["LIMIT_S"]), cap_s)
+        print(f"{phase} cap: {spent} node-s spent + {PHASES[phase]['LIMIT_S']} s limit <= {cap_s} s cap "
               f"({room} node-s would remain)", file=sys.stderr)
         pins = {}
         for n, h in [*pp["evidence"], *spins, *mpins]:
@@ -540,10 +565,10 @@ def build(phase, bdir, pilot_out):
         pp = pilot_par(bdir, pilot_out)
         par, evidence, env_sha, limit_s = pp["par"], pp["evidence"], pp["env_sha"], pp["limit_s"]
         cap_gate(pp["spent_s"], pp["elapsed"], limit_s)          # again at the value the anchors write
-    fixed = {"diag": DIAG_FIXED, "release": RELEASE_FIXED}.get(phase, FIXED)
+    fixed = {"diag": DIAG_FIXED, "release": RELEASE_FIXED, "rerun": RERUN_FIXED}.get(phase, FIXED)
     files = ([(f"{B}/{n}", hashlib.sha256(raw[n]).hexdigest() if n in raw else sha256(os.path.join(bdir, n)))
               for n in fixed + configs] + [(f"{B}/{n}", h) for n, h in evidence]
-             + ([] if phase in ("diag", "release") else s8_files(bdir, configs, parsed)))
+             + ([] if phase in ("diag", "release", "rerun") else s8_files(bdir, configs, parsed)))
     tmpl = open(os.path.join(bdir, "eavail139_b2_connect.template.sh")).read().split("\n")
     amap = anchors(phase, configs, files, par, env_sha, limit_s)
     hits = {a: [i for i, l in enumerate(tmpl) if l == a] for a in amap}
