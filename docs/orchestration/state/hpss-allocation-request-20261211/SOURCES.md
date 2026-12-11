@@ -49,8 +49,17 @@ The measured basis is the universes class archive, from the committed list (list
 The declaration (`5DC/ensemble-20261207/ENSEMBLE-DECLARATION.md`) agrees: a column is 0.1314 GB (`:421`), and a
 table is at most 1.2154 GB (`:406`).
 
+**Two rows per reproduced class** (the director, 2026-12-11): a 135 reproduction (C-REPEAT against the stored
+references) and a 139 production, each of the same size. `ENSEMBLE-DECLARATION.md:166-176` lists 139.57 inputs for
+every class below (central, stat, seeds, universes, laterals, C_resp, run periods). The universes 135 reproduction ran
+(DEF 135 on the 135 inputs: its table's argv `of_inputs_5d.npz` `07fccc1a…`, no `--definition`, so
+`ensemble_data.py:53` DEFAULT_DEFINITION "135") and is the 24.03 GiB archive, so it sits in "now"; only its 139
+production is projected. Stat's 1,950 is the decided addition (one row). The (B) re-runs and tune side files are one
+row each, as before.
+
 | row | count, file:line | how the size is formed |
 |---|---|---|
+| universes (139 production only) | 175, `:214` | 175 × per-column + 1 table |
 | central | 1, `ENSEMBLE-DECLARATION.md:211` | 1 × per-column + 1 table |
 | stat, set A now | 50, `:212` | 50 × per-column + 1 table |
 | stat, set A added | 1,950 (2,000 after the pilot, Joseph), `:212` | 1,950 × per-column |
@@ -73,8 +82,10 @@ table is at most 1.2154 GB (`:406`).
 
 ## 4. Request
 
-503.95 + 305.1 = 809.0 GiB. × 1.25 = 1,011 GiB, which is requested as 1,024 GiB (`sizes.txt`, last line). The
-margin covers the UNKNOWN rows and the accounting lag.
+503.95 + 382.3 = 886.3 GiB. × 1.25 = 1,108 GiB, which is requested as 1,280 GiB (the director's ruling, 2026-12-11;
+`sizes.txt`, last line; `sizes.py` asserts the padded need is within the ask). The margin covers the UNKNOWN rows and
+the accounting lag. The earlier draft (305.1 / 809.0 / 1,011 → 1,024 GiB) counted each class once and omitted the 139
+productions; the director's fact check found it.
 
 ## What the draft leaves out
 
