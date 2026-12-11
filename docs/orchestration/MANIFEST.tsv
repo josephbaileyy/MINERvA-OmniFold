@@ -32532,6 +32532,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rounding-sta
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rounding-stability-20261106/receipts/tieread/remote_tieread.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rounding-stability-20261106/receipts/tieread/tieread.out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/INPUTS.sha256	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/OI-204-CLOSE-20261211.md	tracked	MACHINE	state-artifact	measurement-paper	20261211	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/ce3-diag-20261127/DECLARATION.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/ce3-diag-20261127/build_diag.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/ce3-diag-20261127/ce3-diag.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes

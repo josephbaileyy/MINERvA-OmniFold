@@ -18,7 +18,6 @@ never derived from OI state prose; terminal and deferred records never enter thi
 | OI-6 | NOW | paper rewrite lane | publication/P2 | Narrowed to the configuration-(a) 5D central value, where the note says the revisit is open (app_negweight.tex:126); moot once (a) stops being reported in the note. | docs/OPEN_ITEMS.md (`OI-6`) |
 | OI-130 | NOW | paper rewrite lane | publication/P2 | After the paper lane's n4 and r21 work: enumerate every quoted value to its artifact and preservation state, report the counts, then remediate by class. | docs/OPEN_ITEMS.md (`OI-130`) |
 | OI-172 | NOW | paper rewrite lane | publication/P2 | After n4 and r21: draft the cause-1 statement the 2026-09-01 ruling requires. A grep did not find it in the note; that is not proven absent. | docs/OPEN_ITEMS.md (`OI-172`) |
-| OI-204 | NOW | limitation-resolver lane (cluster connects; RPD-RECO) | publication/P2 | director: rule on d1. d2 STOPPED at C-E3 (2026-11-24, 2026-11-27) and ended there (ruling 2026-11-27); d1 never ran and cannot run without a new binding (bound step order). Either run d1 alone under a new binding, or close OI-204 on d2's STOP with d1 not run. | docs/OPEN_ITEMS.md (`OI-204`) |
 
 ## Machine-enforced contract
 
