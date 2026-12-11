@@ -170,3 +170,115 @@ def write_gnu_shims(bindir: Path) -> bool:
         p.write_text(body.replace("@PY@", sys.executable))
         p.chmod(0o755)
     return True
+
+
+# ------------------------------------------------------------------------------------------------ the mutant runner
+# A C6 test starts with the bound-file guard, so an edit to a bound blob is killed by the guard alone and proves
+# nothing about the behaviour test. Each mutation therefore RE-PINS what it edits in the scratch tree (the login's
+# SUMS line; the connect's SL/SF_SHA for a login or fetch, and for a login whose SUMS changed): it plays a bad change
+# that was merged with its pins updated, the 12-10/11 failure class. A GUARD mutation (repin=False) checks the guard.
+# The runner never touches the tree it lives in: it works in a separate clean worktree at an expected head (made by
+# new_wt.sh), restores it with ``git checkout -- .`` after every mutation, and refuses to start or end dirty.
+LOGINS = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_login.sh",
+          "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/login_f.sh")
+CONNECTS = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/connect_ll5d.sh",
+            "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/connect_f.sh")
+
+
+def _git(tree: Path, *args) -> str:
+    r = subprocess.run(["git", "-C", str(tree), *args], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit(f"git {' '.join(args)} rc {r.returncode}: {r.stderr.strip()}")
+    return r.stdout
+
+
+def _clean(tree: Path) -> bool:
+    return _git(tree, "status", "--porcelain", "--untracked-files=all") == ""
+
+
+def repin(tree: Path, rel: str, old: str, new: str) -> int:
+    """Re-pin ``rel`` from ``old`` to ``new`` in the tree's ACTIVE logins and connects; returns the pins changed."""
+    n = 0
+    for login in LOGINS:
+        p = tree / login
+        text = p.read_text()
+        line = f"{old}  {rel}\n"
+        if line in text:
+            before = sha256(p)
+            p.write_text(text.replace(line, f"{new}  {rel}\n"))
+            n += 1 + repin(tree, login, before, sha256(p))
+    for connect in CONNECTS:
+        p = tree / connect
+        text = p.read_text()
+        for k in ("SL", "SF"):
+            m = re.search(rf"^{k}=\$HERE/(\S+)$", text, re.M)
+            if m and (Path(connect).parent / m.group(1)).as_posix() == rel and f"{k}_SHA={old}\n" in text:
+                text = text.replace(f"{k}_SHA={old}\n", f"{k}_SHA={new}\n")
+                p.write_text(text)
+                n += 1
+    return n
+
+
+def run_mutants(argv: list[str], mutations: list[tuple], test_files: tuple[str, ...]) -> int:
+    """``--tree <clean worktree> --head <40 hex>``. Each mutation: (label, [(repo path, old, new), ...], repin,
+    test file, test id or None). Exit 0 only if the baseline passes, every mutant is killed (its test exits nonzero),
+    and the tree ends clean at the head. Prints one line per mutant and a summary."""
+    import argparse
+    import os
+    import time
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tree", type=Path, required=True)
+    ap.add_argument("--head", required=True)
+    a = ap.parse_args(argv)
+    tree = a.tree.resolve()
+    if tree == REPO.resolve():
+        raise SystemExit("REFUSED: the mutant tree is the tree this runner lives in")
+    if _git(tree, "rev-parse", "HEAD").strip() != a.head or not re.fullmatch(r"[0-9a-f]{40}", a.head):
+        raise SystemExit(f"REFUSED: {tree} is not at {a.head}")
+    if not _clean(tree):
+        raise SystemExit(f"REFUSED: {tree} is not clean")
+    pkg = PKG.relative_to(REPO)
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1",
+           "MKL_NUM_THREADS": "1"}
+
+    def run(test, ident=None):
+        cmd = [sys.executable, "-I", "-B", f"c6/{test}", *([ident] if ident else [])]
+        return subprocess.run(cmd, cwd=tree / pkg, capture_output=True, text=True, env=env,
+                              stdin=subprocess.DEVNULL, timeout=900)
+
+    print(f"tree={tree} head={a.head} utc={time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}")
+    ok = True
+    for t in test_files:
+        r = run(t)
+        print(f"BASELINE {t} rc={r.returncode} {[x for x in r.stderr.splitlines() if x.startswith('Ran ')]}")
+        ok &= r.returncode == 0
+    if not ok:
+        print("RESULT FAIL: the unmutated suite does not pass")
+        return 1
+    killed = 0
+    try:
+        for label, edits, do_repin, test, ident in mutations:
+            try:
+                for rel, old, new in edits:
+                    p = tree / rel
+                    text = p.read_text()
+                    if text.count(old) != 1:
+                        raise SystemExit(f"MUTANT CONFIG {label}: {rel} holds the old text {text.count(old)} times")
+                    before = sha256(p)
+                    p.write_text(text.replace(old, new))
+                    if do_repin and repin(tree, rel, before, sha256(p)) == 0:
+                        raise SystemExit(f"MUTANT CONFIG {label}: {rel} is pinned by no ACTIVE login or connect")
+                r = run(test, ident)
+                dead = r.returncode != 0
+                killed += dead
+                print(f"{'KILLED' if dead else 'SURVIVED'} rc={r.returncode} {test} {ident or '(whole file)'} :: {label}")
+                ok &= dead
+            finally:
+                _git(tree, "checkout", "--", ".")
+                if not _clean(tree):
+                    raise SystemExit(f"RESTORE FAILED after {label}")
+    finally:
+        end_ok = _clean(tree) and _git(tree, "rev-parse", "HEAD").strip() == a.head
+        print(f"END tree clean at head: {end_ok}")
+    print(f"RESULT {'PASS' if ok and end_ok else 'FAIL'}: {killed}/{len(mutations)} killed")
+    return 0 if ok and end_ok else 1
