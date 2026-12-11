@@ -162,12 +162,14 @@ class Blocks(unittest.TestCase):
         S = np.array([X[k] / X0 - 1 for k in X])
         np.testing.assert_allclose(pv.cmodel_fractional(X, X0), S.T @ S, rtol=1e-12, atol=1e-18)
 
-    def test_reported_is_refused_until_d3(self):
-        blocks = {k: np.eye(7) for k in ("C_e", "C_model_abs", "C_resp", "C_PL5D_abs")}
-        with self.assertRaisesRegex(pv.Refused, "D3"):
-            pv.reported(blocks, None)
+    def test_reported_is_the_d3a_sum_and_refuses_other_modes(self):
+        blocks = {k: (i + 1) * np.eye(7) for i, k in enumerate(("C_e", "C_model_abs", "C_resp", "C_PL5D_abs"))}
+        np.testing.assert_array_equal(pv.reported(blocks, "omit"), 10 * np.eye(7))
+        for mode in (None, "scale_max_phi", "L7"):
+            with self.subTest(mode=mode), self.assertRaisesRegex(pv.Refused, "D3"):
+                pv.reported(blocks, mode)
         with self.assertRaises(pv.Refused):
-            pv.reported({"C_e": np.eye(7)}, "none")
+            pv.reported({"C_e": np.eye(7)}, "omit")
 
 
 class FigureAndPeriods(unittest.TestCase):
@@ -177,6 +179,7 @@ class FigureAndPeriods(unittest.TestCase):
         self.assertEqual(spec["band"]["label"], "five-observable result, projected")
         self.assertEqual(spec["band"]["colour"], "grey")
         self.assertIsNone(spec["red_points"]["errors"])
+        self.assertTrue(any("understates the uncertainty" in r for r in spec["caption_requirements"]))
         flat = json.dumps(spec).lower()
         for word in ("chi2", "chi^2", "p_value", "signific", "sigma_"):
             self.assertNotIn(word, flat)

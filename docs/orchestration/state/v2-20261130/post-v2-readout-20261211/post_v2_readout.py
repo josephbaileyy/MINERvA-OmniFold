@@ -45,6 +45,10 @@ RC_REFUSED = 2
 EAVAIL_AXIS = 2
 EAVAIL_EDGES = tuple(s1.FINE["eavail"])          # {0, 0.1, 0.2, 0.4, 0.8, 1.5, 3, 100} GeV: 7 bins
 BAND_LABEL = "five-observable result, projected"
+INFLATION_OMITTED = "omit"
+# D3 (a): a requirement on the caption, whose wording is director-note's.
+CAPTION_REQUIREMENTS = ("M1-M4", "says plainly that the band leaves out the variance inflation applied to the 5D result, "
+                        "and so understates the uncertainty (D3)")
 GROUPS = ("PA", "PB", "PC", "ALL")
 PERIODS = ("PA", "PB", "PC")
 # The classes each readout reads (declaration §1). The band's covariance needs every one of them.
@@ -191,14 +195,15 @@ def reported(blocks: dict, inflation: str | None) -> np.ndarray:
     """C_rep = C_e^infl + C_model_abs + C_resp + C_PL,5D (adopted: DECISION-20261125-joseph-v1-scope-option-i-weights-
     hydrogen.md:38; named: DECISION-20261125b-joseph-5d-unbinned-release-cinfl-naming-wording.md:24; fd_vf_addition.py:2-6).
     C_e = stat + bands + laterals + norm + seed (s1_assemble.py:353). C_e^infl = L C_e L^T (b5d_build.py:233) is
-    defined on the 16 cells' eigenvalue ranks, so how it carries to 7 bins is declaration D3. It is refused until
-    D3 is ruled."""
+    defined on the 16 cells' eigenvalue ranks, so it has no 7-bin form. The director's D3 ruling (2026-12-11) is
+    option (a): omit it ("omit"), and the caption must say that the band understates the uncertainty. Any other
+    mode is refused."""
     need = ("C_e", "C_model_abs", "C_resp", "C_PL5D_abs")
     if any(k not in blocks for k in need):
         raise Refused(f"blocks missing: {[k for k in need if k not in blocks]}")
-    if inflation is None:
-        raise Refused("C_e^infl on the E_avail bins is open (declaration D3)")
-    raise Refused(f"inflation mode {inflation!r} is not implemented in the draft")
+    if inflation != INFLATION_OMITTED:
+        raise Refused(f"inflation mode {inflation!r}: only {INFLATION_OMITTED!r} is ruled (D3 (a))")
+    return sum(np.asarray(blocks[k], float) for k in need)
 
 
 # ---------------------------------------------------------------- the figure's contract (declaration §2.3)
@@ -214,7 +219,7 @@ def band_spec(f: np.ndarray, C: np.ndarray, refined3d_central: np.ndarray) -> di
     s = np.sqrt(np.diag(C))
     return {"edges_GeV": list(EAVAIL_EDGES), "band": {"lo": (f - s).tolist(), "hi": (f + s).tolist(),
             "colour": "grey", "label": BAND_LABEL}, "red_points": {"central": red.tolist(), "errors": None},
-            "caption_carries": ["M1-M4"]}
+            "caption_requirements": list(CAPTION_REQUIREMENTS)}
 
 
 # ---------------------------------------------------------------- per-period readouts (declaration §3)

@@ -1,6 +1,7 @@
 # The post-v2 readout package: declaration DRAFT (fs4-readout, 2026-12-11)
 
-**Status: DRAFT, for the director's read. No PR:head until the director has read it.** This is design only:
+**Status: DRAFT. The director ruled D0–D6 on 2026-12-11 (§4). The branch stays a draft, with no PR:head until the
+class verdicts are scheduled.** This is design only:
 0 node-h, no NERSC contact and no real-data run. The code here is a skeleton, tested on synthetic fixtures only, and its
 `main` refuses (exit 2).
 
@@ -83,7 +84,7 @@ D0 asks the director to confirm that v2's recipe is this chain on v2 members.
 | C_norm | `s1_assemble.py:343`, (0.014 f)(0.014 f)ᵀ | `norm_block` |
 | C_seed | `s1_assemble.py:352` via `seed_block` (`:246-248`) | calls `sa.seed_block` |
 | C_e | `s1_assemble.py:353`, the sum of the five above | — |
-| C_e^infl | L C_e Lᵀ (`nd-unfolding/b5d/b5d_build.py:233`), L rescaling the 16-cell eigenvalue ranks 1–4, 5–8, 9–16 | **refused until D3** |
+| C_e^infl | L C_e Lᵀ (`nd-unfolding/b5d/b5d_build.py:233`), L rescaling the 16-cell eigenvalue ranks 1–4, 5–8, 9–16 | omitted, per D3 (a); `reported(..., "omit")` is the only mode, and any other is refused |
 | C_model,5D | `nd-unfolding/pv-ladder/build_cmodel5d.py:7`, s_k = X_k/X_0 − 1, C = Σ s_k s_kᵀ; absolute `s1_assemble.py:251-252` | `cmodel_fractional` RESTATED; `model_abs` calls `sa.model_abs` |
 | C_resp | `nd-unfolding/build_cresp.py:183-187` via `species_block` (`:108-114`), four primary species | `cresp_block` calls `cr.species_block` |
 | C_PL,5D | `nd-unfolding/fd_ct_periods.py:421-426`, k Σ_P e_P g_P g_Pᵀ with r_P = x_P/T_P; absolute `fd_cpl_addition.py:8` | `cpl_block` RESTATED |
@@ -102,7 +103,8 @@ D0 asks the director to confirm that v2's recipe is this chain on v2 members.
 `band_spec` returns:
 - the grey band f ± √diag(C) on the 7 bins, labelled "five-observable result, projected";
 - the red refined-3D points as central values with `errors: None`;
-- "M1–M4" as the caption's carry.
+- the caption's requirements: M1–M4, and a plain statement that the band leaves out the variance inflation and so
+  understates the uncertainty (D3 (a); director-note writes the wording).
 
 It holds no χ², p-value or significance (test). The drawing is a later step: ens-build's S7 stays untouched, and
 director-note owns the caption.
@@ -147,7 +149,22 @@ Search: flux-matched; per-period generator; per-period prediction; per-period fl
    - At 139.57 it rides on EAVAIL139's A9 generator-grid rebuild as a period variant.
    - MINERvA Tune v1's prediction is not one of gencmp-b's samples, so its producer must be found first (open item O2).
 
-## 4. Decisions for the director (each with my recommendation)
+## 4. Decisions, and the director's rulings (2026-12-11)
+
+**RULED by the director, 2026-12-11:**
+- **D0: YES.** The band uses C_rep on v2 members.
+- **D1: YES.** The `union_xsec` sum is the band. The `xsec_flat` sum is a required cross-check, and the run refuses on a
+  mismatch.
+- **D2: YES.** Densities per GeV; the MINOS rescale goes on the member, before projection.
+- **D3: (a), omit the inflation.** The caption must say plainly that the band leaves out the variance inflation applied
+  to the 5D result, and so UNDERSTATES the uncertainty. That wording goes to director-note as a caption requirement.
+  (b) and (c) are rejected.
+- **D4: YES.** The bitwise controls, to 1e-12, run before any 7-bin run.
+- **D5: YES.** All 16 cells, with R08–R15 marked.
+- **D6: QUEUED for post-v2, not now.** The per-period Fig. 10 refuses until the flux-matched predictions exist; Fig. 8
+  per group can run. `phi_t.npz` is read only through the read-set fence. O1 and O2 are settled in the binding.
+
+The options and recommendations as drafted follow.
 
 - **D0, the recipe.** Confirm that v2's covariance recipe is C_rep on v2 members (§2.2). *Recommend yes.* It is the
   adopted v1 recipe, and A15 reruns it.
@@ -174,7 +191,7 @@ Search: flux-matched; per-period generator; per-period prediction; per-period fl
 ## 5. Files
 
 - `post_v2_readout.py`: the skeleton. It has the class-verdict gate, the projection, the blocks (four calling their
-  sources, two restated, C_e^infl refused), the figure contract and the per-period residuals. `main` refuses (exit 2,
+  sources, two restated, C_e^infl omitted per D3 (a)), the figure contract and the per-period residuals. `main` refuses (exit 2,
   nothing on stdout).
 - `test_post_v2_readout.py`: 18 tests on synthetic fixtures, in a temp dir. They cover:
   - the gate's refusals (missing class, sha256, line, FAIL, field, duplicate, symlink);
