@@ -116,12 +116,14 @@ for kv in "JobId=$id" "JobName=$J" "QOS=xfer" "TimeLimit=$TL" "JobState=PENDING"
 done
 for k in StdOut:out StdErr:err; do                      # whether %x/%j print expanded is unrecorded: either form
   e=${k#*:}; k=${k%:*}
-  # the whole value: the matching token ends its line or is followed by another Key= token, never by a stray word
+  # the whole value, with no whitespace or newline in it: the record's tokens are read across lines, and the token
+  # after the matching one, on its line or the next, must be another Key= (or the record ends), never a stray word
   one "$k" && printf '%s\n' "$sj" | awk -v a1="$k=$WK/logs/%x_%j.$e" -v a2="$k=$WK/logs/${J}_$id.$e" '
-    { sub(/[ \t]+$/, ""); n = split($0, f, /[ \t]+/)
-      for (i = 1; i <= n; i++) if (f[i] == a1 || f[i] == a2) {
-        if (i == n || f[i + 1] ~ /^[A-Za-z][A-Za-z0-9_]*=/) ok++; else bad++ } }
-    END { exit !(ok == 1 && bad == 0) }' \
+    { sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); if ($0 == "") next
+      n = split($0, f, /[ \t]+/); for (j = 1; j <= n; j++) t[++N] = f[j] }
+    END { for (i = 1; i <= N; i++) if (t[i] == a1 || t[i] == a2) {
+            if (i == N || t[i + 1] ~ /^[A-Za-z][A-Za-z0-9_]*=/) ok++; else bad++ }
+          exit !(ok == 1 && bad == 0) }' \
     || stop "job $id's $k is not exactly one of $WK/logs/%x_%j.$e or $WK/logs/${J}_$id.$e"
 done
 printf '%s\n' "$sj" | grep -qE "(^|[[:space:]])Array(JobId|TaskId)=" && stop "job $id is an array job"

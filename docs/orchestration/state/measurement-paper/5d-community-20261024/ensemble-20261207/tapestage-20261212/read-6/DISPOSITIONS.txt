@@ -2,7 +2,15 @@ Read 6 (codex-school2, gpt-6.2-sol, medium) of the package at db1795df: VERDICT 
 CLOSED: read 5's STOP-diagnostic MINOR. OPEN: read 5's item 3 MAJOR. New: 1 MINOR (a test gap).
 
 Item 3, MAJOR (a stdio value followed by a stray LINE, or by a same-line "Key=" fragment, passes)
-  ACCEPTED, not changed. Both scenarios need Slurm to report a StdOut or StdErr path that itself contains
+  FIXED for the stray line, on the director's condition for GO (2026-12-11): a reported path that runs on past
+  whitespace or a newline refuses. The record's tokens are now read across lines. The token after the matching
+  StdOut/StdErr, on its line or the next non-blank line, must be another Key= token, or the record must end there.
+  Tests: test_a_job_record_that_is_not_the_request_is_cancelled (a stray line after StdOut; a blank line, then a
+  stray line with blanks); test_the_unexpanded_stdio_form_is_accepted (both layouts still pass). Mutants L32, L34.
+  NAMED RESIDUAL: a continuation that itself looks like a key ("Padding=/../../outside.out") cannot be told from the
+  next field in scontrol's unquoted text without a key list that differs by Slurm version. The reasoning below still
+  applies to it.
+  The earlier reasoning, kept for the residual: Both scenarios need Slurm to report a StdOut or StdErr path that itself contains
   whitespace or a newline. The login submits -o and -e as $WK/logs/%x_%j.out and .err, with no whitespace, and
   clears every SBATCH_* variable. A site rule that changed the path would print a different path with no whitespace,
   and the check refuses that: test_a_job_record_that_is_not_the_request_is_cancelled covers elsewhere, logs/../, the

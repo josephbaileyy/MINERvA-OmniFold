@@ -989,6 +989,8 @@ esac''')
                               (ok + f" StdOut={wk}/logs/b.out", "StdOut is not exactly one of", {}),
                               (ok.replace("enstape_stage_101.out", "enstape_stage_101.out /../../outside.out"),
                                "StdOut is not exactly one of", {}),
+                              (ok + "\n   /../../outside.out", "StdOut is not exactly one of", {}),
+                              (ok + "\n\n  /../../outside.out  ", "StdOut is not exactly one of", {}),
                               (ok + " ArrayJobId=101 ArrayTaskId=0-3", "is an array job", {})):
             with self.subTest(rec=rec, env=env):
                 self.log.unlink(missing_ok=True)
