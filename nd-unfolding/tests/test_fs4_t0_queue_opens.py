@@ -17,6 +17,10 @@ every ``fs4_t0_entry.forbidden()`` root once the entry's ratio map (``roots()["r
 hold at least one row of each class. Each class's opens go through the bound ``fs4_t0_entry.audit_hook`` with the
 map: none is refused, each staged ratio is recorded, and each original ratio is refused.
 
+(iii) THE SMOKE'S READOUT (tier3's item 4). ``fs4_manifest build --mode smoke --queue`` and ``fs4_readout smoke`` accept
+every row the fixed smoke runs, closures included, on the readout tests' stand-in products. An F-null closure
+that opened its pinned staged ratio passes; an unpinned one stops.
+
 The GUARD on (i). ``OPENED_FIELDS`` is checked against the code, not just asserted. In a subprocess, every committed
 JSON input of every row goes through the bound consumer call its runner makes (pinned below by source text). Every
 absolute ``path`` in the JSON is redirected to a temp file, and an audit hook records which fields are opened. The
@@ -254,6 +258,64 @@ class II_Classes(unittest.TestCase):
                     st2 = {"opened": set(), "forbidden": []}
                     with self.assertRaises(PermissionError):
                         E.audit_hook(staged, st2)("open", (orig, "r", 0))
+
+
+class III_SmokeReadout(unittest.TestCase):
+    """tier3's item 4 (2026-12-10): fs4_manifest build --mode smoke --queue smoke.tsv and fs4_readout smoke must accept
+    every row the fixed smoke runs, closures included. The products are the readout tests' stand-in world
+    (test_fs4_readout's fixture); the rows, their task ids and their classes are the real queue's."""
+
+    @classmethod
+    def setUpClass(cls):
+        if str(Path(__file__).resolve().parent) not in sys.path:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import test_fs4_readout as T
+        cls.T = T
+        T.setUpModule()
+        cls.addClassCleanup(T.tearDownModule)
+
+    def test_the_smoke_manifest_and_readout_accept_every_smoke_row(self):
+        import contextlib
+        import io
+        from unittest import mock
+        T, w = self.T, World.get()
+        q, rows = w["q"], w["q"]["rows"]
+        real = [tuple(p[:5]) for p in q["products"] if p[4] in q["smoke"]]
+        self.assertEqual({t for *_, t in real}, set(q["smoke"]))
+        f = T.Fx(self)
+        full = [x.split("\t") for x in f.lines(smoke=False)]
+        base = [x.split("\t") for x in f.lines(smoke=True)]
+        have = {tuple(c[:3]) for c in full} | {tuple(c[:3]) for c in base}
+        self.assertEqual(sorted(set(r[:3] for r in real) - have), [], "the stand-in world lacks a smoke product")
+        added = [c for c in full if tuple(c[:3]) in {r[:3] for r in real} - {tuple(c[:3]) for c in base}]
+        self.assertGreater(len(added), 0)
+        ids = [c[4] for c in base] + [c[4] for c in added]
+        qf = f.root / "smoke.tsv"
+        qf.write_text("# the smoke queue\n" + "\n".join(f"{i}\t1\tfs4_t0_entry.py\t--candidate\tcontrol" for i in ids)
+                      + "\n")
+        out = f.root / "read" / "fs4-manifest-smoke.json"
+        argv = ["build", "--root", str(f.root), "--products", str(f.products_file(smoke=False)), "--mode", "smoke",
+                "--queue", str(qf), "--repo", str(f.repo), "--out", str(out)]
+        with mock.patch.object(T.M, "FD_ROOT", str(f.fd)), mock.patch.object(T.M, "C3_DIR", str(f.c3)), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            rc = T.M.main(argv)
+        man = json.loads(out.read_text())
+        self.assertEqual((rc, man["verdict"], man["refusals"], man["missing"]), (0, "BUILT", [], []))
+        kept = {r["task_id"] for r in man["rows"] if r["origin"] == "new"}
+        self.assertLessEqual({c[4] for c in added}, kept, "the smoke manifest dropped a smoke row")
+        res = T.R.smoke(man, T.staged())
+        self.assertEqual(res["verdict"], "PASS", {k: v["problems"][:3] for k, v in res["checks"].items() if not v["pass"]})
+        # an F-null closure of the smoke opens its staged ratio: pinned passes, unpinned stops (opened_files)
+        fnull = sorted(r[2] for r in real if r[1] == "B" and row_class(rows[r[4]])[1] == "s5p-fine-ratio/1")
+        self.assertTrue(fnull, "the smoke runs no F-null closure")
+        extra = ["\t".join(c) for c in added]
+        for name in fnull:
+            f.change(f.new("T0B0", "B", name), meta=lambda m: m["fs4"]["opened"].append(f"{T.RATIOS}/rho-x-F.npz"))
+        self.assertEqual(T.R.smoke(f.manifest("smoke", extra=extra), T.staged())["verdict"], "PASS")
+        f.change(f.new("T0B0", "B", fnull[0]), meta=lambda m: m["fs4"]["opened"].append(f"{T.RATIOS}/rho-unpinned.npz"))
+        res = T.R.smoke(f.manifest("smoke", extra=extra), T.staged())
+        self.assertEqual(res["verdict"], "STOP")
+        self.assertIn("rho-unpinned.npz has no pinned digest", " ".join(res["checks"]["opened_files"]["problems"]))
 
 
 class Guard(unittest.TestCase):

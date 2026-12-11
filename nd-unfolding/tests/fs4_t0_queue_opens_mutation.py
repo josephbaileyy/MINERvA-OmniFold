@@ -22,12 +22,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ND = HERE.parent
 REPO = ND.parent
-EN, QU, RD, TR, NX, PN = ("fs4_t0_entry.py", "fs4_t0_queue.py", "fs4_readout.py", "s5p_truths.py", "s5p_nullexp.py",
-                          "s5n_pseudo.py")
-FILES = (EN, QU, RD, TR, NX, PN)
+EN, QU, RD, TR, NX, PN, MF = ("fs4_t0_entry.py", "fs4_t0_queue.py", "fs4_readout.py", "s5p_truths.py", "s5p_nullexp.py",
+                              "s5n_pseudo.py", "fs4_manifest.py")
+FILES = (EN, QU, RD, TR, NX, PN, MF)
 T = "test_fs4_t0_queue_opens"
-COPIED_TESTS = (f"{T}.py", "fs4_t0_queue_opens_mutation.py")
-EXPECTED_TESTS = 10
+COPIED_TESTS = (f"{T}.py", "fs4_t0_queue_opens_mutation.py", "test_fs4_readout.py")  # it resolves its own path
+EXPECTED_TESTS = 11
 
 MUTATIONS = [  # (label, file, anchor, replacement, the test that must fail)
     # the guard: a consumer that opens a new JSON-named path, or a runner that changes its consumer call
@@ -53,6 +53,39 @@ MUTATIONS = [  # (label, file, anchor, replacement, the test that must fail)
     # (ii) the hook
     ("hook: the forbidden check dropped", EN, '        if touches(p, staged["forbid"]):\n', "        if False:\n",
      "test_each_class_opens_through_the_bound_hook_with_the_map"),
+    # anchored in tier3's T0 fix (lane/step4-t0-fix-20261210)
+    ("smoke: the last uncovered class is not added", QU,
+     '            covered.add(c)\n            smoke_ids.append(r["id"])\n',
+     '            covered.add(c)\n            smoke_ids.append(r["id"]) if len(covered) < 12 else None\n',
+     "test_the_smoke_holds_a_row_of_every_class"),
+    ("map: the first F null's rho is left unmapped", EN, '        out[rho["path"]] = (staged, f["sha256"])\n',
+     '        out.update({rho["path"]: (staged, f["sha256"])} if out else {})\n',
+     "test_the_map_covers_every_fine_ratio_a_row_names_and_nothing_else"),
+    ("map: a staged rho carries a wrong sha256", EN, '        out[rho["path"]] = (staged, f["sha256"])\n',
+     '        out[rho["path"]] = (staged, f["sha256"][::-1])\n',
+     "test_every_mapped_ratio_is_in_the_readouts_pinned_map_with_the_same_digest"),
+    ("readout: add_ratios adds no digest", RD, '        digest[f["staged"]] = f["sha256"]\n', "        pass\n",
+     "test_every_mapped_ratio_is_in_the_readouts_pinned_map_with_the_same_digest"),
+    ("readout: add_ratios adds no root", RD,
+     '    return {**staged, "roots": {**staged["roots"], "ratios": root}, "digest": digest}\n',
+     '    return {**staged, "digest": digest}\n',
+     "test_every_mapped_ratio_is_in_the_readouts_pinned_map_with_the_same_digest"),
+    ("entry: opened_roots omits the ratio root", EN,
+     '    return {"bank": staged["bank"], "detector_dir": staged["detector_dir"], "ratios": staged["ratios_root"]}\n',
+     '    return {"bank": staged["bank"], "detector_dir": staged["detector_dir"]}\n',
+     "test_every_mapped_ratio_is_in_the_readouts_pinned_map_with_the_same_digest"),
+    ("hook: opens under the ratio root are not recorded", EN,
+     '    recorded = [staged["bank"], staged["detector_dir"]] + ([staged["ratios_root"]] if staged.get("ratios_root") else [])\n',
+     '    recorded = [staged["bank"], staged["detector_dir"]]\n',
+     "test_each_class_opens_through_the_bound_hook_with_the_map"),
+    # tier3's item 4: the smoke manifest and readout on the fixed smoke's rows
+    ("manifest: the smoke queue keeps no closure row", MF,
+     '            products = [p for p in products if p["task_id"] in set(ids)]\n',
+     '            products = [p for p in products if p["task_id"] in set(ids) and (p["family"] != "B" or p["witness"])]\n',
+     "test_the_smoke_manifest_and_readout_accept_every_smoke_row"),
+    ("readout: an opened file needs no pinned digest", RD,
+     '        elif not M._HEX.match(str(staged["digest"].get(p))):\n', "        elif False:\n",
+     "test_the_smoke_manifest_and_readout_accept_every_smoke_row"),
 ]
 
 
