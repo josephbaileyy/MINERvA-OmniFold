@@ -25,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -614,6 +615,8 @@ class Resolved(unittest.TestCase):
         self.assertEqual(self.go({**att, "definition": "139"})[0], 0)
         with self.assertRaisesRegex(rr.Refused, "is not its row's"):
             self.go({**att, "cmd": [*att["cmd"], "--definition", "139"], "definition": "139"})
+        with self.assertRaisesRegex(rr.Refused, "the value a=b holds an '='"):       # read 5: no value holds an '='
+            self.go({"attempt": "x", "cmd": ["--input-root", str(self.root), "--seed", "a=b"], "reads_hashed": {}})
 
     def test_a_same_size_rewrite_with_its_mtime_restored_is_hashed_again(self):
         # read 4 (2026-12-11, A5): the cache key holds the ctime, which restoring the mtime still moves
@@ -869,6 +872,26 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
             self.assertEqual((after["pass"], after["changed"]), (True, {}), p)
             self.assertGreater(after["paths"], 0)
 
+    def test_no_launch_directory_lies_on_or_contains_a_protected_path(self):
+        # read 5 (2026-12-11, D1): checked right after the pinned fence is read
+        for opt in ("wrapper", "producers", "root"):
+            a = types.SimpleNamespace(wrapper=self.w, producers=self.d / "producers", refs=None, root=None, main_root=None)
+            d = self.d / "x" if opt == "root" else getattr(a, opt)
+            setattr(a, opt, d)
+            for entry in (str(d), str(d / "deep/p")):
+                with self.assertRaisesRegex(rr.Refused, f"--{opt} .* lies on or contains a cov2d protected path"):
+                    rr.check_launch_fence(a, [entry])
+            rr.check_launch_fence(a, [str(self.d / "fenced0")])
+        (self.d / "alias").symlink_to(self.d / "producers")           # a protected path that is a link onto one
+        with self.assertRaisesRegex(rr.Refused, "--producers .* lies on or contains"):
+            rr.check_launch_fence(types.SimpleNamespace(wrapper=self.w, producers=self.d / "producers", refs=None,
+                                                        root=None, main_root=None), [str(self.d / "alias")])
+        prods = os.path.realpath(self.d / "producers")
+        with unittest.mock.patch.object(rr, "fence_roots", lambda w, f: [prods + "/p"] + [f"/fenced{i}" for i in range(35)]):
+            rc, out, err = self.run_pass("preflight", "n0", "0")
+        self.assertEqual(rc, 2)
+        self.assertIn(f"--producers {prods} lies on or contains a cov2d protected path", err)
+
     def test_the_launch_directories_are_checked_before_any_read(self):
         # closure read 3 (2026-12-11, D1): the wrapper, the producers and the tables cannot approve themselves
         never = unittest.mock.patch.object(rr, "load_tables", side_effect=AssertionError("read before authorized"))
@@ -903,6 +926,7 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         rc, out, err = self.run_pass("preflight", "n0", "0")
         self.assertEqual(rc, 0, out + err)
         self.assertIn("(1 links, all inside)", out)
+        self.assertIn(f"resolved launch: link {self.w}/sub/in.json -> {self.w}/fence.json", out)   # read 5: inventory
 
     def test_a_link_retargeted_during_a_pass_fails_it(self):
         # closure read 3 (2026-12-11, D4): the recheck at the pass's end sees a read whose link moved
@@ -920,24 +944,21 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
                          [str(self.root_in / "real.npz"), str(self.root_in / "copy.npz")])
 
     def test_the_repeat_launches_the_table_it_checked(self):
-        # closure read 3 and read 4 (2026-12-11, D9, A7): the members read the resolved path check_main_table hashed.
-        # The whole tree is spelled through a link ABOVE the scratch tree (macOS's /var -> /private/var), the one kind
-        # of link inside_scratch follows, so the declared and the resolved spelling differ.
-        spell = str(self.d).replace("/private/", "/", 1)
-        if spell == str(self.d) or os.path.realpath(spell) != str(self.d):
-            self.skipTest("this host has no link above the temporary directory")
-        doc = json.loads(json.dumps(json.loads(Path(self.tables.rpartition(":")[0]).read_text())).replace(str(self.d), spell))
-        tables = self.write_tables(doc).replace(str(self.d), spell)
-        with unittest.mock.patch.object(rr, "SCRATCH", str(Path(spell).parent)):
-            self.assertEqual(self.run_pass("main", "n1", "11", tables=tables, spell=spell)[0], 0)
-            rc, out, err = self.run_pass("repeat", "n2", "12", tables=tables, spell=spell)
+        # closure read 3, reads 4 and 5 (2026-12-11, D9, A7): the members read the resolved path check_main_table
+        # hashed. main/table/table139.npz is a link to real139.npz beside it (allowed: it resolves inside main/table),
+        # so the declared and the resolved spelling differ on every host.
+        self.assertEqual(self.run_pass("main", "n1", "11")[0], 0)
+        t = self.d / "main/table/table139.npz"
+        t.rename(self.d / "main/table/real139.npz")
+        t.symlink_to(self.d / "main/table/real139.npz")
+        rr.RESOLVED.clear()                                           # each pass is its own process on the node
+        rc, out, err = self.run_pass("repeat", "n2", "12")
         self.assertEqual(rc, 0, out + err)
         rec = json.loads((self.d / "repeat/pilot-run.json").read_text())["table"]["TABLE139"]
-        self.assertEqual((rec["path"], rec["resolved"]),
-                         (f"{spell}/main/table/table139.npz", str(self.d / "main/table/table139.npz")))
+        self.assertEqual((rec["path"], rec["resolved"]), (str(t), str(self.d / "main/table/real139.npz")))
         lines = (self.d / "srun-argv.txt").read_text().splitlines()[4:]
-        self.assertTrue(any(f"--table {self.d}/main/table/table139.npz " in f"{l} " for l in lines), lines)
-        self.assertFalse(any(f"--table {spell}/" in l for l in lines), lines)
+        self.assertTrue(any(f"--table {self.d}/main/table/real139.npz " in f"{l} " for l in lines), lines)
+        self.assertFalse(any(f"--table {t} " in f"{l} " for l in lines), lines)
 
     def test_the_repeat_refuses_a_main_pass_that_did_not_pass(self):
         # read 4 (2026-12-11, A3): a failed main never feeds a passing repeat
@@ -969,6 +990,59 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         self.assertFalse(rep["pass"])
         self.assertIn(f"{f} is a link", rep["error"])
         self.assertTrue(json.loads((self.d / "repeat/c-repeat.json").read_text())["attempts"]["a2"]["pass"])
+
+    def test_the_repeat_refuses_a_redirected_attempt_directory(self):
+        # read 5 (2026-12-11, A4): main/a1 redirected to a same-byte copy may not become its own comparison base
+        self.assertEqual(self.run_pass("main", "n1", "11")[0], 0)
+        shutil.copytree(self.d / "main/a1", self.d / "copy-a1", symlinks=True)
+        shutil.rmtree(self.d / "main/a1")
+        (self.d / "main/a1").symlink_to(self.d / "copy-a1")
+        rc, out, err = self.run_pass("repeat", "n2", "12")
+        self.assertEqual(rc, 3, out + err)
+        rows = json.loads((self.d / "repeat/c-repeat.json").read_text())["attempts"]
+        self.assertFalse(rows["a1"]["pass"])
+        self.assertIn(f"the attempt directory {self.d}/main/a1 is not a directory at its own place", rows["a1"]["error"])
+        self.assertTrue(rows["a2"]["pass"])
+        self.assertEqual(rows["a2"]["resolved"]["dirs"], [str(self.d / "main/a2"), str(self.d / "repeat/a2")])
+        rel = "product/ensemble-union/p.union.npz"
+        self.assertEqual(rows["a2"]["resolved"]["files"][rel], [str(self.d / "main/a2" / rel), str(self.d / "repeat/a2" / rel)])
+        self.assertIn("product/p.npz", rows["a2"]["resolved"]["files"])
+
+    def test_an_attempt_directory_is_a_directory_at_its_place_off_tape(self):
+        # read 5 (2026-12-11, A4): each of check_attempt_dir's three conditions alone
+        base = self.d / "main"
+        for name in ("a1", "b1", ".tape"):
+            (base / name).mkdir(parents=True)
+        self.assertEqual(rr.check_attempt_dir(base / "a1", base), str(base / "a1"))
+        (base / "f1").write_text("x")
+        (base / "l1").symlink_to(base / "b1")                         # a link to a real directory beside it
+        for name in ("f1", "l1", ".tape", "missing"):
+            with self.assertRaisesRegex(rr.Refused, "is not a directory at its own place"):
+                rr.check_attempt_dir(base / name, base)
+
+    def test_the_repeat_refuses_a_main_root_holding_a_protected_path(self):
+        # read 5 (2026-12-11, A4, D1): the attempt directories lie inside --main-root and --root, which the launch
+        # check keeps off the fence, so a protected attempt directory refuses the whole pass before any read
+        self.assertEqual(self.run_pass("main", "n1", "11")[0], 0)
+        real = os.path.realpath(self.d / "main/a1")
+        with unittest.mock.patch.object(rr, "fence_roots", lambda w, f: [real] + [f"/fenced{i}" for i in range(35)]):
+            rc, out, err = self.run_pass("repeat", "n2", "12")
+        self.assertEqual(rc, 2, out + err)
+        self.assertIn(f"--main-root {os.path.realpath(self.d / 'main')} lies on or contains a cov2d protected path", err)
+        self.assertFalse((self.d / "repeat/c-repeat.json").exists())
+
+    def test_the_repeat_compares_only_products_inside_the_passes(self):
+        # read 5 (2026-12-11, A4): the products branch locates its files as the bitwise branch does
+        self.assertEqual(self.run_pass("main", "n1", "11")[0], 0)
+        f = self.d / "main/a1/product/p.npz"
+        (self.d / "copy.npz").write_bytes(f.read_bytes())
+        f.unlink()
+        f.symlink_to(self.d / "copy.npz")
+        rc, out, err = self.run_pass("repeat", "n2", "12")
+        self.assertEqual(rc, 3, out + err)
+        rep = json.loads((self.d / "repeat/c-repeat.json").read_text())["attempts"]["a1"]
+        self.assertIn(f"{f} is a link", rep["error"])
+        self.assertNotIn("products", rep)
 
     def test_the_repeat_refuses_a_main_table_on_tape_and_sees_its_bytes_change(self):
         # read 4 (2026-12-11, A4, D9): a table resolving onto .tape; a table whose bytes change during the repeat
@@ -1376,7 +1450,9 @@ class CapGate(unittest.TestCase):
                     re.sub(r"^(         wave 2: m1-float64 770.*)$", r"\1\n         wave 3:m8 900", self.text, 1, re.M),  # read 4
                     self.text.replace('"preflight: 8 attempts, 0 deferred', '"preflight: 9 attempts, 1 deferred; '
                                       'preflight: 8 attempts, 0 deferred', 1),
-                    self.text.replace("00:43:36-01:10:50 (1634 s)", "00:42:96-01:10:50 (1634 s)", 1)):
+                    self.text.replace("00:43:36-01:10:50 (1634 s)", "00:42:96-01:10:50 (1634 s)", 1),
+                    re.sub(r"^(         wave 2: m1-float64 770.*)$", r"\1\nrepeat wave 3: m8 900", self.text, 1, re.M),  # read 5
+                    re.sub(r"^(         wave 2: m1-float64 770.*)$", r"\1\n\twave 3: m8 900", self.text, 1, re.M)):
             self.assertNotEqual(bad, self.text)
             with self.assertRaises(SystemExit):
                 self.cg.measured(bad)
@@ -1414,10 +1490,12 @@ class CapGate(unittest.TestCase):
         self.assertEqual(m["repeat_overhead_s"], rep - max(nums[2]) - max(nums[3]))
         g = self.cg.gate()
         self.assertEqual(g["projection_s"]["repeat"],
-                         round(m["repeat_overhead_s"] + self.cg.HASH_S + self.cg.MEMBER_FACTOR * m["m1_float32_max_s"], 1))
+                         round(m["repeat_overhead_s"] + self.cg.HASH_S + self.cg.TABLE_REHASH_S
+                               + self.cg.MEMBER_FACTOR * m["m1_float32_max_s"], 1))
+        self.assertEqual(self.cg.TABLE_REHASH_S, 110.0)               # read 5: two 1.1 GB tables at 20 MB/s
 
     def test_a_limit_too_short_or_a_reserve_not_2x_tl_fails(self):
-        # a 20-minute smoke with its reserve kept at 2 x TL: only the projection (1378 s > 1200 s) can fail it
+        # a 20-minute smoke with its reserve kept at 2 x TL: only the projection (1453 s > 1200 s) can fail it
         with unittest.mock.patch.object(mrl, "TL_SMOKE", "00:20:00"), \
                 unittest.mock.patch.object(mrl, "THIS_SMOKE", "0.667"):
             g = self.cg.gate()

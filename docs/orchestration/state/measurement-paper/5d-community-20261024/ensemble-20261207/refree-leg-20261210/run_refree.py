@@ -269,6 +269,30 @@ def check_inside(path, base):
     return Path(note(path, real))
 
 
+def check_attempt_dir(path, base):
+    """An attempt directory C-REPEAT compares: a directory resolving to its own place in its pass's directory
+    ``base`` (read 5, A4: a redirected main/<attempt> may not authorize itself). So it and every file check_inside
+    locates in it lie inside realpath(--main-root) or realpath(--root), which check_launch_fence proved neither lies
+    on nor contains a protected path; .tape is refused by name."""
+    real = os.path.realpath(path)
+    if not os.path.isdir(path) or real != os.path.join(os.path.realpath(base), Path(path).name) or names_tape(real):
+        raise Refused(f"the attempt directory {path} is not a directory at its own place in {base}, or is on .tape "
+                      f"({real})")
+    return note(path, real)
+
+
+def check_launch_fence(a, fence):
+    """After the pinned fence is read and before any other deploy file: no launch directory lies on or contains a
+    protected path (read 5, D1), so no file inside the deploy, the producers or the refs is a protected one (every
+    link in the deploy resolves inside it)."""
+    fence = [*fence, *(os.path.realpath(r) for r in fence)]
+    for opt in ("wrapper", "producers", "refs", "root", "main_root"):
+        if getattr(a, opt) is not None:
+            real = os.path.realpath(getattr(a, opt))
+            if fenced(real, fence) or any(f.startswith(real + "/") for f in fence):
+                raise Refused(f"--{opt.replace('_', '-')} {real} lies on or contains a cov2d protected path")
+
+
 def hash_pinned(real):
     """The sha256 of ``real``, read through ONE open file whose fstat is the cache key (read 4, A5: a replaced file,
     or one rewritten in place with its mtime restored, which still moves its ctime, is hashed again)."""
@@ -312,6 +336,7 @@ def authorize_launch(a):
                 links += 1
                 if not os.path.realpath(p).startswith(wrapper + "/"):
                     raise Refused(f"the deploy's link {p} resolves to {os.path.realpath(p)}, outside {wrapper}")
+                print(f"resolved launch: link {p} -> {os.path.realpath(p)}", flush=True)   # the inventory (read 5)
     print(f"resolved launch: --wrapper {a.wrapper} -> {wrapper} ({links} links, all inside), "
           f"--producers {a.producers} -> {prods}", flush=True)
     return wrapper
@@ -469,6 +494,7 @@ def check_step_reads(s, values, fence):
 
 def preflight(attempts, a, wrapper, fence):
     roots = fence_roots(wrapper, fence)
+    check_launch_fence(a, roots)                     # read 5, D1
     checked = 0
     for att in attempts:
         check_inputs(wrapper, att)
@@ -588,6 +614,8 @@ def c_repeat(attempts, main_rec, rec, main_root, root, common):
         first, again = main_root / name, root / name
         row = result[name] = {"jobs": jobs}
         try:
+            row["resolved"] = {"dirs": [check_attempt_dir(first, main_root), check_attempt_dir(again, root)],
+                               "files": {}}                          # read 5, A4: recorded in c-repeat.json
             m1, m2 = main_rec["attempts"][name], rec["attempts"][name]
             row["steps"] = [[m1.get("rc"), m1.get("verdict")], [m2.get("rc"), m2.get("verdict")]]
             row["nodes"] = [m1.get("node"), m2.get("node")]
@@ -604,7 +632,8 @@ def c_repeat(attempts, main_rec, rec, main_root, root, common):
                 if not p1 or p1 != p2:
                     raise Refused(f"{pattern}: product names differ or are absent ({p1} vs {p2})")
                 for rel in p1:
-                    check_inside(first / rel, first), check_inside(again / rel, again)   # read 4, A4
+                    row["resolved"]["files"][rel] = [str(check_inside(first / rel, first)),
+                                                       str(check_inside(again / rel, again))]   # read 4, A4
                     _, a1 = common.read_npz_hashed(first / rel)
                     _, a2 = common.read_npz_hashed(again / rel)
                     res = common.check_rerun(a2, a1)
@@ -619,7 +648,8 @@ def c_repeat(attempts, main_rec, rec, main_root, root, common):
                 if not p1 or p1 != p2:
                     raise Refused(f"{pattern}: file names differ or are absent ({p1} vs {p2})")
                 for rel in p1:
-                    check_inside(first / rel, first), check_inside(again / rel, again)   # read 4, A4
+                    row["resolved"]["files"][rel] = [str(check_inside(first / rel, first)),
+                                                       str(check_inside(again / rel, again))]   # read 4, A4
                     pair = [sha256_file(first / rel), sha256_file(again / rel)]
                     bitwise[rel] = pair
                     if pair[0] != pair[1]:
