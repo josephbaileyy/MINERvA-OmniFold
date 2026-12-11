@@ -75,7 +75,8 @@ TARGETS = {"job": ("eavail139_b2_job.py", "test_eavail139_b2_job.py"),
            "refill": ("extract_s8_records.py", "test_refill_b2.py"),
            # section 8's run 2 moved to a new PW (2026-12-10): binding 2 must keep reading run 1's dumps
            "makerefill": ("make_config_b2.py", "test_refill_b2.py")}
-SUPPORT = ["eavail139_b2_connect.template.sh", "eavail139_b2.sbatch.template", "protected-list.txt", "b2_fixture.py"]
+SUPPORT = ["eavail139_b2_connect.template.sh", "eavail139_b2.sbatch.template", "protected-list.txt", "b2_fixture.py",
+           "eavail139_cexact_diag.py"]           # the diag phase's tool (the director, 2026-12-10): fill rigs copy it
 # test_fill_b2.py's fixture reads this checkout's committed records (read-only); the copy has no git
 SRC_REPO = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                           check=True).stdout.strip()
@@ -185,7 +186,7 @@ MUTANTS = [
     ('fill', 'R1_FILL_CONSUME_SHAS_UNCHECKED', '        if got[3] != want or cons != {"npz": got[0], "bkg": got[1]}:', '        if got[3] != want:', 'test_a_config_whose_consume_sha_is_not_its_records_refuses'),
     ('fill', 'R1_FILL_RECORD_UNVALIDATED', '        got = mk.s8_records(repo, os.path.dirname(rel), [e], mk.latunf_refs(repo))[e]', '        got = [{x.get("role"): x.get("sha256") for x in c["steps"] if x.get("kind") == "consume"}.get(k) for k in ("npz", "bkg")] + [rel, want]', 'test_an_embedded_record_failing_the_bind_time_cnull_refuses'),
     ('fill', 'A1_FILL_S8_SINGLE_OFF', '        if not (isinstance(rec, dict) and len(rec) == 1):', '        if not (isinstance(rec, dict) and len(rec) >= 1):', 'test_a_config_naming_two_s8_records_refuses'),
-    ('fill', 'A1_FILL_S8_NOT_PINNED', ' + s8_files(bdir, configs, parsed)', ' + ([] if s8_files(bdir, configs, parsed) else [])', 'test_the_s8_record_is_in_files_sha'),
+    ('fill', 'A1_FILL_S8_NOT_PINNED', '+ ([] if phase == "diag" else s8_files(bdir, configs, parsed))', '+ ([] if phase == "diag" or s8_files(bdir, configs, parsed) else [])', 'test_the_s8_record_is_in_files_sha'),
     ('fill', 'A1_FILL_KEEP_WITHOUT_V2', 'KEEP_BYTES = str(1576830768 + 1548357412 + ', 'KEEP_BYTES = str(1576830768 + ', 'test_keep_bytes_and_no_stage_anchor'),
     ('fill', 'A1_FILL_CHECK_WITHOUT_S8', '    if argv[0] == "check" and not s8:', '    if False:', 'test_check_without_s8_refuses'),
     ('make', 'A1_MK_REL_DIR_OFF', '    if os.path.isabs(rel_dir) or ".." in rel_dir.split("/"):', '    if False:', 'test_a_non_relative_records_dir_refuses'),
@@ -291,7 +292,7 @@ MUTANTS = [
     ('job', 'A2_PROBE_IMPORTS_UNVALIDATED', '            if not (isinstance(pi, list) and pi and all(', '            if False and (isinstance(pi, list) and pi and all(', 'test_the_config_names_interpreters_on_tool_steps_only'),
     ('job', 'A2_NONTOOL_INTERPRETER_ACCEPTED', '        elif "python" in s or "python_env_prefix" in s or "probe_imports" in s:', '        elif False:', 'test_the_config_names_interpreters_on_tool_steps_only'),
     ('job', 'A2_PROBE_RECORD_DROPPED', '"tool_pythons": probes,', '"tool_pythons": [],', 'test_p11_records_each_interpreter_and_its_modules'),
-    ('make', 'A2_CEXACT_PROBE_WITHOUT_UPROOT', '"cexact": ["numpy", "uproot"]}', '"cexact": ["numpy"]}', 'test_each_tools_probe_list_holds_the_modules_it_imports'),
+    ('make', 'A2_CEXACT_PROBE_WITHOUT_UPROOT', '"cexact": ["numpy", "uproot"], "diag"', '"cexact": ["numpy"], "diag"', 'test_each_tools_probe_list_holds_the_modules_it_imports'),
     ('make', 'A2_PATCH_PROBE_WITHOUT_ROOT', 'PROBE = {"patch": ["numpy", "ROOT"],', 'PROBE = {"patch": ["numpy"],', 'test_each_tools_probe_list_holds_the_modules_it_imports'),
     ('make', 'A2_PILOT_REUSES_THE_FIRST_ROOT', 'ROOT_NAMES = {"pilot": "eav139-b2-pilot2",', 'ROOT_NAMES = {"pilot": "eav139-b2-pilot",', 'test_the_pilot_root_is_new_and_the_fill_uses_it'),
     ('makejob', 'A2_CEXACT_ON_THE_DRIVERS_PYTHON', '         "python": CX_PYTHON, "python_env_prefix": CX_ENV_PREFIX, "probe_imports": list(PROBE["cexact"]),', '         "probe_imports": list(PROBE["cexact"]),', 'test_the_generated_plan_runs_clean_through_its_check_step'),
@@ -325,10 +326,31 @@ MUTANTS = [
     ('makerefill', 'A2_S8_DUMPS_FOLLOWS_RUN_2', 'ensemble-latredump-20261209/dump/dumps', 'ensemble-latredump-20261210/dump/dumps', 'test_section_8s_dump_directory_is_make_config_b2s'),
     # the director (2026-12-10, prod pricing): the cap gate fails closed at fill time
     ('fill', 'A3_CAP_GATE_COMPARISON_OFF', '    if total > CAP_S:\n', '    if False:\n', 'test_a_limit_past_the_cap_is_refused'),
-    ('fill', 'A3_CAP_GATE_MINUTES_OFF', 'limit_s > 0 and limit_s % 60 == 0', 'limit_s > 0', 'test_a_limit_that_is_not_whole_minutes_refuses'),
+    ('fill', 'A3_CAP_GATE_MINUTES_OFF', 'limit_s > 0 and limit_s % 60 == 0):\n        sys.exit(f"REFUSED: prod LIMIT_S', 'limit_s > 0):\n        sys.exit(f"REFUSED: prod LIMIT_S', 'test_a_limit_that_is_not_whole_minutes_refuses'),
     ('fill', 'A3_CAP_GATE_NOT_AT_THE_ANCHORS', '        cap_gate(pp["spent_s"], pp["elapsed"], limit_s)          # again at the value the anchors write\n', '', 'test_the_fill_refuses_a_priced_limit_past_the_cap'),
     ('fill', 'A3_UNPRICED_PROD_FILLS_THE_DEFAULT', '    if phase == "prod" and limit_s is None:', '    if False:', 'test_prod_never_fills_the_unpriced_default'),
     ('fill', 'A3_PROD_LIMIT_ONE_MINUTE_OVER', '    limit_s = (CAP_S - spent - elapsed) // 60 * 60', '    limit_s = (CAP_S - spent - elapsed) // 60 * 60 + 60', 'test_the_real_pilot_2_prices_prod_inside_the_cap'),
+    # the director (2026-12-10, route (A)): the read-only diag phase, its cap gate over pilot 1 + pilot 2 + prod
+    ('fill', 'D_DIAG_CAP_COMPARISON_OFF', '    if spent + limit_s > CAP_S:\n', '    if False:\n', 'test_the_diag_cap_gate_boundary'),
+    ('fill', 'D_DIAG_CAP_MINUTES_OFF', '    if not (type(limit_s) is int and limit_s > 0 and limit_s % 60 == 0):\n        sys.exit(f"REFUSED: diag', '    if not (type(limit_s) is int and limit_s > 0):\n        sys.exit(f"REFUSED: diag', 'test_the_diag_cap_gate_boundary'),
+    ('fill', 'D_DIAG_SPENT_TYPE_OFF', '    if not (type(spent) is int and spent > 0):\n', '    if False:\n', 'test_the_diag_cap_gate_boundary'),
+    ('fill', 'D_DIAG_GATE_NOT_CALLED', 'room = diag_cap_gate(spent, int(PHASES["diag"]["LIMIT_S"]))', 'room = 0', 'test_a_diag_past_the_cap_refuses_and_the_boundary_fills'),
+    ('fill', 'D_DIAG_SPENT_ONLY_PILOT_1', 'spent, spins = spent_s(bdir, None, DIAG_SPENT_RECEIPTS)', 'spent, spins = spent_s(bdir, None)', 'test_a_diag_past_the_cap_refuses_and_the_boundary_fills'),
+    ('fill', 'D_DIAG_SPENT_DROPS_PROD', ',\n                       "receipts/prod-fetchend-20261210T235317Z/sacct-job.txt"]', ']', 'test_the_diag_spent_is_pilot_1_pilot_2_and_prod'),
+    ('fill', 'D_DIAG_PIN_CONFLICT_OFF', '            if pins.setdefault(n, h) != h:\n', '            if pins.setdefault(n, h) != h and False:\n', 'test_a_pin_read_twice_with_different_bytes_refuses'),
+    ('fill', 'D_DIAG_TOOL_UNPINNED', 'fixed = DIAG_FIXED if phase == "diag" else FIXED', 'fixed = FIXED', 'test_diag_pins_its_tool_its_configs_the_spent_rows_and_no_section_8_record'),
+    ('fill', 'D_DIAG_SPENT_UNPINNED', 'for n, h in [*pp["evidence"], *spins]:', 'for n, h in [*pp["evidence"]]:', 'test_diag_pins_its_tool_its_configs_the_spent_rows_and_no_section_8_record'),
+    ('fill', 'D_DIAG_LINES_OFF', 'extra = dict(DIAG_LINES) if phase == "diag" else {}', 'extra = {}', 'test_only_diag_gets_the_diag_lines'),
+    ('fill', 'D_DIAG_LINES_FOR_EVERY_PHASE', 'extra = dict(DIAG_LINES) if phase == "diag" else {}', 'extra = dict(DIAG_LINES)', 'test_only_diag_gets_the_diag_lines'),
+    ('fill', 'D_DIAG_PAR_PRICED', 'par, env_sha = 1, pp["env_sha"]', 'par, env_sha = pp["par"], pp["env_sha"]', 'test_diag_fills_par_1_its_limit_and_the_pilots_env_sha'),
+    ('fill', 'D_DIAG_ENV_SHA_NONE', 'par, env_sha = 1, pp["env_sha"]', 'par, env_sha = 1, "none"', 'test_diag_fills_par_1_its_limit_and_the_pilots_env_sha'),
+    ('fill', 'D_DIAG_WITHOUT_A_PILOT_OUT', '    elif phase == "diag":\n        if pilot_out is None:\n', '    elif phase == "diag":\n        if False:\n', 'test_diag_needs_a_pilot_out'),
+    ('fill', 'D_DIAG_ROSTER_ONE_ENDPOINT', '"diag": mk.DIAG_ENDPOINTS}.get(phase', '"diag": mk.DIAG_ENDPOINTS[:1]}.get(phase', 'test_diag_fills_par_1_its_limit_and_the_pilots_env_sha'),
+    ('make', 'D_MAKE_DIAG_NO_VERIFY', '        {"name": f"verify-{e}", "kind": "verify", "src": omni, "sha256": sha},\n        {"name": f"diag-{e}"', '        {"name": f"diag-{e}"', 'test_each_diag_config_is_verify_then_the_diag_tool'),
+    ('make', 'D_MAKE_DIAG_TOOL_UNPINNED', '"diag": [*ROOTS_M, DIAG_TOOL]}', '"diag": ROOTS_M}', 'test_the_diag_configs_pin_the_diag_tool_and_c_exact'),
+    ('make', 'D_MAKE_DIAG_PROBE_NO_UPROOT', '"diag": ["numpy", "uproot"]}', '"diag": ["numpy"]}', 'test_each_tools_probe_list_holds_the_modules_it_imports'),
+    ('make', 'D_MAKE_DIAG_CV_UNDECLARED', '"inputs": [omni, CVOMNI], "receipt": report}', '"inputs": [omni], "receipt": report}', 'test_each_diag_config_is_verify_then_the_diag_tool'),
+    ('make', 'D_MAKE_PROD_PINS_THE_DIAG_TOOL', '"prod": ROOTS_M, "diag"', '"prod": [*ROOTS_M, DIAG_TOOL], "diag"', 'test_pilot_and_prod_pin_no_diag_tool'),
     ('job', 'R1_B2_EXEMPT_UNREAD_ACCEPTED', '    miss = [p for p in exempt if p not in seen]', '    miss = []', 'test_b2_an_exempt_input_the_receipt_never_reads_stops'),
 ]
 

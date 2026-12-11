@@ -1,0 +1,662 @@
+host=login37 start=2026-12-11T02:47:57Z PW=/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z
+debug job 62989600
+== sacct 62989600
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES
+62989600|ensarradbg_uni|COMPLETED|0:0|2026-12-10T18:32:41|2026-12-10T18:47:24|883|nid001552||billing=128,cpu=128,energy=432427,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62989600.batch|batch|COMPLETED|0:0|2026-12-10T18:32:41|2026-12-10T18:47:24|883|nid001552|1707632K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62989600.extern|extern|COMPLETED|0:0|2026-12-10T18:32:41|2026-12-10T18:47:28|887|nid001552||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62989600.0|make-table|COMPLETED|0:0|2026-12-10T18:33:32|2026-12-10T18:33:52|20|nid001552|0|cpu=32,mem=56G,node=1
+62989600.1|S1_Flux_0|COMPLETED|0:0|2026-12-10T18:33:53|2026-12-10T18:47:15|802|nid001552|18045536K|cpu=32,mem=56G,node=1
+62989600.2|S1_GEANT_Neutron_1|COMPLETED|0:0|2026-12-10T18:33:53|2026-12-10T18:47:01|788|nid001552|17861520K|cpu=32,mem=56G,node=1
+62989600.3|S1_MinosEfficiency_0|COMPLETED|0:0|2026-12-10T18:33:53|2026-12-10T18:46:54|781|nid001552|17664452K|cpu=32,mem=56G,node=1
+62989600.4|S1_2p2h_0|COMPLETED|0:0|2026-12-10T18:33:53|2026-12-10T18:46:51|778|nid001552|18020756K|cpu=32,mem=56G,node=1
+== FILE logs/ensarradbg_uni_62989600.out sha256=89eddf08ded8e160e7e4b000373606de74db9b6e7c13a07796d2eb1245e1f971 bytes=7113
+host=nid001552 node=nid001552 job=62989600 array= task= pass=debug class=universes start=2026-12-11T02:32:49Z
+inherited PYTHONPATH=[/opt/nersc/pymon]: unset before the setup
+wrapper head=87277f098637c26f3431ec92467e1909e93faef1 porcelain=[]
+producer 4231b14de5ea693e92cb31b1358a816b5c2f6625 head=4231b14de5ea693e92cb31b1358a816b5c2f6625 porcelain=[]
+user-site /global/homes/j/josephrb/.local/lib/python3.11/site-packages
+wave 1: S1_Flux_0=rc0 S1_GEANT_Neutron_1=rc0 S1_MinosEfficiency_0=rc0 S1_2p2h_0=rc0
+arrays-a debug: PASS
+run_arrays_a rc=0
+57a99f6a03c9580205e5aa5667ae92d4555c57544071b0d5f553c497e4797cc7  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/debug-run.json
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/logs/S1_2p2h_0.err
+b9f51ee5dbec52df2d714b1640c719e2027317d08119c5f96d8c515b4365c621  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/logs/S1_2p2h_0.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/logs/S1_Flux_0.err
+dfab502c8208dc4b3a9491de7582467ff9130dacc90ba20c692abca21043eab4  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/logs/S1_Flux_0.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/logs/S1_GEANT_Neutron_1.err
+a59a98b1f5752abe551db166dc7f14e5dc3199893241db3c05b10a460dffabe2  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/logs/S1_GEANT_Neutron_1.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/logs/S1_MinosEfficiency_0.err
+c1baaf7940902cbb30413fce47ec6183bb13df25e0e355f869e8fdf91d2f878c  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/logs/S1_MinosEfficiency_0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/logs-table/make-table.err
+a5aac8113a6c248b615ed3f36cc57b97744c13b7b73ff761a89ee902c808bece  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/logs-table/make-table.out
+ffaa418c74378a0be7b066b8510b48082be54f7707a869cd5d6e063eff31f1b9  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_2p2h_0/ensemble_data.done
+4dcf1f3e6fd99df514aeaf1bf2dfd77a886e6675bf6b62b5bb497c95ee4dc001  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_2p2h_0/run.json
+26e8ada1ebf287b9ee12fe56ff533b2b0a3be130aaf637dd4dd65522eeb90fcc  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_2p2h_0/SHA256SUMS
+b85dac11357aee81e93909de6f062afa54a553ac4dc2a9c2113b122962340f26  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_Flux_0/ensemble_data.done
+8b6e2353ef0ccac1d41df854d9c0927dafcbe895c49b4f80b46102bda89918ea  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_Flux_0/run.json
+7b5cc4e13e8b3f0cde88774f186787847222b5812f4c1e03149f77b158f43d0e  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_Flux_0/SHA256SUMS
+c7c1f55681b34ae5d04ae7edb5e9c961051c12e123aea66fad87a008669a9864  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_GEANT_Neutron_1/ensemble_data.done
+e88127a51fdbb74cdaa633a79aab9ccf555c8f65112863dafc83a45bc1d7ae90  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_GEANT_Neutron_1/run.json
+c4cc5b021efb12ee61c0fe2921cb8f2e02067e54fef10b64c4bca7ae109b2ca2  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_GEANT_Neutron_1/SHA256SUMS
+0e5ee903b0a5a964f54aa551b31345c0b0b82cae8feaed0082f5b51d8d7b4ce2  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_MinosEfficiency_0/ensemble_data.done
+871f04bf1ce057c6a02cab140ab97f98473caa99fc193c0f819e5dc08ba64de9  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_MinosEfficiency_0/run.json
+7a9fa3e60ba3ff59dc2f8e1a150755128091dd3d789e2db120ff5a04baaf9b9b  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_MinosEfficiency_0/SHA256SUMS
+ec5b27286d882c52de21bd86667e428ab2fffef9a7016d66cda2ab7050b1bb64  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_2p2h_0/product/ensemble-columns/S1_2p2h_0.w.npz
+a0e070e38687e097ef97fc1d54bc536ccdab75a08bacaca4ac3419d3180ef919  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_2p2h_0/product/ensemble-union/S1_2p2h_0.union.npz
+1347c09dce0b0d1739ce85cebde5e1004cd3f6f24c875a4733f29a711902ebaa  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_2p2h_0/product/S1_2p2h_0.npz
+bc9eb8f7ac3000ac4beca89094199f767c6474ee9d39dd3479ead873525777b6  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_Flux_0/product/ensemble-columns/S1_Flux_0.w.npz
+bdcab57abf93ac409bd26a7f67ee43e9c3098beee24a73b5e9d8ec1941578c72  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_Flux_0/product/ensemble-union/S1_Flux_0.union.npz
+fe0ee113ac8ebbd31325f1062d76a39391d7817602508370ff1b1725d2e32f8e  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_Flux_0/product/S1_Flux_0.npz
+c3d51d31b687fc1f20a62fa05b56130fd8a739b41517b053c26356a58047b938  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_GEANT_Neutron_1/product/ensemble-columns/S1_GEANT_Neutron_1.w.npz
+d2826642b461986bb8f78d02b09229d258f1edf0a64be99222d857dd27f2466b  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_GEANT_Neutron_1/product/ensemble-union/S1_GEANT_Neutron_1.union.npz
+d103e0ca15f86d0acbb4c981428fef15084192d87bbdad577b43b17d040292a0  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_GEANT_Neutron_1/product/S1_GEANT_Neutron_1.npz
+9973b2056a1fb6b272b616efe9e3491e2cdaa64ce47cd5b2a17d9582258876f4  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_MinosEfficiency_0/product/ensemble-columns/S1_MinosEfficiency_0.w.npz
+41be3a83885646f7aa38c89594bd23ceec4b36eec79fafa7f960b0ff9cadca27  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_MinosEfficiency_0/product/ensemble-union/S1_MinosEfficiency_0.union.npz
+df6db60c281350666e886100d09f520d09df6fc23f6f5294ba41423349e59984  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_MinosEfficiency_0/product/S1_MinosEfficiency_0.npz
+217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/table/of_inputs_5d.table.npz
+end=2026-12-11T02:47:23Z
+
+== FILE logs/env-debug-62989600-x.log sha256=e1395fdc154d4d0b4721ad902fdfe0800f342f9d1317da9640ad4d2e991b71fb bytes=532
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE logs/login.log sha256=3604757356400c710475fd45fb41db684c2537c85474b14bf11e5874ef2d5726 bytes=3358
+host=login23 start=2026-12-11T02:29:21Z M=87277f098637c26f3431ec92467e1909e93faef1 mode=debug class=universes pid=287632
+wrapper porcelain=[] head=87277f098637c26f3431ec92467e1909e93faef1
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+producer 4231b14de5ea693e92cb31b1358a816b5c2f6625 porcelain=[] head=4231b14de5ea693e92cb31b1358a816b5c2f6625
+arrays-a-universes.json: OK
+table /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/tables/arrays-a-universes.json:0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da
+committed plan: {"path": "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json", "sha256": "107cdb3eea0796ff72356e16df0a7737f96df4ead1c5b4e6ced440b6c87b5268", "n_tasks": 11, "held_node_h": 19.5}
+== iris
+m3246_g             1335.8            90000.0    162461.7     180000.0
+balance_node_h=180000.0 - 162461.7 this=0.5 rc=0
+== lfs quota
+      /pscratch 18911808660  21474836480 32212254720       - 7296795  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+62989600 records=1 JobName=ensarradbg_uni Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+squeue-start rc=0: [JOBID STATE REASON START_TIME;62989600 PENDING Priority N/A]
+JobId=62989600 JobName=ensarradbg_uni Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Priority TimeLimit=00:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+end=2026-12-11T02:31:20Z
+SUBMITTED debug=62989600 PW=/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z receipt=/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/debug-run.json
+
+== FILE ENS-DEBUG-PW.json sha256=6027b171d53b3f76ff196fa3f430f8d3493d43b7c90745d1a5639e1c8cdc73a1 bytes=167
+{"schema": "ensemble-debug-pw/1", "package": "arrays-a", "class": "universes", "M": "87277f098637c26f3431ec92467e1909e93faef1", "created_utc": "2026-12-11T02:29:21Z"}
+
+== FILE debug/debug-run.json sha256=57a99f6a03c9580205e5aa5667ae92d4555c57544071b0d5f553c497e4797cc7 bytes=15700
+{
+ "array_job": null,
+ "attempts": {
+  "S1_2p2h_0": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "S1_2p2h_0",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_universe",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts/S1_2p2h_0/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_2p2h_0.npz",
+    "--expect-reference-sha256",
+    "6f2d72b50dd68dd9fda3cdbd7418c137d401f0dee65ee5f7e3f19c6c5cbd06f5",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/table/of_inputs_5d.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_2p2h_0",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug",
+    "--relocation",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts/S1_2p2h_0/relocation.json",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/producer-4231b14de5ea693e92cb31b1358a816b5c2f6625"
+   ],
+   "argv_sha256": "8f85f7318d944b4177622b0d87feddf3341835ba2df5a419a544ae65f22e0d4b",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-11T02:46:51Z",
+   "error": null,
+   "file": "run.json",
+   "member": "S1_2p2h_0",
+   "node": "nid001552",
+   "rc": 0,
+   "seconds": 778.196,
+   "start_utc": "2026-12-11T02:33:53Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "S1_Flux_0": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "S1_Flux_0",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_universe",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts/S1_Flux_0/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_0.npz",
+    "--expect-reference-sha256",
+    "17e872735e5c9df7926b27215155b2b701dde20959498cb0345d230b99636d27",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/table/of_inputs_5d.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_Flux_0",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug",
+    "--relocation",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts/S1_Flux_0/relocation.json",
+    "--read-pins",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts/S1_Flux_0/read-pins.json",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/producer-4231b14de5ea693e92cb31b1358a816b5c2f6625"
+   ],
+   "argv_sha256": "c4edef24b61a3532bd839799d04e558dc84394e1180ea9497416c6dce3c04cb6",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-11T02:47:16Z",
+   "error": null,
+   "file": "run.json",
+   "member": "S1_Flux_0",
+   "node": "nid001552",
+   "rc": 0,
+   "seconds": 803.255,
+   "start_utc": "2026-12-11T02:33:53Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "S1_GEANT_Neutron_1": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "S1_GEANT_Neutron_1",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_universe",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts/S1_GEANT_Neutron_1/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_GEANT_Neutron_1.npz",
+    "--expect-reference-sha256",
+    "28c56bb6d6449177614e0bcd373bf1f72dff83a64e84a00bcb63441e1ec770d8",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/table/of_inputs_5d.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_GEANT_Neutron_1",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug",
+    "--relocation",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts/S1_GEANT_Neutron_1/relocation.json",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/producer-4231b14de5ea693e92cb31b1358a816b5c2f6625"
+   ],
+   "argv_sha256": "1860f5c30f8931fde8c8ad604a07808e12c63b744d22f856fb738e8a1c8f796d",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-11T02:47:01Z",
+   "error": null,
+   "file": "run.json",
+   "member": "S1_GEANT_Neutron_1",
+   "node": "nid001552",
+   "rc": 0,
+   "seconds": 788.22,
+   "start_utc": "2026-12-11T02:33:53Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "S1_MinosEfficiency_0": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "S1_MinosEfficiency_0",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_universe",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts/S1_MinosEfficiency_0/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MinosEfficiency_0.npz",
+    "--expect-reference-sha256",
+    "cddecf18c5e60190aebc9db859e72de0d2fd359542d7ea648833325ba2d0d56b",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/table/of_inputs_5d.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/S1_MinosEfficiency_0",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug",
+    "--relocation",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts/S1_MinosEfficiency_0/relocation.json",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/producer-4231b14de5ea693e92cb31b1358a816b5c2f6625"
+   ],
+   "argv_sha256": "4caa4f1c6e1650e2d7862978f94f80eaf18f445eb1036644c200527905048484",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-11T02:46:54Z",
+   "error": null,
+   "file": "run.json",
+   "member": "S1_MinosEfficiency_0",
+   "node": "nid001552",
+   "rc": 0,
+   "seconds": 781.204,
+   "start_utc": "2026-12-11T02:33:53Z",
+   "verdict": "PASS",
+   "wave": 1
+  }
+ },
+ "class": "universes",
+ "code": {
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py": "cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py": "06f62884442a2291a1ea3a3d91581796f55c08b63de6891d4b3c9511a8989878",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py": "59e8facf0a38ab08fe8a5a3aabb16f9cdca5b3d936828b10ef489cd9fe4dee44",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py": "108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c",
+  "nd-unfolding/ensemble/ens_capture.py": "fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5",
+  "nd-unfolding/ensemble/ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+  "nd-unfolding/ensemble/ens_ll5d_lat.py": "a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60",
+  "nd-unfolding/ensemble/ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+  "nd-unfolding/ensemble/ens_s5n_pseudo.py": "313e8dcdfc43cbfc8f0cd8a3f7ffec37fd4620319d4f73ade4856cb4e392d255",
+  "nd-unfolding/ensemble/ens_s5p_nullexp.py": "c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee",
+  "nd-unfolding/ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "nd-unfolding/ensemble/ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "nd-unfolding/ensemble/overlay_check.py": "5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c",
+  "nd-unfolding/ensemble/test_ensemble_data.py": "e1e4a956b61e8751a2378e7a9729667fbefa0703dd801ada3123839476babaf4"
+ },
+ "committed_plan": {
+  "held_node_h": 19.5,
+  "n_tasks": 11,
+  "path": "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json",
+  "sha256": "107cdb3eea0796ff72356e16df0a7737f96df4ead1c5b4e6ced440b6c87b5268"
+ },
+ "deploy_commit": "87277f098637c26f3431ec92467e1909e93faef1",
+ "end_utc": "2026-12-11T02:47:16Z",
+ "hostname": "nid001552",
+ "members": [
+  "S1_Flux_0",
+  "S1_GEANT_Neutron_1",
+  "S1_MinosEfficiency_0",
+  "S1_2p2h_0"
+ ],
+ "node": "nid001552",
+ "pass": "debug",
+ "pass_all": true,
+ "plan": null,
+ "producer_commit": "4231b14de5ea693e92cb31b1358a816b5c2f6625",
+ "python": "3.11.14",
+ "schema": "ensemble-arrays-a-debug/1",
+ "slurm_job": "62989600",
+ "start_utc": "2026-12-11T02:33:32Z",
+ "table": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/tables/arrays-a-universes.json",
+  "sha256": "0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da"
+ },
+ "table_step": {
+  "argv": [
+   "srun",
+   "--exact",
+   "-n1",
+   "-c",
+   "32",
+   "--mem",
+   "56G",
+   "--gres=none",
+   "--job-name",
+   "make-table",
+   "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+   "-B",
+   "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+   "--writer",
+   "s5p_universe",
+   "--argv-json",
+   "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts/S1_Flux_0/argv.json",
+   "--table",
+   "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/table/of_inputs_5d.table.npz",
+   "--make-table",
+   "--out-root",
+   "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+   "--producer-repo",
+   "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/producer-4231b14de5ea693e92cb31b1358a816b5c2f6625"
+  ],
+  "path": "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/table/of_inputs_5d.table.npz",
+  "rc": 0,
+  "seconds": 19.893,
+  "sha256": "217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b"
+ },
+ "task": null
+}
+
+== FILE debug/logs-table/make-table.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE debug/logs-table/make-table.out sha256=a5aac8113a6c248b615ed3f36cc57b97744c13b7b73ff761a89ee902c808bece bytes=175
+217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/table/of_inputs_5d.table.npz
+
+== TAIL debug/logs/S1_2p2h_0.out
+{"out": "S1_2p2h_0.npz", "rc": 0, "seconds_unfold": 708.629, "wt_over_cv_median": 0.9999999998333174, "denom_over_cv_total": 1.000404646598668, "bkgw_over_cv_total": 1.0002890766990598}
+== TAIL debug/logs/S1_2p2h_0.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+== TAIL debug/logs/S1_Flux_0.out
+{"out": "S1_Flux_0.npz", "rc": 0, "seconds_unfold": 734.768, "flux_ratio_mean": 1.004080569036265, "wt_over_cv_median": 1.000000024694545, "denom_over_cv_total": 1.0127492996278065, "bkgw_over_cv_total": 1.0244400245781025}
+== TAIL debug/logs/S1_Flux_0.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+== TAIL debug/logs/S1_GEANT_Neutron_1.out
+{"out": "S1_GEANT_Neutron_1.npz", "rc": 0, "seconds_unfold": 719.883, "wt_over_cv_median": 0.9999999999950768, "denom_over_cv_total": 1.0, "bkgw_over_cv_total": 1.0023438532930677}
+== TAIL debug/logs/S1_GEANT_Neutron_1.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+== TAIL debug/logs/S1_MinosEfficiency_0.out
+{"out": "S1_MinosEfficiency_0.npz", "rc": 0, "seconds_unfold": 711.774, "wt_over_cv_median": 0.9999999999950768, "denom_over_cv_total": 1.0, "bkgw_over_cv_total": 0.9832219199214444}
+== TAIL debug/logs/S1_MinosEfficiency_0.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+== MANIFEST (every file under PW except the deploy; sha256 under 64 MiB, size only above; hard-linked: listed, not read)
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	debug/logs-table/make-table.err
+4dcf1f3e6fd99df514aeaf1bf2dfd77a886e6675bf6b62b5bb497c95ee4dc001	11752	debug/S1_2p2h_0/run.json
+0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da	1197102	tables/arrays-a-universes.json
+e88127a51fdbb74cdaa633a79aab9ccf555c8f65112863dafc83a45bc1d7ae90	12043	debug/S1_GEANT_Neutron_1/run.json
+871f04bf1ce057c6a02cab140ab97f98473caa99fc193c0f819e5dc08ba64de9	12064	debug/S1_MinosEfficiency_0/run.json
+8b6e2353ef0ccac1d41df854d9c0927dafcbe895c49b4f80b46102bda89918ea	12150	debug/S1_Flux_0/run.json
+size-only	1215420643	debug/table/of_inputs_5d.table.npz
+size-only	131399136	debug/S1_2p2h_0/product/ensemble-columns/S1_2p2h_0.w.npz
+size-only	131399136	debug/S1_Flux_0/product/ensemble-columns/S1_Flux_0.w.npz
+size-only	131399136	debug/S1_GEANT_Neutron_1/product/ensemble-columns/S1_GEANT_Neutron_1.w.npz
+size-only	131399136	debug/S1_MinosEfficiency_0/product/ensemble-columns/S1_MinosEfficiency_0.w.npz
+57a99f6a03c9580205e5aa5667ae92d4555c57544071b0d5f553c497e4797cc7	15700	debug/debug-run.json
+6027b171d53b3f76ff196fa3f430f8d3493d43b7c90745d1a5639e1c8cdc73a1	167	ENS-DEBUG-PW.json
+a5aac8113a6c248b615ed3f36cc57b97744c13b7b73ff761a89ee902c808bece	175	debug/logs-table/make-table.out
+a59a98b1f5752abe551db166dc7f14e5dc3199893241db3c05b10a460dffabe2	181	debug/logs/S1_GEANT_Neutron_1.out
+c1baaf7940902cbb30413fce47ec6183bb13df25e0e355f869e8fdf91d2f878c	183	debug/logs/S1_MinosEfficiency_0.out
+b9f51ee5dbec52df2d714b1640c719e2027317d08119c5f96d8c515b4365c621	186	debug/logs/S1_2p2h_0.out
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa	2	logs/tee.rc
+dfab502c8208dc4b3a9491de7582467ff9130dacc90ba20c692abca21043eab4	224	debug/logs/S1_Flux_0.out
+0de83d3602a8d3054784d0521001bb8ff73bd048214c73467d1bc1739bb07e7d	2890	bound.sha256
+3604757356400c710475fd45fb41db684c2537c85474b14bf11e5874ef2d5726	3358	logs/login.log
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	debug/logs/S1_2p2h_0.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	debug/logs/S1_Flux_0.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	debug/logs/S1_GEANT_Neutron_1.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	debug/logs/S1_MinosEfficiency_0.err
+26e8ada1ebf287b9ee12fe56ff533b2b0a3be130aaf637dd4dd65522eeb90fcc	379	debug/S1_2p2h_0/SHA256SUMS
+7b5cc4e13e8b3f0cde88774f186787847222b5812f4c1e03149f77b158f43d0e	379	debug/S1_Flux_0/SHA256SUMS
+c4cc5b021efb12ee61c0fe2921cb8f2e02067e54fef10b64c4bca7ae109b2ca2	406	debug/S1_GEANT_Neutron_1/SHA256SUMS
+7a9fa3e60ba3ff59dc2f8e1a150755128091dd3d789e2db120ff5a04baaf9b9b	412	debug/S1_MinosEfficiency_0/SHA256SUMS
+e1395fdc154d4d0b4721ad902fdfe0800f342f9d1317da9640ad4d2e991b71fb	532	logs/env-debug-62989600-x.log
+ffaa418c74378a0be7b066b8510b48082be54f7707a869cd5d6e063eff31f1b9	568	debug/S1_2p2h_0/ensemble_data.done
+b85dac11357aee81e93909de6f062afa54a553ac4dc2a9c2113b122962340f26	568	debug/S1_Flux_0/ensemble_data.done
+c7c1f55681b34ae5d04ae7edb5e9c961051c12e123aea66fad87a008669a9864	595	debug/S1_GEANT_Neutron_1/ensemble_data.done
+0e5ee903b0a5a964f54aa551b31345c0b0b82cae8feaed0082f5b51d8d7b4ce2	601	debug/S1_MinosEfficiency_0/ensemble_data.done
+a0e070e38687e097ef97fc1d54bc536ccdab75a08bacaca4ac3419d3180ef919	646600	debug/S1_2p2h_0/product/ensemble-union/S1_2p2h_0.union.npz
+bdcab57abf93ac409bd26a7f67ee43e9c3098beee24a73b5e9d8ec1941578c72	646600	debug/S1_Flux_0/product/ensemble-union/S1_Flux_0.union.npz
+d2826642b461986bb8f78d02b09229d258f1edf0a64be99222d857dd27f2466b	646600	debug/S1_GEANT_Neutron_1/product/ensemble-union/S1_GEANT_Neutron_1.union.npz
+41be3a83885646f7aa38c89594bd23ceec4b36eec79fafa7f960b0ff9cadca27	646600	debug/S1_MinosEfficiency_0/product/ensemble-union/S1_MinosEfficiency_0.union.npz
+89eddf08ded8e160e7e4b000373606de74db9b6e7c13a07796d2eb1245e1f971	7113	logs/ensarradbg_uni_62989600.out
+ef7e48a6230e686c9bcee10cf2dbce9e019ad76fd1105c0dfe4e8fe6cdd27575	9	debug.jobid
+3d9f283ae5d619e20f998af2783ea18e18262d4b81e927a2ebc590c08a43a983	9293	job/sbatch_arrays_a.sh
+fe0ee113ac8ebbd31325f1062d76a39391d7817602508370ff1b1725d2e32f8e	96036	debug/S1_Flux_0/product/S1_Flux_0.npz
+1347c09dce0b0d1739ce85cebde5e1004cd3f6f24c875a4733f29a711902ebaa	96038	debug/S1_2p2h_0/product/S1_2p2h_0.npz
+d103e0ca15f86d0acbb4c981428fef15084192d87bbdad577b43b17d040292a0	96038	debug/S1_GEANT_Neutron_1/product/S1_GEANT_Neutron_1.npz
+df6db60c281350666e886100d09f520d09df6fc23f6f5294ba41423349e59984	96046	debug/S1_MinosEfficiency_0/product/S1_MinosEfficiency_0.npz
+end=2026-12-11T02:47:58Z rc=0

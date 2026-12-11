@@ -90,6 +90,22 @@ class Rig:
     def build(self, phase, pilot_out=None):
         return fill.build(phase, str(self.bdir), pilot_out)
 
+    def diag(self):
+        """the diag phase's inputs: its tool, the two later spent rows, and the two configs make_diag_cfg writes"""
+        shutil.copy2(HERE / "eavail139_cexact_diag.py", self.bdir / "eavail139_cexact_diag.py")
+        for rel in sorted({*fill.DIAG_SPENT_RECEIPTS, PILOT2_ROW, PROD_ROW}):
+            (self.bdir / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(Path(WT) / B / rel, self.bdir / rel)
+        prot = mk.protected(WT)
+        active, _, cvomni_sha = mk.records(WT)
+        root = mk.job_root("diag")
+        code = {f"{root}/deploy/{r}": mk.sha256(os.path.join(WT, r)) for r in mk.closure(WT, mk.ROOTS["diag"])}
+        pl_sha = mk.sha256(str(self.bdir / "protected-list.txt"))
+        for e in mk.DIAG_ENDPOINTS:
+            cfg = mk.make_diag_cfg(e, root, prot, pl_sha, code, mk.root_opener(WT), active, cvomni_sha)
+            (self.bdir / f"config-diag-{e}.json").write_text(json.dumps(cfg, indent=1, sort_keys=True) + "\n")
+        return self
+
 
 def lines(text):
     return {l.split("=", 1)[0]: l.split("=", 1)[1] for l in text.splitlines() if "=" in l and not l.startswith(" ")}
@@ -597,6 +613,208 @@ class TestAmendment1(Case):
         self.refuses(r, "pilot", None, "no single section 8 record")
 
 
+PILOT2_ROW = "receipts/pilot2-fetch-20261210T161657Z/sacct-job.txt"
+PROD_ROW = "receipts/prod-fetchend-20261210T235317Z/sacct-job.txt"
+
+
+def _sacct_node_s(rel):
+    """a committed sacct row's (JobID, ElapsedRaw x node=), read with csv, apart from the fill's parser"""
+    import csv
+    with open(Path(WT) / B / rel, newline="") as f:
+        (row,) = [r for r in csv.reader(f, delimiter="|") if r]
+    tres = dict(kv.split("=", 1) for kv in row[5].split(","))
+    return row[0], int(row[4]) * int(tres["node"])
+
+
+class TestDiag(Case):
+    """The director (2026-12-10, route (A)): a READ-ONLY diag phase after prod 62979872's C-EXACT DIFFER on the two
+    MINOS endpoints: PAR 1, LIMIT 00:35:00, NAME eav139_b2dg, ENV_SHA the pilot's, its cap gate over SPENT = pilot 1 +
+    pilot 2 + prod, the diag tool pinned; the pilot and prod connects unchanged."""
+    PROD_LINES = list(fill.DIAG_LINES)
+
+    def drig(self):
+        return self.rig().diag()
+
+    def test_the_diag_phase_is_the_directors(self):
+        self.assertEqual(fill.PHASES["diag"], {"NAME": "eav139_b2dg", "LIMIT": "00:35:00", "LIMIT_S": "2100"})
+        self.assertEqual(mk.DIAG_ENDPOINTS, ["Muon_Energy_MINOS_0", "Muon_Energy_MINOS_1"])
+        self.assertEqual(mk.ROOT_NAMES["diag"], "eav139-b2-diag")
+        self.assertEqual(fill.COUNT, {"pilot": 1, "prod": 9, "diag": 2})
+
+    def test_the_diag_spent_is_pilot_1_pilot_2_and_prod(self):
+        self.assertEqual(fill.DIAG_SPENT_RECEIPTS, ["receipts/pilot-fetch-20261210T080522Z/sacct-job.txt",
+                                                   "receipts/pilot2-fetch-20261210T161657Z/sacct-job.txt",
+                                                   "receipts/prod-fetchend-20261210T235317Z/sacct-job.txt"])
+        rows = [_sacct_node_s(r) for r in fill.DIAG_SPENT_RECEIPTS]
+        self.assertEqual(rows, [("62948219", 759), ("62962198", 1202), ("62979872", 1901)])
+        spent, pins = fill.spent_s(str(Path(WT) / B), None, fill.DIAG_SPENT_RECEIPTS)
+        self.assertEqual(spent, 3862)
+        self.assertEqual([r for r, _ in pins], fill.DIAG_SPENT_RECEIPTS)
+        self.assertEqual(fill.diag_cap_gate(spent, 2100), 7848 - 3862 - 2100)       # 1886 node-s would remain
+
+    def test_diag_fills_par_1_its_limit_and_the_pilots_env_sha(self):
+        r = self.drig()
+        v = lines(self.built(r, "diag", r.pilot_fetch()))
+        self.assertEqual((v["PHASE"], v["NAME"], v["LIMIT"], v["LIMIT_S"], v["PAR"], v["ENV_SHA"]),
+                         ("diag", "eav139_b2dg", "00:35:00", "2100", "1", ENV_SHA))
+        self.assertEqual(v["ROOT"], "/pscratch/sd/j/josephrb/eav139-b2-diag")
+
+    def test_diag_needs_a_pilot_out(self):
+        self.refuses(self.drig(), "diag", None, "needs --pilot-out")
+
+    def test_diag_pins_its_tool_its_configs_the_spent_rows_and_no_section_8_record(self):
+        r = self.drig()
+        out = r.pilot_fetch()
+        t = self.built(r, "diag", out)
+        for n in fill.DIAG_FIXED + [f"config-diag-{e}.json" for e in mk.DIAG_ENDPOINTS] + fill.DIAG_SPENT_RECEIPTS \
+                + [f"{out}/sacct-job.txt", f"{out}/out/BeamAngleX_1/out/preflight.json"]:
+            self.assertIn(f"{hashlib.sha256((r.bdir / n).read_bytes()).hexdigest()} {B}/{n}", t, n)
+        self.assertNotIn("config-prod-", t)
+        self.assertNotIn(S8REL, t)
+        for rel in fill.DIAG_SPENT_RECEIPTS:
+            self.assertEqual(t.count(f" {B}/{rel}"), 1, rel)
+
+    def test_only_diag_gets_the_diag_lines(self):
+        r = self.drig()
+        texts = {"pilot": self.built(r, "pilot"), "prod": self.built(r, "prod", r.pilot_fetch(name="p")),
+                 "diag": self.built(r, "diag", r.pilot_fetch(name="d"))}
+        tmpl = (r.bdir / "eavail139_b2_connect.template.sh").read_text().split("\n")
+        for old, new in fill.DIAG_LINES.items():
+            self.assertEqual(tmpl.count(old), 1)
+            for ph in ("pilot", "prod"):
+                self.assertIn(old, texts[ph].split("\n"), ph)
+                self.assertNotIn(new, texts[ph].split("\n"), ph)
+            self.assertIn(new, texts["diag"].split("\n"))
+            self.assertNotIn(old, texts["diag"].split("\n"))
+        d = texts["diag"]
+        self.assertIn('"diag-$e.json"', d)
+        self.assertNotIn("cexact-$e.json", d)
+        self.assertIn("diag:*)", d)
+
+    def test_the_diag_connects_m15_case_admits_diag_with_a_sha_only(self):
+        r = self.drig()
+        d = self.built(r, "diag", r.pilot_fetch())
+        case = d[d.index('case "$PHASE:$ENV_SHA" in'):]
+        case = case[:case.index("esac")]
+        for env, ok in (("none", False), ("e" * 64, True), ("E" * 64, False), ("e" * 63, False)):
+            p = subprocess.run(["bash", "-c", 'refuse() { exit "$1"; }\nPHASE=diag\nENV_SHA="$1"\n' + case + "esac\n",
+                                "x", env], capture_output=True, text=True)
+            self.assertEqual(p.returncode == 0, ok, (env, p.returncode, p.stderr))
+
+    def test_the_diag_cap_gate_boundary(self):
+        lim = int(fill.PHASES["diag"]["LIMIT_S"])
+        self.assertEqual(fill.diag_cap_gate(fill.CAP_S - lim, lim), 0)
+        for spent, limit_s, why in ((fill.CAP_S - lim + 1, lim, "over the"), (3862, 2101, "whole number of minutes"),
+                                    (3862, 0, "whole number"), (3862, "2100", "whole number"), (3862, True, "whole"),
+                                    (0, 2100, "whole node-seconds"), (3862.0, 2100, "whole node-seconds")):
+            with self.assertRaises(SystemExit) as cm:
+                fill.diag_cap_gate(spent, limit_s)
+            self.assertTrue(str(cm.exception.code).startswith("REFUSED"), cm.exception.code)
+            self.assertIn(why, str(cm.exception.code))
+
+    def test_a_diag_past_the_cap_refuses_and_the_boundary_fills(self):
+        """prod's row raised until SPENT + 2100 meets the cap (fills), then one second more (refuses)"""
+        top = fill.CAP_S - 2100 - 759 - 1202
+        for elapsed, ok in ((top, True), (top + 1, False)):
+            r = self.drig()
+            p = r.bdir / PROD_ROW
+            p.write_text(p.read_text().replace("|1901|", f"|{elapsed}|"))
+            if ok:
+                self.built(r, "diag", r.pilot_fetch())
+            else:
+                self.refuses(r, "diag", r.pilot_fetch(), "over the")
+
+    def test_a_missing_or_doubled_diag_spent_row_refuses(self):
+        r = self.drig()
+        (r.bdir / PROD_ROW).unlink()
+        self.refuses(r, "diag", r.pilot_fetch(), "spent job")
+        r = self.drig()
+        shutil.copy2(r.bdir / PILOT2_ROW, r.bdir / PROD_ROW)
+        self.refuses(r, "diag", r.pilot_fetch(), "charged twice")
+
+    def test_a_pin_read_twice_with_different_bytes_refuses(self):
+        r = self.drig()
+        out = r.pilot_fetch()
+        orig = fill.spent_s
+
+        def other(bdir, jid, receipts=None):       # pilot 1's row, as pilot_par read it, then other bytes for diag
+            total, pins = orig(bdir, jid, receipts)
+            return total, (pins if receipts is None else [(n, "0" * 64) for n, _ in pins])
+        fill.spent_s = other
+        try:
+            self.refuses(r, "diag", out, "read twice with different bytes")
+        finally:
+            fill.spent_s = orig
+
+    def test_the_diag_roster(self):
+        r = self.drig()
+        (r.bdir / "config-diag-Muon_Energy_MINOS_1.json").unlink()
+        self.refuses(r, "diag", r.pilot_fetch(), "not 2")
+        r = self.drig()
+        (r.bdir / "config-diag-Muon_Energy_MINOS_1.json").rename(r.bdir / "config-diag-Muon_Energy_MINERvA_1.json")
+        self.refuses(r, "diag", r.pilot_fetch(), "not the roster")
+        for k, v in (("pilot", True), ("ns", "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0"),
+                     ("env_prefix", "/elsewhere"), ("protected_list_sha256", "0" * 64)):
+            r = self.drig()
+            p = r.bdir / "config-diag-Muon_Energy_MINOS_0.json"
+            c = json.loads(p.read_text()); c[k] = v; p.write_text(json.dumps(c))
+            self.refuses(r, "diag", r.pilot_fetch(), "config-diag-Muon_Energy_MINOS_0.json has")
+
+
+class TestDiagConfigs(unittest.TestCase):
+    """make_config_b2's diag configs: verify the CFS lateral, then the read-only diag tool under C-EXACT's interpreter;
+    no consume, no patch, no C-EXACT, nothing written but the report; each loads through the driver's own loader."""
+
+    @classmethod
+    def setUpClass(cls):
+        import eavail139_b2_job as job
+        cls.job = job
+        cls.td = tempfile.TemporaryDirectory(prefix="b2-diagcfg-")
+        cls.r = Rig().diag()
+        cls.cfgs = {e: json.loads((cls.r.bdir / f"config-diag-{e}.json").read_text()) for e in mk.DIAG_ENDPOINTS}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.r._td.cleanup()
+        cls.td.cleanup()
+
+    def test_each_diag_config_is_verify_then_the_diag_tool(self):
+        active, _, cvomni_sha = mk.records(WT)
+        for e, c in self.cfgs.items():
+            p = Path(self.td.name) / f"{e}.json"
+            p.write_text(json.dumps(c))
+            self.job.load_config(str(p))                         # the driver's own config loader accepts it
+            self.assertEqual([(s["kind"], s["name"]) for s in c["steps"]], [("verify", f"verify-{e}"),
+                                                                           ("tool", f"diag-{e}")])
+            v, t = c["steps"]
+            omni = f"{mk.CFSDIR}/runEventLoopOmniFold_5D_MEFHC_active_{e}.root"
+            self.assertEqual((v["src"], v["sha256"]), (omni, active[e][1]))
+            self.assertEqual(os.path.basename(omni), active[e][0])
+            root = "/pscratch/sd/j/josephrb/eav139-b2-diag"
+            self.assertEqual((c["ns"], c["out"], c["pilot"], c["endpoint"]), (f"{root}/{e}", f"{root}/{e}/out", False, e))
+            self.assertEqual(t["tool"], f"{root}/deploy/{mk.DIAG_TOOL}")
+            self.assertEqual((t["python"], t["python_env_prefix"], t["probe_imports"]),
+                             (mk.CX_PYTHON, mk.CX_ENV_PREFIX, ["numpy", "uproot"]))
+            self.assertEqual(t["inputs"], [omni, mk.CVOMNI])
+            self.assertEqual(t["receipt"], f"{root}/{e}/out/diag-{e}.json")
+            self.assertEqual(t["argv"], ["--cv", mk.CVOMNI, "--cv-sha256", cvomni_sha, "--lateral", omni,
+                                         "--out", t["receipt"]])
+            self.assertNotIn("outputs", t)
+            self.assertNotIn("require_verdict", t)
+            self.assertNotIn("s8", c["records"])
+
+    def test_the_diag_configs_pin_the_diag_tool_and_c_exact(self):
+        root = "/pscratch/sd/j/josephrb/eav139-b2-diag/deploy"
+        for c in self.cfgs.values():
+            for rel in (mk.DIAG_TOOL, f"{mk.BINDING}/eavail139_cexact.py", f"{mk.BINDING}/eavail139_b2_job.py"):
+                self.assertEqual(c["code"].get(f"{root}/{rel}"), mk.sha256(os.path.join(WT, rel)), rel)
+
+    def test_pilot_and_prod_pin_no_diag_tool(self):
+        self.assertEqual(mk.ROOTS["pilot"], mk.ROOTS_M)
+        self.assertEqual(mk.ROOTS["prod"], mk.ROOTS_M)
+        self.assertNotIn(mk.DIAG_TOOL, mk.closure(WT, mk.ROOTS_M))
+
+
 class TestS8Records(unittest.TestCase):
     """make_config_b2.s8_records, the BIND-TIME C-NULL: each endpoint's committed section 8 record must show the dump
     passed, its signal npz equal to the latunf pin, and both outputs written into S8_DUMPS"""
@@ -865,7 +1083,10 @@ class TestProbeImports(unittest.TestCase):
     names, `from <local> import <def>` names and module.attr references (a reached class is walked whole).
     Unreachable lazy imports (unfold_2d's sklearn/xgboost/lightgbm in _make_bkg_classifier, omnifold in the
     libraries' main) need no probe; a new reachable one fails this test. Not followed: getattr by a computed name."""
-    TOOLS = {"patch": "nd-unfolding/eavail139_patch.py", "cexact": f"{mk.BINDING}/eavail139_cexact.py"}
+    TOOLS = {"patch": "nd-unfolding/eavail139_patch.py", "cexact": f"{mk.BINDING}/eavail139_cexact.py",
+             "diag": mk.DIAG_TOOL}
+    # a tool's imports from its own directory, which closure() (nd-unfolding, 2d-unfolding) does not search
+    SIBLINGS = {"diag": [f"{mk.BINDING}/eavail139_cexact.py"]}
 
     @staticmethod
     def third(found, files):
@@ -876,11 +1097,20 @@ class TestProbeImports(unittest.TestCase):
     def test_each_tools_probe_list_holds_the_modules_it_imports(self):
         self.assertEqual(sorted(mk.PROBE), sorted(self.TOOLS))
         for key, rel in self.TOOLS.items():
-            files = mk.closure(WT, [rel])
+            files = sorted(set(mk.closure(WT, [rel])) | set(self.SIBLINGS.get(key, [])))
             found, _ = reachable_imports(WT, rel, files)
             need = self.third(found, files)
             self.assertTrue(need, key)
             self.assertLessEqual(need, set(mk.PROBE[key]), f"{key}: {sorted(need - set(mk.PROBE[key]))} not probed")
+
+    def test_the_diag_tools_sibling_imports_are_pinned_code(self):
+        """the diag tool imports C-EXACT from its own directory; the diag configs must pin that file's sha"""
+        tree = ast.parse((Path(WT) / mk.DIAG_TOOL).read_text())
+        sib = {n.names[0].name for n in ast.walk(tree) if isinstance(n, ast.Import)
+               if (Path(WT) / mk.BINDING / f"{n.names[0].name}.py").is_file()}
+        self.assertEqual(sib, {"eavail139_cexact"})
+        self.assertEqual(self.SIBLINGS["diag"], [f"{mk.BINDING}/{m}.py" for m in sorted(sib)])
+        self.assertLessEqual(set(self.SIBLINGS["diag"]), set(mk.ROOTS["diag"]))
 
     def test_c_exacts_list_holds_uproot(self):
         self.assertIn("uproot", mk.PROBE["cexact"])             # the module whose absence stopped pilot 62948219
