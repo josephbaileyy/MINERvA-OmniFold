@@ -13,7 +13,7 @@
 PS=/pscratch/sd/j/josephrb
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 [ "$1" = fetch ] && [ "$#" -eq 2 ] || { echo "STOP usage: fetch <PW name>"; exit 2; }
-[[ $2 =~ ^ensemble-(debug-)?arraysa-(universes)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name: $2"; exit 2; }
+[[ $2 =~ ^ensemble-(debug-)?arraysa-(universes|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name: $2"; exit 2; }
 PW=$PS/$2
 [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"

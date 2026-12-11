@@ -32,7 +32,7 @@ for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHON
   unset "$v"
 done
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M is not 40 hex"
-case "$CLS" in universes) ;; *) stop "class must be universes" ;; esac
+case "$CLS" in universes|seeds) ;; *) stop "class must be universes or seeds" ;; esac
 case "$PASS" in
   debug) [ "$#" -eq 5 ] || stop "the debug pass takes exactly <PW> <M> <class> debug <table>" ;;
   first|main|repeat) [ "$#" -eq 7 ] || stop "the $PASS pass takes exactly <PW> <M> <class> $PASS <table> <plan> <receipt>" ;;
