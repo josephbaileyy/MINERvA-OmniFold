@@ -344,9 +344,13 @@ def check_launch_fence(a, fence):
     protected path (read 5, D1), so no file inside the deploy, the producers or the refs is a protected one (every
     link in the deploy resolves inside it)."""
     fence = [*fence, *(os.path.realpath(r) for r in fence)]
-    for opt in ("wrapper", "producers", "refs", "root", "main_root"):
-        if getattr(a, opt) is not None:
-            real = os.path.realpath(getattr(a, opt))
+    #: read 10 (D1): and the launch directory <PW> itself (the producers directory's parent), so its own files
+    #: (bound.sha256, repeat.jobid, the logs, the job script) are no protected path either
+    dirs = {opt: getattr(a, opt) for opt in ("wrapper", "producers", "refs", "root", "main_root")}
+    dirs["launch directory"] = os.path.dirname(os.path.realpath(a.producers))
+    for opt, path in dirs.items():
+        if path is not None:
+            real = os.path.realpath(path)
             if fenced(real, fence) or any(f.startswith(real + "/") for f in fence):
                 raise Refused(f"--{opt.replace('_', '-')} {real} lies on or contains a cov2d protected path")
 
@@ -765,6 +769,7 @@ SBATCH_PAIRS = [
      '[ -d "$W/.git" ] && WG=$(realpath "$W/.git") || stop "$W/.git is not a directory"\n'
      '[ ! -e "$WG/commondir" ] && [ ! -e "$WG/objects/info/alternates" ] || stop "$WG names another git directory or object store"\n'
      '[ -f "$WG/config" ] && [ ! -L "$WG/config" ] || stop "$WG/config is a link or not a file"\n'
+     '[ ! -e "$WG/config.worktree" ] && [ ! -L "$WG/config.worktree" ] || stop "$WG/config.worktree exists"   # read 10\n'
      '! grep -qiE \'^[[:space:]]*\\[[[:space:]]*include|fsmonitor|^[[:space:]]*worktree[[:space:]]*=\' "$WG/config" \\\n'
      '  || stop "$WG/config includes another file, sets a worktree or an fsmonitor"\n', 1),
     ('for d in "$DD"/producer-*; do\n  c=${d##*/producer-}; h=$(git -C "$d" rev-parse HEAD)',

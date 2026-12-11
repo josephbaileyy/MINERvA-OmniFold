@@ -31,6 +31,7 @@ done
 [ -d "$W/.git" ] && WG=$(realpath "$W/.git") || stop "$W/.git is not a directory"
 [ ! -e "$WG/commondir" ] && [ ! -e "$WG/objects/info/alternates" ] || stop "$WG names another git directory or object store"
 [ -f "$WG/config" ] && [ ! -L "$WG/config" ] || stop "$WG/config is a link or not a file"
+[ ! -e "$WG/config.worktree" ] && [ ! -L "$WG/config.worktree" ] || stop "$WG/config.worktree exists"   # read 10
 ! grep -qiE '^[[:space:]]*\[[[:space:]]*include|fsmonitor|^[[:space:]]*worktree[[:space:]]*=' "$WG/config" \
   || stop "$WG/config includes another file, sets a worktree or an fsmonitor"
 h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain) || stop "git status"

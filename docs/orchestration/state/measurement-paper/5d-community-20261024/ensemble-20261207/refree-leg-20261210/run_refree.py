@@ -302,9 +302,13 @@ def check_launch_fence(a, fence):
     protected path (read 5, D1), so no file inside the deploy, the producers or the refs is a protected one (every
     link in the deploy resolves inside it)."""
     fence = [*fence, *(os.path.realpath(r) for r in fence)]
-    for opt in ("wrapper", "producers", "refs", "root", "main_root"):
-        if getattr(a, opt) is not None:
-            real = os.path.realpath(getattr(a, opt))
+    #: read 10 (D1): and the launch directory <PW> itself (the producers directory's parent), so its own files
+    #: (bound.sha256, repeat.jobid, the logs, the job script) are no protected path either
+    dirs = {opt: getattr(a, opt) for opt in ("wrapper", "producers", "refs", "root", "main_root")}
+    dirs["launch directory"] = os.path.dirname(os.path.realpath(a.producers))
+    for opt, path in dirs.items():
+        if path is not None:
+            real = os.path.realpath(path)
             if fenced(real, fence) or any(f.startswith(real + "/") for f in fence):
                 raise Refused(f"--{opt.replace('_', '-')} {real} lies on or contains a cov2d protected path")
 

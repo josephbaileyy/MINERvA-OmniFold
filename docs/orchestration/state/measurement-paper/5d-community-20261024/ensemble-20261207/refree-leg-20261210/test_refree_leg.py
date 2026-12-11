@@ -780,7 +780,7 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         fence = {"cov2d_protected_paths": [f"{self.d}/fenced{i}" for i in range(36)]}
         (self.w / "fence.json").write_text(json.dumps(fence))
         self.commit = "a" * 40
-        prod = self.d / "producers" / f"producer-{self.commit}"
+        prod = self.d / "pw/producers" / f"producer-{self.commit}"
         prod.mkdir(parents=True)
         (prod / "f.py").write_text("x = 1\n")
         self.root_in = self.d / "inputs"
@@ -826,7 +826,7 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         rr.SCRATCH = self.scratch
 
     def run_pass(self, which, node, job, tables=None, extra=(), spell=None):
-        argv = ["--pass", which, "--wrapper", str(self.w), "--producers", str(self.d / "producers"),
+        argv = ["--pass", which, "--wrapper", str(self.w), "--producers", str(self.d / "pw/producers"),
                 "--roster", "a1,a2", "--tables", tables or self.tables, "--python", sys.executable]
         if which != "preflight":
             argv += ["--root", str(self.d / which)]
@@ -875,18 +875,22 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
     def test_no_launch_directory_lies_on_or_contains_a_protected_path(self):
         # read 5 (2026-12-11, D1): checked right after the pinned fence is read
         for opt in ("wrapper", "producers", "root"):
-            a = types.SimpleNamespace(wrapper=self.w, producers=self.d / "producers", refs=None, root=None, main_root=None)
+            a = types.SimpleNamespace(wrapper=self.w, producers=self.d / "pw/producers", refs=None, root=None, main_root=None)
             d = self.d / "x" if opt == "root" else getattr(a, opt)
             setattr(a, opt, d)
             for entry in (str(d), str(d / "deep/p")):
                 with self.assertRaisesRegex(rr.Refused, f"--{opt} .* lies on or contains a cov2d protected path"):
                     rr.check_launch_fence(a, [entry])
             rr.check_launch_fence(a, [str(self.d / "fenced0")])
-        (self.d / "alias").symlink_to(self.d / "producers")           # a protected path that is a link onto one
+        a = types.SimpleNamespace(wrapper=self.w, producers=self.d / "pw/producers", refs=None, root=None, main_root=None)
+        for entry in ("bound.sha256", "repeat.jobid", "logs/x"):    # read 10 (D1): <PW>'s own files, beside deploy
+            with self.assertRaisesRegex(rr.Refused, f"--launch directory {self.d}/pw lies on or contains"):
+                rr.check_launch_fence(a, [str(self.d / "pw" / entry)])
+        (self.d / "alias").symlink_to(self.d / "pw/producers")           # a protected path that is a link onto one
         with self.assertRaisesRegex(rr.Refused, "--producers .* lies on or contains"):
-            rr.check_launch_fence(types.SimpleNamespace(wrapper=self.w, producers=self.d / "producers", refs=None,
+            rr.check_launch_fence(types.SimpleNamespace(wrapper=self.w, producers=self.d / "pw/producers", refs=None,
                                                         root=None, main_root=None), [str(self.d / "alias")])
-        prods = os.path.realpath(self.d / "producers")
+        prods = os.path.realpath(self.d / "pw/producers")
         with unittest.mock.patch.object(rr, "fence_roots", lambda w, f: [prods + "/p"] + [f"/fenced{i}" for i in range(35)]):
             rc, out, err = self.run_pass("preflight", "n0", "0")
         self.assertEqual(rc, 2)
@@ -916,7 +920,7 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
         self.assertEqual(rc, 2)
         self.assertIn(f"--wrapper {self.w} resolves to", err)
         self.assertIn("not to its own place in the scratch tree", err)
-        p = self.d / "producers" / f"producer-{self.commit}"
+        p = self.d / "pw/producers" / f"producer-{self.commit}"
         p.rename(self.d / "prod-real")
         p.symlink_to(self.d / "prod-real")
         with unittest.mock.patch.object(rr, "check_inputs", side_effect=AssertionError("read before the walk")):
@@ -1105,7 +1109,7 @@ np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(floa
 
     def test_a_link_in_a_producer_clone_may_not_leave_it(self):
         # read 6 (2026-12-11, D1): the preflight hashes producer code files; none may be a link out of its clone
-        prod = self.d / "producers" / f"producer-{self.commit}"
+        prod = self.d / "pw/producers" / f"producer-{self.commit}"
         (prod / "g.py").symlink_to(prod / "f.py")                     # inside the clone: allowed, inventoried
         rc, out, err = self.run_pass("preflight", "n0", "0")
         self.assertEqual(rc, 0, out + err)
@@ -1616,6 +1620,15 @@ class Shell(unittest.TestCase):
         body = [l for l in lines[:i] if l.strip() and not l.lstrip().startswith("#")]
         self.assertEqual([l.split()[0].split("=")[0] for l in body],
                          ["PW", "DD", "RUN", "stop()", 'echo', "[[", "[", "case"], body)
+        self.assertEqual(body, [                                      # read 10: exactly these, pilot-c's argument parsing
+            "PW=$1; M=$2; PASS=$3; ROSTER=$4; shift 4",
+            "DD=$PW/deploy; W=$DD/wrapper",
+            f"RUN={mrl.REL}/run_refree.py",
+            'stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }',
+            'echo "host=$(hostname) node=$SLURMD_NODENAME job=$SLURM_JOB_ID pass=$PASS start=$(date -u +%FT%TZ)"',
+            '[[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M is not 40 hex"',
+            '[ "$#" -ge 1 ] || stop "no tables"',
+            'case "$PASS" in main|repeat) ;; *) stop "pass must be main or repeat" ;; esac'])
         text = "\n".join(body)                                       # read 9: and no command reads a file
         self.assertEqual(set(re.findall(r"\$\(([^)]*)\)", text)), {"hostname", "date -u +%FT%TZ"}, text)
         self.assertFalse(set(text) & set("`<"), text)
@@ -1701,6 +1714,16 @@ class Shell(unittest.TestCase):
             r = run()
             self.assertIn("includes another file, sets a worktree or an fsmonitor", r.stdout)
             (w / ".git/config").write_text(cfg)
+            (w / ".git/config.worktree").write_text(f"[include]\n\tpath = {other}/.git/config\n")   # read 10
+            r = run()
+            self.assertIn(f"{w}/.git/config.worktree exists", r.stdout)
+            self.assertNotIn("wrapper head=", r.stdout)
+            (w / ".git/config.worktree").unlink()
+            (w / ".git/commondir").write_text(f"{other}/.git\n")          # read 10: the wrapper's own commondir
+            r = run()
+            self.assertIn("names another git directory or object store", r.stdout)
+            self.assertNotIn("wrapper head=", r.stdout)
+            (w / ".git/commondir").unlink()
             self.assertIn(f"producer {m} head={m}", run().stdout)       # all restored
             prod.rename(d / "prod-real")                               # a linked producer directory
             prod.symlink_to(d / "prod-real")
