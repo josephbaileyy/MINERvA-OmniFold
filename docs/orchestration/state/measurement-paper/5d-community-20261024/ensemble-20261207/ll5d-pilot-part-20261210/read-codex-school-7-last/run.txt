@@ -1,0 +1,4 @@
+reader: codex-school (CODEX_HOME=~/.codex-school), model gpt-6.2-sol, -c model_reasoning_effort=high (the LAST read, the director's ruling 2026-12-11)
+started: 2026-12-11T09:05:05Z  rc=0
+header: model: gpt-6.2-sol
+packet: excerpts (git show at d4afff34c072023ca20975a78129c012155066c5) named in prompt.txt, plus read 6's report; not committed
