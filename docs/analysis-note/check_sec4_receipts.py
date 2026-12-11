@@ -5846,6 +5846,28 @@ def _q8_pulls(s: dict[str, str]) -> bool:
     return text("sec5_xsec.tex", s).count(Q8_PULL_BODY) == 1 and _r10_nojoint(s)
 
 
+# Q9 (note-exec, 2026-12-11; Joseph via director-note): Sec. 5.3's joint generator tests set their own thresholds.
+# The records state that each statistic's null distribution comes from full-chain pseudo-experiments, that this
+# calibration and not the metric sets each test's size, and that the metric's V is a shrunk covariance of pilot
+# pseudo-experiments (not the released one); the code's Monte Carlo p value is (k + 1) / (B + 1).
+Q9_INFER = "nd-unfolding/s5p_inference.py"
+Q9_CODE_OVERRIDE = None  # the self-test plants an altered s5p_inference.py text here
+Q9_RECORDS = ("The null distribution of each statistic is obtained from pseudo-experiments that run the full analysis "
+              "chain at the null truth",
+              "The null calibration below, not the metric, sets each test's size.",
+              "Here $V$ is a Ledoit--Wolf-shrunk covariance~\\cite{LedoitWolf:2004} of \\jtVn{} pilot pseudo-experiments "
+              "at the Tune~v1 null.",
+              "The Monte Carlo $p$ value of a test is $(k+1)/(B+1)$")
+Q9_CODE = '    return {"p": (k + 1) / (B + 1), "k": k, "B": B, "tail_interval": [lo, hi], "level": level}'
+
+
+def _q9_calib(s: dict[str, str]) -> bool:
+    """The thresholds come from simulated pseudo-experiments, not from the released covariance (records + code)."""
+    code = Q9_CODE_OVERRIDE if Q9_CODE_OVERRIDE is not None else (HERE.parents[1] / Q9_INFER).read_text()
+    r = text("records_r07_statistics.tex", s)
+    return all(r.count(t) == 1 for t in Q9_RECORDS) and code.count(Q9_CODE) == 1
+
+
 S5R_CLAIMS = (
     ("S5R-1 Sec. 5.1: our three low-pT edges differ from Ref. [7]'s (the edge sentence's three, all below 0.6 GeV/c)",
      "comparisons that need our uncertainties use our own grid, whose three low-$p_T$ edges differ from it by",
@@ -5974,6 +5996,10 @@ S5R_CLAIMS = (
      "results is not public (Sec. 5.1's sentence; R10-4's quad4 design)",
      "These are not statistical pulls: a test against the combined uncertainty would need the covariance between the "
      "two results, which is not public.}", _q8_pulls),
+    ("S5R-43 Sec. 5.3: the joint tests set their own thresholds with simulated pseudo-experiments, so their decisions do "
+     "not rely on the released covariance's coverage (records_r07 calibration and metric; s5p_inference.py p = (k+1)/(B+1))",
+     "These tests set their own thresholds with simulated pseudo-experiments, so their decisions do not rely on the "
+     "coverage of the released covariance.", _q9_calib),
 )
 
 # (label, pattern in sec5_xsec.tex or records_noteapp_statmethods.tex, values from the record); each printed value must
@@ -7240,7 +7266,16 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-41", S5, "makes no statement of significance.", "makes a statement of significance."),
               ("S5R-42", S5, "These are not statistical pulls:", "These are statistical pulls:"),
               ("S5R-42", S5, "the two results, which is not public.}", "the two results, which is public.}"),
-              ("S5R-42", S5, "systematic variations and is not public.", "systematic variations and is public."))
+              ("S5R-42", S5, "systematic variations and is not public.", "systematic variations and is public."),
+              ("S5R-43", S5, "set their own thresholds with simulated pseudo-experiments",
+               "set their thresholds from the nominal $\\chi^2$ distribution"),
+              ("S5R-43", S5, "their decisions do not rely on the coverage", "their decisions rely on the coverage"),
+              ("S5R-43", "records_r07_statistics.tex", "The null calibration below, not the metric, sets each test's size.",
+               "The metric, not the null calibration below, sets each test's size."),
+              ("S5R-43", "records_r07_statistics.tex", "pseudo-experiments that run the full analysis chain at the null truth",
+               "the nominal $\\chi^2$ distribution of the metric"),
+              ("S5R-43", "records_r07_statistics.tex", "pilot pseudo-experiments at the Tune~v1 null.",
+               "the released covariance."))
     labs = {r[0].split(" ")[0]: r[0] for r in sec5r_claims(base)}
     for key, f, old_s, new_s in plants:
         if base[f].count(old_s) != 1:
@@ -7377,6 +7412,21 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ok = False; print(f"  NOT CAUGHT  S5R Q8: {desc}")
         else:
             caught += 1; print(f"  caught      S5R Q8: {desc}")
+    # Q9's row: the code's p value moved off the Monte Carlo rank rule
+    code = (HERE.parents[1] / Q9_INFER).read_text()
+    planted = code.replace(Q9_CODE, Q9_CODE.replace("(k + 1) / (B + 1)", "k / B"), 1)
+    if planted == code:
+        ok = False; print("  NOT FOUND   S5R Q9 plant: the p-value line")
+    else:
+        try:
+            globals()["Q9_CODE_OVERRIDE"] = planted
+            got = dict((r[0], r[1]) for r in sec5r_claims(dict(base)))[labs["S5R-43"]]
+        finally:
+            globals()["Q9_CODE_OVERRIDE"] = None
+        if got:
+            ok = False; print("  NOT CAUGHT  S5R Q9: p = k / B")
+        else:
+            caught += 1; print("  caught      S5R Q9: p = k / B")
     return caught, ok
 
 
