@@ -69,6 +69,10 @@ RELOCATION = f"{_PINS_DIR}/relocation.json"
 RELOCATION_SHA256 = "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e"
 PINS = f"{_PINS_DIR}/pins.json"
 PINS_SHA256 = "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a"
+# The T0 fix (2026-12-10): the staged copies of the generator F nulls' fine ratios, as fs4_t0_entry reads them
+RATIO_RELOCATION = (f"{STATE}/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-fix/"
+                    "ratio-relocation.json")
+RATIO_RELOCATION_SHA256 = "827679e265e38c70d75ee2a6e2bfcca6f833225000a90f59cbd9aadbcf155212"
 S5C_CONTRACT = f"{STATE}/s5c/contract.json"
 S5C_CONTRACT_SHA256 = "d54fd7c9641901736e58430e666db1ee782a54d9c95bf4439541872567c39c93"
 SIGMA_RECEIPT = f"{STATE}/s5e/cand/assess_receipt.json"  # its sha256 is the bound analyzer's SIGMA_RECEIPT_SHA256
@@ -107,6 +111,26 @@ def staged_map(relocation: dict, pins: dict) -> dict:
     staged = set(relocation["files"].values())
     digest = {p: v.get("sha256") for p, v in pins["files"].items() if p in staged}
     return {"roots": roots, "digest": digest, "unpinned": sorted(relocation.get("staged_unpinned", {}).values())}
+
+
+def add_ratios(staged: dict, ratio_relocation: dict) -> dict:
+    """The staged map with the staged fine ratios: their root as a third root, each staged file's pinned digest."""
+    root = str(ratio_relocation["stage_root"]).rstrip("/")
+    digest = dict(staged["digest"])
+    for f in ratio_relocation["files"]:
+        if os.path.dirname(f["staged"]) != root or not M._HEX.match(str(f.get("sha256"))):
+            raise Stop(f"ratio-relocation.json: {f.get('staged')} is not a file of {root} with a sha256")
+        digest[f["staged"]] = f["sha256"]
+    return {**staged, "roots": {**staged["roots"], "ratios": root}, "digest": digest}
+
+
+def readout_staged(repo: Path, pinned=None) -> dict:
+    """The staged map the readout checks opened files against: relocation.json and pins.json (staged_map), plus
+    ratio-relocation.json (add_ratios), each read at its pin. ``pinned(rel, sha256)`` reads a pinned file (default:
+    read_pinned on ``repo``)."""
+    pinned = pinned or (lambda rel, sha256: read_pinned(repo, rel, sha256))
+    return add_ratios(staged_map(pinned(RELOCATION, RELOCATION_SHA256), pinned(PINS, PINS_SHA256)),
+                      pinned(RATIO_RELOCATION, RATIO_RELOCATION_SHA256))
 
 
 def worst_sets(names: list, diag: dict) -> dict:
@@ -426,7 +450,7 @@ def run(a) -> int:
         raw = Path(a.manifest).read_bytes()
         man = json.loads(raw)
         doc["manifest"] = {"path": M.norm(a.manifest), "sha256": M.sha256_bytes(raw)}
-        staged = staged_map(pinned(RELOCATION, RELOCATION_SHA256), pinned(PINS, PINS_SHA256))
+        staged = readout_staged(repo, pinned)
         if a.cmd == "smoke":
             doc.update(smoke(man, staged))
         else:
