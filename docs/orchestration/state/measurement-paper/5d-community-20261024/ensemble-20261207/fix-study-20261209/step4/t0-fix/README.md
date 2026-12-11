@@ -50,7 +50,7 @@ already charged.
 
 ## Tests and mutants
 
-- `tests/test_fs4_t0.py`: 77 tests.
+- `tests/test_fs4_t0.py`: 78 tests.
   - T7FineRatios: the staged read writes its product. A missing staged copy refuses, and so do wrong bytes and a
     wrong map pin. The bound loader alone gives 62963719's PermissionError. The committed map covers the 4 F-null
     rows outside the originals, it is cov2d's receipt, and `ratio_map` fails closed.
