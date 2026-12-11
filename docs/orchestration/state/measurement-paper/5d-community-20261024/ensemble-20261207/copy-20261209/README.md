@@ -429,6 +429,11 @@ are not exercised by a test here.
   mutant, 90, on the ops-director's slot GO): BASELINE PASS (copy 75, hpss 37, launch 53); **89 of 90 killed**. The
   one survivor is A20, the recorded reruns-only case. A first start at 09:50Z, on the head before read 6's fixes,
   was stopped after about 4 mutants and is not committed.
+- **Run 11** at `a0db28ea`, the login revision (`mutants-ensemble-copy-run11.txt`: every `copy_login.sh` mutant
+  plus V26–V28, 46 in all, on the ops-director's slot GO, laptop): BASELINE PASS (copy 77, hpss 37, launch 61);
+  **46 of 46 killed**, in 39 min. The D17 VM dry run FAILED for a recorded reason: the VM's mawk prints the quota
+  arithmetic as 2.14748e+10, so the existing quota gate STOPs in every login test. One Launcher test also refuses the
+  VM's / ownership. Neither is this revision's.
 
 ## Read 1 and its triage (2026-12-09)
 
