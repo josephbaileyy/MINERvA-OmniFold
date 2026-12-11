@@ -95,4 +95,5 @@ a symlink, the manifest digest, the manifest's form, a reordered header, and an 
 
 `mutants_second_reader.py` copies the reader and the tests into a fresh temporary directory per mutant. It never
 edits these files. Each pattern must occur exactly once, and the baseline must run exactly 36 tests and pass.
-Result at this commit: 46 of 46 killed.
+The receipts, run at `2ee94ca3` with the code unchanged since: `tests-at-2ee94ca3.txt` (36 tests, OK) and
+`mutation-at-2ee94ca3.txt` (46 of 46 killed).
