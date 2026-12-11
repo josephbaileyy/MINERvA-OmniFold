@@ -10289,6 +10289,7 @@ docs/orchestration/state/gpu-timing-20261023/tools/tasks-c1.tsv	tracked	MACHINE	
 docs/orchestration/state/gpu-timing-20261023/tools/tasks.tsv	tracked	MACHINE	state-artifact	gpu-timing-20261023		generated		exact-path-only	yes
 docs/orchestration/state/hpss-footprint-and-dedup-20260813.json	tracked	MACHINE	state-artifact		20260813	generated		exact-path-only	yes
 docs/orchestration/state/hpss-protect-p3f-complete-56692312.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
+docs/orchestration/state/hpss-provenance-20261211/HPSS-TOP6-PROVENANCE.md	tracked	MACHINE	state-artifact	hpss-provenance-20261211		generated		exact-path-only	yes
 docs/orchestration/state/hrowindex4d-readback-20260816.out	tracked	MACHINE	state-artifact		20260816	generated		exact-path-only	yes
 docs/orchestration/state/ibu-chi2-20261123/CORRECTION-genie-readme.md	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
 docs/orchestration/state/ibu-chi2-20261123/README.md	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
