@@ -42,7 +42,39 @@ Exit codes:
 - 3: the verifier ran and reported INCOMPLETE or FAIL (its own exit 3);
 - 4: a write outside VDIR/out, or another refused event, was attempted and blocked;
 - 5: the census changed or could not complete.
-When several apply, the highest wins. Limits (README, "Write confinement"): the hook sees Python-level events only.
+When several apply, the highest wins.
+
+``--mode second-reader`` (§7 item 2 on a verified class; ibu-chi and LR, 2026-12-11):
+
+    python3 -I -B verify_guard.py --pw PW --class CLASS --vdir PW/verify-<UTC> --mode second-reader \
+        --manifest PW/<earlier verify-UTC>/out/class-manifest.tsv --expect-manifest-sha256 SHA \
+        --table PW/first/table/<name>.table.npz --expect-table-sha256 SHA
+
+Steps 1, 2, 3, 5 and 6 are the same. Their changes, in order:
+- In the lock, after its listing pass and BEFORE any chmod (first read, finding 3): an earlier verification locked
+  every entry of the PW except its own VDIR. So this run's lock may change only entries inside an EARLIER
+  ``verify-<UTC>/`` directory: a real directory (not a symlink) whose name sorts before this VDIR's. Any other entry
+  with a write bit, the PW root included, means the PW was unlocked, and the run refuses (exit 2) with nothing
+  changed.
+- After the census: the manifest and the table must each be of the stated shape, with no symlink at any component
+  below the PW, a regular file with one link, and the GO's sha256, hashed through an O_NOFOLLOW descriptor. The H2
+  definition is the clone's ``nd-unfolding/pv-ladder/readouts/h2_definition.json``. The lock and the census then
+  cover them to the end of the run (the earlier VDIR is relocked by this run's lock).
+- Step 4: ``second_reader.main`` from this clone, with the argv built from those names: ``--kind A --verdicts-only``
+  and ``--out VDIR/out/second-reader.json``. Before the call, that argv must match a fixed template (flag order,
+  ``--kind A``, ``--verdicts-only`` last), or the run refuses (exit 2). guard.json (schema
+  verify-arrays-guard-second-reader/1) records that argv, both sha256s, the reader's return code and the lock's
+  changes per earlier VDIR.
+- After the second census, second-reader.json is read once (O_NOFOLLOW) and must be the record of THAT argv: its
+  manifest path and sha256, root, kind A, definition path, values omitted, and every table entry the GO's table
+  path with the GO's sha256. The reader hashes the bytes it parses, so the GO digest is checked on those bytes
+  (first read, finding 4). Exactly one such entry is required on a pass, and pass/failed/n_members must agree with
+  the members and the return code; the members must be exactly the pinned manifest's member column (read 2).
+- Exit 0: the reader passed every member and wrote that record. 3: it reported a failed or refused member or class
+  (its exit 1). 2: any other return or an exception; an invalid second-reader.json contributes 2 (so a reader exit 1
+  with an invalid record is still 3, flagged in guard.json). 4 and 5 are as above; the highest wins.
+
+Limits (README, "Write confinement"): the hook sees Python-level events only.
 CPython 3.11 audits neither ``os.mkfifo`` nor ``os.mknod``, and C code can write without an audited event. The census
 is the backstop for every such route.
 """
@@ -64,8 +96,13 @@ HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
 CLASS_MANIFEST = ENS / "arrays-a-20261210" / "class_manifest_arrays_a.py"
 VERIFIER = ENS / "class-verifier-20261209" / "ensemble_class_verify.py"
+SECOND_READER = ENS / "second-reader-20261211" / "second_reader.py"
+DEFINITION_REL = ("nd-unfolding", "pv-ladder", "readouts", "h2_definition.json")   # from the clone's root (ENS.parents[5])
 SCHEMA = "verify-arrays-guard/3"
+SCHEMA_SR = "verify-arrays-guard-second-reader/1"
 VDIR_RE = re.compile(r"verify-[0-9]{8}T[0-9]{6}Z")
+SHA_RE = re.compile(r"[0-9a-f]{64}")
+TABLE_RE = re.compile(r"[A-Za-z0-9_.-]+\.table\.npz")
 WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
 PATH_EVENTS = {             # event -> (indexes of its path arguments, indexes of its dir_fd arguments); CPython 3.11
     "os.remove": ((0,), (1,)), "os.rmdir": ((0,), (1,)), "os.mkdir": ((0,), (2,)),
@@ -82,6 +119,10 @@ LOAD_EVENTS: list = []      # LOAD_ALLOWED events seen while the callees (and nu
 LOADING: list = []          # non-empty only while the callees are imported
 SENTINEL: list = []         # the hook saw "verify_guard.sentinel": it is installed and running
 OUT_ROOT: list = []         # [realpath of VDIR/out], set once before the hook is installed
+LOCK_SCOPE: list = []       # --mode second-reader: [a check of the paths lock() would change], run before any chmod
+MANIFEST_MEMBERS: list = [] # --mode second-reader: the member column of the pinned manifest, from its hashed bytes
+READER_SCHEMA = "ensemble-second-reader/1 class"     # second_reader.SCHEMA + " class"
+READER_FLAGS = ("--manifest", "--expect-manifest-sha256", "--root", "--kind", "--definition", "--tables", "--out")
 
 
 class Refused(Exception):
@@ -193,6 +234,8 @@ def lock(pw: Path, vdir: Path) -> int:
                 entries.append((p, s))
                 if stat.S_ISDIR(s.st_mode):
                     todo.append(p)
+        if LOCK_SCOPE:                                # --mode second-reader: the scope is judged before any chmod
+            LOCK_SCOPE[0]([p for p, s in entries if s.st_mode & 0o222])
         n = 0
         for p, s in entries:                          # the root first; directories keep their read and search bits
             if s.st_mode & 0o222:
@@ -312,6 +355,196 @@ def exit_code(rc_m, rc_v, same: bool, written: bool) -> int:
                0 if same else 5)
 
 
+def lock_scope(pw: Path, vdir: Path, planned: list) -> tuple:
+    """--mode second-reader (ibu-chi and LR, 2026-12-11): an earlier verification locked every entry of the PW except
+    its own VDIR, so a later run's lock may change only entries inside an EARLIER verify-<UTC>/ directory: a real
+    directory (lstat, not a symlink) directly in the PW whose name sorts before this VDIR's. Returns (the planned
+    relpaths outside every earlier VDIR, including the PW root itself; {earlier VDIR name: count})."""
+    outside, by_vdir, earlier = [], {}, {}
+    for p in planned:
+        rel = Path(os.path.relpath(p, pw))
+        top = rel.parts[0] if rel.parts and rel.parts[0] not in (".", "..") else None
+        if top is not None and top not in earlier:
+            try:
+                is_dir = stat.S_ISDIR(os.lstat(pw / top).st_mode)
+            except OSError:
+                is_dir = False
+            earlier[top] = bool(VDIR_RE.fullmatch(top)) and top < vdir.name and is_dir
+        if top is not None and earlier[top]:
+            by_vdir[top] = by_vdir.get(top, 0) + 1
+        else:
+            outside.append(str(rel))
+    return sorted(outside), dict(sorted(by_vdir.items()))
+
+
+def scope_or_refuse(pw: Path, vdir: Path, planned: list, into: dict) -> None:
+    """LOCK_SCOPE's check: refuses (exit 2) before lock() changes anything if a planned change lies outside every
+    earlier VDIR; else records the per-VDIR counts in ``into``."""
+    outside, by_vdir = lock_scope(pw, vdir, planned)
+    if outside:
+        raise Refused(f"the write lock would change {len(outside)} entries outside every earlier verify-<UTC>/ dir "
+                      f"(the PW was unlocked): {outside[:5]}")
+    into["by_vdir"] = by_vdir
+
+
+def argv_shape_ok(argv: list) -> bool:
+    """The reader argv's fixed template, checked before the call: the flags in order, each with one value, --kind A,
+    and --verdicts-only once, last."""
+    return (len(argv) == 2 * len(READER_FLAGS) + 1 and tuple(argv[0:-1:2]) == READER_FLAGS
+            and argv[7] == "A" and argv[-1] == "--verdicts-only" and argv.count("--verdicts-only") == 1)
+
+
+def argv_values_ok(argv: list, a, pw: Path, vdir: Path, definition: Path) -> bool:
+    """The reader argv's values, rebuilt from the command line and run()'s one resolution of PW and VDIR (read 2,
+    finding 5; read 3): the GO's manifest, its sha256, the PW, the clone's definition, the GO's table and
+    VDIR/out/second-reader.json."""
+    want = [os.path.normpath(str(a.manifest)), a.expect_manifest_sha256, str(pw), "A", str(definition),
+            os.path.normpath(str(a.table)), os.path.join(str(vdir), "out", "second-reader.json")]
+    return len(argv) == 15 and argv[1:14:2] == want
+
+
+def report_problem(path: Path, sr: dict, pw: Path, a, rc) -> str | None:
+    """None when second-reader.json is the record of this run's argv; else why not. Never raises."""
+    try:
+        st = os.lstat(path)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+            return "not a regular file with one link"
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as fh:                 # owns the descriptor on every way out (read 3)
+            fs = os.fstat(fh.fileno())
+            if not stat.S_ISREG(fs.st_mode) or fs.st_nlink != 1 or (fs.st_ino, fs.st_dev) != (st.st_ino, st.st_dev):
+                return "it changed between its lstat and its open (read 2)"
+            rec = json.loads(fh.read())
+        if not isinstance(rec, dict) or rec.get("schema") != READER_SCHEMA or not isinstance(rec.get("pass"), bool):
+            return f"not an {READER_SCHEMA} record"
+        if rec["pass"] != (rc == 0):
+            return f"its pass {rec['pass']} disagrees with the reader's return code {rc!r}"
+        if "refused" in rec:
+            return None if not rec["pass"] and isinstance(rec["refused"], str) else "a malformed refused class"
+        want = {"manifest": {"path": sr["manifest"], "sha256": a.expect_manifest_sha256}, "root": str(pw),
+                "kind": "A", "values": "omitted (--verdicts-only)"}
+        for k, v in want.items():
+            if rec.get(k) != v:
+                return f"its {k} is {rec.get(k)!r}, not {v!r}"
+        if not isinstance(rec.get("definition"), dict) or rec["definition"].get("path") != str(sr["definition"]):
+            return "its definition path is not the clone's"
+        tables, members = rec.get("tables"), rec.get("members")
+        pairs = [(t.get("path"), t.get("sha256")) if isinstance(t, dict) else None for t in tables] \
+            if isinstance(tables, list) else None
+        if pairs is None or any(x != (sr["table"], a.expect_table_sha256) for x in pairs) or \
+                (rec["pass"] and len(pairs) != 1):
+            return f"its tables {pairs!r} are not the GO's table parsed with the GO's sha256"
+        n = rec.get("n_members")
+        if not isinstance(members, dict) or not members or not isinstance(n, int) or isinstance(n, bool) or \
+                n != len(members):
+            return "its members and n_members disagree"
+        if None in MANIFEST_MEMBERS:
+            return "the pinned manifest is not UTF-8, so no member record can match its roster"
+        if sorted(members) != sorted(MANIFEST_MEMBERS):
+            return f"its members are not the pinned manifest's {len(MANIFEST_MEMBERS)}"
+        failed = sorted(k for k, m in members.items() if not (isinstance(m, dict) and m.get("pass") is True))
+        if rec.get("failed") != failed or rec["pass"] != (not failed):
+            return "its failed list and pass disagree with its members"
+        if any(isinstance(m, dict) and ("cells16" in m or "published_2d" in m) for m in members.values()):
+            return "it holds values although --verdicts-only was given"
+    except Exception as exc:                          # noqa: BLE001 - an unreadable record is a 2, never a lost 5
+        return f"{type(exc).__name__}: {exc}"
+    return None
+
+
+def pinned_input(pw: Path, given: Path, want_sha: str, shape: str, vdir: Path) -> str:
+    """A second-reader input named by the GO: an absolute path of the stated shape directly under the PW, no symlink at
+    any component below the PW, a regular file with one link, hashed through an O_NOFOLLOW descriptor; its sha256 must
+    be the GO's. shape 'manifest': PW/<earlier verify-UTC>/out/class-manifest.tsv; shape 'table':
+    PW/first/table/<name>.table.npz. Returns the path as a string; any departure raises Refused."""
+    s = str(given)
+    if not os.path.isabs(s) or ".." in s.split(os.sep) or not SHA_RE.fullmatch(want_sha or ""):
+        raise Refused(f"the {shape} {s!r} is not absolute or its expected sha256 is not 64 hex")
+    norm = Path(os.path.normpath(s))
+    if not norm.is_relative_to(pw):                   # pw is a realpath: a path through another prefix refuses
+        raise Refused(f"the {shape} {s!r} is not inside {pw}")
+    parts = norm.relative_to(pw).parts
+    ok = (len(parts) == 3 and VDIR_RE.fullmatch(parts[0]) and parts[0] != vdir.name and parts[1:] ==
+          ("out", "class-manifest.tsv")) if shape == "manifest" else \
+         (len(parts) == 3 and parts[:2] == ("first", "table") and TABLE_RE.fullmatch(parts[2]))
+    if not ok:
+        raise Refused(f"the {shape} {s!r} is not of the allowed shape under the PW")
+    q = pw
+    for name in parts:
+        q = q / name
+        st = os.lstat(q)
+        if stat.S_ISLNK(st.st_mode):
+            raise Refused(f"the {shape} path has a symlink at {q}")
+    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+        raise Refused(f"the {shape} {q} is not a regular file with one link")
+    fd = os.open(q, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)    # a FIFO swapped in cannot block the open
+    fs = os.fstat(fd)
+    if not stat.S_ISREG(fs.st_mode) or fs.st_nlink != 1 or (fs.st_ino, fs.st_dev) != (st.st_ino, st.st_dev):
+        os.close(fd)
+        raise Refused(f"the {shape} {q} changed between its lstat and its open (ibu-chi's review NIT 2)")
+    h, kept = hashlib.sha256(), []
+    with os.fdopen(fd, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""):
+            h.update(b)
+            if shape == "manifest":
+                kept.append(b)
+    if h.hexdigest() != want_sha:
+        raise Refused(f"the {shape} {q} has sha256 {h.hexdigest()}, not the GO's {want_sha}")
+    if shape == "manifest":                           # the roster the record must hold, from the bytes just hashed
+        try:
+            lines = b"".join(kept).decode("utf-8").split("\n")
+        except UnicodeDecodeError:                    # the reader refuses the class itself (exit 3); read 3
+            lines = None
+        MANIFEST_MEMBERS[:] = [None] if lines is None else [x.split("\t")[0] for x in lines[2:-1]]
+    return str(q)
+
+
+def definition_path() -> Path:
+    try:
+        root = ENS.parents[5]
+    except IndexError as exc:
+        raise Refused(f"no clone root above {ENS}") from exc
+    d = root
+    for name in DEFINITION_REL:                       # an lstat walk from the clone root (ibu-chi's review NIT 3)
+        d = d / name
+        try:
+            st = os.lstat(d)
+        except OSError as exc:
+            raise Refused(f"the H2 definition {d}: {exc}") from exc
+        if stat.S_ISLNK(st.st_mode):
+            raise Refused(f"the H2 definition path has a symlink at {d}")
+    if not stat.S_ISREG(st.st_mode):
+        raise Refused(f"the H2 definition {d} is not a regular file in the clone")
+    return d
+
+
+def reader_argv(man: str, ms: str, pw: Path, definition: Path, table: str, out: Path) -> list:
+    return ["--manifest", man, "--expect-manifest-sha256", ms, "--root", str(pw), "--kind", "A",
+            "--definition", str(definition), "--tables", table, "--out", str(out / "second-reader.json"),
+            "--verdicts-only"]
+
+
+def reader_callee(argv: list):
+    """second_reader.main under the hook. Returns its return code or 'exception ...'; never raises."""
+    LOADING.append(1)
+    try:
+        sr = load(SECOND_READER, "second_reader")
+    except (Exception, SystemExit) as exc:          # noqa: BLE001
+        return f"exception {type(exc).__name__} loading the second reader: {exc}"
+    finally:
+        del LOADING[:]                                # the load window closes (as callees' LOADING.clear())
+    rc, _ = call(sr.main, argv)
+    return rc
+
+
+def exit_code_sr(rc_r, report: bool, same: bool, written: bool) -> int:
+    """0 the reader passed every member; 3 it reported a failed or refused member or class (its exit 1); 2 any other
+    return, an exception, no second-reader.json, or no guard.json; 4 blocked; 5 census. The highest wins."""
+    is_int = isinstance(rc_r, int) and not isinstance(rc_r, bool)
+    return max({0: 0, 1: 3}.get(rc_r, 2) if is_int else 2,
+               0 if report else 2, 0 if written else 2, 4 if BLOCKED else 0, 0 if same else 5)
+
+
 def run(a) -> int:
     for given in (a.pw, a.vdir):
         if os.path.islink(given) or os.path.islink(str(given).rstrip("/")):
@@ -325,8 +558,23 @@ def run(a) -> int:
     if os.path.lexists(out):
         raise Refused(f"{out} exists: every verification gets a new directory")
     close_inherited()                                 # no inherited descriptor can carry a write
+    sr = None
+    LOCK_SCOPE.clear()
+    if a.mode == "second-reader":                     # judged inside lock(), before its first chmod
+        sr = {}
+        LOCK_SCOPE.append(lambda planned: scope_or_refuse(pw, vdir, planned, sr))
     locked = lock(pw, vdir)                           # the OS layer first; the census baseline includes its ctimes
+    if sr is not None and "by_vdir" not in sr:
+        raise Refused("the lock scope was not judged")
     before = census(pw, vdir)                         # CensusError: exit 5 before anything runs (main)
+    if sr is not None:                                # after lock + census: the census proves them unchanged to the end
+        man = pinned_input(pw, a.manifest, a.expect_manifest_sha256, "manifest", vdir)
+        table = pinned_input(pw, a.table, a.expect_table_sha256, "table", vdir)
+        definition = definition_path()
+        sr.update(manifest=man, table=table, definition=definition,
+                  argv=reader_argv(man, a.expect_manifest_sha256, pw, definition, table, out))
+        if not argv_shape_ok(sr["argv"]) or not argv_values_ok(sr["argv"], a, pw, vdir, definition):
+            raise Refused(f"the reader argv is not of the fixed template: {sr['argv']!r}")
     OUT_ROOT.append(str(out))
     sys.addaudithook(hook)
     try:
@@ -341,7 +589,10 @@ def run(a) -> int:
     try:
         os.mkdir(out)
         made_out = True                               # guard.json is published only into an out this run made
-        rc_m, rc_v, mismatch = callees(a, pw, out)
+        if sr is not None:
+            rc_m = reader_callee(sr["argv"])          # rc_m holds the reader's rc in this mode
+        else:
+            rc_m, rc_v, mismatch = callees(a, pw, out)
     except Exception as exc:                          # noqa: BLE001 - recorded; the second census still runs
         rc_m = rc_m if rc_m is not None else f"exception {type(exc).__name__}: {exc}"
         rc_v = rc_v if rc_v is not None else f"exception {type(exc).__name__}: {exc}"
@@ -362,6 +613,20 @@ def run(a) -> int:
            "class_manifest_rc": rc_m, "verifier_rc": rc_v, "argv_mismatch": mismatch,
            "blocked": BLOCKED, "load_events_allowed": LOAD_EVENTS,
            "exit": exit_code(rc_m, rc_v, same, True)}
+    if sr is not None:
+        problem = report_problem(out / "second-reader.json", sr, pw, a, rc_m)
+        has_report = problem is None
+        for k in ("class_manifest", "verifier", "class_manifest_rc", "verifier_rc", "argv_mismatch"):
+            del rec[k]
+        rec.update({"schema": SCHEMA_SR, "mode": "second-reader", "second_reader": str(SECOND_READER),
+                    "definition": str(sr["definition"]),
+                    "manifest": {"path": sr["manifest"], "sha256": a.expect_manifest_sha256},
+                    "table": {"path": sr["table"], "sha256": a.expect_table_sha256},
+                    "reader_argv": sr["argv"], "reader_rc": rc_m, "second_reader_json": has_report,
+                    "second_reader_json_problem": problem,
+                    "write_lock_changed_outside_prior_vdirs": [],
+                    "write_lock_changed_by_prior_vdir": sr["by_vdir"],
+                    "exit": exit_code_sr(rc_m, has_report, same, True)})
     rec["verdict"] = "PASS" if rec["exit"] == 0 else "NOT PASS"
     written, why = False, None
     if made_out:                                      # atomic: a temporary name in out, then one rename into place
@@ -387,10 +652,14 @@ def run(a) -> int:
     else:
         why = "out/ was not made by this run"
     code = exit_code(rc_m, rc_v, same, written)       # recomputed: a blocked guard.json open is a 4, not a 2
+    if sr is not None:
+        code = exit_code_sr(rc_m, rec["second_reader_json"], same, written)   # the same, in this mode
+    summary = {"guard": "PASS" if code == 0 else "NOT PASS", "exit": code, "census_unchanged": same,
+               "blocked": len(BLOCKED)}
+    summary.update({"mode": "second-reader", "reader_rc": rc_m} if sr is not None else
+                   {"class_manifest_rc": rc_m, "verifier_rc": rc_v})
     for line, stream in ((f"STOP: guard.json not written: {why}", sys.stderr) if why else (None, None),
-                         (json.dumps({"guard": "PASS" if code == 0 else "NOT PASS", "exit": code,
-                                      "census_unchanged": same, "blocked": len(BLOCKED), "class_manifest_rc": rc_m,
-                                      "verifier_rc": rc_v}), sys.stdout)):
+                         (json.dumps(summary), sys.stdout)):
         if line is None:
             continue
         try:
@@ -412,7 +681,18 @@ def main(argv=None) -> int:
     ap.add_argument("--pw", type=Path, required=True)
     ap.add_argument("--class", dest="cls", required=True)
     ap.add_argument("--vdir", type=Path, required=True)
+    ap.add_argument("--mode", choices=("verify", "second-reader"), default="verify")
+    ap.add_argument("--manifest", type=Path)
+    ap.add_argument("--expect-manifest-sha256")
+    ap.add_argument("--table", type=Path)
+    ap.add_argument("--expect-table-sha256")
     a = ap.parse_args(argv)
+    sr_args = (a.manifest, a.expect_manifest_sha256, a.table, a.expect_table_sha256)
+    if (a.mode == "second-reader") != all(x is not None for x in sr_args) or \
+            (a.mode == "verify" and any(x is not None for x in sr_args)):
+        _say("STOP: --mode second-reader takes exactly --manifest, --expect-manifest-sha256, --table and "
+             "--expect-table-sha256; --mode verify takes none of them")
+        return 2
     try:
         return run(a)
     except CensusError as exc:
