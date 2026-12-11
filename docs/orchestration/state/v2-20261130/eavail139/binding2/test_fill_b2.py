@@ -1612,6 +1612,15 @@ class TestRerun(Case):
                 c = json.loads(q.read_text()); ed(c); q.write_text(json.dumps(c))
                 self.refuses(r, "rerun", r.pilot_fetch(), "config-rerun-Muon_Energy_MINOS_0.json")
 
+    def test_the_release_row_must_be_the_release_job(self):
+        """read rr0-1 (MINOR): the row charged at RELEASE_JOB is job 63009841's, eav139_b2rl"""
+        for old, new in (("63009841|", "63009842|"), ("|eav139_b2rl|", "|eav139_b2dg|")):
+            with self.subTest(new=new):
+                r = self.rrig()
+                p = r.bdir / RELEASE_ROW
+                p.write_text(p.read_text().replace(old, new))
+                self.refuses(r, "rerun", r.pilot_fetch(), "not the release job 63009841 eav139_b2rl")
+
     def test_the_rerun_roster(self):
         r = self.rrig()
         q = r.bdir / "config-rerun-Muon_Energy_MINOS_0.json"
@@ -1664,6 +1673,8 @@ class TestMakeRerun(unittest.TestCase):
         self.assertEqual(b["argv"], ["--path", kept, "--out", f"{out}/lstat-before-Muon_Energy_MINOS_0.json"])
         self.assertEqual(a["argv"], ["--path", kept, "--out", f"{out}/lstat-after-Muon_Energy_MINOS_0.json",
                                      "--before", f"{out}/lstat-before-Muon_Energy_MINOS_0.json"])
+        self.assertNotIn("consumes", b)
+        self.assertEqual(a["consumes"], [{"step": "lstat-before-Muon_Energy_MINOS_0", "field": "path", "out": kept}])
         for s in (b, a):
             self.assertEqual((s["kind"], s["inputs"], s["receipt"], s.get("outputs"), s.get("ok_rc")),
                              ("tool", [kept], s["argv"][3], None, None))

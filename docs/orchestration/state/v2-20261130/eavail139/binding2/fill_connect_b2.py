@@ -120,6 +120,7 @@ RELEASE_KEEP_BYTES = "153600"
 # the director (2026-12-11, 10.13): the rerun is charged after every job so far, the release job 63009841 included,
 # against the binding cap the director raised for it (5345 + 1220 spent + 3000 = 9565 node-s)
 RELEASE_JOB = "receipts/release-fetch-20261211T102940Z"
+RELEASE_JOB_ID = "63009841"                       # that fetch's job (read rr0-1, MINOR: the row charged is this job's)
 RERUN_SPENT_RECEIPTS = [*RELEASE_SPENT_RECEIPTS, f"{RELEASE_JOB}/sacct-job.txt"]
 RERUN_FIXED = [*RELEASE_FIXED, "eavail139_lstat.py"]
 RERUN_PAR = 1
@@ -599,6 +600,12 @@ def build(phase, bdir, pilot_out):
         par, env_sha = RERUN_PAR, pp["env_sha"]
         mpins = release_par(bdir)                    # release's memory gate: PAR 2 fits, so the rerun's PAR 1 does
         spent, spins = spent_s(bdir, None, RERUN_SPENT_RECEIPTS)
+        try:
+            row = open(os.path.join(bdir, RELEASE_JOB, "sacct-job.txt")).read().split("|")
+        except OSError as x:
+            sys.exit(f"REFUSED: the release job's row: {x}")
+        if row[:2] != [RELEASE_JOB_ID, "eav139_b2rl"]:
+            sys.exit(f"REFUSED: {RELEASE_JOB}/sacct-job.txt is {row[:2]}, not the release job {RELEASE_JOB_ID} eav139_b2rl")
         room = rerun_cap_gate(spent, int(PHASES["rerun"]["LIMIT_S"]))
         print(f"rerun cap: {spent} node-s spent + {PHASES['rerun']['LIMIT_S']} s limit <= {RERUN_CAP_S} s raised cap "
               f"({room} node-s would remain)", file=sys.stderr)

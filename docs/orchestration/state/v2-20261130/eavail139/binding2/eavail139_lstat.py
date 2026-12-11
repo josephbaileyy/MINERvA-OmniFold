@@ -8,9 +8,12 @@ Usage: eavail139_lstat.py --path NPZ --out RECEIPT [--before RECEIPT]
 
 The receipt is a read row in the job driver's form: {"reads": [{"path", "before", "after", "atime_changed",
 "opener"}], "atime_changed": [], "lstat": {...}}; stdout is {"out", "atime_changed": [], "lstat"}.
-With --before (the after step), the lstat must equal the before step's in every identity field (IDENT); a difference
-exits 3, which the driver STOPs on. atime is recorded, never compared (the check and ratio steps open the file).
-Exit 2: a usage or receipt error. Exit 1: an OSError (the outputs are unknown).
+The two lstat samples taken here must both be of a regular file and agree in every identity field (IDENT), or it exits
+3 (read rr0-1, MAJOR). With --before (the after step), the before receipt (opened O_NOFOLLOW, never through a link;
+the driver has already checked its sha through the step's "consumes") must name this --path, and the lstat must equal
+its lstat in every identity field; a difference exits 3, which the driver STOPs on. atime is recorded, never compared
+(the check and ratio steps open the file). The directories of --out and --before must resolve to themselves (no link
+in their paths: read rr0-1, MINOR). Exit 2: a usage or receipt error. Exit 1: an OSError (the outputs are unknown).
 """
 import json
 import os
@@ -33,28 +36,40 @@ def main(argv):
         return 2
     path, out = argv[1], argv[3]
     before_rec = argv[5] if len(argv) == 6 else None
-    if not (os.path.isabs(path) and os.path.isabs(out)):
-        print("REFUSED: --path and --out must be absolute", file=sys.stderr)
+    if not (os.path.isabs(path) and os.path.isabs(out)) or (before_rec is not None and not os.path.isabs(before_rec)):
+        print("REFUSED: --path, --out and --before must be absolute", file=sys.stderr)
         return 2
+    for f in (out, before_rec):
+        if f is not None and os.path.realpath(os.path.dirname(f)) != os.path.dirname(f):
+            print(f"REFUSED: the directory of {f} does not resolve to itself (a link in its path)", file=sys.stderr)
+            return 2
     try:
         a = row(path)
         b = row(path)
     except OSError as e:
         print(f"REFUSED: lstat {path}: {e}", file=sys.stderr)
         return 1
-    if not a["regular"]:
+    if not (a["regular"] and b["regular"]):
         print(f"REFUSED: {path} is not a regular file (lstat, not followed)", file=sys.stderr)
+        return 3
+    moved = [k for k in IDENT if a[k] != b[k]]
+    if moved:
+        print(f"REFUSED: {path} changed between this step's two lstats: {moved}", file=sys.stderr)
         return 3
     differ = []
     if before_rec is not None:
         try:
-            with open(before_rec) as f:
-                prev = json.load(f)["lstat"]
+            with os.fdopen(os.open(before_rec, os.O_RDONLY | os.O_NOFOLLOW)) as f:
+                brec = json.load(f)
+            prev = brec["lstat"]
         except (OSError, ValueError, KeyError, TypeError) as e:
             print(f"REFUSED: the before receipt {before_rec}: {e!r}", file=sys.stderr)
             return 2
         if not isinstance(prev, dict):
             print(f"REFUSED: the before receipt {before_rec} has no lstat object", file=sys.stderr)
+            return 2
+        if brec.get("path") != path:
+            print(f"REFUSED: the before receipt {before_rec} is of {brec.get('path')!r}, not {path}", file=sys.stderr)
             return 2
         differ = [k for k in IDENT if k not in prev or prev[k] != b[k]]
     rec = {"mode": "lstat", "path": path, "lstat": b, "before_receipt": before_rec, "differ": differ,

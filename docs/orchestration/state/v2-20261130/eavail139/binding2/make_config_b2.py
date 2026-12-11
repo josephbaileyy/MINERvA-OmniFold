@@ -413,6 +413,8 @@ def make_release_cfg(repo, e, root, prot, pl_sha, code, opener, active, cvomni_s
                  *steps,
                  {"name": f"lstat-after-{e}", "kind": "tool", "tool": lst, "tool_cwd": f"{deploy}/{BINDING}",
                   "probe_imports": list(PROBE["lstat"]), "argv": ["--path", v2, "--out", after, "--before", before],
+                  # read rr0-1 (MAJOR): the driver re-hashes the before receipt and checks it names v2 first
+                  "consumes": [{"step": f"lstat-before-{e}", "field": "path", "out": v2}],
                   "inputs": [v2], "receipt": after}]
     return {"schema": "eavail139-b2/1", "pilot": False, "endpoint": e,
             "python": PYTHON, "env_prefix": ENV_PREFIX, "python_version": "3.11.14", "compute_host_prefix": "nid",

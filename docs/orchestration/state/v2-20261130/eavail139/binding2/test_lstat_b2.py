@@ -132,6 +132,74 @@ class TestLstat(unittest.TestCase):
             with self.subTest(argv=argv):
                 self.assertEqual(run(*argv)[0], 2)
 
+    def test_two_samples_that_differ_exit_3(self):
+        """read rr0-1 (MAJOR): both lstats of this step are of a regular file and agree in identity (the path changed
+        to a link, or was replaced, between them)"""
+        import contextlib, io, unittest.mock
+        sys.path.insert(0, str(HERE))
+        import eavail139_lstat as lst
+        real = lst.row(str(self.npz))
+        cases = {"replaced": dict(real, ino=real["ino"] + 1), "became a link": dict(real, regular=False)}
+        for name, second in cases.items():
+            with self.subTest(case=name):
+                tgt = self.out / f"{name}.json"
+                seq = iter([real, second])
+                with unittest.mock.patch.object(lst, "row", lambda p: next(seq)), \
+                        contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+                    rc = lst.main(["--path", str(self.npz), "--out", str(tgt)])
+                self.assertEqual(rc, 3, err.getvalue())
+                self.assertFalse(tgt.exists())
+
+    def test_a_before_receipt_of_another_path_refuses(self):
+        other = self.d / "other.npz"
+        other.write_bytes(b"x" * 100)
+        os.utime(other, ns=(1_000_000_000, 2_000_000_000))
+        rc, _, _ = run("--path", str(other), "--out", str(self.before))
+        self.assertEqual(rc, 0)
+        rec = json.loads(self.before.read_text())          # the other file's identity, put in this file's place
+        rec["lstat"] = {k: v for k, v in json.loads(run("--path", str(self.npz), "--out",
+                                                         str(self.out / "x.json"))[1])["lstat"].items()}
+        self.before.write_text(json.dumps(rec))
+        rc, _, se = run("--path", str(self.npz), "--out", str(self.after), "--before", str(self.before))
+        self.assertEqual(rc, 2, se)
+        self.assertIn("is of", se)
+
+    def test_a_linked_before_receipt_or_receipt_directory_refuses(self):
+        """read rr0-1 (MINOR): the before receipt is never read through a link, and neither receipt's directory may
+        hold a link"""
+        rc, _, _ = run("--path", str(self.npz), "--out", str(self.before))
+        self.assertEqual(rc, 0)
+        good = self.d / "elsewhere.json"
+        good.write_text(self.before.read_text())            # a valid receipt of this path, reached through a link
+        link = self.out / "linked-before.json"
+        link.symlink_to(good)
+        rc, _, se = run("--path", str(self.npz), "--out", str(self.after), "--before", str(link))
+        self.assertEqual(rc, 2, se)
+        self.assertFalse(self.after.exists())
+        ldir = self.d / "linked-out"
+        ldir.symlink_to(self.out)
+        for argv in (["--path", str(self.npz), "--out", str(ldir / "a.json")],
+                     ["--path", str(self.npz), "--out", str(self.out / "b.json"), "--before", str(ldir / self.before.name)]):
+            with self.subTest(argv=argv[-1]):
+                rc, _, se = run(*argv)
+                self.assertEqual(rc, 2, se)
+                self.assertIn("does not resolve to itself", se)
+
+    def test_the_driver_refuses_a_before_receipt_changed_since_it_was_written(self):
+        """read rr0-1 (MAJOR): the after step consumes the before step, so the driver re-hashes its receipt first"""
+        rc, so, _ = run("--path", str(self.npz), "--out", str(self.before))
+        self.assertEqual(rc, 0)
+        import hashlib
+        rec = json.loads(self.before.read_text())
+        produced = {"lstat-before-X": {"receipt": str(self.before), "record": rec,
+                                       "receipt_sha256": hashlib.sha256(self.before.read_bytes()).hexdigest()}}
+        s = {"name": "lstat-after-X", "kind": "tool", "consumes": [{"step": "lstat-before-X", "field": "path",
+                                                                     "out": str(self.npz)}]}
+        self.before.write_text(self.before.read_text() + " ")
+        with self.assertRaises(job.Refused) as cm:
+            job.step_tool({"out": str(self.out)}, s, produced, [{}])
+        self.assertIn("changed since lstat-before-X wrote it", str(cm.exception))
+
     def test_an_existing_receipt_is_never_overwritten(self):
         self.before.write_text("kept")
         rc, _, se = run("--path", str(self.npz), "--out", str(self.before))
