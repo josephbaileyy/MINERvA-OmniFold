@@ -626,8 +626,18 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #:   ADDED   .../s5p/ratios/nullsF/null-{genie_cv,genie_mec,gibuu_cv,nuwro_cv}-F.json   8c37f545 9033c952 0080495c 9297a698
 #: Power-tested before the bump: one flipped hex digit in each of the five pins gives MISMATCH on that path, rc 1.
 #: Delta and controls: .../fix-study-20261209/step4/t0-fix/binding-delta.txt and binding-delta-union.txt.
-RECEIPT_BINDING_COUNT = 383
-RECEIPT_BINDING_SHA256 = "2996572730d3f5ebba919a1f941beed0936ccfe457e2829d2d83dff2f86a982e"
+#: 383 -> 463, digest 29965727 -> b4c8f1ca (2026-12-11, the (A) array package's widening to class seeds; PENDING the
+#: director's ruling at its PR:head). Its table (.../ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json,
+#: make_arrays_a_tables.py --class seeds) pins the frozen roster and the fence (both already inventoried) and the 80
+#: committed C_seed references the members must reproduce (C-BIND). Enumerated with and without the package's JSON
+#: (receipt_inventory(), arrays-a-20261210/binding_delta.py): against main's constant, 80 ADDED, nothing removed or
+#: repointed, all OK:
+#:   ADDED   .../s1/readout/s1_assembly/S1seed{45,48,51,54}_b{1..20}_j{101..120}.npz (one j per b: b + 100)
+#: Power-tested before the bump: every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 258
+#: tracked paths (178 universes + 80 seeds) and on nothing else, rc 1 (binding_power.py). Delta and controls:
+#: .../arrays-a-20261210/binding-delta.txt (its seeds section, appended).
+RECEIPT_BINDING_COUNT = 463
+RECEIPT_BINDING_SHA256 = "b4c8f1ca2b9385050d9a60edf546b7f9a8e95b906f55f0665b83ab2ecb4776ba"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
