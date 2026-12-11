@@ -1,0 +1,8 @@
+PASS V1 list.tsv sha256 7a33c66e3d6e24efb193637d4fa81da8b879a4e1c65f4306583e427d20029340
+PASS V2a COPY.SHA256SUMS fetched
+PASS V2 1572 lines, sorted, unique, LF
+PASS V3 paths 1572 vs list 1572; missing 0, extra 0, sha differs 0 []
+PASS V4 copy.out last line [ENS-COPY DONE files=1572 bytes=25799261794 sums_sha256=d549a9ab8268ea2dc4928a619bae52888d346f950b1cd975e4282b06e24a4be7 atime_moved=0]; want files=1572 bytes=25799261794 sums=d549a9ab8268ea2dc4928a619bae52888d346f950b1cd975e4282b06e24a4be7 atime_moved=0
+PASS V5 COPY-RECORD (1572, 25799261794, '7a33c66e3d6e24efb193637d4fa81da8b879a4e1c65f4306583e427d20029340', 'd549a9ab8268ea2dc4928a619bae52888d346f950b1cd975e4282b06e24a4be7', 0, '63018083')
+PASS V6 sacct (b'COMPLETED', b'0:0')
+VERDICT PASS (0 failed)
