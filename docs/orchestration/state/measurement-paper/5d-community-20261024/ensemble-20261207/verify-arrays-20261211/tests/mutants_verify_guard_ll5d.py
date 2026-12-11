@@ -6,7 +6,7 @@ Run:  python3 -B tests/mutants_verify_guard_ll5d.py --rev <commit> [--check] [--
 The harness is mutants_verify_guard.py's (imported, not copied): ONE `git archive <rev>` copy, each mutation applied
 exactly as declared, the unmutated copy passing before and after, any survivor not in EXPECTED_SURVIVORS a gap
 (exit 1). This file adds only the mutants of the ll5d-rerun code. Its RealCallee cases import
-test_verify_ll5d_class.py, whose writer modules are in nd-unfolding/ensemble (already in the archived PATHS).
+test_verify_ll5d_class.py, whose writer modules are archived too (PATHS below).
 """
 from __future__ import annotations
 
@@ -17,6 +17,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mutants_verify_guard as base  # noqa: E402
 
 base.TEST_REL = base.PKG_REL + "/tests/test_verify_guard_ll5d.py"
+# RealCallee imports test_verify_ll5d_class, whose writer modules import these two from outside nd-unfolding/ensemble
+# (the transitive set, measured with sys.modules at 53656cc7)
+base.PATHS = base.PATHS + ("nd-unfolding/ess_e/ess_capture.py", "nd-unfolding/evw5d/evw5d.py")
 base.M.clear()
 mut = base.mut
 

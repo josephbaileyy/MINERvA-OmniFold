@@ -223,6 +223,13 @@ class SbatchArgs(Shell):
                 self.assertEqual(rc, 2, so)
                 self.assertIn(needle, so)
 
+    def test_other_counts_stop(self):
+        for a in (self.good() + ["x"], self.good()[:5]):
+            with self.subTest(n=len(a)):
+                rc, so, _ = self.run_args(*a)
+                self.assertEqual(rc, 2, so)
+                self.assertIn("usage", so)
+
     def test_verify_form_on_an_ll5d_pw_stops(self):
         rc, so, _ = self.run_args(self.PW, M, "rerun", self.PW + "/verify-20261211T170000Z")
         self.assertEqual(rc, 2, so)
