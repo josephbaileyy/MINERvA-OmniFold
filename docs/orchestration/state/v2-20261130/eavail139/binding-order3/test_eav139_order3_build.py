@@ -219,5 +219,47 @@ class Main(unittest.TestCase):
         self.assertEqual((rc, out.getvalue().startswith("STOP")), (B.EXIT_STOP, True))
 
 
+class SBatch(unittest.TestCase):
+    SRC = (HERE / "eav139_order3.sbatch").read_text()
+    CODE = "".join(ln for ln in SRC.splitlines(keepends=True) if not ln.lstrip().startswith("#"))
+
+    def git_blob_sha(self, rev):
+        import subprocess
+        b = subprocess.run(["git", "-C", str(REPO), "show", f"{rev}:3d-unfolding/genie/nuwro_to_flat_5d.C"],
+                           capture_output=True, check=True).stdout
+        return hashlib.sha256(b).hexdigest()
+
+    def test_syntax(self):
+        import subprocess
+        self.assertEqual(subprocess.run(["bash", "-n", str(HERE / "eav139_order3.sbatch")]).returncode, 0)
+
+    def test_macro_pins_are_the_git_blobs(self):
+        import re
+        self.assertIn(f"\nMACRO135_SHA={self.git_blob_sha('2953727fc^')}\n", self.SRC)
+        self.assertIn(f"\nMACRO139_SHA={self.git_blob_sha('HEAD')}\n", self.SRC)
+        self.assertIn("git -C \"$T\" show 2953727fc^:3d-unfolding/genie/nuwro_to_flat_5d.C", self.SRC)
+        self.assertEqual(len(re.findall(r'\[ "\$got13[59]" = "\$MACRO13[59]_SHA" \]', self.SRC)), 2)
+
+    def test_cnull_compares_both_files_to_the_inputs_refs(self):
+        self.assertIn('[ "$(sha256sum cnull_p1.root | cut -c1-64)" = "$REF_P1" ]', self.SRC)
+        self.assertIn('[ "$(sha256sum cnull_supp.root | cut -c1-64)" = "$REF_SUPP" ]', self.SRC)
+        self.assertLess(self.SRC.index("C-NULL PASS"), self.SRC.index("for i in 1 2 3 4 5 6 7 8"))
+
+    def test_the_job_is_one_debug_node_for_30_min(self):
+        for line in ("#SBATCH -q debug", "#SBATCH -N 1", "#SBATCH -t 00:30:00", "#SBATCH -A m3246"):
+            self.assertIn(line + "\n", self.SRC)
+
+    def test_the_driver_runs_verify_before_build_verify_after(self):
+        i = [self.CODE.index(s) for s in ("--tag before", "\"${DRV[@]}\" build", "--tag after")]
+        self.assertEqual(i, sorted(i))
+
+    def test_writes_stay_under_the_job_root(self):
+        import re
+        for m in re.finditer(r"(?<![0-9&])>\s*\"?([^\s\"|;)]+)", self.CODE):
+            tgt = m.group(1)
+            if tgt in ("/dev/null", "&1", "&2") or tgt.startswith("&"):
+                continue
+            self.assertTrue(tgt.startswith("$NEW") or "/" not in tgt, tgt)
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
