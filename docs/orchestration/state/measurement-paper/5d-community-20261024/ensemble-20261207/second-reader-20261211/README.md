@@ -156,6 +156,26 @@ verification, both reader outputs, both records and the cleanup line. It is comm
 A `--check-only` run with the real sha stopped at the window gate (exit 3), before any connect. The run itself needs
 cov2d's fence on the 28 read paths and the director's GO.
 
+**The run (2026-12-11).**
+- **Authorization and setup:**
+  - GO DIR-GO-S72CONTROL-20261211, at M `6a031bd6` (#2017);
+  - cov2d's fence `cb040979`, window `ACK-COV2D-S72CTRL-20261211T033152Z`.
+- **The fetch, `control-run-20261211T033212Z/`, committed unread at `c3c0d071`:**
+  - one connect, 03:32:12–03:34:43Z;
+  - ssh rc 0, tar rc 0;
+  - 28 of 28 files verified, none extra;
+  - the fetched copy removed.
+- **(B): PASS 3 of 3, side-only.**
+  - m5, m6 and m7 pass the 16 cells, the fine cells, C-LINK and the writer's attested C-UNION (b).
+  - Their worst max_rel is 3.0e-14.
+- **(A): 4 of 5 pass, re-derived from rows.**
+  - m1-float32, m2, m3 and m4 pass all 9 checks. Their worst max_rel is 2.3e-14, against 1e-12.
+  - m1-float64 is refused: "its product identity e6d9434e… is also member m1-float32's".
+- **Why m1-float64 was refused.** The two m1 attempts unfold the same product and differ only in the stored
+  column's dtype, so their C-LINK identity is equal. The reader's duplicate-identity rule (read 2) correctly refuses
+  the second row of one class. The error is this control manifest's: it put two attempts of one member in one class.
+  So the float64 column was not re-derived on real data. The tests' fixture columns are float32 too.
+
 ## Tests and mutants
 
 **The fixtures.** They are written with the writers' own code (`ensemble_common.union_histogram` with
