@@ -12,9 +12,9 @@ its own fence and GO.
     python3 -I -B second_reader.py --manifest M.tsv --expect-manifest-sha256 SHA --root DIR --kind A|B \
         --definition nd-unfolding/pv-ladder/readouts/h2_definition.json [--tables T.npz ...] [--verdicts-only] \
         --out record.json
-    python3 -I -B test_second_reader.py                 # 56 tests
+    python3 -I -B test_second_reader.py                 # 57 tests
     python3 -I -B test_control_manifest.py              # 5 tests
-    python3 -I -B mutants_second_reader.py              # 85 mutants; works on temporary copies only
+    python3 -I -B mutants_second_reader.py              # 86 mutants; works on temporary copies only
 
 Exit codes:
 - **0:** every member passed.
@@ -168,6 +168,15 @@ header fields. A (B) member gets a done marker and run record shaped like pilot-
 - a δ moved between two fine cells of one reporting cell fails `FINE-CELLS` alone, in side-only mode, for xsec and
   for xtrue;
 - a changed product cell fails the fine cells, the 16 cells and the rows;
+- a float64 column passes every check, its weights being ones a float32 cast changes. It is the only test that kills the
+  mutant reading the column at float32. Pilot-c's m1-float64 was refused on real data as a duplicate identity, so this
+  fixture is its precision check. Every production class writes float32:
+  - `ENSEMBLE-DECLARATION.md:416` ("dtype: float32 (Joseph)");
+  - `arrays-a-20261210/make_arrays_a_tables.py:48` (`DTYPE = "float32"`; 175 of 175 `--dtype` rows in
+    `tables/arrays-a-universes.json`);
+  - the one in `final-members-20261210/tables/period-members.json`;
+  - the writer's default (`nd-unfolding/ensemble/ensemble_data.py:1201`).
+  Only the pilot tables have a float64 row;
 - each identity, side-header and table-header field fails `IDENTITY column` alone;
 - each attested field (done verdict, run verdict, identity, result verdict, truth verdict) fails the attestation
   alone.
@@ -182,7 +191,7 @@ header fields. A (B) member gets a done marker and run record shaped like pilot-
 
 **The mutation harness.** `mutants_second_reader.py` copies the reader and its tests into a fresh temporary directory
 per mutant, so the package files are never edited. Each pattern must occur exactly once, and the baseline must run
-exactly 56 tests. The receipts are committed beside this file, named by the commit they ran at.
+exactly 57 tests. The receipts are committed beside this file, named by the commit they ran at.
 
 ## Reads (codex-school2, gpt-6.2-sol, high)
 
