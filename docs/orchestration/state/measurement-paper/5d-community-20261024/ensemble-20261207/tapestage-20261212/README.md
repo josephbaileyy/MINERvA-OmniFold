@@ -10,6 +10,8 @@ a cov2d window whose FAMILIES is `enstape_stage`.
   - the destination is clear;
   - the family name must be `[a-z0-9_]+`, hence `enstape_stage`.
 - **Read 1** (codex-school2, high): NOT-READY with 14 items. Each is fixed or disposed in `read-1/DISPOSITIONS.txt`.
+- **Read 2** (codex-school2, medium): NOT-READY. It closed 3 of read 1's items, accepted 1, and found 7 new ones.
+  Each is fixed or disposed in `read-2/DISPOSITIONS.txt`. The shared answer to the same-account races is a 0700 top.
 
 ## What it does
 
@@ -77,7 +79,8 @@ The login refuses unless the pscratch soft-quota headroom (`lfs quota`, soft lim
 - The tar paths must be absolute paths of `[A-Za-z0-9_.+-]` components, so nothing in them can be read by hsi as a
   second command, and they may have no `.`, `..` or `.tape` component. A pscratch copy is read only if its resolved
   path has no `.tape` component.
-- The login creates the top (exclusive `mkdir`) and refuses if it exists. The stager creates `logs-stage/`
+- The login creates the top (exclusive `mkdir`, mode 0700, umask 077) and refuses if it exists. No other account can
+  write under it; the stager also runs with umask 077. The stager creates `logs-stage/`
   exclusively before anything else, so no two runs share the top. Every group directory is created exclusively,
   one component at a time; each component must be a real directory (not a link) resolving inside the top.
 - Each tar is read ONCE as a stream:
@@ -99,9 +102,12 @@ The login refuses unless the pscratch soft-quota headroom (`lfs quota`, soft lim
   - each file is hard-linked to its final name (refuses if the name exists; the link must be the verified inode),
     then set 0444;
   - `SHA256SUMS` is written, then the group directories become 0555, then `RECEIPT.json` is written last, 0444.
+    Each of the two is written and set 0444 under an exclusive `.tmp` name, then hard-linked to its final name, so a
+    failed write or chmod never leaves the final name. Nothing after the PASS receipt can roll back.
 - On a STOP:
-  - every name this run promoted is removed again;
-  - RECEIPT.json gives the reason;
+  - every name this run promoted is removed again, if it is still the inode the run made (any other is kept and
+    listed);
+  - RECEIPT.json gives the reason and the cleanup errors;
   - every `.partial` becomes `.REFUSED`, never replacing an existing name.
 - `lat_zero.npz` (INVENTORY:22) and W2b's `lat_w2b_rrzero.npz` (INVENTORY:39) have the same sha256 but different
   inodes (eavail139 inventory, 12-01), so the tar should hold no hard link between them. If it does, the stager
@@ -116,13 +122,17 @@ The login refuses unless the pscratch soft-quota headroom (`lfs quota`, soft lim
    plus 33.12 GB of pscratch.
 3. ONE connect from this checkout at M:
    `bash connect_tapestage.sh <sha> <token> submit <M>` (or `submit-central <M>` on the director's bind).
-   - The login clears every inherited `SBATCH_*`, `SLURM_*`, `SQUEUE_*` and `SACCT_*` variable, gates, clones at M,
-     and checks the bound blobs.
+   - The login clears every inherited `SBATCH_*`, `SLURM_*`, `SQUEUE_*`, `SACCT_*` and `SCANCEL_*` variable. It
+     refuses while any `enstape_*` job (`squeue -t all`) is not in a terminal state. Then it gates, clones at M, and
+     checks the bound blobs.
    - It copies the job script and the stager privately (each checked against its pin), and submits ONE held xfer
      job: `-A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 01:00:00 -J enstape_stage`, with stdout and stderr
-     under `work/logs/`. This is the request form copy-20261209's job 63027160 ran with on 12-11.
-   - It reads the job record back (JobId, JobName, QOS xfer, TimeLimit, PENDING with Reason=JobHeldUser, not an
-     array), then releases the job. A cluster-qualified id is cancelled on its cluster and never released.
+     under `work/logs/`. This is the request form copy-20261209's job 63027160 ran with on 12-11. sbatch's output is
+     kept in `work/job.jobid` as printed. The job gets both digests and checks its own bytes and all three bound rows
+     against them.
+   - It reads the job record back (exactly one record; JobId, JobName, QOS xfer, TimeLimit, PENDING with
+     Reason=JobHeldUser, not an array), then releases the job. A cluster-qualified id is cancelled on its cluster and
+     never released; a failed cancel is reported with its rc.
 4. Commit the OUT unread. Register the job with cov2d.
 5. After the job ends, in a fetch window: `bash connect_tapestage.sh <sha> <token> fetch`. This is read-only: sacct,
    the logs, RECEIPT.json, SHA256SUMS, and a manifest re-hashing every staged file on the login. Commit it unread,

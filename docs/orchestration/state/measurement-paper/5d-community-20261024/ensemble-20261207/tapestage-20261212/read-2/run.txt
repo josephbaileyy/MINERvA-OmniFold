@@ -1,0 +1,14 @@
+read: 2 (follow-up read of the tape-stage launch package after read 1's fixes)
+reader: codex-school2
+started=2026-12-11T21:13:32Z  rc=0; ended=2026-12-11T21:17:11Z; report non-empty (8014 B); no limit error in the err tail
+header: model: gpt-6.2-sol; reasoning effort: medium
+packet: the package at 26c04fdc (git archive of tapestage-20261212/, read-1/ included), the diff since read 1, and
+record excerpts at 26c04fdc: INVENTORY.sha256, preserve.log, RELEASE-MANIFEST.tsv rows 1 and 22-52,
+hsi-ls-after.txt, FD-CT-PRESERVE-REPORT.md 40-76, copy-20261209/ensemble_hpss.sh 90-105 and sbatch_ensemble_copy.sh
+14-20, the copy submit s.out lines 30-40 and fetch s.out lines 1-8, refree-leg connect_refree.sh, the refree submit
+s.out lines 1-10, and the vf input check's unfold rows. Not committed (scratchpad).
+account: codex-school2
+model: gpt-6.2-sol
+effort: medium
+argv: CODEX_HOME=~/.codex-school2 codex exec --skip-git-repo-check -C $SCRATCH/read-tape2 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=medium --output-last-message $SCRATCH/read-tape2/last.md "$(cat $SCRATCH/read-tape2/PROMPT.md)" </dev/null > $SCRATCH/read-tape2/codex.out 2> $SCRATCH/read-tape2/codex.err
+($SCRATCH = the lane's scratchpad)

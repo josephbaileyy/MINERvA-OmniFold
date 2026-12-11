@@ -240,28 +240,44 @@ def promote(top, staged, partials, created):
         final = os.path.join(top, rec["dest"])
         part = final + ".partial"
         os.link(part, final, follow_symlinks=False)           # refuses if the final name exists
-        created.append(final)
-        if os.lstat(final)[1:3] != tuple(rec["ident"]):
+        linked = tuple(os.lstat(final)[1:3])
+        created.append((final, linked))                       # the name this run made, whatever it points at
+        if linked != tuple(rec["ident"]):
             raise Refused(f"{final} is not the inode this run verified")
         os.unlink(part)
         partials.remove(part)
         os.chmod(final, 0o444)
 
 
-def set_aside(path, new):
-    """Renames path to new without replacing anything; leaves path as it is if new is taken."""
+def set_aside(path, new, errors):
+    """Renames path to new without replacing anything; leaves path as it is if new is taken. Failures are listed."""
     try:
         os.link(path, new, follow_symlinks=False)
+    except OSError as exc:
+        errors.append(f"kept {path}: {exc}")
+        return
+    try:
         os.unlink(path)
-    except OSError:
-        pass
+    except OSError as exc:
+        errors.append(f"both {path} and {new} remain: {exc}")
 
 
-def write_ro(path, text):
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
-    with os.fdopen(fd, "w") as fh:
-        fh.write(text)
-    os.chmod(path, 0o444)
+def write_ro(path, text, created=None):
+    """Publishes text at path, 0444, all or nothing: written and set read-only under path.tmp (exclusive), then
+    hard-linked to path (refuses if path exists). With created, the published name is recorded for a rollback."""
+    tmp = path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        with os.fdopen(fd, "w") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fchmod(fh.fileno(), 0o444)
+            ident = os.fstat(fh.fileno())[1:3]
+        os.link(tmp, path, follow_symlinks=False)
+        if created is not None:
+            created.append((path, ident))
+    finally:
+        os.unlink(tmp)
 
 
 def main(argv=None):
@@ -274,7 +290,8 @@ def main(argv=None):
     top = a.dest_top
     receipt = {"schema": "tapestage-receipt/1", "start": utc(), "host": socket.gethostname(),
                "python": platform.python_version(), "table": a.table, "dest_top": top, "groups": {}}
-    partials, created, locked = [], [], []
+    os.umask(0o077)
+    partials, created, locked, errors = [], [], [], []
     try:
         groups = a.groups.split(",")
         if not groups or len(set(groups)) != len(groups) or not set(groups) <= set(GROUPS) \
@@ -306,8 +323,7 @@ def main(argv=None):
         for g in receipt["groups"]:                           # every group verified before anything is promoted
             promote(top, receipt["groups"][g]["members"], partials, created)
         sums = "".join(f"{r['sha256']}  {r['dest']}\n" for r in sorted(staged_all, key=lambda r: r["dest"]))
-        write_ro(os.path.join(top, "SHA256SUMS"), sums)
-        created.append(os.path.join(top, "SHA256SUMS"))
+        write_ro(os.path.join(top, "SHA256SUMS"), sums, created)
         for g in receipt["groups"]:
             for d in sorted({os.path.dirname(m["dest"]) for m in receipt["groups"][g]["members"]}, reverse=True):
                 os.chmod(os.path.join(top, d), 0o555)
@@ -315,29 +331,32 @@ def main(argv=None):
             os.chmod(os.path.join(top, g), 0o555)
             locked.append(os.path.join(top, g))
         receipt.update(verdict="PASS", files=len(staged_all), bytes=sum(r["bytes"] for r in staged_all), end=utc())
-        write_ro(os.path.join(top, "RECEIPT.json"), json.dumps(receipt, indent=1, sort_keys=True) + "\n")
-        print(f"PASS staged {len(staged_all)} files, {receipt['bytes']} bytes, under {top}", flush=True)
-        return 0
+        write_ro(os.path.join(top, "RECEIPT.json"), json.dumps(receipt, indent=1, sort_keys=True) + "\n")  # last
     except (Refused, OSError, KeyError, TypeError, ValueError, tarfile.TarError) as exc:
         for d in locked:                                      # roll back: only names this run created
             try:
                 os.chmod(d, 0o755)
             except OSError:
                 pass
-        for final in created:
+        for final, ident in created:
             try:
-                os.unlink(final)
-            except OSError:
-                pass
+                if os.lstat(final)[1:3] == ident:             # only the inode this run published
+                    os.unlink(final)
+                else:
+                    errors.append(f"kept {final}: not the inode this run published")
+            except OSError as e:
+                errors.append(f"kept {final}: {e}")
         for part in list(partials):
-            set_aside(part, part[: -len(".partial")] + ".REFUSED")
-        receipt.update(verdict="STOP", reason=str(exc), end=utc())
+            set_aside(part, part[: -len(".partial")] + ".REFUSED", errors)
+        receipt.update(verdict="STOP", reason=str(exc), cleanup_errors=errors, end=utc())
         try:
             write_ro(os.path.join(top, "RECEIPT.json"), json.dumps(receipt, indent=1, sort_keys=True) + "\n")
         except OSError:
             pass
         print(f"STOP: {exc}", file=sys.stderr)
         return 2
+    print(f"PASS staged {len(staged_all)} files, {receipt['bytes']} bytes, under {top}", flush=True)  # nothing rolls
+    return 0                                                  # back once the PASS receipt is published
 
 
 if __name__ == "__main__":

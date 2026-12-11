@@ -328,10 +328,10 @@ exit ${{T_HSI_RC:-0}}''')
 
     def test_a_failure_after_promotion_rolls_back_every_promoted_name(self):
         real = st.write_ro
-        def fail_receipt(path, text):
+        def fail_receipt(path, text, created=None):
             if path.endswith("RECEIPT.json") and '"PASS"' in text:
                 raise OSError("planted: the receipt cannot be written")
-            return real(path, text)
+            return real(path, text, created)
         argv = ["--table", self.spec, "--groups", "cstat,cresp", "--dest-top", str(self.top), "--hsi",
                 str(self.d / "bin/hsi")]
         with unittest.mock.patch.object(st, "write_ro", fail_receipt):
@@ -342,6 +342,35 @@ exit ${{T_HSI_RC:-0}}''')
         self.assertEqual([p for p in self.staged() if p.endswith(".npz")], [], "promoted names are removed")
         self.assertFalse((self.top / "SHA256SUMS").exists())
         self.assertEqual(stat.S_IMODE((self.top / "cstat").stat().st_mode), 0o755)
+
+    def test_a_pass_receipt_that_cannot_be_published_leaves_no_pass(self):
+        argv = ["--table", self.spec, "--groups", "cstat,cresp", "--dest-top", str(self.top), "--hsi",
+                str(self.d / "bin/hsi")]
+        real_link, real_fchmod = os.link, os.fchmod
+        seen = []
+        def link_fails_once(src, dst, **k):
+            if str(dst).endswith("RECEIPT.json") and not seen:
+                seen.append(dst)
+                raise OSError("planted: the receipt link fails")
+            return real_link(src, dst, **k)
+        n = []
+        def fchmod_fails_second(fd, mode):                    # 1: SHA256SUMS, 2: the PASS receipt, 3: the STOP one
+            n.append(fd)
+            if len(n) == 2:
+                raise OSError("planted: the receipt chmod fails")
+            return real_fchmod(fd, mode)
+        for name, fake in (("link", link_fails_once), ("fchmod", fchmod_fails_second)):
+            with self.subTest(name=name):
+                self.reset_top()
+                with unittest.mock.patch.object(os, name, fake):
+                    self.assertEqual(st.main(argv), 2)
+                rec = self.receipt()
+                self.assertEqual(rec["verdict"], "STOP")
+                self.assertIn("planted", rec["reason"])
+                self.assertEqual(rec["cleanup_errors"], [])
+                self.assertEqual([p for p in self.staged() if p.endswith((".npz", ".tmp", ".partial"))], [])
+                self.assertFalse((self.top / "SHA256SUMS").exists())
+        self.assertEqual((len(seen), len(n)), (1, 3))
 
     def test_a_failed_second_link_rolls_back_the_first(self):
         real, n = os.link, []
@@ -696,12 +725,12 @@ case "$1" in
   rev-parse) cat "$dir/.head" ;;
   status) [ -n "${{T_DIRTY:-}}" ] && echo " M x"; exit 0 ;;
 esac''')
-        fake_bin(self.d, "squeue", f'echo "squeue $* SQUEUE_STATES=${{SQUEUE_STATES-unset}}" >> {log}; [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit 0')
+        fake_bin(self.d, "squeue", f'echo "squeue $* SQUEUE_STATES=${{SQUEUE_STATES-unset}}" >> {log}; [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED ${{T_QSTATE:-RUNNING}} 1:00 1"; exit 0')
         fake_bin(self.d, "lfs", 'printf "%b\\n" "${T_LFS:-/pscratch 18980818016 21474836480 32212254720 - 8011188 10000000 11000000 -}"')
         fake_bin(self.d, "sbatch", f'echo "sbatch $*" >> {log}; env | grep -E "^(SBATCH|SLURM)_" | sed "s/^/sbatch-env /" >> {log}; echo "${{T_ID:-101}}"; exit ${{T_SB_RC:-0}}')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
 [ "$1" = show ] && echo "JobId=${{T_RECID:-$3}} ${{T_REC:-JobName=enstape_stage QOS=xfer TimeLimit=01:00:00 JobState=PENDING Reason=JobHeldUser}}"; exit 0''')
-        fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}')
+        fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SC_RC:-0}}')
         fake_bin(self.d, "hostname", "echo login01")
 
     def tearDown(self):
@@ -734,7 +763,11 @@ esac''')
         ssha = sha((HERE / "stage_tape.py").read_bytes())
         self.assertEqual(sb, f"sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 01:00:00 "
                              f"-J enstape_stage --chdir {wk} -o {wk}/logs/%x_%j.out -e {wk}/logs/%x_%j.err "
-                             f"{wk}/sbatch_tapestage.sh {self.top} {self.M} submit {spec} {ssha}")
+                             f"{wk}/sbatch_tapestage.sh {self.top} {self.M} submit {spec} {ssha} "
+                             f"{sha((HERE / 'sbatch_tapestage.sh').read_bytes())}")
+        self.assertEqual(stat.S_IMODE(self.top.stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE(wk.stat().st_mode), 0o700, "the login umask is 077")
+        self.assertIn("squeue --me -h -t all ", self.calls())
         self.assertEqual((wk / "stage_tape.py").read_bytes(), (HERE / "stage_tape.py").read_bytes())
         self.assertEqual(stat.S_IMODE((wk / "stage_tape.py").stat().st_mode), 0o400)
         calls = self.calls()
@@ -756,7 +789,14 @@ esac''')
     def test_refusals_before_any_write(self):
         for mode, env, msg in (
                 ("smoke", {}, "STOP mode must be submit or submit-central"),
-                ("submit", {"T_QUEUED": "enstape_stage"}, "an enstape_* job is queued"),
+                ("submit", {"T_QUEUED": "enstape_stage"}, "an enstape_* job is not ended"),
+                ("submit", {"T_QUEUED": "enstape_stage", "T_QSTATE": "SUSPENDED"}, "an enstape_* job is not ended"),
+                ("submit", {"T_QUEUED": "enstape_stage", "T_QSTATE": "PENDING"}, "an enstape_* job is not ended"),
+                ("submit", {"T_QUEUED": "enstape_stage", "T_QSTATE": "COMPLETED"}, None),
+                ("submit", {"T_LFS": "/pscratch 1*2* 21474836480 32212254720 - 1 10000000 11000000 -"},
+                 "could not read the pscratch quota"),
+                ("submit", {"T_LFS": "/pscratch 1 21474836480 32212254720 - 1*2 10000000 11000000 -"},
+                 "could not read the pscratch quota"),
                 ("submit", {"T_LFS": "/pscratch 21474000000 21474836480 32212254720 - 1 10000000 11000000 -"},
                  "pscratch headroom 836480 KiB is under"),
                 ("submit", {"T_LFS": "/pscratch 1000 21474836480 32212254720 - 9999500 10000000 11000000 -"},
@@ -809,6 +849,7 @@ esac''')
                               (ok.replace("PENDING", "RUNNING"), "record lacks", {}),
                               (ok.replace("Reason=JobHeldUser", "Reason=Priority"), "record lacks", {}),
                               (ok, "record lacks JobId=101", {"T_RECID": "999"}),
+                              (ok + " JobId=101", "printed not exactly one record", {}),
                               (ok + " ArrayJobId=101 ArrayTaskId=0-3", "is an array job", {})):
             with self.subTest(rec=rec, env=env):
                 self.log.unlink(missing_ok=True)
@@ -830,9 +871,15 @@ esac''')
         self.assertIn("scancel -M perlmutter 102", self.calls())
         self.assertNotIn("scontrol release", self.calls())
         shutil.rmtree(self.top)
+        r = self.go("submit", T_ID="102;perlmutter", T_SC_RC="1")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("scancel -M perlmutter 102 FAILED rc 1: the held job may remain", r.stdout)
+        self.assertNotIn("scontrol release", self.calls())
+        shutil.rmtree(self.top)
         r = self.go("submit", T_ID="garbage")
         self.assertEqual(r.returncode, 2)
         self.assertIn("not a job id", r.stdout)
+        self.assertEqual((self.top / "work/job.jobid").read_text(), "garbage\n")   # as printed, kept for the record
 
     def test_a_private_copy_that_is_not_the_bound_file_stops(self):
         for name, msg in (("stage_tape.py", "the stager copy is not the bound one"),
@@ -849,9 +896,10 @@ esac''')
 
     def test_inherited_slurm_variables_are_cleared(self):
         r = self.go("submit", SBATCH_ERROR="/elsewhere/e.txt", SBATCH_ARRAY_INX="0-3", SLURM_CLUSTERS="other",
-                    SQUEUE_STATES="RUNNING", SACCT_FORMAT="x")
+                    SQUEUE_STATES="RUNNING", SACCT_FORMAT="x", SCANCEL_STATE="x")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("cleared: SBATCH_ARRAY_INX SBATCH_ERROR SLURM_CLUSTERS SQUEUE_STATES SACCT_FORMAT", r.stdout)
+        self.assertIn("cleared: SBATCH_ARRAY_INX SBATCH_ERROR SLURM_CLUSTERS SQUEUE_STATES SACCT_FORMAT SCANCEL_STATE",
+                      r.stdout)
         calls = self.calls()
         self.assertNotIn("sbatch-env ", calls)
         self.assertIn("SQUEUE_STATES=unset", calls)
@@ -883,7 +931,6 @@ class Job(unittest.TestCase):
             shutil.copy(REPO / r, self.w / r)
         (self.w / ".git").mkdir()
         (self.w / ".head").write_text(self.M + "\n")
-        (self.top / "work/bound.sha256").write_text("".join(f"{a}  {b}\n" for a, b in rows))
         self.spec = re.search(r'^TABLE="([^"]+)"$', login, re.M)[1]
         shutil.copy(HERE / "stage_tape.py", self.top / "work/stage_tape.py")
         self.ssha = sha((HERE / "stage_tape.py").read_bytes())
@@ -892,6 +939,10 @@ class Job(unittest.TestCase):
         src = src.replace("PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3", f"PY={self.d}/bin/fakepy", 1)
         self.job = self.d / "job.sh"
         self.job.write_text(src)
+        self.jsha = sha(src.encode())                     # the test's copy is what Slurm runs, and the bound blob
+        (self.w / REL / "sbatch_tapestage.sh").write_text(src)
+        rows = [(self.jsha if b.endswith("/sbatch_tapestage.sh") else a, b) for a, b in rows]
+        (self.top / "work/bound.sha256").write_text("".join(f"{a}  {b}\n" for a, b in rows))
         self.log = self.d / "calls.log"
         fake_bin(self.d, "git", f'''dir=$2; shift 2
 case "$1" in rev-parse) cat "$dir/.head" ;; status) [ -n "${{T_DIRTY:-}}" ] && echo " M x"; exit 0 ;; esac''')
@@ -904,7 +955,7 @@ case "$1" in rev-parse) cat "$dir/.head" ;; status) [ -n "${{T_DIRTY:-}}" ] && e
 
     def go(self, *args, **env):
         e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", PYTHONPATH="/opt/nersc/pymon", **env)
-        args = args or (str(self.top), self.M, "submit", self.spec, self.ssha)
+        args = args or (str(self.top), self.M, "submit", self.spec, self.ssha, self.jsha)
         return subprocess.run(["bash", str(self.job), *args], capture_output=True, text=True, env=e, timeout=60)
 
     def py_calls(self):
@@ -916,7 +967,7 @@ case "$1" in rev-parse) cat "$dir/.head" ;; status) [ -n "${{T_DIRTY:-}}" ] && e
         self.assertEqual(self.py_calls(), [f"py -I -B {self.top}/work/stage_tape.py --table {self.w}/{self.spec} "
                                            f"--groups cstat,cresp --dest-top {self.top} --hsi {self.d}/bin/hsi"])
         self.assertIn("PYTHONPATH removed in the job: [/opt/nersc/pymon]", r.stdout)
-        r = self.go(str(self.top), self.M, "submit-central", self.spec, self.ssha)
+        r = self.go(str(self.top), self.M, "submit-central", self.spec, self.ssha, self.jsha)
         self.assertEqual(r.returncode, 0)
         self.assertIn("--groups cstat,cresp,central", self.py_calls()[-1])
 
@@ -925,15 +976,18 @@ case "$1" in rev-parse) cat "$dir/.head" ;; status) [ -n "${{T_DIRTY:-}}" ] && e
 
     def test_refusals(self):
         t, base = str(self.top), self.spec.rsplit(":", 1)[0]
-        cases = [((str(self.d / "other"), self.M, "submit", self.spec, self.ssha), "TOP is not this package's"),
-                 ((t, "x" * 40, "submit", self.spec, self.ssha), "M is not 40 hex"),
-                 ((t, self.M, "smoke", self.spec, self.ssha), "mode must be"),
-                 ((t, self.M, "submit", "other/stage.json:" + "0" * 64, self.ssha), "is not"),
-                 ((t, self.M, "submit", base + ":x:" + self.spec.rsplit(":", 1)[1], self.ssha), "is not"),
-                 ((t, self.M, "submit", base + ":" + "0" * 64, self.ssha), "is not exactly the stager"),
-                 ((t, self.M, "submit", self.spec, "0" * 64), "is not exactly the stager"),
-                 ((t, self.M, "submit", self.spec, "short"), "not 64 hex"),
-                 ((t, self.M, "submit", self.spec), "usage")]
+        j = self.jsha
+        cases = [((str(self.d / "other"), self.M, "submit", self.spec, self.ssha, j), "TOP is not this package's"),
+                 ((t, "x" * 40, "submit", self.spec, self.ssha, j), "M is not 40 hex"),
+                 ((t, self.M, "smoke", self.spec, self.ssha, j), "mode must be"),
+                 ((t, self.M, "submit", "other/stage.json:" + "0" * 64, self.ssha, j), "is not"),
+                 ((t, self.M, "submit", base + ":x:" + self.spec.rsplit(":", 1)[1], self.ssha, j), "is not"),
+                 ((t, self.M, "submit", base + ":" + "0" * 64, self.ssha, j), "is not exactly the stager"),
+                 ((t, self.M, "submit", self.spec, "0" * 64, j), "is not exactly the stager"),
+                 ((t, self.M, "submit", self.spec, "short", j), "not 64 hex"),
+                 ((t, self.M, "submit", self.spec, self.ssha, "short"), "not 64 hex"),
+                 ((t, self.M, "submit", self.spec, self.ssha, "0" * 64), f"this script is {j}, not " + "0" * 64),
+                 ((t, self.M, "submit", self.spec, self.ssha), "usage")]
         for args, msg in cases:
             with self.subTest(args=args[2:]):
                 r = self.go(*args)
@@ -951,7 +1005,10 @@ case "$1" in rev-parse) cat "$dir/.head" ;; status) [ -n "${{T_DIRTY:-}}" ] && e
     def test_the_bound_rows_and_the_stager_copy_are_exact(self):
         b = self.top / "work/bound.sha256"
         rows = b.read_text().splitlines(True)
-        for text, msg in (("".join(rows[1:]), "is not exactly"), ("".join(rows) + rows[0], "is not exactly")):
+        swapped = rows[1].replace(self.jsha, sha((HERE / "sbatch_tapestage.sh").read_bytes()))
+        for text, msg in (("".join(rows[1:]), "is not exactly"), ("".join(rows) + rows[0], "is not exactly"),
+                          (rows[0] + "\n" + rows[2], "is not exactly"),
+                          (rows[0] + swapped + rows[2], "is not exactly")):
             with self.subTest(msg=msg, n=len(text)):
                 b.write_text(text)
                 r = self.go()

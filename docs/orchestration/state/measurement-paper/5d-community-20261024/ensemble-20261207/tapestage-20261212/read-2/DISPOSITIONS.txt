@@ -1,0 +1,103 @@
+Read 2 (codex-school2, gpt-6.2-sol, medium) of the package at 26c04fdc: VERDICT NOT-READY.
+Read 1 items: CLOSED 10, 13, 14; ACCEPTED 11; OPEN 1-9, 12. New: 2 BLOCKER, 4 MAJOR, 1 MINOR.
+FIXED = changed in this PR, with the test that now fails on the defect. Mutants are in mutants_tapestage.py.
+
+One answer covers several same-account races (old 1, 2b, 4a; new B1, M3, M5): TOP is now created 0700 under umask
+077 by the login, and the stager also sets umask 077. No other account can create, replace or retarget anything under
+TOP. The fence (cov2d, family enstape_stage) keeps this account's other jobs out of TOP. A same-account process
+racing the stager is outside the threat this package defends against. Directory descriptors (openat-style
+publication) are therefore not adopted; the inode checks stay as a second line.
+  Tests: test_submit (TOP and work are 0700). Mutant L22.
+
+Read 1 items still OPEN in read 2
+
+1 (a parent replaced after make_dirs; in-place write after the re-read)
+  ACCEPTED by the 0700 TOP (above). An in-place write after the re-read needs a writer in TOP.
+
+2 (the middle bound row; the stager reopened by path)
+  FIXED. The login passes the job script's sha256 as a 6th argument. The job builds all three expected rows from the
+  passed digests, not from the file it checks, compares exact text, and checks with sha256sum --strict. It also hashes
+  its own bytes ($0, the copy Slurm runs) against the passed digest.
+  Tests: test_the_bound_rows_and_the_stager_copy_are_exact (an empty middle row; a middle row with another digest);
+  test_refusals ($0 is not the passed digest; a short job digest); test_submit (the sbatch line carries both
+  digests). Mutants J02, J10, J11, L29.
+  The stager hashed by path and then reopened: ACCEPTED by the 0700 TOP.
+
+3 (StdOut/StdErr not read back)
+  NOT CHANGED. -o and -e are explicit absolute paths under work/logs, and every SBATCH_*/SLURM_* variable is
+  cleared first. The text scontrol prints for StdOut with %x/%j is not recorded in any receipt here. A check on an
+  unverified format could refuse a correct job and lose the window.
+
+4 (a copy parent retargeted between realpath and open; any valid archive path)
+  ACCEPTED. The retarget needs a same-account writer (above). The hpss paths come from the generated table, pinned
+  by sha256 in the login's TABLE spec and checked again by the job; the regex is a syntax check, not the authority for which archive is read.
+
+5 (no archive-time header evidence)
+  ACCEPTED as recorded in read-1/DISPOSITIONS.txt item 5. Checking the headers needs a NERSC read. A link header
+  STOPs the job before any promotion, so the worst case is one lost xfer job, not wrong bytes.
+
+6 (tarfile stops at an early end marker; drain hashes what follows)
+  ACCEPTED. A member after an early end marker is never written. Every listed member must have been seen, once, as a
+  regular file at its pinned size and sha256, before the end marker. The whole stream must still match the preserved
+  bytes and md5 (and sha256 for cresp). What follows the end marker cannot add, change or hide a staged file.
+
+7 (the PASS receipt survives a rollback)
+  FIXED. write_ro writes and sets 0444 on an exclusive path.tmp, then hard-links it to the final name, which refuses
+  to replace. The name is recorded for the rollback only once it exists. RECEIPT.json PASS is the last write in the
+  rollback scope. The PASS print now comes after that scope, so a failing print cannot remove files under a PASS
+  receipt.
+  Tests: test_a_pass_receipt_that_cannot_be_published_leaves_no_pass (a link failure and a chmod failure on the PASS
+  receipt: STOP receipt, no npz/.tmp/.partial, no SHA256SUMS, no cleanup errors);
+  test_a_failure_after_promotion_rolls_back_every_promoted_name. Mutants S33, S34.
+
+8 (a failed scancel -M reported as cancelled; the qualified id not kept)
+  FIXED. sbatch's output is written to work/job.jobid as printed, before any check reads it. A failed scancel -M is
+  reported with its rc as "the held job may remain". scancel's rc is printed on every STOP.
+  Tests: test_sbatch_failures (scancel -M rc 1; job.jobid holds the printed text). Mutants L26, L27.
+
+9 (squeue misses a suspended job; the used field accepts repeated '*')
+  FIXED. squeue now runs with -t all. Any enstape_* job not in a terminal state (COMPLETED, FAILED, CANCELLED,
+  TIMEOUT, OUT_OF_MEMORY, NODE_FAIL, PREEMPTED, BOOT_FAIL, DEADLINE) refuses. The used fields must match
+  ^[0-9]+[*]?$.
+  Tests: test_refusals_before_any_write (RUNNING, SUSPENDED and PENDING refuse; COMPLETED passes; '1*2*' and '1*2'
+  refuse). Mutants L23, L24, L25.
+
+12 (a token from another family; mode not bound to the GO)
+  ACCEPTED. Since 2026-12-11 16:40Z the installed cov2d window guard (rev 13) takes the window's job-name families at
+  open. Its release --register refuses any name the window did not declare, so a window opened for another family
+  cannot register enstape_stage. The connect records the mode in its gate line and OUT dir, and the GO message names
+  the mode. This is the house pattern (refree-leg-20261210).
+
+New defects in read 2
+
+B1 (promote makes the final name before the inode check; chmod by path)
+  PARTLY FIXED. The rollback now records the inode the link actually made, so a swapped partial's final name is also
+  removed on STOP. Before, it was kept, as "not the inode this run published". The window before the check needs a
+  same-account writer (above).
+  Test: test_a_partial_swapped_after_verification_is_not_promoted (no npz remains). Mutant S25.
+
+B2 (a false PASS after rollback; SHA256SUMS left behind on a failed write)
+  FIXED, as item 7. A failed write or chmod leaves only the .tmp, which write_ro unlinks; the final name never
+  appears.
+
+M3 (rollback by path; set_aside's silent double survival)
+  FIXED. Rollback unlinks a published name only if its lstat (ino, dev) is the one recorded, else it reports it.
+  set_aside reports a failed link ("kept") or a failed unlink ("both remain"). The STOP receipt carries cleanup_errors.
+  Tests: test_a_pass_receipt_that_cannot_be_published_leaves_no_pass (cleanup_errors empty on a clean rollback);
+  test_an_existing_refused_name_is_not_replaced. Mutants S21, S26, S31.
+
+M4 (the middle row from the checked file; no --strict)
+  FIXED, as item 2. --strict cannot fire once the three rows equal the expected text, so it is kept as a second line
+  without its own mutant.
+
+M5 (0500/0400 copies under a writable parent; the job script changed before sbatch reads it)
+  FIXED for the umask: TOP and work are 0700. The job script's bytes as Slurm runs them are now checked against the
+  login's digest ($0, item 2). Mutants L22, J10.
+
+M6 (SCANCEL_* inherited; several records satisfy the read-back)
+  FIXED. SCANCEL_* is cleared with the others. The read-back needs exactly one JobId= field.
+  Tests: test_inherited_slurm_variables_are_cleared (SCANCEL_STATE);
+  test_a_job_record_that_is_not_the_request_is_cancelled (two records). Mutants L21, L28. StdOut/StdErr: as item 3.
+
+m7 (S22 calls the old promote)
+  FIXED. S22 calls promote with four arguments.

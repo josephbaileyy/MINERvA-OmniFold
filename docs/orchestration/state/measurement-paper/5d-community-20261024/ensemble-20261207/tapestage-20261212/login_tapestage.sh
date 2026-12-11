@@ -12,8 +12,8 @@
 #      the same way, and the job is handed its digest): HELD, its id written at once, its record read back (JobId,
 #      JobName, QOS xfer, TimeLimit, PENDING held, not an array), then released. Any failure after an id exists
 #      cancels it; a cluster-qualified id is cancelled on its cluster.
-# Every inherited SBATCH_*, SLURM_*, SQUEUE_* and SACCT_* variable is cleared first: none can change the request or
-# hide a queued job.
+# Every inherited SBATCH_*, SLURM_*, SQUEUE_*, SACCT_* and SCANCEL_* variable is cleared first: none can change the
+# request, hide a queued job or narrow a cancel. umask 077: TOP is created 0700, so no other account can write in it.
 # Writes only under TOP. Reads no HPSS (the job does). Not under set -u.
 M=$1; MODE=$2
 TOP=/pscratch/sd/j/josephrb/ensemble-tapestage-20261212
@@ -27,14 +27,14 @@ NEED_KIB_SUBMIT=32343079
 NEED_KIB_CENTRAL=32343225
 write_bound() {
 cat > "$1" <<'SUMS'
-5625e4638d8416d54cb66dd599689ece481e2861e17b0618d83f07aacecd0c78  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/stage_tape.py
-23481c800a9e377c18864e0048f255c9071dd30d531be6b84eba7b45394d75bf  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/sbatch_tapestage.sh
+4b8481c93d74b155b34a3ec70496cfe25606ef90b3d6a66c20c1fc2f28554723  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/stage_tape.py
+016443d153ee438fbdde35ca5766dce0a47f2bb2ab19585af5f4898059c7dbd7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/sbatch_tapestage.sh
 07a0702bbeed97e3c0ffffbfab712928399911452e5eb782d86f1b78b75cf61f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/tables/stage.json
 SUMS
 }
 # --- end PINS
 JOBS=()
-stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo "cancelled ${JOBS[*]}"; }; echo "end=$(date -u +%FT%TZ)"; exit 2; }
+stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo "scancel ${JOBS[*]} rc=$?"; }; echo "end=$(date -u +%FT%TZ)"; exit 2; }
 case "$MODE" in
   submit) NEED_KIB=$NEED_KIB_SUBMIT ;;
   submit-central) NEED_KIB=$NEED_KIB_CENTRAL ;;
@@ -45,25 +45,27 @@ esac
 [[ ${TABLE##*:} =~ ^[0-9a-f]{64}$ && ${TABLE%:*} == "$HC/tables/stage.json" ]] || { echo "STOP the table spec is not filled"; exit 2; }
 [ -e "$TOP" ] || [ -L "$TOP" ] && { echo "STOP $TOP exists"; exit 2; }
 cleared=
-for v in $(compgen -e SBATCH_) $(compgen -e SLURM_) $(compgen -e SQUEUE_) $(compgen -e SACCT_); do
+umask 077
+for v in $(compgen -e SBATCH_) $(compgen -e SLURM_) $(compgen -e SQUEUE_) $(compgen -e SACCT_) $(compgen -e SCANCEL_); do
   cleared="$cleared $v"; unset "$v"
 done
 echo "cleared:${cleared:- none}"
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE need_kib=$NEED_KIB"
-sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+sq=$(squeue --me -h -t all -o '%i %j %T %l %D') || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
-[ "$(printf '%s\n' "$sq" | awk 'index($2, "enstape_") == 1' | wc -l | tr -d ' ')" = "0" ] || stop "an enstape_* job is queued or running"
+live=$(printf '%s\n' "$sq" | awk 'index($2, "enstape_") == 1 && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)$/')
+[ -z "$live" ] || stop "an enstape_* job is not ended (any state but a terminal one): $live"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
 echo "== lfs quota"; echo "$q"
 row=$(echo "$q" | awk '$1 == "/pscratch"')
 [ "$(printf '%s\n' "$row" | grep -c .)" = 1 ] || stop "lfs quota printed not exactly one /pscratch row"
-head=$(echo "$row" | awk 'NF>=7 {u=$2; gsub(/\*/,"",u); if ($3 ~ /^[0-9]+$/ && $3 > 0 && u ~ /^[0-9]+$/) print $3-u}')
-fhead=$(echo "$row" | awk 'NF>=7 {u=$6; gsub(/\*/,"",u); if ($7 ~ /^[0-9]+$/ && $7 > 0 && u ~ /^[0-9]+$/) print $7-u}')
+head=$(echo "$row" | awk 'NF>=7 && $2 ~ /^[0-9]+[*]?$/ && $3 ~ /^[0-9]+$/ && $3 > 0 {u=$2; sub(/[*]$/,"",u); print $3-u}')
+fhead=$(echo "$row" | awk 'NF>=7 && $6 ~ /^[0-9]+[*]?$/ && $7 ~ /^[0-9]+$/ && $7 > 0 {u=$6; sub(/[*]$/,"",u); print $7-u}')
 [[ $head =~ ^-?[0-9]+$ && $fhead =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
 echo "headroom_kib=$head need_kib=$NEED_KIB files_headroom=$fhead"
 [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB (1.5 x the staged bound)"
 [ "$fhead" -ge 1000 ] || stop "pscratch file headroom $fhead is under 1000"
-mkdir "$TOP" || stop "could not create $TOP (exists?)"
+mkdir -m 0700 "$TOP" || stop "could not create $TOP (exists?)"
 mkdir "$WK" "$WK/logs" "$DD" || stop "mkdir under $WK"
 exec > >(tee -a "$WK/logs/login.log") 2>&1
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE pid=$$"
@@ -90,19 +92,21 @@ private() {   # private <file in the package> <mode>: a copy under WK whose sha2
   [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "${got%% *}" = "$want" ] && echo "$want"
 }
 JOB=$WK/sbatch_tapestage.sh
-private sbatch_tapestage.sh 0500 > /dev/null || stop "the job script copy is not the bound one"
+JSHA=$(private sbatch_tapestage.sh 0500) || stop "the job script copy is not the bound one"
 SSHA=$(private stage_tape.py 0400) || stop "the stager copy is not the bound one"
 id=$(sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t "$TL" -J "$J" --chdir "$WK" \
-     -o "$WK/logs/%x_%j.out" -e "$WK/logs/%x_%j.err" "$JOB" "$TOP" "$M" "$MODE" "$TABLE" "$SSHA"); src=$?
+     -o "$WK/logs/%x_%j.out" -e "$WK/logs/%x_%j.err" "$JOB" "$TOP" "$M" "$MODE" "$TABLE" "$SSHA" "$JSHA"); src=$?
+printf '%s\n' "$id" > "$WK/job.jobid"                 # as printed, before any check reads it
 [[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")
 if [[ $id =~ ^([0-9]+)\;([A-Za-z0-9_-]+)$ ]]; then
-  scancel -M "${BASH_REMATCH[2]}" "${BASH_REMATCH[1]}"; echo "cancel -M ${BASH_REMATCH[2]} ${BASH_REMATCH[1]} rc=$?"
-  stop "sbatch printed [$id]: a cluster-routed job (cancelled on its cluster; never released)"
+  scancel -M "${BASH_REMATCH[2]}" "${BASH_REMATCH[1]}"; crc=$?
+  [ "$crc" = 0 ] || stop "sbatch printed [$id], a cluster-routed job; scancel -M ${BASH_REMATCH[2]} ${BASH_REMATCH[1]} FAILED rc $crc: the held job may remain (never released)"
+  stop "sbatch printed [$id], a cluster-routed job; cancelled on its cluster (rc 0), never released"
 fi
 [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
 [[ $id =~ ^[0-9]+$ ]] || stop "sbatch printed [$id], not a job id"
-echo "$id" > "$WK/job.jobid" || stop "job.jobid"
 sj=$(scontrol show job "$id") || stop "scontrol show $id"
+[ "$(printf '%s\n' "$sj" | grep -oE '(^|[[:space:]])JobId=' | wc -l | tr -d ' ')" = 1 ] || stop "scontrol show job $id printed not exactly one record"
 for kv in "JobId=$id" "JobName=$J" "QOS=xfer" "TimeLimit=$TL" "JobState=PENDING" "Reason=JobHeldUser"; do
   printf '%s\n' "$sj" | grep -qE "(^|[[:space:]])$kv([[:space:]]|$)" || stop "job $id's record lacks $kv"
 done
