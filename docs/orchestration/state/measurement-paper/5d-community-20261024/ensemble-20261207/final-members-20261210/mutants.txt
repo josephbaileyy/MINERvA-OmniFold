@@ -1,5 +1,5 @@
-# HEAD ba4588a5f19ea523511e849f6d1b0e8de9c59d2f, clean tree (the harness mutates in place and restores; RESTORED line below)
-BASELINE PASS: rc=0, ran 55 of 55
+# HEAD 7560722328077241c71177698505bccdb4f152ab, clean tree (the harness mutates in place and restores; RESTORED line below)
+BASELINE PASS: rc=0, ran 56 of 56
 KILLED   FAIL  the carrier lacks the fifth root  [InputRoots.test_carrier_carries_the_five]
 KILLED   FAIL  the derived root check keeps pilot-c's four roots  [InputRoots.test_five_roots_refuse_pilot_cs_four]
 KILLED   FAIL  the login calls pilot-c's four-root check  [DerivedDiffs.test_node_code_is_pilot_cs]
@@ -77,11 +77,12 @@ KILLED   FAIL  a TAIL without a final newline hides the MANIFEST  [SmokeGate.tes
 KILLED   FAIL  one job may serve two kinds  [SmokeGate.test_one_job_cannot_serve_two_kinds]
 KILLED   FAIL  a fence root counts only as spelled  [Presubmit.test_a_fence_root_that_is_an_alias]
 KILLED   FAIL  --input-root=PATH is not read  [Presubmit.test_the_equals_spelling_of_input_root]
+KILLED   FAIL  a bound blob may drift unnamed  [Generator.test_only_the_named_bound_blob_moved]
 KILLED   FAIL  the presubmit counts unscheduled attempts  [Presubmit.test_only_the_scheduled_roster]
 KILLED   FAIL  the login does not run the presubmit  [Presubmit.test_the_login_runs_it_before_the_preflight_and_binds_it]
 KILLED   FAIL  the presubmit is not bound  [Presubmit.test_the_login_runs_it_before_the_preflight_and_binds_it]
 KILLED   FAIL  submit-p after submit is admitted  [SubmitPAfterSubmit.test_submit_p_after_submit_refuses]
 KILLED   FAIL  a bound row is stale  [DerivedDiffs.test_bound_rows_are_the_files]
-MUTANTS 82/82 killed by their named tests
+MUTANTS 83/83 killed by their named tests
 RESTORED OK; make_final_c --check: final-members: OK
 rc=0
