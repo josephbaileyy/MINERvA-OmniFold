@@ -454,15 +454,63 @@ RELEASE_LINES[_QUOTA_LINE] = (_QUOTA_LINE + '; "${SSH[@]}" "$HOST" \'du -sb /psc
 RERUN_LINES = {
     k: (v.replace("release:*)", "rerun:*)").replace("release's ENV_SHA", "rerun's ENV_SHA")
          .replace('"ratio-$e.json" pins-check.json', '"ratio-$e.json" pins-check.json "lstat-before-$e.json" '
-                                                     '"lstat-after-$e.json"')
+                                                     '"lstat-after-$e.json" "lstat-before-$e.stdout.txt" '
+                                                     '"lstat-after-$e.stdout.txt"')       # stdout: read rr0-6
          .replace("sys.exit(1 if bad else 0)' preflight.json", "sys.exit(1 if bad else 0)' steps.json preflight.json"))
     for k, v in RELEASE_LINES.items()}
-#: read rr0-5 (MAJOR): the fetch refuses unless the two lstat receipts (already hash-verified) name the config's kept
-#: npz, report no difference, and agree on every identity field: a receipt replaced after the after step ran (when the
-#: driver hashes the replacement into SHA256SUMS) cannot pass the fetch
+#: read rr0-5 + rr0-6 (MAJOR): the fetch checks the two hash-verified lstat receipts. Each must be the receipt its own
+#: config step writes: mode lstat, the config's path, the config's --before (none for the before step), no difference,
+#: one sample row that agrees with its top-level lstat, and the one JSON line the tool printed (the driver's
+#: <step>.stdout.txt, fetched and hash-verified too). The two must then agree on all seven identity fields. So a
+#: receipt swapped for the other one, or for one inconsistent with its own samples or its stdout, refuses.
+#: (A writer who forges a consistent receipt AND stdout in the job's own out/ is the director's ruled race class.)
+#: The code holds no single quote: it sits inside a single-quoted bash argument.
+LSTAT_FETCH_CHECK = """
+import json, os, sys
+I = ("ino", "dev", "size", "mtime_ns", "ctime_ns", "mode", "nlink")
+bad, L = [], {}
+try:
+    c = json.load(open(sys.argv[3]))
+    ls = [s for s in c["steps"] if s["name"].startswith("lstat-")]
+    st = {s["name"].split("-")[1]: s for s in ls}
+    if sorted(st) != ["after", "before"] or len(ls) != 2:
+        raise ValueError("the config has not exactly one before and one after lstat step")
+    def arg(s, k):
+        a = s["argv"]
+        return a[a.index(k) + 1] if k in a else None
+    for w, fn in (("before", sys.argv[1]), ("after", sys.argv[2])):
+        s = st[w]
+        r = json.load(open(fn))
+        lst = r["lstat"]
+        rows = r["reads"]
+        if not (r["mode"] == "lstat" and r["path"] == arg(s, "--path") and r["before_receipt"] == arg(s, "--before")
+                and arg(s, "--out") == s["receipt"] and os.path.basename(s["receipt"]) == fn):
+            bad.append("%s: mode, path, before_receipt or name is not its config step" % w)
+        if not (r["differ"] == [] and r["atime_changed"] == []):
+            bad.append("%s: reports a difference" % w)
+        if not (isinstance(lst, dict) and lst.get("regular") is True and all(k in lst for k in I)):
+            bad.append("%s: lstat is not a regular file with every identity field" % w)
+        elif not (isinstance(rows, list) and len(rows) == 1 and rows[0]["path"] == r["path"]
+                  and rows[0]["after"] == lst and all(rows[0]["before"][k] == lst[k] for k in I)):
+            bad.append("%s: its sample row disagrees with its lstat" % w)
+        out = open(s["name"] + ".stdout.txt").read().splitlines()
+        if not (len(out) == 1 and json.loads(out[0]) == {"out": s["receipt"], "atime_changed": [], "lstat": lst,
+                                                         "differ": []}):
+            bad.append("%s: is not what the tool printed (%s.stdout.txt)" % (w, s["name"]))
+        L[w] = lst
+    if not bad and any(L["before"][k] != L["after"][k] for k in I):
+        bad.append("before and after differ on %s" % [k for k in I if L["before"][k] != L["after"][k]])
+except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as e:
+    bad.append("malformed: %r" % (e,))
+print("LSTAT REFUSED %s" % bad if bad else "LSTAT OK (before == after on %d fields)" % len(I))
+sys.exit(1 if bad else 0)
+"""
+assert chr(39) not in LSTAT_FETCH_CHECK
 RERUN_SUMS_ANCHOR = '        || refuse 7 "SHA256SUMS of $e does not verify locally"'
 RERUN_LINES[RERUN_SUMS_ANCHOR] = (
-'        || refuse 7 "SHA256SUMS of $e does not verify locally"; (cd "$OUT/out/$e/out" && python3 -I -B -c \'import json, sys; b, a = (json.load(open(n)) for n in sys.argv[1:3]); c = json.load(open(sys.argv[3])); want = sorted({s["argv"][1] for s in c["steps"] if s["name"].startswith("lstat-")}); I = ("ino", "dev", "size", "mtime_ns", "ctime_ns", "mode", "nlink"); lb, la = (x.get("lstat") if isinstance(x, dict) else None for x in (b, a)); bad = [k for k in I if not (isinstance(lb, dict) and isinstance(la, dict) and k in lb and k in la and lb[k] == la[k])]; bad += [] if (len(want) == 1 and b.get("path") == a.get("path") == want[0] and a.get("differ") == [] and b.get("differ") == [] and isinstance(lb, dict) and lb.get("regular") is True and isinstance(la, dict) and la.get("regular") is True) else ["path, differ or regular"]; print("LSTAT DIFFER %s" % bad if bad else "LSTAT OK (before == after on %d fields)" % len(I)); sys.exit(1 if bad else 0)\' "lstat-before-$e.json" "lstat-after-$e.json" "$R/$B/$c" > "../../../lstat-check-$e.txt" 2>&1) || refuse 7 "the lstat receipts of $e disagree; see lstat-check-$e.txt"')
+    RERUN_SUMS_ANCHOR + '; (cd "$OUT/out/$e/out" && python3 -I -B -c ' + chr(39) + LSTAT_FETCH_CHECK + chr(39)
+    + ' "lstat-before-$e.json" "lstat-after-$e.json" "$R/$B/$c" > "../../../lstat-check-$e.txt" 2>&1)'
+    + ' || refuse 7 "the lstat receipts of $e disagree; see lstat-check-$e.txt"')
 
 
 def release_par(bdir):

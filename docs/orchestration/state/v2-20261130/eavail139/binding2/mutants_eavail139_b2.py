@@ -450,6 +450,13 @@ MUTANTS = [
     # read rr0-2's fix
     # read rr0-5's fixes
     ('fill', 'RR_FETCH_LSTAT_CHECK_OFF', 'RERUN_LINES[RERUN_SUMS_ANCHOR] = (', '_UNUSED_CHECK = (', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    # read rr0-6's fixes
+    ('fill', 'RR_FC_BEFORE_RECEIPT_UNCHECKED', ' and r["before_receipt"] == arg(s, "--before")', '', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_FC_ROWS_UNCHECKED', '                  and rows[0]["after"] == lst and all(rows[0]["before"][k] == lst[k] for k in I)):', '                  ):', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_FC_STDOUT_UNCHECKED', '        if not (len(out) == 1 and json.loads(out[0]) == {', '        if False and (len(out) == 1 and json.loads(out[0]) == {', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_FC_CROSS_UNCHECKED', '    if not bad and any(L["before"][k] != L["after"][k] for k in I):', '    if False:', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_FC_MODE_UNCHECKED', '        if not (r["mode"] == "lstat" and r["path"]', '        if not (r["path"]', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
+    ('fill', 'RR_STDOUT_NOT_REQUIRED', '\'"lstat-after-$e.json" "lstat-before-$e.stdout.txt" \'', '\'"lstat-after-$e.json" \'', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
     ('fill', 'RR_SUMS_WITHOUT_STEPS_JSON', '''"sys.exit(1 if bad else 0)' steps.json preflight.json"))''', '''"sys.exit(1 if bad else 0)' preflight.json"))''', 'test_the_fetch_refuses_contradictory_lstat_receipts'),
     ('fill', 'RR_ROW_NOT_THE_PRICED_BYTES', '        if dict(spins).get(rel_row) != hashlib.sha256(data).hexdigest():', '        if False:', 'test_the_release_row_is_checked_on_the_bytes_that_were_priced'),
 ]

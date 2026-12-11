@@ -1559,7 +1559,7 @@ class TestRerun(Case):
         self.assertEqual(sorted(fill.RERUN_LINES), sorted([*fill.RELEASE_LINES, fill.RERUN_SUMS_ANCHOR]))
         for old, new in fill.RERUN_LINES.items():
             self.assertEqual(tmpl.count(old), 1)
-            self.assertIn(new, texts["rerun"].split("\n"))
+            self.assertEqual(texts["rerun"].count(new), 1)      # the lstat check's value spans lines (read rr0-6)
         d = texts["rerun"]
         self.assertIn("rerun:*)", d)
         self.assertNotIn("release:*)", d)
@@ -1616,48 +1616,99 @@ class TestRerun(Case):
                 self.refuses(r, "rerun", r.pilot_fetch(), "config-rerun-Muon_Energy_MINOS_0.json")
 
     def test_the_fetch_refuses_contradictory_lstat_receipts(self):
-        """read rr0-5 (MAJOR): the rerun fetch runs this check on the hash-verified receipts; a before receipt replaced
-        after the after step ran, a reported difference, another path or a non-regular sample all refuse"""
+        """read rr0-5 + rr0-6 (MAJOR): the rerun fetch runs fill.LSTAT_FETCH_CHECK on the hash-verified receipts. Real
+        tool receipts pass. A receipt swapped for the other one, one whose samples or stdout disagree with it, a stale
+        inode, a reported difference, another path, a non-regular file or a missing field all refuse."""
         r = self.rrig()
         d = self.built(r, "rerun", r.pilot_fetch())
-        line = [l for l in d.split("\n") if l.startswith(fill.RERUN_SUMS_ANCHOR)]
-        self.assertEqual(len(line), 1)
-        code = re.search(r"python3 -I -B -c '(.*?)' \"lstat-before-\$e\.json\" \"lstat-after-\$e\.json\" \"\$R/\$B/\$c\"",
-                         line[0]).group(1)
-        self.assertIn('refuse 7 "the lstat receipts of $e disagree', line[0])
+        self.assertEqual(d.count(fill.LSTAT_FETCH_CHECK), 1)          # a missing check FAILs here (never an ERROR)
+        self.assertIn(fill.RERUN_SUMS_ANCHOR + "; (cd \"$OUT/out/$e/out\" && python3 -I -B -c '", d)
+        self.assertIn('refuse 7 "the lstat receipts of $e disagree', d)
         self.assertIn("sys.exit(1 if bad else 0)' steps.json preflight.json", d)     # read rr0-5 (MINOR)
-        self.assertNotIn("sys.exit(1 if bad else 0)' steps.json", self.built(r, "release", r.pilot_fetch(name="r")))
-        cfgp = r.bdir / "config-rerun-Muon_Energy_MINOS_0.json"
-        kept = json.loads(cfgp.read_text())["steps"][0]["argv"][1]
-        st = {"ino": 7, "dev": 1, "size": 9, "mtime_ns": 2, "ctime_ns": 3, "mode": 33188, "nlink": 1, "atime_ns": 4,
-              "regular": True}
-        def run(before, after):
-            (r.repo / "b.json").write_text(json.dumps(before)); (r.repo / "a.json").write_text(json.dumps(after))
-            return subprocess.run([sys.executable, "-I", "-B", "-c", code, str(r.repo / "b.json"), str(r.repo / "a.json"),
-                                   str(cfgp)], capture_output=True, text=True)
-        good = {"path": kept, "differ": [], "lstat": st}
-        # receipts the real tool writes pass (the check reads the tool's own schema), with the path the config names
+        self.assertEqual(d.count('"lstat-before-$e.stdout.txt" "lstat-after-$e.stdout.txt"'), 2)   # read rr0-6 (MINOR)
+        rel = self.built(r, "release", r.pilot_fetch(name="r"))
+        self.assertNotIn("sys.exit(1 if bad else 0)' steps.json", rel)
+        self.assertNotIn("lstat-", rel)
+        # a copy of the generated config, its kept npz and out/ moved under the test dir; the real tool writes the
+        # receipts with the config steps' own argv, and its stdout is kept as the driver keeps it
+        cfg = json.loads((r.bdir / "config-rerun-Muon_Energy_MINOS_0.json").read_text())
+        steps = [s for s in cfg["steps"] if s["name"].startswith("lstat-")]
+        kept, out = steps[0]["argv"][1], cfg["out"]
         base = r.repo.resolve()                       # the tool refuses a link in a receipt's directory (/var on macOS)
-        f = base / "kept.npz"; f.write_bytes(b"x")
-        tool = [sys.executable, "-I", "-B", str(HERE / "eavail139_lstat.py"), "--path", str(f)]
-        for argv in (["--out", str(base / "rb.json")], ["--out", str(base / "ra.json"), "--before", str(base / "rb.json")]):
-            q = subprocess.run([*tool, *argv], capture_output=True, text=True)
+        (base / "jobout").mkdir()
+        (base / "kept.npz").write_bytes(b"x")
+        txt = json.dumps(cfg).replace(kept, str(base / "kept.npz")).replace(out, str(base / "jobout"))
+        cfgp = base / "cfg.json"; cfgp.write_text(txt)
+        steps = [s for s in json.loads(txt)["steps"] if s["name"].startswith("lstat-")]
+        self.assertEqual([s["name"] for s in steps], ["lstat-before-Muon_Energy_MINOS_0", "lstat-after-Muon_Energy_MINOS_0"])
+        real = {}
+        for w, s in zip(("before", "after"), steps):
+            q = subprocess.run([sys.executable, "-I", "-B", str(HERE / "eavail139_lstat.py"), *s["argv"]],
+                               capture_output=True, text=True)
             self.assertEqual(q.returncode, 0, q.stderr)
-        rb, ra = (json.loads((base / n).read_text()) for n in ("rb.json", "ra.json"))
-        p = run(dict(rb, path=kept), dict(ra, path=kept))
-        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-        p = run(good, dict(good, lstat=dict(st, atime_ns=5)))
+            real[w] = (json.loads(Path(s["receipt"]).read_text()), q.stdout)
+        n = 0
+        def run(case):
+            nonlocal n
+            n += 1
+            dd = base / f"case{n}"; dd.mkdir()
+            for w, s in zip(("before", "after"), steps):
+                rec, so = case[w]
+                (dd / Path(s["receipt"]).name).write_text(json.dumps(rec))
+                if so is not None:
+                    (dd / (s["name"] + ".stdout.txt")).write_text(so)
+            return subprocess.run([sys.executable, "-I", "-B", "-c", fill.LSTAT_FETCH_CHECK, Path(steps[0]["receipt"]).name,
+                                   Path(steps[1]["receipt"]).name, str(cfgp)], capture_output=True, text=True, cwd=dd)
+        def cp():
+            return {w: (json.loads(json.dumps(rec)), so) for w, (rec, so) in real.items()}
+        def relst(case, w, **kw):                     # a consistent receipt AND stdout with changed lstat fields
+            rec, so = case[w]
+            lst = {k: v for k, v in dict(rec["lstat"], **kw).items() if v is not None}
+            rec["lstat"] = lst; rec["reads"][0]["after"] = lst
+            rec["reads"][0]["before"] = {k: v for k, v in dict(rec["reads"][0]["before"], **kw).items() if v is not None}
+            s = json.loads(so); s["lstat"] = lst
+            case[w] = (rec, json.dumps(s, sort_keys=True) + "\n")
+            return case
+        p = run(cp())
         self.assertEqual((p.returncode, p.stdout.strip()), (0, "LSTAT OK (before == after on 7 fields)"), p.stderr)
-        for name, b, a in (("replaced before", dict(good, lstat=dict(st, ino=8)), good),
-                           ("after reports a difference", good, dict(good, differ=["ino"])),
-                           ("another path", dict(good, path="/x.npz"), dict(good, path="/x.npz")),
-                           ("a link", dict(good, lstat=dict(st, regular=False)), dict(good, lstat=dict(st, regular=False))),
-                           ("a field missing", good, dict(good, lstat={k: v for k, v in st.items() if k != "ctime_ns"})),
-                           ("no lstat", good, {"path": kept, "differ": []})):
+        c = relst(cp(), "after", atime_ns=real["after"][0]["lstat"]["atime_ns"] + 1)
+        p = run(c)                                    # atime between the steps is not compared
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        def case(f):
+            c = cp(); f(c); return c
+        ino = real["before"][0]["lstat"]["ino"]
+        def row(c, w, part):
+            c[w][0]["reads"][0][part]["ino"] = ino + 1
+        def stdout_ino(c):
+            s = json.loads(c["before"][1]); s["lstat"]["ino"] = ino + 1; c["before"] = (c["before"][0], json.dumps(s))
+        def diff(c):
+            c["after"][0]["differ"] = ["ino"]
+            s = json.loads(c["after"][1]); s["differ"] = ["ino"]; c["after"] = (c["after"][0], json.dumps(s))
+        def path(c):
+            for w in c:
+                c[w][0]["path"] = "/x.npz"; c[w][0]["reads"][0]["path"] = "/x.npz"
+        cases = {
+            "after copied over before": case(lambda c: c.update(before=c["after"])),
+            "before copied over after": case(lambda c: c.update(after=c["before"])),
+            "after's receipt and stdout over before's": case(lambda c: c.update(before=(c["after"][0], real["after"][1]))),
+            "stale inode, consistent in itself": relst(cp(), "before", ino=ino + 1),
+            "sample row disagrees with the lstat": case(lambda c: row(c, "before", "after")),
+            "the first sample disagrees": case(lambda c: row(c, "before", "before")),
+            "stdout missing": case(lambda c: c.update(before=(c["before"][0], None))),
+            "stdout of another lstat": case(stdout_ino),
+            "after reports a difference": case(diff),
+            "another path": case(path),
+            "not a regular file": relst(relst(cp(), "before", regular=False), "after", regular=False),
+            "a field missing": relst(relst(cp(), "before", ctime_ns=None), "after", ctime_ns=None),
+            "two sample rows": case(lambda c: c["before"][0].update(reads=c["before"][0]["reads"] * 2)),
+            "another mode": case(lambda c: c["before"][0].update(mode="x")),
+            "not an object": case(lambda c: c.update(before=([], c["before"][1]))),
+        }
+        for name, c in cases.items():
             with self.subTest(case=name):
-                p = run(b, a)
+                p = run(c)
                 self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
-                self.assertIn("LSTAT DIFFER", p.stdout)
+                self.assertIn("LSTAT REFUSED", p.stdout)
 
     def test_the_release_row_must_be_the_release_job(self):
         """read rr0-1 (MINOR): the row charged at RELEASE_JOB is job 63009841's, eav139_b2rl"""
