@@ -1,0 +1,620 @@
+"""Tests of verify_ll5d_class.py on a production-PW fixture laid out as run_ll5d_launch writes it: the preflight,
+first, main and repeat records (``ensemble-ll5d-run/1``), each member's out directory ended by ens_capture's own
+finish_run (product, ensemble-union/1 side file with the wrapper's real code_sha256, run record, SHA256SUMS, done
+marker), and each member's C-RERUN result at main/task-K/rerun/<name>.json. The class verifier runs in process with
+its ROSTER pointed at the fixture's roster. Every refusal and failure asserts its reason.
+
+    python3 -B test_verify_ll5d_class.py
+"""
+import contextlib
+import csv
+import hashlib
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
+import ens_capture as cap  # noqa: E402
+import ensemble_common as common  # noqa: E402
+import ensemble_data as data  # noqa: E402
+import verify_ll5d_class as vl  # noqa: E402
+
+ENSDIR = REPO / "nd-unfolding/ensemble"
+LAUNCH_PKG = HERE.parent / "ll5d-launch-20261209"
+# (product, class); per task of 3: [toy, toy, block] [stat, seed, clipmean] [control, toy]
+MEMBERS = [("ll5d_g18_toy_all_1.npz", "LL5D toys"), ("ll5d_ar23_toy_minus1_2.npz", "LL5D toys"),
+           ("ll5d_g18_block_Flux_0.npz", "LL5D null roles"), ("ll5d_g18_stat_7.npz", "LL5D null roles"),
+           ("ll5d_ar23_seed_T.npz", "LL5D null roles"), ("ll5d_g18_clipmean_all.npz", "LL5D extras"),
+           ("ll5d_data_control_1.npz", "LL5D extras"), ("ll5d_g18_toy_all_3.npz", "LL5D toys")]
+PER = 3
+JOB = "63000001"
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def fsha(p):
+    return sha(Path(p).read_bytes())
+
+
+def dump(path, doc):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+
+
+class Fixture:
+    def __init__(self, d, per=PER, members=MEMBERS):
+        self.d, self.per, self.members = d, per, members
+        self.pw = d / "ensemble-ll5d-rerun-20261211T150000Z"
+        self.pw.mkdir()
+        self.launch_code = {f"nd-unfolding/ensemble/{f}": fsha(ENSDIR / f)
+                            for f in ("ens_ll5d_b.py", "ens_capture.py", "ensemble_common.py", "ensemble_data.py")}
+        self.launch_code[f"{vl.ENS.relative_to(REPO)}/ll5d-launch-20261209/run_ll5d_launch.py"] = \
+            fsha(LAUNCH_PKG / "run_ll5d_launch.py")
+        self.side_code = cap.code_digests({"ens_ll5d_b.py": ENSDIR / "ens_ll5d_b.py"})
+        self.refs = {p: sha(f"reference {p}".encode()) for p, _ in members}
+        self.write_roster()
+        self.write_table_plan()
+        self.ident = {"schema": vl.RUN_SCHEMA, "set": "rerun", "table": self.table_ref, "plan": self.plan_ref,
+                      "producer_commit": "c" * 40, "code": self.launch_code, "deploy_commit": "d" * 40,
+                      "relocation_verdict": "PASS"}
+        self.n_tasks = -(-len(members) // per)
+        dump(self.pw / "preflight" / "preflight.json",
+             {**self.ident, "pass": "preflight", "task": None, "pass_all": True,
+              "gates": {"debug_run": {"pass": True, "job": {"pass": True, "job": JOB}}},
+              "plan_summary": {"n_tasks": self.n_tasks}})
+        self.pf = {"pass": True, "job": JOB}
+        dump(self.pw / "first" / "launch-run.json", {**self.ident, "preflight": self.pf, "pass": "first",
+                                                     "task": None, "pass_all": True})
+        for k in range(self.n_tasks):
+            self.write_task(k)
+
+    # ------------------------------------------------------------------ inputs
+    def write_roster(self, extra_rows=()):
+        cols = ("ensemble", "set", "replica_id", "content", "file_name", "sha256", "bytes", "location",
+                "verification", "pin", "bytes_record")
+        rows = [{"ensemble": k, "set": "s", "replica_id": str(i), "content": "fine-grid unfold", "file_name": p,
+                 "sha256": self.refs[p], "bytes": "1", "location": "x", "verification": "v", "pin": "p",
+                 "bytes_record": "r"} for i, (p, k) in enumerate(self.members)]
+        rows.append({"ensemble": "laterals", "set": "s", "replica_id": "0", "content": "fine-grid unfold",
+                     "file_name": "lat_x.npz", "sha256": "e" * 64, "bytes": "1", "location": "x",
+                     "verification": "v", "pin": "p", "bytes_record": "r"})
+        rows += list(extra_rows)
+        buf = io.StringIO()
+        w = csv.DictWriter(buf, cols, delimiter="\t", lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+        self.roster = self.d / "roster.tsv"
+        self.roster.write_text(buf.getvalue())
+
+    def write_table_plan(self, per=None, table_extra=None):
+        t = self.pw / "tables" / "ll5d-launch.json"
+        members = [{"name": p[:-4], "set": "rerun", "product": p, "reference_tape": {"sha256": self.refs[p]},
+                    "code_reference": f"x/{p}"} for p, _ in self.members]
+        members.append({"name": "ll5d_g18_stat_51", "set": "new", "product": "ll5d_g18_stat_51.npz"})
+        doc = {"schema": vl.TABLE_SCHEMA, "producer_commit": "c" * 40, "members": members, **(table_extra or {})}
+        if t.exists():
+            t.unlink()
+        dump(t, doc)
+        p = self.pw / "deploy" / "plan.json"
+        if p.exists():
+            p.unlink()
+        dump(p, {"schema": vl.PLAN_SCHEMA, "sets": {"rerun": {"members_per_task": self.per if per is None else per},
+                                                     "new": {"members_per_task": None}}})
+        self.table_ref = {"path": str(t), "sha256": fsha(t)}
+        self.plan_ref = {"path": str(p), "sha256": fsha(p)}
+
+    # ------------------------------------------------------------------ one member's out directory
+    def write_member(self, where: Path, product: str, i: int, node: str, source: Path | None = None):
+        truth, role, _ = vl.PRODUCT_RE.fullmatch(product).groups()
+        stem = product[:-4]
+        where.mkdir(parents=True)
+        (where / cap.SIDE_DIR).mkdir()
+        if source is None:
+            arrays = {"xsec_flat": np.arange(6, dtype=np.float64) + i, "shape": np.array([2, 3]),
+                      "meta": data.meta_array({"tag": stem, "slurm_job": JOB})}
+            p_sha = common.write_npz_x(where / product, arrays)
+            identity = common.product_identity_sha256(arrays)
+            side_meta = {"schema": common.SCHEMA_UNION, "definition": "135", "product_identity_sha256": identity,
+                         "input_npz_sha256": "a" * 64, "code_sha256": dict(self.side_code)}
+            s_sha = common.write_npz_x(where / cap.SIDE_DIR / f"{stem}.union.npz",
+                                       {"union_xsec": np.ones(4), "meta": data.meta_array(side_meta)})
+        else:                                   # a C-REPEAT witness: the member's product and side file, bit for bit
+            shutil.copyfile(source / product, where / product)
+            shutil.copyfile(source / cap.SIDE_DIR / f"{stem}.union.npz", where / cap.SIDE_DIR / f"{stem}.union.npz")
+            p_sha, s_sha = fsha(where / product), fsha(where / cap.SIDE_DIR / f"{stem}.union.npz")
+            with np.load(where / product, allow_pickle=False) as z:
+                identity = common.product_identity_sha256({k: z[k] for k in z.files})
+        entry = {"product": product, "stem": stem, "product_sha256": p_sha, "product_identity_sha256": identity,
+                 "side": f"{stem}.union.npz", "side_sha256": s_sha, "controls": {}}
+        record = {"schema": "ens-capture-run", "writer": "ll5d_b", "node": node, "slurm_job": JOB,
+                  "mode": "reproduction", "side_files": [entry], "complete": {"pass": True}}
+        assert cap.finish_run(where, f"RUN-{truth}-{role}-{JOB}-{100 + i}.json", record, True, [product])
+        return p_sha
+
+    def controls(self, product):
+        _, role, _ = vl.PRODUCT_RE.fullmatch(product).groups()
+        return [*vl.RESULT_CONTROLS, *(vl.TRUTH_CONTROLS if role in vl.XTRUE_ROLES else ())]
+
+    def write_task(self, k):
+        task = self.members[k * self.per:(k + 1) * self.per]
+        root = self.pw / "main" / f"task-{k}"
+        attempts = {}
+        for j, (product, _) in enumerate(task):
+            name = product[:-4]
+            p_sha = self.write_member(root / name, product, k * self.per + j, f"nid{1000 + k:06d}")
+            attempts[name] = {"member": name, "rc": 0, "verdict": "PASS",
+                              "checks": {"exact_products": True, "zip_members": True, "pass": True,
+                                         "side_controls": {"pass": True, "required": self.controls(product),
+                                                           "failed_or_missing": []},
+                                         "rerun": {"rc": 0, "n_checked": 1, "pass": True, "stdout": ""}}}
+            dump(root / "rerun" / f"{name}.json",
+                 {"schema": "ensemble-rerun/1", "pass": True, "n_checked": 1,
+                  "member_set": {"missing": [], "extra": []},
+                  "rows": [{"product": product, "pass": True, "saved_sha256": self.refs[product],
+                            "remade_sha256": p_sha}]})
+        dump(root / "launch-run.json", {**self.ident, "preflight": self.pf, "pass": "main", "task": k,
+                                        "members": [p[:-4] for p, _ in task], "attempts": attempts, "pass_all": True})
+        first = task[0][0]
+        rroot = self.pw / "repeat" / f"task-{k}"
+        self.write_member(rroot / first[:-4], first, k * self.per, f"nid{2000 + k:06d}", source=root / first[:-4])
+        dump(rroot / "launch-run.json", {**self.ident, "preflight": self.pf, "pass": "repeat", "task": k,
+                                         "members": [first[:-4]], "pass_all": True, "c_repeat": {"pass": True}})
+
+    # ------------------------------------------------------------------ edits and running
+    def edit(self, rel, fn):
+        path = self.pw / rel
+        doc = json.loads(path.read_text())
+        fn(doc)
+        path.unlink()
+        dump(path, doc)
+
+    def verifier(self):
+        v = vl.load_verifier()
+        v.ROSTER, v.ROSTER_SHA = self.roster, fsha(self.roster)
+        return v
+
+    def run(self, out=None, plan_sha=None):
+        out = out or self.d / "out"
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                rc, rec = vl.run(self.pw, plan_sha or self.plan_ref["sha256"], out, self.verifier())
+            except vl.Refused as exc:
+                return 2, None, str(exc)
+        return rc, rec, buf.getvalue()
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self._tmp.name)
+        self.f = Fixture(self.d)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def refused(self, needle, **kw):
+        rc, rec, msg = self.f.run(**kw)
+        self.assertEqual(2, rc, msg)
+        self.assertIn(needle, msg)
+
+    def verdict(self, want, **kw):
+        rc, rec, msg = self.f.run(**kw)
+        self.assertIsNotNone(rec, msg)
+        self.assertEqual((3 if want != "PASS" else 0, want), (rc, rec["verdict"]), json.dumps(rec, indent=1)[:3000])
+        return rec
+
+
+class Clean(Base):
+    def test_a_clean_class_passes_with_every_count(self):
+        rec = self.verdict("PASS")
+        self.assertEqual((8, 3, 3), (rec["n_members"], rec["n_tasks"], rec["members_per_task"]))
+        n = {s: rec["classes"][s]["C-COMPLETE"]["n_verified"] for s in vl.CLASSES}
+        self.assertEqual({"toys": 3, "null-roles": 3, "extras": 2}, n)
+        self.assertEqual(8, rec["C-RERUN"]["n_checked"])
+        self.assertEqual(8, rec["driver_attested"]["n_attested"])
+        self.assertEqual(3, rec["C-REPEAT"]["n_witnesses"])
+        self.assertEqual(3, sum(rec["classes"][s]["C-REPEAT"]["witnesses"] for s in vl.CLASSES))
+        self.assertTrue(rec["C-SAMECODE"]["pass"])
+        self.assertEqual(["ens_capture.py", "ens_ll5d_b.py", "ensemble_common.py", "ensemble_data.py"],
+                         rec["C-SAMECODE"]["shared_files"])
+
+    def test_the_record_carries_class_gates_fields_and_the_scope_limit(self):
+        rec = self.verdict("PASS")
+        self.assertEqual(("ensemble-ll5d-class/1", "rerun", self.f.table_ref["sha256"], "c" * 40,
+                          self.f.launch_code), (rec["schema"], rec["set"], rec["table_sha256"],
+                                                rec["producer_commit"], rec["code"]))
+        self.assertEqual(vl.SCOPE_LIMIT, rec["scope_limit"])
+        on_disk = json.loads((self.d / "out" / "ll5d-class.json").read_text())
+        self.assertEqual(rec, on_disk)
+
+    def test_class_gate_accepts_the_record(self):
+        """run_ll5d_launch.class_gate, the consumer, reads this record as a PASS of set rerun on this table, producer
+        and code (C-SAMECODE across sets)."""
+        sys.path.insert(0, str(LAUNCH_PKG))
+        import run_ll5d_launch as rll
+        rec = self.verdict("PASS")
+        wrapper = self.d / "wrapper"
+        rel = "class/ll5d-class.json"
+        (wrapper / "class").mkdir(parents=True)
+        shutil.copyfile(self.d / "out" / "ll5d-class.json", wrapper / rel)
+        ref = {"path": rel, "sha256": fsha(wrapper / rel)}
+        with mock.patch.object(rll, "code_digests", return_value=rec["code"]):
+            self.assertEqual({"pass": True}, rll.class_gate(ref, wrapper, {"producer_commit": "c" * 40},
+                                                            {"sha256": self.f.table_ref["sha256"]}))
+            with self.assertRaises(rll.Refused):
+                rll.class_gate(ref, wrapper, {"producer_commit": "f" * 40}, {"sha256": self.f.table_ref["sha256"]})
+
+    def test_the_summary_prints_only_clauses_that_apply(self):
+        rec = self.verdict("PASS")
+        line = vl.summary(rec)
+        self.assertEqual("ll5d class rerun: PASS 8 of 8 members verified (C-COMPLETE in 3 classes, C-RERUN 8 re-read, "
+                         "C-REPEAT 3 witnesses)", line)
+        rec["driver_attested"]["failed"] = {"x": ["rc 1"]}
+        rec["tasks_missing"] = [2]
+        self.assertTrue(vl.summary(rec).endswith(": 1 tasks missing, 1 driver-attested failures"))
+
+    def test_main_prints_the_summary_and_the_scope_limit(self):
+        v = self.f.verifier()
+        buf = io.StringIO()
+        with mock.patch.object(vl, "load_verifier", return_value=v), contextlib.redirect_stdout(buf):
+            rc = vl.main(["--pw", str(self.f.pw), "--expect-plan-sha256", self.f.plan_ref["sha256"],
+                          "--out", str(self.d / "out2")])
+        lines = buf.getvalue().splitlines()
+        self.assertEqual(0, rc)
+        self.assertTrue(lines[-2].startswith("ll5d class rerun: PASS 8 of 8"))
+        self.assertEqual(vl.SCOPE_LIMIT, lines[-1])
+
+
+class Refusals(Base):
+    def test_a_null_members_per_task_refuses_n_tasks_unknown(self):
+        self.f.write_table_plan(per=None)
+        self.f.per = None
+        self.f.edit("preflight/preflight.json", lambda d: d.update(plan=self.f.plan_ref))
+        self.f.write_table_plan(per=0)
+        self.f.edit("preflight/preflight.json", lambda d: d.update(plan=self.f.plan_ref))
+        self.refused("n_tasks unknown", plan_sha=self.f.plan_ref["sha256"])
+
+    def test_a_null_plan_field_refuses(self):
+        p = self.f.pw / "deploy" / "plan.json"
+        p.unlink()
+        dump(p, {"schema": vl.PLAN_SCHEMA, "sets": {"rerun": {"members_per_task": None}}})
+        ref = {"path": str(p), "sha256": fsha(p)}
+        self.f.edit("preflight/preflight.json", lambda d: d.update(plan=ref))
+        self.refused("n_tasks unknown: the plan's members_per_task for rerun is None", plan_sha=ref["sha256"])
+
+    def test_the_gos_plan_sha_must_be_the_preflights(self):
+        self.refused("not the GO's", plan_sha="f" * 64)
+
+    def test_a_plan_whose_bytes_changed_refuses(self):
+        p = self.f.pw / "deploy" / "plan.json"
+        p.write_text(p.read_text() + " ")
+        self.refused("is " + fsha(p))
+
+    def test_the_preflights_n_tasks_must_be_the_plans(self):
+        self.f.edit("preflight/preflight.json", lambda d: d["plan_summary"].update(n_tasks=4))
+        self.refused("n_tasks 4 is not the plan's 3")
+
+    def test_a_debug_pw_refuses(self):
+        (self.f.pw / "ENS-DEBUG-PW.json").write_text("{}")
+        self.refused("not a production set rerun PW")
+
+    def test_another_pw_name_refuses(self):
+        new = self.d / "ensemble-ll5d-new-20261211T150000Z"
+        self.f.pw.rename(new)
+        self.f.pw = new
+        self.refused("not a production set rerun PW")
+
+    def test_an_existing_out_refuses(self):
+        (self.d / "out").mkdir()
+        self.refused("exists")
+
+    def test_a_preflight_of_another_set_refuses(self):
+        self.f.edit("preflight/preflight.json", lambda d: d.update(set="new"))
+        self.refused("not a passing set rerun preflight")
+
+    def test_a_relocation_verdict_other_than_pass_refuses(self):
+        for rel in ("preflight/preflight.json",):
+            self.f.edit(rel, lambda d: d.update(relocation_verdict="FAIL"))
+        self.refused("relocation verdict is 'FAIL'")
+
+    def test_a_producer_commit_other_than_the_tables_refuses(self):
+        self.f.edit("preflight/preflight.json", lambda d: d.update(producer_commit="b" * 40))
+        self.refused("producer_commit is not the table's")
+
+    def test_a_failed_first_step_refuses(self):
+        self.f.edit("first/launch-run.json", lambda d: d.update(pass_all=False))
+        self.refused("first step's record is not a PASS")
+
+    def test_a_main_record_with_another_code_set_refuses(self):
+        def bump(d):
+            d["code"] = {**d["code"], "nd-unfolding/ensemble/ens_capture.py": "0" * 64}
+        self.f.edit("main/task-1/launch-run.json", bump)
+        self.refused("main task 1 record differs from the PW's own ['code']")
+
+    def test_a_main_record_with_another_preflight_job_refuses(self):
+        self.f.edit("main/task-0/launch-run.json", lambda d: d.update(preflight={"pass": True, "job": "1"}))
+        self.refused("differs from the PW's own ['preflight']")
+
+    def test_a_main_record_whose_members_are_not_its_slice_refuses(self):
+        self.f.edit("main/task-0/launch-run.json", lambda d: d["members"].reverse())
+        self.refused("not the table's slice for task 0")
+
+    def test_a_missing_repeat_record_refuses(self):
+        (self.f.pw / "repeat" / "task-2" / "launch-run.json").unlink()
+        self.refused("main task 2 has no repeat record")
+
+    def test_a_failed_c_repeat_refuses(self):
+        self.f.edit("repeat/task-0/launch-run.json", lambda d: d["c_repeat"].update(**{"pass": False}))
+        self.refused("not a passing C-REPEAT of main task 0")
+
+    def test_a_product_outside_the_ll5d_roster_classes_refuses(self):
+        self.f.members = [*MEMBERS[:-1]]
+        self.f.write_roster()
+        self.refused("is in no LL5D roster class")
+
+    def test_a_product_in_two_ll5d_classes_refuses(self):
+        p = MEMBERS[0][0]
+        self.f.write_roster(extra_rows=[{"ensemble": "LL5D extras", "set": "s", "replica_id": "9",
+                                         "content": "fine-grid unfold", "file_name": p, "sha256": self.f.refs[p],
+                                         "bytes": "1", "location": "x", "verification": "v", "pin": "p",
+                                         "bytes_record": "r"}])
+        self.refused("is in two LL5D roster classes")
+
+    def test_a_table_reference_other_than_the_rosters_refuses(self):
+        self.f.refs[MEMBERS[1][0]] = "9" * 64
+        self.f.write_table_plan()
+        self.f.refs[MEMBERS[1][0]] = sha(f"reference {MEMBERS[1][0]}".encode())
+        self.f.edit("preflight/preflight.json", lambda d: d.update(table=self.f.table_ref, plan=self.f.plan_ref))
+        self.refused("the table's reference")
+
+    def test_a_symlinked_record_refuses(self):
+        p = self.f.pw / "first" / "launch-run.json"
+        real = self.d / "first.json"
+        shutil.move(p, real)
+        os.symlink(real, p)
+        self.refused("first/launch-run.json")
+
+    def test_a_first_record_with_another_code_set_refuses(self):
+        self.f.edit("first/launch-run.json",
+                    lambda d: d.update(code={**d["code"], "nd-unfolding/ensemble/ens_capture.py": "0" * 64}))
+        self.refused("the first record differs from the PW's own ['code']")
+
+    def test_a_preflight_without_a_passing_debug_job_refuses(self):
+        self.f.edit("preflight/preflight.json", lambda d: d["gates"]["debug_run"]["job"].update(**{"pass": False}))
+        self.refused("no passing debug sacct job")
+
+    def test_a_deploy_commit_that_is_not_40_hex_refuses(self):
+        for rel in ["preflight/preflight.json", "first/launch-run.json",
+                    *[f"{p}/task-{k}/launch-run.json" for p in ("main", "repeat") for k in range(3)]]:
+            self.f.edit(rel, lambda d: d.update(deploy_commit="HEAD"))
+        self.refused("no deploy commit")
+
+    def test_a_repeat_of_another_member_refuses(self):
+        self.f.edit("repeat/task-0/launch-run.json", lambda d: d.update(members=["ll5d_ar23_toy_minus1_2"]))
+        self.refused("not a passing C-REPEAT of main task 0's first member")
+
+    def test_a_repeat_record_with_another_code_set_refuses(self):
+        self.f.edit("repeat/task-1/launch-run.json",
+                    lambda d: d.update(code={**d["code"], "nd-unfolding/ensemble/ens_capture.py": "0" * 64}))
+        self.refused("the repeat task 1 record differs from the PW's own ['code']")
+
+    def test_a_table_naming_a_member_twice_refuses(self):
+        t = self.f.pw / "tables" / "ll5d-launch.json"
+        doc = json.loads(t.read_text())
+        doc["members"].insert(1, dict(doc["members"][0]))
+        t.unlink()
+        dump(t, doc)
+        ref = {"path": str(t), "sha256": fsha(t)}
+        self.f.edit("preflight/preflight.json", lambda d: d.update(table=ref))
+        self.refused("names a rerun member twice")
+
+    def test_a_bad_plan_sha_on_the_command_line_refuses(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(2, vl.main(["--pw", str(self.f.pw), "--expect-plan-sha256", "x",
+                                         "--out", str(self.d / "o")]))
+
+
+class Verdicts(Base):
+    def test_a_missing_main_task_is_incomplete(self):
+        shutil.rmtree(self.f.pw / "main" / "task-2")
+        shutil.rmtree(self.f.pw / "repeat" / "task-2")
+        rec = self.verdict("INCOMPLETE")
+        self.assertEqual([2], rec["tasks_missing"])
+        self.assertEqual(6, sum(rec["classes"][s]["C-COMPLETE"]["n_verified"] for s in vl.CLASSES))
+        self.assertTrue(vl.summary(rec).endswith(": 1 tasks missing"))
+
+    def test_a_member_whose_driver_check_failed_fails(self):
+        self.f.edit("main/task-0/launch-run.json",
+                    lambda d: d["attempts"]["ll5d_g18_toy_all_1"].update(verdict="STOP"))
+        rec = self.verdict("FAIL")
+        self.assertEqual({"ll5d_g18_toy_all_1.npz": ["verdict 'STOP'"]}, rec["driver_attested"]["failed"])
+        self.assertEqual(["ll5d_g18_toy_all_1.npz"], rec["C-REPEAT"]["witness_dropped"])   # task 0's first member
+        self.assertTrue(vl.summary(rec).endswith(": 1 driver-attested failures, 1 witnesses of unaccepted members"))
+
+    def test_a_dropped_witness_alone_fails(self):
+        """A witness whose member was not accepted fails the class even if everything else would pass."""
+        b = {"driver_failed": {}, "rerun_failed": {}, "member_refused": {}, "witness_dropped": ["x.npz"],
+             "n_witnesses": 0}
+        rep = {"C-COMPLETE": {"pass": True, "n_missing": 0, "n_failed": 0},
+               "C-REPEAT": {"pass": True, "witnesses": []}, "code_sha256": {"ens_capture.py": "1" * 64,
+                                                                           "ensemble_common.py": "2" * 64},
+               "code_uniform": True, "members": {"m": {}}}
+        code = {"nd-unfolding/ensemble/ens_capture.py": "1" * 64, "nd-unfolding/ensemble/ensemble_common.py": "2" * 64}
+        self.assertEqual("FAIL", vl.verdict_of(b, {"toys": rep}, {"toys": 0}, code)[0])
+        b["witness_dropped"] = []
+        self.assertEqual("PASS", vl.verdict_of(b, {"toys": rep}, {"toys": 0}, code)[0])
+
+    def test_an_xtrue_member_without_its_truth_controls_fails(self):
+        def drop(d):
+            d["attempts"]["ll5d_g18_block_Flux_0"]["checks"]["side_controls"]["required"] = list(vl.RESULT_CONTROLS)
+        self.f.edit("main/task-0/launch-run.json", drop)
+        rec = self.verdict("FAIL")
+        self.assertIn("side controls", rec["driver_attested"]["failed"]["ll5d_g18_block_Flux_0.npz"][0])
+
+    def test_a_stat_member_held_to_truth_controls_fails(self):
+        def add(d):
+            d["attempts"]["ll5d_g18_stat_7"]["checks"]["side_controls"]["required"] = \
+                [*vl.RESULT_CONTROLS, *vl.TRUTH_CONTROLS]
+        self.f.edit("main/task-1/launch-run.json", add)
+        self.verdict("FAIL")
+
+    def test_side_controls_that_did_not_pass_fail(self):
+        self.f.edit("main/task-1/launch-run.json",
+                    lambda d: d["attempts"]["ll5d_g18_stat_7"]["checks"]["side_controls"].update(**{"pass": False}))
+        rec = self.verdict("FAIL")
+        self.assertIn("side controls", rec["driver_attested"]["failed"]["ll5d_g18_stat_7.npz"][0])
+
+    def test_a_failed_or_missing_side_control_fails(self):
+        def miss(d):
+            d["attempts"]["ll5d_g18_stat_7"]["checks"]["side_controls"]["failed_or_missing"] = ["link"]
+        self.f.edit("main/task-1/launch-run.json", miss)
+        self.verdict("FAIL")
+
+    def test_each_driver_field_is_required(self):
+        for key, value in (("rc", 1), ("checks.pass", False), ("checks.exact_products", False),
+                           ("checks.zip_members", False), ("checks.rerun.n_checked", 2), ("checks.rerun.rc", 1),
+                           ("checks.rerun.pass", False)):
+            with self.subTest(key=key):
+                f = Fixture(Path(tempfile.mkdtemp(dir=self.d)))
+                parts = key.split(".")
+
+                def set_(d, parts=parts, value=value):
+                    cur = d["attempts"]["ll5d_g18_toy_all_1"]
+                    for p in parts[:-1]:
+                        cur = cur[p]
+                    cur[parts[-1]] = value
+                f.edit("main/task-0/launch-run.json", set_)
+                rc, rec, msg = f.run()
+                self.assertEqual((3, "FAIL"), (rc, rec["verdict"]), msg)
+                self.assertIn("ll5d_g18_toy_all_1.npz", rec["driver_attested"]["failed"])
+
+    def rerun_edit(self, fn, k=1, name="ll5d_g18_seed_T"):
+        name = name if name != "ll5d_g18_seed_T" else "ll5d_ar23_seed_T"
+        self.f.edit(f"main/task-{k}/rerun/{name}.json", fn)
+        return f"{name}.npz"
+
+    def test_a_rerun_whose_remade_sha_is_not_the_product_fails(self):
+        p = self.rerun_edit(lambda d: d["rows"][0].update(remade_sha256="0" * 64))
+        rec = self.verdict("FAIL")
+        self.assertEqual(["its remade sha256 is not the product the done marker lists"], rec["C-RERUN"]["failed"][p])
+
+    def test_a_rerun_against_another_reference_fails(self):
+        p = self.rerun_edit(lambda d: d["rows"][0].update(saved_sha256="0" * 64))
+        rec = self.verdict("FAIL")
+        self.assertEqual(["its saved sha256 is not the member's reference"], rec["C-RERUN"]["failed"][p])
+
+    def test_a_failed_rerun_fails(self):
+        p = self.rerun_edit(lambda d: d.update(**{"pass": False}))
+        rec = self.verdict("FAIL")
+        self.assertIn("not a passing ensemble-rerun/1", rec["C-RERUN"]["failed"][p][0])
+
+    def test_a_rerun_of_another_product_fails(self):
+        p = self.rerun_edit(lambda d: d["rows"][0].update(product="ll5d_g18_stat_7.npz"))
+        rec = self.verdict("FAIL")
+        self.assertIn("its row is 'll5d_g18_stat_7.npz'", rec["C-RERUN"]["failed"][p][0])
+
+    def test_a_rerun_with_an_extra_member_fails(self):
+        p = self.rerun_edit(lambda d: d["member_set"].update(extra=["x.npz"]))
+        self.assertIn("missing or extra", self.verdict("FAIL")["C-RERUN"]["failed"][p][0])
+
+    def test_a_rerun_of_two_products_fails(self):
+        p = self.rerun_edit(lambda d: d.update(n_checked=2))
+        self.assertIn("of one product", self.verdict("FAIL")["C-RERUN"]["failed"][p][0])
+
+    def test_a_missing_rerun_result_fails_the_member(self):
+        (self.f.pw / "main" / "task-1" / "rerun" / "ll5d_g18_stat_7.json").unlink()
+        rec = self.verdict("FAIL")
+        self.assertIn("ll5d_g18_stat_7.npz", rec["member_refused"])
+
+    def test_a_symlinked_rerun_result_fails_the_member(self):
+        p = self.f.pw / "main" / "task-1" / "rerun" / "ll5d_g18_stat_7.json"
+        real = self.d / "r.json"
+        shutil.move(p, real)
+        os.symlink(real, p)
+        rec = self.verdict("FAIL")
+        self.assertIn("ll5d_g18_stat_7.npz", rec["member_refused"])
+
+    def test_two_done_markers_in_one_attempt_fail_the_member(self):
+        a = self.f.pw / "main" / "task-0" / "ll5d_g18_toy_all_1"
+        done = next(a.glob("*.done"))
+        shutil.copyfile(done, a / "RUN-again.done")
+        rec = self.verdict("FAIL")
+        self.assertIn("2 done markers", rec["member_refused"]["ll5d_g18_toy_all_1.npz"])
+
+    def test_a_changed_product_fails_c_complete(self):
+        a = self.f.pw / "main" / "task-2" / "ll5d_data_control_1" / "ll5d_data_control_1.npz"
+        a.write_bytes(a.read_bytes() + b"x")
+        rec = self.verdict("FAIL")
+        self.assertEqual(1, rec["classes"]["extras"]["C-COMPLETE"]["n_failed"])
+
+    def test_a_witness_on_its_members_node_fails_c_repeat(self):
+        rec_path = self.f.pw / "repeat" / "task-1"
+        rec = next((rec_path / "ll5d_g18_stat_7" / "ensemble-union").glob("RUN-*.json"))
+        self.assertIsNotNone(rec)
+        shutil.rmtree(rec_path / "ll5d_g18_stat_7")
+        self.f.write_member(rec_path / "ll5d_g18_stat_7", "ll5d_g18_stat_7.npz", 3, "nid001001",
+                            source=self.f.pw / "main" / "task-1" / "ll5d_g18_stat_7")
+        out = self.verdict("FAIL")
+        self.assertFalse(out["classes"]["null-roles"]["C-REPEAT"]["pass"])
+
+    def test_a_side_file_with_another_code_set_fails_c_samecode(self):
+        f = Fixture.__new__(Fixture)
+        self.f.side_code = {**self.f.side_code, "ens_capture.py": "0" * 64}
+        shutil.rmtree(self.f.pw / "main")
+        shutil.rmtree(self.f.pw / "repeat")
+        for k in range(self.f.n_tasks):
+            self.f.write_task(k)
+        rec = self.verdict("FAIL")
+        self.assertEqual((True, False), (rec["C-SAMECODE"]["side_code_uniform"],
+                                         rec["C-SAMECODE"]["shared_files_agree"]))
+        del f
+
+    def clean_inputs(self):
+        b = {"driver_failed": {}, "rerun_failed": {}, "member_refused": {}, "witness_dropped": [], "n_witnesses": 1}
+        rep = {"C-COMPLETE": {"pass": True, "n_missing": 0, "n_failed": 0},
+               "C-REPEAT": {"pass": True, "witnesses": [{"member": "m"}]},
+               "code_sha256": {"ens_capture.py": "1" * 64, "ensemble_common.py": "2" * 64},
+               "code_uniform": True, "members": {"m": {}}}
+        code = {"nd-unfolding/ensemble/ens_capture.py": "1" * 64, "nd-unfolding/ensemble/ensemble_common.py": "2" * 64}
+        self.assertEqual("PASS", vl.verdict_of(b, {"toys": rep}, {"toys": 0}, code)[0])
+        return b, rep, code
+
+    def test_a_witness_count_other_than_the_repeat_records_fails(self):
+        """Defence in depth behind the class verifier: a listed witness it neither passed nor failed is a FAIL."""
+        b, rep, code = self.clean_inputs()
+        rep["C-REPEAT"]["witnesses"] = []
+        self.assertEqual("FAIL", vl.verdict_of(b, {"toys": rep}, {"toys": 0}, code)[0])
+
+    def test_a_class_report_not_code_uniform_fails(self):
+        """Defence in depth behind the class verifier's own C-SAMECODE (its code_error fails C-COMPLETE too)."""
+        b, rep, code = self.clean_inputs()
+        rep["code_uniform"] = False
+        verdict, same = vl.verdict_of(b, {"toys": rep}, {"toys": 0}, code)
+        self.assertEqual(("FAIL", False), (verdict, same["side_code_uniform"]))
+
+    def test_a_launch_code_set_without_the_shared_floor_fails_c_samecode(self):
+        code = {k: v for k, v in self.f.launch_code.items() if not k.endswith("ensemble_common.py")}
+        for rel in ["preflight/preflight.json", "first/launch-run.json",
+                    *[f"main/task-{k}/launch-run.json" for k in range(3)],
+                    *[f"repeat/task-{k}/launch-run.json" for k in range(3)]]:
+            self.f.edit(rel, lambda d: d.update(code=code))
+        rec = self.verdict("FAIL")
+        self.assertNotIn("ensemble_common.py", rec["C-SAMECODE"]["shared_files"])
+
+
+if __name__ == "__main__":
+    unittest.main()
