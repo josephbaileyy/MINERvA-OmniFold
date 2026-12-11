@@ -1,0 +1,22 @@
+Code review request, second pass. A bash login script submits one Slurm batch job. A first review (read1-report.txt)
+listed 8 blockers, B1-B8. The author has changed the script to address them.
+
+Files:
+- read1-report.txt: the first review.
+- fixes-since-read1.diff: the changes made in response to it, covering the script and its tests.
+- revision.diff: the whole revision against the original base (script + two small Python changes).
+- docs/.../copy-20261209/copy_login.sh: the script now, in full.
+- docs/.../copy-20261209/test_ensemble_copy_launch.py: its tests. See class LoginJobGates and the fakes in
+  LoginWorld.setUp: a stateful queue file; sbatch appends to it; scancel marks rows CANCELLED; squeue with %Z lists it.
+- docs/.../copy-20261209/README.md: the section "Revision read 1 ... all fixed" says how each B was handled.
+- docs/.../verify-arrays-20261211/login_verify.sh: the sibling script some of the code comes from.
+
+SCOPE, kept narrow on purpose:
+(1) For each of B1-B8: is it fixed? Answer FIXED, PARTIAL (say what remains) or NOT FIXED, with file:line.
+(2) Did the fixes introduce a NEW defect that makes a good submit fail, or leaves a job running unchecked or behind?
+    Look at the cancel path in cancel_all/mine: the awk filters, the first and second pass, the empty and failed
+    squeue cases. Look at publish/exit 4, the tee and fd 3. Look at the record parse's first-line and one-record
+    rules against a real multi-line `scontrol show job` record, and at --chdir with the WorkDir comparison.
+(3) Does each fix have a test that would fail without it?
+For each finding give file:line, a concrete failure scenario, and a severity: BLOCKER or NOTE. Do not report style,
+or anything outside (1)-(3). End with one line: READY, or NOT READY with the blocking items.

@@ -353,9 +353,107 @@ python3 -B test_ensemble_copy.py && python3 -B test_ensemble_hpss.py && python3 
 python3 -B fill_pins.py --check
 ```
 
+## The login revision after tier3-design's parity review (2026-12-11; before the HPSS GO)
+
+tier3-design's parity review of the package at `b48ac6c1` found PARITY OK, with 0 blockers and notes N1–N7. The
+director's ruling: the copy phase runs at `b48ac6c1`, with cov2d's start+10 checking the job's fields as a
+compensating term, and N1, N3, N4 and N5 land in ONE revision before the HPSS GO. That revision:
+
+- **N1**: `copy_login.sh` refuses, before any Slurm call, if a Slurm input variable is set in the login environment:
+  SBATCH_*, SALLOC_*, SRUN_*, SLURM_JOB_ID/JOBID, SLURM_CLUSTERS, SLURM_CONF or SLURM_CONF_SERVER. These are the
+  siblings' list. **N2**: PYTHONPATH, PYTHONHOME, PYTHONSTARTUP and PYTHONUSERBASE are shown, not refused, because
+  every python here runs `-I`.
+- **N3**: the submit is `sbatch --hold`, with a bare job id only. A cluster-routed `id;cluster` stays held and is
+  never released; a non-id refuses. The job's ONE `scontrol show job` record is then parsed as verify-arrays parses
+  it: whole-line free-text fields are kept out of the token parse; a comment-type field refuses; each checked key
+  occurs exactly once. It must show PENDING with Reason JobHeld or JobHeldUser, the asked JobName, Account m3246,
+  QOS xfer, the row's TimeLimit, one node, and no array. Only then is the job released. `Licenses=` is printed but
+  not asserted, because its real format is not yet on record; cov2d's start+10 of the copy phase records it, and a
+  later revision may pin it.
+- **N4**: the cancel is verify-arrays': by id and by the armed job name (`enscopy_<phase>`, checked against
+  `^enscopy_(list|copy|hpss)$`). Each scancel and the squeue after run under `timeout 20`, and sbatch under
+  `timeout 60`. What is still queued is reported, and a failed cancel says CANCEL FAILED, in the output and in
+  `logs/cancel.log`. TERM, INT, HUP and PIPE traps stop and cancel; EXIT cancels unless the release completed.
+- **N5**: on Linux, `ensemble_copy.py` and `ensemble_copy_list.py` refuse when the python has no `os.O_NOATIME`
+  (rc 3 for the copy, 2 for the list), as `pfb_s_copy_remote.py` does, instead of falling back to a plain open.
+  Off Linux (these tests) the rule is off, and `test_need_noatime_is_exactly_linux` pins the switch.
+- **N6** (creates by path string, not `dir_fd`) and **N7** (no fsync of the parent directories after the
+  link/unlink) are kept as residuals. The destination is a new 0750 directory this job made, and the per-file
+  re-read and the DONE line make a lost directory entry detectable.
+
+Tests: `LoginJobGates` (launch suite) and `NoAtime` (copy suite, 2 tests). Mutants V1–V28 and W1–W26 cover each new
+check; G10 is re-anchored to the jobcheck's TimeLimit. The signal traps are ported unchanged from verify-arrays and
+are not exercised by a test here.
+
+### Revision read 1 (codex-school2 HIGH, at `a0db28ea`): NOT READY, 8 blockers, all fixed
+
+`reads/rev-read1-*.txt`. The director accepted the triage (2026-12-11).
+- **B1**: the query and cancel clients read their own settings, so a state filter could hide a held job. Now
+  SQUEUE_*, SCANCEL_*, SACCT_*, SCONTROL_* and SLURM_TIME_FORMAT are unset and shown, and SLURM_HINT (read by sbatch)
+  joins the refused list.
+- **B2**: the by-name cancel could hit another launch's job of the same name. Now the cancel looks at this user's
+  queue (`squeue -o '%i|%j|%T|%Z'`) and takes only an armed id, or the armed name whose working directory is THIS PW.
+  The job is submitted with `--chdir "$PW"`, so its WorkDir is the PW.
+- **B3**: an id that sbatch printed before failing or timing out was never armed. Now any numeric id is armed before
+  sbatch's rc is read. The cancel always cancels the armed ids, even when squeue fails, and takes a second look after
+  a pause (PAUSE, 5 s) for a job the controller registered late. A survivor on that look is cancelled again and
+  reported as CANCEL FAILED ... still queued.
+- **B4**: a cluster-routed `id;cluster` was left held. Now it is cancelled on its cluster (`scancel -M`) and
+  reported; it is still never released.
+- **B5**: plain `timeout` waits forever on a client that ignores TERM. Every Slurm client call now runs under
+  `timeout -k 5`.
+- **B6**: the record parse pooled tokens, so a fragment with no header could pass. Now the first non-blank line must
+  be `JobId=<the id>`, and exactly one line may start `JobId=`.
+- **B7**: with no `--chdir`, a login cwd holding a space failed a good submit. Now the job runs with `--chdir "$PW"`
+  (a plain absolute path, checked), and the record's WorkDir must equal it.
+- **B8**: DONE was set before the receipt was delivered. Now verify-arrays' publish is used: the log tee is drained
+  (`logs/tee.rc`), RELAYED and SUBMITTED are written straight to the connection and checked, and only then is DONE
+  set. A dead tee ends rc 4 with the job kept and an AFTER SUBMITTED line.
+- The read's NOTEs became tests: a stateful queue fake (sbatch queues, scancel marks CANCELLED, the look lists it);
+  the preflight and the cancel's look are separate; the array keys are tested singly; a failed `scontrol show`; the
+  good path's timeouts, release included; another launch's same-name job is never cancelled. N5's `list.tsv` open
+  without O_NOATIME stays a NOTE (a pscratch metadata file).
+- **Untested**: the order of DONE after the SUBMITTED write (needs a connection that fails mid-write).
+  <!-- absence-ok: a statement about this package's own test list (LoginJobGates), not a claim about other files -->
+
+### Revision read 2 (codex-school2 HIGH at `ec205676`, the LAST read per E06): NOT READY; findings classified
+
+`reads/rev-read2-*.txt`. Read 2 judged B1, B5, B7 and B8 FIXED and B2, B3, B4 and B6 PARTIAL, and raised two new
+BLOCKERs and a NOTE. Following E06, class (i) items (real behaviour) are fixed here, each with a test and a mutant,
+and get no read 3. Class (ii) items (a same-account adversary, a hypothetical, or impossible on Perlmutter) go to
+KNOWN_ISSUES.
+- (i) **A tee dying after the release**: the following `echo end=` raised SIGPIPE and cancelled a released, checked
+  job. Now nothing is written to the tee after the release. `end=` is written by publish, after fd 3 is restored.
+  Test: a tee that dies after the parsed record (`T_TEEDIE`). Mutant W24.
+- (i) **An id found on the first look was lost when the second look failed**. The report now names every id acted on
+  (`scancelled=[…]`). Test: `T_LOOK_RC_FROM=2`. Mutant W22.
+- (i) NOTE **The second look's finding was reported as "still queued"**, even when its re-cancel succeeded. The
+  report now gives `second look=[…] rescancel rc=N`, still under CANCEL FAILED, which says to check by hand. Test:
+  `T_HIDE_FIRST`. Mutant W23.
+- (i) B6 **A record extended past a blank line**: an interior blank line now refuses (Slurm separates records with
+  one). Test: `T_REC_EXTRA` with a newline. Mutants W25, W26.
+- (ii)+hardened B2 **A WorkDir holding `|` posing as this PW**: needs a same-account job with a crafted directory.
+  Hardened anyway: a name row must have exactly 4 fields. Test and mutant W21.
+- (ii) B3 **TERM during the sbatch assignment, with the job visible only after the second look (5 s)**: the looks
+  find the job by name and PW. A registration later than 5 s after sbatch was signalled is hypothetical. Test
+  strength fixed: the printed-id test now hides the job from both looks, so only arming can cancel it (W4 is killed).
+- (ii) B4 **`scancel -M` timing out on a routed id**: Perlmutter is one cluster, and sbatch prints `id;cluster` only
+  under a federation or `-M`, which this script never passes. The STOP wording no longer claims a cancel; it points
+  at the cancel line.
+- B1 NOTE (test strength): the cancel's scancel is now checked to run without SCANCEL_STATE.
+- B8 NOTE: moving DONE before the receipt write would still pass the tests. That is listed as untested above.
+  <!-- absence-ok: a statement about this package's own test list (LoginJobGates), not a claim about other files -->
+
+From cov2d's raw `scontrol show job -o 63018083` (the real copy job): Slurm lower-cases the requested `SCRATCH`, adds
+`u2:1,hpss:1`, and prints an `AdminComment=` JSON. The parse refused any comment-type field outside a whole line. In
+the multi-line format, Slurm prints `Comment=` and `AdminComment=` each on a line of its own, so a good xfer submit
+would have been cancelled. Now a comment-type field alone on its line is whole-line free text (at most once, never
+parsed). In a token line it still refuses. Licenses must occur once and hold `scratch:N` (case-insensitive).
+Test: `test_nerscs_real_xfer_record_fields_pass`. Mutants W17–W20.
+
 ## Mutants
 
-`mutants_ensemble_copy.py` defines 144 mutants across the nine files; each one removes or weakens one check.
+`mutants_ensemble_copy.py` defines 244 mutants across the nine files; each one removes or weakens one check.
 - It runs on a mirror, with a baseline first.
 - After each mutation, `fill_pins.py` refills the mirror's pins, so the pins test alone cannot kill a mutant.
 - It runs all three suites.
@@ -397,6 +495,21 @@ python3 -B fill_pins.py --check
   mutant, 90, on the ops-director's slot GO): BASELINE PASS (copy 75, hpss 37, launch 53); **89 of 90 killed**. The
   one survivor is A20, the recorded reruns-only case. A first start at 09:50Z, on the head before read 6's fixes,
   was stopped after about 4 mutants and is not committed.
+- **Run 11** at `a0db28ea`, the login revision (`mutants-ensemble-copy-run11.txt`: every `copy_login.sh` mutant
+  plus V26–V28, 46 in all, on the ops-director's slot GO, laptop): BASELINE PASS (copy 77, hpss 37, launch 61);
+  **46 of 46 killed**, in 39 min. The D17 VM dry run FAILED for a recorded reason: the VM's mawk prints the quota
+  arithmetic as 2.14748e+10, so the existing quota gate STOPs in every login test. One Launcher test also refuses the
+  VM's / ownership. Neither is this revision's.
+- **Run 12** at `781a22a0`, after reads 1 and 2 (`mutants-ensemble-copy-run12.txt`). It ran the change-only set on
+  the ops-director's slot GO (laptop; the D17 reason is the VM's Launcher / ownership, recorded with ops 14:2xZ):
+  W1–W26, plus every G/D/R/V mutant whose anchor overlaps a `copy_login.sh` line changed since run 11's `a0db28ea`
+  (`git diff -U0`). That is 41 in all. BASELINE PASS (copy 77, hpss 37, launch 72); **40 of 41 killed**, in 68 min.
+  The other 28 `copy_login.sh` mutants sit on lines unchanged since run 11, which killed them all.
+  The one survivor, **W11** (`== 1` → `>= 1` on the count of lines starting `JobId=`), is EQUIVALENT. Any line
+  starting `JobId=` matches no whole-line or free-text key, so it goes through the token parse. Its first token adds
+  a `JobId` value, and the CHECKED rule then requires exactly one `JobId` value. A second header therefore refuses
+  with or without the count, and no input tells the two apart. The count stays as a guard of its own: it names the
+  failure.
 
 ## Read 1 and its triage (2026-12-09)
 
