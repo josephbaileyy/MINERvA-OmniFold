@@ -36164,6 +36164,7 @@ docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/refree.txt
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/toy.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/uncovered.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/verify.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-ll5d-e52c0a88.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-run2.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-run3.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/replay_login.py	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes

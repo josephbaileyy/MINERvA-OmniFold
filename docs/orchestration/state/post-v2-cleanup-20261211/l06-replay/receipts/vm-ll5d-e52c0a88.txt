@@ -1,0 +1,736 @@
+start=2026-12-11T14:53:27Z host=omnifold-hub sha=34361e0212feb6c73b0332002f4feee3475be52a
+HOST bash=5.2.15(1)-release awk=GNU Awk 5.2.1, API 3.2, PMA Avon 8-g1, (GNU MPFR 4.2.0, GNU MP 6.2.1) kit_head=34361e0212feb6c73b0332002f4feee3475be52a dirty=0
+fetch rc=0
+ll5d-part rc=0
+HEADS advertised=237 sha256=8547b2d0742babef374d1046d02d8157c39f2ec9a83e032cd0bd6ca1d7ddde73 (one snapshot for every case)
+SUMMARY ll5d-pilot-part-20261210 sha=e52c0a888c64bb3e2446d03701aeaddfe8a599f5
+CASE smoke              MET  expect COMPLETE             got COMPLETE             50.4s
+CASE submit             MET  expect COMPLETE             got COMPLETE             48.1s
+CASE preflight-real     MET  expect STOPPED-LIVE@L189    got STOPPED-LIVE@L189    45.7s
+CASE plant-bound-blob   MET  expect FAIL@L154            got FAIL@L154            11.1s
+CASE plant-table-drift  MET  expect FAIL@L154            got FAIL@L154            10.8s
+CASE plant-queue        MET  expect FAIL@L61             got FAIL@L61             0.1s
+CASE plant-sealed-exists MET  expect FAIL@L56             got FAIL@L56             0.0s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             43.9s
+CASE plant-bad-mode     MET  expect FAIL@L48             got FAIL@L48             0.0s
+ALL-CASES PASS
+cov rc=0
+| package | gate | class | status | gate text | cases that ran it |
+|---|---|---|---|---|---|
+| ll5d-pilot-part-20261210 | L48 | C | COVERED-NEG | `*) echo "STOP mode must be submit or smoke"; exit 2 ;;` | plant-bad-mode |
+| ll5d-pilot-part-20261210 | L53 | C | COVERED | `[[ $M =~ ^[0-9a-f]{40}$ ]] \|\| { echo "STOP M is not 40 hex"; exit 2; }` | plant-bash-env,plant-bound-blob,plant-queue,plant-sealed-exists,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L54 | C | COVERED | `[[ $FLUX_SCHEDULED =~ ^[01]$ ]] \|\| { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }` | plant-bash-env,plant-bound-blob,plant-queue,plant-sealed-exists,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L55 | C | COVERED | `[[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] \|\| { echo "STOP the table` | plant-bash-env,plant-bound-blob,plant-queue,plant-sealed-exists,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L56 | S | COVERED | `[ -e "$SEALED" ] && { echo "STOP $SEALED exists"; exit 2; }` | plant-bash-env,plant-bound-blob,plant-queue,plant-sealed-exists,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L57 | S | COVERED | `[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }` | plant-bash-env,plant-bound-blob,plant-queue,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L59 | S | COVERED | `sq=$(squeue --me -h -o '%i %j %T %l %D') \|\| stop "squeue failed"` | plant-bash-env,plant-bound-blob,plant-queue,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L61 | S | COVERED | `[ "$(printf '%s\n' "$sq" \| awk -v j=enspilot 'index($2, j) == 1' \| wc -l \| tr -d ' ')" ` | plant-bash-env,plant-bound-blob,plant-queue,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L62 | S | COVERED | `sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) \|\| stop "sacct fai` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L64 | S | COVERED | `[ -z "$cv" ] \|\| stop "a cov2d job is unended: $cv"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L65 | S | COVERED | `ir=$(iris 2>&1) \|\| stop "iris failed"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L67 | S | COVERED | `bal=$(echo "$row" \| awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] \|\| stop "could n` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L69 | S | COVERED | `awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' \|\| stop "this submit's $THIS node` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L70 | S | COVERED | `q=$(lfs quota -q -u josephrb /pscratch 2>&1) \|\| stop "lfs quota failed"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L73 | S | COVERED | `[[ $head =~ ^-?[0-9]+$ ]] \|\| stop "could not read the pscratch quota"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L74 | S | COVERED | `[ "$head" -ge "$NEED_KIB" ] \|\| stop "pscratch headroom $head KiB is under $NEED_KIB"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L75 | S | COVERED | `mkdir "$PW" \|\| stop "could not reserve $PW (exists?)"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L76 | S | COVERED | `mkdir "$PW/logs" "$PW/job" \|\| stop "mkdir under $PW"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L77 | S | COVERED | `mkdir -m 0700 "$SEALED" \|\| stop "could not reserve $SEALED (exists?)"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L80 | S | COVERED | `git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" \|\| stop clon` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L81 | C | COVERED | `st=$(git -C "$W" status --porcelain) \|\| stop "git status"; h=$(git -C "$W" rev-parse HEA` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L83 | C | COVERED | `[ -z "$st" ] && [ "$h" = "$M" ] \|\| stop "the wrapper is not clean at M"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L154 | C | COVERED | `(cd "$W" && sha256sum -c "$PW/bound.sha256") \|\| stop "bound blobs differ"` | plant-bash-env,plant-bound-blob,plant-table-drift,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L156 | C | COVERED | `\|\| stop "the class table's regeneration"` | plant-bash-env,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L157 | C | COVERED | `(cd "$PW/tables/class" && sha256sum -c "$W/$HL/tables/SHA256SUMS") \|\| stop "the regenera` | plant-bash-env,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L158 | C | COVERED | `"$PYL" -I -B "$W/$HPP/make_pilot_part.py" --out "$PW/tables/part" \|\| stop "the pilot par` | plant-bash-env,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L159 | C | COVERED | `(cd "$PW/tables/part" && sha256sum -c "$W/$HPP/tables/SHA256SUMS") \|\| stop "the regenera` | plant-bash-env,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L163 | C | COVERED | `for s in "$csha" "$esha" "$msha" "$ssha"; do [[ $s =~ ^[0-9a-f]{64}$ ]] \|\| stop "a SHA25` | plant-bash-env,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L170 | C | COVERED | `[ "$(sha256sum "${t%:*}" \| cut -d' ' -f1)" = "${t##*:}" ] \|\| stop "${t%:*} is not ${t##` | plant-bash-env,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L173 | C | COVERED | `"$PYL" -I -B "$W/$HPP/check_input_roots_p.py" --ref-root "$PW/refs" "${TF[@]}" \|\| stop "` | plant-bash-env,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L177 | C | COVERED | `print(" ".join(sorted(c)))' "${TF[@]}") \|\| stop "could not list the producer commits"` | plant-bash-env,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L180 | C | COVERED | `git -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" \|\| stop "worktree $c"` | plant-bash-env,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L181 | C | COVERED | `st=$(git -C "$DD/producer-$c" status --porcelain) \|\| stop "git status $c"; h=$(git -C "$` | plant-bash-env,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L183 | C | COVERED | `[ -z "$st" ] && [ "$h" = "$c" ] \|\| stop "producer $c is not clean at its commit"` | plant-bash-env,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L186 | L | LIVE | `\|\| stop "S7's tape input (S1's assembly)"` | plant-bash-env,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L189 | L | LIVE | `--s1-npz "$S1NPZ") \|\| stop "the preflight"` | plant-bash-env,preflight-real,smoke,submit |
+| ll5d-pilot-part-20261210 | L192 | L | LIVE | `[ "$f" = "$FLUX_SHA" ] \|\| stop "the staged flux file is not $FLUX_SHA (the Flux member i` | - |
+| ll5d-pilot-part-20261210 | L194 | L | LIVE | `(cd "$PW" && "$PYL" -I -B "$W/$HERE/pilot_refs.py" "${RT[@]}" --dest "$PW/refs" --work "$P` | plant-bash-env,smoke,submit |
+| ll5d-pilot-part-20261210 | L196 | C | COVERED | `cp "$W/$HPP/sbatch_part.sh" "$JOB" && chmod 0500 "$JOB" \|\| stop "copy the job script"` | plant-bash-env,smoke,submit |
+| ll5d-pilot-part-20261210 | L198 | C | COVERED | `[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" \| cut -d' ' -f1)" = "$want" ] \|\|` | plant-bash-env,smoke,submit |
+| ll5d-pilot-part-20261210 | L200 | S | COVERED | `main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "` | plant-bash-env,smoke,submit |
+| ll5d-pilot-part-20261210 | L201 | S | COVERED | `main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] \|\| stop "sbatch main printed [$main]"` | plant-bash-env,smoke,submit |
+| ll5d-pilot-part-20261210 | L202 | S | COVERED | `JOBS+=("$main"); echo "$main" > "$PW/main.jobid" \|\| stop "main.jobid"` | plant-bash-env,smoke,submit |
+| ll5d-pilot-part-20261210 | L205 | S | COVERED | `\|\| stop "sbatch repeat"` | plant-bash-env,smoke,submit |
+| ll5d-pilot-part-20261210 | L206 | S | COVERED | `rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] \|\| stop "sbatch repeat printed [$rep]"` | plant-bash-env,smoke,submit |
+| ll5d-pilot-part-20261210 | L207 | S | COVERED | `JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" \|\| stop "repeat.jobid"` | plant-bash-env,smoke,submit |
+| ll5d-pilot-part-20261210 | L210 | S | COVERED | `sj=$(scontrol show job "$j") \|\| stop "scontrol show $j"` | plant-bash-env,smoke,submit |
+| ll5d-pilot-part-20261210 | L212 | S | COVERED | `[ "$tl" = "TimeLimit=$TL" ] \|\| stop "job $j's time limit is ${tl#TimeLimit=}, not $TL"` | plant-bash-env,smoke,submit |
+| ll5d-pilot-part-20261210 | L214 | S | COVERED | `scontrol release "$main" \|\| stop "release $main"` | plant-bash-env,smoke,submit |
+
+- ll5d-pilot-part-20261210: C COVERED=19, C COVERED-NEG=1, L LIVE=4, S COVERED=25
+== smoke case report
+REPLAY ll5d-pilot-part-20261210 case=smoke sha=e52c0a888c64bb3e2446d03701aeaddfe8a599f5 M=e52c0a888c64bb3e2446d03701aeaddfe8a599f5 argv=e52c0a888c64bb3e2446d03701aeaddfe8a599f5 smoke
+  login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh sha256 2f83c9fb8b2b44be; bash 5.2 (/bin/bash); python /home/agent/venv-parity/bin/python3; 50.4s rc 0
+  K0 PASS connect pins this login: SL_SHA=2f83c9fb8b2b44be
+  rewrites {'/pscratch/': 2, '/global/': 1}
+  GATE L48   C NOT-RUN *) echo "STOP mode must be submit or smoke"; exit 2 ;;
+  GATE L53   C PASS    [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+  GATE L54   C PASS    [[ $FLUX_SCHEDULED =~ ^[01]$ ]] || { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }
+  GATE L55   C PASS    [[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the table commits are not fille
+  GATE L56   S PASS    [ -e "$SEALED" ] && { echo "STOP $SEALED exists"; exit 2; }
+  GATE L57   S PASS    [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
+  GATE L59   S PASS    sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+  GATE L61   S PASS    [ "$(printf '%s\n' "$sq" | awk -v j=enspilot 'index($2, j) == 1' | wc -l | tr -d ' ')" = "0" ] || stop "an ens
+  GATE L62   S PASS    sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+  GATE L64   S PASS    [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+  GATE L65   S PASS    ir=$(iris 2>&1) || stop "iris failed"
+  GATE L67   S PASS    bal=$(echo "$row" | awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] || stop "could not read the m3246_g bal
+  GATE L69   S PASS    awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' || stop "this submit's $THIS node-h is above half the b
+  GATE L70   S PASS    q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+  GATE L73   S PASS    [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+  GATE L74   S PASS    [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+  GATE L75   S PASS    mkdir "$PW" || stop "could not reserve $PW (exists?)"
+  GATE L76   S PASS    mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+  GATE L77   S PASS    mkdir -m 0700 "$SEALED" || stop "could not reserve $SEALED (exists?)"
+  GATE L80   S PASS    git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+  GATE L81   C PASS    st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-pa
+  GATE L83   C PASS    [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+  GATE L154  C PASS    (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+  GATE L156  C PASS    || stop "the class table's regeneration"
+  GATE L157  C PASS    (cd "$PW/tables/class" && sha256sum -c "$W/$HL/tables/SHA256SUMS") || stop "the regenerated class table is not
+  GATE L158  C PASS    "$PYL" -I -B "$W/$HPP/make_pilot_part.py" --out "$PW/tables/part" || stop "the pilot part's tables"
+  GATE L159  C PASS    (cd "$PW/tables/part" && sha256sum -c "$W/$HPP/tables/SHA256SUMS") || stop "the regenerated pilot-part tables 
+  GATE L163  C PASS    for s in "$csha" "$esha" "$msha" "$ssha"; do [[ $s =~ ^[0-9a-f]{64}$ ]] || stop "a SHA256SUMS names no single 
+  GATE L170  C PASS    [ "$(sha256sum "${t%:*}" | cut -d' ' -f1)" = "${t##*:}" ] || stop "${t%:*} is not ${t##*:}"
+  GATE L173  C PASS    "$PYL" -I -B "$W/$HPP/check_input_roots_p.py" --ref-root "$PW/refs" "${TF[@]}" || stop "the committed tables' 
+  GATE L177  C PASS    print(" ".join(sorted(c)))' "${TF[@]}") || stop "could not list the producer commits"
+  GATE L180  C PASS    git -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"
+  GATE L181  C PASS    st=$(git -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(git -C "$DD/producer-$c" rev-pa
+  GATE L183  C PASS    [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"
+  GATE L186  L PASS    || stop "S7's tape input (S1's assembly)"
+  GATE L189  L PASS    --s1-npz "$S1NPZ") || stop "the preflight"
+  GATE L192  L NOT-RUN [ "$f" = "$FLUX_SHA" ] || stop "the staged flux file is not $FLUX_SHA (the Flux member is scheduled)"
+  GATE L194  L PASS    (cd "$PW" && "$PYL" -I -B "$W/$HERE/pilot_refs.py" "${RT[@]}" --dest "$PW/refs" --work "$PW/refs-tar") || stop
+  GATE L196  C PASS    cp "$W/$HPP/sbatch_part.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+  GATE L198  C PASS    [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script c
+  GATE L200  S PASS    main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "$PW" "$M" main "$ROS
+  GATE L201  S PASS    main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] || stop "sbatch main printed [$main]"
+  GATE L202  S PASS    JOBS+=("$main"); echo "$main" > "$PW/main.jobid" || stop "main.jobid"
+  GATE L205  S PASS    || stop "sbatch repeat"
+  GATE L206  S PASS    rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
+  GATE L207  S PASS    JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
+  GATE L210  S PASS    sj=$(scontrol show job "$j") || stop "scontrol show $j"
+  GATE L212  S PASS    [ "$tl" = "TimeLimit=$TL" ] || stop "job $j's time limit is ${tl#TimeLimit=}, not $TL"
+  GATE L214  S PASS    scontrol release "$main" || stop "release $main"
+  CALL ANSWERED  squeue     --me -h -o %i %j %T %l %D  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  sacct      -X -n -P -S now-14days -u josephrb -o JobID,JobName,State  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  iris         env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  lfs        quota -q -u josephrb /pscratch  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        clone --quiet https://github.com/josephbaileyy/MINERvA-OmniFold {ROOT}/pscratch/sd/j/josephrb/ensemb  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper checkout   env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper status --  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper rev-parse  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/o  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper ls-tree -  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/o  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show bd11  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper ls-tree -  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper show a089  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/o  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  pyl        -I -B -c import json, re, sys
+c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(ope  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper worktree   env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982da  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982da  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper worktree   env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c5  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL PASSTHRU  git        -C {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c5  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/o  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/o  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL ANSWERED  pyl        -I -B {ROOT}/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/o  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  sbatch     --parsable --hold -A m3246_g -q debug -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t 00:3  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  sbatch     --parsable -A m3246_g -q debug -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t 00:30:00 --  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   show job 990000001  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   show job 990000002  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   release 990000001  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   show job 990000001  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  scontrol   show job 990000002  env{PYTHONPATH=/opt/nersc/pymon}
+  CALL EMULATED  squeue     -j 990000001,990000002 --start -o %i %T %r %S  env{PYTHONPATH=/opt/nersc/pymon}
+  console tail:
+    | repeat 990000002 (after 990000001)
+    | 990000001 TimeLimit=00:30:00
+    | 990000002 TimeLimit=00:30:00
+    | JobId=990000001 JobName=enspilotps_main Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Priority Dependency=(null) Partition=gpu_ss11 OverSubscribe=NO TimeLimit=00:30:00 NumNodes=1-1 TresPerNode
+    | JobId=990000002 JobName=enspilotps_repeat Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Dependency Dependency=afterany:990000001 Partition=gpu_ss11 OverSubscribe=NO TimeLimit=00:30:00 NumNodes
+    | squeue-start rc=0: [JOBID STATE REASON START_TIME]
+    | SUBMITTED mode=smoke main=990000001 repeat=990000002
+    | end=2026-12-11T14:54:20Z
+VERDICT COMPLETE (SUBMITTED printed, rc 0)
+end=2026-12-11T14:57:30Z secs=243 rc=0
+rc=0

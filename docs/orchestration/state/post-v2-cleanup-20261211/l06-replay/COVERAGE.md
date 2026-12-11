@@ -89,6 +89,15 @@ verify's L310, L320 and L322 (S) are now COVERED-NEG: `plant-record-not-held` (F
     snapshot per run.
   None of them could turn a FAIL into a PASS: the first turned FAIL into STOPPED-LIVE, and the other two refused.
 
+## ll5d-pilot-part after #2051 (M `e52c0a888c64bb3e2446d03701aeaddfe8a599f5`)
+
+The spec was re-pinned to the #2051 login (`2f83c9fb`, kit `34361e02`), and the run is VM `l06-ll5d-2051-run2`,
+`receipts/vm-ll5d-e52c0a88.txt`. Result: 9/9 MET, ALL-CASES PASS. smoke and submit are COMPLETE. The roots gate is
+now L173 (`check_input_roots_p.py --ref-root "$PW/refs"`), and it PASSES where L172 stopped at ea6d4e4c.
+`preflight-real` is STOPPED-LIVE@L189. Totals: C 19 COVERED + 1 COVERED-NEG (L48, wrong mode), S 25 COVERED, L 4
+(L186 tape, L189 preflight, L194 `pilot_refs.py`, and L192 Flux, which is unreachable with `FLUX_SCHEDULED=0`). The job-script
+gates (now L196/L198) are COVERED. Not modelled: the login's USED_PW list.
+
 ## Read 9 (ens-build, 1121e7ab): how the kit closes B1, B3, M4, M5
 
 - **B1, a replay over a tree that is not M's.**
