@@ -1,6 +1,7 @@
 """ENSEMBLE §7 item 3, the copy list: every file of one VERIFIED class, for ensemble_copy.py.
 
-    python3 -I -B ensemble_copy_list.py --class K --layout reruns|arrays-a --specs copy-specs.json --stage STAGE \\
+    python3 -I -B ensemble_copy_list.py --class K --layout reruns|arrays-a --specs /ABS/copy-specs.json \\
+        --stage-root P --stage STAGE \\
         --root ROOT --manifest M.tsv --expect-manifest-sha256 SHA --report R.json --expect-report-sha256 SHA \\
         [--repeats R.tsv --expect-repeats-sha256 SHA] --out LIST.tsv
 
@@ -14,8 +15,11 @@ THE LAYOUT names the class root's shape:
   is not evidence, rejected or a pinned context path refuses, and so does a pinned path that is absent. The PW must
   be WRITE-LOCKED (verify_guard.lock: no write bit on any entry the census enters), so no one but the owner, by first
   restoring a write bit, can add, swap or change an entry while the list is made. Every attempt (accepted, witness or
-  rejected) has the shape <main|repeat>/task-N/<name>, so none lies inside another.
-- --specs: under both layouts the row of --class must agree with --layout, --stage and --root.
+  rejected) has the shape <main|repeat>/task-N/<name>, so none lies inside another; arrays-a takes no rejected attempt.
+- --specs (absolute) and --stage-root (the pscratch root, as the job gives copy_spec.py): the specs file is fenced
+  and read like a receipt (below), and the class row must agree with --layout, --stage, --root and every receipt path
+  and sha256 given here. It is read before any receipt or marker.
+- arrays-a takes NO rejected attempts (universes has none): a class with rejections needs its own reviewed rule.
 
 It reads only what the class verifier already verified, and it runs where the verifier ran (on the class's stage, in a
 job). It writes an `ensemble-copy-list/1` TSV (ensemble_copy.LIST_COLUMNS) with paths relative to STAGE.
@@ -73,10 +77,32 @@ class Refused(Exception):
     pass
 
 
+def read_own(path, what):
+    """The bytes of ``path``, opened O_NOFOLLOW and O_NONBLOCK (a FIFO cannot stall the list); BEFORE any byte is read
+    it must be a regular file of this uid with one link (a hard link to a protected inode is never read)."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | ec.NOATIME)
+    except OSError as e:
+        raise Refused("%s %s: %s (a symlink refuses)" % (what, path, e))
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_nlink != 1:
+            raise Refused("%s %s is not a regular file of this uid with one link" % (what, path))
+        chunks = []
+        while True:
+            b = os.read(fd, ec.CHUNK)
+            if not b:
+                break
+            chunks.append(b)
+        return b"".join(chunks)
+    finally:
+        os.close(fd)
+
+
 def pinned(stage, rel, digest, what):
-    """STAGE/rel at its digest: every directory from the root to it lstat'd (no symlink), the file opened O_NOFOLLOW."""
+    """STAGE/rel at its digest: every directory from the root to it lstat'd (no symlink), the file read by read_own."""
     ec.lstat_dirs(stage, rel.split("/")[:-1], what)
-    raw = ec.read_regular(stage + "/" + rel, what)
+    raw = read_own(stage + "/" + rel, what)
     got = hashlib.sha256(raw).hexdigest()
     path = stage + "/" + rel
     if got != digest:
@@ -215,17 +241,23 @@ def context_sha(root_abs, rel, census_st, pin):
 
 
 def row_of(a, protected):
-    """The class's copy-specs.json row (copy_spec.row: every value validated and fenced), which must agree with
-    --layout, --stage and --root; its pinned skip names and context."""
+    """The class's copy-specs.json row (copy_spec.row: every value validated and fenced). The specs path is fenced,
+    every directory to it lstat'd and the file read by read_own. The row must agree with --layout, --stage, --root and
+    the receipts' paths and sha256s. Returns its pinned skip names and context."""
+    path = plain(a.specs, "--specs")
+    ec.fence(path, protected, "--specs")
+    ec.lstat_dirs("/", path.split("/")[1:-1], "--specs")
     try:
-        doc = json.loads(ec.read_regular(plain(a.specs, "--specs"), "--specs").decode("utf-8"))
-        r = copy_spec.row(doc, slug(a.klass), protected, stage_root=os.path.dirname(a.stage))
+        doc = json.loads(read_own(path, "--specs").decode("utf-8"))
+        r = copy_spec.row(doc, slug(a.klass), protected, stage_root=plain(a.stage_root, "--stage-root"))
     except copy_spec.Refuse as exc:
         raise Refused("the class row: %s" % exc)
     if (r["layout"], r["stage"], r["root"]) != (a.layout, a.stage, a.root):
         raise Refused("the class row's layout, stage and root are not --layout, --stage and --root")
+    recs = (r["manifest"], r["manifest_sha256"], r["report"], r["report_sha256"], r["repeats"] or None,
+            r["repeats_sha256"] or None)
     raw = doc["classes"][slug(a.klass)]
-    return raw["skip"], raw["context"]
+    return raw["skip"], raw["context"], recs
 
 
 def slug(klass):
@@ -266,13 +298,19 @@ def build(a, protected=None):
         raise Refused("--out %s lies inside --root" % a.out)
     ec.fence(stage, protected, "--stage")
     ec.fence(root_abs, protected, "--root")
+    skip, pins, recs = row_of(a, protected)
     receipts = [("manifest", a.manifest, a.expect_manifest_sha256), ("report", a.report, a.expect_report_sha256)]
     if a.repeats is not None:
         receipts.append(("repeats", a.repeats, a.expect_repeats_sha256))
-    rec_rows, raws = [], {}
+    rec_rows, raws, rels = [], {}, {}
     for what, path, digest in receipts:
-        rel = under(stage, path, "the " + what)
-        ec.fence(stage + "/" + rel, protected, "the " + what)
+        rels[what] = under(stage, path, "the " + what)
+        ec.fence(stage + "/" + rels[what], protected, "the " + what)
+    if recs != (a.manifest, a.expect_manifest_sha256, a.report, a.expect_report_sha256, a.repeats,
+                a.expect_repeats_sha256):
+        raise Refused("the class row's receipts are not the receipts given")
+    for what, path, digest in receipts:
+        rel = rels[what]
         raws[what] = pinned(stage, rel, digest, "the " + what)
         rec_rows.append(("receipt", rel, len(raws[what]), digest))
     rows = v.manifest_rows(raws["manifest"], kind)
@@ -283,15 +321,16 @@ def build(a, protected=None):
         for att in every:                    # three components each: no attempt can lie inside another
             if not ATTEMPT_ARRAYS_A.fullmatch(att):
                 raise Refused("the attempt %s is not <main|repeat>/task-N/<name>" % att)
-        both = ({r["attempt"] for r in rows.values()} | {r["attempt"] for r in reps}) & \
-            {att for r in rows.values() for att in r["rejected"]}
-        if both:
-            raise Refused("the attempt %s is both accepted and rejected" % sorted(both)[0])
+        rej = sorted({att for r in rows.values() for att in r["rejected"]})
+        if rej:
+            raise Refused("the arrays-a layout takes no rejected attempts (%s)" % rej[0])
     rep = json.loads(raws["report"])
     if not isinstance(rep, dict):
         raise Refused("the report is not a JSON object")
     check_report(rep, a, rows, reps, a.expect_manifest_sha256)
-    skip, pins = row_of(a, protected)
+    arrays = a.layout == "arrays-a"
+    a.skipped = []
+    files = census(root_abs, protected, skip, a.skipped, locked=arrays)    # the write lock before any marker is read
     root = v.Root(root_abs)
     try:
         listed = {}
@@ -302,9 +341,6 @@ def build(a, protected=None):
                     raise Refused("%s is listed at two digests" % rel)
     finally:
         root.close()
-    a.skipped = []
-    arrays = a.layout == "arrays-a"
-    files = census(root_abs, protected, skip, a.skipped, locked=arrays)
     rejected = sorted({att for r in rows.values() for att in r["rejected"]})
     pins = dict(pins)
     out = []
@@ -339,6 +375,7 @@ def parse(argv):
     ap.add_argument("--class", dest="klass", required=True)
     ap.add_argument("--layout", required=True, choices=LAYOUTS)
     ap.add_argument("--specs", required=True)
+    ap.add_argument("--stage-root", required=True)
     ap.add_argument("--stage", required=True)
     ap.add_argument("--root", required=True)
     ap.add_argument("--manifest", required=True)

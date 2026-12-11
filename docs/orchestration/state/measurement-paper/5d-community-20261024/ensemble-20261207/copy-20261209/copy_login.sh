@@ -92,12 +92,12 @@ echo "wrapper porcelain=[$st] head=$h"
 cat > "$PW/bound.sha256" <<'SUMS'
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
 7f5e636865913d93c10398dc069f705b32aaca6c8c94baf2a919f565cb4eb3ae  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy-specs.json
-5eda6aeb683040d2ab05a472000ae809f9cd90fe6028563867837fd844c95723  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py
+8f847dad72208265a89ee23908179d8a8a28ffc88fa988ed2b9d28bbf05f33eb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py
 0865581964bb0250d822ab758ca41b24f67e053352cd99d79864d410951fb9ea  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
-767de782446c1013e087d1adbf4eda76bf3d72ef007fab725281744a303d2e6d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
+5b21952774e41ad4bc8d0cf6ea6797c3949f4f8101517a238632957846fcad12  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
 c4a84b2d8b4f33908274bdf76d1ee6eb48b7ad75043ed1b4896b50f714432c16  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.py
 f7c4189f95f57d2cc952c4d66d8fabb2b567c99362083848d5a077d918e51e72  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.sh
-a5ba472d33f5dbceeb17821012b941aa244ebb66247b357c0041de9452aa4050  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh
+f3c9c86cf5f2021c109299df4173f150e2de27436caf489909b9278614480c0c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 SUMS
 [ -s "$PW/bound.sha256" ] || stop "no bound blobs"

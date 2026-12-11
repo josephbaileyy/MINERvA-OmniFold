@@ -172,6 +172,7 @@ class Spec(unittest.TestCase):
             (self.doc(layout="arrays-a", skip=[], context={"a": "c" * 64}), "skip must be a non-empty list"),
             (self.doc(layout="arrays-a", skip=["a/b"], context={"a": "c" * 64}), "skip must be a non-empty list"),
             (self.doc(layout="arrays-a", skip=["d", "d"], context={"a": "c" * 64}), "skip must be a non-empty list"),
+            (self.doc(layout="arrays-a", skip=[[]], context={"a": "c" * 64}), "skip must be a non-empty list"),
             (self.doc(layout="arrays-a", skip=["d"], context={}), "context must be a non-empty object"),
             (self.doc(layout="arrays-a", skip=["d"], context={"../a": "c" * 64}), "is not a clean relative path"),
             (self.doc(layout="arrays-a", skip=["d"], context={"a/.tape/b": "c" * 64}), "is not a clean relative path"),

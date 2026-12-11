@@ -72,11 +72,19 @@ class Base(unittest.TestCase):
         if self.repeats is not None:
             args.update({"--repeats": str(self.repeats), "--expect-repeats-sha256": sha(self.repeats.read_bytes())})
         args.update(over)
+        args.setdefault("--stage-root", os.path.dirname(args["--stage"]))
         if "--specs" not in over:
             args["--specs"] = str(self.write_list_specs(args))
         return [x for k, val in args.items() if val is not None for x in (k, val)]
 
     skip, pins = [], {}
+
+    def good_specs(self, report):
+        """A copy of the specs a default argv writes (a valid row), for a test of the builder's own argument checks."""
+        argv = self.list_argv(report)
+        good = self.d / "good-specs.json"
+        shutil.copyfile(argv[argv.index("--specs") + 1], good)
+        return str(good)
 
     def write_list_specs(self, args):
         """A copy-specs.json whose row for the class agrees with ``args`` (the job builds both from one row)."""
@@ -271,8 +279,9 @@ class List(Base):
         rc, report = self.verify()
         outside = self.d / "report.json"
         shutil.copy(report, outside)
+        good = self.good_specs(report)                      # the row is valid; the builder's own check refuses
         with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err:
-            self.assertEqual(ecl.main(self.list_argv(outside), protected=self.protected), 2)
+            self.assertEqual(ecl.main(self.list_argv(outside, **{"--specs": good}), protected=self.protected), 2)
         self.assertIn("is not under --stage", err.text)
         with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err:
             self.assertEqual(ecl.main(self.list_argv(report, **{"--root": str(self.d)}), protected=self.protected), 2)
@@ -479,8 +488,9 @@ class Read1List(Base):
 
     def test_f1_a_receipt_spelled_through_a_symlink_and_dotdot_refuses(self):
         os.symlink(self.f.root, self.f.d / "alias")        # alias/../manifest.tsv folds to the manifest when normalized
-        self.make_list(2, "is not an absolute, normalized path",
-                       **{"--manifest": str(self.f.d / "alias") + "/../" + self.f.manifest.name})
+        rc, report = self.verify()
+        self.make_list(2, "is not an absolute, normalized path", **{"--specs": self.good_specs(report),
+                       "--manifest": str(self.f.d / "alias") + "/../" + self.f.manifest.name})
 
     def test_f1_a_symlinked_receipt_or_receipt_directory_refuses(self):
         link = self.f.d / "m-link.tsv"
@@ -839,7 +849,7 @@ class ArraysA(Base):
         stale.write_text(json.dumps(doc))
         self.make_aa_list(2, "the class row's layout, stage and root are not", **{"--specs": str(stale)})
 
-    def test_every_attempt_has_the_task_shape(self):
+    def test_every_attempt_has_the_task_shape_and_none_is_rejected(self):
         real = ecl.v.repeats_rows
 
         def nested(*args):
@@ -853,13 +863,13 @@ class ArraysA(Base):
                           during=mock.patch.object(ecl.v, "repeats_rows", flat))
         real_m = ecl.v.manifest_rows
 
-        def rejects_an_accepted(*args):
+        def rejects_one(*args):
             rows = real_m(*args)
-            first, last = sorted(rows)[0], sorted(rows)[-1]
-            rows[first] = dict(rows[first], rejected=list(rows[first]["rejected"]) + [rows[last]["attempt"]])
+            first = sorted(rows)[0]
+            rows[first] = dict(rows[first], rejected=list(rows[first]["rejected"]) + ["main/task-0/lat_E0_b-_j--old"])
             return rows
-        self.make_aa_list(2, "the attempt main/task-2/lat_E2_b-_j- is both accepted and rejected",
-                          during=mock.patch.object(ecl.v, "manifest_rows", rejects_an_accepted))
+        self.make_aa_list(2, "the arrays-a layout takes no rejected attempts (main/task-0/lat_E0_b-_j--old)",
+                          during=mock.patch.object(ecl.v, "manifest_rows", rejects_one))
 
     def test_the_reruns_layout_skips_nothing(self):
         """Under `reruns` the same PW refuses: deploy/ is entered (its link refuses)."""
@@ -953,6 +963,96 @@ class ArraysA(Base):
         finally:
             signal.alarm(0)
             signal.signal(signal.SIGALRM, old)
+
+    def test_a_context_file_of_another_uid_refuses_before_it_is_read(self):
+        ino = os.lstat(self.f.root / "logs" / "tee.rc").st_ino
+        real_fstat, real_read = os.fstat, os.read
+        reads = []
+
+        def fstat(fd):
+            st = real_fstat(fd)
+            if st.st_ino != ino:
+                return st
+            t = list(st)
+            t[stat.ST_UID] = st.st_uid + 1
+            return os.stat_result(t)
+
+        def read(fd, n):
+            if real_fstat(fd).st_ino == ino:
+                reads.append(fd)
+            return real_read(fd, n)
+        with mock.patch.object(ecl.os, "fstat", fstat), mock.patch.object(ecl.os, "read", read):
+            self.make_aa_list(2, "the context file logs/tee.rc is not a regular file of this uid with one link")
+        self.assertEqual(reads, [])
+
+    def test_a_context_leaf_swapped_for_a_link_after_the_census_refuses_unfollowed(self):
+        p = self.f.root / "logs" / "tee.rc"
+
+        def swap():
+            os.chmod(p.parent, 0o755)
+            body = p.read_bytes()
+            p.unlink()
+            (self.d / "elsewhere").write_bytes(body)
+            os.symlink(str(self.d / "elsewhere"), p)
+            os.chmod(p.parent, 0o555)
+        self.make_aa_list(2, "symbolic link", during=self.after_census(swap))
+
+    def test_a_hard_linked_receipt_refuses_before_it_is_read(self):
+        real = ecl.pinned
+
+        def linked(stage, rel, digest, what):
+            if rel.endswith("class-verify.json"):
+                os.link(stage + "/" + rel, self.d / "receipt-alias")
+            return real(stage, rel, digest, what)
+        self.make_aa_list(2, "the report %s/%s/out/class-verify.json is not a regular file of this uid with one link"
+                          % (self.f.root, VD), during=mock.patch.object(ecl, "pinned", linked))
+
+    def test_a_fifo_receipt_refuses_without_blocking(self):
+        real = ecl.pinned
+
+        def fifo(stage, rel, digest, what):
+            if rel.endswith("class-verify.json"):
+                os.unlink(stage + "/" + rel)
+                os.mkfifo(stage + "/" + rel)
+            return real(stage, rel, digest, what)
+
+        def alarm(*_):
+            raise TimeoutError("the list blocked opening a FIFO")
+        old = signal.signal(signal.SIGALRM, alarm)
+        signal.alarm(20)
+        try:
+            self.make_aa_list(2, "class-verify.json is not a regular file of this uid with one link",
+                              during=mock.patch.object(ecl, "pinned", fifo))
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old)
+
+    def test_the_specs_are_fenced_and_read_safely(self):
+        self.make_aa_list()
+        good = (self.d / "specs.json").read_bytes()
+        prot = Path(self.protected[0])
+        prot.mkdir()
+        (prot / "specs.json").write_bytes(good)
+        self.make_aa_list(2, "--specs", **{"--specs": str(prot / "specs.json")})
+        real = self.d / "real"
+        real.mkdir()
+        (real / "specs.json").write_bytes(good)
+        os.symlink(str(real), self.d / "via")
+        self.make_aa_list(2, "is not a directory, or is a symlink (--specs)", **{"--specs": str(self.d / "via" / "specs.json")})
+        os.link(real / "specs.json", self.d / "alias.json")
+        self.make_aa_list(2, "is not a regular file of this uid with one link", **{"--specs": str(real / "specs.json")})
+
+    def test_the_row_must_name_the_receipts_given(self):
+        self.make_aa_list()
+        doc = json.loads((self.d / "specs.json").read_text())
+        for k, val in (("manifest_sha256", "0" * 64), ("report", str(self.f.root / VD / "out" / "other.json")),
+                       ("repeats_sha256", "1" * 64)):
+            with self.subTest(k=k):
+                stale = self.d / ("stale-%s.json" % k)
+                d2 = json.loads(json.dumps(doc))
+                d2["classes"]["laterals"][k] = val
+                stale.write_text(json.dumps(d2))
+                self.make_aa_list(2, "the class row's receipts are not the receipts given", **{"--specs": str(stale)})
 
     def test_build_refuses_an_unknown_layout_without_argparse(self):
         rc, report = self.verify()

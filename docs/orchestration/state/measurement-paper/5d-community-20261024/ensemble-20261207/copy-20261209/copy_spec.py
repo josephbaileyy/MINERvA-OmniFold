@@ -83,8 +83,8 @@ def row(doc, klass, protected=None, stage_root=STAGE_ROOT):
             out[k] = v
     skip, ctx = r["skip"], r["context"]
     if out["layout"] == "arrays-a":
-        if not isinstance(skip, list) or not skip or len(set(skip)) != len(skip) or \
-                not all(isinstance(x, str) and NAME.fullmatch(x) for x in skip):
+        if not isinstance(skip, list) or not skip or not all(isinstance(x, str) and NAME.fullmatch(x) for x in skip) \
+                or len(set(skip)) != len(skip):
             raise Refuse("skip must be a non-empty list of distinct top-level names for an arrays-a row")
         if not isinstance(ctx, dict) or not ctx:
             raise Refuse("context must be a non-empty object for an arrays-a row")
