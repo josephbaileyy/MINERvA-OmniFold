@@ -357,6 +357,86 @@ produced no report. The retry used the same packet, model, effort and questions 
 - The MINOR ("after the release" needs "while the job is still pending") and the NIT (defaults are an assumption
   about the submission environment, including site policy) are applied above.
 
+## The second-reader mode (§7 item 2 on a verified class; LR, 2026-12-11)
+
+**What and why.**
+- The §7 second reader (`../second-reader-20261211/second_reader.py`) runs on a class that this package already
+  verified.
+- On the universes class it gives an independent second verdict, beside the class verifier's PASS: job 63000716,
+  fetch 140d8e84, the director's ruling ee2f4ed5.
+- The interface was agreed by ibu-chi (owner of this package) and LR. The director approved it as plan rev 2.
+- It is ONE new job at a new M with an extended bound set, so it needs its own GO, cov2d fence and window.
+- Nothing in the verify mode changes. Its tests (`tests/test_verify_guard.py`, `tests/test_scripts_verify.py`) pass
+  unchanged.
+
+**The chain.**
+- connect: `connect_verify.sh <sha> <token> second-reader <M'> <class> <PW name> <earlier VDIR> <manifest sha256>
+  <table file name> <table sha256> [--check-only]`.
+- login: `bash -s <M'> second-reader …`.
+- job: `sbatch_verify.sh <PW> <M'> <class> <VDIR> second-reader <earlier VDIR> <manifest sha256> <table> <table
+  sha256>`.
+- guard: `verify_guard.py … --mode second-reader --manifest <PW>/<earlier VDIR>/out/class-manifest.tsv
+  --expect-manifest-sha256 … --table <PW>/first/table/<table> --expect-table-sha256 …`.
+- Each layer checks the arguments by shape. The guard checks the files themselves.
+
+**The guard, in order** (verify_guard.py's docstring, "--mode second-reader"):
+1. **The lock scope.** An earlier verification locked every PW entry except its own VDIR (lock() skips only the
+   current VDIR). That earlier VDIR stays writable, and so does its `deploy/wrapper` clone. This run's lock
+   therefore changes the entries inside it, and that is expected. Any changed entry outside an EARLIER
+   `verify-<UTC>/` dir, the PW root included, means the PW was unlocked, and the run refuses with exit 2 before
+   anything runs. (ibu-chi's first form, "assert write_lock_changed == 0", would refuse every honest run.)
+2. **The pinned inputs.** They are checked after lock + census, so the lock and the census cover them to the end:
+   - the manifest is `<PW>/<earlier verify-UTC>/out/class-manifest.tsv`, never this run's VDIR;
+   - the table is `<PW>/first/table/<name>.table.npz`;
+   - each has no symlinked component, is a regular file with one link, and matches the GO's sha256 (hashed via
+     O_NOFOLLOW).
+3. **The reader runs in-process under the same hook.** Its argv is fixed: `--manifest M --expect-manifest-sha256 S
+   --root PW --kind A --definition <clone>/nd-unfolding/pv-ladder/readouts/h2_definition.json --tables T --out
+   VDIR/out/second-reader.json --verdicts-only`. guard.json (verify-arrays-guard-second-reader/1) records the argv,
+   both sha256s, the reader's rc, and the lock's changes per earlier VDIR.
+- **Exits:**
+  - 0: the reader passed every member and wrote its record;
+  - 3: the reader reported a failed or refused member or class;
+  - 2: any other result;
+  - 4 and 5: as in the verify mode.
+
+**The login.**
+- Before the mkdir: the earlier VDIR, its `out/`, `first/` and `first/table/` must be plain directories, and the
+  manifest and the table plain single-link files. The manifest must have the GO's sha256.
+- These checks run before the mkdir so that a refusal leaves no new directory in the PW. ibu-chi's copy list pins
+  the exact skipped VDIR names.
+- The job is `ensvrfy_sr`, inside cov2d's ensvrfy* ACK. It runs on m3246_g, gpu_debug, TL 00:30:00, one node.
+- The fetch adds `out/second-reader.json` (verdicts only) to its FILE list.
+
+**For the universes class:**
+- PW `ensemble-arraysa-universes-20261211T033148Z`;
+- earlier VDIR `verify-20261211T071438Z`;
+- manifest sha256 `f05244e39a20eee3a852a666b795cd49e14cead5dbfeff1bccc3979fd46e807c` (the 140d8e84 fetch, s.out
+  l.13);
+- table `of_inputs_5d.table.npz`, sha256 `217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b`
+  (`../arrays-a-run-20261211/fetch-20261211T051000Z/s.out` l.275), 1,215,420,643 B (l.17195).
+
+**Expected cost.** Job 1's guard read about 46 GB in 163 s. The reader reads under 23 GB plus the table, so expect
+about 2–3 min against the 30-min TL: at most 0.5 GPU node-h reserved, about 0.05–0.1 used.
+
+**Two conditions from the director (2026-12-11).**
+- (1) This job and ibu-chi's copy LIST must never be live together on this PW. cov2d's fence sequences them.
+  - The zero-change order is the copy LIST first, then this job.
+  - If this job goes first, its new VDIR name (from its SUBMITTED line) must join the copy row's pinned skip names.
+- (2) Because this touches the bound verify_guard.py, eav139's suite and mutants run at this head. The first read
+  is HIGH.
+
+**Tests and mutants (this mode).**
+- `tests/test_verify_guard_second_reader.py`: 25 tests. They include the REAL second_reader.py on a fixture PW
+  written by the reader's own test helper (PASS 2/2; a changed product gives exit 3).
+- `tests/test_scripts_second_reader.py`: 14 tests, on the real text of the login, sbatch and connect blocks.
+- `tests/mutants_verify_guard_second_reader.py`: 31 guard mutants.
+  - Run at 0c2f4ac9: 27 killed, 1 expected survivor, 3 gaps. The gaps were closed by tests at 58fbef49, where the
+    recheck killed 3 of 3.
+  - The expected survivor is O_NOFOLLOW: the lstat walk refuses a symlink first.
+  - Receipts: `tests/mutants-sr-guard-*.tsv`.
+- `tests/mutants_scripts_second_reader.py`: the shell mutants (receipt `tests/mutants-sr-scripts-*.tsv`).
+
 ## Tests
 
 eav139 writes the tests and mutants (fixture PW, a planted write for each hook event, an out-of-process census
