@@ -16,6 +16,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PKG_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PKG_DIR))
@@ -28,6 +29,11 @@ import ensemble_class_verify as ecv  # noqa: E402
 
 CLS = "universes"
 NAMES = [f"S1_Flux_{i}" for i in range(5)]           # 5 members, 2 per task -> tasks of 2, 2, 1
+
+
+def other() -> str:
+    """A class that is not this run's (the hook takes universes or seeds)."""
+    return "seeds" if CLS == "universes" else "universes"
 
 
 def sha(b: bytes) -> str:
@@ -174,7 +180,7 @@ class Hook(unittest.TestCase):
         self.refused("debug PW")
 
     def test_the_preflight_must_pass_on_this_class(self):
-        for over in ({"pass": "main"}, {"pass_all": False}, {"pass_all": 1}, {"class": "seeds"}):
+        for over in ({"pass": "main"}, {"pass_all": False}, {"pass_all": 1}, {"class": other()}):
             with self.subTest(over=over):
                 self.write("preflight/preflight.json", {**self.pre, **over})
                 self.refused("preflight")
@@ -198,18 +204,18 @@ class Hook(unittest.TestCase):
         for i, plan in enumerate(({**self.plan, "classes": {CLS: {"members_per_task": 0}}},
                                   {**self.plan, "classes": {CLS: {"members_per_task": True}}},
                                   {**self.plan, "classes": {CLS: {"members_per_task": 2.0}}},
-                                  {**self.plan, "classes": {"seeds": {"members_per_task": 2}}})):
+                                  {**self.plan, "classes": {other(): {"members_per_task": 2}}})):
             with self.subTest(plan=plan["classes"]):
                 self.write("preflight/preflight.json", {**self.pre, "plan": self.ref(f"plan{i}.json", plan)})
                 self.refused("members_per_task")
-        for i, table in enumerate(({**self.table, "class": "seeds"}, {**self.table, "members": {}}, [])):
+        for i, table in enumerate(({**self.table, "class": other()}, {**self.table, "members": {}}, [])):
             with self.subTest(table=str(table)[:40]):
                 self.write("preflight/preflight.json", {**self.pre, "table": self.ref(f"table{i}.json", table)})
                 self.refused()
 
     def test_a_main_record_of_another_task_pass_or_identity_refuses(self):
         cases = {"another task": dict(task=2), "another pass": dict(**{"pass": "repeat"}),
-                 "another class": dict(**{"class": "seeds"}),
+                 "another class": dict(**{"class": other()}),
                  "another table": dict(table={**self.pre["table"], "sha256": "f" * 64}),
                  "another plan": dict(plan={**self.pre["plan"], "sha256": "f" * 64}),
                  "a failed preflight": dict(preflight={"pass": False, "job": "201"}),
@@ -352,6 +358,21 @@ class Hook(unittest.TestCase):
         self.assertEqual((cm.MANIFEST_COLUMNS, cm.REPEATS_COLUMNS), (ecv.MANIFEST_COLUMNS, ecv.REPEATS_COLUMNS))
         self.assertEqual(cm.VERIFIER.name, "ensemble_class_verify.py")
         self.assertTrue(cm.VERIFIER.is_file())
+
+
+class SeedsHook(Hook):
+    """Every Hook test again, on a seeds PW (C_seed member names, class seeds)."""
+    def setUp(self):
+        p = mock.patch.multiple(sys.modules[__name__], CLS="seeds",
+                                NAMES=["S1seed45_b1_j101", "S1seed45_b2_j102", "S1seed48_b11_j111",
+                                       "S1seed51_b10_j110", "S1seed54_b20_j120"])
+        p.start()
+        self.addCleanup(p.stop)
+        super().setUp()
+
+    def test_the_pw_and_records_name_seeds(self):
+        self.assertEqual((CLS, self.pw.name, self.pre["class"]),
+                         ("seeds", "ensemble-arraysa-seeds-20261211T010000Z", "seeds"))
 
 
 if __name__ == "__main__":
