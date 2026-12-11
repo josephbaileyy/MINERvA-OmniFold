@@ -156,8 +156,8 @@ These are pilot-c's, unchanged, in the order its README gives, with these change
 | file | what |
 |---|---|
 | `check.txt` | `make_final_c.py --check`: OK |
-| `tests.txt` | 56 tests, OK |
-| `mutants.txt` | baseline 56 of 56; **83 of 83** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
+| `tests.txt` | 58 tests, OK (at `6c7cbd98`) |
+| `mutants.txt` | baseline 58 of 58; **85 of 85** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after (at `6c7cbd98`) |
 | `syntax.txt` | `bash -n` on the three scripts; Python 3.9 parses every `.py` |
 
 These ran at the commit that merged main, on a clean tree (named in each file). The tests call git, so

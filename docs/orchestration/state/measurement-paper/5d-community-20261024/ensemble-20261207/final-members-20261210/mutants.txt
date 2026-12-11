@@ -1,5 +1,5 @@
-# HEAD 7560722328077241c71177698505bccdb4f152ab, clean tree (the harness mutates in place and restores; RESTORED line below)
-BASELINE PASS: rc=0, ran 56 of 56
+# HEAD 6c7cbd98b7b6d9ca595a73a7bf53d07555eb23be, clean tree (the harness mutates in place and restores; RESTORED line below)
+BASELINE PASS: rc=0, ran 58 of 58
 KILLED   FAIL  the carrier lacks the fifth root  [InputRoots.test_carrier_carries_the_five]
 KILLED   FAIL  the derived root check keeps pilot-c's four roots  [InputRoots.test_five_roots_refuse_pilot_cs_four]
 KILLED   FAIL  the login calls pilot-c's four-root check  [DerivedDiffs.test_node_code_is_pilot_cs]
@@ -83,6 +83,8 @@ KILLED   FAIL  the login does not run the presubmit  [Presubmit.test_the_login_r
 KILLED   FAIL  the presubmit is not bound  [Presubmit.test_the_login_runs_it_before_the_preflight_and_binds_it]
 KILLED   FAIL  submit-p after submit is admitted  [SubmitPAfterSubmit.test_submit_p_after_submit_refuses]
 KILLED   FAIL  a bound row is stale  [DerivedDiffs.test_bound_rows_are_the_files]
-MUTANTS 83/83 killed by their named tests
+KILLED   FAIL  the fetch tails no err outside the attempt loop  [FetchTails.test_an_err_without_an_attempt_directory_is_tailed_once]
+KILLED   FAIL  the attempt loop's tails are not recorded  [FetchTails.test_an_err_without_an_attempt_directory_is_tailed_once]
+MUTANTS 85/85 killed by their named tests
 RESTORED OK; make_final_c --check: final-members: OK
 rc=0
