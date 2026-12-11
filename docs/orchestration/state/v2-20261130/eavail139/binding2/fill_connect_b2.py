@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """EAVAIL139 binding 2: fill the connect template for one phase, line-anchored, every sha by command.
 
-Usage: fill_connect_b2.py fill  {pilot|prod|diag} BINDING_DIR [--pilot-out DIR]   writes BINDING_DIR/eavail139_b2_connect_<phase>.sh
-       fill_connect_b2.py check {pilot|prod|diag} BINDING_DIR --s8 DIR [--pilot-out DIR]
+Usage: fill_connect_b2.py fill  {pilot|prod|diag|release} BINDING_DIR [--pilot-out DIR]   writes BINDING_DIR/eavail139_b2_connect_<phase>.sh
+       fill_connect_b2.py check {pilot|prod|diag|release} BINDING_DIR --s8 DIR [--pilot-out DIR]
                                      regenerates every config and refills in memory; compares both byte for byte
 
 diag (the director, 2026-12-10, after prod 62979872's C-EXACT DIFFER on Muon_Energy_MINOS_0 and _1): the READ-ONLY
@@ -12,6 +12,15 @@ evidence is pinned as prod pins it). Its cap gate: SPENT over DIAG_SPENT_RECEIPT
 ElapsedRaw x node= from its committed sacct row) + LIMIT_S <= CAP_S. The diag tool joins FILES_SHA. Three template lines
 are anchored for diag ONLY (the M15 case line and the fetch's two per-endpoint file lists), so the pilot and prod
 connects fill byte-identically as before.
+
+release (the director, 2026-12-11, EAVAIL139-BINDING-2.md 10.11): the READ-ONLY release check of the two WITHHELD
+bands, make_config_b2.RELEASE_ENDPOINTS' two configs (verify, step 9 check, eavail139_release_ratio.py), PAR 2, LIMIT
+00:20:00 (1200 s; the director accepted both), NAME eav139_b2rl, root eav139-b2-rel. Like diag it needs --pilot-out
+(ENV_SHA). Its cap gate: SPENT over RELEASE_SPENT_RECEIPTS (diag's three and the diag job) + LIMIT_S <= CAP_S. Its
+memory gate (the director): RELEASE_PAR <= floor(0.80 * MEM_node / RSS_diag), MEM_node and RSS_diag from the DIAG
+job's committed sacct rows (the batch step's MaxRSS, which holds the diag tool reading both omnifiles: the ratio
+tool's reads), all rows of that one job. KEEP_BYTES is the phase's own measured bound (RELEASE_KEEP_BYTES). The ratio
+tool joins FILES_SHA; the same three template lines as diag are anchored for release only.
 
 check's regeneration (the director, 2026-12-05, closing M18 of read b2-r4): make_config_b2.py runs for EVERY phase on
 the binding's repository (clean, at HEAD) with --s8 (binding 2 AMENDMENT 1: the REPO-relative directory of ENSEMBLE
@@ -67,6 +76,7 @@ PHASES = {
     "pilot": {"NAME": "eav139_b2pil", "LIMIT": "01:00:00", "LIMIT_S": "3600"},   # AMENDMENT 2: was 02:00:00
     "prod": {"NAME": "eav139_b2prd", "LIMIT": "06:00:00", "LIMIT_S": "21600"},
     "diag": {"NAME": "eav139_b2dg", "LIMIT": "00:35:00", "LIMIT_S": "2100"},     # the director, 2026-12-10
+    "release": {"NAME": "eav139_b2rl", "LIMIT": "00:20:00", "LIMIT_S": "1200"},  # the director, 2026-12-11
 }
 # G2 (read b2-r1) and the director's 2026-12-04 rule that both be MEASURED sizes with their source lines. binding 2
 # AMENDMENT 1 stages nothing (the CFS omnifiles are read in place) and copies neither the CV npz nor the MC file, so
@@ -87,7 +97,17 @@ SPENT_RECEIPTS = ["receipts/pilot-fetch-20261210T080522Z/sacct-job.txt"]     # p
 DIAG_SPENT_RECEIPTS = [*SPENT_RECEIPTS, "receipts/pilot2-fetch-20261210T161657Z/sacct-job.txt",
                        "receipts/prod-fetchend-20261210T235317Z/sacct-job.txt"]
 DIAG_FIXED = [*FIXED, "eavail139_cexact_diag.py"]
-COUNT = {"pilot": 1, "prod": 9, "diag": 2}
+# the director (2026-12-11): release is charged after every job so far, the diag job included
+DIAG_JOB = "receipts/diag-fetch-20261211T044301Z"
+DIAG_JOB_ID = "62991871"                          # that fetch's job (read r1, MAJOR: the memory rows are this job's)
+RELEASE_SPENT_RECEIPTS = [*DIAG_SPENT_RECEIPTS, f"{DIAG_JOB}/sacct-job.txt"]
+RELEASE_FIXED = [*FIXED, "eavail139_release_ratio.py"]
+RELEASE_PAR = 2                                   # the director, 2026-12-11 (two bands at once)
+# release KEEPS only small files per endpoint (reports, receipts, logs; no payload). The bound is the diag fetch's
+# whole out.tar, 153,600 B for BOTH endpoints' kept files (DIAG_JOB/out.tar, ls -l), taken per endpoint: release keeps
+# the same kinds of file plus pins-check.json, and its report is smaller than the diag's.
+RELEASE_KEEP_BYTES = "153600"
+COUNT = {"pilot": 1, "prod": 9, "diag": 2, "release": 2}
 
 
 def sha256(p):
@@ -111,7 +131,8 @@ def mem_bytes(text):
 def pilot_par(bdir, pilot_out):
     """B4 + M17: the pilot's committed evidence, then PAR from its measured memory. Returns (par, evidence files)."""
     d = os.path.join(bdir, pilot_out)
-    if os.path.isabs(pilot_out) or ".." in pilot_out.split("/") or not os.path.isdir(d):
+    if (not re.fullmatch(r"[A-Za-z0-9._/-]+", pilot_out)   # read r4 (MAJOR): the name is filled into shell source
+            or os.path.isabs(pilot_out) or ".." in pilot_out.split("/") or not os.path.isdir(d)):
         sys.exit(f"REFUSED: --pilot-out {pilot_out!r} is not a directory inside the binding directory")
     need = ["STOP-LINES.txt", "sacct-job.txt", "sacct-steps.txt", "job.out", "out/BeamAngleX_1/out/steps.json",
             "out/BeamAngleX_1/out/preflight.json", "out/BeamAngleX_1/out/protected-end.json",
@@ -226,7 +247,8 @@ def check_configs(bdir, phase, configs, parsed=None):
     """M18 (read b2-r2): exactly the roster's endpoints, each config as the generator writes it."""
     sys.path.insert(0, bdir)
     import make_config_b2 as mk
-    eps = {"pilot": [mk.PILOT], "diag": mk.DIAG_ENDPOINTS}.get(phase, [e for e in mk.ENDPOINTS if e != mk.PILOT])
+    eps = {"pilot": [mk.PILOT], "diag": mk.DIAG_ENDPOINTS, "release": mk.RELEASE_ENDPOINTS}.get(
+        phase, [e for e in mk.ENDPOINTS if e != mk.PILOT])
     want_names = sorted(f"config-{phase}-{e}.json" for e in eps)
     if sorted(configs) != want_names:
         sys.exit(f"REFUSED: the {phase} configs are {sorted(configs)}, not the roster's {want_names}")
@@ -241,6 +263,23 @@ def check_configs(bdir, phase, configs, parsed=None):
                 pl_sha)
         if got != want:
             sys.exit(f"REFUSED: config-{phase}-{e}.json has {got}, not {want}")
+        if phase == "release":
+            release_cfg_ok(c, e, mk, bdir)
+
+
+def release_cfg_ok(c, e, mk, bdir):
+    """reads r1-r3 (MAJOR): a release config is, whole, what make_config_b2.release_cfg writes from the committed
+    records (the active list, the CV records, prod-kept, the diag reports, the protected list, the code closure).
+    No field is checked by hand, so no exit code, path, digest, extreme, product sha or environment variable can
+    differ from the generator's."""
+    repo = subprocess.run(["git", "-C", bdir, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                          check=True).stdout.strip()
+    want = json.loads(json.dumps(mk.release_cfg(repo, e, sha256(os.path.join(bdir, "protected-list.txt")))))
+    canon = lambda v: json.dumps(v, sort_keys=True)   # read r4: null is not absent, 0 is not false
+    differ = sorted(k for k in {*c, *want} if k not in c or k not in want or canon(c[k]) != canon(want[k]))
+    if differ:
+        sys.exit(f"REFUSED: config-release-{e}.json is not what make_config_b2.py writes from the committed records: "
+                 f"{differ} differ")
 
 
 def regen_compare(bdir, gen_dirs):
@@ -363,6 +402,61 @@ DIAG_LINES = {
 }
 
 
+#: release ONLY: the same three lines as diag, naming release and its own per-endpoint files
+RELEASE_LINES = {
+    k: (v.replace("diag:*)", "release:*)").replace("diag's ENV_SHA", "release's ENV_SHA")
+         .replace('"diag-$e.json"', '"ratio-$e.json" pins-check.json'))
+    for k, v in DIAG_LINES.items()}
+# cov2d's nit (2026-12-11): the read-only size of the diag job root, recorded at submit, never a gate
+_QUOTA_LINE = ('  "${SSH[@]}" "$HOST" \'showquota\' < /dev/null > "$OUT/showquota.txt" 2>&1 '
+               '|| refuse 6 "showquota failed"')
+RELEASE_LINES[_QUOTA_LINE] = (_QUOTA_LINE + '; "${SSH[@]}" "$HOST" \'du -sb /pscratch/sd/j/josephrb/eav139-b2-diag\' '
+                              '< /dev/null > "$OUT/du-diag.txt" 2>&1 '
+                              '|| echo "du rc $? (recorded, not a gate)" >> "$OUT/du-diag.txt"')
+
+
+def release_par(bdir):
+    """The director (2026-12-11): PAR 2 passes the memory rule on the DIAG job's measured MaxRSS. Returns the evidence
+    (path, sha256) pins."""
+    pins = []
+    def rows(rel):
+        try:
+            data = open(os.path.join(bdir, rel), "rb").read()
+            r = [l.split("|") for l in data.decode().splitlines() if l.strip()]
+        except (OSError, UnicodeDecodeError) as e:
+            sys.exit(f"REFUSED: {rel}: {e}")
+        pins.append((rel, hashlib.sha256(data).hexdigest()))
+        return r
+    job = rows(f"{DIAG_JOB}/sacct-job.txt")
+    steps = rows(f"{DIAG_JOB}/sacct-steps.txt")
+    if not (len(job) == 1 and len(job[0]) >= 6 and re.fullmatch(r"\d+", job[0][0]) and job[0][1] == "eav139_b2dg"
+            and job[0][2] == "COMPLETED" and job[0][3] == "0:0"):
+        sys.exit(f"REFUSED: {DIAG_JOB}/sacct-job.txt is not one COMPLETED 0:0 eav139_b2dg row")
+    jid = job[0][0]
+    if jid != DIAG_JOB_ID:                            # read r1 (MAJOR): the approved diag job, not any eav139_b2dg row
+        sys.exit(f"REFUSED: {DIAG_JOB}/sacct-job.txt is job {jid}, not the diag job {DIAG_JOB_ID}")
+    if not steps or any(not re.fullmatch(rf"{jid}(\.[a-z0-9_]+)?", r[0]) for r in steps):
+        sys.exit(f"REFUSED: {DIAG_JOB}/sacct-steps.txt holds rows of a job other than {jid}")
+    if re.findall(r"(?:^|,)node=(\d+)(?=,|$)", job[0][5]) != ["1"]:
+        sys.exit(f"REFUSED: the diag job's AllocTRES {job[0][5]!r} is not exactly one node")
+    m = re.search(r"(?:^|,)mem=([\d.]+[KMGT])(?:,|$)", job[0][5])
+    if not m:
+        sys.exit(f"REFUSED: no mem= in the diag job's AllocTRES {job[0][5]!r}")
+    mem = mem_bytes(m.group(1))
+    batch = [r for r in steps if r[0] == f"{jid}.batch"]   # read r1 (MAJOR): the measured step is the batch step,
+    if len(batch) != 1 or len(batch[0]) < 2 or not batch[0][1]:   # where the diag tool ran; no other row stands in
+        sys.exit(f"REFUSED: {DIAG_JOB}/sacct-steps.txt has no single {jid}.batch row with a MaxRSS")
+    rss = [mem_bytes(batch[0][1])]
+    if not mem or not rss[0]:                         # read r2 (MINOR): a zero measurement refuses, never divides
+        sys.exit(f"REFUSED: the diag job's MEM_node ({mem}) or its .batch MaxRSS ({rss[0]}) is zero or missing")
+    cap = math.floor(0.80 * mem / max(rss))
+    if cap < RELEASE_PAR:
+        sys.exit(f"REFUSED: release PAR {RELEASE_PAR} > floor(0.80 * {mem:.0f} / {max(rss):.0f}) = {cap}")
+    print(f"release memory: PAR {RELEASE_PAR} <= floor(0.80 * MEM_node {mem:.0f} B / RSS_diag {max(rss):.0f} B) = {cap}",
+          file=sys.stderr)
+    return pins
+
+
 def anchors(phase, configs, files_sha, par, env_sha="none", limit_s=None):
     import make_config_b2 as mk
     v = dict(PHASES[phase], PAR=str(par))
@@ -370,7 +464,7 @@ def anchors(phase, configs, files_sha, par, env_sha="none", limit_s=None):
         sys.exit("REFUSED: prod has no priced LIMIT_S")
     if limit_s is not None:
         v.update(LIMIT=f"{limit_s // 3600:02d}:{limit_s % 3600 // 60:02d}:00", LIMIT_S=str(limit_s))
-    extra = dict(DIAG_LINES) if phase == "diag" else {}
+    extra = dict(DIAG_LINES) if phase == "diag" else dict(RELEASE_LINES) if phase == "release" else {}
     return {
         **extra,
         "# EAVAIL139 binding 2: the connects for one phase (__PHASE__: pilot = BeamAngleX_1; prod = the other nine), per":
@@ -382,7 +476,7 @@ def anchors(phase, configs, files_sha, par, env_sha="none", limit_s=None):
         "LIMIT_S=__LIMIT_S__": f"LIMIT_S={v['LIMIT_S']}",
         "PAR=__PAR__": f"PAR={v['PAR']}",
         "ENV_SHA=__ENV_SHA__": f"ENV_SHA={env_sha}",
-        "KEEP_BYTES=__KEEP_BYTES__": f"KEEP_BYTES={KEEP_BYTES}",
+        "KEEP_BYTES=__KEEP_BYTES__": f"KEEP_BYTES={RELEASE_KEEP_BYTES if phase == 'release' else KEEP_BYTES}",
         "DEPLOY_BYTES=__DEPLOY_BYTES__": f"DEPLOY_BYTES={deploy_bytes()}",
         'CONFIGS="__CONFIGS__"': f'CONFIGS="{" ".join(configs)}"',
         'FILES_SHA="__FILES_SHA__"': 'FILES_SHA="' + "\n".join(f"{s} {r}" for r, s in files_sha) + '"',
@@ -425,16 +519,31 @@ def build(phase, bdir, pilot_out):
             if pins.setdefault(n, h) != h:
                 sys.exit(f"REFUSED: {n} was read twice with different bytes")
         evidence = sorted(pins.items())
+    elif phase == "release":
+        if pilot_out is None:
+            sys.exit("REFUSED: release needs --pilot-out DIR (the committed pilot fetch): its ENV_SHA is the pilot's")
+        pp = pilot_par(bdir, pilot_out)
+        par, env_sha = RELEASE_PAR, pp["env_sha"]
+        mpins = release_par(bdir)
+        spent, spins = spent_s(bdir, None, RELEASE_SPENT_RECEIPTS)
+        room = diag_cap_gate(spent, int(PHASES["release"]["LIMIT_S"]))
+        print(f"release cap: {spent} node-s spent + {PHASES['release']['LIMIT_S']} s limit <= {CAP_S} s cap "
+              f"({room} node-s would remain)", file=sys.stderr)
+        pins = {}
+        for n, h in [*pp["evidence"], *spins, *mpins]:
+            if pins.setdefault(n, h) != h:
+                sys.exit(f"REFUSED: {n} was read twice with different bytes")
+        evidence = sorted(pins.items())
     else:
         if pilot_out is None:
             sys.exit("REFUSED: prod needs --pilot-out DIR (the committed pilot fetch); PAR is computed from it")
         pp = pilot_par(bdir, pilot_out)
         par, evidence, env_sha, limit_s = pp["par"], pp["evidence"], pp["env_sha"], pp["limit_s"]
         cap_gate(pp["spent_s"], pp["elapsed"], limit_s)          # again at the value the anchors write
-    fixed = DIAG_FIXED if phase == "diag" else FIXED
+    fixed = {"diag": DIAG_FIXED, "release": RELEASE_FIXED}.get(phase, FIXED)
     files = ([(f"{B}/{n}", hashlib.sha256(raw[n]).hexdigest() if n in raw else sha256(os.path.join(bdir, n)))
               for n in fixed + configs] + [(f"{B}/{n}", h) for n, h in evidence]
-             + ([] if phase == "diag" else s8_files(bdir, configs, parsed)))
+             + ([] if phase in ("diag", "release") else s8_files(bdir, configs, parsed)))
     tmpl = open(os.path.join(bdir, "eavail139_b2_connect.template.sh")).read().split("\n")
     amap = anchors(phase, configs, files, par, env_sha, limit_s)
     hits = {a: [i for i, l in enumerate(tmpl) if l == a] for a in amap}

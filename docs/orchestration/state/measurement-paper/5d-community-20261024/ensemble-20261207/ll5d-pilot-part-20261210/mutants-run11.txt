@@ -1,0 +1,7 @@
+mutants run 11 (ens-build): read 7's fix, against FetchTails (--tests FetchTails); ops-director 'SLOT GO ens-build'
+started 2026-12-11T09:17:02Z; clone git clone --shared; nice 19; BLAS=1; rc=0; ended 2026-12-11T09:17:43Z
+cmd: python3 -I -B mutants_pilot_part.py --clone <scratch>/mut-clone --head 7a2d8145496b7487ea62957d408df1b7bbd6eaa2 --tests FetchTails --only fetchunionparent
+baseline head=7a2d8145496b7487ea62957d408df1b7bbd6eaa2 tests=FetchTails rc=0 failed=[] seconds=17.3
+fetchunionparent	KILLED	rc=1 by=test_a_record_parent_that_is_not_a_directory_is_a_fetch_error seconds=16.8	the fetch: a record parent that is not a directory skipped silently (read 7)
+mutants: 1 killed, 0 survived, 0 invalid, of 1
+not run: the lastpipe subshell (read 7, 2); its test is skipped on this Mac's bash 3.2, so a mutant could not be killed here

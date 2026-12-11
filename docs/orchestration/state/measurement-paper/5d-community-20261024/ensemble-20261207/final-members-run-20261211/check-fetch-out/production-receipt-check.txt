@@ -1,0 +1,17 @@
+$ run_pinned_receipt_check.py <top> 0de29456… <fetch s.out> 07d8a932… enspilotf /pscratch/sd/j/josephrb/ensemble-final-20261211 m5,m6,m7,m7b,m7g $TABLES_SUBMIT
+checker check_smoke_receipt_f.py sha256=b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7 (pinned)
+receipt 0de29456ee494134cf8c96b2542d324c636c9e48:docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-run-20261211/fetch-20261211T094714Z/s.out sha256=1f56af851e31e0f646be54832c9d5c1c8ac9599165bea4f6d53eb08c731d228d bytes=195469
+M=07d8a932f1511d632035bf8e659b518098e0bfb7 JOB_PREFIX=enspilotf PW=/pscratch/sd/j/josephrb/ensemble-final-20261211 ROSTER=m5,m6,m7,m7b,m7g
+TABLES=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables/final-members.json:1bcae8add003afb0840f095a27251bcef9951334749876ddd0730a6fcc78ef97 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/carrier-members.json:736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a
+RESULT PASS jobs=63004281,63004282
+rc=0
+
+# planted negative: the smoke kind's prefix on the production receipt must REFUSE
+RESULT REFUSE: sacct: job 63004281 has rows [['63004281', 'enspilotf_main', 'COMPLETED', '0:0', '2026-12-11T00:42:08', '2026-12-11T01:09:49', '1661', 'nid008692', '', 'billing=128,cpu=128,energy=664610,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1']], not one [63004281|enspilotfs_main|COMPLETED|0:0|…]
+rc=1
+# planted negative: a roster without m7b must REFUSE
+RESULT REFUSE: main: the waves ran ['m5=rc0', 'm6=rc0', 'm7=rc0', 'm7b=rc0', 'm7g=rc0'], not each of m5,m6,m7,m7g once at rc0
+rc=1
+# planted negative: another M must REFUSE
+RESULT REFUSE: main: the log's one head line is not [wrapper head=7e32eca25e23f48a4e8abaa762d77f5264f22a75 porcelain=[]] as its second line
+rc=1

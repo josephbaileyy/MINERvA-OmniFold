@@ -1,0 +1,555 @@
+ok   running_rdx_s1_1A (exit 3)
+ok   pending_rdx_s1_1A (exit 3)
+ok   completed_rdx_s1_1A (exit 0)
+ok   running_geanttw_p2_c2pre (exit 3)
+ok   pending_geanttw_p2_c2pre (exit 3)
+ok   completed_geanttw_p2_c2pre (exit 0)
+ok   running_geanttw_p3_slim (exit 3)
+ok   pending_geanttw_p3_slim (exit 3)
+ok   completed_geanttw_p3_slim (exit 0)
+ok   running_oofvc_units (exit 3)
+ok   pending_oofvc_units (exit 3)
+ok   completed_oofvc_units (exit 0)
+ok   running_oofvc_dump (exit 3)
+ok   pending_oofvc_dump (exit 3)
+ok   completed_oofvc_dump (exit 0)
+ok   running_ptmc_reps (exit 3)
+ok   pending_ptmc_reps (exit 3)
+ok   completed_ptmc_reps (exit 0)
+ok   running_ptmc_pilot (exit 3)
+ok   pending_ptmc_pilot (exit 3)
+ok   completed_ptmc_pilot (exit 0)
+ok   running_precharge_c (exit 3)
+ok   pending_precharge_c (exit 3)
+ok   completed_precharge_c (exit 0)
+ok   running_ibuchi_t1 (exit 3)
+ok   pending_ibuchi_t1 (exit 3)
+ok   completed_ibuchi_t1 (exit 0)
+ok   running_ibuchi_rb (exit 3)
+ok   pending_ibuchi_rb (exit 3)
+ok   completed_ibuchi_rb (exit 0)
+ok   running_ibuchi_evl (exit 3)
+ok   pending_ibuchi_evl (exit 3)
+ok   completed_ibuchi_evl (exit 0)
+ok   running_ibuchi_ana (exit 3)
+ok   pending_ibuchi_ana (exit 3)
+ok   completed_ibuchi_ana (exit 0)
+ok   running_covfix_ (exit 3)
+ok   pending_covfix_ (exit 3)
+ok   completed_covfix_ (exit 0)
+ok   running_center2d_v2 (exit 3)
+ok   pending_center2d_v2 (exit 3)
+ok   completed_center2d_v2 (exit 0)
+ok   running_ibucovf_pilot (exit 3)
+ok   pending_ibucovf_pilot (exit 3)
+ok   completed_ibucovf_pilot (exit 0)
+ok   running_ibucovf_G18_1 (exit 3)
+ok   pending_ibucovf_G18_1 (exit 3)
+ok   completed_ibucovf_G18_1 (exit 0)
+ok   running_ibucovf_G18_2 (exit 3)
+ok   pending_ibucovf_G18_2 (exit 3)
+ok   completed_ibucovf_G18_2 (exit 0)
+ok   running_c2dnoise_b1 (exit 3)
+ok   pending_c2dnoise_b1 (exit 3)
+ok   completed_c2dnoise_b1 (exit 0)
+ok   running_c2dnoise_repro (exit 3)
+ok   pending_c2dnoise_repro (exit 3)
+ok   completed_c2dnoise_repro (exit 0)
+ok   running_eav139_patch (exit 3)
+ok   pending_eav139_patch (exit 3)
+ok   completed_eav139_patch (exit 0)
+ok   variant_dash (exit 3)
+ok   variant_upper (exit 3)
+ok   variant_mixed_case (exit 3)
+ok   variant_no_suffix (exit 3)
+ok   variant_center2d (exit 3)
+ok   variant_ibucovf (exit 3)
+ok   variant_c2dnoise (exit 3)
+ok   variant_eav139 (exit 3)
+ok   names_containing_family (exit 3)
+ok   other_lane_names (exit 3)
+ok   other_lane_names prints 'sacct unended: 3|t3p_floor|RUNNING'
+ok   other_lane_names prints 'sacct matching rows: 5'
+ok   other_lane_names prints 'sacct exempt rows: 0'
+ok   cw_running_qpsign (exit 3)
+ok   cw_pending_qpsign (exit 3)
+ok   cw_completed_qpsign (exit 0)
+ok   cw_running_fdb_a0n (exit 3)
+ok   cw_pending_fdb_a0n (exit 3)
+ok   cw_completed_fdb_a0n (exit 0)
+ok   cw_running_fdbias_n2c (exit 3)
+ok   cw_pending_fdbias_n2c (exit 3)
+ok   cw_completed_fdbias_n2c (exit 0)
+ok   cw_running_rpd_flux2 (exit 3)
+ok   cw_pending_rpd_flux2 (exit 3)
+ok   cw_completed_rpd_flux2 (exit 0)
+ok   cw_running_evw5d (exit 3)
+ok   cw_pending_evw5d (exit 3)
+ok   cw_completed_evw5d (exit 0)
+ok   cw_running_s2r_run (exit 3)
+ok   cw_pending_s2r_run (exit 3)
+ok   cw_completed_s2r_run (exit 0)
+ok   cw_running_ibub_run (exit 3)
+ok   cw_pending_ibub_run (exit 3)
+ok   cw_completed_ibub_run (exit 0)
+ok   cw_running_t3p_floor (exit 3)
+ok   cw_pending_t3p_floor (exit 3)
+ok   cw_completed_t3p_floor (exit 0)
+ok   cw_running_cov2dprobe (exit 3)
+ok   cw_pending_cov2dprobe (exit 3)
+ok   cw_completed_cov2dprobe (exit 0)
+ok   cw_running_zzq_9 (exit 3)
+ok   cw_pending_zzq_9 (exit 3)
+ok   cw_completed_zzq_9 (exit 0)
+ok   cw_running_x (exit 3)
+ok   cw_pending_x (exit 3)
+ok   cw_completed_x (exit 0)
+ok   cw_qpsign_line (exit 3)
+ok   cw_qpsign_line prints 'sacct unended: 1|qpsign|RUNNING'
+ok   cw_qpsign_line prints 'sacct matching rows: 1'
+ok   cw_unknown_all_ended (exit 0)
+ok   cw_unknown_all_ended prints 'sacct matching rows: 3'
+ok   cw_unknown_all_ended prints 'sacct exempt rows: 0'
+ok   cw_one_unknown_live (exit 3)
+ok   cw_empty_name_running (exit 3)
+ok   cw_empty_name_ended (exit 0)
+ok   cw_state_ends_COMPLETED (exit 0)
+ok   cw_state_ends_FAILED (exit 0)
+ok   cw_state_ends_CANCELLED (exit 0)
+ok   cw_state_ends_CANCELLED_by_4242 (exit 0)
+ok   cw_state_ends_TIMEOUT (exit 0)
+ok   cw_state_ends_OUT_OF_MEMORY (exit 0)
+ok   cw_state_ends_NODE_FAIL (exit 0)
+ok   cw_state_ends_PREEMPTED (exit 0)
+ok   cw_state_ends_BOOT_FAIL (exit 0)
+ok   cw_state_ends_DEADLINE (exit 0)
+ok   cw_state_live_PENDING (exit 3)
+ok   cw_state_live_RUNNING (exit 3)
+ok   cw_state_live_REQUEUED (exit 3)
+ok   cw_state_live_RESIZING (exit 3)
+ok   cw_state_live_SUSPENDED (exit 3)
+ok   cw_state_live_STOPPED (exit 3)
+ok   cw_state_live_SIGNALING (exit 3)
+ok   cw_state_live_COMPLETING (exit 3)
+ok   cw_state_live_CONFIGURING (exit 3)
+ok   cw_state_live_REQUEUE_HOLD (exit 3)
+ok   cw_state_live_REQUEUE_FED (exit 3)
+ok   cw_state_live_SPECIAL_EXIT (exit 3)
+ok   cw_state_live_REVOKED (exit 3)
+ok   cw_state_live_CANCELLED+ (exit 3)
+ok   cw_state_live_completed (exit 3)
+ok   cw_state_live_Completed (exit 3)
+ok   cw_state_live_NEWSTATE (exit 3)
+ok   cw_name_with_space (exit 3)
+ok   cw_het_id_live (exit 3)
+ok   cw_array_id_live (exit 3)
+ok   empty (exit 0)
+ok   completed_mix (exit 0)
+ok   cancelled_by (exit 0)
+ok   cancelled_bare (exit 0)
+ok   every_terminal (exit 0)
+ok   blank_mid_ended (exit 0)
+ok   array_het_ids_ended (exit 0)
+ok   completing (exit 3)
+ok   requeued (exit 3)
+ok   suspended (exit 3)
+ok   cancelled_truncated (exit 3)
+ok   unknown_state (exit 3)
+ok   empty_state (exit 3)
+ok   completed_then_run (exit 3)
+ok   blank_mid_running (exit 3)
+ok   array_pending (exit 3)
+ok   malformed_2_fields (exit 3)
+ok   malformed_pipe_name (exit 3)
+ok   nonnumeric_jobid (exit 3)
+ok   sacct_fails (exit 3)
+ok   stderr_rc0_empty (exit 3)
+ok   stderr_rc0_ended (exit 3)
+ok   stderr_three_fields (exit 3)
+ok   too_wide_range (exit 3)
+ok   date_malformed (exit 3)
+ok   date_fails (exit 3)
+ok   id_fails (exit 3)
+ok   id_empty (exit 3)
+ok   manifest_unpinned_running (exit 3)
+ok   manifest_unpinned_pending (exit 3)
+ok   manifest_unpinned_ended (exit 0)
+ok   manifest_empty_jobid (exit 3)
+ok   manifest_empty_jobid prints 'sacct exempt rows: 0'
+ok   empty_jobid_ended (exit 3)
+ok   spent_ibucovf_gpu_bulk_1_running (exit 3)
+ok   spent_ibucovf_gpu_bulk_1_ended (exit 0)
+ok   spent_ibucovf_gpu_bulk_2_running (exit 3)
+ok   spent_ibucovf_gpu_bulk_2_ended (exit 0)
+ok   spent_ibucovf_gpu_bulk_3_running (exit 3)
+ok   spent_ibucovf_gpu_bulk_3_ended (exit 0)
+ok   spent_ibucovf_gpu_bulk_4_running (exit 3)
+ok   spent_ibucovf_gpu_bulk_4_ended (exit 0)
+ok   spent_ibucovf_gpu_bulk_4_ended prints 'sacct exempt rows: 0'
+ok   spent_all_four_bulk_running (exit 3)
+ok   spent_all_four_bulk_running prints 'sacct exempt rows: 0'
+ok   spent_ua_pair_running (exit 3)
+ok   spent_ua_pair_ended (exit 0)
+ok   spent_p_pair_running (exit 3)
+ok   spent_smoke_pair_refuses (exit 3)
+ok   spent_gpurepro_pair_refuses (exit 3)
+ok   spent_ptmc_pair_refuses (exit 3)
+ok   spent_pair_refuses (exit 3)
+ok   spent_pair_refuses prints 'sacct exempt rows: 0'
+ok   EXEMPT_PAIRS is one line, empty
+ok   EXEMPT_NAMES is the closed set
+ok   uc_spent_pending (exit 3)
+ok   uc_spent_pending prints 'sacct unended: 62880831|eav139_u1c|PENDING'
+ok   uc_spent_pending prints 'sacct exempt rows: 0'
+ok   uc_spent_running (exit 3)
+ok   uc_spent_completed (exit 0)
+ok   uc_spent_completed prints 'sacct exempt rows: 0'
+ok   copy with '62880831:eav139_u1c' made
+ok   uc_pair_pending (exit 0)
+ok   uc_pair_pending prints 'sacct exempt: 62880831|eav139_u1c|PENDING'
+ok   uc_pair_pending prints 'sacct matching rows: 1'
+ok   uc_pair_pending prints 'sacct exempt rows: 1'
+ok   uc_pair_running (exit 0)
+ok   uc_pair_ended (exit 0)
+ok   uc_name_other_id (exit 3)
+ok   uc_name_other_id prints 'sacct unended: 62880832|eav139_u1c|PENDING'
+ok   uc_name_other_id prints 'sacct exempt rows: 0'
+ok   uc_name_lower_id (exit 3)
+ok   uc_name_longer_id (exit 3)
+ok   uc_array_task_id (exit 3)
+ok   uc_id_other_name (exit 3)
+ok   uc_name_longer (exit 3)
+ok   uc_name_upper (exit 3)
+ok   uc_pair_twice (exit 3)
+ok   uc_pair_twice prints 'sacct more than one row for exempt pair 62880831:eav139_u1c'
+ok   uc_pair_plus_unknown (exit 3)
+ok   uc_pair_plus_same_name (exit 3)
+ok   uc_pair_plus_ended (exit 0)
+ok   copy with '99999:ibucovf_manifest' made
+ok   exempt_running (exit 0)
+ok   exempt_running prints 'sacct exempt: 99999|ibucovf_manifest|RUNNING'
+ok   exempt_running prints 'sacct matching rows: 1'
+ok   exempt_running prints 'sacct exempt rows: 1'
+ok   exempt_pending (exit 0)
+ok   exempt_with_ended (exit 0)
+ok   exempt_with_ended prints 'sacct matching rows: 2'
+ok   exempt_with_ended prints 'sacct exempt rows: 1'
+ok   pinned_no_exempt_row (exit 0)
+ok   pinned_no_exempt_row prints 'sacct exempt rows: 0'
+ok   exempt_name_other_id (exit 3)
+ok   exempt_leading_zero_id (exit 3)
+ok   exempt_longer_id (exit 3)
+ok   exempt_shorter_id (exit 3)
+ok   exempt_array_task_id (exit 3)
+ok   exempt_id_other_name (exit 3)
+ok   exempt_name_upper (exit 3)
+ok   exempt_name_longer (exit 3)
+ok   exempt_plus_ibucovf (exit 3)
+ok   exempt_plus_ptmc (exit 3)
+ok   exempt_twice (exit 3)
+ok   exempt_twice prints 'sacct more than one row for exempt pair 99999:ibucovf_manifest'
+ok   exempt_malformed_row (exit 3)
+ok   copy with '99999:ibucovf_manifest 88888:ptmc_reps' made
+ok   copy with '88888:ptmc_reps 99999:ibucovf_manifest' made
+ok   pinned2_both_live (exit 0)
+ok   pinned2_both_live prints 'sacct exempt: 99999|ibucovf_manifest|RUNNING'
+ok   pinned2_both_live prints 'sacct exempt: 88888|ptmc_reps|PENDING'
+ok   pinned2_both_live prints 'sacct matching rows: 2'
+ok   pinned2_both_live prints 'sacct exempt rows: 2'
+ok   pinned2_both_live_rows_swapped (exit 0)
+ok   pinned2_ptmc_only (exit 0)
+ok   pinned2_ptmc_only prints 'sacct exempt rows: 1'
+ok   pinned2_cross_id_a (exit 3)
+ok   pinned2_cross_id_b (exit 3)
+ok   pinned2_ptmc_twice (exit 3)
+ok   pinned2_ptmc_twice prints 'sacct more than one row for exempt pair 88888:ptmc_reps'
+ok   pinned2_both_plus_ptmc (exit 3)
+ok   pinned2_both_plus_ended (exit 0)
+ok   pinned2_ptmc_name_longer (exit 3)
+ok   pinned2_ptmc_name_upper (exit 3)
+ok   pinned2_ptmc_array_id (exit 3)
+ok   pinned3_both_live (exit 0)
+ok   pinned3_both_live prints 'sacct exempt: 99999|ibucovf_manifest|RUNNING'
+ok   pinned3_both_live prints 'sacct exempt: 88888|ptmc_reps|PENDING'
+ok   pinned3_both_live prints 'sacct matching rows: 2'
+ok   pinned3_both_live prints 'sacct exempt rows: 2'
+ok   pinned3_both_live_rows_swapped (exit 0)
+ok   pinned3_ptmc_only (exit 0)
+ok   pinned3_ptmc_only prints 'sacct exempt rows: 1'
+ok   pinned3_cross_id_a (exit 3)
+ok   pinned3_cross_id_b (exit 3)
+ok   pinned3_ptmc_twice (exit 3)
+ok   pinned3_ptmc_twice prints 'sacct more than one row for exempt pair 88888:ptmc_reps'
+ok   pinned3_both_plus_ptmc (exit 3)
+ok   pinned3_both_plus_ended (exit 0)
+ok   pinned3_ptmc_name_longer (exit 3)
+ok   pinned3_ptmc_name_upper (exit 3)
+ok   pinned3_ptmc_array_id (exit 3)
+ok   copy with '77777:eav139_b3p' made
+ok   digit_name_pair_running (exit 0)
+ok   digit_name_pair_running prints 'sacct exempt: 77777|eav139_b3p|RUNNING'
+ok   digit_name_pair_running prints 'sacct exempt rows: 1'
+ok   digit_name_pair_other_id (exit 3)
+ok   copy with '55555:ibucovf_gpu_bulk_2' made
+ok   cw_pair_clears (exit 0)
+ok   cw_pair_clears prints 'sacct exempt: 55555|ibucovf_gpu_bulk_2|RUNNING'
+ok   cw_pair_clears prints 'sacct exempt rows: 1'
+ok   cw_pair_plus_unknown (exit 3)
+ok   cw_unknown_before_pair (exit 3)
+ok   cw_pair_id_mismatch (exit 3)
+ok   cw_pair_name_mismatch (exit 3)
+ok   cw_pair_plus_ended (exit 0)
+ok   copy with '' made
+ok   empty_list_live (exit 3)
+ok   empty_list_live prints 'sacct exempt rows: 0'
+ok   empty_list_empty_jobid (exit 3)
+ok   empty_list_ended (exit 0)
+ok   copy with 'abc' made
+ok   pins_malformed_'abc' (exit 3)
+ok   pins 'abc': sacct not run
+ok   copy with '62306686' made
+ok   pins_malformed_'62306686' (exit 3)
+ok   pins '62306686': sacct not run
+ok   copy with '62306686:' made
+ok   pins_malformed_'62306686:' (exit 3)
+ok   pins '62306686:': sacct not run
+ok   copy with ':ibucovf_manifest' made
+ok   pins_malformed_':ibucovf_manifest' (exit 3)
+ok   pins ':ibucovf_manifest': sacct not run
+ok   copy with 'x1:ptmc_reps' made
+ok   pins_malformed_'x1:ptmc_reps' (exit 3)
+ok   pins 'x1:ptmc_reps': sacct not run
+ok   copy with '1x:ptmc_reps' made
+ok   pins_malformed_'1x:ptmc_reps' (exit 3)
+ok   pins '1x:ptmc_reps': sacct not run
+ok   copy with '-1:ptmc_reps' made
+ok   pins_malformed_'-1:ptmc_reps' (exit 3)
+ok   pins '-1:ptmc_reps': sacct not run
+ok   copy with ' 1:ptmc_reps' made
+ok   pins_malformed_' 1:ptmc_reps' (exit 3)
+ok   pins ' 1:ptmc_reps': sacct not run
+ok   copy with '1:ptmc_reps ' made
+ok   pins_malformed_'1:ptmc_reps ' (exit 3)
+ok   pins '1:ptmc_reps ': sacct not run
+ok   copy with '1:ptmc_reps  2:ibucovf_manifest' made
+ok   pins_malformed_'1:ptmc_reps  2:ibucovf_manifest' (exit 3)
+ok   pins '1:ptmc_reps  2:ibucovf_manifest': sacct not run
+ok   copy with '1:ptmc_reps,2:ibucovf_manifest' made
+ok   pins_malformed_'1:ptmc_reps,2:ibucovf_manifest' (exit 3)
+ok   pins '1:ptmc_reps,2:ibucovf_manifest': sacct not run
+ok   copy with '1:ptmc_reps:2' made
+ok   pins_malformed_'1:ptmc_reps:2' (exit 3)
+ok   pins '1:ptmc_reps:2': sacct not run
+ok   copy with '1|2:ptmc_reps' made
+ok   pins_malformed_'1|2:ptmc_reps' (exit 3)
+ok   pins '1|2:ptmc_reps': sacct not run
+ok   copy with '1:ibucovf_pilot' made
+ok   pins_malformed_'1:ibucovf_pilot' (exit 3)
+ok   pins '1:ibucovf_pilot': sacct not run
+ok   copy with '1:ibucovf' made
+ok   pins_malformed_'1:ibucovf' (exit 3)
+ok   pins '1:ibucovf': sacct not run
+ok   copy with '1:reps' made
+ok   pins_malformed_'1:reps' (exit 3)
+ok   pins '1:reps': sacct not run
+ok   copy with '1:PTMC_REPS' made
+ok   pins_malformed_'1:PTMC_REPS' (exit 3)
+ok   pins '1:PTMC_REPS': sacct not run
+ok   copy with '1:ptmc_reps 1:ibucovf_manifest' made
+ok   pins_malformed_'1:ptmc_reps 1:ibucovf_manifest' (exit 3)
+ok   pins '1:ptmc_reps 1:ibucovf_manifest': sacct not run
+ok   copy with '1:ptmc_reps 2:ptmc_reps' made
+ok   pins_malformed_'1:ptmc_reps 2:ptmc_reps' (exit 3)
+ok   pins '1:ptmc_reps 2:ptmc_reps': sacct not run
+ok   FAMILIES is the eleven prefixes
+ok   start 2026-11-27T00:14:29 is 1209601s back (>= 172800)
+ok   start 2026-11-27T00:14:29 is at most 14 days back
+ok   script's only date -d window is '14 days ago'
+ok   argv has -X
+ok   argv has -n
+ok   argv has -P
+ok   argv has -u stubuser
+ok   argv has -E now
+ok   argv has -o JobID,JobName,State
+ok   argv has no -s/--state
+ok   self copy under shm deleted (exit 0)
+ok   other shm file kept (exit 0)
+ok   self outside shm kept (exit 0)
+ok   dotdot path to self kept (exit 0)
+ok   arbitrary file kept (exit 0)
+ok   self copy under shm deleted (exit 3)
+ok   other shm file kept (exit 3)
+ok   self outside shm kept (exit 3)
+ok   dotdot path to self kept (exit 3)
+ok   arbitrary file kept (exit 3)
+ok   r11_resource_line (exit 0)
+ok   r11_resource_line prints 'resource cpu=53.1 gpu=18409.2 pscratch_gib=3747.8 cfs_gib=9217.0 cfs_quota_gib=102400.0'
+ok   r11 balance calls are iris, showquota, cfsquota m3246, once each
+ok   r11_iris_user_min (exit 0)
+ok   r11_iris_user_min prints 'resource cpu=10.0 gpu=89999.0 pscratch_gib=3747.8 cfs_gib=9217.0 cfs_quota_gib=102400.0'
+ok   r11_iris_fails (exit 3)
+ok   r11_showquota_fails (exit 3)
+ok   r11_cfsquota_fails (exit 3)
+ok   r11_iris_no_gpu_row (exit 3)
+ok   r11_iris_no_cpu_row (exit 3)
+ok   r11_iris_cpu_twice (exit 3)
+ok   r11_iris_nonnumeric (exit 3)
+ok   r11_iris_empty (exit 3)
+ok   r11_sq_no_pscratch (exit 3)
+ok   r11_sq_bad_unit (exit 3)
+ok   r11_sq_pscratch_twice (exit 3)
+ok   r11_sq_gib_tib (exit 0)
+ok   r11_sq_gib_tib prints 'resource cpu=53.1 gpu=18409.2 pscratch_gib=512.0 cfs_gib=9217.0 cfs_quota_gib=102400.0'
+ok   r11_cq_nonnumeric (exit 3)
+ok   r11_cq_other_project (exit 3)
+ok   r11_cq_twice (exit 3)
+ok   r11_sacct_refuses_first (exit 3)
+ok   r11 no balance read after a sacct refusal
+ok   r11_reg_two_live (exit 0)
+ok   r11_reg_two_live prints 'sacct exempt: 62899491|enspilot_main|RUNNING (rows 1)'
+ok   r11_reg_two_live prints 'sacct exempt: 62899492|enspilot_repeat|PENDING (rows 1)'
+ok   r11_reg_two_live prints 'sacct exempt rows: 2'
+ok   r11_reg_two_live prints 'sacct matching rows: 2'
+ok   r11_reg_two_live prints 'guard host=stubhost utc=2026-12-11T08:14:32Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=62899491:enspilot_main 62899492:enspilot_repeat'
+ok   r11_reg_one_of_two (exit 3)
+ok   r11_reg_one_of_two prints 'sacct unended: 62899492|enspilot_repeat|PENDING'
+ok   r11_reg_one_of_two prints 'sacct exempt rows: 1'
+ok   r11_reg_other_id (exit 3)
+ok   r11_reg_other_name (exit 3)
+ok   r12_reg_array_task (exit 0)
+ok   r11_reg_upper (exit 3)
+ok   r11_reg_twice (exit 3)
+ok   r11_reg_twice prints 'sacct row twice for registry pair 62899491:enspilot_main: 62899491'
+ok   r11_reg_plus_unknown (exit 3)
+ok   r11_reg_ended (exit 0)
+ok   r11_reg_empty_refuses (exit 3)
+ok   r11_reg_names_repeat (exit 0)
+ok   r11_reg_names_repeat prints 'sacct exempt rows: 2'
+ok   r11_reg_ids_repeat (exit 3)
+ok   r11_reg_ids_repeat prints 'GUARD REFUSED: registry pairs malformed or repeat a pin: '1:enspilot_main 1:enspilot_repeat''
+ok   r11_reg_missing_row (exit 3)
+ok   r11_reg_missing_row prints 'sacct no row for registry pair 62899491:enspilot_main'
+ok   r11_reg_one_missing (exit 3)
+ok   r11_reg_one_missing prints 'sacct no row for registry pair 5:other'
+ok   r11_iris_short_row (exit 3)
+ok   r11_iris_long_row (exit 3)
+ok   r11_sq_short_row (exit 3)
+ok   r11_sq_pct_not_pct (exit 3)
+ok   r11_cq_short_row (exit 3)
+ok   r11_cq_long_row (exit 3)
+ok   r11_reg_malformed[62899491:enspilot_main ] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:enspilot_main ]
+ok   r11_reg_malformed[ 62899491:enspilot_main] (exit 3)
+ok   r11 malformed registry refused before sacct [ 62899491:enspilot_main]
+ok   r11_reg_malformed[62899491:enspilot_main  62899492:enspilot_repeat] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:enspilot_main  62899492:enspilot_repeat]
+ok   r11_reg_malformed[62899491:Enspilot] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:Enspilot]
+ok   r11_reg_malformed[62899491:] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:]
+ok   r11_reg_malformed[:enspilot_main] (exit 3)
+ok   r11 malformed registry refused before sacct [:enspilot_main]
+ok   r11_reg_malformed[x1:enspilot_main] (exit 3)
+ok   r11 malformed registry refused before sacct [x1:enspilot_main]
+ok   r11_reg_malformed[62899491:enspilot-main] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:enspilot-main]
+ok   r11_reg_malformed[62899491:a;b] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:a;b]
+ok   r11_reg_malformed[62899491:enspilot_main 62899491:enspilot_repeat] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:enspilot_main 62899491:enspilot_repeat]
+ok   r11_reg_malformed[62899491:a'b] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:a'b]
+ok   r11_reg_malformed[62899491:a$(id)] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:a$(id)]
+ok   copy with '99999:ibucovf_manifest' made
+ok   r11_reg_repeats_pin_id (exit 3)
+ok   r11_reg_repeats_pin_id prints 'GUARD REFUSED: registry pairs malformed or repeat a pin: '99999:enspilot_main''
+ok   r11_reg_shares_pin_name (exit 0)
+ok   r11_reg_shares_pin_name prints 'sacct exempt rows: 2'
+ok   r11_pin_and_reg (exit 0)
+ok   r11_pin_and_reg prints 'sacct exempt rows: 2'
+ok   copy with '99999:enspilot_main' made
+ok   r11_pin_open_name_refuses (exit 3)
+ok   r111_dependency_pending_via_j (exit 0)
+ok   r111_dependency_pending_via_j prints 'sacct exempt: 62927882|enspilotcs_repeat|PENDING (rows 1)'
+ok   r111_dependency_pending_via_j prints 'sacct from -j: 62927882|enspilotcs_repeat|PENDING'
+ok   r111_dependency_pending_via_j prints 'sacct exempt rows: 2'
+ok   r111_dependency_pending_via_j prints 'sacct rows from the -j query only: 1'
+ok   r111_one_exempt_row_main (^sacct exempt: 62927881| x1)
+ok   r111_one_exempt_row_repeat (^sacct exempt: 62927882| x1)
+ok   r111 -j query names exactly the registry ids
+ok   r111_absent_from_both (exit 3)
+ok   r111_absent_from_both prints 'sacct no row for registry pair 62927882:enspilotcs_repeat'
+ok   r111_absent_from_both_empty_j (exit 3)
+ok   r111_j_other_name (exit 3)
+ok   r111_j_unregistered_live (exit 3)
+ok   r111_j_malformed (exit 3)
+ok   r111_j_fails (exit 3)
+ok   r111_j_fails prints 'GUARD REFUSED: sacct -j failed'
+ok   r111_window_row_wins (exit 0)
+ok   r111_window_row_wins prints 'sacct exempt rows: 2'
+ok   r111_window_row_wins prints 'sacct rows from the -j query only: 0'
+ok   r111_j_terminal (exit 0)
+ok   r111_j_terminal prints 'sacct exempt: 62927882|enspilotcs_repeat|COMPLETED (rows 1)'
+ok   r111_no_registry_no_j (exit 0)
+ok   r111 no -j call without a registry
+ok   r111_state_differs (exit 3)
+ok   r111_state_differs prints 'sacct differs between the two queries: 62927882|enspilotcs_repeat|COMPLETED / 62927882|enspilotcs_repeat|PENDING'
+ok   r111_name_differs (exit 3)
+ok   r111_name_differs prints 'sacct differs between the two queries: 62927882|other|COMPLETED / 62927882|enspilotcs_repeat|PENDING'
+ok   r111_j_malformed_pairs_present (exit 3)
+ok   r111_j_malformed_pairs_present prints 'sacct malformed: 62927882|enspilotcs_repeat'
+ok   r111_j_extra_name_pair_present (exit 3)
+ok   r111_j_extra_name_pair_present prints 'sacct unended: 62927882|other|PENDING'
+ok   r12_tonight_tasks_only (exit 0)
+ok   r12_tonight_tasks_only prints 'sacct exempt: 62991871|eav139_b2dg|RUNNING (rows 1)'
+ok   r12_tonight_tasks_only prints 'sacct exempt: 62992537|ensarra_first_uni|COMPLETED (rows 1)'
+ok   r12_tonight_tasks_only prints 'sacct exempt: 62992538|ensarra_main_uni|RUNNING (rows 11)'
+ok   r12_tonight_tasks_only prints 'sacct exempt: 62992540|ensarra_rep_uni|PENDING (rows 1)'
+ok   r12_tonight_tasks_only prints 'sacct member: 62992538_10|ensarra_main_uni|RUNNING'
+ok   r12_tonight_tasks_only prints 'sacct member: 62992540_[10%11]|ensarra_rep_uni|PENDING'
+ok   r12_tonight_tasks_only prints 'sacct exempt rows: 14'
+ok   r12 one exempt line for 62991871
+ok   r12 one exempt line for 62992537
+ok   r12 one exempt line for 62992538
+ok   r12 one exempt line for 62992540
+ok   r12_parent_only (exit 0)
+ok   r12_parent_only prints 'sacct exempt: 62992538|ensarra_main_uni|PENDING (rows 1)'
+ok   r12_mixed_pending_range (exit 0)
+ok   r12_mixed_pending_range prints 'sacct exempt: 62992540|ensarra_rep_uni|PENDING (rows 11)'
+ok   r12_parent_and_tasks (exit 0)
+ok   r12_parent_and_tasks prints 'sacct exempt: 62992538|ensarra_main_uni|RUNNING (rows 2)'
+ok   r12_first_terminal_then_live (exit 0)
+ok   r12_first_terminal_then_live prints 'sacct exempt: 62992538|ensarra_main_uni|RUNNING (rows 2)'
+ok   r12_all_completed (exit 0)
+ok   r12_all_completed prints 'sacct exempt: 62992538|ensarra_main_uni|COMPLETED (rows 11)'
+ok   r12_terminal_failed (exit 0)
+ok   r12_terminal_failed prints 'sacct exempt: 62992538|ensarra_main_uni|FAILED (rows 3)'
+ok   r12_prefix_id (exit 3)
+ok   r12_prefix_id prints 'sacct unended: 629925380|ensarra_main_uni|RUNNING'
+ok   r12_prefix_id prints 'sacct no row for registry pair 62992538:ensarra_main_uni'
+ok   r12_prefix_id_task (exit 3)
+ok   r12_prefix_id_task prints 'sacct unended: 629925380_1|ensarra_main_uni|RUNNING'
+ok   r12_suffix_junk (exit 3)
+ok   r12_suffix_junk prints 'sacct unended: 62992538_1x|ensarra_main_uni|RUNNING'
+ok   r12_leading_digit_id (exit 3)
+ok   r12_leading_digit_id prints 'sacct unended: 162992538_1|ensarra_main_uni|RUNNING'
+ok   r12_same_length_other_id (exit 3)
+ok   r12_same_length_other_id prints 'sacct unended: 62992539_5|ensarra_main_uni|RUNNING'
+ok   r12_unknown_then_member (exit 3)
+ok   r12_unknown_then_member prints 'sacct unended: 7|zzq|PENDING'
+ok   r12_suffix_lead_junk (exit 3)
+ok   r12_suffix_lead_junk prints 'sacct unended: 62992538_x1|ensarra_main_uni|RUNNING'
+ok   r12_het_not_array (exit 3)
+ok   r12_task_other_name (exit 3)
+ok   r12_task_other_name prints 'sacct unended: 62992538_3|ensarra_main_unx|RUNNING'
+ok   r12_no_row (exit 3)
+ok   r12_no_row prints 'sacct no row for registry pair 62992538:ensarra_main_uni'
+ok   r12_task_twice (exit 3)
+ok   r12_task_twice prints 'sacct row twice for registry pair 62992538:ensarra_main_uni: 62992538_1'
+ok   r12_pin_task_not_matched (exit 3)
+ok   r12_j_task_merged (exit 0)
+ok   r12_j_task_merged prints 'sacct exempt: 62992538|ensarra_main_uni|RUNNING (rows 2)'
+ok   r12_j_task_merged prints 'sacct from -j: 62992538_1|ensarra_main_uni|PENDING'
+ok   squeue never called
+ALL PASS

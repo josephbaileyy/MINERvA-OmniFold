@@ -1012,3 +1012,93 @@ TRUTH loop, for the CV and for the laterals? And if it does, does the CV truth d
   - finite, positive and zero counts of `w_truth` in the lateral and the CV, and a direct per-row ratio check in
     [0.90, 1.10], in each tree that carries `w_truth`, for both bands;
   - step 9 `check --target-mev 139.57` on each v2 file.
+  The release package that measures these is §10.12.
+
+### 10.12 The release phase: one read-only job for both WITHHELD bands (the director, 2026-12-11)
+
+The director approved the outline and accepted LIMIT 00:20:00 at PAR 2. This section describes the package; it
+measures the three items §10.11 leaves "still to measure before release".
+
+- **Configs.** `make_config_b2.py release` writes `config-release-Muon_Energy_MINOS_0.json` and `_1.json` (root
+  `eav139-b2-rel`). Every pin comes from a tracked receipt:
+  - the kept v2 path and sha256 from prod-kept's indented `WITHHELD` rows (`withheld()`: exactly the two bands, at
+    prod's `<E>/out/lat_<E>_v2.npz`; a repeated, malformed, extra or missing row refuses);
+  - the four digests and the extremes from the diag report (`diag_pins()`: the report must be the diag of that
+    band's omnifile, and the two trees' extremes must agree).
+- **Steps per band**, all read-only (no step declares an output):
+  1. `verify-<E>`: the CFS lateral at its active sha256.
+  2. `check-<E>`: step 9, `eavail139_patch.py check --target-mev 139.57` on the kept v2, pinned to its prod-kept sha
+     (MINOS_0 `5e091b83…`, MINOS_1 `e4f5269b…`). A sha mismatch refuses, so this step is also the sha256 recheck.
+  3. `ratio-<E>`: `eavail139_release_ratio.py`. In this order:
+     - it reproduces the diag's four digests (both trees, CV and lateral, with row counts) and reports no count
+       before they hold;
+     - it requires row alignment on the six non-weight columns;
+     - it counts `w_truth` (finite, positive, zero, negative, NaN, +inf, −inf) in the lateral and the CV of each tree;
+     - it requires a direct per-row ratio lateral/CV, finite and inside [0.90, 1.10] inclusive, on every row;
+     - it requires the extremes over the differing rows, to 5 decimals, to equal the diag's (MINOS_0 0.94131 /
+       1.04851; MINOS_1 0.98190 / 1.02213);
+     - it requires the npz's `w_truth` to be finite and positive on every row.
+
+     Exit 0 is PASS. Exit 3 is FAIL: STOP, no release. Exit 2 is a refusal, and no report is written.
+- **Fill** (`fill_connect_b2.py fill release`):
+  - NAME `eav139_b2rl`; ENV_SHA is the pilot's.
+  - Memory: PAR 2 ≤ floor(0.80 × MEM_node / RSS_diag) = floor(0.80 × 511,497,469,952 / 14,876,041,216) = 27. Both
+    figures come from the DIAG job's committed sacct rows (62991871, COMPLETED 0:0; the batch step's MaxRSS
+    14527384K, which holds the diag tool reading both omnifiles: the ratio tool's reads). They do not come from the
+    driver's own RSS.
+  - Cap: pilot 1 + pilot 2 + prod + diag = 5,345 node-s spent, + 1,200 = 6,545 ≤ 7,848. That leaves 1,303 node-s.
+  - KEEP_BYTES 153,600 per endpoint: the diag fetch's whole `out.tar`, for both endpoints' kept files.
+  - A read-only `du -sb /pscratch/sd/j/josephrb/eav139-b2-diag` runs after showquota. It is recorded, never a gate.
+  - The fetch lists `ratio-<E>.json` and `pins-check.json`.
+  - `fill_connect_b2.py check release` regenerates every phase's configs and compares them byte for byte (REGEN OK).
+    The pilot, prod and diag connects still fill byte-identically.
+- **Tests and mutants.**
+  - Tests: `test_fill_b2.py` (TestRelease 13, TestMakeRelease 8) and `test_release_ratio_b2.py` (18).
+  - Mutants: 42 release mutants in `mutants_eavail139_b2.py` (fill 18, make 13, ratio 11), all killed, plus 17 for
+    the read fixes (RL1–RL4: fill 11, make 3, ratio 3).
+- **Before any submit:** the reads below, a cov2d window token, and a director GO naming the package sha.
+
+#### 10.12.1 The reads of the release package, and one accepted residual (2026-12-11)
+
+Four reads on codex-school2 (gpt-6.2-sol): read 1 HIGH (the first read of a launch package), reads 2–4 MEDIUM
+(follow-up rounds). Each returned REVISE. Every finding in the package is fixed, with a test and a mutant. The
+records are in `reads/release-read-{1,2,3,4}/`.
+
+- **Read 1:**
+  - BLOCKER: the ratio tool read and counted the npz before the reproduction gate, and computed ratios on
+    misaligned rows. Both are now gated.
+  - MAJOR: the memory rule took any job's rows and any MaxRSS row. It now takes job 62991871, one node, its single
+    `.batch` row.
+  - MAJOR: a refilled config could widen `ok_rc` or move `pins_file`.
+  - MINOR: a complex `w_truth` refuses.
+  - MINOR: the diag report's CV is checked.
+- **Read 2:**
+  - MAJOR: the step checks of read 1 still accepted a changed digest, extreme or product sha.
+  - MINOR: a zero MaxRSS divided by zero; it now refuses.
+- **Read 3:** MAJOR: an added `env.LD_PRELOAD` passed. After three rounds of field-by-field findings, the fill now
+  requires each release config to EQUAL `make_config_b2.release_cfg(repo, e, pl_sha)`, the function `main` writes
+  them with. A test checks `main`'s output against it byte for byte.
+- **Read 4:**
+  - MAJOR: `--pilot-out` is filled into shell source; it is now restricted to `[A-Za-z0-9._/-]+`.
+  - MINOR: the comparison is canonical JSON per key (null ≠ absent, 0 ≠ false).
+  - MINOR: `release_cfg` refuses untracked code or records.
+  - MAJOR, ACCEPTED as residual (below).
+- **ACCEPTED RESIDUAL. The director (director-bailey) ruled at 2026-12-11T08:11Z.**
+  - The finding: `eavail139_b2.sbatch.template` runs the conda shell hook and activates `root_6_28` before any
+    verification. An activation hook could set `LD_PRELOAD` or `LD_LIBRARY_PATH`, which reach step 9 and the ratio
+    tool. The M15 env sha covers only the `conda-meta/*.json` names.
+  - The ruling's grounds: it is the same toolchain class the director accepted for fs4-readout and ibu-chi, reads
+    of the INSTALLED env in the account's own home under the single-user condition. It is also the same env and
+    template the four completed binding-2 jobs used. Exit-3 handling is intact: read 4 injected rc 3 on both
+    endpoints and got STOP 11.
+  - Approved post-v2 hardening, also on tier3's launcher-library list as a C2 preamble item: a preflight that
+    refuses a non-empty `LD_PRELOAD`, and the env's `activate.d` scripts hashed into the env sha.
+- **Read 5** (MEDIUM; the director asked for one only if code had changed since read 4, and it had): **GO WITH
+  NITS**, no stopper. It confirmed the `--pilot-out` rule is the only caller-supplied value filled into the shell
+  source. It found two MINORs, left as nits because the regeneration check covers them:
+  - duplicate JSON members (`"pilot": null, "pilot": false`) pass the parsed comparison;
+  - the tracking guard checks path membership, not the working-tree bytes, and the closure opens a file before the
+    guard runs.
+  Both are caught by `fill_connect_b2.py check release`. It regenerates from a CLEAN tree (the working tree is the
+  commit) and compares bytes. The connect then re-verifies every pinned file against the commit (`ls-tree`).
+- **Mutants:** the 17 RL1–RL4 mutants are all killed (`receipts/release-mutants-20261211/subset5-*.json`).

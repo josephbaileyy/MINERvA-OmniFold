@@ -12,6 +12,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -105,6 +106,31 @@ class Rig:
             cfg = mk.make_diag_cfg(e, root, prot, pl_sha, code, mk.root_opener(WT), active, cvomni_sha)
             (self.bdir / f"config-diag-{e}.json").write_text(json.dumps(cfg, indent=1, sort_keys=True) + "\n")
         return self
+
+
+DIAG_STEPS = "receipts/diag-fetch-20261211T044301Z/sacct-steps.txt"
+
+
+def _release(self):
+    """the release phase's inputs: its tool, the spent rows and the diag job's rows, the committed records and code
+    make_config_b2.release_cfg reads (the fill rebuilds each config whole from them, reads r2-r3), and its configs"""
+    shutil.copy2(HERE / "eavail139_release_ratio.py", self.bdir / "eavail139_release_ratio.py")
+    for rel in sorted({*fill.RELEASE_SPENT_RECEIPTS, DIAG_STEPS, f"{fill.DIAG_JOB}/sacct-job.txt"}):
+        (self.bdir / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(Path(WT) / B / rel, self.bdir / rel)
+    for rel in (mk.ACTIVE, mk.STEP0, mk.MP2, mk.LATUNF, mk.PROD_KEPT, mk.PROTECTED_JSON, *mk.closure(WT, mk.ROOTS["release"]),
+                *(f"{mk.DIAG_REPORTS}/{e}/out/diag-{e}.json" for e in mk.RELEASE_ENDPOINTS)):
+        (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(Path(WT) / rel, self.repo / rel)
+        subprocess.run(["git", "-C", str(self.repo), "add", "--", rel], check=True)
+    pl_sha = mk.sha256(str(self.bdir / "protected-list.txt"))
+    for e in mk.RELEASE_ENDPOINTS:
+        cfg = mk.release_cfg(str(self.repo), e, pl_sha)
+        (self.bdir / f"config-release-{e}.json").write_text(json.dumps(cfg, indent=1, sort_keys=True) + "\n")
+    return self
+
+
+Rig.release = _release
 
 
 def lines(text):
@@ -639,7 +665,7 @@ class TestDiag(Case):
         self.assertEqual(fill.PHASES["diag"], {"NAME": "eav139_b2dg", "LIMIT": "00:35:00", "LIMIT_S": "2100"})
         self.assertEqual(mk.DIAG_ENDPOINTS, ["Muon_Energy_MINOS_0", "Muon_Energy_MINOS_1"])
         self.assertEqual(mk.ROOT_NAMES["diag"], "eav139-b2-diag")
-        self.assertEqual(fill.COUNT, {"pilot": 1, "prod": 9, "diag": 2})
+        self.assertEqual(fill.COUNT, {"pilot": 1, "prod": 9, "diag": 2, "release": 2})
 
     def test_the_diag_spent_is_pilot_1_pilot_2_and_prod(self):
         self.assertEqual(fill.DIAG_SPENT_RECEIPTS, ["receipts/pilot-fetch-20261210T080522Z/sacct-job.txt",
@@ -1074,6 +1100,367 @@ def reachable_imports(wt, rel, files):
     return found, seen
 
 
+class TestRelease(Case):
+    """The director (2026-12-11): the READ-ONLY release check of the two WITHHELD MINOS bands: PAR 2 (memory-gated on
+    the diag job's MaxRSS), LIMIT 00:20:00, NAME eav139_b2rl, ENV_SHA the pilot's, SPENT = pilot 1 + pilot 2 + prod +
+    diag, KEEP_BYTES its own measured bound, the ratio tool pinned, a read-only du of the diag root at submit."""
+
+    def rrig(self):
+        return self.rig().release()
+
+    def test_the_release_phase_is_the_directors(self):
+        self.assertEqual(fill.PHASES["release"], {"NAME": "eav139_b2rl", "LIMIT": "00:20:00", "LIMIT_S": "1200"})
+        self.assertEqual(mk.RELEASE_ENDPOINTS, ["Muon_Energy_MINOS_0", "Muon_Energy_MINOS_1"])
+        self.assertEqual(mk.ROOT_NAMES["release"], "eav139-b2-rel")
+        self.assertEqual((fill.RELEASE_PAR, fill.RELEASE_KEEP_BYTES), (2, "153600"))
+        self.assertEqual(os.path.getsize(Path(WT) / B / fill.DIAG_JOB / "out.tar"), 153600)   # the measured bound
+
+    def test_the_release_spent_is_every_job_so_far(self):
+        self.assertEqual(fill.RELEASE_SPENT_RECEIPTS, [*fill.DIAG_SPENT_RECEIPTS, f"{fill.DIAG_JOB}/sacct-job.txt"])
+        rows = [_sacct_node_s(r) for r in fill.RELEASE_SPENT_RECEIPTS]
+        self.assertEqual(rows[-1], ("62991871", 1483))
+        spent, _ = fill.spent_s(str(Path(WT) / B), None, fill.RELEASE_SPENT_RECEIPTS)
+        self.assertEqual(spent, sum(n for _, n in rows))
+        self.assertEqual(spent, 5345)
+        self.assertEqual(fill.diag_cap_gate(spent, 1200), 1303)
+
+    def test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha(self):
+        r = self.rrig()
+        v = lines(self.built(r, "release", r.pilot_fetch()))
+        self.assertEqual((v["PHASE"], v["NAME"], v["LIMIT"], v["LIMIT_S"], v["PAR"], v["ENV_SHA"], v["KEEP_BYTES"]),
+                         ("release", "eav139_b2rl", "00:20:00", "1200", "2", ENV_SHA, "153600"))
+        self.assertEqual(v["ROOT"], "/pscratch/sd/j/josephrb/eav139-b2-rel")
+
+    def test_release_needs_a_pilot_out(self):
+        self.refuses(self.rrig(), "release", None, "needs --pilot-out")
+
+    def test_release_pins_its_tool_configs_spent_rows_and_the_diag_memory_rows(self):
+        r = self.rrig()
+        out = r.pilot_fetch()
+        t = self.built(r, "release", out)
+        for n in fill.RELEASE_FIXED + [f"config-release-{e}.json" for e in mk.RELEASE_ENDPOINTS] \
+                + fill.RELEASE_SPENT_RECEIPTS + [DIAG_STEPS, f"{out}/sacct-job.txt"]:
+            self.assertIn(f"{hashlib.sha256((r.bdir / n).read_bytes()).hexdigest()} {B}/{n}", t, n)
+        self.assertNotIn("eavail139_cexact_diag.py", t)
+        tool = "eavail139_release_ratio.py"            # named here, not through RELEASE_FIXED
+        self.assertIn(f"{hashlib.sha256((r.bdir / tool).read_bytes()).hexdigest()} {B}/{tool}", t)
+        self.assertNotIn(S8REL, t)
+        for rel in [*fill.RELEASE_SPENT_RECEIPTS, DIAG_STEPS]:
+            self.assertEqual(t.count(f" {B}/{rel}"), 1, rel)
+
+    def test_only_release_gets_the_release_lines(self):
+        r = self.rrig()
+        r.diag()
+        texts = {"pilot": self.built(r, "pilot"), "prod": self.built(r, "prod", r.pilot_fetch(name="p")),
+                 "diag": self.built(r, "diag", r.pilot_fetch(name="d")),
+                 "release": self.built(r, "release", r.pilot_fetch(name="r"))}
+        tmpl = (r.bdir / "eavail139_b2_connect.template.sh").read_text().split("\n")
+        self.assertEqual(len(fill.RELEASE_LINES), 4)
+        for old, new in fill.RELEASE_LINES.items():
+            self.assertEqual(tmpl.count(old), 1)
+            for ph in ("pilot", "prod", "diag"):
+                self.assertNotIn(new, texts[ph].split("\n"), ph)
+            self.assertIn(new, texts["release"].split("\n"))
+        d = texts["release"]
+        self.assertIn('"ratio-$e.json" pins-check.json', d)
+        self.assertNotIn('"diag-$e.json"', d)
+        self.assertIn("release:*)", d)
+        du = [l for l in d.split("\n") if "du -sb" in l]
+        self.assertEqual(len(du), 1)
+        self.assertIn("'du -sb /pscratch/sd/j/josephrb/eav139-b2-diag'", du[0])
+        self.assertIn("(recorded, not a gate)", du[0])
+        for ph in ("pilot", "prod", "diag"):
+            self.assertNotIn("du -sb", texts[ph], ph)
+        p = subprocess.run(["bash", "-n"], input=d, text=True, capture_output=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_the_memory_gate_boundary(self):
+        """PAR 2 fills while floor(0.80 * 487802M / RSS) >= 2 and refuses at 1 (RSS written into the diag rows)"""
+        for rss, ok in (("195120M", True), ("195130M", False)):
+            r = self.rrig()
+            p = r.bdir / DIAG_STEPS
+            p.write_text(p.read_text().replace("14527384K", rss))
+            if ok:
+                self.built(r, "release", r.pilot_fetch())
+            else:
+                self.refuses(r, "release", r.pilot_fetch(), "release PAR 2 >")
+
+    def test_memory_rows_of_another_job_or_an_unfinished_diag_refuse(self):
+        r = self.rrig()
+        p = r.bdir / DIAG_STEPS
+        p.write_text(p.read_text().replace("62991871.batch", "62991870.batch"))
+        self.refuses(r, "release", r.pilot_fetch(), "a job other than")
+        r = self.rrig()
+        p = r.bdir / fill.DIAG_JOB / "sacct-job.txt"
+        p.write_text(p.read_text().replace("COMPLETED|0:0", "FAILED|1:0"))
+        self.refuses(r, "release", r.pilot_fetch(), "COMPLETED 0:0")
+        r = self.rrig()
+        p = r.bdir / fill.DIAG_JOB / "sacct-job.txt"
+        p.write_text(p.read_text().replace("mem=487802M,", ""))
+        self.refuses(r, "release", r.pilot_fetch(), "no mem=")
+
+    def test_untracked_code_or_a_shell_character_in_pilot_out_refuses(self):
+        """read r4: an untracked module beside the closure's code, and a --pilot-out name holding a shell character
+        (it is filled into the connect's shell source)"""
+        r = self.rrig()
+        (r.repo / "nd-unfolding" / "json.py").write_text("")   # the closure resolves 'import json' to it
+        self.refuses(r, "release", r.pilot_fetch(), "untracked")
+        r = self.rrig()
+        for name in ("pilot$review", "pilot`x`", 'pilot"q'):
+            with self.subTest(name=name):
+                self.refuses(r, "release", r.pilot_fetch(name=name), "is not a directory inside the binding directory")
+
+    def test_the_memory_rows_are_the_diag_jobs_batch_step(self):
+        """read r1 (MAJOR): another job id in both receipts, a missing .batch row (the extern given a MaxRSS), or a
+        two-node allocation all refuse"""
+        job, steps = f"{fill.DIAG_JOB}/sacct-job.txt", DIAG_STEPS
+        cases = {
+            "not the diag job": {job: lambda s: s.replace("62991871", "62991872"),
+                                 steps: lambda s: s.replace("62991871", "62991872")},
+            ".batch row": {steps: lambda s: "\n".join(l if not l.startswith("62991871.extern") else
+                                                      "62991871.extern|1K||1485"
+                                                      for l in s.splitlines() if ".batch" not in l) + "\n"},
+            "exactly one node": {job: lambda s: s.replace("node=1", "node=2")},
+            "is zero or missing": {steps: lambda s: "\n".join(  # read r2 (MINOR): a zero .batch MaxRSS
+                "62991871.batch|0K" + l[l.index("|", 15):] if l.startswith("62991871.batch|") else l
+                for l in s.splitlines()) + "\n"},
+        }
+        for why, edits in cases.items():
+            with self.subTest(why=why):
+                r = self.rrig()
+                for rel, ed in edits.items():
+                    q = r.bdir / rel
+                    q.write_text(ed(q.read_text()))
+                self.refuses(r, "release", r.pilot_fetch(), why)
+
+    def test_a_release_config_outside_the_release_shape_refuses(self):
+        """read r1 (MAJOR): a refilled config cannot widen the accepted exits, declare outputs, move the pins file or
+        the report out of out/, add a step, or point the ratio at another product sha"""
+        def ratio(c):
+            return c["steps"][2]
+
+        def check(c):
+            return c["steps"][1]
+        cases = {
+            "ok_rc": lambda c: ratio(c).update(ok_rc=[0, 3]),
+            "outputs": lambda c: check(c).update(outputs=[c["out"] + "/x"]),
+            "pins_file": lambda c: check(c).update(pins_file="/pscratch/sd/j/josephrb/eav139-b2-diag/p.json"),
+            "receipt": lambda c: ratio(c).update(receipt="/pscratch/sd/j/josephrb/eav139-b2-diag/r.json"),
+            "extra step": lambda c: c["steps"].append(dict(c["steps"][0], name="verify-again")),
+            "npz sha": lambda c: ratio(c)["argv"].__setitem__(ratio(c)["argv"].index("--npz-sha256") + 1, "0" * 64),
+            # read r2 (MAJOR): values the generator derives from the committed records, each changed consistently
+            "digest": lambda c: ratio(c)["argv"].__setitem__(ratio(c)["argv"].index("--expect-digest") + 3, "0" * 64),
+            "extreme": lambda c: ratio(c)["argv"].__setitem__(ratio(c)["argv"].index("--expect-extremes") + 1,
+                                                              "1.00000"),
+            "product sha, both pins": lambda c: (
+                check(c)["pins"].update({k: "0" * 64 for k in check(c)["pins"]}),
+                ratio(c)["argv"].__setitem__(ratio(c)["argv"].index("--npz-sha256") + 1, "0" * 64)),
+            "records": lambda c: c["records"]["diag"].update({k: "0" * 64 for k in c["records"]["diag"]}),
+            # read r3 (MAJOR): a loader override, and the other top-level fields the generator fixes
+            "env": lambda c: c["env"].update(LD_PRELOAD="/nonexistent/library.so"),
+            "env_check": lambda c: c.update(env_check="record"),
+            "host prefix": lambda c: c.update(compute_host_prefix=""),
+            "code": lambda c: c["code"].update({c["deploy"] + "/extra.py": "0" * 64}),
+            # read r4 (MINOR): a JSON null is not an absent key, and 0 is not false
+            "unknown null": lambda c: c.update(unknown=None),
+            "pilot 0": lambda c: c.update(pilot=0),
+        }
+        for name, ed in cases.items():
+            with self.subTest(case=name):
+                r = self.rrig()
+                q = r.bdir / "config-release-Muon_Energy_MINOS_1.json"
+                c = json.loads(q.read_text()); ed(c); q.write_text(json.dumps(c))
+                self.refuses(r, "release", r.pilot_fetch(), "REFUSED: config-release-Muon_Energy_MINOS_1.json is not "
+                                                             "what make_config_b2.py writes")
+
+    def test_a_release_past_the_cap_refuses_and_the_boundary_fills(self):
+        top = fill.CAP_S - 1200 - 3862
+        for elapsed, ok in ((top, True), (top + 1, False)):
+            r = self.rrig()
+            p = r.bdir / fill.DIAG_JOB / "sacct-job.txt"
+            p.write_text(p.read_text().replace("|1483|", f"|{elapsed}|"))
+            if ok:
+                self.built(r, "release", r.pilot_fetch())
+            else:
+                self.refuses(r, "release", r.pilot_fetch(), "over the")
+
+    def test_the_release_roster(self):
+        r = self.rrig()
+        (r.bdir / "config-release-Muon_Energy_MINOS_1.json").unlink()
+        self.refuses(r, "release", r.pilot_fetch(), "not 2")
+        r = self.rrig()
+        p = r.bdir / "config-release-Muon_Energy_MINOS_0.json"
+        c = json.loads(p.read_text()); c["ns"] = "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0"
+        p.write_text(json.dumps(c))
+        self.refuses(r, "release", r.pilot_fetch(), "not (")
+
+
+class TestMakeRelease(unittest.TestCase):
+    """make_config_b2's release mode: every pin from a committed receipt, checked here against an independent read."""
+
+    def test_main_writes_release_cfg(self):
+        """read r3: make_config_b2.main's release configs are release_cfg's, byte for byte, the function the fill
+        compares each release config to; the two cannot drift"""
+        import contextlib, io, unittest.mock
+        with tempfile.TemporaryDirectory(prefix="b2-main-") as td:
+            out = os.path.join(td, "gen")
+            with unittest.mock.patch.object(mk, "clean_at", lambda repo: None), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                mk.main(["release", WT, "unused-for-release", out])
+            pl_sha = mk.sha256(os.path.join(out, "protected-list.txt"))
+            for e in mk.RELEASE_ENDPOINTS:
+                with self.subTest(e=e):
+                    got = Path(out, f"config-release-{e}.json").read_text()
+                    self.assertEqual(got, json.dumps(mk.release_cfg(WT, e, pl_sha), indent=1, sort_keys=True) + "\n")
+
+    def test_the_withheld_pins_are_prod_kepts(self):
+        text = (Path(WT) / mk.PROD_KEPT).read_text()
+        want = {}
+        for l in text.splitlines():                     # an independent parse: whitespace fields of the data rows
+            f = l.split()
+            if f[:1] == ["WITHHELD"] and f[1].startswith("Muon_Energy_MINOS_"):
+                want[f[1]] = (f[2], f[f.index("sha256") + 1])
+        self.assertEqual(mk.withheld(WT), want)
+        self.assertEqual({e: s[:8] for e, (_, s) in want.items()},
+                         {"Muon_Energy_MINOS_0": "5e091b83", "Muon_Energy_MINOS_1": "e4f5269b"})
+
+    def test_the_diag_pins_are_the_committed_analysis(self):
+        """the extremes against analysis.txt's printed q0.0 and q1.0 (another file, another producer)"""
+        ana = (Path(WT) / B / "receipts/diag-analysis-20261211/analysis.txt").read_text()
+        active, _, _ = mk.records(WT)
+        for e in mk.RELEASE_ENDPOINTS:
+            omni = f"{mk.CFSDIR}/{active[e][0]}"
+            digests, ext, rel, _ = mk.diag_pins(WT, e, omni, mk.records(WT)[2])
+            block = ana[ana.index(f"{e}: reader"):]
+            q = re.search(r"ratio lateral/CV quantiles: q0\.0 ([0-9.]+),.* q1\.0 ([0-9.]+)", block)
+            self.assertEqual(ext, ["--expect-extremes", q.group(1), q.group(2)], e)
+            gate = [l for l in ana.splitlines() if l.startswith(f"{e} mc_")]
+            self.assertEqual(len(gate), 2)
+            for l in gate:
+                tree = l.split()[1].rstrip(":")
+                m = re.search(r"cv ([0-9a-f]{64}) rows (\d+) \| lateral ([0-9a-f]{64}) rows (\d+)", l)
+                for role, sha, rows in (("cv", m.group(1), m.group(2)), ("lateral", m.group(3), m.group(4))):
+                    i = [k for k in range(0, len(digests), 5) if digests[k + 1:k + 3] == [tree, role]]
+                    self.assertEqual(len(i), 1, (e, tree, role))
+                    self.assertEqual(digests[i[0] + 3:i[0] + 5], [sha, rows], (e, tree, role))
+
+    def test_a_release_config_reads_the_kept_file_in_place_and_writes_only_its_namespace(self):
+        kept = mk.withheld(WT)
+        active, _, cvomni_sha = mk.records(WT)
+        root = mk.job_root("release")
+        for e in mk.RELEASE_ENDPOINTS:
+            c = mk.make_release_cfg(WT, e, root, mk.protected(WT), "0" * 64, {}, "x", active, cvomni_sha, kept)
+            v2, sha = kept[e]
+            names = [s["name"] for s in c["steps"]]
+            self.assertEqual(names, [f"verify-{e}", f"check-{e}", f"ratio-{e}"])
+            chk, rat = c["steps"][1], c["steps"][2]
+            self.assertEqual(chk["argv"][:3], ["check", "--target-mev", "139.57"])
+            self.assertEqual(chk["argv"][-1], v2)
+            self.assertEqual(chk["pins"], {v2: sha})
+            a = rat["argv"]
+            self.assertEqual(a[a.index("--npz") + 1], v2)
+            self.assertEqual(a[a.index("--npz-sha256") + 1], sha)
+            self.assertEqual(a[a.index("--cv-sha256") + 1], cvomni_sha)
+            self.assertEqual(a.count("--expect-digest"), 4)
+            _, ext, _, _ = mk.diag_pins(WT, e, f"{mk.CFSDIR}/{active[e][0]}", mk.records(WT)[2])
+            self.assertIn("--expect-extremes", a)
+            i = a.index("--expect-extremes")
+            self.assertEqual(a[i:i + 3], ext)
+            self.assertEqual(a.count("--expect-extremes"), 1)
+            self.assertTrue(rat["receipt"].startswith(c["out"] + "/"))
+            self.assertEqual(sorted(rat["inputs"]), sorted([f"{mk.CFSDIR}/{active[e][0]}", mk.CVOMNI, v2]))
+            self.assertTrue(v2.startswith(mk.job_root("prod") + "/"))
+            for s in c["steps"]:
+                self.assertFalse(s.get("outputs"), s["name"])          # read-only: no step declares an output
+
+    def test_every_release_tool_is_deployed_code(self):
+        """each tool step's file is a key of the deploy code map built from ROOTS["release"], as the Rig builds it"""
+        root = mk.job_root("release")
+        code = {f"{root}/deploy/{r}" for r in mk.closure(WT, mk.ROOTS["release"])}
+        active, _, cvomni_sha = mk.records(WT)
+        for e in mk.RELEASE_ENDPOINTS:
+            c = mk.make_release_cfg(WT, e, root, mk.protected(WT), "0" * 64, {}, "x", active, cvomni_sha,
+                                    mk.withheld(WT))
+            tools = [s["tool"] for s in c["steps"] if s["kind"] == "tool"]
+            self.assertEqual(len(tools), 2)
+            for tl in tools:
+                self.assertIn(tl, code, e)
+
+    def test_diag_pins_refuse_another_omnifile_and_differing_tree_extremes(self):
+        active, _, _ = mk.records(WT)
+        e = "Muon_Energy_MINOS_0"
+        try:
+            with self.assertRaises(SystemExit) as cm:
+                mk.diag_pins(WT, e, f"{mk.CFSDIR}/{active['Muon_Energy_MINOS_1'][0]}", mk.records(WT)[2])
+        except Exception as x:                       # a crash is not a refusal
+            if isinstance(x, self.failureException):
+                raise
+            self.fail(f"crashed: {x!r}")
+        self.assertIn("is not the diag of", str(cm.exception.code))
+        rel = f"{mk.DIAG_REPORTS}/{e}/out/diag-{e}.json"
+
+        def bump(text):
+            d = json.loads(text)
+            (lat,) = d["laterals"].values()
+            q = lat["mc_truth_denom"]["columns"]["w_truth"]["ratio_lateral_over_cv_quantiles"]
+            q["1.0"] += 0.001
+            return json.dumps(d)
+        repo = self.tampered(lambda t: t, extra={rel: bump})
+        with self.assertRaises(SystemExit) as cm:
+            mk.diag_pins(repo, e, f"{mk.CFSDIR}/{active[e][0]}", mk.records(WT)[2])
+        self.assertIn("extremes differ", str(cm.exception.code))
+        for key, val in (("cv", "/elsewhere/cv.root"), ("cv_sha256", "0" * 64)):   # read r1: the CV is checked too
+            repo = self.tampered(lambda t: t, extra={rel: lambda s, k=key, v=val: json.dumps({**json.loads(s), k: v})})
+            with self.assertRaises(SystemExit) as cm:
+                mk.diag_pins(repo, e, f"{mk.CFSDIR}/{active[e][0]}", mk.records(WT)[2])
+            self.assertIn("is not", str(cm.exception.code))
+
+    def tampered(self, edit, extra=None):
+        """a throwaway git repo holding prod-kept (edited) and the diag reports, tracked"""
+        td = tempfile.TemporaryDirectory(prefix="b2-mkrel-")
+        self.addCleanup(td.cleanup)
+        repo = Path(td.name)
+        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        for rel in [mk.PROD_KEPT] + [f"{mk.DIAG_REPORTS}/{e}/out/diag-{e}.json" for e in mk.RELEASE_ENDPOINTS]:
+            (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(Path(WT) / rel, repo / rel)
+        (repo / mk.PROD_KEPT).write_text(edit((repo / mk.PROD_KEPT).read_text()))
+        for rel, ed in (extra or {}).items():
+            (repo / rel).write_text(ed((repo / rel).read_text()))
+        subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+        return str(repo)
+
+    def test_a_bad_prod_kept_refuses(self):
+        row = [l for l in (Path(WT) / mk.PROD_KEPT).read_text().splitlines() if l.startswith("  WITHHELD Muon_Energy_MINOS_1")][0]
+        cases = {
+            "malformed": lambda t: t.replace(row, row.replace("  sha256 ", "  sha-256 ")),
+            "repeated": lambda t: t.replace(row, row.replace("MINOS_1  /", "MINOS_0  /", 1)),
+            "a third": lambda t: t + row.replace("Muon_Energy_MINOS_1", "BeamAngleX_0") + "\n",
+            "elsewhere": lambda t: t.replace(row, row.replace("eav139-b2-prod/", "eav139-b2-diag/")),
+            "missing": lambda t: t.replace(row + "\n", ""),
+            "duplicated": lambda t: t + row + "\n",
+        }
+        for name, edit in cases.items():
+            with self.subTest(name=name):
+                with self.assertRaises(SystemExit) as cm:
+                    mk.withheld(self.tampered(edit))
+                self.assertTrue(str(cm.exception.code).startswith("REFUSED"), cm.exception.code)
+
+    def test_an_untracked_prod_kept_or_diag_report_refuses(self):
+        repo = self.tampered(lambda t: t)
+        subprocess.run(["git", "-C", repo, "rm", "-q", "--cached", mk.PROD_KEPT], check=True)
+        with self.assertRaises(SystemExit) as cm:
+            mk.withheld(repo)
+        self.assertIn("not tracked", str(cm.exception.code))
+        repo = self.tampered(lambda t: t)
+        rel = f"{mk.DIAG_REPORTS}/Muon_Energy_MINOS_0/out/diag-Muon_Energy_MINOS_0.json"
+        subprocess.run(["git", "-C", repo, "rm", "-q", "--cached", rel], check=True)
+        active, _, _ = mk.records(WT)
+        with self.assertRaises(SystemExit) as cm:
+            mk.diag_pins(repo, "Muon_Energy_MINOS_0", f"{mk.CFSDIR}/{active['Muon_Energy_MINOS_0'][0]}", mk.records(WT)[2])
+        self.assertIn("not tracked", str(cm.exception.code))
+
+
 class TestProbeImports(unittest.TestCase):
     """AMENDMENT 2 (the director, 2026-12-10): pilot 62948219 STOPped because C-EXACT's function-level `import uproot`
     was never matched to its interpreter. Each tool's P11 probe list must hold, by its full dotted name, every
@@ -1084,9 +1471,9 @@ class TestProbeImports(unittest.TestCase):
     Unreachable lazy imports (unfold_2d's sklearn/xgboost/lightgbm in _make_bkg_classifier, omnifold in the
     libraries' main) need no probe; a new reachable one fails this test. Not followed: getattr by a computed name."""
     TOOLS = {"patch": "nd-unfolding/eavail139_patch.py", "cexact": f"{mk.BINDING}/eavail139_cexact.py",
-             "diag": mk.DIAG_TOOL}
+             "diag": mk.DIAG_TOOL, "ratio": mk.RATIO_TOOL}
     # a tool's imports from its own directory, which closure() (nd-unfolding, 2d-unfolding) does not search
-    SIBLINGS = {"diag": [f"{mk.BINDING}/eavail139_cexact.py"]}
+    SIBLINGS = {"diag": [f"{mk.BINDING}/eavail139_cexact.py"], "ratio": [f"{mk.BINDING}/eavail139_cexact.py"]}
 
     @staticmethod
     def third(found, files):
