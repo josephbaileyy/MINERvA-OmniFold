@@ -45,6 +45,26 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
+class UsedWorkDirs(unittest.TestCase):
+    """The login STOPs on an existing PW ("STOP $PW exists"), so no mode may name a work dir a login already made."""
+
+    def test_no_mode_names_a_used_work_dir(self):
+        self.assertEqual({mpp.PW_SUBMIT, mpp.PW_SMOKE} & mpp.USED_PW, set())
+        self.assertIn("ensemble-ll5d-pilot-part-smoke-20261210", mpp.USED_PW)
+        login = (HERE / "login_part.sh").read_text()
+        for pw in mpp.USED_PW:
+            self.assertNotIn(pw, login)
+
+    def test_the_generator_refuses_a_used_work_dir(self):
+        old = mpp.PW_SMOKE
+        try:
+            mpp.PW_SMOKE = "ensemble-ll5d-pilot-part-smoke-20261210"
+            with self.assertRaisesRegex(SystemExit, "already exists on pscratch"):
+                mpp.build()
+        finally:
+            mpp.PW_SMOKE = old
+
+
 class Generation(unittest.TestCase):
     """Every committed file is the generator's output, byte for byte; the regenerated tables match SHA256SUMS."""
 
@@ -882,6 +902,384 @@ class S7Bound(unittest.TestCase):
             with self.assertRaisesRegex(rpp.Refused, "not the wrapper checkout"):
                 rpp.s7_modules(REPO)
 
+
+class RealDataRoots(unittest.TestCase):
+    """The data central's row against the REAL ensemble_data root check (parse_cli, cli_paths, allowed_roots,
+    check_reads_within), on a local fixture. Smoke 62995317 stopped there (rc 8, RC_STOP before create_out) because
+    the package tests had only a fake wrapper: the staged reference under {REF} was outside every allowed root."""
+
+    STAGE = "/pscratch/sd/j/josephrb/ensemble-stage-20261208"
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(mpp.REPO / "nd-unfolding/ensemble"))
+        import ensemble_data
+        cls.ed = ensemble_data
+        cls.row = [a for a in json.loads(mpp.build()["tables/pilot-part-members.json"])["attempts"]
+                   if a["attempt"] == "data-central"][0]
+
+    def argv(self, t, cmd):
+        """The row's cmd with its placeholders filled under t, and the staged roots moved under t/stage (the
+        producer argv JSON with them, into the out-root): the same paths, rooted where this machine has them."""
+        for d in ("refs", "root/table", "prod", *(f"stage/{n}" for n in ("inputs", "bank", "bank_detector",
+                                                                          "inputs-flux"))):
+            (t / d).mkdir(parents=True, exist_ok=True)
+        argv_src = [c for i, c in enumerate(cmd) if i and cmd[i - 1] == "--argv-json"][0]
+        moved = t / "root/argv.json"
+        moved.write_text((mpp.REPO / argv_src.replace("{W}/", "")).read_text().replace(self.STAGE, str(t / "stage")))
+        vals = {"{W}": str(mpp.REPO), "{REF}": str(t / "refs"), "{OUT}": str(t / "root/data-central"),
+                "{ROOT}": str(t / "root"), "{TABLE}": str(t / "root/table/of_inputs_5d.table.npz"),
+                "{PROD}": str(t / "prod")}
+        out = []
+        for i, c in enumerate(cmd[1:], 1):
+            if cmd[i - 1] == "--argv-json":
+                c = str(moved)
+            for k, v in vals.items():
+                c = c.replace(k, v)
+            out.append(c.replace(self.STAGE, str(t / "stage")))
+        return out
+
+    def roots_check(self, argv):
+        ed = self.ed
+        a = ed.parse_cli(argv)
+        ed.cli_paths(a)
+        roots = ed.allowed_roots(a.out_root, a.producer_repo, [*a.input_root, Path(os.path.abspath(a.table)).parent], ())
+        ed.check_reads_within(a, roots, ())
+        return a
+
+    def test_the_data_central_reads_lie_inside_ensemble_datas_roots(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t).resolve()
+            a = self.roots_check(self.argv(t, self.row["cmd"]))
+            self.assertTrue(str(a.reference).startswith(str(t / "refs") + "/"))
+            self.assertIn(t / "refs", a.input_root)
+
+    def test_without_ref_as_a_root_the_real_check_stops_as_the_smoke_did(self):
+        cmd = list(self.row["cmd"])
+        k = [i for i in range(len(cmd) - 1) if cmd[i] == "--input-root" and cmd[i + 1] == "{REF}"]
+        self.assertEqual(len(k), 1)
+        del cmd[k[0]:k[0] + 2]
+        with tempfile.TemporaryDirectory() as t, self.assertRaisesRegex(self.ed.Stop, r"outside the allowed roots.*/refs/pscratch/"):
+            self.roots_check(self.argv(Path(t).resolve(), cmd))
+
+
+class RealMemberChecks(unittest.TestCase):
+    """S5 through the REAL code: ll5d_member_checks -> rll.member_checks -> ens_ll5d_b.py rerun-check ->
+    ens_capture.rerun_member_set, on this package's layout (each attempt's OUT is <root>/<attempt>, one product), with
+    the committed 1662-row class manifest. Smoke 1 (62995317) stopped every ll5d_b member here with
+    member_set.missing = 1661; #2027 gives rerun-check the member's own row. The fixture reference replaces only the
+    member's own sha256 (the real reference is on tape); every other manifest row is the committed one."""
+
+    MANIFEST = HERE.parent / "ll5d-launch-20261209" / "tables" / "rerun-manifest.tsv"
+    OLD, NEW = "a" * 64, "b" * 64
+
+    def setUp(self):
+        import numpy as np
+        self.np = np
+        self.tmp = tempfile.TemporaryDirectory()
+        self.t = Path(self.tmp.name)
+        self.rows = self.MANIFEST.read_text().splitlines()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def npz(self, path, pins):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "wb") as fh:
+            self.np.savez(fh, x=self.np.zeros(3), meta=self.np.array(json.dumps({"pins_sha256": pins})))
+
+    def check(self, name):
+        product = name + ".npz"
+        saved = self.t / "refs" / "refdir" / product
+        self.npz(saved, self.OLD)
+        mine = [r for r in self.rows if r.split("\t")[0] == product]
+        self.assertEqual(len(mine), 1, product)
+        manifest = self.t / "class-manifest.tsv"
+        manifest.write_text("".join((f"{product}\t{sha(saved.read_bytes())}" if r in mine else r) + "\n"
+                                    for r in self.rows))
+        root = self.t / "main"
+        out = root / name
+        self.npz(out / product, self.NEW)
+        truth, role, _ = rll.mlt.parse_product(product)
+        controls = {k: {"pass": True} for k in (*rll.RESULT_CONTROLS, *rll.TRUTH_CONTROLS)}
+        (out / "ensemble-union").mkdir()
+        (out / "ensemble-union" / f"RUN-{truth}-{role}-a-b.json").write_text(
+            json.dumps({"side_files": [{"product": product, "controls": controls}]}))
+        member = {"name": name, "set": "rerun", "product": product}
+        g = {"table": {"ref_dir": "refdir", "rerun_manifest": str(manifest),
+                       "pins_pair": {"old": self.OLD, "new": self.NEW}},
+             "wrapper": HERE.parents[6],                     # the repo: the real ens_ll5d_b.py
+             "relocation_verdict": "PASS", "members": [member]}
+        ns = argparse.Namespace(python=sys.executable, refs=self.t / "refs")
+        a = argparse.Namespace(ll5d=(g, ns))
+        res = rpp.ll5d_member_checks(a, {"attempt": name}, out, root)
+        doc = json.loads((root / "rerun" / f"{name}.json").read_text())
+        return res, doc
+
+    def test_the_class_manifest_is_the_committed_one(self):
+        self.assertEqual(len(self.rows), 1662)
+
+    def test_each_ll5d_member_passes_the_real_rerun_check(self):
+        for name in ("ll5d_ar23_central_T", mpp.EXTRA):
+            with self.subTest(member=name):
+                res, doc = self.check(name)
+                self.assertEqual(doc["member_set"], {"missing": [], "extra": []})
+                self.assertEqual((res["rerun"]["rc"], res["rerun"]["n_checked"], res["pass"]), (0, 1, True), res)
+
+
+class FetchTails(unittest.TestCase):
+    """fetch_part.sh, run by bash on a local PW: an attempt that stopped before making its directory still has its
+    logs/<attempt>.err tailed (smoke 62995317's data-central.err was not fetched)."""
+
+    def test_an_err_without_an_attempt_directory_is_tailed(self):
+        src = mpp.build()["fetch_part.sh"].decode()
+        with tempfile.TemporaryDirectory() as t:
+            pw = Path(t).resolve() / "PW"
+            (pw / "main/logs").mkdir(parents=True)
+            (pw / "main/logs/data-central.err").write_text("ensemble_data: STOP: a named read lies outside\n")
+            (pw / "main/logs/data-central.out").write_text("")
+            (pw / "main/ll5d_x").mkdir()
+            (pw / "main/logs/ll5d_x.err").write_text("an attempt's own err\n")
+            line = f"  smoke)  PW=/pscratch/sd/j/josephrb/{mpp.PW_SMOKE} ;;\n"
+            self.assertEqual(src.count(line), 1)
+            r = subprocess.run(["bash", "-s", "fetch", "smoke"], input=src.replace(line, f"  smoke)  PW={pw} ;;\n"),
+                               capture_output=True, text=True, timeout=60)
+            self.assertIn("== TAIL main/logs/data-central.err (no attempt directory)\n"
+                          "ensemble_data: STOP: a named read lies outside\n", r.stdout)
+            self.assertEqual(r.stdout.count("an attempt's own err"), 1)      # the attempt loop's tail, not twice
+            self.assertNotIn("FETCH-ERROR main/logs", r.stdout)
+
+    def fetch(self, pw, shims=None):
+        """The generated fetch, by bash, on PW; SHIMS: {command: bash body} put first on PATH (a stubbed failure)."""
+        if FetchTails.SRC is None:                                     # one build per run: build() is the slow part
+            FetchTails.SRC = mpp.build()["fetch_part.sh"].decode()
+        src = FetchTails.SRC
+        line = f"  smoke)  PW=/pscratch/sd/j/josephrb/{mpp.PW_SMOKE} ;;\n"
+        self.assertEqual(src.count(line), 1)
+        env = dict(os.environ)
+        if shims:
+            bindir = Path(tempfile.mkdtemp(dir=pw.parent))
+            for name, body in shims.items():
+                (bindir / name).write_text("#!/bin/bash\n" + body + "\n")
+                (bindir / name).chmod(0o755)
+            env["PATH"] = f"{bindir}:{env['PATH']}"
+        return subprocess.run(["bash", "-s", "fetch", "smoke"], input=src.replace(line, f"  smoke)  PW={pw} ;;\n"),
+                              capture_output=True, text=True, timeout=60, env=env)
+
+    def tree(self, t):
+        """A clean run tree (an attempt with its record and logs, an orphan err with its out, a table log, a staged
+        reference outside the gate's roots) and a sealed sibling whose bytes must never be printed."""
+        pw = Path(t).resolve() / "PW"
+        (pw / "main/logs").mkdir(parents=True)
+        (pw / "main/logs-table").mkdir()
+        (pw / "main/ll5d_x").mkdir()
+        (pw / "main/ll5d_x/run.json").write_text("{}\n")
+        (pw / "main/logs/ll5d_x.err").write_text("x err\n")
+        (pw / "main/logs/data-central.err").write_text("err line\n")
+        (pw / "main/logs/data-central.out").write_text("the paired out line\n")
+        (pw / "main/logs-table/make-table.err").write_text("table err\n")
+        (pw / "refs").mkdir()
+        (pw / "refs/ref.npz").write_text("a reference\n")
+        secret = Path(t).resolve() / "PW.sealed"
+        (secret / "repeat/logs").mkdir(parents=True)
+        (secret / "repeat/ll5d_x").mkdir()
+        (secret / "jobid").write_text("424242\n")
+        for f in ("x.npz", "repeat/logs/data-central.err", "repeat/ll5d_x/run.json", "repeat/logs/ll5d_x.err"):
+            (secret / f).write_text("SEALED BYTES\n")
+        return pw, secret
+
+    def clean(self, r):
+        self.assertNotIn("SEALED BYTES", r.stdout)
+        self.assertNotIn(sha(b"SEALED BYTES\n"), r.stdout)                  # not even its digest
+        self.assertNotIn(sha(b"424242\n"), r.stdout)
+        self.assertNotIn("424242", r.stdout)
+
+    SRC = None
+    GATE = "FETCH-ERROR links, other names, odd names or non-directories in the read set (below): no log or record is read\n"
+
+    def test_a_clean_tree_reads_every_reader_and_exits_0(self):
+        with tempfile.TemporaryDirectory() as t:
+            pw, _ = self.tree(t)
+            (pw / "main.jobid").write_text("62995317\n")
+            r = self.fetch(pw, {"sacct": "echo sacct-ok"})
+            self.assertIn("main job 62995317\nrepeat job: none recorded (partial submit)\n", r.stdout)
+            self.assertIn(f"== FILE {pw}/main/ll5d_x/run.json sha256={sha(b'{}' + bytes([10]))} bytes=3\n{{}}\n", r.stdout)
+            self.assertIn("== TAIL main/logs/ll5d_x.err\nx err\n", r.stdout)
+            self.assertIn("== TAIL main/logs/data-central.err (no attempt directory)\nerr line\n", r.stdout)
+            self.assertIn("== TAIL main/logs/data-central.out\nthe paired out line\n", r.stdout)
+            self.assertIn("== TAIL main/logs-table/make-table.err\ntable err\n", r.stdout)
+            self.assertIn(f"{sha(b'a reference' + bytes([10]))}\t12\trefs/ref.npz\n", r.stdout)
+            self.assertEqual([l for l in r.stdout.splitlines() if l.startswith("FETCH-ERROR")], [], r.stdout[-600:])
+            self.assertEqual(r.returncode, 0)
+
+    def test_a_link_another_name_or_an_odd_entry_in_the_read_set_stops_every_reader(self):
+        """Reads 3-6 (codex-school2): each placement below is listed, no byte of the seal is printed, every log and
+        record reader is skipped, the manifest still runs, the exit is 3."""
+        def put(link, target):
+            link.symlink_to(target)
+            return f"{link}\n"
+        def hard(name, target):
+            os.link(target, name)
+            return f"{name}\n"
+        cases = {
+            "an orphan err": lambda pw, s: put(pw / "main/logs/x2.err", s / "x.npz"),
+            "an orphan out": lambda pw, s: ((pw / "main/logs/x3.err").write_text("e\n"),
+                                            put(pw / "main/logs/x3.out", s / "x.npz"))[1],
+            "a dangling err": lambda pw, s: put(pw / "main/logs/x4.err", s / "gone"),
+            "a record": lambda pw, s: ((pw / "main/ll5d_x/run.json").unlink(),
+                                       put(pw / "main/ll5d_x/run.json", s / "x.npz"))[1],
+            "a directory in an attempt": lambda pw, s: put(pw / "main/ll5d_x/ensemble-union", s / "repeat/ll5d_x"),
+            "deep in an attempt": lambda pw, s: ((pw / "main/ll5d_x/ensemble-union").mkdir(),
+                                                 put(pw / "main/ll5d_x/ensemble-union/RUN-a.json", s / "x.npz"))[1],
+            "a logs dir, no orphan": lambda pw, s: ((pw / "repeat").mkdir(),
+                                                    put(pw / "repeat/logs", s / "repeat/ll5d_x"))[1],
+            "a logs dir with an orphan": lambda pw, s: ((pw / "repeat").mkdir(),
+                                                        put(pw / "repeat/logs", s / "repeat/logs"))[1],
+            "a pass dir with an attempt": lambda pw, s: put(pw / "repeat", s / "repeat")[:-1] + " (a link)\n",
+            "the top logs dir": lambda pw, s: put(pw / "logs", s / "repeat/logs")[:-1] + " (a link)\n",
+            "a hard-linked record": lambda pw, s: ((pw / "main/ll5d_x/run.json").unlink(),
+                                                   hard(pw / "main/ll5d_x/run.json", s / "x.npz"))[1],
+            "a hard-linked orphan err": lambda pw, s: hard(pw / "main/logs/x6.err", s / "repeat/logs/data-central.err"),
+            "a file where logs must be a directory": lambda pw, s: ((pw / "repeat").mkdir(),
+                                                                    (pw / "repeat/logs").write_text("x\n"),
+                                                                    f"{pw}/repeat/logs (not a directory)\n")[2],
+            "a control character in a name": lambda pw, s: ((pw / "main/logs/a\x01.err").write_text("e\n"),
+                                                            f"$'{pw}/main/logs/a\\001.err'\n")[1],
+        }
+        for what, plant in cases.items():
+            with self.subTest(entry=what), tempfile.TemporaryDirectory() as t:
+                pw, secret = self.tree(t)
+                listed = plant(pw, secret)
+                r = self.fetch(pw)
+                self.clean(r)
+                self.assertIn(self.GATE, r.stdout)
+                self.assertIn(listed, r.stdout.split(self.GATE, 1)[1].split("== MANIFEST", 1)[0])
+                self.assertNotIn("== TAIL", r.stdout)
+                self.assertNotIn("== FILE", r.stdout)
+                self.assertIn("== MANIFEST", r.stdout)
+                self.assertEqual(r.returncode, 3)
+
+    def test_a_linked_pw_is_a_stop_and_nothing_is_read(self):
+        with tempfile.TemporaryDirectory() as t:
+            pw, secret = self.tree(t)
+            real = pw.rename(pw.parent / "PW.real")
+            pw.symlink_to(secret)
+            r = self.fetch(pw)
+            self.clean(r)
+            self.assertEqual(r.stdout, f"STOP {pw} is a link: nothing under it is read\n")
+            self.assertEqual(r.returncode, 2)
+            self.assertTrue(real.is_dir())
+
+    def test_a_job_id_is_read_only_from_one_regular_name_holding_one_id(self):
+        bad = "FETCH-ERROR main.jobid is a link, has another name or is not a regular file; not read\n"
+        cases = {
+            "a link": (lambda pw, s: (pw / "main.jobid").symlink_to(s / "jobid"), bad),
+            "a hard link": (lambda pw, s: os.link(s / "jobid", pw / "main.jobid"), bad),
+            "a directory": (lambda pw, s: (pw / "main.jobid").mkdir(), bad),
+            "not an id": (lambda pw, s: (pw / "main.jobid").write_text("12a\n"),
+                          "FETCH-ERROR main.jobid does not hold one job id\n"),
+        }
+        for what, (plant, want) in cases.items():
+            with self.subTest(jobid=what), tempfile.TemporaryDirectory() as t:
+                pw, secret = self.tree(t)
+                plant(pw, secret)
+                r = self.fetch(pw, {"sacct": "echo SACCT-CALLED"})
+                self.clean(r)
+                self.assertIn(want, r.stdout)
+                self.assertNotIn("main job", r.stdout)
+                self.assertNotIn("SACCT-CALLED", r.stdout)
+                self.assertEqual(r.returncode, 3)
+
+    def test_the_manifest_lists_a_file_with_another_name_unhashed_and_refuses_odd_names(self):
+        """Outside the gate's roots (refs/), only the manifest reads: a second name of a sealed file is listed, not
+        hashed (tar extraction can make hard links legitimately, so it is not an error); a tab or newline name is
+        a FETCH-ERROR, unhashed (read 5: the old tab-split read 'refs/x<TAB>y' as 'refs/x', a link to the seal)."""
+        with tempfile.TemporaryDirectory() as t:
+            pw, secret = self.tree(t)
+            os.link(secret / "x.npz", pw / "refs/h")
+            r = self.fetch(pw)
+            self.clean(r)
+            self.assertIn("not-hashed\t-\trefs/h\t(the file has another name)\n", r.stdout)
+            self.assertEqual(r.returncode, 0)
+        for name, shown in (("x\ty", "$'refs/x\\ty'"), ("x\ny", "$'refs/x\\ny'")):
+            with self.subTest(name=repr(name)), tempfile.TemporaryDirectory() as t:
+                pw, secret = self.tree(t)
+                (pw / "refs/x").symlink_to(secret / "x.npz")
+                (pw / "refs" / name).write_text("plain\n")
+                r = self.fetch(pw)
+                self.clean(r)
+                self.assertIn(f"FETCH-ERROR a file name holds a control character, not hashed: {shown}\n", r.stdout)
+                self.assertIn("FETCH-ERROR the manifest is incomplete", r.stdout)
+                self.assertEqual(r.returncode, 3)
+
+    def test_every_failed_read_is_a_fetch_error(self):
+        tail_fails = 'case "${@: -1}" in *{0}) echo stubbed >&2; exit 1 ;; esac; exec /usr/bin/tail "$@"'
+        cases = {
+            "the gate's scan": ({"find": 'for a in "$@"; do [ "$a" = -name ] && exit 1; done; exec /usr/bin/find "$@"'},
+                                ["FETCH-ERROR the scan of main failed", "(the scan of main failed)"]),
+            "an orphan tail": ({"tail": tail_fails.replace("{0}", "data-central.err")},
+                               ["FETCH-ERROR tail main/logs/data-central.err (no attempt directory)"]),
+            "an attempt's tail": ({"tail": tail_fails.replace("{0}", "ll5d_x.err")}, ["FETCH-ERROR tail main/logs/ll5d_x.err"]),
+            "the table tail": ({"tail": tail_fails.replace("{0}", "make-table.err")},
+                               ["FETCH-ERROR tail main/logs-table/make-table.err"]),
+            "a hash": ({"sha256sum": "exit 1"}, ["FETCH-ERROR hash or size of {pw}/main/ll5d_x/run.json",
+                                                 "FETCH-ERROR hash or size of main/ll5d_x/run.json",
+                                                 "FETCH-ERROR the manifest is incomplete"]),
+            "a silent sort": ({"sort": "exit 1"}, ["FETCH-ERROR sort rc 1", "FETCH-ERROR the manifest is incomplete"]),
+        }
+        for what, (shims, wants) in cases.items():
+            with self.subTest(failed=what), tempfile.TemporaryDirectory() as t:
+                pw, _ = self.tree(t)
+                r = self.fetch(pw, shims)
+                for want in wants:
+                    self.assertIn(want.replace("{pw}", str(pw)), r.stdout)
+                self.assertEqual(r.returncode, 3)
+
+    def test_a_record_parent_that_is_not_a_directory_is_a_fetch_error(self):
+        """Read 7, BLOCKER 1: a file where an attempt's ensemble-union, product or product/ensemble-union must be
+        made the union-record globs miss silently, exit 0."""
+        for q in ("ensemble-union", "product", "product/ensemble-union"):
+            with self.subTest(parent=q), tempfile.TemporaryDirectory() as t:
+                pw, _ = self.tree(t)
+                (pw / "main/ll5d_x" / q).parent.mkdir(parents=True, exist_ok=True)
+                (pw / "main/ll5d_x" / q).write_text("x\n")
+                r = self.fetch(pw)
+                self.assertIn(f"FETCH-ERROR main/ll5d_x/{q} is not a directory; its records are not read\n", r.stdout)
+                self.assertEqual(r.returncode, 3)
+
+    @unittest.skipUnless(subprocess.run(["bash", "-O", "lastpipe", "-c", "true"], capture_output=True).returncode == 0,
+                         "this bash has no lastpipe (macOS ships 3.2); NERSC's bash 5 does")
+    def test_a_silent_sort_failure_is_caught_even_under_lastpipe(self):
+        """Read 7, BLOCKER 2: under lastpipe the manifest's row stage must still be a subshell, so PIPESTATUS is read."""
+        if FetchTails.SRC is None:
+            FetchTails.SRC = mpp.build()["fetch_part.sh"].decode()
+        with tempfile.TemporaryDirectory() as t:
+            pw, _ = self.tree(t)
+            bindir = Path(t) / "bin"
+            bindir.mkdir()
+            (bindir / "sort").write_text("#!/bin/bash\nexit 1\n")
+            (bindir / "sort").chmod(0o755)
+            line = f"  smoke)  PW=/pscratch/sd/j/josephrb/{mpp.PW_SMOKE} ;;\n"
+            r = subprocess.run(["bash", "-O", "lastpipe", "-s", "fetch", "smoke"],
+                               input=FetchTails.SRC.replace(line, f"  smoke)  PW={pw} ;;\n"), capture_output=True,
+                               text=True, timeout=60, env={**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}"})
+            self.assertIn("FETCH-ERROR sort rc 1", r.stdout)
+            self.assertEqual(r.returncode, 3)
+
+    def test_a_present_file_of_the_wrong_type_is_a_fetch_error(self):
+        with tempfile.TemporaryDirectory() as t:
+            pw, _ = self.tree(t)
+            (pw / "main/ll5d_x/run.json").unlink()
+            (pw / "main/ll5d_x/run.json").mkdir()
+            (pw / "main/logs/dir.err").mkdir()
+            (pw / "main/logs/x5.err").write_text("e\n")
+            (pw / "main/logs/x5.out").mkdir()
+            r = self.fetch(pw)
+            for want in (f"FETCH-ERROR {pw}/main/ll5d_x/run.json is not a regular single-name file; not read",
+                         "FETCH-ERROR main/logs/dir.err (no attempt directory) is not a regular single-name file",
+                         "FETCH-ERROR main/logs/x5.out is not a regular single-name file; not read"):
+                self.assertIn(want, r.stdout)
+            self.assertEqual(r.returncode, 3)
 
 if __name__ == "__main__":
     unittest.main()

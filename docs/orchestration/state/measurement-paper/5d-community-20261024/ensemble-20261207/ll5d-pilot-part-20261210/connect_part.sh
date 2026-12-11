@@ -42,8 +42,8 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_part.sh
 SF=$HERE/fetch_part.sh
-SL_SHA=39fe3014aa117b4e45c4c25d04ad758223862c19a6862da387b4bac4f8319cd5
-SF_SHA=e5fae09d00c2ddceb1446dbdd9b1635c01029a3bf0b8fd716f7587bbef72eaa3
+SL_SHA=12b4cb0b0deec6851748010588dda9eb5ceb321104f6cfbda3f0c91a7dfc9a90
+SF_SHA=b9f50fe5e5bd1477db8f7e4ae81687e9f6874020c4b3b6e1d65dc36fc9e034ba
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   submit|smoke) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit|smoke <M> [--check-only]"; exit 2; }

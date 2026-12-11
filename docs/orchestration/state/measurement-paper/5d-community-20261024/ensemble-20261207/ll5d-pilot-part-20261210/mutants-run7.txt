@@ -1,0 +1,9 @@
+mutants run 7 (ens-build, 2026-12-11T07:48:36Z): the pilot part's RealMemberChecks against #2027's fix (b)
+head 407ca6944ac1c589668cb44d7613d0d999d45fb0, on a git clone --shared, nice 19, BLAS=1
+mutant: run_ll5d_launch.py, LR's C-rerun-whole-class-manifest text (mutants_debug.py):
+  '"--saved", str(saved), "--manifest", str(one),' -> '"--saved", str(saved), "--manifest", str(wrapper / table["rerun_manifest"]),'
+ll5d_ar23_central_T: rc=9 n_checked=1 pass=False missing=1661 extra=0 rows_pass=[True]
+ll5d_ar23_clipmean_all: rc=9 n_checked=1 pass=False missing=1661 extra=0 rows_pass=[True]
+Ran 2 tests: FAILED (failures=2), both subtests of test_each_ll5d_member_passes_the_real_rerun_check (member_set missing 1661)
+RealMemberChecks under the mutant: KILLED
+baseline at the same head (unmutated): test_pilot_part 56 tests OK
