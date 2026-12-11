@@ -206,3 +206,8 @@ Binding: at #2064's merge M, repin_spec (expect UNCHANGED if the bytes match 19b
   - bash ≥ 4 and GNU awk are required.
 - **M5, an empty replay region.** There are no regions. The whole login runs, and the spec's gate map must match
   the scan of the login at M exactly, so an added, removed or unclassified gate REFUSES.
+
+## Binding runs at the #2061 and #2064 merges
+
+- #2064 merged as `40ec3f413ad8e3c3a1e19d90813798f0c2d188fe`. repin_spec printed UNCHANGED for verify (fc7e9387, the same bytes as head 19bb05f8). The VM all-cases ran at the head (`receipts/vm-verify-19bb05f8.txt`) and at M (`receipts/vm-verify-40ec3f41.txt`, vm_campaign l06-verify-2064-merge, kit `b6691258`): 19/19 MET, ALL-CASES PASS, C 18, S 49 + 2 NEG.
+- #2061 merged as `c9e8e3128911b8d52c5f27021c7e8cfbb9409792`. repin_spec printed UNCHANGED for ll5d-part (42e3b3f4, the same bytes as head 29875773), and also for verify, copy and refree. The VM all-cases ran at the head (`receipts/vm-ll5d-29875773.txt`) and at M (`receipts/vm-ll5d-c9e8e312.txt`, l06-ll5d-2061-merge, kit `b6691258`): 9/9 MET, ALL-CASES PASS, C 19 + 1 NEG, L 4, S 25.

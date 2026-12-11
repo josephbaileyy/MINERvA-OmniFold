@@ -1,0 +1,33 @@
+start=2026-12-11T18:28:39Z host=omnifold-hub sha=b66912585478573693c682e831691ecd9a74e9bd
+HOST bash=5.2.15(1)-release awk=GNU Awk 5.2.1, API 3.2, PMA Avon 8-g1, (GNU MPFR 4.2.0, GNU MP 6.2.1) kit_head=b66912585478573693c682e831691ecd9a74e9bd dirty=0
+
+OK
+
+toy rc=0
+fetch rc=0
+verify rc=0
+HEADS advertised=240 sha256=3b081f7d1d7b09f9927c9983bdb66189e9fea6af1c4b444acf29a2b819ffec68 (one snapshot for every case)
+SUMMARY verify-arrays-20261211 sha=19bb05f8ade6e03cd6e97cf3a8d7e90a2af95cf0
+CASE verify             MET  expect COMPLETE             got COMPLETE             13.5s
+CASE second-reader      MET  expect COMPLETE             got COMPLETE             20.2s
+CASE locked-pw          MET  expect COMPLETE             got COMPLETE             23.7s
+CASE plant-slurm-env    MET  expect FAIL@L119            got FAIL@L119            0.0s
+CASE plant-debug-pw     MET  expect FAIL@L124            got FAIL@L124            0.0s
+CASE plant-unended      MET  expect FAIL@L179            got FAIL@L179            0.4s
+CASE plant-unsupported-class MET  expect FAIL@L112            got FAIL@L112            0.0s
+CASE plant-bash-env     MET  expect COMPLETE             got COMPLETE             23.3s
+CASE plant-bad-usage    MET  expect FAIL@L93             got FAIL@L93             0.0s
+CASE plant-record-not-held MET  expect FAIL@L339            got FAIL@L339            21.5s
+CASE plant-sbatch-cluster-routed MET  expect FAIL@L349            got FAIL@L349            12.7s
+CASE plant-sbatch-not-an-id MET  expect FAIL@L351            got FAIL@L351            11.2s
+CASE ll5d-rerun         MET  expect COMPLETE             got COMPLETE             11.5s
+CASE plant-l5r-bad-plan-sha MET  expect FAIL@L102            got FAIL@L102            0.0s
+CASE plant-l5r-wrong-class MET  expect FAIL@L107            got FAIL@L107            0.0s
+CASE plant-l5r-arraysa-pw MET  expect FAIL@L108            got FAIL@L108            0.0s
+CASE plant-l5r-plan-mismatch MET  expect FAIL@L148            got FAIL@L148            0.1s
+CASE plant-l5r-arrays-record MET  expect FAIL@L148            got FAIL@L148            0.1s
+CASE plant-l5r-arrays-jobnames MET  expect FAIL@L179            got FAIL@L179            0.2s
+ALL-CASES PASS
+cov rc=0
+- verify-arrays-20261211: C COVERED=18, S COVERED=49, S COVERED-NEG=2
+end=2026-12-11T18:31:59Z secs=200 rc=0
