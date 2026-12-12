@@ -599,7 +599,8 @@ class TestSubmit(RigCase):
         order = ["squeue --all -h -u", "sacct -X -n -P -u", "showquota", "SYMLINK-COMPONENT", "stat -c", "sbatch --test-only",
                  "git clone", "cat > ", "cat > ", "cat > ", "sha256sum", "timeout 120 iris", "squeue --all -h -u",
                  "sbatch --parsable", "-o JobID,JobName,State"]
-        self.assertEqual([next(k for k in order if k in x) for x in c], order)
+        # rev 6: an unexpected call (e.g. a squeue without --all) is an assertion FAIL, not a StopIteration ERROR
+        self.assertEqual([next((k for k in order if k in x), x) for x in c], order)
         for x in c:
             self.assertIn("saul.nersc.gov", x)
             self.assertNotIn("/global/cfs", x)
