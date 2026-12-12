@@ -297,6 +297,22 @@ exit ${{T_DRV:-0}}''')
                 [drv] = self.driver_calls()
                 self.assertIn(f"--pass {which} --class seeds --pw {prod} ", drv)
 
+    def test_the_universes139_class_runs_every_pass(self):
+        dbg = self.make_pw("ensemble-debug-arraysa-universes139-20261210T120000Z", marker=True)
+        prod = self.make_pw("ensemble-arraysa-universes139-20261210T120000Z")
+        r = self.go(dbg, M, "universes139", "debug", "T:" + "1" * 64)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        [drv] = self.driver_calls()
+        self.assertIn(f"--pass debug --class universes139 --pw {dbg} ", drv)
+        for which in ("first", "main", "repeat"):
+            with self.subTest(which=which):
+                self.log.unlink(missing_ok=True)
+                r = self.go(prod, M, "universes139", which, "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64,
+                            SLURM_ARRAY_TASK_ID="4")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                [drv] = self.driver_calls()
+                self.assertIn(f"--pass {which} --class universes139 --pw {prod} ", drv)
+
     def test_inherited_python_variables_are_cleared_before_the_setup(self):
         """97cc04d2 (read 1, #9): the six PYTHON* variables never reach the setup or a member from the submitter."""
         names = ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "PYTHONINSPECT", "PYTHONEXECUTABLE")
@@ -674,6 +690,51 @@ exec {sys.executable} "$@"''')
         self.assertEqual(r.returncode, 2, r.stdout[-400:])
         self.assertEqual(self.sbatches(), [])
 
+    def test_the_universes139_class_debug_then_submit(self):
+        """ibu-chi 043728639b (universes139, job tag u39): the login's debug and submit forms for the DEF 139 class"""
+        cls, tag, tn = "universes139", "u39", "arrays-a-universes139.json"
+        tsha = sha((PKG_DIR / "tables" / tn).read_bytes())
+        r = self.go(M, "debug", cls)
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        [pw] = self.pws(f"ensemble-debug-arraysa-{cls}-")
+        [sb] = self.sbatches()
+        self.assertIn(f"-q debug -t 00:30:00 -J ensarradbg_{tag}", sb)
+        self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{tsha}"), sb)
+        self.assertEqual((pw / "tables" / tn).read_bytes(), (PKG_DIR / "tables" / tn).read_bytes())
+        self.assertTrue(ra.smoke_submit_line_ok(sb, pw, {"deploy_commit": M, "table": {"sha256": tsha}}, cls))
+        self.clear()
+        plan = _PLAN["classes"][cls]
+        n = -(-ra.CLASSES[cls]["n_members"] // plan["members_per_task"])
+        held = 0.75 + n * 1.25 + n * 0.5                     # the plan note's held node-h (first + mains + repeats)
+        pf = {**self.PF, "n_tasks": n, "held_node_h": held, "time_limit": plan["time_limit"],
+              "repeat_time_limit": plan["repeat_time_limit"], "first_time_limit": plan["first_time_limit"],
+              "array_max_concurrent": plan["array_max_concurrent"]}
+        rec = f"{self.d}/ps/ensemble-debug-arraysa-{cls}-20261210T120000Z/debug/debug-run.json:{'4' * 64}"
+        r = self.go(M, "submit", cls, rec, T_PF=json.dumps(pf))
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        [pw] = self.pws(f"ensemble-arraysa-{cls}-")
+        [pfl] = [l for l in self.calls().splitlines() if l.startswith("preflight")]
+        self.assertIn(f"--pass preflight --class {cls} --pw {pw} ", pfl)
+        sb = self.sbatches()
+        self.assertEqual(len(sb), 3)
+        arr = f"--array=0-{n - 1}%{plan['array_max_concurrent']}"
+        self.assertIn(f"-t {plan['first_time_limit']} -J ensarra_first_{tag}", sb[0])
+        self.assertIn(f"-t {plan['time_limit']} {arr} --dependency=afterok:101 --kill-on-invalid-dep=yes "
+                      f"-J ensarra_main_{tag}", sb[1])
+        self.assertIn(f"-t {plan['repeat_time_limit']} {arr} --dependency=aftercorr:102 "
+                      f"--kill-on-invalid-dep=yes -J ensarra_rep_{tag}", sb[2])
+        for s in sb:
+            self.assertIn(f" {cls} ", s)
+            self.assertIn(f" {pw}/tables/{tn}:{tsha} ", s)
+        # a universes (DEF 135) receipt is not a universes139 receipt, nor the other way round
+        for want_cls, wrong in ((cls, rec.replace(f"arraysa-{cls}-", "arraysa-universes-")),
+                                ("universes", rec)):
+            with self.subTest(cls=want_cls):
+                self.clear()
+                r = self.go(M, "submit", want_cls, wrong, T_PF=json.dumps(pf))
+                self.assertEqual(r.returncode, 2, r.stdout[-400:])
+                self.assertEqual(self.sbatches(), [])
+
     def test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once(self):
         sums_rel = f"{PKG}/tables/SHA256SUMS"
         lines = self.script.read_text().splitlines(keepends=True)
@@ -750,7 +811,7 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ("STOP M is not 40 hex", ("abc", "debug", CLS), {}),
             "mode": ("STOP mode must be debug or submit", (M, "fetch", CLS), {}),
-            "class": ("STOP class must be universes or seeds", (M, "debug", "spectators"), {}),
+            "class": ("STOP class must be universes, seeds or universes139", (M, "debug", "spectators"), {}),
             "debug with a receipt": ("STOP usage: <M> debug <class>", (M, "debug", CLS, rec), {}),
             "submit without one": ("STOP usage: <M> submit", (M, "submit", CLS), {}),
             "a receipt outside a debug PW": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("ensemble-debug-arraysa", "ensemble-arraysa")), {}),
@@ -956,7 +1017,8 @@ exec {sys.executable} "$@"''')
         [pat] = re.findall(r"^NAME_RE='([^']+)'", src, flags=re.M)
         ours = {n for c in ra.CLASSES for n in ra.job_names(c).values()}
         self.assertEqual(ours, {"ensarradbg_uni", *NAMES, "ensarradbg_see", "ensarra_first_see", "ensarra_main_see",
-                                "ensarra_rep_see"})
+                                "ensarra_rep_see", "ensarradbg_u39", "ensarra_first_u39", "ensarra_main_u39",
+                                "ensarra_rep_u39"})
         self.assertEqual({n for n in ours if re.fullmatch(pat, n)}, ours)
         foreign = {"enspilot_main", "ensrepilot_main", "latredump", "cov2d", "cov2d_writer", "ensll5d_rerun_main",
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",
@@ -1300,6 +1362,19 @@ class Fetch(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
 
+    def test_a_universes139_pw_is_fetched_and_a_near_name_is_not(self):
+        pw = self.d / "ps/ensemble-debug-arraysa-universes139-20261210T120000Z"
+        (pw / "debug/logs").mkdir(parents=True)
+        (pw / "debug.jobid").write_text("201\n")
+        (pw / "ENS-DEBUG-PW.json").write_text('{"schema": "ensemble-debug-pw/1"}\n')
+        (pw / "debug/debug-run.json").write_text(json.dumps({"attempts": {"S1_Flux_0": {"verdict": "PASS"}}}))
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
+        for bad in ("ensemble-debug-arraysa-universes1390-20261210T120000Z", "ensemble-debug-arraysa-universes13-20261210T120000Z"):
+            with self.subTest(bad):
+                self.assertEqual(self.go("fetch", bad).returncode, 2)
+
     def test_a_production_pw_tails_only_failed_members(self):
         pw = self.d / f"ps/ensemble-arraysa-{CLS}-20261210T120000Z"
         for k in ("first", "main", "repeat"):
@@ -1309,7 +1384,7 @@ class Fetch(unittest.TestCase):
         (pw / "repeat.jobid").write_text("103\n")
         t = pw / "main/task-0"
         (t / "logs").mkdir(parents=True)
-        (t / "arrays-run.json").write_text(json.dumps({"attempts": {"S1_A_0": {"verdict": "PASS"},
+        (t / "arrays-run.json").write_text(json.dumps({"attempts": {"S1_A_0": {"verdict": "PASS", "rc": 0},
                                                                     "S1_B_0": {"verdict": "STOP"}}}))
         (t / "logs/S1_A_0.out").write_text("PASSING MEMBER LOG\n")
         (t / "logs/S1_B_0.out").write_text("FAILING MEMBER LOG\n")
@@ -1319,6 +1394,47 @@ class Fetch(unittest.TestCase):
         self.assertIn("== FILE main/task-0/arrays-run.json", r.stdout)
         self.assertIn("FAILING MEMBER LOG", r.stdout)
         self.assertNotIn("PASSING MEMBER LOG", r.stdout)
+
+    def test_a_universes139_first_job_tails_its_failed_anchors(self):
+        """read 2 of universes139: the first job's anchors are tailed like members (only a non-PASS one; every log
+        when the first record is missing)"""
+        pw = self.d / "ps/ensemble-arraysa-universes139-20261210T120000Z"
+        (pw / "first/logs").mkdir(parents=True)
+        for k, j in (("first", "101"), ("main", "102"), ("repeat", "103")):
+            (pw / f"{k}.jobid").write_text(f"{j}\n")
+        (pw / "first/logs/S1_UA_A_0.out").write_text("PASSING ANCHOR LOG\n")
+        (pw / "first/logs/S1_UA_B_0.out").write_text("FAILING ANCHOR LOG\n")
+        (pw / "first/logs/S1_UA_B_0.err").write_text("FAILING ANCHOR ERR\n")
+        r = self.go("fetch", pw.name)                                  # no first record yet: every anchor log
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for text in ("PASSING ANCHOR LOG", "FAILING ANCHOR LOG", "FAILING ANCHOR ERR"):
+            self.assertIn(text, r.stdout)
+        (pw / "first/arrays-run.json").write_text(json.dumps({"attempts": {"S1_UA_A_0": {"verdict": "PASS", "rc": 0},
+                                                                          "S1_UA_B_0": {"verdict": "FAIL", "rc": 3}}}))
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("== FILE first/arrays-run.json", r.stdout)
+        self.assertIn("== TAIL first/logs/S1_UA_B_0.out", r.stdout)
+        self.assertIn("FAILING ANCHOR ERR", r.stdout)
+        self.assertNotIn("== TAIL first/logs/S1_UA_A_0.out", r.stdout)
+
+    def test_a_pass_verdict_with_a_nonzero_rc_is_tailed(self):
+        """read 3 of universes139: a member whose verdict is PASS but whose rc is not 0 (or absent) is tailed"""
+        pw = self.d / "ps/ensemble-arraysa-universes139-20261210T120000Z"
+        t = pw / "main/task-0"
+        (t / "logs").mkdir(parents=True)
+        for k, j in (("first", "101"), ("main", "102"), ("repeat", "103")):
+            (pw / f"{k}.jobid").write_text(f"{j}\n")
+        rows = {"S1_A_0": {"verdict": "PASS", "rc": 0}, "S1_B_0": {"verdict": "PASS", "rc": 1},
+                "S1_C_0": {"verdict": "PASS"}, "S1_D_0": {"verdict": "PASS", "rc": "0"}}
+        (t / "arrays-run.json").write_text(json.dumps({"attempts": rows}))
+        for n in rows:
+            (t / f"logs/{n}.out").write_text(f"LOG OF {n}\n")
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("LOG OF S1_A_0", r.stdout)
+        for n in ("S1_B_0", "S1_C_0", "S1_D_0"):
+            self.assertIn(f"LOG OF {n}", r.stdout)
 
     def test_only_plain_files_are_read(self):
         pw = self.d / f"ps/ensemble-debug-arraysa-{CLS}-20261210T120001Z"

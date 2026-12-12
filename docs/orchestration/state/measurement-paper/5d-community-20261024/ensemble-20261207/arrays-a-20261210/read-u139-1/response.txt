@@ -1,0 +1,52 @@
+universes139 read 1 (codex-school2 gpt-6.2-sol HIGH, NOT GO-READY): disposition by ibu-chi. Fixed on
+lane/universes-139-20261212 after 9af47d80; each fix has a test that fails without it.
+
+1 BLOCKER (a file as --input-root): CONFIRMED against ensemble_data.allowed_roots (it requires a directory). FIXED. INPUT_ROOTS_139 is
+  now the DIRECTORY eav139-b1-run2/out, which holds the npz, bank_v2/ and bank_detector_v2/; the lane4 bkg and lane6
+  stage roots are unchanged. Regenerated: the table is dca59e51 (was 0b34eafd); every argv.json, both rosters and so the
+  binding inventory are byte-identical. The driver now refuses it before any charge: census_roots() (preflight, debug
+  and every pass) requires each --input-root of every member and anchor cmd to be an existing directory whose realpath
+  is itself. check_table_139 refuses a read outside the table's input_roots, a root that is a read, and cmd roots that
+  differ from the table's. Tests: test_every_input_root_is_a_directory_above_the_reads,
+  test_check_table_139_refuses_a_file_as_an_input_root, test_the_census_refuses_a_symlinked_parent_and_a_file_root.
+  My tests missed it because none ran the wrapper's root gate.
+2 MAJOR (census accepts a same-size, same-mtime replacement; parent aliases): PARTLY FIXED. Every census path, and every
+  root, must have no symlink on it (realpath == path), so a retargeted parent or an alias refuses. ACCEPTED as
+  designed, and now documented in the README: after preflight the census is a pass-entry lstat check. The bytes a
+  member uses are bound by the wrapper's own C-INPUT pins, re-hashed before and after use (the reader verified this).
+  A transient change DURING use is outside both. That is the same exposure every staged-input class carries. D2
+  ("in place") was the director's ruling with that trade.
+3 MAJOR (first, main and repeat do not bind the same preflight bytes): FIXED. first_table hashes the preflight.json
+  bytes it parses and records {"pass", "job", "sha256"}. Main and repeat require first's record to carry the same
+  digest, so a census rewritten after first refuses. Test: test_a_preflight_rewritten_after_first_refuses, plus a
+  digest-less first record refuses. NOT closed: a rewrite between preflight and first, inside our own PW, made by the
+  same driver identity. Carrying the digest through sbatch is a submit-script change; recorded for the director.
+4 MAJOR (unknown validation → {}; None == None; a one-entry read map): FIXED. The validations must be exactly
+  {flux, detector, plain}, each with a /pscratch .../ensemble_data.done, a sha256 and a non-empty 64-hex code set. Each
+  member's shape is derived from its COMMITTED argv.json bytes (read at the roster's sha) and must equal its label. Its
+  reads must hold the argv's --npz and --bkg at their pins. Each validation's done marker joins the preflight census
+  (hashed against its pin before any charge). The rest of the done → SHA256SUMS → run.json chain stays the wrapper's
+  check at member start. Tests: test_check_table_139_refuses_a_label_off_the_argv_shape, _an_unknown_validation,
+  _reads_without_the_argv_dump.
+5 MAJOR (weak record binding; a stray `reference` disables reads equality): FIXED for the stray reference:
+  check_table_139 refuses a member carrying reference/reference_sha256, so member_checks' reference-free branch cannot
+  be switched off by the table (test _a_member_carrying_a_reference). An anchor must carry exactly its 3 inputs_sha256
+  (argv, read pins, anchor roster). ACCEPTED, pre-existing design: the executable, operands and the table step's cmd
+  come from the committed table, which tables/SHA256SUMS pins at M and the login checks. An anchor's evidence is the
+  wrapper's reference-mode verdict PASS, which requires C-BIND. Re-checking C-BIND fields in run.json is the class
+  verifier's job (item 7).
+6 MAJOR (packing passes with no first job; wave 1 vs the table step): FIXED. A production fetch of a class with anchors
+  must hold exactly one ensarra_first_<tag> job. Wave 1 of the debug and first jobs must start after the table step's
+  End. Probed on planted universes139 fetches: no first row, and wave 1 before the table End, both FAIL. Packing is not
+  C-ANCHOR evidence (agreed; the README says the anchors' verdict is the first pass's record and the class verifier's).
+7 MAJOR (class admission unavailable): AGREED, DOCUMENTED. README launch step 7: universes139 admission is PENDING
+  ens-build's verifier --roster mode, which must verify roster coverage, witnesses and the 7 anchors' C-BIND PASS. No
+  universes139 product is admitted before it.
+8 MAJOR (fence read set): FIXED. README launch step 2 gives universes139's own read set: the in-place roots, the anchor
+  lanes' bkg/stage/s1_pilot_<K>, the pilot-c validation attempts, inputs-139 and both rosters.
+9 MINOR (README overstates): FIXED. The debug pass hashes only its 4 members' reads; the smoke compares PINS, not every
+  open (plain reads are confined to the input roots by the wrapper's read guard).
+10 MINOR (1.5× text): FIXED, my error. plan.json's note and the README now say the login requires headroom ≥
+  scratch_need_kib, whose 1.25× is the only margin.
+Verified by the reader, as stated: all 175 cmds and 7 anchors parse; 704 reads match inputs-139; validations 100/8/67;
+anchors' dump pins; plan arithmetic (20.0 held, 37,666,392 KiB, 2,015.5 s of 2,700 s in first).

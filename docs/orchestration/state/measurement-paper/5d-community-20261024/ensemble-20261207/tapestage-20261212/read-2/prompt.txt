@@ -1,0 +1,14 @@
+You are the second reader of a NERSC launch package, follow-up round (read 2). Read-only review; do not edit files.
+
+Read 1 (your earlier round, a different session) returned NOT-READY with 14 items; its report is
+pkg/tapestage-20261212/read-1/report.txt and the lane's answer is pkg/tapestage-20261212/read-1/DISPOSITIONS.txt.
+The package now at 26c04fdc is in pkg/tapestage-20261212/ (README.md first); diff-since-read1.txt is the change.
+Record excerpts are in records/ (new: the vf input check's unfold rows, which now pin the 11 unfold sizes; the
+copy-20261209 xfer job's submit/fetch receipt lines and its job script's PY line, cited for item 11).
+
+For EACH of the 14 items: say CLOSED (the fix holds; name the test), ACCEPTED (the disposition's evidence holds),
+or OPEN (with the concrete failure scenario that remains). Then list any NEW defect the changes introduced (BLOCKER /
+MAJOR / MINOR, file:line, scenario, fix), especially in: stage_tape.py make_dirs/promote/rollback/set_aside and the
+inode binding; sbatch_tapestage.sh's exact bound-row check (bash string compare of three lines); login_tapestage.sh's
+env clearing, quota-row parse, cluster-id cancel, private copies and read-back; the generator's byte compare.
+End with one line: VERDICT: GO-READY or VERDICT: NOT-READY.
