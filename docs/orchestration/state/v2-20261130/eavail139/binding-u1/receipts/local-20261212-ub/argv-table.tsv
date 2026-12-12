@@ -1,6 +1,6 @@
-# every ssh argv of the filled ub connect (test_connect_ub.TestEveryArgvUB with UB_ARGV_TABLE set), lane/eav139-ub-20261211 @ e947814cacfefd4909b47703b173da715a3e834e (clean; filled ub sha256 488c733447151bf0add11111dc3eec984954c2f4f0717e2cacda35bc96818526); --check-only makes no connect
+# every ssh argv of the filled ub connect (test_connect_ub.TestEveryArgvUB with UB_ARGV_TABLE set), lane/eav139-ub-20261211 @ 92f99503e6a019e9d7c24924bbde3cc8a40cfd17 (clean; filled ub sha256 c8009b2982ca7f943b5af444e96fe606b930a3828b69e89ec8dc0f2f011c701f); --check-only makes no connect
 mode	call	what	argv_bytes	(ARGV_BOUND 5691)
-submit	1	squeue fence	205
+submit	1	squeue fence	211
 submit	2	sacct fence	233
 submit	3	showquota	100
 submit	4	canonical check (stdin)	702
@@ -11,7 +11,7 @@ submit	8	put job script	329
 submit	9	put binding-files.sha256	240
 submit	10	remote sha256 (stdin)	534
 submit	11	iris	107
-submit	12	squeue fence	205
+submit	12	squeue fence	211
 submit	13	sbatch	240
 submit	14	registration row	216
 fetch	1	sacct job row	265

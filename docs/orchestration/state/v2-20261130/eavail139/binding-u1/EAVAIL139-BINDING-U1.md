@@ -436,8 +436,8 @@ product is verified in-job at its fetch's SHA256SUMS row. No config names `eav13
   sha256, so a list changed after the remote received it refuses (rc 7; read ub-r2).
 - Only the template at HEAD changes, and ub is the only phase filled from it. U-A's and U-C's connects stay
   byte-identical, filled from their TEMPLATE_REVs.
-- Against U-C's TEMPLATE_REV the template differs by exactly two hunks: the sha region (this list, through the digest
-  check) and the registration row (`test_fill_connect_ub.py`).
+- Against U-C's TEMPLATE_REV the template differs by exactly three hunks: the squeue fence's `--all`, the sha region
+  (this list, through the digest check) and the registration row (`test_fill_connect_ub.py`).
 
 **Registration row.** The block is P rev 3's with one change: exactly one non-empty sacct row naming the job's id and
 name, with a state, read once more after 10 s. A miss refuses (rc 6) after the one submission. The state is a word of
@@ -445,6 +445,12 @@ name, with a state, read once more after 10 s. A miss refuses (rc 6) after the o
 refused that row after the submission). Only CANCELLED takes the suffix (read ub-r2). The word itself is not checked
 against a list of Slurm states: the row proves the job is registered under its id and name, a list typed here could not
 be verified against NERSC's Slurm, and refusing a real but unlisted state would refuse after the submission.
+
+**squeue sees hidden partitions (director-bailey D01, 2026-12-12).** `squeue` without `--all` hides jobs in hidden
+partitions (the cron xfer partition). Both fence snapshots now run `squeue -h -u josephrb --all -o '%i|%j|%T'`. The
+harness's stub lists a hidden-partition job only under `--all`, and the fence must refuse on it (rc 5, before any
+sbatch; mutant SQUEUE_NO_ALL). U-A's and U-C's connects, filled from their TEMPLATE_REVs, are byte-unchanged; they
+still lack `--all`, so they would need the same change before any further window.
 
 **Every ssh argv (the director's D01 condition).** `test_connect_ub.py` measures every call of the filled ub connect
 against `ARGV_BOUND`. `--check-only` makes no call to NERSC. Before it exits it runs a local `git fetch -q origin`,
@@ -457,7 +463,7 @@ call does.
 
 | mode | call | what | argv bytes |
 |---|---|---|---|
-| submit | 1 | squeue fence | 205 |
+| submit | 1 | squeue fence | 211 |
 | submit | 2 | sacct fence | 233 |
 | submit | 3 | showquota | 100 |
 | submit | 4 | canonical check (stdin) | 702 |
@@ -468,7 +474,7 @@ call does.
 | submit | 9 | put binding-files.sha256 | 240 |
 | submit | 10 | remote sha256 (stdin) | 534 |
 | submit | 11 | iris | 107 |
-| submit | 12 | squeue fence | 205 |
+| submit | 12 | squeue fence | 211 |
 | submit | 13 | sbatch | 240 |
 | submit | 14 | registration row | 216 |
 | fetch | 1 | sacct job row | 265 |
@@ -494,14 +500,16 @@ No U-B step runs the `deploy/` copies of those three files (read ub-r2 corrected
   in s5c_unfold (a process-wide registry under `sys.modules["minerva_omnifold_known_issues_113_state"]`) never runs in
   a U-B process.
 
-**Filled connect.** sha256 `488c733447151bf0add11111dc3eec984954c2f4f0717e2cacda35bc96818526` (after read ub-r2's
-fixes; before them, read ub-r1's fixes gave `bb01b958…` and the re-pin `d4f4e9be…`). ROOT `eav139-u1b`, NAME
+**Filled connect.** sha256 `c8009b2982ca7f943b5af444e96fe606b930a3828b69e89ec8dc0f2f011c701f` (after squeue `--all`;
+earlier fills were `bb01b958…` after read ub-r1's fixes, `d4f4e9be…` after the re-pin, and `488c7334…` after read
+ub-r2's fixes). ROOT `eav139-u1b`, NAME
 `eav139_u1b`, LIMIT 01:30:00 (5,400 s), PAR 8, eight configs, NEED_BYTES 3,431,094,435.
 
-**Tests.** `test_connect_ub.py` (22) is the U-B harness on test_connect_uc's rig. It covers:
+**Tests.** `test_connect_ub.py` (23) is the U-B harness on test_connect_uc's rig. It covers:
 - the happy submit: the filled limit, the sbatch, and the registration row in `submitted.txt`;
 - the path lists, computed from the configs;
 - no row (and an empty state, another name or two rows): rc 6 after one sbatch;
+- a job that only `squeue --all` lists: the fence refuses before any sbatch;
 - the sha list received, and no code path in argv;
 - the whole delivered sha call is the filled SSH, HOST and RB plus bash's own `printf %q` of the filled `SHA_SH`
   (read ub-r1, ub-r2);
@@ -512,7 +520,7 @@ fixes; before them, read ub-r1's fixes gave `bb01b958…` and the re-pin `d4f4e9
 - the every-argv table against the committed receipt;
 - the real `SHA_SH` on a temporary deploy, with a stdin-draining canary;
 - the fill, and U-A's and U-C's connects unchanged.
-`test_fill_connect_ub.py` (14: the template's two hunks, the row test including `CANCELLED by <uid>` and no suffix
+`test_fill_connect_ub.py` (14: the template's three hunks, the row test including `CANCELLED by <uid>` and no suffix
 on any other state, and exactly the 10 s wait before the second read) and `test_make_config_u1.py` complete the set.
 
 **Read ub-r1** (codex-school2, gpt-6.2-sol, high, 2026-12-12 08:23:59-08:29:19Z, at 4e93138c): REVISE, 2 MAJOR and
@@ -524,6 +532,6 @@ of ub-r1's fixes and the re-pin): REVISE, 1 MAJOR and 5 MINOR (`reads/ub-r2/DISP
 test: the delivered-call check compared only a suffix, so `exit 1; ` put before RB passed. Fixed by comparing the
 whole call. The first attempt (09:05:49-09:07:08Z) hit the account's usage limit and produced no report; it is not a read.
 
-**Mutants** (`mutants_ub.py`, 28, change-only). A mutant counts as KILLED only on a FAIL line with no ERROR line
+**Mutants** (`mutants_ub.py`, 29, change-only). A mutant counts as KILLED only on a FAIL line with no ERROR line
 (read ub-r1). Run 1, at 4e93138c before the read's fixes: 16/16 killed, the 13 macOS-capable suite files RC 0, and the
 two Linux-only files 9/9 on the VM (`receipts/local-20261212-ub-run1/`). The run at the fixed head is to follow.
