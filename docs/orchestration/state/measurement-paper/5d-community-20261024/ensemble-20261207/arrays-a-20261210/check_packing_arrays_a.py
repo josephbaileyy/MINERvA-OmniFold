@@ -119,10 +119,16 @@ def bound_plan(files):
 def fetched_class(files):
     """The class the fetched preflight ran (a production fetch holds preflight/preflight.json); it must be one the
     committed plan names, so its committed table is read below (never inferred from member names)."""
-    cls = (files.get("preflight/preflight.json") or {}).get("class")
+    pre = files.get("preflight/preflight.json") or {}
+    cls = pre.get("class")
     here = Path(__file__).resolve().parent
     if not (isinstance(cls, str) and cls in json.loads((here / "plan.json").read_bytes())["classes"]):
         raise Unreadable(f"the fetched preflight's class {cls!r} is not a class of the committed plan")
+    # read 3 of universes139: the preflight ran on THIS committed table (its roster and anchors are read from it)
+    tref = pre.get("table")
+    if tref is not None and (not isinstance(tref, dict) or tref.get("sha256") != hashlib.sha256(
+            (here / "tables" / f"arrays-a-{cls}.json").read_bytes()).hexdigest()):
+        raise Unreadable(f"the fetched preflight's table {tref!r} is not the committed {cls} table")
     return cls
 
 
@@ -295,9 +301,13 @@ def check(text):
     for job, (row, kind) in sorted(jobs.items()):
         name, words = row["JobName"], row["State"].split()
         state = words[0] if words else ""
+        m = JOB.fullmatch(name)
+        if kind == "first":                                 # its present record is checked even while it pends (read 3)
+            expected(job, kind, files)
         if state == "PENDING":
             lines.append(f"--   {name} {job}: PENDING, no step yet")
             continue
+        names, count, rec = expected(job, kind, files, m["dtag"] if m else None)
         steps = sorted(((int(r["JobID"].rsplit(".", 1)[1]), r) for r in rows
                         if re.fullmatch(rf"{re.escape(job)}\.\d+", r["JobID"])), key=lambda t: t[0])
         steps = [r for _, r in steps]
@@ -321,8 +331,6 @@ def check(text):
         if any(r["JobName"] == TABLE_STEP for r in steps):
             ok = False
             lines.append(f"FAIL {name} {job}: a {TABLE_STEP} step among the member steps")
-        m = JOB.fullmatch(name)
-        names, count, rec = expected(job, kind, files, m["dtag"] if m else None)
         live = state in LIVE
         if not live and rec is None:
             ok = False

@@ -1,0 +1,27 @@
+universes139 read 3 (codex-school2 gpt-6.2-sol HIGH, NOT GO-READY; no BLOCKER): disposition by ibu-chi. Read 2's
+BLOCKER is CLOSED (the reader replayed all three classes). Each fix below has a test.
+
+A. The reader judged every ACCEPTED risk sound, with one condition: #2's no-writer window must be confirmed by the
+   roots' owner at the fence. That is README's launch condition. #7 (admission) stays OPEN by design.
+B/C. Fixed:
+ MAJOR (packing: preflight table unbound; a pending first job skips its record): fetched_class() now requires the
+   fetched preflight's table sha256 to be the committed table's (Unreadable). A first job's present record is checked
+   by expected() before the PENDING shortcut (first only: main/repeat keep their past-plan FAIL). Tests:
+   test_a_preflight_on_another_table_is_unreadable, test_a_pending_first_job_with_a_stale_record_fails.
+ MAJOR (plain_committed: separate lookups; hard links): each component is opened O_DIRECTORY|O_NOFOLLOW relative to
+   the verified directory fd before it, and the final file relative to its parent fd with O_NOFOLLOW. It must be a
+   regular file with st_nlink == 1 BEFORE it is read (test: a hard link refuses "one link").
+ MAJOR NEW (validation chain read before the marker was authenticated): validation_chains now runs after the census has
+   hashed every path, the markers included. It also requires the marker's path to be canonical (realpath) and reads
+   the marker's ONE buffer, checking it against its pin, before opening either sibling. Tests: "not its pin" and
+   "canonical" refusals.
+ MINOR (hook parses and hashes in separate reads): load_hashed() parses and hashes the same bytes, and want_identity
+   takes that digest. ACCEPTED: sync_preflight is a fixture convenience. The discriminating tests are the driver
+   handoff test (red on the old identity) and the raw rewrite test, which bypasses it.
+ MINOR (producer_option: a flag or an empty value): it refuses a split value starting with "--" and an empty
+   "--x=". Anchors' census pins use producer_option too.
+ MINOR (table step roots): check_table_139 requires the table step's --input-root values to be the table's
+   input_roots (test_check_table_139_refuses_a_table_step_on_other_roots). ACCEPTED: the fenced-descendant check
+   stays with the frozen wrapper, which refuses before any producer work; the committed roots clear the fence both
+   ways (the reader verified this).
+ MINOR (fetch: a PASS verdict with nonzero rc): an attempt is tailed when its verdict is not PASS OR its rc is not 0.

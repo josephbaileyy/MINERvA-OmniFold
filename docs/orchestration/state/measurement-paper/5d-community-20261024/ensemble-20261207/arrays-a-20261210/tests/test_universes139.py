@@ -351,7 +351,7 @@ class Driver(unittest.TestCase):
             with self.subTest(argv=argv):
                 self.assertEqual(ra.shape_139(argv), shape)
         self.assertEqual(ra.producer_option(["--npz=/a.npz"], "--npz"), "/a.npz")
-        for bad in (["--npz", "/a", "--npz=/b"], ["--npz"]):
+        for bad in (["--npz", "/a", "--npz=/b"], ["--npz"], ["--npz", "--bkg", "/b"], ["--npz="]):
             with self.subTest(bad=bad), self.assertRaises(ra.Refused):
                 ra.producer_option(bad, "--npz")
 
@@ -363,6 +363,10 @@ class Driver(unittest.TestCase):
             (w / "alias").symlink_to(w / "real")
             (w / "real" / "link.json").symlink_to(w / "real" / "argv.json")
             self.assertEqual(ra.plain_committed(w, "real/argv.json", sha(b"[]"), "t"), b"[]")
+            os.link(w / "real" / "argv.json", w / "real" / "hard.json")
+            with self.assertRaisesRegex(ra.Refused, "one link"):        # read 3: a hard link is refused before reading
+                ra.plain_committed(w, "real/hard.json", sha(b"[]"), "t")
+            os.unlink(w / "real" / "hard.json")
             for rel in ("alias/argv.json", "real/link.json"):
                 with self.subTest(rel=rel), self.assertRaises((ra.Refused, OSError)):
                     ra.plain_committed(w, rel, sha(b"[]"), "t")
@@ -376,14 +380,27 @@ class Driver(unittest.TestCase):
             (v / "SHA256SUMS").write_bytes(b"sums\n")
             marker = {"sha256sums_sha256": sha(b"sums\n"), "products": {"run.json": sha(b'{"verdict": "PASS"}')}}
             (v / "ensemble_data.done").write_text(json.dumps(marker))
-            vals = {"plain": {"done": str(v / "ensemble_data.done")}}
+            vals = {"plain": {"done": str(v / "ensemble_data.done"),
+                              "sha256": sha((v / "ensemble_data.done").read_bytes())}}
             ra.validation_chains(vals)
+            # read 3: the marker is canonical and at its pin BEFORE a sibling is opened
+            with self.assertRaisesRegex(ra.Refused, "not its pin"):
+                ra.validation_chains({"plain": {**vals["plain"], "sha256": "0" * 64}})
+            (v / "alias").symlink_to(v)
+            with self.assertRaisesRegex(ra.Refused, "canonical"):
+                ra.validation_chains({"plain": {**vals["plain"], "done": str(v / "alias" / "ensemble_data.done")}})
             (v / "run.json").write_bytes(b'{"verdict": "FAIL"}')
             with self.assertRaises(ra.Refused):
                 ra.validation_chains(vals)
             (v / "run.json").unlink()
             with self.assertRaises(ra.Refused):
                 ra.validation_chains(vals)
+
+    def test_check_table_139_refuses_a_table_step_on_other_roots(self):
+        def edit(t):
+            c = t["table"]["cmd"]
+            c[c.index("--input-root") + 1] = "/pscratch/sd/j/josephrb/elsewhere"
+        self.refuses(edit)
 
     def test_check_table_139_refuses_an_anchor_input_not_named_by_its_cmd(self):
         def edit(t):

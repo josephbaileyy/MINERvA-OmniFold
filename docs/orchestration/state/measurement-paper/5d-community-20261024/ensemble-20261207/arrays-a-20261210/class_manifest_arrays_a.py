@@ -61,6 +61,18 @@ def obj(x) -> dict:
     return x if isinstance(x, dict) else {}
 
 
+def load_hashed(path: Path) -> tuple[dict, str]:
+    """load(), and the sha256 of the very bytes parsed (read 3 of universes139: one read for the fields and the
+    digest)."""
+    if path.is_symlink() or not path.is_file():
+        raise Refused(f"{path} is not a regular file")
+    raw = path.read_bytes()
+    d = json.loads(raw)
+    if not isinstance(d, dict):
+        raise Refused(f"{path} is not a JSON object")
+    return d, hashlib.sha256(raw).hexdigest()
+
+
 def load(path: Path) -> dict:
     if path.is_symlink() or not path.is_file():
         raise Refused(f"{path} is not a regular file")
@@ -101,7 +113,7 @@ def reference_sha(m: dict) -> str:
     return m["reference_sha256"] if "reference" in m else "-"
 
 
-def want_identity(pw: Path, pre: dict, cls: str) -> dict:
+def want_identity(pw: Path, pre: dict, cls: str, pre_sha: str) -> dict:
     """The (class, table, plan, preflight, kinematics table) every main and repeat record must carry, derived from
     the PW's own passing preflight and first-step records (read 3 of the package, #6), as run_arrays_a's
     ``preflight_and_table`` derives them: never from the first main record."""
@@ -111,7 +123,7 @@ def want_identity(pw: Path, pre: dict, cls: str) -> dict:
         raise Refused("the preflight record has no passing debug sacct job")
     # run_arrays_a.first_table's identity: the debug job AND the digest of the preflight record's bytes (read 1 of
     # universes139, #3; read 2's BLOCKER: the hook must derive the same digest, from the same file)
-    pf = {"pass": True, "job": job["job"], "sha256": sha256(pw / "preflight" / "preflight.json")}
+    pf = {"pass": True, "job": job["job"], "sha256": pre_sha}             # of the SAME bytes parsed (read 3)
     first = load(pw / "first" / "arrays-run.json")
     ts = first.get("table_step") if isinstance(first.get("table_step"), dict) else {}
     ttab = obj(obj(json.loads(Path(pre["table"]["path"]).read_bytes())).get("table")).get("path")
@@ -134,7 +146,7 @@ def identity(rec: dict, want: dict) -> None:
 
 
 def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
-    pre = load(pw / "preflight" / "preflight.json")
+    pre, pre_sha = load_hashed(pw / "preflight" / "preflight.json")
     # the table and plan the preflight passed on, re-hashed here; the task count derived from THEM, never read from a
     # summary (read 2 of the package, #7)
     def bound(ref, what):
@@ -151,7 +163,7 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
     if not (isinstance(per, int) and not isinstance(per, bool) and per >= 1):
         raise Refused(f"the preflight's plan has no members_per_task for {cls}")
     n_tasks = -(-len(table["members"]) // per)
-    want = want_identity(pw, pre, cls)
+    want = want_identity(pw, pre, cls, pre_sha)
     roster = [m["name"] for m in table["members"]]
     refs = {m["name"]: m for m in table["members"]}
     rows, reps, seen = [], [], set()

@@ -400,6 +400,9 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
                 not (isinstance(a.get("reference"), str) and a["reference"].startswith("/pscratch/")
                      and Path(a["reference"]).name == f"{a['name']}.npz"):
             raise Refused(f"anchor {a['name']}: its cmd is not a DEF 139 C-BIND on its U-A product and the roster")
+    tcmd = obj(table.get("table")).get("cmd")
+    if not isinstance(tcmd, list) or [tcmd[i + 1] for i, t in enumerate(tcmd[:-1]) if t == "--input-root"] != roots:
+        raise Refused("the table step's --input-root values are not the table's input_roots")
     if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
         raise Refused(f"the table step's path {obj(table.get('table')).get('path')!r} is not table/<file name>")
     return members
@@ -418,11 +421,10 @@ def producer_option(argv: list, name: str) -> str | None:
     if not hits:
         return None
     i, t = hits[0]
-    if t != name:
-        return t[len(name) + 1:]
-    if i + 1 >= len(argv):
-        raise Refused(f"the producer argv gives {name} no value")
-    return argv[i + 1]
+    value = t[len(name) + 1:] if t != name else (argv[i + 1] if i + 1 < len(argv) else "")
+    if not isinstance(value, str) or not value or (t == name and value.startswith("--")):
+        raise Refused(f"the producer argv gives {name} no value")             # read 3: never a flag, never empty
+    return value
 
 
 def shape_139(argv: list) -> str:
@@ -437,20 +439,24 @@ def plain_committed(wrapper: Path, rel: str, digest: str, what: str) -> bytes:
     p = Path(rel)
     if p.is_absolute() or ".." in p.parts or not p.parts:
         raise Refused(f"{what}: {rel!r} is not a repository-relative path")
-    cur = wrapper
-    for part in p.parts[:-1]:
-        cur = cur / part
-        if not stat.S_ISDIR(os.lstat(cur).st_mode):
-            raise Refused(f"{what}: {cur} is not a plain directory")
-    fd = os.open(cur / p.parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    # each component opened RELATIVE to the verified directory before it, O_NOFOLLOW (read 3: one lookup per
+    # component, so no parent can be swapped between the check and the open)
+    dflags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    fds = [os.open(wrapper, dflags)]
     try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise Refused(f"{what}: {rel} is not a regular file")
+        for part in p.parts[:-1]:
+            fds.append(os.open(part, dflags, dir_fd=fds[-1]))
+        fd = os.open(p.parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-1])
+        fds.append(fd)
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+            raise Refused(f"{what}: {rel} is not a regular file with one link")
         raw = b""
         while chunk := os.read(fd, 1 << 20):
             raw += chunk
     finally:
-        os.close(fd)
+        for f in reversed(fds):
+            os.close(f)
     if hashlib.sha256(raw).hexdigest() != digest:
         raise Refused(f"{what}: {rel} is not {digest}")
     return raw
@@ -623,7 +629,7 @@ def census_pins(members: list[dict], anchors: list[dict], validations: dict | No
             add(p, d, an["name"])
         argv = an.get("producer_argv") or []
         for path, pin in (("--npz", "--expect-npz-sha256"), ("--bkg", "--expect-bkg-sha256")):
-            add(option_once(argv, path), option_once(argv, pin), an["name"])
+            add(producer_option(argv, path), producer_option(argv, pin), an["name"])
     for shape, v in sorted(obj(validations).items()):
         add(obj(v).get("done"), obj(v).get("sha256"), f"validation {shape}")
     return want
@@ -644,6 +650,24 @@ def census_roots(members: list[dict], anchors: list[dict]) -> list[str]:
     return roots
 
 
+def read_plain_bytes(path: str) -> bytes:
+    """A regular file's bytes, opened O_NOFOLLOW, unchanged in size and mtime while read."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise Refused(f"{path} is not a regular file")
+        raw = b""
+        while chunk := os.read(fd, 1 << 20):
+            raw += chunk
+        st2 = os.fstat(fd)
+    finally:
+        os.close(fd)
+    if (st2.st_size, st2.st_mtime_ns) != (st.st_size, st.st_mtime_ns):
+        raise Refused(f"{path} changed while it was read")
+    return raw
+
+
 def validation_chains(validations: dict | None) -> None:
     """Each D3 validation's whole chain on the cluster, before any charge (read 2 of universes139): its done marker
     (already census-hashed against its pin) names SHA256SUMS by digest and run.json among its products; both must be
@@ -651,7 +675,13 @@ def validation_chains(validations: dict | None) -> None:
     for shape, v in sorted(obj(validations).items()):
         done = Path(obj(v).get("done", ""))
         try:
-            marker = json.loads(done.read_bytes())
+            # read 3: the marker's path is canonical and its ONE buffer is at its pin before either sibling is opened
+            if not done.is_absolute() or os.path.realpath(done) != str(done):
+                raise Refused(f"validation {shape}: {done} is not a canonical path")
+            raw = read_plain_bytes(str(done))
+            if hashlib.sha256(raw).hexdigest() != obj(v).get("sha256"):
+                raise Refused(f"validation {shape}: {done} is not its pin")
+            marker = json.loads(raw)
             sums_sha, _, _ = hash_plain(str(done.parent / "SHA256SUMS"))
             run_sha, _, _ = hash_plain(str(done.parent / "run.json"))
         except (OSError, ValueError) as e:
@@ -676,8 +706,6 @@ def census_139(a, members: list[dict], anchors: list[dict], validations: dict | 
         want = {p: want[p] for m in members if m["name"] in names for p in m["reads"]}
     else:
         census_roots(members, anchors)
-    if a.which == "preflight":
-        validation_chains(validations)
     for p in want:
         if os.path.realpath(p) != p:
             raise Refused(f"{p} has a symlink on its path")
@@ -691,6 +719,8 @@ def census_139(a, members: list[dict], anchors: list[dict], validations: dict | 
             if sha != d:
                 raise Refused(f"{p} re-hashes to {sha}, not its pin {d}")
             out[p] = {"sha256": d, "size": size, "mtime_ns": mtime}
+        if a.which == "preflight":                          # after every path, the markers included, is checked
+            validation_chains(validations)
         return out
     pre = json.loads((a.pw / "preflight" / "preflight.json").read_text())
     cen = obj(pre.get("input_census"))

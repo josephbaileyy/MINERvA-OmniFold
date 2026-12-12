@@ -556,6 +556,22 @@ class U139Anchors(unittest.TestCase):
                 w.files["first/arrays-run.json"].update(over)
                 self.assertFail(w)
 
+    def test_a_preflight_on_another_table_is_unreadable(self):
+        """Read 3 of universes139: the roster and anchors come from the committed table, so the fetched preflight
+        must name that table."""
+        w = self.world()
+        w.files["preflight/preflight.json"]["table"] = {"path": "x", "sha256": "0" * 64}
+        with self.assertRaises(cp.Unreadable):
+            self.check(w)
+
+    def test_a_pending_first_job_with_a_stale_record_fails(self):
+        """Read 3 of universes139: a present first record is checked even while its job pends."""
+        w = self.world()
+        w.rows = [r for r in w.rows if not (r.startswith("300|") or r.startswith("300."))]
+        w.rows.insert(0, row("300", f"ensarra_first_{TAG}", "PENDING", "Unknown", "Unknown", 0))
+        w.files["first/arrays-run.json"]["slurm_job"] = "299"
+        self.assertFail(w)
+
     def test_a_live_first_job_with_anchor_steps_and_no_table_step_fails(self):
         """Read 2 of universes139: wave 1's order after the table step cannot be checked without the table row."""
         self.assertFail(self.world(state="RUNNING", table_step=False))

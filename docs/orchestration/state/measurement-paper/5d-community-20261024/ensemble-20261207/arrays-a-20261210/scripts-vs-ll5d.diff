@@ -55,8 +55,8 @@
 -SF_SHA=8848af732f89a4003c901ac28766711e94c1250c3d7ce52fb9437cbc1a49fbff
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=009c68f41f59ed6105b838cb413a0622b36cd1b0f3f5da6069d910d64cc8043b
-+SF_SHA=adce734a6ae91405b0534e521c45e93be2f3f0a28ab8385d8973ecf6122e99b9
++SL_SHA=1e12be4525e0b2631fa0d94693fa93a534fb724bf5979f45a3326017d0b02bc9
++SF_SHA=f6ce49530ff30b67363b1497a8421cb3429fcbb1e2bf0ed9e9210bd4b814c5c6
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
  case "$MODE" in
@@ -319,7 +319,7 @@
 +cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
 +4ec0baa6d7eab66661c033e9c66e930ee4fe81fbf92c4aa2687212f0219eefcc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 +6388c430012f2ffb8b986fcff69c673ea184362d52674dccf6c183f327cd138c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-+cd90b0bceb06e5f1488c7814dc602b566c69f526ae3330ddcace27c59c12ac91  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
++4be4cf496512f3a425b0a2eefb7b70b452e1173f620456633a171b1bbe7af040  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 +9a1cc6cf0b55be6b328ed49ef74ce50267144d6cd9b6fc35c071f577cbd79831  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 +4cfff446f845a6afb0135ac427cab2e792f5da4de4dbe7310c5bfa2efaa475a6  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 +5a37ad597ab8b6e29f3567e0ace17e0a78e66c7f62370ad0670e66a4ebc335be  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
@@ -629,7 +629,8 @@
      for name, row in sorted(rows.items()):
          if not re.fullmatch(r"[A-Za-z0-9_.+-]+", name) or name in (".", ".."):
              print(f"{rec.parent}\t!"); continue
-         if debug or row.get("verdict") != "PASS":
+-        if debug or row.get("verdict") != "PASS":
++        if debug or row.get("verdict") != "PASS" or row.get("rc") != 0:
              print(f"{rec.parent}\t{name}")
 -for root in sorted([*pw.glob("main/task-*"), *pw.glob("repeat/task-*"), *pw.glob("debug")]):
 -    if not (root / ("debug-run.json" if root.name == "debug" else "launch-run.json")).exists():
@@ -910,7 +911,7 @@
          if col not in head:
              raise Unreadable(f"the sacct header has no {col} column")
      rows = []
-@@ -83,47 +102,196 @@
+@@ -83,53 +102,212 @@
          return False
  
  
@@ -932,10 +933,16 @@
 +def fetched_class(files):
 +    """The class the fetched preflight ran (a production fetch holds preflight/preflight.json); it must be one the
 +    committed plan names, so its committed table is read below (never inferred from member names)."""
-+    cls = (files.get("preflight/preflight.json") or {}).get("class")
++    pre = files.get("preflight/preflight.json") or {}
++    cls = pre.get("class")
 +    here = Path(__file__).resolve().parent
 +    if not (isinstance(cls, str) and cls in json.loads((here / "plan.json").read_bytes())["classes"]):
 +        raise Unreadable(f"the fetched preflight's class {cls!r} is not a class of the committed plan")
++    # read 3 of universes139: the preflight ran on THIS committed table (its roster and anchors are read from it)
++    tref = pre.get("table")
++    if tref is not None and (not isinstance(tref, dict) or tref.get("sha256") != hashlib.sha256(
++            (here / "tables" / f"arrays-a-{cls}.json").read_bytes()).hexdigest()):
++        raise Unreadable(f"the fetched preflight's table {tref!r} is not the committed {cls} table")
 +    return cls
 +
 +
@@ -1120,7 +1127,17 @@
      for job, (row, kind) in sorted(jobs.items()):
          name, words = row["JobName"], row["State"].split()
          state = words[0] if words else ""
-@@ -137,7 +305,24 @@
++        m = JOB.fullmatch(name)
++        if kind == "first":                                 # its present record is checked even while it pends (read 3)
++            expected(job, kind, files)
+         if state == "PENDING":
+             lines.append(f"--   {name} {job}: PENDING, no step yet")
+             continue
++        names, count, rec = expected(job, kind, files, m["dtag"] if m else None)
+         steps = sorted(((int(r["JobID"].rsplit(".", 1)[1]), r) for r in rows
+                         if re.fullmatch(rf"{re.escape(job)}\.\d+", r["JobID"])), key=lambda t: t[0])
+         steps = [r for _, r in steps]
+@@ -137,7 +315,22 @@
              if "gres/gpu" in r["AllocTRES"]:
                  ok = False
                  lines.append(f"FAIL {name} {job} step {r['JobID']} ({r['JobName']}) holds GPUs: {r['AllocTRES']}")
@@ -1141,12 +1158,10 @@
 +        if any(r["JobName"] == TABLE_STEP for r in steps):
 +            ok = False
 +            lines.append(f"FAIL {name} {job}: a {TABLE_STEP} step among the member steps")
-+        m = JOB.fullmatch(name)
-+        names, count, rec = expected(job, kind, files, m["dtag"] if m else None)
          live = state in LIVE
          if not live and rec is None:
              ok = False
-@@ -146,6 +331,7 @@
+@@ -146,6 +339,7 @@
              ok = False
              lines.append(f"FAIL {name} {job}: {len(steps)} steps, {count} members")
          n_waves = -(-count // LANES) if count is not None else -(-len(steps) // LANES)
@@ -1154,7 +1169,7 @@
          for w in range(n_waves):
              group = steps[w * LANES:(w + 1) * LANES]
              size = min(LANES, count - w * LANES) if count is not None else None
-@@ -160,18 +346,39 @@
+@@ -160,18 +354,39 @@
              if not group:
                  if live:
                      lines.append(f"--   {label}: not reached ({state})")
@@ -1194,7 +1209,7 @@
                      continue
                  ok = False
                  lines.append(f"FAIL {label}: only {len(group)} of {size} steps started: "
-@@ -185,6 +392,10 @@
+@@ -185,6 +400,10 @@
                  continue
              spread = (max(starts) - min(starts)).total_seconds()
              good = spread <= TOL_S

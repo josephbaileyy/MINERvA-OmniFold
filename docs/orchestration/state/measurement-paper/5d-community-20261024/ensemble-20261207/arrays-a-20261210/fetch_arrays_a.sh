@@ -75,7 +75,7 @@ for rec in sorted([*pw.glob("debug/debug-run.json"), *pw.glob("first/arrays-run.
     for name, row in sorted(rows.items()):
         if not re.fullmatch(r"[A-Za-z0-9_.+-]+", name) or name in (".", ".."):
             print(f"{rec.parent}\t!"); continue
-        if debug or row.get("verdict") != "PASS":
+        if debug or row.get("verdict") != "PASS" or row.get("rc") != 0:
             print(f"{rec.parent}\t{name}")
 for root in sorted([*pw.glob("first"), *pw.glob("main/task-*"), *pw.glob("repeat/task-*"), *pw.glob("debug")]):
     if not (root / ("debug-run.json" if root.name == "debug" else "arrays-run.json")).exists():
