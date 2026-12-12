@@ -1,0 +1,67 @@
+Dispositions of cbind-read-1. The read was codex-school2, gpt-6.2-sol, effort high, at fb7b0845. Verdict: REVISE, with 3 BLOCKER and 7 MAJOR.
+All ten findings are fixed in one commit. Under the review cap the BLOCKERs get ONE delta read.
+
+1. BLOCKER: a 4th change to an unloaded, unrecorded file passes; the checkout is never shown to be at M'. FIXED.
+   - deploy_delta now requires:
+     - HEAD == MPRIME (a4fde1d9);
+     - MPRIME^1 == MPRIME_1;
+     - `git status --porcelain --untracked-files=no --no-renames` empty. This reads no blob, which matters for the blob-less clone.
+   - Each allowance basename must be tracked exactly once, at its allowance path.
+   - With HEAD pinned, the full M'^1 -> M' diff is #2116's. In producer code that diff also changes nd-unfolding/fd_xcov.py, and it adds tests/test_ki113_completeness.py. Neither is in the director's three triples. loaded_delta refuses either one if a cbind run loads it, because its blob differs from M'^1's tree and it is outside the allowance.
+   - So "a 4th changed file" is refused when it is loaded, and otherwise it is shown to be #2116's own. This reading is flagged to the director in the PR:head message.
+   - Tests: DeployDelta.test_refusals ("is not M'", "M'^1 is", "not exactly"); test_the_deploy_must_be_clean; LoadedDelta (fd_xcov loaded is refused).
+   - Mutants: D-head-unchecked, D-parent-unchecked, D-dirty-ok, D-basename-not-unique.
+
+2. BLOCKER: `run` can report success without reproducing the arrays. FIXED by design plus binding.
+   - `run` is the producer step, as plain reproduction's is. The C-BIND verdict is cbind-check's, and the docstring and README now say so.
+   - cbind-check now requires the run's own evidence (run_evidence) for every product: the PASS done chain of a cbind run that recorded that product's sha256. A remade file the run did not make fails its row.
+   - The run guard also requires every --code-reference to be the release's bytes (sha256 == the pinned release manifest's).
+   - Tests: Mode.test_a_code_reference_that_is_not_the_releases_bytes; Check.test_the_run_evidence (product sha).
+   - Mutants: M-ref-bytes, E-product-sha, E-run-ignored.
+
+3. BLOCKER: cbind-check trusts the caller's manifest; a 139 pair, or a toy pair renamed to a central name, can pass. FIXED.
+   - Every manifest row must be the pinned 135 release manifest's own (name, sha256), of a cbind role. The file-name role is parsed by a general product pattern, and the fix roles are refused.
+   - The saved meta's role must equal the file name's and must not be a fix role. The remade meta is then strict against it.
+   - run_evidence binds each product to a passing cbind run in --remade, checking:
+     - mode, DEF 135, the allowance, M', M'^1;
+     - a passing pre-writer loaded_delta and a code guard in cbind mode;
+     - the run's class must be one of the product's release classes;
+     - a passing post-writer record beside the done marker (see 6).
+   - One fix along the way: ens_ll5d_fix.PRODUCT matches the fix roles only, so the first head's cbind-check fix-role test could never fire on a cbind name. The new PRODUCT accepts any role.
+   - Tests: test_the_release_binds_the_manifest; test_a_meta_role_that_is_not_the_file_names; test_the_run_evidence.
+   - Mutants: C-release-unchecked, C-meta-role-unchecked, C-fix-role-ok, E-*.
+
+4. MAJOR: digest aliases (e.g. a valid s5n_pseudo.py plus "ll5d:s5n_pseudo.py": "bad") and allowance-key uniqueness. FIXED.
+   - check_aliases: every key naming a .py holds a full sha256, and the keys naming one basename agree. It is applied in the guard and, per side, in code_delta_meta.
+   - Allowance basenames must be tracked exactly once, at their path (see 1).
+   - Mutants: A-hex-unchecked, A-disagree-ok, A-guard-skipped, A-meta-skipped.
+
+5. MAJOR: symlinks. FIXED.
+   - A worktree symlink over an allowance path shows as a typechange in git status, so it refuses as uncommitted changes. That is tested.
+   - deploy_delta also refuses a non-regular file.
+   - loaded_delta refuses a symlinked origin, or one whose resolved name differs.
+   - Mutant: L-symlink-ok.
+
+6. MAJOR: a lazily imported 4th module leaves a PASS .done while the CLI STOPs. FIXED.
+   - run_main writes <done stem>.cbind-after.json beside each done marker, with the post-writer loaded_delta and the marker's sha256, whether it passed or failed.
+   - cbind-check refuses a run without a passing one.
+   - Modules that the frozen module_origins scan cannot see are the frozen framework's limit. The bitwise array check stays the last word on any effect.
+   - Mutants: RM-after-not-written, W-after-pass-true, E-after-unchecked, E-after-pass.
+
+7. MAJOR: the programmatic eb.run route can disagree with the mode. FIXED, partly by design.
+   - The guard now requires the writer argv's --role to equal the mode's.
+   - A definition mismatch is reachable only by calling eb.run directly with another definition. cbind-check's run_evidence requires the run record's own definition (eb.run's) to be 135.
+   - Mutants: M-argv-role, E-definition.
+
+8. MAJOR: SystemExit(0) from a producer import exits 0. FIXED. run_main catches SystemExit and turns it into a STOP, rc 9.
+   - Test: RunMain.test_a_producer_import_that_exits_is_a_stop.
+   - Mutant: RM-systemexit.
+
+9. MAJOR: four mutants survive. These are confirmed by the VM run cbind-r1 at fb7b0845: 44/48, survivors D-new-blob-unchecked, G-delta-skipped, R-per-run-unchecked, X-no-delta-ok.
+   - D-new-blob-unchecked: the index check and the bytes check now have distinct messages ("the deploy tracks" vs "bytes are not"), and the test needle names the first. With the clean-status check, the bytes check is redundant (status clean ⇒ bytes == index blob), so it has no mutant. D-bytes-unchecked was removed as equivalent.
+   - G-delta-skipped: CodeGuard.test_refusals now gives the guard a deploy that is not M'.
+   - R-per-run-unchecked: equivalent. The frozen ensemble_common.check_rerun refuses one-sided PER_RUN keys itself. The mutant was removed, and the check is kept as the A3 record field.
+   - X-no-delta-ok: test_code_delta_meta now has equal maps with no allowance key.
+
+10. MAJOR: no mutant disables array-member equality alone. FIXED with mutant E-members in the frozen ensemble_common copy, killed by test_a_missing_or_extra_member_fails.
+    Pre-change evidence: the suite cannot import ens_ll5d_cbind before this PR (the module does not exist), so every test fails before. No separate receipt is kept.

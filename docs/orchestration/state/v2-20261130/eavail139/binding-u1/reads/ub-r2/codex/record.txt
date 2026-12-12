@@ -1,0 +1,11 @@
+account: codex-school2
+model: gpt-6.2-sol (codex.err header)
+effort: high (codex.err header: reasoning effort: high)
+read: 2 (ub-r2, attempt 2; attempt 1 is attempt1-limit/)
+argv: CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "$(cat <packet>/prompt.txt)" </dev/null
+started: 2026-12-12T09:22:04Z
+ended: 2026-12-12T09:28:02Z
+sandbox: read-only; run from a scratch dir of git-archive copies and diffs (not committed)
+route: codex-school weekly at 100% (openusage 09:05Z), so step 2 of the critical-read order; effort HIGH (crit-path launch read). ops was NOT told before it started (the director's 09:2xZ rule); ops stopped lane C at its own notice and was told of the end at 09:28Z.
+rc: 0
+report bytes: 5983; err tail checked: no limit error (the last 3 lines are the report's closing text, 'tokens used' and the count; 0 'usage limit' or 'rate limit' lines in codex.err)

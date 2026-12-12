@@ -1,0 +1,11 @@
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+read: 1
+argv: CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "$(cat <packet>/prompt.txt)" </dev/null
+started: 2026-12-12T08:23:59Z
+ended: 2026-12-12T08:29:19Z
+sandbox: read-only; run from a scratch dir of git-archive copies (not committed)
+route: codex-school weekly at 100% (openusage 08:20Z), so step 2 of the critical-read order; effort HIGH (crit-path launch read)
+rc: 0
+report bytes: 7264; err tail checked: no limit error. The last 3 lines of codex.err are the report's closing text, then 'tokens used' and '92,249'; the one 'error' word in them is the report's own phrase 'absence of runtime test errors'. No 'usage limit' or 'rate limit' line appears anywhere; the 'quota' hits are repo text the reader displayed (pscratch quota code).

@@ -1,0 +1,10 @@
+Read ub-r3 packet (scratch; not committed), built 2026-12-12 ~12:48Z from lane/eav139-ub-20261211 at
+17e64e0c600ea96b62994d6f6390dd89f94ba227 (inputs/head.txt):
+- inputs/D1-r2-fixes-and-squeue.diff: git diff 7cf4cebb 17e64e0c -- template, eavail139_u1_connect_ub.sh,
+  mutants_ub.py, receipts/local-20261212-ub/argv-table.tsv, test_connect_ub.py, test_fill_connect_ub.py
+  (binding-u1): read ub-r2's fixes and the squeue --all change
+- inputs/D2-binding-doc.diff: git diff 7cf4cebb 17e64e0c -- EAVAIL139-BINDING-U1.md
+- inputs/docs/...: git archive 17e64e0c of the template, the filled ub connect, config-ub-lane0.json, the binding doc,
+  mutants_ub.py, test_connect_ub.py, test_fill_connect_ub.py, test_connect_uc.py, test_connect_u1.py,
+  binding3/test_connect_b3p.py, the argv receipt and reads/ub-r2/
+inputs-sha256.txt: sha256 of every packet file (21), taken before the read.
