@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Retrieve one ll5d_b set's tape references before any job is submitted. Login node only (hsi).
 
-    python3 -I -B ll5d_refs.py --table T.json:SHA --set rerun|validation --dest PW/refs --work PW/refs-tar [--hsi /usr/bin/hsi]
+    python3 -I -B ll5d_refs.py --table T.json:SHA --set rerun|new|validation --dest PW/refs --work PW/refs-tar [--hsi /usr/bin/hsi]
 
 The references a set needs, from the class table (``ensemble-ll5d-launch/1``):
-* every member's ``code_reference`` (the wrapper's ``--code-reference``; for set ``new`` the id-1 stat products);
+* every rerun and validation member's ``code_reference`` (the wrapper's ``--code-reference``); set ``new`` reads none
+  (FixFreeMode refuses --code-reference: its C-SAMECODE is RS5's stat-1 fix validation, in that PW), so its list is
+  empty;
 * for set ``rerun``, every member's own ``reference_tape`` (C-RERUN's saved products, ``REFS/<ref_dir>/``).
 Each needed path must be the ``member`` of a ``reference_tape`` entry in the table, under ``ref_dir``; two entries
 naming one member must name the same bytes.
@@ -64,8 +66,8 @@ def load_table(spec: str) -> dict:
 
 def needed(table: dict, which: str) -> dict[str, dict]:
     """member path -> its reference_tape entry, for every reference the set's members read."""
-    if which not in ("rerun", "validation"):         # set new: the FixFreeMode follow-up package (ll5d-repin-r1)
-        raise Refused(f"set {which!r} is not a set of this deploy (rerun or validation)")
+    if which not in ("rerun", "new", "validation"):
+        raise Refused(f"set {which!r} is not a set of this deploy (rerun, new or validation)")
     by: dict[str, dict] = {}
     for m in table["members"]:
         ref = m.get("reference_tape")
@@ -86,7 +88,7 @@ def needed(table: dict, which: str) -> dict[str, dict]:
     members = [m for m in table["members"] if m["set"] == which]
     if not members:
         raise Refused(f"set {which!r} has no members")
-    paths = {m["code_reference"] for m in members}
+    paths = set() if which == "new" else {m["code_reference"] for m in members}
     if which in ("rerun", "validation"):        # each has its saved v1 product (C-RERUN or fixval-check)
         missing = [m["name"] for m in members if not m.get("reference_tape")]
         if missing:
@@ -141,7 +143,7 @@ def extract_from(tf: tarfile.TarFile, members: dict, ref: dict, dest: Path) -> N
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--table", required=True, help="PATH:SHA256")
-    ap.add_argument("--set", required=True, choices=("rerun", "validation"))
+    ap.add_argument("--set", required=True, choices=("rerun", "new", "validation"))
     ap.add_argument("--dest", type=Path, required=True)
     ap.add_argument("--work", type=Path, required=True)
     ap.add_argument("--hsi", default="/usr/bin/hsi")

@@ -1,7 +1,7 @@
 #!/bin/bash
 # The ll5d_b launch package's login step (saul), sent on stdin by connect_ll5d.sh as one of
-#   bash -s <M> debug  <rerun|validation>                        the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
-#   bash -s <M> submit <rerun|validation>     <receipt PATH:SHA> the production arrays; the receipt is the smoke's, at the SAME M
+#   bash -s <M> debug  <rerun|new|validation>                        the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
+#   bash -s <M> submit <rerun|new|validation>   <receipt PATH:SHA> the production arrays; the receipt is the smoke's, at the SAME M
 # M is the commit that merges this package (named in the director's GO); the smoke and the submit of a set run at the
 # same M, and the submit GO names the smoke's receipt only after its OUT is committed on main (the director,
 # 2026-12-09). In order, each refusing with STOP, and every command whose output a gate reads must itself succeed:
@@ -99,7 +99,7 @@ case "$MODE" in
   *) echo "STOP mode must be debug or submit"; exit 2 ;;
 esac
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-case "$SET" in rerun|validation) ;; *) echo "STOP set must be rerun or validation (set new runs in the FixFreeMode follow-up package)"; exit 2 ;; esac
+case "$SET" in rerun|new|validation) ;; *) echo "STOP set must be rerun, new or validation"; exit 2 ;; esac
 [[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the table commits are not filled"; exit 2; }
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment (sbatch would export it)"; exit 2; }
 bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) bad="$bad $v" ;; esac; done
@@ -206,12 +206,12 @@ assert len(d) == 1 and d[0]["preflight"] == "PASS", d
 d = d[0]
 tl = re.compile(r"\d{1,2}:[0-5]\d:[0-5]\d")
 assert all(isinstance(d[k], int) and not isinstance(d[k], bool) and d[k] >= 1 for k in ("n_tasks", "array_max_concurrent", "scratch_need_kib", "scratch_need_inodes"))
-assert tl.fullmatch(d["time_limit"]) and tl.fullmatch(d["first_time_limit"])
+assert tl.fullmatch(d["time_limit"]) and tl.fullmatch(d["first_time_limit"]) and tl.fullmatch(d["repeat_time_limit"])
 assert isinstance(d["reserved_node_h"], (int, float)) and d["reserved_node_h"] > 0
-print(d["n_tasks"], d["time_limit"], d["first_time_limit"], d["array_max_concurrent"], d["reserved_node_h"], d["scratch_need_kib"], d["scratch_need_inodes"])') \
+print(d["n_tasks"], d["time_limit"], d["first_time_limit"], d["repeat_time_limit"], d["array_max_concurrent"], d["reserved_node_h"], d["scratch_need_kib"], d["scratch_need_inodes"])') \
     || stop "could not read the preflight's plan values"
-  read -r NT TL FTL CONC THIS NEED_KIB NEED_INODES <<< "$vals"
-  echo "plan: tasks=$NT tl=$TL first_tl=$FTL concurrent=$CONC reserved_node_h=$THIS scratch_need_kib=$NEED_KIB scratch_need_inodes=$NEED_INODES"
+  read -r NT TL FTL RTL CONC THIS NEED_KIB NEED_INODES <<< "$vals"
+  echo "plan: tasks=$NT tl=$TL first_tl=$FTL repeat_tl=$RTL concurrent=$CONC reserved_node_h=$THIS scratch_need_kib=$NEED_KIB scratch_need_inodes=$NEED_INODES"
 else
   TL=$DEBUG_TL; THIS=$DEBUG_NODE_H; NEED_KIB=$DEBUG_NEED_KIB; NEED_INODES=$DEBUG_NEED_INODES
 fi
@@ -292,7 +292,7 @@ main=$(sbatch --parsable "${SB[@]}" -q regular -t "$TL" --array="$ARR" --depende
 main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] || stop "sbatch main printed [$main]"
 JOBS+=("$main"); echo "$main" > "$PW/main.jobid" || stop "main.jobid"
 echo "main $main array $ARR (afterok $first)"
-rep=$(sbatch --parsable "${SB[@]}" -q regular -t "$TL" --array="$ARR" --dependency="aftercorr:$main" --kill-on-invalid-dep=yes \
+rep=$(sbatch --parsable "${SB[@]}" -q regular -t "$RTL" --array="$ARR" --dependency="aftercorr:$main" --kill-on-invalid-dep=yes \
       -J "${J}_${SET}_repeat" -o "$PW/logs/%x_%A_%a.out" "$JOB" "$PW" "$M" "$SET" repeat "$TABLE" "$PLAN" "$RECEIPT") || stop "sbatch repeat"
 rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
 JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
@@ -300,7 +300,7 @@ echo "repeat $rep array $ARR (aftercorr $main)"
 if [ "$NT" -eq 1 ]; then RANGE=0; else RANGE=0-$((NT - 1)); fi
 jobcheck "$first" regular "$FTL" "${J}_${SET}_first"
 jobcheck "$main" regular "$TL" "${J}_${SET}_main" "$RANGE" "$CONC"
-jobcheck "$rep" regular "$TL" "${J}_${SET}_repeat" "$RANGE" "$CONC"
+jobcheck "$rep" regular "$RTL" "${J}_${SET}_repeat" "$RANGE" "$CONC"
 scontrol release "$first" || stop "release $first"
 # the start estimate, into the OUT (the director, 2026-12-09); the jobs exist now, so a failure is reported, not a STOP
 sqs=$(squeue -j "$first,$main,$rep" --start -o '%i %T %r %S' 2>&1); sqrc=$?

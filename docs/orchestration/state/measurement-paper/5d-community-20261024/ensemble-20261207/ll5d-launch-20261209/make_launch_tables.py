@@ -20,8 +20,11 @@ At --producer (the class's one deploy: LL5D's bulk and pilot-r2 ran at it): the 
 (the whole import chain is among them, A3 §5) and of ``f1-prep-SHA256SUMS`` (``fd_1b_toys.F1_SUMS``), which must
 equal the staged ``prep/f1-prep-SHA256SUMS``'s receipt sha256.
 
-Writes (refusing to overwrite): ``ll5d-launch.json`` (the class table) and ``rerun-manifest.tsv`` (product, sha256:
-``ens_ll5d_b.py rerun-check``'s manifest). Every count and every cross-check is asserted; a failure writes nothing.
+Writes (refusing to overwrite): ``ll5d-launch.json`` (the class table), ``rerun-manifest.tsv`` (product, sha256:
+``ens_ll5d_b.py rerun-check``'s manifest), ``fix-files.json``, and set new's ``new-inputs.json`` (``ensemble-inputs/1``)
+and ``new-roster.tsv`` (``ensemble-roster/1``: its argv shas are ``ens_capture.argv_sha256`` of the repo-relative
+writer argv, imported from the checkout and refused unless its bytes are --commit's). Every count and every
+cross-check is asserted; a failure writes nothing.
 """
 from __future__ import annotations
 
@@ -76,7 +79,7 @@ PREP = "prep"
 PREP_N = 10
 CLIP = {"g18": "clipprep/gate-g18.clipprep.npz", "ar23": "clipprep/gate-ar23.clipprep.npz"}
 EXPECT = {"rerun": 1662, "new": 3900, "toys.tar": 1200, "null_roles.tar": 454, "extras.tar": 8, "receipt": 751,
-          "pins": 701}
+          "pins": 701, "new_inputs": 749}
 #: KNOWN_ISSUES 113 (the director, 2026-12-12): re-smoke 5 is the third set, ``validation``, of exactly these five
 #: members (route ``validation`` for the fix's three, ``cbind`` for the two witnesses); production adopts their products
 VALIDATION_SET = {"ll5d_ar23_toy_all_4761060.npz": "validation", "ll5d_ar23_stat_1.npz": "validation",
@@ -87,6 +90,18 @@ FIXED_ROUTES = ("validation", "fixval")          # run --fix-validation against 
 SET_ROUTES = {"validation": {"validation", "cbind"}, "rerun": {"cbind", "fixval"}, "new": {"refree"}}
 EXPECT_SETS = {"validation": 5, "rerun": 1657, "new": 3900}
 FIX_SCHEMA = "ensemble-fix-files/1"
+#: set new (the director, 2026-12-12, set-new scope ruling): tier3's FixFreeMode (``ens_ll5d_fix.py run
+#: --reference-free``), C-SAMECODE from RS5's stat-1 FIX validation, with its frozen roster (``ensemble-roster/1``) and
+#: input manifest (``ensemble-inputs/1``) built here beside the table, in the re-pin, so RS5 runs on the code and table
+#: production uses (validation_gate's C-SAMECODE compares both)
+NEW_VALIDATION = "ll5d_ar23_stat_1.npz"
+NEW_INPUTS = f"{HERE}/tables/new-inputs.json"
+NEW_ROSTER = f"{HERE}/tables/new-roster.tsv"
+SCRATCH_ROOT = "/pscratch/sd/j/josephrb/"         # a staged input's manifest name is its path below this root
+#: the writer's directory inputs (ens_ll5d_b.READ_DIRS) -> the world key that holds each
+WORLD_DIRS = {"bank": "bank", "detector-dir": "detector_dir", "prep": "prep"}
+DEFINITION = "135"
+WRITER = "ll5d_b"
 MERGE_PR = re.compile(r"Merge pull request #([1-9][0-9]*) ")
 A3_SENTENCE = re.compile(r"`pins_sha256` may differ only as the exact pair old\s+`([0-9a-f]{64})`")
 HEX40 = re.compile(r"[0-9a-f]{40}")
@@ -127,6 +142,118 @@ def ls_py(repo: Path, commit: str) -> list[str]:
 
 def sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
+
+
+# ---------------------------------------------------------------------------------------------- the writer argv
+
+def deployed(wrapper, rel: str) -> str:
+    """A wrapper file as the writer argv names it: absolute under the deploy, or (``wrapper`` None: set new, whose step
+    runs with the deploy root as its working directory) repo-relative, so the frozen roster's argv sha is the same in
+    every deploy (the director, 2026-12-12)."""
+    return rel if wrapper is None else str(Path(wrapper) / rel)
+
+
+def world_argv(table: dict, wrapper) -> list[str]:
+    w, f = table["world"], table["world"]["files"]
+    return ["--npz", f["--npz"], "--bkg", f["--bkg"], "--bank", w["bank"], "--detector-dir", w["detector_dir"],
+            "--pins", deployed(wrapper, w["pins"]), "--expect-pins-sha256", table["pins_pair"]["new"],
+            "--flux-constraint", f["--flux-constraint"], "--flux-table", f["--flux-table"],
+            "--expect-flux-table-sha256", w["expect_flux_table_sha256"], "--prep", w["prep"],
+            "--manifest", deployed(wrapper, w["manifest"]), "--expect-manifest-sha256", table["manifest_new_sha256"]]
+
+
+def writer_argv(table: dict, wrapper, member: dict, out) -> list[str]:
+    truth, role, item = parse_product(member["product"])
+    argv = ["unfold", *world_argv(table, wrapper), "--truth", truth, "--role", role, "--items", item,
+            "--out", str(out), "--threads", str(table["world"]["threads"])]
+    if role == "clipmean":
+        cp = table["clip_prep"][truth]
+        argv += ["--clip-prep", cp["path"], "--expect-clip-prep-sha256", cp["sha256"]]
+    return argv
+
+
+def argv_root(member: dict, wrapper):
+    """The deploy root a member's writer argv names its wrapper files under: None (repo-relative) for set new."""
+    return None if member["set"] == "new" else wrapper
+
+
+# ---------------------------------------------------------------------------------------------- set new's files
+
+def capture_modules(repo: Path, commit: str):
+    """ens_capture and ensemble_common from the checkout, refused unless their bytes are the ones at ``commit``: the
+    roster's argv sha and the manifest's parse are the wrapper's own functions, never a copy."""
+    import importlib
+    ens = Path(repo) / "nd-unfolding/ensemble"
+    for name in ("ens_capture.py", "ensemble_common.py"):
+        if sha((ens / name).read_bytes()) != sha(show(repo, commit, f"nd-unfolding/ensemble/{name}")):
+            raise Refused(f"{ens / name} is not its bytes at {commit}")
+    if str(ens) not in sys.path:
+        sys.path.insert(0, str(ens))
+    return importlib.import_module("ens_capture"), importlib.import_module("ensemble_common")
+
+
+def new_inputs(rec: dict, world: dict, wrapper_files: dict, ec) -> bytes:
+    """Set new's ``ensemble-inputs/1`` (definition 135): every file the writer reads. Each staged file (the world's four
+    and every receipted file under its three directories) is named by its path below SCRATCH_ROOT with the staging
+    receipt's sha256; --pins and --manifest by their repository path with their committed bytes' sha256. Refused unless
+    the wrapper's own reader parses it and each read matches exactly its own entry (``match_input``), the
+    repo-relative ones under two different deploy roots."""
+    staged = sorted(p for p in rec if p in world["files"].values()
+                    or any(p.startswith(world[k] + "/") for k in WORLD_DIRS.values()))
+    if any(not p.startswith(SCRATCH_ROOT) for p in staged):
+        raise Refused(f"a staged read is not under {SCRATCH_ROOT}")
+    entries = [{"name": p[len(SCRATCH_ROOT):], "sha256": rec[p]["sha256"], "receipt": SRC["receipt"]} for p in staged]
+    entries += [{"name": world[k], "sha256": sha(raw), "receipt": None} for k, raw in sorted(wrapper_files.items())]
+    entries.sort(key=lambda e: e["name"])
+    raw = (json.dumps({"schema": ec.SCHEMA_INPUTS, "definition": DEFINITION, "inputs": entries}, indent=1,
+                      sort_keys=True) + "\n").encode()
+    parsed = ec.input_manifest(raw, DEFINITION)
+    by_name = {e["name"]: e for e in parsed}
+    for p in staged:
+        if ec.match_input(p, parsed) is not by_name[p[len(SCRATCH_ROOT):]]:
+            raise Refused(f"{p} matches another manifest entry")
+    for root in ("/deploy/a", "/other/deploy-b"):
+        for k in wrapper_files:
+            if ec.match_input(f"{root}/{world[k]}", parsed) is not by_name[world[k]]:
+                raise Refused(f"{world[k]} matches another manifest entry under {root}")
+    for flag, p in world["files"].items():
+        if p not in staged:
+            raise Refused(f"{flag} {p} is not in the input manifest")
+    for k in WORLD_DIRS.values():
+        if not any(p.startswith(world[k] + "/") for p in staged):
+            raise Refused(f"the directory {world[k]} has no receipted file")
+    return raw
+
+
+def new_roster(table: dict, members: list[dict], cap, ec) -> tuple[bytes, str]:
+    """Set new's frozen ``ensemble-roster/1``: one row per member (definition 135, the stat-1 validation's class, writer
+    ll5d_b, its product stem, ``ens_capture.argv_sha256`` of its repo-relative writer argv). Returns (bytes, class)."""
+    by_product = {m["product"]: m for m in members}
+    val = by_product.get(NEW_VALIDATION) or {}
+    klass = val.get("klass")
+    if val.get("set") != "validation" or val.get("route") != "validation" or not klass:
+        raise Refused(f"{NEW_VALIDATION} is not a classed fix-validation member of set validation")
+    cap.check_class(klass, WRITER)
+    lines = [f"# {ec.SCHEMA_ROSTER}", "\t".join(ec.ROSTER_COLUMNS)]
+    for m in members:
+        if m["set"] != "new":
+            continue
+        if parse_product(m["product"])[1] != parse_product(NEW_VALIDATION)[1]:
+            raise Refused(f"{m['product']}: set new holds only the validation's role")
+        lines.append("\t".join((DEFINITION, klass, WRITER, m["product"][:-4],
+                                 cap.argv_sha256(writer_argv(table, None, m, "/out")))))
+    raw = ("\n".join(lines) + "\n").encode()
+    news = [m for m in members if m["set"] == "new"]
+    # each row's sha is the same at another --out (the roster binds every argv token but --out); the wrapper's own
+    # reader (which parses the WHOLE roster on every call: once per row would be quadratic) takes the first, a middle
+    # and the last row there
+    rows = {line.split("\t")[3]: line.split("\t")[4] for line in lines[2:]}
+    if any(rows[m["product"][:-4]] != cap.argv_sha256(writer_argv(table, None, m, "/elsewhere/out")) for m in news):
+        raise Refused("a roster argv sha depends on --out")
+    for m in (news[0], news[len(news) // 2], news[-1]) if news else ():
+        ec.roster_row(raw, DEFINITION, WRITER, m["product"][:-4],
+                      cap.argv_sha256(writer_argv(table, None, m, "/elsewhere/out")))
+    return raw, klass
 
 
 def tsv_rows(raw: bytes) -> list[dict]:
@@ -365,7 +492,16 @@ def build(repo: Path, commit: str, producer: str) -> tuple[dict, str]:
         "checks": sorted(checks),
         "members": members,
     }
-    return table, manifest_text, fix_bytes
+    cap, ec = capture_modules(repo, commit)
+    inputs_raw = new_inputs(rec, table["world"], {"pins": raw["pins_new"], "manifest": raw["manifest_new"]}, ec)
+    roster_raw, klass = new_roster(table, members, cap, ec)
+    n_inputs = len(json.loads(inputs_raw)["inputs"])
+    if n_inputs != EXPECT["new_inputs"]:
+        raise Refused(f"set new's input manifest has {n_inputs} entries, not {EXPECT['new_inputs']}")
+    table["new_set"] = {"inputs": {"path": NEW_INPUTS, "sha256": sha(inputs_raw), "n": n_inputs},
+                        "roster": {"path": NEW_ROSTER, "sha256": sha(roster_raw), "class": klass},
+                        "validation_product": NEW_VALIDATION}
+    return table, manifest_text, fix_bytes, {"new-inputs.json": inputs_raw, "new-roster.tsv": roster_raw}
 
 
 def main(argv=None) -> int:
@@ -378,8 +514,9 @@ def main(argv=None) -> int:
     try:
         if not HEX40.fullmatch(a.commit):
             raise Refused("--commit must be 40 hex")
-        table, manifest, fix_bytes = build(a.repo, a.commit, a.producer)
-        targets = [a.out / "ll5d-launch.json", a.out / "rerun-manifest.tsv", a.out / "fix-files.json"]
+        table, manifest, fix_bytes, new_files = build(a.repo, a.commit, a.producer)
+        targets = [a.out / "ll5d-launch.json", a.out / "rerun-manifest.tsv", a.out / "fix-files.json",
+                   *(a.out / n for n in sorted(new_files))]
         for t in targets:
             if t.exists():
                 raise Refused(f"refusing to overwrite {t}")
@@ -387,6 +524,8 @@ def main(argv=None) -> int:
         targets[0].write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
         targets[1].write_text(manifest)
         targets[2].write_bytes(fix_bytes)
+        for n, b in new_files.items():
+            (a.out / n).write_bytes(b)
     except Refused as exc:
         print(f"STOP: {exc}", file=sys.stderr)
         return 2

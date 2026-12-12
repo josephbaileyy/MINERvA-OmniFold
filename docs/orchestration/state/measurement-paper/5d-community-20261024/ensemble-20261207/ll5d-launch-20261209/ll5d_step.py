@@ -43,6 +43,17 @@ def parse(argv: list[str]) -> tuple[Path, Path, str, bool, list[str]]:
     return Path(opts["--producer"]), Path(opts["--cv"]), opts["--cv-sha256"], opts["--dry-run"] == "1", rest
 
 
+def deploy_root(wrapper: str) -> Path | None:
+    """The checkout that holds the wrapper script: ``<root>/nd-unfolding/ensemble[/fixval]/<script>``, absolute."""
+    p = Path(wrapper)
+    up = 3 if p.parent.name == "fixval" else 2
+    root = p.parents[up] if len(p.parents) > up else None
+    if not p.is_absolute() or root is None or p.parents[up - 1] != root / "nd-unfolding" \
+            or not (root / "nd-unfolding" / "ensemble").is_dir():
+        return None
+    return root
+
+
 def main(argv=None) -> int:
     try:
         producer, cv, want, dry, rest = parse(list(sys.argv[1:] if argv is None else argv))
@@ -67,6 +78,14 @@ def main(argv=None) -> int:
         print(json.dumps({"ens_ll5d_b": "STOP", "refused": f"ll5d_step: {cv} is {got}, not its pin {want}"}),
               flush=True)
         return RC_STOP
+    # the deploy root is the working directory (the director, 2026-12-12): set new's writer argv names --pins and
+    # --manifest repo-relative, so its frozen roster's argv sha is the same in every deploy
+    root = deploy_root(rest[0])
+    if root is None:
+        print(json.dumps({"ens_ll5d_b": "STOP", "refused": f"ll5d_step: {rest[0]} is not a wrapper inside a deploy "
+                          "(an absolute <root>/nd-unfolding/ensemble/... path)"}), flush=True)
+        return RC_STOP
+    os.chdir(root)
     os.execv(sys.executable, [sys.executable, "-B", *rest])
     return RC_STOP                                     # not reached
 

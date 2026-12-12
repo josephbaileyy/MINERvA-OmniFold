@@ -69,7 +69,8 @@ def imports(src: str) -> set[str]:
 
 
 def driver_reads(producer: str) -> set[str]:
-    """The wrapper files run_ll5d_launch.gates() opens (check_sources, check_plan, the writer argv's pins/manifest)."""
+    """The wrapper files run_ll5d_launch.gates() opens (check_sources, check_plan, the writer argv's pins/manifest, set
+    new's roster and input manifest)."""
     sys.path.insert(0, str(HERE))
     import make_launch_tables as mlt
     login = (HERE / "ll5d_login.sh").read_text()
@@ -81,7 +82,8 @@ def driver_reads(producer: str) -> set[str]:
     except mlt.Refused as exc:
         raise Refused(f"the launch table at the login's COMMIT: {exc}") from None
     out = {s["path"] for s in table["sources"].values()}
-    out |= {table["rerun_manifest"], table["fix_files"]["path"], table["world"]["pins"], table["world"]["manifest"]}
+    out |= {table["rerun_manifest"], table["fix_files"]["path"], table["world"]["pins"], table["world"]["manifest"],
+            table["new_set"]["inputs"]["path"], table["new_set"]["roster"]["path"]}     # set new's frozen files
 
     def walk(x):
         if isinstance(x, dict):
