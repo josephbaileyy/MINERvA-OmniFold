@@ -158,6 +158,17 @@ class Scripts(unittest.TestCase):
                          "S1NPZ", "--class-table", "--endpoints", "enspilot"):
                 self.assertNotIn(gone, text.split("\nM=$1", 1)[-1] if f == "login_dc.sh" else text, f"{f}: {gone}")
 
+    def test_the_table_and_spec_gates_are_in_place(self):
+        login, sb = (HERE / "login_dc.sh").read_text(), (HERE / "sbatch_dc.sh").read_text()
+        for line in ('"$PYL" -I -B "$W/$HDC/make_dc.py" --out "$PW/tables/dc" || stop "the data-central table"\n',
+                     '(cd "$PW/tables/dc" && sha256sum -c "$W/$HDC/tables/SHA256SUMS") || stop ',
+                     '[[ $msha =~ ^[0-9a-f]{64}$ ]] || stop ',
+                     '"$PYL" -I -B "$W/$HDC/check_input_roots_dc.py" --ref-root "$PW/refs" "${TF[@]}" || stop ',
+                     '(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"\n'):
+            self.assertEqual(login.count(line), 1, line)
+        self.assertEqual(sb.count('for s in "$@"; do [[ $s == "$PW"/tables/* && ${s##*:} =~ ^[0-9a-f]{64}$ ]] || '
+                                  'stop "$s is not <PW>/tables/...:<sha256>"; done\n'), 1)
+
     def test_the_job_is_one_gpu_node_for_45_minutes(self):
         text = (HERE / "login_dc.sh").read_text()
         self.assertEqual(re.findall(r"^  run\) J=(\w+); PW=(\S+); QOS=(\w+); THIS=([\d.]+); TL=([\d:]+) ;;$", text, re.M),
@@ -446,6 +457,18 @@ class Binding(unittest.TestCase):
         res, _ = self.run_binding(saved, remade)
         self.assertFalse(res["pass"])
         self.assertFalse(res["code_delta_normalization"]["reference_holds_old"])
+
+    def test_line_i_alone_fails_the_verdict(self):
+        saved, remade, *_ = products()
+        x = remade["xsec_flat"].copy()
+        x[0] = np.nextafter(x[0], np.float32(2), dtype=np.float32)
+        remade["xsec_flat"] = x
+        rmeta, _ = dd.normalized_meta(ed.metadata(remade), ed.metadata(saved), DELTA)
+        expect = ec.product_identity_sha256({**remade, "meta": ed.meta_array(rmeta)})
+        _, state = self.run_binding(saved, remade, expect=expect)
+        self.assertTrue(state["verdict"]["ii_normalized_identity"]["pass"])
+        self.assertFalse(state["verdict"]["i_arrays_identity"]["pass"])
+        self.assertFalse(state["verdict"]["pass"])
 
     def test_a_wrong_expected_identity_fails_line_ii_only(self):
         saved, remade, *_ = products()
