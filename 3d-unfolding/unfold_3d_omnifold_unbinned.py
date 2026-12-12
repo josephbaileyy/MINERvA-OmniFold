@@ -565,6 +565,10 @@ def main():
     # and MC-stat contribute jointly per replica (mirrors the 2D driver). The
     # reco weight rides the truth draw so a single MC event is consistently
     # up/down-weighted at truth and reco level.
+    # KNOWN_ISSUES 113: the completeness numerator keeps the UN-resampled truth weights, because the truth
+    # denominator is never resampled; a replica divides by the central c, not by its own c_b. The bootstrap below
+    # REBINDS sig["w_truth"] (a new array), so this reference is the pre-bootstrap one, and the same object otherwise.
+    w_truth_comp = sig["w_truth"]
     if args.bootstrap_seed is not None:
         rng_d = np.random.default_rng(args.bootstrap_seed)
         rng_m = np.random.default_rng(args.bootstrap_seed + 10_000_000)
@@ -637,7 +641,8 @@ def main():
         c_global = 1.0
         print("[INFO] closure: completeness set to 1.0 in all bins.")
     else:
-        of_input3d, _ = hist3d(tpt, tpz, tea, tw, pt_edges, pz_edges, ea_edges)
+        of_input3d, _ = hist3d(tpt, tpz, tea, w_truth_comp[m],          # KNOWN_ISSUES 113
+                               pt_edges, pz_edges, ea_edges)
         denom3d, _ = hist3d(truth_denom["truth_pt"], truth_denom["truth_pz"],
                             truth_denom["truth_ea"], truth_denom["w_truth"],
                             pt_edges, pz_edges, ea_edges)

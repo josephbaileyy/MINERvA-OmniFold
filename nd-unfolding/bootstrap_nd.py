@@ -55,7 +55,10 @@ def main():
         measured_weights=mw,seed=_est_seed,verbose=False)
     m=d["pass_truth"]; bins=[np.asarray(e,float) for e in edges]
     samp=np.column_stack([d["MCgen"][m,i] for i in range(d["MCgen"].shape[1])])
-    unf,_=np.histogramdd(samp,bins=bins,weights=wpush*wt[m]); ofin,_=np.histogramdd(samp,bins=bins,weights=wt[m])
+    unf,_=np.histogramdd(samp,bins=bins,weights=wpush*wt[m])
+    # KNOWN_ISSUES 113: the completeness numerator takes the UN-resampled truth weights (denom_nd is never resampled),
+    # so a replica divides by the central c, not by its own c_b (as s5c_unfold.completeness_weights, #2116).
+    ofin,_=np.histogramdd(samp,bins=bins,weights=d["w_truth"][m])
     dn=d["denom_nd"]; comp=np.zeros_like(ofin); nz=dn>0; comp[nz]=ofin[nz]/dn[nz]
     xs,_=extract_cross_section_nd(unf,comp,d["flux"],float(d["data_pot"]),float(d["n_nucleons"]),edges)
     # OFFSET PROVENANCE (lane D, 2026-08-18). The seed alone cannot say whether this product
