@@ -385,9 +385,9 @@ class Evidence(unittest.TestCase):
         self.assertEqual((tc["C2"]["pass"], tc["C2"]["bitwise"], tc["C2"]["cells"]), (True, True, 65856))
         # the probe AS THE RUN RAN IT: at the run's pin M_A1 (README.txt, and the job's own pin= line), not at HEAD,
         # which may carry later fixes (the STOP-race fix, 2026-12-12)
-        (pin,) = re.findall(r"^pin M_A1 = ([0-9a-f]{40})$", self.show(f"{self.STAB}/README.txt").decode(), re.M)
+        (pin,) = re.findall(r"\bCode pin M_A1 = ([0-9a-f]{40})\b", self.show(f"{self.STAB}/README.txt").decode())
         job = self.show(f"{self.STAB}/connect/fd_stab_dry_60827080.out").decode().splitlines()
-        self.assertEqual(job[0], f"pin={pin}")
+        self.assertEqual(re.findall(r"\bpin=([0-9a-f]{40})\b", job[0]), [pin])
         probe = self.show("nd-unfolding/estimator_stability_probe.py", rev=pin)
         self.assertEqual(tc["code_sha256"], hashlib.sha256(probe).hexdigest())
         self.assertIn(b'raise ValueError("the grid is not the pv-ladder\'s 5D fine grid")', probe)
