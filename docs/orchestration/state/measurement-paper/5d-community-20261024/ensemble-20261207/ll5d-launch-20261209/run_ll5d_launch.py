@@ -123,6 +123,10 @@ FIX_WRAPPER = "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py"
 #: C-BIND across the KNOWN_ISSUES 113 code delta (the director's option A, 2026-12-12): every cbind member runs in
 #: tier3's CBindMode at M' and is certified by its cbind-check (ens_ll5d_b.py rerun-check cannot pass the delta)
 CBIND_WRAPPER = "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py"
+#: ruling (B) (the director, 2026-12-12): CBIND_WRAPPER is NOT a CODE_FILES digest (tier3's control fix changes it
+#: between RS5 and the rerun). Every cbind member's attempt row records its sha256 instead, and that digest must be a
+#: row of the plan's ``cbind_allow``: {sha256, pr, merge_commit, read: a committed {path, sha256}}.
+CBIND_ALLOW = "cbind_allow"
 SETS = ("rerun", "new", "validation")
 DEFINITION = "135"                       # ENSEMBLE §0.1: the validation and every C-RERUN run on 135
 WRITER = "ll5d_b"
@@ -140,7 +144,7 @@ SET_FIELDS = ("members_per_task", "time_limit", "repeat_time_limit", "array_max_
 CODE_FILES = ("nd-unfolding/ensemble/ens_ll5d_b.py", "nd-unfolding/ensemble/ens_capture.py",
               "nd-unfolding/ensemble/ensemble_common.py", "nd-unfolding/ensemble/ensemble_data.py",
               "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py", "nd-unfolding/ensemble/fixval/fixval_core.py",
-              "nd-unfolding/ensemble/fixval/ens_identity.py", "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py",
+              "nd-unfolding/ensemble/fixval/ens_identity.py",
               f"{PKG}/run_ll5d_launch.py", f"{PKG}/ll5d_step.py", f"{PKG}/make_launch_tables.py",
               "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py")
 PILOT_MEMBERS = {8, 9}                   # ENSEMBLE §6: ll5d_b's toy and central-at-T pilot members
@@ -198,6 +202,36 @@ def deploy_head(wrapper: Path) -> str:
 
 def code_digests(wrapper: Path) -> dict:
     return {rel: rp.sha256_file(wrapper / rel) for rel in CODE_FILES}
+
+
+def cbind_allow(plan: dict, wrapper: Path) -> set[str]:
+    """The plan's allowed ens_ll5d_cbind.py digests: each row names its sha256, its PR, the PR's merge commit and its
+    read (a committed {path, sha256}); an empty, malformed or duplicated list refuses."""
+    rows = plan.get(CBIND_ALLOW)
+    if not (isinstance(rows, list) and rows):
+        raise Refused(f"UNBOUND: plan {CBIND_ALLOW} (the allowed {CBIND_WRAPPER} digests) is empty")
+    out = set()
+    for r in rows:
+        if not (isinstance(r, dict) and HEX64.fullmatch(str(r.get("sha256")))
+                and isinstance(r.get("pr"), int) and not isinstance(r.get("pr"), bool) and r["pr"] > 0
+                and re.fullmatch(r"[0-9a-f]{40}", str(r.get("merge_commit")))):
+            raise Refused(f"plan {CBIND_ALLOW}: a row is not {{sha256, pr, merge_commit, read}}: {r!r:.200}")
+        committed(wrapper, r.get("read"), f"plan {CBIND_ALLOW} {r['sha256'][:12]} read")
+        out.add(r["sha256"])
+    if len(out) != len(rows):
+        raise Refused(f"plan {CBIND_ALLOW} names a digest twice")
+    return out
+
+
+def cbind_gate(plan: dict, wrapper: Path, members: list[dict]) -> str | None:
+    """The deploy's ens_ll5d_cbind.py digest, which must be one of the plan's ``cbind_allow`` when the set has a cbind
+    member (ruling (B)); None for a set with no cbind member."""
+    if not any(m["route"] == "cbind" for m in members):
+        return None
+    digest = rp.sha256_file(wrapper / CBIND_WRAPPER)
+    if digest not in cbind_allow(plan, wrapper):
+        raise Refused(f"{CBIND_WRAPPER} at the deploy is {digest}, not a row of the plan's {CBIND_ALLOW}")
+    return digest
 
 
 def tl_hours(s) -> float:
@@ -728,6 +762,31 @@ def check_producer_commit(table: dict, producer: Path) -> None:
         raise Refused(f"the producer clone lacks {table['producer_commit']}^1 (M'^1: C-BIND's code-delta tree)")
 
 
+#: route cbind's own deploy rule, run from the deploy's copy of the module (ll5d-repin-r2 MAJOR: parity), in a child
+#: python so the launcher never imports the producer's modules: argv[1] is the module's directory, argv[2] the producer
+DEPLOY_DELTA = ("import json, sys; sys.path.insert(0, sys.argv[1]); import ens_ll5d_cbind as c; "
+                "print(json.dumps(c.deploy_delta(sys.argv[2])))")
+
+
+def check_deploy_delta(wrapper: Path, producer: Path, python: str, members: list[dict]) -> dict | None:
+    """For a set with a cbind member, the producer passes the deploy's ``ens_ll5d_cbind.deploy_delta`` itself (HEAD M',
+    M'^1, clean, no assume-unchanged entry, the three allowance files materialized at their M' blobs), so the launch
+    refuses before any member on exactly what every cbind member's ``run`` would refuse on (ll5d-repin-r2 MAJOR:
+    ``check_producer_commit`` alone is weaker). None for a set with no cbind member."""
+    if not any(m["route"] == "cbind" for m in members):
+        return None
+    r = subprocess.run([python, "-I", "-B", "-c", DEPLOY_DELTA, str((wrapper / CBIND_WRAPPER).parent), str(producer)],
+                       stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    try:
+        out = json.loads(r.stdout.strip().splitlines()[-1]) if r.returncode == 0 else None
+    except (ValueError, IndexError):
+        out = None
+    if not (isinstance(out, dict) and out.get("pass") is True):
+        last = (r.stderr.strip().splitlines() or r.stdout.strip().splitlines() or [""])[-1]   # the exception line
+        raise Refused(f"route cbind's deploy_delta refuses the producer (rc {r.returncode}): {last[-400:]}")
+    return out
+
+
 SPARSE_REQUIRED = f"{PKG}/sparse-required.txt"
 SPARSE_WRAPPER = f"{PKG}/sparse-wrapper.txt"
 
@@ -862,10 +921,15 @@ def gates(a, out_reloc: Path) -> dict:
     check_producer_commit(table, a.producer)
     check_sparse(wrapper, a.producer)
     members = set_members(table, a.set)
+    delta = check_deploy_delta(wrapper, a.producer, a.python, members)
+    # the debug pass binds no plan: its allow-list is the deploy's own committed plan.json (clean at deploy_head)
+    cbind_sha = cbind_gate(plan if plan_ref else json.loads((wrapper / PKG / "plan.json").read_bytes()), wrapper,
+                           members)
     n_reads = check_reads(table, wrapper, members, a.producer, a.refs)
     verdict = relocation(table, table_ref, wrapper, a.python, out_reloc)
     return {"table": table, "table_ref": table_ref, "plan": plan_out, "plan_ref": plan_ref, "wrapper": wrapper,
-            "members": members, "n_reads": n_reads, "relocation_verdict": verdict, "new_validation": new_validation}
+            "members": members, "n_reads": n_reads, "relocation_verdict": verdict, "new_validation": new_validation,
+            "cbind_sha256": cbind_sha, "deploy_delta": delta}
 
 
 # ---------------------------------------------------------------------------------------------- the passes
@@ -1034,6 +1098,8 @@ def run_members(g: dict, a, root: Path, members: list[dict], record: dict) -> bo
             proc, argv, files = launch(cmd, logs / m["name"], a.srun, a.python, m["name"])
             record["attempts"][m["name"]] = {"member": m["name"], "wave": w0 // rp.LANES + 1, "argv": argv,
                                              "start_utc": now()}
+            if m["route"] == "cbind":       # ruling (B): the module this member ran, re-hashed at its launch
+                record["attempts"][m["name"]]["cbind_sha256"] = rp.sha256_file(g["wrapper"] / CBIND_WRAPPER)
             running.append((m, out, proc, files, time.monotonic()))
         for m, out, proc, files, started in running:
             code = proc.wait()
@@ -1058,6 +1124,9 @@ def run_members(g: dict, a, root: Path, members: list[dict], record: dict) -> bo
             checks = list(pool.map(one, running))
         for (m, *_), chk in zip(running, checks):
             row = record["attempts"][m["name"]]
+            if m["route"] == "cbind":       # the digest the gate allowed, or this member fails (ruling (B))
+                chk["cbind_sha256"] = bool(g.get("cbind_sha256")) and row.get("cbind_sha256") == g["cbind_sha256"]
+                chk["pass"] = chk.get("pass") is True and chk["cbind_sha256"]
             row["checks"] = chk
             if row["verdict"] == "PASS" and not chk["pass"]:
                 row["verdict"] = "STOP"
@@ -1079,7 +1148,7 @@ def base_record(g: dict, a, which: str) -> dict:
     return {"schema": "ensemble-ll5d-run/1", "pass": which, "set": a.set, "task": a.task,
             "table": g["table_ref"], "plan": g["plan_ref"], "producer_commit": g["table"]["producer_commit"],
             "code": code_digests(g["wrapper"]), "deploy_commit": deploy_head(g["wrapper"]),
-            "relocation_verdict": g["relocation_verdict"],
+            "cbind_sha256": g.get("cbind_sha256"), "relocation_verdict": g["relocation_verdict"],
             "slurm_job": os.environ.get("SLURM_JOB_ID"), "array_job": os.environ.get("SLURM_ARRAY_JOB_ID"),
             "node": os.environ.get("SLURMD_NODENAME"), "hostname": socket.gethostname(),
             "python": sys.version.split()[0], "start_utc": now(), "attempts": {}}

@@ -48,6 +48,14 @@ MUTANTS = {
  'V-remade-unbound': ('and rows[0].get("remade_sha256") == manifest.get(prel),', ','),
  'V-sacct-unchecked': ('need(sa.get("State", "").split()[:1] == ["COMPLETED"] and sa.get("ExitCode") == "0:0",', 'need(True,'),
  'V-first-any-table': ('need(bound(first, "first") and first.get("plan") == plan,', 'need(first.get("pass_all") is True and first.get("plan") == plan,'),
+    # ruling (B): each cbind member's ens_ll5d_cbind.py digest is a plan cbind_allow row; the plan is the run's
+    "V-cbind-unchecked": ('                if (by_name.get(n) or {}).get("route") == "cbind":\n                    need(', '                if (by_name.get(n) or {}).get("route") == "cbind":\n                    (lambda *x: None)('),
+    "V-cbind-any-digest": ('need(row.get("cbind_sha256") in allow and chk.get("cbind_sha256") is True,', 'need(chk.get("cbind_sha256") is True,'),
+    "V-cbind-check-ignored": ('need(row.get("cbind_sha256") in allow and chk.get("cbind_sha256") is True,', 'need(row.get("cbind_sha256") in allow,'),
+    "V-cbind-route-any": ('                if (by_name.get(n) or {}).get("route") == "cbind":', '                if (by_name.get(n) or {}).get("route") in ("cbind", "fixval", "validation"):'),
+    "V-plan-not-the-runs": ('    need(plan_sha is not None and isinstance(plan, dict) and plan.get("sha256") == plan_sha,', '    need(True,'),
+    "V-plan-schema-any": ('        if plan_doc.get("schema") != "ensemble-ll5d-plan/1":', '        if False:'),
+    "V-plan-not-rehashed": ('        _, praw, psha = read_spec(a.plan, "plan")', '        praw = Path(a.plan.rpartition(":")[0]).read_bytes(); psha = a.plan.rpartition(":")[2]'),
 }
 
 

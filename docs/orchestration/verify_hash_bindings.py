@@ -686,8 +686,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: same 4 ADDED, all OK; against the constant, one REPOINTED: plan-basis-validation.md f3843916 -> bf437d79.
 #: Power-tested: MISMATCH on each of its 4 tracked paths and on nothing else, rc 1 (binding-delta.txt, its fourth
 #: section).
-RECEIPT_BINDING_COUNT = 474
-RECEIPT_BINDING_SHA256 = "13a1ca30fb3b74bd61f282ce35b373b396d1f2cf068181ab6572a62000f311f2"
+#: 474 -> 475, digest 13a1ca30 -> 38c531f2 (2026-12-12, ens-build: the director's ruling (B) takes ens_ll5d_cbind.py
+#: out of CODE_FILES and binds its allowed digests in plan.json's cbind_allow, each row with its committed read).
+#: Against 470 without, 5 ADDED, all OK: the 4 above plus .../fixval-20261212/reads/cbind-read-2-delta/dispositions.txt
+#: e13b65aa (cbind_allow[0].read). Power-tested: MISMATCH on each of its 5 tracked paths and on nothing else, rc 1
+#: (binding-delta.txt, its fifth section).
+RECEIPT_BINDING_COUNT = 475
+RECEIPT_BINDING_SHA256 = "38c531f2541d0c855c1808af205e80115c410b18d76d105ceda5e25c02461aa0"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

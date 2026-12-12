@@ -15,6 +15,7 @@ launch()'s refusals, and through the job script), and check_packing.py reads a f
 import hashlib
 import json
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -226,7 +227,7 @@ class RunPath(unittest.TestCase):
         self.table = {"ref_dir": "refdir", "rerun_manifest": "rerun-manifest.tsv",
                       "pins_pair": {"old": OLD, "new": NEW}}
         self.g = {"table": self.table, "wrapper": self.w, "relocation_verdict": "PASS",
-                  "plan": {"check_concurrency": 1}}
+                  "plan": {"check_concurrency": 1}, "cbind_sha256": sha(FAKE_WRAPPER.encode())}
         self.a = SimpleNamespace(python=sys.executable, refs=self.refs, producer=t / "prod", srun=list(rl.SRUN))
         self.calls = t / "calls.txt"
         self.controls = {}
@@ -276,6 +277,31 @@ class RunPath(unittest.TestCase):
         self.assertTrue(row["ok"])
         self.assertEqual(row["verdict"], "PASS")
         self.assertTrue(row["checks"]["rerun"]["pass"])
+
+    def test_a_cbind_member_records_the_module_digest_it_ran(self):
+        """Ruling (B): the attempt row carries ens_ll5d_cbind.py's sha256, re-hashed at the member's launch, and its
+        check passes only when that is the digest the gate allowed; a refree member records none."""
+        row = self.run_member("ll5d_g18_stat_1.npz", ALL_RESULT)
+        self.assertEqual(row["cbind_sha256"], sha((self.g["wrapper"] / rl.CBIND_WRAPPER).read_bytes()))
+        self.assertIs(row["checks"]["cbind_sha256"], True)
+        shutil.rmtree(self.root)
+        self.root.mkdir()
+        with mock.patch.object(rl, "stat_reference", lambda *a: Path("/x")):
+            row = self.run_member("ll5d_g18_stat_51.npz", ALL_RESULT, which="new")
+        self.assertNotIn("cbind_sha256", row)
+        self.assertNotIn("cbind_sha256", row["checks"])
+
+    def test_a_cbind_module_other_than_the_gates_is_a_stop(self):
+        for allowed in ("0" * 64, None):           # changed after the gate; or a g with no allowed digest
+            with self.subTest(allowed=allowed):
+                self.g["cbind_sha256"] = allowed
+                row = self.run_member("ll5d_g18_stat_1.npz", ALL_RESULT)
+                self.assertFalse(row["ok"])
+                self.assertEqual(row["verdict"], "STOP")
+                self.assertIs(row["checks"]["cbind_sha256"], False)
+                self.assertTrue(row["checks"]["rerun"]["pass"])       # every other check passed
+                shutil.rmtree(self.root)
+                self.root.mkdir()
 
     def test_C_RERUN_is_called_with_the_pair_and_the_verified_verdict(self):
         self.run_member("ll5d_g18_stat_1.npz", ALL_RESULT)
@@ -337,11 +363,13 @@ class RealCbindCheck(RunPath):
     def setUp(self):
         super().setUp()
         self.g["wrapper"] = REPO                     # the real ens_ll5d_cbind.py, not FAKE_WRAPPER
+        self.g["cbind_sha256"] = sha((REPO / rl.CBIND_WRAPPER).read_bytes())    # the digest its gate allowed
 
     #: RunPath's tests that need a PASS or the fake's call log; a PASS needs a real cbind run's evidence
     test_all_controls_and_rerun_pass = None
     test_C_RERUN_is_called_with_the_pair_and_the_verified_verdict = None
     test_a_truth_role_needs_truth_union_b = None
+    test_a_cbind_module_other_than_the_gates_is_a_stop = None       # asserts every other check passed
     bad_sha = False
 
     def manifest(self, product):
@@ -1745,6 +1773,155 @@ class FirstPassCensus(unittest.TestCase):
                          ([self.root / rl.CENSUS], good, True, True))
         rec, _ = self.first("new", {"pass": False, "path": str(self.root / rl.CENSUS), "error": "Refused: x"})
         self.assertEqual((rec["checks"]["dir_census"], rec["pass_all"]), (False, False))
+
+
+class CbindAllow(unittest.TestCase):
+    """Ruling (B): ens_ll5d_cbind.py is not a CODE_FILES digest; the deploy's copy must be a row of the plan's
+    cbind_allow (sha256, PR, merge commit, committed read) whenever the set has a cbind member."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.w = Path(self.tmp.name)
+        self.read = put(self.w, "reads/r.txt", b"dispositions\n")
+        self.mod = put(self.w, rl.CBIND_WRAPPER, b"# cbind\n")["sha256"]
+        self.cbind = [{"name": "c", "route": "cbind"}]
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def row(self, **kw):
+        return {"sha256": self.mod, "pr": 2131, "merge_commit": "8" * 40, "read": dict(self.read), **kw}
+
+    def test_an_allowed_digest_passes_and_is_returned(self):
+        other = self.row(sha256="a" * 64, pr=9)
+        self.assertEqual(rl.cbind_gate({"cbind_allow": [other, self.row()]}, self.w, self.cbind), self.mod)
+        self.assertEqual(rl.cbind_allow({"cbind_allow": [other, self.row()]}, self.w), {self.mod, "a" * 64})
+
+    def test_a_digest_not_allowed_refuses(self):
+        with self.assertRaisesRegex(rl.Refused, "not a row of the plan's cbind_allow"):
+            rl.cbind_gate({"cbind_allow": [self.row(sha256="a" * 64)]}, self.w, self.cbind)
+        (self.w / rl.CBIND_WRAPPER).write_bytes(b"# cbind, one byte on\n")      # the module changed at the deploy
+        with self.assertRaisesRegex(rl.Refused, "not a row of the plan's cbind_allow"):
+            rl.cbind_gate({"cbind_allow": [self.row()]}, self.w, self.cbind)
+
+    def test_a_set_with_no_cbind_member_needs_no_allow_list(self):
+        (self.w / rl.CBIND_WRAPPER).unlink()
+        self.assertIsNone(rl.cbind_gate({}, self.w, [{"name": "n", "route": "refree"}]))
+        self.assertIsNone(rl.cbind_gate({}, self.w, []))
+
+    def test_a_malformed_allow_list_refuses(self):
+        bad = {"absent": {}, "empty": {"cbind_allow": []}, "not a list": {"cbind_allow": self.row()},
+               "no pr": {"cbind_allow": [{k: v for k, v in self.row().items() if k != "pr"}]},
+               "pr a bool": {"cbind_allow": [self.row(pr=True)]}, "pr zero": {"cbind_allow": [self.row(pr=0)]},
+               "pr a string": {"cbind_allow": [self.row(pr="2131")]},
+               "short merge commit": {"cbind_allow": [self.row(merge_commit="8" * 12)]},
+               "digest not hex64": {"cbind_allow": [self.row(sha256=self.mod.upper())]},
+               "a duplicate": {"cbind_allow": [self.row(), self.row(pr=7)]},
+               "no read": {"cbind_allow": [{k: v for k, v in self.row().items() if k != "read"}]},
+               "a read that does not re-hash": {"cbind_allow": [self.row(read={**self.read, "sha256": "0" * 64})]},
+               "an absolute read": {"cbind_allow": [self.row(read={"path": str(self.w / self.read["path"]),
+                                                                   "sha256": self.read["sha256"]})]}}
+        for what, plan in bad.items():
+            with self.subTest(what), self.assertRaises(rl.Refused):
+                rl.cbind_gate(plan, self.w, self.cbind)
+
+    def test_gates_checks_the_bound_plan_or_on_a_debug_pass_the_committed_plan(self):
+        committed = {"schema": "ensemble-ll5d-plan/1", "cbind_allow": ["COMMITTED"], "gates": {}}
+        put(self.w, f"{rl.PKG}/plan.json", json.dumps(committed).encode())
+        bound = {"cbind_allow": ["BOUND"]}
+        seen = []
+        with mock.patch.object(rl, "load_named", lambda spec, schema: (bound if spec == "P" else {"members": []},
+                                                                       {"sha256": spec})), \
+                mock.patch.object(rl, "committed_table", lambda *x: None), \
+                mock.patch.object(rl, "check_sources", lambda *x: None), \
+                mock.patch.object(rl, "check_plan", lambda *x, **k: {}), \
+                mock.patch.object(rl, "check_producer", lambda *x: None), \
+                mock.patch.object(rl, "check_producer_commit", lambda *x: None), \
+                mock.patch.object(rl, "check_sparse", lambda *x: 1), \
+                mock.patch.object(rl, "set_members", lambda t, w: self.cbind), \
+                mock.patch.object(rl, "check_reads", lambda *x: 0), \
+                mock.patch.object(rl, "relocation", lambda *x: "PASS"), \
+                mock.patch.object(rl, "check_deploy_delta", lambda *x: None), \
+                mock.patch.object(rl, "cbind_gate", lambda plan, w, m: seen.append(plan["cbind_allow"]) or "D"):
+            for which in ("debug", "main"):
+                a = SimpleNamespace(table="T", plan="P", which=which, set="rerun", wrapper=self.w, producer=self.w,
+                                    refs=self.w, python=sys.executable, debug_receipt="SPEC", pw=self.w / "ps" / "pw")
+                self.assertEqual(rl.gates(a, self.w / f"r-{which}.json")["cbind_sha256"], "D")
+        self.assertEqual(seen, [["COMMITTED"], ["BOUND"]])
+
+    def test_the_cbind_module_is_not_a_code_files_digest(self):
+        self.assertNotIn(rl.CBIND_WRAPPER, rl.CODE_FILES)
+        self.assertIn(rl.FIX_WRAPPER, rl.CODE_FILES)
+
+
+class DeployDeltaParity(unittest.TestCase):
+    """ll5d-repin-r2 MAJOR: for a set with a cbind member, gates() refuses on the deploy's OWN
+    ens_ll5d_cbind.deploy_delta, run on the producer, not only on check_producer_commit's weaker subset."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.w = Path(self.tmp.name) / "w"
+        self.prod = Path(self.tmp.name) / "prod"
+        self.prod.mkdir()
+        self.cbind = [{"name": "c", "route": "cbind"}]
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def module(self, body: str):
+        put(self.w, rl.CBIND_WRAPPER, f"import json, sys\ndef deploy_delta(root):\n{body}\n".encode())
+
+    def gates(self, members):
+        with mock.patch.object(rl, "load_named", lambda spec, schema: ({} if spec == "P" else {"members": []},
+                                                                       {"sha256": spec})), \
+                mock.patch.object(rl, "committed_table", lambda *x: None), \
+                mock.patch.object(rl, "check_sources", lambda *x: None), \
+                mock.patch.object(rl, "check_plan", lambda *x, **k: {}), \
+                mock.patch.object(rl, "check_producer", lambda *x: None), \
+                mock.patch.object(rl, "check_producer_commit", lambda *x: None), \
+                mock.patch.object(rl, "check_sparse", lambda *x: 1), \
+                mock.patch.object(rl, "set_members", lambda t, w: members), \
+                mock.patch.object(rl, "cbind_gate", lambda *x: None), \
+                mock.patch.object(rl, "check_reads", lambda *x: 0), \
+                mock.patch.object(rl, "relocation", lambda *x: "PASS"):
+            a = SimpleNamespace(table="T", plan="P", which="main", set="rerun", wrapper=self.w, producer=self.prod,
+                                refs=self.w, python=sys.executable, debug_receipt="SPEC", pw=self.w / "ps" / "pw")
+            return rl.gates(a, self.w / "r.json")
+
+    def test_a_producer_the_wrappers_deploy_delta_refuses_refuses_the_gates(self):
+        self.module("    raise RuntimeError(f'code delta: the deploy marks [\\'x.py\\'] assume-unchanged at {root}')")
+        with self.assertRaisesRegex(rl.Refused, r"deploy_delta refuses the producer \(rc 1\).*assume-unchanged at "
+                                    + str(self.prod)):
+            self.gates(self.cbind)
+
+    def test_a_passing_deploy_delta_is_recorded_from_the_producer(self):
+        self.module("    return {'pass': True, 'root': str(root), 'mprime': 'M'}")
+        g = self.gates(self.cbind)
+        self.assertEqual(g["deploy_delta"], {"pass": True, "root": str(self.prod), "mprime": "M"})
+
+    def test_anything_but_a_pass_refuses(self):
+        for what, body in (("pass false", "    return {'pass': False}"), ("no pass", "    return {'mprime': 'M'}"),
+                           ("pass a string", "    return {'pass': 'true'}"), ("not a dict", "    return [True]"),
+                           ("exit 0 with a pass printed by hand", "    print(json.dumps({'pass': True})); sys.exit(3)")):
+            with self.subTest(what):
+                self.module(body)
+                with self.assertRaisesRegex(rl.Refused, "deploy_delta refuses the producer"):
+                    self.gates(self.cbind)
+
+    def test_a_set_with_no_cbind_member_runs_no_deploy_delta(self):
+        self.assertFalse((self.w / rl.CBIND_WRAPPER).exists())       # absent: running it would refuse
+        self.assertIsNone(self.gates([{"name": "n", "route": "refree"}])["deploy_delta"])
+
+    def test_the_real_module_runs_isolated_and_refuses_a_producer_that_is_not_m_prime(self):
+        import subprocess
+        subprocess.run(["git", "init", "-q", str(self.prod)], check=True)
+        (self.prod / "a.py").write_text("x\n")
+        for args in (("add", "a.py"), ("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "c")):
+            subprocess.run(["git", "-C", str(self.prod), *args], check=True, capture_output=True)
+        with mock.patch.dict(os.environ, {"PYTHONPATH": str(self.w)}), \
+                self.assertRaisesRegex(rl.Refused, r"deploy_delta refuses the producer \(rc 1\)"
+                                       r".*the deploy's HEAD [0-9a-f]{40} is not M'"):
+            rl.check_deploy_delta(REPO, self.prod, sys.executable, self.cbind)
 
 
 class ProducerCommit(unittest.TestCase):

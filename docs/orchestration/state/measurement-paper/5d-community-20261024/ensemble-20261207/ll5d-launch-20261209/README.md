@@ -83,8 +83,18 @@ The driver refuses a member whose route its set does not allow (`make_launch_tab
   by the generator): toy `LL5D toys`, stat `LL5D null roles`, control `LL5D extras`; the 361 cbind members get theirs
   the same way (354 `LL5D null roles`, 7 `LL5D extras`).
 - Route cbind (the director's option A, 2026-12-12): every pass first checks that the producer worktree's HEAD is the
-  table's producer commit (M'), with no tracked change, and that M'^1 is in the clone (`check_producer_commit`);
-  CBindMode refuses otherwise. `cbind-check` gets the member's ONE row of `tables/rerun-manifest.tsv`, which must be
+  table's producer commit (M'), with no tracked change, and that M'^1 is in the clone (`check_producer_commit`).
+  For a set with a cbind member it then runs the deploy's own `ens_ll5d_cbind.deploy_delta` on the producer in an
+  isolated child python (`check_deploy_delta`; ll5d-repin-r2 MAJOR, parity: the assume-unchanged and allowance-file
+  checks too), so the launch refuses before any member on whatever every cbind member's `run` would refuse on.
+- Route cbind's module is NOT a `CODE_FILES` digest (the director's ruling (B), 2026-12-12: tier3's control fix
+  changes it between RS5 and the rerun). Instead `plan.json`'s `cbind_allow` lists the allowed `ens_ll5d_cbind.py`
+  digests, each row with its PR, merge commit and read (a committed `{path, sha256}`): now #2131's `cd5ff629`, and
+  after it merges, tier3's control fix. A set with a cbind member refuses unless the deploy's copy is a row
+  (`cbind_gate`; the debug pass, which binds no plan, reads the deploy's committed `plan.json`). Each cbind attempt
+  row records the digest re-hashed at its launch (`cbind_sha256`), and a member whose digest is not the gate's
+  fails (`checks.cbind_sha256`). The verifier refuses a cbind member whose recorded digest is not a `cbind_allow`
+  row of the run's plan. `cbind-check` gets the member's ONE row of `tables/rerun-manifest.tsv`, which must be
   the pinned 135 release manifest's own (each of the 1,662 rows is: content `fine-grid unfold`, same sha256), and
   credits a product only with its run's evidence in the member's own `--out` (the done chain, `.cbind-after.json`).
 - `fixval-check` takes the A3 relocation verdict and checker files with their sha256 (tier3's code binds them to
@@ -275,7 +285,8 @@ fails 9 (8 failures, 1 error) at this branch and identically at main `9ec7aafd` 
   until a verdict exists. The verifier is written: after RS5's fetch is committed (unread),
 
       python3 -I -B verify_ll5d_class.py --set validation --fetch <fetch>/s.out:<sha256> \
-          --table <the generated ll5d-launch.json>:<its tables/SHA256SUMS sha256> --out <the RS5 run dir>/class-verdict.json
+          --table <the generated ll5d-launch.json>:<its tables/SHA256SUMS sha256> \
+          --plan plan.json:<the preflight record's plan sha256> --out <the RS5 run dir>/class-verdict.json
 
   (the table is generated, not committed: `make_launch_tables.py` at the login's COMMIT and PRODUCER), and its PASS verdict, committed, is what `plan.json`'s `validation_pass` names (path and sha256). It reads only
   the fetch's verified record blocks: a block counts when its printed bytes re-hash to the sha256 in its header

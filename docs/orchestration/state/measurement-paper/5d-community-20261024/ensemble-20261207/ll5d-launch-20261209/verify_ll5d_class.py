@@ -1,10 +1,11 @@
 """The class verdict of an ll5d production PW (``ensemble-ll5d-class/1``), read on the laptop from the committed fetch.
 
-    python3 -I -B verify_ll5d_class.py --set validation|rerun|new --fetch S.OUT:SHA --table T.json:SHA --out V.json
+    python3 -I -B verify_ll5d_class.py --set validation|rerun|new --fetch S.OUT:SHA --table T.json:SHA \
+        --plan plan.json:SHA --out V.json
 
 ``--fetch``: ``ll5d_fetch.sh``'s output for an ``ensemble-ll5d-<set>-<UTC>`` PW (a production PW, never a debug
-one), committed unread. ``--table``: the launch table the run used (``tables/ll5d-launch.json``). Both re-hash to
-their SHA. Writes ``--out`` once (``x``) and exits 0 on PASS, 1 on FAIL (the verdict lists every failed check);
+one), committed unread. ``--table``: the launch table the run used (``tables/ll5d-launch.json``). ``--plan``: the
+plan the run used (its sha256 must be the preflight record's plan). All three re-hash to their SHA. Writes ``--out`` once (``x``) and exits 0 on PASS, 1 on FAIL (the verdict lists every failed check);
 2 when the inputs themselves refuse (nothing written).
 
 PASS needs every one of these, each read from a ``== FILE`` block of the fetch:
@@ -16,6 +17,9 @@ PASS needs every one of these, each read from a ``== FILE`` block of the fetch:
   including the reference check (``checks.rerun``: rerun-check or fixval-check, n_checked 1); set ``new`` has no saved
   product, so its members need ``checks.pins_sha256`` instead (the reference-free wrapper's own C-SAMECODE, roster and
   input checks are in its PASS);
+- every cbind member's attempt row (main and repeat) records the ens_ll5d_cbind.py digest it ran (``cbind_sha256``),
+  one of the plan's ``cbind_allow`` digests, and its ``checks.cbind_sha256`` passed (ruling (B): the module is not a
+  CODE_FILES digest, so its provenance is checked per member);
 - every main task has its repeat (C-REPEAT witness of the task's first member, another node and job), and that
   record's ``c_repeat`` passes; for set ``validation`` (one member per task, the director's RS5) that is every
   member, main AND repeat.
@@ -97,7 +101,8 @@ def parse_fetch(raw: bytes) -> tuple[str, dict, dict, int | None]:
     return head[1], files, manifest, int(end[1]) if end else None
 
 
-def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sha: str) -> dict:
+def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sha: str, plan_doc: dict | None = None,
+            plan_sha: str | None = None) -> dict:
     pw, files, manifest, end_rc = parse_fetch(fetch_raw)
     fails: list[str] = []
 
@@ -141,11 +146,15 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
     if which == "validation":
         need(per == 1, "set validation must run one member per task (each member gets its C-REPEAT witness)")
     plan = pre.get("plan")
+    need(plan_sha is not None and isinstance(plan, dict) and plan.get("sha256") == plan_sha,
+         f"the preflight's plan {(plan or {}).get('sha256') if isinstance(plan, dict) else plan} is not --plan {plan_sha}")
+    allow = {r.get("sha256") for r in (plan_doc or {}).get("cbind_allow") or [] if isinstance(r, dict)}
+    allow.discard(None)
     first = doc("first/launch-run.json") or {}
     need(bound(first, "first") and first.get("plan") == plan,
          "first/launch-run.json is not a PASS first record of this set and table on the preflight's plan")
 
-    codes, seen, records, products = [], {}, [], {}
+    codes, seen, records, products, cbinds = [], {}, [], {}, set()
     for k in range(n_tasks):
         want = [m["name"] for m in members[k * per:(k + 1) * per]]
         jobs = {}
@@ -170,6 +179,11 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
             for n in (got or []) if isinstance(got, list) else []:
                 row = atts.get(n) or {}
                 chk = row.get("checks") or {}
+                if (by_name.get(n) or {}).get("route") == "cbind":
+                    need(row.get("cbind_sha256") in allow and chk.get("cbind_sha256") is True,
+                         f"{rel}: {n} ran ens_ll5d_cbind.py {row.get('cbind_sha256')}, not a plan cbind_allow digest "
+                         "with its check passed")
+                    cbinds.add(row.get("cbind_sha256"))
                 if which == "new":          # no saved product: the pins check instead of the reference check
                     need(row.get("rc") == 0 and row.get("verdict") == "PASS" and chk.get("pass") is True
                          and chk.get("pins_sha256") is True and "rerun" not in chk,
@@ -218,7 +232,8 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
     fixv = fix_validation(table, members, manifest, pw, need) if which == "validation" else None   # before the verdict
     out = {"schema": SCHEMA, "set": which, "verdict": "FAIL" if fails else "PASS", "failed": fails,
            "pw": pw, "fetch": fetch_ref, "table_sha256": table_sha, "producer_commit": table.get("producer_commit"),
-           "plan": plan, "code": code, "n_members": len(members), "n_tasks": n_tasks}
+           "plan": plan, "code": code, "cbind_sha256": sorted(c for c in cbinds if isinstance(c, str)),
+           "n_members": len(members), "n_tasks": n_tasks}
     if which == "validation":
         out.update(products=products, records=records, fix_validation=fixv)
     return out
@@ -249,6 +264,7 @@ def main(argv=None) -> int:
     ap.add_argument("--set", required=True, choices=("validation", "rerun", "new"))
     ap.add_argument("--fetch", required=True)
     ap.add_argument("--table", required=True)
+    ap.add_argument("--plan", required=True)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
@@ -257,7 +273,11 @@ def main(argv=None) -> int:
         table = json.loads(traw)
         if table.get("schema") != "ensemble-ll5d-launch/1":
             raise Refused(f"--table: schema {table.get('schema')!r}")
-        v = verdict(a.set, fraw, {"path": str(fpath), "sha256": fsha}, table, tsha)
+        _, praw, psha = read_spec(a.plan, "plan")
+        plan_doc = json.loads(praw)
+        if plan_doc.get("schema") != "ensemble-ll5d-plan/1":
+            raise Refused(f"--plan: schema {plan_doc.get('schema')!r}")
+        v = verdict(a.set, fraw, {"path": str(fpath), "sha256": fsha}, table, tsha, plan_doc, psha)
     except (Refused, OSError, ValueError, KeyError, TypeError) as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 2

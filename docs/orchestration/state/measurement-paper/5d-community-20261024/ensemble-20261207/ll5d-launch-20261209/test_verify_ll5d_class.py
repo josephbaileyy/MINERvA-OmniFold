@@ -24,7 +24,9 @@ import verify_ll5d_class as vc  # noqa: E402
 from test_ll5d_scripts import FIND_SHIM, fake_bin  # noqa: E402
 
 CODE = {"nd-unfolding/x.py": "d" * 64}
-PLAN = {"path": "plan.json", "sha256": "e" * 64}
+CBIND_OK = "c" * 64                  # the fixture plan's one cbind_allow digest (ruling (B))
+PLAN_DOC = {"schema": "ensemble-ll5d-plan/1", "cbind_allow": [{"sha256": CBIND_OK, "pr": 1, "merge_commit": "f" * 40,
+                                                               "read": {"path": "r.txt", "sha256": "0" * 64}}]}
 PW_NAME = "ensemble-ll5d-validation-20261213T000000Z"
 ARRAY = {"main": "102", "repeat": "103"}            # the arrays' job ids (main.jobid, repeat.jobid)
 # GNU stat where it is GNU (Linux, NERSC); the BSD spelling on macOS
@@ -56,6 +58,10 @@ class Verify(unittest.TestCase):
                       "new_set": {"validation_product": "ll5d_ar23_stat_1.npz"}}
         self.traw = json.dumps(self.table).encode()
         (self.t / "table.json").write_bytes(self.traw)
+        self.praw = jbytes(PLAN_DOC)
+        (self.t / "plan.json").write_bytes(self.praw)
+        self.PLAN = {"path": "plan.json", "sha256": sha(self.praw)}
+        self.assertTrue(any(m["route"] == "cbind" for m in self.members))      # the set exercises the cbind check
         src = (HERE / "ll5d_fetch.sh").read_text()
         for old, new in (("PS=/pscratch/sd/j/josephrb\n", f"PS={self.scratch}\n"),
                          ("PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3", f"PYL={sys.executable}")):
@@ -76,11 +82,14 @@ class Verify(unittest.TestCase):
 
     def record(self, role, k, name, **kw):
         row = {"rc": 0, "verdict": "PASS", "checks": {"pass": True, "rerun": {"pass": True, "n_checked": 1}}}
+        if next(m for m in self.table["members"] if m["name"] == name)["route"] == "cbind":
+            row["cbind_sha256"] = CBIND_OK
+            row["checks"]["cbind_sha256"] = True
         if self.which == "new":
             row["checks"] = {"pass": True, "pins_sha256": True}
         job, node = (f"20{k}", f"nidA{k}") if role == "main" else (f"30{k}", f"nidB{k}")
         rec = {"schema": "ensemble-ll5d-run/1", "pass": role, "set": self.which, "task": k, "pass_all": True,
-               "table": {"path": "tables/ll5d-launch.json", "sha256": sha(self.traw)}, "plan": PLAN,
+               "table": {"path": "tables/ll5d-launch.json", "sha256": sha(self.traw)}, "plan": self.PLAN,
                "producer_commit": "p" * 40, "code": CODE, "members": [name], "attempts": {name: row},
                "slurm_job": job, "node": node, "array_job": ARRAY[role]}
         if role == "repeat":
@@ -95,11 +104,11 @@ class Verify(unittest.TestCase):
         tref = {"path": "tables/ll5d-launch.json", "sha256": sha(self.traw)}
         members = self.news if self.which == "new" else self.members
         files = {"preflight/preflight.json": {"schema": "ensemble-ll5d-run/1", "pass": "preflight", "set": self.which,
-                                              "plan": PLAN, "pass_all": True, "table": tref,
+                                              "plan": self.PLAN, "pass_all": True, "table": tref,
                                               "plan_summary": {"n_tasks": len(members), "members_per_task": 1,
                                                                "n_members": len(members)}},
                  "first/launch-run.json": {"schema": "ensemble-ll5d-run/1", "pass": "first", "set": self.which,
-                                           "plan": PLAN, "pass_all": True, "table": tref},
+                                           "plan": self.PLAN, "pass_all": True, "table": tref},
                  "main.jobid": b"102\n", "repeat.jobid": b"103\n", "first.jobid": b"101\n"}
         for k, m in enumerate(members):
             for role in ("main", "repeat"):
@@ -137,13 +146,14 @@ class Verify(unittest.TestCase):
         out.write_bytes(r.stdout)
         return out
 
-    def verify(self, out=None, which="validation", fetch_spec=None, table_spec=None):
+    def verify(self, out=None, which="validation", fetch_spec=None, table_spec=None, plan_spec=None):
         out = out or self.fetch()
         v = self.t / "verdict.json"
         if v.exists():
             v.unlink()
         argv = ["--set", which, "--fetch", fetch_spec or f"{out}:{sha(out.read_bytes())}",
-                "--table", table_spec or f"{self.t / 'table.json'}:{sha(self.traw)}", "--out", str(v)]
+                "--table", table_spec or f"{self.t / 'table.json'}:{sha(self.traw)}",
+                "--plan", plan_spec or f"{self.t / 'plan.json'}:{sha(self.praw)}", "--out", str(v)]
         so, se = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(so), contextlib.redirect_stderr(se):
             rc = vc.main(argv)
@@ -236,6 +246,17 @@ class Verify(unittest.TestCase):
                                  "main/task-2/v2/: 2 done markers"),
             "stat-1's fixval record absent": (lambda f: f.update({"main/task-2/rerun/v2.json": None}),
                                               "main/task-2/rerun/v2.json: not in the fetch's MANIFEST with a sha256"),
+            # ruling (B): each cbind member's ens_ll5d_cbind.py digest is a plan cbind_allow row, its check passed
+            "a cbind digest not allowed": (att("main/task-0/launch-run.json", "v0", cbind_sha256="d" * 64),
+                                           f"v0 ran ens_ll5d_cbind.py {'d' * 64}, not a plan cbind_allow digest"),
+            "a repeat's cbind digest absent": (lambda f: f["repeat/task-1/launch-run.json"]["attempts"]["v1"]
+                                               .pop("cbind_sha256"), "v1 ran ens_ll5d_cbind.py None"),
+            "a cbind digest check failed": (lambda f: f["main/task-1/launch-run.json"]["attempts"]["v1"]["checks"]
+                                            .update(cbind_sha256=False), "v1 ran ens_ll5d_cbind.py"),
+            "the run on another plan than --plan": (lambda f: [f[r].update(plan={"path": "plan.json", "sha256": "1" * 64})
+                                                              for r in f if r.endswith(".json") and isinstance(f[r], dict)
+                                                              and "plan" in f[r]],
+                                                    "is not --plan"),
         }
         for what, (edit, msg) in cases.items():
             with self.subTest(what):
@@ -247,6 +268,16 @@ class Verify(unittest.TestCase):
                 self.assertTrue(any(msg in f for f in v["failed"]), (msg, v["failed"]))
                 with self.assertRaises(rl.Refused):
                     self.gate()
+
+    def test_a_plan_that_does_not_rehash_or_is_not_a_plan_refuses(self):
+        self.write_pw()
+        out = self.fetch()
+        rc, v, msg = self.verify(out, plan_spec=f"{self.t / 'plan.json'}:{'0' * 64}")
+        self.assertEqual((rc, v), (2, None), msg)
+        (self.t / "other.json").write_bytes(jbytes({"schema": "x"}))
+        rc, v, msg = self.verify(out, plan_spec=f"{self.t / 'other.json'}:{sha(jbytes({'schema': 'x'}))}")
+        self.assertEqual((rc, v), (2, None), msg)
+        self.assertIn("--plan: schema", msg)
 
     def test_set_new_is_verified_by_its_pins_check(self):
         """Set new (no saved product, no reference check): PASS needs each member's pins check, and its verdict names
@@ -338,7 +369,8 @@ class Verify(unittest.TestCase):
         (self.t / "verdict.json").write_text("{}")
         with self.assertRaises(FileExistsError):
             vc.main(["--set", "validation", "--fetch", f"{out}:{sha(out.read_bytes())}",
-                     "--table", f"{self.t / 'table.json'}:{sha(self.traw)}", "--out", str(self.t / "verdict.json")])
+                     "--table", f"{self.t / 'table.json'}:{sha(self.traw)}",
+                     "--plan", f"{self.t / 'plan.json'}:{sha(self.praw)}", "--out", str(self.t / "verdict.json")])
 
 
 if __name__ == "__main__":
