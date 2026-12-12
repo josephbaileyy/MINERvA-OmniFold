@@ -180,3 +180,16 @@ For LL5D:
     - The only replica makers on LL5D's path are `stat_experiment` :349 and `mc_template_streams` (called at
       `fd_1b_toys.py:345`). Both belong to validation or reference-free rows, which run with the swap.
     - `member-sets.tsv` has 0 C-BIND rows with role stat or item `setA_b1`.
+
+## Relocation receipt (the director's ruling, 2026-12-12)
+
+LL5D's in-job fixval rows always carry the old→new pins pair. Under ens_capture's "caller's word" rule, which
+`fix_samecode_guard` keeps, that pair cannot be cited on the CLI verdict alone.
+
+The director ruled in principle:
+- A relocation RECEIPT is bound by sha256 and re-hashed by the guard; LR co-signs.
+- tier3 builds it in the B-mode PR or a follow-up, by 2026-12-12T21:00Z.
+- This re-pin binds it.
+
+The ll5d-pilot-part package went FROZEN in #2115, before the fix merges. The re-pin re-activates it, or a successor,
+at M'.
