@@ -67,10 +67,11 @@ def make_tar(path, members, extra=(), fmt=tarfile.GNU_FORMAT):
 
 
 def default_signals():
-    """preexec_fn: the login starts with INT and QUIT at their defaults, as under ssh. A campaign started in the
-    background inherits them IGNORED, and a shell cannot trap a signal ignored on entry (s0f2-mut-6's baseline)."""
-    signal.signal(signal.SIGINT, signal.SIG_DFL)
-    signal.signal(signal.SIGQUIT, signal.SIG_DFL)
+    """preexec_fn: the login starts with HUP, INT, QUIT and TERM at their defaults, as under ssh. A VM campaign runs
+    under `nohup setsid ... &`, so it inherits HUP, INT and QUIT IGNORED, and a shell cannot trap a signal ignored on
+    entry (the s0f2-mut-6 and s0f2-mut-7 baselines)."""
+    for sig in (signal.SIGHUP, signal.SIGINT, signal.SIGQUIT, signal.SIGTERM):
+        signal.signal(sig, signal.SIG_DFL)
 
 
 def unlock(d):
