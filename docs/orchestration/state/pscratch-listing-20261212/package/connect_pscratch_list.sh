@@ -19,7 +19,7 @@ die() { echo "PSLIST REFUSED: $*"; exit 2; }
 TOKEN=$1; OUTDIR=$2
 [[ $TOKEN =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || die "token '$TOKEN' malformed"
 HERE=$(cd "$(dirname "$0")" && pwd -P) || die "cannot resolve the package dir"
-LISTER_SHA=fe0e2e13ea8140bfdd747807f5e6b5c2d0b922c239ed44fe73dd7cd8ac7c31c2
+LISTER_SHA=823f9e6dc4dd5bbbf940f9a275c0182be9f7966b7c41d61e94f33f207b788970
 PROT_SHA=9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847
 ANC_SHA=9b3bc8c6fdf3dcc01edbbce8cc2c04f0b156dc0dadf9b8afd0b23f994b67fd82
 TEST=${COV2D_TEST:-0}

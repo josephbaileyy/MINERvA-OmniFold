@@ -141,10 +141,10 @@ def static(pkg):
     tree = ast.parse(lis)
     imps = sorted({a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names} |
                   {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)})
-    gate("IMPORTS", imps == ["argparse", "json", "os", "socket", "stat", "sys", "time"], "imports %s" % imps)
+    gate("IMPORTS", imps == ["argparse", "json", "os", "re", "socket", "stat", "sys", "time"], "imports %s" % imps)
     names = [dotted(c.func) for c in calls(tree)]
     banned = [n for n in names if re.fullmatch(r"os\.(open|walk|listdir|system|popen|exec\w*|spawn\w*|fdopen|stat|readlink|"
-                                              r"chmod|chown|remove|unlink|rename|rmdir|utime|truncate)|io\.\w+|subprocess\.\w+|"
+                                              r"chmod|chown|remove|unlink|rename|rmdir|utime|truncate)|io\.\w+|subprocess\.\w+|.*\.is_(dir|file|symlink)|"
                                               r"os\.path\.(realpath|getsize|exists|isdir|getatime)", n)]
     gate("NO-OPEN-IO", not banned, "banned calls %s" % banned)
     opens = [c for c in calls(tree) if dotted(c.func) == "open"]
@@ -185,10 +185,13 @@ def static(pkg):
     sub = fn(tree, "subtree")
     stxt = ast.unparse(sub) if sub else ""
     gate("SUBTREE-ORDER", sub is not None and 0 <= stxt.find("if self.over():") < stxt.find("ents = self.scan(cur)")
-         and 0 <= stxt.find("if self.protected_or_under(p):") < stxt.find("self.add(acc, s)") < stxt.find("if stat.S_ISDIR(s.st_mode):")
-         < stxt.find("stack.append(p)"), "subtree: cap check, then scan; protected check, then add, then S_ISDIR, then push")
-    gate("MAIN-PROT-ORDER", 0 <= mtxt.find("if w.protected_or_under(p1):") < mtxt.find("w.add(r1, s1)") < mtxt.find("sub = w.scan(p1)")
-         and 0 <= mtxt.find("if w.protected_or_under(p2):") < mtxt.find("w.subtree(p2, r2)"),
+         < stxt.find("own = self.enter(cur, ents, parent, scur, fresh_cur)")
+         and 0 <= stxt.find("if self.protected_or_under(p):") < stxt.find("fresh = self.add(acc, s, own)")
+         < stxt.find("if stat.S_ISDIR(s.st_mode):") < stxt.find("stack.append((p, own, s, fresh))"),
+         "subtree: cap check, scan, enter (clone detect); protected check, then add, then S_ISDIR, then push")
+    gate("MAIN-PROT-ORDER", 0 <= mtxt.find("if w.protected_or_under(p1):") < mtxt.find("f1 = w.add(r1, s1, o0)")
+         < mtxt.find("sub = w.scan(p1)") < mtxt.find("o1 = w.enter(p1, sub, o0, s1, f1)")
+         and 0 <= mtxt.find("if w.protected_or_under(p2):") < mtxt.find("w.subtree(p2, r2, o1, s2, f2)"),
          "main: depth-1/2 protected checks before add/scan/subtree")
     ov = fn(tree, "over")
     ov_ok = ov is not None and [ast.unparse(s) for s in ov.body] == [
@@ -203,6 +206,36 @@ def static(pkg):
          and "self.anc_before[d] = self.lstat_anc(d)" in ast.unparse(scanf) and "after = w.lstat_anc(q)" in mtxt
          and fn(tree, "lstat_anc") is not None and "s = os.lstat(p)" in ast.unparse(fn(tree, "lstat_anc")),
          "ancestor atime lstat'd before its scandir and after the walk")
+    say("== 3b. clone roots (lister.py AST)")
+    gm = fn(tree, "git_marker")
+    gate("GIT-BY-NAME", gm is not None and ast.unparse(gm) == GIT_MARKER,
+         "git_marker is exactly: .git found by DirEntry name, type from e.stat(follow_symlinks=False), dir|file only")
+    docs = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)}
+    consts = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs]
+    gate("GIT-NO-PATHS", consts.count(".git") == 3 and not any("HEAD" in c or "/.git" in c or ".git/" in c for c in consts)
+         and not [c for c in calls(tree) if dotted(c.func) == "os.path.join" and any(isinstance(x, ast.Constant) and x.value == ".git"
+                                                                                       for x in c.args)],
+         "'.git' appears 3 times (git_marker's name compare; prot_table's `in parts` and parts.index), never joined into a path; no HEAD")
+    ents = [c for c in calls(tree) if dotted(c.func) in (".enter", "w.enter", "self.enter")]
+    gate("ENTER-SITES", len(ents) == 5 and "o0 = w.enter(ROOT, top, None, os.lstat(ROOT), False)" in mtxt
+         and mtxt.count("w.enter(p1, None, o0, s1, f1)") == 1 and "self.enter(cur, None, parent, scur, fresh_cur)" in stxt,
+         "enter() after every scandir of the walk (root, depth-1, subtree; 2 on scandir errors): %d calls" % len(ents))
+    en, mv = fn(tree, "enter"), fn(tree, "move")
+    aug = [(type(n.op).__name__, ast.unparse(n.target).split("[")[0]) for n in ast.walk(mv) if isinstance(n, ast.AugAssign)] if mv else []
+    gate("ENTER-MOVE", en is not None and "if fresh:\n        self.move(s, self.owner_acc(parent), r)\n    return d" in ast.unparse(en)
+         and sorted(aug) == [("Add", "to")] * 3 + [("Sub", "frm")] * 3,
+         "a new root's own dir inode MOVES (minus from the parent owner, plus to the root), only if counted now")
+    ad = fn(tree, "add")
+    gate("ADD-ONE-OWNER", ad is not None and "for a in (acc, self.owner_acc(owner)):" in ast.unparse(ad), "add() counts into the row and ONE owner")
+    pure = [dotted(c.func) for f_ in ("clone_table", "prot_table") if fn(tree, f_) for c in calls(fn(tree, f_))
+            if re.match(r"(os\.|open$|.*\.(scan|stat|enter|add)$)", dotted(c.func))]
+    gate("CLONE-TABLES-PURE", fn(tree, "clone_table") is not None and fn(tree, "prot_table") is not None and not pure,
+         "clone_table/prot_table touch no filesystem (prot flags from the path strings only): %s" % pure)
+    gate("TOTALS-CODE", "'equal': owned == depth1 and depth1['inodes'] == len(w.seen)" in mtxt and "'totals_check': totals" in mtxt,
+         "the lister checks roots' own + not-in-any-root == depth-1 rows == inodes seen, and reports it")
+    gate("CAP-PARTIAL", "if self.over():\n            acc['status'] = 'partial(cap)'\n            for item in stack:\n                self.partial(item[1])\n            return" in stxt
+         and "w.partial(o0)" in mtxt, "at the cap every unfinished owner (clone/deploy-like root or not-in-any-root) is marked partial(cap)")
+    gate("DEPLOY-RX", "DEPLOY_LIKE = re.compile('^(deploy|wt)[-_]')" in ast.unparse(tree), "deploy-like = ^(deploy|wt)[-_]")
     gate("HARDLINK-ONCE", "key = (s.st_dev, s.st_ino)" in ast.unparse(tree), "inodes counted once per (dev, ino)")
 
     say("== 4. connect (code only)")
@@ -238,6 +271,19 @@ def static(pkg):
 
 
 # -------------------------------------------------------------------------------------------------------- behaviour
+GIT_MARKER = """def git_marker(self, ents):
+    \"\"\"The .git entry's lstat type (dir or file), from the DirEntry name and stat(follow_symlinks=False) only.\"\"\"
+    for e in ents:
+        if e.name == '.git':
+            m = e.stat(follow_symlinks=False).st_mode
+            if stat.S_ISDIR(m):
+                return 'dir'
+            if stat.S_ISREG(m):
+                return 'file'
+            return None
+    return None"""
+
+
 HARNESS = r'''
 import builtins, json, os, sys, time
 sys.path.insert(0, sys.argv[1])
@@ -298,9 +344,71 @@ def mk_tree(base):
     os.makedirs(os.path.join(R, "D/locked/in")); open(os.path.join(R, "D/locked/in/f"), "wb").write(b"z" * 10)
     os.chmod(os.path.join(R, "D/locked"), 0)                                        # unreadable dir: an error, no crash
     open(os.path.join(R, "toplevel.txt"), "wb").write(b"t" * 77)
+    def g(rel, kind="dir"):            # a .git entry: a dir with HEAD/objects, or a worktree FILE
+        p = os.path.join(R, rel, ".git")
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        if kind == "dir":
+            os.makedirs(os.path.join(p, "objects")); open(os.path.join(p, "HEAD"), "wb").write(b"ref: refs/heads/main\n")
+        else:
+            open(p, "wb").write(b"gitdir: /elsewhere/.git/worktrees/x\n")
+    w("F/repo/src/a.py", 2000); g("F/repo")
+    w("F/repo/sub/inner/b.py", 3000); g("F/repo/sub/inner")       # a nested clone
+    w("F/repo/sub/c.txt", 500)
+    w("F/wt-x/f.py", 700); g("F/wt-x", "file")                     # a .git FILE worktree; also deploy-like
+    w("G/deploy_abc/run/out.bin", 4096)                             # deploy-like, no .git
+    w("G/plain/q.bin", 10)
+    w("B/protdir/inner2/z.bin", 5); g("B/protdir/inner2")          # a clone under a protected path
+    w("J/repo3/k.bin", 300); g("J/repo3")                            # a clone whose .git is itself protected
+    os.makedirs(os.path.join(R, "K/fake"))
+    os.symlink(os.path.join(R, "F/repo/.git"), os.path.join(R, "K/fake/.git"))   # a .git LINK: not a clone root
     prot = [os.path.join(R, "A/nd/prot_file.npz"), os.path.join(R, "B/protdir"), os.path.join(R, "C/top_prot.bin"),
-            os.path.join(R, "C")]
+            os.path.join(R, "C"), os.path.join(R, "J/repo3/.git")]
     return R, H, prot
+
+
+def expected_roots(R, prot):
+    """Independent clone/deploy-like roots: own and inclusive (inodes, bytes_apparent, bytes_alloc), plus not-in-any-root."""
+    def isp(p):
+        return any(p == q or p.startswith(q + "/") for q in prot)
+    roots, loose, seen = {}, [0, 0, 0], set()
+    def acc_of(o):
+        return loose if o is None else roots[o]["own"]
+    def count(o, s):
+        if (s.st_dev, s.st_ino) in seen:
+            return
+        seen.add((s.st_dev, s.st_ino)); a = acc_of(o); a[0] += 1; a[1] += s.st_size; a[2] += s.st_blocks * 512
+    st = [(R, None, None)]
+    while st:
+        d, parent, sd = st.pop()
+        try:
+            names = sorted(os.listdir(d))
+        except OSError:
+            names = None
+        git = None
+        if names is not None and ".git" in names:
+            m = os.lstat(os.path.join(d, ".git")).st_mode
+            git = "dir" if stat.S_ISDIR(m) else "file" if stat.S_ISREG(m) else None
+        dl = re.match(r"^(deploy|wt)[-_]", os.path.basename(d)) is not None
+        own = parent
+        if git or dl:
+            roots[d] = {"own": [0, 0, 0], "git": git or ("unknown(scandir error)" if names is None else "none"), "deploy_like": dl}
+            own = d
+        if sd is not None:
+            count(own, sd)
+        for n in names or []:
+            q = os.path.join(d, n)
+            if isp(q):
+                continue
+            s = os.lstat(q)
+            if stat.S_ISDIR(s.st_mode):
+                st.append((q, own, s))
+            else:
+                count(own, s)
+    out = {}
+    for r, v in roots.items():
+        incl = [sum(roots[q]["own"][i] for q in roots if q == r or q.startswith(r + "/")) for i in range(3)]
+        out[r] = {"own": v["own"], "incl": incl, "git": v["git"], "deploy_like": v["deploy_like"]}
+    return out, loose
 
 
 def expected(R, prot):
@@ -388,12 +496,40 @@ def behaviour(pkg):
         ar = {a_["path"]: a_ for a_ in L["ancestors"]}
         gate("PROBE-ANC-TABLE", set(ar) == set(anc) and all(a_["scanned"] and a_["atime_before_ns"] and a_["atime_after_ns"] for a_ in ar.values()),
              "%d ancestor rows, each scanned with before/after atime" % len(ar))
+        er, eloose = expected_roots(R, prot)
+        got = {c["path"]: c for c in L["clone_roots"]}
+        K = ("inodes", "bytes_apparent", "bytes_alloc")
+        diff = [p for p in set(er) | set(got) if p not in er or p not in got
+                or [got[p]["own_" + k] for k in K] != er[p]["own"] or [got[p]["incl_" + k] for k in K] != er[p]["incl"]
+                or got[p]["git"] != er[p]["git"] or got[p]["deploy_like"] != er[p]["deploy_like"]]
+        want = {"F/repo": "dir", "F/repo/sub/inner": "dir", "F/wt-x": "file", "G/deploy_abc": "none", "J/repo3": "dir"}
+        gate("PROBE-CLONES", not diff and {os.path.relpath(p, R): c["git"] for p, c in got.items()} == want
+             and got[os.path.join(R, "F/repo")]["nested"] == [os.path.join(R, "F/repo/sub/inner")],
+             "roots %s; own/incl vs an independent walk differ at %s" % (sorted(os.path.relpath(p, R) for p in got), diff[:3]))
+        tc = L["meta"]["totals_check"]
+        own_sum = [sum(c["own_" + k] for c in L["clone_roots"]) + tc["loose"][k] for k in K]
+        d1 = [sum(r_[k] for r_ in L["rows"] if r_["depth"] == 1) for k in K]
+        gate("PROBE-TOTALS-CONSISTENT", tc["equal"] is True and own_sum == d1 and [tc["loose"][k] for k in K] == eloose,
+             "roots' own + not-in-any-root %s == depth-1 rows %s; loose == independent %s" % (own_sum, d1, eloose))
+        pf_ = {f["path"]: f for f in L["protected_clone_flags"]}
+        gate("PROBE-PROT-CLONE", not [p for p in got if any(p == q or p.startswith(q + "/") for q in prot)]
+             and pf_.get(os.path.join(R, "J/repo3/.git"), {}).get("clone_root_in_path") == os.path.join(R, "J/repo3")
+             and pf_.get(os.path.join(R, "B/protdir"), {}).get("clone_root_in_path") is None
+             and not [p for p in h["scanned"] if "/B/protdir" in p],
+             "the clone under B/protdir is never listed or counted; J/repo3/.git flagged from the prot string only")
+        txt = open(os.path.join(H, "out1", "listing.txt")).read()
+        sec = txt.split("clone roots (", 1)[1].split("\n")[3:3 + len(got)] if "clone roots (" in txt else []
+        inc = [int(l.split("\t")[0]) for l in sec if l and l[0].isdigit()]
+        gate("PROBE-CLONE-TXT", len(inc) == len(got) and inc == sorted(inc, reverse=True), "listing.txt clone section sorted by incl_inodes desc: %s" % inc)
         gate("PROBE-HARDLINK", rows1[os.path.join(R, "E")]["inodes"] == 4, "E: dirs x, y + one inode for the hardlinked pair (E itself + x + y + file = 4)")
         # cap: a monotonic jump marks roots partial and still writes outputs
         r, h = run_harness(td, R, H, pf, af, "out2", extra="cap")
         L2 = json.load(open(os.path.join(H, "out2", "listing.json"))) if h and h["rc"] == 0 else None
-        gate("PROBE-CAP", L2 is not None and L2["meta"]["timed_out"] and any(r_["status"] == "partial(cap)" for r_ in L2["rows"]),
-             "a clock jump: timed_out, partial rows")
+        short = [] if L2 is None else [c["path"] for c in L2["clone_roots"] if c["path"] in er
+                                         and [c["incl_" + k] for k in K] != er[c["path"]]["incl"] and c["status"] != "partial(cap)"]
+        gate("PROBE-CAP", L2 is not None and L2["meta"]["timed_out"] and any(r_["status"] == "partial(cap)" for r_ in L2["rows"])
+             and not short and L2["meta"]["totals_check"]["equal"] is True,
+             "a clock jump: timed_out, partial rows; every short clone root partial(cap) (%s); totals still consistent" % short)
         r, h = run_harness(td, R, H, pf, af, "out6", cap="4801")
         gate("PROBE-CAP-MAX", h is not None and h["rc"] == 3 and not h["scanned"] and not os.path.exists(os.path.join(H, "out6")),
              "--cap-s 4801 is refused before any scandir")
