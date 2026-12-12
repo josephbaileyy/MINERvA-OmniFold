@@ -30,8 +30,8 @@ import ll5d_refs  # noqa: E402
 
 PKG = HERE.relative_to(REPO).as_posix()
 M = "c" * 40
-COMMIT = "bd11b5940010bf7bc1c9d5e40b4b389e8db229df"
-PRODUCER = "a08982dab5109e8f8037c9dd3319235bf46a6f1c"
+COMMIT = "e77865b43cd7e83240116ea1078e79eaa4c8567a"
+PRODUCER = "a4fde1d9cae498d39161dd0478de95258db36c69"
 TS_RE = r"[0-9]{8}T[0-9]{6}Z"
 
 
@@ -296,13 +296,18 @@ class Login(unittest.TestCase):
         (self.d / "ps").mkdir()
         log = self.log = self.d / "calls.log"
         fake_bin(self.d, "git", f'''echo "git $*" >> {log}
-if [ "$1" = clone ]; then mkdir -p "$4"; (cd {REPO} && tar cf - $(sed -n "s/^[0-9a-f]\\{{64\\}}  //p" "{self.script}")) | (cd "$4" && tar xf -); exit 0; fi
+if [ "$1" = clone ]; then
+  [ "$*" = "clone --quiet --filter=blob:none --no-checkout $5 $6" ] || exit 97      # the sparse deploy's clone, only
+  mkdir -p "$6"; (cd {REPO} && tar cf - $(sed -n "s/^[0-9a-f]\\{{64\\}}  //p" "{self.script}")) | (cd "$6" && tar xf -); exit 0; fi
 dir=$2; shift 2
 case "$1" in
-  checkout) echo "$4" > "$dir/.head" ;;
+  show) cat "$dir/${{2#*:}}" ;;
+  sparse-checkout) [ "$2 $3 $4" = "set --no-cone --stdin" ] || exit 98; cat > "$dir/.sparse" ;;
+  reset) echo "$4" > "$dir/.head" ;;
+  checkout) [ -s "$dir/.sparse" ] || exit 99; echo "$4" > "$dir/.head" ;;
   rev-parse) if [ -f "$dir/.head" ]; then cat "$dir/.head"; else basename "$dir" | sed s/producer-//; fi ;;
   status) ;;
-  worktree) mkdir -p "$5" ;;
+  worktree) [ "$4" = --no-checkout ] || exit 96; mkdir -p "$6" ;;
 esac''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
 case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensll5d_rerun_main ${{T_RESID_STATE:-PENDING}}"; exit 0 ;; esac
@@ -447,7 +452,7 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ('STOP M is not 40 hex', (("abc", "debug", "rerun")), {}),
             "mode": ('STOP mode must be debug or submit', (M, "fetch", "rerun"), {}),
-            "set": ('STOP set must be rerun or new', (M, "debug", "both"), {}),
+            "set": ('STOP set must be rerun, new or validation', (M, "debug", "both"), {}),
             "debug with a receipt": ('STOP usage: <M> debug <set>', (M, "debug", "rerun", rec), {}),
             "submit without one": ('STOP usage: <M> submit', (M, "submit", "rerun"), {}),
             "a receipt of the other set": ('STOP the receipt is not', (M, "submit", "new", rec), {}),
@@ -725,12 +730,41 @@ exec {sys.executable} "$@"''')
 
     def test_a_changed_bound_blob_refuses_before_sbatch(self):
         src = (self.d / "bin/git").read_text().replace(
-            "exit 0; fi", f'echo "# changed" >> "$4/{PKG}/sbatch_ll5d.sh"; exit 0; fi', 1)
+            "exit 0; fi", f'echo "# changed" >> "$6/{PKG}/sbatch_ll5d.sh"; exit 0; fi', 1)
         (self.d / "bin/git").write_text(src)
         r = self.go(M, "debug", "rerun")
         self.assertEqual(r.returncode, 2, r.stdout)
         self.assertIn("bound blobs differ", r.stdout)
         self.assertNotIn("sbatch", self.calls())
+
+    def test_the_sparse_set_used_must_be_the_bound_lists(self):
+        """The director (2026-12-12, (d)): the set handed to sparse-checkout is read with git show at M, then compared
+        with the bound files' own lines; a set that differs (here: one extra pattern) refuses before the producer."""
+        src = (self.d / "bin/git").read_text()
+        old = 'show) cat "$dir/${2#*:}" ;;'
+        self.assertEqual(src.count(old), 1)
+        (self.d / "bin/git").write_text(src.replace(old, 'show) cat "$dir/${2#*:}"; echo /extra ;;'))
+        r = self.go(M, "debug", "rerun")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("the sparse set used is not the bound", r.stdout)
+        self.assertNotIn("worktree", self.calls())
+        self.assertNotIn("sbatch", self.calls())
+
+    def test_the_deploy_is_sparse_for_both_checkouts(self):
+        self.assertEqual(self.go(M, "debug", "rerun").returncode, 0)
+        calls = self.calls()
+        self.assertIn("clone --quiet --filter=blob:none --no-checkout", calls)
+        self.assertEqual(calls.count("sparse-checkout set --no-cone --stdin"), 2)
+        self.assertIn("--no-checkout --detach", calls.split("worktree add", 1)[1].split("\n", 1)[0])
+        used = next(self.d.glob("ps/ensemble-debug-ll5d-rerun-*/sparse-set.txt")).read_text().splitlines()
+        req = [l for l in (HERE / "sparse-required.txt").read_text().splitlines() if not l.startswith("#")]
+        self.assertTrue(set(f"/{l}" for l in req) <= set(used))
+        self.assertIn("/nd-unfolding/ensemble/", used)
+
+    def test_the_validation_set_is_a_set_of_this_package(self):
+        r = self.go(M, "debug", "validation")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("-J ensll5ddbg_validation", self.calls())
 
     def test_each_run_gets_a_fresh_pw(self):
         self.assertEqual(self.go(M, "debug", "rerun").returncode, 0)

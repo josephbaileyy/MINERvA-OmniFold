@@ -7,12 +7,16 @@
             "basis": null},
   "new": {"members_per_task": null, "time_limit": null, "array_max_concurrent": null, "reservation_node_h": null,
           "first_time_limit": null, "scratch_need_kib": null, "scratch_need_inodes": null, "run_tag": null,
-          "basis": null}
+          "basis": null},
+  "validation": {"members_per_task": null, "time_limit": null, "array_max_concurrent": null, "reservation_node_h": null,
+                 "first_time_limit": null, "scratch_need_kib": null, "scratch_need_inodes": null, "run_tag": null,
+                 "basis": null}
  },
  "gates": {
   "ll5d_pilot_part": {"main_record": null, "c_repeat": null, "attempts": null},
   "a3_binding": null,
   "a2_binding": null,
-  "rerun_class_pass": null
+  "rerun_class_pass": null,
+  "validation_pass": null
  }
 }

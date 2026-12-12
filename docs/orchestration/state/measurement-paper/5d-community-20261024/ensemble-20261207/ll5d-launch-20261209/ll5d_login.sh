@@ -1,7 +1,7 @@
 #!/bin/bash
 # The ll5d_b launch package's login step (saul), sent on stdin by connect_ll5d.sh as one of
-#   bash -s <M> debug  <rerun|new>                    the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
-#   bash -s <M> submit <rerun|new> <receipt PATH:SHA> the production arrays; the receipt is the smoke's, at the SAME M
+#   bash -s <M> debug  <rerun|new|validation>                    the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
+#   bash -s <M> submit <rerun|new|validation> <receipt PATH:SHA> the production arrays; the receipt is the smoke's, at the SAME M
 # M is the commit that merges this package (named in the director's GO); the smoke and the submit of a set run at the
 # same M, and the submit GO names the smoke's receipt only after its OUT is committed on main (the director,
 # 2026-12-09). In order, each refusing with STOP, and every command whose output a gate reads must itself succeed:
@@ -42,13 +42,13 @@ P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
-COMMIT=bd11b5940010bf7bc1c9d5e40b4b389e8db229df      # the main whose files the class table is generated from (#1900's merge; README)
-PRODUCER=a08982dab5109e8f8037c9dd3319235bf46a6f1c    # the class's deploy (README, "Deploy")
+COMMIT=e77865b43cd7e83240116ea1078e79eaa4c8567a      # the commit whose files the class table is generated from: the LL5D re-pin's member-sets.tsv (README)
+PRODUCER=a4fde1d9cae498d39161dd0478de95258db36c69    # the class's deploy: M', the KNOWN_ISSUES 113 fix's merge (#2116)
 DEBUG_TL=00:30:00; DEBUG_NODE_H=0.5         # rev 4.6 §6: the smoke's time limit is at most 30 min
 DEBUG_NEED_KIB=20971520                     # 20 GiB: the deploy, the regenerated table, the set's references
 DEBUG_NEED_INODES=120000                    # the deploy (2 checkouts of ~55.5k files+dirs at M'), table, references
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
-NAME_RE='^ensll5d(dbg_(rerun|new)|_(rerun|new)_(first|main|repeat))$'   # this package's job names, and only those
+NAME_RE='^ensll5d(dbg_(rerun|new|validation)|_(rerun|new|validation)_(first|main|repeat))$'   # this package's job names, and only those
 cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
   [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
   CANCELLED=1
@@ -99,7 +99,7 @@ case "$MODE" in
   *) echo "STOP mode must be debug or submit"; exit 2 ;;
 esac
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-case "$SET" in rerun|new) ;; *) echo "STOP set must be rerun or new"; exit 2 ;; esac
+case "$SET" in rerun|new|validation) ;; *) echo "STOP set must be rerun, new or validation"; exit 2 ;; esac
 [[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the table commits are not filled"; exit 2; }
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment (sbatch would export it)"; exit 2; }
 bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) bad="$bad $v" ;; esac; done
@@ -128,19 +128,31 @@ if [ "$MODE" = debug ]; then
   printf '{"schema": "ensemble-debug-pw/1", "package": "ll5d_b", "set": "%s", "M": "%s", "created_utc": "%s"}\n' \
     "$SET" "$M" "$(date -u +%FT%TZ)" > "$PW/ENS-DEBUG-PW.json" || stop "the debug PW marker"
 fi
-git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+# the SPARSE deploy (the director, 2026-12-12, (d)): a blob-less clone with no checkout, then the committed sparse set
+# at M (sparse-paths.txt's patterns, plus every file of sparse-required.txt as an exact path), then the checkout; the
+# producer worktree takes the same set. Both lists are BOUND below and compared with the copies used here.
+git clone --quiet --filter=blob:none --no-checkout "$URL" "$W" || stop clone
+SPARSE=$PW/sparse-set.txt
+{ git -C "$W" show "$M:$HERE/sparse-paths.txt" | grep -v '^#' && \
+  git -C "$W" show "$M:$HERE/sparse-required.txt" | grep -v '^#' | sed 's#^#/#'; } > "$SPARSE" || stop "the sparse set at M"
+[ -s "$SPARSE" ] || stop "the sparse set at M is empty"
+git -C "$W" sparse-checkout set --no-cone --stdin < "$SPARSE" || stop "sparse-checkout (wrapper)"
+git -C "$W" checkout --quiet --detach "$M" || stop clone
 st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"
 echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 # --- BOUND (written by fill_ll5d_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
 264543b26be89f7fd834a8262d998e7cf9cd8d947cf48b0cde7b93cedda6749f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py
-d592e92f792134e8cca37a3bdee92509af8965b7ed9947d092195254e71d13ce  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
-c80e260d54968956d87744419f934423404cc196c645ca4be047ca9522836396  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py
-d2ea1d0d95153d1c8f7d97a9add6107f5b748e2e833068d5fb75f02d8884d572  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
-33ec9f0763f86a97ce94b6fe3dbb159bd1316494562c82909a24ff7db4f9914e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
+ee7060e3e1cc60508d462a14410d4cbcc3cbcfbd99ed57a53bcc3f92a82e914c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
+1df5292be7ca1fe9e75bc0266847fdd8a4738aebb7403cd58e3467face0041cd  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py
+bbfb77aa6a406063f59d6b8e113fbd8490f7150c196593e3801fe1c90728365e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
+3ca47182307556fb2c0c1d75d5b267036b2a16c5e3cd726c5d28673bbbfe0b95  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
 863cfafe6fe4498047a4165bfe0de6df8932da01e9926191a701fb08f61c522a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
-23af60edc59561b7eba7e2ada12471ffbf71e638c8a57af35f11295a4507977d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS
+1204ac8828c6d9bc8763676fe89ae696688ffd22f76bf8e77613d3a49c3cec1c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-paths.txt
+fcaf686cdf82544d1bcaa913e6fb54638da0d6e42c4b8864ff0da5bd2437b414  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-required.txt
+55d5d0357af399e7027f7627806d672773fc4d096fd4f6698619b2125a6a5f94  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS
+47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/fix-files.json
 04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv
 c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
 108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
@@ -160,7 +172,11 @@ SUMS
 # --- end BOUND
 (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
 PROD=$DD/producer-$PRODUCER
-git -C "$W" worktree add --quiet --detach "$PROD" "$PRODUCER" || stop "worktree $PRODUCER"
+{ grep -v '^#' "$W/$HERE/sparse-paths.txt" && grep -v '^#' "$W/$HERE/sparse-required.txt" | sed 's#^#/#'; } \
+  | cmp -s - "$SPARSE" || stop "the sparse set used is not the bound sparse-paths.txt + sparse-required.txt"
+git -C "$W" worktree add --quiet --no-checkout --detach "$PROD" "$PRODUCER" || stop "worktree $PRODUCER"
+git -C "$PROD" sparse-checkout set --no-cone --stdin < "$SPARSE" || stop "sparse-checkout (producer)"
+git -C "$PROD" reset --quiet --hard "$PRODUCER" || stop "checkout $PRODUCER"
 st=$(git -C "$PROD" status --porcelain) || stop "git status $PRODUCER"; h=$(git -C "$PROD" rev-parse HEAD) || stop "git rev-parse $PRODUCER"
 echo "producer $PRODUCER porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$PRODUCER" ] || stop "producer $PRODUCER is not clean at its commit"

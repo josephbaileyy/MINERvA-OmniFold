@@ -24,6 +24,9 @@ GATES (every pass, before anything runs; each a refusal, rc 2):
     passes, and passes for each named attempt;
   - ``a3_binding`` (ALL sets): the binding record names A3's sha256, the new pins' sha256 and the new manifest's;
   - ``a2_binding`` (set ``new``): the binding record names A2's sha256;
+  - ``validation_pass`` (sets ``rerun`` and ``new``; RS5, the director 2026-12-12): ``verify_ll5d_class.py``'s
+    verdict for set ``validation`` is PASS on this table, producer and code, with one main and one repeat record per
+    member; at submit, the purge gate re-hashes the five adopted products and the records on scratch;
   - ``rerun_class_pass`` (set ``new``; C-SAMECODE): ``verify_ll5d_class.py``'s verdict for set ``rerun`` is PASS, on
     this table, this producer, and the same wrapper, capture, ensemble_common and driver sha256s as this deploy;
 * the producer clone: every ``nd-unfolding/*.py`` has the table's sha256 (the whole import chain, A3 §5), and
@@ -113,6 +116,9 @@ import run_pilot as rp  # noqa: E402
 
 PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209"
 WRAPPER = "nd-unfolding/ensemble/ens_ll5d_b.py"
+#: KNOWN_ISSUES 113 (the director, 2026-12-12): every member the fix reaches runs in tier3's fix-validation mode
+FIX_WRAPPER = "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py"
+SETS = ("rerun", "new", "validation")
 DEFINITION = "135"                       # ENSEMBLE §0.1: the validation and every C-RERUN run on 135
 WRITER = "ll5d_b"
 XTRUE_ROLES = ("central", "seed", "block", "toy", "clipmean")       # ens_ll5d_b.XTRUE_ROLES
@@ -127,6 +133,8 @@ SET_FIELDS = ("members_per_task", "time_limit", "array_max_concurrent", "reserva
               "scratch_need_kib", "scratch_need_inodes", "run_tag", "basis")
 CODE_FILES = ("nd-unfolding/ensemble/ens_ll5d_b.py", "nd-unfolding/ensemble/ens_capture.py",
               "nd-unfolding/ensemble/ensemble_common.py", "nd-unfolding/ensemble/ensemble_data.py",
+              "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py", "nd-unfolding/ensemble/fixval/fixval_core.py",
+              "nd-unfolding/ensemble/fixval/ens_identity.py",
               f"{PKG}/run_ll5d_launch.py", f"{PKG}/ll5d_step.py", f"{PKG}/make_launch_tables.py",
               "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py")
 PILOT_MEMBERS = {8, 9}                   # ENSEMBLE §6: ll5d_b's toy and central-at-T pilot members
@@ -193,7 +201,7 @@ def tl_hours(s) -> float:
 
 # ---------------------------------------------------------------------------------------------------- the plan
 
-PLAN_GATES = {"ll5d_pilot_part", "a3_binding", "a2_binding", "rerun_class_pass"}
+PLAN_GATES = {"ll5d_pilot_part", "a3_binding", "a2_binding", "rerun_class_pass", "validation_pass"}
 
 
 def check_plan(plan: dict, which: str, table: dict, table_ref: dict, wrapper: Path, debug_receipt, *,
@@ -226,6 +234,9 @@ def check_plan(plan: dict, which: str, table: dict, table_ref: dict, wrapper: Pa
                                       [table["sources"]["a3"]["sha256"], table["pins_pair"]["new"],
                                        table["manifest_new_sha256"]])}
     out["debug_run"] = debug_gate(debug_receipt, wrapper, which, table, table_ref, scratch=scratch, slurm=slurm)
+    if which != "validation":                   # production needs RS5 PASSED, and its 5 products kept (the director)
+        out["validation_pass"] = validation_gate(g.get("validation_pass"), wrapper, table, table_ref,
+                                                 scratch=scratch if slurm else None)
     if which == "new":
         out["a2_binding"] = binding_gate(g.get("a2_binding"), wrapper, "a2_binding", [table["sources"]["a2"]["sha256"]])
         out["rerun_class_pass"] = class_gate(g.get("rerun_class_pass"), wrapper, table, table_ref)
@@ -270,6 +281,49 @@ def class_gate(ref, wrapper: Path, table: dict, table_ref: dict) -> dict:
     if not ok:
         raise Refused("rerun_class_pass: not a PASS of set rerun on this table, producer and code (C-SAMECODE)")
     return {"pass": True}
+
+
+def validation_gate(ref, wrapper: Path, table: dict, table_ref: dict, *, scratch: Path | None = None) -> dict:
+    """RS5 (the director, 2026-12-12): production runs only after set ``validation`` PASSED on this table, producer
+    and code (C-SAMECODE), main AND repeat for each of its five members, each role's record named with its sha256.
+    At submit (``scratch`` given: the login's preflight) the PURGE gate also holds: each of the five adopted
+    products is still a regular file at its recorded path, inside an ``ensemble-ll5d-validation-<UTC>`` PW directly
+    under scratch, with its recorded sha256, and so is each role record."""
+    if not ref:
+        raise Refused("UNBOUND: gate validation_pass (set validation, RS5, must have PASSED)")
+    v = json.loads(committed(wrapper, ref, "validation_pass"))
+    names = sorted(m["name"] for m in table["members"] if m["set"] == "validation")
+    ok = (v.get("schema") == "ensemble-ll5d-class/1" and v.get("set") == "validation" and v.get("verdict") == "PASS"
+          and v.get("table_sha256") == table_ref["sha256"] and v.get("producer_commit") == table["producer_commit"]
+          and v.get("code") == code_digests(wrapper) and len(names) == len(mlt.VALIDATION_SET))
+    if not ok:
+        raise Refused("validation_pass: not a PASS of set validation on this table, producer and code (C-SAMECODE)")
+    products, records = v.get("products") or {}, v.get("records") or []
+    if sorted(products) != names:
+        raise Refused(f"validation_pass: the adopted products are {sorted(products)}, not the set's {names}")
+    roles = {(r.get("member"), r.get("role")) for r in records if isinstance(r, dict)}
+    if roles != {(n, role) for n in names for role in ("main", "repeat")} or len(records) != 2 * len(names):
+        raise Refused("validation_pass: the records are not one main and one repeat per member")
+    files = [*products.values(), *records]
+    if not all(isinstance(f, dict) and HEX64.fullmatch(str(f.get("sha256"))) and Path(str(f.get("path"))).is_absolute()
+               for f in files):
+        raise Refused("validation_pass: a product or record lacks an absolute path and a sha256")
+    if scratch is not None:
+        base = Path(scratch).resolve()
+        for f in files:
+            path = Path(f["path"])
+            pw = next((q for q in path.parents if q.parent == base), None)
+            if pw is None or not re.fullmatch(r"ensemble-ll5d-validation-\d{8}T\d{6}Z", pw.name) \
+                    or path.resolve() != path:
+                raise Refused(f"purge gate: {path} is not in a validation PW directly under {base}, symlink-free")
+            try:
+                regular = stat.S_ISREG(os.lstat(path).st_mode)
+            except OSError:
+                regular = False
+            if not regular or rp.sha256_file(path) != f["sha256"]:
+                raise Refused(f"purge gate: {path} is gone or not its recorded sha256 (an RS5 product was purged?)")
+    return {"pass": True, "products": {k: p["sha256"] for k, p in sorted(products.items())},
+            "purge_checked": scratch is not None}
 
 
 def debug_receipt_bytes(spec, which: str | None = None, scratch: Path | None = None) -> tuple[bytes, dict]:
@@ -483,9 +537,17 @@ def run_debug(g: dict, a, root: Path, record: dict) -> bool:
 # ---------------------------------------------------------------------------------------------- the members
 
 def set_members(table: dict, which: str) -> list[dict]:
-    if which not in ("rerun", "new"):
+    if which not in SETS:
         raise Refused(f"unknown set {which!r}")
-    return [m for m in table["members"] if m["set"] == which]
+    if which == "new":      # the director, 2026-12-12: FixFreeMode's roster + input manifest come in a follow-up PR
+        raise Refused("UNBOUND: set new runs on --reference-free (FixFreeMode), whose roster and input manifest are "
+                      "not in this package yet (the follow-up PR); this deploy cannot run it")
+    out = [m for m in table["members"] if m["set"] == which]
+    if which == "validation" and {m["product"]: m["route"] for m in out} != mlt.VALIDATION_SET:
+        raise Refused("the validation set is not exactly the five named members with their routes")
+    if any(m["route"] not in mlt.SET_ROUTES[which] for m in out):
+        raise Refused(f"set {which!r} holds a member whose route it does not allow")
+    return out
 
 
 def task_members(members: list[dict], n: int, k: int) -> list[dict]:
@@ -517,10 +579,18 @@ def step_cmd(table: dict, wrapper: Path, producer: Path, refs: Path, member: dic
              dry: bool = False) -> list[str]:
     """``dry``: the step's ``--dry-run`` (1 on the debug pass only); ll5d_step.py refuses an ENS_DRY_RUN that does not
     match it, in the step's own environment (a TaskProlog's export included: #1916 read 1, MAJOR 5)."""
+    if member["route"] not in ("cbind", *mlt.FIXED_ROUTES):
+        raise Refused(f"{member['name']}: route {member['route']!r} has no step command in this package")
+    fixed = member["route"] in mlt.FIXED_ROUTES
     cmd = [str(wrapper / PKG / "ll5d_step.py"), "--producer", str(producer), "--cv", table["cv"]["path"],
-           "--cv-sha256", table["cv"]["sha256"], "--dry-run", "1" if dry else "0", "--", str(wrapper / WRAPPER),
-           "run", "--definition", DEFINITION,
+           "--cv-sha256", table["cv"]["sha256"], "--dry-run", "1" if dry else "0", "--",
+           str(wrapper / (FIX_WRAPPER if fixed else WRAPPER)), "run", *(["--fix-validation"] if fixed else []),
+           "--definition", DEFINITION,
            "--producer-repo", str(producer), "--code-reference", str(refs / member["code_reference"])]
+    if fixed:
+        ff = table["fix_files"]
+        cmd += ["--class", member["klass"], "--fix-files", str(wrapper / ff["path"]),
+                "--expect-fix-files-sha256", ff["sha256"]]
     if member["set"] == "new":
         cmd += ["--stat-reference-argv", str(stat_ref)]
     return [*cmd, "--", *writer_argv(table, wrapper, member, out)]
@@ -570,6 +640,32 @@ def check_producer(table: dict, producer: Path) -> None:
     f1 = table["f1_prep_sums"]
     if rp.sha256_file(producer / f1["path"]) != f1["sha256"]:
         raise Refused("f1-prep-SHA256SUMS at the producer is not the committed one")
+
+
+SPARSE_REQUIRED = f"{PKG}/sparse-required.txt"
+
+
+def check_sparse(wrapper: Path, producer: Path) -> int:
+    """The deploy is a sparse checkout (the director, 2026-12-12, (d)): every producer file a job opens at run time
+    (``sparse-required.txt``: the import closure and the repo files the loaded modules name, make_sparse_required.py)
+    must be a regular file in the producer worktree, so a missing one refuses here, at the start of every pass, never
+    late inside a member. Returns the count checked."""
+    lines = [l for l in (wrapper / SPARSE_REQUIRED).read_text().splitlines() if l and not l.startswith("#")]
+    if not lines:
+        raise Refused(f"{SPARSE_REQUIRED} lists no file")
+    missing = []
+    for rel in lines:
+        if rel.startswith("/") or ".." in Path(rel).parts:
+            raise Refused(f"{SPARSE_REQUIRED}: {rel!r} is not a repo-relative path")
+        try:
+            ok = stat.S_ISREG(os.lstat(producer / rel).st_mode)
+        except OSError:
+            ok = False
+        if not ok:
+            missing.append(rel)
+    if missing:
+        raise Refused(f"the sparse deploy lacks {len(missing)} required file(s), e.g. {missing[:3]}")
+    return len(lines)
 
 
 def reads_of(table: dict) -> list[str]:
@@ -663,6 +759,7 @@ def gates(a, out_reloc: Path) -> dict:
         plan_out = check_plan(plan, a.set, table, table_ref, wrapper, a.debug_receipt, scratch=a.pw.parent,
                               slurm=a.which == "preflight")
     check_producer(table, a.producer)
+    check_sparse(wrapper, a.producer)
     members = set_members(table, a.set)
     n_reads = check_reads(table, wrapper, members, a.producer, a.refs)
     verdict = relocation(table, table_ref, wrapper, a.python, out_reloc)
@@ -732,7 +829,7 @@ def member_checks(g: dict, a, member: dict, out: Path, root: Path) -> dict:
     table, wrapper = g["table"], g["wrapper"]
     res = {"exact_products": sorted(p.name for p in out.glob("*.npz")) == [member["product"]]}
     res["side_controls"] = side_controls(out, member, attempt(member)["repeat"]["record"])
-    if member["set"] == "rerun":
+    if member["set"] in ("rerun", "validation"):          # a member with its saved v1 product
         saved = a.refs / table["ref_dir"]
         o = root / "rerun" / f"{member['name']}.json"
         o.parent.mkdir(exist_ok=True)
@@ -747,11 +844,23 @@ def member_checks(g: dict, a, member: dict, out: Path, root: Path) -> dict:
         else:
             one = o.with_suffix(".manifest.tsv")
             one.write_text(rows[0] + "\n")
-            r = subprocess.run([a.python, "-B", str(wrapper / WRAPPER), "rerun-check", "--remade", str(out),
-                                "--saved", str(saved), "--manifest", str(one),
-                                "--out", str(o), "--pins-old", table["pins_pair"]["old"],
-                                "--pins-new", table["pins_pair"]["new"], "--relocation-verdict", g["relocation_verdict"]],
-                               stdin=subprocess.DEVNULL, capture_output=True, text=True)
+            pins = ["--pins-old", table["pins_pair"]["old"], "--pins-new", table["pins_pair"]["new"]]
+            if member["route"] == "cbind":
+                check = [str(wrapper / WRAPPER), "rerun-check", "--remade", str(out), "--saved", str(saved),
+                         "--manifest", str(one), "--out", str(o), *pins, "--relocation-verdict", g["relocation_verdict"]]
+            else:   # KNOWN_ISSUES 113: the identity c_b/c and the power check against the member's own v1 product
+                src, files = table["sources"], table["world"]["files"]
+                check = [str(wrapper / FIX_WRAPPER), "fixval-check", "--remade", str(out), "--saved", str(saved),
+                         "--manifest", str(one), "--out", str(o), *pins,
+                         "--relocation-verdict", str(wrapper / src["a3_verdict"]["path"]),
+                         "--expect-relocation-verdict-sha256", src["a3_verdict"]["sha256"],
+                         "--relocation-checker", str(wrapper / src["a3_checker"]["path"]),
+                         "--expect-relocation-checker-sha256", src["a3_checker"]["sha256"],
+                         "--fix-files", str(wrapper / table["fix_files"]["path"]),
+                         "--expect-fix-files-sha256", table["fix_files"]["sha256"], "--producer-repo", str(a.producer),
+                         "--npz", files["--npz"], "--expect-npz-sha256", table["reads_receipted"][files["--npz"]]["sha256"],
+                         "--bkg", files["--bkg"], "--expect-bkg-sha256", table["reads_receipted"][files["--bkg"]]["sha256"]]
+            r = subprocess.run([a.python, "-B", *check], stdin=subprocess.DEVNULL, capture_output=True, text=True)
             doc = json.loads(o.read_text()) if o.is_file() else {}
             res["rerun"] = {"rc": r.returncode, "n_checked": doc.get("n_checked"), "stdout": r.stdout.strip()[-300:],
                             "pass": r.returncode == 0 and doc.get("pass") is True and doc.get("n_checked") == 1}
@@ -829,7 +938,7 @@ def write_json_x(path: Path, doc: dict) -> None:
 def parse(argv):
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--pass", dest="which", choices=("preflight", "first", "main", "repeat", "debug"), required=True)
-    ap.add_argument("--set", required=True, choices=("rerun", "new"))
+    ap.add_argument("--set", required=True, choices=SETS)
     ap.add_argument("--pw", type=Path, required=True)
     ap.add_argument("--wrapper", type=Path, required=True)
     ap.add_argument("--producer", type=Path, required=True)

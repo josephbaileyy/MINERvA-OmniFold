@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""The sparse deploy covers every file a job reads (the director, 2026-12-12, (d)): "every pinned file and every
+import closure is inside the sparse set (a test that fails if one isn't)".
+
+A real sparse checkout, made the login's way (a no-checkout clone, ``sparse-checkout set --no-cone --stdin`` with
+``sparse-paths.txt`` plus ``sparse-required.txt`` as exact paths, then the checkout), of HEAD (the wrapper) and of the
+login's PRODUCER, in a temporary directory: ``git clone --shared`` of this repository, so no object is copied and
+this repository is not written. Then:
+
+* every BOUND file of the login (``fill_ll5d_pins.bound_files``) is a regular file in the wrapper checkout;
+* every ``sparse-required.txt`` file (the import closure, RS4's loaded modules, the repo files they name) and every
+  ``nd-unfolding/*.py`` (the table's ``producer_code_sha256``: the code guard's whole import chain) is a regular file
+  in the producer checkout;
+* ``sparse-required.txt`` is ``make_sparse_required.py``'s build at the PRODUCER (``--check``);
+* the checkout holds no file outside the set (a pattern that widened to the whole tree would pass the rest).
+"""
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
+sys.path.insert(0, str(HERE))
+import fill_ll5d_pins as fill  # noqa: E402
+
+PKG = HERE.relative_to(REPO).as_posix()
+LOGIN = (HERE / "ll5d_login.sh").read_text()
+PRODUCER = re.search(r"^PRODUCER=([0-9a-f]{40})", LOGIN, re.M).group(1)
+MAX_FILES = 5000                 # the whole tree is ~50k files: a set this large is no longer sparse
+
+
+def git(*args, cwd=None):
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if r.returncode:
+        raise AssertionError(f"git {' '.join(args)}: rc {r.returncode}: {r.stderr[-500:]}")
+    return r.stdout
+
+
+def sparse_set() -> str:
+    lines = [l for l in (HERE / "sparse-paths.txt").read_text().splitlines() if not l.startswith("#")]
+    lines += ["/" + l for l in (HERE / "sparse-required.txt").read_text().splitlines() if not l.startswith("#")]
+    return "".join(l + "\n" for l in lines)
+
+
+def files(root: Path) -> set[str]:
+    return {p.relative_to(root).as_posix() for p in root.rglob("*")
+            if p.is_file() and not p.is_symlink() and ".git" not in p.relative_to(root).parts}
+
+
+class SparseCoverage(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.checkouts = {}
+        head = git("rev-parse", "HEAD", cwd=REPO).strip()
+        for name, rev in (("wrapper", head), ("producer", PRODUCER)):
+            d = Path(cls.tmp.name) / name
+            git("clone", "--quiet", "--shared", "--no-checkout", str(REPO), str(d))
+            r = subprocess.run(["git", "-C", str(d), "sparse-checkout", "set", "--no-cone", "--stdin"],
+                               input=sparse_set(), capture_output=True, text=True)
+            if r.returncode:
+                raise AssertionError(f"sparse-checkout set: {r.stderr[-500:]}")
+            git("-C", str(d), "checkout", "--quiet", "--detach", rev)
+            cls.checkouts[name] = (d, files(d))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def assert_present(self, which, wanted):
+        root, have = self.checkouts[which]
+        missing = sorted(set(wanted) - have)
+        self.assertEqual(missing, [], f"{len(missing)} file(s) outside the sparse set in the {which} checkout")
+
+    def test_every_bound_file_is_in_the_wrapper(self):
+        bound = fill.bound_files()
+        self.assertGreater(len(bound), 20)
+        self.assert_present("wrapper", bound)
+
+    def test_the_launch_package_and_its_pins_are_in_the_wrapper(self):
+        self.assert_present("wrapper", [f"{PKG}/{f}" for f in ("ll5d_login.sh", "run_ll5d_launch.py", "ll5d_step.py",
+                                                               "make_launch_tables.py", "sparse-paths.txt",
+                                                               "sparse-required.txt", "tables/fix-files.json")])
+
+    def test_every_required_file_and_the_import_chain_are_in_the_producer(self):
+        req = [l for l in (HERE / "sparse-required.txt").read_text().splitlines() if not l.startswith("#")]
+        self.assertGreater(len(req), 100)
+        chain = [p for p in git("ls-tree", "--name-only", PRODUCER, "nd-unfolding/", cwd=REPO).splitlines()
+                 if p.endswith(".py")]
+        self.assertGreater(len(chain), 100)
+        self.assert_present("producer", req + chain)
+
+    def test_the_required_list_is_the_build_at_the_producer(self):
+        r = subprocess.run([sys.executable, "-B", str(HERE / "make_sparse_required.py"), "--producer", PRODUCER,
+                            "--check"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_the_checkouts_are_sparse(self):
+        for which, (_, have) in self.checkouts.items():
+            with self.subTest(which):
+                self.assertLess(len(have), MAX_FILES)
+
+
+if __name__ == "__main__":
+    unittest.main()
