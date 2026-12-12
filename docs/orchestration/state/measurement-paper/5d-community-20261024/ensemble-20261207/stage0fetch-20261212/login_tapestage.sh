@@ -26,7 +26,7 @@ M=$1; MODE=$2
 TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
 TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212
 LOCK=/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock   # read 4: ONE submit (either mode) at a time
-LOCK_PARENTS="/pscratch/sd/j/josephrb"   # read 5: the lock's parent, resolved, is one of these (no /global: cov2d D01)
+LOCK_PARENTS="/pscratch/sd/j/josephrb"   # read 5: the lock's parent, resolved, is one of these (no global-mount path: cov2d D01)
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 HC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212
 J=enss0_fetch; TL=01:00:00
@@ -37,34 +37,52 @@ NEED_KIB_SUBMIT=4857249
 NEED_KIB_SUBMIT2=5414194
 write_bound() {
 cat > "$1" <<'SUMS'
-e8105302c8afc0ee4751d28e19b6489a3ea3b6e7eb9b220c82d946d99d3bc2e7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
-408b2b0bbbfe48fbe0b69534f9344d2e07efc89c2475c2122e8ae6c315a81503  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
+928907a31822f626414522b703463a3e8246f20c8bcaad540df9eb1a8bed2192  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
+b02c026085cf3e84043501efd011f07081ad2dd0e6da237a64b66a04e754c949  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json
 SUMS
 }
 write_bound2() {
 cat > "$1" <<'SUMS'
-e8105302c8afc0ee4751d28e19b6489a3ea3b6e7eb9b220c82d946d99d3bc2e7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
-408b2b0bbbfe48fbe0b69534f9344d2e07efc89c2475c2122e8ae6c315a81503  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
+928907a31822f626414522b703463a3e8246f20c8bcaad540df9eb1a8bed2192  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
+b02c026085cf3e84043501efd011f07081ad2dd0e6da237a64b66a04e754c949  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json
 SUMS
 }
 # --- end PINS
+clear_slurm_env() {   # read 6 (D01): the package's ONE clearing of the Slurm client environment, the same text in each script
+  cleared=
+  for v in $(compgen -e SBATCH_) $(compgen -e SLURM_) $(compgen -e SQUEUE_) $(compgen -e SACCT_) $(compgen -e SCANCEL_) $(compgen -e SCONTROL_); do
+    cleared="$cleared $v"; unset "$v"
+  done
+}
+clear_slurm_env
 JOBS=()
-stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo "scancel ${JOBS[*]} rc=$?"; }; echo "end=$(date -u +%FT%TZ)"; exit 2; }
+stop() {   # read 6: a failed scancel keeps the lock (the held job may remain)
+  echo "STOP $*"
+  if [ "${#JOBS[@]}" -gt 0 ]; then
+    scancel "${JOBS[@]}"; local c=$?; echo "scancel ${JOBS[*]} rc=$c"
+    [ "$c" = 0 ] || { trap - EXIT; echo "lock kept: scancel failed, the held job may remain"; }
+  fi
+  echo "end=$(date -u +%FT%TZ)"; exit 2
+}
 sqall() { squeue --all --me -h -t all -o '%i %T %j'; }   # --all: hidden partitions too (read 4); the name last
 unended() {   # unended <squeue text> <job id to leave out, or ->: the enss0_* rows in any state but a terminal one
   # fields split on blanks or tabs, leading blanks allowed (read 4); the name is the rest of the row, spaces kept
   printf '%s\n' "$1" | awk -v me="$2" '{s = $2; n = $0; sub(/^[ \t]*[^ \t]+[ \t]+[^ \t]+[ \t]+/, "", n)} $1 != me && index(n, "enss0_") == 1 && s !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)$/'
 }
-lockparent() {   # read 5 (iii): the directory the lock goes in, with every link resolved, is the account's own scratch
+lockparent() {   # read 5 (iii): the directory the lock goes in, with every link resolved, is one of LOCK_PARENTS
   # (a sentinel after pwd's newline: a command substitution strips trailing newlines, so a sibling whose name ends in
   # one would otherwise compare equal)
   local p; p=$(cd -P -- "${LOCK%/*}" 2>/dev/null && pwd -P && printf x) || { echo "STOP cannot resolve ${LOCK%/*}"; exit 2; }
   p=${p%x}; [ "${p: -1}" = $'\n' ] || { echo "STOP cannot resolve ${LOCK%/*}"; exit 2; }; p=${p%?}
   case " $LOCK_PARENTS " in *" $p "*) ;; *) echo "STOP ${LOCK%/*} resolves to $p, not one of: $LOCK_PARENTS"; exit 2 ;; esac
 }
-AGE_MIN=1800   # s: more than this login's own hard limit (connect's `timeout -k 10 1500`): no submit lives this long
+ownerless() {   # read 6: no owner file, or an EMPTY regular one (a submit killed between its creation and its write)
+  { [ ! -e "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ]; } || { [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] && [ ! -s "$LOCK/owner" ]; }
+}
+AGE_MIN=7200   # s: well past this login's own hard limit (connect's `timeout -k 10 1500`), with room for two login
+               # nodes' clocks to disagree (read 6): no submit lives this long
 if [ "$MODE" = unlock ]; then
   # read 5 (the director's SIMPLIFY ruling, 2026-12-12): the lock is removed ONLY here, under its own director GO and a
   # cov2d window:   connect_tapestage.sh <sha> <token> unlock <M> <epoch>
@@ -77,23 +95,23 @@ if [ "$MODE" = unlock ]; then
   EP=${3:-}
   [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
   [[ $EP =~ ^[0-9]{9,11}$ ]] || { echo "STOP usage: <M> unlock <owner epoch>"; exit 2; }
-  for v in $(compgen -e SQUEUE_) $(compgen -e SACCT_); do unset "$v"; done
+  echo "cleared:${cleared:- none}"
   echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=unlock epoch=$EP"
   lockparent
   [ -d "$LOCK" ] && [ ! -L "$LOCK" ] || { echo "STOP no lock directory at $LOCK (nothing to remove), or it is a link"; exit 2; }
-  same() {   # the lock is still the one checked: its owner's ONE epoch line is EP, or it has no owner and mtime EP
-    if [ -e "$LOCK/owner" ] || [ -L "$LOCK/owner" ]; then
-      [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] && [ "$(grep -c '^epoch=' "$LOCK/owner")" = 1 ] && grep -qx "epoch=$EP" "$LOCK/owner"
-    else
+  same() {   # the lock is still the one checked: its owner's ONE epoch line is EP, or it is ownerless and mtime EP
+    if ownerless; then
       [ "$(date -u -r "$LOCK" +%s)" = "$EP" ]
+    else
+      [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] && [ "$(grep -c '^epoch=' "$LOCK/owner")" = 1 ] && grep -qx "epoch=$EP" "$LOCK/owner"
     fi
   }
-  if [ -e "$LOCK/owner" ] || [ -L "$LOCK/owner" ]; then
+  if ownerless; then
+    echo "owner: none (absent or empty); lock mtime $(date -u -r "$LOCK" +%s)"; nj=0
+  else
     [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] || { echo "STOP $LOCK/owner is not a regular file, or a link"; exit 2; }
     echo "owner: [$(tr '\n' ';' < "$LOCK/owner")]"
     nj=$(grep -c '^jobid=' "$LOCK/owner")
-  else
-    echo "owner: none; lock mtime $(date -u -r "$LOCK" +%s)"; nj=0
   fi
   same || { echo "STOP the owner's epoch (or, with no owner, the lock's mtime) is not $EP: the lock stays"; exit 2; }
   sq=$(sqall) || { echo "STOP squeue failed: the lock stays"; exit 2; }
@@ -128,12 +146,8 @@ WK=$TOP/work; DD=$WK/deploy; W=$DD/wrapper
 [[ $NEED_KIB =~ ^[1-9][0-9]*$ ]] || { echo "STOP NEED_KIB is not filled"; exit 2; }
 [[ ${TBL##*:} =~ ^[0-9a-f]{64}$ && ${TBL%:*} == "$HC/tables/$TN.json" ]] || { echo "STOP the table spec is not filled"; exit 2; }
 [ -e "$TOP" ] || [ -L "$TOP" ] && { echo "STOP $TOP exists"; exit 2; }
-cleared=
 umask 077
-for v in $(compgen -e SBATCH_) $(compgen -e SLURM_) $(compgen -e SQUEUE_) $(compgen -e SACCT_) $(compgen -e SCANCEL_); do
-  cleared="$cleared $v"; unset "$v"
-done
-echo "cleared:${cleared:- none}"
+echo "cleared:${cleared:- none}"                       # by clear_slurm_env, at the top
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE need_kib=$NEED_KIB"
 # read 4/5: the two modes' TOPs do not exclude each other, and a squeue reply may not show every job. So submit and
 # submit2 take ONE lock (an exclusive mkdir) before the first squeue. Its owner file names this login (host, pid,
@@ -144,8 +158,8 @@ echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE need_kib=$NEED_K
 # owner. The trap is set only after this login made the lock, so a refusal never removes another's.
 lockparent
 if ! mkdir -m 0700 "$LOCK" 2>/dev/null; then
-  [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] && echo "owner: [$(tr '\n' ';' < "$LOCK/owner")]"
-  [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ ! -e "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] && echo "owner: none; lock mtime $(date -u -r "$LOCK" +%s)"
+  [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ -s "$LOCK/owner" ] && [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] && echo "owner: [$(tr '\n' ';' < "$LOCK/owner")]"
+  [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && ownerless && echo "owner: none (absent or empty); lock mtime $(date -u -r "$LOCK" +%s)"
   echo "STOP $LOCK exists: another submit of this package or its job is live, or one died (only the unlock mode removes it, under a director GO)"; exit 2
 fi
 droplock() { [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ ! -L "$LOCK/owner" ] && rm -f -- "$LOCK/owner" && rmdir -- "$LOCK"; }
@@ -199,9 +213,13 @@ private() {   # private <file in the package> <mode>: a copy under WK whose sha2
 JOB=$WK/sbatch_tapestage.sh
 JSHA=$(private sbatch_tapestage.sh 0500) || stop "the job script copy is not the bound one"
 SSHA=$(private stage_tape.py 0400) || stop "the stager copy is not the bound one"
+SIG=
+trap 'SIG=1' TERM HUP INT                             # read 6: a signal while sbatch runs waits until its job is registered
 id=$(sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t "$TL" -J "$J" --chdir "$WK" \
      -o "$WK/logs/%x_%j.out" -e "$WK/logs/%x_%j.err" "$JOB" "$TOP" "$M" "$MODE" "$TBL" "$SSHA" "$JSHA"); src=$?
 [[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")                # in memory first: a STOP cancels it even if the record fails
+trap 'stop "signal before the handoff"' TERM HUP INT
+[ -z "$SIG" ] || stop "signal while sbatch ran"
 printf '%s\n' "$id" > "$WK/job.jobid"; jrc=$?          # as printed, before any check reads it
 if [[ $id =~ ^([0-9]+)\;([A-Za-z0-9_-]+)$ ]]; then
   scancel -M "${BASH_REMATCH[2]}" "${BASH_REMATCH[1]}"; crc=$?

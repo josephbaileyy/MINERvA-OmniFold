@@ -3463,9 +3463,9 @@ class LockRead5(unittest.TestCase):
                  "squeue failed"),
                 ("no owner file, another mtime", lambda: self.lock.mkdir(), 1797070000, {}, "with no owner, the lock's mtime) is not 1797070000"),
                 ("no owner file, too young", lambda: (self.lock.mkdir(), os.utime(self.lock, (EPOCH_NOW, EPOCH_NOW))),
-                 EPOCH_NOW, {}, "is not more than 1800 s old"),
+                 EPOCH_NOW, {}, "is not more than 7200 s old"),
                 ("no job named, too young", lambda: self.stale(EPOCH_NOW, jobid=None), EPOCH_NOW, {},
-                 "is not more than 1800 s old"),
+                 "is not more than 7200 s old"),
                 ("squeue still shows the owner's job", lambda: self.stale(jobid=1), 1797070000,
                  {"T_QUEUED": "enss0_fetch", "T_QSTATE": "COMPLETED"}, "squeue still shows job 1"),
                 ("the lock changes while it is checked",
@@ -3518,10 +3518,10 @@ class LockRead5(unittest.TestCase):
         os.utime(self.lock, (1797070000, 1797070000))
         r = self.go("submit")
         self.assertEqual(r.returncode, 2, r.stdout)
-        self.assertIn("owner: none; lock mtime 1797070000", r.stdout, "a refused submit prints what unlock needs")
+        self.assertIn("owner: none (absent or empty); lock mtime 1797070000", r.stdout, "a refused submit prints what unlock needs")
         r = self.unlock(1797070000)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("owner: none; lock mtime 1797070000", r.stdout)
+        self.assertIn("owner: none (absent or empty); lock mtime 1797070000", r.stdout)
         self.assertNotIn("sacct", self.calls())
         self.assertFalse(self.lock.exists())
 
@@ -3530,7 +3530,9 @@ class LockRead5(unittest.TestCase):
         real = self.d / "bin/scontrol.real"
         os.rename(self.d / "bin/scontrol", real)
         fake_bin(self.d, "scontrol", f'[ "$1" = release ] && {{ p=$(sed -n "s/^pid=//p" {self.lock}/owner); '
-                                     f'kill -TERM "$p"; kill -HUP "$p"; sleep 0.3; }}; exec {real} "$@"')
+                                     f'kill -TERM "$p"; kill -HUP "$p"; kill -INT "$p"; sleep 0.3; kill -INT $$; }}; exec {real} "$@"')
+        # (the release itself is sent INT too: bash lets a child that exits normally absorb an INT, so only a child
+        # that inherits an IGNORED INT shows the login ignores it)
         r = self.go("submit")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("SUBMITTED mode=submit job=101", r.stdout)
@@ -3540,13 +3542,71 @@ class LockRead5(unittest.TestCase):
         real = self.d / "bin/scontrol.real"
         os.rename(self.d / "bin/scontrol", real)
         fake_bin(self.d, "scontrol", f'[ "$1" = show ] && [ "$2" = job ] && [ "$#" = 3 ] && '
-                                     f'kill -TERM "$(sed -n "s/^pid=//p" {self.lock}/owner)"; exec {real} "$@"')
-        r = self.go("submit")
+                                     f'kill -$T_SIG "$(sed -n "s/^pid=//p" {self.lock}/owner)"; exec {real} "$@"')
+        for sig in ("TERM", "HUP", "INT"):
+            with self.subTest(sig=sig):
+                r = self.go("submit", T_SIG=sig)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn("STOP signal before the handoff", r.stdout)
+                self.assertIn("scancel 101", self.calls())
+                self.assertNotIn("scontrol release", self.calls())
+                self.assertFalse(self.lock.exists())
+                shutil.rmtree(self.top)
+                self.log.unlink()
+
+    def test_a_signal_while_sbatch_runs_waits_for_the_job_then_cancels_it(self):
+        # read 6 (MAJOR): a signal after Slurm accepted the held job, before its id was registered, cancelled nothing
+        real = self.d / "bin/sbatch.real"
+        os.rename(self.d / "bin/sbatch", real)
+        fake_bin(self.d, "sbatch", f'kill -$T_SIG "$(sed -n "s/^pid=//p" {self.lock}/owner)"; sleep 0.3; exec {real} "$@"')
+        for sig in ("TERM", "HUP", "INT"):
+            with self.subTest(sig=sig):
+                r = self.go("submit", T_SIG=sig)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn("STOP signal while sbatch ran", r.stdout)
+                self.assertIn("scancel 101", self.calls())
+                self.assertFalse(self.lock.exists())
+                shutil.rmtree(self.top)
+                self.log.unlink()
+
+    def test_a_failed_scancel_keeps_the_lock(self):
+        r = self.go("submit", T_REC="JobName=other QOS=xfer", T_SC_RC="1")   # a STOP after sbatch; scancel fails
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
-        self.assertIn("STOP signal before the handoff", r.stdout)
-        self.assertIn("scancel 101", self.calls())
-        self.assertNotIn("scontrol release", self.calls())
+        self.assertIn("scancel 101 rc=1", r.stdout)
+        self.assertIn("lock kept: scancel failed", r.stdout)
+        self.assertTrue((self.lock / "owner").is_file())
+
+    def test_unlock_of_an_old_lock_whose_owner_file_is_empty(self):
+        self.lock.mkdir()                                               # killed between the owner's creation and write
+        (self.lock / "owner").write_text("")
+        os.utime(self.lock, (1797070000, 1797070000))
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("owner: none (absent or empty); lock mtime 1797070000", r.stdout)
+        r = self.unlock(1797070000)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertFalse(self.lock.exists())
+
+    def test_the_age_gate_is_two_hours(self):
+        self.assertEqual(re.findall(r"^AGE_MIN=(\d+) ", (HERE / "login_tapestage.sh").read_text(), re.M), ["7200"])
+        self.stale(EPOCH_NOW - 3600, jobid=None)                        # an hour old: refused (clocks may disagree)
+        r = self.unlock(EPOCH_NOW - 3600)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("is not more than 7200 s old", r.stdout)
+        self.assertTrue(self.lock.is_dir())
+
+    def test_unlock_clears_the_slurm_client_environment(self):
+        # read 6 (BLOCKER): an inherited SLURM_CONF could point squeue/sacct at another cluster
+        fake_bin(self.d, "squeue", f'echo "squeue-env [${{SLURM_CONF-}}${{SQUEUE_X-}}${{SACCT_X-}}${{SCONTROL_X-}}]" >> {self.log}; exit 0')
+        fake_bin(self.d, "sacct", f'echo "sacct-env [${{SLURM_CONF-}}${{SACCT_X-}}]" >> {self.log}; echo COMPLETED')
+        self.stale()
+        r = self.unlock(1797070000, SLURM_CONF="/other/slurm.conf", SQUEUE_X="1", SACCT_X="1", SCONTROL_X="1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("squeue-env []", self.calls())
+        self.assertIn("sacct-env []", self.calls())
+        cl = [l for l in r.stdout.splitlines() if l.startswith("cleared:")]
+        self.assertEqual(len(cl), 1, r.stdout)
+        self.assertEqual(sorted(cl[0].split()[1:]), ["SACCT_X", "SCONTROL_X", "SLURM_CONF", "SQUEUE_X"])
 
     def test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock(self):
         n = self.d / "n"
@@ -3655,6 +3715,55 @@ class LockParentRead5(unittest.TestCase):
         self.assertEqual(src.count(LOCK_PARENTS_REAL + " "), 1)
         self.assertEqual(src.count("\nLOCK=" + LOCK_REAL + " "), 1)
         self.assertNotIn(LOCK_REAL, (HERE / "sbatch_tapestage.sh").read_text())
+
+
+class SlurmEnvRead6(unittest.TestCase):
+    """Read 6 (the director's D01): every script of the package that runs at NERSC clears the Slurm client
+    environment with ONE function, the same text in each, called before any Slurm client call; so does the stager."""
+    REMOTE = ("login_tapestage.sh", "sbatch_tapestage.sh", "fetch_tapestage.sh", "send_stage0.sh")
+    CALL = re.compile(r"(^|[^A-Za-z0-9_.$/-])(squeue|sacct|scontrol|sbatch|scancel|srun|salloc)([^A-Za-z0-9_]|$)")
+
+    def func(self, src):
+        m = re.search(r"^clear_slurm_env\(\) \{.*?^\}\n", src, re.M | re.S)
+        self.assertIsNotNone(m)
+        return m
+
+    def test_one_function_the_same_text_in_each_script(self):
+        texts = {f: self.func((HERE / f).read_text())[0] for f in self.REMOTE}
+        self.assertEqual(len(set(texts.values())), 1, texts)
+        t = texts["login_tapestage.sh"]
+        for p in ("SBATCH_", "SLURM_", "SQUEUE_", "SACCT_", "SCANCEL_", "SCONTROL_"):
+            self.assertIn(f"$(compgen -e {p})", t)
+
+    def test_every_slurm_call_follows_the_clearing(self):
+        for f in sorted(p.name for p in HERE.glob("*.sh")):
+            src = (HERE / f).read_text()
+            lines = src.splitlines()
+            code = [(i, l) for i, l in enumerate(lines) if l.strip() and not l.lstrip().startswith("#")]
+            hits = [(i, l) for i, l in code if self.CALL.search(l.split(" #")[0]) or re.search(r"\$\{?SLURM_", l)]
+            with self.subTest(f=f):
+                if f == "connect_tapestage.sh":                     # the laptop: no Slurm client, no Slurm variable
+                    self.assertEqual(hits, [])
+                    continue
+                self.assertIn(f, self.REMOTE)
+                m = self.func(src)
+                end = src[:m.end()].count("\n")                    # the line after the function
+                self.assertEqual(lines[end], "clear_slurm_env", "called right after its definition")
+                early = [l for i, l in hits if i <= end]
+                allowed = ["SJOB=${SLURM_JOB_ID:-}                                  # read before the clearing below"]
+                self.assertEqual(early, allowed if f == "sbatch_tapestage.sh" else [],
+                                 "a Slurm call or variable before the clearing")
+
+    def test_the_stager_clears_first(self):
+        src = (HERE / "stage_tape.py").read_text()
+        self.assertIn("def main(argv=None):\n    clear_slurm_env()\n", src)
+        self.assertIn('SLURM_ENV_PREFIXES = ("SBATCH_", "SLURM_", "SQUEUE_", "SACCT_", "SCANCEL_", "SCONTROL_")', src)
+        code = ("import os, sys; sys.path.insert(0, sys.argv[1]); import stage_tape as st; "
+                "print(st.clear_slurm_env()); print(sorted(k for k in os.environ if k.startswith(st.SLURM_ENV_PREFIXES)))")
+        e = dict(os.environ, SLURM_CONF="/x", SACCT_FORMAT="y", SCONTROL_Z="z", SLURMX="kept")
+        r = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(HERE)], capture_output=True, text=True, env=e,
+                           timeout=60)
+        self.assertEqual(r.stdout.splitlines(), ["['SACCT_FORMAT', 'SCONTROL_Z', 'SLURM_CONF']", "[]"], r.stderr)
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

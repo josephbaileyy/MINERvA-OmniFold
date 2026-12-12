@@ -2,7 +2,9 @@
 
 Status: **run 1 (groups a+b) merged at f67ff013 (#2111), awaiting its fence and GOs; run 2 (groups c+d) built on
 lane/stage0fetch-run2-20261212, not run.** Each run goes only on the director's GOs (submit, then fetch) for the
-connect's sha, its mode and M, inside cov2d windows whose FAMILIES is `enss0_fetch`.
+connect's sha, its mode and M, inside cov2d windows whose FAMILIES is `enss0_fetch` (submit and fetch). The `unlock`
+mode (read 5) runs under its OWN director GO, in its OWN cov2d window with FAMILIES `-` (no job); cov2d's fence
+refuses an unlock window while any submit-family window is open.
 
 **Asked by** the director, 2026-12-12, urgent: Joseph's v1 posting decision waits on the KI-113 exact rebuild
 (ibu-chi, PR #2108).
@@ -150,21 +152,28 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
   directory read.
 - **One live job across both runs** (read 3, read 4): `submit` and `submit2` have different TOPs, so their exclusive
   mkdirs do not exclude each other. Both modes take ONE lock (`/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock`,
-  an exclusive mkdir, removed at exit; one that exists refuses before any squeue) from before the first squeue to the
-  end. squeue reads use `--all`. After sbatch, before the release, the login reads squeue again: any OTHER unended
+  an exclusive mkdir; one that exists refuses before any squeue) before the first squeue. It is removed ONLY by the
+  login's own pre-handoff cleanup (a STOP or signal before the job id is written) or by the unlock mode (below).
+  squeue reads use `--all`. After sbatch, before the release, the login reads squeue again: any OTHER unended
   `enss0_*` job cancels this one (never released).
 - **The lock outlives the submit; only unlock removes it** (read 5, the director's SIMPLIFY ruling): the login writes
   `LOCK/owner` (host, pid, epoch, mode, M). A STOP or a signal before the handoff cancels the held job (if any) and
-  removes the lock. At the handoff the login ignores TERM/HUP/INT and drops its EXIT trap, THEN appends `jobid=` and
+  removes the lock; a signal while sbatch runs waits until the job id is registered, and a failed scancel keeps the
+  lock (read 6). At the handoff the login ignores TERM/HUP/INT and drops its EXIT trap, THEN appends `jobid=` and
   releases: from then on any failure leaves the lock (and cancels the job if the release is in doubt). The job never
   touches it. The lock's parent, links resolved (newline-safe), must be `/pscratch/sd/j/josephrb`; nothing follows a
   linked lock or owner file.
-- **Unlock: the ONLY removal, once per run** — `connect_tapestage.sh <sha> <token> unlock <M> <epoch>`, under its own
-  director GO naming the launcher sha, M and the epoch, in a cov2d window. `<epoch>` is the owner's `epoch=` line from
-  the submit OUT's `lock:` line (or, for a lock with no owner file, the `lock mtime` a refused submit prints). It removes
-  the lock only if `squeue --all` shows no unended `enss0_*` job AND either (a) the owner names one job that
-  `sacct -X` shows in one terminal state and squeue does not show at all, or (b) no job is named (or there is no owner
-  file) and the epoch is more than 1800 s old. It re-reads the owner just before the removal. Never by hand.
+- **The Slurm client environment** (read 6, the director's D01): `login`, the job, `fetch` and `send` each define the
+  same `clear_slurm_env` (it unsets every exported SBATCH_/SLURM_/SQUEUE_/SACCT_/SCANCEL_/SCONTROL_ variable) and call
+  it before any Slurm client call (the job reads SLURM_JOB_ID first); the stager does the same in Python, first thing
+  in main. A test compares the four texts and finds any Slurm call or variable before the call.
+- **Unlock: the ONLY removal after the handoff, once per run**: `connect_tapestage.sh <sha> <token> unlock <M> <epoch>`,
+  under its own director GO naming the launcher sha, M and the epoch, in its own cov2d window (FAMILIES `-`).
+  `<epoch>` is the owner's `epoch=` line from the submit OUT's `lock:` line (or, for a lock with no owner file or an
+  empty one, the `lock mtime` a refused submit prints). It removes the lock only if `squeue --all` shows no unended
+  `enss0_*` job AND either (a) the owner names one job that `sacct -X` shows in one terminal state and squeue does not
+  show at all, or (b) no job is named (or the owner file is absent or empty) and the epoch is more than 7200 s old
+  (read 6: room for two login nodes' clocks to disagree). It re-reads the owner just before the removal. Never by hand.
 - **Quota gate**: `NEED_KIB_SUBMIT2` = ceil(1.5 x (pinned bytes 1,548,605,963 + budget 2,147,483,648) / 1024) = 5,414,194
   KiB, about 5.16 GiB. The real need is the pinned bytes plus the unpinned files' real sizes
   (unknown before the run; no committed record lists them).
@@ -193,11 +202,11 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
 - `recv_stage0.py`: fetch step t, the laptop side.
 - `make_tapestage.py`: the table and pins generator; `--check` fails on any drift.
 - `tables/stage.json`: the generated table (run 1); `tables/stage2.json` (run 2).
-- `test_tapestage.py`: 186 tests (109 run 1, 37 run 2, 18 read 3, 5 read 4, 17 read 5). Run it with `TMPDIR` under a
+- `test_tapestage.py`: 194 tests (109 run 1, 37 run 2, 18 read 3, 5 read 4, 17 read 5, 8 read 6). Run it with `TMPDIR` under a
   private 0700 base.
 - `mutants_tapestage.py`: 257 mutants (180 run 1, 13 of them re-anchored after the run-2 refactor; 51 run 2; read 3:
   19 new, T11b added, L23/X02/X10/T11 re-anchored; read 4: 6 new, L23/L30/L47 re-anchored; read 5: 23 new,
-  L49-L51 re-anchored). 280 in all. They run on the VM (`vm_campaign.sh`). A suite that does not end
+  L49-L51 re-anchored; read 6: 14 new, L21/L60/L68 re-anchored). 294 in all. They run on the VM (`vm_campaign.sh`). A suite that does not end
   in 900 s under a mutant counts as KILLED (TIMEOUT): s0f2-mut-1 crashed when S63's blocking fifo hung it.
 - `mutants-run1.txt`: the VM run s0f-mut-7 at b7ddf092 (2026-12-12T06:32:30Z-06:58:50Z): baseline PASS, 180 of 180
   killed. Runs s0f-mut-1..6 were at superseded heads (s0f-mut-1 left R09/R11: a test defect, fixed; read-1/
@@ -220,3 +229,6 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
   `read-4/DISPOSITIONS.txt`.
 - `read-5/`: the director's narrow read of the B1 lock (codex-school2, gpt-6.2-sol, high, at 44e905d5), NOT-READY
   (3 BLOCKER, 1 MAJOR, 1 MINOR). The director ruled SIMPLIFY: no job-side removal, unlock only. `read-5/DISPOSITIONS.txt`.
+- `read-6/`: the narrow read of the SIMPLIFY lock (codex-school2, gpt-6.2-sol, high, at d977a69f), NOT-READY. The
+  director ruled: fix A1-A5 (env clearing everywhere, sbatch signal window, empty owner, 7200 s age, signal tests);
+  B (concurrent GO'd unlocks, operator requeue, operator cancel) KEPT as procedural; no read 7. `read-6/DISPOSITIONS.txt`.

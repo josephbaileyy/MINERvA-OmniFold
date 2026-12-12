@@ -16,7 +16,16 @@ WK=$TOP/work; W=$WK/deploy/wrapper
 HC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }
-echo "host=$(hostname) job=$SLURM_JOB_ID mode=$MODE start=$(date -u +%FT%TZ)"
+SJOB=${SLURM_JOB_ID:-}                                  # read before the clearing below
+clear_slurm_env() {   # read 6 (D01): the package's ONE clearing of the Slurm client environment, the same text in each script
+  cleared=
+  for v in $(compgen -e SBATCH_) $(compgen -e SLURM_) $(compgen -e SQUEUE_) $(compgen -e SACCT_) $(compgen -e SCANCEL_) $(compgen -e SCONTROL_); do
+    cleared="$cleared $v"; unset "$v"
+  done
+}
+clear_slurm_env
+echo "host=$(hostname) job=$SJOB mode=$MODE start=$(date -u +%FT%TZ)"
+echo "cleared:${cleared:- none}"
 [ "$#" -eq 6 ] || stop "usage: <TOP> <M> <mode> <table spec> <stager sha256> <job sha256>"
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M is not 40 hex"
 case "$MODE" in

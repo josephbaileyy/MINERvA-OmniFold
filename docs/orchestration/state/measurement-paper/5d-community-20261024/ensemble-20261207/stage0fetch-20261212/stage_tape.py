@@ -79,7 +79,7 @@ UNPINNED_BUDGET = 2147483648                    # 2 GiB in all; make_tapestage.p
 A3_ROOT = "/pscratch/sd/j/josephrb/"     # a3 sources are opened by a no-link walk from here (cov2d; read 2)
 # read 3: what A3_ROOT may resolve to. /pscratch is real on the login nodes (run 1's xfer job ran on login28); on dtn01
 # it is a link elsewhere (2026-12-08: staging-20261208/run-20261208T094415Z/a.out). Only the real path is accepted
-# (cov2d's D01 gate allows no other /global literal, 2026-12-12): a node where it resolves elsewhere STOPs, closed.
+# (cov2d's D01 gate allows no global-mount path, 2026-12-12): a node where it resolves elsewhere STOPs, closed.
 # The job's node records its own in the receipt.
 A3_ROOT_REAL = ("/pscratch/sd/j/josephrb",)
 TAR_PATH = re.compile(r"(/[A-Za-z0-9_.+-]+)+\.tar")   # absolute; no space, quote, ';' or other hsi syntax
@@ -502,7 +502,19 @@ def write_ro(path, text, created=None):
     return None
 
 
+SLURM_ENV_PREFIXES = ("SBATCH_", "SLURM_", "SQUEUE_", "SACCT_", "SCANCEL_", "SCONTROL_")
+
+
+def clear_slurm_env():
+    """Read 6 (D01): the scripts' clear_slurm_env, in Python: no Slurm client variable reaches hsi or anything else."""
+    gone = sorted(k for k in os.environ if k.startswith(SLURM_ENV_PREFIXES))
+    for k in gone:
+        del os.environ[k]
+    return gone
+
+
 def main(argv=None):
+    clear_slurm_env()
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--table", required=True)
     ap.add_argument("--groups", required=True)

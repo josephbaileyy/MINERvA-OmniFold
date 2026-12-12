@@ -61,9 +61,9 @@ SF=$HERE/fetch_tapestage.sh
 SS=$HERE/send_stage0.sh
 SR=$HERE/recv_stage0.py
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
-SL_SHA=8e5e61c7cffce8cafe361f161dcab882774390676cf49b8fe1248e4ed73ebac4
-SF_SHA=cb3449a1e9f8c069f3c4a3df1c010704f5d62816c5b30c3881f69e0c63a587f2
-SS_SHA=16daaaa14a7e9a303d1dbecc963a463d1a8da03dc140ea3280176f6e960f3bab
+SL_SHA=0bc196231eb34b1f10a0704281d0a86fa989040631ae89ea5b2cee5e0db8e687
+SF_SHA=943b64d5555d638f84b67b1d4d3d4f7fe6c05740c9f1955a1e85da7e007b6e71
+SS_SHA=516b575c5c7541a79b86a63d29f2f9242e8bff8b64d3b8ff3cb9ad2114709884
 SR_SHA=86b530df0cb5c857bd6c0986c01a34d4582cca0bb865d0364ec77168c6eed58d
 TABLE_SPEC="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f"
 TABLE_SPEC2="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json:a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304"

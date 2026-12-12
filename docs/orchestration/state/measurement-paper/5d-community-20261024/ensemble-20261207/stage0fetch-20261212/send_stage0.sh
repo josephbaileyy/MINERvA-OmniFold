@@ -9,6 +9,13 @@
 # readonly variable) STOPs. SHA256SUMS is read ONCE: the rows checked are the rows sent. `send2` sends RUN 2's TOP,
 # whose groups are rpd and rb. Not under set -u.
 [ "$#" -eq 1 ] || { echo "STOP usage: send | send2" >&2; exit 2; }
+clear_slurm_env() {   # read 6 (D01): the package's ONE clearing of the Slurm client environment, the same text in each script
+  cleared=
+  for v in $(compgen -e SBATCH_) $(compgen -e SLURM_) $(compgen -e SQUEUE_) $(compgen -e SACCT_) $(compgen -e SCANCEL_) $(compgen -e SCONTROL_); do
+    cleared="$cleared $v"; unset "$v"
+  done
+}
+clear_slurm_env
 TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
 TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212
 case "$1" in
