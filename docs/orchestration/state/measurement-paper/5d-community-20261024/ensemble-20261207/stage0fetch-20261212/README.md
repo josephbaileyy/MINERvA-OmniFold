@@ -224,6 +224,10 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
   table), so the job's exactness check (sbatch_tapestage.sh, unchanged) still holds. connect checks the one block in
   both modes: blinding covers 2 table files, pins cover 4. Tests: one SUMS block with no path twice, and
   check_login_pins --rev HEAD passes (it skips in a tree with no git).
+  Mutants: `mutants-run2-oneblock.txt` is the VM run s0f2-oneblock-10 at 0f6fff39 (14:42:02Z-14:51:55Z): baseline
+  PASS, with G38, L84, C38 and the bound-row mutants L10, L29, L40 KILLED. L83 SURVIVED there because its edit sat
+  inside the regenerated PINS region, a no-op. It now edits outside that region, and `mutants-run2-oneblock-l83.txt`
+  (s0f2-l83-11 at 24fa0cac, 14:56:12Z-14:58:18Z) shows it KILLED. G36, L43 and C30 are retired.
 - `mutants-run2.txt`: the VM run s0f2-mut-8 at 06cf829c (2026-12-12T12:40:12Z-14:14:11Z): baseline PASS, 294 run,
   290 killed, 4 not killed: L65, L68, L82, X24. L65 and L68 now have tests of their own; the L68 test's INT case also
   covers L82. `mutants-run2-survivors.txt` is the VM run s0f2-surv-9 at 9419d642 (14:16:07Z-14:25:20Z): baseline PASS,
