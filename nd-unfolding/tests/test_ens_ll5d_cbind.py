@@ -185,6 +185,29 @@ class DeployDelta(Base):
         with self.assertRaisesRegex(ec.Refused, "uncommitted changes"):
             lc.deploy_delta(self.repo)
 
+    def test_m_prime_1_names_a_commit_not_a_tree(self):
+        """ls-tree reads a bare tree id as readily as a commit's (cbind-r2 survivor D-commit-unchecked)."""
+        tree = git(self.repo, "rev-parse", f"{lc.MPRIME_1}^{{tree}}").strip()
+        with mock.patch.object(lc, "MPRIME_1", tree), self.assertRaisesRegex(ec.Refused, "cat-file"):
+            lc.mprime_1_tree(self.repo)
+        self.assertIn(ND + "s5n_pseudo.py", lc.mprime_1_tree(self.repo))
+
+    def test_git_status_cannot_be_told_to_look_away(self):
+        """delta read, BLOCKER 1 / MAJOR (:131): an assume-unchanged edit keeps git status clean; a skip-worktree
+        allowance file is not the checkout's."""
+        target = self.repo / ND / "fd_1b_mc.py"
+        git(self.repo, "update-index", "--assume-unchanged", ND + "fd_1b_mc.py")
+        target.write_text("mc edited, hidden\n")
+        self.assertEqual(git(self.repo, "status", "--porcelain", "--untracked-files=no"), "")
+        with self.assertRaisesRegex(ec.Refused, "assume-unchanged"):
+            lc.deploy_delta(self.repo)
+        git(self.repo, "update-index", "--no-assume-unchanged", ND + "fd_1b_mc.py")
+        git(self.repo, "checkout", "--", ND + "fd_1b_mc.py")
+        lc.deploy_delta(self.repo)
+        git(self.repo, "update-index", "--skip-worktree", ND + "s5n_pseudo.py")
+        with self.assertRaisesRegex(ec.Refused, "are not checked out"):
+            lc.deploy_delta(self.repo)
+
 
 class CodeGuard(Base):
     def test_the_delta_basenames_move_and_pin_m_prime(self):
@@ -363,7 +386,7 @@ class RunMain(Base):
         self.out = self.root / "out"
         self.argv = ["--definition", "135", "--producer-repo", str(self.repo), "--class", KLASS, "--code-reference",
                      str(self.ref()), "--", *writer_argv(out=self.out)]
-        self.done = self.out / "RUN-g18-central-local-1.done"
+        self.done = self.out / f"RUN-g18-central-local-{os.getpid()}.done"
 
     def go(self, before, after, load=None):
         mods = {"_producer_root": self.repo, "_producer_dirs": [self.repo / ND],
@@ -439,8 +462,9 @@ class Check(Base):
                 "edges": np.arange(5, dtype=np.int64)}
 
     def build(self, mutate=None, names=NAMES, extra_remade=(), run_edit=None, after=True, release=True):
-        """Saved and remade products, the manifest, the release, and one cbind run's done chain and post-writer
-        record in the remade directory (as run_main leaves them)."""
+        """Saved and remade products, the manifest, the release, and per (truth, role) one cbind run's done chain
+        (its writer argv naming exactly its products; ``run_edit`` edits the run of names[0]) and post-writer record
+        in the remade directory (as run_main leaves them)."""
         for d in ("saved", "remade"):
             (self.root / d).mkdir(exist_ok=True)
         lines, saved_sha, sides = [], {}, []
@@ -464,16 +488,23 @@ class Check(Base):
         (self.root / "manifest.tsv").write_text("".join(lines))
         if release:
             release_with(self, saved_sha)
-        run = {"schema": "ensemble-run/1", "writer": "ll5d_b", "definition": "135", "mode": lc.MODE,
-               "role": "central", "class": KLASS, "code_delta": lc.delta_record(), "mprime": lc.MPRIME,
-               "mprime_1": lc.MPRIME_1, "loaded_delta": {"pass": True}, "code_guard": {"pass": True, "mode": lc.MODE},
-               "side_files": sides, "complete": {"pass": True}}
-        if run_edit:
-            run_edit(run)
-        if names:
-            cap.finish_run(self.root / "remade", "RUN-g18-central-local-1.json", run, True, list(names))
-            if after:
-                lc.write_after(self.root / "remade", {"pass": after is True})
+        groups = {}
+        for name, side in zip(names, sides):
+            truth, role, item = lc.PRODUCT.fullmatch(name).groups()
+            groups.setdefault((truth, role), []).append((name, item, side))
+        for k, ((truth, role), rows) in enumerate(groups.items()):
+            run = {"schema": "ensemble-run/1", "writer": "ll5d_b", "definition": "135", "mode": lc.MODE,
+                   "role": role, "class": KLASS, "code_delta": lc.delta_record(), "mprime": lc.MPRIME,
+                   "mprime_1": lc.MPRIME_1, "loaded_delta": {"pass": True},
+                   "code_guard": {"pass": True, "mode": lc.MODE}, "side_files": [r[2] for r in rows],
+                   "writer_argv": writer_argv(role, items=",".join(r[1] for r in rows), truth=truth),
+                   "complete": {"pass": True}}
+            if run_edit and k == 0:
+                run_edit(run)
+            cap.finish_run(self.root / "remade", f"RUN-{truth}-{role}-local-{os.getpid()}.json", run, True,
+                           [r[0] for r in rows])
+        if names and after:
+            lc.write_after(self.root / "remade", {"pass": after is True})
 
     def check(self, verdict="PASS"):
         return lc.cbind_check_dir(self.root / "remade", self.root / "saved", self.root / "manifest.tsv",
@@ -494,7 +525,7 @@ class Check(Base):
                                                                        "pass": True}})
         self.assertEqual(row["remade_sha256"], ec.sha256_file(self.root / "remade" / self.NAMES[0]))
         self.assertEqual(row["run"], {"recorded_sha256": row["remade_sha256"], "class": KLASS, "pass": True})
-        self.assertEqual(len(doc["runs"]), 1)
+        self.assertEqual(len(doc["runs"]), 2)            # one per (truth, role)
 
     def failing(self, mutate, **kw):
         self.fresh()
@@ -556,7 +587,8 @@ class Check(Base):
         plain = {"ll5d_b.py": H("x\n")}
         self.assertFalse(lc.code_delta_meta(plain, dict(plain))["pass"])          # no allowance key: no delta ran
         alias = {"ll5d_b.py": H("x\n"), "ll5d:ll5d_b.py": H("y\n")}               # read 1, MAJOR 4
-        self.assertFalse(lc.code_delta_meta(dict(NEW_CODE, **alias), dict(NEW_CODE, **alias))["pass"])
+        # saved at the old allowance, remade at the new: only the alias check can fail it (delta read, MAJOR)
+        self.assertFalse(lc.code_delta_meta(dict(REF_CODE, **alias), dict(NEW_CODE, **alias))["pass"])
 
     def rewrite_saved(self, edit):
         """Replace NAMES[0]'s saved product by an edited one, and its manifest and release rows to match."""
@@ -620,7 +652,8 @@ class Check(Base):
                     self.check()
         self.fresh()
         self.build()
-        next((self.root / "remade").glob("RUN-*.done")).unlink()
+        for done in (self.root / "remade").glob("RUN-*.done"):
+            done.unlink()
         with self.assertRaisesRegex(ec.Refused, "no cbind run's done marker"):
             self.check()
         self.fresh()
@@ -631,6 +664,47 @@ class Check(Base):
         self.fresh()
         self.build(run_edit=lambda r: r.update(**{"class": "LL5D extras"}))
         self.assertFalse(self.check()["pass"])
+
+    def test_a_run_credited_with_a_product_its_argv_does_not_name(self):
+        """delta read, BLOCKER (:413): a self-consistent run (marker, SUMS, record) of g18 central listing an ar23
+        clipmean product; and a side record off its marker's digest; and a run record with no writer argv."""
+        def steal(r):
+            r["side_files"].append({"product": self.NAMES[1], "product_sha256": ec.sha256_file(
+                self.root / "remade" / self.NAMES[1]), "side": "s.union.npz", "side_sha256": "f" * 64})
+        def marker_lacks(r):                  # argv names V; the side record lists V; the marker does not
+            r["writer_argv"][-3] = "T,V"
+            r["side_files"].append({"product": "ll5d_g18_central_V.npz", "product_sha256": "0" * 64,
+                                    "side": "v.union.npz", "side_sha256": "f" * 64})
+        cases = [("is not a product its writer argv names", steal),
+                 ("is not a product its writer argv names", lambda r: r["writer_argv"].__setitem__(-3, "U")),
+                 ("has no ll5d_b writer argv", lambda r: r.pop("writer_argv")),
+                 ("is not a product its writer argv names", marker_lacks)]
+        for needle, edit in cases:
+            with self.subTest(needle=needle):
+                self.fresh()
+                self.build(run_edit=edit)
+                with self.assertRaisesRegex(ec.Refused, needle):
+                    self.check()
+        # the post-writer record: its top-level pass is not enough (delta read, BLOCKER :423)
+        self.fresh()
+        self.build()
+        ap = next((self.root / "remade").glob("RUN-*.cbind-after.json"))
+        doc = json.loads(ap.read_text())
+        doc["loaded_delta_after"]["pass"] = False
+        ap.write_text(json.dumps(doc))
+        with self.assertRaisesRegex(ec.Refused, "no passing post-writer record"):
+            self.check()
+
+    def test_write_after_marks_only_this_process_run(self):
+        """delta read, MAJOR (:337): a concurrent invocation's done marker in the same directory gets nothing."""
+        self.build()
+        other = self.root / "remade" / "RUN-g18-central-local-1.done"
+        other.write_text("{}")
+        for ap in (self.root / "remade").glob("*.cbind-after.json"):
+            ap.unlink()
+        lc.write_after(self.root / "remade", {"pass": True})
+        self.assertFalse(lc.after_path(other).exists())
+        self.assertEqual(len(list((self.root / "remade").glob("*.cbind-after.json"))), 2)
 
     def test_refusals_and_the_relocation_verdict(self):
         self.build()

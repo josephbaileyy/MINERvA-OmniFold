@@ -131,6 +131,18 @@ def deploy_delta(root: Path) -> dict:
     dirty = _git(root, "status", "--porcelain=v1", "--untracked-files=no", "--no-renames").decode().strip()
     if dirty:
         raise ec.Refused(f"code delta: the deploy has uncommitted changes to tracked files: {dirty[:500]}")
+    # git status trusts an assume-unchanged entry (delta read, MAJOR): none may exist, and the three allowance files
+    # must be materialized (tag H, not skip-worktree S)
+    tags = {}
+    for line in _git(root, "ls-files", "-v", "-z").decode().split("\0"):
+        if line:
+            tags[line[2:]] = line[0]
+    hidden = sorted(rel for rel, tag in tags.items() if tag.islower())
+    if hidden:
+        raise ec.Refused(f"code delta: the deploy marks {hidden[:5]} assume-unchanged: git status cannot vouch for them")
+    unmade = sorted(t[0] for t in CODE_DELTA if tags.get(t[0]) != "H")
+    if unmade:
+        raise ec.Refused(f"code delta: the allowance files {unmade} are not checked out (git ls-files -v)")
     old_tree, tracked, names = mprime_1_tree(root), cap._tracked_blobs(root), cap._tracked_by_basename(root)
     for path, old_sha, new_sha, old_blob, new_blob in CODE_DELTA:
         if old_tree.get(path) != old_blob:
@@ -333,8 +345,9 @@ def after_path(done: Path) -> Path:
 
 
 def write_after(out: Path, after: dict) -> None:
-    """Beside each done marker in the run's (new) out directory: its sha256 and the post-writer loaded_delta."""
-    for done in sorted(out.glob("RUN-*.done")):
+    """Beside this process's done marker (ens_ll5d_b.run names it ``RUN-<truth>-<role>-<job>-<pid>``; delta read,
+    MAJOR: never another invocation's) in the run's out directory: its sha256 and the post-writer loaded_delta."""
+    for done in sorted(out.glob(f"RUN-*-{os.getpid()}.done")):
         ec.write_json_atomic(after_path(done), {"schema": AFTER_SCHEMA, "done": done.name,
                                                 "done_sha256": ec.sha256_file(done), "pass": bool(after["pass"]),
                                                 "loaded_delta_after": after})
@@ -411,7 +424,7 @@ def run_evidence(remade: Path) -> tuple[dict, list]:
         raise ec.Refused(f"{remade}: no cbind run's done marker (RUN-*.done)")
     for done in dones:
         dsha = ec.sha256_file(done)
-        _, run = ec.done_chain(done, dsha, cap.SCHEMA_DONE)
+        marker, run = ec.done_chain(done, dsha, cap.SCHEMA_DONE)
         want = {"mode": MODE, "definition": "135", "code_delta": delta_record(), "mprime": MPRIME,
                 "mprime_1": MPRIME_1}
         bad = sorted(k for k, v in want.items() if run.get(k) != v)
@@ -420,12 +433,22 @@ def run_evidence(remade: Path) -> tuple[dict, list]:
             raise ec.Refused(f"{done.name}: not a passing cbind run ({bad or 'role, loaded_delta or code guard'})")
         ap = after_path(done)
         after = json.loads(ap.read_text()) if ap.is_file() else {}
-        if after.get("schema") != AFTER_SCHEMA or after.get("done_sha256") != dsha or after.get("pass") is not True:
+        if after.get("schema") != AFTER_SCHEMA or after.get("done_sha256") != dsha or after.get("pass") is not True \
+                or (after.get("loaded_delta_after") or {}).get("pass") is not True:
             raise ec.Refused(f"{done.name}: no passing post-writer record {ap.name}")
+        # the products this run's own writer argv names (delta read, BLOCKER: a run credited with another's product)
+        try:
+            a = eb.parse_writer_argv(run.get("writer_argv") or [])
+        except (SystemExit, ec.Refused, TypeError):
+            raise ec.Refused(f"{done.name}: its run record has no ll5d_b writer argv") from None
+        named = {f"ll5d_{a.truth}_{a.role}_{it}.npz" for it in a.item_list}
         for rec in run.get("side_files") or ():
-            if rec.get("product") in products:
-                raise ec.Refused(f"{rec.get('product')}: made by two runs in {remade}")
-            products[rec.get("product")] = (rec.get("product_sha256"), run.get("class"))
+            prod = rec.get("product")
+            if prod not in named or marker["products"].get(prod) != rec.get("product_sha256"):
+                raise ec.Refused(f"{done.name}: {prod} is not a product its writer argv names, at its marker's digest")
+            if prod in products:
+                raise ec.Refused(f"{prod}: made by two runs in {remade}")
+            products[prod] = (rec.get("product_sha256"), run.get("class"))
         runs.append({"done": done.name, "done_sha256": dsha, "class": run.get("class"), "role": run.get("role")})
     return products, runs
 

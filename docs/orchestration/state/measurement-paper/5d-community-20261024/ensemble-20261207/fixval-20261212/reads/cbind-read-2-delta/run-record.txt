@@ -1,0 +1,14 @@
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C /Users/josephbailey/second-reads/ll5d-cbind-delta-20261212 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /Users/josephbailey/second-reads/ll5d-cbind-delta-20261212/last.md "$(cat /Users/josephbailey/second-reads/ll5d-cbind-delta-20261212/PROMPT.txt)" </dev/null > codex.out 2> codex.err
+head: 38a73d648fa2e2b87de2f98edd86d4dd58054da9
+kind: delta read of cbind-read-1's BLOCKERs (the review cap's one delta read)
+started: 2026-12-12T13:20:11Z
+ended: 2026-12-12T13:22:42Z
+rc=0
+report_sha256: 547841837368ecd2197403ad5fc0d3545a0f24d64ba1e676752563ed0ca346f5
+packet: ~/second-reads/ll5d-cbind-delta-20261212 (src/: the head's three files and the frozen-module excerpts read 1 had; beside it cbind-read-1's report and dispositions)
+codex.err model: gpt-6.2-sol
+codex.err reasoning effort: high
+codex.err tail: tokens used 61,062
