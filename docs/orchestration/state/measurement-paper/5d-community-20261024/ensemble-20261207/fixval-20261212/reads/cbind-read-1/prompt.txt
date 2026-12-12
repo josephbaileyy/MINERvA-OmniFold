@@ -1,0 +1,48 @@
+You are a second reader for a code change in a physics analysis pipeline. Read ONLY the files in this directory (src/).
+Do not run anything that writes. Report in plain text: a verdict line (ACCEPT | ACCEPT WITH MINOR | REVISE), then
+numbered findings, each tagged BLOCKER / MAJOR / MINOR, with file:line and a concrete failure scenario (inputs ->
+wrong outcome). No style nits.
+
+## Context
+
+Wrapper `ens_ll5d_b.run` (excerpt in src/ens_ll5d_b.excerpt.py) reruns a producer writer (`ll5d_b`) from a pinned
+producer checkout and binds each remade product to a saved v1 reference. A code fix (KNOWN_ISSUES 113) changed three
+producer files between commit M'^1 (e58e6db7) and M' (a4fde1d9). The roles that fix does not reach (every role except
+toy, stat, control) must reproduce their v1 products BIT FOR BIT when rerun at M'. The new module
+src/ens_ll5d_cbind.py implements that ("C-BIND across the code delta"); src/test_ens_ll5d_cbind.py and
+src/mutants_cbind.py test it. ens_capture / ensemble_common / ens_ll5d_b / ens_ll5d_fix are FROZEN (imported, never
+edited); excerpts are given so you can check the new code's assumptions about them.
+
+## The director's binding conditions (check each one against the code)
+
+1. The allowance is EXACTLY these triples (path, sha256 at M'^1, sha256 at M'):
+   nd-unfolding/s5c_unfold.py 510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968 -> 1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de
+   nd-unfolding/s5n_pseudo.py 8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c -> c25b7534fb4044ca6f72e933763e46d0670639878effdeef1980f09ef48e5af1
+   nd-unfolding/s5c_pseudo.py d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d -> b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c
+   Refuse a 4th changed file, a wrong old blob or a wrong new blob. All other digests equal.
+2. Every array of every member BITWISE identical: no tolerance, no identity or power test. Otherwise fail.
+3. Planted fail-before tests and killed mutants for: a 4th file, an old-blob mismatch, a 1-ULP change in one array, a
+   missing member, use outside route cbind; and a test that plain ens_ll5d_b is byte-unchanged.
+4. The member's release class is used (--class must be the product's class in the pinned 135 release manifest).
+
+Deployment constraint (from the launcher's owner): at NERSC the producer is a worktree of a BLOB-LESS, sparse git
+clone (all commits and trees present; blobs outside the sparse set absent; a blob read at M'^1 would lazily fetch
+over the network or fail on a compute node). The checks must compare git TREE blob ids only, never read a blob at
+M'^1.
+
+## Questions (spend your effort here)
+
+A. Can any input pass `run` or `cbind-check` while violating condition 1 or 2? Think about: the reference meta's
+   code_sha256 keys (prefixed keys like "ll5d:x.py", two keys with one basename), a loaded module outside the
+   recorded set (loaded_delta), lazy imports after the writer, a deploy with uncommitted edits, a symlinked producer
+   path, the sparse/blob-less clone, a remade product whose meta lacks code_sha256, or an npz member that is a
+   0-d / object / string array.
+B. Does `CBindMode` interact correctly with the frozen base class (`ens_capture.RunMode`: guard caching,
+   pinned_code(), check_loaded / module-origin pinning, record())? Could pinned_code() pin the OLD digest for
+   s5n_pseudo.py and make the module-origin check refuse a correct run, or pin nothing and let a wrong file in?
+C. Is anything in the "use outside route cbind" set missing (e.g. could a toy/stat/control product or a 139 product be
+   produced or checked through this module)?
+D. Do the tests and mutants actually prove the conditions (a planted test that would fail before the code exists;
+   a mutant per refusal that the suite kills)? Name any refusal with no killing test, and any test that passes
+   for the wrong reason.
+E. Anything in run_main's error handling that turns a failure into rc 0, or a refusal into a crash.

@@ -13,7 +13,9 @@ therefore differs by c_b/c in each fine cell. The validation members fit neither
 ## The code
 
 All of it lives in `nd-unfolding/ensemble/fixval/`, a subdirectory, for two reasons:
-- the six ACTIVE logins pin `nd-unfolding/ensemble/*.py` through a non-recursive glob, so new files here re-pin nothing;
+- the six ACTIVE logins pin `nd-unfolding/ensemble/*.py` through a non-recursive glob, so new files here re-pin none
+  of them. The exception is ll5d-launch: since #2118, its `fill_ll5d_pins.py` also globs `fixval/*.py`, so a new
+  file here re-pins ll5d-launch;
 - `ens_capture.py`, `ens_ll5d_b.py`, `ensemble_data.py` and `ensemble_common.py` stay byte-identical. Their digests are
   the wrapper digests that every existing validation binds (the director, 2026-12-12).
 
@@ -22,6 +24,7 @@ All of it lives in `nd-unfolding/ensemble/fixval/`, a subdirectory, for two reas
 | `fixval_core.py` | the shared core: the fix's declared files (`ensemble-fix-files/1`, pinned by sha256), the fix-aware code guard, c and c_b as `s5c_unfold.unfold` forms comp, the runtime power check, one product's comparison, the `ensemble-fixval/1` record, and C-SAMECODE for a member that cites a fix validation |
 | `ens_ll5d_fix.py` | `ll5d_b`'s entrypoint: `run --fix-validation`, `run --reference-free` (citing a fix validation), and `fixval-check` |
 | `ens_identity.py` | ens-build's `identity_check.py`, byte for byte (sha256 equal to the file at `6c0205ed`) |
+| `ens_ll5d_cbind.py` | C-BIND across the fix's code delta for the roles the fix does not reach: `run` and `cbind-check` (section below) |
 
 `ens_ll5d_b.run` runs unchanged, through `RunMode` subclasses.
 
@@ -100,3 +103,50 @@ reproduction validation.
 - `nd-unfolding/tests/test_ens_ll5d_fix.py`;
 - `nd-unfolding/tests/test_ens_identity.py`, ens-build's 7 tests;
 - `mutants_fixval.py` here: 112 mutants and 2 controls, run on the hub VM (`vm_campaign.sh`). Receipts sit beside it.
+
+## C-BIND across the code delta (`ens_ll5d_cbind.py`)
+
+The director ruled this on 2026-12-12 as option A. Every role the fix does not reach (all but toy, stat and control)
+reruns at M' and must reproduce its v1 product **bit for bit**. Three producer files changed between M'^1 `e58e6db7`
+and M' `a4fde1d9`. `CODE_DELTA` is exactly the ruled triples (path, M'^1 sha256, M' sha256). Each blob is also named
+by its git blob id, so the run never reads a blob at M'^1. That matters because NERSC's producer is a worktree of a
+blob-less, sparse clone, and only `git ls-tree` is safe there (ens-build).
+
+- **`run`** uses `ens_ll5d_b`'s reproduction argv under another script, with `--class` required. It refuses:
+  - DEF ≠ 135;
+  - a fix role, or a writer `--role` other than the mode's;
+  - a product or reference that is not a `--class` product of the 135 release manifest;
+  - a reference that is not the release's bytes.
+- `cbind_code_guard` checks the deploy first:
+  - it must be M' `a4fde1d9`, checked out clean (`git status`, no blob read), with no assume-unchanged entry and the
+    three allowance files materialized (`git ls-files -v` tag H);
+  - its three files must be the M' blobs (sha256 and blob id), tracked once each;
+  - M'^1's tree must name the M'^1 blobs there.
+  Every digest a reference records equals the deploy's, except the allowance basenames, which must be the M'^1 sha256.
+  Aliases (`x.py` and `prefix:x.py`) must agree.
+- `loaded_delta` runs after the producer import and again after the writer. Every loaded producer module must be M'^1's
+  blob at its path, except the three paths (at their M' blob), and none may be a symlink.
+  - #2116 also changed `nd-unfolding/fd_xcov.py`, which no cbind role loads. If a cbind run ever loads it, the run refuses.
+  - The post-writer verdict is written beside this process's own done marker (`<stem>.cbind-after.json`).
+- No completeness forwarding is installed. A cbind role registers no replica `w_truth`, and if one ever did, the fixed
+  unfold refuses.
+- `run` alone certifies nothing. **`cbind-check`** gives the C-BIND verdict. It takes rerun-check's flags and writes
+  `ensemble-cbind/1`:
+  - each manifest row must be the pinned release's own (name, sha256), of a cbind role;
+  - in `--remade`, passing cbind runs must have recorded each product's sha256, with their class among the product's
+    release classes and passing pre- and post-writer `loaded_delta` records. Each product must be one the run's own
+    writer argv names (truth, role, items), at the digest its done marker lists;
+  - every non-meta array is equal in dtype, shape and bytes (`ensemble_common.check_rerun`), with no tolerance;
+  - the meta is strict, except for PER_RUN, the A3 pins pair, and `code_sha256`, which may differ only on allowance
+    basenames (saved at M'^1, remade at M');
+  - the remade set must equal the manifest's;
+  - rc 0 PASS, 9 otherwise.
+- Read records: `reads/cbind-read-1/` (REVISE, 3 BLOCKER, 7 MAJOR at fb7b0845) and `reads/cbind-read-2-delta/` (the
+  review cap's one delta read at 38a73d64), each with the prompt, the report, the run record and the dispositions.
+  The delta read's two residues (`run`'s .done is not the verdict; a hand-forged done chain) are dispositioned there.
+- Tests are in `nd-unfolding/tests/test_ens_ll5d_cbind.py`:
+  - synthetic two-commit producers, including a blob-less sparse clone whose origin has been deleted;
+  - `RealConstant`, which checks the shipped triples against this repository's history;
+  - a check that `ens_ll5d_b.py`, `ens_capture.py`, `ens_ll5d_fix.py` and `fixval_core.py` are byte-unchanged.
+- Mutants are in `mutants_cbind.py` here, run on the hub VM. Receipts: `vm-mutants-cbind-<head>.txt`; the last,
+  at 98742cf2, killed 84/84 with both controls surviving.
