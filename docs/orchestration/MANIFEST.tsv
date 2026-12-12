@@ -36170,6 +36170,7 @@ docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/verify.txt
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-five-f8e1f800.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-ll5d-29875773.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-ll5d-c9e8e312.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
+docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-ll5d-d61c76fd.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-ll5d-e52c0a88.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-merge-edee0c28.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
 docs/orchestration/state/post-v2-cleanup-20261211/l06-replay/receipts/vm-regress-cdbd7fb3.txt	tracked	MACHINE	state-artifact	post-v2-cleanup-20261211		generated		exact-path-only	yes
