@@ -33,8 +33,14 @@ a plain release, and runs in the reserved slot. It must release by 2026-12-13T00
   - EXCLUSIVE during the run, before EACH root (see below). Exit 7 = STOPPED, exit 8 = STOP-ON-FIRST: release the window and report.
   - Local wall: 5100 s.
 - `fence_pscratch_delete.py` and `plants_pscratch_delete.py` are the fence and its plants. The plant runner checks
-  anchors only by default; `--run --repo CLONE` runs the full suite and needs an ops slot; `--one NAME --repo CLONE
-  --out FILE` runs one plant and keeps the fence's full output. The fence runs each section under its own try and
+  anchors only by default; `--run --repo CLONE [--shard K/N]` runs the full suite (or shard K of N: the real plants
+  dealt round-robin, each exactly once across the shards; every control and the baseline in every shard) and needs an
+  ops slot; `--plan N` prints and checks the shard split without running anything; `--one NAME --repo CLONE --out
+  FILE` runs one plant and keeps the fence's full output. The 4-worker runner is
+  `~/cov2d-ops/scratchpad-20261212/pscratch-delete/run_plants_4.sh PKG_DIR REPO OUTDIR` (nice 19, BLAS/OMP threads 1,
+  /usr/bin/python3 3.9). Its merged `summary.txt` gives own-gate N/total, the controls, start/end UTC and each shard
+  output's sha256. It fails closed on a missing shard, rc != 0, a baseline that is not CLEAR, a MISSED plant, a
+  tripped control, or a real plant that ran zero or two times. The fence runs each section under its own try and
   never returns early after a failed run, so one broken probe cannot hide the others; every verdict gate also counts
   receipt rows, so a duplicated row cannot hide behind a later one.
 
@@ -97,7 +103,9 @@ deleter also went on past the first INCOMPLETE, against the GO's "stop at the fi
 This revision adds:
 - **STOP-ON-FIRST (every mode, binding):** the first INCOMPLETE stops the run. No further root starts, the rest are
   NOT-STARTED (`STOP-ON-FIRST: row n ...`), and the connect exits **8** (release the window and report). In the fix-up
-  modes, ANY verdict other than DELETED / FIXUP-DRY-OK stops the run the same way.
+  modes, ANY verdict other than DELETED / FIXUP-DRY-OK stops the run the same way. ANY REFUSED row exits 8 in every
+  mode, the borrowed-by-unknown and borrow-cycle pre-pass refusals included: the connect counts INCOMPLETE, REFUSED
+  and STOP-ON-FIRST rows itself, so an all-REFUSED run never reads as PSDEL OK (fence CONNECT-ALLREFUSED-DELETE-19).
 - **A-2(g) measure:** in dry and delete mode, the newest-mtime walk counts the dirs without u+w. Each verdict reason ends
   `non-writable dirs before rm: N`, and `deleter.json` carries the counts.
 - **showquota** runs on the remote before and after the deleter. Both outputs go to `OUTDIR/showquota.txt` (inode %).

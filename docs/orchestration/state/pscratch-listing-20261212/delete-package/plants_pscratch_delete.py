@@ -10,8 +10,14 @@ benign real change: it passes only on RESULT: TRIAL CLEAR, and a tripped control
                                                  fence's recent-mentions probe reads
   plants_pscratch_delete.py --one NAME --repo CLONE --out FILE
                                                  run ONE plant (exact name) and write the fence's full output to FILE
+  plants_pscratch_delete.py --run --repo CLONE --shard K/N
+                                                 run shard K of N: the real plants dealt round-robin (each runs in
+                                                 exactly one shard), every control and the baseline in every shard;
+                                                 machine lines PLANT / CONTROL / BASELINE / SHARD ... end ... for the
+                                                 merging runner (run_plants_4.sh)
+  plants_pscratch_delete.py --plan N             print the N-shard plan and check it (runs nothing)
 """
-import hashlib, os, re, shutil, subprocess, sys, tempfile
+import hashlib, os, re, shutil, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TREE = os.path.dirname(HERE)
@@ -19,6 +25,8 @@ RUN2 = "dryrun-receipts/run2-20261212T132307Z"
 D, C, B, L, HO, AL = "deleter.py", "connect_pscratch_delete.sh", "build_delete_list.py", "delete-list.tsv", "hold-roots.tsv", "allow-pinned.tsv"
 LG = "local_gate.py"
 FL, TK, MF = "fixup-list-16.tsv", "fixup-tracked.tsv", "make_fixup_inputs.py"
+FIX_ROW1_HEAD = "9838256247dbb39a6769ba1390bb62f720de374a"
+FIX_ROW4_HEAD = "3c4e63e59ba7e9cd832d74d0ef42f1c6e6ad3a2c"
 D56 = "/pscratch/sd/j/josephrb/s1-20261024/deploy/d5617470"
 FZ = "../dryrun-package/finalize.py"
 PKG_FILES = (D, C, B, LG, L, "listing-roots.tsv", HO, AL, "build-summary.txt", "README.md", "fence_pscratch_delete.py", FL, TK, MF)
@@ -175,6 +183,8 @@ PL = [
     ("allowlist widened beyond the prober's", D, '".tox", ".nox")', '".tox", ".nox", "data")', 1, "ALLOWLIST-AS-PROBER"),
     ("connect: exit 8 dropped (a STOP-ON-FIRST run reads as OK)", C, "release the window and report\"; exit 8\n", "release the window and report\"\n", 1,
      "CONNECT-FIRST-DELETE-17"),
+    ("connect: REFUSED rows not counted (an all-REFUSED pre-pass run reads as OK)", C, '$3 == "INCOMPLETE" || $3 == "REFUSED" || ',
+     '$3 == "INCOMPLETE" || ', 1, "CONNECT-ALLREFUSED-DELETE-19"),
     ("connect: stop_kind first not read (a last-row stop reads as OK)", C,
      " || /usr/bin/grep -q '\"stop_kind\": \"first\"' \"$OUTDIR/deleter.json\" 2>/dev/null", "", 1, "CONNECT-FIRSTJSON-FIXUP-18"),
     ("connect: fix-up modes ship the delete list", C, "LISTF=$HERE/fixup-list-16.tsv; LIST_PIN=$FIX_SHA", "LISTF=$HERE/delete-list.tsv; LIST_PIN=$LIST_SHA", 1,
@@ -184,7 +194,7 @@ PL = [
     ("connect: tracked pin not checked", C,
      "[ \"$(shasum -a 256 \"$HERE/fixup-tracked.tsv\" | cut -d' ' -f1)\" = \"$TRACKED_SHA\" ] || die \"the tracked list is not $TRACKED_SHA\"\n", "", 1,
      "CONNECT-PIN-CHECKS"),
-    ("fix-up list: a row's HEAD edited (wrong HEAD), re-pinned", FL, None, None, 0, "FIXUP-INPUTS", "fix_head"),
+    ("fix-up list: row 1's HEAD set to row 4's (a real HEAD with another path set), re-pinned", FL, None, None, 0, "FIXUP-TRACKED", "fix_head"),
     ("fix-up list: a row dropped, re-pinned", FL, None, None, 0, "FIXUP-INPUTS", "fix_drop"),
     ("tracked list: an extra path, re-pinned", TK, None, None, 0, "FIXUP-TRACKED", "trk_extra"),
     ("tracked list: an extra path, NOT re-pinned", TK, None, None, 0, "PINS", "trk_extra_norepin"),
@@ -213,11 +223,11 @@ def apply(tree, rel, old, new, n, flag):
         open(f, "w").write("".join(lines))
     elif flag == "add_hold":
         open(f, "a").write("%s\tNEEDS-OWNER\tplanted objection\tplant\n" % SF1)
-    elif flag == "fix_head":       # row 1's HEAD -> row 2's HEAD (a real HEAD, the wrong one)
-        lines = t.splitlines(True)
-        f1, f2 = lines[1].split("\t"), lines[2].split("\t")
-        assert f1[3] != f2[3], "rows 1 and 2 share a HEAD"
-        f1[3] = f2[3]; lines[1] = "\t".join(f1)
+    elif flag == "fix_head":       # row 1's HEAD -> row 4's HEAD: a real HEAD whose ls-tree path set differs from row 1's
+        lines = t.splitlines(True)     # (rows 1-3 share one path set, 1757 paths; row 4 has 1737), so FIXUP-TRACKED sees it
+        f1, f4 = lines[1].split("\t"), lines[4].split("\t")
+        assert f1[3] == FIX_ROW1_HEAD and f4[3] == FIX_ROW4_HEAD, "fix-up rows 1/4 are not the expected HEADs"
+        f1[3] = f4[3]; lines[1] = "\t".join(f1)
         open(f, "w").write("".join(lines))
     elif flag == "fix_drop":
         lines = t.splitlines(True)
@@ -309,52 +319,97 @@ def run_one(name, repo, out):
     return 0 if ok else 1
 
 
-def run_all(repo):
-    fails = ctl_tripped = 0
-    for p in PL:
-        name, rel, old, new, n, want = p[:6]
+def is_control(p):
+    return len(p) > 6 and p[6].startswith("control")
+
+
+def shard_plan(n):
+    """shard k (1..n) -> PL indices: the real plants dealt round-robin (each exactly once), every control in every shard."""
+    real = [i for i, p in enumerate(PL) if not is_control(p)]
+    ctl = [i for i, p in enumerate(PL) if is_control(p)]
+    return dict((k, [i for j, i in enumerate(real) if j % n == k - 1] + ctl) for k in range(1, n + 1)), real, ctl
+
+
+def fence_on(td, repo, out_name):
+    pk = os.path.join(td, "delete-package")
+    return subprocess.run(["/usr/bin/nice", "-n", "19", "/usr/bin/python3", "-I", "-B", os.path.join(pk, "fence_pscratch_delete.py"),
+                           "--pkg", pk, "--repo", repo, "--out", os.path.join(td, out_name), "--trial", "--plant"], stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, universal_newlines=True, timeout=1800)
+
+
+def utcnow():
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def run_all(repo, shard=None):
+    """Every plant (or one shard's), then a baseline. Machine lines: PLANT/CONTROL rows, BASELINE, and a closing SHARD line."""
+    k, n = shard if shard else (1, 1)
+    plan, real, ctl = shard_plan(n)
+    sel = plan[k]
+    print("SHARD %d/%d start %s plants %d (real %d of %d, controls %d)" % (k, n, utcnow(), len(sel), len(sel) - len(ctl), len(real), len(ctl)), flush=True)
+    fails = ctl_tripped = tripped = 0
+    for i in sel:
+        p = PL[i]
+        name, rel, old, new, cnt, want = p[:6]
         flag = p[6] if len(p) > 6 else ""
         td = tempfile.mkdtemp(prefix="pdlplant.")
         try:
             copy_tree(td)
-            apply(td, rel, old, new, n, flag)
-            pk = os.path.join(td, "delete-package")
-            r = subprocess.run(["/usr/bin/nice", "-n", "19", "/usr/bin/python3", "-I", "-B", os.path.join(pk, "fence_pscratch_delete.py"),
-                                "--pkg", pk, "--repo", repo, "--out", os.path.join(td, "out.txt"), "--trial", "--plant"], stdout=subprocess.PIPE,
-                               stderr=subprocess.PIPE, universal_newlines=True, timeout=900)
+            apply(td, rel, old, new, cnt, flag)
+            r = fence_on(td, repo, "out.txt")
             out = r.stdout.splitlines()
-            if flag.startswith("control"):
+            if is_control(p):
                 ok = r.returncode == 0 and bool(out) and out[-1] == "RESULT: TRIAL CLEAR"
-                print(("CLEAR   " if ok else "TRIPPED!") + " %s (control)" % name)
+                print("CONTROL\t%d\t%s\t%s" % (i, "CLEAR" if ok else "TRIPPED", name), flush=True)
                 ctl_tripped += not ok
             else:
                 ok = r.returncode == 1 and bool(out) and out[-1].startswith("RESULT: STOP") and any(l.startswith("GATE " + want + ":") for l in out)
-                print(("TRIPPED " if ok else "MISSED  ") + "%s -> %s" % (name, want))
+                print("PLANT\t%d\t%s\t%s\t%s" % (i, "TRIPPED" if ok else "MISSED", want, name), flush=True)
+                tripped += ok
             fails += not ok
         finally:
             shutil.rmtree(td, ignore_errors=True)
     bd = tempfile.mkdtemp(prefix="pdlbase.")
     try:
         copy_tree(bd)
-        pk = os.path.join(bd, "delete-package")
-        r = subprocess.run(["/usr/bin/python3", "-I", "-B", os.path.join(pk, "fence_pscratch_delete.py"), "--pkg", pk, "--repo", repo, "--out",
-                            os.path.join(bd, "base.txt"), "--trial", "--plant"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                           universal_newlines=True, timeout=900)
+        r = fence_on(bd, repo, "base.txt")
     finally:
         shutil.rmtree(bd, ignore_errors=True)
-    base = r.stdout.splitlines()[-1:] == ["RESULT: TRIAL CLEAR"]
-    print("BASELINE CLEAR" if base else "BASELINE NOT CLEAR")
+    base = r.returncode == 0 and r.stdout.splitlines()[-1:] == ["RESULT: TRIAL CLEAR"]
+    print("BASELINE CLEAR" if base else "BASELINE NOT CLEAR", flush=True)
     print("PLANTS: ALL TRIPPED, CONTROLS CLEAR" if not fails and base else "PLANTS: %d FAILED (%d controls tripped)" % (fails, ctl_tripped))
+    print("SHARD %d/%d end %s own-gate %d/%d controls-clear %d/%d baseline %s" % (k, n, utcnow(), tripped, len(sel) - len(ctl),
+                                                                                  len(ctl) - ctl_tripped, len(ctl), "CLEAR" if base else "NOT-CLEAR"), flush=True)
     return 0 if not fails and base else 1
 
 
+def plan_only(n):
+    plan, real, ctl = shard_plan(n)
+    seen = sorted(i for k in plan for i in plan[k] if i in real)
+    for k in sorted(plan):
+        print("SHARD %d/%d: %d real + %d controls: %s" % (k, n, len(plan[k]) - len(ctl), len(ctl), plan[k]))
+    ok = seen == real and all(set(ctl) <= set(plan[k]) for k in plan)
+    print("PLAN %s: %d real plants each exactly once across %d shards, %d controls in every shard" % ("OK" if ok else "BROKEN", len(real), n, len(ctl)))
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
-    if len(sys.argv) == 7 and sys.argv[1] == "--one" and sys.argv[3] == "--repo" and sys.argv[5] == "--out":
-        sys.exit(run_one(sys.argv[2], os.path.abspath(sys.argv[4]), sys.argv[6]))
-    if not (sys.argv[1:] == [] or (len(sys.argv) == 4 and sys.argv[1:3] == ["--run", "--repo"])):
-        print("usage: plants_pscratch_delete.py [--run --repo CLONE | --one NAME --repo CLONE --out FILE]   (no argument = anchors only)")
-        sys.exit(1)
-    if sys.argv[1:2] == ["--run"]:
-        print("FULL PLANT RUN (--run): %d plants" % len(PL))
-        sys.exit(run_all(os.path.abspath(sys.argv[3])))
+    A = sys.argv[1:]
+    USAGE = ("usage: plants_pscratch_delete.py [--run --repo CLONE [--shard K/N] | --one NAME --repo CLONE --out FILE | --plan N]"
+             "   (no argument = anchors only)")
+    if len(A) == 6 and A[0] == "--one" and A[2] == "--repo" and A[4] == "--out":
+        sys.exit(run_one(A[1], os.path.abspath(A[3]), A[5]))
+    if len(A) == 2 and A[0] == "--plan" and A[1].isdigit() and 1 <= int(A[1]) <= 16:
+        sys.exit(plan_only(int(A[1])))
+    if A[:2] == ["--run", "--repo"] and len(A) in (3, 5):
+        shard = None
+        if len(A) == 5:
+            m = re.fullmatch(r"([1-9][0-9]?)/([1-9][0-9]?)", A[4]) if A[3] == "--shard" else None
+            if not m or not 1 <= int(m.group(1)) <= int(m.group(2)) <= 16:
+                print(USAGE); sys.exit(1)
+            shard = (int(m.group(1)), int(m.group(2)))
+        print("FULL PLANT RUN (--run): %d plants%s" % (len(PL), " shard %d/%d" % shard if shard else ""), flush=True)
+        sys.exit(run_all(os.path.abspath(A[2]), shard))
+    if A:
+        print(USAGE); sys.exit(1)
     sys.exit(anchors_only())

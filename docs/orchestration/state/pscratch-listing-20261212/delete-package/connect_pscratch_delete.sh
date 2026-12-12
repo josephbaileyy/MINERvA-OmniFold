@@ -23,7 +23,8 @@
 #       4 = the remote host/HOME gate refused; 5 = the remote job gate (squeue --all or sacct) refused;
 #       7 = STOPPED by the EXCLUSIVE re-check during the run (outputs fetched; release the window and report);
 #       8 = STOP-ON-FIRST: a root was INCOMPLETE (or, in a fix-up mode, not DELETED/FIXUP-DRY-OK); the deleter started
-#           no further root (outputs fetched; release the window and report).
+#           no further root (outputs fetched; release the window and report). ANY REFUSED row also exits 8, in every
+#           mode, the borrowed-by-unknown and borrow-cycle pre-pass refusals included: such a run never reads as OK.
 # showquota (NERSC, read-only) runs on the remote once before the deleter and once after; both outputs are streamed
 # into console.txt and extracted to OUTDIR/showquota.txt.
 set -u
@@ -218,9 +219,9 @@ ok=1
 for f in delete-receipt.tsv deleter.json; do [ -s "$OUTDIR/$f" ] || ok=0; done
 awk '$0 == "== showquota before" { on = 1 } on { print } $0 ~ /^== showquota before rc / { on = 0 }
      $0 == "== showquota after" { on2 = 1 } on2 { print } $0 ~ /^== showquota after rc / { on2 = 0 }' "$OUT" > "$OUTDIR/showquota.txt"
-first=$(awk -F'\t' 'NR > 1 && ($3 == "INCOMPLETE" || ($3 == "NOT-STARTED" && index($4, "STOP-ON-FIRST:") == 1)) { c++ } END { print c + 0 }' "$OUTDIR/delete-receipt.tsv" 2>/dev/null)
+first=$(awk -F'\t' 'NR > 1 && ($3 == "INCOMPLETE" || $3 == "REFUSED" || ($3 == "NOT-STARTED" && index($4, "STOP-ON-FIRST:") == 1)) { c++ } END { print c + 0 }' "$OUTDIR/delete-receipt.tsv" 2>/dev/null)
 if [ "${first:-0}" != 0 ] || /usr/bin/grep -q '"stop_kind": "first"' "$OUTDIR/deleter.json" 2>/dev/null; then
-  echo "PSDEL STOP-ON-FIRST ($MODE; $first INCOMPLETE/stopped row(s); outputs fetched: $ok): $OUT; release the window and report"; exit 8
+  echo "PSDEL STOP-ON-FIRST ($MODE; $first INCOMPLETE/REFUSED/stopped row(s); outputs fetched: $ok): $OUT; release the window and report"; exit 8
 fi
 if [ -n "$stop" ]; then echo "PSDEL STOPPED ($MODE, EXCLUSIVE: $stop; outputs fetched: $ok): $OUT; release the window and report"; exit 7; fi
 if [ "$ok" = 1 ]; then echo "PSDEL OK ($MODE): $OUTDIR"; exit 0; fi

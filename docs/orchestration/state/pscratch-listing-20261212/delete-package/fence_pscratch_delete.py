@@ -493,12 +493,13 @@ def static(pkg, tree_dir):
          and "B_TRK='$B_TRK'" in cc and 'printf "%s\\n" "$B_TRK" | base64 -d > "$T/tracked.tsv" || exit 6' in body,
          "the fix-up modes ship fixup-list-16.tsv as the list (pinned FIX_SHA), the others delete-list.tsv; NROWS and the ASK row check "
          "read the same file; the tracked list ships in every mode: %s" % lf_)
-    e8 = [pos(cc, s) for s in ("first=$(awk -F'\\t' 'NR > 1 && ($3 == \"INCOMPLETE\" || ($3 == \"NOT-STARTED\" && index($4, \"STOP-ON-FIRST:\") == 1)) { c++ } END { print c + 0 }' \"$OUTDIR/delete-receipt.tsv\" 2>/dev/null)",
+    e8 = [pos(cc, s) for s in ("first=$(awk -F'\\t' 'NR > 1 && ($3 == \"INCOMPLETE\" || $3 == \"REFUSED\" || ($3 == \"NOT-STARTED\" && index($4, \"STOP-ON-FIRST:\") == 1)) { c++ } END { print c + 0 }' \"$OUTDIR/delete-receipt.tsv\" 2>/dev/null)",
                                'if [ "${first:-0}" != 0 ] || /usr/bin/grep -q \'"stop_kind": "first"\' "$OUTDIR/deleter.json" 2>/dev/null; then',
                                'echo "PSDEL STOP-ON-FIRST', "exit 8", 'if [ -n "$stop" ]; then echo "PSDEL STOPPED', 'if [ "$ok" = 1 ]; then echo "PSDEL OK')]
     gate("EXIT-8", all(x >= 0 for x in e8) and e8 == sorted(e8) and cc.count("exit 8") == 1
          and pos(cc, "for f in delete-receipt.tsv deleter.json; do [ -s") < e8[0],
-         "after the fetch: an INCOMPLETE row, a STOP-ON-FIRST NOT-STARTED row, or stop_kind first exits 8, before exit 7 and OK: %s" % e8)
+         "after the fetch: an INCOMPLETE row, ANY REFUSED row (pre-pass refusals too), a STOP-ON-FIRST NOT-STARTED row, or stop_kind "
+         "first exits 8, before exit 7 and OK: %s" % e8)
     sq_ = [body.find(s) for s in ('[ "$sums" = "$WANT_SUMS" ] ||', 'echo "== showquota before"\nshowquota < /dev/null 2>&1\necho "== showquota before rc $?"\n',
                                   'nice -n 19 /usr/bin/python3 -I -B "$T/deleter.py"', 'echo "== deleter rc $?"\n',
                                   'echo "== showquota after"\nshowquota < /dev/null 2>&1\necho "== showquota after rc $?"\n', 'for f in deleter.stderr out/delete-receipt.tsv')]
@@ -1317,8 +1318,10 @@ SHIMS = {
             'shasum -a 256 "$l" | cut -c1-64 > "$PROBE_T/list.sha"\n'
             'H="n\\tpath\\tverdict\\treason\\tinodes\\tutc\\tbasis\\n"\n'
             'if [ "$PROBE_CASE" = first ]; then printf "${H}1\\tp\\tINCOMPLETE\\trm rc 1\\t1\\tt\\t-\\n" > "$o/delete-receipt.tsv"; echo "{}" > "$o/deleter.json"\n'
-            'elif [ "$PROBE_CASE" = firstjson ]; then printf "${H}1\\tp\\tREFUSED\\tidentity\\t1\\tt\\t-\\n" > "$o/delete-receipt.tsv"\n'
+            'elif [ "$PROBE_CASE" = firstjson ]; then printf "${H}1\\tp\\tSKIPPED\\tnewer\\t1\\tt\\t-\\n" > "$o/delete-receipt.tsv"\n'
             '  printf \'{\\n "meta": {\\n  "stop_kind": "first"\\n }\\n}\\n\' > "$o/deleter.json"\n'
+            'elif [ "$PROBE_CASE" = allrefused ]; then printf "${H}1\\tp1\\tREFUSED\\tborrowed-by unknown for 1 listing root(s), first: x\\t1\\tt\\t-\\n'
+            '2\\tp2\\tREFUSED\\tborrowed-by unknown for 1 listing root(s), first: x\\t1\\tt\\t-\\n" > "$o/delete-receipt.tsv"; echo "{}" > "$o/deleter.json"\n'
             'else for f in delete-receipt.tsv deleter.json; do echo "fake $f" > "$o/$f"; done; fi\necho done\n',
     "sha256sum": '#!/bin/bash\nshasum -a 256 "$@"\n',
     "showquota": '#!/bin/bash\necho "$*" >> "$PROBE_T/showquota.args"\necho "quota-probe ok"\n',
@@ -1349,8 +1352,9 @@ def connect_cases(pkg, clean, hit):
              ("midrun", own, "delete", 7, "PSDEL STOPPED (delete, EXCLUSIVE: EXCLUSIVE:"), ("badask", own, "delete", 7, "is not that row of the delete list"),
              ("gatehit", own, "delete", 2, "the local gate (rc 2) did not pass"),
              ("ok", own, "fixup-dry", 0, "PSDEL OK (fixup-dry)"), ("ok", own, "fixup", 0, "PSDEL OK (fixup)"),
-             ("first", own, "delete", 8, "PSDEL STOP-ON-FIRST (delete; 1 INCOMPLETE/stopped row(s); outputs fetched: 1)"),
-             ("firstjson", own, "fixup", 8, "PSDEL STOP-ON-FIRST (fixup; 0 INCOMPLETE/stopped row(s); outputs fetched: 1)")]
+             ("first", own, "delete", 8, "PSDEL STOP-ON-FIRST (delete; 1 INCOMPLETE/REFUSED/stopped row(s); outputs fetched: 1)"),
+             ("firstjson", own, "fixup", 8, "PSDEL STOP-ON-FIRST (fixup; 0 INCOMPLETE/REFUSED/stopped row(s); outputs fetched: 1)"),
+             ("allrefused", own, "delete", 8, "PSDEL STOP-ON-FIRST (delete; 2 INCOMPLETE/REFUSED/stopped row(s); outputs fetched: 1)")]
     pin = {"delete": sha(os.path.join(pkg, "delete-list.tsv")), "dry": sha(os.path.join(pkg, "delete-list.tsv")),
            "fixup": sha(os.path.join(pkg, "fixup-list-16.tsv")), "fixup-dry": sha(os.path.join(pkg, "fixup-list-16.tsv"))}
     SQ = ["== showquota before", "quota-probe ok", "== showquota before rc 0", "== showquota after", "quota-probe ok", "== showquota after rc 0"]
