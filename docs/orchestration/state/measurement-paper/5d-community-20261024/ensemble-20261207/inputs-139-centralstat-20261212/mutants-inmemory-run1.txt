@@ -1,0 +1,11 @@
+builder sha256 64317f4e743b30ebc3924fdfa641ad4e4cbe8c1150ddfcbdc9f6e294c3ff65f6
+test sha256 d492035ffe642044e2377dde5f0a1cf6eee9a72e952231df6178c19010b26f3a
+run 2026-12-12T04:18:52Z, python3 -B mutants_centralstat.py
+BASELINE PASS []
+killed M1 base-overlap check removed ['test_a_dump_already_in_the_base_refuses']
+killed M2 one-line check removed ['test_a_repeated_line_refuses']
+killed M3 hex check removed ['test_a_malformed_sha_refuses']
+killed M4 receipt pin check removed ['test_a_receipt_lacking_the_pin_refuses']
+killed M5 lane 5 dropped ['test_the_committed_file_is_the_build_at_head']
+killed M7 sha-disjointness restored (refuses lanes 2/3/5) ['test_the_committed_file_is_the_build_at_head']
+killed M6 sha from the bytes column ['test_the_committed_file_is_the_build_at_head']
