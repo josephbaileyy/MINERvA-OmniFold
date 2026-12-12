@@ -37319,6 +37319,14 @@ docs/orchestration/state/proj5d-published-r2-20261210/run-utc.txt	tracked	MACHIN
 docs/orchestration/state/proj5d-published-r2-20261210/sentinel-console.txt	tracked	MACHINE	state-artifact	proj5d-published-r2-20261210		generated		exact-path-only	yes
 docs/orchestration/state/proj5d-published-r2-20261210/sentinel-out.json	tracked	MACHINE	state-artifact	proj5d-published-r2-20261210		generated		exact-path-only	yes
 docs/orchestration/state/proj5d-published-r2-20261210/sentinel_check.py	tracked	MACHINE	state-artifact	proj5d-published-r2-20261210		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-package/README.md	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-package/connect_pscratch_dryrun.sh	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-package/delete-candidates-124.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-package/fence_pscratch_dryrun.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-package/finalize.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-package/plants_pscratch_dryrun.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-package/prober.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-package/prot.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-DECLARATION.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-REPILOT-DESIGN.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-SCOPING.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
