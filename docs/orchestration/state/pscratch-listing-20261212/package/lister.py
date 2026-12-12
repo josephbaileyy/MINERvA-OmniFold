@@ -2,7 +2,7 @@
 """Read-only pscratch listing (GO DIR-GO-PSCRATCHLIST-20261212; the director's ruling: Option B with conditions).
 
 Metadata only: os.scandir + DirEntry.stat(follow_symlinks=False) / os.lstat. No file is opened, no link is followed.
-A protected path (one of the prot list's /pscratch entries) or anything under it is NEVER scandir'd: it is lstat'd only
+A protected path (one of the prot list's entries under the root) or anything under it is NEVER scandir'd: it is lstat'd only
 and reported protected-unmeasured. Ancestors of protected paths ARE scandir'd (Option B); each ancestor's atime/mtime
 is lstat'd before its scandir and again after the whole walk (condition (c)). A wall cap stops the walk cleanly.
 

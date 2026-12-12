@@ -1,14 +1,15 @@
 #!/bin/bash
 # cov2d's read-only pscratch listing connect (GO DIR-GO-PSCRATCHLIST-20261212; the director's ruling, Option B with
 # conditions). ONE ssh to a saul login node. The remote side refuses unless the host is loginNN and HOME is exactly
-# /global/homes/j/josephrb, then runs the squeue gate (condition (d): any pending/running job of ours refuses, its
+# the expected home dir, then runs the squeue gate (condition (d): any pending/running job of ours refuses, its
 # output kept), then writes lister.py + the prot list + the ancestor list (shipped inside this script's stdin, base64)
 # into a NEW private dir under HOME, runs the lister niced with a 4800 s cap, streams its outputs back base64, and
-# removes the dir. No pscratch file is opened by this script; no CFS path is used. cov2d never reads the NERSC cert:
+# removes the dir. No pscratch file is opened by this script; it names no path but the user's pscratch dir and its home.
+# cov2d never reads the NERSC cert:
 # an expired cert fails the BatchMode ssh closed.
 #
 # Usage: connect_pscratch_list.sh TOKEN OUTDIR
-#   TOKEN   a HELD rev 11+ window whose block has reserve=cpu=0 gpu=0 pscratch=0 cfs=0
+#   TOKEN   a HELD rev 11+ window whose block reserves nothing (every reserve field 0)
 #   OUTDIR  a new absolute local directory
 # Exit: 0 = listing fetched; 2 = refused locally before the connect; 3 = connect/remote failure (OUTDIR kept);
 #       5 = the remote squeue gate refused (a live job); 4 = the remote host/HOME gate refused.
@@ -19,7 +20,7 @@ die() { echo "PSLIST REFUSED: $*"; exit 2; }
 TOKEN=$1; OUTDIR=$2
 [[ $TOKEN =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || die "token '$TOKEN' malformed"
 HERE=$(cd "$(dirname "$0")" && pwd -P) || die "cannot resolve the package dir"
-LISTER_SHA=823f9e6dc4dd5bbbf940f9a275c0182be9f7966b7c41d61e94f33f207b788970
+LISTER_SHA=ad8bb9c0113cd1a9a5b2bbb8589855289c3ef279f820d480fee814278cc4cbfe
 PROT_SHA=9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847
 ANC_SHA=9b3bc8c6fdf3dcc01edbbce8cc2c04f0b156dc0dadf9b8afd0b23f994b67fd82
 TEST=${COV2D_TEST:-0}

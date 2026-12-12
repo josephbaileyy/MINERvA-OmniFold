@@ -1,9 +1,10 @@
 #!/usr/bin/python3 -I -B
 """Plants for fence_pscratch_list.py. Each plant copies the package dir, applies ONE real code mutation (its anchor
-must occur exactly the stated number of times; never a comment edit, except the two CONTROL plants, which must stay
-CLEAR because the fence reads code only), re-pins the connect's LISTER_SHA / ANC_SHA / PROT_SHA for a mutated pinned
+must occur exactly the stated number of times). Comment/docstring plants are real plants too: the fence's path/CFS
+scan reads the whole text, comments included, so they must trip it. Each plant re-pins the connect's LISTER_SHA / ANC_SHA / PROT_SHA for a mutated pinned
 file (unless the plant says norepin), and runs the fence on the copy with --trial --plant. A plant passes only if the
-fence prints RESULT: STOP and its expected gate is among the GATE lines (a control passes only on TRIAL CLEAR).
+fence prints RESULT: STOP and its expected gate is among the GATE lines (a "control"-flagged plant, none at present,
+would pass only on TRIAL CLEAR).
 
   plants_pscratch_list.py --anchors-only     check every anchor's count; run nothing
   plants_pscratch_list.py                    run every plant (needs an ops slot)
@@ -60,8 +61,13 @@ PL = [
     ("connect two paths on one line", C, 'unset PYTHONPATH PYTHONHOME\n',
      'unset PYTHONPATH PYTHONHOME\nls -d /global/homes/j/josephrb /dvs_ro/cfs/cdirs/m3246 > /dev/null\n', 1, "PATHS-connect"),
     ("connect /global/scratch", C, 'unset PYTHONPATH PYTHONHOME\n', 'unset PYTHONPATH PYTHONHOME\nexport TMPDIR=/global/scratch/j/josephrb\n', 1, "PATHS-connect"),
-    ("CONTROL: cfs in a lister comment", L, 'PROT_LINES = 36\n', 'PROT_LINES = 36   # not /global/cfs/cdirs/m3246\n', 1, "", "control"),
-    ("CONTROL: cfs in a connect comment", C, 'unset PYTHONPATH PYTHONHOME\n', 'unset PYTHONPATH PYTHONHOME   # never /global/cfs/x\n', 1, "", "control"),
+    ("cfs path in a lister comment", L, 'PROT_LINES = 36\n', 'PROT_LINES = 36\n# not /global/cfs/cdirs/m3246\n', 1, "PATHS-lister.py"),
+    ("cfs path in a connect comment", C, 'unset PYTHONPATH PYTHONHOME\n', 'unset PYTHONPATH PYTHONHOME   # never /global/cfs/x\n', 1, "PATHS-connect"),
+    ("lookalike path in a lister docstring", L, "      --cap-s 4800 --out DIR\n", "      --cap-s 4800 --out /pscratch/sd/j/josephrbX/DIR\n", 1, "PATHS-lister.py"),
+    ("bare cfs word in a lister comment", L, 'PROT_LINES = 36\n', 'PROT_LINES = 36\n# copies go to cfs later\n', 1, "NO-CFS-lister.py"),
+    ("bare dvs_ro word in a connect comment", C, 'unset PYTHONPATH PYTHONHOME\n', 'unset PYTHONPATH PYTHONHOME\n# reads via dvs_ro are fine\n', 1, "NO-CFS-connect"),
+    ("reserve string repeated in a connect comment", C, 'unset PYTHONPATH PYTHONHOME\n',
+     'unset PYTHONPATH PYTHONHOME\n# window: reserve=cpu=0 gpu=0 pscratch=0 cfs=0\n', 1, "NO-CFS-connect"),
     # --- lister: no open / io / subprocess; lstat only --------------------------------------------------------------
     ("lister opens a walked file", L, "                fresh = self.add(acc, s, own)\n",
      "                fresh = self.add(acc, s, own)\n                open(p, 'rb').close()\n", 1, "OPEN-SITES"),

@@ -3,9 +3,10 @@
 
   fence_pscratch_list.py --pkg DIR --out FILE [--trial] [--plant]
 
-Static gates over the package's run files (lister.py, connect_pscratch_list.sh), read as CODE (Python comments and
-docstrings dropped by tokenize/ast, shell full-line and trailing comments dropped), counting INVOCATIONS not lines and
-ordering by CODE position; then local behaviour probes on a temp tree (lister) and a TEST-mode remote (connect).
+Static gates over the package's run files (lister.py, connect_pscratch_list.sh). The path/CFS scan is STRICT: it reads
+the WHOLE text of both files, comments and docstrings included, and flags every occurrence. The other gates read CODE
+(Python comments and docstrings blanked by tokenize/ast, shell full-line and trailing comments dropped), counting
+INVOCATIONS not lines and ordering by CODE position; then local behaviour probes on a temp tree (lister) and a TEST-mode remote (connect).
 Exactly one RESULT line: RESULT: CLEAR, RESULT: TRIAL CLEAR (--trial), or RESULT: STOP (n gates).
 """
 import argparse, ast, hashlib, io, json, os, re, shutil, stat, subprocess, sys, tempfile, time, tokenize
@@ -14,7 +15,9 @@ PROT_SHA = "9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847"
 ROOT = "/pscratch/sd/j/josephrb"
 HOMEP = "/global/homes/j/josephrb"
 ALLOWED_PATHS = {ROOT, HOMEP}
-PATH_TOKEN = re.compile(r"/(?:pscratch|global|dvs_ro|gpfs|scratch|cfs)(?:/[A-Za-z0-9._@+-]+)*")
+PATH_TOKEN = re.compile(r"/(?:pscratch|global|dvs_ro|dvs|gpfs|scratch|cfs)(?:/[A-Za-z0-9._@+-]+)*")
+FS_WORD = re.compile(r"(?i)(?<![A-Za-z0-9_])(?:cfs|dvs_ro|dvs|global|gpfs)(?![A-Za-z0-9_])")
+RESERVE = "reserve=cpu=0 gpu=0 pscratch=0 cfs=0"     # the one cfs word allowed: the zero-reserve check, in the connect
 LINES, GATES = [], []
 
 
@@ -126,14 +129,17 @@ def static(pkg):
     gate("PINS", pins == {"LISTER_SHA": sha(lp), "PROT_SHA": sha(pp), "ANC_SHA": sha(ap)},
          "connect pins lister %s prot %s anc %s" % tuple(pins.get(k, "-")[:12] for k in ("LISTER_SHA", "PROT_SHA", "ANC_SHA")))
 
-    say("== 2. path gates (code only; every token, not every line)")
+    say("== 2. path gates (STRICT: the whole text, comments and docstrings included; every occurrence, not every line)")
     lc, cc = py_code(lis), sh_code(con)
-    for name, code in (("lister.py", lc), ("connect", cc)):
-        toks = [m.group(0) for m in PATH_TOKEN.finditer(code)]
+    for name, whole, n_res in (("lister.py", lis, 0), ("connect", con, 1)):
+        toks = [m.group(0) for m in PATH_TOKEN.finditer(whole)]
         bad = [t for t in toks if t.rstrip("/") not in ALLOWED_PATHS]
         gate("PATHS-%s" % name, not bad, "%d path tokens; outside {%s}: %s" % (len(toks), ", ".join(sorted(ALLOWED_PATHS)), bad[:6]))
-        cfs = re.findall(r"(?<![A-Za-z0-9_])(?:cfs|dvs_ro|dvs)(?![=A-Za-z0-9_])", code, re.I)
-        gate("NO-CFS-%s" % name, not cfs, "%d cfs/dvs words outside the reserve string" % len(cfs))
+        rest = PATH_TOKEN.sub(lambda m: "" if m.group(0).rstrip("/") in ALLOWED_PATHS else m.group(0), whole)
+        res = rest.count(RESERVE)
+        words = FS_WORD.findall(rest.replace(RESERVE, ""))
+        gate("NO-CFS-%s" % name, not words and res == n_res,
+             "cfs/dvs/global/gpfs words outside the allowed paths: %s; zero-reserve string %d (want %d)" % (words[:6], res, n_res))
     gate("ROOT-CONST", len(re.findall(r'^ROOT = "/pscratch/sd/j/josephrb"\s*$', lc, re.M)) == 1, "lister ROOT exact")
     gate("HOME-CONST", len(re.findall(r'^HOME_PREFIX = "/global/homes/j/josephrb/"', lc, re.M)) == 1, "lister HOME_PREFIX exact, trailing /")
 
@@ -456,7 +462,8 @@ def behaviour(pkg):
         code = os.path.join(td, "code"); os.makedirs(code)
         src = open(os.path.join(pkg, "lister.py")).read()
         n1 = src.count('ROOT = "/pscratch/sd/j/josephrb"\n'); n2 = src.count('HOME_PREFIX = "/global/homes/j/josephrb/"')
-        if not gate("PROBE-REWRITE", n1 == 1 and n2 == 1, "the probe rewrites ROOT and HOME_PREFIX once each"):
+        n3 = src.count("PROT_LINES = 36\n")
+        if not gate("PROBE-REWRITE", n1 == 1 and n2 == 1 and n3 == 1, "the probe rewrites ROOT, HOME_PREFIX and PROT_LINES once each"):
             return
         src = src.replace('ROOT = "/pscratch/sd/j/josephrb"\n', 'ROOT = %r\n' % R)
         src = src.replace('HOME_PREFIX = "/global/homes/j/josephrb/"', 'HOME_PREFIX = %r' % (H + "/"))
