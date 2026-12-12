@@ -373,6 +373,10 @@ sys.exit(0 if ok else "a remote product is not a regular single-link file of the
 """[:-1]
 
 
+SQUEUE_FENCE_LINE = ("""    ssh_live "$HOST" "${RB[*]} \\"squeue -h -u josephrb -o '%i|%j|%T'\\"" < /dev/null > "$OUT/squeue$1.txt" \\
+"""[:-1])
+
+
 def job_blocks():
     files = JOB_FILES + [f for f in gen_to_xsec5d_imports() if f not in JOB_FILES]
     return [
@@ -381,6 +385,8 @@ def job_blocks():
         ("NAME=__NAME__", "NEED_BYTES=__NEED_BYTES__",
          f"NAME={JOB_NAME}\nLIMIT={LIMIT}\nLIMIT_S={LIMIT_S}\nNEED_BYTES={need_job()}"),
         ('FILES_SHA="__FILES_SHA__"', 'FILES_SHA="__FILES_SHA__"', f'FILES_SHA="{files_sha(files)}"'),
+        # rev 6 (the acting director's D01, 12-12): the fence's squeue sees hidden partitions (the cron xfer partition)
+        (SQUEUE_FENCE_LINE, SQUEUE_FENCE_LINE, SQUEUE_FENCE_LINE.replace("squeue -h -u josephrb", "squeue --all -h -u josephrb")),
         ("SBT=$R/$B/eavail139_b3p.sbatch.template", "SBT=$R/$B/eavail139_b3p.sbatch.template", "SBT=$R/$B/eav139_order3.sbatch"),
         ("""echo "local gates passed: P job, $(printf '%s\\n' "$FILES_SHA" | grep -c .) binding files at their shas, M $M, ack $ACK, GO $GO"
 """[:-1],
@@ -647,6 +653,7 @@ SPAN_PINS = {
         (46, 46, 'f22e24551f828e0f56030065fc24dbfbacf734e4fffea42405c8de7fc99fd69f'),
         (51, 51, '611e943b3e7af3f04503210677c31fecb1a9c2b9839c50fa6c19302cf6b0d853'),
         (87, 87, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
+        (152, 152, '5accf95e9beb58c54cfdae3c3a7bc7adbe2ecb62f4f526331e3639d693e274d9'),
         (202, 212, '2bbe068ee3937fc4873cf30bf9856808f8cf83c218a575eaa584a98fee5b43eb'),
         (215, 221, '08ea6dce3843108fbcd0825f37db17318b4847603fe43169f16c01cf42ca89c3'),
         (244, 246, 'f91fd45a839acee0a3f0a53d21999e1f6d7af5fac1923332b33952a6ad95c9b4'),

@@ -299,7 +299,7 @@ records each source's atime. The 12-15T12:00Z milestone stands.
 | `test_eav139_order3_build.py` → `tests-build.txt` | 67 tests (laptop or VM), incl. the label (AST), `conda_on` run against a fake conda, and rev 6's macro-name and `flat()` tests (one runs the real ROOT; skipped without it) |
 | `test_eav139_order3_stage.py` → `tests-stage.txt` | 27 tests on the VM (GNU tar/stat, O_NOATIME, /proc): a fake pscratch, shims for hostname and hsi, a recorder in front of the real tar (every hsi and tar call's stdin is measured), and C-EXACT run on built trees |
 | `test_connect_order3.py` → `tests-connect.txt` | 64 tests (laptop, macOS-only: caffeinate/pmset/ioreg): both connects run for real against a stub ssh; DerivedDiffs pins every replaced template span by first and last line and the sha256 of the lines it replaces |
-| `mutants_order3.py` → `mutants-*.json` | 130 mutants, named-target scoring: 76 on the VM (stage 23, build 26, label 1, sbatch 26, rev 6 added 11) and 54 on the laptop (stagec 26, jobc 28); `--names` reruns named ones |
+| `mutants_order3.py` → `mutants-*.json` | 131 mutants, named-target scoring: 76 on the VM (stage 23, build 26, label 1, sbatch 26, rev 6 added 11) and 55 on the laptop (stagec 26, jobc 29, rev 6 added 1); `--names` reruns named ones |
 | `binding-delta.txt` | the receipt-binding change 467 → 470 (the 3 `inputs.json` pins no other receipt held), measured on main after #2097; re-run unchanged at rev 6 |
 
 Runs: build 62 OK and stage 27 OK (VM) at `8e28d098`; the VM mutants 65/65 at `7acb448a` (`mutants-vm.json`). The
@@ -470,4 +470,11 @@ RESULT: GO. Notes 1, 2, 4 and 6 confirm the fix, the exit codes, the mutant targ
 - `mutants-vm-r6.json`: 76/76 killed (stage 23, build 26, label 1, sbatch 26), `skipped_no_root` = the real-ROOT test
   only. The 54 laptop connect mutants were not re-run, because the connects changed only in their `ROOT=` and sbatch
   pin lines.
+
+**The fence sees hidden partitions (the acting director's D01, 2026-12-12).** The job connect's squeue fence came
+verbatim from the binding-3 template: `squeue -h -u josephrb`, without `--all`, which hides jobs in hidden partitions
+such as the cron xfer one. Rev 6 replaces that one template line (span 152, pinned) with `squeue --all -h -u josephrb`,
+in both the first snapshot and the re-check before `sbatch`. The test stub lists a hidden-partition job only under
+`--all`, and `test_fence_sees_hidden_partition_jobs` requires refusal 5 with no `sbatch --parsable`. The mutant
+SQUEUE_FENCE_NO_ALL (jobc) drops `--all`. The stage connect runs no squeue.
 

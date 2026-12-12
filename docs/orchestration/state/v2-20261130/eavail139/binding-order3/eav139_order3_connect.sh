@@ -166,7 +166,7 @@ submit)
   [ -e "$LOG" ] || { : > "$LOG" || refuse 3 "cannot create the submission log"; }
   [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] || refuse 3 "the submission log is not a writable regular file"
   squeue_fence() {   # $1: a file suffix (the first snapshot, then the re-check before the submission)
-    ssh_live "$HOST" "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue$1.txt" \
+    ssh_live "$HOST" "${RB[*]} \"squeue --all -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue$1.txt" \
         2> "$OUT/squeue$1.err" || refuse 6 "squeue failed; see squeue$1.err"
     python3 -I -B -c '
 import sys

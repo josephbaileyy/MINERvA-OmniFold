@@ -332,6 +332,9 @@ M = [
      "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
     ("sbatch", "FLAT_LINK_OK", '[ -f "$3" ] && [ ! -L "$3" ] && [ -s "$3" ]', '[ -f "$3" ] && [ -s "$3" ]',
      "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
+    # --- rev 6 (the acting director's D01): the fence's squeue sees hidden partitions
+    ("jobc", "SQUEUE_FENCE_NO_ALL", "\\\"squeue --all -h -u josephrb -o", "\\\"squeue -h -u josephrb -o",
+     "test_fence_sees_hidden_partition_jobs"),
     ("sbatch", "FLAT_GREP_ERROR_OK", '  [ "$g" = 1 ] || {', '  [ "$g" != 0 ] || {',
      "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
 ]

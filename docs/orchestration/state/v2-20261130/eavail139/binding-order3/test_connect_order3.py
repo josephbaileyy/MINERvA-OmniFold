@@ -65,9 +65,10 @@ STUB = textwrap.dedent(r'''
         out(sc.get("stage_out", ""), sc.get("stage_rc", 0))
     if "squeue -h -j " in cmd:
         out(sc.get("squeue_j", ""))
-    if "squeue -h -u josephrb" in cmd:
-        n = sum(1 for l in open(os.environ["STUB_LOG"]) if "squeue -h -u josephrb" in l)   # this call included
-        out(sc.get("squeue2", sc.get("squeue", "")) if n >= 2 else sc.get("squeue", ""))
+    if "squeue --all -h -u josephrb" in cmd or "squeue -h -u josephrb" in cmd:
+        n = sum(1 for l in open(os.environ["STUB_LOG"]) if " -h -u josephrb" in l and "squeue" in l)   # this call included
+        hidden = sc.get("squeue_hidden", "") if "--all" in cmd else ""    # a hidden-partition job: listed only under --all
+        out(hidden + (sc.get("squeue2", sc.get("squeue", "")) if n >= 2 else sc.get("squeue", "")))
     if "sacct -X -n -P -u josephrb" in cmd:
         out(sc.get("sacct_user", ""))
     if cmd.endswith("showquota"):
@@ -595,8 +596,8 @@ class TestSubmit(RigCase):
         rc, out = self.submit(r)
         self.assertEqual(rc, 0, out)
         c = r.calls()
-        order = ["squeue -h -u", "sacct -X -n -P -u", "showquota", "SYMLINK-COMPONENT", "stat -c", "sbatch --test-only",
-                 "git clone", "cat > ", "cat > ", "cat > ", "sha256sum", "timeout 120 iris", "squeue -h -u",
+        order = ["squeue --all -h -u", "sacct -X -n -P -u", "showquota", "SYMLINK-COMPONENT", "stat -c", "sbatch --test-only",
+                 "git clone", "cat > ", "cat > ", "cat > ", "sha256sum", "timeout 120 iris", "squeue --all -h -u",
                  "sbatch --parsable", "-o JobID,JobName,State"]
         self.assertEqual([next(k for k in order if k in x) for x in c], order)
         for x in c:
@@ -691,6 +692,15 @@ class TestSubmit(RigCase):
         rc, out = self.submit(r)
         self.assertEqual(rc, 5, out)
         self.assertFalse(any("sbatch --parsable" in x for x in r.calls()))
+
+    def test_fence_sees_hidden_partition_jobs(self):
+        # rev 6 (the acting director's D01): squeue without --all hides jobs in hidden partitions (the cron xfer one)
+        r = self.make({"squeue_hidden": "555|xfer_cron|RUNNING\n"})
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 5, out)
+        self.assertIn("555|xfer_cron|RUNNING", out)
+        self.assertFalse(any("sbatch --parsable" in x for x in r.calls()))
+        self.assertEqual(sum("squeue --all -h -u josephrb" in x for x in r.calls()), 1)
 
     def test_canonical_refuses(self):
         r = self.make({"canonical_out": f"MISSING {ROOT}/STAGE-PASS.txt\n", "canonical_rc": 1})
@@ -1012,6 +1022,7 @@ PINNED_SPANS = {
         (46, 46, 'f22e24551f828e0f56030065fc24dbfbacf734e4fffea42405c8de7fc99fd69f'),
         (51, 51, '611e943b3e7af3f04503210677c31fecb1a9c2b9839c50fa6c19302cf6b0d853'),
         (87, 87, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
+        (152, 152, '5accf95e9beb58c54cfdae3c3a7bc7adbe2ecb62f4f526331e3639d693e274d9'),
         (202, 212, '2bbe068ee3937fc4873cf30bf9856808f8cf83c218a575eaa584a98fee5b43eb'),
         (215, 221, '08ea6dce3843108fbcd0825f37db17318b4847603fe43169f16c01cf42ca89c3'),
         (244, 246, 'f91fd45a839acee0a3f0a53d21999e1f6d7af5fac1923332b33952a6ad95c9b4'),
