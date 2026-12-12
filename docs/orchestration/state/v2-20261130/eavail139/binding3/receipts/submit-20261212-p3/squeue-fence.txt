@@ -1,0 +1,2 @@
+exempt by the cov2d ack: 63050573|enspilotps_repeat|PENDING
+exempt by the cov2d ack: 63050572|enspilotps_main|RUNNING

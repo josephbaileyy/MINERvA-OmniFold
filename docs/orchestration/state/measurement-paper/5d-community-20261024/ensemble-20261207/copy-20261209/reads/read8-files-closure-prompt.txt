@@ -1,0 +1,8 @@
+You are an independent second reader, read-only. This is a CLOSURE read (round 2) of a change to a NERSC copy tool. Files are under ./pkt: the package at commit a9636bac (docs/.../copy-20261209/), DELTA-fixes.diff (the round-1 fixes, e4cb0fe5..36aa4152), DELTA-merge-main.diff (what merging main brought into the package: a separate `latredump` layout), read1-HIGH-last.md (round 1's report, VERDICT FAIL) and DISPOSITIONS.txt (the author's dispositions, with the director's rulings). Read only files under this directory.
+
+Answer, citing file:line:
+1. For each round-1 finding, is the disposition correct and complete? Say CLOSED, ACCEPTED-RESIDUAL (only where DISPOSITIONS cites a ruling), or OPEN.
+2. The fixes: does build_files fence lexically and lstat every directory before any lookup through it? Does files_list_sha256 bind the copy to exactly the row's nine pins, and does the job refuse any other list for a files row? Does the O_NONBLOCK open plus the size stop prevent both a FIFO hang and writing past the listed size, without breaking regular files? Any new defect?
+3. The merge: with both `files` and `latredump` in LAYOUT/LAYOUTS, can a files row be processed by a PW-layout path or vice versa, or can a latredump row skip its receipts? Check copy_spec.row and ensemble_copy_list.build dispatch.
+4. Tests and mutants: any vacuous test for the new behaviour (X10, Z3, C26, C27, Y4, Y5)?
+Classify each finding BLOCKER / MAJOR / MINOR / NOTE. End with one line: VERDICT: PASS, REVISE, or FAIL.

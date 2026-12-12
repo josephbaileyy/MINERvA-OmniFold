@@ -528,7 +528,8 @@ def main():
                        "(unfold_2d_omnifold_unbinned.py:51-64)",
         "definitions": {
             "eavail": "CVUniverse::GetEAvailableTrue (CVUniverse.h:361-374): gamma +E, "
-                      "pi+- +E-0.135, pi0 +E, p +E-0.93827 GeV over final-state particles",
+                      "pi+- +E-%r, pi0 +E, p +E-%r GeV over final-state particles"
+                      % (g3d.MASS_PI_PM, g3d.MASS_P),     # the computing constants (EAVAIL139 label fix, 12-12)
             "q3": "PlotUtils Getq3True = calcq3(mc_Q2, Enu, Elep) = sqrt(Q2 + (Enu-Elep)^2) "
                   "(TruthFunctions.h:45-47, BaseUniverse.cxx:81-83); Q2 = -(k-k')^2 in the lab",
             "W": "existing-converter W (gen_to_xsec_eavailW.py:49-61): "
