@@ -49,29 +49,31 @@ BASE = "043152de3dd976dcc0a8f8f85d5cd07e94f5a586"
 # U-B's remote sha256 check takes its paths on stdin (the director, 2026-12-12). The stub's stdin protocol serves it as
 # a third list, "sha", with the same transit knobs, and answers each path's digest as its argv handler does.
 OLD_W = '    what = "canonical" if "SYMLINK-COMPONENT" in cmd else "atime"\n'
-NEW_W = '    what = "canonical" if "SYMLINK-COMPONENT" in cmd else ("sha" if "sha256sum -- " in cmd else "atime")\n'
+# the script arrives printf %q-quoted, so the marker has no space: SHA_SH names sha256sum twice (LIST_HEAD and its
+# loop), the canonical and atime scripts once (LIST_HEAD)
+NEW_W = '    what = "canonical" if "SYMLINK-COMPONENT" in cmd else ("sha" if cmd.count("sha256sum") >= 2 else "atime")\n'
 OLD_P = "    paths = data.decode().splitlines()\n"
 NEW_P = OLD_P + '    if what == "sha":\n        out(head + sha_lines(paths))\n'
-OLD_C = '    clone, root, hist = os.environ["STUB_CLONE"], os.environ["STUB_ROOT"], os.environ["STUB_HIST"]\n'
+OLD_C = 'clone, root, hist = os.environ["STUB_CLONE"], os.environ["STUB_ROOT"], os.environ["STUB_HIST"]\n'
 NEW_C = OLD_C + "".join(line + "\n" for line in [
-    "    def sha_lines(inner):",
-    "        lines = []",
-    "        for p in inner:",
-    '            hp = [(d, v) for d, v in json.loads(os.environ["STUB_HISTS"]).items() if p.startswith(d + "/")]',
-    "            if hp:",
-    '                data = subprocess.run(["git", "-C", clone, "show", f"{hp[0][1]}:{p[len(hp[0][0]) + 1:]}"],',
-    "                                      capture_output=True, check=True).stdout",
-    '            elif p.startswith(root + "/deploy/"):',
-    '                data = open(os.path.join(clone, p[len(root + "/deploy/"):]), "rb").read()',
-    "            elif p == f\"{root}/{os.environ['STUB_NAME']}.sbatch\":",
-    '                data = open(os.environ["STUB_SBATCH_COPY"], "rb").read()',
-    "            else:",
-    '                data = open(os.path.join(clone, p), "rb").read()',
-    "            d = hashlib.sha256(data).hexdigest()",
-    '            if sc.get("corrupt_sha") and p.endswith(sc["corrupt_sha"]):',
-    '                d = "0" * 64',
-    '            lines.append(f"{d}  {p}\\n")',
-    '        return "".join(lines)',
+    "def sha_lines(inner):",
+    "    lines = []",
+    "    for p in inner:",
+    '        hp = [(d, v) for d, v in json.loads(os.environ["STUB_HISTS"]).items() if p.startswith(d + "/")]',
+    "        if hp:",
+    '            data = subprocess.run(["git", "-C", clone, "show", f"{hp[0][1]}:{p[len(hp[0][0]) + 1:]}"],',
+    "                                  capture_output=True, check=True).stdout",
+    '        elif p.startswith(root + "/deploy/"):',
+    '            data = open(os.path.join(clone, p[len(root + "/deploy/"):]), "rb").read()',
+    "        elif p == f\"{root}/{os.environ['STUB_NAME']}.sbatch\":",
+    '            data = open(os.environ["STUB_SBATCH_COPY"], "rb").read()',
+    "        else:",
+    '            data = open(os.path.join(clone, p), "rb").read()',
+    "        d = hashlib.sha256(data).hexdigest()",
+    '        if sc.get("corrupt_sha") and p.endswith(sc["corrupt_sha"]):',
+    '            d = "0" * 64',
+    '        lines.append(f"{d}  {p}\\n")',
+    '    return "".join(lines)',
 ])
 for _old, _new in ((OLD_W, NEW_W), (OLD_P, NEW_P), (OLD_C, NEW_C)):
     assert h.STUB.count(_old) == 1, _old
@@ -166,6 +168,7 @@ class TestSubmitUB(Case):
 
 def label(call):
     """a short name for one ssh call, for the argv table"""
+    call = call.replace("\\ ", " ")                    # remote_list's scripts arrive printf %q-quoted
     for key, name in (("SYMLINK-COMPONENT", "canonical check (stdin)"), ("sha256sum -- ", "remote sha256 (stdin)"),
                       ("stat -c", "atime listing (stdin)"), ("git clone", "job root + deploy + pin worktrees"),
                       ("sbatch --test-only", "sbatch --test-only"), ("sbatch --parsable", "sbatch"),
@@ -239,7 +242,7 @@ class TestRemoteShaOnStdin(Case):
         rc, out = self.submit(r)
         self.assertEqual(rc, rc_want, out)
         self.assertIn(text, out)
-        self.assertFalse(any("sbatch --test-only" in x or "sbatch --parsable" in x for x in r.calls()), out)
+        self.assertFalse(any("sbatch --parsable" in x for x in r.calls()), out)     # the check precedes the one sbatch
 
     def test_any_change_to_the_sha_stream_in_transit_refuses(self):
         for t in ("drop_last_line", "drop_last_byte", "extra_lf", "nul", "alter_last_path"):
@@ -287,9 +290,12 @@ class TestRemoteShaScript(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             t = Path(td).resolve()
             (t / "shim").mkdir()
-            (t / "shim" / "sha256sum").write_text('#!/bin/sh\n[ "$1" = -- ] || exit 9\nshift\n'
+            # LIST_HEAD hashes its stdin (no argument); the loop's call names one path after "--" and is a CANARY that
+            # drains its stdin first, as uc's rig does, so a loop that hands it the loop's stdin loses paths
+            (t / "shim" / "sha256sum").write_text('#!/bin/sh\n[ "$#" = 0 ] && exec /usr/bin/shasum -a 256\n'
+                                                  '[ "$1" = -- ] || exit 9\nshift\n'
                                                   '/bin/cat > /dev/null\nexec /usr/bin/shasum -a 256 "$@"\n')
-            (t / "shim" / "sha256sum").chmod(0o755)                    # a CANARY: it drains stdin, as in uc's rig
+            (t / "shim" / "sha256sum").chmod(0o755)
             (t / "deploy" / "d").mkdir(parents=True)
             for f in ("d/a.py", "b.json"):
                 (t / "deploy" / f).write_text(f)

@@ -102,20 +102,43 @@ class TestPhases(unittest.TestCase):
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             self.assertIn("FILL-CHECK OK", p.stdout)
 
-    def test_the_template_differs_from_uc_rev_only_by_the_registration_block(self):
+    def test_the_template_differs_from_uc_rev_only_by_its_three_u_b_hunks(self):
+        """against U-C's TEMPLATE_REV, the template at HEAD differs by exactly three hunks: the registration block after
+        the submission, the remote sha256 paths on stdin (the director, 2026-12-12), and its digest check skipping the
+        RECEIVED line. Every other line is equal, in order."""
+        import difflib
         rev = f.PHASES["uc"]["TEMPLATE_REV"]
         old = subprocess.run(["git", "-C", str(REPO), "show", f"{rev}:{f.B}/{TEMPLATE}"], capture_output=True,
                              text=True, check=True).stdout.split("\n")
         new = (HERE / TEMPLATE).read_text().split("\n")
-        anchor = '  echo "$jid" > "$OUT/jobid.txt"'
-        self.assertEqual(old.count(anchor), 1)
-        self.assertEqual(new.count(anchor), 1)
-        i, j = old.index(anchor), new.index(anchor)
-        self.assertEqual(old[: i + 1], new[: j + 1])
-        added = len(new) - len(old)
-        self.assertGreater(added, 0)
-        self.assertEqual(old[i + 1:], new[j + 1 + added:])
-        block = "\n".join(new[j + 1: j + 1 + added])
+        # 1: the sha region, anchored in each version (difflib would split it where a line such as "code = {}"
+        # recurs): the argv sha256sum and its CODE list, replaced by the stdin list through remote_list
+        def region(lines, first, last):
+            i = [k for k, x in enumerate(lines) if x.startswith(first)]
+            j = [k for k, x in enumerate(lines) if last in x]
+            self.assertEqual((len(i), len(j)), (1, 1), (first, last))
+            self.assertLess(i[0], j[0])
+            return i[0], j[0] + 1
+        oi, oj = region(old, '  CODE=$(cd "$R" && python3 -I -B -c', 'refuse 6 "the remote sha256 failed; see remote-sha.txt"')
+        ni, nj = region(new, "  # U-B (the director, 2026-12-12): INCIDENT 2", 'refuse 6 "the remote sha256 failed; see remote-sha.txt, ')
+        self.assertTrue(any("sha256sum $(printf" in x for x in old[oi:oj]))
+        o = "\n".join(new[ni:nj])
+        self.assertIn('remote_list "remote sha256" "$OUT/sha-list.txt" "$SHA_SH"', o)
+        self.assertIn('sha256sum -- "$p" </dev/null || exit 1', o)
+        self.assertIn('re.fullmatch(r"[A-Za-z0-9._/+=-]+", p)', o)
+        self.assertNotIn("sha256sum $(printf", o)
+        old, new = old[:oi] + ["SHA REGION"] + old[oj:], new[:ni] + ["SHA REGION"] + new[nj:]
+        hunks = [(tag, old[i1:i2], new[j1:j2]) for tag, i1, i2, j1, j2 in
+                 difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes() if tag != "equal"]
+        self.assertEqual(len(hunks), 2, [(t, o[:1], n[:1]) for t, o, n in hunks])
+        got, reg = hunks
+        # 2: the digest check reads the remote's lines after RECEIVED
+        self.assertEqual((got[0], len(got[1]), len(got[2])), ("replace", 1, 1))
+        self.assertEqual(got[2][0].split("   #")[0], got[1][0].replace(".splitlines())", ".splitlines()[1:])"))
+        # 3: the registration block is an insertion after the submission's jobid line
+        self.assertEqual((reg[0], reg[1]), ("insert", []))
+        block = "\n".join(reg[2])
+        self.assertEqual(new[new.index(reg[2][0]) - 1], '  echo "$jid" > "$OUT/jobid.txt"')
         self.assertIn('sacct -X -n -P -j $jid -o JobID,JobName,State', block)
         self.assertIn('grep -x "$jid|$NAME|[A-Z_][A-Z_]*"', block)
         self.assertIn('[ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1', block)
