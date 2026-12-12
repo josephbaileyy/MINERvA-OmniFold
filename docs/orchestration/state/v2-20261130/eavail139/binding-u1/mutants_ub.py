@@ -17,6 +17,10 @@ an error such as a failed setUpModule is BROKEN, never a kill); a mutant that su
 Read ub-r1 added: the sha step's refuse 6 is separable after all (a full listing with a remote rc 1), the digest rows
 must be the list sent, a leading "-" and a duplicated path refuse, a "CANCELLED by <uid>" state registers, and the
 second registration read waits 10 s.
+
+Read ub-r2 added: the whole delivered sha call is compared (nothing before RB), the digest reply must be LF-framed and
+the list it is compared with must be the one RECEIVED proved, a path must be relative to the deploy or under the job
+root with no empty, . or .. component, and only CANCELLED carries " by <uid>".
 """
 from __future__ import annotations
 
@@ -43,7 +47,7 @@ BASELINE = ("test_connect_ub", "test_fill_connect_ub", "test_make_config_u1")
 
 SHA_CALL = 'remote_list "remote sha256" "$OUT/sha-list.txt" "$SHA_SH"'
 CHARSET = 're.fullmatch(r"[A-Za-z0-9._/+=][A-Za-z0-9._/+=-]*", p)'
-REG_PAT = '[A-Z_][A-Z_]*\\( by [0-9][0-9]*\\)\\{0,1\\}" "$OUT/submitted$1.txt"'
+REG_PAT = '(CANCELLED by [0-9]+|[A-Z_]+)" "$OUT/submitted$1.txt"'
 
 MUTANTS = {
     # the sha list on stdin
@@ -55,7 +59,7 @@ MUTANTS = {
     "SHA_MISSING_OK": (CONNECT, 'sha256sum -- "$p" </dev/null || exit 1', 'sha256sum -- "$p" </dev/null || true', T_SCRIPT),
     "SHA_CHARSET_LOOSE": (CONNECT, CHARSET, 're.fullmatch(r"\\S+", p)', T_STDIN),
     "SHA_CHARSET_OFF": (CONNECT, "if bad:\n    sys.exit(", "if False:\n    sys.exit(", T_STDIN),
-    "SHA_RECEIVED_NOT_SKIPPED": (CONNECT, "for l in open(out).read().splitlines()[1:]]", "for l in open(out).read().splitlines()]",
+    "SHA_RECEIVED_NOT_SKIPPED": (CONNECT, 'rows = [l.split("  ", 1) for l in lines[1:]]', 'rows = [l.split("  ", 1) for l in lines]',
                                  T_SUB),
     "SHA_LIST_DROPS_SBATCH": (CONNECT, "paths += sorted(code) + [sys.argv[2]]", "paths += sorted(code)", T_STDIN),
     "SHA_LIST_DROPS_BINDING_FILES": (CONNECT, "paths = [l.split()[1] for l in sys.argv[1].splitlines() if len(l.split()) == 2]",
@@ -65,14 +69,21 @@ MUTANTS = {
     "SHA_RC_IGNORED": (CONNECT, '|| refuse 6 "the remote sha256 failed; see remote-sha.txt, remote-sha.err"',
                        '|| true', T_STDIN),
     "SHA_CALL_SITE_ALTERED": (CONNECT, '"$SHA_SH" "$OUT/remote-sha.txt"', '"$SHA_SH; exit 1" "$OUT/remote-sha.txt"', T_STDIN),
-    "SHA_ROWS_UNCHECKED": (CONNECT, "if [r[1] if len(r) == 2 else None for r in rows] != open(sent).read().splitlines():",
+    "SHA_ROWS_UNCHECKED": (CONNECT, "if [r[1] if len(r) == 2 else None for r in rows] != sent_b.decode().splitlines():",
                            "if False:", T_STDIN),
     "SHA_LEADING_DASH_OK": (CONNECT, CHARSET, 're.fullmatch(r"[A-Za-z0-9._/+=-]+", p)', T_STDIN),
     "SHA_DUPLICATE_PATH_OK": (CONNECT, "if len(set(paths)) != len(paths):", "if False:", T_STDIN),
+    # read ub-r2
+    "SHA_CALL_PREFIXED": (CONNECT, 'ssh_live "$HOST" "${RB[*]} $(printf %q "$3")" < "$2"',
+                          'ssh_live "$HOST" "exit 1; ${RB[*]} $(printf %q "$3")" < "$2"', T_STDIN),
+    "SHA_FRAMING_LOOSE": (CONNECT, 'if "\\r" in txt or not txt.endswith("\\n"):', "if False:", T_STDIN),
+    "SHA_SENT_UNBOUND": (CONNECT, "if lines[0].split()[2:] != [hashlib.sha256(sent_b).hexdigest()]:", "if False:", T_STDIN),
+    "SHA_PATH_SHAPE_OFF": (CONNECT, "odd = [p for p in paths if not shaped(p)]", "odd = []", T_STDIN),
     # the registration row
     "REG_ONE_ROW_OFF": (CONNECT, '    [ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1\n', "", T_REG),
-    "REG_EMPTY_STATE_OK": (CONNECT, REG_PAT, REG_PAT.replace("[A-Z_][A-Z_]*", "[A-Z_]*", 1), T_REG),
-    "REG_CANCELLED_REFUSED": (CONNECT, REG_PAT, '[A-Z_][A-Z_]*" "$OUT/submitted$1.txt"', T_REG),
+    "REG_EMPTY_STATE_OK": (CONNECT, REG_PAT, REG_PAT.replace("[A-Z_]+)", "[A-Z_]*)", 1), T_REG),
+    "REG_CANCELLED_REFUSED": (CONNECT, REG_PAT, '([A-Z_]+)" "$OUT/submitted$1.txt"', T_REG),
+    "REG_UID_ON_ANY_STATE": (CONNECT, REG_PAT, '([A-Z_]+( by [0-9]+)?)" "$OUT/submitted$1.txt"', T_REG),   # read ub-r2
     "REG_NO_DELAY": (CONNECT, "{ sleep 10; row=$(reg_row -2); }", "{ sleep 0; row=$(reg_row -2); }", T_REG),
     "REG_NO_SECOND_READ": (CONNECT, 'row=$(reg_row "") || { sleep 10; row=$(reg_row -2); }', 'row=$(reg_row "")', T_SUB),
     # the ub fill and P rev 3's root

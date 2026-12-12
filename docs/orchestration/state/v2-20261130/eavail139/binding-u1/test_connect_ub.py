@@ -236,6 +236,13 @@ class TestEveryArgvUB(Case):
             with open(table, "x") as f:
                 f.write(f"mode\tcall\twhat\targv_bytes\t(ARGV_BOUND {c.ARGV_BOUND})\n")
                 f.writelines(f"{m}\t{i}\t{w}\t{n}\n" for m, i, w, n in rows)
+        else:            # read ub-r2: the committed receipt is exactly this table, measured on this filled connect
+            rec = (HERE / "receipts" / "local-20261212-ub" / "argv-table.tsv").read_text().splitlines()
+            got = re.search(r"filled ub sha256 ([0-9a-f]{64})", rec[0])
+            self.assertIsNotNone(got, rec[0])
+            self.assertEqual(got.group(1), hashlib.sha256((r.clone / UB / CONNECT).read_bytes()).hexdigest())
+            self.assertEqual(rec[1], f"mode\tcall\twhat\targv_bytes\t(ARGV_BOUND {c.ARGV_BOUND})")
+            self.assertEqual(rec[2:], [f"{m}\t{i}\t{w}\t{n}" for m, i, w, n in rows])
 
 
 class TestRemoteShaOnStdin(Case):

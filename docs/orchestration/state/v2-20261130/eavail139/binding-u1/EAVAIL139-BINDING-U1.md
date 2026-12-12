@@ -428,9 +428,12 @@ product is verified in-job at its fetch's SHA256SUMS row. No config names `eav13
   proof, a per-path `sha256sum -- "$p" </dev/null` run in `$ROOT/deploy`, and the digest check reading the lines after
   RECEIVED. The list is the binding files, every config's code and the job script, one per line. A path outside
   `[A-Za-z0-9._/+=-]`, a path starting with `-` (`sha256sum -- -` hashes stdin), or a path listed twice refuses
-  before sending (read ub-r1).
+  before sending (read ub-r1). So does a path that is neither relative (to `$ROOT/deploy`) nor under `$ROOT`, or that
+  has an empty, `.` or `..` component, so no path can name `/dev/stdin` (read ub-r2).
 - The digest check receives the sent list. The reply's rows must name exactly the sent paths, one row per path, in
   the order sent, before any digest is compared. A duplicated, extra or reordered row refuses (rc 7; read ub-r1).
+  The reply must be LF-framed (no CR, a final LF), and the list it is compared with must hash to the RECEIVED line's
+  sha256, so a list changed after the remote received it refuses (rc 7; read ub-r2).
 - Only the template at HEAD changes, and ub is the only phase filled from it. U-A's and U-C's connects stay
   byte-identical, filled from their TEMPLATE_REVs.
 - Against U-C's TEMPLATE_REV the template differs by exactly two hunks: the sha region (this list, through the digest
@@ -438,14 +441,19 @@ product is verified in-job at its fetch's SHA256SUMS row. No config names `eav13
 
 **Registration row.** The block is P rev 3's with one change: exactly one non-empty sacct row naming the job's id and
 name, with a state, read once more after 10 s. A miss refuses (rc 6) after the one submission. The state is a word of
-`[A-Z_]`, optionally followed by ` by <uid>`: sacct prints a cancellation as `CANCELLED by 1001` (read ub-r1; P rev 3's
-pattern would have refused that row after the submission).
+`[A-Z_]`, or `CANCELLED by <uid>`: sacct prints a cancellation that way (read ub-r1; P rev 3's pattern would have
+refused that row after the submission). Only CANCELLED takes the suffix (read ub-r2). The word itself is not checked
+against a list of Slurm states: the row proves the job is registered under its id and name, a list typed here could not
+be verified against NERSC's Slurm, and refusing a real but unlisted state would refuse after the submission.
 
 **Every ssh argv (the director's D01 condition).** `test_connect_ub.py` measures every call of the filled ub connect
-against `ARGV_BOUND`. `--check-only` makes no ssh call (it runs a local `git fetch -q origin` first). Largest: 1,485 B.
-The table is `receipts/local-20261212-ub/argv-table.tsv`, generated at the clean head e16ece57 that carries read
-ub-r1's fixes (the values are unchanged from the first table, at defe4ce5). There is no general ceiling: about 75 more
-historical pins would take call 7 past the bound. This test fails if any call does.
+against `ARGV_BOUND`. `--check-only` makes no call to NERSC. Before it exits it runs a local `git fetch -q origin`,
+which in this checkout is `https://github.com/...`, so no ssh (an ssh-URL origin would reach GitHub, never NERSC).
+Largest: 1,485 B. The table is `receipts/local-20261212-ub/argv-table.tsv`; its header names the clean head it was
+measured at and the filled connect's sha256. The same test, run without `UB_ARGV_TABLE`, requires the committed
+receipt to be exactly the rows it measures, for the committed filled connect (read ub-r2). So a stale table fails.
+There is no general ceiling: about 75 more historical pins would take call 7 past the bound. This test fails if any
+call does.
 
 | mode | call | what | argv bytes |
 |---|---|---|---|
@@ -473,32 +481,49 @@ historical pins would take call 7 past the bound. This test fails if any call do
 three files U-B reads from the deploy checkout: `nd-unfolding/s5c_pseudo.py`, `s5c_unfold.py` and `s5n_pseudo.py`.
 After the merge of main, `make_config_u1.py ub` rebuilt the eight configs. Each differs from the previous build in
 exactly those three pins, each equal to the merged blob's sha256. The protected list is byte-identical.
-U-B's results do not change: its reruns are `s5p_numerics.py` (central, `--construction data`, no bootstrap),
-`eavail139_bkg_rebind.py` and `fd_ct_check_v2.py`. On a non-replica input, `completeness_weights` returns `w_truth`
-itself, so the unfold's completeness is the same array as before.
+No U-B step runs the `deploy/` copies of those three files (read ub-r2 corrected the reason given here first).
+- Every `s5p_numerics.py` unfold runs from a historical-pin worktree, `deploy-2c960659` (lane 0) or `deploy-4e4b4f56`
+  (lanes 1-7). Their pins did not change.
+- The `deploy/` steps are `eavail139_bkg_rebind.py`, which imports no unfolding module, and `fd_ct_check_v2.py`.
+  fd_ct_check_v2 imports `fd_ct_period_inputs`, and its truth-prediction subprocess imports s5c_unfold, both from
+  `--nd-dir` (put first on `sys.path`). Every check step's `--nd-dir` is `deploy-2c960659/nd-unfolding`.
+- The three files are in the `deploy/` code map only because `make_config_u1.py` pins fd_ct_check_v2's whole static
+  import closure there. That closure is larger than what it imports at run time. The pins must still match, because
+  the connect verifies every pin.
+- The driver (`eavail139_u1_job.py` -> `eavail139_b3_job.py`) imports none of the three, so the new module-level code
+  in s5c_unfold (a process-wide registry under `sys.modules["minerva_omnifold_known_issues_113_state"]`) never runs in
+  a U-B process.
 
-**Filled connect.** sha256 `d4f4e9be12f95fa89a5a2c0eecec6f76b5ceaa1201192683398c1ca4bfe81421` (after the re-pin;
-read ub-r1's fixes gave `bb01b958…`, and only the eight config sha lines differ between the two). ROOT `eav139-u1b`, NAME
+**Filled connect.** sha256 `488c733447151bf0add11111dc3eec984954c2f4f0717e2cacda35bc96818526` (after read ub-r2's
+fixes; before them, read ub-r1's fixes gave `bb01b958…` and the re-pin `d4f4e9be…`). ROOT `eav139-u1b`, NAME
 `eav139_u1b`, LIMIT 01:30:00 (5,400 s), PAR 8, eight configs, NEED_BYTES 3,431,094,435.
 
-**Tests.** `test_connect_ub.py` (20) is the U-B harness on test_connect_uc's rig. It covers:
+**Tests.** `test_connect_ub.py` (22) is the U-B harness on test_connect_uc's rig. It covers:
 - the happy submit: the filled limit, the sbatch, and the registration row in `submitted.txt`;
 - the path lists, computed from the configs;
 - no row (and an empty state, another name or two rows): rc 6 after one sbatch;
 - the sha list received, and no code path in argv;
-- the delivered sha call is the filled `SHA_SH`, as bash's own `printf %q` of it (read ub-r1);
+- the whole delivered sha call is the filled SSH, HOST and RB plus bash's own `printf %q` of the filled `SHA_SH`
+  (read ub-r1, ub-r2);
 - transit tampering and rc 255/2/126/143 on the sha stream, and rc 1 after a full correct listing (rc 6);
-- a corrupt remote digest, and a duplicated or reordered row (rc 7);
-- the charset, a leading `-`, and a path listed twice;
+- a corrupt remote digest, a duplicated or reordered row, a reply not LF-framed, and a list changed after RECEIVED
+  (rc 7);
+- the charset, a leading `-`, a path listed twice, and the path shape (`/dev/stdin`, `..`, `.`, empty components);
+- the every-argv table against the committed receipt;
 - the real `SHA_SH` on a temporary deploy, with a stdin-draining canary;
 - the fill, and U-A's and U-C's connects unchanged.
-`test_fill_connect_ub.py` (14: the template's two hunks, the row test including `CANCELLED by <uid>`, and the 10 s
-wait before the second read) and `test_make_config_u1.py` complete the set.
+`test_fill_connect_ub.py` (14: the template's two hunks, the row test including `CANCELLED by <uid>` and no suffix
+on any other state, and exactly the 10 s wait before the second read) and `test_make_config_u1.py` complete the set.
 
 **Read ub-r1** (codex-school2, gpt-6.2-sol, high, 2026-12-12 08:23:59-08:29:19Z, at 4e93138c): REVISE, 2 MAJOR and
-5 MINOR, all fixed. Each fix has a test and a mutant (`reads/ub-r1/DISPOSITIONS.txt`). The connect it read was
-`460d386c…`; the fixes refilled it as above.
+5 MINOR, all fixed (`reads/ub-r1/DISPOSITIONS.txt`). Each code fix has a test and a mutant. The receipt fix (m5)
+had neither until read ub-r2: the receipt is now checked by the every-argv test. The connect it read was `460d386c…`.
 
-**Mutants** (`mutants_ub.py`, 23, change-only). A mutant counts as KILLED only on a FAIL line with no ERROR line
+**Read ub-r2** (codex-school2, gpt-6.2-sol, high, 2026-12-12 09:22:04-09:28:02Z, at 7cf4cebb; a narrow delta read
+of ub-r1's fixes and the re-pin): REVISE, 1 MAJOR and 5 MINOR (`reads/ub-r2/DISPOSITIONS.txt`). The MAJOR was in a
+test: the delivered-call check compared only a suffix, so `exit 1; ` put before RB passed. Fixed by comparing the
+whole call. The first attempt (09:05:49-09:07:08Z) hit the account's usage limit and produced no report; it is not a read.
+
+**Mutants** (`mutants_ub.py`, 28, change-only). A mutant counts as KILLED only on a FAIL line with no ERROR line
 (read ub-r1). Run 1, at 4e93138c before the read's fixes: 16/16 killed, the 13 macOS-capable suite files RC 0, and the
 two Linux-only files 9/9 on the VM (`receipts/local-20261212-ub-run1/`). The run at the fixed head is to follow.
