@@ -372,8 +372,8 @@ class Evidence(unittest.TestCase):
     """The committed chain that LL5D's production inputs carry pvl's 5D fine grid (the director accepted it, 2026-12-04)."""
     STAB = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-stab-a1r"
 
-    def show(self, rel):
-        head = readset.head(core.REPO)
+    def show(self, rel, rev=None):
+        head = rev or readset.head(core.REPO)
         return subprocess.run(["git", "-C", str(core.REPO), "show", f"{head}:{rel}"], capture_output=True,
                               check=True).stdout
 
@@ -383,7 +383,12 @@ class Evidence(unittest.TestCase):
         self.assertEqual((tc["task"], tc["ratio"]["sha256"]), ("stab_control_closure_closure_nuwro", PIN))
         self.assertEqual((tc["C1"]["pass"], tc["C1"]["rows_differing"], tc["C1"]["rows"]), (True, 0, 32849103))
         self.assertEqual((tc["C2"]["pass"], tc["C2"]["bitwise"], tc["C2"]["cells"]), (True, True, 65856))
-        probe = self.show("nd-unfolding/estimator_stability_probe.py")
+        # the probe AS THE RUN RAN IT: at the run's pin M_A1 (README.txt, and the job's own pin= line), not at HEAD,
+        # which may carry later fixes (the STOP-race fix, 2026-12-12)
+        (pin,) = re.findall(r"^pin M_A1 = ([0-9a-f]{40})$", self.show(f"{self.STAB}/README.txt").decode(), re.M)
+        job = self.show(f"{self.STAB}/connect/fd_stab_dry_60827080.out").decode().splitlines()
+        self.assertEqual(job[0], f"pin={pin}")
+        probe = self.show("nd-unfolding/estimator_stability_probe.py", rev=pin)
         self.assertEqual(tc["code_sha256"], hashlib.sha256(probe).hexdigest())
         self.assertIn(b'raise ValueError("the grid is not the pv-ladder\'s 5D fine grid")', probe)
         pins = json.loads(self.show(f"{self.STAB}/pins/pins-check.json"))

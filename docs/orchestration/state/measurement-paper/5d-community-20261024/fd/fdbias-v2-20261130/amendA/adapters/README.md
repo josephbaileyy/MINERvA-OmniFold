@@ -200,3 +200,10 @@ Not mutated here: the npz digest check, which lives in the pinned, unedited `s5p
 Both adapters run inside A3's pilot, as priced in rev 2 §8 (the per-adapter split earlier quoted here was unsourced, and
 is withdrawn as in A-P1). CPU budget (the director, 2026-12-02): the m3246 project remainder, 108.2 node-h (receipt in
 #1641), shared by every lane. A3's bulk runs on m3246_g, as rev 2 §8 binds (A-P1).
+
+## Later changes
+
+- 2026-12-12 (LR, owner): `test_adapter_iii.py` `Evidence.test_truth_control_chain` reads `estimator_stability_probe.py` at the
+  run's pin M_A1 (`receipts-stab-a1r/README.txt` line 2, equal to the job's own `pin=` line), not at HEAD. The STOP-race fix
+  changes the probe at HEAD, and the truth control's `code_sha256` names the probe the run ran. The file is now sha256
+  `96f801185c573c6ecf74d70a55c79c691874a4c071fa85c017f3d9ff8558fe70`; the table above records the reviewed version.
