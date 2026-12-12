@@ -448,7 +448,7 @@ class TestStage(RigCase):
         r = self.make({"mkroot_rc": 1})
         rc, out = self.stage(r)
         self.assertEqual(rc, 6, out)
-        self.assertFalse(any("cat > " in x or "bash -s" in x for x in r.calls()))
+        self.assertFalse(any("cat > " in x or ("bash -s" in x and "bash -s -- preflight" not in x) for x in r.calls()))
 
     def test_stage_stop(self):
         r = self.make({"stage_out": "[STOP] the fetched tar is not 3352...\n", "stage_rc": 9})
@@ -579,7 +579,7 @@ class TestSubmit(RigCase):
         clone = [x for x in c if "git clone" in x][0]
         # the deploy step first requires the stage's marker and staged/, and that nothing of the job exists yet
         for need in (f"grep -qx 'STAGE PASS' {ROOT}/STAGE-PASS.txt", f"test -d {ROOT}/staged",
-                     "for x in deploy inputs.json gen5d gen5d_fluxfix eav139_order3.sbatch",
+                     "for x in deploy inputs.json gen5d gen5d_fluxfix code env tmp cnull eav139_order3.sbatch",
                      f"MINERvA-OmniFold.git {ROOT}/deploy"):
             self.assertIn(need, clone)
         self.assertLess(clone.index("STAGE PASS"), clone.index("git clone"))
@@ -950,7 +950,8 @@ class TestDerivedDiffs(unittest.TestCase):
                 self.assertIsNotNone(k, f"{name}: kept template lines from {seg[0]!r} are not in the output in order")
                 pos = k + len(seg)
             nkept = sum(len(s) for s in kept)
-            self.assertGreaterEqual(nkept, 100, name)     # the reviewed gates survive (stage 105, job more)
+            # the reviewed template lines kept, pinned exactly (r2: the stage's exemption block went, 105 -> 95)
+            self.assertEqual(nkept, {JOB: 266, STAGE: 95}[name], name)
 
     def test_blocks_are_the_pinned_list(self):
         for name, blocks in self.gen.OUTPUTS.items():
