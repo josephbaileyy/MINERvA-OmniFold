@@ -1,0 +1,9 @@
+account: agy (Antigravity, Google AI Pro; geminiWeekly 13.5% left at 2026-12-12T00:30Z)
+model: gemini-4-hydrogen-high
+effort: none-available (the effort is in the model id: hydrogen-high)
+argv: bash -c 'cd $HOME/second-reads/o3-r1-agy && ~/.local/bin/agy -p "$(cat $HOME/second-reads/o3-r1-agy/prompt.txt)" --model gemini-4-hydrogen-high --add-dir $HOME/second-reads/o3-r1-agy/inputs --dangerously-skip-permissions --output-format text > $HOME/second-reads/o3-r1-agy/out.txt 2> $HOME/second-reads/o3-r1-agy/err.txt </dev/null'
+head under review: 96fddcd62482a104cd1a6edf406bf212ae77486f (the same packet and prompt as the codex read)
+prompt: read1-prompt.txt
+start: 2026-12-12T00:31:27Z  end: 2026-12-12T00:37:18Z  rc: 0
+report sha256: 99209563ffc78a93942ff137b7818ea6964c72b0e4cd198e3fd32cfb78c03108
+verdict: NOT-READY 1 BLOCKER 6 MAJOR 7 MINOR

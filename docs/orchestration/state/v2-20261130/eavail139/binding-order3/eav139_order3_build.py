@@ -33,6 +33,7 @@ import json
 import os
 import runpy
 import shutil
+import stat
 import subprocess
 import sys
 import types
@@ -45,8 +46,9 @@ GENS = ("genie_cv", "genie_mec", "nuwro", "gibuu")
 REWEIGHT = ("genie_cv", "genie_mec", "nuwro")
 KEY = {"genie_cv": "genie_cv", "genie_mec": "genie_mec", "nuwro": "nuwro_cv", "gibuu": "gibuu_cv"}
 GUARDED = ("open", "os.listdir", "os.scandir", "glob.glob", "shutil.copyfile", "shutil.copytree", "os.mkdir",
-           "os.remove", "os.rename", "os.rmdir", "os.symlink", "os.truncate", "os.chmod")
-TWO_PATHS = ("shutil.copyfile", "shutil.copytree", "os.rename", "os.symlink")
+           "os.remove", "os.rename", "os.rmdir", "os.symlink", "os.link", "os.truncate", "os.chmod")
+TWO_PATHS = ("shutil.copyfile", "shutil.copytree", "os.rename", "os.symlink", "os.link")
+SPAWN = ("subprocess.Popen", "os.posix_spawn", "os.exec", "os.system")
 EXIT_STOP = 3
 
 
@@ -73,6 +75,15 @@ def guard(new, allow=(), prefix=P):
     pre, root = os.path.realpath(prefix), os.path.realpath(new)
 
     def hook(event, args):
+        if event in SPAWN and args:        # a child does not inherit the hook: refuse any argv word naming an original
+            words = args[1] if event != "os.system" else str(args[0]).split()
+            for w in (words if isinstance(words, (list, tuple)) else [words]):
+                for piece in os.fsdecode(w).replace("=", " ").split() if isinstance(w, (str, bytes)) else []:
+                    q = os.path.realpath(piece) if piece.startswith("/") else None
+                    if q and (q == pre or q.startswith(pre + "/")) and not (q == root or q.startswith(root + "/")) \
+                            and q not in allow:
+                        raise PermissionError(f"C-ORIGINALS: {event} argv names {q}, outside the job root")
+            return
         if event not in GUARDED or not args:
             return
         for t in (args[:2] if event in TWO_PATHS else args[:1]):
@@ -119,8 +130,40 @@ def staged_s5p(new):
     return f"{new}/staged/{S5P_REL}"
 
 
+def staged_tree(doc, new):
+    """C-EXACT (read 1): staged/ holds exactly the manifest's staged files, each a regular single-link file, and
+    nothing else (the converters glob, so an extra file would be read without a digest check)."""
+    want = {at(new, x) for x in doc["inputs"] + list(doc["cnull"].values()) if x["stage"] in ("hpss", "scratch")}
+    seen, odd = set(), []
+    for dp, dns, fns in os.walk(os.path.join(new, "staged")):
+        for n in dns + fns:
+            q = os.path.join(dp, n)
+            st = os.lstat(q)
+            if stat.S_ISDIR(st.st_mode):
+                continue
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+                odd.append(q)
+            seen.add(q)
+    return sorted(seen - want), sorted(want - seen), odd
+
+
+def originals_atime(doc):
+    """A detector for opens the audit hook cannot see (ROOT's C++ I/O, children): the stat-only atime of every
+    original order-3 path (stat does not move atime). Recorded before and after; a moved atime is REPORTED, not a STOP
+    (another lane may read a shared original meanwhile)."""
+    out = {}
+    for x in doc["inputs"] + list(doc["cnull"].values()):
+        if x["stage"] in ("hpss", "scratch") and x.get("path"):
+            try:
+                out[x["path"]] = os.stat(x["path"]).st_atime_ns
+            except OSError:
+                out[x["path"]] = None
+    return out
+
+
 def verify(doc, tag, new):
-    """C-INPUT: every input and both C-NULL references have their committed digest where the job reads them."""
+    """C-INPUT: every input and both C-NULL references have their committed digest where the job reads them, and
+    staged/ holds exactly those files (C-EXACT)."""
     rows, bad = [], []
     for x in doc["inputs"] + list(doc["cnull"].values()):
         p = at(new, x)
@@ -128,8 +171,19 @@ def verify(doc, tag, new):
         rows.append({"role": x["role"], "stage": x["stage"], "at": p, "want": x["sha256"], "got": got})
         if got != x["sha256"]:
             bad.append(p)
+    extra, missing, odd = staged_tree(doc, new)
+    bad += [f"extra {q}" for q in extra] + [f"not a single-link regular file {q}" for q in odd]
+    atimes = originals_atime(doc)
+    moved = None
+    prev = Path(new) / "verify-before.json"
+    if tag == "after" and prev.is_file():
+        before = json.loads(prev.read_text()).get("originals_atime_ns", {})
+        moved = sorted(k for k, v in atimes.items() if v is not None and before.get(k) is not None and v != before[k])
     out = Path(new) / f"verify-{tag}.json"
-    out.write_text(json.dumps({"tag": tag, "n": len(rows), "bad": bad, "rows": rows}, indent=1) + "\n")
+    out.write_text(json.dumps({"tag": tag, "n": len(rows), "bad": bad, "rows": rows, "originals_atime_ns": atimes,
+                               "originals_atime_moved": moved}, indent=1) + "\n")
+    if moved:
+        print(f"NOTE originals_atime_moved {len(moved)}: {moved[:3]} (reported; see verify-after.json)")
     if bad:
         raise Stop(f"verify {tag}: {len(bad)} file(s) off their committed digest, first {bad[0]}")
     return len(rows)

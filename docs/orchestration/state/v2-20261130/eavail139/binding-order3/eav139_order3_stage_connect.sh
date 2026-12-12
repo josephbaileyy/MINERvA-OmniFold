@@ -3,13 +3,17 @@
 # make_connect_order3.py from binding 3's reviewed connect template (../binding3/eavail139_b3p_connect.template.sh), by
 # counted block replacements; every other line is the template's.
 #   stage OUT M   local gates (every pinned file at its sha, M on origin/main, a clean checkout, the cov2d ack, the
-#                 director's GO, power); the cert; caffeinate; a preflight that writes nothing: the host is a login node
-#                 with hsi, GNU tar, sha256sum, stat, find, readlink and /usr/bin/python3, the HPSS archive lists once
-#                 at its recorded size, and the job root does not exist; showquota (used + NEED_BYTES + one display unit
-#                 must stay <= 90%); the NEW job root (mkdir, never -p, umask 077) and stage-in/ with the three committed
-#                 lists; then eav139_order3_stage.sh by `bash -s`, in the login environment (hsi reads its token from
-#                 ~/.netrc). Its STAGE PASS line must appear once and STAGE-PASS.txt must say STAGE PASS. Its refs.json
-#                 (the 8 validation references' stat and source) and stage.log are fetched into OUT.
+#                 director's GO, power; no EAV139_EXEMPT_JOBS); the cert; caffeinate; a preflight script that writes
+#                 nothing and prints one tagged line per fact, parsed exactly: hostname rc 0 and a loginNN host; hsi at
+#                 /usr/bin/hsi, /usr/bin/python3, and tar, sha256sum, stat, find, readlink at file paths; tar --version rc 0
+#                 and GNU tar; hsi ls rc 0, listing the archive once as a regular file of its recorded size in its
+#                 recorded directory; no component of the job root a symlink; the job root absent; showquota (used +
+#                 NEED_BYTES + one display unit must stay <= 90%); the NEW job root (mkdir, never -p, umask 077) and
+#                 stage-in/ with the three committed lists; then eav139_order3_stage.sh by `bash -s`, in the login
+#                 environment (hsi reads its token from ~/.netrc). On a PASS: refs.json and stage.log must both be fetched;
+#                 exactly one STAGE PASS line, for 111 members, 8 references and this tar's sha; STAGE-PASS.txt exactly
+#                 "STAGE PASS\n"; refs.json records each of stage-scratch.tsv's 8 references once, copied once, at its
+#                 committed sha256, from one of its listed sources.
 # The host is a login node through saul.nersc.gov, not dtn01: the RSN kit's DTN probe (2026-11-12) found no hsi there.
 # Nothing outside the new job root is written on NERSC. No CFS path is touched.
 # Exit codes: 0 OK; 2 usage; 3 a local gate (incl. power, D1); 4 the cert; 6 a connect; 7 a remote or local check;
@@ -37,7 +41,7 @@ PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
 INPUTS=$B/inputs.json
 # every file this connect pins, with its sha256 (filled by make_connect_order3.py from the committed files)
-FILES_SHA="71444ce1d53188ab8ab7abb06223cb315225cac04c135b4b97776d9fe5da4fb8 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage.sh
+FILES_SHA="cac8a92dd6e6cacd2ba21dd42708a3e6c7acb9326fef59056b163c5c5e171909 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage.sh
 648cdbe947512bfca4d847a4a32072fc224464990d0d98d6c3c28f079b2bc0ba docs/orchestration/state/v2-20261130/eavail139/binding-order3/stage-members.txt
 5b7e1f6fb7ee5b96d2004579db3ca3b3e51a0908e84b2f6d55ae06a42a6fca2e docs/orchestration/state/v2-20261130/eavail139/binding-order3/stage-hpss.sha256
 88f3d3ba5c665ab64109afefa37a0fcd35c21e65eb808a9ebdfd99fbbf1c1aef docs/orchestration/state/v2-20261130/eavail139/binding-order3/stage-scratch.tsv
@@ -66,16 +70,8 @@ ACK=${EAV139_COV2D_ACK-}
 # B4 (the director, 2026-12-04): the director's GO id for THIS connect, recorded in code.txt beside the cov2d ack
 GO=${EAV139_DIRECTOR_GO-}
 [[ "$GO" =~ ^[^[:space:]]+$ ]] || refuse 3 "EAV139_DIRECTOR_GO (the director's GO id for this connect) is required"
-# D2 (the director's read of 863fc6ab, choice (b)): foreign jobs the submit fence may ignore, as exact id:name pairs
-# copied from cov2d's ack for THIS connect; empty or unset = none. No eav139_ job is ever exempt.
-EXEMPT=${EAV139_EXEMPT_JOBS-}
-[[ "$EXEMPT" != *$'\n'* && "$EXEMPT" != *$'\t'* && "$EXEMPT" != *$'\r'* ]] \
-    || refuse 3 "EAV139_EXEMPT_JOBS holds a newline or tab: single-space-separated id:name pairs only"
-read -r -a XS <<< "$EXEMPT"                  # no glob expansion of the entries
-for x in "${XS[@]}"; do
-  [[ "$x" =~ ^[0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+$ ]] || refuse 3 "EAV139_EXEMPT_JOBS entry '$x' is not id:name"
-  [[ "${x#*:}" != eav139_* ]] || refuse 3 "EAV139_EXEMPT_JOBS may not exempt our own job '$x'"
-done
+[ -z "${EAV139_EXEMPT_JOBS-}" ] || refuse 3 "EAV139_EXEMPT_JOBS is set: the stage submits no job and takes no exemptions"
+EXEMPT=
 echo "local gates passed: order 3 stage, $(printf '%s\n' "$FILES_SHA" | grep -c .) pinned files at their shas, M $M, ack $ACK, GO $GO"
 
 # --- power (D1; the director's rule for new connects, 2026-12-03): AC power, OR battery >= 40% with the lid open
@@ -145,22 +141,60 @@ read -r TAR_SHA HTAR <<< "$TR"
     || refuse 3 "the tar record '$TR'"
 fsha() { local s; s=$(shasum -a 256 < "$R/$B/$1") || refuse 3 "sha256 of $1"; echo "${s%% *}"; }
 MEM_SHA=$(fsha stage-members.txt); SUMS_SHA=$(fsha stage-hpss.sha256); SCR_SHA=$(fsha stage-scratch.tsv)
-ssh_live "$HOST" "hostname -s; for t in hsi tar sha256sum stat find readlink /usr/bin/python3; do command -v \$t || { echo NO-TOOL \$t; exit 1; }; done; \
-    hsi -q 'ls -l $HTAR' 2>&1; test ! -e $ROOT && test ! -L $ROOT || { echo ROOT-EXISTS; exit 1; }" \
-    < /dev/null > "$OUT/preflight.txt" 2>&1 || refuse 6 "the preflight failed; see preflight.txt"
+# the preflight (read 1): a script by `bash -s` that writes nothing; one tagged line per fact, each command's status
+# on its own line; parsed exactly below (a line of any other form refuses)
+ssh_live "$HOST" "bash -s -- preflight $HTAR $ROOT" > "$OUT/preflight.txt" 2>&1 <<'PRE' || refuse 6 "the preflight failed; see preflight.txt"
+h=$(hostname -s); echo "HOST-RC $?"; echo "HOST $h"
+for t in hsi tar sha256sum stat find readlink /usr/bin/python3; do p=$(command -v "$t"); echo "TOOL $t ${p:-NONE}"; done
+v=$(tar --version < /dev/null); echo "TARV-RC $?"; echo "TARV ${v%%$'\n'*}"
+o=$(hsi -q "ls -l $2" < /dev/null 2>&1); echo "HSI-RC $?"; printf '%s\n' "$o" | sed 's/^/HSI /'
+d=$3; a=OK; while d=${d%/*}; [ -n "$d" ]; do [ -L "$d" ] && a="LINK $d"; done; echo "ANCESTOR $a"
+if [ -e "$3" ] || [ -L "$3" ]; then echo "ROOT EXISTS"; else echo "ROOT ABSENT"; fi
+echo "PREFLIGHT-END"
+PRE
 python3 -I -B -c '
 import re, sys
 t = open(sys.argv[1]).read().splitlines()
-host = [l.strip() for l in t if re.fullmatch(r"login\d\d", l.strip())]
-if len(host) != 1 or any(l.startswith(("NO-TOOL", "ROOT-EXISTS")) for l in t):
-    sys.exit("the preflight names no single login node, or a tool is missing: %r" % t[:4])
-name = sys.argv[2].rsplit("/", 1)[1]
-row = [l.split() for l in t if l.rstrip().endswith(" " + name) and len(l.split()) >= 5]
-if len(row) != 1 or row[0][4] != sys.argv[3]:
-    sys.exit("hsi ls does not list %s once at %s bytes: %r" % (name, sys.argv[3], row))
-print("preflight: %s; the archive lists at %s bytes; the job root does not exist" % (host[0], sys.argv[3]))' \
+htar, size = sys.argv[2], sys.argv[3]
+want = {"hsi": "/usr/bin/hsi", "/usr/bin/python3": "/usr/bin/python3"}
+k = {}
+hsi = []
+for l in t:
+    tag, _, v = l.partition(" ")
+    if tag == "HSI":
+        hsi.append(v)
+    elif tag == "TOOL":
+        n, _, q = v.partition(" ")
+        if n in k.setdefault("TOOL", {}):
+            sys.exit("the preflight names tool %s twice" % n)
+        k["TOOL"][n] = q
+    elif tag in ("HOST-RC", "HOST", "TARV-RC", "TARV", "HSI-RC", "ANCESTOR", "ROOT", "PREFLIGHT-END") and tag not in k:
+        k[tag] = v
+    else:
+        sys.exit("the preflight holds an unexpected line: %r" % l[:120])
+tools = k.get("TOOL", {})
+bad = [m for m, ok in (
+    ("it did not reach its end", "PREFLIGHT-END" in k and t[-1] == "PREFLIGHT-END"),
+    ("hostname failed", k.get("HOST-RC") == "0"),
+    ("the host is not a login node", re.fullmatch(r"login\d\d", k.get("HOST", "")) is not None),
+    ("a tool is missing or not a file path", set(tools) == {"hsi", "tar", "sha256sum", "stat", "find", "readlink", "/usr/bin/python3"}
+     and all(q.startswith("/") for q in tools.values())),
+    ("hsi or python3 is not at its recorded path", all(tools.get(n) == q for n, q in want.items())),
+    ("tar --version failed or is not GNU tar", k.get("TARV-RC") == "0" and k.get("TARV", "").startswith("tar (GNU tar) ")),
+    ("hsi ls failed", k.get("HSI-RC") == "0"),
+    ("a component of the job root is a symlink", k.get("ANCESTOR") == "OK"),
+    ("the job root exists", k.get("ROOT") == "ABSENT")) if not ok]
+if bad:
+    sys.exit("preflight: " + "; ".join(bad))
+d, name = htar.rsplit("/", 1)
+row = [l.split() for l in hsi if len(l.split()) >= 9 and l.split()[-1] == name]
+dirs = [l for l in hsi if l.rstrip(":") == d or l.rstrip() == d + ":"]
+if len(row) != 1 or not row[0][0].startswith("-") or row[0][4] != size or len(dirs) != 1:
+    sys.exit("hsi ls does not list %s once, as a regular file of %s bytes, in %s: %r" % (name, size, d, row))
+print("preflight: %s; tar %s; hsi %s; the archive lists at %s bytes; the job root and its parents are no links; it does not exist"
+      % (k["HOST"], k["TARV"].split()[-1], tools["hsi"], size))' \
     "$OUT/preflight.txt" "$HTAR" "$TAR_BYTES" > "$OUT/preflight-check.txt" 2>&1 \
-    || refuse 7 "preflight: $(tail -1 "$OUT/preflight-check.txt")"
+    || refuse 7 "$(tail -1 "$OUT/preflight-check.txt")"
 echo "$(cat "$OUT/preflight-check.txt")"
 # binding 3's showquota block, verbatim (its "P job" is this stage; NEED_BYTES is the stage's bound)
   ssh_live "$HOST" 'showquota' < /dev/null > "$OUT/showquota.txt" 2>&1 || refuse 6 "showquota failed"
@@ -202,28 +236,45 @@ echo "stage rc=$src $(date -u +%T)Z"
 grep '^\[STOP\]' "$OUT/stage.out" > "$OUT/STOP-LINES.txt"
 for f in refs.json stage.log; do
   ssh_live "$HOST" "${RB[*]} \"test -f $ROOT/stage/$f && test ! -L $ROOT/stage/$f || exit 1; cat $ROOT/stage/$f\"" \
-      < /dev/null > "$OUT/$f" 2> "$OUT/get-$f.err" || echo "WARNING: $ROOT/stage/$f could not be read (see get-$f.err)"
+      < /dev/null > "$OUT/$f" 2> "$OUT/get-$f.err"
+  echo "$?" > "$OUT/get-$f.rc"
 done
 if [ -s "$OUT/STOP-LINES.txt" ] || [ "$src" != 0 ]; then
   echo "=== [STOP] lines for cov2d and the director, verbatim ==="; cat "$OUT/STOP-LINES.txt"
   date -u +%FT%TZ > "$OUT/end_utc.txt"
   refuse 8 "the stage STOPped (rc $src); send OUT/STOP-LINES.txt to cov2d and the director now, verbatim, and touch nothing on NERSC"
 fi
-[ "$(grep -c '^STAGE PASS ' "$OUT/stage.out")" = 1 ] || refuse 7 "stage.out does not hold exactly one STAGE PASS line"
-ssh_live "$HOST" "${RB[*]} \"grep -qx 'STAGE PASS' $ROOT/STAGE-PASS.txt\"" < /dev/null > "$OUT/pass-check.txt" 2>&1 \
-    || refuse 7 "STAGE-PASS.txt does not say STAGE PASS"
+# a PASS needs both records (read 1): a missing refs.json or stage.log refuses
+for f in refs.json stage.log; do
+  [ "$(cat "$OUT/get-$f.rc")" = 0 ] && [ -s "$OUT/$f" ] || refuse 7 "the stage passed but $ROOT/stage/$f could not be read (get-$f.err)"
+done
+PASSL=$(grep '^STAGE PASS ' "$OUT/stage.out")
+[[ "$PASSL" =~ ^STAGE\ PASS\ 20[0-9]{2}-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z\ members=111\ refs=8\ tar=$TAR_SHA$ ]] \
+    || refuse 7 "stage.out does not hold exactly one STAGE PASS line for 111 members, 8 references and tar $TAR_SHA"
+ssh_live "$HOST" "${RB[*]} \"test -f $ROOT/STAGE-PASS.txt && test ! -L $ROOT/STAGE-PASS.txt || exit 1; cat $ROOT/STAGE-PASS.txt\"" \
+    < /dev/null > "$OUT/STAGE-PASS.txt" 2> "$OUT/pass-check.err" || refuse 7 "STAGE-PASS.txt could not be read"
+printf 'STAGE PASS\n' | cmp -s - "$OUT/STAGE-PASS.txt" || refuse 7 "STAGE-PASS.txt is not exactly the line STAGE PASS"
 python3 -I -B -c '
 import json, sys
 r = json.load(open(sys.argv[1]))
-rows = r["refs"]
-ok = len(rows) == 8 and all("copied_from" in x for x in rows)
+tsv = [l.split("\t") for l in open(sys.argv[2]).read().splitlines()]
+want = {x[1]: x[0] for x in tsv}
+rows = r.get("refs") if r.get("schema") == "eav139-order3-refs/1" else None
+if not isinstance(rows, list) or len(rows) != 8 or len(want) != 8 or sorted(x.get("at") for x in rows) != sorted(want):
+    sys.exit("refs.json does not record the 8 references of stage-scratch.tsv, once each")
+bad = []
 for x in rows:
-    t = [y for y in x["tried"] if y.get("result") == "copied"]
-    print("%s  from %s  atime age %s d" % (x["at"].rsplit("/", 1)[1], x.get("copied_from"), t[0].get("atime_age_days") if t else None))
-sys.exit(0 if ok else "refs.json does not record 8 copied references")' "$OUT/refs.json" > "$OUT/refs-check.txt" 2>&1 \
-    || refuse 7 "refs: $(tail -1 "$OUT/refs-check.txt")"
+    c = [y for y in x.get("tried", []) if y.get("result") == "copied"]
+    src = [y[2:] for y in tsv if y[1] == x["at"]][0]
+    if x.get("want") != want[x["at"]] or len(c) != 1 or c[0].get("src") != x.get("copied_from") \
+            or c[0].get("sha256") != want[x["at"]] or x.get("copied_from") not in src:
+        bad.append(x["at"])
+    else:
+        print("%s  from %s  atime age %s d" % (x["at"].rsplit("/", 1)[1], x["copied_from"], c[0].get("atime_age_days")))
+sys.exit("refs.json: not one copy at the committed sha256 from a listed source: %s" % bad if bad else 0)' \
+    "$OUT/refs.json" "$R/$B/stage-scratch.tsv" > "$OUT/refs-check.txt" 2>&1 || refuse 7 "refs: $(tail -1 "$OUT/refs-check.txt")"
 cat "$OUT/refs-check.txt"
-echo "$(grep '^STAGE PASS ' "$OUT/stage.out")"
+echo "$PASSL"
 date -u +%FT%TZ > "$OUT/end_utc.txt"
 echo "$NAME $MODE OK: $(cat "$OUT/start_utc.txt") to $(cat "$OUT/end_utc.txt")"
 exit 0

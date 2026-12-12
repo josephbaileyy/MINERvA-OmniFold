@@ -205,7 +205,10 @@ class Redirect(unittest.TestCase):
     def test_the_real_modules_read_only_staged_copies(self):
         doc = real_doc()
         with real_modules() as (gfr, sup):
-            B.redirect(gfr, sup, doc, NEW, TREE)
+            try:
+                B.redirect(gfr, sup, doc, NEW, TREE)
+            except B.Stop as e:                              # a FAIL, not an ERROR (mutant scoring)
+                self.fail(f"redirect refused the real modules: {e}")
             self.assertEqual(sup.OUT, f"{NEW}/gen5d_fluxfix")
             self.assertEqual(gfr.DEFAULTS["gen5d_dir"], f"{NEW}/gen5d")
             self.assertEqual(gfr.DEFAULTS["out_dir"], f"{NEW}/gen5d_fluxfix")
@@ -221,6 +224,15 @@ class Redirect(unittest.TestCase):
         with real_modules() as (gfr, sup):
             self.assertEqual(sup.OUT, "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix")
             self.assertTrue(gfr.DEFAULTS["genie_dir"].startswith(ORIGINAL_ROOTS[0]))
+
+    def test_a_module_path_left_on_an_original_stops(self):
+        """redirect() re-checks every module path after it rewrites them: one it did not rewrite STOPs the job"""
+        doc = real_doc()
+        with real_modules() as (gfr, sup):
+            gfr.DEFAULTS["a_new_input"] = "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/x.root"
+            with self.assertRaises(B.Stop) as cm:
+                B.redirect(gfr, sup, doc, NEW, TREE)
+            self.assertIn("outside the job root", str(cm.exception))
 
     def test_a_new_module_path_global_would_be_seen(self):
         """module_paths() lists every str global of sup that names a file; a new one must be added to it."""
@@ -297,6 +309,34 @@ class Guard(unittest.TestCase):
             self.assertIn("C-ORIGINALS", p.stderr)
 
 
+    def run_code(self, d, body):
+        import subprocess
+        pre, new, orig, a1 = self.world(d)
+        code = ("import os, subprocess, sys, importlib.util as u\n"
+                f"s = u.spec_from_file_location('b', {str(HERE / 'eav139_order3_build.py')!r}); b = u.module_from_spec(s); s.loader.exec_module(b)\n"
+                f"b.guard({str(new)!r}, [], prefix={str(pre)!r})\n"
+                f"ORIG, NEW = {str(orig)!r}, {str(new)!r}\n"
+                "try:\n" + "".join("    " + l + "\n" for l in body.splitlines()) +
+                "    print('DONE')\n"
+                "except PermissionError as e:\n"
+                "    print('REFUSED', e)\n")
+        return subprocess.run([sys.executable, "-I", "-B", "-c", code], capture_output=True, text=True).stdout
+
+    def test_a_hard_link_to_an_original_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = self.run_code(d, "os.link(ORIG, NEW + '/staged/hl.npz')")
+            self.assertTrue(out.startswith("REFUSED C-ORIGINALS: os.link"), out)
+
+    def test_a_child_whose_argv_names_an_original_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            for body in ("subprocess.run(['cat', ORIG])", "subprocess.run(['cmd', '--in=' + ORIG])",
+                         "os.system('cat ' + ORIG)"):
+                out = self.run_code(d, body)
+                self.assertTrue(out.startswith("REFUSED C-ORIGINALS"), (body, out))
+            out = self.run_code(d, "subprocess.run(['true', NEW + '/staged/x.npz'])")
+            self.assertEqual(out.strip(), "DONE")
+
+
 class Verify(unittest.TestCase):
     def test_all_good(self):
         with tempfile.TemporaryDirectory() as d:
@@ -333,13 +373,56 @@ class Verify(unittest.TestCase):
                 B.load_inputs(p)
 
 
+    def test_an_extra_staged_file_stops(self):
+        with tempfile.TemporaryDirectory() as d:
+            doc = doc_with(d)
+            Path(d, "staged", "task81").mkdir()
+            Path(d, "staged", "task81", "FinalEvents.dat").write_bytes(b"extra\n")
+            with self.assertRaises(B.Stop) as cm:
+                B.verify(doc, "before", d)
+            self.assertIn("1 file(s)", str(cm.exception))
+            self.assertIn("extra " + str(Path(d, "staged/task81/FinalEvents.dat")),
+                          json.loads(Path(d, "verify-before.json").read_text())["bad"])
+
+    def test_a_hard_linked_staged_file_stops(self):
+        with tempfile.TemporaryDirectory() as d:
+            doc = doc_with(d)
+            os.link(Path(d, doc["inputs"][0]["at"]), Path(d, "hl.bin"))
+            with self.assertRaises(B.Stop):
+                B.verify(doc, "before", d)
+
+    def test_a_staged_symlink_stops(self):
+        with tempfile.TemporaryDirectory() as d:
+            doc = doc_with(d)
+            os.symlink("/etc/hosts", Path(d, "staged", "lnk"))
+            with self.assertRaises(B.Stop):
+                B.verify(doc, "before", d)
+
+    def test_the_originals_atime_is_recorded_and_a_move_is_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            doc = doc_with(d)
+            o = Path(d, "orig.bin")
+            o.write_bytes(b"o")
+            os.utime(o, ns=(10**18, 10**18))
+            doc["inputs"][0]["path"] = str(o)
+            B.verify(doc, "before", d)
+            rec = json.loads(Path(d, "verify-before.json").read_text())
+            self.assertEqual(rec["originals_atime_ns"], {str(o): 10**18})
+            os.utime(o, ns=(10**18 + 5, 10**18))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                B.verify(doc, "after", d)
+            self.assertEqual(json.loads(Path(d, "verify-after.json").read_text())["originals_atime_moved"], [str(o)])
+            self.assertIn("NOTE originals_atime_moved 1", buf.getvalue())
+
+
 class Build(unittest.TestCase):
-    def run_build(self, d, steps, rc=0):
+    def run_build(self, d, steps, rc=0, write=None):
         saved_plan = B.plan
         B.plan = lambda doc, new, tree: steps
 
         def runner(script, args):
-            if rc == 0:
+            if (rc == 0) if write is None else write:
                 Path(args[-1]).write_bytes(b"x")
             return rc
         try:
@@ -363,8 +446,9 @@ class Build(unittest.TestCase):
             self.assertEqual(len(rec["products"]), 1)
 
     def test_a_nonzero_rc_stops(self):
+        # the step WROTE its output and still failed: only the rc can stop it (mutant r1 RC_OFF survived without this)
         with tempfile.TemporaryDirectory() as d, self.assertRaises(B.Stop):
-            self.run_build(d, [("s", "cmd", ("x.py", [f"{d}/a.npz"]), [f"{d}/a.npz"])], rc=2)
+            self.run_build(d, [("s", "cmd", ("x.py", [f"{d}/a.npz"]), [f"{d}/a.npz"])], rc=2, write=True)
 
     def test_an_existing_output_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as d, self.assertRaises(B.Stop):
@@ -386,11 +470,68 @@ class Build(unittest.TestCase):
         self.assertIn('argv += ["--allow", a]', src)
 
 
+
 class Main(unittest.TestCase):
     def test_new_must_be_an_order3_dir(self):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             rc = B.main(["verify", "--inputs", "x", "--new", "/tmp", "--tree", "t", "--tag", "before"])
         self.assertEqual((rc, out.getvalue().startswith("[STOP] ")), (B.EXIT_STOP, True))
+        # a directory INSIDE an order 3 root is not one (existing dirs, so only the name rule can refuse)
+        saved = B.P
+        with tempfile.TemporaryDirectory() as d:
+            top = Path(d, "eav139-order3-20261213")
+            (top / "sub").mkdir(parents=True)
+            (Path(d) / "other").mkdir()
+            try:
+                B.P = d
+                self.assertTrue(B.check_new(str(top)))
+                self.assertFalse(B.check_new(str(top / "sub")))
+                self.assertFalse(B.check_new(str(Path(d) / "other")))
+            finally:
+                B.P = saved
+
+
+class Label(unittest.TestCase):
+    """The product meta's E_avail label states the charged-pion mass the code computes with (the director, 12-12):
+    read from the sources' syntax trees, because genie_to_xsec3d imports ROOT."""
+
+    @staticmethod
+    def constants():
+        import ast
+        tree = ast.parse((GENIE / "genie_to_xsec3d.py").read_text())
+        out = {}
+        for n in tree.body:
+            if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
+                if n.targets[0].id in ("MASS_PI_PM", "MASS_P"):
+                    out[n.targets[0].id] = ast.literal_eval(n.value)
+        return out
+
+    def label(self):
+        import ast
+        tree = ast.parse((GENIE / "gen_to_xsec5d.py").read_text())
+        vals = [v for n in ast.walk(tree) if isinstance(n, ast.Dict)
+                for k, v in zip(n.keys, n.values) if isinstance(k, ast.Constant) and k.value == "eavail"]
+        defs = [v for v in vals if "GetEAvailableTrue" in ast.unparse(v)]     # the definitions entry, not the edges
+        self.assertEqual(len(defs), 1)
+        node = defs[0]
+        self.assertIsInstance(node, ast.BinOp)
+        self.assertIsInstance(node.op, ast.Mod)
+        args = [ast.unparse(x) for x in node.right.elts]
+        self.assertEqual(args, ["g3d.MASS_PI_PM", "g3d.MASS_P"])        # the computing constants, never a literal
+        c = self.constants()
+        return ast.literal_eval(node.left) % (c["MASS_PI_PM"], c["MASS_P"])
+
+    def test_the_label_carries_the_computing_pion_mass(self):
+        c = self.constants()
+        self.assertEqual(c["MASS_PI_PM"], 0.13957)
+        lab = self.label()
+        self.assertIn("pi+- +E-0.13957,", lab)
+        self.assertNotIn("0.135,", lab)
+
+    def test_the_root_expression_uses_the_same_constant(self):
+        src = (GENIE / "gen_to_xsec5d.py").read_text()
+        self.assertIn('""" % (g3d.MASS_PI_PM, g3d.MASS_P)', src)
+        self.assertNotIn("0.135", src)
 
 
 class SBatch(unittest.TestCase):
@@ -403,9 +544,45 @@ class SBatch(unittest.TestCase):
                            capture_output=True, check=True).stdout
         return hashlib.sha256(b).hexdigest()
 
+    def test_home_and_conda_are_explicit_and_verified(self):
+        self.assertIn("\nexport HOME=/global/homes/j/josephrb\n", self.SRC)
+        self.assertIn("\nENV_PREFIX=/global/homes/j/josephrb/.conda/envs/root_6_28\n", self.SRC)
+        self.assertIn('[ "${CONDA_PREFIX:-}" = "$ENV_PREFIX" ] ||', self.SRC)
+        self.assertIn('[ "$(command -v python3)" = "$ENV_PREFIX/bin/python3" ] ||', self.SRC)
+        self.assertEqual(self.SRC.count("( conda_on || exit 3\n"), 2)
+        self.assertNotIn("$HOME/.conda", self.SRC)
+        self.assertIn("GENIE_COMPAT=$NEW/env/genie_compat", self.SRC)
+        self.assertIn('source "$NEW/env/nuwro/setup_nuwro.sh" > "$NEW/env/nuwro/setup.log" 2>&1 || {', self.SRC)
+
+    def test_conda_on_fails_closed_on_a_wrong_env(self):
+        import subprocess
+        fn = self.SRC[self.SRC.index("conda_on() {"):self.SRC.index("\n}\n", self.SRC.index("conda_on() {")) + 3]
+        with tempfile.TemporaryDirectory() as d:
+            fake = Path(d, "conda")
+            fake.write_text("#!/bin/bash\necho 'conda() { export CONDA_PREFIX=/wrong; }'\n")
+            fake.chmod(0o755)
+            body = fn.replace("/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda", str(fake))
+            p = subprocess.run(["bash", "-c", f"NEW={d}; ENV_PREFIX=/env; {body}\nconda_on; echo rc=$?"],
+                               capture_output=True, text=True)
+            self.assertIn("rc=1", p.stdout)
+            self.assertIn("CONDA_PREFIX is '/wrong'", p.stdout)
+
+    def test_m_and_the_inputs_digest_are_checked_before_any_read(self):
+        i_m = self.SRC.index('[ "$(git -C "$T" rev-parse HEAD)" = "$M" ]')
+        i_in = self.SRC.index('[ "$(sha256sum "$NEW/inputs.json" | cut -c1-64)" = "$INPUTS_SHA" ]')
+        i_first_read = self.SRC.index('"${DRV[@]}" verify')
+        self.assertLess(max(i_m, i_in), i_first_read)
+        self.assertIn("\nINPUTS_SHA=__INPUTS_SHA__\nM=__M__\n", self.SRC)
+
+    def test_umask_and_fresh_job_dirs(self):
+        self.assertIn("\numask 077\n", self.SRC)
+        self.assertNotIn("mkdir -p", self.SRC)
+        self.assertIn("for d in code env tmp gen5d gen5d_fluxfix cnull; do", self.SRC)
+
     def test_syntax(self):
         import subprocess
-        filled = self.SRC.replace("__ROOT__", "/pscratch/sd/j/josephrb/eav139-order3-20261213")
+        filled = self.SRC.replace("__ROOT__", "/pscratch/sd/j/josephrb/eav139-order3-20261213").replace(
+            "__M__", "a" * 40).replace("__INPUTS_SHA__", "b" * 64)
         self.assertNotIn("__", "".join(ln for ln in filled.splitlines() if not ln.startswith("#") or ln.startswith("#SBATCH")))
         self.assertEqual(subprocess.run(["bash", "-n"], input=filled.encode()).returncode, 0)
 
@@ -434,7 +611,9 @@ class SBatch(unittest.TestCase):
             self.assertIn(line + "\n", self.SRC)
 
     def test_the_driver_runs_verify_before_build_verify_after(self):
-        i = [self.CODE.index(s) for s in ("--tag before", "\"${DRV[@]}\" build", "--tag after")]
+        keys = ("--tag before", "\"${DRV[@]}\" build", "--tag after")
+        self.assertEqual([self.CODE.count(k) for k in keys], [1, 1, 1])     # a FAIL, not an ERROR, if one is gone
+        i = [self.CODE.find(k) for k in keys]
         self.assertEqual(i, sorted(i))
 
     def test_c_originals_the_job_names_no_original_root(self):

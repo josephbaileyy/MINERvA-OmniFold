@@ -26,14 +26,14 @@
 #   3. the member check, by python3 tarfile over the whole archive's headers. No member may be absolute, contain a
 #      '..' component, or be a link or a special file. Every named member must appear exactly once, as a regular file;
 #   4. GNU tar extracts ONLY the named members (--files-from), into ROOT/staged, refusing to overwrite (--keep-old-files);
-#   5. sha256sum --strict -c of every extracted member against sums.sha256. staged/ must then hold exactly the members
-#      plus the 8 references, as regular files, with no link;
+#   5. sha256sum --strict -c of every extracted member against sums.sha256; then C-EXACT: staged/ holds exactly the
+#      members (111) plus the 8 references, each a regular single-link file at its committed sha256, nothing else;
 #   6. the fetched tar is removed (a literal path under ROOT/stage), and ROOT/STAGE-PASS.txt says STAGE PASS.
 # Exit 0 = STAGE PASS; 9 = stopped; nothing outside ROOT was written.
 umask 077
 set -C
 export LC_ALL=C
-unset PYTHONPATH
+unset PYTHONPATH PYTHONHOME TAR_OPTIONS CDPATH BASH_ENV ENV GREP_OPTIONS    # HOME stays: hsi reads ~/.netrc (read 1)
 P=/pscratch/sd/j/josephrb
 PY=/usr/bin/python3
 bail() { echo "[STOP] $*"; exit 9; }
@@ -45,6 +45,8 @@ for h in "$MEM_SHA" "$SUMS_SHA" "$SCR_SHA" "$TAR_SHA"; do [[ "$h" =~ ^[0-9a-f]{6
 case "$(hostname -s)" in login[0-9][0-9]) ;; *) bail "host $(hostname -s) is not a login node" ;; esac
 [ -z "$SLURM_JOB_ID" ] || bail "a Slurm job is set ($SLURM_JOB_ID)"
 for t in hsi tar sha256sum stat find readlink "$PY"; do command -v "$t" > /dev/null || bail "no $t on $(hostname)"; done
+tv=$(tar --version < /dev/null) || bail "tar --version"
+[[ "$tv" == *"GNU tar"* ]] || bail "tar is not GNU tar"
 I=$ROOT/stage-in
 [ -d "$ROOT" ] && [ ! -L "$ROOT" ] && [ -d "$I" ] && [ ! -L "$I" ] || bail "$ROOT or $I is missing or a link"
 [ "$(readlink -f -- "$ROOT")" = "$ROOT" ] || bail "$ROOT has a symlinked component"
@@ -65,7 +67,8 @@ ok = re.compile(r"[A-Za-z0-9._+-]+(/[A-Za-z0-9._+-]+)*$")
 def plain(p):
     return bool(ok.match(p)) and not any(c in ("", ".", "..") for c in p.split("/"))
 bad = [m for m in mem if not plain(m)]
-bad += [s[1] for s in sums if len(s) != 2 or not re.fullmatch(r"[0-9a-f]{64}", s[0]) or not s[1].startswith("staged/")]
+bad += [s[-1] for s in sums if len(s) != 2 or not re.fullmatch(r"[0-9a-f]{64}", s[0]) or not s[1].startswith("staged/")
+        or not plain(s[1])]
 bad += ["\t".join(r) for r in scr if len(r) < 3 or not re.fullmatch(r"[0-9a-f]{64}", r[0])
         or not r[1].startswith("staged/") or not plain(r[1]) or any(not x.startswith("/pscratch/sd/j/josephrb/") for x in r[2:])]
 if bad:
@@ -108,15 +111,24 @@ for line in open(tsv).read().splitlines():
         if not stat.S_ISREG(st.st_mode):
             t["result"] = "refused: not a regular file"
             continue
-        fd = os.open(src, os.O_RDONLY | os.O_NOATIME | os.O_NOFOLLOW)
-        chunks, h = [], hashlib.sha256()
-        with os.fdopen(fd, "rb") as f:
-            for b in iter(lambda: f.read(1 << 22), b""):
-                h.update(b)
-                chunks.append(b)
+        try:                                     # read 1: a failed open/read is recorded and the next source tried
+            fd = os.open(src, os.O_RDONLY | os.O_NOATIME | os.O_NOFOLLOW)
+            chunks, h = [], hashlib.sha256()
+            with os.fdopen(fd, "rb") as f:
+                fs = os.fstat(f.fileno())
+                if (fs.st_dev, fs.st_ino) != (st.st_dev, st.st_ino):
+                    t["result"] = "refused: the opened file is not the stat'ed one"
+                    continue
+                for b in iter(lambda: f.read(1 << 22), b""):
+                    h.update(b)
+                    chunks.append(b)
+            st2 = os.lstat(src)
+        except OSError as e:
+            t["result"] = "refused: %s" % e.__class__.__name__ + (" %s" % e.errno if e.errno else "")
+            continue
         t["sha256"] = h.hexdigest()
-        st2 = os.lstat(src)
-        if (st2.st_size, int(st2.st_atime), int(st2.st_mtime)) != (st.st_size, int(st.st_atime), int(st.st_mtime)):
+        if (st2.st_dev, st2.st_ino, st2.st_size, st2.st_atime_ns, st2.st_mtime_ns) != \
+                (st.st_dev, st.st_ino, st.st_size, st.st_atime_ns, st.st_mtime_ns):
             t["result"] = "refused: size, atime or mtime moved during the read"
             continue
         if t["sha256"] != want:
@@ -182,10 +194,43 @@ tar -xf "$T" -C "$ROOT/staged" --no-recursion --keep-old-files --no-same-owner -
     || bail "a staged member differs from its committed sha256 (stage/sums-check.log)"
 nok=$(grep -c ': OK$' "$ROOT/stage/sums-check.log")
 [ "$nok" -eq "$NMEM" ] || bail "$nok of $NMEM members verified"
-[ -z "$(find "$ROOT/staged" ! -type f ! -type d)" ] || bail "staged/ holds a link or special file"
-nf=$(( $(find "$ROOT/staged" -type f | wc -l) ))
-[ "$nf" -eq $(( NMEM + 8 )) ] || bail "staged/ holds $nf files, not $NMEM members + 8 references"
-echo "staged: $NMEM members verified + 8 references = $nf files"
+# C-EXACT (read 1): staged/ holds EXACTLY the 111 members and the 8 references, each a regular single-link file, every
+# one (references too, again) at its committed sha256; nothing else, no link, no special file
+"$PY" -I -B - "$ROOT" "$I/sums.sha256" "$I/scratch.tsv" "$NMEM" <<'PY' || bail "staged/ is not exactly the members and the references"
+import hashlib, os, stat, sys
+root, sums, scr, nmem = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+want = {}
+for l in open(sums).read().splitlines():
+    h, p = l.split("  ", 1)
+    want[os.path.join(root, p)] = h
+for l in open(scr).read().splitlines():
+    h, p = l.split("\t")[:2]
+    want[os.path.join(root, p)] = h
+if len(want) != nmem + 8:
+    sys.exit("the lists name %d files, not %d members + 8 references" % (len(want), nmem))
+seen, bad = set(), []
+for dp, dns, fns in os.walk(os.path.join(root, "staged")):
+    for n in dns + fns:
+        q = os.path.join(dp, n)
+        st = os.lstat(q)
+        if stat.S_ISDIR(st.st_mode):
+            continue
+        seen.add(q)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+            bad.append("not a single-link regular file: " + q)
+        elif q in want:
+            h = hashlib.sha256()
+            with open(q, "rb") as f:
+                for b in iter(lambda: f.read(1 << 22), b""):
+                    h.update(b)
+            if h.hexdigest() != want[q]:
+                bad.append("digest differs: " + q)
+bad += ["missing: " + q for q in sorted(set(want) - seen)] + ["extra: " + q for q in sorted(seen - set(want))]
+if bad:
+    sys.exit("; ".join(bad[:4]) + (" (+%d more)" % (len(bad) - 4) if len(bad) > 4 else ""))
+print("staged: exactly %d files (%d members + 8 references), each regular, single-link, at its committed sha256"
+      % (len(seen), nmem))
+PY
 
 # 6. the fetched tar is removed; the pass marker
 rm -f -- "$ROOT/stage/a9.tar" || bail "rm the fetched tar"

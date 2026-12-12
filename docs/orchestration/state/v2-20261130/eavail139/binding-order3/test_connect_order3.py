@@ -52,14 +52,16 @@ STUB = textwrap.dedent(r'''
     def out(s, rc=0):
         sys.stdout.write(s); sys.stdout.flush(); sys.exit(rc)
     clone, root, put = os.environ["STUB_CLONE"], os.environ["STUB_ROOT"], os.environ["STUB_PUT"]
+    if "bash -s -- preflight " in cmd:                        # the preflight script, by stdin
+        open(os.path.join(put, "PREFLIGHT-STDIN"), "wb").write(sys.stdin.buffer.read())
+        open(os.path.join(put, "PREFLIGHT-ARGV"), "w").write(cmd.split("bash -s -- ", 1)[1])
+        out(sc["preflight"], sc.get("preflight_rc", 0))
     if "bash -s -- " in cmd:                                  # the stage script, by stdin
         data = sys.stdin.buffer.read()
         open(os.path.join(put, "STAGE-STDIN"), "wb").write(data)
         open(os.path.join(put, "STAGE-ARGV"), "w").write(cmd.split("bash -s -- ", 1)[1])
         sys.stderr.write(sc.get("stage_err", ""))
         out(sc.get("stage_out", ""), sc.get("stage_rc", 0))
-    if "hostname -s;" in cmd:
-        out(sc["preflight"], sc.get("preflight_rc", 0))
     if "squeue -h -j " in cmd:
         out(sc.get("squeue_j", ""))
     if "squeue -h -u josephrb" in cmd:
@@ -92,6 +94,10 @@ STUB = textwrap.dedent(r'''
             out("", 1)                                         # set -C on the remote
         open(p, "wb").write(data)
         out("", sc.get("put_rc", 0))
+    if "cd " + root + " && sha256sum -- " in cmd:             # the fetch's remote re-hash of the products
+        paths = cmd.split("sha256sum -- ", 1)[1].rstrip('"').split()
+        rs = sc.get("remote_sums", {})
+        out("".join(f"{rs.get(p, '0' * 64)}  {p}\n" for p in paths), sc.get("remote_sums_rc", 0))
     if "sha256sum" in cmd:
         inner = cmd.split("sha256sum", 1)[1].rstrip('"').split()
         lines = []
@@ -120,7 +126,9 @@ STUB = textwrap.dedent(r'''
     if "/stage/refs.json" in cmd:
         out(sc.get("refs", ""), sc.get("refs_rc", 0))
     if "/stage/stage.log" in cmd:
-        out(sc.get("stage_log", "log\n"))
+        out(sc.get("stage_log", "log\n"), sc.get("stage_log_rc", 0))
+    if "test -f " + root + "/STAGE-PASS.txt" in cmd:
+        out(sc.get("pass_file", "STAGE PASS\n"), sc.get("pass_rc", 0))
     if "grep -qx 'STAGE PASS'" in cmd:
         out("", sc.get("pass_rc", 0))
     sys.stderr.write("STUB: unexpected command: " + cmd + "\n"); sys.exit(97)
@@ -144,9 +152,17 @@ def quota(used):
     return QUOTA_TEXT.replace(QUOTA_USED, f"{used}TiB".rjust(len(QUOTA_USED)))
 
 
-def preflight(host="login07", hsi=None, extra=""):
-    tools = "".join(f"/usr/bin/{t}\n" for t in ("hsi", "tar", "sha256sum", "stat", "find", "readlink", "python3"))
-    return f"{host}\n{tools}{HSI_LS if hsi is None else hsi}{extra}"
+TOOLS = {"hsi": "/usr/bin/hsi", "tar": "/usr/bin/tar", "sha256sum": "/usr/bin/sha256sum", "stat": "/usr/bin/stat",
+         "find": "/usr/bin/find", "readlink": "/usr/bin/readlink", "/usr/bin/python3": "/usr/bin/python3"}
+
+
+def preflight(host="login07", hsi=None, extra="", tools=None, host_rc=0, tarv="tar (GNU tar) 1.34", tarv_rc=0,
+              hsi_rc=0, ancestor="OK", root="ABSENT", end=True):
+    """The preflight script's tagged lines, in its order (the HSI lines are the 12-06 receipt's hsi-ls-after.txt)."""
+    tl = "".join(f"TOOL {n} {q}\n" for n, q in (TOOLS if tools is None else tools).items())
+    hl = "".join(f"HSI {l}\n" for l in (HSI_LS if hsi is None else hsi).splitlines())
+    return (f"HOST-RC {host_rc}\nHOST {host}\n{tl}TARV-RC {tarv_rc}\nTARV {tarv}\nHSI-RC {hsi_rc}\n{hl}"
+            f"ANCESTOR {ancestor}\nROOT {root}\n{extra}" + ("PREFLIGHT-END\n" if end else ""))
 
 
 def refs_json(n_copied=8):
@@ -156,7 +172,7 @@ def refs_json(n_copied=8):
         t = {"src": srcs[0], "size": 1, "atime_age_days": 3.0}
         row = {"at": at, "want": want, "tried": [t]}
         if i < n_copied:
-            t["result"], row["copied_from"] = "copied", srcs[0]
+            t["result"], t["sha256"], row["copied_from"] = "copied", want, srcs[0]
         else:
             t["result"] = "missing"
         rows.append(row)
@@ -311,6 +327,16 @@ class TestStage(RigCase):
             self.assertIn(var, p.stdout)
         self.assertEqual(r.calls(), [])
 
+    def test_exemptions_refused(self):
+        r = self.make()
+        env = r.env()
+        env["EAV139_EXEMPT_JOBS"] = "123:other_job"
+        p = subprocess.run(["bash", str(r.clone / B / STAGE), "stage", str(r.out), r.m, "--check-only"],
+                           capture_output=True, text=True, env=env)
+        self.assertEqual(p.returncode, 3, p.stdout)
+        self.assertIn("EAV139_EXEMPT_JOBS is set", p.stdout)
+        self.assertEqual(r.calls(), [])
+
     def test_short_cert_refuses_before_any_call(self):
         r = self.make(cert_hours=1)
         rc, out = self.stage(r)
@@ -342,14 +368,18 @@ class TestStage(RigCase):
         c = r.calls()
         kinds = []
         for x in c:
-            k = next(k for k in ("hostname -s;", "showquota", "mkdir -m 700", "cat > ", "bash -s -- ", "refs.json",
-                                 "stage.log", "grep -qx") if k in x)
+            k = next(k for k in ("bash -s -- preflight", "showquota", "mkdir -m 700", "cat > ", "bash -s -- ", "refs.json",
+                                 "stage.log", "STAGE-PASS.txt") if k in x)
             kinds.append(k)
-        self.assertEqual(kinds, ["hostname -s;", "showquota", "mkdir -m 700", "cat > ", "cat > ", "cat > ",
-                                 "bash -s -- ", "refs.json", "stage.log", "grep -qx"])
+        self.assertEqual(kinds, ["bash -s -- preflight", "showquota", "mkdir -m 700", "cat > ", "cat > ", "cat > ",
+                                 "bash -s -- ", "refs.json", "stage.log", "STAGE-PASS.txt"])
         # hsi reads ~/.netrc: the preflight and the stage run in the LOGIN environment; every other call under env -i
         for x, k in zip(c, kinds):
-            self.assertEqual("env -i" in x, k not in ("hostname -s;", "showquota", "bash -s -- "), x)
+            self.assertEqual("env -i" in x, k not in ("bash -s -- preflight", "showquota", "bash -s -- "), x)
+        # the preflight script writes nothing: no redirection to a file, no mkdir/rm/cp/mv/touch/get
+        pre = r.putfile("PREFLIGHT-STDIN").decode()
+        self.assertEqual(r.putfile("PREFLIGHT-ARGV").decode().split(), ["preflight", HTAR, ROOT])
+        self.assertNotRegex(pre, r"(?<![0-9&<])>(?!&)|\b(mkdir|rm|cp|mv|touch|ln|get|put)\b")
         # the host is saul (a login node), never a DTN; nothing written outside the job root; no CFS path
         for x in c:
             self.assertIn("saul.nersc.gov", x)
@@ -358,45 +388,55 @@ class TestStage(RigCase):
             for w in re.findall(r"cat > (\S+?)\\?\"", x) + re.findall(r"mkdir -m 700 (\S+?);?\\?\"?(?:\s|$)", x):
                 self.assertTrue(w == ROOT or w.startswith(ROOT + "/"), w)
 
+    def assert_preflight_refuses(self, scen, rc=7, why=None):
+        r = self.make(scen)
+        got, out = self.stage(r)
+        self.assertEqual(got, rc, (scen, out))
+        if why:
+            self.assertIn(why, out)
+        self.assertEqual(len(r.calls()), 1, r.calls())          # nothing after the preflight
+        return out
+
     def test_preflight_not_a_login_node(self):
-        for host in ("dtn01", "saul", ""):
-            r = self.make({"preflight": preflight(host=host)})
-            rc, out = self.stage(r)
-            self.assertEqual(rc, 7, (host, out))
-            self.assertFalse(any("mkdir -m 700" in x for x in r.calls()))
+        for host in ("dtn01", "saul", "", "login1", "xlogin07"):
+            self.assert_preflight_refuses({"preflight": preflight(host=host)}, why="not a login node")
 
-    def test_preflight_two_login_lines(self):
-        r = self.make({"preflight": preflight(extra="login12\n")})
-        rc, out = self.stage(r)
-        self.assertEqual(rc, 7, out)
+    def test_preflight_each_status_is_checked(self):
+        # read 1: a failed hostname, tar --version or hsi ls refuses even when its output looks right
+        for kw, why in (({"host_rc": 1}, "hostname failed"), ({"tarv_rc": 2}, "not GNU tar"),
+                        ({"hsi_rc": 64}, "hsi ls failed")):
+            self.assert_preflight_refuses({"preflight": preflight(**kw)}, why=why)
 
-    def test_preflight_missing_tool(self):
-        r = self.make({"preflight": preflight(extra="NO-TOOL hsi\n"), "preflight_rc": 1})
-        rc, out = self.stage(r)
-        self.assertEqual(rc, 6, out)
-        self.assertFalse(any("mkdir -m 700" in x for x in r.calls()))
-        r = self.make({"preflight": preflight(extra="NO-TOOL hsi\n")})       # even if the remote exit were 0
-        rc, out = self.stage(r)
-        self.assertEqual(rc, 7, out)
+    def test_preflight_tools(self):
+        for t, why in (({**TOOLS, "hsi": "/usr/local/bin/hsi"}, "recorded path"),
+                       ({**TOOLS, "hsi": "NONE"}, "not a file path"),
+                       ({**TOOLS, "tar": "tar"}, "not a file path"),              # a function or an alias
+                       ({k: v for k, v in TOOLS.items() if k != "find"}, "missing")):
+            self.assert_preflight_refuses({"preflight": preflight(tools=t)}, why=why)
+        self.assert_preflight_refuses({"preflight": preflight(tarv="tar (bsdtar) 3.5.2")}, why="not GNU tar")
 
-    def test_preflight_root_exists(self):
-        r = self.make({"preflight": preflight(extra="ROOT-EXISTS\n"), "preflight_rc": 1})
-        rc, out = self.stage(r)
-        self.assertEqual(rc, 6, out)
-        self.assertEqual(len(r.calls()), 1)
+    def test_preflight_lines_are_exact(self):
+        for extra in ("login12\n", "HOST login12\n", "NO-TOOL hsi\n", "TOOL hsi /usr/bin/hsi\n", "ROOT ABSENT\n"):
+            self.assert_preflight_refuses({"preflight": preflight(extra=extra)})
+        self.assert_preflight_refuses({"preflight": preflight(end=False)}, why="did not reach its end")
+        self.assert_preflight_refuses({"preflight": preflight(), "preflight_rc": 1}, rc=6)
+
+    def test_preflight_root_and_ancestors(self):
+        self.assert_preflight_refuses({"preflight": preflight(root="EXISTS")}, why="the job root exists")
+        self.assert_preflight_refuses({"preflight": preflight(ancestor="LINK /pscratch/sd/j")}, why="symlink")
 
     def test_archive_size_or_listing_wrong(self):
         name = HTAR.rsplit("/", 1)[1]
         size = TAR_ROW.split()[4]
+        d = HTAR.rsplit("/", 1)[0]
         bad = [HSI_LS.replace(TAR_ROW, TAR_ROW.replace(" " + size + " ", " " + str(int(size) - 1) + " ")),
                HSI_LS.replace(TAR_ROW + "\n", ""), HSI_LS + TAR_ROW + "\n",
+               HSI_LS.replace(TAR_ROW, "d" + TAR_ROW[1:]),                           # not a regular file
+               HSI_LS.replace(d + ":", d + "-other:"),                               # another directory
                "*** hpss_Lstat: No such file or directory [-2: HPSS_ENOENT]\n"]
         for hsi in bad:
-            r = self.make({"preflight": preflight(hsi=hsi)})
-            rc, out = self.stage(r)
-            self.assertEqual(rc, 7, (hsi[:80], out))
+            out = self.assert_preflight_refuses({"preflight": preflight(hsi=hsi)})
             self.assertIn(name, out)
-            self.assertFalse(any("mkdir -m 700" in x for x in r.calls()))
 
     def test_quota_over_refuses_before_mkroot(self):
         r = self.make({"showquota": quota("19.99")})
@@ -416,7 +456,7 @@ class TestStage(RigCase):
         self.assertEqual(rc, 8, out)
         self.assertIn("[STOP] the fetched tar", (r.out / "STOP-LINES.txt").read_text())
         self.assertTrue((r.out / "refs.json").exists())                   # fetched even on a STOP
-        self.assertFalse(any("grep -qx" in x for x in r.calls()))
+        self.assertFalse(any("STAGE-PASS.txt" in x for x in r.calls()))
 
     def test_stage_nonzero_without_stop_line(self):
         r = self.make({"stage_out": GOOD_STAGE_OUT, "stage_rc": 1})
@@ -424,18 +464,38 @@ class TestStage(RigCase):
         self.assertEqual(rc, 8, out)
 
     def test_stage_pass_line_count(self):
-        for so in ("done\n", GOOD_STAGE_OUT + GOOD_STAGE_OUT, "STAGE PASSED\n"):
+        for so in ("done\n", GOOD_STAGE_OUT + GOOD_STAGE_OUT, "STAGE PASSED\n",
+                   GOOD_STAGE_OUT.replace("members=111", "members=110"), GOOD_STAGE_OUT.replace("refs=8", "refs=7"),
+                   GOOD_STAGE_OUT.replace(TAR_SHA, "0" * 64), GOOD_STAGE_OUT.replace("\n", " extra\n"),
+                   GOOD_STAGE_OUT.replace("2026-12-13T01:00:00Z ", "")):
             r = self.make({"stage_out": so})
             rc, out = self.stage(r)
             self.assertEqual(rc, 7, (so, out))
 
     def test_stage_pass_file_not_pass(self):
-        r = self.make({"pass_rc": 1})
-        rc, out = self.stage(r)
-        self.assertEqual(rc, 7, out)
+        for kw in ({"pass_rc": 1}, {"pass_file": "STAGE PASS"}, {"pass_file": "STAGE PASS\n\n"},
+                   {"pass_file": "STAGE PASS \n"}, {"pass_file": ""}):
+            r = self.make(kw)
+            rc, out = self.stage(r)
+            self.assertEqual(rc, 7, (kw, out))
+            self.assertIn("STAGE-PASS.txt", out)
+
+    def test_pass_needs_both_records(self):
+        # read 1: on a PASS, a refs.json or stage.log that cannot be read refuses (it was a WARNING)
+        for kw in ({"refs_rc": 1}, {"stage_log_rc": 1}, {"stage_log": ""}):
+            r = self.make(kw)
+            rc, out = self.stage(r)
+            self.assertEqual(rc, 7, (kw, out))
 
     def test_refs_not_all_copied(self):
-        for refs in (refs_json(7), "", "{}", json.dumps({"refs": json.loads(refs_json())["refs"][:7]})):
+        good = json.loads(refs_json())
+        dup = json.loads(refs_json()); dup["refs"][7] = dup["refs"][0]
+        wrong_sha = json.loads(refs_json()); wrong_sha["refs"][3]["tried"][0]["sha256"] = "0" * 64
+        wrong_src = json.loads(refs_json()); wrong_src["refs"][2]["copied_from"] = "/pscratch/sd/j/josephrb/elsewhere.root"
+        wrong_src["refs"][2]["tried"][0]["src"] = "/pscratch/sd/j/josephrb/elsewhere.root"
+        no_schema = json.loads(refs_json()); no_schema.pop("schema")
+        for refs in (refs_json(7), "", "{}", json.dumps({**good, "refs": good["refs"][:7]}), json.dumps(dup),
+                     json.dumps(wrong_sha), json.dumps(wrong_src), json.dumps(no_schema)):
             r = self.make({"refs": refs})
             rc, out = self.stage(r)
             self.assertEqual(rc, 7, (refs[:40], out))
@@ -482,11 +542,25 @@ class TestSubmit(RigCase):
         self.assertEqual(r.sublog.read_text(), f"12345 1800 {NAME}\n")
         self.assertIn(f"SUBMITTED-ROW 12345|{NAME}|PENDING", out)
         sb = r.putfile(f"{ROOT}/{NAME}.sbatch").decode()
-        self.assertEqual(sb, (HERE / "eav139_order3.sbatch").read_text().replace("__ROOT__", ROOT))
+        self.assertEqual(sb, (HERE / "eav139_order3.sbatch").read_text().replace("__ROOT__", ROOT).replace("__M__", r.m)
+                         .replace("__INPUTS_SHA__", fsha(HERE / "inputs.json")))
+        self.assertNotRegex(sb, r"__[A-Z_]+__")
         self.assertEqual(r.putfile(f"{ROOT}/inputs.json"), (HERE / "inputs.json").read_bytes())
         self.assertIn("#SBATCH -q debug", sb)
         self.assertIn("#SBATCH -t 00:30:00", sb)
         self.assertIn(f"#SBATCH -J {NAME}", sb)
+
+    def test_submitted_row_must_verify(self):
+        # read 1: the job is submitted and logged; a missing, foreign or doubled squeue row refuses 7, never a resubmit
+        for sq in ("", f"12345|other_job|PENDING\n", f"12345|{NAME}|PENDING\n12345|{NAME}|PENDING\n",
+                   f"12346|{NAME}|PENDING\n"):
+            with self.subTest(sq=sq):
+                r = self.make({"squeue_j": sq})
+                rc, out = self.submit(r)
+                self.assertEqual(rc, 7, out)
+                self.assertIn("do NOT resubmit", out)
+                self.assertEqual(r.sublog.read_text(), f"12345 1800 {NAME}\n")
+                self.assertEqual(sum("sbatch --parsable" in x for x in r.calls()), 1)
 
     def test_call_order_and_scope(self):
         r = self.make()
@@ -606,23 +680,32 @@ def make_tar(path, members):
             t.addfile(ti, io.BytesIO(data))
 
 
-PASS_LINES = ["VERIFY before OK n=123", "C-NULL PASS p1 a supp b t", "FLATTEN 139 OK t", "BUILD OK products=0",
-              "VERIFY after OK n=123", "ORDER3 PASS end t"]
+NIN = len(DOC["inputs"]) + len(DOC["cnull"])
+PASS_LINES = [f"VERIFY before OK n={NIN}",
+              f"C-NULL PASS p1 {DOC['cnull']['p1']['sha256']} supp {DOC['cnull']['supp']['sha256']} t",
+              "FLATTEN 139 OK t", "BUILD OK products=__N__", f"VERIFY after OK n={NIN}", "ORDER3 PASS end t"]
+
+
+def verify_record(drv, tag):
+    """a clean verify record, row for row from inputs.json (the job's driver writes at, want, got per entry)"""
+    rows = [{"at": drv.at(ROOT, x), "want": x["sha256"], "got": x["sha256"]}
+            for x in DOC["inputs"] + list(DOC["cnull"].values())]
+    return {"tag": tag, "n": len(rows), "bad": [], "rows": rows}
 
 
 def fetch_scenario(rig, qos="debug", job_out=None, drop_product=False, dirty=None, phi_bad=False, extra=None,
-                   drop=None, state="COMPLETED"):
+                   drop=None, state="COMPLETED", receipt=None, remote=None):
     drv = load_driver()
-    n = len(DOC["inputs"]) + len(DOC["cnull"])
-    clean = {"tag": "x", "n": n, "bad": [], "rows": [{"want": "a", "got": "a"}] * n}
     want = sorted(o for _n, _k, _p, outs in drv.plan(DOC, ROOT, ROOT + "/deploy") for o in outs if o.endswith(".npz"))
     phi = drv.entry(DOC, "phi_t (recorded; copied, never rebuilt)")["sha256"]
-    prods = [{"path": p, "sha256": (phi if p.endswith("/phi_t.npz") and not phi_bad else "c" * 64)} for p in want]
+    prods = [{"path": p, "sha256": (phi if p.endswith("/phi_t.npz") and not phi_bad else hashlib.sha256(p.encode()).hexdigest()),
+              "bytes": 1000} for p in want]
     if drop_product:
         prods = prods[1:]
-    members = {"./verify-before.json": json.dumps(clean).encode(),
-               "./verify-after.json": json.dumps(dirty if dirty is not None else clean).encode(),
-               "./order3-receipt.json": json.dumps({"products": prods}).encode(),
+    rec = {"schema": "eav139-order3-receipt/2", "tree": ROOT + "/deploy", "products": prods}
+    members = {"./verify-before.json": json.dumps(verify_record(drv, "before")).encode(),
+               "./verify-after.json": json.dumps(dirty if dirty is not None else verify_record(drv, "after")).encode(),
+               "./order3-receipt.json": json.dumps(receipt if receipt is not None else rec).encode(),
                "./STAGE-PASS.txt": b"STAGE PASS\n", "./stage/stage.log": b"log\n", "./gen5d/build.log": b"b\n"}
     if drop:
         members.pop(drop)
@@ -630,9 +713,13 @@ def fetch_scenario(rig, qos="debug", job_out=None, drop_product=False, dirty=Non
     tar = rig.t / "out.tar"
     make_tar(tar, members)
     rig.sublog.write_text(f"12345 1800 {NAME}\n")
-    lines = PASS_LINES if job_out is None else job_out
+    lines = [l.replace("__N__", str(len(prods))) for l in (PASS_LINES if job_out is None else job_out)]
+    sums = {p["path"]: p["sha256"] for p in prods}
+    sums[ROOT + "/gen5d_fluxfix/phi_t.json"] = drv.entry(DOC, "phi_t record (copied)")["sha256"]
+    sums.update(remote or {})
     return {"job_row": f"12345|{NAME}|{state}|0:0|600|billing=256,cpu=256,mem=487802M,node=1|{qos}|m3246|10G\n",
-            "steps_rows": "12345.batch|10G|12G|600\n", "job_out": "\n".join(lines) + "\n", "tar": str(tar)}, len(want)
+            "steps_rows": "12345.batch|10G|12G|600\n", "job_out": "\n".join(lines) + "\n", "tar": str(tar),
+            "remote_sums": sums}, len(want)
 
 
 class TestFetch(RigCase):
@@ -647,6 +734,10 @@ class TestFetch(RigCase):
         rc, out, nwant = self.fetch(r)
         self.assertEqual(rc, 0, out)
         self.assertIn(f"EVIDENCE OK: {nwant} products, {nwant} planned", out)
+        self.assertIn(f"remote re-hash of {nwant + 1} files (products + phi_t.json) OK", out)
+        rh = [x for x in r.calls() if f"cd {ROOT} && sha256sum -- " in x]
+        self.assertEqual(len(rh), 1, r.calls())
+        self.assertIn(ROOT + "/gen5d_fluxfix/phi_t.json", rh[0])
         self.assertTrue((r.out / "out" / "order3-receipt.json").is_file())
         tarcall = [x for x in r.calls() if "tar --null" in x][0]
         self.assertNotIn("staged", tarcall.split("for d in ", 1)[1].split("; do", 1)[0])
@@ -690,16 +781,61 @@ class TestFetch(RigCase):
         self.assertIn("phi_t", out)
 
     def test_verify_not_clean(self):
-        n = len(DOC["inputs"]) + len(DOC["cnull"])
-        for dirty in ({"n": n, "bad": ["x"], "rows": [{"want": "a", "got": "a"}] * n},
-                      {"n": n - 1, "bad": [], "rows": [{"want": "a", "got": "a"}] * (n - 1)},
-                      {"n": n, "bad": [], "rows": [{"want": "a", "got": "b"}] + [{"want": "a", "got": "a"}] * (n - 1)},
-                      []):
+        drv = load_driver()
+        good = verify_record(drv, "after")
+        n = good["n"]
+        vac = {"tag": "after", "n": n, "bad": [], "rows": [{"want": "a", "got": "a"}] * n}     # read 1: vacuous rows
+        moved = json.loads(json.dumps(good)); moved["rows"][3]["got"] = "0" * 64
+        swapped = json.loads(json.dumps(good)); swapped["rows"][0], swapped["rows"][1] = swapped["rows"][1], swapped["rows"][0]
+        short = json.loads(json.dumps(good)); short["rows"] = short["rows"][1:]; short["n"] = n - 1
+        for dirty in ({**good, "bad": ["x"]}, short, moved, swapped, vac, {**good, "tag": "before"},
+                      {**good, "rows": None}, []):
             r = self.make()
             rc, out, _ = self.fetch(r, dirty=dirty)
             self.assertEqual(rc, 7, (str(dirty)[:60], out))
         r = self.make()
         rc, out, _ = self.fetch(r, drop="./verify-before.json")
+        self.assertEqual(rc, 7, out)
+
+    def test_c_null_line_names_the_references(self):
+        r = self.make()
+        lines = [l.replace(DOC["cnull"]["p1"]["sha256"], "0" * 64) for l in PASS_LINES]
+        rc, out, _ = self.fetch(r, job_out=lines)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("C-NULL PASS line", out)
+
+    def test_build_ok_counts_the_receipt(self):
+        r = self.make()
+        rc, out, _ = self.fetch(r, job_out=[l.replace("__N__", "0") for l in PASS_LINES])
+        self.assertEqual(rc, 7, out)
+        self.assertIn("BUILD OK line", out)
+
+    def test_receipt_schema_tree_and_rows(self):
+        drv = load_driver()
+        want = sorted(o for _n, _k, _p, outs in drv.plan(DOC, ROOT, ROOT + "/deploy") for o in outs if o.endswith(".npz"))
+        row = lambda p, **kw: {"path": p, "sha256": "c" * 64, "bytes": 1, **kw}
+        base = {"schema": "eav139-order3-receipt/2", "tree": ROOT + "/deploy"}
+        for rec, why in (({**base, "schema": "eav139-order3-receipt/1", "products": [row(p) for p in want]}, "schema"),
+                         ({**base, "tree": ROOT, "products": [row(p) for p in want]}, "schema or tree"),
+                         ({**base, "products": [row(p) for p in want] + [row(want[0])]}, "repeated"),
+                         ({**base, "products": [row(p, bytes=0) for p in want]}, "malformed"),
+                         ({**base, "products": [row(p, sha256="x") for p in want]}, "malformed"),
+                         ({**base, "products": [row(p) for p in want] + [row("/pscratch/sd/j/josephrb/x.npz")]},
+                          "malformed")):
+            with self.subTest(why):
+                r = self.make()
+                rc, out, _ = self.fetch(r, receipt=rec)
+                self.assertEqual(rc, 7, out)
+
+    def test_remote_rehash_must_match(self):
+        r = self.make()
+        rc, out, _ = self.fetch(r, remote={ROOT + "/gen5d_fluxfix/phi_t.json": "0" * 64})
+        self.assertEqual(rc, 7, out)
+        self.assertIn("differ from the pins", out)
+        drv = load_driver()
+        first = sorted(o for _n, _k, _p, outs in drv.plan(DOC, ROOT, ROOT + "/deploy") for o in outs if o.endswith(".npz"))[0]
+        r = self.make()
+        rc, out, _ = self.fetch(r, remote={first: "1" * 64})
         self.assertEqual(rc, 7, out)
 
     def test_tar_members_refused(self):
@@ -735,10 +871,55 @@ PINNED_BLOCKS = {
           "  for c in $CONFIGS; do"],
     STAGE: ["#!/bin/bash", 'case "$MODE" in', *COMMON_PINS,
             "LOG=${EAV139_LOG:?EAV139_LOG (the submission log) is required}",
+            "# D2 (the director's read of 863fc6ab, choice (b))",
             '[ ! -L "$LOG" ] || refuse 3 "the submission log is a symlink"', 'echo "local gates passed: P job',
             'NEED=1800; [ "$MODE" = submit ] && NEED=7200', 'case "$MODE" in'],
 }
 
+# every replaced template span (1-based first and last line) and the sha256 of the template lines it replaces: a
+# changed template, a moved anchor or a widened block fails here (read 1: codex #16, agy #12). Generated once from
+# make_connect_order3.py's build_one at r2 and checked against the reviewed template by TestDerivedDiffs.
+PINNED_SPANS = {
+    JOB: [
+        (1, 16, 'e8028ab8ee246c6a2560eef3e22233459f344e1ea5a3391db186a6eca30b5e5f'),
+        (34, 34, '20b26af4633b930f2a68b1f0876ec3c192fa00523478675e751686a3b8ad7a6d'),
+        (35, 35, '5b26ef59543a941b011d59f2f7f4e18546673dec18255ed2446cf4e62dddec37'),
+        (36, 40, '968e623c94507a7e9a98ccdfecc72822156c275882f761f7f860b1b27703f495'),
+        (43, 43, '479cdefb241889ab55d782bb90cde978a9f8a5194611a57b3f0905ea523367dc'),
+        (44, 44, 'e0066e669fa0a8adb8eb6d50249cb2ca512111a0855e6fcd8a551522213a18c9'),
+        (45, 45, 'f22e24551f828e0f56030065fc24dbfbacf734e4fffea42405c8de7fc99fd69f'),
+        (50, 50, '611e943b3e7af3f04503210677c31fecb1a9c2b9839c50fa6c19302cf6b0d853'),
+        (86, 86, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
+        (201, 211, '2bbe068ee3937fc4873cf30bf9856808f8cf83c218a575eaa584a98fee5b43eb'),
+        (214, 220, '08ea6dce3843108fbcd0825f37db17318b4847603fe43169f16c01cf42ca89c3'),
+        (243, 245, 'f91fd45a839acee0a3f0a53d21999e1f6d7af5fac1923332b33952a6ad95c9b4'),
+        (250, 259, '0d81282af0d6bf376fc0e74a667688b9f9a53fc1bef09de7084b13a4751bf97c'),
+        (264, 269, '21774197566f9c28b1e2c5ca8d3facf2dfaf04f43afe7283300c1d65d2c200b0'),
+        (270, 270, '13be4359cd2dfa3a1ce8c3dd6cc477b7fe56edde1d1693c06c17db64106940c6'),
+        (272, 282, '625de1317dae09409c970b307112a911d22a21d224d6e011f669389be82ff4d4'),
+        (316, 316, '6d9800957fa4be534e97ebfe6da480a735d712cf60b44db52a525ffed2d9e75a'),
+        (331, 369, '3a7a4dd91ddf12dee38b0370c6c4ef25b4522e2f5216c8b6c8b3613d8e6bd20e'),
+        (378, 379, '54740e10799a5ebba939a5d92ece22e8485d76a1a3cd73977360ef1ec1ee5247'),
+        (380, 476, 'e5048f90696860735c96f2489b02d17cc766281dba2a602c0abcaacc1b79f77c'),
+    ],
+    STAGE: [
+        (1, 16, 'e8028ab8ee246c6a2560eef3e22233459f344e1ea5a3391db186a6eca30b5e5f'),
+        (20, 27, '288e56f59c931af64de33f860cdb346a144fa460a4a94735e32e2e0918986991'),
+        (34, 34, '20b26af4633b930f2a68b1f0876ec3c192fa00523478675e751686a3b8ad7a6d'),
+        (35, 35, '5b26ef59543a941b011d59f2f7f4e18546673dec18255ed2446cf4e62dddec37'),
+        (36, 40, '968e623c94507a7e9a98ccdfecc72822156c275882f761f7f860b1b27703f495'),
+        (43, 43, '479cdefb241889ab55d782bb90cde978a9f8a5194611a57b3f0905ea523367dc'),
+        (44, 44, 'e0066e669fa0a8adb8eb6d50249cb2ca512111a0855e6fcd8a551522213a18c9'),
+        (45, 45, 'f22e24551f828e0f56030065fc24dbfbacf734e4fffea42405c8de7fc99fd69f'),
+        (50, 50, '611e943b3e7af3f04503210677c31fecb1a9c2b9839c50fa6c19302cf6b0d853'),
+        (64, 64, '878a80153578f094c94a182bc47753641cad44cfe9a0457e6d89794f4c62a2b8'),
+        (70, 79, '51595ad1e4e171edc984bd85ec2ffc6d9cebc1ea54336636aef75bdc8e52d88e'),
+        (80, 85, 'cc9106d2ac13a3e07cda12c766a42761a0817df937744ffe2daf78ef1cc9696c'),
+        (86, 86, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
+        (121, 121, 'c2c8b9f988079ad390f9ef2b9fbabd83a4e41ae200e92251244ab0579ca10f9d'),
+        (146, 478, 'fee92d0a3d7dab99258e0ad3eb37d9a86051bfc83f4dc68af390f47e5bc8796b'),
+    ],
+}
 
 class TestDerivedDiffs(unittest.TestCase):
     def setUp(self):
@@ -780,11 +961,19 @@ class TestDerivedDiffs(unittest.TestCase):
             for got, pin in zip(firsts, pins):
                 self.assertTrue(got.startswith(pin), (name, got, pin))
 
+    def test_spans_and_template_digests_are_pinned(self):
+        for name, blocks in self.gen.OUTPUTS.items():
+            _, spans = self.gen.build_one(blocks())
+            got = [(i + 1, j + 1, hashlib.sha256("\n".join(self.tmpl[i:j + 1]).encode()).hexdigest())
+                   for i, j in sorted(spans)]
+            self.assertEqual(got, PINNED_SPANS[name], name)
+
     def test_shared_gates_are_the_templates(self):
         """the local-gate, power, cert and caffeinate code of both connects is the template's own lines"""
         blocks = [("# --- local gates: every binding file at its filled sha",
                    'git -C "$D" merge-base --is-ancestor "$M" origin/main || refuse 3 "M is not on origin/main"'),
-                  ('ACK=${EAV139_COV2D_ACK-}', 'done'),
+                  ('ACK=${EAV139_COV2D_ACK-}',
+                   '[[ "$GO" =~ ^[^[:space:]]+$ ]] || refuse 3 "EAV139_DIRECTOR_GO (the director\'s GO id for this connect) is required"'),
                   ("# --- power (D1; the director's rule for new connects, 2026-12-03): AC power, OR battery >= 40% with the lid open",
                    'echo "$POWER"'),
                   ('left=$(set -o pipefail; TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c \'',
@@ -796,6 +985,11 @@ class TestDerivedDiffs(unittest.TestCase):
             self.assertGreater(q.count("\n"), 0, first)
             for name in (JOB, STAGE):
                 self.assertIn(q, (HERE / name).read_text(), (name, first))
+        # the exemption list (D2) is the job's verbatim; the stage, which runs no fence, refuses a set one instead
+        d2 = self.gen.template_block("# D2 (the director's read of 863fc6ab, choice (b)): foreign jobs the submit fence may "
+                                     "ignore, as exact id:name pairs", "done")
+        self.assertIn(d2, (HERE / JOB).read_text())
+        self.assertNotIn("EXEMPT=${EAV139_EXEMPT_JOBS-}", (HERE / STAGE).read_text())
 
     def test_the_stage_quota_block_is_verbatim(self):
         gen = self.gen

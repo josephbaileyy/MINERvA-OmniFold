@@ -119,10 +119,18 @@ class Case:
             "set -- $1\n"
             "[ \"$1\" = get ] && [ \"$3\" = : ] || exit 64\n"
             f"cp -- \"{self.home}$4\" \"$2\"\n")
-        for f in ("hostname", "hsi"):
+        # GNU tar behind a recorder: every call's argv and its stdin (Linux /proc), then the real tar
+        real = shutil.which("tar", path="/usr/bin:/bin")
+        (self.bin / "tar").write_text(
+            "#!/bin/bash\n"
+            f"echo \"$(readlink /proc/$$/fd/0) $*\" >> {self.t}/tar-calls.log\n"
+            f"exec {real} \"$@\"\n")
+        (self.bin / "hsi").write_text((self.bin / "hsi").read_text().replace(
+            "#!/bin/bash\n", f"#!/bin/bash\necho \"$(readlink /proc/$$/fd/0)\" >> {self.t}/hsi-stdin.log\n", 1))
+        for f in ("hostname", "hsi", "tar"):
             os.chmod(self.bin / f, 0o755)
 
-    def run(self, members=None, sums=None, tar_sha=None, host="login01", pre=None, scr=None):
+    def run(self, members=None, sums=None, tar_sha=None, host="login01", pre=None, scr=None, env_extra=None):
         self.shims(host)
         mem, sm, sc = self.lists(members, sums)
         sc = sc if scr is None else scr
@@ -135,7 +143,7 @@ class Case:
         if pre:
             pre(self)
         args = [str(self.root), sha(mem.encode()), sha(sm.encode()), sha(sc.encode()), tar_sha or self.tar_sha, HTAR]
-        env = {"PATH": f"{self.bin}:/usr/bin:/bin", "HOME": str(self.t), "LC_ALL": "C"}
+        env = {"PATH": f"{self.bin}:/usr/bin:/bin", "HOME": str(self.t), "LC_ALL": "C", **(env_extra or {})}
         p = subprocess.run(["bash", "-s", "--", *args], input=self.script().encode(), capture_output=True, env=env,
                            timeout=120)
         self.out = p.stdout.decode() + p.stderr.decode()
@@ -206,6 +214,21 @@ class Stage(unittest.TestCase):
         r = [x for x in json.loads((self.c.root / "stage/refs.json").read_text())["refs"] if x["at"].endswith("r1_xsec3d.root")][0]
         self.assertTrue(r["tried"][0]["result"].startswith("refused"))
 
+    def test_a_source_under_a_symlinked_dir_is_refused(self):
+        # O_NOFOLLOW and lstat see only the LAST component: a symlinked parent is caught by the realpath rule alone
+        # (mutant r1 REFS_LINK_OFF survived the final-component test above)
+        c = self.c
+        os.symlink(c.P / G, c.P / "lnk")
+        n = "r1_xsec3d.root"
+        (c.fallback_dirs[0] / n).write_bytes(c.refs[n])
+        _, _, scr = c.lists()
+        scr = scr.replace(f"\t{c.P / G / n}\t", f"\t{c.P / 'lnk' / n}\t", 1)
+        self.assertIn(str(c.P / "lnk" / n), scr)
+        self.assertEqual(c.run(scr=scr), 0, c.out)
+        r = [x for x in json.loads((c.root / "stage/refs.json").read_text())["refs"] if x["at"].endswith(n)][0]
+        self.assertTrue(r["tried"][0]["result"].startswith("refused: not a canonical"), r)
+        self.assertEqual(r["copied_from"], str(c.fallback_dirs[0] / n))
+
     def test_a_reference_with_no_good_copy_stops_before_hpss(self):
         (self.c.P / G / "r5_xsec3d.root").write_bytes(b"changed\n")
         self.stopped(self.c.run(), "the validation references")
@@ -249,7 +272,13 @@ class Stage(unittest.TestCase):
         self.assertFalse(self.c.hsi_called())
 
     def test_a_dotdot_list_entry_stops(self):
-        self.stopped(self.c.run(members=sorted([*self.c.members, "a/../b"])), "the stage lists")
+        # read 1 (codex #19): the two lists AGREE on the ".." entry, so only the plain-path check can refuse it
+        c = self.c
+        mem = sorted([*c.members, f"{G}/../x.root"])
+        sums = "".join(sorted([f"{sha(c.members[m])}  staged/{m}\n" for m in c.members]
+                              + [f"{sha(b'x')}  staged/{G}/../x.root\n"]))
+        self.stopped(c.run(members=mem, sums=sums), "not plain")
+        self.assertFalse(c.hsi_called())
 
     def test_an_existing_staged_dir_stops(self):
         self.stopped(self.c.run(pre=lambda c: (c.root / "staged").mkdir()), "staged exists")
@@ -265,11 +294,101 @@ class Stage(unittest.TestCase):
         self.assertEqual(p.returncode, 9)
         self.assertIn(b"bad job root", p.stdout)
 
+    def test_tar_options_from_the_environment_are_cleared(self):
+        # read 1: TAR_OPTIONS would change what tar extracts; the script unsets it (and PYTHONPATH etc.) first
+        rc = self.c.run(env_extra={"TAR_OPTIONS": "--exclude=*", "PYTHONPATH": str(self.c.t / "nowhere")})
+        self.assertEqual(rc, 0, self.c.out)
+        self.assertEqual(len(self.c.staged()), len(self.c.members) + 8)
+
+    def test_a_tar_that_is_not_gnu_tar_stops(self):
+        def bsd(c):
+            (c.bin / "tar").write_text("#!/bin/bash\necho 'bsdtar 3.5.3 - libarchive 3.5.3'\n")
+            os.chmod(c.bin / "tar", 0o755)
+        self.stopped(self.c.run(pre=bsd), "tar is not GNU tar")
+        self.assertFalse(self.c.hsi_called())
+
     def test_hsi_and_tar_never_read_the_script_from_stdin(self):
-        for line in SRC.splitlines():
-            s = line.strip()
-            if s.startswith("hsi ") or s.startswith("tar -x"):
-                self.assertIn("< /dev/null", line + SRC.splitlines()[SRC.splitlines().index(line) + 1], line)
+        # read 1 (codex #19): measured, not grepped: the script arrives on stdin, so every hsi and tar call must have
+        # /dev/null as its stdin (else it could eat the script); the recorders log each call's fd 0
+        self.assertEqual(self.c.run(), 0, self.c.out)
+        hs = (self.c.t / "hsi-stdin.log").read_text().splitlines()
+        ts = (self.c.t / "tar-calls.log").read_text().splitlines()
+        self.assertGreaterEqual(len(hs), 1)
+        self.assertEqual(len(ts), 2, ts)                          # --version and the extraction (the scan is tarfile)
+        self.assertEqual(sum(" -xf " in l for l in ts), 1, ts)
+        for l in hs + ts:
+            self.assertEqual(l.split()[0], "/dev/null", l)
+
+def exact_snippet():
+    """the C-EXACT step's python, cut from the script by its own heredoc lines (counted)"""
+    head = '"$PY" -I -B - "$ROOT" "$I/sums.sha256" "$I/scratch.tsv" "$NMEM" <<\'PY\''
+    lines = SRC.split("\n")
+    i = [k for k, l in enumerate(lines) if l.startswith(head)]
+    assert len(i) == 1, i
+    j = lines.index("PY", i[0] + 1)
+    return "\n".join(lines[i[0] + 1:j]) + "\n"
+
+
+class Exact(unittest.TestCase):
+    """C-EXACT (read 1): staged/ is exactly the members and the 8 references, regular, single-link, at their digests."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
+        self.t = Path(self.tmp.name)
+        self.root = self.t / "root"
+        self.files = {f"staged/m/f{i}": f"m{i}\n".encode() for i in range(3)}
+        self.refs = {f"staged/r/r{i}": f"r{i}\n".encode() for i in range(8)}
+        for n, b in {**self.files, **self.refs}.items():
+            (self.root / n).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / n).write_bytes(b)
+        (self.t / "sums").write_text("".join(f"{sha(b)}  {n}\n" for n, b in self.files.items()))
+        (self.t / "scr").write_text("".join(f"{sha(b)}\t{n}\t/src/{n}\n" for n, b in self.refs.items()))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def check(self, nmem=3):
+        p = subprocess.run([sys.executable, "-I", "-B", "-", str(self.root), str(self.t / "sums"), str(self.t / "scr"),
+                            str(nmem)], input=exact_snippet().encode(), capture_output=True)
+        return p.returncode, (p.stdout + p.stderr).decode()
+
+    def test_exact_tree_passes(self):
+        rc, out = self.check()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("exactly 11 files (3 members + 8 references)", out)
+
+    def test_each_departure_refuses(self):
+        def extra(r):
+            (r / "staged/m/unlisted").write_bytes(b"x")
+
+        def missing(r):
+            (r / "staged/r/r3").unlink()
+
+        def hardlink(r):
+            os.link(r / "staged/m/f0", r / "staged-f0-link")
+
+        def symlink(r):
+            (r / "staged/m/f1").unlink()
+            (r / "staged/m/f1").symlink_to(r / "staged/m/f2")
+
+        def digest(r):
+            (r / "staged/r/r5").write_bytes(b"other\n")
+
+        def fifo(r):
+            os.mkfifo(r / "staged/m/pipe")
+        for f, why in ((extra, "extra: "), (missing, "missing: "), (hardlink, "single-link"), (symlink, "single-link"),
+                       (digest, "digest differs"), (fifo, "single-link")):
+            with self.subTest(f.__name__):
+                self.tearDown(); self.setUp()
+                f(self.root)
+                rc, out = self.check()
+                self.assertNotEqual(rc, 0, f.__name__)
+                self.assertIn(why, out, f.__name__)
+
+    def test_the_count_is_the_member_count_plus_8(self):
+        rc, out = self.check(nmem=4)
+        self.assertNotEqual(rc, 0)
+        self.assertIn("not 4 members + 8 references", out)
 
 
 if __name__ == "__main__":
