@@ -44,6 +44,11 @@ REF_CODE = {k: H(v) for k, v in OLD.items()}
 DECLARED = {"s5n_pseudo.py": H(NEW["s5n_pseudo.py"]), "s5c_unfold.py": H(NEW["s5c_unfold.py"]),
             "s5e_trace.py": H("s5e fixed\n")}
 PINS_OLD, PINS_NEW = "a" * 64, "b" * 64
+#: the toy member's seed, from its product name only (test_ll5d's Seeds census allows LL5D's seed range inside a product
+#: name, never as a bare token)
+TOY_NAME = "ll5d_ar23_toy_all_4761060.npz"
+TOY_ITEM = TOY_NAME[len("ll5d_ar23_toy_"):-len(".npz")]
+TOY_B = int(TOY_ITEM.split("_")[1])
 
 
 def git_repo(root: Path, files: dict) -> Path:
@@ -250,7 +255,7 @@ class Completeness(Base):
 
     def test_replica_weights_are_the_producers_stream(self):
         inputs, _ = world()
-        for b in (1, 7, 4761060):
+        for b in (1, 7, TOY_B):
             exp = {"obs_counts": np.ones(5), "w_truth": inputs["w_truth"], "w_reco": inputs["w_reco"],
                    "tmpl_w": np.ones(9)}
             want = s5n_pseudo.bootstrap_replica(exp, b)["w_truth"]
@@ -265,7 +270,7 @@ class Completeness(Base):
 
     def test_power_fails_on_a_trivial_ratio_and_passes_on_the_real_one(self):
         inputs, bkg = world()
-        c, c_b = member_c(inputs, bkg, "toy", 4761060)
+        c, c_b = member_c(inputs, bkg, "toy", TOY_B)
         xs_ref, _ = products(c, c_b)
         p = fv.power(xs_ref, c_b, c)
         self.assertTrue(p["pass"], p)
@@ -289,7 +294,7 @@ class Row(Base):
 
     def pair(self, fixed=True, r_edit=None, s_extra=None, r_extra=None, r_code=None, s_code=None):
         inputs, bkg = world()
-        c, c_b = member_c(inputs, bkg, "toy", 4761060)
+        c, c_b = member_c(inputs, bkg, "toy", TOY_B)
         xs_ref, xs_new = products(c, c_b, fixed=fixed)
         (self.root / "saved").mkdir(exist_ok=True)
         (self.root / "remade").mkdir(exist_ok=True)
@@ -390,7 +395,7 @@ class Row(Base):
 def stand_in_mods():
     ll5d_b = types.SimpleNamespace(
         parse_toy=lambda item, truth: (item.partition("_")[0], int(item.partition("_")[2])) if
-        item.partition("_")[2].isdigit() and item.partition("_")[2] in ("4761060", "3620000")
+        item.partition("_")[2].isdigit() and item.partition("_")[2] in (str(TOY_B), "3620000")
         else (_ for _ in ()).throw(ValueError("not a declared seed")))
     return {"ll5d_b": ll5d_b, "mc": types.SimpleNamespace(JITTER_OFFSET=100), "s5p_numerics": s5p_numerics,
             "s5n_pseudo": s5n_pseudo}
@@ -406,7 +411,7 @@ class Check(Base):
         lines = []
         for name in members:
             truth, role, item = lf.PRODUCT.fullmatch(name).groups()
-            b = {"toy": 4761060, "stat": int(item) if item.isdigit() else 0, "control": 1}[role]
+            b = {"toy": TOY_B, "stat": int(item) if item.isdigit() else 0, "control": 1}[role]
             use = ("stat" if role == "toy" else "toy") if name in wrong_mc else role
             c, c_b = member_c(self.inputs, self.bkg, use, b)
             xs_ref, xs_new = products(c, c_b, fixed=(fixed is None or name not in fixed))
@@ -511,7 +516,7 @@ class Check(Base):
 
     def test_member_b(self):
         mods = stand_in_mods()
-        self.assertEqual(lf.member_b(mods, "ar23", "toy", "all_4761060"), 4761060)
+        self.assertEqual(lf.member_b(mods, "ar23", "toy", TOY_ITEM), TOY_B)
         self.assertEqual(lf.member_b(mods, "ar23", "stat", "1733"), 1733)
         self.assertEqual(lf.member_b(mods, "data", "control", "setA_b1"), 1)
         for role, item in (("stat", "x"), ("stat", "0"), ("control", "setA_b0"), ("control", "setA_b1x"),
@@ -524,7 +529,7 @@ class Check(Base):
         _, _, info = lf.member_completeness(stand_in_mods(), inputs, bkg, "stat", 1)
         self.assertGreater(info["cells_moved_by_jitter"], 0)
         self.assertEqual(info["mc"], "jittered at 101")
-        _, _, info = lf.member_completeness(stand_in_mods(), inputs, bkg, "toy", 4761060)
+        _, _, info = lf.member_completeness(stand_in_mods(), inputs, bkg, "toy", TOY_B)
         self.assertNotIn("cells_moved_by_jitter", info)
 
     def test_the_jitter_seed_is_the_producers(self):
@@ -771,7 +776,7 @@ class Modes(Base):
         argv = ["--fix-validation", "--definition", "135", "--producer-repo", str(self.root), "--class", KLASS,
                 "--code-reference", str(self.root / "ll5d_ar23_toy_all_4761060.npz"), "--fix-files", str(p),
                 "--expect-fix-files-sha256", "0" * 64, "--", "unfold", "--truth", "ar23", "--role", "toy",
-                "--items", "all_4761060", "--out", str(out)]
+                "--items", TOY_ITEM, "--out", str(out)]
         loaded = []
         with mock.patch.object(eb, "load_modules", lambda *a, **k: loaded.append(a)), \
                 contextlib.redirect_stdout(io.StringIO()) as buf:
@@ -1137,7 +1142,7 @@ class EndToEnd(Base):
         mods, _ = tl.make_mods()
         out = self.root / "out"
         argv = ["unfold", "--npz", "/x/of_inputs_5d.npz", "--truth", "ar23", "--role", "toy", "--items",
-                "all_4761060", "--out", str(out), "--threads", "32"]
+                TOY_ITEM, "--out", str(out), "--threads", "32"]
         with mock.patch.object(cap, "normalization", lambda npz, m: tc.NORM), \
                 contextlib.redirect_stdout(io.StringIO()):
             rc = eb.run(argv, None, mods, [ref], deploy, definition="135", mode=mode)

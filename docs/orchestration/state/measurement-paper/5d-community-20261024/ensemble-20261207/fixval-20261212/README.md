@@ -49,6 +49,11 @@ refuses a registered replica `w_truth` that arrives without that key.
   with the declared files at their declared digests, as ONE set over the references (otherwise it refuses), plus the
   declared files. The record keeps `pinned_code`, `module_origins` and `module_origins_after`. An after-run origin
   failure fails the record.
+- What "pinned to M'" covers (LR's re-read). ens_capture's `tracked_origins` checks a module's sha256 only where the set
+  names its basename. The set is what the products record (ll5d_b's and ll5d's `code_digests`) plus the declared
+  files. So `s5p_numerics` (its `jittered` builds the stat and control MC), `s5e_trace`, and every other module the
+  products do not record are bound only by being tracked at their blob in the clean deploy, not by digest. That is the
+  same binding as in run mode and in ll5d_b's C-BIND. `s5c_unfold` is a declared file and IS pinned.
 - The relocation verdict is the A3 checker's `verify-verdict` on the verdict FILE (`--relocation-verdict`,
   `--relocation-checker`, each with its `--expect-…-sha256`). The checker is run as the launch driver runs it, and
   never re-implemented. The record keeps the verdict, the checker and the pair.
