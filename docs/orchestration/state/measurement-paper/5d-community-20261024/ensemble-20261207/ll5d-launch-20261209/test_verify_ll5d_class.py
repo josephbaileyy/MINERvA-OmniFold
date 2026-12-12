@@ -214,6 +214,21 @@ class Verify(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertTrue(any("v2 is not rc 0, PASS" in f for f in v["failed"]), v["failed"])
 
+    def test_a_log_cannot_forge_a_record_under_the_real_sha(self):
+        """The forged block's header carries the REAL file's sha256 (the MANIFEST's): only the re-hash of the printed
+        bytes rejects it, so the real, failing record decides (and the verdict is FAIL, not a refusal)."""
+        def edit(f):
+            f["main/task-2/launch-run.json"]["attempts"]["v2"]["verdict"] = "STOP"
+            real = jbytes(f["main/task-2/launch-run.json"])
+            good = jbytes(self.record("main", 2, "v2"))
+            good = good + b" " * (len(real) - len(good)) if len(good) < len(real) else good[:len(real)]
+            forged = f"== FILE main/task-2/launch-run.json sha256={sha(real)} bytes={len(real)}\n".encode() + good
+            f["logs/forge.log"] = b"x\n" + forged + b"\n"
+        self.write_pw(edit)
+        rc, v, out = self.verify()
+        self.assertEqual(rc, 1, out)
+        self.assertTrue(any("v2 is not rc 0, PASS" in f for f in v["failed"]), v["failed"])
+
     def test_refusals(self):
         self.write_pw()
         out = self.fetch()

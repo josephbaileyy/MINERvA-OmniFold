@@ -28,7 +28,7 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `test_ll5d_scripts.py` | the job script, login (its sparse deploy included), launcher, fetch, reference fetcher and pins (51 tests) |
 | `test_ll5d_sparse.py` | a REAL sparse checkout of HEAD and of the PRODUCER, made the login's way: every BOUND file, every `sparse-required.txt` file and every `nd-unfolding/*.py` is in it, and it stays sparse (5 tests) |
 | `verify_ll5d_class.py` | the class verdict (`ensemble-ll5d-class/1`) of a production PW of set `validation` or `rerun`, read from its committed fetch: the gates `validation_pass` and `rerun_class_pass` bind it |
-| `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record (6 tests) |
+| `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record, even under the real file's sha256 (7 tests) |
 | `mutants_verify.py`, `mutants-verify.txt` | mutants of the verifier, run on a copy |
 | `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
 | `mutants_scripts.py`, `mutants-scripts.txt` | mutants of the shell side and the reference fetcher, run on a copy |
@@ -136,9 +136,12 @@ real argv on real inputs, and record rc 0 in a receipt.
   must run at that same M (§6). So its receipt cannot be committed into M. It is committed afterward, on main, and
   the submit GO names its sha. The director ruled this on 2026-12-09, and the plan has no `debug_run` gate:
   `check_plan` refuses a plan whose gates are not exactly `ll5d_pilot_part`, `a3_binding`, `a2_binding`,
-  `rerun_class_pass`.
-- Mutants: all killed after a passing baseline, each by the test meant for it: `mutants-debug.txt` 66 of 66,
-  `mutants-scripts.txt` 77 of 77, `a3-comparator/mutants-a3.txt` 12 of 12.
+  `rerun_class_pass` and (the re-pin, RS5) `validation_pass`.
+- Mutants: all killed after a passing baseline, each by the test meant for it: `mutants-debug.txt` 110 of 110 (the
+  re-pin, on the hub VM at `84702612`; `run_ll5d_launch.py` and `ll5d_step.py` are byte-identical at this head, and
+  the one later mutant, P-validation-job-unknown in `check_packing.py`, is in `mutants-verify.txt`'s run),
+  `mutants-verify.txt` (the verifier), `mutants-scripts.txt` 77 of 77 (before the re-pin; its re-pin mutants run on
+  the laptop: the suite is macOS-only), `a3-comparator/mutants-a3.txt` 12 of 12.
 
 **Against the declaration's smoke (revision 4.6, §6):** "the real sbatch script with the real argv, running the
 table step and one member per wrapper kind, with a time limit of at most 30 min, in a fresh namespace, at the SAME
@@ -225,9 +228,9 @@ fails 9 (8 failures, 1 error) at this branch and identically at main `9ec7aafd` 
   until a verdict exists. The verifier is written: after RS5's fetch is committed (unread),
 
       python3 -I -B verify_ll5d_class.py --set validation --fetch <fetch>/s.out:<sha256> \
-          --table tables/ll5d-launch.json:<sha256> --out <the RS5 run dir>/class-verdict.json
+          --table <the generated ll5d-launch.json>:<its tables/SHA256SUMS sha256> --out <the RS5 run dir>/class-verdict.json
 
-  and its PASS verdict, committed, is what `plan.json`'s `validation_pass` names (path and sha256). It reads only
+  (the table is generated, not committed: `make_launch_tables.py` at the login's COMMIT and PRODUCER), and its PASS verdict, committed, is what `plan.json`'s `validation_pass` names (path and sha256). It reads only
   the fetch's verified record blocks: a block counts when its printed bytes re-hash to the sha256 in its header
   AND in the fetch's trailing MANIFEST, so a printed log cannot stand in for a record. The validation verdict names
   each member's main product and each role's record, at their PW paths, with the MANIFEST's sha256: what the purge
