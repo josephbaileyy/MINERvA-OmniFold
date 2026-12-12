@@ -1436,6 +1436,27 @@ class SetNew(unittest.TestCase):
         rb = rl.writer_argv(table, Path("/other/B"), rr, "/o")
         self.assertNotEqual(cap.argv_sha256(ra), cap.argv_sha256(rb))
 
+    def test_the_roster_refuses_a_stat_1_that_is_not_set_validation_s_and_an_out_dependent_sha(self):
+        """new_roster takes its class from the stat-1 fix validation of set validation only, and refuses an argv sha
+        that moves with --out (a stand-in ens_capture that hashes --out too)."""
+        import copy, hashlib
+        table, *_ = self.built()
+        sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
+        import ens_capture as cap
+        import ensemble_common as ec
+        for field, value in (("route", "cbind"), ("set", "rerun")):
+            with self.subTest(field):
+                members = copy.deepcopy(table["members"])
+                next(m for m in members if m["product"] == rl.mlt.NEW_VALIDATION)[field] = value
+                with self.assertRaisesRegex(rl.mlt.Refused, "not a classed fix-validation member"):
+                    rl.mlt.new_roster(table, members, cap, ec)
+
+        class OutCap:
+            check_class = staticmethod(cap.check_class)
+            argv_sha256 = staticmethod(lambda argv: hashlib.sha256("\0".join(argv).encode()).hexdigest())
+        with self.assertRaisesRegex(rl.mlt.Refused, "depends on --out"):
+            rl.mlt.new_roster(table, table["members"], OutCap, ec)
+
     def test_the_refree_command(self):
         table, *_ = self.built()
         m = next(m for m in table["members"] if m["set"] == "new")
