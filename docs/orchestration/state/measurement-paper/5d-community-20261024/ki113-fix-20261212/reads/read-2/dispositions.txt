@@ -1,0 +1,67 @@
+Read 2 (codex-school2, HIGH; closure read of the delta after read 1) of the KNOWN_ISSUES 113 fix: dispositions
+(ibu-chi, 2026-12-12)
+
+CORRECTION FIRST. Commit cdc3076b's message and read-1/dispositions.txt say "on unfixed main 24 fail on the numbers".
+That is wrong; read 2 was right to ask for the run output. Classified from junit XML on a git-archive copy of
+origin/main, with this head's test file (30 tests):
+- 4 fail on the numbers (Regression::test_replica_uses_the_central_completeness; Identity x3);
+- 2 fail because nothing refuses (Detector::test_unfold_one_refuses_..., Detector::test_permute_refuses_...);
+- 1 fails because the two extractions agree on main (NonReplica::test_xs_from_push_differs_...);
+- 22 fail only because the fix's API is missing (AttributeError). They show nothing about behaviour on main;
+- 1 passes (NonReplica::test_central_is_bit_identical).
+The numerical evidence that the defect exists on main and is fixed here is those 4 tests (max rel diff 0.31-0.38).
+The mutants below are the evidence for the detector and swap tests.
+
+Read-1 items
+- BLOCKER registry split: CLOSED. Read 2 asked for split probes. Now two tests: test_an_alias_import_shares_the_registry,
+  and test_a_reloaded_instance_shares_the_registry. The second re-executes an alias instance in place, as
+  importlib.reload does, so the canonical module the suite uses is never reloaded (read 2 MINOR 4).
+- MAJOR permute: CLOSED, no change.
+- MAJOR serialized replicas (OPEN in read 2): FIXED. load_inputs keeps w_truth_comp when the archive carries it, so a
+  replica written with its key unfolds with c. Test: test_a_serialized_replica_keeps_its_completeness. Mutant (key
+  dropped on load): killed. An archive written WITHOUT the key cannot be told from a central input; this stays in the
+  blind-spot note (no producer writes one).
+- MAJOR overlapping scopes (PARTLY): FIXED, see new MAJOR 1 and 2.
+- MAJOR stale products (PARTLY): CONDITION kept. Enforcement belongs to the launchers, and tier3 owns fixval: asked
+  tier3 to make ens_data_fix / ens_ll5d_fix refuse a destination that already holds products. Until that lands the
+  condition is stated in the PR and in the caller map.
+- MAJOR frozen trace refusal (PARTLY): the test is renamed test_xs_from_push_differs_from_the_fixed_unfold_on_a_keyed_replica,
+  and its docstring says what it checks: the two extractions :258 compares; traced_unfold is not called; the refusal
+  is data-dependent. "No caller traces a replica" rests on the caller search recorded in read 1's packet
+  (call-sites.txt: the 7 unf_inputs / trace callers); it is not re-proved here.
+- MAJOR identity: CLOSED, no change.
+- MINOR central bit identity (PARTLY): the test now compares shape, dtype and C-order bytes. It compares against the
+  unfixed formula computed in the same run. It passes on main and on this head, so the fixed code's central output
+  equals the unfixed code's on that fixture, byte for byte.
+
+New findings
+- MAJOR 1 (restore into the wrong trace module): FIXED. Swap state is kept per trace MODULE OBJECT
+  (state.swaps[id(module)] = {module, depth, original}). Each scope pins its state, module and slot at entry and
+  restores only its own module. Test: test_scopes_on_two_trace_modules_restore_each_its_own.
+  Mutant (restore through sys.modules["s5e_trace"]): killed (5 fail).
+- MAJOR 2 (entry leak, underflow): FIXED. Installation and counting sit inside the try. The finally decrements only a
+  counted scope, and restores only if its slot is still the live one. State is pinned at entry, so a later rebinding
+  cannot underflow another state. Test: test_an_interrupted_entry_rolls_back (the import inside the scope fails).
+  Mutant (restore without the count): killed (2 fail).
+- MINOR 1 (shared module name; callback follows mutable globals): FIXED. The project-qualified name is
+  "minerva_omnifold_known_issues_113_state", and import refuses a slot that does not hold this state. Each weakref
+  callback is bound to the dictionary it registered into. Test:
+  test_an_alias_registers_and_the_canonical_module_observes_and_gc_cleans.
+- MINOR 2 (reload mutates the suite's live module): FIXED, see the BLOCKER line.
+- MINOR 3 (overlap tests can miss the order or leak): FIXED. Event waits and joins are asserted, worker exceptions are
+  collected and asserted empty, and the manual scope test cleans up through ExitStack / finally.
+
+Closing remark (launcher-level evidence): agreed, and already the PR's two-level statement. Helper level is proven
+here. Launcher level is tier3's fixval real-code tests plus the fs4 set-A and LL5D fix-validation identities.
+
+Tests at this head: 30 pass (3 consecutive runs).
+Mutants on a copy, all killed:
+- per-instance registry: 3 fail
+- permute check off: 1
+- permute registration off: 1
+- uncounted restore: 2
+- restore into the wrong module: 5
+- detector off: 5
+- forwarding off: 12
+- registration off: 8
+- key dropped on load: 1
