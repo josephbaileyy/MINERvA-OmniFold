@@ -7,13 +7,21 @@
 # listing roots + the prot list (shipped inside this script's stdin, base64) into a NEW private dir under HOME,
 # re-checks their sha256, runs the deleter niced (self-deadline 4200 s), streams its outputs back base64, and removes
 # the dir. MODE dry runs every gate and check and deletes nothing. cov2d never reads the NERSC cert.
+# LOCAL GATE (director ruling 2a): before the ssh, local_gate.py (pinned) must pass: no recently changed origin/main
+# file under docs/ or nd-unfolding/ names a shared/borrowing clone.
+# EXCLUSIVE DURING THE RUN (director ruling 1): the remote script goes in over the ssh's stdin as ONE function that
+# bash parses whole before it runs, so the rest of stdin is the deleter's. Before EACH root it may delete, the deleter
+# prints "ASK <n> <path>"; this script re-reads the lock and answers GO only if the lock still holds exactly our one
+# block and <n> <path> is that row of the delete list; else STOP (sticky). On STOP the deleter starts no further root
+# and writes its receipt; this script fetches it and exits 7: release the window and report.
 #
 # Usage: connect_pscratch_delete.sh TOKEN OUTDIR MODE
 #   TOKEN   the HELD rev 13 window (FAMILIES pscratch_delete, zero reserve), the only block in the lock
 #   OUTDIR  a new absolute local directory
 #   MODE    dry | delete
 # Exit: 0 = run fetched; 2 = refused locally before the connect; 3 = connect/remote failure (OUTDIR kept);
-#       4 = the remote host/HOME gate refused; 5 = the remote job gate (squeue --all or sacct) refused.
+#       4 = the remote host/HOME gate refused; 5 = the remote job gate (squeue --all or sacct) refused;
+#       7 = STOPPED by the EXCLUSIVE re-check during the run (outputs fetched; release the window and report).
 set -u
 export LC_ALL=C
 die() { echo "PSDEL REFUSED: $*"; exit 2; }
@@ -22,40 +30,54 @@ TOKEN=$1; OUTDIR=$2; MODE=$3
 [[ $TOKEN =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || die "token '$TOKEN' malformed"
 case $MODE in dry|delete) ;; *) die "MODE '$MODE' is not dry or delete" ;; esac
 HERE=$(cd "$(dirname "$0")" && pwd -P) || die "cannot resolve the package dir"
-DELETER_SHA=1cfa9646525a267e20473919d4e01a1af09c82409f17caa647a7cea4d298a3fe
-LIST_SHA=3bb2f950246627d7955212295586a1cde2de8b6c042bbe01620687d8b29e49e0
+DELETER_SHA=65f566f79a39e4630090b98b911def5264657700d9e3012af8d4a81f41a1f97c
+GATE_SHA=ebc393680701a8b5c866b043eeb50996c7cb63c68f12a77fb03ba82e77885fb7
+LIST_SHA=aca2e6456b076ec893f45c6eb930ce8959345fa0fbd461e104b77a67dd8f736f
 ROOTS_SHA=8283dbdd8792a6e16af6b019ee1603477130d0a83bf69d604c07d9654edec251
 PROT_SHA=9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847
 TEST=${COV2D_TEST:-0}
 if [ "$TEST" = 1 ]; then
-  HOMED=${COV2D_TEST_HOME:?}; REMOTE=${COV2D_TEST_REMOTE:?}; WALL=${COV2D_TEST_WALL:-60}
+  HOMED=${COV2D_TEST_HOME:?}; REMOTE=${COV2D_TEST_REMOTE:?}; WALL=${COV2D_TEST_WALL:-60}; REPO=${COV2D_TEST_REPO:?}
 else
-  { [ -n "${COV2D_TEST_HOME:-}" ] || [ -n "${COV2D_TEST_REMOTE:-}" ] || [ -n "${COV2D_TEST_WALL:-}" ]; } && die "test variables set without COV2D_TEST=1"
+  { [ -n "${COV2D_TEST_HOME:-}" ] || [ -n "${COV2D_TEST_REMOTE:-}" ] || [ -n "${COV2D_TEST_WALL:-}" ] || [ -n "${COV2D_TEST_REPO:-}" ]; } \
+    && die "test variables set without COV2D_TEST=1"
   HOMED=$HOME; WALL=5100   # the deleter's 4200 s self-deadline + one 600 s rm + 300 s for connect, gates and fetch
+  REPO=$(cd "$HERE/../../../../.." && pwd -P) || die "cannot resolve the repo top"
 fi
 LOCK=$HOMED/.cov2d/window.lock
-[ -f "$LOCK" ] && [ ! -L "$LOCK" ] || die "no window lock"
-nblk=$(awk 'BEGIN { RS = "" } END { print NR }' "$LOCK") || die "cannot read $LOCK"
-[ "$nblk" = 1 ] || die "EXCLUSIVE: $LOCK holds $nblk blocks; the delete runs only when its window is the only one open"
-blk=$(awk -v t="token=$TOKEN" 'BEGIN { RS = "" } { n = split($0, l, "\n"); if (l[1] == t) { print; c++ } } END { exit c != 1 }' "$LOCK") \
-  || die "EXCLUSIVE: the one block in $LOCK is not token $TOKEN"
-[ "$(printf '%s\n' "$blk" | /usr/bin/grep -cx 'lane=cov2d')" = 1 ] || die "token $TOKEN is not a cov2d window"
-[ "$(printf '%s\n' "$blk" | /usr/bin/grep -cx 'reserve=cpu=0 gpu=0 pscratch=0 cfs=0')" = 1 ] \
-  || die "token $TOKEN is not a zero-reserve window"
-[ "$(printf '%s\n' "$blk" | /usr/bin/grep -cx 'families=pscratch_delete')" = 1 ] \
-  || die "token $TOKEN does not declare FAMILIES pscratch_delete"
+lock_why() {   # prints OK only if the lock holds exactly ONE block and it is this token's cov2d zero-reserve pscratch_delete window
+  local n b
+  [ -f "$LOCK" ] && [ ! -L "$LOCK" ] || { echo "no window lock"; return; }
+  n=$(awk 'BEGIN { RS = "" } END { print NR }' "$LOCK") || { echo "cannot read $LOCK"; return; }
+  [ "$n" = 1 ] || { echo "EXCLUSIVE: $LOCK holds $n blocks; the delete runs only when its window is the only one open"; return; }
+  b=$(awk -v t="token=$TOKEN" 'BEGIN { RS = "" } { n = split($0, l, "\n"); if (l[1] == t) { print; c++ } } END { exit c != 1 }' "$LOCK") \
+    || { echo "EXCLUSIVE: the one block in $LOCK is not token $TOKEN"; return; }
+  [ "$(printf '%s\n' "$b" | /usr/bin/grep -cx 'lane=cov2d')" = 1 ] || { echo "token $TOKEN is not a cov2d window"; return; }
+  [ "$(printf '%s\n' "$b" | /usr/bin/grep -cx 'reserve=cpu=0 gpu=0 pscratch=0 cfs=0')" = 1 ] \
+    || { echo "token $TOKEN is not a zero-reserve window"; return; }
+  [ "$(printf '%s\n' "$b" | /usr/bin/grep -cx 'families=pscratch_delete')" = 1 ] \
+    || { echo "token $TOKEN does not declare FAMILIES pscratch_delete"; return; }
+  echo OK
+}
+why=$(lock_why)
+[ "$why" = OK ] || die "$why"
 case $OUTDIR in /*) ;; *) die "OUTDIR '$OUTDIR' is not absolute" ;; esac
 [[ $OUTDIR =~ ^[A-Za-z0-9._/@+-]+$ ]] || die "OUTDIR '$OUTDIR' has characters outside [A-Za-z0-9._/@+-]"
 case "/$OUTDIR/" in */./*|*/../*) die "OUTDIR '$OUTDIR' has a . or .. component" ;; esac
 [ -e "$OUTDIR" ] || [ -L "$OUTDIR" ] && die "OUTDIR $OUTDIR exists"
 PROT=$HERE/../dryrun-package/prot.txt
-for f in "$HERE/deleter.py" "$HERE/delete-list.tsv" "$HERE/listing-roots.tsv" "$PROT"; do
+for f in "$HERE/deleter.py" "$HERE/local_gate.py" "$HERE/delete-list.tsv" "$HERE/listing-roots.tsv" "$PROT"; do
   [ -f "$f" ] && [ ! -L "$f" ] || die "$f is not a regular file"
 done
 [ "$(shasum -a 256 "$HERE/deleter.py" | cut -d' ' -f1)" = "$DELETER_SHA" ] || die "deleter.py is not $DELETER_SHA"
 [ "$(shasum -a 256 "$HERE/delete-list.tsv" | cut -d' ' -f1)" = "$LIST_SHA" ] || die "the delete list is not $LIST_SHA"
 [ "$(shasum -a 256 "$HERE/listing-roots.tsv" | cut -d' ' -f1)" = "$ROOTS_SHA" ] || die "the listing roots are not $ROOTS_SHA"
 [ "$(shasum -a 256 "$PROT" | cut -d' ' -f1)" = "$PROT_SHA" ] || die "prot.txt is not $PROT_SHA"
+[ "$(shasum -a 256 "$HERE/local_gate.py" | cut -d' ' -f1)" = "$GATE_SHA" ] || die "local_gate.py is not $GATE_SHA"
+NROWS=$(awk 'END { print NR - 1 }' "$HERE/delete-list.tsv") || die "cannot count the delete list"
+gate_out=$(/usr/bin/python3 -I -B "$HERE/local_gate.py" --repo "$REPO" 2>&1); grc=$?
+printf '%s\n' "$gate_out"
+[ "$grc" = 0 ] && [ "$(printf '%s\n' "$gate_out" | tail -n 1 | cut -c1-14)" = "LOCAL GATE OK:" ] || die "the local gate (rc $grc) did not pass"
 mkdir "$OUTDIR" || die "cannot create $OUTDIR"
 OUT=$OUTDIR/console.txt
 set -o noclobber
@@ -72,14 +94,14 @@ echo "psdel host=$(hostname -s) utc=$(date -u +%FT%TZ) mode=$MODE"
 case "$(hostname -s)" in login[0-9][0-9]) ;; *) echo "REMOTE REFUSED: host $(hostname -s) is not loginNN"; exit 4 ;; esac
 [ "$HOME" = /global/homes/j/josephrb ] || { echo "REMOTE REFUSED: HOME is not the expected home"; exit 4; }
 echo "== squeue"
-q=$(squeue --all -h -u josephrb -o "%i|%j|%T" 2>&1); qrc=$?
+q=$(squeue --all -h -u josephrb -o "%i|%j|%T" 2>&1 < /dev/null); qrc=$?
 printf "%s\n" "$q"
 echo "== squeue rc $qrc"
 [ "$qrc" = 0 ] || { echo "REMOTE REFUSED: squeue failed"; exit 5; }
 [ -z "$q" ] || { echo "REMOTE REFUSED: a job of ours is pending or running"; exit 5; }
 echo "== sacct"
 since=$(date -d "14 days ago" +%Y-%m-%dT%H:%M:%S) || { echo "REMOTE REFUSED: date"; exit 5; }
-sa=$(sacct -X -n -P -u josephrb -S "$since" -E now -o JobID,JobName,State 2>&1); src=$?
+sa=$(sacct -X -n -P -u josephrb -S "$since" -E now -o JobID,JobName,State 2>&1 < /dev/null); src=$?
 printf "%s\n" "$sa"
 echo "== sacct rc $src"
 [ "$src" = 0 ] || { echo "REMOTE REFUSED: sacct failed"; exit 5; }
@@ -98,13 +120,14 @@ echo "== shipped $sums"
 [ "$sums" = "$WANT_SUMS" ] || { echo "REMOTE REFUSED: shipped sha256 mismatch"; exit 6; }
 nice -n 19 /usr/bin/python3 -I -B "$T/deleter.py" --root /pscratch/sd/j/josephrb --list "$T/delete-list.tsv" \
     --list-sha "$WANT_LIST" --roots "$T/listing-roots.tsv" --roots-sha "$WANT_ROOTS" --prot "$T/prot.txt" \
-    --run-dir "$T" --out "$T/out" --cap-s 4200 --mode "$MODE" > "$T/deleter.stdout" 2> "$T/deleter.stderr"
+    --run-dir "$T" --out "$T/out" --cap-s 4200 --mode "$MODE" 2> "$T/deleter.stderr"
 echo "== deleter rc $?"
-for f in deleter.stdout deleter.stderr out/delete-receipt.tsv out/deleter.json; do
+for f in deleter.stderr out/delete-receipt.tsv out/deleter.json; do
   echo "== file $f"; [ -f "$T/$f" ] && base64 < "$T/$f" | tr -d "\n"; echo; echo "== end $f"
 done
 echo "== end"'
-REMOTE_SCRIPT="B_DEL='$B_DEL'
+REMOTE_SCRIPT="psdel_main() {
+B_DEL='$B_DEL'
 B_LIST='$B_LIST'
 B_ROOTS='$B_ROOTS'
 B_PROT='$B_PROT'
@@ -112,24 +135,54 @@ WANT_SUMS='$DELETER_SHA $LIST_SHA $ROOTS_SHA $PROT_SHA'
 WANT_LIST='$LIST_SHA'
 WANT_ROOTS='$ROOTS_SHA'
 MODE='$MODE'
-$REMOTE_BODY"
+$REMOTE_BODY
+}
+psdel_main; exit \$?"
+TO=$OUTDIR/.to-remote; FROM=$OUTDIR/.from-remote
+mkfifo -m 600 "$TO" "$FROM" || die "cannot make the pipes"
 echo "local start $(date -u +%FT%TZ) token=$TOKEN mode=$MODE" >> "$OUT"
 if [ "$TEST" = 1 ]; then
-  bash "$REMOTE" <<< "$REMOTE_SCRIPT" >> "$OUT" 2>&1 &
+  bash "$REMOTE" < "$TO" > "$FROM" 2>&1 &
 else
   /usr/bin/ssh -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=10 \
-    -o ServerAliveCountMax=3 saul.nersc.gov bash -s <<< "$REMOTE_SCRIPT" >> "$OUT" 2>&1 &
+    -o ServerAliveCountMax=3 saul.nersc.gov bash -s < "$TO" > "$FROM" 2>&1 &
 fi
 pid=$!
 ( sleep "$WALL" & sp=$!; trap 'kill $sp 2>/dev/null; exit 0' TERM
   wait $sp; kill -0 "$pid" 2>/dev/null && { echo "LOCAL WALL: killed the connect after $WALL s" >> "$OUT"; kill "$pid"; } ) >/dev/null 2>&1 &
 wd=$!
+trap '' PIPE
+exec 7>"$TO" 8<"$FROM"
+printf '%s\n' "$REMOTE_SCRIPT" >&7
+stop=""; asks=0
+while IFS= read -r line <&8; do
+  printf '%s\n' "$line" >> "$OUT"
+  case $line in
+    "ASK "*)
+      asks=$((asks + 1)); n=${line#ASK }; n=${n%% *}; p=${line#ASK "$n" }
+      if [ -z "$stop" ]; then
+        why=$(lock_why)
+        [ "$why" = OK ] || stop="$why"
+      fi
+      if [ -z "$stop" ] && ! awk -F'\t' -v n="$n" -v p="$p" 'NR > 1 && $1 == n && $3 == p { f = 1 } END { exit !f }' "$HERE/delete-list.tsv"; then
+        stop="ASK $n $p is not that row of the delete list"
+      fi
+      [ -z "$stop" ] && [ "$asks" -gt "$NROWS" ] && stop="more ASKs ($asks) than delete-list rows ($NROWS)"
+      if [ -z "$stop" ]; then
+        echo GO >&7; echo "LOCAL ASK $n GO $(date -u +%FT%TZ)" >> "$OUT"
+      else
+        echo STOP >&7; echo "LOCAL ASK $n STOP $(date -u +%FT%TZ): $stop" >> "$OUT"
+      fi ;;
+  esac
+done
+exec 7>&- 8<&-
 wait "$pid"; rc=$?
 kill "$wd" 2>/dev/null; wait "$wd" 2>/dev/null
-echo "connect rc $rc; local end $(date -u +%FT%TZ)" >> "$OUT"
+rm -f -- "$TO" "$FROM"
+echo "connect rc $rc; asks $asks; local end $(date -u +%FT%TZ)" >> "$OUT"
 [ "$rc" = 4 ] && { echo "PSDEL REMOTE HOST/HOME REFUSED: $OUT"; exit 4; }
 [ "$rc" = 5 ] && { echo "PSDEL JOB GATE REFUSED: $OUT"; exit 5; }
-for f in deleter.stdout deleter.stderr out/delete-receipt.tsv out/deleter.json; do
+for f in deleter.stderr out/delete-receipt.tsv out/deleter.json; do
   b=$(awk -v s="== file $f" -v e="== end $f" '$0 == s { on = 1; next } $0 == e { on = 0 } on' "$OUT")
   printf '%s\n' "$b" | base64 -d > "$OUTDIR/$(basename "$f")" 2>/dev/null || echo "decode failed: $f" >> "$OUT"
 done
@@ -141,5 +194,6 @@ ok=1
 [ "$(/usr/bin/grep -cx '== squeue rc 0' "$OUT")" = 1 ] || ok=0
 [ "$(/usr/bin/grep -cx '== sacct rc 0' "$OUT")" = 1 ] || ok=0
 for f in delete-receipt.tsv deleter.json; do [ -s "$OUTDIR/$f" ] || ok=0; done
+if [ -n "$stop" ]; then echo "PSDEL STOPPED ($MODE, EXCLUSIVE: $stop; outputs fetched: $ok): $OUT; release the window and report"; exit 7; fi
 if [ "$ok" = 1 ]; then echo "PSDEL OK ($MODE): $OUTDIR"; exit 0; fi
 echo "PSDEL FAILED ($MODE, connect rc $rc): $OUT"; exit 3

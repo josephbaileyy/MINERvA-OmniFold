@@ -13,7 +13,11 @@ Delete set = the final SAFE roots, minus every hold-roots.tsv path, minus any ro
     docs/**/inputs-sha256.txt that lies inside a SAFE root (or a pinned dir that contains one) is printed. A hit in a
     delete root REFUSES the build unless allow-pinned.tsv has a row for exactly that root (path, basis, ruling); the
     basis goes into the delete list and the deleter's receipt line for that root. An allow row for a root that is not
-    in the delete set, or that no pin hits, refuses too (a stale allow must be removed).
+    in the delete set, or that no pin or mention hits, refuses too (a stale allow must be removed).
+  - RECENT MENTIONS (D01, same class): a delete root's path, followed by "/" or any non-path character (end of line,
+    a quote, a backtick, a space, a tab, trailing dots; not [A-Za-z0-9._@+-], so no lookalike), in any
+    origin/main file changed since MENTION_SINCE (git log --name-only, plus -m --first-parent), except under EXCLUDE_DIR
+    and any MANIFEST.tsv, refuses the build unless allow-pinned.tsv has a row for that root. Held roots print as HELD.
 Refuses (exit 2) also when an input is malformed (322 final roots; hold header + 4 fields + verdict KEEP|NEEDS-OWNER +
 a candidate path, no duplicate; allow header + 3 fields; 573 listing roots; prot.txt the pinned 36 lines) or when a
 delete root is not a clean path under ROOT, does not have a .git DIRECTORY (in the final record and the listing),
@@ -39,6 +43,8 @@ HOLD_VERDICTS = ("KEEP", "NEEDS-OWNER")
 KINDS = ("git-dir", "deploy")
 PATH_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
 PIN_FILE = "inputs-sha256.txt"
+MENTION_SINCE = "2026-12-01T00:00:00Z"
+EXCLUDE_DIR = "docs/orchestration/state/pscratch-listing-20261212/"
 PIN_PATH = re.compile(re.escape(ROOT) + r"(?:/[A-Za-z0-9._@+-]+)*(?![A-Za-z0-9._@+-])")
 LIST_COLS = ["n", "kind", "path", "head", "branch", "changed", "untracked", "ignored", "root_mtime", "newest_mtime",
              "inodes", "GiB", "durable", "basis"]
@@ -96,6 +102,47 @@ def pinned_paths(repo):
         for i, line in enumerate(git(repo, ["show", "origin/main:" + f])[1].splitlines(), 1):
             for m in PIN_PATH.finditer(line):
                 hits.append((m.group(0).rstrip("/"), "%s:%d" % (f, i)))
+    return files, hits
+
+
+def recent_mentions(repo, roots):
+    """(root, file:line) for each mention of a root's exact path in an origin/main file changed since MENTION_SINCE,
+    outside EXCLUDE_DIR and MANIFEST.tsv. A mention is a maximal path token ROOT/... (trailing dots dropped) that is the
+    root or starts with root + "/"; so a lookalike (root + "x", root + "-y") is not one."""
+    files = set()
+    for extra in ([], ["-m", "--first-parent"]):     # commits since by commit time, and every first-parent step of main
+        files |= set(f for f in git(repo, ["log", "--since=" + MENTION_SINCE, "--name-only", "--format="] + extra
+                                    + ["origin/main"])[1].splitlines()
+                     if f and not f.startswith(EXCLUDE_DIR) and os.path.basename(f) != "MANIFEST.tsv")
+    if not roots:
+        return files, []
+    rc, out = git(repo, ["grep", "-l", "-I", "-F", "-e", ROOT + "/", "origin/main", "--", ".",
+                         ":(exclude)" + EXCLUDE_DIR.rstrip("/"), ":(exclude,glob)**/MANIFEST.tsv"], check=False)
+    if rc not in (0, 1):
+        die("git grep -l for recent mentions failed (rc %d)" % rc)
+    cand = sorted(set(l[len("origin/main:"):] for l in out.splitlines() if l.startswith("origin/main:")) & files)
+    rset = set(roots)
+    tok = re.compile(re.escape(ROOT) + r"(?:/[A-Za-z0-9._@+-]+)+")
+    depth = ROOT.count("/") + 1
+    hits = []
+    for i in range(0, len(cand), 400):
+        rc, out = git(repo, ["grep", "-n", "-I", "-F", "-e", ROOT + "/", "origin/main", "--"]
+                      + [":(literal)" + f for f in cand[i:i + 400]], check=False)
+        if rc not in (0, 1):
+            die("git grep -n for recent mentions failed (rc %d)" % rc)
+        for line in out.splitlines():
+            if not line.startswith("origin/main:"):
+                continue
+            f, _, rest = line[len("origin/main:"):].partition(":")
+            n, _, text = rest.partition(":")
+            seen = set()
+            for m in tok.finditer(text):
+                parts = m.group(0).rstrip(".").split("/")
+                for k in range(depth + 1, len(parts) + 1):
+                    p = "/".join(parts[:k])
+                    if p in rset and p not in seen:
+                        seen.add(p)
+                        hits.append((p, "%s:%s" % (f, n)))
     return files, hits
 
 
@@ -187,9 +234,26 @@ def main():
         print("  " + x)
     if bad:
         die("%d delete root(s) meet a pinned input path with no allow row: %s" % (len(bad), sorted(bad)))
+    mfiles, mhits = recent_mentions(a.repo, [p for p in safe if p in hold or p in delete])
+    mreport, mbad = [], set()
+    for d, where in mhits:
+        if d in hold:
+            mreport.append("HELD     %s <- %s" % (d, where))
+        elif d in allow:
+            used.add(d)
+            mreport.append("ALLOWED  %s <- %s" % (d, where))
+        else:
+            mreport.append("REFUSE   %s <- %s" % (d, where))
+            mbad.add(d)
+    print("recent-mentions report: %d origin/main files changed since %s (outside %s and MANIFEST.tsv); hits:"
+          % (len(mfiles), MENTION_SINCE, EXCLUDE_DIR))
+    for x in mreport:
+        print("  " + x)
+    if mbad:
+        die("%d delete root(s) named in a recently changed origin/main file with no allow row: %s" % (len(mbad), sorted(mbad)))
     stale = sorted(set(allow) - used)
     if stale:
-        die("allow row(s) for a root that is not a delete root hit by a pin: %s" % stale)
+        die("allow row(s) for a root that is not a delete root hit by a pin or a recent mention: %s" % stale)
     os.mkdir(a.out)
     with open(os.path.join(a.out, "delete-list.tsv"), "w") as fh:
         fh.write("\t".join(LIST_COLS) + "\n")
@@ -226,6 +290,10 @@ def main():
         fh.write("pinned-inputs report: %d %s files, %d pinned paths under ROOT; hits in SAFE roots:\n"
                  % (len(files), PIN_FILE, len(hits)))
         for x in report:
+            fh.write("  " + x + "\n")
+        fh.write("recent-mentions report: %d origin/main files changed since %s (outside %s and MANIFEST.tsv); hits:\n"
+                 % (len(mfiles), MENTION_SINCE, EXCLUDE_DIR))
+        for x in mreport:
             fh.write("  " + x + "\n")
     print("BUILD OK: %s: %d roots, %d inodes, %.2f GiB; not durable %d; delete-list.tsv %s; listing-roots.tsv %s"
           % (a.out, len(delete), inodes, gib, len(not_durable), out_sha, lr_sha))

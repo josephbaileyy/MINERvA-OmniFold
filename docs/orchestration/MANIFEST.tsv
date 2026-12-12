@@ -37381,6 +37381,7 @@ docs/orchestration/state/pscratch-listing-20261212/delete-package/deleter.py	tra
 docs/orchestration/state/pscratch-listing-20261212/delete-package/fence_pscratch_delete.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/delete-package/hold-roots.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/delete-package/listing-roots.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/delete-package/local_gate.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/delete-package/plants_pscratch_delete.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/dryrun-package/README.md	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/dryrun-package/connect_pscratch_dryrun.sh	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes

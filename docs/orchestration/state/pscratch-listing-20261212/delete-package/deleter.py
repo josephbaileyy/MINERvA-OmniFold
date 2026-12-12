@@ -22,6 +22,14 @@ Order:
      ignored) and the newest mtime of the whole tree (lstat walk, links not followed) all equal the baseline. Any
      change -> SKIPPED, with the reason. Then a last lstat and rm -rf -- <root> (delete mode); the root must be gone.
   5. Self-deadline: no root is started after --cap-s; the rest are NOT-STARTED.
+  6. EXCLUSIVE during the run: before EACH root it may delete, the deleter prints "ASK <n> <path>" on stdout and reads
+     one answer line on stdin (the laptop's connect re-reads ~/.cov2d/window.lock and answers GO only if its own block
+     is still the only one). Any other answer, EOF or 300 s of silence STOPS it: no further root is started, the rest
+     are NOT-STARTED, the receipt is written.
+  7. Post-listing roots: ONE readdir of ROOT (the top only). Every top-level dir that is not a listing root and not
+     protected is read like a listing root (.git alternates, http-alternates, commondir; a .git file's gitdir) and
+     joins the borrowers as a survivor. Top-level links are not followed (listed in deleter.json). Children of those
+     dirs are NOT read: that would need a readdir.
 Each decision is appended at once (and fsync'd) to OUT/delete-receipt.tsv: n, path, verdict, reason, inodes, utc,
 basis. OUT/deleter.json holds the run's meta and counts.
 
@@ -33,6 +41,7 @@ import argparse
 import hashlib
 import json
 import os
+import select
 import socket
 import stat
 import subprocess
@@ -43,9 +52,9 @@ ROOT = "/pscratch/sd/j/josephrb"
 ROOT_REAL = "/pscratch/sd/j/josephrb"   # realpath(ROOT) must be exactly this; the chain BELOW ROOT must have no links
 HOME_PREFIX = "/global/homes/j/josephrb/"
 PROT_LINES = 36
-LIST_SHA = "3bb2f950246627d7955212295586a1cde2de8b6c042bbe01620687d8b29e49e0"
+LIST_SHA = "aca2e6456b076ec893f45c6eb930ce8959345fa0fbd461e104b77a67dd8f736f"
 ROOTS_SHA = "8283dbdd8792a6e16af6b019ee1603477130d0a83bf69d604c07d9654edec251"
-N_LIST = 167
+N_LIST = 163
 N_ROOTS = 573
 GIT = "/usr/bin/git"
 RM = "/bin/rm"
@@ -57,6 +66,7 @@ PATH_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123
 READ_MAX = 65536
 RM_TIMEOUT_S = 600
 RECEIPT_COLS = ["n", "path", "verdict", "reason", "inodes", "utc", "basis"]
+ASK_TIMEOUT_S = 300
 
 
 class Refusal(Exception):
@@ -201,6 +211,8 @@ class Deleter(object):
         self.git_calls = 0
         self.rm_calls = 0
         self.counts = {}
+        self.stopped = None
+        self.asks = 0
 
     def protected_or_under(self, p):
         return any(is_under(p, q) for q in self.protected)
@@ -216,6 +228,37 @@ class Deleter(object):
         self.receipt.flush()
         os.fsync(self.receipt.fileno())
         print("%s\t%s\t%s" % (verdict, row["path"], reason))
+
+    def ask(self, row):
+        """EXCLUSIVE: ask the laptop before a root may be deleted; True only on the answer GO."""
+        self.asks += 1
+        sys.stdout.write("ASK %d %s\n" % (row["n"], row["path"]))
+        sys.stdout.flush()
+        buf = b""
+        while not buf.endswith(b"\n"):
+            r, _, _ = select.select([0], [], [], ASK_TIMEOUT_S)
+            if not r:
+                return False
+            c = os.read(0, 1)
+            if not c:
+                return False
+            buf += c
+        return buf == b"GO\n"
+
+    def top_dirs(self, roots):
+        """ONE readdir of ROOT: the top-level dirs that are not listing roots and not protected; links are skipped."""
+        new, links = [], []
+        with os.scandir(ROOT) as it:
+            for e in it:
+                p = ROOT + "/" + e.name
+                if p in roots or self.protected_or_under(p):
+                    continue
+                s = e.stat(follow_symlinks=False)
+                if stat.S_ISLNK(s.st_mode):
+                    links.append(p)
+                elif stat.S_ISDIR(s.st_mode):
+                    new.append(p)
+        return sorted(new), sorted(links)
 
     # -------------------------------------------------------------------------------------------- borrowed-by scan
     def read_borrow(self, path):
@@ -433,7 +476,8 @@ class Deleter(object):
         """Borrowed-by scan, then the fixed-point pass over the delete roots."""
         dset = set(r["path"] for r in rows)
         targets, unknown = {}, []
-        for R in sorted(roots):
+        top, links = self.top_dirs(roots)
+        for R in sorted(roots) + top:
             try:
                 targets[R] = self.borrows(R)
             except Unknown as e:
@@ -441,7 +485,7 @@ class Deleter(object):
         if unknown:
             for row in rows:
                 self.record(row, "REFUSED", "borrowed-by unknown for %d listing root(s), first: %s" % (len(unknown), unknown[0]))
-            return {"unknown": unknown, "borrows": []}
+            return {"unknown": unknown, "borrows": [], "top_dirs": top, "top_links": links}
         names = {}
         for R, ts in targets.items():
             for k, t in ts:
@@ -454,6 +498,11 @@ class Deleter(object):
             progress, nxt = False, []
             for row in pending:
                 d = row["path"]
+                if self.stopped:
+                    self.record(row, "NOT-STARTED", self.stopped)
+                    kept.add(d)
+                    progress = True
+                    continue
                 if self.left() <= 0:
                     self.record(row, "NOT-STARTED", "the deadline passed")
                     kept.add(d)
@@ -467,6 +516,11 @@ class Deleter(object):
                     progress = True
                 elif alive:
                     nxt.append(row)
+                elif not self.ask(row):
+                    self.stopped = "EXCLUSIVE: the laptop did not answer GO (another window, or no answer)"
+                    self.record(row, "NOT-STARTED", self.stopped)
+                    kept.add(d)
+                    progress = True
                 else:
                     v, why = self.process(row)
                     self.record(row, v, why)
@@ -477,7 +531,8 @@ class Deleter(object):
                     self.record(row, "REFUSED", "borrow cycle among delete roots")
                 break
             pending = nxt
-        return {"unknown": [], "borrows": sorted("%s <- %s (%s)" % (d, R, k) for d, v in names.items() for R, k in v)}
+        return {"unknown": [], "borrows": sorted("%s <- %s (%s)" % (d, R, k) for d, v in names.items() for R, k in v),
+                "top_dirs": top, "top_links": links}
 
 
 def main():
@@ -542,9 +597,10 @@ def main():
             "host": socket.gethostname(), "start_utc": start, "end_utc": utc(),
             "duration_s": round(time.monotonic() - t0, 1), "cap_s": a.cap_s, "list_sha256": got,
             "roots_sha256": rgot, "rows": len(rows), "listing_roots": len(roots), "git_calls": dl.git_calls,
-            "rm_calls": dl.rm_calls, "verdicts": dl.counts}
+            "rm_calls": dl.rm_calls, "asks": dl.asks, "stopped": dl.stopped, "verdicts": dl.counts}
     with open(os.path.join(a.out, "deleter.json"), "x") as fh:
-        json.dump({"meta": meta, "borrowed_by": res["borrows"], "unknown": res["unknown"]}, fh, indent=1,
+        json.dump({"meta": meta, "borrowed_by": res["borrows"], "unknown": res["unknown"], "top_dirs": res["top_dirs"],
+                   "top_links": res["top_links"]}, fh, indent=1,
                   sort_keys=True)
     print("pscratch delete (%s) done: %d roots %s, %.1f s" % (a.mode, len(rows), dl.counts, meta["duration_s"]))
     return 0

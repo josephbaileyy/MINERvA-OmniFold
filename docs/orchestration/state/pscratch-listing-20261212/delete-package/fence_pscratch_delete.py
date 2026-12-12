@@ -1,8 +1,12 @@
 #!/usr/bin/python3 -I -B
-"""cov2d fence for the pscratch cleanup DELETE package (deleter.py, connect_pscratch_delete.sh, build_delete_list.py,
-delete-list.tsv, listing-roots.tsv, hold-roots.tsv, allow-pinned.tsv) and the dry-run finalize.py it builds on.
+"""cov2d fence for the pscratch cleanup DELETE package (deleter.py, connect_pscratch_delete.sh, local_gate.py,
+build_delete_list.py, delete-list.tsv, listing-roots.tsv, hold-roots.tsv, allow-pinned.tsv) and the dry-run
+finalize.py it builds on.
 
-  fence_pscratch_delete.py --pkg DELETE-PACKAGE-DIR --out FILE [--trial] [--plant]
+  fence_pscratch_delete.py --pkg DELETE-PACKAGE-DIR --repo LAPTOP-CLONE --out FILE [--trial] [--plant]
+
+--repo is a laptop clone of the repo (read only: its origin/main as last fetched); the recent-mentions probe on the
+REAL records reads it.
 
 The package's parent dir must also hold dryrun-package/{finalize.py,prot.txt} and the run-2 finals under
 dryrun-receipts/run2-20261212T132307Z/{final,final-reverse}/dryrun.json.txt.
@@ -11,7 +15,8 @@ gates read code (AST for Python; shell comments dropped), count invocations and 
 behaviour probes, all on fake trees with real local git (instrumented: every scandir, open, os.open, lstat and
 subprocess call is logged): the deleter (dry and delete; home a link, home plain, home + user dir links), the list
 builder (a local bare origin with an evidence tag and a pinned inputs file), the finalize reverse pass on the REAL
-run-2 records, and the connect in TEST mode against a fake remote (including the EXCLUSIVE lock gate).
+run-2 records, the builder's recent-mentions check on the REAL records and the laptop clone, the local gate on fixture
+repos, and the connect in TEST mode against a fake remote (the EXCLUSIVE lock gate at start AND before each root).
 Exactly one RESULT line: RESULT: CLEAR, RESULT: TRIAL CLEAR (--trial), or RESULT: STOP (n gates).
 """
 import argparse, ast, hashlib, json, os, re, shutil, stat, subprocess, sys, tempfile, time
@@ -19,13 +24,19 @@ import argparse, ast, hashlib, json, os, re, shutil, stat, subprocess, sys, temp
 ROOT = "/pscratch/sd/j/josephrb"
 HOMEP = "/global/homes/j/josephrb"
 ALLOWED_PATHS = {ROOT, HOMEP}
-PATH_TOKEN = re.compile(r"/(?:pscratch|global|dvs_ro|dvs|gpfs|scratch|cfs)(?:/[A-Za-z0-9._@+-]+)*")
+PATH_TOKEN = re.compile(r"/(?:pscratch|global|dvs_ro|dvs|gpfs|scratch|cfs)(?![A-Za-z0-9_-])(?:/[A-Za-z0-9._@+-]+)*")
 FS_WORD = re.compile(r"(?i)(?<![A-Za-z0-9_])(?:cfs|dvs_ro|dvs|global|gpfs)(?![A-Za-z0-9_])")
 RESERVE = "reserve=cpu=0 gpu=0 pscratch=0 cfs=0"
 PROT_SHA = "9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847"
 RUN2 = "dryrun-receipts/run2-20261212T132307Z"
 PET_MATRIX = ROOT + "/pet-matrix-exec-20260916"
-N_LIST, N_ROOTS = 167, 573
+N_LIST, N_ROOTS = 163, 573
+SF1 = ROOT + "/methods-paper/sf1-20261019/deploy-4f5a613f"
+D5617470 = ROOT + "/s1-20261024/deploy/d5617470"
+PET_TEXT = [ROOT + "/pet-amended-exec-20260915", ROOT + "/pet-optimizer-exec-20260915"]
+MENTION_HELD = [D5617470, ROOT + "/k0r2/clean", ROOT + "/s5p-parallel-reproduction/fresh-3a80aa74", ROOT + "/exec-20260907"]
+GATE_PATTERN = ('clone.*(--shared|--reference|--local|[[:space:]]-s([[:space:]]|$))'
+                '|objects/info/alternates|GIT_ALTERNATE_OBJECT_DIRECTORIES')
 LIST_COLS = ["n", "kind", "path", "head", "branch", "changed", "untracked", "ignored", "root_mtime", "newest_mtime",
              "inodes", "GiB", "durable", "basis"]
 GIT_ENV = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1",
@@ -114,7 +125,7 @@ BANNED = re.compile(r"os\.(walk|listdir|system|popen|exec\w*|spawn\w*|fdopen|sta
 # ---------------------------------------------------------------------------------------------------------- static
 def static(pkg, tree_dir):
     say("== 1. inputs and pins")
-    P = {k: os.path.join(pkg, k) for k in ("deleter.py", "connect_pscratch_delete.sh", "build_delete_list.py",
+    P = {k: os.path.join(pkg, k) for k in ("deleter.py", "connect_pscratch_delete.sh", "build_delete_list.py", "local_gate.py",
                                            "delete-list.tsv", "listing-roots.tsv", "hold-roots.tsv", "allow-pinned.tsv",
                                            "build-summary.txt", "README.md")}
     P["prot"] = os.path.join(tree_dir, "dryrun-package", "prot.txt")
@@ -125,17 +136,19 @@ def static(pkg, tree_dir):
         if not (os.path.isfile(p) and not os.path.islink(p)):
             gate("FILES", False, "%s missing or a link" % p)
             return False
-    de, con, bd = (open(P["deleter.py"]).read(), open(P["connect_pscratch_delete.sh"]).read(),
-                   open(P["build_delete_list.py"]).read())
+    de, con, bd, lg = (open(P["deleter.py"]).read(), open(P["connect_pscratch_delete.sh"]).read(),
+                       open(P["build_delete_list.py"]).read(), open(P["local_gate.py"]).read())
     lst = open(P["delete-list.tsv"]).read().splitlines()
     rts = open(P["listing-roots.tsv"]).read().splitlines()
     lsha, rsha = sha(P["delete-list.tsv"]), sha(P["listing-roots.tsv"])
     gate("LIST-SHAPE", lst[:1] == ["\t".join(LIST_COLS)] and len(lst) == N_LIST + 1 and len(rts) == N_ROOTS + 1,
          "delete list %d rows (want %d), listing roots %d (want %d)" % (len(lst) - 1, N_LIST, len(rts) - 1, N_ROOTS))
     gate("PROT-36", sha(P["prot"]) == PROT_SHA and len([l for l in open(P["prot"]) if l.strip()]) == 36, "prot %s" % sha(P["prot"])[:12])
-    pins = dict(re.findall(r"^(DELETER_SHA|LIST_SHA|ROOTS_SHA|PROT_SHA)=([0-9a-f]{64})$", con, re.M))
-    gate("PINS", pins == {"DELETER_SHA": sha(P["deleter.py"]), "LIST_SHA": lsha, "ROOTS_SHA": rsha, "PROT_SHA": PROT_SHA},
-         "connect pins deleter %s list %s roots %s prot %s" % tuple(pins.get(k, "-")[:12] for k in ("DELETER_SHA", "LIST_SHA", "ROOTS_SHA", "PROT_SHA")))
+    pins = dict(re.findall(r"^(DELETER_SHA|GATE_SHA|LIST_SHA|ROOTS_SHA|PROT_SHA)=([0-9a-f]{64})$", con, re.M))
+    gate("PINS", pins == {"DELETER_SHA": sha(P["deleter.py"]), "GATE_SHA": sha(P["local_gate.py"]), "LIST_SHA": lsha, "ROOTS_SHA": rsha,
+                          "PROT_SHA": PROT_SHA},
+         "connect pins deleter %s gate %s list %s roots %s prot %s" % tuple(pins.get(k, "-")[:12] for k in ("DELETER_SHA", "GATE_SHA", "LIST_SHA",
+                                                                                                          "ROOTS_SHA", "PROT_SHA")))
     d1 = re.findall(r'^LIST_SHA = "([0-9a-f]{64})"$', de, re.M)
     d2 = re.findall(r'^ROOTS_SHA = "([0-9a-f]{64})"$', de, re.M)
     gate("DELETER-PINS", d1 == [lsha] and d2 == [rsha], "the deleter pins the shipped list %s and roots %s once each" % (lsha[:12], rsha[:12]))
@@ -160,7 +173,7 @@ def static(pkg, tree_dir):
          and open(P["allow-pinned.tsv"]).read().splitlines()[0] == "path\tbasis\truling", "hold and allow headers")
 
     say("== 2. path gates (STRICT: the whole text, comments and docstrings included; every occurrence)")
-    for name, whole, n_res in (("deleter.py", de, 0), ("build_delete_list.py", bd, 0), ("connect", con, 1)):
+    for name, whole, n_res in (("deleter.py", de, 0), ("build_delete_list.py", bd, 0), ("connect", con, 1), ("local_gate.py", lg, 0)):
         toks = [m.group(0) for m in PATH_TOKEN.finditer(whole)]
         bad = [t for t in toks if t.rstrip("/") not in ALLOWED_PATHS]
         gate("PATHS-%s" % name, not bad, "%d path tokens; outside {%s}: %s" % (len(toks), ", ".join(sorted(ALLOWED_PATHS)), bad[:6]))
@@ -175,7 +188,7 @@ def static(pkg, tree_dir):
     A = assigns(tree)
     imps = sorted({a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names} |
                   {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)})
-    gate("IMPORTS", imps == ["argparse", "hashlib", "json", "os", "socket", "stat", "subprocess", "sys", "time"], "imports %s" % imps)
+    gate("IMPORTS", imps == ["argparse", "hashlib", "json", "os", "select", "socket", "stat", "subprocess", "sys", "time"], "imports %s" % imps)
     gate("CONSTS", U(A.get("ROOT")) == "'%s'" % ROOT and U(A.get("HOME_PREFIX")) == "'%s/'" % HOMEP and U(A.get("PROT_LINES")) == "36"
          and U(A.get("N_LIST")) == str(N_LIST) and U(A.get("N_ROOTS")) == str(N_ROOTS) and U(A.get("GIT")) == "'/usr/bin/git'"
          and U(A.get("RM")) == "'/bin/rm'" and U(A.get("RM_TIMEOUT_S")) == "600" and U(A.get("NOATIME")) == "getattr(os, 'O_NOATIME', None)"
@@ -227,9 +240,16 @@ def static(pkg, tree_dir):
          "chain, owner, root mtime, .git dir, filter, alternates/commondir inside, HEAD, status counts, newest mtime: %s" % ps)
     nw = U(fn(tree, "newest"))
     sd = [c for c in calls(tree) if dotted(c.func) == "os.scandir"]
-    gate("SCANDIR-INSIDE", len(sd) == 1 and within(sd[0], fn(tree, "newest")) and U(sd[0].args[0]) == "self.inside(root, cur)"
-         and "s = e.stat(follow_symlinks=False)" in nw and "if self.left() <= 0:" in nw and "return None" in nw,
-         "one scandir, in newest(), via inside(); lstat-only; stops at the deadline")
+    sd_new = [c for c in sd if within(c, fn(tree, "newest"))]
+    sd_top = [c for c in sd if within(c, fn(tree, "top_dirs"))]
+    gate("SCANDIR-INSIDE", len(sd) == 2 and len(sd_new) == 1 and U(sd_new[0].args[0]) == "self.inside(root, cur)"
+         and "s = e.stat(follow_symlinks=False)" in nw and "if self.left() <= 0:" in nw and "return None" in nw
+         and len(sd_top) == 1 and U(sd_top[0].args[0]) == "ROOT",
+         "two scandirs: newest() via inside() (lstat-only, stops at the deadline) and ONE of ROOT itself in top_dirs()")
+    td_ = U(fn(tree, "top_dirs"))
+    gate("TOP-DIRS", "if p in roots or self.protected_or_under(p):" in td_ and "s = e.stat(follow_symlinks=False)" in td_
+         and "if stat.S_ISLNK(s.st_mode):" in td_ and "elif stat.S_ISDIR(s.st_mode):" in td_ and "p = ROOT + '/' + e.name" in td_,
+         "top_dirs(): ROOT's own entries only, not listing roots, never protected, links listed and not followed")
     ins = U(fn(tree, "inside"))
     gate("INSIDE", "if not is_under(p, root) or self.protected_or_under(p):" in ins, "inside(): under the delete root and never protected")
     gate("IS-UNDER", "return p == q or p.startswith(q + '/')" in U(fn(tree, "is_under")), "is_under exact or q + '/'")
@@ -270,14 +290,23 @@ def static(pkg, tree_dir):
     gate("CLEAN-PATH", "comps = p[len(ROOT) + 1:].split('/') if p.startswith(ROOT + '/') else []" in U(fn(tree, "clean_path"))
          and "set(c) <= PATH_CHARS" in U(fn(tree, "clean_path")), "a path is ROOT + '/' + clean components only")
     rt = U(fn(tree, "run"))
-    bo = [rt.find(s) for s in ("targets[R] = self.borrows(R)", "if unknown:", "self.record(row, 'REFUSED', 'borrowed-by unknown",
-                               "if self.left() <= 0:", "alive = [(R, k) for (R, k) in names.get(d, []) if R not in gone]",
+    bo = [rt.find(s) for s in ("(top, links) = self.top_dirs(roots)", "for R in sorted(roots) + top:", "targets[R] = self.borrows(R)",
+                               "if unknown:", "self.record(row, 'REFUSED', 'borrowed-by unknown",
+                               "if self.stopped:", "if self.left() <= 0:", "alive = [(R, k) for (R, k) in names.get(d, []) if R not in gone]",
                                "surv = [(R, k) for (R, k) in alive if R not in dset or R in kept]", "if surv:",
-                               "self.record(row, 'REFUSED', '%s target of surviving root %s'", "elif alive:", "(v, why) = self.process(row)",
+                               "self.record(row, 'REFUSED', '%s target of surviving root %s'", "elif alive:", "elif not self.ask(row):",
+                               "self.stopped = 'EXCLUSIVE:", "(v, why) = self.process(row)",
                                "(gone if v in ('DELETED', 'DRY-OK') else kept).add(d)", "'borrow cycle among delete roots'")]
-    gate("BORROWED-BY", all(x >= 0 for x in bo) and bo == sorted(bo) and "for R in sorted(roots):" in rt,
-         "every listing root scanned; any UNKNOWN refuses all; deadline; a surviving borrower REFUSES; wait for delete borrowers; "
-         "kept = not gone; cycles refused: %s" % bo)
+    gate("BORROWED-BY", all(x >= 0 for x in bo) and bo == sorted(bo),
+         "every listing root AND every new top-level dir scanned; any UNKNOWN refuses all; stopped; deadline; a surviving borrower "
+         "REFUSES; wait for delete borrowers; ASK before each root; kept = not gone; cycles refused: %s" % bo)
+    ak = U(fn(tree, "ask"))
+    gate("ASK-EACH-ROOT", de.count("self.process(") == 1 and rt.count("self.ask(row)") == 1
+         and all(s in ak for s in ("sys.stdout.write('ASK %d %s\\n' % (row['n'], row['path']))", "sys.stdout.flush()",
+                                   "select.select([0], [], [], ASK_TIMEOUT_S)", "if not r:\n", "c = os.read(0, 1)", "if not c:\n",
+                                   "return buf == b'GO\\n'"))
+         and U(A.get("ASK_TIMEOUT_S")) == "300",
+         "the one process() call follows ask(); ask prints ASK n path, waits <= 300 s, and only the exact answer GO goes on")
     bt = U(fn(tree, "borrows"))
     gate("BORROW-READS", all(s in bt for s in ("'objects/info/alternates', 'objects/info/http-alternates'", "gp + '/commondir'",
                                                 "out.append(('gitdir', g))", "g + '/commondir'", "raise Unknown(st)"))
@@ -292,13 +321,38 @@ def static(pkg, tree_dir):
     gate("ONE-SSH", len(ssh) == 1 and hosts == ["saul.nersc.gov"], "%d ssh invocation(s); host tokens %s" % (len(ssh), hosts))
     gate("NO-COPY-TOOLS", not re.search(r"(?:^|[\s;|&(])(scp|rsync|sftp|ssh-keygen|curl|wget|git)\s", cc), "no scp/rsync/sftp/curl/git")
     gate("NO-CERT", not re.search(r"cert", cc, re.I), "cov2d never reads the cert")
-    ex = [pos(cc, s) for s in ('[[ $TOKEN =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || die', "case $MODE in dry|delete) ;; *) die",
-                               "nblk=$(awk 'BEGIN { RS = \"\" } END { print NR }' \"$LOCK\")", '[ "$nblk" = 1 ] || die "EXCLUSIVE:',
-                               '|| die "EXCLUSIVE: the one block in $LOCK is not token $TOKEN"', "grep -cx 'lane=cov2d')\" = 1 ]",
-                               "grep -cx 'reserve=cpu=0 gpu=0 pscratch=0 cfs=0')\" = 1 ]", "grep -cx 'families=pscratch_delete')\" = 1 ]",
-                               'mkdir "$OUTDIR" || die', "/usr/bin/ssh -o ControlPath=none")]
-    gate("EXCLUSIVE-LOCK", all(x >= 0 for x in ex) and ex == sorted(ex),
-         "token, mode, ONE block in the lock, it is ours, lane cov2d, zero reserve, families=pscratch_delete, all before mkdir and ssh: %s" % ex)
+    lw = cc[cc.find("lock_why() {"):cc.find("\n}\n", cc.find("lock_why() {"))]
+    lwo = [pos(lw, s) for s in ("n=$(awk 'BEGIN { RS = \"\" } END { print NR }' \"$LOCK\")", '[ "$n" = 1 ] || { echo "EXCLUSIVE:',
+                                '|| { echo "EXCLUSIVE: the one block in $LOCK is not token $TOKEN"; return; }', "grep -cx 'lane=cov2d')\" = 1 ]",
+                                "grep -cx 'reserve=cpu=0 gpu=0 pscratch=0 cfs=0')\" = 1 ]", "grep -cx 'families=pscratch_delete')\" = 1 ]",
+                                "  echo OK")]
+    ex = [pos(cc, s) for s in ('[[ $TOKEN =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || die', "case $MODE in dry|delete) ;; *) die", "lock_why() {",
+                               'why=$(lock_why)\n[ "$why" = OK ] || die "$why"', 'mkdir "$OUTDIR" || die', "/usr/bin/ssh -o ControlPath=none")]
+    gate("EXCLUSIVE-LOCK", all(x >= 0 for x in ex + lwo) and ex == sorted(ex) and lwo == sorted(lwo) and lw.count("echo OK") == 1
+         and lw.count("return; }") == 7,
+         "lock_why prints OK only for ONE block, ours, lane cov2d, zero reserve, families=pscratch_delete; checked before mkdir and ssh: %s %s" % (ex, lwo))
+    loop = cc[cc.find("while IFS= read -r line <&8; do"):cc.find("\ndone\n", cc.find("while IFS= read -r line <&8; do"))]
+    lo = [pos(loop, s) for s in ('printf \'%s\\n\' "$line" >> "$OUT"', '"ASK "*)', 'if [ -z "$stop" ]; then\n        why=$(lock_why)',
+                                 '[ "$why" = OK ] || stop="$why"', "awk -F'\\t' -v n=\"$n\" -v p=\"$p\" 'NR > 1 && $1 == n && $3 == p { f = 1 } END { exit !f }' \"$HERE/delete-list.tsv\"",
+                                 '[ -z "$stop" ] && [ "$asks" -gt "$NROWS" ] && stop=', 'if [ -z "$stop" ]; then\n        echo GO >&7', "echo STOP >&7")]
+    gate("ASK-LOOP", all(x >= 0 for x in lo) and lo == sorted(lo) and cc.count("echo GO") == 1 and cc.count("why=$(lock_why)") == 2
+         and pos(cc, "exec 7>\"$TO\" 8<\"$FROM\"") < pos(cc, "while IFS= read -r line <&8; do") < pos(cc, 'wait "$pid"; rc=$?')
+         and pos(cc, "trap '' PIPE") < pos(cc, "exec 7>")
+         and 'if [ -n "$stop" ]; then echo "PSDEL STOPPED' in cc and cc.count("exit 7") == 1
+         and pos(cc, 'if [ -n "$stop" ]; then echo "PSDEL STOPPED') < pos(cc, 'if [ "$ok" = 1 ]; then echo "PSDEL OK'),
+         "every ASK: the lock re-read (sticky STOP), the row must match, at most NROWS asks; GO only when nothing stopped; "
+         "STOPPED exits 7 before OK: %s" % lo)
+    rbody = con[con.find("REMOTE_BODY='"):con.find("REMOTE_SCRIPT=")]
+    gate("REMOTE-FUNCTION", 'REMOTE_SCRIPT="psdel_main() {\n' in cc and cc.count("psdel_main") == 2
+         and re.search(r'\n\$REMOTE_BODY\n\}\npsdel_main; exit \\\$\?"\n', cc) is not None
+         and '< /dev/null); qrc=$?' in rbody and '< /dev/null); src=$?' in rbody and '--mode "$MODE" 2> "$T/deleter.stderr"\n' in rbody,
+         "the remote script is ONE function parsed whole before it runs; squeue/sacct read /dev/null; the deleter keeps stdin/stdout")
+    lgo = [pos(cc, s) for s in ('why=$(lock_why)', '[ "$(shasum -a 256 "$HERE/local_gate.py" | cut -d\' \' -f1)" = "$GATE_SHA" ] || die',
+                                'gate_out=$(/usr/bin/python3 -I -B "$HERE/local_gate.py" --repo "$REPO" 2>&1); grc=$?',
+                                '[ "$grc" = 0 ] && [ "$(printf \'%s\\n\' "$gate_out" | tail -n 1 | cut -c1-14)" = "LOCAL GATE OK:" ] || die',
+                                'mkdir "$OUTDIR" || die', "/usr/bin/ssh -o ControlPath=none")]
+    gate("LOCAL-GATE", all(x >= 0 for x in lgo) and lgo == sorted(lgo) and 'REPO=$(cd "$HERE/../../../../.." && pwd -P)' in cc,
+         "the pinned local gate runs on the repo top, and must end LOCAL GATE OK with rc 0, before mkdir and ssh: %s" % lgo)
     body = con[con.find("REMOTE_BODY='"):con.find("REMOTE_SCRIPT=")]
     order = [body.find(s) for s in ("case \"$(hostname -s)\" in login[0-9][0-9])", '[ "$HOME" = /global/homes/j/josephrb ]',
                                     "q=$(squeue --all", '[ -z "$q" ] || {', "sa=$(sacct", '[ -z "$s" ] || {', 'T=$(mktemp -d "$HOME/.psdel.XXXXXX")',
@@ -311,8 +365,9 @@ def static(pkg, tree_dir):
     gate("SACCT-UNENDED", len(re.findall(INV % "sacct", body, re.M)) == 1 and "PENDING|RUNNING|REQUEUED|RESIZING|SUSPENDED|CONFIGURING|COMPLETING" in body,
          "one sacct; unended states refuse")
     rms = re.findall(r"\brm\b", cc)
-    gate("RM-MKDIR", len(rms) == 1 and 'rm -rf -- \\"$T\\"" EXIT' in cc and len(re.findall(r"\bmkdir\b", cc)) == 1,
-         "connect: one rm (the remote private dir trap), one mkdir (local OUTDIR)")
+    gate("RM-MKDIR", len(rms) == 2 and 'rm -rf -- \\"$T\\"" EXIT' in cc and 'rm -f -- "$TO" "$FROM"' in cc
+         and len(re.findall(r"\bmkdir\b", cc)) == 1 and 'mkfifo -m 600 "$TO" "$FROM"' in cc,
+         "connect: two rm (the remote private dir trap; the two local pipes), one mkdir (local OUTDIR), one mkfifo")
     gate("ONE-PYTHON", len(re.findall(r"/usr/bin/python3\s", body)) == 1 and not re.findall(r"(?:^|[\s;|&(])python3?\s", body), "one python (the deleter)")
     gate("DELETER-ARGS", '--root /pscratch/sd/j/josephrb --list "$T/delete-list.tsv"' in body
          and '--run-dir "$T" --out "$T/out" --cap-s 4200 --mode "$MODE"' in body, "the deleter's root, cap 4200, mode")
@@ -329,6 +384,22 @@ def static(pkg, tree_dir):
          and "['ls-remote', '--tags', 'origin', 'evidence/*']" in U(fn(bt_, "evidence_tags"))
          and "delete = [p for p in safe if p not in hold and dur[p] is not None]" in bm,
          "the delete set needs a HEAD that is an ancestor of origin/main or a pushed evidence/* tag")
+    rmn = U(fn(bt_, "recent_mentions"))
+    gate("BUILD-MENTIONS", "(mfiles, mhits) = recent_mentions(a.repo, [p for p in safe if p in hold or p in delete])" in bm
+         and "die('%d delete root(s) named in a recently changed origin/main file with no allow row: %s' % (len(mbad), sorted(mbad)))" in bm
+         and "if d in hold:" in bm and "elif d in allow:" in bm and "mbad.add(d)" in bm
+         and "tok = re.compile(re.escape(ROOT) + '(?:/[A-Za-z0-9._@+-]+)+')" in rmn and "parts = m.group(0).rstrip('.').split('/')" in rmn
+         and "if p in rset and p not in seen:" in rmn and "for extra in ([], ['-m', '--first-parent']):" in rmn
+         and "& files)" in rmn
+         and "(not f.startswith(EXCLUDE_DIR)) and (os.path.basename(f) != 'MANIFEST.tsv')" in rmn
+         and U(ast.parse(bd).body[[i for i, n in enumerate(ast.parse(bd).body) if isinstance(n, ast.Assign) and U(n.targets[0]) == "MENTION_SINCE"][0]].value) == "'2026-12-01T00:00:00Z'",
+         "a delete root named (then a non-path char) in an origin/main file changed since 2026-12-01 refuses unless held or allowed")
+    lgt = ast.parse(lg)
+    LA = assigns(lgt)
+    gate("LOCAL-GATE-STATIC", U(LA.get("SINCE")) == "'2026-12-12T11:12:00Z'" and U(LA.get("SCOPE")) == "['docs', 'nd-unfolding']"
+         and U(LA.get("PATTERN")) == repr(GATE_PATTERN) and U(LA.get("EXCLUDE_DIR")) == "'docs/orchestration/state/pscratch-listing-20261212/'"
+         and "for extra in ([], ['-m', '--first-parent']):" in U(lgt) and "if rc not in (0, 1):" in U(lgt) and "if hits:" in U(lgt),
+         "local gate: since the listing start, docs/ + nd-unfolding/, the ruled pattern, commit time AND first-parent arrival")
     gate("BUILD-PINNED", "die('%d delete root(s) meet a pinned input path with no allow row: %s' % (len(bad), sorted(bad)))" in bm
          and "if stale:" in bm and "if f.endswith('/' + PIN_FILE)" in U(fn(bt_, "pinned_paths")),
          "a pinned inputs path in a delete root refuses unless allowed; stale allows refuse")
@@ -440,7 +511,7 @@ def build_tree(base, home_link, root_link):
         p = os.path.join(R, rel); os.makedirs(os.path.dirname(p), exist_ok=True)
         sh(G + ["clone", "-q"] + list(extra) + [origin, p]); return p
     for rel in ("a/clean1", "a/clean2", "a/clean3", "a/lender", "a/lender2", "a/borrower2", "a/lender3", "a/skipborrow",
-                "a/headmoved", "a/wtmain"):
+                "a/headmoved", "a/wtmain", "a/lent4"):
         clone(rel)
     os.makedirs(os.path.join(R, "a/clean1/__pycache__")); open(os.path.join(R, "a/clean1/__pycache__/m.pyc"), "w").write("c")
     os.makedirs(os.path.join(R, "b"))
@@ -448,9 +519,14 @@ def build_tree(base, home_link, root_link):
     open(os.path.join(R, "a/borrower2/.git/objects/info/http-alternates"), "w").write("file://%s/.git/objects\n" % os.path.join(Rr, "a/lender2"))
     open(os.path.join(R, "a/skipborrow/.git/objects/info/http-alternates"), "w").write("%s/.git/objects\n" % os.path.join(Rr, "a/lender3"))
     sh(G + ["-C", os.path.join(R, "a/wtmain"), "worktree", "add", "-q", os.path.join(R, "b/wt")])
+    # post-listing top-level dirs (not in the listing): a real --shared borrower of a/lent4, a lookalike alternates, a link
+    sh(G + ["clone", "-q", "--shared", os.path.join(R, "a/lent4"), os.path.join(R, "newtop")])
+    os.makedirs(os.path.join(R, "newtop2/.git/objects/info"))
+    open(os.path.join(R, "newtop2/.git/objects/info/alternates"), "w").write("%s/.git/objects\n" % os.path.join(R, "a/clean1x"))
+    os.symlink(os.path.join(base, "elsewhere"), os.path.join(R, "toplink"))
     prot_dir = os.path.join(R, "p/protdir"); os.makedirs(prot_dir); open(os.path.join(prot_dir, "x.root"), "w").write("p")
     order = ["a/clean1", "a/clean2", "a/clean3", "a/lender", "a/lender2", "a/borrower2", "a/lender3", "a/skipborrow",
-             "a/headmoved", "a/wtmain"]
+             "a/headmoved", "a/wtmain", "a/lent4"]
     base_rows = []
     for i, rel in enumerate(order, 1):
         h, c, u, g, rm_, nm = baseline(os.path.join(R, rel))
@@ -470,7 +546,8 @@ def build_tree(base, home_link, root_link):
     want = {"a/clean1": ("DELETED", ""), "a/clean2": ("SKIPPED", "status counts"), "a/clean3": ("SKIPPED", "newest mtime"),
             "a/lender": ("REFUSED", "alternates target of surviving root"), "a/lender2": ("DELETED", ""), "a/borrower2": ("DELETED", ""),
             "a/lender3": ("REFUSED", "alternates target of surviving root"), "a/skipborrow": ("SKIPPED", "status counts"),
-            "a/headmoved": ("SKIPPED", "HEAD"), "a/wtmain": ("REFUSED", "gitdir target of surviving root")}
+            "a/headmoved": ("SKIPPED", "HEAD"), "a/wtmain": ("REFUSED", "gitdir target of surviving root"),
+            "a/lent4": ("REFUSED", "alternates target of surviving root %s" % os.path.join(R, "newtop"))}
     return R, H, lst, rts, prot_dir, el, want
 
 
@@ -502,7 +579,7 @@ def behaviour(pkg, P, home_link, root_link, sfx):
                  ('ROOT_REAL = "/pscratch/sd/j/josephrb"   #', 'ROOT_REAL = %r   #' % os.path.realpath(R)),
                  ('LIST_SHA = %s\n' % U(A.get("LIST_SHA")).replace("'", '"'), 'LIST_SHA = %r\n' % ls_),
                  ('ROOTS_SHA = %s\n' % U(A.get("ROOTS_SHA")).replace("'", '"'), 'ROOTS_SHA = %r\n' % rs_),
-                 ("N_LIST = %d\n" % N_LIST, "N_LIST = 10\n"), ("N_ROOTS = %d\n" % N_ROOTS, "N_ROOTS = 12\n"),
+                 ("N_LIST = %d\n" % N_LIST, "N_LIST = 11\n"), ("N_ROOTS = %d\n" % N_ROOTS, "N_ROOTS = 13\n"),
                  ('NOATIME = getattr(os, "O_NOATIME", None)\n', "NOATIME = 0\n")]
         src, miss = rewrite(src0, pairs)
         if not g("PROBE-REWRITE", src is not None, "ROOT, HOME_PREFIX, ROOT_REAL, LIST_SHA, ROOTS_SHA, N_LIST, N_ROOTS, NOATIME each rewritten "
@@ -512,10 +589,10 @@ def behaviour(pkg, P, home_link, root_link, sfx):
         open(os.path.join(code, "deleter.py"), "w").write(src)
         open(os.path.join(td, "harness.py"), "w").write(HARNESS)
 
-        def harness(args, late=False, code_dir=code):
+        def harness(args, late=False, code_dir=code, answers="GO\n" * 40):
             env = {"PATH": "/usr/bin:/bin", "HARNESS_LATE": "1" if late else "0"}
             r = subprocess.run(["/usr/bin/python3", "-I", "-B", os.path.join(td, "harness.py"), code_dir, json.dumps(args)],
-                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=600, env=env)
+                               input=answers, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=600, env=env)
             hl = [l for l in r.stdout.splitlines() if l.startswith("HARNESS ")]
             return r, (json.loads(hl[-1][8:]) if hl else None)
 
@@ -546,10 +623,39 @@ def behaviour(pkg, P, home_link, root_link, sfx):
         touched = [p for k in ("scandir", "lstat") for p in lg[k]] + [p for p, _ in lg["open"]] + [p for p, _ in lg["os_open"]]
         g("PROBE-NO-PROTECTED", not [p for p in touched if p == prot_dir or p.startswith(prot_dir + "/")], "nothing under the protected dir touched")
         g("PROBE-NO-FOLLOW", not [p for p in touched if p == el or p.startswith(el + "/")], "nothing behind the symlinked root")
-        sds = lg["scandir"]
+        sds = [p for p in lg["scandir"] if p != R]
         dels = [os.path.join(R, k) for k, (v, _) in wd.items() if v == "DRY-OK"] + [os.path.join(R, k) for k, (v, s) in wd.items() if s in ("newest mtime",)]
-        g("PROBE-SCANDIR", sds and all(any(p == d or p.startswith(d + "/") for d in dels) for p in sds),
-          "%d scandirs, all inside roots that reached the newest-mtime walk" % len(sds))
+        g("PROBE-SCANDIR", sds and all(any(p == d or p.startswith(d + "/") for d in dels) for p in sds) and lg["scandir"].count(R) == 1,
+          "ONE scandir of the user dir itself; %d more, all inside roots that reached the newest-mtime walk" % len(sds))
+        dj = json.load(open(os.path.join(run_dir, "dry", "deleter.json")))
+        g("PROBE-TOP-DIRS", dj["top_dirs"] == [os.path.join(R, x) for x in ("a", "b", "newtop", "newtop2", "p")]
+          and dj["top_links"] == [os.path.join(R, "toplink")] and got.get("a/lent4", ("",))[0] == "REFUSED"
+          and got.get("a/clean1", ("",))[0] == "DRY-OK",
+          "post-listing top-level dirs scanned (a --shared borrower refuses its lender; a lookalike alternates refuses nothing; "
+          "a link is listed, not followed): %s %s" % (dj["top_dirs"], dj["top_links"]))
+        asks = [l for l in r.stdout.splitlines() if l.startswith("ASK ")]
+        reached = [k for k, (v, _, _) in got.items() if v in ("DRY-OK", "SKIPPED")]
+        g("PROBE-ASK-EACH", len(asks) == len(reached) == dj["meta"]["asks"] and dj["meta"]["stopped"] is None
+          and sorted(l.split(" ", 2)[2] for l in asks) == sorted(os.path.join(R, k) for k in reached),
+          "one ASK per root that reached its re-check, none for a refused root: %d asks, %d reached" % (len(asks), len(reached)))
+        # ---- EXCLUSIVE stop mid-run: GO, GO, then STOP before the third root
+        r, h = harness(args(os.path.join(run_dir, "stop"), "dry"), answers="GO\nGO\nSTOP\n")
+        sv = verdicts(os.path.join(run_dir, "stop"))[0] if h and h["rc"] == 0 else {}
+        sasks = [l for l in r.stdout.splitlines() if l.startswith("ASK ")]
+        sgits = set(x["argv"][2] for x in (h["log"]["run"] if h else []) if x["argv"][:1] == ["/usr/bin/git"])
+        g("PROBE-EXCLUSIVE-STOP", h is not None and h["rc"] == 0 and len(sasks) == 3 and sv.get("a/clean1", ("",))[0] == "DRY-OK"
+          and sv.get("a/clean2", ("",))[0] == "SKIPPED" and len(sv) == len(want)
+          and all(v[0] == "NOT-STARTED" and "EXCLUSIVE" in v[1] for k, v in sv.items() if k not in ("a/clean1", "a/clean2"))
+          and sgits == set([os.path.join(R, "a/clean1"), os.path.join(R, "a/clean2")]),
+          "a STOP after root 2 stops the run before root 3: %d asks; others %s; git on %d roots"
+          % (len(sasks), sorted(set(v[0] for k, v in sv.items() if k not in ("a/clean1", "a/clean2"))), len(sgits)))
+        before = snapshot(td)
+        r, h = harness(args(os.path.join(run_dir, "eof"), "delete"), answers="")
+        ev = verdicts(os.path.join(run_dir, "eof"))[0] if h and h["rc"] == 0 else {}
+        after = snapshot(td)
+        g("PROBE-EXCLUSIVE-EOF", h is not None and h["rc"] == 0 and ev and all(v[0] in ("NOT-STARTED", "REFUSED") for v in ev.values())
+          and not [x for x in h["log"]["run"]] and not [p for p in set(before) | set(after) if before.get(p) != after.get(p) and not skip(p)],
+          "delete mode with no answer (EOF): no root started, no git, no rm, nothing changed")
         gits = [x for x in lg["run"] if x["argv"][:1] == ["/usr/bin/git"]]
         g("PROBE-GIT-CALLS", gits and all(x["env"] == dict(GIT_ENV, HOME=run_dir) and x["argv"][1] == "-C" and x["argv"][7:] in GIT_SUBS for x in gits),
           "%d git calls: scratch env, -C a root, only rev-parse/status" % len(gits))
@@ -583,7 +689,7 @@ def behaviour(pkg, P, home_link, root_link, sfx):
         rts2 = rts + "%s\tdir\n" % os.path.join(R, "b/keeper-link")
         lines = rts2.splitlines(); rts2 = lines[0] + "\n" + "\n".join(sorted(lines[1:])) + "\n"
         rp2 = os.path.join(run_dir, "r2.tsv"); open(rp2, "w").write(rts2)
-        src2, _ = rewrite(src, [("ROOTS_SHA = %r\n" % rs_, "ROOTS_SHA = %r\n" % sha(rp2)), ("N_ROOTS = 12\n", "N_ROOTS = 13\n")])
+        src2, _ = rewrite(src, [("ROOTS_SHA = %r\n" % rs_, "ROOTS_SHA = %r\n" % sha(rp2)), ("N_ROOTS = 13\n", "N_ROOTS = 14\n")])
         code2 = os.path.join(td, "code2"); os.makedirs(code2); open(os.path.join(code2, "deleter.py"), "w").write(src2 or "")
         a2 = args(os.path.join(run_dir, "unk"), "delete"); a2[a2.index("--roots") + 1] = rp2; a2[a2.index("--roots-sha") + 1] = sha(rp2)
         r, h = harness(a2, code_dir=code2)
@@ -638,7 +744,16 @@ def builder_probe(pkg):
         G = ["/usr/bin/git"]
         origin = os.path.join(td, "origin.git"); sh(G + ["init", "-q", "--bare", "-b", "main", origin])
         seed = os.path.join(td, "seed"); sh(G + ["clone", "-q", origin, seed])
+        os.makedirs(os.path.join(seed, "docs/old"))
+        open(os.path.join(seed, "docs/old/o.md"), "w").write("old note: %s/runQ/r and %s/runT/r\n" % (ROOT, ROOT))
+        sh(G + ["add", "."], seed)
+        old = dict(os.environ, GIT_AUTHOR_DATE="2026-11-20T00:00:00Z", GIT_COMMITTER_DATE="2026-11-20T00:00:00Z")
+        subprocess.run(G + ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "c0"], cwd=seed, env=old, check=True)
         os.makedirs(os.path.join(seed, "docs/x")); open(os.path.join(seed, "a.py"), "w").write("1\n")
+        os.makedirs(os.path.join(seed, "docs/y")); os.makedirs(os.path.join(seed, "docs/orchestration/state/pscratch-listing-20261212"))
+        open(os.path.join(seed, "docs/y/notes.md"), "w").write("see %s/runT/r here; not %s/runT/rx\n" % (ROOT, ROOT))
+        open(os.path.join(seed, "docs/MANIFEST.tsv"), "w").write("%s/runQ/r\n" % ROOT)
+        open(os.path.join(seed, "docs/orchestration/state/pscratch-listing-20261212/l.txt"), "w").write("%s/runQ/r\n" % ROOT)
         open(os.path.join(seed, "docs/x/inputs-sha256.txt"), "w").write("ab  %s/runP/r/data/f.npz\nab  %sX/runQ/r/f\n" % (ROOT, ROOT))
         sh(G + ["add", "."], seed); sh(G + ["commit", "-q", "-m", "c1"], seed); sh(G + ["push", "-q", "origin", "HEAD:main"], seed)
         main = sh(G + ["-C", seed, "rev-parse", "HEAD"])
@@ -651,7 +766,7 @@ def builder_probe(pkg):
                 sh(G + ["tag", "-a", "-m", "k", tag], seed); sh(G + ["push", "-q", "origin", "refs/tags/" + tag], seed)
         sh(G + ["checkout", "-q", "main"], seed)
         lap = os.path.join(td, "laptop"); sh(G + ["clone", "-q", origin, lap])
-        names = {"runP/r": main, "runQ/r": heads["t"], "runR/r": heads["u"], "runS/r": main}
+        names = {"runP/r": main, "runQ/r": heads["t"], "runR/r": heads["u"], "runS/r": main, "runT/r": main}
         rec = lambda p, h_: {"path": "%s/%s" % (ROOT, p), "verdict": "SAFE", "kind": "git-dir", "git_type": "dir", "head": h_, "branch": "(detached)",
                              "changed": 0, "untracked": 0, "ignored": 0, "root_mtime": "2026-01-01T00:00:00Z", "listing_inodes": "10", "listing_GiB": "0.01"}
         roots = [rec(p, h_) for p, h_ in sorted(names.items())]
@@ -661,34 +776,123 @@ def builder_probe(pkg):
                "incl_newest_mtime": "2026-01-02T00:00:00Z"} for r in roots]
         cl += [dict(cl[0], path="%s/zz/%03d" % (ROOT, i)) for i in range(573 - len(cl))]
         lp = os.path.join(td, "listing.json"); json.dump({"clone_roots": cl}, open(lp, "w"))
-        hold = os.path.join(td, "hold.tsv"); open(hold, "w").write("path\tverdict\treason\tsource\n%s/runS/r\tNEEDS-OWNER\tobjected\tlane x\n" % ROOT)
+        hold = os.path.join(td, "hold.tsv")
+        open(hold, "w").write("path\tverdict\treason\tsource\n%s/runS/r\tNEEDS-OWNER\tobjected\tlane x\n%s/runT/r\tNEEDS-OWNER\tnamed\tlane y\n" % (ROOT, ROOT))
+        hold2 = os.path.join(td, "hold2.tsv"); open(hold2, "w").write("path\tverdict\treason\tsource\n%s/runS/r\tNEEDS-OWNER\tobjected\tlane x\n" % ROOT)
+        allowT = os.path.join(td, "allowT.tsv")
+        open(allowT, "w").write("path\tbasis\truling\n%s/runP/r\tre-derivable\tdirector\n%s/runT/r\ttext only\tdirector\n" % (ROOT, ROOT))
         allow = os.path.join(td, "allow.tsv"); open(allow, "w").write("path\tbasis\truling\n%s/runP/r\tre-derivable\tdirector\n" % ROOT)
         noallow = os.path.join(td, "noallow.tsv"); open(noallow, "w").write("path\tbasis\truling\n")
         stale = os.path.join(td, "stale.tsv"); open(stale, "w").write("path\tbasis\truling\n%s/runP/r\tb\tr\n%s/runQ/r\tb\tr\n" % (ROOT, ROOT))
         prot = os.path.join(pkg, "..", "dryrun-package", "prot.txt")
 
-        def build(al, out):
+        def build(al, out, hd=hold):
             r = subprocess.run(["/usr/bin/python3", "-I", "-B", os.path.join(pkg, "build_delete_list.py"), "--final", fp, "--listing", lp,
-                                "--hold", hold, "--allow", al, "--prot", prot, "--repo", lap, "--out", out], stdout=subprocess.PIPE,
+                                "--hold", hd, "--allow", al, "--prot", prot, "--repo", lap, "--out", out], stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE, universal_newlines=True, timeout=300,
                                env={"PATH": "/usr/bin:/bin", "HOME": td, "GIT_CONFIG_NOSYSTEM": "1"})
             return r
         r = build(allow, os.path.join(td, "ok"))
         lst = open(os.path.join(td, "ok", "delete-list.tsv")).read().splitlines() if r.returncode == 0 else []
         got = dict((l.split("\t")[2][len(ROOT) + 1:], l.split("\t")) for l in lst[1:])
-        gate("BUILD-PROBE-SET", r.returncode == 0 and sorted(got) == ["runP/r", "runQ/r"],
-             "delete set = SAFE - held (runS) - not durable (runR): %s rc %d %s" % (sorted(got), r.returncode, (r.stdout + r.stderr)[-300:]))
+        gate("BUILD-PROBE-SET", r.returncode == 0 and sorted(got) == ["runP/r", "runQ/r"]
+             and ("HELD     %s/runT/r <- docs/y/notes.md:1" % ROOT) in r.stdout and "REFUSE" not in r.stdout,
+             "delete set = SAFE - held (runS, runT) - not durable (runR); a held root's mention prints HELD; mentions in an old commit, "
+             "MANIFEST.tsv and the package dir do not count: %s rc %d %s" % (sorted(got), r.returncode, (r.stdout + r.stderr)[-300:]))
         gate("BUILD-PROBE-DURABLE", got.get("runQ/r", [""] * 14)[12] == "refs/tags/evidence/keep-1" and got.get("runP/r", [""] * 14)[12] == "origin/main"
              and "not durable (NEEDS-OWNER, HEAD only on a branch that may be deleted) 1" in (open(os.path.join(td, "ok", "build-summary.txt")).read() if r.returncode == 0 else ""),
              "a HEAD only in a pushed evidence/* tag is durable; one only on a branch is left out")
         gate("BUILD-PROBE-BASIS", got.get("runP/r", [""] * 14)[13] == "re-derivable" and "ALLOWED  %s/runP/r" % ROOT in r.stdout
              and (ROOT + "X") not in r.stdout.split("hits in SAFE roots:")[-1], "an allowed pinned hit is reported and its basis carried; a lookalike prefix is not a hit")
+        r = build(allow, os.path.join(td, "mn"), hd=hold2)
+        gate("BUILD-PROBE-MENTION", r.returncode == 2 and ("named in a recently changed origin/main file with no allow row: ['%s/runT/r']" % ROOT) in r.stdout
+             and ("REFUSE   %s/runT/r <- docs/y/notes.md:1" % ROOT) in r.stdout and not os.path.exists(os.path.join(td, "mn")),
+             "a delete root named in a recently changed file, not held and not allowed, refuses the build: %r" % r.stdout.splitlines()[-1:])
+        r = build(allowT, os.path.join(td, "ma"), hd=hold2)
+        lt = open(os.path.join(td, "ma", "delete-list.tsv")).read() if r.returncode == 0 else ""
+        gate("BUILD-PROBE-MENTION-ALLOW", r.returncode == 0 and ("ALLOWED  %s/runT/r <- docs/y/notes.md:1" % ROOT) in r.stdout
+             and ("%s/runT/r\t" % ROOT) in lt and "\ttext only\n" in lt, "an allow row lets a mentioned root in, with its basis")
         r = build(noallow, os.path.join(td, "na"))
         gate("BUILD-PROBE-PINNED", r.returncode == 2 and "with no allow row" in r.stdout and not os.path.exists(os.path.join(td, "na")),
              "a pinned path in a delete root with no allow row refuses the build")
         r = build(stale, os.path.join(td, "st"))
         gate("BUILD-PROBE-STALE-ALLOW", r.returncode == 2 and "allow row(s)" in r.stdout and not os.path.exists(os.path.join(td, "st")),
              "an allow row no pin needs refuses the build")
+    finally:
+        shutil.rmtree(td, ignore_errors=True)
+
+
+def mentions_real(P, repo):
+    say("== 8b. builder recent-mentions check on the REAL final-reverse SAFE set and the laptop clone %s" % repo)
+    src = open(P["build_delete_list.py"]).read()
+    g_ = {"__name__": "build_probe"}
+    exec(compile(src[:src.index("\ndef main():")], P["build_delete_list.py"], "exec"), g_)
+    safe = sorted(r["path"] for r in json.load(open(P["final-reverse"]))["roots"] if r["verdict"] == "SAFE")
+    files, hits = g_["recent_mentions"](repo, safe)
+    hit = sorted(set(d for d, _ in hits))
+    hold = [l.split("\t")[0] for l in open(P["hold-roots.tsv"]).read().splitlines()[1:]]
+    allow = [l.split("\t")[0] for l in open(P["allow-pinned.tsv"]).read().splitlines()[1:]]
+    listed = [l.split("\t")[2] for l in open(P["delete-list.tsv"]).read().splitlines()[1:]]
+    gate("BUILD-MENTIONS-REAL", hit == sorted([SF1] + PET_TEXT + MENTION_HELD) and all(x in hold and x not in listed for x in MENTION_HELD)
+         and all(x in allow and x in listed for x in [SF1] + PET_TEXT),
+         "%d changed files; SAFE roots named: %s (want sf1 + the two pet text-inventory roots allowed; d5617470, k0r2/clean, "
+         "fresh-3a80aa74, exec-20260907 held)"
+         % (len(files), [h[len(ROOT) + 1:] for h in hit]))
+
+
+def gate_repos(td):
+    """Fixture repos for the local gate: (clean laptop clone, hit clone, merged-old-branch clone)."""
+    G = ["/usr/bin/git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "init.defaultBranch=main"]
+    out = []
+    for case in ("clean", "hit", "merged"):
+        origin = os.path.join(td, "g-%s.git" % case); sh(G + ["init", "-q", "--bare", origin])
+        seed = os.path.join(td, "g-%s-seed" % case); sh(G + ["clone", "-q", origin, seed])
+        def commit(files, msg, date=None):
+            for f, s in files.items():
+                os.makedirs(os.path.dirname(os.path.join(seed, f)), exist_ok=True); open(os.path.join(seed, f), "w").write(s)
+            sh(G + ["add", "."], seed)
+            env = dict(os.environ, **({"GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date} if date else {}))
+            subprocess.run(G + ["commit", "-q", "-m", msg], cwd=seed, env=env, check=True)
+        commit({"docs/old.sh": "git clone --shared a b\n"}, "old", "2026-12-12T11:00:00Z")
+        sh(G + ["branch", "-M", "main"], seed)
+        commit({"nd-unfolding/tests/t.py": "git clone --shared x y\n", "docs/s/standin/st.sh": "git clone -s x y\n",
+                "docs/orchestration/state/pscratch-listing-20261212/delete-package/z.sh": "cat .git/objects/info/alternates\n",
+                "docs/e/mutants_e.py": "git clone --local x y\n", "docs/ok.md": "git clone x y  # plain\n", "other/o.sh": "git clone --shared x y\n"},
+               "recent")
+        if case == "hit":
+            commit({"docs/run/go.sh": "echo a\ngit clone -q --reference /x src dst\n"}, "hit")
+        if case == "merged":
+            sh(G + ["checkout", "-q", "-b", "side"], seed)
+            commit({"nd-unfolding/late.sh": "export GIT_ALTERNATE_OBJECT_DIRECTORIES=/x\n"}, "side", "2026-12-12T10:00:00Z")
+            sh(G + ["checkout", "-q", "main"], seed); sh(G + ["merge", "-q", "--no-ff", "-m", "merge side", "side"], seed)
+        sh(G + ["push", "-q", "origin", "main"], seed)
+        lap = os.path.join(td, "g-%s-lap" % case); sh(G + ["clone", "-q", origin, lap]); out.append(lap)
+    return out
+
+
+def local_gate_probe(pkg):
+    say("== 8c. local gate behaviour probe (fixture repos: clean, a recent hit, an old branch merged after the start)")
+    td = tempfile.mkdtemp(prefix="pdlgate.")
+    try:
+        clean, hit, merged = gate_repos(td)
+        def run(repo):
+            return subprocess.run(["/usr/bin/python3", "-I", "-B", os.path.join(pkg, "local_gate.py"), "--repo", repo], stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, universal_newlines=True, timeout=120, env={"PATH": "/usr/bin:/bin", "HOME": td})
+        r = run(clean)
+        exc = [l for l in r.stdout.splitlines() if l.startswith("  EXCLUDED ")]
+        gate("LOCAL-GATE-PROBE-CLEAN", r.returncode == 0 and r.stdout.splitlines()[-1:] == ["LOCAL GATE OK: 0 hits outside the excluded files"]
+             and len(exc) == 4 and "docs/old.sh" not in r.stdout and "other/o.sh" not in r.stdout and "  HIT " not in r.stdout,
+             "an old commit, tests, stand-ins, mutation runners, the package dir and paths outside docs/ + nd-unfolding/ do not refuse: rc %d, %d excluded"
+             % (r.returncode, len(exc)))
+        r = run(hit)
+        gate("LOCAL-GATE-PROBE-HIT", r.returncode == 2 and "  HIT origin/main:docs/run/go.sh:2:git clone -q --reference /x src dst" in r.stdout
+             and r.stdout.splitlines()[-1].startswith("LOCAL GATE REFUSED: 1 line(s)"), "a recent clone --reference refuses and names file:line: %r"
+             % r.stdout.splitlines()[-1:])
+        r = run(merged)
+        gate("LOCAL-GATE-PROBE-MERGED", r.returncode == 2 and "  HIT origin/main:nd-unfolding/late.sh:1:" in r.stdout,
+             "a branch commit older than the start, merged into main after it, is scanned: %r" % r.stdout.splitlines()[-1:])
+        r = run(os.path.join(clean, "docs"))
+        gate("LOCAL-GATE-PROBE-NOT-TOP", r.returncode == 3, "a --repo that is not the top of a checkout refuses (rc %d)" % r.returncode)
     finally:
         shutil.rmtree(td, ignore_errors=True)
 
@@ -716,7 +920,7 @@ def finalize_real(P):
 
 
 REMOTE_WRAP = r'''#!/bin/bash
-export PATH="%(shim)s:$PATH" HOME=/global/homes/j/josephrb PROBE_T="%(t)s" PROBE_CASE="%(case)s"
+export PATH="%(shim)s:$PATH" HOME=/global/homes/j/josephrb PROBE_T="%(t)s" PROBE_CASE="%(case)s" PROBE_LOCK="%(lock)s"
 exec bash -s
 '''
 SHIMS = {
@@ -727,14 +931,32 @@ SHIMS = {
     "mktemp": '#!/bin/bash\n[ "$1" = -d ] && [ "$2" = "/global/homes/j/josephrb/.psdel.XXXXXX" ] || exit 9\n'
               'd="$PROBE_T/remote.$$"; mkdir "$d" && echo "$d"; echo "$d" > "$PROBE_T/remote.dir"\n',
     "nice": '#!/bin/bash\n[ "$1" = -n ] && [ "$2" = 19 ] || exit 9\nshift 2\necho "$*" > "$PROBE_T/python.argv"\n'
-            'o=""; while [ $# -gt 0 ]; do [ "$1" = --out ] && o=$2; shift; done\nmkdir "$o"\n'
+            'o=""; l=""; while [ $# -gt 0 ]; do [ "$1" = --out ] && o=$2; [ "$1" = --list ] && l=$2; shift; done\nmkdir "$o"\n'
+            'for k in 1 2; do\n'
+            '  row=$(awk -F"\\t" -v k=$k \'NR == k + 1 { print $1 " " $3 }\' "$l")\n'
+            '  [ "$PROBE_CASE" = badask ] && row="$k /pscratch/sd/j/josephrb/not-a-delete-row"\n'
+            '  echo "ASK $row"\n'
+            '  IFS= read -r ans || ans=EOF\n'
+            '  echo "$ans" >> "$PROBE_T/answers"\n'
+            '  [ "$ans" = GO ] || break\n'
+            '  [ "$PROBE_CASE" = midrun ] && [ $k = 1 ] && { printf "\\n"; cat "$PROBE_T/plant"; } >> "$PROBE_LOCK"\n'
+            'done\n'
             'for f in delete-receipt.tsv deleter.json; do echo "fake $f" > "$o/$f"; done\necho done\n',
     "sha256sum": '#!/bin/bash\nshasum -a 256 "$@"\n',
 }
 
 
 def connect_probe(pkg):
-    say("== 9. connect behaviour probe (TEST mode, fake remote, the EXCLUSIVE lock gate)")
+    say("== 9. connect behaviour probe (TEST mode, fake remote, the EXCLUSIVE lock gate at start and before each root, the local gate)")
+    gtd = tempfile.mkdtemp(prefix="pdlcgate.")
+    try:
+        clean, hit, _ = gate_repos(gtd)
+        connect_cases(pkg, clean, hit)
+    finally:
+        shutil.rmtree(gtd, ignore_errors=True)
+
+
+def connect_cases(pkg, clean, hit):
     tok = "ACK-COV2D-PROBE-1"
     own = "token=%s\nlane=cov2d\nissued_utc=2026-12-12T00:00:00Z\nlaunch_by_utc=2026-12-12T01:00:00Z\n%s\nfence=%s\nfamilies=pscratch_delete\n" % (tok, RESERVE, "f" * 64)
     other = "token=ACK-COV2D-OTHER-2\nlane=ens-build\nissued_utc=2026-12-12T00:00:00Z\nlaunch_by_utc=2026-12-12T01:00:00Z\n%s\nfence=%s\nfamilies=-\n" % (RESERVE, "e" * 64)
@@ -744,7 +966,10 @@ def connect_probe(pkg):
              ("ok", own + "\n" + pend, "delete", 2, "EXCLUSIVE"), ("ok", own.replace("families=pscratch_delete", "families=-"), "delete", 2, "FAMILIES pscratch_delete"),
              ("ok", other, "delete", 2, "EXCLUSIVE"), ("ok", own, "remove", 2, "MODE"),
              ("live", own, "delete", 5, "PSDEL JOB GATE REFUSED"), ("sacctlive", own, "delete", 5, "PSDEL JOB GATE REFUSED"),
-             ("badhost", own, "delete", 4, "PSDEL REMOTE HOST/HOME REFUSED")]
+             ("badhost", own, "delete", 4, "PSDEL REMOTE HOST/HOME REFUSED"),
+             ("midrun", own, "delete", 7, "PSDEL STOPPED (delete, EXCLUSIVE: EXCLUSIVE:"), ("badask", own, "delete", 7, "is not that row of the delete list"),
+             ("gatehit", own, "delete", 2, "the local gate (rc 2) did not pass")]
+    answers = {"ok": "GO\nGO\n", "midrun": "GO\nSTOP\n", "badask": "STOP\n"}
     res = []
     for case, lock, mode, want_rc, want in cases:
         td = tempfile.mkdtemp(prefix="pdlconn.")
@@ -752,10 +977,13 @@ def connect_probe(pkg):
             shim = os.path.join(td, "shim"); os.makedirs(shim)
             for n, s in SHIMS.items():
                 open(os.path.join(shim, n), "w").write(s); os.chmod(os.path.join(shim, n), 0o755)
-            rw = os.path.join(td, "remote.sh"); open(rw, "w").write(REMOTE_WRAP % {"shim": shim, "t": td, "case": case})
             home = os.path.join(td, "home"); os.makedirs(os.path.join(home, ".cov2d"))
-            open(os.path.join(home, ".cov2d", "window.lock"), "w").write(lock)
-            env = {"PATH": "/usr/bin:/bin", "COV2D_TEST": "1", "COV2D_TEST_HOME": home, "COV2D_TEST_REMOTE": rw, "COV2D_TEST_WALL": "60"}
+            lockp = os.path.join(home, ".cov2d", "window.lock")
+            rw = os.path.join(td, "remote.sh"); open(rw, "w").write(REMOTE_WRAP % {"shim": shim, "t": td, "case": case, "lock": lockp})
+            open(lockp, "w").write(lock)
+            open(os.path.join(td, "plant"), "w").write(other)
+            env = {"PATH": "/usr/bin:/bin", "COV2D_TEST": "1", "COV2D_TEST_HOME": home, "COV2D_TEST_REMOTE": rw, "COV2D_TEST_WALL": "60",
+                   "COV2D_TEST_REPO": hit if case == "gatehit" else clean, "HOME": td}
             outd = os.path.join(td, "out")
             r = subprocess.run(["/bin/bash", os.path.join(pkg, "connect_pscratch_delete.sh"), tok, outd, mode], stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE, universal_newlines=True, env=env, timeout=120)
@@ -763,6 +991,15 @@ def connect_probe(pkg):
             ran_py = rd("python.argv")
             rdir = rd("remote.dir").strip() or None
             ok = r.returncode == want_rc and want in r.stdout
+            con = open(os.path.join(outd, "console.txt")).read() if os.path.exists(os.path.join(outd, "console.txt")) else ""
+            if want_rc in (0, 7):
+                ok = ok and rd("answers") == answers.get(case, answers["ok"]) and not [x for x in os.listdir(outd) if x.startswith(".")]
+            if case == "midrun":
+                ok = ok and "LOCAL ASK 1 GO" in con and "LOCAL ASK 2 STOP" in con and "holds 2 blocks" in con
+            if want_rc == 7:
+                ok = ok and rdir and not os.path.exists(rdir) and all(os.path.exists(os.path.join(outd, f)) for f in ("delete-receipt.tsv", "deleter.json"))
+            if case == "gatehit":
+                ok = ok and "  HIT origin/main:docs/run/go.sh:2:" in r.stdout
             if want_rc == 0:
                 fetched = all(os.path.exists(os.path.join(outd, f)) and open(os.path.join(outd, f)).read() == "fake %s\n" % f
                               for f in ("delete-receipt.tsv", "deleter.json"))
@@ -770,11 +1007,11 @@ def connect_probe(pkg):
                     and rd("squeue.args").strip() == "--all -h -u josephrb -o %i|%j|%T"
             elif want_rc == 2:
                 ok = ok and not ran_py and not rd("squeue.args") and not os.path.exists(outd)
-            else:
+            elif want_rc in (4, 5):
                 ok = ok and not ran_py and rdir is None
             res.append(ok)
-            gate("CONNECT-%s-%s-%d" % (case.upper(), mode.upper(), len(res)), ok, "%s lock of %d block(s), mode %s: rc %d (want %d) %r"
-                 % (case, lock.strip().count("\n\n") + 1, mode, r.returncode, want_rc, r.stdout.strip().splitlines()[-1:]))
+            gate("CONNECT-%s-%s-%d" % (case.upper(), mode.upper(), len(res)), ok, "%s lock of %d block(s), mode %s: rc %d (want %d) answers %r %r"
+                 % (case, lock.strip().count("\n\n") + 1, mode, r.returncode, want_rc, rd("answers"), r.stdout.strip().splitlines()[-1:]))
         finally:
             shutil.rmtree(td, ignore_errors=True)
 
@@ -783,6 +1020,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pkg", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--repo", required=True)
     ap.add_argument("--trial", action="store_true")
     ap.add_argument("--plant", action="store_true")
     a = ap.parse_args()
@@ -790,7 +1028,7 @@ def main():
     tree_dir = os.path.dirname(pkg)
     say("cov2d fence: pscratch cleanup DELETE package %s (%s)" % (pkg, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
     say("sha256 %s fence_pscratch_delete.py" % sha(os.path.abspath(__file__)))
-    for f in ("deleter.py", "connect_pscratch_delete.sh", "build_delete_list.py", "delete-list.tsv", "listing-roots.tsv", "hold-roots.tsv",
+    for f in ("deleter.py", "connect_pscratch_delete.sh", "local_gate.py", "build_delete_list.py", "delete-list.tsv", "listing-roots.tsv", "hold-roots.tsv",
               "allow-pinned.tsv", "build-summary.txt", "README.md", "../dryrun-package/finalize.py", "../dryrun-package/prot.txt"):
         p = os.path.join(pkg, f)
         say("sha256 %s %s" % (sha(p) if os.path.isfile(p) else "-", f))
@@ -802,6 +1040,8 @@ def main():
             behaviour(pkg, P, True, True, "-LINKROOT")
             builder_probe(pkg)
             finalize_real(P)
+            mentions_real(P, os.path.abspath(a.repo))
+            local_gate_probe(pkg)
             connect_probe(pkg)
     except Exception as e:                # any crash is a gate: the fence fails closed
         gate("FENCE-ERROR", False, "%s: %s" % (type(e).__name__, e))

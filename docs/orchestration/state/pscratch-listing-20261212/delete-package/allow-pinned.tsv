@@ -1,2 +1,4 @@
 path	basis	ruling
 /pscratch/sd/j/josephrb/methods-paper/sf1-20261019/deploy-4f5a613f	named in LL5D newpins + the old Stage F sf1 manifest; not read by LL5D (ll5d.py:255-270 @a4fde1d9); SAFE root = clean checkout (0 changed/untracked/ignored) of 4f5a613f, which is an ancestor of origin/main, so the pinned bytes are re-derivable from that commit	director ruling 2026-12-12 (relayed by cov2d): stays in the delete set
+/pscratch/sd/j/josephrb/pet-amended-exec-20260915	named only in nd-unfolding/tests/s1_neither_inventory.tsv, a text inventory (not an input any job reads)	director ruling 2026-12-12 (relayed by cov2d): recent-mention allow
+/pscratch/sd/j/josephrb/pet-optimizer-exec-20260915	named only in nd-unfolding/tests/s1_neither_inventory.tsv, a text inventory (not an input any job reads)	director ruling 2026-12-12 (relayed by cov2d): recent-mention allow

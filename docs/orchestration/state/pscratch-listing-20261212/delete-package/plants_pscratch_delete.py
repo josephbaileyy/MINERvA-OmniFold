@@ -5,8 +5,9 @@ DELETER_SHA for a changed deleter.py (unless the plant says norepin), runs the f
 and passes only if the fence prints RESULT: STOP with its expected gate among the GATE lines. A CONTROL (want None) is a
 benign real change: it passes only on RESULT: TRIAL CLEAR, and a tripped control fails the run.
 
-  plants_pscratch_delete.py          check every anchor's count; run nothing (the default)
-  plants_pscratch_delete.py --run    run every plant (needs an ops slot)
+  plants_pscratch_delete.py                      check every anchor's count; run nothing (the default)
+  plants_pscratch_delete.py --run --repo CLONE   run every plant (needs an ops slot); CLONE is the laptop clone the
+                                                 fence's recent-mentions probe reads
 """
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 
@@ -14,20 +15,39 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TREE = os.path.dirname(HERE)
 RUN2 = "dryrun-receipts/run2-20261212T132307Z"
 D, C, B, L, HO, AL = "deleter.py", "connect_pscratch_delete.sh", "build_delete_list.py", "delete-list.tsv", "hold-roots.tsv", "allow-pinned.tsv"
+LG = "local_gate.py"
+D56 = "/pscratch/sd/j/josephrb/s1-20261024/deploy/d5617470"
 FZ = "../dryrun-package/finalize.py"
-PKG_FILES = (D, C, B, L, "listing-roots.tsv", HO, AL, "build-summary.txt", "README.md", "fence_pscratch_delete.py")
+PKG_FILES = (D, C, B, LG, L, "listing-roots.tsv", HO, AL, "build-summary.txt", "README.md", "fence_pscratch_delete.py")
 TREE_FILES = ("dryrun-package/finalize.py", "dryrun-package/prot.txt", RUN2 + "/final/dryrun.json.txt", RUN2 + "/final-reverse/dryrun.json.txt")
 SF1 = "/pscratch/sd/j/josephrb/methods-paper/sf1-20261019/deploy-4f5a613f"
 
 # (name, file, anchor, replacement, anchor count, expected gate[, flag])   flag: norepin | control
 PL = [
     # --- EXCLUSIVE window (connect) ----------------------------------------------------------------------------------------
-    ("EXCLUSIVE: more than one block accepted", C, '[ "$nblk" = 1 ] || die "EXCLUSIVE:', '[ "$nblk" -ge 1 ] || die "EXCLUSIVE:', 1, "EXCLUSIVE-LOCK"),
-    ("EXCLUSIVE: PENDING blocks not counted", C, "nblk=$(awk 'BEGIN { RS = \"\" } END { print NR }' \"$LOCK\")",
-     "nblk=$(awk 'BEGIN { RS = \"\" } $1 !~ /^token=PENDING-/ { n++ } END { print n + 0 }' \"$LOCK\")", 1, "EXCLUSIVE-LOCK"),
-    ("families=pscratch_delete check removed", C, "[ \"$(printf '%s\\n' \"$blk\" | /usr/bin/grep -cx 'families=pscratch_delete')\" = 1 ] \\\n"
-     "  || die \"token $TOKEN does not declare FAMILIES pscratch_delete\"\n", "", 1, "EXCLUSIVE-LOCK"),
+    ("EXCLUSIVE: more than one block accepted", C, '[ "$n" = 1 ] || { echo "EXCLUSIVE:', '[ "$n" -ge 1 ] || { echo "EXCLUSIVE:', 1, "EXCLUSIVE-LOCK"),
+    ("EXCLUSIVE: PENDING blocks not counted", C, "n=$(awk 'BEGIN { RS = \"\" } END { print NR }' \"$LOCK\")",
+     "n=$(awk 'BEGIN { RS = \"\" } $1 !~ /^token=PENDING-/ { n++ } END { print n + 0 }' \"$LOCK\")", 1, "EXCLUSIVE-LOCK"),
+    ("families=pscratch_delete check removed", C, "  [ \"$(printf '%s\\n' \"$b\" | /usr/bin/grep -cx 'families=pscratch_delete')\" = 1 ] \\\n"
+     "    || { echo \"token $TOKEN does not declare FAMILIES pscratch_delete\"; return; }\n", "", 1, "EXCLUSIVE-LOCK"),
+    # --- EXCLUSIVE during the run (ruling 1) ----------------------------------------------------------------------------------
+    ("EXCLUSIVE: no lock re-read before each root (always GO)", C,
+     'if [ -z "$stop" ]; then\n        why=$(lock_why)\n        [ "$why" = OK ] || stop="$why"\n      fi\n', "", 1, "CONNECT-MIDRUN-DELETE-12"),
+    ("EXCLUSIVE: ASK row check removed", C,
+     "      if [ -z \"$stop\" ] && ! awk -F'\\t' -v n=\"$n\" -v p=\"$p\" 'NR > 1 && $1 == n && $3 == p { f = 1 } END { exit !f }' \"$HERE/delete-list.tsv\"; then\n"
+     "        stop=\"ASK $n $p is not that row of the delete list\"\n      fi\n", "", 1, "CONNECT-BADASK-DELETE-13"),
+    ("EXCLUSIVE: the deleter ignores the answer", D, '        return buf == b"GO\\n"\n', "        return True\n", 1, "PROBE-EXCLUSIVE-STOP"),
+    ("EXCLUSIVE: the deleter never asks", D, "                elif not self.ask(row):\n", "                elif False:\n", 1, "ASK-EACH-ROOT"),
     ("mode gate removed", C, "case $MODE in dry|delete) ;; *) die \"MODE '$MODE' is not dry or delete\" ;; esac\n", "", 1, "EXCLUSIVE-LOCK"),
+    # --- post-listing roots (ruling 2) ------------------------------------------------------------------------------------------
+    ("local gate dropped from the connect", C, 'gate_out=$(/usr/bin/python3 -I -B "$HERE/local_gate.py" --repo "$REPO" 2>&1); grc=$?',
+     'gate_out="LOCAL GATE OK: skipped"; grc=0', 1, "CONNECT-GATEHIT-DELETE-14"),
+    ("local gate pattern loses --reference", LG, "--shared|--reference|--local|", "--shared|--local|", 1, "LOCAL-GATE-PROBE-HIT"),
+    ("local gate by commit time only (no first-parent)", LG, '    for extra in ([], ["-m", "--first-parent"]):\n', "    for extra in ([],):\n", 1,
+     "LOCAL-GATE-PROBE-MERGED"),
+    ("local gate lets hits pass", LG, "    if hits:\n", "    if False:\n", 1, "LOCAL-GATE-PROBE-HIT"),
+    ("top-level dirs not scanned", D, "        for R in sorted(roots) + top:\n", "        for R in sorted(roots):\n", 1, "PROBE-DRY-VERDICTS"),
+    ("is_under takes a lookalike prefix", D, '    return p == q or p.startswith(q + "/")\n', "    return p.startswith(q)\n", 1, "PROBE-DRY-VERDICTS"),
     # --- borrowed-by ---------------------------------------------------------------------------------------------------------
     ("surviving borrower ignored", D, "surv = [(R, k) for R, k in alive if R not in dset or R in kept]", "surv = []", 1, "BORROWED-BY"),
     ("unknown borrowers ignored", D, "        if unknown:\n", "        if False:\n", 1, "BORROWED-BY"),
@@ -96,6 +116,10 @@ PL = [
      "    delete = [p for p in safe if p not in hold]\n", 1, "BUILD-DURABLE"),
     ("builder: pinned refusal removed", B, "    if bad:\n", "    if False:\n", 1, "BUILD-PINNED"),
     ("builder: stale allow accepted", B, "    if stale:\n", "    if False:\n", 1, "BUILD-PINNED"),
+    ("builder: recent-mention check finds nothing (d5617470 would come back)", B, '                        hits.append((p, "%s:%s" % (f, n)))\n',
+     "                        pass\n", 1, "BUILD-MENTIONS-REAL"),
+    ("builder: recent-mention refusal removed", B, "    if mbad:\n", "    if False:\n", 1, "BUILD-PROBE-MENTION"),
+    ("hold row for d5617470 removed, list not rebuilt", HO, None, None, 0, "BUILD-MENTIONS-REAL", "drop_hold_d56"),
     ("builder: pin regex without the lookalike guard", B, 'r"(?:/[A-Za-z0-9._@+-]+)*(?![A-Za-z0-9._@+-])"', 'r"(?:/[A-Za-z0-9._@+-]+)*"', 1, "BUILD-PROBE-SET"),
     # --- finalize (dry-run package) ----------------------------------------------------------------------------------------------
     ("finalize: reverse pass not called", FZ, "    moved = reverse_pass(out)\n", "    moved = []\n", 1, "FIN-REVERSE-STATIC"),
@@ -124,15 +148,21 @@ def apply(tree, rel, old, new, n, flag):
         open(f, "w").write("".join(lines))
     elif flag == "add_hold":
         open(f, "a").write("%s\tNEEDS-OWNER\tplanted objection\tplant\n" % SF1)
+    elif flag == "drop_hold_d56":
+        lines = t.splitlines(True)
+        assert sum(1 for l in lines if l.startswith(D56 + "\t")) == 1, "d5617470 hold row count"
+        open(f, "w").write("".join(l for l in lines if not l.startswith(D56 + "\t")))
     else:
         assert t.count(old) == n, "anchor count %d != %d" % (t.count(old), n)
         open(f, "w").write(t.replace(old, new))
     if flag == "norepin":
         return
     cf = path_of(tree, C)
-    h = hashlib.sha256(open(path_of(tree, D), "rb").read()).hexdigest()
     ct = open(cf).read()
-    open(cf, "w").write(re.sub(r"^DELETER_SHA=[0-9a-f]{64}$", "DELETER_SHA=%s" % h, ct, flags=re.M))
+    for k, rel_ in (("DELETER_SHA", D), ("GATE_SHA", LG)):
+        h = hashlib.sha256(open(path_of(tree, rel_), "rb").read()).hexdigest()
+        ct = re.sub(r"^%s=[0-9a-f]{64}$" % k, "%s=%s" % (k, h), ct, flags=re.M)
+    open(cf, "w").write(ct)
 
 
 def copy_tree(dst):
@@ -159,7 +189,7 @@ def anchors_only():
     return 1 if bad else 0
 
 
-def run_all():
+def run_all(repo):
     fails = ctl_tripped = 0
     for p in PL:
         name, rel, old, new, n, want = p[:6]
@@ -170,7 +200,7 @@ def run_all():
             apply(td, rel, old, new, n, flag)
             pk = os.path.join(td, "delete-package")
             r = subprocess.run(["/usr/bin/nice", "-n", "19", "/usr/bin/python3", "-I", "-B", os.path.join(pk, "fence_pscratch_delete.py"),
-                                "--pkg", pk, "--out", os.path.join(td, "out.txt"), "--trial", "--plant"], stdout=subprocess.PIPE,
+                                "--pkg", pk, "--repo", repo, "--out", os.path.join(td, "out.txt"), "--trial", "--plant"], stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE, universal_newlines=True, timeout=900)
             out = r.stdout.splitlines()
             if flag == "control":
@@ -187,7 +217,7 @@ def run_all():
     try:
         copy_tree(bd)
         pk = os.path.join(bd, "delete-package")
-        r = subprocess.run(["/usr/bin/python3", "-I", "-B", os.path.join(pk, "fence_pscratch_delete.py"), "--pkg", pk, "--out",
+        r = subprocess.run(["/usr/bin/python3", "-I", "-B", os.path.join(pk, "fence_pscratch_delete.py"), "--pkg", pk, "--repo", repo, "--out",
                             os.path.join(bd, "base.txt"), "--trial", "--plant"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            universal_newlines=True, timeout=900)
     finally:
@@ -199,10 +229,10 @@ def run_all():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["--run"]):
-        print("usage: plants_pscratch_delete.py [--run]   (no argument = anchors only)")
+    if not (sys.argv[1:] == [] or (len(sys.argv) == 4 and sys.argv[1:3] == ["--run", "--repo"])):
+        print("usage: plants_pscratch_delete.py [--run --repo CLONE]   (no argument = anchors only)")
         sys.exit(1)
-    if sys.argv[1:] == ["--run"]:
+    if sys.argv[1:2] == ["--run"]:
         print("FULL PLANT RUN (--run): %d plants" % len(PL))
-        sys.exit(run_all())
+        sys.exit(run_all(os.path.abspath(sys.argv[3])))
     sys.exit(anchors_only())
