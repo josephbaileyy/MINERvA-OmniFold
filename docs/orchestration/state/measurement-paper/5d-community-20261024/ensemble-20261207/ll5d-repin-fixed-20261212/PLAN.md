@@ -1,0 +1,106 @@
+# LL5D re-pin to the KNOWN_ISSUES 113 fixed producer: plan (DRAFT, pins untouched)
+
+The director's rulings (2026-12-12):
+- LL5D production numerics run on the fixed producer M' (the KI-113 fix, ibu-chi; not yet written).
+- The re-smoke 4 PASS stands as infrastructure validation.
+- 5,201 affected tasks become REFERENCE-FREE at M'.
+- 361 unaffected tasks stay C-BIND at M', with an added C-BIND test on one central and one block.
+- Each affected role gets a reference-based C-SAMECODE validation on 135 at M', with the tolerance stated before the
+  run.
+
+Provisional milestones, counted from the fix's merge:
+- re-pin PR:head 2026-12-12T22:00Z;
+- re-smoke 5 verdict 2026-12-13T02:00Z;
+- production submit 2026-12-13T04:00Z.
+
+## Which roles the defect reaches (by code, at LL5D's producer a08982da)
+
+The defect (KNOWN_ISSUES 113): `s5n_pseudo.bootstrap_replica` (:207-219) multiplies `w_truth` by Poisson(1) per MC
+row and leaves `denom_nd` as it is. `s5c_unfold.unfold` (:138-143) then forms comp = ofin / denom_nd from the
+resampled `w_truth`.
+
+| role (`ll5d_b.run_item`) | path | affected |
+|---|---|---|
+| toy | `fd_1b_mc.toy_experiment` (:332-338) → `fd_1b_toys.mc_template_streams` (:302-307) → `bootstrap_replica`; unfold `mc._unfold` → `s5n_pseudo.unfold_negweight` → `s5c_unfold.unfold` (`s5n_pseudo.py:330`) | YES |
+| stat | `fd_1b_mc.stat_experiment` (:340-349) → `bootstrap_replica`; unfold `_unfold_one64` → `s5p_numerics.unfold_one` → `s5c_unfold.unfold` (`s5p_numerics.py:115`) | YES |
+| control `setA_b1` | `stat_experiment(…, None, None, 1)` (`ll5d_b.py:226-227`) | YES |
+| central, seed | `mean_experiment`: no stream on `w_truth` | no |
+| clipmean | `clipmean_experiment` (`ll5d_b.py:197-211`) = `mean_experiment` plus clipped mass as observed events | no |
+| block | `mean_experiment` + `with_mc`: the universe's own `denom_nd` with its own `w_truth` (`fd_1b_mc.py:152-162`) | no |
+| controls MaRES_0, Flux_0, GEANT_Pion_0 | `build_data` | no |
+
+Production (`ll5d-package/tables/` at main): 5,562 tasks.
+- Affected (5,201): toy 1,200 + stat 100 (`rerun-tasks.tsv`) + stat 3,900 (`stat-new-tasks.tsv`) + control
+  `setA_b1` 1.
+- Unaffected (361): block 350, central 2, seed 2, clipmean 4, controls 3.
+
+## The fix's form (ibu-chi, 2026-12-12; to be re-checked in the fix's diff at its PR:head)
+
+ONLY the completeness changes. comp_new is the central's c: ofin from the UN-resampled `w_truth`, over the same
+un-resampled `denom_nd`. The Poisson streams, and `w_truth`/`w_reco`/`tmpl_w` as given to `omnifold_loop`, are
+untouched, so `wpush` and the numerator unf (`s5c_unfold.py:138`) are unchanged. With no replica key the code path
+is unchanged, so central, seed, block and clipmean must be bit-identical at M'. That is a required gate of the fix.
+
+## The validation per affected role (C-SAMECODE's reference, D:81-84, D:144, D:650)
+
+D:144: with an estimator fix, C-SAMECODE's reference is the fix's own validation package. The stat role cannot share
+set A's 135 validation. Its writer is `ll5d_b` → `stat_experiment` (jittered + `fd_1b_toys.build_full` at T +
+`bootstrap_replica`); set A's is `s5p_numerics --construction data --pairs=b:100+b`. Only `bootstrap_replica`,
+`s5c_unfold` and what lies below them are shared, and D:650 asks for one validation per class AND role.
+
+Three validation members, each with a v1 reference, run on 135 at M' as re-smoke 5 members. The C-BIND central_T
+and clipmean run beside them.
+
+| role | member | v1 reference | xsec_flat dtype |
+|---|---|---|---|
+| toy | `ll5d_ar23_toy_all_4761060` | LL5D toys (HPSS `toys.tar`) | float64, measured 2026-12-12 (np.load of the local copy, sha256 prefix a6c926f9; 65,856 cells) |
+| stat | `ll5d_ar23_stat_1` | LL5D null roles / extras (HPSS) | float64 by code (`np.asarray(xs, float)`, `ll5d_b.py:259`); printed in-job before the check |
+| control | `ll5d_data_control_setA_b1` | LL5D extras (HPSS) | float64 by code (`ll5d_b.py:231`); printed in-job before the check |
+
+**The identity** (`identity_check.py`): per fine cell, xs_new == xs_ref · c_b / c. Since
+xs = unf · 1e4 / (comp · flux · N · POT · vol) (`xsec_nd.py:79-83`), both sides equal unf · 1e4 / (c · flux · N ·
+POT · vol). c and c_b are recomputed on CPU from the member's own experiment and b, with ibu-chi's
+`rebuild_lib.Input.ratio` bound by commit once #2108 merges.
+
+**The tolerance**, stated before the run and ACCEPTED by the director:
+- (a) c_b > 0: |xs_new − xs_ref·c_b/c| ≤ rtol·|xs_new|, with rtol from the fix PR's table by dtype (float64: 1e-12).
+  A dtype outside the table refuses.
+- (b) c_b = 0 < c: xs_new = xs_ref = 0 exactly.
+- (c) c = 0: the same, exactly.
+- (d) Each class's cell count and max_rel over (a) are reported.
+
+Then C-REPEAT runs on another node. The identity proves the GPU training reproduced bit for bit, and that the only
+change is the fix's completeness. It is also the fix's own C-SAMECODE reference check: one shared test (the
+director).
+
+`identity_check.py` has 7 tests, and its 11 in-memory mutants are all killed (`mutants-identity-run1.txt`; also under
+PYTHONHASHSEED 1, 2 and 3).
+
+## OPEN for the wrapper owner (blocks re-smoke 5)
+
+The validation members fit neither of `ens_ll5d_b`'s two run modes.
+- **Reproduction:** the code guard requires the member's code to equal the reference's. At M' the fix's files differ
+  from the v1 reference's code by design, so it refuses.
+- **Reference-free:** C-SAMECODE needs a passing validation DONE, and these members ARE that validation. Circular.
+
+A third mode is needed, "fix validation":
+- compare against the v1 reference through `identity_check.check` instead of `rerun-check`;
+- the code guard allows a delta ONLY in the fix's declared files (`s5n_pseudo.py`, `s5c_unfold.py`, `s5e_trace.py`,
+  whatever the fix PR declares), with every other code sha equal to the reference's;
+- its DONE record is the C-SAMECODE reference that the reference-free members cite (`--validation`).
+
+`ens_ll5d_b` takes the shared reference-free options (`ens_capture.RUN_USAGE`, `RunMode`), but no LL5D member has run
+reference-free yet. The refree leg drove `ensemble_data`.
+
+## The re-pin, once the fix merges at M'
+
+1. `ll5d-launch-20261209/ll5d_login.sh`: `PRODUCER=M'`. Regenerate the launch tables at M'
+   (`make_launch_tables.py --producer M'`).
+2. The member sets:
+   - `rerun` becomes 361 C-BIND (`rerun-check`, unchanged), and a C-BIND test on one central and one block at M' is
+     added;
+   - the 1,300 affected reruns plus `setA_b1` and the 3,900 new stat ids become set `refree`, citing their role's
+     validation DONE;
+   - the three validation members become set `validation` (the mode above).
+3. Re-fill every ACTIVE login package's pins (`check_login_pins --rev`). The pilot part's `PRODUCER` moves too.
+4. Tests, mutants, one read, hosted CI, PR:head. Then re-smoke 5 at M' (a GO and a cov2d window), then production.
