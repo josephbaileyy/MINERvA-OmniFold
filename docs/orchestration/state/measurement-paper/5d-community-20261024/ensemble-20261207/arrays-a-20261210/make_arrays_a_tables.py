@@ -674,7 +674,238 @@ def build_universes_139(repo, commit, producer):
             "anchors": {"roster": {"path": ANCHOR_ROSTER, "sha256": aroster_sha}, "members": amembers}}, files
 
 
-BUILDERS = {"universes": build, "seeds": build_seeds, U139: build_universes_139}
+# ---------------------------------------------------------------------- central + stat set A, DEF 139 (reproduction)
+#: Central and stat set A on DEF 139 (the director's ruling A, 2026-12-12; ENSEMBLE D:162-164): the 51 members (the
+#: central data_b-_j- and the 50 set-A replicas data_b<k>_j<100+k>) ALREADY have 139.57 products from binding U-A
+#: (fetch-ua npz.manifest.txt). EVERY member is a DEF 139 reproduction: C-BIND against its U-A product, bit for bit,
+#: on ITS lane's background dump, from U-A's own committed argv (config-ua-lane<N>.json rerun steps) cut to ONE pair.
+#: No member is reference-free. C-SAMECODE: pilot-c's m1 (C_stat set A, 135, PASS) is the class's validation.
+#: Each member reads ITS lane's dump at the path U-A recorded, and match_input matches by path: inputs-139.json names
+#: only lane 4's (and lanes 6-7's) dump, so lane 4 (6 members) builds on it alone; lanes 0-3 and 5 (45) join when
+#: ens-build's addendum manifest naming their dumps exists at --commit (the director: inputs-139.json is never
+#: modified). Producer: U-A ran every set-A and central step from deploy-abdc88c5, pilot-c m1's producer too.
+CS139 = "centralstat139"
+CS_DEFINITION = {"def": "139", "run": "reproduction: C-BIND against the binding U-A products (D:162-164)",
+                 "ruling": "the director's ruling A, 2026-12-12: every member a C-BIND reproduction on its lane's dump"}
+CS_ADDENDUM = f"{ENS}/inputs-139-centralstat-20261212/inputs-139-centralstat.json"
+CS_LANES = (0, 1, 2, 3, 4, 5)                       # U-A's set-A and central lanes (6-7 are universe pilots)
+CS_PRODUCER = "abdc88c52b909cfc1eb658ae97bd9defc8f640e7"  # deploy-abdc88c5 (config-ua-lane0-5.json), pilot-c m1's
+CS_WRITER = "s5p_numerics"
+CS_VALIDATION = ("m1-float32", "C_stat set A")
+CS_ENSEMBLES = {"C_stat set A": 50, "central (CV) result": 1}
+ATT_CS = f"{HERE}/tables/attempts-cs139"
+ROSTER_CS = f"{HERE}/tables/rosters/centralstat-139.tsv"
+#: the options a U-A argv may differ in from the validation's (inputs, their pins, the output, the one pair)
+CS_FREE = ("--npz", "--bkg", "--expect-npz-sha256", "--expect-bkg-sha256", "--out", "--pairs")
+
+
+def options(argv: list[str]) -> dict[str, str]:
+    """An s5p_numerics argv's options in either form (--x v or --x=v); a repeat, a bare flag or a stray token refuses."""
+    out, i = {}, 0
+    while i < len(argv):
+        tok = argv[i]
+        if not tok.startswith("--"):
+            raise Refused(f"a stray token {tok!r}")
+        name, eq, val = tok.partition("=")
+        if not eq:
+            if i + 1 >= len(argv) or argv[i + 1].startswith("--"):
+                raise Refused(f"{name} has no value")
+            val, i = argv[i + 1], i + 1
+        if name in out or not val:
+            raise Refused(f"{name} repeated or empty")
+        out[name] = val
+        i += 1
+    return out
+
+
+def single_pair(argv: list[str], pair: str) -> list[str]:
+    """The argv with its ONE --pairs option (either form, kept) cut to one pair."""
+    hits = [i for i, t in enumerate(argv) if t == "--pairs" or t.startswith("--pairs=")]
+    if len(hits) != 1:
+        raise Refused(f"--pairs occurs {len(hits)} times")
+    out = list(argv)
+    if out[hits[0]] == "--pairs":
+        out[hits[0] + 1] = pair
+    else:
+        out[hits[0]] = f"--pairs={pair}"
+    return out
+
+
+def pair_name(pair: str) -> str:
+    """data_b<k>_j<100+k> for a set-A pair, data_b-_j- for the central's -:-."""
+    if pair == "-:-":
+        return "data_b-_j-"
+    m = re.fullmatch(r"([0-9]+):([0-9]+)", pair)
+    if not m or int(m.group(2)) != 100 + int(m.group(1)):
+        raise Refused(f"pair {pair!r} is not b:100+b or -:-")
+    return f"data_b{m.group(1)}_j{m.group(2)}"
+
+
+def cs_validation(repo, commit, producer) -> dict:
+    """pilot-c's m1 (C-SAMECODE for C_stat set A): a PASSING DEF 135 reproduction of the class by the wrapper at
+    --commit; its executed producer set must be --producer's files."""
+    files = fetch_files(mpt.show(repo, commit, PILOT_C_FETCH))
+    att, cls = CS_VALIDATION
+    done_sha, done = dumped(files, f"{PILOT_C_MAIN}{att}/ensemble_data.done")
+    run_sha, run = dumped(files, f"{PILOT_C_MAIN}{att}/run.json")
+    wrapper = {Path(p).name: hashlib.sha256(mpt.show(repo, commit, p, binary=True)).hexdigest()
+               for p in (mpt.WRAPPER, COMMON)}
+    checks = {"done": done.get("schema") == "ensemble-data/1" and done.get("verdict") == "PASS"
+              and obj(done.get("products")).get("run.json") == run_sha,
+              "verdict": run.get("verdict") == "PASS", "mode": run.get("mode") == "reproduction",
+              "C-BIND": obj(obj(run.get("controls")).get("C-BIND")).get("pass") is True,
+              "definition": run.get("definition") == "135", "writer": run.get("writer") == CS_WRITER,
+              "class": run.get("data_classes") == [cls], "wrapper": run.get("wrapper_code_sha256") == wrapper}
+    failed = [k for k, v in checks.items() if not v]
+    if failed:
+        raise Refused(f"validation {att}: {failed}")
+    executed = {f"{'2d-unfolding' if Path(k).name == 'unfold_2d_omnifold_unbinned.py' else 'nd-unfolding'}/"
+                f"{Path(k).name}": v for k, v in obj(run.get("code")).items()}
+    for path, digest in executed.items():
+        if hashlib.sha256(mpt.show(repo, producer, path, binary=True)).hexdigest() != digest:
+            raise Refused(f"validation {att}: {path} at {producer} is not the executed {digest}")
+    return {"done": f"{PILOT_C_MAIN}{att}/ensemble_data.done", "sha256": done_sha,
+            "executed": dict(sorted(executed.items())), "task_argv": run.get("task_argv") or []}
+
+
+def build_centralstat_139(repo, commit, producer):
+    """The DEF 139 central + stat set A table (see the block comment above CS139)."""
+    if producer != CS_PRODUCER:
+        raise Refused(f"--producer {producer} is not U-A's and pilot-c m1's {CS_PRODUCER}")
+    ec = load_common(repo, commit)
+    manifests, entries = [], []
+    for path in (INPUTS139, CS_ADDENDUM):
+        try:
+            raw = mpt.show(repo, commit, path, binary=True)
+        except Exception:                                   # the addendum is not at --commit yet: lanes 0-1 wait
+            if path == CS_ADDENDUM:
+                continue
+            raise
+        try:
+            entries += ec.input_manifest(raw, "139")
+        except ec.Refused as exc:
+            raise Refused(f"{path}: {exc}") from None
+        manifests.append({"path": path, "sha256": hashlib.sha256(raw).hexdigest()})
+    addendum = len(manifests) == 2
+
+    def has_entry(path):
+        try:
+            ec.match_input(path, entries)
+            return True
+        except ec.Refused:
+            return False
+    lanes = [ln for ln in CS_LANES if has_entry(f"{PS}eav139-u1a/lane{ln}/out/bkg/bkg_dump.npz")]
+    if addendum and lanes != list(CS_LANES):
+        raise Refused(f"with the addendum, lanes {lanes} have their dump entries, not all of {list(CS_LANES)}")
+    val = cs_validation(repo, commit, producer)
+    vopts = options(val["task_argv"])
+    roster = {}
+    for ens, n in CS_ENSEMBLES.items():
+        got = manifest_roster(repo, commit, ens, n)
+        roster.update({k: ens for k in got})
+    lines = mpt.show(repo, commit, UA_MANIFEST).splitlines()
+
+    def manifest_sha(tail):
+        hits = [ln.split() for ln in lines if ln.split()[-1:] == [tail]]
+        if len(hits) != 1 or len(hits[0]) != 3 or not re.fullmatch(r"[0-9a-f]{64}", hits[0][0]):
+            raise Refused(f"{UA_MANIFEST}: {len(hits)} well-formed lines for {tail}, not one")
+        return hits[0][0]
+
+    a1 = V2 + "of_inputs_5d_v2.npz"
+    a1_sha = ec.match_input(a1, entries)["sha256"]
+    fence = mpt.fence(repo, commit)
+    members, files, rows = [], {}, []
+    for lane in lanes:
+        dump_path = f"{PS}eav139-u1a/lane{lane}/out/bkg/bkg_dump.npz"
+        dump_sha = manifest_sha(f"./out/lane{lane}/out/bkg/bkg_dump.npz")
+        try:
+            if ec.match_input(dump_path, entries)["sha256"] != dump_sha:
+                raise Refused(f"lane {lane}'s dump is not its input manifest's entry")
+        except ec.Refused as exc:
+            raise Refused(f"lane {lane}'s dump: {exc}") from None
+        config = json.loads(mpt.show(repo, commit, f"{UA}config-ua-lane{lane}.json"))
+        for step in config["steps"]:
+            argv = step.get("argv") or []
+            if step.get("kind") != "rerun" or not any(t == "--pairs" or t.startswith("--pairs=") for t in argv):
+                continue
+            opts = options(argv)
+            if (opts.get("--construction"), opts.get("--tag")) != ("data", "data"):
+                raise Refused(f"U-A lane {lane} {step.get('name')}: not a data replica step")
+            if opts["--npz"] != a1 or opts["--expect-npz-sha256"] != a1_sha:
+                raise Refused(f"U-A lane {lane} {step.get('name')}: not A1's npz at its inputs-139 pin")
+            if opts["--bkg"] != dump_path or opts["--expect-bkg-sha256"] != "__SHA__":
+                raise Refused(f"U-A lane {lane} {step.get('name')}: not the lane's own dump with a pin to fill")
+            # the U-A argv differs from the validation's (pilot-c m1) ONLY in inputs, pins, output and pair
+            if {k: v for k, v in opts.items() if k not in CS_FREE} != \
+                    {k: v for k, v in vopts.items() if k not in CS_FREE}:
+                raise Refused(f"U-A lane {lane} {step.get('name')}: its options differ from the validation's")
+            out_dir = opts["--out"]
+            if not out_dir.startswith(f"{PS}eav139-u1a/lane{lane}/out/"):
+                raise Refused(f"U-A lane {lane} {step.get('name')}: --out {out_dir} is not under the lane's out/")
+            rel = out_dir[len(f"{PS}eav139-u1a/"):]
+            for pair in opts["--pairs"].split(","):
+                name = pair_name(pair)
+                if f"{name}.npz" not in roster or any(m["name"] == name for m in members):
+                    raise Refused(f"{name}: not a roster member, or repeated")
+                ref = f"{out_dir}/{name}.npz"
+                ref_sha = manifest_sha(f"./out/{rel}/{name}.npz")
+                run = single_pair(argv, pair)
+                set_option(run, "--expect-bkg-sha256", dump_sha)
+                set_option(run, "--out", "$OUT/product")
+                for p in (a1, dump_path, ref):
+                    if mpt.fenced(p, fence):
+                        raise Refused(f"{name}: {p} lies under a cov2d protected path")
+                d = f"{ATT_CS}/{name}"
+                files[f"{d}/argv.json"] = dump(run)
+                files[f"{d}/read-pins.json"] = dump({})
+                roots = sorted({V2.rstrip("/"), f"{PS}eav139-u1a/lane{lane}/out/bkg", out_dir})
+                members.append({"name": name, "lane": lane, "step": step.get("name"), "pair": pair,
+                                "writer": CS_WRITER, "dtype": DTYPE, "producer_commit": producer,
+                                "producer_argv": run, "reference": ref, "reference_sha256": ref_sha,
+                                "read_pins": {}, "reads": {a1: a1_sha, dump_path: dump_sha},
+                                "code_sha256": val["executed"], "input_roots": roots,
+                                "repeat": {"record": "run.json", "products": ["product/*.npz"],
+                                           "bitwise": ["product/ensemble-columns/*.npz",
+                                                       "product/ensemble-union/*.npz"]}})
+                rows.append((roster[f"{name}.npz"], f"U-A lane {lane} (139)", "fine-grid unfold", f"{name}.npz",
+                             ref_sha, f"pscratch:{ref}"))
+    want = set(roster)
+    have = {f"{m['name']}.npz" for m in members}
+    if not have <= want:
+        raise Refused("a member is not in the frozen roster")
+    if addendum and have != want:
+        raise Refused(f"{len(have)} members with the addendum, not the roster's {len(want)}")
+    rtext = "ensemble\tset\tcontent\tfile_name\tsha256\tlocation\n" + "".join("\t".join(r) + "\n" for r in rows)
+    files[ROSTER_CS] = rtext
+    rsha = hashlib.sha256(rtext.encode()).hexdigest()
+    for m in members:
+        d = f"{ATT_CS}/{m['name']}"
+        m["cmd"] = [f"{{W}}/{mpt.WRAPPER}", "--writer", CS_WRITER, "--argv-json", f"{{W}}/{d}/argv.json",
+                    "--reference", m["reference"], "--expect-reference-sha256", m["reference_sha256"],
+                    "--table", "{TABLE}", "--dtype", DTYPE, "--out", "{OUT}", "--out-root", "{ROOT}",
+                    "--definition", "139", "--roster", f"{{W}}/{ROSTER_CS}", "--expect-roster-sha256", rsha,
+                    "--read-pins", f"{{W}}/{d}/read-pins.json",
+                    *(x for r in m.pop("input_roots") for x in ("--input-root", r)), "--producer-repo", "{PROD}"]
+        m["inputs_sha256"] = {f"{d}/argv.json": hashlib.sha256(files[f"{d}/argv.json"].encode()).hexdigest(),
+                              f"{d}/read-pins.json": hashlib.sha256(files[f"{d}/read-pins.json"].encode()).hexdigest(),
+                              ROSTER_CS: rsha}
+    first = members[0]
+    troots = sorted({V2.rstrip("/"), f"{PS}eav139-u1a/lane{first['lane']}/out/bkg"})
+    make_table = [f"{{W}}/{mpt.WRAPPER}", "--writer", CS_WRITER, "--argv-json", f"{{W}}/{ATT_CS}/{first['name']}/argv.json",
+                  "--table", "{TABLE}", "--make-table", "--out-root", "{ROOT}", "--definition", "139",
+                  *(x for r in troots for x in ("--input-root", r)), "--producer-repo", "{PROD}"]
+    all_roots = sorted({V2.rstrip("/"), *(f"{PS}eav139-u1a/lane{ln}/out" for ln in lanes)})
+    return {"schema": SCHEMA, "class": CS139, "writer": CS_WRITER, "dtype": DTYPE, "commit": commit,
+            "producer_commit": producer, "definition": CS_DEFINITION, "lanes": lanes,
+            "input_roots": all_roots, "input_manifests": manifests,
+            "roster": {"path": ROSTER_CS, "sha256": rsha},
+            "validation": {"done": val["done"], "sha256": val["sha256"], "executed": val["executed"]},
+            "fence": {"path": mpt.FENCE, "sha256": mpt.FENCE_SHA},
+            "table": {"path": "table/of_inputs_5d_v2.table.npz", "cmd": make_table},
+            "members": members}, files
+
+
+BUILDERS = {"universes": build, "seeds": build_seeds, U139: build_universes_139, CS139: build_centralstat_139}
 
 
 def main(argv=None):
@@ -689,7 +920,8 @@ def main(argv=None):
         if not re.fullmatch(r"[0-9a-f]{40}", c):
             raise SystemExit(f"REFUSED: {c} is not a 40-hex commit")
     target = a.out / f"arrays-a-{a.cls}.json"
-    tops = {"universes": ("attempts",), "seeds": ("attempts",), U139: ("attempts-139", "rosters")}[a.cls]
+    tops = {"universes": ("attempts",), "seeds": ("attempts",), U139: ("attempts-139", "rosters"),
+            CS139: ("attempts-cs139", "rosters")}[a.cls]
     if target.exists() or any((a.out / t).exists() for t in tops):
         raise SystemExit(f"REFUSED: {target} or one of {[str(a.out / t) for t in tops]} exists")
     try:
