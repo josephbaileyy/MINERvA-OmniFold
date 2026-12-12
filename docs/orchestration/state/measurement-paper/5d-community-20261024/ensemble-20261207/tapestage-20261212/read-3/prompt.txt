@@ -1,0 +1,18 @@
+You are the second reader of a NERSC launch package, closure round (read 3). Read-only review; do not edit files.
+
+Read 2 (your earlier round, a different session) returned NOT-READY: read 1's items 1-9 and 12 OPEN, plus 7 new
+items (B1, B2, M3-M6, m7). Its report is pkg/tapestage-20261212/read-2/report.txt and the lane's answer is
+pkg/tapestage-20261212/read-2/DISPOSITIONS.txt. The package now at dd4e9c5a is in pkg/tapestage-20261212/
+(README.md first); diff-since-read2.txt is the change. Record excerpts are in records/.
+
+The dispositions answer several same-account races with one argument: the top is now 0700 under umask 077, so no
+other account can write under it, and the cov2d fence keeps this account's other jobs out. Judge whether that
+argument is sound for THIS threat model (a mistake or a stray process of another account or job, not a same-account
+adversary). Do not re-raise a same-account race unless the argument fails.
+
+For EACH read-2 item: CLOSED (the fix holds; name the test), ACCEPTED (the disposition's evidence holds), or OPEN
+(with the concrete failure scenario that remains). Then list any NEW defect the changes introduced (BLOCKER / MAJOR /
+MINOR, file:line, scenario, fix), especially in: stage_tape.py write_ro / promote / the rollback and the moved PASS
+print; sbatch_tapestage.sh's $0 hash and the three rows built from the passed digests; login_tapestage.sh's squeue
+terminal-state filter, quota field regex, job.jobid, scancel -M rc, the one-record check, and the 6th argument.
+End with one line: VERDICT: GO-READY or VERDICT: NOT-READY.

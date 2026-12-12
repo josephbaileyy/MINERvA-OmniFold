@@ -1,0 +1,10 @@
+You are the second reader of a NERSC launch package, final closure round (read 5). Read-only review; do not edit
+files. Read 4 (an earlier session) returned NOT-READY; its report is pkg/tapestage-20261212/read-4/report.txt and
+the lane's answer is pkg/tapestage-20261212/read-4/DISPOSITIONS.txt. The package now at 24321c21 is in
+pkg/tapestage-20261212/; diff-since-read4.txt is the change (small). Do not re-raise items earlier reads accepted.
+
+Scope: (1) for each of read 4's findings, say CLOSED (name the test), ACCEPTED (the disposition's evidence holds),
+or OPEN (concrete failure scenario). (2) List any NEW defect the diff introduced (BLOCKER / MAJOR / MINOR,
+file:line, scenario, fix): the StdOut/StdErr whole-token check in login_tapestage.sh (both accepted forms, the
+for-loop's k/e split), trailer_bytes and trailer_zero in stage_tape.py, the STOP note, and -u in
+sbatch_tapestage.sh. End with one line: VERDICT: GO-READY or VERDICT: NOT-READY.
