@@ -324,6 +324,21 @@ class RunPath(unittest.TestCase):
         self.assertEqual(row["cbind_sha256_after"], self.g["cbind_sha256"])   # unchanged until the check ran
         self.assertTrue(row["checks"]["rerun"]["pass"])
 
+    def test_each_cbind_sample_alone_decides_the_member(self):
+        """The four samples (launch, after the step, before and after the check) are each compared with the gate's
+        digest: one other sample, the module otherwise intact, STOPs the member though its check passes."""
+        ok = self.g["cbind_sha256"]
+        for k, name in enumerate(("launch", "after the step", "before the check", "after the check")):
+            seq = [ok, ok, ok, ok]
+            seq[k] = "e" * 64
+            with self.subTest(name), mock.patch.object(rl, "cbind_digest", lambda g, m, it=iter(seq): next(it)):
+                row = self.run_member("ll5d_g18_stat_1.npz", ALL_RESULT)
+                self.assertEqual((row["verdict"], row["checks"]["cbind_sha256"]), ("STOP", False))
+                self.assertTrue(row["checks"]["rerun"]["pass"])
+                self.assertIs(row["checks"]["cbind_sha256_at_check"], k < 2)
+            self.tearDown()
+            self.setUp()
+
     def test_a_cbind_module_changed_after_the_gate_is_recorded_as_run(self):
         """The attempt row records the module sampled at the member's launch, not the gate's digest."""
         (self.g["wrapper"] / rl.CBIND_WRAPPER).write_bytes(b"# changed after the gate\n")
@@ -400,6 +415,7 @@ class RealCbindCheck(RunPath):
     test_a_cbind_module_other_than_the_gates_is_a_stop = None       # asserts every other check passed
     test_a_cbind_module_changed_in_the_step_or_the_check_is_a_stop = None     # writes to the module
     test_a_cbind_module_changed_after_the_gate_is_recorded_as_run = None
+    test_each_cbind_sample_alone_decides_the_member = None           # asserts the check passed
     bad_sha = False
 
     def manifest(self, product):
