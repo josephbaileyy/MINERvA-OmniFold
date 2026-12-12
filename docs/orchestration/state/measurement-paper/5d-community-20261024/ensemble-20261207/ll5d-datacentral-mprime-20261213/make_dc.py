@@ -1,0 +1,481 @@
+"""The LL5D data-central M' check's generator (fs4-readout, 2026-12-13; README.md is the spec and its rulings).
+
+Every derived file is written here from committed sources, by exact substitutions whose counts are asserted (the
+pilot part's ``make_pilot_part.py`` precedent). The substitution lists ARE the allowlist of change classes: the test
+re-derives each file and refuses any other byte. Nothing below types a digest, a commit or an identity that a
+committed file states: each is parsed from its source, and the source is named.
+
+* ``tables/code-delta.json`` (committed): the declared producer code delta. OLD is the producer commit RS4's data
+  central ran (pilot-c's m1-float32 row, ``producer_commit``); NEW is M' (``ens_ll5d_cbind.MPRIME``, tier3's
+  constant for the KNOWN_ISSUES 113 merge). For each ``.py`` file RS4's reference records (``reference_code_sha256``
+  in RS4's main data-central run.json, printed in the committed fetch), the sha256 of ``git show OLD:path`` must be
+  the recorded digest; a file whose ``git show NEW:path`` differs is a delta row, the others are ``unchanged`` rows.
+  The director's count is asserted: 5 rows. RS4's ``product_identity_sha256`` (main and repeat, equal) is parsed from
+  the same fetch, each run.json block checked against the sha256 and size its header prints.
+* ``tables/dc-members.json`` (REGENERATED at the login, never committed; only its sha256 in ``tables/SHA256SUMS``):
+  ONE attempt, the pilot part's own data-central row (``make_pilot_part.central_row``, imported) with these changes:
+  its cmd runs ``ens_data_delta.py`` with the code-delta table, its sha256 and RS4's identity, then ``--`` and the
+  row's ensemble_data argv unchanged; its ``producer_commit`` is NEW; its ``code_sha256`` the same files at NEW;
+  its ``inputs_sha256`` also binds the entrypoint and the code-delta table. Its argv file is the pilot part's
+  committed ``tables/central/argv.json`` (checked equal to its derivation), not a copy. pilot-c's table step, fence
+  and staging are carried unchanged.
+* ``check_input_roots_dc.py``: the pilot part's ``check_input_roots_p.py`` with one change class: a command that
+  runs ``ens_data_delta.py`` is checked as the ensemble_data entry its argv after ``--`` is.
+* ``sbatch_dc.sh``, ``login_dc.sh``, ``fetch_dc.sh``, ``connect_dc.sh``: the pilot part's generated scripts with
+  substitutions (asserted counts): one mode ``run``; the driver is pilot-c's FROZEN ``run_pilot_c.py``, unchanged
+  (S2-S9 serve only ll5d_b attempts: S4 and S9 refuse a roster with none); no class table, endpoints, sealed
+  directory or S7 input; the job's TL 00:45:00.
+
+``--check`` writes nothing and exits 1 if a committed file would change. ``--out DIR`` writes the regenerated table
+into DIR (refusing an existing file) after checking the committed files are this generation.
+
+    python3 -I -B make_dc.py [--check | --write | --out DIR]
+"""
+import argparse
+import hashlib
+import importlib.util
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+
+HERE = Path(__file__).resolve().parent
+ENS = HERE.parent
+REPO = HERE.parents[6]
+REL = HERE.relative_to(REPO).as_posix()
+PP = ENS / "ll5d-pilot-part-20261210"
+PILOT_C = ENS / "pilot-c-20261209"
+PILOT = ENS / "pilot-20261208"
+RS4 = ENS / "ll5d-pilot-part-run-20261211/fetch-smoke-20261212T054149Z/s.out"
+CBIND = REPO / "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py"
+N_DELTA = 5                         # the director's count, 2026-12-12: five files differ abdc88c5 -> a4fde1d9
+PW = "/pscratch/sd/j/josephrb/ensemble-ll5d-datacentral-mprime-20261213"
+JOB = "ensdcm"
+TL = "00:45:00"
+THIS = "1.5"                        # node-h: 2 jobs x 1 node x TL
+NEED_KIB = 10485760                 # 10 GiB: one 1.1 GB table, 2 x one product, its column and side file
+OUTROOT = "/Users/josephbailey/ens-build-data/ll5d-datacentral-mprime"
+ENTRY = "ens_data_delta.py"
+OLD_ENTRY = "{W}/nd-unfolding/ensemble/ensemble_data.py"
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+pp = load("make_pilot_part", PP / "make_pilot_part.py")
+sha, subst, dump = pp.sha, pp.subst, pp.dump
+
+
+def git_show(commit, path):
+    r = subprocess.run(["git", "-C", str(REPO), "show", f"{commit}:{path}"], capture_output=True)
+    if r.returncode != 0:
+        raise SystemExit(f"REFUSED: git show {commit}:{path}: {r.stderr.decode(errors='replace').strip()[:200]}")
+    return r.stdout
+
+
+# ---------------------------------------------------------------------------------------- STEP 1: the tables
+
+def rs4_runs():
+    """RS4's main and repeat data-central run.json, each the block its fetch header names, checked against the sha256
+    and size that header prints; and the line of each block's product_identity_sha256 field."""
+    lines = RS4.read_text().splitlines(keepends=True)
+    head = re.compile(r"^== FILE \S+/(main|repeat)/data-central/run\.json sha256=([0-9a-f]{64}) bytes=(\d+)\n$")
+    runs = {}
+    for i, line in enumerate(lines):
+        m = head.match(line)
+        if not m:
+            continue
+        raw = "".join(lines[i + 1:]).encode()[:int(m[3])]
+        if sha(raw) != m[2]:
+            raise SystemExit(f"REFUSED: {RS4.name}:{i + 1}: the {m[1]} run.json block is not its header's sha256")
+        doc = json.loads(raw)
+        at = [j + 1 for j in range(i + 1, len(lines)) if lines[j].startswith(' "product_identity_sha256": ')]
+        runs[m[1]] = {"doc": doc, "header_line": i + 1, "identity_line": at[0]}
+    if sorted(runs) != ["main", "repeat"]:
+        raise SystemExit(f"REFUSED: {RS4.name} prints data-central run.json blocks {sorted(runs)}, not main and repeat")
+    return runs
+
+
+def rs4_identity(runs):
+    ids = {k: v["doc"]["product_identity_sha256"] for k, v in runs.items()}
+    if len(set(ids.values())) != 1 or not all(v["doc"]["verdict"] == "PASS" for v in runs.values()):
+        raise SystemExit(f"REFUSED: RS4's main and repeat identities {ids} differ or a verdict is not PASS")
+    return ids["main"]
+
+
+def commits():
+    pc = json.loads((PILOT_C / "tables/pilot-members.json").read_text())
+    m1 = [a for a in pc["attempts"] if a["attempt"] == "m1-float32"]
+    found = re.findall(r'^MPRIME = "([0-9a-f]{40})"$', CBIND.read_text(), re.M)
+    if len(m1) != 1 or len(found) != 1:
+        raise SystemExit("REFUSED: pilot-c's m1-float32 row or ens_ll5d_cbind.MPRIME is not single")
+    return m1[0]["producer_commit"], found[0]
+
+
+def code_path(name):
+    """ensemble_data.code_pins' rule: unfold_2d_omnifold_unbinned.py lives in 2d-unfolding, every other file in
+    nd-unfolding."""
+    return f"{'2d-unfolding' if name == 'unfold_2d_omnifold_unbinned.py' else 'nd-unfolding'}/{name}"
+
+
+def code_delta():
+    runs = rs4_runs()
+    old, new = commits()
+    main = runs["main"]["doc"]
+    rec = {k: v for k, v in main["reference_code_sha256"].items() if k.endswith(".py")}
+    if rec != {k: v for k, v in runs["repeat"]["doc"]["reference_code_sha256"].items() if k.endswith(".py")}:
+        raise SystemExit("REFUSED: RS4's main and repeat record different reference code sets")
+    ran = {k.split("/deploy/", 1)[-1].split("/", 1)[0] for k in main["code"]}
+    if ran != {f"producer-{old}"}:
+        raise SystemExit(f"REFUSED: RS4's data central ran its code from {sorted(ran)}, not producer-{old}")
+    files, same = [], []
+    for name in sorted(rec):
+        path = code_path(name)
+        o, n = sha(git_show(old, path)), sha(git_show(new, path))
+        if o != rec[name]:
+            raise SystemExit(f"REFUSED: {path} at {old} is {o}, not RS4's recorded {rec[name]}")
+        (files if o != n else same).append({"path": path, "old_sha256": o, "new_sha256": n})
+    if len(files) != N_DELTA:
+        raise SystemExit(f"REFUSED: {len(files)} files differ {old} -> {new}, not the ruled {N_DELTA}")
+    ident = rs4_identity(runs)
+    return {"schema": "ensemble-data-code-delta/1", "old_commit": old, "new_commit": new, "files": files,
+            "unchanged": same,
+            "rs4": {"product_identity_sha256": ident, "source": RS4.relative_to(REPO).as_posix(),
+                    "main_line": runs["main"]["identity_line"], "repeat_line": runs["repeat"]["identity_line"]},
+            "note": f"GENERATED by {REL}/make_dc.py: each sha256 is git show <commit>:<path>; old = the producer "
+                    "RS4's data central ran (pilot-c's m1-float32 row), checked equal to RS4's recorded reference "
+                    "code; new = M' (ens_ll5d_cbind.MPRIME)."}
+
+
+def dc_row(delta, delta_sha):
+    argv_rel = f"{pp.REL}/tables/central/argv.json"
+    argv = pp.central_argv()
+    if argv != (REPO / argv_rel).read_bytes():
+        raise SystemExit(f"REFUSED: the pilot part's committed {argv_rel} is not its derivation")
+    row = pp.central_row(argv_rel, sha(argv), pp.central_reference())
+    if row["cmd"][0] != OLD_ENTRY or row["producer_commit"] != delta["old_commit"]:
+        raise SystemExit("REFUSED: the pilot part's data-central row does not run ensemble_data at the old producer")
+    keys = sorted(row["code_sha256"])
+    if keys != sorted([r["path"] for r in delta["files"]] + [r["path"] for r in delta["unchanged"]]):
+        raise SystemExit(f"REFUSED: the row's code_sha256 files {keys} are not the code-delta table's")
+    entry = f"{REL}/{ENTRY}"
+    row.update(
+        cmd=["{W}/" + entry, "--code-delta", f"{{W}}/{REL}/tables/code-delta.json",
+             "--expect-code-delta-sha256", delta_sha, "--expect-identity", delta["rs4"]["product_identity_sha256"],
+             "--", *row["cmd"][1:]],
+        producer_commit=delta["new_commit"],
+        code_sha256={k: sha(git_show(delta["new_commit"], k)) for k in keys},
+        inputs_sha256={**row["inputs_sha256"], entry: sha((HERE / ENTRY).read_bytes()),
+                       f"{REL}/tables/code-delta.json": delta_sha},
+        note="the 135 data central at M': the pilot part's data-central row (make_pilot_part.central_row) run "
+             f"through {ENTRY} (C-BIND across the declared code delta, tables/code-delta.json), at producer M'.")
+    return row
+
+
+def tables():
+    delta = dump(code_delta())
+    doc0 = json.loads(delta)
+    pc = json.loads((PILOT_C / "tables/pilot-members.json").read_text())
+    doc = {"schema": "ensemble-pilot-tables/1", "table": pc["table"], "fence": pc["fence"],
+           "staging_root": pc["staging_root"], "receipt": pc["receipt"], "commit": pc["commit"],
+           "flux_addendum": pc["flux_addendum"], "attempts": [dc_row(doc0, sha(delta))],
+           "note": f"GENERATED by {REL}/make_dc.py: ONE attempt, the 135 data central at M' (README.md); pilot-c's "
+                   "table step, fence and staging carried unchanged."}
+    return {"tables/code-delta.json": delta, "tables/dc-members.json": dump(doc)}
+
+
+# --------------------------------------------------------------------------------- STEP 2: the roots checker
+
+ROOTS_PAIRS = [
+    ('"""GENERATED by ll5d-pilot-part-20261210/make_pilot_part.py from pilot-c-20261209/check_input_roots.py.',
+     '"""GENERATED by ll5d-datacentral-mprime-20261213/make_dc.py from ll5d-pilot-part-20261210/check_input_roots_p.py:\n'
+     'a command that runs ens_data_delta.py (this package) is checked as the ensemble_data entry its argv after "--"\n'
+     'is (delta_entry); nothing else differs. The pilot part\'s header follows.\n\n'
+     'GENERATED by ll5d-pilot-part-20261210/make_pilot_part.py from pilot-c-20261209/check_input_roots.py.', 1),
+    ("    python3 -I -B check_input_roots_p.py --ref-root DIR TABLE.json [TABLE.json ...]\n",
+     "    python3 -I -B check_input_roots_dc.py --ref-root DIR TABLE.json [TABLE.json ...]\n", 1),
+    ('\n\nclass Refused(Exception):\n    pass\n',
+     '\nDELTA = "{W}/' + REL + '/' + ENTRY + '"\n\n\nclass Refused(Exception):\n    pass\n\n\n'
+     'def delta_entry(cmd, label):\n'
+     '    """dc: [DELTA, its own options, "--", ensemble_data argv] is checked as [ENTRY, ensemble_data argv]."""\n'
+     '    if not cmd or cmd[0] != DELTA:\n'
+     '        return cmd\n'
+     '    if cmd.count("--") != 1:\n'
+     '        raise Refused(f"{label}: {DELTA} takes exactly one \\"--\\" before the ensemble_data argv")\n'
+     '    return [ENTRY, *cmd[cmd.index("--") + 1:]]\n', 1),
+    ("        for cmd, label, attempt in rows:\n",
+     "        for cmd, label, attempt in rows:\n            cmd = delta_entry(cmd, label)\n", 1),
+    ('print("REFUSED: usage: check_input_roots_p.py', 'print("REFUSED: usage: check_input_roots_dc.py', 1),
+]
+
+
+def roots_src():
+    return subst((PP / "check_input_roots_p.py").read_text(), ROOTS_PAIRS, "check_input_roots_p.py")
+
+
+# ------------------------------------------------------------------------------------- STEP 3: the shell side
+
+HC = PILOT_C.relative_to(REPO).as_posix()
+HPL = PILOT.relative_to(REPO).as_posix()
+#: what the job and the login execute or read from the deploy, beside this package's own committed files
+BOUND_OTHER = (f"{HC}/run_pilot_c.py", f"{HC}/tables/pilot-members.json",
+               f"{HPL}/pilot_refs.py", f"{HPL}/tables/attempts/m1-float32/argv.json",
+               f"{pp.REL}/make_pilot_part.py", f"{pp.REL}/check_input_roots_p.py", f"{pp.REL}/tables/central/argv.json",
+               pp.RELEASE.relative_to(REPO).as_posix(), RS4.relative_to(REPO).as_posix(),
+               "setup_salloc_env.sh", "nd-unfolding/ess_e/ess_capture.py", "nd-unfolding/evw5d/evw5d.py")
+
+
+def bound_rows(generated):
+    """path -> sha256 for the login's bound heredoc: the generated files' bytes from this build, every other file's
+    from this checkout (nd-unfolding/ensemble/*.py and fixval/*.py, tests excluded, read from the tree)."""
+    ens = sorted(p.relative_to(REPO).as_posix() for d in ("nd-unfolding/ensemble", "nd-unfolding/ensemble/fixval")
+                 for p in (REPO / d).glob("*.py") if not p.name.startswith("test_"))
+    own = [f"{REL}/make_dc.py", f"{REL}/{ENTRY}"]
+    rows = {f: sha((REPO / f).read_bytes()) for f in (*BOUND_OTHER, *ens, *own)}
+    rows.update({f"{REL}/{rel}": sha(b) for rel, b in generated.items()})
+    return dict(sorted(rows.items()))
+
+
+SBATCH_HEAD_OLD = """# The LL5D pilot part's job script, GENERATED by ll5d-pilot-part-20261210/make_pilot_part.py from
+# pilot-c-20261209/sbatch_c.sh: RUN is run_pilot_part.py; the class table and endpoint manifest come as two more
+# arguments (each PATH:SHA under <PW>/tables/, the login's regenerated copies) and the tables as absolute specs; the
+# driver gets --class-table, --endpoints, --sealed <PW>.sealed/<pass> (outside PW: no fetch lists it) and S7's
+# --s1-npz (<PW>/refs-s7/<member>, staged by s7_refs.py at the login).
+"""
+SBATCH_HEAD = """# The LL5D data-central M' check's job script, GENERATED by ll5d-datacentral-mprime-20261213/make_dc.py from
+# ll5d-pilot-part-20261210/sbatch_part.sh: RUN is pilot-c's FROZEN run_pilot_c.py; no class table, endpoint manifest,
+# sealed directory or S7 input; the tables come as absolute specs under <PW>/tables/ (the login's regenerated copy).
+"""
+
+
+def sbatch_src():
+    return subst((PP / "sbatch_part.sh").read_text(), [
+        (SBATCH_HEAD_OLD, SBATCH_HEAD, 1),
+        ("#   sbatch ... sbatch_part.sh <PW> <M> <main|repeat> <roster> <class table spec> <endpoints spec> <tables spec> [...]\n",
+         "#   sbatch ... sbatch_dc.sh <PW> <M> <main|repeat> <roster> <tables spec> [...]\n", 1),
+        ("PW=$1; M=$2; PASS=$3; ROSTER=$4; CT=$5; EP=$6; shift 6\n", "PW=$1; M=$2; PASS=$3; ROSTER=$4; shift 4\n", 1),
+        (f"RUN={pp.REL}/run_pilot_part.py\n", f"RUN={HC}/run_pilot_c.py\n", 1),
+        ('for s in "$CT" "$EP" "$@"; do', 'for s in "$@"; do', 1),
+        ('[ -d "$PW.sealed" ] && [ ! -L "$PW.sealed" ] || stop "no sealed directory $PW.sealed"\n', "", 1),
+        ('X=(--class-table "$CT" --endpoints "$EP" --sealed "$PW.sealed/$PASS" --s1-npz '
+         '"$PW/refs-s7/pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz")\n', "", 1),
+        (' "${T[@]}" "${X[@]}"\n', ' "${T[@]}"\n', 2),
+    ], "sbatch_part.sh")
+
+
+LOGIN_HEAD = """#!/bin/bash
+# The LL5D data-central M' check's login step (saul), sent on stdin by connect_dc.sh as `bash -s <M> run`. GENERATED
+# by ll5d-datacentral-mprime-20261213/make_dc.py from ll5d-pilot-part-20261210/login_part.sh. The differences: one
+# mode (run), its PW and job prefix (ensdcm, also the queue gate's), TL 00:45:00 and NEED_KIB; ONE attempt (the
+# data central at M', README.md); its table is REGENERATED from the clone (make_dc.py --out) and checked against the
+# committed tables/SHA256SUMS; no class table, endpoint manifest, sealed directory or S7 input; the roots check is
+# check_input_roots_dc.py; the preflight and the job's driver are pilot-c's FROZEN run_pilot_c.py; the job script is
+# sbatch_dc.sh. M is the commit that merges this package (named in the director's GO). In order, each refusing
+# with STOP, and every command whose output a gate reads must itself succeed:
+#   1. M is 40 hex; PW is new; no ensdcm* job is queued; no cov2d job is unended (squeue, sacct);
+#   2. iris: this submit's reservation THIS (2 jobs x 1 node x TL) is at most half the m3246_g balance;
+#   3. lfs quota: the pscratch headroom holds NEED_KIB;
+#   4. PW is reserved by an exclusive mkdir (two concurrent submits cannot share it);
+#   5. the deploy: a fresh clone at M, clean, the bound blobs; the table REGENERATED and checked against its committed
+#      SHA256SUMS; one detached worktree per producer commit it schedules (M'), clean at its commit; the --input-root
+#      pairs (check_input_roots_dc.py: the data central's {REF} root compared on its expanded path, $PW/refs);
+#   6. the PREFLIGHT (run_pilot_c.py --pass preflight): the exact ROSTER, committed inputs, every read fenced before it
+#      is touched, receipted reads by size and mtime_ns, the producer clone's code_sha256;
+#   7. no Flux member is scheduled; the data central's tape reference (pilot_refs.py: hsi get + Python tarfile, never
+#      htar), by size and sha256;
+#   8. sbatch of a PRIVATE copy of the job script whose sha256 is the bound one: the main job HELD (its id written at
+#      once), the repeat job after it (afterany, its id written at once), both TimeLimits read back, the main job
+#      released. Any failure after a job id exists cancels every job submitted.
+# Writes only under PW. Reads, besides the deploy: the staged inputs (6, 7: lstat) and the reference tar on HPSS (7).
+# Not under set -u.
+"""
+
+
+def login_src(generated):
+    src = (PP / "login_part.sh").read_text()
+    head = src[:src.index("M=$1; MODE=$2\n")]
+    rows = "".join(f"{s}  {f}\n" for f, s in bound_rows(generated).items())
+    old_rows = src[src.index("cat > \"$PW/bound.sha256\" <<'SUMS'\n") + len("cat > \"$PW/bound.sha256\" <<'SUMS'\n"):
+                   src.index("SUMS\n(cd \"$W\" && sha256sum -c")]
+    table_old = src[src.index('"$PYL" -I -B "$W/$HL/make_launch_tables.py"'):src.index("TF=(); RT=()\n")]
+    table_new = ('"$PYL" -I -B "$W/$HDC/make_dc.py" --out "$PW/tables/dc" || stop "the data-central table"\n'
+                 '(cd "$PW/tables/dc" && sha256sum -c "$W/$HDC/tables/SHA256SUMS") || stop "the regenerated table is not '
+                 'tables/SHA256SUMS"\n'
+                 "msha=$(awk '$2 == \"dc-members.json\" {print $1}' \"$W/$HDC/tables/SHA256SUMS\")\n"
+                 '[[ $msha =~ ^[0-9a-f]{64}$ ]] || stop "tables/SHA256SUMS names no single dc-members.json digest"\n'
+                 'TABLES=$PW/tables/dc/dc-members.json:$msha\necho "tables $TABLES"\n')
+    return subst(src, [
+        (head, LOGIN_HEAD, 1),
+        (f"HPP={pp.REL}\nHL={pp.HL}\n", f"HPP={pp.REL}\nHDC={REL}\n", 1),
+        ("NEED_KIB=52428800                  # 50 GiB: one 1.1 GB table, 2 x 8 attempts' products, columns and side files\n",
+         f"NEED_KIB={NEED_KIB}                  # 10 GiB: one 1.1 GB table, 2 x one product, its column and side file\n", 1),
+        ("  submit) J=enspilotp; PW=$P/ensemble-ll5d-pilot-part-20261210; QOS=regular; THIS=3.0; TL=01:30:00 ;;\n"
+         "  smoke)  J=enspilotps; PW=$P/ensemble-ll5d-pilot-part-resmoke4-20261212; QOS=regular; THIS=2.0; TL=01:00:00 ;;\n"
+         '  *) echo "STOP mode must be submit or smoke"; exit 2 ;;\n',
+         f"  run) J={JOB}; PW={PW}; QOS=regular; THIS={THIS}; TL={TL} ;;\n"
+         '  *) echo "STOP mode must be run"; exit 2 ;;\n', 1),
+        ("ROSTER=ll5d_ar23_toy_all_4761060,ll5d_ar23_central_T,ll5d_ar23_clipmean_all,data-central\n",
+         "ROSTER=data-central\n", 1),
+        ("FLUX_SCHEDULED=0; SEALED=$PW.sealed; TABLES=\n", "FLUX_SCHEDULED=0; TABLES=\n", 1),
+        ('[[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the table commits are not filled"; exit 2; }\n'
+         '[ -e "$SEALED" ] && { echo "STOP $SEALED exists"; exit 2; }\n', "", 1),
+        ("awk -v j=enspilot 'index($2, j) == 1'", f"awk -v j={JOB} 'index($2, j) == 1'", 1),
+        ('stop "an enspilot* job is queued or running"', f'stop "an {JOB}* job is queued or running"', 1),
+        ('mkdir -m 0700 "$SEALED" || stop "could not reserve $SEALED (exists?)"\n', "", 1),
+        (old_rows, rows, 1),
+        (table_old, table_new, 1),
+        ('"$PYL" -I -B "$W/$HPP/check_input_roots_p.py" --ref-root', '"$PYL" -I -B "$W/$HDC/check_input_roots_dc.py" --ref-root', 1),
+        ('(cd "$PW" && "$PYL" -I -B "$W/$HPP/s7_refs.py" --tables "$S7T" --dest "$PW/refs-s7" --work "$PW/refs-s7-tar") \\\n'
+         '  || stop "S7\'s tape input (S1\'s assembly)"\n', "", 1),
+        ('(cd "$PW" && "$PYL" -I -B "$W/$HPP/run_pilot_part.py" --pass preflight --wrapper "$W" --producers "$DD" --roster "$ROSTER" \\\n'
+         '  --refs "$PW/refs" "${RT[@]}" --class-table "$CT" --endpoints "$EP" --sealed "$SEALED/preflight" \\\n'
+         '  --s1-npz "$S1NPZ") || stop "the preflight"\n',
+         '(cd "$PW" && "$PYL" -I -B "$W/$HC/run_pilot_c.py" --pass preflight --wrapper "$W" --producers "$DD" --roster "$ROSTER" \\\n'
+         '  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"\n', 1),
+        ("JOB=$PW/job/sbatch_part.sh\n", "JOB=$PW/job/sbatch_dc.sh\n", 1),
+        ('cp "$W/$HPP/sbatch_part.sh" "$JOB"', 'cp "$W/$HDC/sbatch_dc.sh" "$JOB"', 1),
+        ('want=$(awk -v f="$HPP/sbatch_part.sh"', 'want=$(awk -v f="$HDC/sbatch_dc.sh"', 1),
+        ('"$JOB" "$PW" "$M" main "$ROSTER" "$CT" "$EP" $TABLES)', '"$JOB" "$PW" "$M" main "$ROSTER" $TABLES)', 1),
+        ('"$JOB" "$PW" "$M" repeat "$ROSTER" "$CT" "$EP" $TABLES)', '"$JOB" "$PW" "$M" repeat "$ROSTER" $TABLES)', 1),
+    ], "login_part.sh")
+
+
+FETCH_HEAD = """#!/bin/bash
+# The LL5D data-central M' check's fetch (saul), sent on stdin by connect_dc.sh as `bash -s fetch run`. GENERATED by
+# ll5d-datacentral-mprime-20261213/make_dc.py from ll5d-pilot-part-20261210/fetch_part.sh: one kind (run) and its PW;
+# the body is the pilot part's unchanged (records absent here, such as relocation.json, are skipped as there). Read-only:
+# it prints what the two jobs left under PW, for the laptop to commit UNREAD. No npz is printed: each npz appears as a
+# sha256 and size line only. Printed: sacct of the jobs named in PW/main.jobid and PW/repeat.jobid (a partial submit is
+# reported as such), the job logs, login.log, both passes' pilot-run.json, c-repeat.json, and per attempt run.json or
+# STOP.json, ensemble_data.done, SHA256SUMS and the last 80 lines of its stderr. Not under set -u.
+"""
+
+
+def fetch_src():
+    src = (PP / "fetch_part.sh").read_text()
+    head = src[:src.index('[ "$1" = fetch ]')]
+    return subst(src, [
+        (head, FETCH_HEAD, 1),
+        ("case \"$2\" in\n  submit) PW=/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-20261210 ;;\n"
+         "  smoke)  PW=/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212 ;;\n"
+         '  *) echo "STOP the kind must be submit or smoke"; exit 2 ;;\n',
+         f"case \"$2\" in\n  run) PW={PW} ;;\n" + '  *) echo "STOP the kind must be run"; exit 2 ;;\n', 1),
+    ], "fetch_part.sh")
+
+
+CONNECT_HEAD = """#!/bin/bash
+# The LL5D data-central M' check's laptop launcher: ONE attached connect to saul per call. GENERATED by
+# ll5d-datacentral-mprime-20261213/make_dc.py from ll5d-pilot-part-20261210/connect_part.sh: one mode (run, which takes
+# the pilot part's smoke gates: the generator check on M's clean checkout, here make_dc.py --check) and no submit
+# mode, so no smoke-pass.txt; the names, the OUT root and the blinding scan's table directories differ.
+#   connect_dc.sh <sha256 of this file named in the GO> <cov2d window token> run <M> [--check-only]
+#   connect_dc.sh <sha256 of this file named in the GO> <cov2d window token> fetch run [--check-only]
+# run sends login_dc.sh as `bash -s <M> run` (the deploy at M, the gates, the two sbatch jobs); fetch sends
+# fetch_dc.sh as `bash -s fetch run` (read-only: records, logs, sacct, a manifest; no npz). Before a run connects, M
+# must be a commit and every bound row of the login snapshot must be M's blob in this checkout (exit 7). Both cert
+# gates pass only a whole number of at most 9 digits that is enough (exit 4). Power: AC, or battery at 25% or more
+# (exit 3). Each script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is
+# sent. ssh runs with NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha and that mode
+# (and, for run, M), inside cov2d's held window.
+"""
+
+
+def connect_src(login_sha, fetch_sha):
+    src = (PP / "connect_part.sh").read_text()
+    head = src[:src.index("# BLINDING (the director's binding rule, 2026-12-08)")]
+    smoke_pass = src[src.index('if [ "$MODE" = submit ]; then\n'):src.index('echo "gates passed:')]
+    return subst(src, [
+        (head, CONNECT_HEAD, 1),
+        ("OUTROOT=/Users/josephbailey/ens-build-data/ll5d-pilot-part\n", f"OUTROOT={OUTROOT}\n", 1),
+        ("SL=$HERE/login_part.sh\nSF=$HERE/fetch_part.sh\n", "SL=$HERE/login_dc.sh\nSF=$HERE/fetch_dc.sh\n", 1),
+        (re.search(r"SL_SHA=[0-9a-f]{64}\nSF_SHA=[0-9a-f]{64}\n", src)[0], f"SL_SHA={login_sha}\nSF_SHA={fetch_sha}\n", 1),
+        ("  submit|smoke) [ \"$#\" -eq 4 ] || { [ \"$#\" -eq 5 ] && [ \"$5\" = --check-only ]; } || "
+         "{ echo \"REFUSED: usage: <sha> <token> submit|smoke <M> [--check-only]\"; exit 2; }\n",
+         "  run) [ \"$#\" -eq 4 ] || { [ \"$#\" -eq 5 ] && [ \"$5\" = --check-only ]; } || "
+         "{ echo \"REFUSED: usage: <sha> <token> run <M> [--check-only]\"; exit 2; }\n", 1),
+        ("{ echo \"REFUSED: usage: <sha> <token> fetch submit|smoke [--check-only]\"; exit 2; }\n",
+         "{ echo \"REFUSED: usage: <sha> <token> fetch run [--check-only]\"; exit 2; }\n", 1),
+        ('          case "$KIND" in submit|smoke) ;; *) echo "REFUSED: the fetch kind must be submit or smoke"; exit 2 ;; esac\n',
+         '          case "$KIND" in run) ;; *) echo "REFUSED: the fetch kind must be run"; exit 2 ;; esac\n', 1),
+        ('  *) echo "REFUSED: usage: <sha> <token> submit|smoke <M> | fetch submit|smoke [--check-only]"; exit 2 ;;\n',
+         '  *) echo "REFUSED: usage: <sha> <token> run <M> | fetch run [--check-only]"; exit 2 ;;\n', 1),
+        ('if [ "$MODE" = smoke ]; then\n  # register L06', 'if [ "$MODE" = run ]; then\n  # register L06', 1),
+        ("  # smoke connect (make_pilot_part.py --check: login_gates replays the rendered login), on M's own tree (read 9 B1:\n",
+         "  # run connect (here make_dc.py --check: every committed file is this generation), on M's own tree (read 9 B1:\n", 1),
+        ('  for pin in "login_part.sh $SL_SHA" "fetch_part.sh $SF_SHA" "connect_part.sh ${l%% *}"; do\n',
+         '  for pin in "login_dc.sh $SL_SHA" "fetch_dc.sh $SF_SHA" "connect_dc.sh ${l%% *}"; do\n', 1),
+        ('  gc=$("$PYC" -I -B "$HERE/make_pilot_part.py" --check 2>&1); rc=$?\n',
+         '  gc=$("$PYC" -I -B "$HERE/make_dc.py" --check 2>&1); rc=$?\n', 1),
+        ('|| g9 "make_pilot_part.py --check rc $rc:', '|| g9 "make_dc.py --check rc $rc:', 1),
+        ("  echo \"generator check: $(printf '%s\\n' \"$gc\" | /usr/bin/grep -c '^login gate .*: PASS$') login gates PASS on M's clean checkout; ",
+         "  echo \"generator check: CHECK PASS on M's clean checkout; ", 1),
+        ('index($2, "/ll5d-pilot-part-20261210/tables/"))', f'index($2, "/ll5d-pilot-part-20261210/tables/") || index($2, "/{HERE.name}/tables/"))', 1),
+        (smoke_pass, "", 1),
+    ], "connect_part.sh")
+
+
+# ------------------------------------------------------------------------------------------------- the build
+
+REGENERATED = ("tables/dc-members.json",)
+COMMITTED = ("tables/code-delta.json", "check_input_roots_dc.py", "sbatch_dc.sh", "login_dc.sh", "fetch_dc.sh",
+             "connect_dc.sh", "tables/SHA256SUMS")
+
+
+def build():
+    out = tables()
+    out["check_input_roots_dc.py"] = roots_src().encode()
+    out["tables/SHA256SUMS"] = "".join(f"{sha(out[r])}  {r.removeprefix('tables/')}\n" for r in REGENERATED).encode()
+    out["sbatch_dc.sh"] = sbatch_src().encode()
+    out["login_dc.sh"] = login_src({r: out[r] for r in ("check_input_roots_dc.py", "sbatch_dc.sh", "tables/SHA256SUMS",
+                                                       "tables/code-delta.json")}).encode()
+    out["fetch_dc.sh"] = fetch_src().encode()
+    out["connect_dc.sh"] = connect_src(sha(out["login_dc.sh"]), sha(out["fetch_dc.sh"])).encode()
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--check", action="store_true", help="exit 1 if a committed file would change")
+    mode.add_argument("--write", action="store_true", help="write the committed files")
+    mode.add_argument("--out", type=Path, help="write the regenerated table here, checked against SHA256SUMS")
+    a = ap.parse_args(argv)
+    out = build()
+    drift = [rel for rel in COMMITTED if not (HERE / rel).is_file() or (HERE / rel).read_bytes() != out[rel]]
+    if a.check:
+        for rel in drift:
+            print(f"DRIFT {rel}")
+        print("CHECK", "FAIL" if drift else "PASS")
+        return 1 if drift else 0
+    if a.write:
+        for rel in drift:
+            (HERE / rel).parent.mkdir(parents=True, exist_ok=True)
+            (HERE / rel).write_bytes(out[rel])
+            if rel.endswith(".sh"):
+                (HERE / rel).chmod(0o755)
+            print(f"wrote {rel} {sha(out[rel])}")
+        return 0
+    if drift:
+        print(f"REFUSED: the committed {drift} differ from this generation", file=sys.stderr)
+        return 2
+    targets = [a.out / Path(rel).name for rel in REGENERATED]
+    if any(t.exists() for t in targets):
+        print(f"REFUSED: refusing to overwrite {[str(t) for t in targets if t.exists()]}", file=sys.stderr)
+        return 2
+    a.out.mkdir(parents=True, exist_ok=True)
+    for rel, t in zip(REGENERATED, targets):
+        t.write_bytes(out[rel])
+    print(json.dumps({"tables": "PASS", **{Path(rel).name: sha(out[rel]) for rel in REGENERATED}}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

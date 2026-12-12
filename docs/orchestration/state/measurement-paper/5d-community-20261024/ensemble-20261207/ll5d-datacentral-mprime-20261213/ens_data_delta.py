@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""The data central at M': ``ensemble_data`` C-BIND across a DECLARED producer code delta (fs4-readout, 2026-12-13;
+the director's rulings of 2026-12-12, README.md).
+
+The LL5D data-central check re-runs the 135 central ``data_b-_j-`` at the fixed producer M' and asks whether its
+product is RS4's. ``ensemble_data``'s C-BIND mode (``prepare_attempt``, ensemble_data.py:900-916) pins every producer
+module to the code digests the REFERENCE records, and the reference (the tape copy) records abdc88c5's code. Five of
+those files differ at M', so the mode refuses (C-PINS) before it runs. And s5p_numerics writes the producer digests
+into the product's meta (a4fde1d9:nd-unfolding/s5p_numerics.py:210), so the strict meta comparison and the product
+identity differ at M' even when every array is the same bit for bit.
+
+``ensemble_data.py`` is imported and NOT modified. This entrypoint replaces three of its module functions for this
+process only:
+
+* ``code_pins``: the original builds the pins from the reference's ``code_sha256``; then each of the delta's files
+  (``tables/code-delta.json``, computed by ``make_dc.py`` from ``git show``) must be pinned at its OLD sha256 and is
+  re-pinned at its NEW one. A delta file the reference does not record, at another digest, or missing or not a regular
+  file in the producer checkout is a Stop; so is a reference whose ``.py`` key set is not the table's. Every other pin
+  is the original's, so ``verify_pins`` still refuses a sixth changed module, and a delta file whose deploy bytes are
+  not its new sha256.
+* ``check_binding``: before the original runs, the remade meta's ``code_sha256`` is normalized by
+  ``fixval_core._meta_code_normalized`` (imported, not copied): each of the delta's keys must hold its NEW sha256 and
+  is set to the reference's value, which must be its OLD sha256. The two key sets must be equal. Nothing else in the
+  meta is touched, so any other difference fails the original's strict comparison; the arrays are not touched.
+* ``publish_verdict``: before the original writes the record, the control ``C-DELTA-VERDICT``: (i) the identity of
+  the non-meta arrays equals the reference's (the bitwise core; RS4's C-BIND made RS4's arrays the reference's bit
+  for bit); (ii) the identity after the normalization equals RS4's ``product_identity_sha256``
+  (``--expect-identity``); (iii) the raw identity, recorded (it differs by construction). PASS needs (i) AND (ii);
+  otherwise the verdict is FAIL.
+
+    python3 -B ens_data_delta.py --code-delta F --expect-code-delta-sha256 SHA --expect-identity SHA -- \\
+        <ensemble_data.py's argv, C-BIND mode: --reference, never --reference-free or --make-table>
+
+MEASURES, when run: one ensemble_data attempt. CANNOT AUTHORIZE: any job; any change to a reported number.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
+ENS = REPO / "nd-unfolding/ensemble"
+for _p in (ENS / "fixval", ENS):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+import ensemble_common as ec  # noqa: E402
+import ensemble_data as ed  # noqa: E402
+import fixval_core as fv  # noqa: E402
+
+SCHEMA = "ensemble-data-code-delta/1"
+MODE = "cbind-code-delta-data"
+HEX40 = re.compile(r"[0-9a-f]{40}")
+HEX64 = re.compile(r"[0-9a-f]{64}")
+ORIGINAL = {"code_pins": ed.code_pins, "check_binding": ed.check_binding, "publish_verdict": ed.publish_verdict}
+
+
+def load_delta(path, expect_sha256: str) -> dict:
+    """The committed code-delta table, refused unless its bytes are the pinned ones and its rows are well formed."""
+    raw = Path(path).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != expect_sha256:
+        raise ed.Stop(f"C-DELTA: {path} is not the pinned code-delta table {expect_sha256}")
+    doc = json.loads(raw)
+    files, same = doc.get("files"), doc.get("unchanged")
+    if doc.get("schema") != SCHEMA or not isinstance(files, list) or not files or not isinstance(same, list):
+        raise ed.Stop(f"C-DELTA: {path} is not an {SCHEMA} table")
+    if not (HEX40.fullmatch(str(doc.get("old_commit"))) and HEX40.fullmatch(str(doc.get("new_commit")))):
+        raise ed.Stop("C-DELTA: the table's commits are not 40 hex")
+    names = [r.get("path") for r in files] + [r.get("path") for r in same]
+    if len({Path(str(n)).name for n in names}) != len(names):
+        raise ed.Stop("C-DELTA: the table names a basename twice")
+    for r in files:
+        if not (HEX64.fullmatch(str(r.get("old_sha256"))) and HEX64.fullmatch(str(r.get("new_sha256")))) \
+                or r["old_sha256"] == r["new_sha256"]:
+            raise ed.Stop(f"C-DELTA: the row {r.get('path')} does not name two different sha256")
+    for r in same:
+        if not HEX64.fullmatch(str(r.get("old_sha256"))) or r.get("new_sha256") != r["old_sha256"]:
+            raise ed.Stop(f"C-DELTA: the unchanged row {r.get('path')} does not name one sha256 twice")
+    return doc
+
+
+def py_keys(code: dict) -> set:
+    return {k for k in code if isinstance(k, str) and k.endswith(".py")}
+
+
+def deploy_head(repo) -> str:
+    r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "HEAD^{commit}"], capture_output=True,
+                       text=True)
+    if r.returncode != 0:
+        raise ed.Stop(f"C-DELTA: git rev-parse in {repo}: {r.stderr.strip()[:300]}")
+    return r.stdout.strip()
+
+
+def make_code_pins(delta: dict):
+    def code_pins(meta, repo, writer):
+        """The original pins, then each delta file moved from its old sha256 to its new one (module docstring)."""
+        code = meta.get("code_sha256")
+        if not isinstance(code, dict):
+            raise ed.Stop("C-DELTA: the reference records no code_sha256 map")
+        want = {Path(r["path"]).name for r in delta["files"]} | {Path(r["path"]).name for r in delta["unchanged"]}
+        if py_keys(code) != want:
+            raise ed.Stop(f"C-DELTA: the reference's code files {sorted(py_keys(code))} are not the table's "
+                          f"{sorted(want)}")
+        pins = ORIGINAL["code_pins"](meta, repo, writer)
+        repo = Path(repo)
+        for r in delta["files"]:
+            path = repo / r["path"]
+            if path not in pins:
+                raise ed.Stop(f"C-DELTA: the reference does not pin {r['path']}")
+            if pins[path] != r["old_sha256"]:
+                raise ed.Stop(f"C-DELTA: the reference records {r['path']} at {pins[path]}, not the delta's old "
+                              f"{r['old_sha256']}")
+            if path.is_symlink() or not path.is_file():
+                raise ed.Stop(f"C-DELTA: {path} is missing or not a regular file")
+            pins[path] = r["new_sha256"]
+        for r in delta["unchanged"]:
+            path = repo / r["path"]
+            if pins.get(path) != r["old_sha256"]:
+                raise ed.Stop(f"C-DELTA: the reference records {r['path']} at {pins.get(path)}, not the table's "
+                              f"{r['old_sha256']}")
+        return pins
+    return code_pins
+
+
+def normalized_meta(remade_meta: dict, saved_meta: dict, delta: dict) -> tuple[dict, dict]:
+    """The remade meta with the delta's code digests set to the reference's (fixval_core._meta_code_normalized), and
+    the normalization's record. Refuses nothing: a failed key is ``pass`` False."""
+    rmeta, smeta = copy.deepcopy(remade_meta), copy.deepcopy(saved_meta)
+    rc, sc = rmeta.get("code_sha256"), smeta.get("code_sha256")
+    same_keys = isinstance(rc, dict) and isinstance(sc, dict) and set(rc) == set(sc)
+    old_ok = isinstance(sc, dict) and all(sc.get(Path(r["path"]).name) == r["old_sha256"] for r in delta["files"])
+    try:
+        norm = fv._meta_code_normalized(rmeta, smeta, {"files": {Path(r["path"]).name: r["new_sha256"]
+                                                                 for r in delta["files"]}})
+    except ec.Refused as exc:
+        norm = {"pass": False, "error": str(exc), "files": {}}
+    complete = sorted(norm.get("files", {})) == sorted(Path(r["path"]).name for r in delta["files"])
+    rec = {"pass": bool(norm["pass"] and same_keys and old_ok and complete), "files": norm.get("files"),
+           "key_sets_equal": same_keys, "reference_holds_old": old_ok, "all_delta_keys": complete}
+    return rmeta, rec
+
+
+def verdict_line(v: dict) -> str:
+    return ("DELTA-VERDICT " + ("PASS" if v["pass"] else "FAIL")
+            + f" (i) arrays={(v.get('i_arrays_identity') or {}).get('pass')}"
+            + f" (ii) normalized={(v.get('ii_normalized_identity') or {}).get('pass')}"
+            + f" (iii) raw_differs={(v.get('iii_raw_identity') or {}).get('differs_from_expected')}")
+
+
+def make_check_binding(delta: dict, state: dict, expect_identity: str):
+    def check_binding(writer, remade, saved, captured, relocation, lateral=False):
+        """The verdict's three lines are computed and printed HERE, before the original C-BIND, so a run that then
+        stops at C-BIND still logs them."""
+        rmeta, norm = normalized_meta(ed.metadata(remade), ed.metadata(saved), delta)
+        normalized = {**remade, "meta": ed.meta_array(rmeta)}
+        state.update(remade=remade, saved=saved, normalized=normalized, normalization=norm)
+        state["verdict"] = delta_verdict(state, expect_identity, ec.product_identity_sha256(remade))
+        print(verdict_line(state["verdict"]), flush=True)
+        result = ORIGINAL["check_binding"](writer, normalized, saved, captured, relocation, lateral=lateral)
+        result["code_delta_normalization"] = norm
+        result["pass"] = bool(result["pass"] and norm["pass"])
+        return result
+    return check_binding
+
+
+def arrays_identity(arrays: dict) -> str:
+    return ec.product_identity_sha256({k: v for k, v in arrays.items() if k != "meta"})
+
+
+def delta_verdict(state: dict, expect_identity: str, raw_identity) -> dict:
+    """C-DELTA-VERDICT's three lines (module docstring); ``pass`` is (i) AND (ii)."""
+    if not all(k in state for k in ("remade", "saved", "normalized")):
+        return {"pass": False, "error": "no product reached C-BIND"}
+    i_have, i_want = arrays_identity(state["remade"]), arrays_identity(state["saved"])
+    ii_have = ec.product_identity_sha256(state["normalized"])
+    out = {"i_arrays_identity": {"remade": i_have, "reference": i_want, "pass": i_have == i_want},
+           "ii_normalized_identity": {"remade": ii_have, "expected": expect_identity,
+                                      "pass": ii_have == expect_identity},
+           "iii_raw_identity": {"remade": raw_identity, "differs_from_expected": raw_identity != expect_identity},
+           "normalization": state.get("normalization")}
+    out["pass"] = bool(out["i_arrays_identity"]["pass"] and out["ii_normalized_identity"]["pass"])
+    return out
+
+
+def make_publish_verdict(delta: dict, state: dict, delta_ref: dict):
+    def publish_verdict(out, record, digests, verdict):
+        """C-DELTA-VERDICT into the record (the line computed at C-BIND; its raw identity must be the record's), and
+        a failing one makes the verdict FAIL."""
+        v = state.get("verdict") or {"pass": False, "error": "no product reached C-BIND"}
+        raw = (v.get("iii_raw_identity") or {}).get("remade")
+        if v["pass"] and raw != record.get("product_identity_sha256"):
+            v = {**v, "pass": False, "error": f"the raw identity {raw} is not the record's "
+                                              f"{record.get('product_identity_sha256')}"}
+        record.setdefault("controls", {})["C-DELTA-VERDICT"] = v
+        record["code_delta"] = {"mode": MODE, **delta_ref, "old_commit": delta["old_commit"],
+                                "new_commit": delta["new_commit"], "files": delta["files"]}
+        if not v["pass"]:
+            verdict = "FAIL"
+        return ORIGINAL["publish_verdict"](out, record, digests, verdict)
+    return publish_verdict
+
+
+def parse(argv):
+    if "--" not in argv:
+        raise SystemExit("usage: ens_data_delta.py --code-delta F --expect-code-delta-sha256 SHA --expect-identity SHA "
+                         "-- <ensemble_data argv>")
+    at = argv.index("--")
+    ap = argparse.ArgumentParser(prog="ens_data_delta.py")
+    ap.add_argument("--code-delta", type=Path, required=True)
+    ap.add_argument("--expect-code-delta-sha256", required=True)
+    ap.add_argument("--expect-identity", required=True)
+    a = ap.parse_args(argv[:at])
+    rest = argv[at + 1:]
+    if not HEX64.fullmatch(a.expect_identity) or not HEX64.fullmatch(a.expect_code_delta_sha256):
+        ap.error("--expect-identity and --expect-code-delta-sha256 are sha256")
+    if "--reference" not in rest or {"--reference-free", "--make-table"} & set(rest):
+        ap.error("the ensemble_data argv must be C-BIND mode: --reference, no --reference-free or --make-table")
+    if rest.count("--producer-repo") != 1:
+        ap.error("the ensemble_data argv names --producer-repo once")
+    return a, rest
+
+
+def install(delta: dict, expect_identity: str, delta_ref: dict) -> dict:
+    state = {}
+    ed.code_pins = make_code_pins(delta)
+    ed.check_binding = make_check_binding(delta, state, expect_identity)
+    ed.publish_verdict = make_publish_verdict(delta, state, delta_ref)
+    return state
+
+
+def main(argv=None) -> int:
+    a, rest = parse(list(sys.argv[1:] if argv is None else argv))
+    try:
+        delta = load_delta(a.code_delta, a.expect_code_delta_sha256)
+        prod = Path(rest[rest.index("--producer-repo") + 1])
+        head = deploy_head(prod)
+        if head != delta["new_commit"]:
+            raise ed.Stop(f"C-DELTA: the producer checkout {prod} is at {head}, not M' {delta['new_commit']}")
+    except (ed.Stop, OSError, ValueError) as exc:
+        print(f"ens_data_delta: STOP {exc}", file=sys.stderr)
+        return ed.RC_STOP
+    install(delta, a.expect_identity, {"table": str(a.code_delta), "table_sha256": a.expect_code_delta_sha256})
+    return ed.main(rest)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
