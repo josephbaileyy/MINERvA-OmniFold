@@ -1,7 +1,8 @@
 # stage0fetch-20261212: the KI-113 exact rebuild's inputs, from HPSS and pscratch to the laptop
 
-Status: **package built, not run.** It runs only on the director's GOs (submit, then fetch) for the connect's sha,
-its mode and M, inside cov2d windows whose FAMILIES is `enss0_fetch`.
+Status: **run 1 (groups a+b) merged at f67ff013 (#2111), awaiting its fence and GOs; run 2 (groups c+d) built on
+lane/stage0fetch-run2-20261212, not run.** Each run goes only on the director's GOs (submit, then fetch) for the
+connect's sha, its mode and M, inside cov2d windows whose FAMILIES is `enss0_fetch`.
 
 **Asked by** the director, 2026-12-12, urgent: Joseph's v1 posting decision waits on the KI-113 exact rebuild
 (ibu-chi, PR #2108).
@@ -107,6 +108,38 @@ same package and fence, with its own GO, after (a)+(b).
     walk cannot be used here. The 0700 parent bounds it.
 - The products are never committed. The OUT holds only text: logs, receipts and the receiver's record.
 
+## Run 2: groups (c) RPD and (d) res_boot (modes submit2 / fetch2)
+
+The director, 2026-12-12: groups (c) and (d) go in a second run of this package, with their own GO, TOP
+(`/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212`) and table (`tables/stage2.json`, schema
+`stage0fetch-run2/1`). The design was accepted 2026-12-12 (submit2/fetch2, stage2.json, plain no-link reads, per-file
+PARTIAL, run-1 behaviour pinned by its 109 tests).
+
+| group | source | members | pinned | unpinned |
+|---|---|---|---|---|
+| `rpd` (c) | pscratch `/pscratch/sd/j/josephrb/fd-rpd-20261103/` | 396 | 12 `dumps/lat_<X>.npz` | 372 `unf/<X>/rpd_<X>_b*_j-.npz`, 12 `truth/truth_<X>.npz` |
+| `rb` (d) | pscratch `/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/` | 100 | `res_boot_1.npz` | `res_boot_2..100.npz` |
+
+- **rpd** rows are ibu-chi's TSV, committed at `setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv` (sha256
+  `bec325c8…`, 396 rows; the generator refuses any other digest). Each lat pin must equal the HPSS
+  `SHA256SUMS.rpd_dumps` row of the same path, and its bytes are the `htar-rpd_dumps` verify log's.
+- **rb**: `res_boot_1.npz` is pinned to oi160-reproduction's `stored.sha256:1` (`5e1c42d2…`), cross-checked against its
+  DECLARATION.md:62 row (92,051 B).
+- **Unpinned** files are hash-and-record (the director): the stager stages a regular file of at most 64 MiB
+  (`MAX_UNPINNED_FILE`) while the run's unpinned bytes stay within 2 GiB (`UNPINNED_BUDGET`), records its sha256 and
+  size (`"pinned": false`), and never credits it as a pin. The receiver checks it for transport only: its sha256 must be
+  its row in the stream's SHA256SUMS, and its size the stager's receipt.
+- **Missing or bad** files (either group) are unstaged, giving PARTIAL; the receiver passes PARTIAL only when the files
+  that did not arrive are exactly each group's unstaged list.
+- **Exact names only** (cov2d's fence, 2026-12-12; none of these paths is among the protected 36): every path must match
+  its group's pattern (`NAMES`: the playlists 1A-1G, 1L-1P fixed in code; res_boot 1..100). No directory is listed; the
+  walk to `boot_nd_5d/` passes through `nd-unfolding/` by openat only and opens no sibling.
+- **Quota gate**: `NEED_KIB_SUBMIT2` = ceil(1.5 x (pinned bytes 1,548,605,963 + budget 2,147,483,648) / 1024) = 5,414,194
+  KiB, about 5.16 GiB. The real need is the pinned bytes plus the unpinned files' real sizes
+  (unknown before the run; no committed record lists them).
+- Destinations on the laptop: `~/ibu-chi-data/ki113-rebuild/rpd` and `.../rb` (empty, physical paths, the 0700 parent).
+- Procedure: as below with `submit2` and `fetch2`; the OUT dirs are `submit2-<UTC>` and `fetch2-<UTC>`.
+
 ## Procedure
 
 1. cov2d fences this package (shas, sources, plants). Then FENCE_OUT goes to the director, and the director sends the
@@ -128,9 +161,10 @@ same package and fence, with its own GO, after (a)+(b).
 - `send_stage0.sh`: fetch step t, the remote side.
 - `recv_stage0.py`: fetch step t, the laptop side.
 - `make_tapestage.py`: the table and pins generator; `--check` fails on any drift.
-- `tables/stage.json`: the generated table.
-- `test_tapestage.py`: 109 tests. Run it with `TMPDIR` under a private 0700 base.
-- `mutants_tapestage.py`: 180 mutants. They run on the VM (`vm_campaign.sh`).
+- `tables/stage.json`: the generated table (run 1); `tables/stage2.json` (run 2).
+- `test_tapestage.py`: 146 tests (109 run 1, 37 run 2). Run it with `TMPDIR` under a private 0700 base.
+- `mutants_tapestage.py`: 231 mutants (180 run 1, 13 of them re-anchored after the run-2 refactor; 51 run 2). They run
+  on the VM (`vm_campaign.sh`).
 - `mutants-run1.txt`: the VM run s0f-mut-7 at b7ddf092 (2026-12-12T06:32:30Z-06:58:50Z): baseline PASS, 180 of 180
   killed. Runs s0f-mut-1..6 were at superseded heads (s0f-mut-1 left R09/R11: a test defect, fixed; read-1/
   DISPOSITIONS.txt); s0f-mut-2..6 were stopped (rc 143).
