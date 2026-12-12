@@ -37,8 +37,10 @@ same package and fence, with its own GO, after (a)+(b).
 
 `stage_tape.py`:
 - One HPSS group. `pscratch_copy` must be null, and the source sha256 is required.
-- Link members (the director approved this, 2026-12-12). The preserve report shows the Stage 0 tar holds hard links
-  ("Removing leading `/` … from hard link targets"). INVENTORY has 3 duplicate-sha groups, all outside the 52.
+- Link members (the director approved this, 2026-12-12). tar printed "Removing leading `/` … from hard link targets"
+  when it wrote the Stage 0 tar, but the preserve report's correction (director, 2026-10-25,
+  `5d-design-20261023/STAGE0-PRESERVE-REPORT.md:52`) says there is no evidence of any hard link: GNU tar prints that
+  line without one. The rule below handles either case. INVENTORY has 3 duplicate-sha groups, all outside the 52.
   - An UNLISTED hard link or symlink is read past and counted (`links_skipped`).
   - A LISTED member that is a link STOPs.
   - A device or fifo anywhere STOPs.
