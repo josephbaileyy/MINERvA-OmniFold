@@ -1,0 +1,7 @@
+# connect_part.sh 4a0ec3cd101926b72ecfde850d32a29796916ec63544e901842bb6c85a7124df ACK-COV2D-LL5DRESMOKE3-20261211T194733Z smoke c9e8e3128911b8d52c5f27021c7e8cfbb9409792 --check-only   (2026-12-11T19:48:07Z)
+generator check: 6 login gates PASS on M's clean checkout; 68 bound files, the login, the fetch and this launcher are their pins here and at M
+blinding: 6 bound table files and the login snapshot name no .tape path
+pins: the 68 bound files are their blobs at M
+gates passed: launcher 4a0ec3cd101926b72ecfde850d32a29796916ec63544e901842bb6c85a7124df, mode smoke, script 42e3b3f427ea27ff8669a0d72a9e92f565cf8145396370f0a65e7a1c83d7c489, token ACK-COV2D-LL5DRESMOKE3-20261211T194733Z, AC, cert 29976s
+check-only: no connect made
+rc=0
