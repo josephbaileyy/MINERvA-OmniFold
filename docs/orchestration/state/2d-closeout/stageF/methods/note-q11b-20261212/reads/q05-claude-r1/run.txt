@@ -1,0 +1,10 @@
+account=claude-school (CLAUDE_CONFIG_DIR=~/.claude-school)
+model=claude-opus-5-5
+effort=high
+argv=claude -p --model claude-opus-5-5 --effort high --allowed-tools Read,Grep,Glob "$(cat prompt.txt)" </dev/null > last.md 2> err.txt
+cwd=/private/tmp/claude-501/s/048902157518/scratchpad/lanec/read1run (packet only: SPEC.md diff.patch prompt.txt)
+start=2026-12-12T12:47:23Z
+end=2026-12-12T12:47:26Z
+--- attempt 1 FAILED rc=1 in 3 s, nothing read: --allowed-tools is variadic and took the prompt as a value. attempt 2 argv: claude -p --model claude-opus-5-5 --effort high --allowed-tools Read,Grep,Glob -- "$(cat prompt.txt)" </dev/null > last.md 2> err.txt
+start2=2026-12-12T12:47:36Z
+end2=2026-12-12T12:54:29Z
