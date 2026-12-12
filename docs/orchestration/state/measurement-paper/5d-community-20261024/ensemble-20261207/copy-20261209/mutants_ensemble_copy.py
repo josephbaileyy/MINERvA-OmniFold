@@ -422,6 +422,18 @@ MUTANTS = [
      '$TO 20 scontrol release "$id" || stop "release $id"\necho "end=$(date -u +%FT%TZ)"\n'),
     ("W25 r2 a record extended past a blank line", L, 'assert all(text), "a blank line inside', 'assert True, "a blank line inside'),
     ("W26 r2 the record keeps its blank lines out of sight", L, 'sys.stdin.read().strip().split("\\n")]', 'sys.stdin.read().strip().split("\\n") if l.strip()]'),
+    # the latredump layout (ibu-chi's laterals branch; tier3 tests, 2026-12-12)
+    ("LR1 a latredump attempt may nest", ECL, 'ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/[A-Za-z0-9_+-]+")',
+     'ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/.+")'),
+    ("LR2 a latredump attempt may name any pass", ECL, 'ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/[A-Za-z0-9_+-]+")',
+     'ATTEMPT_LATREDUMP = re.compile(r"[A-Za-z0-9_+-]+/[A-Za-z0-9_+-]+")'),
+    ("LR3 latredump takes the arrays-a attempt shape", ECL,
+     'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A, "latredump": ATTEMPT_LATREDUMP}',
+     'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A, "latredump": ATTEMPT_ARRAYS_A}'),
+    ("LR4 latredump is not a PW layout", ECL, 'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A, "latredump": ATTEMPT_LATREDUMP}',
+     'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A}'),
+    ("LR5 a latredump spec keeps no skip or context", S, 'if out["layout"] in ("arrays-a", "latredump"):',
+     'if out["layout"] in ("arrays-a",):'),
 ]
 
 

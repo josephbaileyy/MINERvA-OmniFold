@@ -390,9 +390,13 @@ def period(staged):
 #: pilot-c's bound blobs that main has since moved, each to exactly one named blob; any other drift still refuses.
 #: ens_ll5d_lat.py: #2004's C-LAT read-1 fixes (839f79ba). No module on the final roster's path imports it; it is
 #: bound only as part of the deployed wrapper.
+#: ens_capture.py: the LL5D re-smoke 3 fix (its shared-input reads through O_NOATIME, 2026-12-11): the same bytes
+#: are read with one more open flag (a Linux python without it refuses).
 BOUND_MOVED = {
     ("nd-unfolding/ensemble/ens_ll5d_lat.py", "4b9748877d13c21dc4750ad0f33c031fbdf335c71bfb2f7e3d6286648c9e1f83"):
         "a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60",
+    ("nd-unfolding/ensemble/ens_capture.py", "fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5"):
+        "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
 }
 
 

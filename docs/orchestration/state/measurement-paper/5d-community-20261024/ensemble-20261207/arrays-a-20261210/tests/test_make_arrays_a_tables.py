@@ -190,6 +190,8 @@ class RosterSeeds(unittest.TestCase):
             "a repeated option as --x=v": lambda a: [*a, "--iters=5"],
             "a '--'": lambda a: [*a, "--"],
             "a tag not its --estimator-seed": set_opt("--estimator-seed", "46"),
+            # VM seeds-mut (fda47cdb): a seed that is not a number, named consistently by its tag
+            "a non-numeric seed its tag names": lambda a: set_opt("--estimator-seed", "45x")(set_opt("--tag", "S1seed45x")(a)),
         }
         for what, edit in cases.items():
             with self.subTest(what), self.assertRaises(mt.Refused):
