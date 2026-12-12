@@ -234,6 +234,27 @@ def cbind_gate(plan: dict, wrapper: Path, members: list[dict]) -> str | None:
     return digest
 
 
+def cbind_digest(g: dict, m: dict) -> str | None:
+    """The deploy's ens_ll5d_cbind.py sha256 now, for a cbind member (None otherwise)."""
+    return rp.sha256_file(g["wrapper"] / CBIND_WRAPPER) if m["route"] == "cbind" else None
+
+
+def cbind_same(g: dict, *digests) -> bool:
+    """Every sampled digest is the one the gate allowed (ll5d-repin-r3 BLOCKER: the module is sampled before the
+    member's launch, after it ends and around its check, so a change at any handoff fails the member)."""
+    return bool(g.get("cbind_sha256")) and all(d == g["cbind_sha256"] for d in digests)
+
+
+def deploy_unchanged(g: dict, record: dict) -> bool:
+    """The deploy is still clean at the pass's deploy commit after its members ran (a tracked file changed during
+    the pass, e.g. the cbind module, fails it). Recorded as ``deploy_commit_after``."""
+    try:
+        record["deploy_commit_after"] = deploy_head(g["wrapper"])
+    except Refused as exc:
+        record["deploy_commit_after"] = f"REFUSED: {exc}"
+    return record["deploy_commit_after"] == record.get("deploy_commit")
+
+
 def tl_hours(s) -> float:
     m = TL.fullmatch(str(s))
     if not m:
@@ -510,6 +531,12 @@ def debug_gate(spec, wrapper: Path, which: str, table: dict, table_ref: dict, *,
               "deploy": d.get("deploy_commit") == deploy_head(wrapper),
               "roles": {r.get("role") for r in rows.values()} == roles and len(rows) == len(roles),
               "members": bool(rows) and all(r.get("rc") == 0 and r.get("verdict") == "PASS" for r in rows.values())}
+    # ll5d-repin-r3 BLOCKER: the smoke ran the cbind module this deploy has now (None for a set with no cbind member)
+    want = (rp.sha256_file(wrapper / CBIND_WRAPPER) if any(m["route"] == "cbind" for m in set_members(table, which))
+            else None)
+    checks["cbind"] = (d.get("cbind_sha256") == want
+                       and all(r.get("cbind_sha256") == want and r.get("cbind_sha256_after") == want
+                               and r.get("cbind_ok") is True for r in rows.values() if "cbind_sha256" in r))
     failed = [k for k, v in checks.items() if not v]
     if failed:
         raise Refused(f"debug_run.{which}: the receipt is not a PASS on this set, table, producer and code ({failed})")
@@ -599,10 +626,13 @@ def run_debug(g: dict, a, root: Path, record: dict) -> bool:
             stat_ref = stat_reference(g["table"], g["wrapper"], m, root) if m["set"] == "new" else None
             cmd = step_cmd(g["table"], g["wrapper"], a.producer, a.refs, m, out, stat_ref, dry=True, free=g.get("free"))
             out.mkdir(mode=0o700)
+            before = cbind_digest(g, m)     # ruling (B), ll5d-repin-r3: the module each debug cbind member runs
             proc, argv, files = launch(cmd, logs / m["name"], a.srun, a.python, m["name"])
             record["attempts"][m["name"]] = {"member": m["name"], "wave": w0 // rp.LANES + 1, "argv": argv,
                                              "argv_sha256": hashlib.sha256(json.dumps(argv).encode()).hexdigest(),
                                              "start_utc": now()}
+            if before is not None:
+                record["attempts"][m["name"]]["cbind_sha256"] = before
             running.append((m, out, proc, files, time.monotonic()))
         for m, out, proc, files, started in running:
             code = proc.wait()
@@ -611,6 +641,11 @@ def run_debug(g: dict, a, root: Path, record: dict) -> bool:
             row = record["attempts"][m["name"]]
             row.update(seconds=round(time.monotonic() - started, 3), end_utc=now(),
                        **debug_checks(m, out, logs / m["name"], code))
+            if m["route"] == "cbind":
+                row["cbind_sha256_after"] = cbind_digest(g, m)
+                row["cbind_ok"] = cbind_same(g, row["cbind_sha256"], row["cbind_sha256_after"])
+                if not row["cbind_ok"]:
+                    row["verdict"] = "STOP"
             ok &= row["verdict"] == "PASS"
         print(f"debug wave {w0 // rp.LANES + 1}: " + " ".join(
             f"{m['name']}={record['attempts'][m['name']]['verdict']}" for m, *_ in running), flush=True)
@@ -921,10 +956,11 @@ def gates(a, out_reloc: Path) -> dict:
     check_producer_commit(table, a.producer)
     check_sparse(wrapper, a.producer)
     members = set_members(table, a.set)
-    delta = check_deploy_delta(wrapper, a.producer, a.python, members)
-    # the debug pass binds no plan: its allow-list is the deploy's own committed plan.json (clean at deploy_head)
+    # the debug pass binds no plan: its allow-list is the deploy's own committed plan.json (clean at deploy_head).
+    # The allow-list is checked BEFORE deploy_delta's child imports the module (ll5d-repin-r3 MAJOR)
     cbind_sha = cbind_gate(plan if plan_ref else json.loads((wrapper / PKG / "plan.json").read_bytes()), wrapper,
                            members)
+    delta = check_deploy_delta(wrapper, a.producer, a.python, members)
     n_reads = check_reads(table, wrapper, members, a.producer, a.refs)
     verdict = relocation(table, table_ref, wrapper, a.python, out_reloc)
     return {"table": table, "table_ref": table_ref, "plan": plan_out, "plan_ref": plan_ref, "wrapper": wrapper,
@@ -1049,6 +1085,7 @@ def member_checks(g: dict, a, member: dict, out: Path, root: Path) -> dict:
             one.write_text(rows[0] + "\n")
             pins = ["--pins-old", table["pins_pair"]["old"], "--pins-new", table["pins_pair"]["new"]]
             if member["route"] == "cbind":
+                pre = cbind_digest(g, member)
                 check = [str(wrapper / CBIND_WRAPPER), "cbind-check", "--remade", str(out), "--saved", str(saved),
                          "--manifest", str(one), "--out", str(o), *pins, "--relocation-verdict", g["relocation_verdict"]]
             else:   # KNOWN_ISSUES 113: the identity c_b/c and the power check against the member's own v1 product
@@ -1064,6 +1101,8 @@ def member_checks(g: dict, a, member: dict, out: Path, root: Path) -> dict:
                          "--npz", files["--npz"], "--expect-npz-sha256", table["reads_receipted"][files["--npz"]]["sha256"],
                          "--bkg", files["--bkg"], "--expect-bkg-sha256", table["reads_receipted"][files["--bkg"]]["sha256"]]
             r = subprocess.run([a.python, "-B", *check], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+            if member["route"] == "cbind":  # the checker ran the allowed module: sampled before and after it
+                res["cbind_sha256_at_check"] = cbind_same(g, pre, cbind_digest(g, member))
             doc = json.loads(o.read_text()) if o.is_file() else {}
             res["rerun"] = {"rc": r.returncode, "n_checked": doc.get("n_checked"), "stdout": r.stdout.strip()[-300:],
                             "pass": r.returncode == 0 and doc.get("pass") is True and doc.get("n_checked") == 1}
@@ -1095,11 +1134,12 @@ def run_members(g: dict, a, root: Path, members: list[dict], record: dict) -> bo
             stat_ref = stat_reference(g["table"], g["wrapper"], m, root) if m["set"] == "new" else None
             cmd = step_cmd(g["table"], g["wrapper"], a.producer, a.refs, m, out, stat_ref, free=g.get("free"))
             out.mkdir(mode=0o700)
+            before = cbind_digest(g, m)     # ruling (B): the module this member runs, sampled BEFORE its launch
             proc, argv, files = launch(cmd, logs / m["name"], a.srun, a.python, m["name"])
             record["attempts"][m["name"]] = {"member": m["name"], "wave": w0 // rp.LANES + 1, "argv": argv,
                                              "start_utc": now()}
-            if m["route"] == "cbind":       # ruling (B): the module this member ran, re-hashed at its launch
-                record["attempts"][m["name"]]["cbind_sha256"] = rp.sha256_file(g["wrapper"] / CBIND_WRAPPER)
+            if before is not None:
+                record["attempts"][m["name"]]["cbind_sha256"] = before
             running.append((m, out, proc, files, time.monotonic()))
         for m, out, proc, files, started in running:
             code = proc.wait()
@@ -1108,6 +1148,8 @@ def run_members(g: dict, a, root: Path, members: list[dict], record: dict) -> bo
             row = record["attempts"][m["name"]]
             row.update(rc=code, seconds=round(time.monotonic() - started, 3), end_utc=now(),
                        **rp.read_record(out, attempt(m), logs / m["name"], code))
+            if m["route"] == "cbind":       # and again after its step ended
+                row["cbind_sha256_after"] = cbind_digest(g, m)
         # the wave's checks run up to the plan's check_concurrency at once, after its last member ends: a fix
         # member's fixval-check loads the writer's inputs (tier3), so serial checks hold the node longer (the
         # director's 10% node-h line, 2026-12-12), but concurrent ones hold several input loads in memory at once
@@ -1125,7 +1167,8 @@ def run_members(g: dict, a, root: Path, members: list[dict], record: dict) -> bo
         for (m, *_), chk in zip(running, checks):
             row = record["attempts"][m["name"]]
             if m["route"] == "cbind":       # the digest the gate allowed, or this member fails (ruling (B))
-                chk["cbind_sha256"] = bool(g.get("cbind_sha256")) and row.get("cbind_sha256") == g["cbind_sha256"]
+                chk["cbind_sha256"] = (cbind_same(g, row.get("cbind_sha256"), row.get("cbind_sha256_after"))
+                                       and chk.get("cbind_sha256_at_check") is True)
                 chk["pass"] = chk.get("pass") is True and chk["cbind_sha256"]
             row["checks"] = chk
             if row["verdict"] == "PASS" and not chk["pass"]:
@@ -1213,6 +1256,7 @@ def main(argv=None) -> int:
             record["schema"] = DEBUG_RECEIPT
             record["dry_run_env"] = "1"
             record["pass_all"] = run_debug(g, a, root, record)
+            record["pass_all"] &= deploy_unchanged(g, record)
             record["end_utc"] = now()
             write_json_x(root / "debug-run.json", record)
             print(f"ll5d debug: {'PASS' if record['pass_all'] else 'FAIL'}", flush=True)
@@ -1266,6 +1310,7 @@ def main(argv=None) -> int:
             record["c_repeat"] = {"pass": rep_ok, "attempts": result}
             ok &= rep_ok
             print(f"C-REPEAT {'PASS' if rep_ok else 'FAIL'}", flush=True)
+        ok &= deploy_unchanged(g, record)
         record["pass_all"] = ok
         record["end_utc"] = now()
         write_json_x(root / "launch-run.json", record)
