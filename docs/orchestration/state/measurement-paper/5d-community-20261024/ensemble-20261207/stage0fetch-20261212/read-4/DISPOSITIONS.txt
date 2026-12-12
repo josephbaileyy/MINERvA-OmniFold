@@ -19,6 +19,8 @@ and tell the director. There is no 5th read unless the director asks for one.
    dropped at PASS and at a STOP); test_squeue_reads_every_partition; test_padded_or_tab_separated_rows_are_read.
    Mutants: L49 (no lock), L50 (the lock is never dropped), L51 (a refusal drops another's lock), L52 (no --all),
    L53 (the old parser). Re-anchored: L23, L30, L47.
+   SUPERSEDED IN PART by read 5 (the director's narrow read of this lock): the lock now lasts until the job ends,
+   names its owner, and a stale one goes only by the unlock mode under a director GO (see read-5/ and the README).
 
 2. B2 (original BLOCKER closed; MINOR): the receipt/sums digest comparison ran only when an unpinned payload arrived.
    A run-2 stream holding only pinned files (every unpinned one unstaged) could end PARTIAL with a pinned member whose
@@ -34,13 +36,26 @@ and tell the director. There is no 5th read unless the director asks for one.
    real stager always writes them.
 
 3. B3 (BLOCKER under the literal fence): git still lists the deploy clone's own .git/objects/pack (clone, checkout,
-   status). OUT OF FENCE SCOPE, ruled by the fence owner. cov2d, 2026-12-12 ~11:3xZ, on the question I sent:
-   "OUT OF SCOPE ... No git-free deploy needed." Its condition protects the directories that hold any of the
-   protected 36 (nd-unfolding/ and its protected siblings). The deploy clone is a fresh tree under the new 0700 TOP2,
-   cloned from the GitHub URL, holding none of them. Run 1 did the same under fence c46dcdd7. cov2d's run-2 fence
-   will check in code: the clone source is exactly the https GitHub URL; every git call is bgit -C "$W" with W under
-   the new TOP2, made by an exact mkdir that fails if it exists; TOP2 is not one of the 36 nor an ancestor; the lock
-   as in item 1; and plain O_NOFOLLOW openat reads of exact names, with no readdir of nd-unfolding/ or
-   fd-rpd-20261103/. Read 3's --untracked-files=no change stays (it removes the worktree scan). The reader's other
-   note, that the new tests assert fake-git argv and so do not show enumeration, is accepted as stated: they pin the
-   flag, which is what the fix is.
+   status). OUT OF FENCE SCOPE: cov2d, the fence owner, ruled on the question I sent, and the director accepted the
+   ruling (director-bailey, 2026-12-12T11:31Z). Read 3's --untracked-files=no change stays (it removes the worktree
+   scan). The reader's other note, that the new tests assert fake-git argv and so do not show enumeration, is accepted
+   as stated: they pin the flag, which is what the fix is.
+   cov2d's ruling, verbatim (2026-12-12, before 11:30Z):
+   ----
+   cov2d → fs4, run-2 fence-scope ruling: OUT OF SCOPE, as you recommended. No git-free deploy needed.
+   Reason:
+   - The "no readdir" condition protects directories that hold any of the protected 36 (nd-unfolding/ and its protected siblings), so their entries are never enumerated.
+   - The deploy clone is a fresh tree that the job itself creates, at TOP2/work/deploy/wrapper under a new 0700 TOP2. It holds none of the 36; none contains "ensemble-stage0fetch".
+   - It is cloned from the GitHub URL (login_tapestage.sh:21,78), not from a pscratch repo, so git reads only that clone's own .git and worktree.
+   - Run 1 did the same under c46dcdd7.
+   Conditions my run-2 fence will check in code:
+   (1) The clone source stays exactly the https GitHub URL. A local or pscratch path as the source is IN scope and a STOP.
+   (2) Every git call is `bgit -C "$W"` with W under the new TOP2, and TOP2 is created by an exact mkdir that fails if it exists, with no -p onto an existing tree.
+   (3) TOP2 is neither one of the 36 nor an ancestor of any of them.
+   (4) The lock /pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock is an exact-name mkdir (it fails if it exists), removed only by rmdir of that exact path at exit: no rm -r and no glob. It is not an ancestor of any of the 36.
+   (5) Reads: plain O_NOFOLLOW openat reads, exact names; res_boot_{1..100} only through openat on boot_nd_5d; fd-rpd <X> fixed in code; no readdir of nd-unfolding/ or fd-rpd-20261103/.
+   Send the merged M when ready.
+   ----
+   Note: read 5 (the director's (ii)) changes the lock: an exact-name owner file inside it, and removal by the job
+   and by an unlock mode, each `rm -f` of that one file then `rmdir` of the lock (no rm -r, no glob). Condition (4)
+   as worded predates this; the change went to cov2d at 2026-12-12 ~11:4xZ for its fence (see read-5/).

@@ -7,7 +7,8 @@
 # sha256), then runs the login's PRIVATE copy of
 # stage_tape.py (<TOP>/work/stage_tape.py, whose sha256 must be the one passed), which copies the a3 pscratch files
 # and streams the Stage 0 tar (`hsi get -`), staging the pinned members under <TOP>. HPSS and the a3 files are only
-# read. Writes only under <TOP>. Not under set -u (as the house job scripts).
+# read. Writes only under <TOP>, and at its end removes the package's submit lock when it names this job (read 5).
+# Not under set -u (as the house job scripts).
 # RUN 2 (mode submit2): <TOP> is the run-2 TOP, the table is tables/stage2.json, and the stager stages groups rpd and
 # rb (plain pscratch files only; no HPSS read).
 TOP=$1; M=$2; MODE=$3; TS=$4; SSHA=$5; JSHA=$6
@@ -15,6 +16,20 @@ WK=$TOP/work; W=$WK/deploy/wrapper
 HC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }
+# read 5: the login handed the package's submit lock to this job (its owner file names this job id); the job removes it
+# at its end, whatever the exit (a STOP, the stager's rc, a TERM from Slurm), and only if it names this job and is a
+# real directory, not a link. A job that never runs (cancelled while pending) or is killed leaves it: fail closed;
+# only the login's unlock mode removes it, under a director GO.
+LOCK=/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock
+droplock() {
+  if [ -n "${SLURM_JOB_ID:-}" ] && [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] \
+      && grep -qx "jobid=$SLURM_JOB_ID" "$LOCK/owner"; then
+    rm -f -- "$LOCK/owner" && rmdir -- "$LOCK" && echo "lock removed: $LOCK" || echo "lock NOT removed: $LOCK"
+  else
+    echo "lock kept: $LOCK does not name job ${SLURM_JOB_ID:-?} (or is absent or a link)"
+  fi
+}
+trap droplock EXIT
 echo "host=$(hostname) job=$SLURM_JOB_ID mode=$MODE start=$(date -u +%FT%TZ)"
 [ "$#" -eq 6 ] || stop "usage: <TOP> <M> <mode> <table spec> <stager sha256> <job sha256>"
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M is not 40 hex"

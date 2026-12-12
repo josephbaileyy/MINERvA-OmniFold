@@ -31,6 +31,7 @@ import stage_tape as st  # noqa: E402
 
 TOP_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212"
 LOCK_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock"
+LOCK_PARENTS_REAL = 'LOCK_PARENTS="/pscratch/sd/j/josephrb"'
 
 
 def sha(b):
@@ -311,9 +312,13 @@ exit ${{T_HSI_RC:-0}}''')
         # a literal, read from the stager's source: every other test replaces A3_ROOT, so only this sees its value
         self.assertEqual(re.findall(r'^A3_ROOT = "(.*)"', (HERE / "stage_tape.py").read_text(), re.M),
                          ["/pscratch/sd/j/josephrb/"])
-        # read 3: the only namespaces it may resolve to (the login nodes' real path, dtn01's /global alias)
+        # read 3: the only namespace it may resolve to (the login nodes' real path; no /global literal: cov2d D01)
         self.assertEqual(re.findall(r"^A3_ROOT_REAL = (.*)$", (HERE / "stage_tape.py").read_text(), re.M),
-                         ['("/pscratch/sd/j/josephrb", "/global/pscratch/sd/j/josephrb")'])
+                         ['("/pscratch/sd/j/josephrb",)'])
+        for f in sorted(HERE.glob("*.sh")) + sorted(HERE.glob("*.py")):
+            if f.name not in ("test_tapestage.py", "mutants_tapestage.py"):
+                with self.subTest(f=f.name):
+                    self.assertNotIn("/global/pscratch", f.read_text())
         self.assertTrue(mk.A3_DIR.startswith("/pscratch/sd/j/josephrb/") and mk.DEST_TOP.startswith(
             "/pscratch/sd/j/josephrb/"))
 
@@ -1027,6 +1032,8 @@ class Login(unittest.TestCase):
         self.lock = self.d / "ps/ensemble-stage0fetch-submit.lock"
         self.assertEqual(src.count(f"LOCK={LOCK_REAL} "), 1)
         src = src.replace(f"LOCK={LOCK_REAL} ", f"LOCK={self.lock} ", 1)
+        self.assertEqual(src.count(LOCK_PARENTS_REAL + " "), 1)
+        src = src.replace(LOCK_PARENTS_REAL + " ", f'LOCK_PARENTS="{self.d}/ps" ', 1)
         self.script = self.d / "login.sh"
         self.script.write_text(src)
         (self.d / "ps").mkdir()
@@ -1056,10 +1063,16 @@ esac''')
         shutil.rmtree(self.d)
 
     def go(self, mode, **env):
+        # read 5: a submit that PASSES hands the lock to its job, which (not faked here) would remove it at its end;
+        # the next call of the same test plays that end. A lock the test made itself is never touched.
+        if getattr(self, "handed", False) and self.lock.is_dir() and not self.lock.is_symlink():
+            shutil.rmtree(self.lock)
         e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", GIT_DIR="/nonexistent-inherited",
                  T_WK=str(self.top / "work"), **env)
-        return subprocess.run(["bash", str(self.script), self.M, mode], capture_output=True, text=True, env=e,
-                              timeout=120)
+        r = subprocess.run(["bash", str(self.script), self.M, mode], capture_output=True, text=True, env=e,
+                           timeout=120)
+        self.handed = "lock: handed to job" in r.stdout
+        return r
 
     def calls(self):
         return self.log.read_text() if self.log.exists() else ""
@@ -1301,6 +1314,9 @@ class Job(unittest.TestCase):
         src = (HERE / "sbatch_tapestage.sh").read_text()
         src = src.replace(f'[ "$TOP" = {TOP_REAL} ]', f'[ "$TOP" = {self.top} ]', 1)
         src = src.replace("PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3", f"PY={self.d}/bin/fakepy", 1)
+        self.lock = self.d / "submit.lock"
+        self.assertEqual(src.count(f"\nLOCK={LOCK_REAL}\n"), 1)
+        src = src.replace(f"\nLOCK={LOCK_REAL}\n", f"\nLOCK={self.lock}\n", 1)
         self.job = self.d / "job.sh"
         self.job.write_text(src)
         self.jsha = sha(src.encode())                     # the test's copy is what Slurm runs, and the bound blob
@@ -3276,13 +3292,14 @@ class LoginRead3(unittest.TestCase):
                 self.assertFalse(self.top.exists())
                 self.assertTrue(self.lock.is_dir(), "a refusal never removes another submit's lock")
 
-    def test_the_lock_is_held_from_the_first_squeue_to_the_release_and_dropped_at_exit(self):
+    def test_the_lock_is_held_from_the_first_squeue_to_the_release_and_dropped_at_a_stop(self):
         fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; [ -d {self.lock} ] && echo lock-held >> {self.log}; '
                                    f'[ -n "${{T_QUEUED:-}}" ] && echo "1 RUNNING $T_QUEUED"; exit 0')
         r = self.go("submit")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.calls().count("lock-held"), 2, "both squeue reads inside the lock")
-        self.assertFalse(self.lock.exists(), "dropped at exit")
+        self.assertTrue(self.lock.is_dir(), "read 5: at a PASS the login hands the lock to the job (it does not drop it)")
+        shutil.rmtree(self.lock)                                        # the job's end
         shutil.rmtree(self.top)
         self.log.unlink()
         r = self.go("submit", T_QUEUED="enss0_fetch")                      # a STOP after the lock was taken
@@ -3348,6 +3365,249 @@ class JobRead3(unittest.TestCase):
         self.assertEqual(len(st_calls), 1)
         self.assertTrue(st_calls[0].endswith(" status --porcelain --untracked-files=no"), st_calls[0])
 
+
+
+class LockRead5(unittest.TestCase):
+    """Read 5 (the director's (i)-(iii) on the B1 lock): the lock lasts until the JOB ends (the login hands it over
+    after recording the job id, before the release), names its owner, and is removed only by the job or by the
+    unlock mode (under a director GO)."""
+    M = Login.M
+    setUp, tearDown, calls, go = Login.setUp, Login.tearDown, Login.calls, Login.go
+
+    def owner(self):
+        return dict(l.split("=", 1) for l in (self.lock / "owner").read_text().splitlines())
+
+    def test_a_submit_hands_the_lock_to_its_job_with_the_owner_and_job_id(self):
+        real = self.d / "bin/scontrol.real"
+        os.rename(self.d / "bin/scontrol", real)
+        fake_bin(self.d, "scontrol", f'[ "$1" = release ] && {{ grep -qx "jobid=$2" {self.lock}/owner && '
+                                     f'echo jobid-recorded-before-release >> {self.log}; }}; exec {real} "$@"')
+        before = int(time.time())
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("jobid-recorded-before-release", self.calls())
+        self.assertTrue(self.lock.is_dir(), "the job owns the lock after the release; the login leaves it")
+        o = self.owner()
+        self.assertEqual(sorted(o), ["M", "epoch", "host", "jobid", "mode", "pid"])
+        self.assertEqual((o["host"], o["mode"], o["M"], o["jobid"]), ("login01", "submit", self.M, "101"))
+        self.assertTrue(o["pid"].isdigit())
+        self.assertTrue(before <= int(o["epoch"]) <= int(time.time()))
+        self.assertIn("lock: handed to job 101", r.stdout)
+        self.assertIn(f"epoch={o['epoch']}", r.stdout, "the OUT records the owner (the unlock mode needs its epoch)")
+
+    def test_any_stop_after_the_lock_drops_it(self):
+        for env in ({"T_QUEUED": "enss0_fetch"},                        # before sbatch
+                    {"T_REC": "JobName=other QOS=xfer"},                 # after sbatch: a record that is not ours
+                    {"T_SB_RC": "1"}):                                   # sbatch failed
+            with self.subTest(env=env):
+                r = self.go("submit", **env)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertFalse(self.lock.exists(), "a STOP before the release drops the lock")
+                if self.top.exists():
+                    shutil.rmtree(self.top)
+                if self.log.exists():
+                    self.log.unlink()
+
+    def test_a_refused_submit_prints_the_owner_and_leaves_the_lock(self):
+        self.lock.mkdir()
+        (self.lock / "owner").write_text("host=login07\npid=4242\nepoch=1797070000\nmode=submit2\nM=" + "d" * 40 +
+                                         "\njobid=777\n")
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("owner: [host=login07;pid=4242;epoch=1797070000;mode=submit2;", r.stdout)
+        self.assertIn("only the unlock mode removes it", r.stdout)
+        self.assertEqual((self.lock / "owner").read_text().count("jobid=777"), 1)
+
+    def test_a_linked_lock_path_refuses_and_its_target_is_untouched(self):
+        target = self.d / "elsewhere"
+        target.mkdir()
+        (target / "owner").write_text("keep\n")
+        os.symlink(target, self.lock)                                   # (iii): a link where the lock goes
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("exists", r.stdout)
+        self.assertNotIn("owner: [keep", r.stdout, "nothing is read through a linked lock")
+        self.assertEqual((target / "owner").read_text(), "keep\n")
+        self.assertNotIn("squeue", self.calls())
+
+    # --- the unlock mode
+    def unlock(self, epoch, *extra, **env):
+        if not (self.d / "bin/sacct").exists():
+            fake_bin(self.d, "sacct", f'echo "sacct $*" >> {self.log}; printf "%s\\n" "${{T_SACCT-COMPLETED}}"; '
+                                      f'exit ${{T_SA_RC:-0}}')
+        e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", T_WK=str(self.top / "work"), **env)
+        return subprocess.run(["bash", str(self.script), self.M, "unlock", str(epoch), *extra], capture_output=True,
+                              text=True, env=e, timeout=60)
+
+    def stale(self, epoch=1797070000):
+        self.lock.mkdir()
+        (self.lock / "owner").write_text(f"host=login07\npid=4242\nepoch={epoch}\nmode=submit2\nM={'d' * 40}\n"
+                                         f"jobid=777\n")
+
+    def test_unlock_removes_a_stale_lock_of_that_epoch_when_no_job_is_live(self):
+        self.stale()
+        r = self.unlock(1797070000)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"UNLOCKED {self.lock} (owner epoch 1797070000)", r.stdout)
+        self.assertIn("owner: [host=login07;", r.stdout)
+        self.assertFalse(self.lock.exists())
+        self.assertIn("squeue --all --me -h -t all", self.calls())
+        self.assertIn("sacct -X -n -P -j 777 -o State", self.calls(), "cov2d (4d): the owner's job, by sacct")
+        self.assertNotIn("sbatch", self.calls())
+        self.assertFalse(self.top.exists(), "unlock writes nothing else")
+
+    def test_unlock_refusals_leave_the_lock(self):
+        for name, prep, epoch, env, msg in (
+                ("another epoch", self.stale, 1797070001, {}, "the owner's epoch is not 1797070001"),
+                ("a live enss0 job", self.stale, 1797070000, {"T_QUEUED": "enss0_fetch"}, "an enss0_* job is not ended"),
+                ("a pending one", self.stale, 1797070000, {"T_QUEUED": "enss0_fetch", "T_QSTATE": "PENDING"},
+                 "an enss0_* job is not ended"),
+                ("squeue fails", lambda: (self.stale(), fake_bin(self.d, "squeue", "exit 1")), 1797070000, {},
+                 "squeue failed"),
+                ("no owner file", lambda: self.lock.mkdir(), 1797070000, {}, "owner is missing"),
+                ("an owner that is a link", lambda: (self.lock.mkdir(), (self.d / "o").write_text("epoch=1797070000\n"),
+                                                     os.symlink(self.d / "o", self.lock / "owner")),
+                 1797070000, {}, "owner is missing, not a regular file, or a link"),
+                ("a bad epoch argument", self.stale, "17970x", {}, "usage: <M> unlock <owner epoch>"),
+                ("the owner's job is running in sacct", self.stale, 1797070000, {"T_SACCT": "RUNNING"},
+                 "job 777 is not in one terminal state in sacct"),
+                ("sacct shows no row", self.stale, 1797070000, {"T_SACCT": ""},
+                 "job 777 is not in one terminal state in sacct"),
+                ("sacct shows two rows", self.stale, 1797070000, {"T_SACCT": "COMPLETED\nRUNNING"},
+                 "job 777 is not in one terminal state in sacct"),
+                ("sacct fails", self.stale, 1797070000, {"T_SA_RC": "1"}, "sacct of job 777 failed"),
+                ("two jobid lines", lambda: (self.stale(), (self.lock / "owner").open("a").write("jobid=778\n")),
+                 1797070000, {}, "jobid line is not one job id")):
+            with self.subTest(name=name):
+                prep()
+                r = self.unlock(epoch, **env)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn(msg, r.stdout)
+                self.assertTrue(self.lock.is_dir(), "a refused unlock leaves the lock")
+                unlock(self.lock)
+                shutil.rmtree(self.lock)
+                if (self.d / "o").exists():
+                    (self.d / "o").unlink()
+                fake_bin(self.d, "squeue", f'echo "squeue $* SQUEUE_STATES=${{SQUEUE_STATES-unset}}" >> {self.log}; '
+                                           f'[ -n "${{T_QUEUED:-}}" ] && echo "1 ${{T_QSTATE:-RUNNING}} $T_QUEUED"; exit 0')
+
+    def test_unlock_without_a_job_line_or_with_a_cancelled_job(self):
+        self.lock.mkdir()                                               # a submit that died before its sbatch
+        (self.lock / "owner").write_text("host=login07\npid=4242\nepoch=1797070000\nmode=submit\nM=" + "d" * 40 + "\n")
+        r = self.unlock(1797070000)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("sacct", self.calls())
+        self.assertFalse(self.lock.exists())
+        self.stale()
+        r = self.unlock(1797070000, T_SACCT="CANCELLED by 12345")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse(self.lock.exists())
+
+    def test_unlock_of_no_lock_or_a_linked_lock_refuses(self):
+        r = self.unlock(1797070000)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("no lock directory", r.stdout)
+        target = self.d / "elsewhere"
+        target.mkdir()
+        (target / "owner").write_text("epoch=1797070000\n")
+        os.symlink(target, self.lock)
+        r = self.unlock(1797070000)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("or it is a link", r.stdout)
+        self.assertEqual((target / "owner").read_text(), "epoch=1797070000\n")
+
+
+class JobLockRead5(unittest.TestCase):
+    """Read 5: the job removes the submit lock at its end only when it names this job (and is no link)."""
+    M = Job.M
+    setUp, tearDown, go = Job.setUp, Job.tearDown, Job.go
+
+    def lockfile(self, jobid):
+        self.lock.mkdir()
+        (self.lock / "owner").write_text(f"host=login01\npid=1\nepoch=1797070000\nmode=submit2\nM={self.M}\n"
+                                         f"jobid={jobid}\n")
+
+    def test_the_job_removes_the_lock_that_names_it_whatever_its_exit(self):
+        for rc in ("0", "2"):
+            with self.subTest(stager_rc=rc):
+                self.lockfile("555")
+                r = self.go(SLURM_JOB_ID="555", T_PY_RC=rc)
+                self.assertEqual(r.returncode, int(rc), r.stdout + r.stderr)
+                self.assertFalse(self.lock.exists(), r.stdout)
+                self.assertIn(f"lock removed: {self.lock}", r.stdout)
+        self.lockfile("555")                                            # a job that STOPs before the stager
+        r = self.go(str(self.d / "nope"), self.M, "submit", self.spec, self.ssha, self.jsha, SLURM_JOB_ID="555")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertFalse(self.lock.exists())
+
+    def test_the_job_keeps_a_lock_that_is_not_its_own(self):
+        self.lockfile("555")
+        r = self.go(SLURM_JOB_ID="556")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue((self.lock / "owner").exists())
+        self.assertIn("lock kept", r.stdout)
+        unlock(self.lock)
+        shutil.rmtree(self.lock)
+        target = self.d / "elsewhere"
+        target.mkdir()
+        (target / "owner").write_text("jobid=555\n")
+        os.symlink(target, self.lock)                                   # a link at the lock path: never followed
+        r = self.go(SLURM_JOB_ID="555")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((target / "owner").read_text(), "jobid=555\n")
+        self.assertIn("lock kept", r.stdout)
+
+
+class LauncherUnlockRead5(unittest.TestCase):
+    """Read 5: connect_tapestage.sh unlock <M> <epoch> sends the login as `bash -s <M> unlock <epoch>`."""
+    setUp, tearDown, go = Launcher.setUp, Launcher.tearDown, Launcher.go
+    M = Launcher.M
+
+    def test_unlock_sends_the_login_in_unlock_mode(self):
+        r = self.go("unlock", self.M, "1797070000")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"bash -s {self.M} unlock 1797070000", (self.d / "ssh.log").read_text())
+        self.assertEqual((self.d / "stdin").read_bytes(), (HERE / "login_tapestage.sh").read_bytes())
+
+    def test_unlock_usage(self):
+        for args in (("unlock", self.M), ("unlock", self.M, "12x"), ("unlock", "x" * 40, "1797070000"),
+                     ("unlock", self.M, "1797070000", "--other")):
+            with self.subTest(args=args):
+                r = self.go(*args)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn("REFUSED", r.stdout)
+
+
+class LockParentRead5(unittest.TestCase):
+    """Read 5 (iii): the lock's parent, with its links resolved, must be the account's scratch (a listed path)."""
+    M = Login.M
+    setUp, tearDown, calls, go = Login.setUp, Login.tearDown, Login.calls, Login.go
+
+    def test_a_linked_or_lookalike_parent_refuses_before_any_squeue_or_mkdir(self):
+        elsewhere = self.d / "elsewhere"
+        elsewhere.mkdir()
+        shutil.rmtree(self.d / "ps")
+        os.symlink(elsewhere, self.d / "ps")                            # the parent is a link to another directory
+        for mode in ("submit", "unlock"):
+            with self.subTest(mode=mode):
+                r = (self.go(mode) if mode == "submit" else
+                     subprocess.run(["bash", str(self.script), self.M, "unlock", "1797070000"], capture_output=True,
+                                    text=True, env=dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin"),
+                                    timeout=60))
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(f"resolves to {elsewhere}, not one of: {self.d}/ps", r.stdout)
+                self.assertEqual(list(elsewhere.iterdir()), [])
+                self.assertNotIn("squeue", self.calls())
+        os.unlink(self.d / "ps")
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP cannot resolve", r.stdout)
+
+    def test_the_constant_lists_only_the_real_scratch_path(self):
+        src = (HERE / "login_tapestage.sh").read_text()
+        self.assertEqual(src.count(LOCK_PARENTS_REAL + " "), 1)
+        self.assertEqual(src.count("\nLOCK=" + LOCK_REAL + " "), 1)
+        self.assertEqual((HERE / "sbatch_tapestage.sh").read_text().count("\nLOCK=" + LOCK_REAL + "\n"), 1)
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

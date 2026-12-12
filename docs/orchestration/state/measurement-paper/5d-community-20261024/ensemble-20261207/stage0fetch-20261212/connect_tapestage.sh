@@ -28,6 +28,9 @@
 # bound block. The OUT is $OUTROOT/<mode>-<UTC>/ as above.
 #   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> submit2 <M> [--check-only]
 #   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> fetch2 [--check-only]
+# READ 5: mode unlock removes a STALE package submit lock (a submit or its job that died); the login checks the owner's
+# epoch and that no enss0_* job is unended. Only under a director GO naming this file's sha, M and the epoch:
+#   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> unlock <M> <owner epoch> [--check-only]
 set -u
 set -o noclobber
 HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
@@ -58,7 +61,7 @@ SF=$HERE/fetch_tapestage.sh
 SS=$HERE/send_stage0.sh
 SR=$HERE/recv_stage0.py
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
-SL_SHA=248517c9ee4a88fad21c705572b7ac9e46edb9937ccc110101c52047ee2151a8
+SL_SHA=900e59af0173ba4236484630021fdd4be80e3087246523f7d8236e5438648a1a
 SF_SHA=cb3449a1e9f8c069f3c4a3df1c010704f5d62816c5b30c3881f69e0c63a587f2
 SS_SHA=16daaaa14a7e9a303d1dbecc963a463d1a8da03dc140ea3280176f6e960f3bab
 SR_SHA=86b530df0cb5c857bd6c0986c01a34d4582cca0bb865d0364ec77168c6eed58d
@@ -76,7 +79,13 @@ case "$MODE" in
           [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> $MODE [--check-only]"; exit 2; }
           FLAG=${4:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200; KIND=fetch
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s $MODE" ;;
-  *) echo "REFUSED: usage: <sha> <token> submit <M> | fetch | submit2 <M> | fetch2 [--check-only]"; exit 2 ;;
+  unlock)  # read 5: remove a STALE submit lock (login_tapestage.sh's unlock mode), only under its own director GO
+          [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> unlock <M> <owner epoch> [--check-only]"; exit 2; }
+          M=$4; EP=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=600; KIND=submit
+          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
+          [[ "$EP" =~ ^[0-9]{9,11}$ ]] || { echo "REFUSED: the owner epoch is not 9-11 digits"; exit 2; }
+          RCMD="exec timeout -k 10 300 nice -n 19 bash -s $M unlock $EP" ;;
+  *) echo "REFUSED: usage: <sha> <token> submit <M> | fetch | submit2 <M> | fetch2 | unlock <M> <owner epoch> [--check-only]"; exit 2 ;;
 esac
 case "$MODE" in   # the run's bound block in the login, its table, its destinations and its send command
   submit|fetch) BLOCK=write_bound; TSPEC=$TABLE_SPEC; DESTS=("$DEST_S0" "$DEST_A3"); RARGS=(--dest-s0 "$DEST_S0" --dest-a3 "$DEST_A3"); SEND=send ;;

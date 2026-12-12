@@ -58,9 +58,9 @@ same package and fence, with its own GO, after (a)+(b).
   is re-read at the same inode. Accepted risk (the director): if a real directory on the a3 path is a link, all 103
   are unstaged and the run is PARTIAL; group s0 is never affected.
   - Read 3: A3_ROOT itself is reached by a walk from `/` along its real path, O_NOFOLLOW at each component, and that
-    real path must be one of `A3_ROOT_REAL` = `/pscratch/sd/j/josephrb` or `/global/pscratch/sd/j/josephrb`
-    (`/pscratch` is a link to `/global/pscratch` on dtn01, real on the login nodes:
-    `staging-20261208/run-20261208T094415Z/a.out`). Run 2's receipt records the walked root as `a3_root_real`. A
+    real path must be `A3_ROOT_REAL` = `/pscratch/sd/j/josephrb` (real on the login nodes, where run 1's xfer job ran;
+    a link elsewhere on dtn01: `staging-20261208/run-20261208T094415Z/a.out`). No other namespace is accepted (cov2d's
+    D01 gate, 2026-12-12): a node where it resolves elsewhere STOPs, closed. Run 2's receipt records the walked root as `a3_root_real`. A
     regular file with more than one name (a hard link) is refused from its lstat, before it is opened; the opened file
     must be that same inode, still with one name.
   - A file that is missing, a link, behind a linked directory, of another size or of another sha256, or that raises
@@ -153,6 +153,16 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
   an exclusive mkdir, removed at exit; one that exists refuses before any squeue) from before the first squeue to the
   end. squeue reads use `--all`. After sbatch, before the release, the login reads squeue again: any OTHER unended
   `enss0_*` job cancels this one (never released).
+- **The lock lasts until the job ends** (read 5, the director's (i)-(iii)): the login writes `LOCK/owner` (host, pid,
+  epoch, mode, M), appends `jobid=` before the release, and hands the lock to the job, which removes it at its exit
+  when the owner names its own `SLURM_JOB_ID`. Any STOP before the release removes it in the login. The lock's parent,
+  links resolved, must be `/pscratch/sd/j/josephrb` (only); nothing follows a linked
+  lock or owner file. A job that never ran (cancelled while pending) or was killed leaves the lock: fail closed.
+- **Stale lock: the ONLY removal** is `connect_tapestage.sh <sha> <token> unlock <M> <owner epoch>`, under its own
+  director GO naming the launcher sha, M and the epoch (from the submit OUT's `owner:` line, or a refused submit's), in a
+  cov2d window. The login's unlock mode refuses unless the owner's epoch matches and `squeue --all` shows no unended
+  `enss0_*` job and, if the owner names a job, `sacct -X` shows it in one terminal state (cov2d's (4d)); then it
+  removes `LOCK/owner` and the lock by their exact names. Never by hand.
 - **Quota gate**: `NEED_KIB_SUBMIT2` = ceil(1.5 x (pinned bytes 1,548,605,963 + budget 2,147,483,648) / 1024) = 5,414,194
   KiB, about 5.16 GiB. The real need is the pinned bytes plus the unpinned files' real sizes
   (unknown before the run; no committed record lists them).
@@ -181,10 +191,11 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
 - `recv_stage0.py`: fetch step t, the laptop side.
 - `make_tapestage.py`: the table and pins generator; `--check` fails on any drift.
 - `tables/stage.json`: the generated table (run 1); `tables/stage2.json` (run 2).
-- `test_tapestage.py`: 169 tests (109 run 1, 37 run 2, 18 read 3, 5 read 4). Run it with `TMPDIR` under a private
-  0700 base.
+- `test_tapestage.py`: 183 tests (109 run 1, 37 run 2, 18 read 3, 5 read 4, 14 read 5). Run it with `TMPDIR` under a
+  private 0700 base.
 - `mutants_tapestage.py`: 257 mutants (180 run 1, 13 of them re-anchored after the run-2 refactor; 51 run 2; read 3:
-  19 new, T11b added, L23/X02/X10/T11 re-anchored; read 4: 6 new, L23/L30/L47 re-anchored). They run on the VM (`vm_campaign.sh`). A suite that does not end
+  19 new, T11b added, L23/X02/X10/T11 re-anchored; read 4: 6 new, L23/L30/L47 re-anchored; read 5: 16 new,
+  L49-L51 re-anchored). 273 in all. They run on the VM (`vm_campaign.sh`). A suite that does not end
   in 900 s under a mutant counts as KILLED (TIMEOUT): s0f2-mut-1 crashed when S63's blocking fifo hung it.
 - `mutants-run1.txt`: the VM run s0f-mut-7 at b7ddf092 (2026-12-12T06:32:30Z-06:58:50Z): baseline PASS, 180 of 180
   killed. Runs s0f-mut-1..6 were at superseded heads (s0f-mut-1 left R09/R11: a test defect, fixed; read-1/

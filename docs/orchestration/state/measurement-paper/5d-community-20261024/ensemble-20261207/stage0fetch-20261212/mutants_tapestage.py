@@ -285,12 +285,29 @@ MUTANTS = [
     ('L48 read 3: the login git status lists untracked files', L, 'status --porcelain --untracked-files=no) || stop "git status"; h=', 'status --porcelain) || stop "git status"; h='),
     ('J23 read 3: the job git status lists untracked files', J, 'st=$(bgit -C "$W" status --porcelain --untracked-files=no)', 'st=$(bgit -C "$W" status --porcelain)'),
     # read 4 (codex-school2, 2026-12-12, the verify read of the BLOCKER fixes)
-    ('L49 read 4: no submit lock', L, 'mkdir -m 0700 "$LOCK" 2>/dev/null ||', 'true ||'),
-    ('L50 read 4: the lock is never dropped', L, "trap 'rmdir \"$LOCK\" 2>/dev/null' EXIT", "trap '' EXIT"),
-    ('L51 read 4: a refusal drops another submit\'s lock', L, 'mkdir -m 0700 "$LOCK" 2>/dev/null || {', 'trap \'rmdir "$LOCK" 2>/dev/null\' EXIT; mkdir -m 0700 "$LOCK" 2>/dev/null || {'),
+    ('L49 read 4: no submit lock', L, 'if ! mkdir -m 0700 "$LOCK" 2>/dev/null; then', 'if false; then'),
+    ('L50 read 4: the lock is never dropped at a STOP', L, 'trap droplock EXIT', 'trap - EXIT'),
+    ('L51 read 4: a refusal drops another submit\'s lock', L, 'if ! mkdir -m 0700 "$LOCK" 2>/dev/null; then', 'trap \'rm -f -- "$LOCK/owner"; rmdir -- "$LOCK"\' EXIT; if ! mkdir -m 0700 "$LOCK" 2>/dev/null; then'),
     ('L52 read 4: squeue skips hidden partitions', L, 'squeue --all --me', 'squeue --me'),
     ('L53 read 4: padded or tab-separated rows are misread', L, 'sub(/^[ \\t]*[^ \\t]+[ \\t]+[^ \\t]+[ \\t]+/, "", n)', 'sub(/^[^ ]+ +[^ ]+ +/, "", n)'),
     ('R39 read 4: a pinned-only run-2 stream skips the receipt digest check', R, '            stager_record(remote, {})                         # read 4', '            pass                         # read 4'),
+    # read 5 (the director's narrow read of the B1 lock: its lifetime, its owner and stale-lock removal, links)
+    ('L54 read 5: the lock names no owner', L, '( set -C; printf', '( set -C; true || printf'),
+    ('L55 read 5: the job id is not recorded in the lock', L, "printf 'jobid=%s\\n' \"$id\" >> \"$LOCK/owner\"", 'true'),
+    ('L56 read 5: a PASS drops the lock instead of handing it to the job', L, 'trap - EXIT', 'true'),
+    ('L57 read 5: the lock\'s parent is not resolved before the mkdir', L, '\nlockparent\nif ! mkdir', '\nif ! mkdir'),
+    ('L58 read 5: unlock ignores the owner\'s epoch', L, 'grep -qx "epoch=$EP" "$LOCK/owner" ||', 'true ||'),
+    ('L59 read 5: unlock ignores a live enss0 job', L, '[ -z "$live" ] || { echo "STOP an enss0_*', 'true || { echo "STOP an enss0_*'),
+    ('L60 read 5: a refused submit reads the owner through a linked lock', L, '[ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] && echo', '[ -f "$LOCK/owner" ] && echo'),
+    ('L61 read 5: unlock follows a linked lock', L, '[ -d "$LOCK" ] && [ ! -L "$LOCK" ] || { echo "STOP no lock directory', '[ -d "$LOCK" ] || { echo "STOP no lock directory'),
+    ('L62 read 5: any resolved parent is accepted', L, 'case " $LOCK_PARENTS " in *" $p "*) ;;', 'case " $LOCK_PARENTS " in *) ;;'),
+    ('J24 read 5: the job drops a lock that is not its own', J, ' \\\n      && grep -qx "jobid=$SLURM_JOB_ID" "$LOCK/owner"; then', '; then'),
+    ('J25 read 5: the job never drops its lock', J, 'trap droplock EXIT', 'trap - EXIT'),
+    ('J26 read 5: the job follows a linked lock', J, '[ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ -f "$LOCK/owner" ]', '[ -d "$LOCK" ] && [ -f "$LOCK/owner" ]'),
+    ('C37 read 5: the unlock epoch is not checked by the launcher', C, '[[ "$EP" =~ ^[0-9]{9,11}$ ]] || { echo "REFUSED: the owner epoch', 'true || { echo "REFUSED: the owner epoch'),
+    ('L63 read 5: unlock skips the sacct cross-check (cov2d 4d)', L, '  if [ "$nj" != 0 ]; then', '  if false; then'),
+    ('L64 read 5: unlock takes any sacct state', L, '[[ $sa =~ ^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)( by [0-9]+)?$ ]]', '[[ -n $sa || -z $sa ]]'),
+    ('L65 read 5: unlock removes through a linked lock (no same-line guard)', L, '  { [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ ! -L "$LOCK/owner" ] && rm -f', '  { rm -f'),
 ]
 
 
