@@ -1732,7 +1732,8 @@ class ProducerCommit(unittest.TestCase):
 
     def test_a_clone_without_the_first_parent_refuses(self):
         import subprocess
-        orphan = self.git("commit-tree", self.git("rev-parse", "HEAD^{tree}").stdout.strip(), "-m", "o").stdout.strip()
+        orphan = self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit-tree",
+                          self.git("rev-parse", "HEAD^{tree}").stdout.strip(), "-m", "o").stdout.strip()
         self.git("checkout", "-q", "--detach", orphan)
         with self.assertRaisesRegex(rl.Refused, "lacks"):
             self.check(orphan)
