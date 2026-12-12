@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Change-only mutants of U-B's connect package (EAVAIL139-BINDING-U1.md section 12), each run against the test class
+that must kill it:
+
+- the remote sha256 paths on stdin through remote_list (the director, 2026-12-12; INCIDENT 2's ruling applied to
+  this check): the stdin list, the per-path loop and its </dev/null, the cd into the deploy, the charset, the list's
+  members, the RECEIVED line skipped by the digest check, and the argv bound (the D01 condition);
+- the registration row (read p3-r1, ported from P rev 3): exactly one row, a non-empty state;
+- the ub fill (from the template at HEAD, not U-C's TEMPLATE_REV) and P rev 3's root in the builder.
+
+A connect-script mutant changes the template and the filled U-B connect alike (the same anchor, exactly once in
+each), since the harness runs the filled connect and a test holds the two equal. Each mutant is committed on a
+throwaway clone of HEAD, because the rig clones that commit; the live tree is never edited. The unmutated clone must
+pass every named module first (the baseline). A mutant is KILLED when a named test fails; a loader error is BROKEN and
+counts against the run.
+
+One mutant is not here because it is not separable. With the sha step's refuse 6 removed (`|| true`), a remote rc 1
+still leaves remote-sha.txt short of the list, and the digest check refuses (rc 7) before any sbatch: the step stays
+fail-closed. test_a_remote_digest_that_differs_refuses and the transit tests hold that refusal.
+"""
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+WT = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                         check=True).stdout.strip())
+REL = HERE.relative_to(WT)
+CONNECT = ("eavail139_u1_connect.template.sh", "eavail139_u1_connect_ub.sh")
+FILL = ("fill_connect_u1.py",)
+BUILD = ("make_config_u1.py",)
+T_STDIN = "test_connect_ub.TestRemoteShaOnStdin"
+T_SCRIPT = "test_connect_ub.TestRemoteShaScript"
+T_ARGV = "test_connect_ub.TestEveryArgvUB"
+T_SUB = "test_connect_ub.TestSubmitUB"
+T_FILLED = "test_connect_ub.TestFilledUB"
+T_REG = "test_fill_connect_ub.TestRegistrationRow"
+T_BUILD = "test_make_config_u1.TestBuild"
+BASELINE = ("test_connect_ub", "test_fill_connect_ub", "test_make_config_u1")
+
+SHA_CALL = 'remote_list "remote sha256" "$OUT/sha-list.txt" "$SHA_SH"'
+CHARSET = 're.fullmatch(r"[A-Za-z0-9._/+=-]+", p)'
+
+MUTANTS = {
+    # the sha list on stdin
+    "SHA_PATHS_IN_ARGV": (CONNECT, SHA_CALL, SHA_CALL[:-1] + ' $(tr \'\\n\' \' \' < "$OUT/sha-list.txt")"', T_ARGV),
+    "SHA_STDIN_EATER": (CONNECT, 'sha256sum -- "$p" </dev/null || exit 1', 'sha256sum -- "$p" || exit 1', T_SCRIPT),
+    "SHA_LOOP_READS_SSH_STDIN": (CONNECT, 'sha256sum -- "$p" </dev/null || exit 1; done < <(printf "%s" "$L")\'',
+                                 'sha256sum -- "$p" </dev/null || exit 1; done\'', T_SCRIPT),
+    "SHA_NO_CD": (CONNECT, "; cd $ROOT/deploy || exit 1\"", '; true"', T_SCRIPT),
+    "SHA_MISSING_OK": (CONNECT, 'sha256sum -- "$p" </dev/null || exit 1', 'sha256sum -- "$p" </dev/null || true', T_SCRIPT),
+    "SHA_CHARSET_LOOSE": (CONNECT, CHARSET, 're.fullmatch(r"\\S+", p)', T_STDIN),
+    "SHA_CHARSET_OFF": (CONNECT, "if bad:\n    sys.exit(", "if False:\n    sys.exit(", T_STDIN),
+    "SHA_RECEIVED_NOT_SKIPPED": (CONNECT, "open(out).read().splitlines()[1:])", "open(out).read().splitlines())", T_SUB),
+    "SHA_LIST_DROPS_SBATCH": (CONNECT, "paths += sorted(code) + [sys.argv[2]]", "paths += sorted(code)", T_STDIN),
+    "SHA_LIST_DROPS_BINDING_FILES": (CONNECT, "paths = [l.split()[1] for l in sys.argv[1].splitlines() if len(l.split()) == 2]",
+                                     "paths = []", T_STDIN),
+    "SHA_LIST_DROPS_CODE": (CONNECT, "paths += sorted(code) + [sys.argv[2]]", "paths += [sys.argv[2]]", T_STDIN),
+    # the registration row
+    "REG_ONE_ROW_OFF": (CONNECT, '    [ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1\n', "", T_REG),
+    "REG_EMPTY_STATE_OK": (CONNECT, '[A-Z_][A-Z_]*" "$OUT/submitted$1.txt"', '[A-Z_]*" "$OUT/submitted$1.txt"', T_REG),
+    "REG_NO_SECOND_READ": (CONNECT, 'row=$(reg_row "") || { sleep 10; row=$(reg_row -2); }', 'row=$(reg_row "")', T_SUB),
+    # the ub fill and P rev 3's root
+    "UB_FILLED_FROM_UC_REV": (FILL, '                "LIMIT_S": "5400", "PAR": "8", "LANES": "8"}',
+                              '                "LIMIT_S": "5400", "PAR": "8", "LANES": "8",\n'
+                              '                "TEMPLATE_REV": "0b66e4d0b136a9524524bc2d2c1971f50477e9ed"}', T_FILLED),
+    "UB_READS_P2": (BUILD, "P_ROOT = mb3.ROOT ", 'P_ROOT = mb3.ROOT.replace("-p3", "-p2") ', T_BUILD),
+}
+
+
+def git(repo, *a, **kw):
+    return subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True, **kw)
+
+
+def run_tests(clone: Path, module: str) -> tuple[int, str]:
+    p = subprocess.run([sys.executable, "-B", "-m", "unittest", module], cwd=clone / REL, capture_output=True,
+                       text=True, timeout=1800)
+    first = next((l for l in p.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))), "")
+    return p.returncode, first
+
+
+def main() -> int:
+    head = git(WT, "rev-parse", "HEAD", check=True).stdout.strip()
+    with tempfile.TemporaryDirectory(prefix="ub-mut-") as tmp:
+        clone = Path(tmp) / "repo"
+        subprocess.run(["git", "clone", "-q", "--shared", str(WT), str(clone)], check=True)
+        git(clone, "-c", "advice.detachedHead=false", "checkout", "-q", head, check=True)
+        for module in BASELINE:
+            rc, first = run_tests(clone, module)
+            print(f"BASELINE {module} head={head} rc={rc} {first}", flush=True)
+            if rc != 0:
+                return 1
+        bad = 0
+        for name, (files, old, new, module) in MUTANTS.items():
+            counts = {fn: (clone / REL / fn).read_text().count(old) for fn in files}
+            if any(n != 1 for n in counts.values()):
+                print(f"{name} ANCHOR {counts}", flush=True)
+                bad += 1
+                continue
+            for fn in files:
+                p = clone / REL / fn
+                p.write_text(p.read_text().replace(old, new))
+            git(clone, "-c", "user.name=mutant", "-c", "user.email=m@m", "commit", "-q", "-am", name, check=True)
+            rc, first = run_tests(clone, module)
+            git(clone, "-c", "advice.detachedHead=false", "checkout", "-q", head, check=True)
+            loader = "_FailedTest" in first
+            state = ("KILLED" if first and not loader else "BROKEN") if rc != 0 else "SURVIVED"
+            bad += state != "KILLED"
+            print(f"{name} {state} [{module}] {first}", flush=True)
+        print(f"{len(MUTANTS) - bad}/{len(MUTANTS)} killed", flush=True)
+        return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

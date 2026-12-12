@@ -406,3 +406,73 @@ moves that constant to a new root, `eav139-b3-p3`. P rev 2's products (`eav139-b
 FAILED, and its cv/mp1 outputs are not admitted. U-B is built only from P rev 3's committed fetch. §8's
 "U-B reads eav139-b3-p2" now reads p3. The SYNTHETIC P-fetch fixture's 15 receipts name `eav139-b3-p3`, and their
 SHA256SUMS rows are recomputed by command. The typed expected root in `test_make_config_u1.py` is `eav139-b3-p3`.
+
+## 12. U-B bound (2026-12-12, eav139 lane): configs from P rev 3's fetch; the remote sha256 paths on stdin
+
+**It authorizes nothing.** A U-B submit needs the director's GO naming the merge sha, cov2d's fence and window, and the
+cert.
+
+**Configs.** `make_config_u1.py ub <repo> binding3/receipts/fetch-20261212-p3 <dir>` built the eight lane configs
+(`config-ub-lane0..7.json`) under `/pscratch/sd/j/josephrb/eav139-u1b`. The fetch is P rev 3's, job 63052658, PASS in
+every family (`EAVAIL139-BINDING-3.md` §11). Its `protected-list.txt` is byte-identical to the committed one. Each P
+product is verified in-job at its fetch's SHA256SUMS row. No config names `eav139-b3-p2` (SUPERSEDED). Two tests in
+`test_make_config_u1.py` hold this:
+- HEAD's builder reproduces the committed configs byte for byte from the real fetch;
+- every P-product pin equals the fetch's own SHA256SUMS row, parsed by the test.
+
+**The remote sha256 paths go on stdin.** This was found by the new harness and accepted by the director on 2026-12-12.
+- The filled ub connect sent its remote `sha256sum` with every path in one ssh argv: 6,341 B. That is over the
+  5,691 B `ARGV_BOUND`, the longest NERSC has taken from this template (§10). U-B's code list adds two
+  historical-pin worktrees' closures. P rev 3's longest call measures 3,321 B, so no larger accepted length exists.
+- The fix applies §10's ruling to this one check. The paths go through `remote_list`: the RECEIVED count and sha256
+  proof, a per-path `sha256sum -- "$p" </dev/null` run in `$ROOT/deploy`, and the digest check reading the lines after
+  RECEIVED. The list is the binding files, every config's code and the job script, one per line. A path outside
+  `[A-Za-z0-9._/+=-]` refuses before sending.
+- Only the template at HEAD changes, and ub is the only phase filled from it. U-A's and U-C's connects stay
+  byte-identical, filled from their TEMPLATE_REVs.
+- Against U-C's TEMPLATE_REV the template differs by exactly three hunks: this one, the RECEIVED skip in the digest
+  check, and the registration row (`test_fill_connect_ub.py`).
+
+**Registration row.** The block is P rev 3's, byte-identical: exactly one non-empty sacct row naming the job's id and
+name, with a non-empty state, read once more after 10 s. A miss refuses (rc 6) after the one submission.
+
+**Every ssh argv (the director's D01 condition).** `test_connect_ub.py` measures every call of the filled ub connect
+against `ARGV_BOUND`. `--check-only` makes no connect. Largest: 1,485 B. The table is
+`receipts/local-20261212-ub/argv-table.tsv`:
+
+| mode | call | what | argv bytes |
+|---|---|---|---|
+| submit | 1 | squeue fence | 205 |
+| submit | 2 | sacct fence | 233 |
+| submit | 3 | showquota | 100 |
+| submit | 4 | canonical check (stdin) | 702 |
+| submit | 5 | atime listing (stdin) | 507 |
+| submit | 6 | sbatch --test-only | 188 |
+| submit | 7 | job root + deploy + pin worktrees | 1,469 |
+| submit | 8 | put job script | 329 |
+| submit | 9 | put binding-files.sha256 | 240 |
+| submit | 10 | remote sha256 (stdin) | 534 |
+| submit | 11 | iris | 107 |
+| submit | 12 | squeue fence | 205 |
+| submit | 13 | sbatch | 240 |
+| submit | 14 | registration row | 216 |
+| fetch | 1 | sacct job row | 265 |
+| fetch | 2 | sacct step rows | 227 |
+| fetch | 3 | job stdout/stderr | 454 |
+| fetch | 4 | job stdout/stderr | 454 |
+| fetch | 5 | tar of out/ | 1,485 |
+
+**Filled connect.** sha256 `460d386c017b6040d81d836efcf14c084e0c0468bdf6787770e20da14f161344`. ROOT `eav139-u1b`, NAME
+`eav139_u1b`, LIMIT 01:30:00 (5,400 s), PAR 8, eight configs, NEED_BYTES 3,431,094,435.
+
+**Tests.** `test_connect_ub.py` (17) is the U-B harness on test_connect_uc's rig. It covers:
+- the happy submit: the filled limit, the sbatch, and the registration row in `submitted.txt`;
+- the path lists, computed from the configs;
+- no row (and an empty state, another name or two rows): rc 6 after one sbatch;
+- the sha list received, and no code path in argv;
+- transit tampering and rc 255/2/126/143 on the sha stream;
+- a corrupt remote digest;
+- the charset;
+- the real `SHA_SH` on a temporary deploy, with a stdin-draining canary;
+- the fill, and U-A's and U-C's connects unchanged.
+`test_fill_connect_ub.py` (13) and `test_make_config_u1.py` complete the set.

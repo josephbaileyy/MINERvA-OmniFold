@@ -172,8 +172,8 @@ def label(call):
     for key, name in (("SYMLINK-COMPONENT", "canonical check (stdin)"), ("sha256sum -- ", "remote sha256 (stdin)"),
                       ("stat -c", "atime listing (stdin)"), ("git clone", "job root + deploy + pin worktrees"),
                       ("sbatch --test-only", "sbatch --test-only"), ("sbatch --parsable", "sbatch"),
-                      ("-o JobID,JobName,State\"", "registration row"), ("squeue -h", "squeue fence"),
-                      ("sacct -X -n -P -u", "sacct fence"), ("showquota", "showquota"), ("iris", "iris"),
+                      ("sacct -X -n -P -u", "sacct fence"), ("-o JobID,JobName,State\"", "registration row"),
+                      ("squeue -h", "squeue fence"), ("showquota", "showquota"), ("iris", "iris"),
                       ("binding-files.sha256", "put binding-files.sha256"), (".sbatch\"", "put job script"),
                       ("sacct -X -n -P -j", "sacct job row"), ("sacct -n -P -j", "sacct step rows"),
                       ("tar --null", "tar of out/"), ("fetch-list", "fetch list"), ("cat ", "job stdout/stderr")):
@@ -210,6 +210,7 @@ class TestEveryArgvUB(Case):
         self.assertTrue(any(x[0] == "fetch" and x[2] == "tar of out/" for x in rows))
         over = [x for x in rows if x[3] > c.ARGV_BOUND]
         self.assertEqual(over, [], over)
+        self.assertEqual([x for x in rows if x[0] == "check-only"], [])     # --check-only makes no connect at all
         table = os.environ.get("UB_ARGV_TABLE")         # set only when writing the PR table's receipt
         if table:
             with open(table, "x") as f:
