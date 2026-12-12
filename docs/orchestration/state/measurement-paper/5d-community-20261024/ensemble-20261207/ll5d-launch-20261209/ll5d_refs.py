@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Retrieve one ll5d_b set's tape references before any job is submitted. Login node only (hsi).
 
-    python3 -I -B ll5d_refs.py --table T.json:SHA --set rerun|new --dest PW/refs --work PW/refs-tar [--hsi /usr/bin/hsi]
+    python3 -I -B ll5d_refs.py --table T.json:SHA --set rerun|new|validation --dest PW/refs --work PW/refs-tar [--hsi /usr/bin/hsi]
 
 The references a set needs, from the class table (``ensemble-ll5d-launch/1``):
 * every member's ``code_reference`` (the wrapper's ``--code-reference``; for set ``new`` the id-1 stat products);
@@ -64,7 +64,7 @@ def load_table(spec: str) -> dict:
 
 def needed(table: dict, which: str) -> dict[str, dict]:
     """member path -> its reference_tape entry, for every reference the set's members read."""
-    if which not in ("rerun", "new"):
+    if which not in ("rerun", "new", "validation"):
         raise Refused(f"unknown set {which!r}")
     by: dict[str, dict] = {}
     for m in table["members"]:
@@ -87,7 +87,7 @@ def needed(table: dict, which: str) -> dict[str, dict]:
     if not members:
         raise Refused(f"set {which!r} has no members")
     paths = {m["code_reference"] for m in members}
-    if which == "rerun":
+    if which in ("rerun", "validation"):        # each has its saved v1 product (C-RERUN or fixval-check)
         missing = [m["name"] for m in members if not m.get("reference_tape")]
         if missing:
             raise Refused(f"rerun members without a tape reference: {missing[:5]}")
@@ -141,7 +141,7 @@ def extract_from(tf: tarfile.TarFile, members: dict, ref: dict, dest: Path) -> N
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--table", required=True, help="PATH:SHA256")
-    ap.add_argument("--set", required=True, choices=("rerun", "new"))
+    ap.add_argument("--set", required=True, choices=("rerun", "new", "validation"))
     ap.add_argument("--dest", type=Path, required=True)
     ap.add_argument("--work", type=Path, required=True)
     ap.add_argument("--hsi", default="/usr/bin/hsi")

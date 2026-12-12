@@ -38,13 +38,13 @@ MUTANTS = {
  "L-cov2d-unchecked": ("ll5d_login.sh", '[ -z "$cv" ] || stop "a cov2d job is unended', 'true || stop "a cov2d job is unended', "Login"),
  # the launcher (Launcher)
  "C-receipt-any-set": ("connect_ll5d.sh", '^$PS/ensemble-debug-ll5d-$SET-', '^$PS/ensemble-debug-ll5d-[a-z]+-', "Launcher"),
- "C-fetch-any-name": ("connect_ll5d.sh", '[[ "$PWN" =~ ^ensemble-(debug-)?ll5d-(rerun|new)-[0-9]{8}T[0-9]{6}Z$ ]]',
+ "C-fetch-any-name": ("connect_ll5d.sh", '[[ "$PWN" =~ ^ensemble-(debug-)?ll5d-(rerun|new|validation)-[0-9]{8}T[0-9]{6}Z$ ]]',
                       '[[ "$PWN" =~ ^.+$ ]]', "Launcher"),
  "C-blinding-no-rows": ("connect_ll5d.sh", 'on && index($2, "/ensemble-20261207/ll5d-launch-20261209/")',
                         'on && index($2, "/nothing/")', "Launcher"),
  # the fetch (Fetch)
  "F-deploy-listed": ("ll5d_fetch.sh", '-path "$PW/deploy" -prune -o ', '', "Fetch"),
- "F-any-name": ("ll5d_fetch.sh", "[[ $2 =~ ^ensemble-(debug-)?ll5d-(rerun|new)-[0-9]{8}T[0-9]{6}Z$ ]]", "[[ $2 =~ ^.+$ ]]", "Fetch"),
+ "F-any-name": ("ll5d_fetch.sh", "[[ $2 =~ ^ensemble-(debug-)?ll5d-(rerun|new|validation)-[0-9]{8}T[0-9]{6}Z$ ]]", "[[ $2 =~ ^.+$ ]]", "Fetch"),
  # the reference fetcher (Refs)
  "R-digest-unchecked": ("ll5d_refs.py", 'if h.hexdigest() != ref["sha256"] or', 'if False and', "Refs"),
  "R-size-unchecked": ("ll5d_refs.py", 'info.size != ref["bytes"]', 'False', "Refs"),
@@ -127,6 +127,15 @@ MUTANTS = {
  "L3-producer-full-checkout": ("ll5d_login.sh", 'worktree add --quiet --no-checkout --detach', 'worktree add --quiet --detach', "Login"),
  "L4-producer-not-sparse": ("ll5d_login.sh", 'git -C "$PROD" sparse-checkout set --no-cone --stdin < "$SPARSE" || stop "sparse-checkout (producer)"\n', '', "Login"),
  "L6-validation-name-refused": ("ll5d_login.sh", "NAME_RE='^ensll5d(dbg_(rerun|new|validation)|_(rerun|new|validation)_(first|main|repeat))$'", "NAME_RE='^ensll5d(dbg_(rerun|new)|_(rerun|new)_(first|main|repeat))$'", "Login"),
+ "J-validation-refused": ("sbatch_ll5d.sh", 'case "$SET" in rerun|new|validation) ;;', 'case "$SET" in rerun|new) ;;', "JobScript"),
+ "J-any-set": ("sbatch_ll5d.sh", 'case "$SET" in rerun|new|validation) ;;', 'case "$SET" in *) ;;', "JobScript"),
+ "C-validation-debug-refused": ("connect_ll5d.sh", '^(rerun|new|validation)$ ]] || { echo "REFUSED: set must be rerun, new or validation"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $SET"',
+                                '^(rerun|new)$ ]] || { echo "REFUSED: set must be rerun, new or validation"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $SET"', "Launcher"),
+ "C-validation-submit-refused": ("connect_ll5d.sh", '^(rerun|new|validation)$ ]] || { echo "REFUSED: set must be rerun, new or validation"; exit 2; }\n          [[ "$REC"',
+                                 '^(rerun|new)$ ]] || { echo "REFUSED: set must be rerun, new or validation"; exit 2; }\n          [[ "$REC"', "Launcher"),
+ "F-validation-name-refused": ("ll5d_fetch.sh", "^ensemble-(debug-)?ll5d-(rerun|new|validation)-", "^ensemble-(debug-)?ll5d-(rerun|new)-", "Fetch"),
+ "R-validation-refused": ("ll5d_refs.py", 'if which not in ("rerun", "new", "validation"):', 'if which not in ("rerun", "new"):', "Refs"),
+ "R-validation-untaped-ok": ("ll5d_refs.py", 'if which in ("rerun", "validation"):', 'if which == "rerun":', "Refs"),
 }
 
 

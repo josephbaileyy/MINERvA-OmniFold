@@ -192,6 +192,19 @@ fails, the driver refuses a witness on the main element's node (a STOP, never a 
     python3 -B a3-comparator/test_a3_comparator.py       # needs commit af09d830a's objects: FAILS without them
     (cd a3-comparator && python3 -B mutants_a3.py <the root of a clone of the commit> > mutants-a3.txt)
 
+**Linux parity of `test_ll5d_scripts.py` (ens-build, 2026-12-12).** The suite is macOS-only. On the hub VM (Linux) it
+fails 9 (8 failures, 1 error) at this branch and identically at main `9ec7aafd` (`vm_campaign.sh dry` labels `ll5d-repin-dry1` and
+`ll5d-scripts-main-dry`). None of the 9 is a defect of a script that runs at NERSC:
+- `Launcher` (6: `test_blinding` (the 1 error), `test_gates`, `test_the_cert_reads_fail_closed`, and
+  `test_sends_the_pinned_scripts_with_the_pinned_commands` in its 3 modes): `connect_ll5d.sh` is the laptop launcher.
+  On the VM it exits 3 at once, "REFUSED: / is not a plain directory of root or ours without group/other write",
+  before the line or rc each test reads (`blinding: N bound package files`, rc 4).
+- `Fetch` (2): `ll5d_fetch.sh` calls GNU `stat -c %h` and `stat -c %s`, as NERSC's coreutils need. The test's shim maps
+  them to BSD `/usr/bin/stat -f %l|%z`, and on Linux `stat -f` is filesystem status, so every file reads "not plain".
+- `Login` TERM after SUBMITTED (1): the test TERMs the process group, which kills the log tee too. On Linux the trap's
+  first write then raises SIGPIPE, so the cleanup log says `STOP SIGPIPE` instead of `STOP signal TERM`. The state is
+  the same: no scancel, rc 2, "AFTER SUBMITTED: ids=[...] stay queued". Before SUBMITTED both paths cancel every job.
+
 ## Still owed
 
 - **Before the submit GO (the director, 2026-12-09, residual R8):** re-check the preflight's `SubmitLine` form and

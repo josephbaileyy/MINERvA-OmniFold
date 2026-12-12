@@ -152,6 +152,13 @@ echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log};
     def prod_args(self, which):
         return (M, "rerun", which, "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64)
 
+    def test_the_validation_set_passes_the_set_check_and_others_do_not(self):
+        """KI-113 re-pin: RS5 runs as set ``validation``; the job script's set check takes it and nothing else new."""
+        for which, refused in (("rerun", False), ("new", False), ("validation", False), ("both", True), ("", True)):
+            with self.subTest(which=which):
+                r = self.go(self.prod_pw, M, which, "main", "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64)
+                self.assertEqual("STOP set must be rerun, new or validation" in r.stdout, refused, r.stdout)
+
     def test_refuses_ENS_DRY_RUN_on_every_pass_before_anything_runs(self):
         for v in ("1", "", "0"):
             for pw, args in ((self.dbg_pw, (M, "rerun", "debug", "T:" + "1" * 64)),
@@ -835,6 +842,12 @@ exec /bin/date "$@"''')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.go(self.sha, t, "submit", M, "rerun", self.rec, "--check-only").returncode, 0)
         self.assertEqual(self.go(self.sha, t, "fetch", "ensemble-ll5d-new-20261209T120000Z", "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "debug", M, "validation", "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "validation", self.rec.replace("-rerun-", "-validation-"),
+                                 "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "fetch", "ensemble-ll5d-validation-20261209T120000Z",
+                                 "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "debug", M, "validationx", "--check-only").returncode, 2)
         self.assertFalse((self.d / "ssh.log").exists())
         with open(self.pkg / "ll5d_login.sh", "a") as fh:
             fh.write("\n")
@@ -926,6 +939,16 @@ class Fetch(unittest.TestCase):
                      ("submit", "ensemble-ll5d-rerun-20261209T120000Z")):
             with self.subTest(args=args):
                 self.assertEqual(self.go(*args).returncode, 2)
+
+    def test_a_validation_pw_is_an_ll5d_pw(self):
+        for name, ok in (("ensemble-ll5d-validation-20261212T120000Z", True),
+                         ("ensemble-debug-ll5d-validation-20261212T120000Z", True),
+                         ("ensemble-ll5d-validationx-20261212T120000Z", False)):
+            with self.subTest(name=name):
+                (self.d / "ps" / name).mkdir(parents=True)
+                r = self.go("fetch", name)
+                self.assertEqual("STOP not an ll5d PW name" in r.stdout, not ok, r.stdout)
+                self.assertEqual(f"PW={self.d}/ps/{name}" in r.stdout, ok, r.stdout)
 
     def test_an_existing_pw_of_another_package_is_refused(self):
         (self.d / "ps/ensemble-repilot-lr-20261209").mkdir(parents=True)
@@ -1086,6 +1109,22 @@ set -- $2; [ "$1 $3" = "get :" ] || exit 9; cp "$4" "$2"''')
             self.assertEqual((self.d / "x/refs" / rel).read_bytes(), raw)
         doc = json.loads((self.d / "x/refs.json").read_text())
         self.assertEqual((doc["set"], doc["n"]), ("rerun", 4))
+
+    def test_the_validation_set_fetches_its_own_tape_references(self):
+        """KI-113 re-pin: a validation member reads its saved v1 product (fixval-check, C-RERUN) as a rerun does."""
+        def val(d):
+            for i in (0, 3):
+                d["members"][i]["set"] = "validation"
+        self.assertEqual(self.go(self.table(v=val), "validation"), 0)
+        doc = json.loads((self.d / "x/refs.json").read_text())
+        self.assertEqual((doc["set"], doc["n"]), ("validation", 2))
+        self.assertEqual(sorted(p.name for p in (self.d / "x/refs" / self.REF_DIR).iterdir()),
+                         ["ll5d_g18_seed_T.npz", "ll5d_g18_stat_1.npz"])
+
+        def untaped(d):
+            val(d)
+            del d["members"][0]["reference_tape"]
+        self.assertEqual(self.go(self.table(v=untaped), "validation", tag="y"), 2)
 
     def test_the_new_set_fetches_only_its_code_references(self):
         self.assertEqual(self.go(self.table(), "new"), 0)

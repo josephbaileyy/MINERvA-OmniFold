@@ -140,6 +140,7 @@ MUTANTS = {
  "V-purge-any-dir": ('            if pw is None or not re.fullmatch(r"ensemble-ll5d-validation-\\d{8}T\\d{6}Z", pw.name) \\',
                      '            if False \\'),
  "T-step-any-wrapper": ('rest[0].endswith(("/ensemble/ens_ll5d_b.py", "/ensemble/fixval/ens_ll5d_fix.py"))', 'rest[0].endswith(".py")', "ll5d_step.py"),
+ "P-validation-job-unknown": ('dbg_(?P<dset>rerun|new|validation)|_(?P<set>rerun|new|validation)_', 'dbg_(?P<dset>rerun|new)|_(?P<set>rerun|new)_', "check_packing.py"),
 }
 ONLY = set(sys.argv[2:])                                  # optional: run only these mutants (the baseline always runs)
 if ONLY - set(MUTANTS):

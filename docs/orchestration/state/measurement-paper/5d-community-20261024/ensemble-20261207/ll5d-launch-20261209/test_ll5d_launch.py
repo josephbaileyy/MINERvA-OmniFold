@@ -1116,6 +1116,14 @@ class Packing(unittest.TestCase):
     def test_binds_to_the_driver(self):
         self.assertEqual(cp.LANES, rl.rp.LANES)
 
+    def test_every_set_names_a_member_job(self):
+        for which in rl.SETS:
+            for name in (f"ensll5ddbg_{which}", f"ensll5d_{which}_main", f"ensll5d_{which}_repeat"):
+                with self.subTest(name=name):
+                    self.assertTrue(cp.JOB.fullmatch(name))
+        for name in ("ensll5ddbg_both", "ensll5d_validation_first", "ensll5d_validationx_main"):
+            self.assertIsNone(cp.JOB.fullmatch(name), name)
+
     def test_a_packed_run_with_its_records_passes(self):
         t0, t1 = members(6), members(10)[6:]
         text = fetch([("700_0", "ensll5d_rerun_main", "COMPLETED", packed(t0)),
