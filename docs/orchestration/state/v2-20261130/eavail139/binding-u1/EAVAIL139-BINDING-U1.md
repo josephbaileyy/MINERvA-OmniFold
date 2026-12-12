@@ -548,4 +548,6 @@ the director reviews the delta.
 
 **Mutants** (`mutants_ub.py`, 30, change-only). A mutant counts as KILLED only on a FAIL line with no ERROR line
 (read ub-r1). Run 1, at 4e93138c before the read's fixes: 16/16 killed, the 13 macOS-capable suite files RC 0, and the
-two Linux-only files 9/9 on the VM (`receipts/local-20261212-ub-run1/`). The run at the fixed head is to follow.
+two Linux-only files 9/9 on the VM (`receipts/local-20261212-ub-run1/`). Run 2, at a23b3dec (after reads ub-r1 to
+ub-r3): 30/30 killed (29 on the laptop, UB_READS_P2 on the VM), 13 of 15 suite files RC 0 on the laptop, and the two
+Linux-only files plus `test_make_config_u1.py` 18 passed on the VM (`receipts/local-20261212-ub-run2/`).
