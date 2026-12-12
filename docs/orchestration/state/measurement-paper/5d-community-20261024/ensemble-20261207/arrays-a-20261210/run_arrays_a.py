@@ -324,6 +324,16 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
     if {m["name"]: m.get("task_argv_sha256") for m in members} != rows:
         raise Refused(f"the table's {len(members)} members are not the frozen roster's {len(rows)} rows")
     vals = obj(table.get("validations"))
+    if set(vals) != set(SHAPES_139) or not all(
+            isinstance(obj(v).get("done"), str) and obj(v)["done"].startswith("/pscratch/")
+            and obj(v)["done"].endswith("/ensemble_data.done") and HEX64.fullmatch(str(obj(v).get("sha256")))
+            and isinstance(obj(v).get("executed"), dict) and obj(v)["executed"]
+            and all(HEX64.fullmatch(str(d)) for d in obj(v)["executed"].values()) for v in vals.values()):
+        raise Refused(f"the table's validations are not exactly {SHAPES_139}, each a done marker, sha256 and code set")
+    roots = table.get("input_roots")
+    if not (isinstance(roots, list) and roots and all(isinstance(r, str) and r.startswith("/pscratch/")
+                                                       and not r.endswith("/") for r in roots)):
+        raise Refused("the table's input_roots are not a list of /pscratch directories")
     for m in [*members, *anchors]:
         if m.get("producer_commit") != table["producer_commit"] or m.get("writer") != spec["writer"]:
             raise Refused(f"{m['name']}: another producer or writer than the table's")
@@ -344,12 +354,26 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
             raise Refused(f"{m['name']}: its cmd is not reference-free on the table's manifest, roster and validation")
         if not argv_rel.startswith("{W}/") or obj(m.get("inputs_sha256")).get(argv_rel[4:]) != m["task_argv_sha256"]:
             raise Refused(f"{m['name']}: its argv.json is not the roster's task argv")
-        if m.get("code_sha256") != v.get("executed"):
+        if m.get("code_sha256") != v.get("executed") or not v:
             raise Refused(f"{m['name']}: its code set is not its validation's executed set")
+        if "reference" in m or "reference_sha256" in m:
+            raise Refused(f"{m['name']}: a reference-free member carries a reference")
+        # the shape, and so the validation, from the COMMITTED argv bytes the roster pins (read 1 of universes139, #4)
+        argv = json.loads(committed(wrapper, {"path": argv_rel[4:], "sha256": m["task_argv_sha256"]},
+                                    f"{m['name']}'s argv.json"))
+        if shape_139(argv) != m.get("validation"):
+            raise Refused(f"{m['name']}: its argv is a {shape_139(argv)} universe, not a {m.get('validation')!r} one")
         reads = m.get("reads")
         if not (isinstance(reads, dict) and reads and all(isinstance(p, str) and p.startswith("/")
                                                          and HEX64.fullmatch(str(d)) for p, d in reads.items())):
             raise Refused(f"{m['name']}: reads is not a map of absolute paths to sha256")
+        for path, pin in (("--npz", "--expect-npz-sha256"), ("--bkg", "--expect-bkg-sha256")):
+            if reads.get(option_once(argv, path)) != option_once(argv, pin):
+                raise Refused(f"{m['name']}: its reads do not hold its argv's {path} at its {pin}")
+        if any(not any(p.startswith(r + "/") for r in roots) or p in roots for p in reads):
+            raise Refused(f"{m['name']}: a read is not a file under the table's input roots")
+        if [cmd[i + 1] for i, t in enumerate(cmd) if t == "--input-root"] != roots:
+            raise Refused(f"{m['name']}: its --input-root values are not the table's input_roots")
     aroster = obj(obj(table.get("anchors")).get("roster"))
     raw = committed(wrapper, aroster, "the anchor roster").decode()
     lines = raw.splitlines()
@@ -362,6 +386,8 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
     if len(arows) != len(lines) - 1 or {f"{a['name']}.npz": a.get("reference_sha256") for a in anchors} != arows:
         raise Refused("the anchors are not the anchor roster's U-A products")
     for a in anchors:
+        if not (isinstance(a.get("inputs_sha256"), dict) and len(a["inputs_sha256"]) == 3):
+            raise Refused(f"anchor {a['name']}: its inputs_sha256 is not its argv, read pins and the anchor roster")
         want = {"--reference": a.get("reference"), "--expect-reference-sha256": a.get("reference_sha256"),
                 "--roster": f"{{W}}/{aroster.get('path')}", "--expect-roster-sha256": aroster.get("sha256")}
         if {k: option_once(a["cmd"], k) for k in want} != want or "--reference-free" in a["cmd"] or \
@@ -371,6 +397,15 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
     if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
         raise Refused(f"the table step's path {obj(table.get('table')).get('path')!r} is not table/<file name>")
     return members
+
+
+#: D3's argv shapes: the pilot-c validation each shape names (a Flux universe, a --weights-dir one, the rest)
+SHAPES_139 = ("flux", "detector", "plain")
+
+
+def shape_139(argv: list) -> str:
+    u = option_once(argv, "--universes") or ""
+    return "flux" if u.startswith("Flux:") else "detector" if "--weights-dir" in argv else "plain"
 
 
 def table_anchors(table: dict, cls: str) -> list[dict]:
@@ -520,9 +555,9 @@ def hash_plain(path: str) -> tuple[str, int, int]:
     return h.hexdigest(), st.st_size, st.st_mtime_ns
 
 
-def census_pins(members: list[dict], anchors: list[dict]) -> dict:
-    """{path: sha256} of every in-place file a DEF 139 run reads: the members' reads, and each anchor's U-A product,
-    read pins, npz and dump. One path, one pin."""
+def census_pins(members: list[dict], anchors: list[dict], validations: dict | None = None) -> dict:
+    """{path: sha256} of every in-place file a DEF 139 run reads: the members' reads, each anchor's U-A product,
+    read pins, npz and dump, and each D3 validation's done marker. One path, one pin."""
     want = {}
 
     def add(p, d, who):
@@ -541,18 +576,42 @@ def census_pins(members: list[dict], anchors: list[dict]) -> dict:
         argv = an.get("producer_argv") or []
         for path, pin in (("--npz", "--expect-npz-sha256"), ("--bkg", "--expect-bkg-sha256")):
             add(option_once(argv, path), option_once(argv, pin), an["name"])
+    for shape, v in sorted(obj(validations).items()):
+        add(obj(v).get("done"), obj(v).get("sha256"), f"validation {shape}")
     return want
 
 
-def census_139(a, members: list[dict], anchors: list[dict]) -> dict:
+def census_roots(members: list[dict], anchors: list[dict]) -> list[str]:
+    """Every --input-root of every member and anchor cmd: each must be an existing DIRECTORY with no symlink on its
+    path (ensemble_data.allowed_roots refuses a non-directory root; read 1 of universes139, BLOCKER)."""
+    roots = sorted({m["cmd"][i + 1] for m in [*members, *anchors] for i, t in enumerate(m["cmd"])
+                    if t == "--input-root"})
+    for r in roots:
+        try:
+            is_dir = stat.S_ISDIR(os.lstat(r).st_mode)
+        except OSError as e:
+            raise Refused(f"the input root {r} is not there: {e}") from None
+        if os.path.realpath(r) != r or not is_dir:
+            raise Refused(f"the input root {r} is not a directory with no symlink on its path")
+    return roots
+
+
+def census_139(a, members: list[dict], anchors: list[dict], validations: dict | None = None) -> dict:
     """The director's D2 (2026-12-11: the inputs are read IN PLACE, and the login re-hashes every manifest input):
     the preflight (on the login node, before any charge) re-hashes every file the run reads against its pin and
     records its size and mtime_ns; the debug pass re-hashes its own members' reads; every later pass refuses unless
-    each file still has the size and mtime_ns the preflight recorded."""
-    want = census_pins(members, anchors)
+    each file still has the size and mtime_ns the preflight recorded. Every path must have no symlink on it (its
+    realpath is itself), so an alias of a parent directory cannot stand in for the file the census named. The census
+    is the pass-entry check; the BYTES each member uses are the wrapper's own C-INPUT pins, re-hashed by it before and
+    after use."""
+    census_roots(members, anchors)
+    want = census_pins(members, anchors, validations)
     if a.which == "debug":
         names = set(DEBUG_MEMBERS[a.cls])
         want = {p: want[p] for m in members if m["name"] in names for p in m["reads"]}
+    for p in want:
+        if os.path.realpath(p) != p:
+            raise Refused(f"{p} has a symlink on its path")
     if a.which in ("preflight", "debug"):
         out = {}
         for p, d in sorted(want.items()):
@@ -957,7 +1016,8 @@ def witness_gate(main_rec: dict, record: dict, task) -> None:
 def first_table(a, g: dict, record: dict) -> Path:
     """main and repeat: a PASSING preflight and first in this PW on the same table and plan; the first pass's table,
     re-hashed against its record."""
-    pre = json.loads((a.pw / "preflight" / "preflight.json").read_text())
+    raw = (a.pw / "preflight" / "preflight.json").read_bytes()
+    pre = json.loads(raw)
     mine = g["plan"]["gates"]["debug_run"]
     theirs = obj(obj(pre.get("gates")).get("debug_run"))
     if not (pre.get("pass") == "preflight" and pre.get("pass_all") is True and pre.get("table") == g["table_ref"]
@@ -965,7 +1025,8 @@ def first_table(a, g: dict, record: dict) -> Path:
             and (theirs.get("path"), theirs.get("sha256")) == (mine.get("path"), mine.get("sha256"))
             and isinstance(theirs.get("job"), dict) and theirs["job"].get("pass") is True):
         raise Refused("the preflight's record is not a PASS on this table, plan and debug receipt with its sacct job")
-    record["preflight"] = {"pass": True, "job": theirs["job"]["job"]}
+    # the preflight's BYTES (read 1 of universes139, #3): main and repeat must see the record first saw, census included
+    record["preflight"] = {"pass": True, "job": theirs["job"]["job"], "sha256": hashlib.sha256(raw).hexdigest()}
     if a.which == "first":
         return Path()
     first = json.loads((a.pw / "first" / "arrays-run.json").read_text())
@@ -1010,7 +1071,7 @@ def gates(a) -> dict:
     check_inputs([*members, *anchors], wrapper)
     check_producer([*members, *anchors], a.producer)
     n_reads = check_reads(table, [*members, *anchors], wrapper, a.producer)
-    census = census_139(a, members, anchors) if reference_free(a.cls) else None
+    census = census_139(a, members, anchors, table.get("validations")) if reference_free(a.cls) else None
     if census is not None:
         n_reads += len(census)
     plan_out, plan_ref, dplan = None, None, None

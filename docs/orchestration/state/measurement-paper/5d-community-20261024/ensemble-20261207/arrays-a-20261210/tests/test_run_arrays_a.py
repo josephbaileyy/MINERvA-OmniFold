@@ -1601,9 +1601,11 @@ class Chain(Base):
         pre_doc = {"pass": "preflight", "pass_all": True, "table": self.TABLE_REF, "plan": self.PLAN_REF,
                    "gates": {"debug_run": {**self.DEBUG, "job": {"pass": True, "job": "201"}}}}
         pre_doc.update(pre or {})
-        (self.pw / "preflight" / "preflight.json").write_text(json.dumps(pre_doc))
+        raw = json.dumps(pre_doc).encode()
+        (self.pw / "preflight" / "preflight.json").write_bytes(raw)
+        self.pre_sha = sha(raw)
         first_doc = {"pass_all": True, "table": self.TABLE_REF, "plan": self.PLAN_REF,
-                     "preflight": {"pass": True, "job": "201"}, "table_step": {"sha256": sha(b"kin")}}
+                     "preflight": {"pass": True, "job": "201", "sha256": sha(raw)}, "table_step": {"sha256": sha(b"kin")}}
         first_doc.update(first or {})
         (self.pw / "first" / "arrays-run.json").write_text(json.dumps(first_doc))
 
@@ -1619,7 +1621,18 @@ class Chain(Base):
         path, record = self.first_table("main")
         self.assertEqual(path, self.tbl)
         self.assertEqual(record["kinematics_table"], {"path": str(self.tbl), "sha256": sha(b"kin")})
-        self.assertEqual(record["preflight"], {"pass": True, "job": "201"})
+        self.assertEqual(record["preflight"], {"pass": True, "job": "201", "sha256": self.pre_sha})
+
+    def test_a_preflight_rewritten_after_first_refuses(self):
+        """Read 1 of universes139, #3: main and repeat bind the preflight BYTES first saw (its census included)."""
+        self.write()
+        p = self.pw / "preflight" / "preflight.json"
+        doc = json.loads(p.read_bytes())
+        doc["input_census"] = {"/x": {"sha256": "a" * 64, "size": 1, "mtime_ns": 2}}
+        p.write_text(json.dumps(doc))
+        for which in ("main", "repeat"):
+            with self.subTest(which=which):
+                self.refuses(self.first_table, which)
 
     def test_a_preflight_that_is_not_this_pass_refuses(self):
         bad = {"not PASS": {"pass_all": False}, "another table": {"table": {**self.TABLE_REF, "sha256": "u" * 64}},
@@ -1638,6 +1651,7 @@ class Chain(Base):
     def test_a_first_step_that_is_not_this_chain_refuses(self):
         bad = {"not PASS": {"pass_all": False}, "another plan": {"plan": {**self.PLAN_REF, "sha256": "q" * 64}},
                "another preflight": {"preflight": {"pass": True, "job": "202"}},
+               "a preflight without its digest": {"preflight": {"pass": True, "job": "201"}},
                "no table sha": {"table_step": {"sha256": None}},
                "another table sha": {"table_step": {"sha256": "0" * 64}}}
         for what, over in bad.items():

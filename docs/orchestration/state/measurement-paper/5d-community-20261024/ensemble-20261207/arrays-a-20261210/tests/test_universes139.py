@@ -269,6 +269,79 @@ class Driver(unittest.TestCase):
         with self.assertRaises(ra.Refused):
             ra.check_table(bad, CLS, TOP)
 
+    def test_every_input_root_is_a_directory_above_the_reads(self):
+        """Read 1's BLOCKER: ensemble_data.allowed_roots refuses a root that is not a directory, so no root may be a
+        read (a file) and every read lies under one of the table's roots, which are every member cmd's."""
+        roots = TABLE["input_roots"]
+        reads = {p for m in TABLE["members"] for p in m["reads"]}
+        self.assertFalse(set(roots) & reads)
+        self.assertFalse([r for r in roots if Path(r).suffix])
+        for p in reads:
+            self.assertTrue(any(p.startswith(r + "/") for r in roots), p)
+        for m in TABLE["members"]:
+            self.assertEqual([m["cmd"][i + 1] for i, t in enumerate(m["cmd"]) if t == "--input-root"], roots)
+        for a in TABLE["anchors"]["members"]:
+            for i, t in enumerate(a["cmd"]):
+                if t == "--input-root":
+                    self.assertFalse(Path(a["cmd"][i + 1]).suffix, a["cmd"][i + 1])
+
+    def refuses(self, edit):
+        bad = json.loads(json.dumps(TABLE))
+        edit(bad)
+        with self.assertRaises(ra.Refused):
+            ra.check_table(bad, CLS, TOP)
+
+    def test_check_table_139_refuses_a_file_as_an_input_root(self):
+        f = TABLE["members"][0]["producer_argv"][TABLE["members"][0]["producer_argv"].index("--npz") + 1]
+
+        def edit(t):
+            t["input_roots"] = [f, *t["input_roots"][1:]]
+            for m in t["members"]:
+                i = m["cmd"].index("--input-root")
+                m["cmd"][i + 1] = f
+        self.refuses(edit)
+
+    def test_check_table_139_refuses_a_member_carrying_a_reference(self):
+        self.refuses(lambda t: t["members"][5].update(reference=f"/pscratch/x/{t['members'][5]['name']}.npz"))
+
+    def test_check_table_139_refuses_a_label_off_the_argv_shape(self):
+        """The label AND the cmd's validation both say flux on a plain member: only its committed argv tells."""
+        def edit(t):
+            [m] = [m for m in t["members"] if m["validation"] == "plain"][:1]
+            m["validation"] = "flux"
+            m["code_sha256"] = t["validations"]["flux"]["executed"]
+            i = m["cmd"].index("--validation")
+            m["cmd"][i + 1:i + 4:2] = [t["validations"]["flux"]["done"], t["validations"]["flux"]["sha256"]]
+        self.refuses(edit)
+
+    def test_check_table_139_refuses_reads_without_the_argv_dump(self):
+        def edit(t):
+            m = t["members"][2]
+            dump = option(m["producer_argv"], "--bkg")
+            m["reads"] = {p: d for p, d in m["reads"].items() if p != dump}
+        self.refuses(edit)
+
+    def test_check_table_139_refuses_an_unknown_validation(self):
+        self.refuses(lambda t: t["validations"].pop("detector"))
+
+    def test_the_census_refuses_a_symlinked_parent_and_a_file_root(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(os.path.realpath(d))
+            (d / "real").mkdir()
+            (d / "real" / "x.npy").write_bytes(b"abc")
+            (d / "alias").symlink_to(d / "real")
+            a = SimpleNamespace(which="preflight", cls=CLS, pw=d)
+            for path, root in ((d / "alias" / "x.npy", d / "real"), (d / "real" / "x.npy", d / "real" / "x.npy"),
+                               (d / "real" / "x.npy", d / "alias"), (d / "real" / "x.npy", d / "missing")):
+                with self.subTest(path=path.relative_to(d), root=root.relative_to(d)):
+                    members = [{"name": "S1_X_0", "reads": {str(path): sha(b"abc")},
+                                "cmd": ["w", "--input-root", str(root)]}]
+                    with self.assertRaises(ra.Refused):
+                        ra.census_139(a, members, [])
+            ok = [{"name": "S1_X_0", "reads": {str(d / "real" / "x.npy"): sha(b"abc")},
+                   "cmd": ["w", "--input-root", str(d / "real")]}]
+            self.assertEqual(set(ra.census_139(a, ok, [])), {str(d / "real" / "x.npy")})
+
     def test_a_member_that_pinned_an_unlisted_read_fails(self):
         """The smoke's refusal: run.json's reads must EQUAL the table's (an extra denom_nd pin fails)."""
         m = TABLE["members"][0]
@@ -295,9 +368,10 @@ class Driver(unittest.TestCase):
 
     def test_the_census_refuses_a_file_off_its_pin(self):
         with tempfile.TemporaryDirectory() as d:
+            d = os.path.realpath(d)                         # macOS /var is a symlink: the census refuses aliases
             f = Path(d) / "x.npy"
             f.write_bytes(b"abc")
-            members = [{"name": "S1_X_0", "reads": {str(f): sha(b"abc")}}]
+            members = [{"name": "S1_X_0", "reads": {str(f): sha(b"abc")}, "cmd": ["w", "--input-root", str(f.parent)]}]
             a = SimpleNamespace(which="preflight", cls=CLS, pw=Path(d))
             cen = ra.census_139(a, members, [])
             self.assertEqual(cen[str(f)]["sha256"], sha(b"abc"))

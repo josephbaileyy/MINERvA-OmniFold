@@ -41,7 +41,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_arrays_a.sh
 SF=$HERE/fetch_arrays_a.sh
-SL_SHA=be58d101ba69f6f4600d8906ced16fb82a117cc4529fcb4da6a0404dbf21c78e
+SL_SHA=66298712b9f69d06daf97146c53e310e120a68178c3c499a92692916b557de4c
 SF_SHA=29d78947d6b5f98e3b1cab2bbcf9f15761ef5757958bd7775ac974d1d9cd4896
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
