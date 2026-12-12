@@ -1,0 +1,9 @@
+item (1) A3-r16 R4 with KI-113-fixed replicas — run record (ibu-chi)
+code: git archive of origin/main 9ec7aafd2ffbffeec965c83fab1d9a14d7066560 + rebuild_lib.py s5n-unfold/1 branch (this commit; run copy sha256 67b00f3a4111509727eae5d7065f4b2d2bdaedeace1e1f64c34e70132c8130dc)
+item1_a3.py sha256 7bf037b5d7020460541fb69d6a70563b2e0c80461d5ff656de647f51a8e61e47
+python: 3.12.2 numpy 1.26.4
+argv: item1_a3.py <archive> ~/ibu-chi-data/ki113-rebuild/a3 ~/ibu-chi-data/ki113-rebuild/stage0/of_inputs_5d.npz 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f out.json
+env: nice 19, OMP/OPENBLAS/MKL_NUM_THREADS=1, laptop
+inputs: fs4 stage0fetch group (a), recv.json at 762a264e (receipts/fetch-20261212T110816Z); all 156 re-hashed by ibu-chi before use: 156/156 sha256+bytes match, 0444, no extra files
+start 11:14:04Z  end 11:16:10Z  rc 0  stderr 0 bytes
+first attempt 11:13:01Z rc 1: rebuild_lib refused s5n-unfold/1 boots (guard had no s5n branch; fails closed); guard extended, guard_check.stdout.txt 8/8
