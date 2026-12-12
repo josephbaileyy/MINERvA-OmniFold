@@ -1,0 +1,9 @@
+start=2026-12-12T00:14:23Z host=omnifold-hub sha=c127bfb0e7d79db636699699091ebef19b0cfcfd
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 2.369s
+
+OK
+end=2026-12-12T00:14:25Z secs=2 rc=0
+CMDRC=0
+VM-CAMPAIGN DRY PASS (lr-o3-stage-t2 at c127bfb0e7d7): the campaign runs on the VM

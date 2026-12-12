@@ -1,0 +1,6 @@
+# python3 -I -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py on the laptop (macOS-only class), 2026-12-12T00:22:51Z, head c127bfb0e7d79db636699699091ebef19b0cfcfd + this test uncommitted
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 90.790s
+
+OK
