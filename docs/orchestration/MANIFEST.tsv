@@ -9916,6 +9916,15 @@ docs/orchestration/state/claims-audit-20261201/structure-draft/apply_structure.p
 docs/orchestration/state/claims-audit-20261201/structure-draft/move_check.py	tracked	MACHINE	state-artifact	claims-audit-20261201		generated		exact-path-only	yes
 docs/orchestration/state/cluster-ignored-set-walk-20260812.json	tracked	MACHINE	state-artifact		20260812	generated		exact-path-only	yes
 docs/orchestration/state/cluster-local-fork-freeze-20260812.json	tracked	MACHINE	state-artifact		20260812	generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/README.md	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/fence-out-real-f67ff013.txt	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/fence_stage0fetch.py	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/plants-rerun-plant82.txt	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/plants-run1-378.txt	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/plants_stage0fetch.py	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/stale-want-check.txt	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/stale_want_check.py	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/times.txt	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
 docs/orchestration/state/coverage-2d-20261005/budget.json	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
 docs/orchestration/state/coverage-2d-20261005/equivalence.json	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
 docs/orchestration/state/coverage-2d-20261005/interim.npz	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
