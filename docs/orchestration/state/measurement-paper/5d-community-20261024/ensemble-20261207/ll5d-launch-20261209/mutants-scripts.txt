@@ -1,3 +1,11 @@
+# run 4 (director-bailey's squeue --all D01; change-only, laptop, ops slot GO at this exact sha, nice 19, BLAS=1)
+start=2026-12-12T11:35:00Z host=laptop sha=e1f87e2a0b27d7c269b15fe4a7f42c0e7e25bd90
+BASELINE PASS
+KILLED L-squeue-gate-no-all [ll5d_login.sh, Login]: FAIL: test_gates_before_sbatch (__main__.Login.test_gates_before_sbatch) (what='a job in a hidden partition')
+KILLED L-cancel-readback-no-all [ll5d_login.sh, Login]: FAIL: test_a_failed_scancel_prints_FAILED_not_cancelled (__main__.Login.test_a_failed_scancel_prints_FAILED_not_cancelled) (what='a job still queued in a hidden partition')
+killed 2 of 2
+end=2026-12-12T11:37:30Z rc=0
+
 # run 3 (the receipt for run 2's 3 survivors, change-only; laptop, ops slot GO at this exact sha, nice 19, BLAS=1)
 start=2026-12-12T11:19:34Z host=laptop sha=87b05ea665740e5ad4a79c1264da831ec4a8dc8b
 BASELINE PASS

@@ -174,7 +174,7 @@ real argv on real inputs, and record rc 0 in a receipt.
   table on the hub VM at `9feb82d3`, after the read ll5d-repin-r1's fixes: 116 killed; its 3 survivors, which a
   refusal test that took any Refused let through, killed in run 3 at `099fdf8a` with the purge gate's other mutants,
   6 of 6), `mutants-verify.txt` 30 of 30 (the verifier, VM at `9feb82d3`), `mutants-scripts.txt` 77 of 77 before the re-pin, then the re-pin's 26 on the laptop
-  (the suite is macOS-only): 23 killed at `728ad63e`, the 3 survivors killed at `87b05ea6` once cased, `a3-comparator/mutants-a3.txt` 12 of 12.
+  (the suite is macOS-only): 23 killed at `728ad63e`, the 3 survivors killed at `87b05ea6` once cased; the squeue `--all` pair 2 of 2 at `e1f87e2a`, `a3-comparator/mutants-a3.txt` 12 of 12.
 
 **Against the declaration's smoke (revision 4.6, §6):** "the real sbatch script with the real argv, running the
 table step and one member per wrapper kind, with a time limit of at most 30 min, in a fresh namespace, at the SAME
