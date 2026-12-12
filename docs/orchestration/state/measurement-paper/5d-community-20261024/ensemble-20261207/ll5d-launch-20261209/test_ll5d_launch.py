@@ -90,12 +90,12 @@ class PilotPartGate(unittest.TestCase):
         """A fully bound plan set with a null ll5d_pilot_part refuses, for rerun as well as new."""
         basis = put(self.w, "basis.txt", b"basis\n")
         sset = {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1,
-                "reservation_node_h": 100.0, "first_time_limit": "00:30:00", "scratch_need_kib": 1, "run_tag": "t",
+                "reservation_node_h": 100.0, "first_time_limit": "00:30:00", "scratch_need_kib": 1, "scratch_need_inodes": 1, "check_concurrency": 1, "run_tag": "t",
                 "basis": basis}
-        table = {"members": [{"name": "x", "set": "rerun"}, {"name": "y", "set": "new"}],
+        table = {"members": [{"name": "x", "set": "rerun", "route": "cbind"}, *VAL],
                  "sources": {"a3": {"sha256": OLD}, "a2": {"sha256": OLD}}, "pins_pair": {"new": NEW},
                  "manifest_new_sha256": NEW}
-        for which in ("rerun", "new"):
+        for which in ("rerun", "validation"):
             plan = {"sets": {which: sset}, "gates": dict.fromkeys(rl.PLAN_GATES)}
             with self.subTest(which=which), self.assertRaisesRegex(rl.Refused, "UNBOUND: gate ll5d_pilot_part"):
                 rl.check_plan(plan, which, table, {"sha256": OLD}, self.w, None)
@@ -109,10 +109,31 @@ class PilotPartGate(unittest.TestCase):
             with self.subTest(gates=sorted(gates)), self.assertRaisesRegex(rl.Refused, "the plan's gates are"):
                 rl.check_plan({"sets": {"rerun": sset}, "gates": gates}, "rerun", {}, {"sha256": OLD}, self.w, None)
 
-    def test_the_committed_plan_is_unbound(self):
+    def test_the_committed_plan_binds_rs5_only(self):
+        """The re-pin binds what set validation (RS5) needs: its fields, ll5d_pilot_part (RS4's records) and
+        a3_binding. Production's fields and its other gates stay UNBOUND until RS5 has PASSED."""
         plan = json.loads((HERE / "plan.json").read_text())
-        self.assertEqual(plan["gates"]["ll5d_pilot_part"], {"main_record": None, "c_repeat": None, "attempts": None})
         self.assertEqual(set(plan["gates"]), rl.PLAN_GATES)
+        self.assertTrue(all(v is not None for v in plan["sets"]["validation"].values()))
+        for which in ("rerun", "new"):
+            self.assertTrue(all(v is None for v in plan["sets"][which].values()), which)
+        self.assertEqual([k for k, v in plan["gates"].items() if v is None],
+                         ["a2_binding", "rerun_class_pass", "validation_pass"])
+
+    def test_the_committed_rs5_gates_hold_on_the_real_records(self):
+        """check_plan for set validation, on the committed plan, the real RS4 records and A3 decision, and the table
+        built at the login's commits: every gate but the debug receipt's passes, and the driver's own floor holds."""
+        import re as _re
+        login = (HERE / "ll5d_login.sh").read_text()
+        commit, producer = (_re.search(rf"^{k}=([0-9a-f]{{40}})", login, _re.M).group(1) for k in ("COMMIT", "PRODUCER"))
+        table, _, _ = rl.mlt.build(REPO, commit, producer)
+        plan = json.loads((HERE / "plan.json").read_text())
+        with mock.patch.object(rl, "debug_gate", lambda *a, **k: {"pass": "mocked"}):
+            out = rl.check_plan(plan, "validation", table, {"sha256": "t" * 64}, REPO, "R")
+        self.assertEqual(out["gates"]["ll5d_pilot_part"], {"pass": True, "attempts": plan["gates"]["ll5d_pilot_part"]["attempts"]})
+        self.assertTrue(out["gates"]["a3_binding"]["pass"])
+        self.assertEqual((out["n_members"], out["n_tasks"]), (5, 5))
+        self.assertNotIn("validation_pass", out["gates"])
 
 
 # -------------------------------------------------------------------------------------- the relocation verdict
@@ -204,7 +225,8 @@ class RunPath(unittest.TestCase):
         put(self.w, "rerun-manifest.tsv", b"")
         self.table = {"ref_dir": "refdir", "rerun_manifest": "rerun-manifest.tsv",
                       "pins_pair": {"old": OLD, "new": NEW}}
-        self.g = {"table": self.table, "wrapper": self.w, "relocation_verdict": "PASS"}
+        self.g = {"table": self.table, "wrapper": self.w, "relocation_verdict": "PASS",
+                  "plan": {"check_concurrency": 1}}
         self.a = SimpleNamespace(python=sys.executable, refs=self.refs, producer=t / "prod", srun=list(rl.SRUN))
         self.calls = t / "calls.txt"
         self.controls = {}
@@ -235,7 +257,7 @@ class RunPath(unittest.TestCase):
         (self.w / "rerun-manifest.tsv").write_text(f"{product}\t{sha(saved.read_bytes())}\n")
 
     def run_member(self, product: str, controls: dict, rerun: str = "pass", which: str = "rerun") -> dict:
-        self.member = {"name": product[:-4], "set": which, "product": product}
+        self.member = {"name": product[:-4], "set": which, "route": "cbind" if which == "rerun" else "refree", "product": product}
         self.controls = controls
         if which == "rerun":
             self.product(self.refs / "refdir" / product, {"pins_sha256": OLD})
@@ -396,10 +418,10 @@ class DebugPass(unittest.TestCase):
     with rc 0, exactly its reached-estimator line and nothing written; the submit gate takes a receipt only at this table,
     producer and code, with every role run."""
 
-    MEMBERS = [{"name": "a", "set": "rerun", "product": "ll5d_g18_stat_1.npz"},
-               {"name": "b", "set": "rerun", "product": "ll5d_g18_stat_2.npz"},
-               {"name": "c", "set": "rerun", "product": "ll5d_g18_toy_all_1.npz"},
-               {"name": "d", "set": "new", "product": "ll5d_g18_stat_51.npz"}]
+    MEMBERS = [{"name": "a", "set": "rerun", "route": "cbind", "product": "ll5d_g18_stat_1.npz"},
+               {"name": "b", "set": "rerun", "route": "fixval", "product": "ll5d_g18_stat_2.npz"},
+               {"name": "c", "set": "rerun", "route": "cbind", "product": "ll5d_g18_toy_all_1.npz"},
+               {"name": "d", "set": "new", "route": "refree", "product": "ll5d_g18_stat_51.npz"}]
     CODE = {"x.py": "d" * 64}
 
     def setUp(self):
@@ -584,9 +606,10 @@ class DebugPass(unittest.TestCase):
                 mock.patch.object(rl, "pilot_part_gate", lambda *a: {"pass": True}), \
                 mock.patch.object(rl, "binding_gate", lambda *a: {"pass": True}), \
                 mock.patch.object(rl, "class_gate", lambda *a: {"pass": True}), \
+                mock.patch.object(rl, "validation_gate", lambda *a, **k: seen.append(("V", k)) or {"pass": "V"}), \
                 mock.patch.object(rl, "debug_gate", lambda ref, *a, **k: seen.append((ref, k)) or {"pass": True}):
             sets = {k: {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1,
-                        "reservation_node_h": 9, "first_time_limit": "00:10:00", "scratch_need_kib": 1, "run_tag": "x",
+                        "reservation_node_h": 9, "first_time_limit": "00:10:00", "scratch_need_kib": 1, "scratch_need_inodes": 1, "check_concurrency": 1, "run_tag": "x",
                         "basis": {"path": "b", "sha256": "a" * 64}} for k in ("rerun", "new")}
             plan = {"sets": sets, "gates": dict.fromkeys(rl.PLAN_GATES)}
             table = {"sources": {"a3": {"sha256": "x"}, "a2": {"sha256": "y"}}, "pins_pair": {"new": "n"},
@@ -595,7 +618,21 @@ class DebugPass(unittest.TestCase):
                 out = rl.check_plan(plan, which, table, {"sha256": "t"}, self.t, want, scratch=self.t,
                                     slurm=which == "rerun")
                 self.assertEqual(out["gates"]["debug_run"], {"pass": True})
-        self.assertEqual(seen, [("R", {"scratch": self.t, "slurm": True}), ("N", {"scratch": self.t, "slurm": False})])
+                self.assertEqual(out["gates"]["validation_pass"], {"pass": "V"})
+        # the purge gate re-hashes on scratch at the preflight (slurm) only
+        self.assertEqual(seen, [("R", {"scratch": self.t, "slurm": True}), ("V", {"scratch": self.t}),
+                                ("N", {"scratch": self.t, "slurm": False}), ("V", {"scratch": None})])
+
+    def test_check_concurrency_is_a_bound_int_from_1_to_lanes(self):
+        """ll5d-repin-r1 (MAJOR): how many checks run at once is a plan field, refused when absent or outside 1..LANES."""
+        base = {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1, "reservation_node_h": 9,
+                "first_time_limit": "00:10:00", "scratch_need_kib": 1, "scratch_need_inodes": 1, "run_tag": "x",
+                "basis": {"path": "b", "sha256": "a" * 64}}
+        for bad, why in ((None, "UNBOUND"), (0, "wrong type"), (rl.rp.LANES + 1, "wrong type"), (True, "wrong type"),
+                         (1.0, "wrong type")):
+            with self.subTest(bad=bad), self.assertRaisesRegex(rl.Refused, why):
+                rl.check_plan({"sets": {"rerun": {**base, "check_concurrency": bad}}, "gates": dict.fromkeys(rl.PLAN_GATES)},
+                              "rerun", {}, {"sha256": "t"}, self.t, "R")
 
     def test_gates_passes_the_argument_to_check_plan(self):
         """gates() hands check_plan the --debug-receipt argument (not a plan field) on a production pass."""
@@ -604,6 +641,7 @@ class DebugPass(unittest.TestCase):
                 mock.patch.object(rl, "committed_table", lambda *x: seen.append("TABLE")), \
                 mock.patch.object(rl, "check_sources", lambda *x: None), \
                 mock.patch.object(rl, "check_producer", lambda *x: None), \
+                mock.patch.object(rl, "check_sparse", lambda *x: seen.append("SPARSE") or 1), \
                 mock.patch.object(rl, "check_reads", lambda *x: 0), \
                 mock.patch.object(rl, "relocation", lambda *x: "PASS"), \
                 mock.patch.object(rl, "check_plan", lambda *x, **k: seen.append((x[-1], k)) or {}):
@@ -613,7 +651,8 @@ class DebugPass(unittest.TestCase):
                 rl.gates(a, self.t / f"r-{which}.json")
         # sacct binds the receipt to its job at the preflight only (the login node); the scratch root is the PW's parent
         self.assertEqual(seen, [x for w in ("preflight", "first", "main", "repeat")
-                                for x in ("TABLE", ("SPEC", {"scratch": self.t / "ps", "slurm": w == "preflight"}))])
+                                for x in ("TABLE", ("SPEC", {"scratch": self.t / "ps", "slurm": w == "preflight"}),
+                                          "SPARSE")])
 
     def test_the_receipt_must_be_debug_run_json_of_a_debug_pw(self):
         """The director's addition (2026-12-09): a receipt whose path, after symlinks, is not
@@ -852,7 +891,7 @@ class DebugPass(unittest.TestCase):
     # --- #1916 read 1, MAJOR 5: the step's own environment agrees with the pass
     def test_the_step_flag_follows_the_pass(self):
         table = {"cv": {"path": "/cv.npz", "sha256": "c" * 64}}
-        m = {"set": "rerun", "code_reference": "r.npz"}
+        m = {"set": "rerun", "route": "cbind", "code_reference": "r.npz"}
         with mock.patch.object(rl, "writer_argv", lambda *a: ["W"]):
             prod = rl.step_cmd(table, self.t, self.t, self.t, m, "/o", None)
             dbg = rl.step_cmd(table, self.t, self.t, self.t, m, "/o", None, dry=True)
@@ -877,7 +916,7 @@ class DebugPass(unittest.TestCase):
         import subprocess
         base = [sys.executable, "-I", "-B", str(HERE / "ll5d_step.py"), "--producer", str(self.t / "noproducer"),
                 "--cv", str(self.t / "cv.npz"), "--cv-sha256", "c" * 64]
-        tail = ["--", "ens_ll5d_b.py", "run"]
+        tail = ["--", "/w/nd-unfolding/ensemble/ens_ll5d_b.py", "run"]
         env0 = {k: v for k, v in os.environ.items() if k != rl.DRY_ENV}
         for dry, env, refused in (("0", {rl.DRY_ENV: "1"}, True), ("0", {rl.DRY_ENV: ""}, True),
                                   ("1", {}, True), ("1", {rl.DRY_ENV: "0"}, True),
@@ -893,6 +932,11 @@ class DebugPass(unittest.TestCase):
                     self.assertIn("cv.npz unread", said)
         r = subprocess.run([*base, *tail], capture_output=True, text=True, env=env0, timeout=60)
         self.assertIn("--dry-run", json.loads(r.stdout.splitlines()[-1])["refused"])
+        for other in ("/w/nd-unfolding/ensemble/ens_other.py", "/w/ens_ll5d_b.py", "/w/x/fixval/ens_ll5d_fix.py"):
+            with self.subTest(wrapper=other):
+                r = subprocess.run([*base, "--dry-run", "0", "--", other, "run"], capture_output=True, text=True,
+                                   env=env0, timeout=60)
+                self.assertIn("the command after -- must be", json.loads(r.stdout.splitlines()[-1])["refused"])
 
     # --- #1916 read 1, MAJOR 6: the witness's node
     def test_the_witness_needs_two_known_different_nodes(self):
@@ -1009,12 +1053,12 @@ class GresNone(unittest.TestCase):
         try:
             (t / "r").mkdir()
             a = SimpleNamespace(python=sys.executable, refs=t, producer=t, srun=list(rl.rp.SRUN))
-            m = {"name": "ll5d_g18_stat_1", "set": "rerun", "product": "ll5d_g18_stat_1.npz"}
+            m = {"name": "ll5d_g18_stat_1", "set": "rerun", "route": "cbind", "product": "ll5d_g18_stat_1.npz"}
             reached = []
             with mock.patch.object(rl.rp, "launch", lambda *x: reached.append(x)), \
                     mock.patch.object(rl, "step_cmd", lambda *x, **k: ["true"]):
                 with self.assertRaises(rl.Refused):
-                    rl.run_members({"table": {}, "wrapper": t}, a, t / "r", [m], {"attempts": {}})
+                    rl.run_members({"table": {}, "wrapper": t, "plan": {"check_concurrency": 1}}, a, t / "r", [m], {"attempts": {}})
             self.assertEqual(reached, [])
         finally:
             import shutil
@@ -1083,6 +1127,14 @@ class Packing(unittest.TestCase):
 
     def test_binds_to_the_driver(self):
         self.assertEqual(cp.LANES, rl.rp.LANES)
+
+    def test_every_set_names_a_member_job(self):
+        for which in rl.SETS:
+            for name in (f"ensll5ddbg_{which}", f"ensll5d_{which}_main", f"ensll5d_{which}_repeat"):
+                with self.subTest(name=name):
+                    self.assertTrue(cp.JOB.fullmatch(name))
+        for name in ("ensll5ddbg_both", "ensll5d_validation_first", "ensll5d_validationx_main"):
+            self.assertIsNone(cp.JOB.fullmatch(name), name)
 
     def test_a_packed_run_with_its_records_passes(self):
         t0, t1 = members(6), members(10)[6:]
@@ -1192,6 +1244,299 @@ class Packing(unittest.TestCase):
                 self.assertNotEqual(rc, 0, out)
                 self.assertNotIn("PACKING PASS", out)
 
+
+
+# ------------------------------------------------------------------- KNOWN_ISSUES 113 re-pin (the director, 2026-12-12)
+
+def fix_member(name, product, route="fixval", which="rerun", klass="LL5D toys"):
+    return {"name": name, "set": which, "route": route, "product": product, "klass": klass, "code_reference": product}
+
+
+VAL = [fix_member(f"v{k}", p, route=r, which="validation", klass=None if r == "cbind" else "K")
+       for k, (p, r) in enumerate(sorted(rl.mlt.VALIDATION_SET.items()))]
+
+
+class Routes(unittest.TestCase):
+    """Sets and routes: set new is refused in this package (FixFreeMode is a follow-up PR); set validation is exactly
+    RS5's five with their routes; a member on a fix route runs tier3's wrapper in --fix-validation with its --class."""
+
+    TABLE = {"cv": {"path": "/cv.npz", "sha256": "c" * 64},
+             "fix_files": {"path": "pkg/tables/fix-files.json", "sha256": "f" * 64}}
+
+    def test_set_new_refuses_in_this_package(self):
+        with self.assertRaisesRegex(rl.Refused, "UNBOUND: set new runs on --reference-free"):
+            rl.set_members({"members": [fix_member("d", "ll5d_g18_stat_51.npz", "refree", "new")]}, "new")
+
+    def test_the_validation_set_is_exactly_rs5(self):
+        self.assertEqual(len(rl.set_members({"members": VAL}, "validation")), 5)
+        cases = {"one short": VAL[:-1],
+                 "one more": [*VAL, fix_member("x", "ll5d_g18_stat_2.npz", which="validation")],
+                 "a route swapped": [dict(m, route="cbind") if m["route"] == "validation" else m for m in VAL],
+                 "a row repeated (ll5d-repin-r1)": [*VAL, dict(VAL[0], name="v0b")]}
+        for what, members in cases.items():
+            with self.subTest(what), self.assertRaisesRegex(rl.Refused, "validation set"):
+                rl.set_members({"members": members}, "validation")
+
+    def test_a_route_outside_its_set_refuses(self):
+        with self.assertRaisesRegex(rl.Refused, "route it does not allow"):
+            rl.set_members({"members": [fix_member("a", "ll5d_g18_stat_2.npz", "validation")]}, "rerun")
+
+    def cmd(self, member):
+        t = Path(tempfile.mkdtemp())
+        with mock.patch.object(rl, "writer_argv", lambda *a: ["W"]):
+            return rl.step_cmd(self.TABLE, t, t, t, member, "/o", None), t
+
+    def test_a_fix_route_runs_fix_validation_with_its_class(self):
+        for route, which in (("fixval", "rerun"), ("validation", "validation")):
+            with self.subTest(route):
+                cmd, w = self.cmd(fix_member("a", "ll5d_g18_toy_all_1.npz", route, which, klass="LL5D toys"))
+                head = cmd[cmd.index("--") + 1:]
+                self.assertEqual(head[:3], [str(w / rl.FIX_WRAPPER), "run", "--fix-validation"])
+                self.assertEqual(head[head.index("--class") + 1], "LL5D toys")
+                self.assertEqual(head[head.index("--fix-files") + 1], str(w / "pkg/tables/fix-files.json"))
+                self.assertEqual(head[head.index("--expect-fix-files-sha256") + 1], "f" * 64)
+                self.assertEqual(head[head.index("--code-reference") + 1], str(w / "ll5d_g18_toy_all_1.npz"))
+                self.assertNotIn("--stat-reference-argv", head)
+
+    def test_a_cbind_member_runs_the_unchanged_wrapper(self):
+        cmd, w = self.cmd(fix_member("c", "ll5d_g18_central_T.npz", "cbind", klass=None))
+        head = cmd[cmd.index("--") + 1:]
+        self.assertEqual(head[:2], [str(w / rl.WRAPPER), "run"])
+        for flag in ("--fix-validation", "--class", "--fix-files"):
+            self.assertNotIn(flag, head)
+
+    def test_an_unknown_route_has_no_command(self):
+        with self.assertRaisesRegex(rl.Refused, "has no step command"):
+            self.cmd(fix_member("d", "ll5d_g18_stat_51.npz", "refree", "new"))
+
+    def test_a_fix_member_is_checked_by_fixval_check(self):
+        """member_checks calls tier3's fixval-check (not rerun-check) with the A3 verdict and checker, the fix files,
+        the producer and the two pinned inputs; a cbind member still calls rerun-check."""
+        t = Path(tempfile.mkdtemp())
+        put(t, "m.tsv", b"ll5d_g18_toy_all_1.npz\t" + b"a" * 64 + b"\nll5d_g18_central_T.npz\t" + b"b" * 64 + b"\n")
+        table = {"ref_dir": "refs", "rerun_manifest": "m.tsv", "pins_pair": {"old": "o" * 64, "new": "n" * 64},
+                 "sources": {"a3_verdict": {"path": "v.json", "sha256": "1" * 64},
+                             "a3_checker": {"path": "c.py", "sha256": "2" * 64}},
+                 "world": {"files": {"--npz": "/s/in.npz", "--bkg": "/s/bkg.npz"}},
+                 "reads_receipted": {"/s/in.npz": {"sha256": "3" * 64}, "/s/bkg.npz": {"sha256": "4" * 64}},
+                 "fix_files": {"path": "ff.json", "sha256": "5" * 64}}
+        g = {"table": table, "wrapper": t, "relocation_verdict": "PASS"}
+        a = SimpleNamespace(refs=t, producer=t / "prod", python=sys.executable)
+        seen = []
+        for m in (fix_member("a", "ll5d_g18_toy_all_1.npz"), fix_member("c", "ll5d_g18_central_T.npz", "cbind")):
+            out = t / m["name"]
+            out.mkdir()
+            with mock.patch.object(rl, "side_controls", lambda *x: {"pass": True}), \
+                    mock.patch.object(rl.subprocess, "run", lambda argv, **k: seen.append(argv) or
+                                      SimpleNamespace(returncode=0, stdout="")):
+                (t / f"root-{m['name']}").mkdir()
+                rl.member_checks(g, a, m, out, t / f"root-{m['name']}")
+        fix, cb = seen
+        self.assertEqual(fix[2:4], [str(t / rl.FIX_WRAPPER), "fixval-check"])
+        want = {"--relocation-verdict": str(t / "v.json"), "--expect-relocation-verdict-sha256": "1" * 64,
+                "--relocation-checker": str(t / "c.py"), "--expect-relocation-checker-sha256": "2" * 64,
+                "--fix-files": str(t / "ff.json"), "--expect-fix-files-sha256": "5" * 64,
+                "--producer-repo": str(t / "prod"), "--npz": "/s/in.npz", "--expect-npz-sha256": "3" * 64,
+                "--bkg": "/s/bkg.npz", "--expect-bkg-sha256": "4" * 64, "--pins-old": "o" * 64, "--pins-new": "n" * 64}
+        self.assertEqual({k: fix[fix.index(k) + 1] for k in want}, want)
+        self.assertEqual(cb[2:4], [str(t / rl.WRAPPER), "rerun-check"])
+        self.assertEqual(cb[cb.index("--relocation-verdict") + 1], "PASS")
+
+
+class ConcurrentChecks(unittest.TestCase):
+    """A wave's member checks run up to the plan's check_concurrency at once (the director's 10% node-h line,
+    2026-12-12; bound to 1 until RS5 measures the checker's memory, ll5d-repin-r1 MAJOR): a barrier of LANES parties
+    passes only if all LANES checks are in flight at once; at 1 no two checks ever overlap. A check that raises is
+    that member's failed check, recorded with every other row (ll5d-repin-r1 MAJOR)."""
+
+    def wave(self, conc, check):
+        t = Path(tempfile.mkdtemp())
+        (t / "r").mkdir()
+        members = [fix_member(f"m{k}", f"ll5d_g18_stat_{k + 2}.npz") for k in range(rl.rp.LANES)]
+        procs = iter(SimpleNamespace(wait=lambda: 0) for _ in members)
+        with mock.patch.object(rl, "step_cmd", lambda *x, **k: ["true"]), \
+                mock.patch.object(rl, "launch", lambda *x: (next(procs), ["true"], [])), \
+                mock.patch.object(rl.rp, "read_record", lambda *x: {"verdict": "PASS"}), \
+                mock.patch.object(rl, "member_checks", check):
+            record = {"attempts": {}}
+            ok = rl.run_members({"table": {}, "wrapper": t, "plan": {"check_concurrency": conc}},
+                                SimpleNamespace(producer=t, refs=t, srun=[], python=""), t / "r", members, record)
+        return ok, record, members
+
+    def test_at_lanes_a_waves_checks_run_at_once_and_fill_their_own_rows(self):
+        import threading
+        barrier = threading.Barrier(rl.rp.LANES, timeout=10)
+
+        def check(g, a, m, out, root):
+            barrier.wait()
+            return {"pass": m["name"] != "m1", "who": m["name"]}
+        ok, record, members = self.wave(rl.rp.LANES, check)
+        self.assertFalse(ok)
+        self.assertEqual({n: (r["checks"]["who"], r["verdict"]) for n, r in record["attempts"].items()},
+                         {m["name"]: (m["name"], "STOP" if m["name"] == "m1" else "PASS") for m in members})
+
+    def test_at_one_no_two_checks_overlap(self):
+        import threading
+        import time as _t
+        lock, live, peak = threading.Lock(), [0], [0]
+
+        def check(g, a, m, out, root):
+            with lock:
+                live[0] += 1
+                peak[0] = max(peak[0], live[0])
+            _t.sleep(0.05)
+            with lock:
+                live[0] -= 1
+            return {"pass": True, "who": m["name"]}
+        ok, record, members = self.wave(1, check)
+        self.assertTrue(ok)
+        self.assertEqual(peak[0], 1)
+        self.assertEqual([r["checks"]["who"] for r in record["attempts"].values()], [m["name"] for m in members])
+
+    def test_a_raising_check_is_its_members_failed_check_and_keeps_the_waves_rows(self):
+        def check(g, a, m, out, root):
+            if m["name"] == "m2":
+                raise rl.Refused("the checker refused")
+            return {"pass": True, "who": m["name"]}
+        for conc in (1, rl.rp.LANES):
+            with self.subTest(conc=conc):
+                ok, record, members = self.wave(conc, check)
+                self.assertFalse(ok)
+                self.assertEqual(set(record["attempts"]), {m["name"] for m in members})
+                m2 = record["attempts"]["m2"]
+                self.assertEqual((m2["verdict"], m2["checks"]), ("STOP", {"pass": False, "error": "Refused: the checker refused"}))
+                self.assertTrue(all(r["verdict"] == "PASS" for n, r in record["attempts"].items() if n != "m2"))
+
+
+class Sparse(unittest.TestCase):
+    """The director (2026-12-12, (d)): a launch on a sparse deploy refuses at the start of the pass if a file the job
+    opens at run time is missing: a producer file (sparse-required.txt) from the PRODUCER worktree, or a wrapper file
+    the gates open (sparse-wrapper.txt; ll5d-repin-r1, BLOCKER) from the WRAPPER."""
+
+    def setUp(self):
+        self.t = Path(tempfile.mkdtemp())
+        self.w, self.p = self.t / "w", self.t / "p"
+        put(self.p, "nd-unfolding/a.py", b"x")
+        put(self.p, "docs/b.json", b"{}")
+        put(self.w, "docs/src.md", b"s")
+        self.wrap("docs/src.md")
+
+    def req(self, *lines):
+        put(self.w, rl.SPARSE_REQUIRED, ("# generated\n" + "".join(f"{l}\n" for l in lines)).encode())
+
+    def wrap(self, *lines):
+        put(self.w, rl.SPARSE_WRAPPER, ("# generated\n" + "".join(f"{l}\n" for l in lines)).encode())
+
+    def test_all_present_passes(self):
+        self.req("nd-unfolding/a.py", "docs/b.json")
+        self.assertEqual(rl.check_sparse(self.w, self.p), 3)
+
+    def test_refusals(self):
+        os.symlink(self.p / "docs/b.json", self.p / "docs/link.json")
+        (self.p / "adir").mkdir()
+        for what, lines in {"missing": ("nd-unfolding/a.py", "nd-unfolding/gone.py"), "symlink": ("docs/link.json",),
+                            "directory": ("adir",), "absolute": ("/etc/hosts",), "dotdot": ("../p/docs/b.json",),
+                            "empty": ()}.items():
+            with self.subTest(what), self.assertRaises(rl.Refused):
+                self.req(*lines)
+                rl.check_sparse(self.w, self.p)
+
+    def test_wrapper_files_are_checked_in_the_wrapper(self):
+        """A driver read present only in the producer (or absent) refuses; the wrapper list must not be empty."""
+        self.req("nd-unfolding/a.py")
+        for what, lines in {"in the producer only": ("docs/b.json",), "absent": ("docs/gone.md",), "empty": ()}.items():
+            with self.subTest(what), self.assertRaises(rl.Refused):
+                self.wrap(*lines)
+                rl.check_sparse(self.w, self.p)
+
+    def test_the_committed_list_holds_the_writer(self):
+        lines = (HERE / "sparse-required.txt").read_text().splitlines()
+        for f in ("nd-unfolding/ll5d_b.py", "nd-unfolding/s5c_unfold.py", "nd-unfolding/fd_1b_toys.py",
+                  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/f1b3/"
+                  "prep/f1-prep-SHA256SUMS"):
+            self.assertIn(f, lines)
+
+
+class ValidationGate(unittest.TestCase):
+    """validation_pass (RS5): a PASS of set validation on this table, producer and code with a main and a repeat record
+    per member; at submit the purge gate re-hashes the adopted products and records on scratch."""
+
+    CODE = {"x.py": "d" * 64}
+
+    def setUp(self):
+        self.t = Path(tempfile.mkdtemp()).resolve()
+        self.scratch = self.t / "ps"
+        self.pw = self.scratch / "ensemble-ll5d-validation-20261213T000000Z"
+        self.table = {"members": VAL, "producer_commit": "p" * 40}
+
+    def verdict(self, edit=None):
+        files = {}
+        for k, m in enumerate(VAL):          # the canonical layout: one member per task, in the table's order
+            for kind, rel in (("product", f"main/task-{k}/{m['name']}/{m['product']}"),
+                              ("main", f"main/task-{k}/launch-run.json"), ("repeat", f"repeat/task-{k}/launch-run.json")):
+                raw = f"{m['name']}-{kind}".encode()
+                files[(m["name"], kind)] = {**put(self.pw, rel, raw), "path": str(self.pw / rel)}
+        v = {"schema": "ensemble-ll5d-class/1", "set": "validation", "verdict": "PASS", "table_sha256": "t" * 64,
+             "producer_commit": "p" * 40, "code": self.CODE, "pw": str(self.pw),
+             "products": {m["name"]: files[(m["name"], "product")] for m in VAL},
+             "records": [{"member": m["name"], "role": r, **files[(m["name"], r)]} for m in VAL
+                         for r in ("main", "repeat")]}
+        if edit:
+            edit(v)
+        return put(self.t, "verdict.json", json.dumps(v).encode())
+
+    def gate(self, ref, scratch=None):
+        with mock.patch.object(rl, "code_digests", lambda w: self.CODE):
+            return rl.validation_gate(ref, self.t, self.table, {"sha256": "t" * 64}, scratch=scratch)
+
+    def test_a_pass_holds_with_and_without_the_purge_check(self):
+        self.assertFalse(self.gate(self.verdict())["purge_checked"])
+        self.assertTrue(self.gate(self.verdict(), scratch=self.scratch)["purge_checked"])
+
+    def test_refusals(self):
+        with self.assertRaisesRegex(rl.Refused, "UNBOUND: gate validation_pass"):
+            self.gate(None)
+        def moved(v, old="ensemble-ll5d-", new="ensemble-debug-ll5d-"):    # the whole verdict, consistently, in another PW
+            v["pw"] = v["pw"].replace(old, new)
+            for f in [*v["products"].values(), *v["records"]]:
+                f["path"] = f["path"].replace(old, new)
+        # each case names the guard that must refuse it (ll5d-repin-r1's mutants: a bare Refused let a later guard
+        # hide an earlier one)
+        NOT_PASS, ROLES, CANON = "not a PASS of set validation", "one main and one repeat per member", "canonical path"
+        cases = {"set": (lambda v: v.update(set="rerun"), NOT_PASS), "verdict": (lambda v: v.update(verdict="FAIL"), NOT_PASS),
+                 "table": (lambda v: v.update(table_sha256="u" * 64), NOT_PASS),
+                 "code": (lambda v: v.update(code={}), NOT_PASS),
+                 "producer": (lambda v: v.update(producer_commit="q" * 40), NOT_PASS),
+                 "a product short": (lambda v: v["products"].popitem(), "the adopted products are"),
+                 "a repeat missing": (lambda v: v["records"].pop(), ROLES),
+                 "a role doubled": (lambda v: v["records"][1].update(role="main"), ROLES),
+                 "a record listed twice": (lambda v: v["records"].append(dict(v["records"][0])), ROLES),
+                 "a relative path": (lambda v: next(iter(v["products"].values())).update(path="rel.bin"),
+                                     "lacks an absolute path"),
+                 "two members' products swapped": (lambda v: v["products"].update(
+                     v0=v["products"]["v1"], v1=v["products"]["v0"]), CANON),
+                 "a record of another PW": (lambda v: v["records"][0].update(
+                     path=v["records"][0]["path"].replace("20261213T000000Z", "20261213T000001Z")), CANON),
+                 "only the PW name changed": (lambda v: v.update(pw=v["pw"].replace("ensemble-ll5d-", "ensemble-debug-ll5d-")),
+                                              "is not an ensemble-ll5d-validation"),
+                 "no PW named": (lambda v: v.pop("pw"), "is not an ensemble-ll5d-validation"),
+                 "all of it in a debug PW": (moved, "is not an ensemble-ll5d-validation")}
+        for what, (edit, why) in cases.items():
+            with self.subTest(what), self.assertRaisesRegex(rl.Refused, why):
+                self.gate(self.verdict(edit))
+
+    def test_the_purge_gate(self):
+        ref = self.verdict()
+        v = json.loads((self.t / ref["path"]).read_text())
+        first = Path(next(iter(v["products"].values()))["path"])
+        first.write_bytes(b"changed")
+        with self.assertRaisesRegex(rl.Refused, "purge gate"):
+            self.gate(ref, scratch=self.scratch)
+        first.unlink()
+        with self.assertRaisesRegex(rl.Refused, "purge gate"):
+            self.gate(ref, scratch=self.scratch)
+        with self.assertRaisesRegex(rl.Refused, "purge gate: .* not in a validation PW"):
+            self.gate(self.verdict(), scratch=self.t / "elsewhere")
 
 if __name__ == "__main__":
     unittest.main()

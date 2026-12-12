@@ -1,0 +1,375 @@
+# D01 (director-bailey's C-BIND ruling, 2026-12-12, condition 4): every tracked file on main that binds the
+# M'^1 sha256 of a module KI-113's fix changed. M' = a4fde1d9cae498d39161dd0478de95258db36c69 (#2116); the digests are
+# computed from `git show M'^1:<path> | shasum -a 256` and checked by this generator before the search.
+#   nd-unfolding/s5c_unfold.py  M'^1 510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968
+#   nd-unfolding/s5n_pseudo.py  M'^1 8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c
+#   nd-unfolding/s5c_pseudo.py  M'^1 d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d
+Search: the three full 64-hex digests above @ 9ec7aafd2ffbffeec965c83fab1d9a14d7066560 (git grep -l, each digest; files unioned)
+# 353 files: config/json 48, doc 24, evidence 253, launcher/code 18, member-table 10
+# Classes are by path: evidence = receipts, inventories, fetch outputs, logs, read records (what ran, not a guard);
+# the other classes are what a FUTURE run could check against a producer at or after M'. Owner/date = the last
+# commit touching the file on main. A package pinned to a producer BEFORE M' still matches its own pins; it meets
+# the C-BIND refusal only if re-pinned to M' or later.
+
+== member-table (10)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-11 ibu-chi
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-10 ibu-chi
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes139.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-11 ibu-chi
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/period-members.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-10 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 ens-build lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 ibu-chi-squared-issue
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/pilot-members.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-09 ibu-chi
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-members.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-09 ibu-chi
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/refree-members.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-10 fs4-readout
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/smoke-members.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-10 fs4-readout
+
+== launcher/code (18)
+docs/orchestration/state/ki98-wbias-test/tools/ki98_read.py  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-11 MINERvA-OmniFold agent (unattributed)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/evw5d-20261125/launch/bound/evw5d_connect.sh  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-25 ibu-chi-squared-issue
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/evw5d-20261125/launch/evw5d_connect.sh  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-25 ibu-chi-squared-issue
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0l/a0l.py  [s5n_pseudo.py]  2026-12-03 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/connect-a0cov.sh  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-07 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/connect-a0n-job.sh  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-07 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/adapters/fdbias_core.py  [s5n_pseudo.py]  2026-12-03 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ess/cluster/tool/ess_capture.py  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-10 valid-region lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/package/connect-bulk.sh  [s5n_pseudo.py]  2026-11-14 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/package/connect-rerun129.sh  [s5n_pseudo.py]  2026-11-14 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/null/package/connect-null.sh  [s5n_pseudo.py]  2026-11-14 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/null/synthetic/run_null_synth.sh  [s5n_pseudo.py]  2026-11-14 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r1/connect-pilot.sh  [s5n_pseudo.py]  2026-11-12 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r2/connect-pilot.sh  [s5n_pseudo.py]  2026-11-12 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/readout/package/connect-readout.sh  [s5n_pseudo.py]  2026-11-14 cov2d
+nd-unfolding/ess_e/ess_capture.py  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-10 valid-region lane (Claude)
+nd-unfolding/prior_retention/prr_probe.py  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 valid-region lane (Claude)
+
+== config/json (48)
+2d-unfolding/ibub/config.json  [s5c_unfold.py]  2026-11-24 MINERvA-OmniFold agent (unattributed)
+2d-unfolding/ref_c2c1/config.json  [s5c_unfold.py]  2026-11-17 cov2d
+docs/orchestration/state/2d-closeout/stageF/methods/methods-short-20261109/pscr-20261112/members/w_truth_meta.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-17 director-helper-3
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0l/run-2/a0l.json  [s5n_pseudo.py]  2026-12-03 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0l/run-3/a0l.json  [s5n_pseudo.py]  2026-12-05 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/replay.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-05 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/staged/stage1/connect32/receipt.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-02 measurement session (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/staged/stage1/connect34/n1_attrib.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-02 measurement session (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ref-g1/diag-gibu1/diag.json  [s5c_unfold.py,s5n_pseudo.py]  2026-11-05 limitation-resolver lane (Claude)
+docs/orchestration/state/next-preparation-20261009/d-id/config.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-09 d-id lane (Claude Opus 5.5)
+docs/orchestration/state/s5e/cand/review2/r2_integrity.json  [s5n_pseudo.py]  2026-09-26 scalar5d campaign
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane0.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-05 ibu-chi-squared-issue
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane1.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-05 ibu-chi-squared-issue
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane2.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-05 ibu-chi-squared-issue
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane3.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-05 ibu-chi-squared-issue
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane4.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-05 ibu-chi-squared-issue
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane5.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-05 ibu-chi-squared-issue
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane6.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-05 ibu-chi-squared-issue
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane7.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-05 ibu-chi-squared-issue
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane0.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane1.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane10.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane11.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane12.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane13.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane14.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane15.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane16.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane17.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane18.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane19.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane2.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane20.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane21.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane22.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane23.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane3.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane4.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane5.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane6.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane7.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane8.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-uc-lane9.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-08 eav139
+nd-unfolding/gbdt_model_dependence/inputs/inventory.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-03 MINERvA-OmniFold agent (unattributed)
+nd-unfolding/ibu1/config.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-22 validation lane (Claude)
+nd-unfolding/ref_g1/config.json  [s5c_unfold.py,s5n_pseudo.py]  2026-11-05 limitations-catalog
+nd-unfolding/tests/fixtures/e2a1_real/code_at_deploy.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-02 limitation-resolver lane (Claude)
+nd-unfolding/tests/fixtures/e2a1_real/committed_metas.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-02 limitation-resolver lane (Claude)
+
+== doc (24)
+docs/orchestration/state/2d-closeout/stageF/methods/methods-short-20261109/repin/codemap.tsv  [s5c_unfold.py,s5n_pseudo.py]  2026-11-16 limitation-resolver lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-AMENDMENT-DECLARATION.md  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-22 re-1 lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/STEP4-T0-INTERFACE-SPEC.md  [s5n_pseudo.py]  2026-12-09 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-code/read-codex-school-1/packet-SHA256SUMS.txt  [s5n_pseudo.py]  2026-12-10 tier3-design
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-readout-code/coverage.txt  [s5n_pseudo.py]  2026-12-10 MINERvA-OmniFold agent (unattributed)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-readout-code/mutation.txt  [s5n_pseudo.py]  2026-12-10 MINERvA-OmniFold agent (unattributed)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-readout-code/syntax.txt  [s5n_pseudo.py]  2026-12-10 MINERvA-OmniFold agent (unattributed)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-readout-code/tests_laptop.txt  [s5n_pseudo.py]  2026-12-10 MINERvA-OmniFold agent (unattributed)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-readout-code/coverage.txt  [s5n_pseudo.py]  2026-12-10 fs4-readout
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-readout-code/mutation.txt  [s5n_pseudo.py]  2026-12-10 fs4-readout
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-readout-code/syntax.txt  [s5n_pseudo.py]  2026-12-10 fs4-readout
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-readout-code/tests_laptop.txt  [s5n_pseudo.py]  2026-12-10 fs4-readout
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/node/node_bound.sha256.txt  [s5n_pseudo.py]  2026-11-14 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/node/bound.sha256.txt  [s5n_pseudo.py]  2026-11-14 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/package/connect-rerun129.bcf1c552.txt  [s5n_pseudo.py]  2026-11-14 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/null/node/node_bound.sha256.txt  [s5n_pseudo.py]  2026-11-14 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/null/package/parent-connect-rerun129.0fb2f282.sh.txt  [s5n_pseudo.py]  2026-11-14 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/null/synthetic/run_null_synth.r1-bccd456b.sh.txt  [s5n_pseudo.py]  2026-11-14 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r1/bound.sha256  [s5n_pseudo.py]  2026-11-12 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r2/bound.sha256  [s5n_pseudo.py]  2026-11-12 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/readout/node/node_bound.sha256.txt  [s5n_pseudo.py]  2026-11-14 cov2d
+docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r2/inputs-sha256.txt  [s5c_unfold.py]  2026-12-02 ibu-chi-squared-issue
+docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r3/inputs-sha256.txt  [s5c_unfold.py]  2026-12-02 ibu-chi-squared-issue
+docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r4/inputs-sha256.txt  [s5c_unfold.py,s5n_pseudo.py]  2026-12-02 ibu-chi-squared-issue
+
+== evidence (253)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/D_N.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/D_P.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301000.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301025.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301050.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301075.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301100.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301125.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301150.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301175.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301200.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301225.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301250.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301275.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301300.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301325.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301350.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_301375.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_gibuu_R_801000.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_R_800000.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_R_800025.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_dev_300000.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_dev_300025.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_dev_300050.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300060.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300085.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300110.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300135.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300160.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300185.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300210.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300235.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300260.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300285.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300310.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300335.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300360.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300385.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300410.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_nominal_val_300435.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_sigma_R.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_sigma_s5n.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803000.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803025.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803050.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803075.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803100.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803125.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803150.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803175.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803200.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803225.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803250.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803275.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803300.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803325.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803350.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w1_803375.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804000.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804025.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804050.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804075.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804100.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804125.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804150.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804175.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804200.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804225.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804250.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804275.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804300.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804325.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804350.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w2_804375.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805000.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805025.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805050.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805075.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805100.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805125.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805150.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805175.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805200.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805225.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805250.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805275.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805300.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805325.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805350.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/N_w3_805375.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_d1.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200000.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200025.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200050.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200075.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200100.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200125.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200150.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200175.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200200.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200225.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200250.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200275.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200300.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200325.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200350.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_nominal_200375.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_sigma.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204000.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204025.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204050.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204075.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204100.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204125.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204150.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204175.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204200.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204225.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204250.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204275.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204300.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204325.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204350.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/inventory/P_tilt_204375.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/kb1/inventory/N_gibuu.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/receipts/kb1/inventory/N_nominal_val.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 validation lane (Claude)
+docs/orchestration/state/gpu-timing-20261023/RUN.md  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/c0/inventory/c0_t0.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/c0/inventory/c0_t1.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/c0/inventory/c0_t2.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/c0/inventory/c0_t3.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/c0/inventory/c0_t4.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/c0/inventory/c0_t5.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/c0/inventory/c0_t6.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/c0/inventory/c0_t7.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/c1/inventory/c1_t0.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/g1/inventory/g1_t0.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/g2x2/inventory/g2x2_t0.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/g2x2/inventory/g2x2_t1.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/g2x4/inventory/g2x4_t0.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/g2x4/inventory/g2x4_t1.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/g2x4/inventory/g2x4_t2.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/gpu-timing-20261023/receipts/runs/g2x4/inventory/g2x4_t3.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-23 measurement session (Claude)
+docs/orchestration/state/ibu-chi2-20261123/tier1/prepare.out  [s5c_unfold.py]  2026-11-24 ibu-chi-squared-issue
+docs/orchestration/state/ibu-chi2-20261123/tier1/receipts/tier1_deploy_e.diff  [s5c_unfold.py]  2026-11-24 ibu-chi-squared-issue
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_b0_nom_nobkg_s204000.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_b0_nom_nobkg_s204001.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_b0_nom_nobkg_s204002.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_b0_nom_nobkg_s204003.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_b0_nom_nobkg_s204004.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_b_tilt_nobkg_s204000.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_b_tilt_nobkg_s204001.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_b_tilt_nobkg_s204002.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_b_tilt_nobkg_s204003.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_b_tilt_nobkg_s204004.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_c_tilt_bkg09_s204000.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_c_tilt_bkg09_s204001.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_c_tilt_bkg09_s204002.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_c_tilt_bkg09_s204003.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_c_tilt_bkg09_s204004.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/ki98-wbias-test/receipts/unf/inventory/ki98_ctl_a_s204000.jsonl  [s5c_unfold.py]  2026-10-22 measurement session (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/period-stage-20261210/run-20261210T223530Z/RECEIPT.txt  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-10 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/period-stage-20261210/run-20261210T223530Z/m.out  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-10 cov2d
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-run-20261211/fetch-20261211T073740Z/s.out  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-10 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-run-20261211/fetch-20261211T094714Z/s.out  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-11 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-10 ens-build lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-run-20261211/fetch-atimeread-20261211T231519Z/s.out  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-11 ens-build lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-run-20261211/fetch-smoke-20261211T055152Z/s.out  [s5n_pseudo.py]  2026-12-10 ens-build lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-run-20261211/fetch-smoke-20261211T160743Z/s.out  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-11 ens-build lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-run-20261211/fetch-smoke-20261211T223458Z/s.out  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-11 ens-build lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-run-20261211/fetch-smoke-20261212T054149Z/s.out  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-11 ens-build lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/fetch-smoke-20261209T205425Z/s.out  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-09 ibu-chi
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/re2fetch-20261210T051040Z/s.out  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-09 ibu-chi
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/refetch-20261210T015702Z/s.out  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-09 ibu-chi
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/submit-fetch-20261210T093229Z/s.out  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-10 ibu-chi
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/receipts/fetch-smoke2-20261211T124119Z/s.out  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-11 MINERvA-OmniFold agent (unattributed)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/receipts/fetch-submit-20261211T182158Z/s.out  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-11 MINERvA-OmniFold agent (unattributed)
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/reads/read-sa-1/run-record.txt  [s5c_unfold.py,s5n_pseudo.py]  2026-12-11 ibu-chi
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/evw5d-20261125/receipts/attempt1/cluster-logs/evw5d_connect.sh  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-25 ibu-chi-squared-issue
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/evw5d-20261125/receipts/attempt2/post/logs/evw5d_connect.sh  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-25 ibu-chi-squared-issue
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/evw5d-20261125/receipts/reads/r1/inputs.sha256  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-25 ibu-chi-squared-issue
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/evw5d-20261125/receipts/reads/r2/inputs.sha256  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-25 ibu-chi-squared-issue
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/evw5d-20261125/receipts/reads/r3-sonnet-rev5/inputs.sha256  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-25 ibu-chi-squared-issue
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/evw5d-20261125/receipts/reads/r3/inputs.sha256  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-25 ibu-chi-squared-issue
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0l/run/a0l.json  [s5n_pseudo.py]  2026-12-02 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/cov-run-1/submit/OUT-submit/code.txt  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-06 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/cov-run-2/fetch/OUT-fetch/code.txt  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-06 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/cov-run-2/submit/OUT-submit/binding-files.sha256  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-06 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/cov-run-2/submit/OUT-submit/code.txt  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-06 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/cov-run-2/submit/OUT-submit/remote-sha.txt  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-06 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/job-run-1/fetch/OUT-fetch/code.txt  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-06 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/job-run-1/submit/OUT-submit/binding-files.sha256  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-06 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/job-run-1/submit/OUT-submit/code.txt  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-06 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/job-run-1/submit/OUT-submit/remote-sha.txt  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-06 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/receipts/truthpath-diff-1.txt  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-05 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e2/receipts/sweep-a1/e2a1_probe.out.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-02 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e2/receipts/sweep-a1/e2a1_probe2.out.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-02 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e2/rerun1/inventory/gibuu_carbon_s43.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-02 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e2/rerun1/inventory/gibuu_ch.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-02 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e2/rerun1/inventory/nuwro_carbon_R2.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-02 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e2/rerun1/inventory/nuwro_carbon_s43.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-02 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e2/rerun1/inventory/nuwro_ch.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-02 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/p2/lanes/inventory/fd1b_bdg_p2_0_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/p2/lanes/inventory/fd1b_bdg_p2_1_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/p2/lanes/inventory/fd1b_bdg_p2_2_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/p2/lanes/inventory/fd1b_bdg_p2_3_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/p2/lanes/inventory/fd1b_bdg_p2_4_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/p2/lanes/inventory/fd1b_bdg_p2_5_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/p2/lanes/inventory/fd1b_bdg_p2_6_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/p2/lanes/inventory/fd1b_bdg_p2_7_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/p2/lanes/inventory/fd1b_bdg_p2_inputs.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_00_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_01_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_02_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_03_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_04_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_05_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_06_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_07_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_08_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_09_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_10_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_11_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_12_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_13_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_14_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_15_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_16_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_17_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_18_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_19_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_20_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_21_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_22_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_23_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_24_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_25_E.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_26_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/p3/lanes/inventory/fd1b_bdg_p3_27_B.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 limitation-resolver lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ess/cluster/logs/ess_connect.sh  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-10 valid-region lane (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/f1c/inventory/f1c_lane0.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-28 measurement session (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/f1c/inventory/f1c_lane1.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-28 measurement session (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/f1c/inventory/f1c_lane2.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-28 measurement session (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/f1c/inventory/f1c_lane3.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-28 measurement session (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/f1c/inventory/f1c_lane4.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-28 measurement session (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/f1c/inventory/f1c_lane5.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-28 measurement session (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/f1c/inventory/f1c_lane6.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-28 measurement session (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/f1c/inventory/f1c_lane7.jsonl  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-10-28 measurement session (Claude)
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rounding-stability-20261106/ensemble/receipts/stage1-a1-analysis/ens1_stage1.json  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-11-08 director-helper-3
+docs/orchestration/state/oofv-convention-20261126/receipts/attempt2-r2/units-launcher.txt  [s5c_unfold.py]  2026-11-26 ibu-chi-squared-issue
+docs/orchestration/state/oofv-convention-20261126/receipts/attempt3-r3/make_tree.txt  [s5c_unfold.py]  2026-11-26 ibu-chi-squared-issue
+docs/orchestration/state/oofv-convention-20261126/receipts/attempt3-r3/units-launcher.txt  [s5c_unfold.py]  2026-11-26 ibu-chi-squared-issue
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-ua-20261206/remote-sha.txt  [s5c_pseudo.py,s5c_unfold.py,s5n_pseudo.py]  2026-12-05 ibu-chi-squared-issue
