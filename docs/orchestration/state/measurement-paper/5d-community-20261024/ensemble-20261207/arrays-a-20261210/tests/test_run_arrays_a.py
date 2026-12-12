@@ -247,6 +247,16 @@ class CommittedTable(Base):
         with mock.patch.dict(ra.CLASSES["seeds"], fixval=False):
             self.assertEqual(len(ra.check_table(plain, "seeds", REPO)), 80)      # the gate is the class's flag
 
+    def test_the_fix_validations_code_is_the_drivers_code(self):
+        """code_files (the run record's code, and the deploy check) holds every fixval/*.py the seeds run, the module
+        the seeds' cmd names among them"""
+        want = sorted(p.relative_to(REPO).as_posix() for p in (REPO / "nd-unfolding/ensemble/fixval").glob("*.py")
+                      if not p.name.startswith("test_"))
+        self.assertIn(ra.FIXVAL, want)
+        self.assertTrue(set(want) <= set(ra.code_files(REPO)))
+        seeds = json.loads((PKG_DIR / "tables" / "arrays-a-seeds.json").read_bytes())
+        self.assertEqual({m["cmd"][0] for m in seeds["members"]}, {f"{{W}}/{ra.FIXVAL}"})
+
     def test_every_edit_of_the_roster_refuses(self):
         table, _ = real_table()
         edits = {

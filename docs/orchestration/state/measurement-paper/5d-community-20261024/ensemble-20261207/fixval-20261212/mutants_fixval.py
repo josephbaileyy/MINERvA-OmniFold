@@ -28,8 +28,10 @@ REPO = Path(subprocess.run(["git", "-C", str(Path(__file__).resolve().parent), "
 CORE = "nd-unfolding/ensemble/fixval/fixval_core.py"
 LL5D = "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py"
 IDEN = "nd-unfolding/ensemble/fixval/ens_identity.py"
+EDF = "nd-unfolding/ensemble/fixval/ens_data_fix.py"
 A3_DIR = "docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209"
-SUITES = ("nd-unfolding/tests/test_ens_ll5d_fix.py", "nd-unfolding/tests/test_ens_identity.py")
+SUITES = ("nd-unfolding/tests/test_ens_ll5d_fix.py", "nd-unfolding/tests/test_ens_identity.py",
+          "nd-unfolding/tests/test_ens_data_fix.py")
 
 MUTANTS = {
     # the fix's declared files
@@ -186,6 +188,74 @@ MUTANTS = {
     "I10 shape check dropped": (IDEN, "    if len(shapes) != 1 or xs_new.ndim != 1 or xs_new.size == 0:", "    if False:"),
     "I11 mixed dtypes accepted": (IDEN, "    if np.asarray(xs_ref).dtype != dt:\n        raise", "    if False:\n        raise"),
 }
+#: the arrays-a fix validation (ens_data_fix.py, the director's ruling of the six swaps, 2026-12-12)
+EDF_MUTANTS = {
+    # the frozen ensemble_data (the director's (e): sha + function identity)
+    "EDF-sha-unchecked": (EDF, "    if have != ED_SHA256:", "    if False:"),
+    "EDF-identity-unchecked": (EDF, "        if not (isinstance(f, types.FunctionType) and f.__module__ == ed.__name__",
+                               "        if False and not (isinstance(f, types.FunctionType) and f.__module__ == ed.__name__"),
+    "EDF-firstline-unchecked": (EDF, " and code.co_firstlineno == line):", "):"),
+    # gating (the director's (a)): 4 and 5 only under --fix-validation; 6 only under --reference-free
+    "EDF-refree-gets-4-5": (EDF, '"reference-free": ("row_operands", "capture_unfold", "wrapper_code_digests", "validation_code")}',
+                            '"reference-free": ("row_operands", "capture_unfold", "wrapper_code_digests", "validation_code", '
+                            '"code_pins", "check_binding")}'),
+    "EDF-refree-no-6": (EDF, '"wrapper_code_digests", "validation_code")}', '"wrapper_code_digests")}'),
+    "EDF-fixval-no-5": (EDF, '"wrapper_code_digests", "code_pins", "check_binding"),', '"wrapper_code_digests", "code_pins"),'),
+    "EDF-restore-noop": (EDF, "        for name, f in self.orig.items():\n            setattr(ed, name, f)",
+                         "        for name, f in self.orig.items():\n            pass"),
+    "EDF-no-finally": (EDF, "    finally:\n        sw.restore()", "    finally:\n        pass"),
+    # swap 1: the prior
+    "EDF-1-prior-unswapped": (EDF, "        if key is None or key not in inputs:\n            return out",
+                              "        if True:\n            return out"),
+    # swap 2: forwarding and the capture
+    "EDF-2-no-forwarding": (EDF, '        with fv.forwarding({"s5c_unfold": driver, "s5e_trace": sys.modules["s5e_trace"]}):\n',
+                            "        if True:\n"),
+    "EDF-2-no-capture": (EDF, "        self.capture = out\n", "        self.capture = None\n"),
+    # swap 3: the module digest in run.json (and so in C-SAMECODE)
+    "EDF-3-no-digest": (EDF, '                **{f"fixval/{k}": v for k, v in sorted(fv.fixval_code_digests().items())}}',
+                        "}"),
+    # swap 4 (the director's (b))
+    "EDF-4-pins-v1": (EDF, 'return self.orig["code_pins"]({"code_sha256": row["files"]}, repo, writer)',
+                      'return self.orig["code_pins"](meta, repo, writer)'),
+    "EDF-4-reference-unchecked": (EDF, '        if row["reference_files"] != {k: v for k, v in meta["code_sha256"].items()',
+                                  '        if False and row["reference_files"] != {k: v for k, v in meta["code_sha256"].items()'),
+    "EDF-4-subset-declared-ok": (CORE, '        if bad:\n            raise ec.Refused("fix validation: a file outside the fix',
+                                 '        if False:\n            raise ec.Refused("fix validation: a file outside the fix'),
+    # swap 5 (the director's (d))
+    "EDF-5-writer-unchecked": (EDF, "        if writer != WRITER or relocation or lateral:", "        if False:"),
+    "EDF-5-capture-not-compared": (EDF, 'row["pass"] and same and check["pass"]', 'row["pass"] and check["pass"]'),
+    "EDF-5-cpu-not-required": (EDF, 'row["pass"] and same and check["pass"]', 'row["pass"] and same'),
+    "EDF-5-row-not-required": (EDF, 'row["pass"] and same and check["pass"]', 'same and check["pass"]'),
+    "EDF-5-comp-key-disagrees-ok": (EDF, 'for k in ("comp_key_is_unresampled_w_truth", "mask_equal", "c_equal", "c_b_equal"))',
+                                    'for k in ("comp_key_is_unresampled_w_truth", "mask_equal", "c_b_equal"))'),
+    "EDF-5-c-b-unchecked": (EDF, 'for k in ("comp_key_is_unresampled_w_truth", "mask_equal", "c_equal", "c_b_equal"))',
+                            'for k in ("comp_key_is_unresampled_w_truth", "mask_equal", "c_equal"))'),
+    "EDF-5-key-resampled-ok": (EDF, 'for k in ("comp_key_is_unresampled_w_truth", "mask_equal", "c_equal", "c_b_equal"))',
+                               'for k in ("mask_equal", "c_equal", "c_b_equal"))'),
+    "EDF-5-mask-unchecked": (EDF, 'for k in ("comp_key_is_unresampled_w_truth", "mask_equal", "c_equal", "c_b_equal"))',
+                             'for k in ("comp_key_is_unresampled_w_truth", "c_equal", "c_b_equal"))'),
+    "EDF-5-raise-dropped": (EDF, "        if not check[\"pass\"]:\n            raise ec_refused(", "        if False:\n            raise ec_refused("),
+    "EDF-5-other-stream": (EDF, 'fv.replica_weights(sys.modules["s5n_pseudo"].bootstrap_replica, w, b)',
+                           'fv.replica_weights(sys.modules["s5n_pseudo"].bootstrap_replica, w, b + 1)'),
+    "EDF-5-no-jitter": (EDF, "        if j is not None:\n            bz = np.load(", "        if False:\n            bz = np.load("),
+    "EDF-5-no-seed-ok": (EDF, "        if b is None:\n            raise ec_refused(", "        if False:\n            raise ec_refused("),
+    "EDF-5-c-from-w-truth": (EDF, "        c = fv.completeness(d[\"MCgen\"], mask, np.asarray(d[key], float),",
+                             "        c = fv.completeness(d[\"MCgen\"], mask, np.asarray(d[\"w_truth\"], float),"),
+    # swap 6 (the director's (c))
+    "EDF-6-executed-not-m-prime-ok": (EDF, "        if ran != expected:", "        if ran is None:"),
+    "EDF-6-m-prime-is-v1": (EDF, "        mprime = {k: declared.get(k, v) for k, v in ref_files.items()}",
+                            "        mprime = dict(ref_files)"),
+    "EDF-6-kind-unchecked": (EDF, ' or bind.get("kind") != fv.MODE or', " or"),
+    "EDF-6-fix-unchecked": (EDF, ' for k in ("sha256", "pr", "head", "files")):\n            raise ec_refused("C-SAMECODE: the validation is not',
+                            ' for k in ()):\n            raise ec_refused("C-SAMECODE: the validation is not'),
+    # main
+    "EDF-fresh-out-unchecked": (EDF, "        if a.out is not None and Path(a.out).exists():", "        if False:"),
+    "EDF-writer-any": (EDF, "        if a.writer != WRITER:", "        if False:"),
+    "EDF-mode-mismatch-ok": (EDF, '        if bool(a.reference_free) != (kind == "reference-free"):', "        if False:"),
+    "EDF-split-opts-optional": (EDF, '    if set(opts) != {"--fix-files", "--expect-fix-files-sha256"}:', "    if False:"),
+}
+MUTANTS.update(EDF_MUTANTS)
+
 #: no behaviour change: must SURVIVE (the runner can report a survivor)
 CONTROLS = {
     "K-comment": (CORE, "#: the runtime power check:", "#: the runtime power check (control):"),
@@ -238,13 +308,13 @@ def main(argv=None) -> int:
                               capture_output=True, check=True).stdout
         subprocess.run(["tar", "-x", "-C", str(root)], input=arch, check=True)
         for rel, blob in overlay.items():
-            if rel in (CORE, LL5D, IDEN) or not (root / rel).is_file():
+            if rel in (CORE, LL5D, IDEN, EDF) or not (root / rel).is_file():
                 print(f"OVERLAY {rel}: not a producer file of this copy")
                 return 2
             (root / rel).write_bytes(blob)
         if overlay:
             print(f"OVERLAY {ref}: {sorted(overlay)}", flush=True)
-        src = {f: (root / f).read_text() for f in {CORE, LL5D, IDEN}}
+        src = {f: (root / f).read_text() for f in {CORE, LL5D, IDEN, EDF}}
         for name, (f, old, new) in allm.items():
             if src[f].count(old) != 1:
                 print(f"ANCHOR {name}: occurs {src[f].count(old)} times in {f}")

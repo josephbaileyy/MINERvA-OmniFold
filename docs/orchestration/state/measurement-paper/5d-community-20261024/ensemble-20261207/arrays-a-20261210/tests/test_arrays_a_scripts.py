@@ -670,6 +670,10 @@ exec {sys.executable} "$@"''')
         [pw] = self.pws("ensemble-debug-arraysa-seeds-")
         [sb] = self.sbatches()
         self.assertIn("-q debug -t 00:30:00 -J ensarradbg_see", sb)
+        # the seeds' producer worktree is the KI-113 fix's merge, the seeds table's producer_commit (not PRODUCER)
+        seeds_producer = json.loads((PKG_DIR / "tables" / tn).read_text())["producer_commit"]
+        self.assertNotEqual(seeds_producer, PRODUCER)
+        self.assertEqual([l.split()[-1] for l in self.calls().splitlines() if " worktree add " in l], [seeds_producer])
         self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} seeds debug {pw}/tables/{tn}:{tsha}"), sb)
         self.assertEqual(sorted(p.name for p in (pw / "tables").iterdir()), [tn])         # only the class's table
         self.assertEqual((pw / "tables" / tn).read_bytes(), (PKG_DIR / "tables" / tn).read_bytes())

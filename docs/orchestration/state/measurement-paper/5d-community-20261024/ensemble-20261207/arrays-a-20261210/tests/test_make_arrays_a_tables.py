@@ -142,9 +142,13 @@ class SeedsFixValidation(unittest.TestCase):
         unpinned = [dict(t["members"][0], inputs_sha256={})]
         refree = [dict(t["members"][0], cmd=[*t["members"][0]["cmd"], "--reference-free"])]
         other = dict(t, fix=dict(t["fix"], sha256="0" * 64))
-        for tab, ms in ((t, plain), (t, unpinned), (t, refree), (other, t["members"][:1]), (dict(t, fix=None), t["members"][:1])):
-            with self.subTest(ms[0]["cmd"][:2]), self.assertRaisesRegex(ra.Refused, "fix|ens_data_fix"):
+        dash = [dict(t["members"][0], cmd=[*t["members"][0]["cmd"], "--", "--x"])]
+        for tab, ms in ((t, plain), (t, unpinned), (t, refree), (t, dash), (other, t["members"][:1])):
+            with self.subTest(ms[0]["cmd"][-2:]), self.assertRaisesRegex(ra.Refused, "is not ens_data_fix.py --fix-valid"):
                 ra.fixval_route(tab, ms)
+        for fix in (None, dict(t["fix"], path=None), dict(t["fix"], sha256="x")):
+            with self.subTest(fix=fix), self.assertRaisesRegex(ra.Refused, "names no fix record"):
+                ra.fixval_route(dict(t, fix=fix), t["members"][:1])
 
     def test_the_generator_refuses_a_fix_that_changes_nothing_or_a_bad_record(self):
         meta = {"code_sha256": {"s5c_unfold.py": "1" * 64, "s5e_trace.py": "2" * 64}}
