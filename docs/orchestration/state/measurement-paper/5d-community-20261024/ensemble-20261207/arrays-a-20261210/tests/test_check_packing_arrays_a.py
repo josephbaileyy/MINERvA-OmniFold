@@ -522,5 +522,89 @@ class SeedsDebug(SeedsMixin, Debug):
     """Every Debug test again, on a seeds smoke (ensarradbg_see, the four seeds debug members)."""
 
 
+class U139Anchors(unittest.TestCase):
+    """universes139's first job runs the committed table's 7 anchors after its table step, LANES at a time (two waves,
+    4 + 3): each wave must start within TOL_S (ibu-chi 9af47d80, the gate tier3 asked for: a serialized anchor wave
+    would burn the 45-min first job and fail it)."""
+
+    def setUp(self):
+        p = mock.patch.multiple(sys.modules[__name__], **class_globals("universes139"))
+        p.start()
+        self.addCleanup(p.stop)
+        self.anchors = [m["name"] for m in json.loads((PKG_DIR / "tables" / "arrays-a-universes139.json").read_text())
+                        ["anchors"]["members"]]
+
+    def world(self, anchors=None, *, rec=True, rec_anchors=None, **kw):
+        w = World()
+        anchors = self.anchors if anchors is None else anchors
+        kw.setdefault("table_step", True)
+        w.rows = job_rows("300", f"ensarra_first_{TAG}", anchors, **kw) + w.rows[1:]
+        if rec:
+            names = self.anchors if rec_anchors is None else rec_anchors
+            w.files["first/arrays-run.json"] = {"anchors": list(names),
+                                                "attempts": {n: {"wave": i // cp.LANES + 1} for i, n in enumerate(names)}}
+        return w
+
+    def check(self, w):
+        return cp.check(w.text())
+
+    def assertPass(self, w):
+        ok, lines, n = self.check(w)
+        self.assertTrue(ok, "\n".join(x for x in lines if x.startswith("FAIL")))
+        return n
+
+    def assertFail(self, w):
+        try:
+            ok, lines, _ = self.check(w)
+        except cp.Unreadable:
+            return
+        self.assertFalse(ok, "\n".join(lines))
+
+    def test_the_fixture_is_the_committed_class(self):
+        self.assertEqual((CLS, TAG, len(self.anchors)), ("universes139", "u39", 7))
+        self.assertEqual(cp.bound_anchors(World().files), self.anchors)
+
+    def test_two_waves_each_within_tol_pass_and_are_counted(self):
+        """job_rows starts lane i at i*spread: a wave of LANES spans (LANES-1)*spread"""
+        n = self.assertPass(self.world())
+        self.assertEqual(self.assertPass(self.world(spread=cp.TOL_S // (cp.LANES - 1))), n)
+        w = self.world()
+        w.rows = [r for r in w.rows if not r.startswith("300")] + [row("300", f"ensarra_first_{TAG}", tres=GPU)]
+        self.assertFail(w)                                   # (the first job without its anchors' steps)
+
+    def test_a_spread_wave_fails(self):
+        self.assertFail(self.world(spread=cp.TOL_S // (cp.LANES - 1) + 1))
+        self.assertFail(self.world(spread=100))
+
+    def test_one_anchor_a_full_member_time_late_fails(self):
+        w = self.world()
+        i = next(k for k, r in enumerate(w.rows) if r.split("|")[1] == self.anchors[1])
+        f = w.rows[i].split("|")
+        late = datetime.strptime(f[4], "%Y-%m-%dT%H:%M:%S") + timedelta(seconds=90)
+        f[4], f[5] = ts(late), ts(late + timedelta(seconds=90))
+        w.rows[i] = "|".join(f)
+        self.assertFail(w)
+
+    def test_fewer_than_seven_anchors_fail(self):
+        self.assertFail(self.world(self.anchors[:6]))                              # a step missing, record full
+        self.assertFail(self.world(self.anchors[:6], rec_anchors=self.anchors[:6]))  # the record names 6
+
+    def test_a_non_anchor_member_in_the_first_job_fails(self):
+        self.assertFail(self.world([*self.anchors[:6], NAMES[0]]))
+
+    def test_no_table_step_fails(self):
+        self.assertFail(self.world(table_step=False))
+
+    def test_no_first_record_fails(self):
+        self.assertFail(self.world(rec=False))
+
+    def test_a_class_without_anchors_skips_its_first_job(self):
+        p = mock.patch.multiple(sys.modules[__name__], **class_globals("universes"))
+        p.start()
+        self.addCleanup(p.stop)
+        self.assertEqual(cp.bound_anchors(World().files), [])
+        self.assertTrue(cp.check(World().text())[0])
+
+
 if __name__ == "__main__":
     unittest.main()
