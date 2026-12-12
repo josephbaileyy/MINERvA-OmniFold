@@ -12,6 +12,7 @@ import math
 import os
 import re
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -63,6 +64,13 @@ def make_tar(path, members, extra=(), fmt=tarfile.GNU_FORMAT):
             info.type, info.linkname = typ, link
             tf.addfile(info)
     return path.read_bytes()
+
+
+def default_signals():
+    """preexec_fn: the login starts with INT and QUIT at their defaults, as under ssh. A campaign started in the
+    background inherits them IGNORED, and a shell cannot trap a signal ignored on entry (s0f2-mut-6's baseline)."""
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    signal.signal(signal.SIGQUIT, signal.SIG_DFL)
 
 
 def unlock(d):
@@ -1071,7 +1079,7 @@ esac''')
         e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", GIT_DIR="/nonexistent-inherited",
                  T_WK=str(self.top / "work"), **env)
         r = subprocess.run(["bash", str(self.script), self.M, mode], capture_output=True, text=True, env=e,
-                           timeout=120)
+                           timeout=120, preexec_fn=default_signals)
         self.handed = "lock: kept for job" in r.stdout
         return r
 
