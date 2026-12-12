@@ -65,7 +65,7 @@ inputs. By KI-84's identity, a replica unfolded with the central c differs from 
 factor c_b/c in each fine cell. So the term the replicas divide out is
 δ_k,b = (U·(x·c_b/c))_k / (U·x)_k − 1, taken over b = 1..50.
 
-| cell | SD of δ | S1 σ_stat (rel) | ratio | S1 σ_C_e (rel) | bound on σ_stat factor | bound on σ_C_e change |
+| cell | SD of δ | S1 σ_stat (rel) | ratio | S1 σ_C_e (rel) | proxy σ_stat factor | proxy σ_C_e change |
 |---|---|---|---|---|---|---|
 | R00 | 0.00061 | 0.00202 | 0.30 | 0.0677 | [0.70, 1.30] | ≤0.031% |
 | R01 | 0.00049 | 0.00230 | 0.21 | 0.0666 | [0.79, 1.21] | ≤0.028% |
@@ -84,16 +84,21 @@ factor c_b/c in each fine cell. So the term the replicas divide out is
 | R14 | 0.00054 | 0.00163 | 0.33 | 0.0487 | [0.67, 1.33] | ≤0.043% |
 | R15 | 0.00080 | 0.00216 | 0.37 | 0.0613 | [0.63, 1.37] | ≤0.055% |
 
-The bounds assume the worst-case correlation between a replica and its δ: σ_stat,fixed ∈ [|σ−σ_δ|, σ+σ_δ]. C_e is then
-rebuilt with σ_stat replaced by that upper bound.
+**CORRECTED by the second read (`reads/read-sa-1/`): the last two columns are a PROXY, not a bound.** The interval
+σ_stat,fixed ∈ [|σ−σ_e|, σ+σ_e] is valid for the true additive shift e_b = [U(y_b ⊙ (r_b−1))]_k / f_k, with r_b = c_b/c
+and y_b each replica's own fine-cell product. δ substitutes the central x for y_b (and v2's c_b for v1's), which drops
+U[(y_b − x) ⊙ (r_b − 1)]; the supplied files do not determine that term's size. The exact fixed σ_stat needs the 50 v1
+replica products and v1's input (Stage 0 inventory; HPSS `mnv-5d-stage0-inputs-20261023/stage0-inputs.tar`), then
+y_b^fixed = y_b · c_b/c and S1's own U and np.cov (ddof 1).
 
 What this does not settle:
 - It is not the corrected band. Computing that needs the 50 replica products and their covariance with δ, and none of
   those products is on the laptop. KI-84's 2D fix moved σ by a median ×1.179.
 - c_b comes from the v2 input (U-A), while x and S1 use the v1 input. The two inputs share the MC rows' structure, but
   the cell-level numbers for v1 are an approximation.
-- Off-diagonal elements are not bounded here. S1's stat block is 0.096% of v1's sixteen-cell C_total trace
-  (`s1_assembly.json` `trace_share.stat` = 0.000956).
+- Off-diagonal elements are not bounded here. S1's stat block is 0.096% of the trace of v1's FRACTIONAL sixteen-cell
+  C_total (`s1_assembly.json` `trace_share.stat` = 0.000956); that caps no individual off-diagonal element or its change.
+- x (file sha256 83436d15…) is not S1's central (fb5cc679…); the two spectra are not shown equal.
 
 ## (iv) What a fix would touch (no fix made)
 
@@ -133,11 +138,13 @@ Yes, for the 5D statistical block.
 - RC12 deposits that C_e as `V_stat_syst` (`sixteen-cell/C_e.csv`) and C_rep as `V_5D`
   (release-zenodo-20261127/rc12/README.md:30-33). RC12 only renames.
 - C_seed, the per-seed mean of replicas 1–20, uses the same replica b at every seed, so the same c_b applies at every
-  seed. The seed main effect is therefore first-order insensitive. The v1 value is 0 in every cell (`trace_share.seed`
-  = 0).
+  seed. That does NOT make the seed main effect insensitive: the change in a seed-mean difference contains
+  U[(y_s,b − y_t,b) ⊙ (r_b − 1)], which equal projected means do not cancel (second read, item 6). The v1 value is 0 in
+  every cell (`trace_share.seed` = 0).
 
-Size in v1: S1's σ_stat is 2.9–7.2% of σ_C_e per cell, and 0.096% of the C_total trace. Under the worst-case bound in
-(iii), the sixteen-cell σ_C_e moves by at most 0.20% (R06). This bounds the diagonal only. The note-side list of
+Size in v1: S1's σ_stat is 2.9–7.2% of σ_C_e per cell, and 0.096% of the fractional C_total trace. The proxy in (iii)
+moves the sixteen-cell σ_C_e by at most 0.20% (R06), but the second read REFUTED it as a bound: the size of the
+corrected v1 band is UNDETERMINED until the exact rebuild above is done. The note-side list of
 printed claims that rest on C_e (agreement within uncertainties, generator χ²) is director-note's half of (v).
 
 ## Commands

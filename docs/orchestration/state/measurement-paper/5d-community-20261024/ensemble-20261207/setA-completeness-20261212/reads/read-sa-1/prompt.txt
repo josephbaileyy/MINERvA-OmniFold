@@ -1,0 +1,32 @@
+You are an independent, adversarial reviewer of a numerical measurement. Work only from this directory plus the two
+large input files named below (read them; do not write anywhere except your final answer). You MAY run python
+(`~/miniconda3/bin/python3 -I -B`, numpy installed; set OMP_NUM_THREADS=1) to recompute; each full pass over the
+input takes ~30 s and ~3 GB.
+
+Inputs (read-only):
+  U-A input:  /Users/josephbailey/eavail139-draft/binding1/connects/fetch-run2-20261203/out/of_inputs_5d_v2.npz
+              (expected sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f)
+  central x:  /Users/josephbailey/evw5d-deposit-20261125-r2/evw5d/product/data_b-_j-.npz (key xsec_flat)
+Files here: mine/ = the measurement (scripts measure_cb.py, cells_cterm.py, outputs cb.json, cells.json, stdout, and
+README sections); code/ = the production code it claims to mirror (s5n_pseudo.bootstrap_replica, s5c_unfold.unfold,
+s5e_trace.xs_from_push, xsec_nd, s5p_numerics, s1_assemble, s5p_stage1_inspect, h2_definition.json, S1's
+s1_assembly.json), KNOWN_ISSUES row 84 (the 2D precedent) and an S1-DECLARATION excerpt.
+
+Recompute or refute, with your own code where you can (do not just re-run mine):
+1. Central completeness c = hist(MCgen[pass_truth], w_truth) / denom_nd on the fine grid: the min, max, max|c-1| and
+   the count >1e-5 in README (ii). Is the binning (edges, right-closed last bin) the same as np.histogramdd?
+2. Replica c_b: does measure_cb.py reproduce s5n_pseudo.bootstrap_replica's MC multiplier EXACTLY (rng seeding, draw
+   length, order relative to the other streams, which arrays are multiplied)? Recompute c_b for at least two seeds
+   and check the README (iii) table (min, max, max|c_b/c-1|, median, p90).
+3. The identity "fixed replica = produced replica x c_b/c per fine cell": derive it from xsec_nd.extract_cross_section_nd
+   and the completeness lines. Does it hold exactly, or only approximately (e.g. cells with c=0, denom=0, or where
+   other quantities also depend on the resampled w_truth, such as the OmniFold push weights)? State what it does and
+   does not imply for the corrected band.
+4. Sixteen-cell term delta_{k,b}: is U the same matrix S1 uses (s1_assemble), is x a legitimate weight vector, and are
+   the SD(delta)/sigma_stat ratios in cells.json right? Recompute for >= 10 seeds.
+5. The v1 bound: sigma_stat,fixed in [|s - s_d|, s + s_d] and sigma_C_e change <= 0.20%. Is the worst-case argument
+   valid (is sigma_fixed^2 = s^2 + s_d^2 + 2 rho s s_d the right decomposition)? Is "off-diagonals capped by the
+   trace share" a valid statement? Is the claim that v1's C_stat used this code path (section v) supported by the
+   cited S1 declaration lines and s1_assemble?
+6. Anything the measurement gets wrong or overstates.
+End with a verdict per item (CONFIRMED / CORRECTED <value> / REFUTED) and an overall verdict.
