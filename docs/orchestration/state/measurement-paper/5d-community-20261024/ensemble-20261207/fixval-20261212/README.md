@@ -148,4 +148,5 @@ blob-less, sparse clone, and only `git ls-tree` is safe there (ens-build).
   - synthetic two-commit producers, including a blob-less sparse clone whose origin has been deleted;
   - `RealConstant`, which checks the shipped triples against this repository's history;
   - a check that `ens_ll5d_b.py`, `ens_capture.py`, `ens_ll5d_fix.py` and `fixval_core.py` are byte-unchanged.
-- Mutants are in `mutants_cbind.py` here, run on the hub VM. Receipts: `vm-mutants-cbind-<head>.txt`.
+- Mutants are in `mutants_cbind.py` here, run on the hub VM. Receipts: `vm-mutants-cbind-<head>.txt`; the last,
+  at 98742cf2, killed 84/84 with both controls surviving.
