@@ -364,7 +364,9 @@ class Detector(Case):
         np.savez(path, **arrays)
         back = s5c_unfold.load_inputs(path)
         np.testing.assert_array_equal(back[s5c_unfold.COMP_KEY], d[s5c_unfold.COMP_KEY])
-        np.testing.assert_array_equal(run_unfold(back, self.push()), run_unfold(d, self.push()))
+        got, want = np.asarray(run_unfold(back, self.push())), np.asarray(run_unfold(d, self.push()))
+        self.assertEqual((got.shape, got.dtype), (want.shape, want.dtype))     # byte identity, not value equality (read 4)
+        self.assertEqual(np.ascontiguousarray(got).tobytes(), np.ascontiguousarray(want).tobytes())
         back.pop(s5c_unfold.COMP_KEY)
         with self.assertRaisesRegex(RuntimeError, "reached the completeness without"):
             run_unfold(back, self.push())
@@ -380,23 +382,30 @@ class Detector(Case):
 
     def test_a_fault_after_installation_restores_the_binding(self):
         """Read 3: the wrapper is installed, then publishing the slot fails; the binding goes back."""
+        original, swaps, seen = s5e_trace.unf_inputs, s5c_unfold._K113.swaps, {}
+
         class Refuses(dict):
             def __setitem__(self, k, v):
+                seen["installed"] = s5e_trace.unf_inputs is not original   # the fault lands AFTER installation
                 raise RuntimeError("injected")
-        original, swaps = s5e_trace.unf_inputs, s5c_unfold._K113.swaps
         s5c_unfold._K113.swaps = Refuses()
         try:
             with self.assertRaisesRegex(RuntimeError, "injected"):
                 with s5c_unfold.completeness_forwarding():
                     pass
+            after = s5e_trace.unf_inputs
         finally:
             s5c_unfold._K113.swaps = swaps
-        self.assertIs(s5e_trace.unf_inputs, original)
+            s5e_trace.unf_inputs = original                    # no leak into later tests even if rollback regresses
+        self.assertTrue(seen.get("installed"))
+        self.assertIs(after, original)
         self.assertEqual(s5c_unfold._K113.swaps, {})
 
     def test_a_replaced_binding_is_not_trusted_or_clobbered(self):
         """Read 3: A is open; the binding is replaced under it (an in-place reload, an interrupted exit). B must not
-        join A's stale slot (it forwards), and neither exit clobbers the replacement."""
+        join A's stale slot (it forwards), and neither exit clobbers the replacement. Read 4: after B exits, A no longer
+        forwards; that ends FAIL-CLOSED (the replica refuses), never in a silent c_b. No code but completeness_forwarding
+        rebinds s5e_trace.unf_inputs (git grep, read-4 dispositions), so this needs a party that does not exist."""
         original = s5e_trace.unf_inputs
         replacement = lambda exp, feat, w_ref: original(exp, feat, w_ref)  # noqa: E731
         rep = s5n_pseudo.bootstrap_replica(self.exp, 5)
@@ -408,6 +417,8 @@ class Detector(Case):
             with s5c_unfold.completeness_forwarding():
                 self.assertIn(s5c_unfold.COMP_KEY, s5e_trace.unf_inputs(*args))
             self.assertIs(s5e_trace.unf_inputs, replacement)
+            with self.assertRaisesRegex(RuntimeError, "reached the completeness without"):
+                s5c_unfold.completeness_weights(s5e_trace.unf_inputs(*args))     # inside A: refuses, not c_b
             a.__exit__(None, None, None)
             a = None
             self.assertIs(s5e_trace.unf_inputs, replacement)
@@ -503,7 +514,7 @@ class Detector(Case):
                 b_in.set()
                 seen["a_out"] = a_out.wait(10)
                 seen["carries"] = s5c_unfold.COMP_KEY in s5e_trace.unf_inputs(*args)
-        ts = [threading.Thread(target=guarded(f)) for f in (thread_a, thread_b)]
+        ts = [threading.Thread(target=guarded(f), daemon=True) for f in (thread_a, thread_b)]   # never holds the suite (read 4)
         try:
             for th in ts:
                 th.start()
