@@ -672,7 +672,7 @@ class Read2Refusals(unittest.TestCase):
 
 class Read3Refusals(unittest.TestCase):
     """(g) read 3 of universes139 (ibu-chi 9dd3e9bc): producer_option's empty and flag values, the table step's
-    --input-root values, validation_chains' canonical marker path and marker pin, read_plain_bytes' changed-while-read
+    --input-root values, validation_chains' canonical marker path and marker pin, read_at's changed-while-read
     check, and the chains running only after every census path re-hashed."""
 
     refuses = CheckTable139.refuses
@@ -719,21 +719,33 @@ class Read3Refusals(unittest.TestCase):
                 with self.subTest(what), self.assertRaises(ra.Refused):
                     ra.validation_chains(bad)
 
-    def test_read_plain_bytes_refuses_a_file_that_changed_while_read(self):
+    def test_read_at_refuses_a_file_that_changed_while_read_or_a_symlink(self):
+        """read_at (read 4 of universes139 replaced read_plain_bytes: the marker and its siblings are read relative to
+        one no-follow directory fd) refuses a file that changed while read, and a symlink as the final name."""
         with tempfile.TemporaryDirectory() as d:
-            p = Path(os.path.realpath(d)) / "m.json"
-            p.write_bytes(b"{}")
-            self.assertEqual(ra.read_plain_bytes(str(p)), b"{}")
-            real, n = os.fstat, []
+            d = Path(os.path.realpath(d))
+            (d / "m.json").write_bytes(b"{}")
+            (d / "link.json").symlink_to(d / "m.json")
+            dfd = ra.open_dir_nofollow(d)
+            try:
+                self.assertEqual(ra.read_at(dfd, "m.json"), b"{}")
+                with self.assertRaises(OSError):
+                    ra.read_at(dfd, "link.json")
+                real, n = os.fstat, []
 
-            def fstat(fd):
-                st = real(fd)
-                n.append(1)
-                if len(n) == 2:
-                    return SimpleNamespace(st_mode=st.st_mode, st_size=st.st_size, st_mtime_ns=st.st_mtime_ns + 1)
-                return st
-            with mock.patch.object(ra.os, "fstat", fstat), self.assertRaises(ra.Refused):
-                ra.read_plain_bytes(str(p))
+                def fstat(fd):
+                    st = real(fd)
+                    n.append(1)
+                    if len(n) == 2:
+                        return SimpleNamespace(st_mode=st.st_mode, st_size=st.st_size, st_mtime_ns=st.st_mtime_ns + 1)
+                    return st
+                with mock.patch.object(ra.os, "fstat", fstat), self.assertRaises(ra.Refused):
+                    ra.read_at(dfd, "m.json")
+            finally:
+                os.close(dfd)
+            (d / "alias").symlink_to(d)
+            with self.assertRaises(OSError):
+                ra.open_dir_nofollow(d / "alias")
 
     def test_the_chains_run_only_after_every_census_path_rehashed(self):
         with tempfile.TemporaryDirectory() as d:

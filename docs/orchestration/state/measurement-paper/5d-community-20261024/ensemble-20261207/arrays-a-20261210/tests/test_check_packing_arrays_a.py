@@ -83,15 +83,21 @@ def slice_of(k, kind):
     return names[:1] if kind == "repeat" else names
 
 
+def table_ref(cls):
+    """The fetched preflight's table: the committed class table's digest (check_packing binds it; read 4)."""
+    return {"path": f"tables/arrays-a-{cls}.json",
+            "sha256": hashlib.sha256((PKG_DIR / "tables" / f"arrays-a-{cls}.json").read_bytes()).hexdigest()}
+
+
 class World:
     """A production fetch: first job 300, main array 301, repeat array 302, every task ended with its record."""
 
     def __init__(self):
         self.rows = [row("300", f"ensarra_first_{TAG}", tres=GPU), row("301", f"ensarra_main_{TAG}", tres=GPU),
                      row("302", f"ensarra_rep_{TAG}", tres=GPU)]
-        self.files = {"preflight/preflight.json": {"class": CLS, "plan_summary": {"members_per_task": N,
-                                                                                  "n_members": TOTAL,
-                                                                                  "n_tasks": TASKS}}}
+        self.files = {"preflight/preflight.json": {"class": CLS, "table": table_ref(CLS),
+                                                   "plan_summary": {"members_per_task": N, "n_members": TOTAL,
+                                                                    "n_tasks": TASKS}}}
         for k in range(TASKS):
             for a, kind, short in (("301", "main", "main"), ("302", "repeat", "rep")):
                 mem = slice_of(k, kind)
@@ -140,7 +146,7 @@ class Binding(unittest.TestCase):
 
     def test_the_bound_plan_is_the_committed_plan_and_roster(self):
         self.assertEqual(cp.bound_names(CLS), (N, NAMES))
-        self.assertEqual(cp.bound_plan({"preflight/preflight.json": {"class": CLS, "plan_summary": {
+        self.assertEqual(cp.bound_plan({"preflight/preflight.json": {"class": CLS, "table": table_ref(CLS), "plan_summary": {
             "members_per_task": 16, "n_members": 175, "n_tasks": 11}}}), (16, 175, 11))
         self.assertEqual([len(slice_of(k, "main")) for k in range(TASKS)], [16] * 10 + [15])
 
@@ -360,7 +366,7 @@ class Production(unittest.TestCase):
                      {"members_per_task": N, "n_members": TOTAL, "n_tasks": 12}):
             with self.subTest(summ=summ):
                 w = World()
-                w.files["preflight/preflight.json"] = {"class": CLS, "plan_summary": summ}
+                w.files["preflight/preflight.json"] = {"class": CLS, "table": table_ref(CLS), "plan_summary": summ}
                 self.assertRaisesRegex(cp.Unreadable, "not the committed plan", cp.check, w.text())
 
     def test_a_preflight_class_not_a_plan_class_is_unreadable(self):
@@ -571,6 +577,20 @@ class U139Anchors(unittest.TestCase):
                 w.files["preflight/preflight.json"]["table"] = bad
                 with self.assertRaises(cp.Unreadable):
                     self.check(w)
+
+    def test_a_preflight_without_a_table_is_unreadable_in_every_class(self):
+        """Read 4: an absent or null preflight table is no binding (it passed before, in all three classes)."""
+        for cls in ("universes", "seeds", "universes139"):
+            with mock.patch.multiple(sys.modules[__name__], **class_globals(cls)):
+                for how in ("absent", "null"):
+                    with self.subTest(cls=cls, how=how):
+                        w = World()
+                        if how == "absent":
+                            w.files["preflight/preflight.json"].pop("table")
+                        else:
+                            w.files["preflight/preflight.json"]["table"] = None
+                        with self.assertRaises(cp.Unreadable):
+                            cp.check(w.text())
 
     def test_a_pending_first_job_with_a_stale_record_fails(self):
         """Read 3 of universes139: a present first record is checked even while its job pends."""
