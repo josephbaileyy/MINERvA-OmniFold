@@ -6,7 +6,10 @@ import hashlib, io, json, os, re, shutil, stat, subprocess, sys, tarfile, tempfi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.environ.get("T_SCRIPT") or os.path.join(HERE, "stage_periods_login.py")
-NULLSF = os.path.join(HERE, "../fs4-stage-nullsF/stage_nullsF_login.py")
+# The carried code's reference, tracked in the repo (the sibling ../fs4-stage-nullsF/ copy existed only in a removed
+# worktree). Its sha256 is the fence's pin (fence_period.py NULLSF_SHA, 46583f54).
+NULLSF = os.path.join(HERE, "../../fix-study-20261209/step4/t0-run/stage-nullsF-20261210/stage_nullsF_login.py")
+NULLSF_SHA = "46583f5417c98931f355409c484133723177277d4fc59242e01d940433295258"
 DRIVER = os.path.join(HERE, "period_stage_connect.sh")
 SRC_TEXT = open(SCRIPT).read()
 MEMBER = "pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/ALL/5b_ALL_b-_j-.npz"
@@ -210,7 +213,9 @@ class Tree(unittest.TestCase):
         rc, out, _ = self.run_it(); self.assertEqual(rc, 9); self.assertIn("never reused", out[-1])
 
     def test_carried_code_identical(self):
-        a, b = open(NULLSF).read(), SRC_TEXT
+        raw = open(NULLSF, "rb").read()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), NULLSF_SHA, "the reference is not the fenced 46583f54")
+        a, b = raw.decode(), SRC_TEXT
         for x, y in (("class Stop", "def ns_check"), ("def own_dir", "# --- TABLE")):
             self.assertEqual(block(a, x, y), block(b, x, y), x)
         ra, rb = a[a.index("def run():"):], b[b.index("def run():"):]
