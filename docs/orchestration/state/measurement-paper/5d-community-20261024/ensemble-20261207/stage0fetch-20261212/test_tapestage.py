@@ -306,6 +306,7 @@ exit ${{T_HSI_RC:-0}}''')
         def swapped(path):
             if str(path).endswith("of_inputs_5d.npz.partial"):
                 data = Path(path).read_bytes()
+                os.link(path, str(path) + ".keep")            # the old inode stays allocated: Linux cannot reuse it
                 os.unlink(path)
                 Path(path).write_bytes(data)                  # the same bytes, a new inode
             return real(path)
@@ -319,6 +320,7 @@ exit ${{T_HSI_RC:-0}}''')
         def swapped(path):
             if str(path).endswith("boot_b1.npz.partial"):
                 data = Path(path).read_bytes()
+                os.link(path, str(path) + ".keep")            # the old inode stays allocated: Linux cannot reuse it
                 os.unlink(path)
                 Path(path).write_bytes(data)
             return real(path)
@@ -335,6 +337,7 @@ exit ${{T_HSI_RC:-0}}''')
             out = real(group, *a)
             p = self.top / "a3/boot/boot_b1.npz.partial"                 # an a3 file verified earlier
             data = p.read_bytes()
+            os.link(p, str(p) + ".keep")                  # the old inode stays allocated: Linux cannot reuse it
             p.unlink()
             p.write_bytes(data)                           # the verified bytes, a new inode
             return out
@@ -1274,6 +1277,7 @@ class Launcher(unittest.TestCase):
         for k, v in dict(SSH=f"{self.d}/bin/ssh", PMSET=f"{self.d}/bin/pmset", LOCK=f"{self.d}/window.lock",
                          CERT=f"{self.d}/cert.pub", OUTROOT=f"{self.d}/out", CAFF='""', GIT=f"{self.d}/bin/git",
                          SNAPROOT=f"{self.d}/priv/snap", REPOROOT=f"{self.d}/repo", PY=sys.executable,
+                         STAT=f"{self.d}/bin/stat",
                          DEST_S0=f"{self.d}/dest/stage0", DEST_A3=f"{self.d}/dest/a3").items():
             blk, n = re.subn(rf"^{k}=.*$", lambda m: f"{k}={v}", blk, flags=re.M)
             assert n == 1, k
@@ -1288,7 +1292,21 @@ class Launcher(unittest.TestCase):
         os.chmod(self.d / "dest", 0o700)
         (self.d / "window.lock").write_text("token=ACK-COV2D-T1\n")
         fake_bin(self.d, "pmset", "echo \"Now drawing from '${T_POWER:-AC Power}'\"")
-        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC date -v+${T_CERT_S:-20000}S +%Y-%m-%dT%H:%M:%S)"')
+        # portable stand-ins (the VM is Linux): the cert's end, BSD `date -j -f`, BSD `stat -f`
+        fake_bin(self.d, "ssh-keygen", f'''end=$({sys.executable} -c "import datetime,sys; print((datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=int(sys.argv[1]))).strftime('%Y-%m-%dT%H:%M:%S'))" "${{T_CERT_S:-20000}}")
+echo "        Valid: from 2026-01-01T00:00:00 to $end"''')
+        real_date = shutil.which("date")
+        fake_bin(self.d, "date", f'''if [ "$1" = -j ]; then
+  exec {sys.executable} -c "import calendar,sys,time; print(calendar.timegm(time.strptime(sys.argv[1], '%Y-%m-%dT%H:%M:%S')))" "$4"
+fi
+exec {real_date} "$@"''')
+        fake_bin(self.d, "stat", f'''[ "$1" = -f ] || exit 9
+exec {sys.executable} -c "
+import os, sys
+st = os.stat(sys.argv[2])
+m = st.st_mode
+out = sys.argv[1].replace('%u', str(st.st_uid)).replace('%Mp', str((m >> 9) & 7)).replace('%Lp', format(m & 0o777, '03o'))
+print(out)" "$2" "$3"''')
         fake_bin(self.d, "ssh", f'''printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin
 case "$*" in *"bash -s send") cp {self.d}/stdin {self.d}/send-stdin; [ -n "${{T_SEND:-}}" ] && cat "$T_SEND"; exit ${{T_SEND_RC:-0}} ;; esac
 exit 0''')
