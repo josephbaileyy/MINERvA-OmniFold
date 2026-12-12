@@ -311,5 +311,447 @@ class FirstPassAnchors(unittest.TestCase):
         self.assertNotIn("anchors", rec)
 
 
+def roots_of(cmd):
+    return [cmd[i + 1] for i, t in enumerate(cmd) if t == "--input-root"]
+
+
+def set_roots(m, roots):
+    """The member's --input-root pairs replaced by one pair per root (at the first pair's place)."""
+    cmd = m["cmd"]
+    i = cmd.index("--input-root")
+    rest = [t for k, t in enumerate(cmd) if k >= i and not (t == "--input-root" or (k > 0 and cmd[k - 1] == "--input-root"))]
+    m["cmd"] = cmd[:i] + [x for r in roots for x in ("--input-root", r)] + rest
+
+
+class Read1Refusals(unittest.TestCase):
+    """(e) read 1 of universes139's refusals (ibu-chi 8ec41bf1), each on the committed table with ONE edit: the
+    validations set and its fields, the input roots, the reads against the argv's pins and the roots, the cmd's
+    --input-root values, a reference-free member's reference fields, an anchor's three inputs; census_roots; the
+    argv shape."""
+
+    refuses = CheckTable139.refuses
+
+    def test_the_validations_set_and_fields_refuse(self):
+        def field(k, v):
+            return lambda t: t["validations"]["plain"].update({k: v})
+        cases = {
+            "an extra shape": lambda t: t["validations"].update(other=copy.deepcopy(t["validations"]["plain"])),
+            "a done not under /pscratch": field("done", "/global/x/ensemble_data.done"),
+            "a done not the done marker": lambda t: t["validations"]["plain"].update(
+                done=t["validations"]["plain"]["done"].replace("ensemble_data.done", "ensemble_data.json")),
+            "a sha not hex": field("sha256", "z" * 64),
+            "no executed set": field("executed", {}),
+            "executed not a map": field("executed", ["a" * 64]),
+            "an executed digest not hex": lambda t: t["validations"]["plain"]["executed"].update(
+                {next(iter(t["validations"]["plain"]["executed"])): "q" * 64}),
+        }
+        for what, edit in cases.items():
+            with self.subTest(what):
+                self.refuses(edit)
+
+    def test_the_input_roots_refuse(self):
+        def everywhere(roots):
+            def edit(t):
+                t["input_roots"] = roots
+                for m in t["members"]:
+                    set_roots(m, roots)
+            return edit
+        r = TABLE["input_roots"]
+        cases = {
+            "no roots": everywhere([]),
+            "roots not a list": lambda t: t.update(input_roots=r[0]),
+            "a root not under /pscratch": everywhere(["/global" + r[0][len("/pscratch"):], *r[1:]]),
+            "a root ending in /": everywhere([r[0] + "/", *r[1:]]),
+            "a root not a string": lambda t: t.update(input_roots=[5, *r[1:]]),
+            "roots no read lies under": everywhere(["/pscratch/sd/j/josephrb/elsewhere"]),
+        }
+        for what, edit in cases.items():
+            with self.subTest(what):
+                self.refuses(edit)
+        # the same roots, re-written everywhere, pass (the helper is not what refuses)
+        self.assertEqual(len(ra.check_table(everywhere(list(r))(t := copy.deepcopy(TABLE)) or t, CLS, TOP)), 175)
+
+    def test_one_members_input_roots_off_the_tables_refuse(self):
+        r = TABLE["input_roots"]
+        cases = {"one root dropped": r[:-1], "one root extra": [*r, r[0] + "/x"], "the order swapped": r[::-1],
+                 "one root another dir": [r[0] + "x", *r[1:]]}
+        for what, roots in cases.items():
+            with self.subTest(what):
+                self.refuses(lambda t: set_roots(t["members"][7], roots))
+
+    def test_a_read_off_the_roots_or_a_root_itself_refuses(self):
+        def move_extra(t):
+            m = t["members"][4]
+            argv_pins = {option_once(m["producer_argv"], k) for k in ("--npz", "--bkg")}
+            p = next(p for p in m["reads"] if p not in argv_pins)
+            m["reads"] = {**{q: d for q, d in m["reads"].items() if q != p},
+                          "/pscratch/sd/j/josephrb/elsewhere/" + Path(p).name: m["reads"][p]}
+        def a_root_as_read(t):
+            m = t["members"][4]
+            m["reads"] = {**m["reads"], t["input_roots"][0]: "a" * 64}
+        def a_root_as_read_under_another(t):
+            """roots nested: the read IS a root and lies under another (only `p in roots` refuses it)"""
+            outer = t["input_roots"][0]
+            t["input_roots"] = [*t["input_roots"], outer + "/bank_v2"]
+            for m in t["members"]:
+                set_roots(m, t["input_roots"])
+            m = t["members"][4]
+            m["reads"] = {**m["reads"], outer + "/bank_v2": "a" * 64}
+        for edit in (move_extra, a_root_as_read, a_root_as_read_under_another):
+            with self.subTest(edit.__name__):
+                self.refuses(edit)
+
+    def test_the_reads_must_hold_the_argvs_pins(self):
+        def pin_off(k):
+            def edit(t):
+                m = t["members"][9]
+                p = option_once(m["producer_argv"], k)
+                m["reads"] = {**m["reads"], p: "a" * 64}
+            return edit
+        def npz_dropped(t):
+            m = t["members"][9]
+            p = option_once(m["producer_argv"], "--npz")
+            m["reads"] = {q: d for q, d in m["reads"].items() if q != p}
+        for what, edit in (("--npz pin off", pin_off("--npz")), ("--bkg pin off", pin_off("--bkg")),
+                           ("--npz dropped", npz_dropped)):
+            with self.subTest(what):
+                self.refuses(edit)
+
+    def test_a_member_with_reference_fields_refuses(self):
+        self.refuses(lambda t: t["members"][11].update(reference_sha256="a" * 64))
+        self.refuses(lambda t: t["members"][11].update(reference="/pscratch/x.npz"))
+
+    def test_an_anchor_without_three_inputs_refuses(self):
+        def two(t):
+            a = t["anchors"]["members"][2]
+            a["inputs_sha256"] = dict(list(a["inputs_sha256"].items())[:2])
+        def four(t):
+            a = t["anchors"]["members"][2]
+            a["inputs_sha256"] = {**a["inputs_sha256"], "x/y.json": "a" * 64}
+        def a_list(t):
+            a = t["anchors"]["members"][2]
+            a["inputs_sha256"] = list(a["inputs_sha256"].values())
+        for edit in (two, four, a_list):
+            with self.subTest(edit.__name__):
+                self.refuses(edit)
+
+    def test_the_argv_shape(self):
+        self.assertEqual(ra.SHAPES_139, ("flux", "detector", "plain"))
+        cases = {("--universes", "Flux:3"): "flux", ("--universes", "Flux:3", "--weights-dir", "/w"): "flux",
+                 ("--universes", "GENIE:1", "--weights-dir", "/w"): "detector", ("--weights-dir", "/w"): "detector",
+                 ("--universes", "GENIE:Flux:1"): "plain", ("--universes", "flux:1"): "plain", (): "plain"}
+        for argv, want in cases.items():
+            with self.subTest(argv=argv):
+                self.assertEqual(ra.shape_139(list(argv)), want)
+        got = {ra.shape_139(json.loads((TOP / opt_rel(m)).read_bytes())) for m in TABLE["members"]}
+        self.assertEqual(got, set(ra.SHAPES_139))
+
+    def test_census_roots(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(os.path.realpath(d))
+            (d / "real").mkdir()
+            (d / "f").write_bytes(b"x")
+            (d / "alias").symlink_to(d / "real")
+            def member(*roots):
+                return {"name": "S1_X_0", "cmd": ["w", *[x for r in roots for x in ("--input-root", str(r))]]}
+            self.assertEqual(ra.census_roots([member(d / "real")], [member(d / "real", d / "real")]), [str(d / "real")])
+            self.assertEqual(ra.census_roots([], []), [])
+            cases = {"missing": d / "missing", "under a file (ENOTDIR)": d / "f" / "sub", "a file": d / "f",
+                     "a symlink to a dir": d / "alias", "under a symlink": f"{d}/alias/.",
+                     "a trailing slash": f"{d}/real/", "a dot segment": f"{d}/real/../real"}
+            for what, root in cases.items():
+                for side in ("member", "anchor"):
+                    with self.subTest(what, side=side):
+                        ms, an = ([member(root)], []) if side == "member" else ([member(d / "real")], [member(root)])
+                        with self.assertRaises(ra.Refused):
+                            ra.census_roots(ms, an)
+            # the census itself runs census_roots first: a bad root refuses before a byte is hashed
+            a = SimpleNamespace(which="preflight", cls=CLS, pw=d)
+            (d / "real" / "x.npy").write_bytes(b"abc")
+            m = {"name": "S1_X_0", "reads": {str(d / "real" / "x.npy"): sha(b"abc")},
+                 "cmd": ["w", "--input-root", str(d / "f")]}
+            with mock.patch.object(ra, "hash_plain", side_effect=AssertionError("hashed")):
+                with self.assertRaises(ra.Refused):
+                    ra.census_139(a, [m], [])
+
+
+class Read2Refusals(unittest.TestCase):
+    """(f) read 2 of universes139's refusals (ibu-chi eb0b9dd4), beyond test_universes139.Driver's: producer_option
+    inside check_table_139 (either form, a pin missing, given twice), the argv read's OSError, plain_committed's
+    non-regular leaf and unsafe paths, an anchor's inputs (the roster's digest, a cmd naming one file twice),
+    validation_chains' fields and the preflight-only call, the debug pass's census_roots subset, and the census's
+    OSError branches."""
+
+    refuses = CheckTable139.refuses
+
+    def with_argv(self, k, edit):
+        """check_table_139 on the committed table, member k's committed argv bytes edited as plain_committed returns
+        them (the pin check already passed on the real bytes)."""
+        real, name = ra.plain_committed, TABLE["members"][k]["name"]
+
+        def fake(w, rel, d, what):
+            raw = real(w, rel, d, what)
+            if what.startswith(name + "'"):
+                argv = json.loads(raw)
+                edit(argv)
+                return json.dumps(argv).encode()
+            return raw
+        with mock.patch.object(ra, "plain_committed", fake):
+            return ra.check_table(copy.deepcopy(TABLE), CLS, TOP)
+
+    def test_producer_options_inside_check_table(self):
+        def eq_form(opt):
+            def edit(argv):
+                i = argv.index(opt)
+                argv[i:i + 2] = [f"{opt}={argv[i + 1]}"]
+            return edit
+        for opt in ("--npz", "--expect-npz-sha256", "--bkg", "--expect-bkg-sha256"):
+            with self.subTest(form=opt):
+                self.assertEqual(len(self.with_argv(9, eq_form(opt))), 175)
+        def drop(opt):
+            def edit(argv):
+                i = argv.index(opt)
+                del argv[i:i + 2]
+            return edit
+        def twice(opt):
+            def edit(argv):
+                argv += [f"{opt}={argv[argv.index(opt) + 1]}"]
+            return edit
+        def last_no_value(argv):
+            i = argv.index("--bkg")
+            v = argv[i + 1]
+            del argv[i:i + 2]
+            argv.append("--bkg")
+        cases = {"no --bkg": drop("--bkg"), "no --npz": drop("--npz"), "no --expect-bkg-sha256": drop("--expect-bkg-sha256"),
+                 "--npz twice (=form)": twice("--npz"), "--expect-npz-sha256 twice": twice("--expect-npz-sha256"),
+                 "--bkg with no value": last_no_value}
+        for what, edit in cases.items():
+            with self.subTest(what):
+                with self.assertRaises(ra.Refused):
+                    self.with_argv(9, edit)
+
+    def test_an_unreadable_argv_refuses_not_raises(self):
+        for err in (FileNotFoundError(2, "gone"), PermissionError(13, "denied"), IsADirectoryError(21, "dir")):
+            with self.subTest(err=type(err).__name__), mock.patch.object(ra, "plain_committed", side_effect=err):
+                with self.assertRaises(ra.Refused):
+                    ra.check_table(copy.deepcopy(TABLE), CLS, TOP)
+
+    def test_plain_committed_refuses_a_non_regular_leaf_and_unsafe_paths(self):
+        with tempfile.TemporaryDirectory() as d:
+            w = Path(os.path.realpath(d))
+            (w / "real" / "sub").mkdir(parents=True)
+            (w / "real" / "sub" / "a.json").write_bytes(b"[1]")
+            self.assertEqual(ra.plain_committed(w, "real/sub/a.json", sha(b"[1]"), "t"), b"[1]")
+            os.mkfifo(w / "real" / "fifo.json")
+            (w / "real" / "dir.json").mkdir()
+            (w / "file").write_bytes(b"x")
+            (w / "deep").mkdir()
+            (w / "deep" / "alias").symlink_to(w / "real" / "sub")
+            for rel in ("real/fifo.json", "real/dir.json", "/etc/hosts", "../x", "real/../real/sub/a.json", "",
+                        "file/a.json", "deep/alias/a.json"):
+                with self.subTest(rel=rel):
+                    with self.assertRaises((ra.Refused, OSError)) as cm:
+                        ra.plain_committed(w, rel, sha(b"[1]"), "t")
+                    if rel in ("real/fifo.json", "/etc/hosts", "../x", "real/../real/sub/a.json", ""):
+                        self.assertIsInstance(cm.exception, ra.Refused, rel)
+            # cases a weaker check would PASS: the digest matches what an unchecked read returns
+            os.link(w / "real/sub/a.json", w / "real/hard.json")         # read 3: one link only
+            for rel, digest in (("real/fifo.json", sha(b"")), (str(w / "real/sub/a.json"), sha(b"[1]")),
+                                ("real/../real/sub/a.json", sha(b"[1]")), ("real/hard.json", sha(b"[1]"))):
+                with self.subTest(rel=rel, digest="matching"), self.assertRaises(ra.Refused):
+                    ra.plain_committed(w, rel, digest, "t")
+
+    def test_an_anchors_inputs_must_pin_the_roster_and_name_three_files(self):
+        def roster_digest_off(t):
+            a, rp = t["anchors"]["members"][1], t["anchors"]["roster"]["path"]
+            a["inputs_sha256"] = {**a["inputs_sha256"], rp: "0" * 64}
+        def read_pins_is_the_argv(t):
+            """the cmd names the argv twice: two named files, two inputs (only len(named) == 3 refuses)"""
+            a = t["anchors"]["members"][1]
+            argv = ra.option_once(a["cmd"], "--argv-json")
+            rpins = ra.option_once(a["cmd"], "--read-pins")
+            opt_set(a["cmd"], "--read-pins", argv)
+            a["inputs_sha256"] = {k: v for k, v in a["inputs_sha256"].items() if k != rpins[4:]}
+        def no_argv_json(t):
+            a = t["anchors"]["members"][1]
+            i = a["cmd"].index("--argv-json")
+            del a["cmd"][i:i + 2]
+        for edit in (roster_digest_off, read_pins_is_the_argv, no_argv_json):
+            with self.subTest(edit.__name__):
+                self.refuses(edit)
+
+    def chain(self, d, marker=None, sums=b"sums\n", run=b'{"verdict": "PASS"}'):
+        (d / "SHA256SUMS").write_bytes(sums) if sums is not None else None
+        (d / "run.json").write_bytes(run) if run is not None else None
+        m = {"sha256sums_sha256": sha(b"sums\n"), "products": {"run.json": sha(b'{"verdict": "PASS"}')}}
+        raw = marker if isinstance(marker, bytes) else json.dumps(m if marker is None else marker).encode()
+        (d / "ensemble_data.done").write_bytes(raw)
+        return {"plain": {"done": str(d / "ensemble_data.done"), "sha256": sha(raw)}}
+
+    def test_validation_chains(self):
+        good = {"sha256sums_sha256": sha(b"sums\n"), "products": {"run.json": sha(b'{"verdict": "PASS"}')}}
+        cases = {
+            "the sums differ": dict(sums=b"other\n"),
+            "no SHA256SUMS": dict(sums=None),
+            "no run.json": dict(run=None),
+            "a marker naming other sums": dict(marker={**good, "sha256sums_sha256": "0" * 64}),
+            "a marker with no sums field": dict(marker={"products": good["products"]}),
+            "a marker naming another run.json": dict(marker={**good, "products": {"run.json": "0" * 64}}),
+            "a marker with no products": dict(marker={"sha256sums_sha256": good["sha256sums_sha256"]}),
+            "a marker not an object": dict(marker=[good]),
+            "a marker not JSON": dict(marker=b"{not json"),
+        }
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(os.path.realpath(d))
+            ra.validation_chains(self.chain(d))
+            ra.validation_chains(None)
+            for what, kw in cases.items():
+                with self.subTest(what):
+                    for f in ("SHA256SUMS", "run.json"):
+                        (d / f).unlink(missing_ok=True)
+                    with self.assertRaises(ra.Refused):
+                        ra.validation_chains(self.chain(d, **kw))
+            with self.subTest("a symlinked run.json"):
+                vals = self.chain(d)
+                (d / "run.json").rename(d / "real.json")
+                (d / "run.json").symlink_to(d / "real.json")
+                with self.assertRaises(ra.Refused):
+                    ra.validation_chains(vals)
+
+    def census_world(self, d, root_for_other=None):
+        (d / "in").mkdir(exist_ok=True)
+        names = ra.DEBUG_MEMBERS[CLS]
+        members = []
+        for i, n in enumerate([names[0], "S1_Other_0"]):
+            f = d / "in" / f"{i}.npy"
+            f.write_bytes(bytes([i]))
+            root = d / "in" if i == 0 or root_for_other is None else root_for_other
+            members.append({"name": n, "reads": {str(f): sha(bytes([i]))}, "cmd": ["w", "--input-root", str(root)]})
+        return members
+
+    def test_the_debug_pass_checks_only_its_own_members_roots(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(os.path.realpath(d))
+            members = self.census_world(d, root_for_other=d / "missing")
+            dbg = SimpleNamespace(which="debug", cls=CLS, pw=d)
+            self.assertEqual(set(ra.census_139(dbg, members, [])), {str(d / "in" / "0.npy")})
+            with self.assertRaises(ra.Refused):                       # the preflight checks every root
+                ra.census_139(SimpleNamespace(which="preflight", cls=CLS, pw=d), members, [])
+            members[0]["cmd"][-1] = str(d / "missing")                # a debug member's bad root still refuses
+            with self.assertRaises(ra.Refused):
+                ra.census_139(dbg, members, [])
+
+    def test_only_the_preflight_checks_the_validation_chains(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(os.path.realpath(d))
+            members = self.census_world(d)
+            (d / "v").mkdir()
+            vals = self.chain(d / "v", marker={"sha256sums_sha256": "0" * 64, "products": {}})
+            with self.assertRaises(ra.Refused):
+                ra.census_139(SimpleNamespace(which="preflight", cls=CLS, pw=d), members, [], vals)
+            with mock.patch.object(ra, "validation_chains", side_effect=AssertionError("debug ran the chains")):
+                ra.census_139(SimpleNamespace(which="debug", cls=CLS, pw=d), members, [], None)
+
+    def test_the_census_turns_an_os_error_into_a_refusal(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(os.path.realpath(d))
+            members = self.census_world(d)
+            pre = SimpleNamespace(which="preflight", cls=CLS, pw=d)
+            cen = ra.census_139(pre, members, [])
+            (d / "preflight").mkdir()
+            (d / "preflight" / "preflight.json").write_text(json.dumps({"input_census": cen}))
+            (d / "in" / "1.npy").unlink()                              # gone after the preflight: lstat raises
+            with self.assertRaises(ra.Refused):
+                ra.census_139(SimpleNamespace(which="main", cls=CLS, pw=d), members, [])
+            with self.assertRaises(ra.Refused):                        # gone at the preflight: open raises
+                ra.census_139(pre, members, [])
+            with mock.patch.object(ra, "hash_plain", side_effect=PermissionError(13, "denied")):
+                with self.assertRaises(ra.Refused):
+                    ra.census_139(pre, self.census_world(d), [])
+
+
+class Read3Refusals(unittest.TestCase):
+    """(g) read 3 of universes139 (ibu-chi 9dd3e9bc): producer_option's empty and flag values, the table step's
+    --input-root values, validation_chains' canonical marker path and marker pin, read_plain_bytes' changed-while-read
+    check, and the chains running only after every census path re-hashed."""
+
+    refuses = CheckTable139.refuses
+
+    def test_producer_option_refuses_an_empty_or_flag_value(self):
+        self.assertEqual(ra.producer_option(["--npz", "/a"], "--npz"), "/a")
+        self.assertEqual(ra.producer_option(["--npz=/a"], "--npz"), "/a")
+        self.assertEqual(ra.producer_option(["--npz=--odd"], "--npz"), "--odd")     # an = value is whole
+        self.assertIsNone(ra.producer_option(["--npzx", "/a"], "--npz"))
+        for bad in (["--npz="], ["--npz", ""], ["--npz", "--bkg", "/b"], ["--npz"], ["--npz", "/a", "--npz", "/a"]):
+            with self.subTest(bad=bad), self.assertRaises(ra.Refused):
+                ra.producer_option(bad, "--npz")
+
+    def test_the_table_steps_input_roots_must_be_the_tables(self):
+        r = TABLE["input_roots"]
+
+        def roots(new):
+            def edit(t):
+                cmd = t["table"]["cmd"]
+                kept = [x for k, x in enumerate(cmd) if not (x == "--input-root" or (k and cmd[k - 1] == "--input-root"))]
+                t["table"]["cmd"] = kept + [x for q in new for x in ("--input-root", q)]
+            return edit
+        self.assertIn("--input-root", TABLE["table"]["cmd"])
+        for what, edit in {"one dropped": roots(r[:-1]), "swapped": roots(r[::-1]), "another": roots([r[0] + "x", *r[1:]]),
+                           "none": roots([]), "cmd not a list": lambda t: t["table"].update(cmd="x"),
+                           "no cmd": lambda t: t["table"].pop("cmd")}.items():
+            with self.subTest(what):
+                self.refuses(edit)
+
+    chain = Read2Refusals.chain
+
+    def test_validation_chains_need_a_canonical_marker_at_its_pin(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(os.path.realpath(d))
+            (d / "v").mkdir()
+            vals = self.chain(d / "v")
+            ra.validation_chains(vals)
+            (d / "alias").symlink_to(d / "v")
+            cases = {"a symlinked parent": {"plain": {**vals["plain"], "done": str(d / "alias" / "ensemble_data.done")}},
+                     "a dot segment": {"plain": {**vals["plain"], "done": f"{d}/v/../v/ensemble_data.done"}},
+                     "a relative path": {"plain": {**vals["plain"], "done": os.path.relpath(vals["plain"]["done"])}},
+                     "the marker off its pin": {"plain": {**vals["plain"], "sha256": "0" * 64}}}
+            for what, bad in cases.items():
+                with self.subTest(what), self.assertRaises(ra.Refused):
+                    ra.validation_chains(bad)
+
+    def test_read_plain_bytes_refuses_a_file_that_changed_while_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(os.path.realpath(d)) / "m.json"
+            p.write_bytes(b"{}")
+            self.assertEqual(ra.read_plain_bytes(str(p)), b"{}")
+            real, n = os.fstat, []
+
+            def fstat(fd):
+                st = real(fd)
+                n.append(1)
+                if len(n) == 2:
+                    return SimpleNamespace(st_mode=st.st_mode, st_size=st.st_size, st_mtime_ns=st.st_mtime_ns + 1)
+                return st
+            with mock.patch.object(ra.os, "fstat", fstat), self.assertRaises(ra.Refused):
+                ra.read_plain_bytes(str(p))
+
+    def test_the_chains_run_only_after_every_census_path_rehashed(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(os.path.realpath(d))
+            members = Read2Refusals.census_world(None, d)
+            members[1]["reads"] = {p: "0" * 64 for p in members[1]["reads"]}
+            with mock.patch.object(ra, "validation_chains", side_effect=AssertionError("chains before the census")):
+                with self.assertRaises(ra.Refused):
+                    ra.census_139(SimpleNamespace(which="preflight", cls=CLS, pw=d), members, [], None)
+
+
+def option_once(argv, name):
+    return ra.option_once(argv, name)
+
+
+def opt_rel(m):
+    return ra.option_once(m["cmd"], "--argv-json")[len("{W}/"):]
+
+
 if __name__ == "__main__":
     unittest.main()
