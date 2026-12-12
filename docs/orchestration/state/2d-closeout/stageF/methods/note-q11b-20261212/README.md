@@ -17,14 +17,16 @@ bash "$W/docs/orchestration/state/2d-closeout/stageF/methods/note-q11b-20261212/
 
 The driver uses the spec defaults. Optional overrides are `ER`, `A`, `RC7`, `ROOTMPL`, `MPL`, `PDFEDIT`, and `MEASURE_PY`. The three explicit data inputs are SHA-256 checked. The installed projection and ancillary recipes additionally check the old-grid, Q and ancillary-table inputs. Use `Q11B_DRY_RUN=1` with explicit `ER`, `A`, and `RC7` to check the three input digests without creating a run directory or invoking a producer.
 
-`runs/CHECKS.txt` records the installed PDF digest checks, date-masked replay, ordered array and artist comparisons, text differences, collision checks, and all-span cap heights at 3.43 inches for each Fig. 4 projection, and 7.0 inches for the legend and Figs. 5 and 7. The captures retain the standard palette records and the original array dtypes and masks. A successful run writes all five PDFs and `SHA256SUMS` in `figs/`. Figs. 5 and 7 require full-width placement in PRD. Fig. 7 takes one include of the wide PDF with its two letters already drawn.
+`runs/CHECKS.txt` records the clean worktree check, installed PDF digest checks, date-masked replay, ordered array and artist comparisons, text differences, collision checks, and all-span cap heights at 3.43 inches for each Fig. 4 projection, and 7.0 inches for the legend and Figs. 5 and 7. The captures retain the standard palette records and the original array dtypes and masks. The Fig. 4 and 5 redraw captures must contain exactly the expected new letters and preserve every existing string. The axes-free legend strip is checked by date-masked PDF equality. A successful run writes all five PDFs and `SHA256SUMS` in `figs/`. Figs. 5 and 7 require full-width placement in PRD.
+
+**OPEN for director-note.** The wide Fig. 7 PDF draws (a) and (b), while the spec also calls for LaTeX `\paneltag{a}` and `\paneltag{b}`. Using both would duplicate the letters. The note include and its `check_sec4` binding need the director's choice.
 
 ## Offline tests
 
-From the worktree root:
+From the worktree root, set `Q11B_TEST_PY` to the offline Python interpreter.
 
 ```bash
-/Users/josephbailey/miniconda3/bin/python3 -B docs/orchestration/state/2d-closeout/stageF/methods/note-q11b-20261212/tools/test_q11b.py
+"$Q11B_TEST_PY" -B docs/orchestration/state/2d-closeout/stageF/methods/note-q11b-20261212/tools/test_q11b.py
 ```
 
 The tests use synthetic inputs. The ROOT replay is skipped offline, and PDF span extraction also requires PyMuPDF. The laptop driver requires the all-span check to pass before writing the figure manifest.
@@ -37,7 +39,7 @@ Proposed sentence replacements for `docs/analysis-note/sec5_xsec.tex`. All other
 
 ```diff
 -Upper panels: transverse (left) and longitudinal (right, logarithmic axis) spectra of Ref.~\cite{MINERvA:2021owq} (black squares) and this analysis (red circles).
-+The spectrum in (a) is transverse and the spectrum in (b) is longitudinal, with a logarithmic horizontal axis. In each panel, the upper plot shows the spectrum of Ref.~\cite{MINERvA:2021owq} (black squares) and this analysis (red circles).
++Panel (a) shows the transverse spectrum. Panel (b) shows the longitudinal spectrum on a logarithmic horizontal axis. In each panel, the upper plot shows the spectrum of Ref.~\cite{MINERvA:2021owq} (black squares) and this analysis (red circles).
 -Lower panels: our central values over those of Ref.~\cite{MINERvA:2021owq}.
 +The lower plots in (a) and (b) show our central values divided by those of Ref.~\cite{MINERvA:2021owq}.
 ```

@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Offline Q11b checks. All rendered data and driver inputs are synthetic."""
 
+from contextlib import redirect_stdout
+import hashlib
 import importlib.util
+import io
+import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -19,8 +24,8 @@ RELEASE = "publication/release/figs/make_figs.py"
 MEASURE = TOOLS.parents[1] / "note-fig910-20261211/tools/measure_fig_text.py"
 BASELINE = "f67ff013"
 
-# Keep Matplotlib's offline font cache in the worktree and clean it up on exit.
-mpl_config = tempfile.TemporaryDirectory(dir=TOOLS)
+# Keep Matplotlib's offline font cache in scratch space.
+mpl_config = tempfile.TemporaryDirectory()
 os.environ["MPLCONFIGDIR"] = mpl_config.name
 
 import check_q11b
@@ -30,6 +35,7 @@ spec = importlib.util.spec_from_file_location("make_figs", ROOT / RELEASE)
 make_figs = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(make_figs)
 
+from matplotlib.axes import Axes
 from matplotlib.collections import QuadMesh
 from matplotlib.figure import Figure
 from matplotlib.mathtext import MathTextParser
@@ -60,10 +66,144 @@ class LegacyRedraw(unittest.TestCase):
             self.assertGreaterEqual(check_q11b.cap_height(
                 artist.get_fontsize() * .7, scale, .683), 2)
 
+    def test_letter_that_clears_axes_but_hits_an_outward_tick_is_refused(self):
+        fig, ax = make_figs.plt.subplots()
+        self.addCleanup(make_figs.plt.close, fig)
+        ax.set_xticks([0])
+        ax.tick_params(axis="x", top=True, direction="out", length=15)
+        with self.assertRaisesRegex(RuntimeError, "tick mark"):
+            redraw.resize(fig, 7.0, [(ax, "(a)")], 5)
+
+    def test_pull_targets_histogram_even_when_colourbar_precedes_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            recipe = Path(tmp) / "synthetic_pull.py"
+            output = Path(tmp) / "MEFHC_5iter_pull_full.pdf"
+            recipe.write_text(
+                "import sys\n"
+                "import matplotlib.pyplot as plt\n"
+                "fig = plt.figure()\n"
+                "grid = fig.add_gridspec(1, 3)\n"
+                "heatmap = fig.add_subplot(grid[0])\n"
+                "colourbar = fig.add_subplot(grid[1])\n"
+                "fig.colorbar(heatmap.imshow([[1, 2], [3, 4]]), cax=colourbar)\n"
+                "histogram = fig.add_subplot(grid[2])\n"
+                "histogram.hist([1, 2, 3])\n"
+                "fig.savefig(sys.argv[1])\n"
+                "plt.close(fig)\n"
+            )
+            installed = redraw.run_installed
+
+            def synthetic_installed(_recipe, _args, _sha, edits, **kwargs):
+                installed(recipe, [str(output)], hashlib.sha256(recipe.read_bytes()).hexdigest(), edits, **kwargs)
+
+            with (patch.object(redraw, "run_installed", synthetic_installed),
+                  patch.object(redraw, "resize") as resize,
+                  patch.object(sys, "argv", ["compose_fig3_r4.py"])):
+                runpy.run_path(str(TOOLS / "compose_fig3_r4.py"), run_name="__main__")
+            (map_ax, map_tag), (hist_ax, hist_tag) = resize.call_args.args[2]
+            self.assertEqual((map_tag, hist_tag), ("(a)", "(b)"))
+            self.assertTrue(map_ax.images)
+            self.assertTrue(hist_ax.containers, "(b) must be on the histogram bars")
+            self.assertNotEqual(hist_ax.get_label(), "<colorbar>")
+
+
+class CaptureAndCaps(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.out = Path(tmp.name)
+
+    def test_capture_hook_sees_only_the_post_resize_save(self):
+        recipe = self.out / "synthetic_proj.py"
+        capture = self.out / "capture"
+        pdf = self.out / "MEFHC_5iter_xsec_proj_pt.pdf"
+        recipe.write_text(
+            "import sys\n"
+            "from pathlib import Path\n"
+            "import matplotlib.pyplot as plt\n"
+            "pdf, capture = map(Path, sys.argv[1:])\n"
+            "fig, ax = plt.subplots()\n"
+            "ax.plot([0, 1], [1, 2])\n"
+            "fig.savefig(pdf)\n"
+            "assert pdf.read_bytes().startswith(b'%PDF')\n"
+            "assert not list(capture.iterdir()), 'capture saw the intermediate save'\n"
+            "plt.close(fig)\n"
+        )
+        wrapper = self.out / "invoke_redraw.py"
+        wrapper.write_text(
+            "import hashlib, sys\n"
+            "from pathlib import Path\n"
+            "tools, recipe, pdf, capture = sys.argv[1:]\n"
+            "sys.path.insert(0, tools)\n"
+            "from redraw import run_installed\n"
+            "recipe = Path(recipe)\n"
+            "run_installed(recipe, [pdf, capture], hashlib.sha256(recipe.read_bytes()).hexdigest(),\n"
+            "              {Path(pdf).stem: (3.43, [(0, '(a)')], 17)})\n"
+        )
+        result = subprocess.run([sys.executable, "-B", str(TOOLS / "capture_q11b.py"), str(capture),
+                                 str(wrapper), str(TOOLS), str(recipe), str(pdf), str(capture)],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        records = json.loads((capture / (pdf.name + ".texts")).read_text())
+        self.assertEqual([text for _, text in records["texts"] if text.startswith("(")], ["(a)"])
+
+    def test_nonjoint_comparison_requires_exact_text_delta(self):
+        for filename, letters in (
+            ("MEFHC_5iter_xsec_proj_pt.pdf", ["(a)"]),
+            ("MEFHC_5iter_xsec_proj_pz.pdf", ["(b)"]),
+            ("MEFHC_5iter_pull_full.pdf", ["(a)", "(b)"]),
+        ):
+            before = self.out / "arm0" / filename
+            after = self.out / "arm1" / filename
+            for base in (before, after):
+                base.parent.mkdir(exist_ok=True)
+                for suffix in (".npz", ".raw.npz"):
+                    np.savez(str(base) + suffix, member=[1])
+                Path(str(base) + ".json").write_text("[]")
+
+            def texts(base, values):
+                Path(str(base) + ".texts").write_text(json.dumps({
+                    "texts": [[9, value] for value in values], "text_overlaps": [],
+                }))
+
+            texts(before, ["axis label"])
+            texts(after, ["axis label", *letters])
+            with redirect_stdout(io.StringIO()):
+                check_q11b.compare(before, after)
+            for wrong in (["axis label"], ["axis label", *letters, *letters], letters):
+                with self.subTest(figure=filename, text=wrong):
+                    texts(after, wrong)
+                    with (redirect_stdout(io.StringIO()),
+                          self.assertRaisesRegex(ValueError, "final redraw capture")):
+                        check_q11b.compare(before, after)
+
+    def test_empty_array_comparison_is_refused(self):
+        before, after = self.out / "before", self.out / "after"
+        for path in (before, after):
+            np.savez(str(path) + ".npz")
+        with self.assertRaisesRegex(ValueError, "no array members"):
+            check_q11b.compare_arrays(before, after, ".npz")
+
+    def test_missing_or_zero_cap_ratio_is_refused(self):
+        reader = self.out / "synthetic_reader.py"
+        for span in ({"cap": None}, {"cap": 0.0}, {}):
+            with self.subTest(span=span):
+                span.update(size=8.2, font="cmr10", text="T")
+                reader.write_text(
+                    "from types import SimpleNamespace\n"
+                    "PT_MM = 25.4 / 72\n"
+                    f"def spans(_): return SimpleNamespace(width=504), [{span!r}], None\n"
+                    "main()\n"
+                )
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    self.assertFalse(check_q11b.check_caps(reader, self.out / "test.pdf", 7.0))
+                self.assertIn("invalid cap ratio", output.getvalue())
+
 
 class JointFigures(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory(dir=TOOLS)
+        tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.out = Path(tmp.name)
         ee = np.array([0, .1, .2, .5, 1, 2, 3, 100])
@@ -79,6 +219,19 @@ class JointFigures(unittest.TestCase):
         self.npz = self.out / "synthetic.npz"
         np.savez(self.npz, eavail_edges=ee, W_edges=we, hData2D=data, hGenCV2D=prior)
         make_figs.style()
+
+    def test_wide_rejects_letter_collision_before_saving(self):
+        annotate = Axes.annotate
+
+        def colliding_annotation(ax, label, *args, **kwargs):
+            kwargs["xytext"] = (0, -3)
+            return annotate(ax, label, *args, **kwargs)
+
+        with (np.load(self.npz, allow_pickle=False) as z,
+              patch.object(Axes, "annotate", colliding_annotation),
+              self.assertRaisesRegex(RuntimeError, "axes box")):
+            make_figs.fig2_wide(z, self.out)
+        self.assertFalse((self.out / "paper_fig2_joint_wide.pdf").exists())
 
     def test_wide_keeps_every_mesh_and_cell_string(self):
         figures = []
@@ -196,7 +349,7 @@ class FontFloors(unittest.TestCase):
 
 class DriverPreflight(unittest.TestCase):
     def invoke(self, input_vars):
-        with tempfile.TemporaryDirectory(dir=TOOLS) as tmp:
+        with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             synthetic = tmp / "fixture"
             synthetic.write_text("synthetic\n")
@@ -219,6 +372,37 @@ class DriverPreflight(unittest.TestCase):
                 result = self.invoke(set(("ER", "A", "RC7")) - {missing})
                 self.assertEqual(result.returncode, 2)
                 self.assertIn(f"REFUSE: missing {missing} in dry mode", result.stderr)
+
+    def test_non_dry_preflight_refuses_before_creating_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            fixture = tmp / "fixture"
+            fixture.write_text("synthetic\n")
+            git = tmp / "git"
+            git.write_text(
+                "#!/bin/sh\n"
+                'case "$3" in\n'
+                '    rev-parse) printf "synthetic-head\\n" ;;\n'
+                '    status) if [ "$DIRTY" = 1 ]; then printf "?? fixture\\n"; fi ;;\n'
+                '    *) exit 99 ;;\n'
+                "esac\n"
+            )
+            git.chmod(0o755)
+            out = tmp / "new-output"
+            env = {"PATH": f"{tmp}:{os.defpath}", "HOME": str(tmp),
+                   **dict.fromkeys(("ER", "A", "RC7", "ROOTMPL", "MPL", "PDFEDIT", "MEASURE_PY"), str(fixture))}
+            for dirty, expected in (
+                ("0", r"REFUSE: .*fixture sha256 [a-f0-9]{64}, expected"),
+                ("1", r"REFUSE: worktree is dirty"),
+            ):
+                with self.subTest(dirty=dirty):
+                    result = subprocess.run(
+                        ["bash", str(TOOLS / "run_q11b.sh"), str(tmp), str(out)],
+                        env=dict(env, DIRTY=dirty), capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode, 2)
+                    self.assertRegex(result.stderr, expected)
+                    self.assertFalse(out.exists())
 
     @unittest.skip("ROOT and the pinned producer inputs are outside the offline test scope")
     def test_root_recipes(self):

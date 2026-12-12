@@ -9,6 +9,12 @@ import sys
 from matplotlib.figure import Figure
 from matplotlib.text import Text
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[8] / "publication/release/figs"))
+try:
+    from make_figs import check_panel_letters
+finally:
+    sys.path.pop(0)
+
 
 SERIF_PT = 8.2
 MATH_PT = 8.7
@@ -60,12 +66,10 @@ def resize(fig, width, panels, clearance):
         raise RuntimeError("Q11b font sizing did not converge")
     if len(fig.axes) == 2 and fig.axes[0].get_shared_x_axes().joined(*fig.axes):
         separate_projection_labels(fig, renderer)
-    for letter in letters:
-        if any(letter.get_window_extent(renderer).overlaps(ax.bbox) for ax in fig.axes):
-            raise RuntimeError(f"Q11b panel letter {letter.get_text()} intersects a plot")
+    check_panel_letters(fig, letters)
 
 
-def run_installed(recipe, args, expected_sha, edits):
+def run_installed(recipe, args, expected_sha, edits, *, select_panels=None):
     """Retain the final saves, then redraw from the retained figures using the capture hook."""
     if hashlib.sha256(recipe.read_bytes()).hexdigest() != expected_sha:
         raise SystemExit(f"Q11b: installed recipe digest differs for {recipe}")
@@ -74,7 +78,14 @@ def run_installed(recipe, args, expected_sha, edits):
 
     def remember(fig, filename, *args, **kwargs):
         if isinstance(filename, (str, Path)) and Path(filename).stem in edits:
-            jobs[Path(filename)] = (fig, args, kwargs)
+            path = Path(filename)
+            jobs[path] = (fig, args, kwargs)
+            # The installed recipes still need their files for page checks. A stream
+            # save bypasses capture_palette's filename hook until after the resize.
+            options = dict(kwargs)
+            options["format"] = options.get("format") or path.suffix.lstrip(".")
+            with path.open("wb") as stream:
+                return save(fig, stream, *args, **options)
         return save(fig, filename, *args, **kwargs)
 
     argv = sys.argv
@@ -89,10 +100,13 @@ def run_installed(recipe, args, expected_sha, edits):
     pdfs = {path.stem for path in jobs if path.suffix == ".pdf"}
     if pdfs != set(edits):
         raise RuntimeError(f"Q11b expected {sorted(edits)}, captured {sorted(pdfs)}")
+    if len({path.name for path in jobs}) != len(jobs):
+        raise RuntimeError("Q11b found multiple output paths with the same capture filename")
     for stem, (width, tags, clearance) in edits.items():
         paths = [path for path in jobs if path.stem == stem]
         fig = jobs[paths[0]][0]
-        resize(fig, width, [(fig.axes[i], tag) for i, tag in tags], clearance)
+        panels = select_panels(fig, tags) if select_panels else [(fig.axes[i], tag) for i, tag in tags]
+        resize(fig, width, panels, clearance)
         for path in paths:
             saved_fig, args, kwargs = jobs[path]
             if saved_fig is not fig:

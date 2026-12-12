@@ -197,6 +197,43 @@ WIDE_SCRIPT_BASE_PT = 12.4  # MathText applies its 0.7 scale to subscripts and s
 WIDE_PANEL_PT = 9.0
 
 
+def check_panel_letters(fig, letters):
+    """Reject panel letters that touch plot rectangles, drawn ticks or unclipped data."""
+    from matplotlib.collections import LineCollection
+
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    obstacles = []
+    for ax in fig.axes:
+        if not ax.get_visible():
+            continue
+        obstacles.append(("axes box", ax.bbox))
+        if ax.axison:
+            for axis in (ax.xaxis, ax.yaxis):
+                if axis.get_visible():
+                    for tick in axis._update_ticks():
+                        for mark in (tick.tick1line, tick.tick2line):
+                            if mark.get_visible() and mark.get_markersize() > 0:
+                                obstacles.append(("tick mark", mark.get_window_extent(renderer)))
+        for artist in (*ax.lines, *ax.patches, *ax.images, *ax.collections):
+            if not artist.get_visible() or artist.get_clip_on():
+                continue
+            if isinstance(artist, LineCollection):
+                pad = renderer.points_to_pixels(max(artist.get_linewidths()) / 2)
+                for path in artist.get_paths():
+                    if len(path.vertices):
+                        obstacles.append(("unclipped line collection",
+                                          path.get_extents(artist.get_transform()).padded(pad)))
+            else:
+                obstacles.append(("unclipped data", artist.get_window_extent(renderer)))
+
+    for letter in letters:
+        box = letter.get_window_extent(renderer)
+        for name, extent in obstacles:
+            if np.isfinite(extent.extents).all() and box.overlaps(extent):
+                raise RuntimeError(f"Q11b panel letter {letter.get_text()} intersects a {name}")
+
+
 def fig2_wide(z, out: Path):
     """Draw the joint maps side by side on a 7-inch PDF page."""
     ee, we, ratio, diff = joint_data(z)
@@ -211,6 +248,7 @@ def fig2_wide(z, out: Path):
                          "ytick.labelsize": WIDE_TEXT_PT}):
         fig, axs = plt.subplots(1, 2, figsize=(7.0, 4.25), gridspec_kw={
             "left": 0.095, "right": 0.865, "bottom": 0.13, "top": 0.90, "wspace": 0.72})
+        letters = []
         for ax, panel, (values, lo, hi, fmt, clab, label_pt) in zip(axs, ("(a)", "(b)"), specs):
             im = ax.pcolormesh(np.arange(len(we)), np.arange(len(ee)), values,
                                cmap="RdBu_r", vmin=lo, vmax=hi, shading="flat")
@@ -224,10 +262,13 @@ def fig2_wide(z, out: Path):
             ax.set_ylabel(r"$E_{\mathrm{avail}}$ (GeV), bin edges", fontsize=WIDE_SCRIPT_BASE_PT)
             cb = fig.colorbar(im, ax=ax, pad=0.03, fraction=0.07)
             cb.set_label(clab, fontsize=label_pt, labelpad=2 if ax is axs[1] else None)
-            ax.annotate(panel, (0, 1), xycoords="axes fraction", xytext=(0, 5),
-                        textcoords="offset points", va="bottom", fontsize=WIDE_PANEL_PT)
-        fig.savefig(out / "paper_fig2_joint_wide.pdf", metadata=PDF_META)
-        plt.close(fig)
+            letters.append(ax.annotate(panel, (0, 1), xycoords="axes fraction", xytext=(0, 5),
+                                       textcoords="offset points", va="bottom", fontsize=WIDE_PANEL_PT))
+        try:
+            check_panel_letters(fig, letters)
+            fig.savefig(out / "paper_fig2_joint_wide.pdf", metadata=PDF_META)
+        finally:
+            plt.close(fig)
 
 
 def fig3(z, out: Path, name: str = "fig3_generator_context.pdf"):

@@ -3,8 +3,18 @@
 
 from collections import Counter
 import json
+import math
 from pathlib import Path
 import sys
+
+
+LEGEND = "MEFHC_5iter_xsec_proj_legend.pdf"
+PANEL_LETTERS = {
+    "MEFHC_5iter_xsec_proj_pt.pdf": ("(a)",),
+    "MEFHC_5iter_xsec_proj_pz.pdf": ("(b)",),
+    LEGEND: (),
+    "MEFHC_5iter_pull_full.pdf": ("(a)", "(b)"),
+}
 
 
 def cap_height(size, scale, ratio, pt_mm=25.4 / 72):
@@ -17,6 +27,8 @@ def compare_arrays(before, after, suffix):
     with np.load(f"{before}{suffix}", allow_pickle=False) as a, np.load(f"{after}{suffix}", allow_pickle=False) as b:
         if a.files != b.files:
             raise ValueError(f"{after.name}: array members or order differ")
+        if not a.files:
+            raise ValueError(f"{after.name}: no array members in {suffix} capture")
         for name in a.files:
             x, y = a[name], b[name]
             if (x.dtype, x.shape, x.tobytes()) != (y.dtype, y.shape, y.tobytes()):
@@ -25,18 +37,30 @@ def compare_arrays(before, after, suffix):
 
 
 def compare(before, after, joint=False):
-    for suffix in (".npz", ".raw.npz"):
-        compare_arrays(before, after, suffix)
-
     def read(base, suffix):
         return json.loads(Path(str(base) + suffix).read_text())
 
-    if read(before, ".json") != read(after, ".json"):
+    old_index, new_index = read(before, ".json"), read(after, ".json")
+    if after.name == LEGEND and not joint:
+        # The axes-free strip has no captured data artists. The driver compares its PDFs.
+        if old_index or new_index:
+            raise ValueError(f"{after.name}: unexpected data artists in legend-only capture")
+    else:
+        for suffix in (".npz", ".raw.npz"):
+            compare_arrays(before, after, suffix)
+
+    if old_index != new_index:
         raise ValueError(f"{after.name}: data artist index differs")
 
     a, b = read(before, ".texts"), read(after, ".texts")
     aa, bb = (Counter(value for _, value in record["texts"]) for record in (a, b))
-    print(f"{after.name}: removed text {dict(aa - bb)!r}, added text {dict(bb - aa)!r}")
+    removed, added = aa - bb, bb - aa
+    print(f"{after.name}: removed text {dict(removed)!r}, added text {dict(added)!r}")
+    if not joint:
+        expected = Counter(PANEL_LETTERS[after.name])
+        if removed or added != expected:
+            raise ValueError(f"{after.name}: expected only {dict(expected)!r} added and no text removed "
+                             f"in the final redraw capture, got added {dict(added)!r}, removed {dict(removed)!r}")
     old_overlaps, new_overlaps = (
         Counter(tuple(sorted((x, y))) for x, y, _ in record["text_overlaps"]) for record in (a, b)
     )
@@ -63,9 +87,14 @@ def check_caps(reader, pdf, width):
     exec(compile(src[:-len("main()")], str(reader), "exec"), env)
     rect, spans, _ = env["spans"](pdf)
     scale = width * 72 / rect.width
-    heights = [(cap_height(s["size"], scale, s["cap"] or 0.7, env["PT_MM"]), s) for s in spans]
-    if not heights:
+    if not spans:
         raise ValueError(f"{pdf.name}: no text spans")
+    unknown = [s for s in spans if (ratio := s.get("cap")) is None or not math.isfinite(ratio) or ratio <= 0]
+    if unknown:
+        for s in unknown:
+            print(f"CAPS-ALL :: FAIL {pdf.name}: invalid cap ratio {s.get('cap')!r} for {s['font']} {s['text']!r}")
+        return False
+    heights = [(cap_height(s["size"], scale, s["cap"], env["PT_MM"]), s) for s in spans]
     for height, span in heights:
         if height < 2.0:
             print(f"UNDER {height:.4f} mm {span['font']} {span['text']!r}")

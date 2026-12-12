@@ -77,17 +77,28 @@ WIDTHS=(3.43 3.43 7.0 7.0 7.0)
 ROOT_PY=$ROOTMPL/bin/python3
 MPL_PY=$MPL/bin/python3
 
+preflight_log=$(
+    set -e
+    git -C "$W" rev-parse HEAD
+    status=$(git -C "$W" status --porcelain --untracked-files=all)
+    [[ -z $status ]] || refuse "worktree is dirty (git status --porcelain)"
+    printf 'git status --porcelain :: empty\n'
+    preflight
+    pinned "$EQUAL" 60b0360eac8cacb920d4b06d0af566b9670a567f5c51af3b4e45d5d510de54a9
+    pinned "$MEASURE/measure_caps.py" 6d83db43c96e9de3aee3a23002a3b175a26cfce0d02370b43a28d676ad37d1cc
+    pinned "$MEASURE/measure_fig_text.py" 50cdc814794ed9bec56ad2c64f76e30be99ed0969f3f50428ad59c53b3ed0c06
+    for i in "${!NAMES[@]}"; do
+        pinned "$INST/${NAMES[i]}" "${DIGESTS[i]}"
+    done
+    "$MEASURE_PY" -I -B -c 'import pymupdf, fontTools; print("PyMuPDF", pymupdf.__version__, "fontTools", fontTools.version)'
+)
+mkdir -p "$(dirname "$FR")"
+mkdir "$FR"
 mkdir -p "$FR/runs" "$FR/figs"
 CHECKS=$FR/runs/CHECKS.txt
 (
 trap 'rc=$?; if [[ $rc != 0 ]]; then printf "RUN :: FAIL (exit %s)\n" "$rc"; fi' EXIT
-git -C "$W" rev-parse HEAD
-preflight
-pinned "$MEASURE/measure_fig_text.py" 50cdc814794ed9bec56ad2c64f76e30be99ed0969f3f50428ad59c53b3ed0c06
-for i in "${!NAMES[@]}"; do
-    pinned "$INST/${NAMES[i]}" "${DIGESTS[i]}"
-done
-"$MEASURE_PY" -I -B -c 'import pymupdf, fontTools; print("PyMuPDF", pymupdf.__version__, "fontTools", fontTools.version)'
+printf '%s\n' "$preflight_log"
 
 export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 for arm in 0 1; do
@@ -105,6 +116,8 @@ for arm in 0 1; do
     # Identical installed chain and working directory structure to run_fig2labels.sh arm 1.
     (
         cd "$R/proj"
+        env -i PATH="$ROOTMPL/bin:/usr/bin:/bin" HOME="$R/home" MPLCONFIGDIR="$R/mpl-root" \
+        PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
         FIG2_ROUND_JSON=$R/proj/r2.json FIG2_R3_JSON=$R/proj/r3.json FIG2_R4_JSON=$R/proj/r4.json \
         FIG2_R5_JSON=$R/proj/r5.json "$ROOT_PY" "$N/capture_q11b.py" "$R/proj/cap" "$T/remap_anc.py" "$A" \
             "$proj_recipe" "$ER" "$A" "$R/proj/out"
