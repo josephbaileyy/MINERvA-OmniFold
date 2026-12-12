@@ -1,0 +1,85 @@
+Dispositions of read 1 (report.txt): 12 findings, NOT-READY. Each fail-open is fixed, with a test that fails without
+the fix and a mutant that removes it (mutants_tapestage.py). Line numbers are the report's, at 053b9903.
+
+1. BLOCKER connect:171 / recv:73, the parent swapped for a link between the launcher's check and the receiver.
+   FIXED. The launcher requires each destination and its parent to be its own physical path (`pwd -P` = the path).
+   The receiver gets those same paths and requires realpath(dest) == dest (absolute, no link anywhere on it) and a
+   parent of ours with no group/other access, and uses the path as given.
+   Tests: Recv.test_a_destination_reached_through_a_link_stops, Recv.test_a_parent_with_group_or_other_access_stops,
+   Launcher.test_fetch_destinations_must_be_physical_paths_and_listable. Mutants: R17, R18, C16.
+   Residual: a process of this same user swapping a directory DURING the receive. Such a process can write the
+   destinations directly anyway; it is outside what a launcher gate can bound.
+
+2. BLOCKER send:15, TAR_OPTIONS in the remote environment.
+   FIXED. send_stage0.sh runs `unset TAR_OPTIONS` before tar.
+   Test: Send.test_tar_options_from_the_environment_are_cleared (a tar shim records the variable; an --index-file in
+   TAR_OPTIONS must not be written). Mutant: X04.
+
+3. MAJOR stage_tape:297 / send:15 / recv:119, a3 .REFUSED set-asides are sent and break a PARTIAL.
+   FIXED. The sender streams RECEIPT.json, SHA256SUMS and exactly the files SHA256SUMS lists. Each row must be
+   `<sha256>  (s0|a3)/<components>`, with no component led by a dot. Each file must be regular and not a link, with
+   no linked directory on its path. There are no directory entries.
+   Tests: Send.test_sends_receipt_sums_and_the_two_trees_only (exact names; a .REFUSED file sits in the tree),
+   Send.test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_are_sent. Mutants: X06, X07, X08, X09, X10.
+
+4. MAJOR stage_tape:271/285/297, an OS error while reading an a3 file stops the whole run; a fifo blocks the open.
+   FIXED. stage_files turns any OSError into an UNREADABLE unstage, and the copy is set aside. open_nofollow adds
+   O_NONBLOCK, so a fifo opens at once and then fails the regular-file check (BAD). O_NONBLOCK does not change reads
+   of a regular file.
+   Tests: Stager.test_an_a3_read_error_is_unstaged_and_the_rest_proceeds (EIO mid-read),
+   Stager.test_an_a3_fifo_is_unstaged_without_blocking. Mutants: S62, S63.
+
+5. MAJOR stage_tape:120/310, a linked directory below A3_DIR (for example into a .tape tree).
+   FIXED. Before opening, realpath(dirname(member)) must equal the resolved A3_DIR joined with the member's relative
+   directory (so there is no linked directory below A3_DIR), and that resolved directory must have no .tape
+   component. The basename stays under O_NOFOLLOW.
+   Tests: Stager.test_an_a3_path_through_a_linked_directory_is_unstaged,
+   Stager.test_an_a3_dir_that_resolves_into_a_tape_tree_is_unstaged. Mutants: S64, S65.
+
+6. MAJOR connect:178-179, a 0500 parent passes the "0700" check; a 0300 destination's `ls -A` fails empty.
+   0500: NO CHANGE TO THE RULE. The rule is "no group or other access" (mode & 077 == 0), which 0500 meets and which
+   is what bounds the 0777 home; the message now says so instead of "0700". (The receiver needs write in the
+   destinations, not the parent.)
+   ls: FIXED. The listing's exit status is checked (REFUSED: cannot list).
+   Tests: Launcher.test_fetch_refuses_before_any_connect (new message),
+   Launcher.test_fetch_destinations_must_be_physical_paths_and_listable (0300; skipped as root, which can list any
+   directory). Mutants: C08, C17.
+
+7. MAJOR send:12, a crafted receipt with a nested PASS line.
+   HARDENED. The receipt is the pinned stager's own json.dumps(indent=1), where a nested key cannot sit at the
+   one-space top-level indent. The receiver also re-checks the top-level verdict and STOPs on any mismatch. The
+   sender now also requires exactly one line containing "verdict" (json.dumps escapes quotes inside strings, so only
+   keys can match).
+   Test: Send.test_a_nested_verdict_key_refuses. Mutant: X05.
+
+8. MAJOR recv:127-142/164-179, a stream cut inside a file leaves a truncated file under its final name and loses the
+   list of files already received.
+   FIXED. Each file is written as <name>.partial and linked to <name> only when complete and at its pin. A cut
+   leaves only <name>.partial, which recv.json names as "incomplete". receive() fills the caller's records as it
+   goes, so a STOP keeps every file received before it.
+   Test: Recv.test_a_stream_cut_inside_a_file_leaves_only_a_partial_and_keeps_the_record. Mutants: R19, R20, R25.
+   A table dest named *.partial or *.REFUSED is refused (Recv.test_a_table_dest_named_like_a_work_file_is_refused;
+   mutant R24).
+
+9. MAJOR recv:113-118/167-176, SHA256SUMS may be absent or stale.
+   FIXED. SHA256SUMS must arrive, and its rows must be exactly the received files and their sha256 (no row
+   malformed or repeated).
+   Test: Recv.test_sha256sums_must_arrive_and_list_exactly_the_received_files (absent, stale, short, extra, repeated,
+   malformed). Mutants: R16, R21, R22, R23.
+
+10. MAJOR recv:104-105/145, a duplicate member after the first end-of-archive marker.
+    NO CHANGE: not a fail-open. Bytes after the end-of-archive marker are never extracted, written or counted.
+    Every file the receiver writes is checked against its table pin, and the verdict covers only what was written.
+    A member past the marker cannot reach a destination or the record.
+
+11. MINOR make_tapestage:88-92 / recv:66-68, an s0 member with null bytes (the stager accepts it; the receiver
+    refuses the table).
+    NO CHANGE: fail-closed. All 52 rows of the pinned table have recorded bytes
+    (Generator.test_every_pin_matches_its_record_independently), and the table is pinned in the launcher. A future
+    table with a null row would STOP at the receiver, before any file is written, and would need its own change.
+
+12. MINOR connect:124/211-216, the fetch cert gate passes with too little left for step t.
+    FIXED. In fetch mode the gate needs WALL + 1800 (step t) + 900 = 3,900 s.
+    Test: Launcher.test_the_fetch_cert_gate_covers_step_t. Mutant: C18.
+
+Changed mutants (their text moved): C05, C07, C08, R15, R16. Totals: 99 tests, 168 mutants (145 + 23).

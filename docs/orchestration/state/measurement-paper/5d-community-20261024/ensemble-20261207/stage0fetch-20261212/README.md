@@ -43,10 +43,12 @@ same package and fence, with its own GO, after (a)+(b).
   - A LISTED member that is a link STOPs.
   - A device or fifo anywhere STOPs.
 - An s0 member's `bytes` may be null (its sha256 is the gate). The key itself must be present.
-- a3: each file is opened O_RDONLY|O_NOFOLLOW, must be regular and of its pinned size, is copied to `.partial` while
-  hashing, and is re-read at the same inode.
-  - A file that is missing, a link, of another size or of another sha256 is listed in the receipt's `unstaged` with
-    its reason (MISSING / UNREADABLE / BAD), and its copy is set aside as `.REFUSED`. The run goes on.
+- a3: each file's directory must resolve to the same path under the resolved A3_DIR (no linked directory below it)
+  with no `.tape` component; the file is opened O_RDONLY|O_NOFOLLOW|O_NONBLOCK (a fifo cannot block), must be regular
+  and of its pinned size, is copied to `.partial` while hashing, and is re-read at the same inode.
+  - A file that is missing, a link, behind a linked directory, of another size or of another sha256, or that raises
+    any OS error while opened, read or copied, is listed in the receipt's `unstaged` with its reason (MISSING /
+    UNREADABLE / BAD), and its copy is set aside as `.REFUSED`. The run goes on.
   - The verdict is PARTIAL (exit 0) when any are unstaged, else PASS.
   - An s0 STOP still promotes nothing, a3 included.
 
@@ -60,20 +62,29 @@ same package and fence, with its own GO, after (a)+(b).
 `connect_tapestage.sh` `fetch` makes two steps in one call:
 - **s:** `fetch_tapestage.sh`, read-only. As before, it prints sacct, the logs, RECEIPT.json, SHA256SUMS and a MANIFEST
   re-hashing every file under TOP.
-- **t:** `send_stage0.sh` (`bash -s send`). It refuses unless RECEIPT.json has the exact line `"verdict": "PASS"` or
-  `"PARTIAL"`. It writes ONE tar stream to stdout (RECEIPT.json, SHA256SUMS, `s0/`, `a3/`). That stream is piped only
-  into the pinned snapshot of `recv_stage0.py`, which:
+- **t:** `send_stage0.sh` (`bash -s send`). It clears `TAR_OPTIONS`. It refuses unless RECEIPT.json has exactly one
+  `"verdict"` line and it is the top-level line `"verdict": "PASS"` or `"PARTIAL"`. It writes ONE tar stream to stdout:
+  RECEIPT.json, SHA256SUMS and exactly the files SHA256SUMS lists. Each row must be `<sha256>  s0/…` or `a3/…` with
+  no dot-led component; each file must be regular, not a link, with no linked directory on its path. So a3 `.REFUSED`
+  set-asides are never sent, and a PARTIAL arrives as a PARTIAL. That stream is piped only into the pinned snapshot of
+  `recv_stage0.py`, which:
+  - requires each destination to be its own physical path (no link anywhere on it) and its parent to be ours with no
+    group/other access, re-checking what the launcher checked;
   - checks every file against the pinned table (TABLE_SPEC);
-  - writes `s0/*` into `DEST_S0=/Users/josephbailey/ibu-chi-data/ki113-rebuild/stage0` and `a3/*` into
-    `DEST_A3=…/ki113-rebuild/a3` (O_EXCL, 0444 at its pin, else `.REFUSED`);
+  - writes each file as `<name>.partial` (O_EXCL), then links it to `<name>` and sets it 0444 at its pin, else
+    renames it `.REFUSED`. A stream cut inside a file leaves only `<name>.partial`, named in `recv.json` as
+    `incomplete`, and the files already received stay listed;
+  - requires SHA256SUMS, whose rows must be exactly the received files and their sha256;
   - writes `recv.json`, `remote-RECEIPT.json` and `remote-SHA256SUMS` into the OUT.
 
   PASS / PARTIAL require every s0 file. Missing a3 files must equal the stager's `unstaged`. Else STOP: exit 2, and
   the connect exits 5.
 - **Before any fetch connect,** these are checked (exit 3): the sender, receiver and table digests, and empty
-  destinations.
-  - Each destination and its parent must be plain directories of ours without group or other write, and the parent
-    (`ki113-rebuild`) must be 0700.
+  destinations (an unlistable destination refuses).
+  - Each destination and its parent must be plain directories of ours without group or other write, each its own
+    physical path (`pwd -P`), and the parent (`ki113-rebuild`) must have no group or other access.
+  - The fetch cert gate needs WALL + step t's 1800 s + 900 s (3,900 s), so step t cannot be refused for the cert
+    after step s passed.
   - Named residual: the home directory is 0777 (Joseph's call, 2026-12-08), so the inherited whole-path `safe_dir`
     walk cannot be used here. The 0700 parent bounds it.
 - The products are never committed. The OUT holds only text: logs, receipts and the receiver's record.
@@ -100,5 +111,8 @@ same package and fence, with its own GO, after (a)+(b).
 - `recv_stage0.py`: fetch step t, the laptop side.
 - `make_tapestage.py`: the table and pins generator; `--check` fails on any drift.
 - `tables/stage.json`: the generated table.
-- `test_tapestage.py`: 85 tests. Run it with `TMPDIR` under a private 0700 base.
-- `mutants_tapestage.py`: 145 mutants. They run on the VM (`vm_campaign.sh`).
+- `test_tapestage.py`: 99 tests. Run it with `TMPDIR` under a private 0700 base.
+- `mutants_tapestage.py`: 168 mutants. They run on the VM (`vm_campaign.sh`).
+- `read-1/`: the one scoped HIGH read (codex-school2, gpt-6.2-sol, high), NOT-READY with 2 BLOCKER, 8 MAJOR and 2
+  MINOR; `DISPOSITIONS.txt` gives each one's fix, test and mutant. The fixes themselves are unread (the director:
+  one read only).

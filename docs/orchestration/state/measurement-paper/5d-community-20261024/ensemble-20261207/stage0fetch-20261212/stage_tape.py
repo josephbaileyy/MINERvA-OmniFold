@@ -262,11 +262,18 @@ def stage_group(group, grp, top, logdir, hsi, partials):
 
 def stage_files(group, grp, top, partials, errors):
     """a3: copies each pinned pscratch file to <dest>.partial, hashing; returns (staged, unstaged). A file that cannot
-    be staged is listed with its reason and its .partial set aside as .REFUSED; it never stops the run."""
+    be staged (missing, a link anywhere below A3_DIR, a resolved directory with a .tape component, not regular, the wrong
+    size or digest, or any OS error while it is opened, read or copied) is listed with its reason and its .partial set
+    aside as .REFUSED; it never stops the run."""
     staged, unstaged = [], []
+    a3_real = os.path.realpath(A3_DIR)
     for m in grp["members"]:
         part = os.path.join(top, m["dest"] + ".partial")
         try:
+            real = os.path.realpath(os.path.dirname(m["member"]))      # the basename: O_NOFOLLOW below
+            if real != os.path.join(a3_real, os.path.dirname(m["member"][len(A3_DIR):])).rstrip("/"):
+                raise Refused(f"BAD: a linked directory on its path below {A3_DIR} (resolves to {real})")
+            no_tape(real, "BAD: the resolved a3 directory")
             try:
                 src = open_nofollow(m["member"])
             except FileNotFoundError:
@@ -294,7 +301,9 @@ def stage_files(group, grp, top, partials, errors):
                     r.update(block)
             if h.hexdigest() != m["sha256"] or r.hexdigest() != m["sha256"] or n != m["bytes"]:
                 raise Refused(f"BAD: hashes to {h.hexdigest()} (re-read {r.hexdigest()}), {n} bytes; not the pin")
-        except Refused as exc:
+        except (Refused, OSError) as exc:
+            if not isinstance(exc, Refused):
+                exc = Refused(f"UNREADABLE: {exc}")
             unstaged.append({"member": m["member"], "dest": m["dest"], "reason": str(exc)})
             if part in partials:
                 partials.remove(part)
@@ -308,8 +317,10 @@ def stage_files(group, grp, top, partials, errors):
 
 
 def open_nofollow(path):
-    """Opens path for reading; refuses (ELOOP) if its last component is a link. Overridable in tests."""
-    return os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb")
+    """Opens path for reading; refuses (ELOOP) if its last component is a link. O_NONBLOCK: a fifo opens at once (and
+    then fails the regular-file check) instead of blocking; it does not change reads of a regular file. Overridable in
+    tests."""
+    return os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb")
 
 
 def make_dirs(top, rel):

@@ -4,6 +4,7 @@ and the fetch's send and receive steps.
 
     python3 -I -B test_tapestage.py
 """
+import errno
 import hashlib
 import io
 import json
@@ -234,6 +235,65 @@ exit ${{T_HSI_RC:-0}}''')
         self.assertIn("a3/boot/boot_b1.npz.REFUSED", self.staged(), "a copy of the wrong bytes is set aside")
         self.assertEqual([p for p in self.staged() if p.startswith("a3/") and p.endswith(".npz")], [])
         self.assertEqual(len([p for p in self.staged() if p.startswith("s0/")]), 3)
+
+    def test_an_a3_read_error_is_unstaged_and_the_rest_proceeds(self):
+        real = st.open_nofollow
+        class EIO:                                          # opens at the pinned size, then fails while read
+            def __init__(self, f):
+                self.f = f
+            def fileno(self):
+                return self.f.fileno()
+            def read(self, n=-1):
+                raise OSError(errno.EIO, "Input/output error")
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                self.f.close()
+        def failing(path):
+            f = real(path)
+            return EIO(f) if str(path).endswith("a3src/boot/boot_b1.npz") else f
+        with unittest.mock.patch.object(st, "open_nofollow", failing):
+            self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["unstaged"]), ("PARTIAL", 1))
+        u = rec["groups"]["a3"]["unstaged"][0]
+        self.assertEqual(u["dest"], "a3/boot/boot_b1.npz")
+        self.assertTrue(u["reason"].startswith("UNREADABLE:") and "Input/output error" in u["reason"], u)
+        self.assertIn("a3/boot/boot_b1.npz.REFUSED", self.staged())
+        self.assertIn("s0/of_inputs_5d.npz", self.staged())
+
+    def test_an_a3_fifo_is_unstaged_without_blocking(self):
+        (self.a3dir / "boot/boot_b1.npz").unlink()
+        os.mkfifo(self.a3dir / "boot/boot_b1.npz")
+        r = self.run_stage()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["unstaged"]), ("PARTIAL", 1))
+        self.assertTrue(rec["groups"]["a3"]["unstaged"][0]["reason"].startswith("BAD: not a regular file"))
+
+    def test_an_a3_path_through_a_linked_directory_is_unstaged(self):
+        os.rename(self.a3dir / "boot", self.d / "bootreal")
+        os.symlink(self.d / "bootreal", self.a3dir / "boot")           # the basename is no link; a directory is
+        r = self.run_stage()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["unstaged"]), ("PARTIAL", 2))
+        for u in rec["groups"]["a3"]["unstaged"]:
+            self.assertIn("a linked directory on its path below", u["reason"])
+        self.assertEqual([p for p in self.staged() if p.startswith("a3/boot")], [])
+        self.assertIn("a3/data_R_upcast.npz", self.staged())
+
+    def test_an_a3_dir_that_resolves_into_a_tape_tree_is_unstaged(self):
+        (self.d / ".tape").mkdir()
+        os.rename(self.a3dir, self.d / ".tape/a3")
+        os.symlink(self.d / ".tape/a3", self.a3dir)                       # A3_DIR itself names no .tape component
+        r = self.run_stage()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["unstaged"]), ("PARTIAL", 3))
+        for u in rec["groups"]["a3"]["unstaged"]:
+            self.assertIn("has a .tape component", u["reason"])
+        self.assertEqual([p for p in self.staged() if p.startswith("a3/")], [])
 
     def test_an_s0_stop_promotes_no_a3_file_either(self):
         self.table["groups"]["s0"]["members"][0]["sha256"] = "1" * 64
@@ -1436,7 +1496,7 @@ esac''')
         os.chmod(self.d / "dest", 0o755)
         r = self.go("fetch", "--check-only")
         self.assertEqual(r.returncode, 3, r.stdout)
-        self.assertIn("is not 0700", r.stdout)
+        self.assertIn("has group/other access (not owner-only)", r.stdout)
         os.chmod(self.d / "dest", 0o700)
         os.chmod(self.d / "dest/stage0", 0o775)
         r = self.go("fetch", "--check-only")
@@ -1467,6 +1527,41 @@ esac''')
         self.assertEqual(r.returncode, 3, r.stdout)
         self.assertIn("send_stage0.sh is ", r.stdout)
         self.assertFalse((self.d / "ssh.log").exists())
+
+    def repin(self, **kv):
+        c = (self.pkg / "connect_tapestage.sh").read_text()
+        for k, v in kv.items():
+            c, n = re.subn(rf"^{k}=.*$", lambda _: f"{k}={v}", c, flags=re.M)
+            self.assertEqual(n, 1, k)
+        (self.pkg / "connect_tapestage.sh").write_text(c)
+        self.sha = sha(c.encode())
+
+    def test_fetch_destinations_must_be_physical_paths_and_listable(self):
+        self.use_synthetic_table()
+        os.symlink(self.d, self.d / "up")                     # a link above the parent: neither -L test sees it
+        self.repin(DEST_S0=f"{self.d}/up/dest/stage0", DEST_A3=f"{self.d}/up/dest/a3")
+        r = self.go("fetch", "--check-only")
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("is not its own physical path", r.stdout)
+        self.repin(DEST_S0=f"{self.d}/dest/stage0", DEST_A3=f"{self.d}/dest/a3")
+        self.assertEqual(self.go("fetch", "--check-only").returncode, 0)
+        if os.geteuid() != 0:                                 # root lists any directory
+            (self.d / "dest/a3/x").write_text("x")
+            os.chmod(self.d / "dest/a3", 0o300)
+            try:
+                r = self.go("fetch", "--check-only")
+            finally:
+                os.chmod(self.d / "dest/a3", 0o755)
+            self.assertEqual(r.returncode, 3, r.stdout)
+            self.assertIn("cannot list", r.stdout)
+        self.assertFalse((self.d / "ssh.log").exists())
+
+    def test_the_fetch_cert_gate_covers_step_t(self):
+        self.use_synthetic_table()
+        # fetch: WALL 1200 + step t's 1800 + 900 = 3900; submit needs only 1800 + 900 = 2700
+        self.assertEqual(self.go("fetch", "--check-only", T_CERT_S="3800").returncode, 4)
+        self.assertEqual(self.go("fetch", "--check-only", T_CERT_S="4000").returncode, 0)
+        self.assertEqual(self.go("submit", self.M, "--check-only", T_CERT_S="3000").returncode, 0)
 
     def test_a_changed_or_tape_naming_table_refuses(self):
         p = self.d / "repo" / REL / "tables/stage.json"
@@ -1569,8 +1664,9 @@ def syn_table(a3dir):
     return table, files
 
 
-def make_stream(path, table, files, unstaged=(), extra=(), receipt=None, verdict=None):
-    """The send step's stream: RECEIPT.json, SHA256SUMS, then each file; extra: (name, type, linkname)."""
+def make_stream(path, table, files, unstaged=(), extra=(), receipt=None, verdict=None, sums=None):
+    """The send step's stream: RECEIPT.json, SHA256SUMS, then each file; extra: (name, type, linkname); sums: None
+    for the files' own rows, False for no SHA256SUMS, or its text."""
     rec = receipt if receipt is not None else {
         "verdict": verdict or ("PARTIAL" if unstaged else "PASS"),
         "groups": {"a3": {"unstaged": [{"dest": d, "reason": "MISSING: not on pscratch"} for d in unstaged]}}}
@@ -1580,7 +1676,9 @@ def make_stream(path, table, files, unstaged=(), extra=(), receipt=None, verdict
             info.size = len(data)
             tf.addfile(info, io.BytesIO(data))
         add("RECEIPT.json", (json.dumps(rec, indent=1, sort_keys=True) + "\n").encode())
-        add("SHA256SUMS", "".join(f"{sha(b)}  {d}\n" for d, b in sorted(files.items())).encode())
+        if sums is not False:
+            add("SHA256SUMS", (sums if sums is not None else
+                               "".join(f"{sha(b)}  {d}\n" for d, b in sorted(files.items()))).encode())
         for dn in ("s0", "a3", "a3/boot"):
             info = tarfile.TarInfo(dn)
             info.type = tarfile.DIRTYPE
@@ -1749,7 +1847,7 @@ class Recv(unittest.TestCase):
                 tf.addfile(info, io.BytesIO(b))
         r, rec = self.recv()
         self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"))
-        self.assertIn("no RECEIPT.json in the stream", rec["reason"])
+        self.assertIn("no RECEIPT.json or no SHA256SUMS in the stream", rec["reason"])
 
     def test_a_table_with_null_bytes_is_refused(self):
         self.table["groups"]["s0"]["members"][0]["bytes"] = None
@@ -1759,6 +1857,67 @@ class Recv(unittest.TestCase):
         r, rec = self.recv(spec=f"{self.d}/t2.json:{sha(raw)}")
         self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"))
         self.assertIn("malformed or repeated dest", rec["reason"])
+
+    def test_a_destination_reached_through_a_link_stops(self):
+        make_stream(self.stream, self.table, self.files)
+        os.symlink(self.d / "dest", self.d / "lnk")
+        r, rec = self.recv(s0=self.d / "lnk/s0")
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"))
+        self.assertIn("is not its own physical path", rec["reason"])
+        self.assertEqual(os.listdir(self.d / "dest/s0"), [])
+
+    def test_a_parent_with_group_or_other_access_stops(self):
+        make_stream(self.stream, self.table, self.files)
+        os.chmod(self.d / "dest", 0o750)
+        r, rec = self.recv()
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"))
+        self.assertIn("the parent of", rec["reason"])
+
+    def test_a_stream_cut_inside_a_file_leaves_only_a_partial_and_keeps_the_record(self):
+        make_stream(self.stream, self.table, self.files)
+        raw = self.stream.read_bytes()
+        data = self.files["s0/of_inputs_5d.npz"]
+        off = raw.find(data[:256])
+        self.assertGreater(off, 0)
+        self.stream.write_bytes(raw[: off + 4000])
+        r, rec = self.recv()
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"))
+        self.assertEqual([x["dest"] for x in rec["received"]], ["s0/data_b1_j101.npz"])
+        self.assertEqual(rec["files"], 1)
+        self.assertEqual(rec["incomplete"], str(self.d / "dest/s0/of_inputs_5d.npz.partial"))
+        self.assertFalse((self.d / "dest/s0/of_inputs_5d.npz").exists())
+        self.assertLess((self.d / "dest/s0/of_inputs_5d.npz.partial").stat().st_size, len(data))
+        self.assertEqual((self.d / "dest/s0/data_b1_j101.npz").read_bytes(), self.files["s0/data_b1_j101.npz"])
+
+    def test_sha256sums_must_arrive_and_list_exactly_the_received_files(self):
+        rows = {d: f"{sha(b)}  {d}\n" for d, b in sorted(self.files.items())}
+        cases = [("absent", False, "no RECEIPT.json or no SHA256SUMS"),
+                 ("stale row", "".join(rows.values()).replace(sha(self.files["a3/data_R_upcast.npz"]), "0" * 64),
+                  "not exactly the 4 received"),
+                 ("a row short", "".join(list(rows.values())[1:]), "not exactly the 4 received"),
+                 ("an extra row", "".join(rows.values()) + f"{'1' * 64}  a3/x.npz\n", "not exactly the 4 received"),
+                 ("a repeated row", "".join(rows.values()) + list(rows.values())[0], "malformed or repeated row"),
+                 ("a malformed row", "".join(rows.values()) + "junk\n", "malformed or repeated row")]
+        for name, sums, msg in cases:
+            with self.subTest(name=name):
+                self.setUp()
+                make_stream(self.stream, self.table, self.files, sums=sums)
+                r, rec = self.recv()
+                self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+                self.assertIn(msg, rec["reason"])
+
+    def test_a_table_dest_named_like_a_work_file_is_refused(self):
+        for suffix in (".partial", ".REFUSED"):
+            with self.subTest(suffix=suffix):
+                self.table["groups"]["s0"]["members"][0]["dest"] = "s0/data_b1_j101.npz" + suffix
+                raw = json.dumps(self.table).encode()
+                (self.d / "t3.json").write_bytes(raw)
+                make_stream(self.stream, self.table, self.files)
+                if (self.d / "out/recv.json").exists():
+                    (self.d / "out/recv.json").unlink()
+                r, rec = self.recv(spec=f"{self.d}/t3.json:{sha(raw)}")
+                self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"))
+                self.assertIn("malformed or repeated dest", rec["reason"])
 
 
 class Send(unittest.TestCase):
@@ -1773,7 +1932,8 @@ class Send(unittest.TestCase):
         (self.top / "a3/boot/boot_b1.npz").write_bytes(b"a3")
         (self.top / "work").mkdir()
         (self.top / "work/secret").write_text("deploy")
-        (self.top / "SHA256SUMS").write_text("x\n")
+        (self.top / "a3/boot/boot_b1.npz.REFUSED").write_bytes(b"refused")
+        (self.top / "SHA256SUMS").write_text(f"{sha(b'a3')}  a3/boot/boot_b1.npz\n{sha(b's0')}  s0/data_b1_j101.npz\n")
         src = (HERE / "send_stage0.sh").read_text()
         self.assertEqual(src.count(f"TOP={TOP_REAL}\n"), 1)
         self.script = self.d / "send.sh"
@@ -1782,10 +1942,18 @@ class Send(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.d)
 
-    def run_send(self, *args):
+    def run_send(self, *args, **env):
         # COPYFILE_DISABLE: macOS bsdtar would add AppleDouble entries (the login's GNU tar never does)
         return subprocess.run(["bash", str(self.script), *(args or ("send",))], capture_output=True, timeout=60,
-                              env=dict(os.environ, COPYFILE_DISABLE="1"))
+                              env=dict(os.environ, COPYFILE_DISABLE="1", **env))
+
+    def receipt(self, verdict="PASS", **more):
+        (self.top / "RECEIPT.json").write_text(json.dumps({"verdict": verdict, **more}, indent=1, sort_keys=True)
+                                               + "\n")
+
+    def names(self, r):
+        with tarfile.open(fileobj=io.BytesIO(r.stdout), mode="r|") as tf:
+            return [i.name for i in tf]
 
     def test_sends_receipt_sums_and_the_two_trees_only(self):
         for verdict in ("PASS", "PARTIAL"):
@@ -1796,9 +1964,7 @@ class Send(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, r.stderr)
                 with tarfile.open(fileobj=io.BytesIO(r.stdout), mode="r|") as tf:
                     names = [i.name for i in tf]
-                self.assertEqual(sorted(n for n in names if "." in n.split("/")[-1] or n == "SHA256SUMS"),
-                                 sorted(["RECEIPT.json", "SHA256SUMS", "s0/data_b1_j101.npz", "a3/boot/boot_b1.npz"]))
-                self.assertFalse(any(n.startswith("work") for n in names))
+                self.assertEqual(names, ["RECEIPT.json", "SHA256SUMS", "a3/boot/boot_b1.npz", "s0/data_b1_j101.npz"])
                 self.assertIn(b"tar rc=0", r.stderr)
 
     def test_refusals(self):
@@ -1819,6 +1985,49 @@ class Send(unittest.TestCase):
         r = self.run_send()
         self.assertEqual((r.returncode, r.stdout), (2, b""))
         self.assertIn(b"a3 is missing or a link", r.stderr)
+
+    def test_a_nested_verdict_key_refuses(self):
+        self.receipt("PASS", groups={"a3": {"verdict": "STOP"}})
+        r = self.run_send()
+        self.assertEqual((r.returncode, r.stdout), (2, b""))
+        self.assertIn(b'2 "verdict" lines, not 1', r.stderr)
+
+    def test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_are_sent(self):
+        good = (self.top / "SHA256SUMS").read_text()
+        for name, sums, msg in (("an unlisted tree", good + f"{'0' * 64}  work/secret\n", b"malformed row"),
+                                ("a dot component", good + f"{'0' * 64}  a3/../work/secret\n", b"malformed row"),
+                                ("a short digest", good + "abc  s0/data_b1_j101.npz\n", b"malformed row"),
+                                ("empty", "", b"SHA256SUMS is empty")):
+            with self.subTest(name=name):
+                self.receipt()
+                (self.top / "SHA256SUMS").write_text(sums)
+                r = self.run_send()
+                self.assertEqual((r.returncode, r.stdout), (2, b""))
+                self.assertIn(msg, r.stderr)
+        (self.top / "SHA256SUMS").write_text(good)
+        os.rename(self.top / "a3/boot", self.d / "bootreal")
+        os.symlink(self.d / "bootreal", self.top / "a3/boot")
+        r = self.run_send()
+        self.assertEqual((r.returncode, r.stdout), (2, b""))
+        self.assertIn(b"a link on the path of a3/boot/boot_b1.npz", r.stderr)
+        os.unlink(self.top / "a3/boot")
+        os.rename(self.d / "bootreal", self.top / "a3/boot")
+        os.rename(self.top / "a3/boot/boot_b1.npz", self.d / "b1")
+        os.symlink(self.d / "b1", self.top / "a3/boot/boot_b1.npz")
+        r = self.run_send()
+        self.assertEqual((r.returncode, r.stdout), (2, b""))
+        self.assertIn(b"is not a regular file, or is a link", r.stderr)
+
+    def test_tar_options_from_the_environment_are_cleared(self):
+        self.receipt()
+        real = shutil.which("tar")
+        log = self.d / "tar.log"
+        fake_bin(self.d, "tar", f'echo "[${{TAR_OPTIONS-unset}}]" >> {log}; exec {real} "$@"')
+        r = self.run_send(PATH=f"{self.d}/bin:" + os.environ["PATH"], TAR_OPTIONS=f"--index-file={self.d}/idx")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(log.read_text(), "[unset]\n")
+        self.assertFalse((self.d / "idx").exists())
+        self.assertEqual(len(self.names(r)), 4)
 
 
 if __name__ == "__main__":

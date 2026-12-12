@@ -50,10 +50,10 @@ SF=$HERE/fetch_tapestage.sh
 SS=$HERE/send_stage0.sh
 SR=$HERE/recv_stage0.py
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
-SL_SHA=e826bd5ae4dec238892b2b97d414a89efbd0fe318dace7495078e80b6c1bd990
+SL_SHA=b74f7ceb634c0213f42fdbfea342efb22a5a3eaea752441ecfdc494deeaeb3b7
 SF_SHA=59c5ba518bd66be6b4c50d1d18199fabab2aec249707a347e1f8a06d96ed83e3
-SS_SHA=5ececfdc7559848464e107483d79eb5d34a2af02fa7900bc47dda4cc91af5fc3
-SR_SHA=ec3db330500d651ff02e6dcb3f59b0c7b493dd65011955487d59ef847620ef70
+SS_SHA=9d1b392eb3cfc6e9c0485bc4b72664f87fa733b13d0cf377450e4650bdae56e5
+SR_SHA=fcc7e0c8289e285b1f73b942d8762ec19477fc53cf008bbb12cc9faf8e373365
 TABLE_SPEC="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:e97d7fb96561eb414f818124031176391a53fc65fc1f26907ba78ba4a6b86f53"
 # --- end PINS
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
@@ -121,7 +121,9 @@ certleft() {
   echo $(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
 }
 left=$(certleft)
-[[ $left =~ ^[0-9]{1,9}$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
+NEED=$(( WALL + 900 ))
+[ "$MODE" = fetch ] && NEED=$(( WALL + 1800 + 900 ))     # fetch: step s, then step t's 1800 s wall (codex MINOR 12)
+[[ $left =~ ^[0-9]{1,9}$ ]] && [ "$left" -ge "$NEED" ] || { echo "REFUSED: the NERSC cert has $left s left, under $NEED"; exit 4; }
 TAPE_RE='(^|[/"[:space:]=])[.]tape([/"[:space:]]|$)'
 if [ "$MODE" != fetch ]; then
   ROOT=$(cd "$REPOROOT" && pwd -P) || { echo "REFUSED: blinding: no repo root $REPOROOT"; exit 6; }
@@ -167,16 +169,20 @@ if [ "$MODE" = fetch ]; then
   [ "${t%% *}" = "${TABLE_SPEC##*:}" ] || { echo "REFUSED: the table is ${t%% *}, not the pinned ${TABLE_SPEC##*:}"; exit 3; }
   [ -x "$PY" ] || { echo "REFUSED: no $PY"; exit 3; }
   # The home directory is 0777 (Joseph's call, 2026-12-08), so the whole-path safe_dir walk cannot pass; instead
-  # each destination and its parent must be plain directories of ours, the parent 0700 (no other account can enter).
+  # each destination and its parent must be plain directories of ours, the parent with no group/other access (no
+  # other account can enter), and each must be its own physical path (no link anywhere on it). The receiver gets
+  # these same paths and re-checks all of it (codex BLOCKER 1).
   for d in "$DEST_S0" "$DEST_A3"; do
     for c in "$d" "${d%/*}"; do
       [ -d "$c" ] && [ ! -L "$c" ] || { echo "REFUSED: $c is not a directory, or is a link"; exit 3; }
+      [ "$(cd "$c" && pwd -P)" = "$c" ] || { echo "REFUSED: $c is not its own physical path (a link on it)"; exit 3; }
       st=$("$STAT" -f '%u %Lp' "$c") || { echo "REFUSED: stat $c"; exit 3; }
       [[ "$st" =~ ^([0-9]+)\ ([0-7]{3,4})$ ]] && [ "${BASH_REMATCH[1]}" = "$ME" ] \
         && [ $(( 8#${BASH_REMATCH[2]} & 8#022 )) -eq 0 ] || { echo "REFUSED: $c is not ours without group/other write"; exit 3; }
     done
-    [ $(( 8#${BASH_REMATCH[2]} & 8#077 )) -eq 0 ] || { echo "REFUSED: ${d%/*} is not 0700"; exit 3; }
-    [ -z "$(/bin/ls -A "$d")" ] || { echo "REFUSED: $d is not empty"; exit 3; }
+    [ $(( 8#${BASH_REMATCH[2]} & 8#077 )) -eq 0 ] || { echo "REFUSED: ${d%/*} has group/other access (not owner-only)"; exit 3; }
+    lst=$(/bin/ls -A "$d") || { echo "REFUSED: cannot list $d"; exit 3; }
+    [ -z "$lst" ] || { echo "REFUSED: $d is not empty"; exit 3; }
   done
   echo "send gates: sender $SS_SHA, receiver $SR_SHA, table ${TABLE_SPEC##*:}, destinations empty"
 fi
