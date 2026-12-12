@@ -19,10 +19,22 @@ Cloned from tapestage-20261212/make_tapestage.py. Writes (or, with --check, comp
 - login_tapestage.sh's PINS block: the table spec, the bound.sha256 rows (the stager, the job script and the table),
   and NEED_KIB = ceil(1.5 x (the tar's bytes + the a3 bytes) / 1024); the login refuses unless the pscratch soft-quota
   headroom is at least NEED_KIB.
-- connect_tapestage.sh's PINS block: SL_SHA, SF_SHA, SS_SHA, SR_SHA (login, fetch, send and receiver scripts) and the
-  table spec, after the login's block is filled.
+- tables/stage2.json, RUN 2 (the director, 2026-12-12: groups (c) and (d), a second run of this package under its own
+  GO and TOP). Both groups are plain pscratch files, read by the stager's no-link walk:
+  - rpd (Fig. 3's RPD inputs, group (c)): the 396 rows of ibu-chi's TSV (setA-completeness-20261212/rebuild/
+    fetch-group-c-rpd.tsv, sha256 RPD_TSV_SHA): 12 lat inputs, pinned by the TSV and required to equal the HPSS
+    SHA256SUMS.rpd_dumps row of the same path, with bytes from the rpd_dumps htar verify log; 372 unfolds and 12 truth
+    files, UNPINNED (sha256 and bytes null: hash-and-record, the director 2026-12-12).
+  - rb (group (d)): boot_nd_5d/res_boot_<i>.npz, i = 1..100. res_boot_1 is pinned (oi160-reproduction's stored.sha256:1,
+    bytes from its DECLARATION.md:62); the other 99 are unpinned.
+- login_tapestage.sh's PINS block: both tables' specs, both runs' bound rows (the stager, the job script, the run's
+  table), NEED_KIB_SUBMIT (above) and NEED_KIB_SUBMIT2 = ceil(1.5 x (the pinned bytes + the stager's UNPINNED_BUDGET)
+  / 1024): the stager stages unpinned files only up to that many bytes in all.
+- connect_tapestage.sh's PINS block: SL_SHA, SF_SHA, SS_SHA, SR_SHA (login, fetch, send and receiver scripts) and both
+  table specs, after the login's block is filled.
 """
 import argparse
+import ast
 import hashlib
 import json
 import math
@@ -48,7 +60,18 @@ BKG = "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz"
 A3_DIR = "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/"
 DEST_TOP = "/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212"
 QUOTA_FACTOR = 1.5
-BOUND = ("stage_tape.py", "sbatch_tapestage.sh", "tables/stage.json")
+# ONE SUMS block for both runs: check_login_pins refuses a path pinned twice in one login (two blocks did, 2026-12-12)
+BOUND = ("stage_tape.py", "sbatch_tapestage.sh", "tables/stage.json", "tables/stage2.json")
+# run 2
+RPD_TSV = f"{B}/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv"
+RPD_TSV_SHA = "bec325c8b088f66e992dede2d2e14803824223f0681b84d34da7e0a8c5a35d53"   # ibu-chi's TSV, 2026-12-12
+RPD_SUMS = f"{B}/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps"
+RPD_HTARLOG = f"{B}/fd/retention-20261110/hpss-20261111/cluster/logs/htar-rpd_dumps.log.txt"
+RB_SUMS = "docs/orchestration/state/oi160-reproduction-20261029/stored.sha256"
+RB_DECL = "docs/orchestration/state/oi160-reproduction-20261029/DECLARATION.md"
+RPD_DIR = "/pscratch/sd/j/josephrb/fd-rpd-20261103/"
+RB_DIR = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/"
+DEST_TOP2 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212"
 
 
 def text(rel):
@@ -125,6 +148,75 @@ def a3_group():
     return {"source": {"kind": "pscratch-files", "records": [A3]}, "members": members}
 
 
+def stager_budget():
+    """The stager's UNPINNED_BUDGET, read from its source: exactly one top-level assignment of an integer literal."""
+    tree = ast.parse((HERE / "stage_tape.py").read_text())
+    found = [n.value for n in tree.body if isinstance(n, ast.Assign)
+             and [getattr(t, "id", None) for t in n.targets] == ["UNPINNED_BUDGET"]]
+    try:
+        value = ast.literal_eval(one(found, "UNPINNED_BUDGET in stage_tape.py"))
+    except ValueError:
+        value = None
+    if not (isinstance(value, int) and not isinstance(value, bool) and value > 0):
+        raise SystemExit("make_tapestage: UNPINNED_BUDGET is not a positive integer literal")
+    return value
+
+
+def rpd_group():
+    raw = (REPO / RPD_TSV).read_bytes()
+    if sha(raw) != RPD_TSV_SHA:
+        raise SystemExit(f"make_tapestage: {RPD_TSV} is {sha(raw)}, not ibu-chi's {RPD_TSV_SHA}")
+    rows = [l.split("\t") for l in raw.decode().splitlines()]
+    if rows[0] != ["kind", "sha256_pin", "path"] or not all(len(r) == 3 for r in rows):
+        raise SystemExit(f"make_tapestage: {RPD_TSV} is not kind/sha256_pin/path rows")
+    sums = {p: s for s, p in re.findall(r"^([0-9a-f]{64})  (/\S+)$", text(RPD_SUMS), re.M)}
+    sizes = {"/" + p: int(n) for p, n in re.findall(r"^HTAR: v (pscratch/\S+), (\d+) bytes, ", text(RPD_HTARLOG), re.M)}
+    members = []
+    for n, (kind, pin, path) in enumerate(rows[1:], 2):
+        if not path.startswith(RPD_DIR):
+            raise SystemExit(f"make_tapestage: {path} is not under {RPD_DIR}")
+        if kind == "input":
+            if pin != sums.get(path) or path not in sizes:
+                raise SystemExit(f"make_tapestage: {path}: the TSV pin is not SHA256SUMS.rpd_dumps' row, or no size")
+            sha_, nbytes, rec = pin, sizes[path], f"{RPD_TSV}:{n}; {RPD_SUMS}; {RPD_HTARLOG}"
+        elif kind in ("unfold", "truth") and pin == "-":
+            sha_, nbytes, rec = None, None, f"{RPD_TSV}:{n} (unpinned)"
+        else:
+            raise SystemExit(f"make_tapestage: {RPD_TSV}:{n}: kind {kind!r} with pin {pin!r}")
+        members.append({"member": path, "dest": "rpd/" + path[len(RPD_DIR):], "sha256": sha_, "bytes": nbytes,
+                        "pin": rec})
+    kinds = [r[0] for r in rows[1:]]
+    if (len(members), kinds.count("input"), kinds.count("unfold"), kinds.count("truth")) != (396, 12, 372, 12):
+        raise SystemExit(f"make_tapestage: {RPD_TSV} is not 12 input + 372 unfold + 12 truth rows")
+    return {"source": {"kind": "pscratch-files", "records": [RPD_TSV, RPD_SUMS, RPD_HTARLOG]}, "members": members}
+
+
+def rb_group():
+    sha1 = one(re.findall(r"^([0-9a-f]{64})  boot_nd_5d/res_boot_1\.npz$", text(RB_SUMS), re.M), "res_boot_1 in stored.sha256")
+    decl = text(RB_DECL).splitlines()[61]
+    m = re.fullmatch(r"\| S_top `boot_nd_5d/res_boot_1\.npz` \| ([0-9,]+) \| .*\| `([0-9a-f]{16})…` \|.*", decl)
+    if not m or not sha1.startswith(m[2]):
+        raise SystemExit(f"make_tapestage: {RB_DECL}:62 is not res_boot_1's row of this sha256")
+    members = []
+    for i in range(1, 101):
+        pinned = i == 1
+        members.append({"member": f"{RB_DIR}res_boot_{i}.npz", "dest": f"rb/res_boot_{i}.npz",
+                        "sha256": sha1 if pinned else None, "bytes": int(m[1].replace(",", "")) if pinned else None,
+                        "pin": f"{RB_SUMS}:1; {RB_DECL}:62" if pinned else "unpinned"})
+    return {"source": {"kind": "pscratch-files", "records": [RB_SUMS, RB_DECL]}, "members": members}
+
+
+def table2_bytes():
+    t = {"schema": "stage0fetch-run2/1", "dest_top": DEST_TOP2, "quota_factor": QUOTA_FACTOR,
+         "unpinned_budget": stager_budget(), "groups": {"rpd": rpd_group(), "rb": rb_group()}}
+    return (json.dumps(t, indent=1, sort_keys=True) + "\n").encode()
+
+
+def need_kib2(table):
+    pinned = sum(m["bytes"] for g in table["groups"].values() for m in g["members"] if m["sha256"])
+    return math.ceil(QUOTA_FACTOR * (pinned + table["unpinned_budget"]) / 1024)
+
+
 def table_bytes():
     t = {"schema": "stage0fetch/1", "dest_top": DEST_TOP, "quota_factor": QUOTA_FACTOR,
          "groups": {"s0": s0_group(), "a3": a3_group()}}
@@ -150,16 +242,20 @@ def fill(path, begin, end, body):
 
 def generate():
     """Returns {relative path: new text} for every generated file."""
-    tb = table_bytes()
-    table = json.loads(tb)
-    out = {"tables/stage.json": tb.decode()}
-    bound = []
-    for rel in BOUND:
-        data = tb if rel == "tables/stage.json" else (HERE / rel).read_bytes()   # stager, job script: raw bytes
-        bound.append(f"{sha(data)}  {PKG}/{rel}\n")
+    tb, tb2 = table_bytes(), table2_bytes()
+    table, table2 = json.loads(tb), json.loads(tb2)
+    out = {"tables/stage.json": tb.decode(), "tables/stage2.json": tb2.decode()}
+
+    tabs = {"tables/stage.json": tb, "tables/stage2.json": tb2}
+
+    def bound(rels):
+        return "".join(f"{sha(tabs[rel] if rel in tabs else (HERE / rel).read_bytes())}  {PKG}/{rel}\n" for rel in rels)
+
     body = (f'TABLE="{PKG}/tables/stage.json:{sha(tb)}"\n'
+            f'TABLE2="{PKG}/tables/stage2.json:{sha(tb2)}"\n'
             f"NEED_KIB_SUBMIT={need_kib(table)}\n"
-            "write_bound() {\ncat > \"$1\" <<'SUMS'\n" + "".join(bound) + "SUMS\n}\n")
+            f"NEED_KIB_SUBMIT2={need_kib2(table2)}\n"
+            "write_bound() {\ncat > \"$1\" <<'SUMS'\n" + bound(BOUND) + "SUMS\n}\n")
     login = fill(HERE / "login_tapestage.sh", "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
                  "# --- end PINS", body)
     out["login_tapestage.sh"] = login
@@ -167,7 +263,8 @@ def generate():
             f"SF_SHA={sha((HERE / 'fetch_tapestage.sh').read_bytes())}\n"
             f"SS_SHA={sha((HERE / 'send_stage0.sh').read_bytes())}\n"
             f"SR_SHA={sha((HERE / 'recv_stage0.py').read_bytes())}\n"
-            f'TABLE_SPEC="{PKG}/tables/stage.json:{sha(tb)}"\n')
+            f'TABLE_SPEC="{PKG}/tables/stage.json:{sha(tb)}"\n'
+            f'TABLE_SPEC2="{PKG}/tables/stage2.json:{sha(tb2)}"\n')
     out["connect_tapestage.sh"] = fill(HERE / "connect_tapestage.sh",
                                        "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
                                        "# --- end PINS", pins)

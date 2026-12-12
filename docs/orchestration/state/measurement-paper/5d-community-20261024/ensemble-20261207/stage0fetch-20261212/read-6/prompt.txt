@@ -1,0 +1,48 @@
+You are a read-only reviewer. This is a NARROW read (read 6) of ONE mechanism in a NERSC staging package (stage0fetch
+run 2): the submit LOCK and its UNLOCK mode, as redesigned after read 5. Do not edit files, run anything on a
+cluster, or contact a network service. You may run the unit tests locally if you can (`python3 -I -B
+<pkg>/test_tapestage.py LockRead5 JobLockRead5 LauncherUnlockRead5 LockParentRead5 LoginRead3`); some need repo
+records that are NOT in this packet, so a setUp error from a missing record is expected and is not a finding.
+
+Packet (in this directory):
+- `lock-r5.diff`: the code delta from 44e905d5 (the head read 5 reviewed) to d977a69f (this head) in
+  login_tapestage.sh, sbatch_tapestage.sh and connect_tapestage.sh. This is what changed since read 5.
+- `lock-all.diff`: the whole lock mechanism, from e13ed280 (before any lock) to d977a69f. The PINS blocks are
+  generated digests.
+- `tests.diff`: the test delta from e13ed280 to d977a69f. It also holds a receiver test, which is out of scope.
+- `docs/.../stage0fetch-20261212/`: the full files at d977a69f: login_tapestage.sh (the login script, sent over ssh
+  as `bash -s <M> submit|submit2|unlock ...`), sbatch_tapestage.sh (the Slurm job), connect_tapestage.sh (the laptop
+  launcher), test_tapestage.py, make_tapestage.py, README.md, read-5/report.txt (read 5's findings), and
+  read-5/DISPOSITIONS.txt (the director's ruling and the claimed fixes).
+
+The design as ruled by the director (SIMPLIFY), which this code claims to implement:
+1. submit and submit2 take ONE lock, an exclusive `mkdir`, before their first squeue. Its parent, links resolved and
+   compared newline-safe, must be /pscratch/sd/j/josephrb.
+2. LOCK/owner records host, pid, epoch, mode and M.
+3. Before the handoff, a STOP or a signal cancels the held job (if any) and removes the lock.
+4. At the handoff, the login ignores TERM/HUP/INT, THEN drops its EXIT trap, THEN appends `jobid=`, THEN releases.
+   From then on, nothing in the login removes the lock; a failed append or release cancels the held job and leaves
+   the lock.
+5. The Slurm job never touches the lock.
+6. The lock is removed ONLY by the unlock mode, under a director GO and a cov2d window (procedural: the launcher checks
+   its own sha and the window token). Unlock requires `squeue --all` to show no unended enss0_* job, AND either:
+   (a) the owner names one job that sacct shows in one terminal state and squeue shows not at all; or
+   (b) no job is named (or there is no owner file, matched by the lock's mtime) and the epoch is more than 1800 s old.
+   The login's hard limit is connect's `timeout -k 10 1500`.
+7. Unlock re-reads the lock just before the removal.
+8. Out of threat model, KEPT: a parent swapped mid-run by someone who can write the account's own scratch.
+
+Answer, each with a concrete counterexample (inputs, interleaving, signal timing, file state) where the answer is no:
+(1) Is each read-5 BLOCKER and MAJOR closed (read-5/report.txt (i), (ii), (iii)(a), (iii)(c), and the ownerless
+    lock)? (iii)(b) is moot and (iii)(d) is out of scope.
+(2) Can two enss0_* jobs ever be released, or run, at once through this package? Consider both modes in either
+    order, a submit killed at every line from the mkdir to the release, the job's every end (including cancelled
+    while pending, and requeue), and an unlock run at any point.
+(3) Can unlock remove a lock whose submit is live or whose job is not ended? Can it remove anything but the exact
+    LOCK/owner file and the LOCK directory? Can a crashed run leave a lock that unlock cannot remove (fail closed is
+    acceptable only if there is a documented way out)?
+(4) Does anything break run 1's submit path or the fetch path?
+(5) Would each new test fail if its fix were reverted?
+
+Severity labels: BLOCKER / MAJOR / MINOR. Cite file:line at d977a69f. Keep the report under 1,200 words. End with ONE
+line: `VERDICT: CLEAN` (no findings), `VERDICT: MINOR-ONLY`, or `VERDICT: NOT-READY`.

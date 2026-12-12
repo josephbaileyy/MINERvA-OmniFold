@@ -12,6 +12,7 @@ import math
 import os
 import re
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -30,6 +31,9 @@ import make_tapestage as mk  # noqa: E402
 import stage_tape as st  # noqa: E402
 
 TOP_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212"
+LOCK_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock"
+LOCK_PARENTS_REAL = 'LOCK_PARENTS="/pscratch/sd/j/josephrb"'
+EPOCH_NOW = int(time.time())
 
 
 def sha(b):
@@ -62,6 +66,17 @@ def make_tar(path, members, extra=(), fmt=tarfile.GNU_FORMAT):
     return path.read_bytes()
 
 
+# The login starts with HUP, INT, QUIT and TERM at their defaults, as under ssh. A VM campaign runs under
+# `nohup setsid ... &`, so it inherits HUP, INT and QUIT IGNORED, and a shell cannot trap a signal ignored on entry
+# (the s0f2-mut-6 and s0f2-mut-7 baselines). A small exec trampoline resets them: a default disposition survives exec.
+# (Not a child-side hook in subprocess: the repo's guarded-run census refuses that outside its reviewed list.)
+DEFAULT_SIGNALS = [sys.executable, "-I", "-c",
+                   "import os, signal, sys\n"
+                   "for s in (signal.SIGHUP, signal.SIGINT, signal.SIGQUIT, signal.SIGTERM):\n"
+                   "    signal.signal(s, signal.SIG_DFL)\n"
+                   "os.execvp(sys.argv[1], sys.argv[1:])\n"]
+
+
 def unlock(d):
     for root, dirs, _ in os.walk(d):
         for x in dirs:
@@ -91,8 +106,11 @@ exit ${{T_HSI_RC:-0}}''')
         self.stager = self.d / "stage_tape.py"
         root = f'A3_ROOT = "{st.A3_ROOT}"'
         self.assertEqual(src.count(root), 1)
-        self.stager.write_text(src.replace(line, f'A3_DIR = "{self.a3dir}/"').replace(root, f'A3_ROOT = "{self.d}/"'))
-        for k, v in (("A3_DIR", f"{self.a3dir}/"), ("A3_ROOT", f"{self.d}/")):
+        rreal = re.findall(r"^A3_ROOT_REAL = .*$", src, re.M)
+        self.assertEqual(len(rreal), 1)
+        self.stager.write_text(src.replace(line, f'A3_DIR = "{self.a3dir}/"').replace(root, f'A3_ROOT = "{self.d}/"')
+                               .replace(rreal[0], f'A3_ROOT_REAL = ("{self.d}",)'))
+        for k, v in (("A3_DIR", f"{self.a3dir}/"), ("A3_ROOT", f"{self.d}/"), ("A3_ROOT_REAL", (str(self.d),))):
             patcher = unittest.mock.patch.object(st, k, v)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -307,6 +325,13 @@ exit ${{T_HSI_RC:-0}}''')
         # a literal, read from the stager's source: every other test replaces A3_ROOT, so only this sees its value
         self.assertEqual(re.findall(r'^A3_ROOT = "(.*)"', (HERE / "stage_tape.py").read_text(), re.M),
                          ["/pscratch/sd/j/josephrb/"])
+        # read 3: the only namespace it may resolve to (the login nodes' real path; no /global literal: cov2d D01)
+        self.assertEqual(re.findall(r"^A3_ROOT_REAL = (.*)$", (HERE / "stage_tape.py").read_text(), re.M),
+                         ['("/pscratch/sd/j/josephrb",)'])
+        for f in sorted(HERE.glob("*.sh")) + sorted(HERE.glob("*.py")):
+            if f.name not in ("test_tapestage.py", "mutants_tapestage.py"):
+                with self.subTest(f=f.name):
+                    self.assertNotIn("/global/pscratch", f.read_text())
         self.assertTrue(mk.A3_DIR.startswith("/pscratch/sd/j/josephrb/") and mk.DEST_TOP.startswith(
             "/pscratch/sd/j/josephrb/"))
 
@@ -937,6 +962,29 @@ class Generator(unittest.TestCase):
         self.assertNotIn("NEED_KIB_CENTRAL", login)
         self.assertLess(sum(m["bytes"] for m in g["s0"]["members"]), g["s0"]["source"]["bytes"])
 
+    def test_the_login_has_one_sums_block_and_no_path_pinned_twice(self):
+        # check_login_pins (hosted record-checks) refuses a path pinned twice in one login; run 2's second block did
+        login = (HERE / "login_tapestage.sh").read_text()
+        self.assertEqual(len(re.findall(r"<<\s*'?SUMS'?\s*$", login, re.M)), 1, "one SUMS heredoc (check_login_pins' SUMS_OPEN)")
+        blocks = re.findall(r"<<\s*'?SUMS'?\s*\n(.*?)\nSUMS\n", login, re.S)
+        self.assertEqual(len(blocks), 1, "one SUMS block for both runs")
+        paths = [l.split("  ", 1)[1] for b in blocks for l in b.splitlines()]
+        self.assertEqual(len(paths), len(set(paths)), "a path is pinned twice")
+        self.assertEqual(paths, [f"{REL}/{b}" for b in mk.BOUND])
+        self.assertNotIn("write_bound2", login)
+        conn = (HERE / "connect_tapestage.sh").read_text()
+        self.assertEqual(re.findall(r"BLOCK=\S+", conn), ["BLOCK=write_bound"])
+
+    def test_check_login_pins_passes_at_head(self):
+        # the director (2026-12-12): the repo's own gate on this package. --rev HEAD reads the committed blobs; a tree
+        # with no git (a mutant copy) skips, the one-block test above covers the rule there.
+        if subprocess.run(["git", "-C", str(REPO), "rev-parse", "--git-dir"], capture_output=True).returncode != 0:
+            self.skipTest("no git checkout")
+        r = subprocess.run([sys.executable, "-I", "-B", str(REPO / "docs/orchestration/check_login_pins.py"),
+                            "--rev", "HEAD"], capture_output=True, text=True, cwd=REPO, timeout=300)
+        self.assertNotIn(f"{REL}/", "".join(l for l in r.stdout.splitlines(True) if l.startswith("FAIL")), r.stdout)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_the_login_and_connect_pins(self):
         login = (HERE / "login_tapestage.sh").read_text()
         rows = sums_rows(login)
@@ -961,7 +1009,7 @@ class Generator(unittest.TestCase):
                 if f.is_file():
                     shutil.copy(f, pkg / f.name)
             shutil.copytree(HERE / "tables", pkg / "tables")
-            for rel in (mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS):
+            for rel in (mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS, mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL):
                 (d / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(REPO / rel, d / rel)
             run = lambda: subprocess.run([sys.executable, "-I", "-B", str(pkg / "make_tapestage.py"), "--check"],
@@ -1017,6 +1065,11 @@ class Login(unittest.TestCase):
         src = (HERE / "login_tapestage.sh").read_text()
         self.top = self.d / "ps/ensemble-stage0fetch-20261212"
         src = src.replace(f"TOP={TOP_REAL}\n", f"TOP={self.top}\n", 1)
+        self.lock = self.d / "ps/ensemble-stage0fetch-submit.lock"
+        self.assertEqual(src.count(f"LOCK={LOCK_REAL} "), 1)
+        src = src.replace(f"LOCK={LOCK_REAL} ", f"LOCK={self.lock} ", 1)
+        self.assertEqual(src.count(LOCK_PARENTS_REAL + " "), 1)
+        src = src.replace(LOCK_PARENTS_REAL + " ", f'LOCK_PARENTS="{self.d}/ps" ', 1)
         self.script = self.d / "login.sh"
         self.script.write_text(src)
         (self.d / "ps").mkdir()
@@ -1046,10 +1099,16 @@ esac''')
         shutil.rmtree(self.d)
 
     def go(self, mode, **env):
+        # read 5: a submit that PASSES keeps the lock for its job; only the unlock mode (under a GO) removes it. The
+        # next call of the same test plays that unlock. A lock the test made itself is never touched.
+        if getattr(self, "handed", False) and self.lock.is_dir() and not self.lock.is_symlink():
+            shutil.rmtree(self.lock)
         e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", GIT_DIR="/nonexistent-inherited",
                  T_WK=str(self.top / "work"), **env)
-        return subprocess.run(["bash", str(self.script), self.M, mode], capture_output=True, text=True, env=e,
-                              timeout=120)
+        r = subprocess.run([*DEFAULT_SIGNALS, "bash", str(self.script), self.M, mode], capture_output=True, text=True,
+                           env=e, timeout=120)
+        self.handed = "lock: kept for job" in r.stdout
+        return r
 
     def calls(self):
         return self.log.read_text() if self.log.exists() else ""
@@ -1077,7 +1136,7 @@ esac''')
                              f"{sha((HERE / 'sbatch_tapestage.sh').read_bytes())}")
         self.assertEqual(stat.S_IMODE(self.top.stat().st_mode), 0o700)
         self.assertEqual(stat.S_IMODE(wk.stat().st_mode), 0o700, "the login umask is 077")
-        self.assertIn("squeue --me -h -t all ", self.calls())
+        self.assertIn("squeue --all --me -h -t all ", self.calls())
         self.assertEqual((wk / "stage_tape.py").read_bytes(), (HERE / "stage_tape.py").read_bytes())
         self.assertEqual(stat.S_IMODE((wk / "stage_tape.py").stat().st_mode), 0o400)
         calls = self.calls()
@@ -1295,7 +1354,8 @@ class Job(unittest.TestCase):
         self.job.write_text(src)
         self.jsha = sha(src.encode())                     # the test's copy is what Slurm runs, and the bound blob
         (self.w / REL / "sbatch_tapestage.sh").write_text(src)
-        rows = [(self.jsha if b.endswith("/sbatch_tapestage.sh") else a, b) for a, b in rows]
+        rows = [(self.jsha if b.endswith("/sbatch_tapestage.sh") else a, b) for a, b in rows
+                if not b.endswith("/tables/stage2.json")]          # the login leaves run 1's 3 rows for the job
         (self.top / "work/bound.sha256").write_text("".join(f"{a}  {b}\n" for a, b in rows))
         self.log = self.d / "calls.log"
         fake_bin(self.d, "git", f'''dir=$2; shift 2
@@ -1401,7 +1461,8 @@ class Launcher(unittest.TestCase):
                          CERT=f"{self.d}/cert.pub", OUTROOT=f"{self.d}/out", CAFF='""', GIT=f"{self.d}/bin/git",
                          SNAPROOT=f"{self.d}/priv/snap", REPOROOT=f"{self.d}/repo", PY=sys.executable,
                          STAT=f"{self.d}/bin/stat",
-                         DEST_S0=f"{self.d}/dest/stage0", DEST_A3=f"{self.d}/dest/a3").items():
+                         DEST_S0=f"{self.d}/dest/stage0", DEST_A3=f"{self.d}/dest/a3",
+                         DEST_RPD=f"{self.d}/dest/rpd", DEST_RB=f"{self.d}/dest/rb").items():
             blk, n = re.subn(rf"^{k}=.*$", lambda m: f"{k}={v}", blk, flags=re.M)
             assert n == 1, k
         src = src[:b0] + blk + src[b1:]
@@ -1412,6 +1473,8 @@ class Launcher(unittest.TestCase):
         (self.d / "dest").mkdir(mode=0o700)
         (self.d / "dest/stage0").mkdir()
         (self.d / "dest/a3").mkdir()
+        (self.d / "dest/rpd").mkdir()
+        (self.d / "dest/rb").mkdir()
         os.chmod(self.d / "dest", 0o700)
         (self.d / "window.lock").write_text("token=ACK-COV2D-T1\n")
         fake_bin(self.d, "pmset", "echo \"Now drawing from '${T_POWER:-AC Power}'\"")
@@ -1431,7 +1494,7 @@ m = st.st_mode
 out = sys.argv[1].replace('%u', str(st.st_uid)).replace('%Mp', str((m >> 9) & 7)).replace('%Lp', format(m & 0o777, '03o'))
 print(out)" "$2" "$3"''')
         fake_bin(self.d, "ssh", f'''printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin
-case "$*" in *" -s send") cp {self.d}/stdin {self.d}/send-stdin; [ -n "${{T_SEND:-}}" ] && cat "$T_SEND"; exit ${{T_SEND_RC:-0}} ;; esac
+case "$*" in *" -s send"|*" -s send2") cp {self.d}/stdin {self.d}/send-stdin; [ -n "${{T_SEND:-}}" ] && cat "$T_SEND"; exit ${{T_SEND_RC:-0}} ;; esac
 exit 0''')
         fake_bin(self.d, "git", f'''[ "$1" = -C ] && shift 2
 case "$1 $2" in
@@ -1452,8 +1515,8 @@ esac''')
     def test_modes_pins_and_blinding(self):
         r = self.go("submit", self.M, "--check-only")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("blinding: 1 bound table files", r.stdout)
-        self.assertIn("pins: the 3 bound files are their blobs at M", r.stdout)
+        self.assertIn("blinding: 2 bound table files", r.stdout)
+        self.assertIn("pins: the 4 bound files are their blobs at M", r.stdout)
         r = self.go("fetch", "--check-only")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertNotIn("pins:", r.stdout)
@@ -2187,6 +2250,1591 @@ class Send(unittest.TestCase):
         self.assertFalse((self.d / "idx").exists())
         self.assertEqual(len(self.names(r)), 4)
 
+
+# ---------------------------------------------------------------------------------------------------------------------
+# RUN 2 (groups rpd and rb; the director, 2026-12-12)
+TOP2_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212"
+
+
+class Stager2(unittest.TestCase):
+    """stage_tape.py on a stage0fetch-run2/1 table: synthetic pscratch trees laid out as the real ones, in-process."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="stage0fetch2-")).resolve()
+        self.top = self.d / "top"
+        self.top.mkdir()
+        self.rpd = self.d / "fd-rpd-20261103"
+        self.rb = self.d / "MINERvA-OmniFold/nd-unfolding/boot_nd_5d"
+        (self.d / "MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz").parent.mkdir(parents=True)
+        (self.d / "MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz").write_bytes(b"protected sibling")
+        for k, v in (("A3_ROOT", f"{self.d}/"), ("A3_ROOT_REAL", (str(self.d),)),
+                     ("PS_DIRS", {"rpd": f"{self.rpd}/", "rb": f"{self.rb}/"})):
+            patcher = unittest.mock.patch.object(st, k, v)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.files = {"rpd/dumps/lat_1A.npz": os.urandom(2000), "rpd/dumps/lat_1P.npz": os.urandom(2100),
+                      "rpd/unf/1A/rpd_1A_b-_j-.npz": os.urandom(300), "rpd/unf/1A/rpd_1A_b4101_j-.npz": os.urandom(310),
+                      "rpd/truth/truth_1A.npz": os.urandom(400),
+                      "rb/res_boot_1.npz": os.urandom(500), "rb/res_boot_2.npz": os.urandom(510),
+                      "rb/res_boot_100.npz": os.urandom(520)}
+        self.pinned = {"rpd/dumps/lat_1A.npz", "rpd/dumps/lat_1P.npz", "rb/res_boot_1.npz"}
+        for dest, data in self.files.items():
+            p = self.src(dest)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(data)
+        self.build()
+
+    def src(self, dest):
+        g, rel = dest.split("/", 1)
+        return (self.rpd if g == "rpd" else self.rb) / rel
+
+    def build(self, mutate=None):
+        groups = {"rpd": {"source": {"kind": "pscratch-files"}, "members": []},
+                  "rb": {"source": {"kind": "pscratch-files"}, "members": []}}
+        for dest, data in self.files.items():
+            pin = dest in self.pinned
+            groups[dest.split("/")[0]]["members"].append(
+                {"member": str(self.src(dest)), "dest": dest, "sha256": sha(data) if pin else None,
+                 "bytes": len(data) if pin else None, "pin": "rec" if pin else "unpinned"})
+        self.table = {"schema": "stage0fetch-run2/1", "dest_top": str(self.top), "quota_factor": 1.5,
+                      "unpinned_budget": st.UNPINNED_BUDGET, "groups": groups}
+        if mutate:
+            mutate(self.table)
+        raw = (json.dumps(self.table, indent=1, sort_keys=True) + "\n").encode()
+        (self.d / "stage2.json").write_bytes(raw)
+        self.spec = f"{self.d}/stage2.json:{sha(raw)}"
+
+    def tearDown(self):
+        unlock(self.d)
+        shutil.rmtree(self.d)
+
+    def argv(self, groups="rpd,rb"):
+        return ["--table", self.spec, "--groups", groups, "--dest-top", str(self.top)]
+
+    def receipt(self):
+        return json.loads((self.top / "RECEIPT.json").read_text())
+
+    def reset_top(self):
+        unlock(self.top)
+        shutil.rmtree(self.top)
+        self.top.mkdir()
+
+    def test_pass_stages_every_file_and_records_the_unpinned_digests(self):
+        with unittest.mock.patch.object(os, "listdir", side_effect=AssertionError("listdir")), \
+                unittest.mock.patch.object(os, "scandir", side_effect=AssertionError("scandir")):
+            self.assertEqual(st.main(self.argv()), 0)         # cov2d: no directory is ever listed
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["files"], rec["unstaged"]), ("PASS", 8, 0))
+        self.assertEqual(rec["unpinned_bytes"], sum(len(b) for d, b in self.files.items() if d not in self.pinned))
+        for dest, data in self.files.items():
+            self.assertEqual((self.top / dest).read_bytes(), data)
+            self.assertEqual(stat.S_IMODE((self.top / dest).stat().st_mode), 0o444)
+        members = {m["dest"]: m for g in ("rpd", "rb") for m in rec["groups"][g]["members"]}
+        for dest, data in self.files.items():
+            self.assertEqual((members[dest]["sha256"], members[dest]["bytes"]), (sha(data), len(data)))
+            self.assertEqual(members[dest]["pinned"], dest in self.pinned)
+            self.assertEqual(members[dest]["bytes_pinned"], len(data) if dest in self.pinned else None)
+        self.assertEqual((self.top / "SHA256SUMS").read_text(),
+                         "".join(f"{sha(b)}  {d}\n" for d, b in sorted(self.files.items())))
+        self.assertNotIn("a3_dir_real", json.dumps(rec))
+
+    def test_a_missing_or_off_pin_file_is_unstaged_and_the_run_is_partial(self):
+        cases = (("an unpinned file missing", "rb/res_boot_2.npz", lambda p: p.unlink(), "MISSING"),
+                 ("a pinned file off its pin", "rpd/dumps/lat_1A.npz",
+                  lambda p: p.write_bytes(os.urandom(2000)), "not the pin"),
+                 ("a pinned file of another size", "rb/res_boot_1.npz", lambda p: p.write_bytes(b"x"),
+                  "not a regular file of 500 bytes"),
+                 ("an unpinned file that is a link", "rpd/truth/truth_1A.npz",
+                  lambda p: (p.unlink(), p.symlink_to(self.d / "MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz")),
+                  "BAD"),
+                 ("an unpinned fifo", "rb/res_boot_2.npz", lambda p: (p.unlink(), os.mkfifo(p)),
+                  "not a regular file of at most"),
+                 ("an unpinned directory that is a link", "rpd/unf/1A/rpd_1A_b-_j-.npz",
+                  lambda p: (shutil.move(str(p.parent), str(self.d / "moved")), p.parent.symlink_to(self.d / "moved")),
+                  "a link on its path"))
+        for name, dest, change, reason in cases:
+            with self.subTest(name=name):
+                self.setUp()
+                change(self.src(dest))
+                self.assertEqual(st.main(self.argv()), 0)
+                rec = self.receipt()
+                unstaged = [u for g in ("rpd", "rb") for u in rec["groups"][g]["unstaged"]]
+                self.assertEqual([u["dest"] for u in unstaged][:1], [dest])
+                self.assertIn(reason, unstaged[0]["reason"])
+                self.assertEqual(rec["verdict"], "PARTIAL")
+                self.assertFalse((self.top / dest).exists())
+                self.assertNotIn(dest, (self.top / "SHA256SUMS").read_text())
+                self.assertEqual(rec["files"], 8 - len(unstaged))
+                self.tearDown()
+        self.setUp()
+
+    def test_an_unpinned_file_over_the_file_cap_is_unstaged(self):
+        with unittest.mock.patch.object(st, "MAX_UNPINNED_FILE", 400):
+            self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        over = sorted(d for d, b in self.files.items() if d not in self.pinned and len(b) > 400)
+        unstaged = sorted(u["dest"] for g in ("rpd", "rb") for u in rec["groups"][g]["unstaged"])
+        self.assertEqual(unstaged, over)
+        self.assertNotIn("rpd/truth/truth_1A.npz", unstaged)       # exactly 400 bytes is within the cap
+        self.assertEqual(rec["verdict"], "PARTIAL")
+
+    def test_the_unpinned_budget_is_shared_by_both_groups(self):
+        with unittest.mock.patch.object(st, "UNPINNED_BUDGET", 1000):
+            self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        staged = [m for g in ("rb", "rpd") for m in rec["groups"][g]["members"] if not m["pinned"]]
+        self.assertLessEqual(sum(m["bytes"] for m in staged), 1000)
+        self.assertEqual(rec["unpinned_bytes"], sum(m["bytes"] for m in staged))
+        # rb first: res_boot_2 (510) fits, res_boot_100 (520) not; then rpd: 300 fits, 310 and 400 not
+        self.assertEqual([m["dest"] for m in staged], ["rb/res_boot_2.npz", "rpd/unf/1A/rpd_1A_b-_j-.npz"])
+        unstaged = [u for g in ("rb", "rpd") for u in rec["groups"][g]["unstaged"]]
+        self.assertTrue(all("unpinned budget" in u["reason"] for u in unstaged))
+        self.assertEqual(sorted(u["dest"] for u in unstaged),
+                         ["rb/res_boot_100.npz", "rpd/truth/truth_1A.npz", "rpd/unf/1A/rpd_1A_b4101_j-.npz"])
+        pinned = [m for g in ("rb", "rpd") for m in rec["groups"][g]["members"] if m["pinned"]]
+        self.assertEqual(len(pinned), 3, "pinned files never count against the budget")
+
+    def test_a_file_that_grows_while_copied_is_unstaged(self):
+        dest = "rb/res_boot_2.npz"
+        real_open = st.open_a3
+
+        class Growing(io.BytesIO):
+            def __init__(self, fd_file, data):
+                super().__init__(data)
+                self.f = fd_file
+
+            def fileno(self):
+                return self.f.fileno()
+
+            def close(self):
+                self.f.close()
+                super().close()
+
+        def fake(path):
+            f = real_open(path)
+            return Growing(f, f.read() + b"more") if path == str(self.src(dest)) else f
+        with unittest.mock.patch.object(st, "open_a3", side_effect=fake):
+            self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        u = [u for u in rec["groups"]["rb"]["unstaged"]]
+        self.assertEqual([x["dest"] for x in u], [dest])
+        self.assertIn("grew past its size", u[0]["reason"])
+        self.assertTrue((self.top / "rb/res_boot_2.REFUSED").exists() or (self.top / f"{dest[:-4]}.npz.REFUSED").exists())
+
+    def test_an_unpinned_file_whose_reread_differs_is_unstaged(self):
+        dest = "rpd/truth/truth_1A.npz"
+        real = st.open_nofollow
+
+        class Other(io.BytesIO):
+            def __init__(self, f):
+                super().__init__(os.urandom(len(f.read())))
+                self.f = f
+
+            def fileno(self):
+                return self.f.fileno()
+
+            def close(self):
+                self.f.close()
+                super().close()
+
+        def fake(path):
+            f = real(path)
+            return Other(f) if path == str(self.top / dest) + ".partial" else f
+        with unittest.mock.patch.object(st, "open_nofollow", side_effect=fake):
+            self.assertEqual(st.main(self.argv()), 0)
+        u = self.receipt()["groups"]["rpd"]["unstaged"]
+        self.assertEqual([x["dest"] for x in u], [dest])
+        self.assertIn("re-reads to", u[0]["reason"])
+
+    def test_an_empty_unpinned_file_is_staged(self):
+        self.src("rb/res_boot_2.npz").write_bytes(b"")
+        self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        m = [x for x in rec["groups"]["rb"]["members"] if x["dest"] == "rb/res_boot_2.npz"][0]
+        self.assertEqual((m["bytes"], m["sha256"], rec["verdict"]), (0, sha(b""), "PASS"))
+
+    def test_table_validation(self):
+        def m(t, dest):
+            return next(x for g in t["groups"].values() for x in g["members"] if x["dest"] == dest)
+        cases = (
+            (lambda t: m(t, "rpd/dumps/lat_1A.npz").update(member=str(self.rpd / "dumps/lat_1H.npz")), "exact names"),
+            (lambda t: m(t, "rpd/unf/1A/rpd_1A_b-_j-.npz").update(member=str(self.rpd / "unf/1A/rpd_1B_b-_j-.npz")),
+             "exact names"),
+            (lambda t: m(t, "rpd/unf/1A/rpd_1A_b4101_j-.npz").update(member=str(self.rpd / "unf/1A/rpd_1A_b41011_j-.npz")),
+             "exact names"),
+            (lambda t: m(t, "rb/res_boot_2.npz").update(member=str(self.rb / "res_boot_101.npz")), "exact names"),
+            (lambda t: m(t, "rb/res_boot_2.npz").update(member=str(self.rb / "res_boot_0.npz")), "exact names"),
+            (lambda t: m(t, "rb/res_boot_2.npz").update(member=str(self.rb / "res_boot_02.npz")), "exact names"),
+            (lambda t: m(t, "rb/res_boot_2.npz").update(member=str(self.rb.parent / "of_inputs_5d.npz")),
+             "must lie under"),
+            (lambda t: m(t, "rb/res_boot_2.npz").update(member=str(self.rpd / "truth/truth_1A.npz")), "must lie under"),
+            (lambda t: m(t, "rb/res_boot_2.npz").update(bytes=510), "no sha256 pin"),
+            (lambda t: m(t, "rb/res_boot_2.npz").update(sha256="0" * 64), "positive integer"),
+            (lambda t: m(t, "rb/res_boot_1.npz").update(sha256=None), "no sha256 pin"),
+            (lambda t: m(t, "rb/res_boot_2.npz").update(dest="rpd/res_boot_2.npz"), "must lie under rb/"),
+            (lambda t: t.update(schema="stage0fetch/1"), "not a stage0fetch/1 table"),
+            (lambda t: t["groups"].update(a3=t["groups"].pop("rb")), "not a stage0fetch/1 table"),
+        )
+        for mutate, msg in cases:
+            with self.subTest(msg=msg):
+                self.build(mutate)
+                with self.assertRaisesRegex(st.Refused, msg):
+                    st.load_table(self.spec)
+        self.build()
+        st.load_table(self.spec)
+
+    def test_the_groups_must_be_the_runs(self):
+        for groups in ("s0,a3", "rpd", "rpd,rb,s0", "rpd,a3"):
+            with self.subTest(groups=groups):
+                self.reset_top()
+                self.assertEqual(st.main(self.argv(groups)), 2)
+                self.assertFalse((self.top / "logs-stage").exists())
+        self.reset_top()
+        self.assertEqual(st.main(self.argv("rb,rpd")), 0)
+
+    def test_the_real_directories_and_names(self):
+        self.assertEqual(st.RPD_DIR, mk.RPD_DIR)
+        self.assertEqual(st.RB_DIR, mk.RB_DIR)
+        self.assertEqual(st.RPD_DIR, "/pscratch/sd/j/josephrb/fd-rpd-20261103/")
+        self.assertEqual(st.RB_DIR, "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/")
+        self.assertEqual(st.PLAYLISTS, "(1A|1B|1C|1D|1E|1F|1G|1L|1M|1N|1O|1P)")
+        self.assertEqual((st.MAX_UNPINNED_FILE, st.UNPINNED_BUDGET), (64 << 20, 2 << 30))
+        table = json.loads((HERE / "tables/stage2.json").read_text())
+        for g, gdir in (("rpd", st.RPD_DIR), ("rb", st.RB_DIR)):
+            for x in table["groups"][g]["members"]:
+                self.assertTrue(re.fullmatch(re.escape(gdir) + st.NAMES[g], x["member"]), x["member"])
+
+
+def _an_unpinned_a3_member_is_refused(self):
+    self.build(lambda t: t["groups"]["a3"]["members"][0].update(sha256=None, bytes=None))
+    with self.assertRaisesRegex(st.Refused, "positive integer"):
+        st.load_table(self.spec)
+
+
+Stager.test_an_unpinned_a3_member_is_refused = _an_unpinned_a3_member_is_refused   # run 2's null pins are not a3's
+
+
+class Generator2(unittest.TestCase):
+    """make_tapestage.py's run-2 table, against the committed records."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.table = json.loads((HERE / "tables/stage2.json").read_text())
+
+    def test_the_committed_table_is_generated(self):
+        self.assertEqual((HERE / "tables/stage2.json").read_bytes(), mk.table2_bytes())
+
+    def test_groups_counts_and_pins(self):
+        t = self.table
+        self.assertEqual((t["schema"], t["dest_top"]), ("stage0fetch-run2/1", TOP2_REAL))
+        rpd, rb = t["groups"]["rpd"]["members"], t["groups"]["rb"]["members"]
+        self.assertEqual((len(rpd), len(rb)), (396, 100))
+        tsv = (REPO / mk.RPD_TSV).read_bytes()
+        self.assertEqual(sha(tsv), "bec325c8b088f66e992dede2d2e14803824223f0681b84d34da7e0a8c5a35d53")
+        rows = [l.split("\t") for l in tsv.decode().splitlines()[1:]]
+        self.assertEqual([m["member"] for m in rpd], [r[2] for r in rows])
+        sums = (REPO / mk.RPD_SUMS).read_text()
+        htar = (REPO / mk.RPD_HTARLOG).read_text()
+        pinned = [m for m in rpd if m["sha256"]]
+        self.assertEqual(len(pinned), 12)
+        for m, r in zip(rpd, rows):
+            if r[0] == "input":
+                self.assertEqual(m["sha256"], r[1])
+                self.assertIn(f"{m['sha256']}  {m['member']}\n", sums)
+                self.assertIn(f"HTAR: v {m['member'][1:]}, {m['bytes']} bytes, ", htar)
+            else:
+                self.assertEqual((r[1], m["sha256"], m["bytes"]), ("-", None, None))
+            self.assertEqual(m["dest"], "rpd/" + m["member"][len(mk.RPD_DIR):])
+        self.assertEqual([m["member"] for m in rb], [f"{mk.RB_DIR}res_boot_{i}.npz" for i in range(1, 101)])
+        self.assertEqual((rb[0]["sha256"], rb[0]["bytes"]),
+                         ("5e1c42d2607171e90c798811f5a9e07439c88fe8a20779c60180333b3ab69930", 92051))
+        self.assertTrue(all(m["sha256"] is None and m["bytes"] is None for m in rb[1:]))
+        self.assertEqual(t["unpinned_budget"], st.UNPINNED_BUDGET)
+
+    def test_the_run2_quota_need(self):
+        login = (HERE / "login_tapestage.sh").read_text()
+        need = int(re.search(r"^NEED_KIB_SUBMIT2=(\d+)$", login, re.M)[1])
+        pinned = sum(m["bytes"] for g in self.table["groups"].values() for m in g["members"] if m["sha256"])
+        self.assertEqual(need, math.ceil(1.5 * (pinned + st.UNPINNED_BUDGET) / 1024))
+        spec = re.search(r'^TABLE2="([^"]+)"$', login, re.M)[1]
+        self.assertEqual(spec, f"{REL}/tables/stage2.json:{sha((HERE / 'tables/stage2.json').read_bytes())}")
+        block = re.search(r"^write_bound\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n\}$", login, re.S | re.M)[1]
+        self.assertEqual([l.split("  ")[1] for l in block.splitlines()],
+                         [f"{REL}/stage_tape.py", f"{REL}/sbatch_tapestage.sh", f"{REL}/tables/stage.json",
+                          f"{REL}/tables/stage2.json"])
+        conn = (HERE / "connect_tapestage.sh").read_text()
+        self.assertIn(f'TABLE_SPEC2="{spec}"\n', conn)
+
+    def test_the_rpd_row_counts_are_checked(self):
+        d = Path(tempfile.mkdtemp(prefix="stage0fetch-gen2c-"))
+        try:
+            for rel in (mk.RPD_SUMS, mk.RPD_HTARLOG):
+                (d / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(REPO / rel, d / rel)
+            lines = (REPO / mk.RPD_TSV).read_text().splitlines(keepends=True)
+            for name, keep in (("an unfold row dropped", lines[:20] + lines[21:]),
+                               ("a truth row dropped", lines[:-1]),
+                               ("an unfold row doubled", lines + [lines[20]])):
+                with self.subTest(name=name):
+                    raw = "".join(keep).encode()
+                    (d / mk.RPD_TSV).parent.mkdir(parents=True, exist_ok=True)
+                    (d / mk.RPD_TSV).write_bytes(raw)
+                    with unittest.mock.patch.object(mk, "REPO", d), \
+                            unittest.mock.patch.object(mk, "RPD_TSV_SHA", sha(raw)):
+                        with self.assertRaisesRegex(SystemExit, "is not 12 input \\+ 372 unfold \\+ 12 truth rows"):
+                            mk.rpd_group()
+        finally:
+            shutil.rmtree(d)
+
+    def test_a_drifted_rpd_record_is_caught(self):
+        d = Path(tempfile.mkdtemp(prefix="stage0fetch-gen2-"))
+        try:
+            pkg = d / REL
+            pkg.mkdir(parents=True)
+            for f in HERE.iterdir():
+                if f.is_file():
+                    shutil.copy(f, pkg / f.name)
+            shutil.copytree(HERE / "tables", pkg / "tables")
+            for rel in (mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS,
+                        mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL):
+                (d / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(REPO / rel, d / rel)
+            run = lambda: subprocess.run([sys.executable, "-I", "-B", str(pkg / "make_tapestage.py"), "--check"],
+                                         capture_output=True, text=True, timeout=120)
+            self.assertEqual(run().returncode, 0)
+            for rel, old, new, msg in (
+                    (mk.RPD_TSV, "unfold\t-\t", "unfold\t" + "0" * 64 + "\t", "not ibu-chi's"),
+                    (mk.RPD_SUMS, "ed08f44d", "ed08f44e", "not SHA256SUMS.rpd_dumps' row"),
+                    (mk.RPD_HTARLOG, "dumps/lat_1A.npz, ", "dumps/lat_1A.npy, ", "or no size"),
+                    (mk.RB_SUMS, "5e1c42d2", "5e1c42d3", "DECLARATION.md:62"),
+                    (mk.RB_DECL, "| 92,051 |", "| 92,052 |", "DRIFT"),
+                    (pkg.relative_to(d) / "stage_tape.py", "UNPINNED_BUDGET = 2147483648", "UNPINNED_BUDGET = 2 << 30",
+                     "not a positive integer literal")):
+                with self.subTest(rel=rel):
+                    p = d / rel
+                    text = p.read_text()
+                    self.assertEqual(text.count(old), 1 if rel != mk.RPD_TSV else text.count(old))
+                    p.write_text(text.replace(old, new, 1))
+                    r = run()
+                    self.assertNotEqual(r.returncode, 0)
+                    self.assertIn(msg, r.stdout + r.stderr)
+                    p.write_text(text)
+            self.assertEqual(run().returncode, 0)
+        finally:
+            shutil.rmtree(d)
+
+
+def syn_table2(root):
+    """A small stage0fetch-run2/1 table and the bytes of each dest: one pinned and one unpinned file per group."""
+    files = {"rpd/dumps/lat_1A.npz": b"\x93NUMPY lat " + os.urandom(900),
+             "rpd/unf/1A/rpd_1A_b-_j-.npz": os.urandom(300), "rb/res_boot_1.npz": os.urandom(500),
+             "rb/res_boot_2.npz": os.urandom(510)}
+    pinned = {"rpd/dumps/lat_1A.npz", "rb/res_boot_1.npz"}
+    groups = {g: {"source": {"kind": "pscratch-files"}, "members": []} for g in ("rpd", "rb")}
+    for d, b in files.items():
+        groups[d.split("/")[0]]["members"].append(
+            {"member": f"{root}/{d}", "dest": d, "sha256": sha(b) if d in pinned else None,
+             "bytes": len(b) if d in pinned else None, "pin": "x"})
+    return {"schema": "stage0fetch-run2/1", "dest_top": "/x", "quota_factor": 1.5, "unpinned_budget": 1 << 30,
+            "groups": groups}, files
+
+
+def make_stream2(path, files, unstaged=(), sizes=None, verdict=None, sums=None, order=("RECEIPT.json", "SHA256SUMS"),
+                 shas=None):
+    """Run 2's send stream: RECEIPT.json (with each staged member's dest, sha256 and bytes, as the stager records them,
+    and each group's unstaged list), SHA256SUMS, then each file. sizes overrides a member's recorded bytes, shas its
+    recorded sha256; sums overrides the SHA256SUMS text."""
+    sizes, shas = sizes or {}, shas or {}
+    rec = {"verdict": verdict or ("PARTIAL" if unstaged else "PASS"),
+           "groups": {g: {"members": [{"dest": d, "bytes": sizes.get(d, len(b)), "sha256": shas.get(d, sha(b))}
+                                      for d, b in files.items() if d.split("/")[0] == g],
+                          "unstaged": [{"dest": d, "reason": "MISSING"} for d in unstaged if d.split("/")[0] == g]}
+                      for g in ("rpd", "rb")}}
+    small = {"RECEIPT.json": (json.dumps(rec, indent=1, sort_keys=True) + "\n").encode(),
+             "SHA256SUMS": (sums if sums is not None else
+                            "".join(f"{sha(b)}  {d}\n" for d, b in sorted(files.items()))).encode()}
+    with tarfile.open(path, "w", format=tarfile.PAX_FORMAT) as tf:
+        def add(name, data):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tf.addfile(info, io.BytesIO(data))
+        for name in order:
+            if name in small:
+                add(name, small[name])
+        for d, b in files.items():
+            add(d, b)
+        for name in small:
+            if name not in order:
+                add(name, small[name])
+
+
+class Recv2(unittest.TestCase):
+    """recv_stage0.py on run-2 streams: pinned files against the table, unpinned ones against the stager's record."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="stage0fetch-recv2-")).resolve()
+        self.table, self.files = syn_table2(self.d / "src")
+        raw = (json.dumps(self.table, indent=1, sort_keys=True) + "\n").encode()
+        (self.d / "t.json").write_bytes(raw)
+        self.spec = f"{self.d}/t.json:{sha(raw)}"
+        (self.d / "dest").mkdir(mode=0o700)
+        (self.d / "dest/rpd").mkdir()
+        (self.d / "dest/rb").mkdir()
+        (self.d / "out").mkdir()
+        self.stream = self.d / "stream.tar"
+
+    def tearDown(self):
+        unlock(self.d)
+        for root, _, fs in os.walk(self.d):
+            for f in fs:
+                os.chmod(os.path.join(root, f), 0o644)
+        shutil.rmtree(self.d)
+
+    def recv(self, dests=None):
+        dests = dests or ["--dest-rpd", str(self.d / "dest/rpd"), "--dest-rb", str(self.d / "dest/rb")]
+        with open(self.stream, "rb") as fh:
+            r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "recv_stage0.py"), "--table", self.spec, *dests,
+                                "--out", str(self.d / "out")], stdin=fh, capture_output=True, text=True, timeout=60)
+        rec = json.loads((self.d / "out/recv.json").read_text()) if (self.d / "out/recv.json").exists() else None
+        return r, rec
+
+    def test_pass_checks_pinned_files_and_records_unpinned_ones(self):
+        make_stream2(self.stream, self.files)
+        r, rec = self.recv()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((rec["verdict"], rec["files"]), ("PASS", 4))
+        got = {x["dest"]: x for x in rec["received"]}
+        for d, b in self.files.items():
+            g, rel = d.split("/", 1)
+            self.assertEqual((self.d / "dest" / g / rel).read_bytes(), b)
+            self.assertEqual(got[d]["sha256"], sha(b))
+            self.assertEqual(got[d].get("pinned", True), d in ("rpd/dumps/lat_1A.npz", "rb/res_boot_1.npz"))
+        self.assertEqual(rec["missing"], {"rpd": [], "rb": []})
+
+    def test_an_unpinned_file_off_the_stagers_record_is_bad(self):
+        for name, kw in (("another sha256 in the stager's record (receipt and SHA256SUMS agree)", lambda f: {
+                             "shas": {"rb/res_boot_2.npz": "0" * 64}, "sums": "".join(
+                             f"{sha(b) if d != 'rb/res_boot_2.npz' else '0' * 64}  {d}\n" for d, b in sorted(f.items()))}),
+                         ("another size in the receipt", lambda f: {"sizes": {"rb/res_boot_2.npz": 509}})):
+            with self.subTest(name=name):
+                self.setUp()
+                make_stream2(self.stream, self.files, **kw(self.files))
+                r, rec = self.recv()
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertEqual([b["dest"] for b in rec["bad"]], ["rb/res_boot_2.npz"])
+                self.assertFalse(rec["bad"][0]["pinned"])
+                self.assertTrue((self.d / "dest/rb/res_boot_2.npz.REFUSED").exists())
+                self.tearDown()
+        self.setUp()
+
+    def test_the_receipts_size_must_be_a_non_negative_integer(self):
+        for size in (True, "510", -1, None):
+            with self.subTest(size=size):
+                self.setUp()
+                make_stream2(self.stream, self.files, sizes={"rb/res_boot_2.npz": size})
+                r, rec = self.recv()
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn("is not a non-negative integer", rec["reason"])
+                self.tearDown()
+        self.setUp()
+        files = dict(self.files, **{"rb/res_boot_2.npz": b""})
+        make_stream2(self.stream, files)
+        r, rec = self.recv()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_a_pinned_file_off_its_pin_is_bad_even_if_the_stager_agrees(self):
+        files = dict(self.files)
+        files["rb/res_boot_1.npz"] = os.urandom(500)
+        make_stream2(self.stream, files)
+        r, rec = self.recv()
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertEqual([b["dest"] for b in rec["bad"]], ["rb/res_boot_1.npz"])
+
+    def test_an_unpinned_file_before_the_record_stops(self):
+        make_stream2(self.stream, self.files, order=("RECEIPT.json",))
+        r, rec = self.recv()
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("arrived before RECEIPT.json and SHA256SUMS", rec["reason"])
+
+    def test_an_unpinned_file_absent_from_the_record_stops(self):
+        make_stream2(self.stream, self.files, sums="".join(
+            f"{sha(b)}  {d}\n" for d, b in sorted(self.files.items()) if d != "rpd/unf/1A/rpd_1A_b-_j-.npz"))
+        r, rec = self.recv()
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("not in the stream's SHA256SUMS and RECEIPT.json", rec["reason"])
+
+    def test_missing_files_pass_as_partial_only_when_the_stager_listed_them(self):
+        def without(dest):
+            self.setUp()                                  # new table and bytes: take the files from them
+            return {d: b for d, b in self.files.items() if d != dest}
+        for g, dest in (("rb", "rb/res_boot_2.npz"), ("rpd", "rpd/dumps/lat_1A.npz")):
+            with self.subTest(dest=dest):
+                files = without(dest)
+                make_stream2(self.stream, files, unstaged=[dest])
+                r, rec = self.recv()
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertEqual((rec["verdict"], rec["missing"][g]), ("PARTIAL", [dest]))
+                self.tearDown()
+                files = without(dest)
+                make_stream2(self.stream, files)                 # not listed by the stager
+                r, rec = self.recv()
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(f"the {g} files missing here", rec["reason"])
+                self.tearDown()
+                files = without(dest)
+                make_stream2(self.stream, files, unstaged=[dest], verdict="PASS")
+                r, rec = self.recv()
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn("is not PARTIAL", rec["reason"])
+                self.tearDown()
+        self.setUp()
+
+    def test_the_destinations_must_be_the_runs(self):
+        make_stream2(self.stream, self.files)
+        (self.d / "dest/s0").mkdir()
+        (self.d / "dest/a3").mkdir()
+        for dests in (["--dest-s0", str(self.d / "dest/s0"), "--dest-a3", str(self.d / "dest/a3")],
+                      ["--dest-rpd", str(self.d / "dest/rpd")],
+                      ["--dest-rpd", str(self.d / "dest/rpd"), "--dest-rb", str(self.d / "dest/rb"),
+                       "--dest-s0", str(self.d / "dest/s0")],
+                      ["--dest-rpd", str(self.d / "dest/rpd"), "--dest-rb", str(self.d / "dest/rpd")]):
+            with self.subTest(dests=dests):
+                for p in (self.d / "out").iterdir():
+                    p.unlink()
+                r, rec = self.recv(dests)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertEqual(rec["files"], 0)
+
+    def test_a_run1_stream_with_run2_destinations_stops(self):
+        t1, files1 = syn_table(self.d / "a3src")
+        raw = (json.dumps(t1, indent=1, sort_keys=True) + "\n").encode()
+        (self.d / "t.json").write_bytes(raw)
+        self.spec = f"{self.d}/t.json:{sha(raw)}"
+        make_stream(self.stream, t1, files1)
+        r, rec = self.recv()
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("needs exactly --dest-s0 and --dest-a3", rec["reason"])
+
+
+class Send2(unittest.TestCase):
+    """send_stage0.sh send2: run 2's TOP and groups."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="stage0fetch-send2-")).resolve()
+        self.top = self.d / "top2"
+        (self.top / "rpd/unf/1A").mkdir(parents=True)
+        (self.top / "rb").mkdir(parents=True)
+        (self.top / "rpd/unf/1A/rpd_1A_b-_j-.npz").write_bytes(b"rpd")
+        (self.top / "rb/res_boot_1.npz").write_bytes(b"rb")
+        (self.top / "SHA256SUMS").write_text(f"{sha(b'rb')}  rb/res_boot_1.npz\n{sha(b'rpd')}  rpd/unf/1A/rpd_1A_b-_j-.npz\n")
+        (self.top / "RECEIPT.json").write_text(json.dumps({"verdict": "PASS"}, indent=1) + "\n")
+        src = (HERE / "send_stage0.sh").read_text()
+        self.assertEqual(src.count(f"TOP2={TOP2_REAL}\n"), 1)
+        self.script = self.d / "send.sh"
+        self.script.write_text(src.replace(f"TOP2={TOP2_REAL}\n", f"TOP2={self.top}\n", 1))
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def run_send(self, *args):
+        return subprocess.run(["bash", str(self.script), *args], capture_output=True, timeout=60,
+                              env=dict(os.environ, COPYFILE_DISABLE="1"))
+
+    def test_send2_sends_run2s_tree(self):
+        r = self.run_send("send2")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with tarfile.open(fileobj=io.BytesIO(r.stdout), mode="r|") as tf:
+            self.assertEqual([i.name for i in tf], ["RECEIPT.json", "SHA256SUMS", "rb/res_boot_1.npz",
+                                                    "rpd/unf/1A/rpd_1A_b-_j-.npz"])
+        r = self.run_send("send")
+        self.assertEqual((r.returncode, r.stdout), (2, b""))
+        self.assertIn(f"no {TOP_REAL}".encode(), r.stderr)
+
+    def test_send2_refuses_a_run1_row_and_a_missing_group(self):
+        (self.top / "s0").mkdir()
+        (self.top / "s0/x.npz").write_bytes(b"s0")
+        with open(self.top / "SHA256SUMS", "a") as fh:
+            fh.write(f"{sha(b's0')}  s0/x.npz\n")
+        r = self.run_send("send2")
+        self.assertEqual((r.returncode, r.stdout), (2, b""))
+        self.assertIn(b"malformed row", r.stderr)
+        shutil.rmtree(self.top / "rb")
+        r = self.run_send("send2")
+        self.assertIn(b"rb is missing or a link", r.stderr)
+        for args in (("send3",), ("send2", "x"), ()):
+            self.assertEqual(self.run_send(*args).returncode, 2)
+
+
+class Login2(unittest.TestCase):
+    """login_tapestage.sh submit2: run 2's TOP, table, bound rows and quota gate."""
+    M = Login.M
+    tearDown, calls, sbatch_line = Login.tearDown, Login.calls, Login.sbatch_line
+
+    def setUp(self):
+        Login.setUp(self)
+        src = self.script.read_text()
+        self.top2 = self.d / "ps/ensemble-stage0fetch2-20261212"
+        self.assertEqual(src.count(f"TOP2={TOP2_REAL}\n"), 1)
+        self.script.write_text(src.replace(f"TOP2={TOP2_REAL}\n", f"TOP2={self.top2}\n", 1))
+        block = re.search(r"^write_bound\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n", src, re.S | re.M)[1]
+        for line in block.splitlines():
+            r = line.split("  ", 1)[1]
+            (self.clone_src / r).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(REPO / r, self.clone_src / r)
+
+    def go2(self, **env):
+        e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", GIT_DIR="/nonexistent-inherited",
+                 T_WK=str(self.top2 / "work"), **env)
+        return subprocess.run(["bash", str(self.script), self.M, "submit2"], capture_output=True, text=True, env=e,
+                              timeout=120)
+
+    def test_submit2(self):
+        r = self.go2()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("SUBMITTED mode=submit2 job=101", r.stdout)
+        src = self.script.read_text()
+        need = int(re.search(r"^NEED_KIB_SUBMIT2=(\d+)$", src, re.M)[1])
+        self.assertIn(f"need_kib={need} ", r.stdout)
+        self.assertFalse(self.top.exists(), "run 1's TOP is untouched")
+        wk = self.top2 / "work"
+        spec = re.search(r'^TABLE2="([^"]+)"$', src, re.M)[1]
+        self.assertEqual(self.sbatch_line(),
+                         f"sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 01:00:00 "
+                         f"-J enss0_fetch --chdir {wk} -o {wk}/logs/%x_%j.out -e {wk}/logs/%x_%j.err "
+                         f"{wk}/sbatch_tapestage.sh {self.top2} {self.M} submit2 {spec} "
+                         f"{sha((HERE / 'stage_tape.py').read_bytes())} {sha((HERE / 'sbatch_tapestage.sh').read_bytes())}")
+        bound = (wk / "bound.sha256").read_text()
+        self.assertEqual([l.split("  ")[1] for l in bound.splitlines()],
+                         [f"{REL}/stage_tape.py", f"{REL}/sbatch_tapestage.sh", f"{REL}/tables/stage2.json"])
+
+    def test_submit2_quota_gate_uses_the_run2_need(self):
+        src = self.script.read_text()
+        need2 = int(re.search(r"^NEED_KIB_SUBMIT2=(\d+)$", src, re.M)[1])
+        lim = 21474836480
+        r = self.go2(T_LFS=f"/pscratch {lim - need2 + 1} {lim} 32212254720 - 8011188 10000000 11000000 -")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn(f"is under {need2}", r.stdout)
+        r = self.go2(T_LFS=f"/pscratch {lim - need2} {lim} 32212254720 - 8011188 10000000 11000000 -")
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_submit2_refuses_when_its_top_exists(self):
+        self.top2.mkdir()
+        r = self.go2()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn(f"STOP {self.top2} exists", r.stdout)
+
+
+class Job2(unittest.TestCase):
+    """sbatch_tapestage.sh submit2: run 2's TOP, its table and groups rb,rpd."""
+    M = Job.M
+    tearDown, go, py_calls = Job.tearDown, Job.go, Job.py_calls
+
+    def setUp(self):
+        Job.setUp(self)
+        login = (HERE / "login_tapestage.sh").read_text()
+        block = re.search(r"^write_bound\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n", login, re.S | re.M)[1]
+        rows = [l.split("  ", 1) for l in block.splitlines()]
+        for _, r in rows:
+            (self.w / r).parent.mkdir(parents=True, exist_ok=True)
+            if not r.endswith("/sbatch_tapestage.sh"):
+                shutil.copy(REPO / r, self.w / r)
+        src = self.job.read_text()
+        top2 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212"
+        self.assertEqual(src.count(f'[ "$TOP" = {top2} ]'), 1)
+        src = src.replace(f'[ "$TOP" = {top2} ]', f'[ "$TOP" = {self.top} ]', 1)
+        src = src.replace(f'[ "$TOP" = {self.top} ] || stop "TOP is not this package\'s" ;;',
+                          f'[ "$TOP" = /nowhere ] || stop "TOP is not this package\'s" ;;', 1)
+        self.job.write_text(src)
+        self.jsha = sha(src.encode())
+        (self.w / REL / "sbatch_tapestage.sh").write_text(src)
+        self.spec2 = re.search(r'^TABLE2="([^"]+)"$', login, re.M)[1]
+        rows = [(self.jsha if b.endswith("/sbatch_tapestage.sh") else a, b) for a, b in rows
+                if not b.endswith("/tables/stage.json")]           # the login leaves run 2's 3 rows for the job
+        (self.top / "work/bound.sha256").write_text("".join(f"{a}  {b}\n" for a, b in rows))
+
+    def test_submit2_runs_the_stager_on_run2s_groups(self):
+        r = self.go(str(self.top), self.M, "submit2", self.spec2, self.ssha, self.jsha)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.py_calls(), [f"py -I -B -u {self.top}/work/stage_tape.py --table {self.w}/{self.spec2} "
+                                           f"--groups rb,rpd --dest-top {self.top} --hsi {self.d}/bin/hsi"])
+
+    def test_submit2_refuses_another_top(self):
+        r = self.go(str(self.d / "elsewhere"), self.M, "submit2", self.spec2, self.ssha, self.jsha)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("TOP is not this package's run-2 TOP", r.stdout)
+        self.assertEqual(self.py_calls(), [])
+
+    def test_submit2_refuses_run1s_table_and_run1s_top(self):
+        r = self.go(str(self.top), self.M, "submit2", self.spec, self.ssha, self.jsha)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("tables/stage2.json:<sha256>", r.stdout)
+        r = self.go(str(self.top), self.M, "submit", self.spec, self.ssha, self.jsha)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("TOP is not this package's", r.stdout)
+        self.assertEqual(self.py_calls(), [])
+
+
+class Fetch2(unittest.TestCase):
+    """fetch_tapestage.sh fetch2: run 2's TOP."""
+    setUp, tearDown = Fetch.setUp, Fetch.tearDown
+
+    def test_fetch2_reads_run2s_top_only(self):
+        src = self.script.read_text()
+        top2 = self.d / "top2"
+        (top2 / "work").mkdir(parents=True)
+        (top2 / "RECEIPT.json").write_text('{"verdict": "RUN2"}\n')
+        self.assertEqual(src.count(f"TOP2={TOP2_REAL}\n"), 1)
+        self.script.write_text(src.replace(f"TOP2={TOP2_REAL}\n", f"TOP2={top2}\n", 1))
+        e = dict(os.environ, PATH=f"{self.d}/bin:" + os.environ["PATH"])
+        r = subprocess.run(["bash", str(self.script), "fetch2"], capture_output=True, text=True, env=e, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('{"verdict": "RUN2"}', r.stdout)
+        self.assertNotIn("data_b21_j121", r.stdout)
+        r = subprocess.run(["bash", str(self.script), "fetch3"], capture_output=True, text=True, env=e, timeout=60)
+        self.assertEqual(r.returncode, 2)
+
+
+class Launcher2(unittest.TestCase):
+    """connect_tapestage.sh submit2 / fetch2."""
+    M = Launcher.M
+    setUp, tearDown, go = Launcher.setUp, Launcher.tearDown, Launcher.go
+
+    def test_both_runs_check_the_one_bound_block(self):
+        r = self.go("submit2", self.M, "--check-only")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("blinding: 2 bound table files", r.stdout)
+        self.assertIn("pins: the 4 bound files are their blobs at M", r.stdout)
+        r = self.go("submit2", self.M, T_CHANGED=f"{REL}/tables/stage2.json")
+        self.assertEqual(r.returncode, 7, r.stdout)                 # stage2.json at M is run 2's bound blob
+        self.assertIn(f"pins: {REL}/tables/stage2.json at M is ", r.stdout)
+        r = self.go("submit", self.M, T_CHANGED=f"{REL}/tables/stage2.json")
+        self.assertEqual(r.returncode, 7, r.stdout)                 # ONE block: run 1 checks run 2's table too
+        self.assertIn(f"pins: {REL}/tables/stage2.json at M is ", r.stdout)
+        r = self.go("submit", self.M)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn(f"bash -s {self.M} submit\n", (self.d / "ssh.log").read_text() + "\n")
+        r = self.go("submit2", self.M)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertTrue((self.d / "ssh.log").read_text().splitlines()[-1].endswith(f"bash -s {self.M} submit2"))
+        self.assertEqual((self.d / "stdin").read_bytes(), (HERE / "login_tapestage.sh").read_bytes())
+        out = [p for p in sorted((self.d / "out").iterdir()) if p.name.startswith("submit2-")]
+        self.assertEqual(len(out), 1)
+
+    def use_synthetic_table2(self):
+        table, files = syn_table2("/src")
+        raw = (json.dumps(table, indent=1, sort_keys=True) + "\n").encode()
+        rel = f"{REL}/tables/syn2.json"
+        (self.d / "repo" / rel).write_bytes(raw)
+        c = (self.pkg / "connect_tapestage.sh").read_text()
+        c, n = re.subn(r'^TABLE_SPEC2=".*"$', lambda _: f'TABLE_SPEC2="{rel}:{sha(raw)}"', c, flags=re.M)
+        self.assertEqual(n, 1)
+        (self.pkg / "connect_tapestage.sh").write_text(c)
+        self.sha = sha(c.encode())
+        return table, files
+
+    def test_fetch2_sends_fetch2_then_send2_into_run2s_destinations(self):
+        table, files = self.use_synthetic_table2()
+        stream = self.d / "stream.tar"
+        make_stream2(stream, files)
+        (self.d / "dest/stage0/keep").write_text("run 1's destination is not run 2's")
+        r = self.go("fetch2", T_SEND=str(stream))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        calls = (self.d / "ssh.log").read_text().splitlines()
+        self.assertTrue(calls[-2].endswith("bash -s fetch2"), calls[-2])
+        self.assertTrue(calls[-1].endswith(" exec /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/timeout -k 10 1500 "
+                                           "/usr/bin/nice -n 19 /bin/bash --noprofile --norc -s send2"), calls[-1])
+        out = [p for p in sorted((self.d / "out").iterdir()) if p.name.startswith("fetch2-")][-1]
+        rec = json.loads((out / "recv.json").read_text())
+        self.assertEqual((rec["verdict"], rec["files"]), ("PASS", 4))
+        for dest, data in files.items():
+            g, rel = dest.split("/", 1)
+            self.assertEqual((self.d / "dest" / g / rel).read_bytes(), data)
+        self.assertEqual(sorted(p.name for p in (self.d / "dest/a3").iterdir()), [])
+
+    def test_fetch2_refuses_a_nonempty_run2_destination(self):
+        self.use_synthetic_table2()
+        (self.d / "dest/rb/x").write_text("x")
+        r = self.go("fetch2", "--check-only")
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("dest/rb is not empty", r.stdout)
+        (self.d / "dest/rb/x").unlink()
+        (self.d / "dest/a3/x").write_text("run 1's destination may hold files")
+        r = self.go("fetch2", "--check-only")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        r = self.go("fetch", "--check-only")
+        self.assertEqual(r.returncode, 3, r.stdout)
+
+
+class Stager2Read3(unittest.TestCase):
+    """Read 3 (codex-school2, 2026-12-12) on the stager: M1 (no copy past its size; refused unpinned bytes are
+    charged), M2 (A3_ROOT reached without links but a listed namespace alias; hard links refused before an open),
+    M4's producer side (a run that stages nothing writes an empty SHA256SUMS and PARTIAL)."""
+    setUp, tearDown, src, build, argv, receipt, reset_top = (Stager2.setUp, Stager2.tearDown, Stager2.src,
+                                                             Stager2.build, Stager2.argv, Stager2.receipt,
+                                                             Stager2.reset_top)
+
+    def unstaged(self, rec):
+        return {u["dest"]: u["reason"] for g in ("rpd", "rb") for u in rec["groups"][g]["unstaged"]}
+
+    def test_a_growing_copy_is_never_written_past_its_size(self):
+        dest = "rb/res_boot_2.npz"                                         # unpinned, 510 bytes at its fstat
+        real_open = st.open_a3
+
+        class Growing(io.BytesIO):
+            def __init__(self, f, data):
+                super().__init__(data)
+                self.f = f
+
+            def fileno(self):
+                return self.f.fileno()
+
+            def close(self):
+                self.f.close()
+                super().close()
+
+        def fake(path):
+            f = real_open(path)
+            return Growing(f, f.read() + b"more") if path == str(self.src(dest)) else f
+        with unittest.mock.patch.object(st, "open_a3", side_effect=fake):
+            self.assertEqual(st.main(self.argv()), 0)
+        self.assertIn("grew past its size 510", self.unstaged(self.receipt())[dest])
+        refused = self.top / "rb/res_boot_2.npz.REFUSED"
+        self.assertTrue(refused.exists())
+        self.assertLessEqual(refused.stat().st_size, 510, "no byte past the fstat size is ever written")
+
+    def test_refused_unpinned_copies_are_charged_to_the_budget(self):
+        dest = "rb/res_boot_2.npz"                                         # unpinned, 510 bytes: copied, then refused
+        real = st.open_nofollow
+
+        def other(path):
+            f = real(path)
+            if path.endswith("res_boot_2.npz.partial"):
+                data = f.read()
+                f.close()
+                return io.BytesIO(bytes(255 - x for x in data))            # its re-read differs: refused
+            return f
+        budget = 1340
+        with unittest.mock.patch.object(st, "open_nofollow", side_effect=other), \
+                unittest.mock.patch.object(st, "UNPINNED_BUDGET", budget):
+            self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        self.assertIn(dest, self.unstaged(rec))
+        refused = self.top / "rb/res_boot_2.npz.REFUSED"
+        self.assertEqual(refused.stat().st_size, 510)
+        self.assertEqual(rec["unpinned_refused_bytes"], 510)
+        staged = [m for g in ("rb", "rpd") for m in rec["groups"][g]["members"] if not m["pinned"]]
+        self.assertEqual(rec["unpinned_bytes"], sum(m["bytes"] for m in staged))
+        on_disk = sum((self.top / m["dest"]).stat().st_size for m in staged) + refused.stat().st_size
+        self.assertLessEqual(on_disk, budget, "unpinned bytes left on disk, staged or .REFUSED, stay in the budget")
+        # charged: 510 refused leaves 830; res_boot_100 (520) and rpd_1A_b- (300) fit, then nothing else
+        self.assertEqual(sorted(m["dest"] for m in staged), ["rb/res_boot_100.npz", "rpd/unf/1A/rpd_1A_b-_j-.npz"])
+
+    def test_a_hard_linked_source_is_unstaged_without_being_opened(self):
+        protected = self.d / "MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz"
+        for dest in ("rb/res_boot_2.npz", "rb/res_boot_1.npz"):            # unpinned and pinned
+            self.src(dest).unlink()
+            os.link(protected, self.src(dest))
+        opened = []
+        real_open = os.open
+
+        def recording(path, flags, *a, **kw):
+            opened.append(os.path.basename(str(path)))
+            return real_open(path, flags, *a, **kw)
+        with unittest.mock.patch.object(st.os, "open", recording):
+            self.assertEqual(st.main(self.argv()), 0)
+        u = self.unstaged(self.receipt())
+        for dest in ("rb/res_boot_2.npz", "rb/res_boot_1.npz"):
+            self.assertIn("BAD: a hard link (3 names)", u[dest])
+            self.assertNotIn(os.path.basename(dest), opened, "refused from its lstat, never opened")
+        self.assertIn("res_boot_100.npz", opened)
+
+    def test_a_source_replaced_between_its_lstat_and_its_open_is_unstaged(self):
+        dest = "rb/res_boot_2.npz"
+        (self.d / "other.npz").write_bytes(os.urandom(510))
+        real_stat = os.stat
+        done = []
+
+        def swapping(path, *a, **kw):
+            out = real_stat(path, *a, **kw)
+            if path == "res_boot_2.npz" and not done:
+                os.replace(self.d / "other.npz", self.src(dest))            # another inode, one name, same size
+                done.append(1)
+            return out
+        with unittest.mock.patch.object(st.os, "stat", swapping):
+            self.assertEqual(st.main(self.argv()), 0)
+        self.assertEqual(done, [1])
+        self.assertIn("replaced or given another name", self.unstaged(self.receipt())[dest])
+
+    def test_the_root_must_resolve_to_a_listed_namespace(self):
+        self.assertEqual(st.main(self.argv()), 0)
+        self.assertEqual(self.receipt()["a3_root_real"], str(self.d))
+        self.reset_top()
+        with unittest.mock.patch.object(st, "A3_ROOT_REAL", ("/pscratch/sd/j/josephrb",)):
+            self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["files"]), ("PARTIAL", 0))
+        self.assertTrue(all("resolves to" in r for r in self.unstaged(rec).values()))
+        self.assertEqual(len(self.unstaged(rec)), len(self.files))
+
+    def test_the_root_is_walked_from_slash_without_following_a_link(self):
+        # a component of the real path swapped for a link after realpath read it: the walk must not follow it
+        alias = self.d.parent / (self.d.name + "-alias")
+        os.symlink(self.d, alias)
+        self.addCleanup(os.unlink, alias)
+        real_rp = os.path.realpath
+
+        def rp(p, *a, **kw):
+            return str(alias) if p == st.A3_ROOT else real_rp(p, *a, **kw)
+        with unittest.mock.patch.object(st, "A3_ROOT_REAL", (str(alias),)), \
+                unittest.mock.patch.object(st.os.path, "realpath", rp):
+            self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["files"]), ("PARTIAL", 0))
+        self.assertTrue(all("a link on its path" in r for r in self.unstaged(rec).values()), self.unstaged(rec))
+
+    def test_a_run_that_stages_nothing_writes_an_empty_sums_and_partial(self):
+        for dest in self.files:
+            self.src(dest).unlink()
+        self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["files"], rec["unstaged"]), ("PARTIAL", 0, len(self.files)))
+        self.assertEqual((self.top / "SHA256SUMS").read_bytes(), b"")
+        self.assertTrue((self.top / "rpd").is_dir() and (self.top / "rb").is_dir(), "send2 needs both group dirs")
+
+
+class Recv2Read3(unittest.TestCase):
+    """Read 3 on the receiver: B2 (the receipt's digest and the SHA256SUMS row must agree) and M4 (a zero-file
+    PARTIAL is received as PARTIAL)."""
+    setUp, tearDown, recv = Recv2.setUp, Recv2.tearDown, Recv2.recv
+
+    def test_an_unpinned_file_substituted_with_its_sums_row_rewritten_stops(self):
+        files = dict(self.files, **{"rb/res_boot_2.npz": os.urandom(510)})      # other bytes, the same length
+        make_stream2(self.stream, files, shas={"rb/res_boot_2.npz": sha(self.files["rb/res_boot_2.npz"])})
+        r, rec = self.recv()
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertEqual(rec["verdict"], "STOP")
+        self.assertIn("rb/res_boot_2.npz: RECEIPT.json records sha256", rec["reason"])
+        self.assertFalse((self.d / "dest/rb/res_boot_2.npz").exists())
+
+    def test_a_pinned_only_stream_with_a_disagreeing_receipt_digest_stops(self):
+        # read 4: every unpinned file unstaged, so no unpinned payload triggers the check; it must run anyway
+        for bad in (True, False):                                           # False: the control, a PARTIAL
+            with self.subTest(bad=bad):
+                self.tearDown()
+                self.setUp()                                                # new files, new pins
+                pinned = {d: b for d, b in self.files.items() if d in ("rpd/dumps/lat_1A.npz", "rb/res_boot_1.npz")}
+                make_stream2(self.stream, pinned, unstaged=sorted(set(self.files) - set(pinned)),
+                             shas={"rb/res_boot_1.npz": "0" * 64} if bad else None)
+                r, rec = self.recv()
+                if bad:
+                    self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+                    self.assertIn("rb/res_boot_1.npz: RECEIPT.json records sha256", rec["reason"])
+                else:
+                    self.assertEqual((r.returncode, rec["verdict"]), (0, "PARTIAL"), r.stdout)
+
+    def test_a_run_that_staged_nothing_is_received_as_partial(self):
+        make_stream2(self.stream, {}, unstaged=sorted(self.files), sums="")
+        r, rec = self.recv()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((rec["verdict"], rec["files"]), ("PARTIAL", 0))
+        self.assertEqual(rec["remote_unstaged"], sorted(self.files))
+
+
+class Send2Read3(unittest.TestCase):
+    """Read 3 on send2 (M4): an EMPTY SHA256SUMS is sent under a PARTIAL receipt only."""
+    setUp, tearDown, run_send = Send2.setUp, Send2.tearDown, Send2.run_send
+
+    def empty(self, verdict, sums=""):
+        for p in (self.top / "rpd/unf/1A/rpd_1A_b-_j-.npz", self.top / "rb/res_boot_1.npz"):
+            p.unlink()
+        (self.top / "SHA256SUMS").write_text(sums)
+        (self.top / "RECEIPT.json").write_text(json.dumps({"verdict": verdict}, indent=1) + "\n")
+
+    def test_an_empty_sha256sums_under_partial_sends_the_receipt_and_the_sums(self):
+        self.empty("PARTIAL")
+        r = self.run_send("send2")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with tarfile.open(fileobj=io.BytesIO(r.stdout), mode="r|") as tf:
+            got = [(i.name, i.size) for i in tf]
+        self.assertEqual([n for n, _ in got], ["RECEIPT.json", "SHA256SUMS"])
+        self.assertEqual(dict(got)["SHA256SUMS"], 0)
+
+    def test_an_empty_sha256sums_under_pass_refuses(self):
+        self.empty("PASS")
+        r = self.run_send("send2")
+        self.assertEqual((r.returncode, r.stdout), (2, b""))
+        self.assertIn(b"SHA256SUMS is empty and the receipt is not PARTIAL", r.stderr)
+
+    def test_a_sha256sums_of_blank_lines_refuses(self):
+        self.empty("PARTIAL", sums="\n\n")
+        r = self.run_send("send2")
+        self.assertEqual((r.returncode, r.stdout), (2, b""))
+        self.assertIn(b"SHA256SUMS holds only blank lines", r.stderr)
+
+
+class LoginRead3(unittest.TestCase):
+    """Read 3 on the login: B1 (squeue is read again after sbatch, before the release: another unended enss0_* job
+    cancels this one, never released) and B3 (git status reads no directory for untracked files)."""
+    M = Login.M
+    setUp, tearDown, calls, go = Login.setUp, Login.tearDown, Login.calls, Login.go
+
+    def race_squeue(self):
+        # before sbatch: an empty queue (both submits pass the first check); after it: this job, and T_RACE if set
+        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; [ -e "$T_WK/job.jobid" ] || exit 0; '
+                                   f'echo "101 PENDING enss0_fetch"; [ -n "${{T_RACE:-}}" ] && echo "$T_RACE"; exit 0')
+
+    def test_another_unended_job_at_the_recheck_cancels_this_one(self):
+        self.race_squeue()
+        for race in ("202 PENDING enss0_fetch", "202 RUNNING enss0_fetch", "202 PENDING enss0_other"):
+            with self.subTest(race=race):
+                r = self.go("submit", T_RACE=race)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn("another enss0_* job is not ended at the re-check before release", r.stdout)
+                calls = self.calls()
+                self.assertIn("scancel 101", calls)
+                self.assertNotIn("scontrol release", calls)
+                self.assertEqual(calls.count("squeue --all --me -h -t all"), 2)
+                shutil.rmtree(self.top)
+                self.log.unlink()
+
+    def test_this_job_and_ended_jobs_pass_the_recheck(self):
+        self.race_squeue()
+        for race in (None, "202 COMPLETED enss0_fetch", "202 RUNNING other_job"):
+            with self.subTest(race=race):
+                r = self.go("submit", **({"T_RACE": race} if race else {}))
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                calls = self.calls()
+                second = calls.index("squeue", calls.index("sbatch"))
+                self.assertLess(second, calls.index("scontrol release 101"), "the re-check precedes the release")
+                self.assertIn("squeue before release: [101 PENDING enss0_fetch", r.stdout)
+                shutil.rmtree(self.top)
+                self.log.unlink()
+
+    def test_a_failed_squeue_at_the_recheck_cancels_this_one(self):
+        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; [ -e "$T_WK/job.jobid" ] && exit 1; exit 0')
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("squeue (the re-check before release) failed", r.stdout)
+        self.assertIn("scancel 101", self.calls())
+        self.assertNotIn("scontrol release", self.calls())
+
+    def test_a_held_lock_refuses_before_any_squeue_and_is_left_alone(self):
+        # read 4: the other mode's submit is between its squeue and its release (its TOP does not exclude this one)
+        self.lock.mkdir()
+        for mode in ("submit", "submit2"):
+            with self.subTest(mode=mode):
+                r = self.go(mode)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn(f"STOP {self.lock} exists: another submit", r.stdout)
+                self.assertNotIn("squeue", self.calls())
+                self.assertNotIn("sbatch", self.calls())
+                self.assertFalse(self.top.exists())
+                self.assertTrue(self.lock.is_dir(), "a refusal never removes another submit's lock")
+
+    def test_the_lock_is_held_from_the_first_squeue_to_the_release_and_dropped_at_a_stop(self):
+        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; [ -d {self.lock} ] && echo lock-held >> {self.log}; '
+                                   f'[ -n "${{T_QUEUED:-}}" ] && echo "1 RUNNING $T_QUEUED"; exit 0')
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.calls().count("lock-held"), 2, "both squeue reads inside the lock")
+        self.assertTrue(self.lock.is_dir(), "read 5: at a PASS the login hands the lock to the job (it does not drop it)")
+        shutil.rmtree(self.lock)                                        # the job's end
+        shutil.rmtree(self.top)
+        self.log.unlink()
+        r = self.go("submit", T_QUEUED="enss0_fetch")                      # a STOP after the lock was taken
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertFalse(self.lock.exists(), "dropped at a STOP too")
+
+    def test_squeue_reads_every_partition(self):
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        sq = [l for l in self.calls().splitlines() if l.startswith("squeue ")]
+        self.assertEqual(len(sq), 2)
+        self.assertTrue(all(l.startswith("squeue --all --me -h -t all -o ") for l in sq), sq)
+
+    def test_padded_or_tab_separated_rows_are_read(self):
+        for row in ("  202 PENDING enss0_fetch", "202\tPENDING\tenss0_fetch", " \t202  RUNNING   enss0_x y"):
+            with self.subTest(row=row):
+                fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; [ -e "$T_WK/job.jobid" ] || exit 0; '
+                                           f'printf "101 PENDING enss0_fetch\\n{row}\\n"; exit 0')
+                r = self.go("submit")
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn("another enss0_* job is not ended at the re-check", r.stdout)
+                self.assertNotIn("scontrol release", self.calls())
+                shutil.rmtree(self.top)
+                self.log.unlink()
+
+    def test_git_status_reads_no_untracked_files(self):
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        st_calls = [l for l in self.calls().splitlines() if l.startswith("git ") and " status " in l]
+        self.assertEqual(len(st_calls), 1)
+        self.assertTrue(st_calls[0].endswith(" status --porcelain --untracked-files=no"), st_calls[0])
+
+
+class Login2Read3(unittest.TestCase):
+    """B1 for submit2 (the mode whose TOP does not exclude run 1's)."""
+    M = Login.M
+    setUp, tearDown, calls, go2, race_squeue = (Login2.setUp, Login2.tearDown, Login.calls, Login2.go2,
+                                                LoginRead3.race_squeue)
+
+    def test_a_run1_job_queued_at_the_recheck_cancels_submit2(self):
+        self.race_squeue()
+        r = self.go2(T_RACE="202 PENDING enss0_fetch")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("another enss0_* job is not ended at the re-check before release", r.stdout)
+        self.assertIn("scancel 101", self.calls())
+        self.assertNotIn("scontrol release", self.calls())
+
+
+JOB_GIT_LOGGING = '''echo "git $*" >> {log}; dir=$2; shift 2
+case "$1" in rev-parse) cat "$dir/.head" ;; status) exit 0 ;; esac'''
+
+
+class JobRead3(unittest.TestCase):
+    """B3 in the job: git status reads no directory for untracked files."""
+    M = Job.M
+    setUp, tearDown, go = Job.setUp, Job.tearDown, Job.go
+
+    def test_git_status_reads_no_untracked_files(self):
+        fake_bin(self.d, "git", JOB_GIT_LOGGING.format(log=self.log))
+        r = self.go()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        st_calls = [l for l in self.log.read_text().splitlines() if l.startswith("git ") and " status " in l]
+        self.assertEqual(len(st_calls), 1)
+        self.assertTrue(st_calls[0].endswith(" status --porcelain --untracked-files=no"), st_calls[0])
+
+
+
+class LockRead5(unittest.TestCase):
+    """Read 5 (the director's SIMPLIFY ruling): the lock names its owner; once the job id is written (after the login
+    has dropped its EXIT trap and ignores signals) only the unlock mode, under a director GO, removes it."""
+    M = Login.M
+    setUp, tearDown, calls, go = Login.setUp, Login.tearDown, Login.calls, Login.go
+
+    def owner(self):
+        return dict(l.split("=", 1) for l in (self.lock / "owner").read_text().splitlines())
+
+    def test_a_submit_hands_the_lock_to_its_job_with_the_owner_and_job_id(self):
+        real = self.d / "bin/scontrol.real"
+        os.rename(self.d / "bin/scontrol", real)
+        fake_bin(self.d, "scontrol", f'[ "$1" = release ] && {{ grep -qx "jobid=$2" {self.lock}/owner && '
+                                     f'echo jobid-recorded-before-release >> {self.log}; }}; exec {real} "$@"')
+        before = int(time.time())
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("jobid-recorded-before-release", self.calls())
+        self.assertTrue(self.lock.is_dir(), "the lock is kept for the job after the release")
+        o = self.owner()
+        self.assertEqual(sorted(o), ["M", "epoch", "host", "jobid", "mode", "pid"])
+        self.assertEqual((o["host"], o["mode"], o["M"], o["jobid"]), ("login01", "submit", self.M, "101"))
+        self.assertTrue(o["pid"].isdigit())
+        self.assertTrue(before <= int(o["epoch"]) <= int(time.time()))
+        self.assertIn("lock: kept for job 101", r.stdout)
+        self.assertIn(f"epoch={o['epoch']}", r.stdout, "the OUT records the owner (the unlock mode needs its epoch)")
+
+    def test_any_stop_after_the_lock_drops_it(self):
+        for env in ({"T_QUEUED": "enss0_fetch"},                        # before sbatch
+                    {"T_REC": "JobName=other QOS=xfer"},                 # after sbatch: a record that is not ours
+                    {"T_SB_RC": "1"}):                                   # sbatch failed
+            with self.subTest(env=env):
+                r = self.go("submit", **env)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertFalse(self.lock.exists(), "a STOP before the release drops the lock")
+                if self.top.exists():
+                    shutil.rmtree(self.top)
+                if self.log.exists():
+                    self.log.unlink()
+
+    def test_a_refused_submit_prints_the_owner_and_leaves_the_lock(self):
+        self.lock.mkdir()
+        (self.lock / "owner").write_text("host=login07\npid=4242\nepoch=1797070000\nmode=submit2\nM=" + "d" * 40 +
+                                         "\njobid=777\n")
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("owner: [host=login07;pid=4242;epoch=1797070000;mode=submit2;", r.stdout)
+        self.assertIn("only the unlock mode removes it", r.stdout)
+        self.assertEqual((self.lock / "owner").read_text().count("jobid=777"), 1)
+
+    def test_a_linked_lock_path_refuses_and_its_target_is_untouched(self):
+        target = self.d / "elsewhere"
+        target.mkdir()
+        (target / "owner").write_text("keep\n")
+        os.symlink(target, self.lock)                                   # (iii): a link where the lock goes
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("exists", r.stdout)
+        self.assertNotIn("owner: [keep", r.stdout, "nothing is read through a linked lock")
+        self.assertEqual((target / "owner").read_text(), "keep\n")
+        self.assertNotIn("squeue", self.calls())
+
+    # --- the unlock mode
+    def unlock(self, epoch, *extra, **env):
+        if not (self.d / "bin/sacct").exists():
+            fake_bin(self.d, "sacct", f'echo "sacct $*" >> {self.log}; printf "%s\\n" "${{T_SACCT-COMPLETED}}"; '
+                                      f'exit ${{T_SA_RC:-0}}')
+        e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", T_WK=str(self.top / "work"), **env)
+        return subprocess.run(["bash", str(self.script), self.M, "unlock", str(epoch), *extra], capture_output=True,
+                              text=True, env=e, timeout=60)
+
+    def stale(self, epoch=1797070000, jobid=777):
+        self.lock.mkdir()
+        (self.lock / "owner").write_text(f"host=login07\npid=4242\nepoch={epoch}\nmode=submit2\nM={'d' * 40}\n"
+                                         + (f"jobid={jobid}\n" if jobid is not None else ""))
+
+    def test_unlock_removes_a_stale_lock_of_that_epoch_when_no_job_is_live(self):
+        self.stale()
+        r = self.unlock(1797070000)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"UNLOCKED {self.lock} (epoch 1797070000)", r.stdout)
+        self.assertIn("owner: [host=login07;", r.stdout)
+        self.assertFalse(self.lock.exists())
+        self.assertIn("squeue --all --me -h -t all", self.calls())
+        self.assertIn("sacct -X -n -P -j 777 -o State", self.calls(), "cov2d (4d): the owner's job, by sacct")
+        self.assertNotIn("sbatch", self.calls())
+        self.assertFalse(self.top.exists(), "unlock writes nothing else")
+
+    def test_unlock_refusals_leave_the_lock(self):
+        for name, prep, epoch, env, msg in (
+                ("another epoch", self.stale, 1797070001, {}, "the owner's epoch (or, with no owner, the lock's mtime) is not 1797070001"),
+                ("a live enss0 job", self.stale, 1797070000, {"T_QUEUED": "enss0_fetch"}, "an enss0_* job is not ended"),
+                ("a pending one", self.stale, 1797070000, {"T_QUEUED": "enss0_fetch", "T_QSTATE": "PENDING"},
+                 "an enss0_* job is not ended"),
+                ("squeue fails", lambda: (self.stale(), fake_bin(self.d, "squeue", "exit 1")), 1797070000, {},
+                 "squeue failed"),
+                ("no owner file, another mtime", lambda: self.lock.mkdir(), 1797070000, {}, "with no owner, the lock's mtime) is not 1797070000"),
+                ("no owner file, too young", lambda: (self.lock.mkdir(), os.utime(self.lock, (EPOCH_NOW, EPOCH_NOW))),
+                 EPOCH_NOW, {}, "is not more than 7200 s old"),
+                ("no job named, too young", lambda: self.stale(EPOCH_NOW, jobid=None), EPOCH_NOW, {},
+                 "is not more than 7200 s old"),
+                ("squeue still shows the owner's job", lambda: self.stale(jobid=1), 1797070000,
+                 {"T_QUEUED": "enss0_fetch", "T_QSTATE": "COMPLETED"}, "squeue still shows job 1"),
+                ("the lock changes while it is checked",
+                 lambda: (self.stale(), fake_bin(self.d, "sacct", f'sed -i.bak "s/^epoch=.*/epoch=1797079999/" {self.lock}/owner; '
+                                                                  f'rm -f {self.lock}/owner.bak; echo COMPLETED')),
+                 1797070000, {}, "the lock changed while it was checked"),
+                ("two epoch lines", lambda: (self.stale(), (self.lock / "owner").open("a").write("epoch=1797070000\n")),
+                 1797070000, {}, "is not 1797070000"),
+                ("an owner that is a link", lambda: (self.lock.mkdir(), (self.d / "o").write_text("epoch=1797070000\n"),
+                                                     os.symlink(self.d / "o", self.lock / "owner")),
+                 1797070000, {}, "owner is not a regular file, or a link"),
+                ("a bad epoch argument", self.stale, "17970x", {}, "usage: <M> unlock <owner epoch>"),
+                ("the owner's job is running in sacct", self.stale, 1797070000, {"T_SACCT": "RUNNING"},
+                 "job 777 is not in one terminal state in sacct"),
+                ("sacct shows no row", self.stale, 1797070000, {"T_SACCT": ""},
+                 "job 777 is not in one terminal state in sacct"),
+                ("sacct shows two rows", self.stale, 1797070000, {"T_SACCT": "COMPLETED\nRUNNING"},
+                 "job 777 is not in one terminal state in sacct"),
+                ("sacct fails", self.stale, 1797070000, {"T_SA_RC": "1"}, "sacct of job 777 failed"),
+                ("two jobid lines", lambda: (self.stale(), (self.lock / "owner").open("a").write("jobid=778\n")),
+                 1797070000, {}, "jobid line is not one job id")):
+            with self.subTest(name=name):
+                prep()
+                r = self.unlock(epoch, **env)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn(msg, r.stdout)
+                self.assertTrue(self.lock.is_dir(), "a refused unlock leaves the lock")
+                unlock(self.lock)
+                shutil.rmtree(self.lock)
+                if (self.d / "o").exists():
+                    (self.d / "o").unlink()
+                (self.d / "bin/sacct").unlink(missing_ok=True)
+                fake_bin(self.d, "squeue", f'echo "squeue $* SQUEUE_STATES=${{SQUEUE_STATES-unset}}" >> {self.log}; '
+                                           f'[ -n "${{T_QUEUED:-}}" ] && echo "1 ${{T_QSTATE:-RUNNING}} $T_QUEUED"; exit 0')
+
+    def test_unlock_without_a_job_line_or_with_a_cancelled_job(self):
+        self.lock.mkdir()                                               # a submit that died before its sbatch
+        (self.lock / "owner").write_text("host=login07\npid=4242\nepoch=1797070000\nmode=submit\nM=" + "d" * 40 + "\n")
+        r = self.unlock(1797070000)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("sacct", self.calls())
+        self.assertFalse(self.lock.exists())
+        self.stale()
+        r = self.unlock(1797070000, T_SACCT="CANCELLED by 12345")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse(self.lock.exists())
+
+    def test_unlock_of_an_old_ownerless_lock_by_its_mtime(self):
+        self.lock.mkdir()                                               # a submit killed between mkdir and owner write
+        os.utime(self.lock, (1797070000, 1797070000))
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("owner: none (absent or empty); lock mtime 1797070000", r.stdout, "a refused submit prints what unlock needs")
+        r = self.unlock(1797070000)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("owner: none (absent or empty); lock mtime 1797070000", r.stdout)
+        self.assertNotIn("sacct", self.calls())
+        self.assertFalse(self.lock.exists())
+
+    # --- the handoff
+    def test_signals_at_the_release_neither_stop_the_login_nor_drop_the_lock(self):
+        real = self.d / "bin/scontrol.real"
+        os.rename(self.d / "bin/scontrol", real)
+        fake_bin(self.d, "scontrol", f'[ "$1" = release ] && {{ p=$(sed -n "s/^pid=//p" {self.lock}/owner); '
+                                     f'kill -TERM "$p"; kill -HUP "$p"; kill -INT "$p"; sleep 0.3; kill -INT $$; }}; exec {real} "$@"')
+        # (the release itself is sent INT too: bash lets a child that exits normally absorb an INT, so only a child
+        # that inherits an IGNORED INT shows the login ignores it)
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("SUBMITTED mode=submit job=101", r.stdout)
+        self.assertEqual(self.owner()["jobid"], "101")
+
+    def test_a_signal_before_the_handoff_cancels_the_held_job_and_drops_the_lock(self):
+        real = self.d / "bin/scontrol.real"
+        os.rename(self.d / "bin/scontrol", real)
+        fake_bin(self.d, "scontrol", f'[ "$1" = show ] && [ "$2" = job ] && [ "$#" = 3 ] && '
+                                     f'kill -$T_SIG "$(sed -n "s/^pid=//p" {self.lock}/owner)"; exec {real} "$@"')
+        for sig in ("TERM", "HUP", "INT"):
+            with self.subTest(sig=sig):
+                r = self.go("submit", T_SIG=sig)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn("STOP signal before the handoff", r.stdout)
+                self.assertIn("scancel 101", self.calls())
+                self.assertNotIn("scontrol release", self.calls())
+                self.assertFalse(self.lock.exists())
+                shutil.rmtree(self.top)
+                self.log.unlink()
+
+    def test_a_signal_before_sbatch_drops_the_lock_and_submits_nothing(self):
+        # s0f2-mut-8 survivor L68: the trap set right after the lock (before sbatch) had no test of its own
+        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; '
+                                   f'kill -$T_SIG "$(sed -n "s/^pid=//p" {self.lock}/owner)"; sleep 0.3; exit 0')
+        for sig in ("TERM", "HUP", "INT"):
+            with self.subTest(sig=sig):
+                r = self.go("submit", T_SIG=sig)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn("STOP signal before the handoff", r.stdout)
+                self.assertNotIn("sbatch", self.calls())
+                self.assertFalse(self.lock.exists())
+                if self.top.exists():
+                    shutil.rmtree(self.top)
+                self.log.unlink()
+
+    def test_a_signal_while_sbatch_runs_waits_for_the_job_then_cancels_it(self):
+        # read 6 (MAJOR): a signal after Slurm accepted the held job, before its id was registered, cancelled nothing
+        real = self.d / "bin/sbatch.real"
+        os.rename(self.d / "bin/sbatch", real)
+        fake_bin(self.d, "sbatch", f'kill -$T_SIG "$(sed -n "s/^pid=//p" {self.lock}/owner)"; sleep 0.3; exec {real} "$@"')
+        for sig in ("TERM", "HUP", "INT"):
+            with self.subTest(sig=sig):
+                r = self.go("submit", T_SIG=sig)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn("STOP signal while sbatch ran", r.stdout)
+                self.assertIn("scancel 101", self.calls())
+                self.assertFalse(self.lock.exists())
+                shutil.rmtree(self.top)
+                self.log.unlink()
+
+    def test_a_failed_scancel_keeps_the_lock(self):
+        r = self.go("submit", T_REC="JobName=other QOS=xfer", T_SC_RC="1")   # a STOP after sbatch; scancel fails
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("scancel 101 rc=1", r.stdout)
+        self.assertIn("lock kept: scancel failed", r.stdout)
+        self.assertTrue((self.lock / "owner").is_file())
+
+    def test_unlock_of_an_old_lock_whose_owner_file_is_empty(self):
+        self.lock.mkdir()                                               # killed between the owner's creation and write
+        (self.lock / "owner").write_text("")
+        os.utime(self.lock, (1797070000, 1797070000))
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("owner: none (absent or empty); lock mtime 1797070000", r.stdout)
+        r = self.unlock(1797070000)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse(self.lock.exists())
+
+    def test_the_age_gate_is_two_hours(self):
+        self.assertEqual(re.findall(r"^AGE_MIN=(\d+) ", (HERE / "login_tapestage.sh").read_text(), re.M), ["7200"])
+        self.stale(EPOCH_NOW - 3600, jobid=None)                        # an hour old: refused (clocks may disagree)
+        r = self.unlock(EPOCH_NOW - 3600)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("is not more than 7200 s old", r.stdout)
+        self.assertTrue(self.lock.is_dir())
+
+    def test_unlock_clears_the_slurm_client_environment(self):
+        # read 6 (BLOCKER): an inherited SLURM_CONF could point squeue/sacct at another cluster
+        fake_bin(self.d, "squeue", f'echo "squeue-env [${{SLURM_CONF-}}${{SQUEUE_X-}}${{SACCT_X-}}${{SCONTROL_X-}}]" >> {self.log}; exit 0')
+        fake_bin(self.d, "sacct", f'echo "sacct-env [${{SLURM_CONF-}}${{SACCT_X-}}]" >> {self.log}; echo COMPLETED')
+        self.stale()
+        r = self.unlock(1797070000, SLURM_CONF="/other/slurm.conf", SQUEUE_X="1", SACCT_X="1", SCONTROL_X="1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("squeue-env []", self.calls())
+        self.assertIn("sacct-env []", self.calls())
+        cl = [l for l in r.stdout.splitlines() if l.startswith("cleared:")]
+        self.assertEqual(len(cl), 1, r.stdout)
+        self.assertEqual(sorted(cl[0].split()[1:]), ["SACCT_X", "SCONTROL_X", "SLURM_CONF", "SQUEUE_X"])
+
+    def test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock(self):
+        n = self.d / "n"
+        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; echo x >> {n}; '
+                                   f'[ "$(wc -l < {n})" -eq 2 ] && [ -n "${{T_RO:-}}" ] && chmod 0400 {self.lock}/owner; exit 0')
+        r = self.go("submit", T_RO="1")                                # the job id cannot be written
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("could not record job 101", r.stdout)
+        self.assertIn("scancel 101", self.calls())
+        self.assertTrue((self.lock / "owner").is_file(), "after the handoff began, the lock stays")
+        os.chmod(self.lock / "owner", 0o600)
+        shutil.rmtree(self.lock)
+        shutil.rmtree(self.top)
+        n.unlink()
+        self.log.unlink()
+        real = self.d / "bin/scontrol.real"
+        os.rename(self.d / "bin/scontrol", real)
+        fake_bin(self.d, "scontrol", f'[ "$1" = release ] && {{ echo "scontrol $*" >> {self.log}; exit 1; }}; exec {real} "$@"')
+        r = self.go("submit")                                          # the release fails (or its reply is lost)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("release 101 (cancelled; the lock stays", r.stdout)
+        self.assertIn("scancel 101", self.calls())
+        self.assertEqual(self.owner()["jobid"], "101")
+
+    def test_unlock_never_removes_through_a_lock_swapped_for_a_link_after_its_checks(self):
+        # s0f2-mut-8 survivor L65: the removal's own guard. After every check (during sacct), the lock is moved aside
+        # and its path made a link to a directory with the same owner: the removal must refuse and touch neither.
+        self.stale()
+        aside, target = self.d / "aside", self.d / "elsewhere"
+        target.mkdir()
+        (target / "owner").write_text((self.lock / "owner").read_text())
+        fake_bin(self.d, "sacct", f'mv {self.lock} {aside} && ln -s {target} {self.lock}; echo COMPLETED')
+        r = self.unlock(1797070000)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("STOP", r.stdout)
+        self.assertNotIn("UNLOCKED", r.stdout)
+        self.assertEqual((target / "owner").read_text(), (aside / "owner").read_text(), "nothing removed through the link")
+        self.assertTrue(self.lock.is_symlink())
+
+    def test_unlock_of_no_lock_or_a_linked_lock_refuses(self):
+        r = self.unlock(1797070000)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("no lock directory", r.stdout)
+        target = self.d / "elsewhere"
+        target.mkdir()
+        (target / "owner").write_text("epoch=1797070000\n")
+        os.symlink(target, self.lock)
+        r = self.unlock(1797070000)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("or it is a link", r.stdout)
+        self.assertEqual((target / "owner").read_text(), "epoch=1797070000\n")
+
+
+class JobLockRead5(unittest.TestCase):
+    """Read 5 (the director's SIMPLIFY ruling): the job never touches the submit lock."""
+
+    def test_the_job_script_never_names_the_lock(self):
+        src = (HERE / "sbatch_tapestage.sh").read_text()
+        for word in ("submit.lock", "LOCK", "rmdir", "rm -f"):
+            self.assertNotIn(word, src)
+
+
+class LauncherUnlockRead5(unittest.TestCase):
+    """Read 5: connect_tapestage.sh unlock <M> <epoch> sends the login as `bash -s <M> unlock <epoch>`."""
+    setUp, tearDown, go = Launcher.setUp, Launcher.tearDown, Launcher.go
+    M = Launcher.M
+
+    def test_unlock_sends_the_login_in_unlock_mode(self):
+        r = self.go("unlock", self.M, "1797070000")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"bash -s {self.M} unlock 1797070000", (self.d / "ssh.log").read_text())
+        self.assertEqual((self.d / "stdin").read_bytes(), (HERE / "login_tapestage.sh").read_bytes())
+
+    def test_unlock_usage(self):
+        for args in (("unlock", self.M), ("unlock", self.M, "12x"), ("unlock", "x" * 40, "1797070000"),
+                     ("unlock", self.M, "1797070000", "--other")):
+            with self.subTest(args=args):
+                r = self.go(*args)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertTrue("REFUSED: usage: <sha> <token> unlock <M> <owner epoch>" in r.stdout or
+                                "REFUSED: M is not 40 hex" in r.stdout or
+                                "REFUSED: the owner epoch is not 9-11 digits" in r.stdout, r.stdout)
+
+
+class LockParentRead5(unittest.TestCase):
+    """Read 5 (iii): the lock's parent, with its links resolved, must be the account's scratch (a listed path)."""
+    M = Login.M
+    setUp, tearDown, calls, go = Login.setUp, Login.tearDown, Login.calls, Login.go
+
+    def test_a_linked_or_lookalike_parent_refuses_before_any_squeue_or_mkdir(self):
+        elsewhere = self.d / "elsewhere"
+        elsewhere.mkdir()
+        shutil.rmtree(self.d / "ps")
+        os.symlink(elsewhere, self.d / "ps")                            # the parent is a link to another directory
+        for mode in ("submit", "unlock"):
+            with self.subTest(mode=mode):
+                r = (self.go(mode) if mode == "submit" else
+                     subprocess.run(["bash", str(self.script), self.M, "unlock", "1797070000"], capture_output=True,
+                                    text=True, env=dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin"),
+                                    timeout=60))
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(f"resolves to {elsewhere}, not one of: {self.d}/ps", r.stdout)
+                self.assertEqual(list(elsewhere.iterdir()), [])
+                self.assertNotIn("squeue", self.calls())
+        os.unlink(self.d / "ps")
+        nl = self.d / "ps\n"                                            # a sibling whose name ends in a newline
+        nl.mkdir()
+        os.symlink(nl, self.d / "ps")
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("resolves to", r.stdout, "pwd's stripped newline does not make it compare equal")
+        self.assertEqual(list(nl.iterdir()), [])
+        os.unlink(self.d / "ps")
+        nl.rmdir()
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP cannot resolve", r.stdout)
+
+    def test_the_constant_lists_only_the_real_scratch_path(self):
+        src = (HERE / "login_tapestage.sh").read_text()
+        self.assertEqual(src.count(LOCK_PARENTS_REAL + " "), 1)
+        self.assertEqual(src.count("\nLOCK=" + LOCK_REAL + " "), 1)
+        self.assertNotIn(LOCK_REAL, (HERE / "sbatch_tapestage.sh").read_text())
+
+
+class SlurmEnvRead6(unittest.TestCase):
+    """Read 6 (the director's D01): every script of the package that runs at NERSC clears the Slurm client
+    environment with ONE function, the same text in each, called before any Slurm client call; so does the stager."""
+    REMOTE = ("login_tapestage.sh", "sbatch_tapestage.sh", "fetch_tapestage.sh", "send_stage0.sh")
+    CALL = re.compile(r"(^|[^A-Za-z0-9_.$/-])(squeue|sacct|scontrol|sbatch|scancel|srun|salloc)([^A-Za-z0-9_]|$)")
+
+    def func(self, src):
+        m = re.search(r"^clear_slurm_env\(\) \{.*?^\}\n", src, re.M | re.S)
+        self.assertIsNotNone(m)
+        return m
+
+    def test_one_function_the_same_text_in_each_script(self):
+        texts = {f: self.func((HERE / f).read_text())[0] for f in self.REMOTE}
+        self.assertEqual(len(set(texts.values())), 1, texts)
+        t = texts["login_tapestage.sh"]
+        for p in ("SBATCH_", "SLURM_", "SQUEUE_", "SACCT_", "SCANCEL_", "SCONTROL_"):
+            self.assertIn(f"$(compgen -e {p})", t)
+
+    def test_every_slurm_call_follows_the_clearing(self):
+        for f in sorted(p.name for p in HERE.glob("*.sh")):
+            src = (HERE / f).read_text()
+            lines = src.splitlines()
+            code = [(i, l) for i, l in enumerate(lines) if l.strip() and not l.lstrip().startswith("#")]
+            hits = [(i, l) for i, l in code if self.CALL.search(l.split(" #")[0]) or re.search(r"\$\{?SLURM_", l)]
+            with self.subTest(f=f):
+                if f == "connect_tapestage.sh":                     # the laptop: no Slurm client, no Slurm variable
+                    self.assertEqual(hits, [])
+                    continue
+                self.assertIn(f, self.REMOTE)
+                m = self.func(src)
+                end = src[:m.end()].count("\n")                    # the line after the function
+                self.assertEqual(lines[end], "clear_slurm_env", "called right after its definition")
+                early = [l for i, l in hits if i <= end]
+                allowed = ["SJOB=${SLURM_JOB_ID:-}                                  # read before the clearing below"]
+                self.assertEqual(early, allowed if f == "sbatch_tapestage.sh" else [],
+                                 "a Slurm call or variable before the clearing")
+
+    def test_the_stager_clears_first(self):
+        src = (HERE / "stage_tape.py").read_text()
+        self.assertIn("def main(argv=None):\n    clear_slurm_env()\n", src)
+        self.assertIn('SLURM_ENV_PREFIXES = ("SBATCH_", "SLURM_", "SQUEUE_", "SACCT_", "SCANCEL_", "SCONTROL_")', src)
+        code = ("import os, sys; sys.path.insert(0, sys.argv[1]); import stage_tape as st; "
+                "print(st.clear_slurm_env()); print(sorted(k for k in os.environ if k.startswith(st.SLURM_ENV_PREFIXES)))")
+        e = dict(os.environ, SLURM_CONF="/x", SACCT_FORMAT="y", SCONTROL_Z="z", SLURMX="kept")
+        r = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(HERE)], capture_output=True, text=True, env=e,
+                           timeout=60)
+        self.assertEqual(r.stdout.splitlines(), ["['SACCT_FORMAT', 'SCONTROL_Z', 'SLURM_CONF']", "[]"], r.stderr)
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

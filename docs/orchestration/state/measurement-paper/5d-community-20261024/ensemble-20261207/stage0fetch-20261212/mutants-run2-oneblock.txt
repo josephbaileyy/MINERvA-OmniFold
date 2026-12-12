@@ -1,0 +1,25 @@
+start=2026-12-12T14:42:02Z host=omnifold-hub sha=0f6fff39d9c4f8816b1e4eb74735d36c1bbc1259
+=== --only one block
+snapshot README.md=fec872f22f4a connect_tapestage.sh=77a11071ea86 fetch_tapestage.sh=943b64d5555d login_tapestage.sh=b68c7978ccdd make_tapestage.py=e9286421ca11 mutants_tapestage.py=355669013a8d recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=c299730de0e1
+BASELINE PASS
+KILLED   G38 one block: the bound block drops run 2's table  FAIL: test_the_run2_quota_need (__main__.Generator2.test_the_run2_quota_need)
+SURVIVED L83 one block: the login pins a path twice (a second block)  
+KILLED   L84 one block: the job's bound.sha256 keeps both tables  ERROR: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write)
+KILLED   C38 one block: connect looks for a second block  FAIL: test_the_login_has_one_sums_block_and_no_path_pinned_twice (__main__.Generator.test_the_login_has_one_sums_block_and_no_path_pinned_twice)
+mutants: 4 run of 295 defined, 1 not killed
+=== --only L10 
+snapshot README.md=fec872f22f4a connect_tapestage.sh=77a11071ea86 fetch_tapestage.sh=943b64d5555d login_tapestage.sh=b68c7978ccdd make_tapestage.py=e9286421ca11 mutants_tapestage.py=355669013a8d recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=c299730de0e1
+BASELINE PASS
+KILLED   L10 the bound blobs are not checked  FAIL: test_deploy_failures_stop_before_sbatch (__main__.Login.test_deploy_failures_stop_before_sbatch)
+mutants: 1 run of 295 defined, 0 not killed
+=== --only L29 
+snapshot README.md=fec872f22f4a connect_tapestage.sh=77a11071ea86 fetch_tapestage.sh=943b64d5555d login_tapestage.sh=b68c7978ccdd make_tapestage.py=e9286421ca11 mutants_tapestage.py=355669013a8d recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=c299730de0e1
+BASELINE PASS
+KILLED   L29 the job digest is not passed  FAIL: test_submit (__main__.Login.test_submit)
+mutants: 1 run of 295 defined, 0 not killed
+=== --only L40 
+snapshot README.md=fec872f22f4a connect_tapestage.sh=77a11071ea86 fetch_tapestage.sh=943b64d5555d login_tapestage.sh=b68c7978ccdd make_tapestage.py=e9286421ca11 mutants_tapestage.py=355669013a8d recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=c299730de0e1
+BASELINE PASS
+KILLED   L40 run 2: submit2 uses run 1's table  FAIL: test_submit2 (__main__.Login2.test_submit2)
+mutants: 1 run of 295 defined, 0 not killed
+end=2026-12-12T14:51:55Z secs=593 rc=1

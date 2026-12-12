@@ -1,0 +1,3503 @@
+{
+ "dest_top": "/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212",
+ "groups": {
+  "rb": {
+   "members": [
+    {
+     "bytes": 92051,
+     "dest": "rb/res_boot_1.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_1.npz",
+     "pin": "docs/orchestration/state/oi160-reproduction-20261029/stored.sha256:1; docs/orchestration/state/oi160-reproduction-20261029/DECLARATION.md:62",
+     "sha256": "5e1c42d2607171e90c798811f5a9e07439c88fe8a20779c60180333b3ab69930"
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_2.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_2.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_3.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_3.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_4.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_4.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_5.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_5.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_6.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_6.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_7.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_7.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_8.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_8.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_9.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_9.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_10.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_10.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_11.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_11.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_12.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_12.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_13.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_13.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_14.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_14.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_15.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_15.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_16.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_16.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_17.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_17.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_18.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_18.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_19.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_19.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_20.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_20.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_21.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_21.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_22.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_22.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_23.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_23.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_24.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_24.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_25.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_25.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_26.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_26.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_27.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_27.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_28.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_28.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_29.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_29.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_30.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_30.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_31.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_31.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_32.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_32.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_33.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_33.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_34.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_34.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_35.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_35.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_36.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_36.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_37.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_37.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_38.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_38.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_39.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_39.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_40.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_40.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_41.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_41.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_42.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_42.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_43.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_43.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_44.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_44.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_45.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_45.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_46.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_46.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_47.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_47.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_48.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_48.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_49.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_49.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_50.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_50.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_51.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_51.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_52.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_52.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_53.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_53.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_54.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_54.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_55.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_55.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_56.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_56.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_57.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_57.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_58.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_58.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_59.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_59.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_60.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_60.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_61.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_61.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_62.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_62.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_63.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_63.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_64.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_64.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_65.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_65.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_66.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_66.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_67.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_67.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_68.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_68.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_69.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_69.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_70.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_70.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_71.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_71.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_72.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_72.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_73.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_73.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_74.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_74.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_75.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_75.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_76.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_76.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_77.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_77.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_78.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_78.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_79.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_79.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_80.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_80.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_81.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_81.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_82.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_82.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_83.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_83.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_84.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_84.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_85.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_85.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_86.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_86.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_87.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_87.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_88.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_88.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_89.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_89.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_90.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_90.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_91.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_91.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_92.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_92.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_93.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_93.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_94.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_94.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_95.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_95.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_96.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_96.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_97.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_97.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_98.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_98.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_99.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_99.npz",
+     "pin": "unpinned",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rb/res_boot_100.npz",
+     "member": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_100.npz",
+     "pin": "unpinned",
+     "sha256": null
+    }
+   ],
+   "source": {
+    "kind": "pscratch-files",
+    "records": [
+     "docs/orchestration/state/oi160-reproduction-20261029/stored.sha256",
+     "docs/orchestration/state/oi160-reproduction-20261029/DECLARATION.md"
+    ]
+   }
+  },
+  "rpd": {
+   "members": [
+    {
+     "bytes": 127968221,
+     "dest": "rpd/dumps/lat_1A.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/dumps/lat_1A.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:2; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-rpd_dumps.log.txt",
+     "sha256": "ed08f44d02a1b5c8219c91864924d7d6251925ba1e13884d8dae478c7b0403d7"
+    },
+    {
+     "bytes": 33980383,
+     "dest": "rpd/dumps/lat_1B.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/dumps/lat_1B.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:3; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-rpd_dumps.log.txt",
+     "sha256": "1ec638e3ab8b37c11f2bdb49a41f17a4edd60fa213ddd27a4aef72c2bc14123e"
+    },
+    {
+     "bytes": 65471177,
+     "dest": "rpd/dumps/lat_1C.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/dumps/lat_1C.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:4; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-rpd_dumps.log.txt",
+     "sha256": "26b91bd5fd7531c0cc2d2ef5045e2c21d0d059c4e34a0d67f3938d400f2b70ba"
+    },
+    {
+     "bytes": 192006622,
+     "dest": "rpd/dumps/lat_1D.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/dumps/lat_1D.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:5; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-rpd_dumps.log.txt",
+     "sha256": "7bc329ef93fce3e9eedf92ed9e4ac084e92e6ee73ffebb2d2055282b7b85c3c6"
+    },
+    {
+     "bytes": 158814144,
+     "dest": "rpd/dumps/lat_1E.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/dumps/lat_1E.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:6; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-rpd_dumps.log.txt",
+     "sha256": "edd17efb72766f7550ce08267db0bf1de36ebd743d2458de071f119300a76350"
+    },
+    {
+     "bytes": 221027198,
+     "dest": "rpd/dumps/lat_1F.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/dumps/lat_1F.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:7; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-rpd_dumps.log.txt",
+     "sha256": "96b4a02cb173c3c549e06f5662d8e2afea997db6b74157689f8a37691c39cf17"
+    },
+    {
+     "bytes": 186899533,
+     "dest": "rpd/dumps/lat_1G.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/dumps/lat_1G.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:8; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-rpd_dumps.log.txt",
+     "sha256": "eed27d58cdf2078c2d96712542967033ed139448d8cf18ef74c342926eb9fdbd"
+    },
+    {
+     "bytes": 18061361,
+     "dest": "rpd/dumps/lat_1L.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/dumps/lat_1L.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:9; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-rpd_dumps.log.txt",
+     "sha256": "65ab4446b66524a2993fb5542d5a14aeda5584bbfc5cbcfb7ce22d112c584412"
+    },
+    {
+     "bytes": 274076044,
+     "dest": "rpd/dumps/lat_1M.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/dumps/lat_1M.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:10; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-rpd_dumps.log.txt",
+     "sha256": "0bb7d5ff27ab19cc6fdfdc20a4fe7b798d343d41cfa5b51960334e327f9d1f41"
+    },
+    {
+     "bytes": 159089937,
+     "dest": "rpd/dumps/lat_1N.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/dumps/lat_1N.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:11; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-rpd_dumps.log.txt",
+     "sha256": "3d40b0296878c4540de0c19d1615ab6fa970dca81e16bf97229724046c49c3ee"
+    },
+    {
+     "bytes": 47673627,
+     "dest": "rpd/dumps/lat_1O.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/dumps/lat_1O.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:12; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-rpd_dumps.log.txt",
+     "sha256": "2022cc9deddff0412c94e7347f1dfbdaca894b66b4bddf0ba0935c1ce9423690"
+    },
+    {
+     "bytes": 63445665,
+     "dest": "rpd/dumps/lat_1P.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/dumps/lat_1P.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:13; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps; docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-rpd_dumps.log.txt",
+     "sha256": "82b9a5195293a88b8bcf7310652fa24477fb3cf9b2a6aee0b0d578a75ba6c96f"
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b-_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:14 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4101_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4101_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:15 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4102_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4102_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:16 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4103_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4103_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:17 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4104_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4104_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:18 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4105_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4105_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:19 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4106_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4106_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:20 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4107_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4107_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:21 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4108_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4108_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:22 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4109_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4109_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:23 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4110_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4110_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:24 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4111_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4111_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:25 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4112_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4112_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:26 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4113_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4113_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:27 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4114_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4114_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:28 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4115_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4115_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:29 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4116_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4116_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:30 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4117_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4117_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:31 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4118_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4118_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:32 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4119_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4119_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:33 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4120_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4120_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:34 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4121_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4121_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:35 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4122_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4122_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:36 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4123_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4123_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:37 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4124_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4124_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:38 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4125_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4125_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:39 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4126_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4126_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:40 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4127_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4127_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:41 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4128_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4128_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:42 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4129_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4129_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:43 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1A/rpd_1A_b4130_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1A/rpd_1A_b4130_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:44 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b-_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:45 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4201_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4201_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:46 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4202_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4202_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:47 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4203_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4203_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:48 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4204_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4204_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:49 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4205_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4205_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:50 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4206_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4206_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:51 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4207_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4207_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:52 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4208_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4208_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:53 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4209_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4209_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:54 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4210_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4210_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:55 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4211_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4211_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:56 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4212_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4212_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:57 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4213_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4213_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:58 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4214_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4214_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:59 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4215_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4215_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:60 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4216_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4216_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:61 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4217_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4217_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:62 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4218_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4218_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:63 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4219_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4219_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:64 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4220_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4220_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:65 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4221_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4221_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:66 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4222_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4222_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:67 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4223_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4223_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:68 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4224_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4224_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:69 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4225_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4225_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:70 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4226_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4226_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:71 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4227_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4227_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:72 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4228_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4228_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:73 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4229_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4229_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:74 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1B/rpd_1B_b4230_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1B/rpd_1B_b4230_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:75 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b-_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:76 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4301_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4301_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:77 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4302_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4302_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:78 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4303_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4303_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:79 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4304_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4304_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:80 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4305_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4305_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:81 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4306_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4306_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:82 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4307_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4307_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:83 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4308_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4308_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:84 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4309_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4309_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:85 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4310_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4310_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:86 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4311_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4311_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:87 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4312_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4312_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:88 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4313_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4313_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:89 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4314_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4314_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:90 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4315_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4315_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:91 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4316_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4316_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:92 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4317_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4317_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:93 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4318_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4318_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:94 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4319_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4319_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:95 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4320_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4320_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:96 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4321_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4321_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:97 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4322_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4322_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:98 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4323_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4323_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:99 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4324_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4324_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:100 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4325_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4325_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:101 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4326_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4326_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:102 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4327_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4327_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:103 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4328_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4328_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:104 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4329_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4329_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:105 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1C/rpd_1C_b4330_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1C/rpd_1C_b4330_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:106 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b-_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:107 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4401_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4401_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:108 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4402_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4402_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:109 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4403_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4403_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:110 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4404_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4404_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:111 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4405_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4405_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:112 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4406_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4406_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:113 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4407_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4407_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:114 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4408_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4408_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:115 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4409_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4409_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:116 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4410_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4410_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:117 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4411_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4411_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:118 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4412_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4412_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:119 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4413_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4413_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:120 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4414_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4414_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:121 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4415_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4415_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:122 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4416_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4416_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:123 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4417_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4417_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:124 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4418_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4418_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:125 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4419_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4419_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:126 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4420_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4420_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:127 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4421_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4421_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:128 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4422_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4422_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:129 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4423_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4423_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:130 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4424_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4424_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:131 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4425_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4425_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:132 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4426_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4426_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:133 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4427_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4427_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:134 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4428_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4428_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:135 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4429_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4429_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:136 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1D/rpd_1D_b4430_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1D/rpd_1D_b4430_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:137 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b-_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:138 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4501_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4501_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:139 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4502_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4502_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:140 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4503_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4503_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:141 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4504_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4504_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:142 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4505_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4505_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:143 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4506_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4506_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:144 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4507_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4507_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:145 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4508_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4508_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:146 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4509_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4509_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:147 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4510_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4510_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:148 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4511_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4511_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:149 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4512_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4512_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:150 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4513_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4513_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:151 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4514_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4514_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:152 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4515_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4515_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:153 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4516_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4516_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:154 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4517_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4517_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:155 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4518_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4518_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:156 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4519_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4519_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:157 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4520_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4520_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:158 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4521_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4521_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:159 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4522_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4522_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:160 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4523_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4523_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:161 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4524_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4524_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:162 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4525_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4525_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:163 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4526_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4526_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:164 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4527_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4527_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:165 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4528_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4528_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:166 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4529_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4529_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:167 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1E/rpd_1E_b4530_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1E/rpd_1E_b4530_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:168 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b-_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:169 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4601_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4601_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:170 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4602_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4602_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:171 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4603_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4603_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:172 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4604_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4604_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:173 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4605_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4605_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:174 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4606_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4606_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:175 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4607_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4607_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:176 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4608_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4608_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:177 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4609_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4609_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:178 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4610_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4610_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:179 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4611_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4611_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:180 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4612_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4612_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:181 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4613_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4613_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:182 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4614_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4614_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:183 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4615_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4615_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:184 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4616_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4616_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:185 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4617_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4617_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:186 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4618_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4618_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:187 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4619_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4619_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:188 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4620_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4620_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:189 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4621_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4621_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:190 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4622_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4622_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:191 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4623_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4623_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:192 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4624_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4624_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:193 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4625_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4625_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:194 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4626_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4626_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:195 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4627_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4627_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:196 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4628_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4628_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:197 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4629_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4629_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:198 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1F/rpd_1F_b4630_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1F/rpd_1F_b4630_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:199 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b-_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:200 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4701_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4701_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:201 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4702_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4702_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:202 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4703_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4703_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:203 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4704_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4704_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:204 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4705_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4705_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:205 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4706_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4706_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:206 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4707_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4707_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:207 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4708_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4708_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:208 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4709_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4709_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:209 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4710_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4710_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:210 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4711_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4711_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:211 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4712_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4712_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:212 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4713_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4713_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:213 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4714_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4714_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:214 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4715_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4715_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:215 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4716_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4716_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:216 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4717_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4717_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:217 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4718_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4718_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:218 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4719_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4719_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:219 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4720_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4720_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:220 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4721_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4721_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:221 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4722_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4722_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:222 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4723_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4723_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:223 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4724_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4724_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:224 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4725_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4725_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:225 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4726_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4726_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:226 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4727_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4727_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:227 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4728_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4728_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:228 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4729_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4729_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:229 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1G/rpd_1G_b4730_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1G/rpd_1G_b4730_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:230 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b-_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:231 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4801_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4801_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:232 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4802_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4802_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:233 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4803_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4803_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:234 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4804_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4804_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:235 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4805_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4805_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:236 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4806_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4806_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:237 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4807_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4807_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:238 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4808_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4808_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:239 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4809_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4809_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:240 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4810_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4810_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:241 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4811_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4811_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:242 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4812_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4812_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:243 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4813_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4813_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:244 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4814_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4814_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:245 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4815_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4815_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:246 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4816_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4816_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:247 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4817_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4817_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:248 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4818_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4818_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:249 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4819_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4819_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:250 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4820_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4820_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:251 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4821_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4821_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:252 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4822_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4822_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:253 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4823_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4823_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:254 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4824_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4824_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:255 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4825_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4825_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:256 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4826_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4826_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:257 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4827_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4827_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:258 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4828_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4828_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:259 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4829_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4829_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:260 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1L/rpd_1L_b4830_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1L/rpd_1L_b4830_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:261 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b-_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:262 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4901_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4901_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:263 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4902_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4902_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:264 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4903_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4903_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:265 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4904_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4904_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:266 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4905_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4905_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:267 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4906_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4906_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:268 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4907_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4907_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:269 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4908_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4908_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:270 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4909_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4909_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:271 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4910_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4910_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:272 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4911_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4911_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:273 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4912_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4912_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:274 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4913_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4913_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:275 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4914_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4914_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:276 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4915_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4915_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:277 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4916_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4916_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:278 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4917_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4917_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:279 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4918_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4918_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:280 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4919_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4919_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:281 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4920_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4920_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:282 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4921_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4921_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:283 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4922_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4922_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:284 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4923_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4923_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:285 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4924_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4924_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:286 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4925_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4925_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:287 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4926_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4926_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:288 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4927_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4927_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:289 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4928_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4928_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:290 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4929_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4929_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:291 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1M/rpd_1M_b4930_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1M/rpd_1M_b4930_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:292 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b-_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:293 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5001_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5001_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:294 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5002_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5002_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:295 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5003_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5003_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:296 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5004_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5004_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:297 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5005_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5005_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:298 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5006_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5006_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:299 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5007_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5007_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:300 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5008_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5008_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:301 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5009_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5009_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:302 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5010_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5010_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:303 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5011_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5011_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:304 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5012_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5012_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:305 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5013_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5013_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:306 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5014_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5014_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:307 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5015_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5015_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:308 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5016_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5016_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:309 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5017_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5017_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:310 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5018_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5018_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:311 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5019_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5019_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:312 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5020_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5020_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:313 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5021_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5021_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:314 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5022_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5022_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:315 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5023_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5023_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:316 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5024_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5024_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:317 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5025_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5025_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:318 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5026_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5026_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:319 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5027_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5027_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:320 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5028_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5028_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:321 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5029_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5029_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:322 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1N/rpd_1N_b5030_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1N/rpd_1N_b5030_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:323 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b-_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:324 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5101_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5101_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:325 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5102_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5102_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:326 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5103_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5103_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:327 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5104_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5104_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:328 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5105_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5105_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:329 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5106_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5106_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:330 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5107_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5107_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:331 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5108_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5108_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:332 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5109_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5109_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:333 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5110_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5110_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:334 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5111_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5111_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:335 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5112_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5112_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:336 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5113_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5113_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:337 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5114_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5114_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:338 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5115_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5115_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:339 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5116_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5116_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:340 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5117_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5117_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:341 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5118_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5118_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:342 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5119_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5119_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:343 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5120_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5120_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:344 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5121_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5121_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:345 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5122_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5122_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:346 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5123_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5123_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:347 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5124_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5124_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:348 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5125_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5125_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:349 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5126_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5126_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:350 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5127_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5127_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:351 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5128_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5128_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:352 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5129_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5129_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:353 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1O/rpd_1O_b5130_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1O/rpd_1O_b5130_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:354 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b-_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b-_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:355 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5201_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5201_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:356 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5202_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5202_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:357 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5203_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5203_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:358 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5204_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5204_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:359 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5205_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5205_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:360 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5206_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5206_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:361 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5207_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5207_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:362 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5208_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5208_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:363 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5209_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5209_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:364 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5210_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5210_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:365 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5211_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5211_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:366 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5212_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5212_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:367 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5213_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5213_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:368 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5214_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5214_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:369 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5215_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5215_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:370 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5216_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5216_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:371 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5217_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5217_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:372 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5218_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5218_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:373 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5219_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5219_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:374 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5220_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5220_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:375 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5221_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5221_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:376 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5222_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5222_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:377 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5223_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5223_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:378 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5224_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5224_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:379 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5225_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5225_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:380 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5226_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5226_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:381 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5227_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5227_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:382 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5228_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5228_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:383 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5229_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5229_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:384 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/unf/1P/rpd_1P_b5230_j-.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/unf/1P/rpd_1P_b5230_j-.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:385 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/truth/truth_1A.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/truth/truth_1A.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:386 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/truth/truth_1B.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/truth/truth_1B.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:387 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/truth/truth_1C.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/truth/truth_1C.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:388 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/truth/truth_1D.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/truth/truth_1D.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:389 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/truth/truth_1E.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/truth/truth_1E.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:390 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/truth/truth_1F.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/truth/truth_1F.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:391 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/truth/truth_1G.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/truth/truth_1G.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:392 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/truth/truth_1L.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/truth/truth_1L.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:393 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/truth/truth_1M.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/truth/truth_1M.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:394 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/truth/truth_1N.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/truth/truth_1N.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:395 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/truth/truth_1O.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/truth/truth_1O.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:396 (unpinned)",
+     "sha256": null
+    },
+    {
+     "bytes": null,
+     "dest": "rpd/truth/truth_1P.npz",
+     "member": "/pscratch/sd/j/josephrb/fd-rpd-20261103/truth/truth_1P.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv:397 (unpinned)",
+     "sha256": null
+    }
+   ],
+   "source": {
+    "kind": "pscratch-files",
+    "records": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv",
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.rpd_dumps",
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-rpd_dumps.log.txt"
+    ]
+   }
+  }
+ },
+ "quota_factor": 1.5,
+ "schema": "stage0fetch-run2/1",
+ "unpinned_budget": 2147483648
+}

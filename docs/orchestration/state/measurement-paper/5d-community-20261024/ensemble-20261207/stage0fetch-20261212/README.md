@@ -1,7 +1,12 @@
 # stage0fetch-20261212: the KI-113 exact rebuild's inputs, from HPSS and pscratch to the laptop
 
-Status: **package built, not run.** It runs only on the director's GOs (submit, then fetch) for the connect's sha,
-its mode and M, inside cov2d windows whose FAMILIES is `enss0_fetch`.
+Status: **run 1 (groups a+b) merged at f67ff013 (#2111), awaiting its fence and GOs; run 2 (groups c+d) built on
+lane/stage0fetch-run2-20261212, not run.** Each run goes only on the director's GOs (submit, then fetch) for the
+connect's sha, its mode and M, inside cov2d windows whose FAMILIES is `enss0_fetch` (submit and fetch). The `unlock`
+mode (read 5): unlock runs under its OWN director GO in its OWN cov2d window, FAMILIES `enss0_unlock` (plain release);
+pair rule R3-UNLOCK-FETCH (in force). Ruled in by the director (2026-12-12). cov2d reports it INSTALLED and IN FORCE,
+director-approved, at ~13:12Z: the guard refuses an unlock window while any `enss0_fetch` window is held or an
+`enss0_fetch` job is unended, and the reverse.
 
 **Asked by** the director, 2026-12-12, urgent: Joseph's v1 posting decision waits on the KI-113 exact rebuild
 (ibu-chi, PR #2108).
@@ -56,6 +61,12 @@ same package and fence, with its own GO, after (a)+(b).
   records `a3_dir_real`. The file must be regular and of its pinned size, is copied to `.partial` while hashing, and
   is re-read at the same inode. Accepted risk (the director): if a real directory on the a3 path is a link, all 103
   are unstaged and the run is PARTIAL; group s0 is never affected.
+  - Read 3: A3_ROOT itself is reached by a walk from `/` along its real path, O_NOFOLLOW at each component, and that
+    real path must be `A3_ROOT_REAL` = `/pscratch/sd/j/josephrb` (real on the login nodes, where run 1's xfer job ran;
+    a link elsewhere on dtn01: `staging-20261208/run-20261208T094415Z/a.out`). No other namespace is accepted (cov2d's
+    D01 gate, 2026-12-12): a node where it resolves elsewhere STOPs, closed. Run 2's receipt records the walked root as `a3_root_real`. A
+    regular file with more than one name (a hard link) is refused from its lstat, before it is opened; the opened file
+    must be that same inode, still with one name.
   - A file that is missing, a link, behind a linked directory, of another size or of another sha256, or that raises
     any OS error while opened, read or copied, is listed in the receipt's `unstaged` with its reason (MISSING /
     UNREADABLE / BAD), and its copy is set aside as `.REFUSED`. The run goes on.
@@ -107,6 +118,71 @@ same package and fence, with its own GO, after (a)+(b).
     walk cannot be used here. The 0700 parent bounds it.
 - The products are never committed. The OUT holds only text: logs, receipts and the receiver's record.
 
+## Run 2: groups (c) RPD and (d) res_boot (modes submit2 / fetch2)
+
+The director, 2026-12-12: groups (c) and (d) go in a second run of this package, with their own GO, TOP
+(`/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212`) and table (`tables/stage2.json`, schema
+`stage0fetch-run2/1`). The design was accepted 2026-12-12 (submit2/fetch2, stage2.json, plain no-link reads, per-file
+PARTIAL, run-1 behaviour pinned by its 109 tests).
+
+| group | source | members | pinned | unpinned |
+|---|---|---|---|---|
+| `rpd` (c) | pscratch `/pscratch/sd/j/josephrb/fd-rpd-20261103/` | 396 | 12 `dumps/lat_<X>.npz` | 372 `unf/<X>/rpd_<X>_b*_j-.npz`, 12 `truth/truth_<X>.npz` |
+| `rb` (d) | pscratch `/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/` | 100 | `res_boot_1.npz` | `res_boot_2..100.npz` |
+
+- **rpd** rows are ibu-chi's TSV, committed at `setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv` (sha256
+  `bec325c8…`, 396 rows; the generator refuses any other digest). Each lat pin must equal the HPSS
+  `SHA256SUMS.rpd_dumps` row of the same path, and its bytes are the `htar-rpd_dumps` verify log's.
+- **rb**: `res_boot_1.npz` is pinned to oi160-reproduction's `stored.sha256:1` (`5e1c42d2…`), cross-checked against its
+  DECLARATION.md:62 row (92,051 B).
+- **Unpinned** files are hash-and-record (the director): the stager stages a regular file of at most 64 MiB
+  (`MAX_UNPINNED_FILE`) while the run's unpinned bytes stay within 2 GiB (`UNPINNED_BUDGET`), records its sha256 and
+  size (`"pinned": false`), and never credits it as a pin. The receiver checks it for transport only: its sha256 must be
+  its row in the stream's SHA256SUMS, and its size the stager's receipt.
+  - Read 3: the receipt's sha256 for every dest must equal its SHA256SUMS row (a rewritten row STOPs). No copy is
+    written past its fstat size (the check precedes each write), and an unpinned copy that is then refused is charged
+    to the budget too (`unpinned_refused_bytes`), so the unpinned bytes on disk, staged or `.REFUSED`, stay within 2 GiB.
+  - Read 3: a run that stages no file writes an EMPTY SHA256SUMS with verdict PARTIAL; `send2` sends the receipt and
+    the empty sums (only under PARTIAL; an empty SHA256SUMS under PASS, or one of blank lines, refuses), and the
+    receiver records PARTIAL.
+- **Missing or bad** files (either group) are unstaged, giving PARTIAL; the receiver passes PARTIAL only when the files
+  that did not arrive are exactly each group's unstaged list.
+- **Exact names only** (cov2d's fence, 2026-12-12; none of these paths is among the protected 36): every path must match
+  its group's pattern (`NAMES`: the playlists 1A-1G, 1L-1P fixed in code; res_boot 1..100). No directory is listed; the
+  walk to `boot_nd_5d/` passes through `nd-unfolding/` by openat only and opens no sibling (read 3: nor a hard link to
+  one). The deploy's `git status` (login and job) runs with `--untracked-files=no`: tracked paths by name, no
+  directory read.
+- **One live job across both runs** (read 3, read 4): `submit` and `submit2` have different TOPs, so their exclusive
+  mkdirs do not exclude each other. Both modes take ONE lock (`/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock`,
+  an exclusive mkdir; one that exists refuses before any squeue) before the first squeue. It is removed ONLY by the
+  login's own pre-handoff cleanup (a STOP or signal before the job id is written) or by the unlock mode (below).
+  squeue reads use `--all`. After sbatch, before the release, the login reads squeue again: any OTHER unended
+  `enss0_*` job cancels this one (never released).
+- **The lock outlives the submit; only unlock removes it** (read 5, the director's SIMPLIFY ruling): the login writes
+  `LOCK/owner` (host, pid, epoch, mode, M). A STOP or a signal before the handoff cancels the held job (if any) and
+  removes the lock; a signal while sbatch runs waits until the job id is registered, and a failed scancel keeps the
+  lock (read 6). At the handoff the login ignores TERM/HUP/INT and drops its EXIT trap, THEN appends `jobid=` and
+  releases: from then on any failure leaves the lock (and cancels the job if the release is in doubt). The job never
+  touches it. The lock's parent, links resolved (newline-safe), must be `/pscratch/sd/j/josephrb`; nothing follows a
+  linked lock or owner file.
+- **The Slurm client environment** (read 6, the director's D01): `login`, the job, `fetch` and `send` each define the
+  same `clear_slurm_env` (it unsets every exported SBATCH_/SLURM_/SQUEUE_/SACCT_/SCANCEL_/SCONTROL_ variable) and call
+  it before any Slurm client call (the job reads SLURM_JOB_ID first); the stager does the same in Python, first thing
+  in main. A test compares the four texts and finds any Slurm call or variable before the call.
+- **Unlock: the ONLY removal after the handoff, once per run**: `connect_tapestage.sh <sha> <token> unlock <M> <epoch>`,
+  under its own director GO naming the launcher sha, M and the epoch, in its own cov2d window (FAMILIES `enss0_unlock`; pair
+  rule R3-UNLOCK-FETCH, in force, as above).
+  `<epoch>` is the owner's `epoch=` line from the submit OUT's `lock:` line (or, for a lock with no owner file or an
+  empty one, the `lock mtime` a refused submit prints). It removes the lock only if `squeue --all` shows no unended
+  `enss0_*` job AND either (a) the owner names one job that `sacct -X` shows in one terminal state and squeue does not
+  show at all, or (b) no job is named (or the owner file is absent or empty) and the epoch is more than 7200 s old
+  (read 6: room for two login nodes' clocks to disagree). It re-reads the owner just before the removal. Never by hand.
+- **Quota gate**: `NEED_KIB_SUBMIT2` = ceil(1.5 x (pinned bytes 1,548,605,963 + budget 2,147,483,648) / 1024) = 5,414,194
+  KiB, about 5.16 GiB. The real need is the pinned bytes plus the unpinned files' real sizes
+  (unknown before the run; no committed record lists them).
+- Destinations on the laptop: `~/ibu-chi-data/ki113-rebuild/rpd` and `.../rb` (empty, physical paths, the 0700 parent).
+- Procedure: as below with `submit2` and `fetch2`; the OUT dirs are `submit2-<UTC>` and `fetch2-<UTC>`.
+
 ## Procedure
 
 1. cov2d fences this package (shas, sources, plants). Then FENCE_OUT goes to the director, and the director sends the
@@ -128,14 +204,46 @@ same package and fence, with its own GO, after (a)+(b).
 - `send_stage0.sh`: fetch step t, the remote side.
 - `recv_stage0.py`: fetch step t, the laptop side.
 - `make_tapestage.py`: the table and pins generator; `--check` fails on any drift.
-- `tables/stage.json`: the generated table.
-- `test_tapestage.py`: 109 tests. Run it with `TMPDIR` under a private 0700 base.
-- `mutants_tapestage.py`: 180 mutants. They run on the VM (`vm_campaign.sh`).
+- `tables/stage.json`: the generated table (run 1); `tables/stage2.json` (run 2).
+- `test_tapestage.py`: 198 tests (109 run 1, 37 run 2, 18 read 3, 5 read 4, 17 read 5, 8 read 6, 2 for s0f2-mut-8's
+  survivors L65/L68, 2 for the one-block pins). Run it with `TMPDIR` under a
+  private 0700 base.
+- `mutants_tapestage.py`: 295 mutants (180 run 1, 13 of them re-anchored after the run-2 refactor; 51 run 2; read 3:
+  19 new, T11b added, L23/X02/X10/T11 re-anchored; read 4: 6 new, L23/L30/L47 re-anchored; read 5: 23 new,
+  L49-L51 re-anchored; read 6: 14 new, L21/L60/L68 re-anchored; one block: G36/L43/C30 retired, G38/L83/L84/C38
+  new). 295 in all. They run on the VM (`vm_campaign.sh`). A suite that does not end
+  in 900 s under a mutant counts as KILLED (TIMEOUT): s0f2-mut-1 crashed when S63's blocking fifo hung it.
 - `mutants-run1.txt`: the VM run s0f-mut-7 at b7ddf092 (2026-12-12T06:32:30Z-06:58:50Z): baseline PASS, 180 of 180
   killed. Runs s0f-mut-1..6 were at superseded heads (s0f-mut-1 left R09/R11: a test defect, fixed; read-1/
   DISPOSITIONS.txt); s0f-mut-2..6 were stopped (rc 143).
+- ONE bound block (2026-12-12, the director's ruling on a gate failure): hosted record-checks runs
+  check_login_pins, which refuses a path pinned twice in one login. Run 2 had added a second SUMS block
+  (write_bound2) that repeated the stager and the job script, so the branch failed it. The login now has ONE block of
+  4 rows: the stager, the job script, tables/stage.json and tables/stage2.json. Both modes check all 4 against M
+  (`sha256sum -c`), then the login narrows the job's bound.sha256 to this run's 3 rows (it drops the other run's
+  table), so the job's exactness check (sbatch_tapestage.sh, unchanged) still holds. connect checks the one block in
+  both modes: blinding covers 2 table files, pins cover 4. Tests: one SUMS block with no path twice, and
+  check_login_pins --rev HEAD passes (it skips in a tree with no git).
+  Mutants: `mutants-run2-oneblock.txt` is the VM run s0f2-oneblock-10 at 0f6fff39 (14:42:02Z-14:51:55Z): baseline
+  PASS, with G38, L84, C38 and the bound-row mutants L10, L29, L40 KILLED. L83 SURVIVED there because its edit sat
+  inside the regenerated PINS region, a no-op. It now edits outside that region, and `mutants-run2-oneblock-l83.txt`
+  (s0f2-l83-11 at 24fa0cac, 14:56:12Z-14:58:18Z) shows it KILLED. G36, L43 and C30 are retired.
+- Signal reset by exec trampoline (hosted record-checks' guarded-run census refused a child-side subprocess hook):
+  `mutants-run2-signals.txt` is s0f2-sig-12 at 005f7ef1, under the campaign's nohup. L68 and L82 KILLED. L81's
+  baseline FAILED once, in Stager.test_the_member_is_re_read_from_disk_after_it_is_written: stager code unchanged
+  since run 1, and the baselines either side of it at the same sha PASSED. `mutants-run2-signals-l81.txt`
+  (s0f2-l81-13, same sha) gives baseline PASS, L81 KILLED, and that test 30 of 30 PASS in a loop. Named residual: a
+  one-off flake in that test, not reproduced.
+- `mutants-run2.txt`: the VM run s0f2-mut-8 at 06cf829c (2026-12-12T12:40:12Z-14:14:11Z): baseline PASS, 294 run,
+  290 killed, 4 not killed: L65, L68, L82, X24. L65 and L68 now have tests of their own; the L68 test's INT case also
+  covers L82. `mutants-run2-survivors.txt` is the VM run s0f2-surv-9 at 9419d642 (14:16:07Z-14:25:20Z): baseline PASS,
+  L65, L68 and L82 KILLED. X24 SURVIVED, as expected: it is EQUIVALENT. send_stage0.sh refuses unless exactly one line
+  holds "verdict" (:31-32) and that line is a full-line match for PASS or PARTIAL (:33), so the PARTIAL check at :45
+  sees only that line, and a substring match there equals the full-line one. s0f2-mut-2..5 ran at superseded heads and
+  were stopped; s0f2-mut-6/7 had a BASELINE FAIL in the harness only (nohup/& left HUP/INT ignored; fixed by
+  resetting HUP/INT/QUIT/TERM before the login, since 06cf829c; an exec trampoline since the guarded-run census).
 - Named residuals (cov2d's trial fence at b7ddf092, TRIAL CLEAR, notes not gates): A3_ROOT itself (the account's
-  pscratch root) is opened without O_NOFOLLOW; send_stage0.sh reads RECEIPT.json three times before tarring it (the
+  pscratch root) is opened without O_NOFOLLOW (closed by read 3 for the new head: see above); send_stage0.sh reads RECEIPT.json three times before tarring it (the
   receiver re-checks the bytes it receives); `a3_dir_real`'s realpath lstats the components below A3_ROOT (unprotected;
   lstat lists nothing).
 - `read-1/`: the one scoped HIGH read (codex-school2, gpt-6.2-sol, high), NOT-READY with 2 BLOCKER, 8 MAJOR and 2
@@ -143,3 +251,15 @@ same package and fence, with its own GO, after (a)+(b).
 - `read-2/`: the director's scoped DELTA read of those fixes (codex-school2, high, at e44c32bb), NOT-READY with 2
   BLOCKER (both reopened), 3 MAJOR, 1 MINOR. All six are fixed; per the director's ruling (no third read), each has a
   planted test shown to FAIL on the pre-fix files and a mutant, listed in `read-2/DISPOSITIONS.txt`.
+- `read-3/`: the director's ONE scoped delta read of run 2 (codex-school2, gpt-6.2-sol, high, at 5cb6b2dc), NOT-READY
+  with 3 BLOCKER, 3 MAJOR, 1 MINOR. Six are fixed, each with a test and a mutant that reverts exactly that fix; the
+  MINOR is kept by design. `read-3/DISPOSITIONS.txt`.
+- `read-4/`: the director's narrow VERIFY read of read 3's BLOCKER fixes (codex-school2, gpt-6.2-sol, high, at
+  e13ed280), NOT-READY. B1 was reopened and is fixed (a shared submit lock, squeue --all, tolerant parsing). B2's
+  MINOR gap is fixed. B3 was ruled OUT OF FENCE SCOPE by cov2d (git's own .git in the fresh deploy clone).
+  `read-4/DISPOSITIONS.txt`.
+- `read-5/`: the director's narrow read of the B1 lock (codex-school2, gpt-6.2-sol, high, at 44e905d5), NOT-READY
+  (3 BLOCKER, 1 MAJOR, 1 MINOR). The director ruled SIMPLIFY: no job-side removal, unlock only. `read-5/DISPOSITIONS.txt`.
+- `read-6/`: the narrow read of the SIMPLIFY lock (codex-school2, gpt-6.2-sol, high, at d977a69f), NOT-READY. The
+  director ruled: fix A1-A5 (env clearing everywhere, sbatch signal window, empty owner, 7200 s age, signal tests);
+  B (concurrent GO'd unlocks, operator requeue, operator cancel) KEPT as procedural; no read 7. `read-6/DISPOSITIONS.txt`.
