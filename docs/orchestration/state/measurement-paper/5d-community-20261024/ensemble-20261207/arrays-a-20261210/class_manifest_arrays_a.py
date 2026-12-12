@@ -109,7 +109,9 @@ def want_identity(pw: Path, pre: dict, cls: str) -> dict:
     job = dbg.get("job") if isinstance(dbg, dict) else None
     if not (isinstance(job, dict) and job.get("pass") is True and isinstance(job.get("job"), str) and job["job"]):
         raise Refused("the preflight record has no passing debug sacct job")
-    pf = {"pass": True, "job": job["job"]}
+    # run_arrays_a.first_table's identity: the debug job AND the digest of the preflight record's bytes (read 1 of
+    # universes139, #3; read 2's BLOCKER: the hook must derive the same digest, from the same file)
+    pf = {"pass": True, "job": job["job"], "sha256": sha256(pw / "preflight" / "preflight.json")}
     first = load(pw / "first" / "arrays-run.json")
     ts = first.get("table_step") if isinstance(first.get("table_step"), dict) else {}
     ttab = obj(obj(json.loads(Path(pre["table"]["path"]).read_bytes())).get("table")).get("path")

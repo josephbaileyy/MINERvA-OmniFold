@@ -36,6 +36,7 @@ Prints a line per job and wave, then PACKING PASS or PACKING FAIL. Exit 0 on PAS
 or when nothing failed but no wave could be checked. A production fetch whose planned tasks are missing (all still
 pending, with no member job) FAILs first, rc 1 (eav139's NIT).
 """
+import hashlib
 import json
 import re
 import sys
@@ -198,6 +199,12 @@ def expected(job_id, kind, files, tag=None):
         elif kind == "first":
             if names != bound_anchors(files):
                 raise Unreadable(f"{path}: anchors {names} are not the committed table's {bound_anchors(files)}")
+            # read 2 of universes139: the record is THIS allocation's, on the committed table the anchors came from
+            here = Path(__file__).resolve().parent / "tables" / f"arrays-a-{fetched_class(files)}.json"
+            if str(rec.get("slurm_job")) != job_id or \
+                    (rec.get("table") or {}).get("sha256") != hashlib.sha256(here.read_bytes()).hexdigest():
+                raise Unreadable(f"{path}: its slurm_job {rec.get('slurm_job')!r} / table is not first job {job_id} "
+                                 "on the committed table")
         elif names != roster_slice(job_id, kind, files):
             raise Unreadable(f"{path}: members {names[:3]}... are not the roster's slice for {kind} task {job_id}")
         return names, len(names), path
@@ -308,6 +315,9 @@ def check(text):
         elif kind in ("debug", "first") and state not in LIVE:
             ok = False
             lines.append(f"FAIL {name} {job}: ended {state} and its first step is not the table step {TABLE_STEP}")
+        elif kind in ("debug", "first") and steps:
+            ok = False                                      # read 2 of universes139: no wave is ordered without it
+            lines.append(f"FAIL {name} {job}: member steps with no {TABLE_STEP} step before them")
         if any(r["JobName"] == TABLE_STEP for r in steps):
             ok = False
             lines.append(f"FAIL {name} {job}: a {TABLE_STEP} step among the member steps")

@@ -359,8 +359,11 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
         if "reference" in m or "reference_sha256" in m:
             raise Refused(f"{m['name']}: a reference-free member carries a reference")
         # the shape, and so the validation, from the COMMITTED argv bytes the roster pins (read 1 of universes139, #4)
-        argv = json.loads(committed(wrapper, {"path": argv_rel[4:], "sha256": m["task_argv_sha256"]},
-                                    f"{m['name']}'s argv.json"))
+        try:
+            argv = json.loads(plain_committed(wrapper, argv_rel[4:], str(m["task_argv_sha256"]),
+                                              f"{m['name']}'s argv.json"))
+        except OSError as e:
+            raise Refused(f"{m['name']}: its argv.json is unreadable: {e}") from None
         if shape_139(argv) != m.get("validation"):
             raise Refused(f"{m['name']}: its argv is a {shape_139(argv)} universe, not a {m.get('validation')!r} one")
         reads = m.get("reads")
@@ -368,7 +371,7 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
                                                          and HEX64.fullmatch(str(d)) for p, d in reads.items())):
             raise Refused(f"{m['name']}: reads is not a map of absolute paths to sha256")
         for path, pin in (("--npz", "--expect-npz-sha256"), ("--bkg", "--expect-bkg-sha256")):
-            if reads.get(option_once(argv, path)) != option_once(argv, pin):
+            if not producer_option(argv, path) or reads.get(producer_option(argv, path)) != producer_option(argv, pin):
                 raise Refused(f"{m['name']}: its reads do not hold its argv's {path} at its {pin}")
         if any(not any(p.startswith(r + "/") for r in roots) or p in roots for p in reads):
             raise Refused(f"{m['name']}: a read is not a file under the table's input roots")
@@ -386,8 +389,11 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
     if len(arows) != len(lines) - 1 or {f"{a['name']}.npz": a.get("reference_sha256") for a in anchors} != arows:
         raise Refused("the anchors are not the anchor roster's U-A products")
     for a in anchors:
-        if not (isinstance(a.get("inputs_sha256"), dict) and len(a["inputs_sha256"]) == 3):
-            raise Refused(f"anchor {a['name']}: its inputs_sha256 is not its argv, read pins and the anchor roster")
+        named = {(option_once(a["cmd"], k) or "")[4:] for k in ("--argv-json", "--read-pins")} | {aroster.get("path")}
+        if not (isinstance(a.get("inputs_sha256"), dict) and set(a["inputs_sha256"]) == named and len(named) == 3
+                and a["inputs_sha256"].get(aroster.get("path")) == aroster.get("sha256")):
+            raise Refused(f"anchor {a['name']}: its inputs_sha256 is not exactly its cmd's argv, read pins and the "
+                          "anchor roster")
         want = {"--reference": a.get("reference"), "--expect-reference-sha256": a.get("reference_sha256"),
                 "--roster": f"{{W}}/{aroster.get('path')}", "--expect-roster-sha256": aroster.get("sha256")}
         if {k: option_once(a["cmd"], k) for k in want} != want or "--reference-free" in a["cmd"] or \
@@ -403,9 +409,51 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
 SHAPES_139 = ("flux", "detector", "plain")
 
 
+def producer_option(argv: list, name: str) -> str | None:
+    """A PRODUCER argv option's value in either form its parser accepts (``--x v`` or ``--x=v``; read 2 of
+    universes139); given twice, or with no value, refuses."""
+    hits = [(i, t) for i, t in enumerate(argv) if t == name or (isinstance(t, str) and t.startswith(name + "="))]
+    if len(hits) > 1:
+        raise Refused(f"the producer argv gives {name} {len(hits)} times")
+    if not hits:
+        return None
+    i, t = hits[0]
+    if t != name:
+        return t[len(name) + 1:]
+    if i + 1 >= len(argv):
+        raise Refused(f"the producer argv gives {name} no value")
+    return argv[i + 1]
+
+
 def shape_139(argv: list) -> str:
-    u = option_once(argv, "--universes") or ""
-    return "flux" if u.startswith("Flux:") else "detector" if "--weights-dir" in argv else "plain"
+    u = producer_option(argv, "--universes") or ""
+    return "flux" if u.startswith("Flux:") else "detector" if producer_option(argv, "--weights-dir") else "plain"
+
+
+def plain_committed(wrapper: Path, rel: str, digest: str, what: str) -> bytes:
+    """A committed file's bytes, read only after every component under the deploy is a plain directory and the file
+    a regular one opened O_NOFOLLOW (read 2 of universes139: never open through a substituted symlink), then
+    hashed against its pin."""
+    p = Path(rel)
+    if p.is_absolute() or ".." in p.parts or not p.parts:
+        raise Refused(f"{what}: {rel!r} is not a repository-relative path")
+    cur = wrapper
+    for part in p.parts[:-1]:
+        cur = cur / part
+        if not stat.S_ISDIR(os.lstat(cur).st_mode):
+            raise Refused(f"{what}: {cur} is not a plain directory")
+    fd = os.open(cur / p.parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise Refused(f"{what}: {rel} is not a regular file")
+        raw = b""
+        while chunk := os.read(fd, 1 << 20):
+            raw += chunk
+    finally:
+        os.close(fd)
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise Refused(f"{what}: {rel} is not {digest}")
+    return raw
 
 
 def table_anchors(table: dict, cls: str) -> list[dict]:
@@ -596,6 +644,23 @@ def census_roots(members: list[dict], anchors: list[dict]) -> list[str]:
     return roots
 
 
+def validation_chains(validations: dict | None) -> None:
+    """Each D3 validation's whole chain on the cluster, before any charge (read 2 of universes139): its done marker
+    (already census-hashed against its pin) names SHA256SUMS by digest and run.json among its products; both must be
+    there, plain, at those digests."""
+    for shape, v in sorted(obj(validations).items()):
+        done = Path(obj(v).get("done", ""))
+        try:
+            marker = json.loads(done.read_bytes())
+            sums_sha, _, _ = hash_plain(str(done.parent / "SHA256SUMS"))
+            run_sha, _, _ = hash_plain(str(done.parent / "run.json"))
+        except (OSError, ValueError) as e:
+            raise Refused(f"validation {shape}: its chain at {done.parent} is unreadable: {e}") from None
+        if not (isinstance(marker, dict) and marker.get("sha256sums_sha256") == sums_sha
+                and obj(marker.get("products")).get("run.json") == run_sha):
+            raise Refused(f"validation {shape}: {done.parent}'s SHA256SUMS or run.json is not its done marker's")
+
+
 def census_139(a, members: list[dict], anchors: list[dict], validations: dict | None = None) -> dict:
     """The director's D2 (2026-12-11: the inputs are read IN PLACE, and the login re-hashes every manifest input):
     the preflight (on the login node, before any charge) re-hashes every file the run reads against its pin and
@@ -604,18 +669,25 @@ def census_139(a, members: list[dict], anchors: list[dict], validations: dict | 
     realpath is itself), so an alias of a parent directory cannot stand in for the file the census named. The census
     is the pass-entry check; the BYTES each member uses are the wrapper's own C-INPUT pins, re-hashed by it before and
     after use."""
-    census_roots(members, anchors)
     want = census_pins(members, anchors, validations)
-    if a.which == "debug":
+    if a.which == "debug":                                  # the smoke checks only what it runs (read 2)
         names = set(DEBUG_MEMBERS[a.cls])
+        census_roots([m for m in members if m["name"] in names], [])
         want = {p: want[p] for m in members if m["name"] in names for p in m["reads"]}
+    else:
+        census_roots(members, anchors)
+    if a.which == "preflight":
+        validation_chains(validations)
     for p in want:
         if os.path.realpath(p) != p:
             raise Refused(f"{p} has a symlink on its path")
     if a.which in ("preflight", "debug"):
         out = {}
         for p, d in sorted(want.items()):
-            sha, size, mtime = hash_plain(p)
+            try:
+                sha, size, mtime = hash_plain(p)
+            except OSError as e:
+                raise Refused(f"{p} is unreadable: {e}") from None
             if sha != d:
                 raise Refused(f"{p} re-hashes to {sha}, not its pin {d}")
             out[p] = {"sha256": d, "size": size, "mtime_ns": mtime}
@@ -625,7 +697,10 @@ def census_139(a, members: list[dict], anchors: list[dict], validations: dict | 
     if set(cen) != set(want):
         raise Refused("the preflight's input census is not this table's read set")
     for p, d in sorted(want.items()):
-        row, st = obj(cen[p]), os.lstat(p)
+        try:
+            row, st = obj(cen[p]), os.lstat(p)
+        except OSError as e:
+            raise Refused(f"{p} is unreadable: {e}") from None
         if not stat.S_ISREG(st.st_mode) or row.get("sha256") != d or \
                 (st.st_size, st.st_mtime_ns) != (row.get("size"), row.get("mtime_ns")):
             raise Refused(f"{p} is not the file the preflight re-hashed (size, mtime_ns or pin differs)")

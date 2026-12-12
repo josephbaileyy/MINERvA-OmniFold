@@ -541,9 +541,24 @@ class U139Anchors(unittest.TestCase):
         w.rows = job_rows("300", f"ensarra_first_{TAG}", anchors, **kw) + w.rows[1:]
         if rec:
             names = self.anchors if rec_anchors is None else rec_anchors
-            w.files["first/arrays-run.json"] = {"anchors": list(names),
+            w.files["first/arrays-run.json"] = {"anchors": list(names), "slurm_job": "300",
+                                                "table": {"sha256": hashlib.sha256((PKG_DIR / "tables" /
+                                                          "arrays-a-universes139.json").read_bytes()).hexdigest()},
                                                 "attempts": {n: {"wave": i // cp.LANES + 1} for i, n in enumerate(names)}}
         return w
+
+    def test_a_first_record_of_another_job_or_table_is_unreadable(self):
+        """Read 2 of universes139: the fetched first record is THIS allocation's (slurm_job), on the committed
+        table the anchors came from (its sha256)."""
+        for over in ({"slurm_job": "999"}, {"slurm_job": None}, {"table": {"sha256": "0" * 64}}, {"table": None}):
+            with self.subTest(over=over):
+                w = self.world()
+                w.files["first/arrays-run.json"].update(over)
+                self.assertFail(w)
+
+    def test_a_live_first_job_with_anchor_steps_and_no_table_step_fails(self):
+        """Read 2 of universes139: wave 1's order after the table step cannot be checked without the table row."""
+        self.assertFail(self.world(state="RUNNING", table_step=False))
 
     def check(self, w):
         return cp.check(w.text())
