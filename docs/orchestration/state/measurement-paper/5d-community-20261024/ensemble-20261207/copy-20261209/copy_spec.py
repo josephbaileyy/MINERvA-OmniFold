@@ -31,7 +31,7 @@ HEX = re.compile(r"^[0-9a-f]{64}$")
 STAGE_ROOT = "/pscratch/sd/j/josephrb"
 TL = re.compile(r"^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$")
 MODES = ("list", "copy", "hpss")
-LAYOUT = re.compile(r"^(reruns|arrays-a)$")
+LAYOUT = re.compile(r"^(reruns|arrays-a|latredump)$")
 RELPATH = re.compile(r"^[A-Za-z0-9._+-]+(/[A-Za-z0-9._+-]+)*$")
 KEYS = {"layout": LAYOUT, "skip": None, "context": None, "stage": PATH, "root": PATH, "manifest": PATH, "manifest_sha256": HEX, "report": PATH, "report_sha256": HEX,
         "repeats": PATH, "repeats_sha256": HEX, "dest_name": NAME, "cap_bytes": None, "hpss_dir": PATH,
@@ -82,12 +82,12 @@ def row(doc, klass, protected=None, stage_root=STAGE_ROOT):
                 raise Refuse("%s %r does not match %s" % (k, v, pat.pattern))
             out[k] = v
     skip, ctx = r["skip"], r["context"]
-    if out["layout"] == "arrays-a":
+    if out["layout"] in ("arrays-a", "latredump"):       # ROOT is the PW: pinned skips and context
         if not isinstance(skip, list) or not skip or not all(isinstance(x, str) and NAME.fullmatch(x) for x in skip) \
                 or len(set(skip)) != len(skip):
-            raise Refuse("skip must be a non-empty list of distinct top-level names for an arrays-a row")
+            raise Refuse("skip must be a non-empty list of distinct top-level names for an %s row" % out["layout"])
         if not isinstance(ctx, dict) or not ctx:
-            raise Refuse("context must be a non-empty object for an arrays-a row")
+            raise Refuse("context must be a non-empty object for an %s row" % out["layout"])
         for p, h in ctx.items():
             if not RELPATH.fullmatch(p) or any(x in (".", "..", ".tape") for x in p.split("/")) or \
                     not isinstance(h, str) or not HEX.fullmatch(h):

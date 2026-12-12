@@ -12,7 +12,7 @@
 # Not under set -u.
 PS=/pscratch/sd/j/josephrb
 [ "$1" = fetch ] && [ "$#" -eq 3 ] || { echo "STOP usage: fetch <PW name> <VDIR name>"; exit 2; }
-[[ $2 =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not a production arrays-a or LL5D rerun PW name: $2"; exit 2; }
+[[ $2 =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ || $2 = ensemble-latredump-20261210b ]] || { echo "STOP not a production arrays-a, LL5D rerun or run-3 latredump PW name: $2"; exit 2; }
 [[ $3 =~ ^verify-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not a verify-<UTC> name: $3"; exit 2; }
 PW=$PS/$2; VDIR=$PW/$3
 [ -d "$PW" ] && [ ! -L "$PW" ] && [ -d "$VDIR" ] && [ ! -L "$VDIR" ] || { echo "STOP no $VDIR"; exit 2; }
