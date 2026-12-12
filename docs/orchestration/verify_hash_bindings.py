@@ -663,8 +663,16 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #:           .../eavail139/scoping-order3/hpss/receipts/hpss-20261206d/hpss-stdout.txt c92af40d
 #: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 5
 #: tracked paths and on nothing else, rc 1. Delta and controls: .../eavail139/binding-order3/binding-delta.txt.
-RECEIPT_BINDING_COUNT = 470
-RECEIPT_BINDING_SHA256 = "378516f675f480243d7c54f00f53f9bc7f829d11ea6e63c8e10c66805c5a90b0"
+#: 470 -> 474, digest 378516f6 -> ca8e69ea (2026-12-12, ens-build: the LL5D re-pin's plan.json binds what RS5 needs;
+#: PENDING the director's ruling at its PR:head). Enumerated with and without ll5d-launch-20261209's JSON
+#: (arrays-a-20261210/binding_delta.py): 4 ADDED, nothing removed or repointed, all OK:
+#:   ADDED   DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md 0e200e03 (a3_binding);
+#:           .../ll5d-repin-fixed-20261212/plan-basis-validation.md 0179b53f (sets.validation.basis);
+#:           .../ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec d9e2a25d, c-repeat.rec 7b272f7d (ll5d_pilot_part)
+#: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 4
+#: tracked paths and on nothing else, rc 1. Delta and controls: .../ll5d-repin-fixed-20261212/binding-delta.txt.
+RECEIPT_BINDING_COUNT = 474
+RECEIPT_BINDING_SHA256 = "ca8e69ea72b407f69d8d0bf7e29a1651843a4853fba86ee01b06c5f2822090a6"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

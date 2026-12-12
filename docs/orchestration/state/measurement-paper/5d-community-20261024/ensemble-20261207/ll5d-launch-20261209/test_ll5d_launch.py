@@ -109,10 +109,31 @@ class PilotPartGate(unittest.TestCase):
             with self.subTest(gates=sorted(gates)), self.assertRaisesRegex(rl.Refused, "the plan's gates are"):
                 rl.check_plan({"sets": {"rerun": sset}, "gates": gates}, "rerun", {}, {"sha256": OLD}, self.w, None)
 
-    def test_the_committed_plan_is_unbound(self):
+    def test_the_committed_plan_binds_rs5_only(self):
+        """The re-pin binds what set validation (RS5) needs: its fields, ll5d_pilot_part (RS4's records) and
+        a3_binding. Production's fields and its other gates stay UNBOUND until RS5 has PASSED."""
         plan = json.loads((HERE / "plan.json").read_text())
-        self.assertEqual(plan["gates"]["ll5d_pilot_part"], {"main_record": None, "c_repeat": None, "attempts": None})
         self.assertEqual(set(plan["gates"]), rl.PLAN_GATES)
+        self.assertTrue(all(v is not None for v in plan["sets"]["validation"].values()))
+        for which in ("rerun", "new"):
+            self.assertTrue(all(v is None for v in plan["sets"][which].values()), which)
+        self.assertEqual([k for k, v in plan["gates"].items() if v is None],
+                         ["a2_binding", "rerun_class_pass", "validation_pass"])
+
+    def test_the_committed_rs5_gates_hold_on_the_real_records(self):
+        """check_plan for set validation, on the committed plan, the real RS4 records and A3 decision, and the table
+        built at the login's commits: every gate but the debug receipt's passes, and the driver's own floor holds."""
+        import re as _re
+        login = (HERE / "ll5d_login.sh").read_text()
+        commit, producer = (_re.search(rf"^{k}=([0-9a-f]{{40}})", login, _re.M).group(1) for k in ("COMMIT", "PRODUCER"))
+        table, _, _ = rl.mlt.build(REPO, commit, producer)
+        plan = json.loads((HERE / "plan.json").read_text())
+        with mock.patch.object(rl, "debug_gate", lambda *a, **k: {"pass": "mocked"}):
+            out = rl.check_plan(plan, "validation", table, {"sha256": "t" * 64}, REPO, "R")
+        self.assertEqual(out["gates"]["ll5d_pilot_part"], {"pass": True, "attempts": plan["gates"]["ll5d_pilot_part"]["attempts"]})
+        self.assertTrue(out["gates"]["a3_binding"]["pass"])
+        self.assertEqual((out["n_members"], out["n_tasks"]), (5, 5))
+        self.assertNotIn("validation_pass", out["gates"])
 
 
 # -------------------------------------------------------------------------------------- the relocation verdict
@@ -1290,6 +1311,33 @@ class Routes(unittest.TestCase):
         self.assertEqual({k: fix[fix.index(k) + 1] for k in want}, want)
         self.assertEqual(cb[2:4], [str(t / rl.WRAPPER), "rerun-check"])
         self.assertEqual(cb[cb.index("--relocation-verdict") + 1], "PASS")
+
+
+class ConcurrentChecks(unittest.TestCase):
+    """A wave's member checks run concurrently, one per lane (the director's 10% node-h line, 2026-12-12): a barrier
+    of LANES parties passes only if all LANES checks are in flight at once; serial checks time out on it."""
+
+    def test_a_waves_checks_run_at_once_and_fill_their_own_rows(self):
+        import threading
+        t = Path(tempfile.mkdtemp())
+        (t / "r").mkdir()
+        members = [fix_member(f"m{k}", f"ll5d_g18_stat_{k + 2}.npz") for k in range(rl.rp.LANES)]
+        barrier = threading.Barrier(rl.rp.LANES, timeout=10)
+
+        def check(g, a, m, out, root):
+            barrier.wait()
+            return {"pass": m["name"] != "m1", "who": m["name"]}
+        procs = iter(SimpleNamespace(wait=lambda: 0) for _ in members)
+        with mock.patch.object(rl, "step_cmd", lambda *x, **k: ["true"]), \
+                mock.patch.object(rl, "launch", lambda *x: (next(procs), ["true"], [])), \
+                mock.patch.object(rl.rp, "read_record", lambda *x: {"verdict": "PASS"}), \
+                mock.patch.object(rl, "member_checks", check):
+            record = {"attempts": {}}
+            ok = rl.run_members({"table": {}, "wrapper": t}, SimpleNamespace(producer=t, refs=t, srun=[], python=""),
+                                t / "r", members, record)
+        self.assertFalse(ok)
+        self.assertEqual({n: (r["checks"]["who"], r["verdict"]) for n, r in record["attempts"].items()},
+                         {m["name"]: (m["name"], "STOP" if m["name"] == "m1" else "PASS") for m in members})
 
 
 class Sparse(unittest.TestCase):

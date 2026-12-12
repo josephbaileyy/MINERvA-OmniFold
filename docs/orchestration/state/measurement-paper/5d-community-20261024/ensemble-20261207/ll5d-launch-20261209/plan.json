@@ -8,13 +8,16 @@
   "new": {"members_per_task": null, "time_limit": null, "array_max_concurrent": null, "reservation_node_h": null,
           "first_time_limit": null, "scratch_need_kib": null, "scratch_need_inodes": null, "run_tag": null,
           "basis": null},
-  "validation": {"members_per_task": null, "time_limit": null, "array_max_concurrent": null, "reservation_node_h": null,
-                 "first_time_limit": null, "scratch_need_kib": null, "scratch_need_inodes": null, "run_tag": null,
-                 "basis": null}
+  "validation": {"members_per_task": 1, "time_limit": "00:45:00", "array_max_concurrent": 5, "reservation_node_h": 8.0,
+                 "first_time_limit": "00:30:00", "scratch_need_kib": 21000000, "scratch_need_inodes": 5000,
+                 "run_tag": "rs5",
+                 "basis": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md", "sha256": "0179b53f060b8435f7f72763239b2cc838a95d317450c8e56c152a26d9507094"}}
  },
  "gates": {
-  "ll5d_pilot_part": {"main_record": null, "c_repeat": null, "attempts": null},
-  "a3_binding": null,
+  "ll5d_pilot_part": {"main_record": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec", "sha256": "d9e2a25d4782597afecb2b25c9253a924752f079b3bf4f86e4d08006bbe350e5"},
+                      "c_repeat": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec", "sha256": "7b272f7db39c7d9a8f688f033afadecca99733d431030818767276f337b260a6"},
+                      "attempts": ["ll5d_ar23_central_T", "ll5d_ar23_toy_all_4761060"]},
+  "a3_binding": {"path": "docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md", "sha256": "0e200e0313a68237e44f2aa577343b275203e790d424c665e4654835b502009e"},
   "a2_binding": null,
   "rerun_class_pass": null,
   "validation_pass": null

@@ -104,6 +104,7 @@ import subprocess
 import sys
 import time
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -903,10 +904,17 @@ def run_members(g: dict, a, root: Path, members: list[dict], record: dict) -> bo
             row = record["attempts"][m["name"]]
             row.update(rc=code, seconds=round(time.monotonic() - started, 3), end_utc=now(),
                        **rp.read_record(out, attempt(m), logs / m["name"], code))
-            row["checks"] = member_checks(g, a, m, out, root)
-            if row["verdict"] == "PASS" and not row["checks"]["pass"]:
+        # the wave's checks run CONCURRENTLY, one per lane, after its last member ends: a fix member's fixval-check
+        # loads the writer's inputs (tier3), so serial checks would hold the node about LANES x as long (the
+        # director's 10% node-h line, 2026-12-12). Each check writes only its own files; rows are filled in order.
+        with ThreadPoolExecutor(max_workers=rp.LANES) as pool:
+            checks = list(pool.map(lambda r: member_checks(g, a, r[0], r[1], root), running))
+        for (m, *_), chk in zip(running, checks):
+            row = record["attempts"][m["name"]]
+            row["checks"] = chk
+            if row["verdict"] == "PASS" and not chk["pass"]:
                 row["verdict"] = "STOP"
-            ok &= code == 0 and row["verdict"] == "PASS"
+            ok &= row["rc"] == 0 and row["verdict"] == "PASS"
         print(f"wave {w0 // rp.LANES + 1}: " + " ".join(f"{m['name']}=rc{record['attempts'][m['name']]['rc']}"
                                                     for m, *_ in running), flush=True)
     return ok
