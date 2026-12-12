@@ -1,4 +1,4 @@
-# EAVAIL139 order 3 binding (r2, 2026-12-12): the A9 generator grids at 139.57 MeV, from STAGED inputs
+# EAVAIL139 order 3 binding (r3, 2026-12-12): the A9 generator grids at 139.57 MeV, from STAGED inputs
 
 **By** the limitation-resolver lane (LR). The director moved order 3 and STEP 2k from ibu-chi to LR on 2026-12-11.
 **It authorizes nothing.** Two connects, two GOs (the director, 2026-12-12, condition (3)): the STAGE connect, then the
@@ -24,6 +24,17 @@ preflight's tagged lines, the PASS line and file, the refs, the SUBMITTED row, t
 the receipt) and re-hash every product on the remote. The eavail label in `gen_to_xsec5d.py` is now derived from
 `g3d.MASS_PI_PM` (the director APPROVED 2026-12-12): r1's products would have carried "pi+- +E-0.135" over a 139.57
 subtraction.
+
+**r3 changes r2** (read 2: codex-school2 NOT-READY 4 BLOCKER / 8 MAJOR / 2 MINOR; every finding and its disposition is
+in §11). The job connect's deploy check had a real fail-open: under `set -e`, `test ! -e X && test ! -L X` does not exit
+when its first test fails, so an existing `NEW/env` passed. Every compound remote test now ends `|| exit 9`, and a test
+runs the logged remote command in a real shell. The fetch checks each receipt path is plain before it reaches a
+shell, then stats every product on the remote (a regular single-link file of the receipt's size) before the re-hash.
+The PASS lines must be exact, and `STAGE PASS` is compared as bytes everywhere. The preflight and the stage run with
+`BASH_ENV`/`ENV` unset, and the preflight's stderr is kept apart. The archive row must sit under its directory heading.
+The generator enforces the pinned spans itself. Both C-EXACT walks check that the `staged/` top is a real directory,
+stop on walk errors, and check type and links before hashing. The stage's reference copy records an lstat error and
+tries the next source. The job refuses existing record files and checks the interpreter it runs.
 
 **Governs:** `v1-declaration/EAVAIL139-V1-DECLARATION.md` §2, order 3 ("A9 generator grids, including NuWro
 re-flattened and the GENCMP arms"). Also `binding3/EAVAIL139-BINDING-3.md` §8, row 3 ("login builds: `gen_to_xsec5d.py`
@@ -67,7 +78,9 @@ The other consumers named by the declaration are F1 (GENIE v3 at 139.57), RE-1 2
   `89863318…` and `gen5d_flux_supplement.py` is `ff7a2d0e…`; these are the `code` records of
   `state/s5p/gen5d/gen5d-fluxfix{,-2}.json`. `run_gen5d_supplement.sh` is `9c208852…`, one of that receipt's two
   records.
-- **Unchanged since the September build:** `gen_to_xsec5d.py` is `1608acd5…`, which is `gen5d-build.json` `code.files`.
+- **`gen_to_xsec5d.py`:** the September build ran `1608acd5…` (`gen5d-build.json` `code.files`). r2 changed only the
+  eavail label string, which is now formatted from `g3d.MASS_PI_PM` and `g3d.MASS_P` (the approved label fix, §10 C20).
+  The file is now `64fe97b8…`. The arrays it writes are unchanged; read 2 (finding 14) asked for this correction.
 - **Changed, and only in the constant:**
   - `genie_to_xsec3d.py` and `gibuu_to_xsec3d.py` (2953727f, then 1f4f8920 for genie_to_xsec3d):
     `MASS_PI = 0.13957`;
@@ -267,14 +280,15 @@ records each source's atime. The 12-15T12:00Z milestone stands.
 | `eav139_order3_stage.sh` | the remote stage (§3) |
 | `eav139_order3.sbatch`, `eav139_order3_build.py` | the job and its driver (verify / build / exec, the guard, redirect) |
 | `make_connect_order3.py` → `eav139_order3_stage_connect.sh`, `eav139_order3_connect.sh` | the two connects, by counted anchored block replacements in `../binding3/eavail139_b3p_connect.template.sh`; `--check` |
-| `test_eav139_order3_build.py` → `tests-build.txt` | 55 tests (laptop or VM), incl. the label (AST) and `conda_on` run against a fake conda |
-| `test_eav139_order3_stage.py` → `tests-stage.txt` | 23 tests on the VM (GNU tar/stat, O_NOATIME, /proc): a fake pscratch, shims for hostname and hsi, a recorder in front of the real tar (every hsi and tar call's stdin is measured), and C-EXACT run on built trees |
-| `test_connect_order3.py` → `tests-connect.txt` | 55 tests (laptop, macOS-only: caffeinate/pmset/ioreg): both connects run for real against a stub ssh; DerivedDiffs pins every replaced template span by first and last line and the sha256 of the lines it replaces |
-| `mutants_order3.py` → `mutants-*.json` | 94 mutants, named-target scoring (stage, build, label, sbatch on the VM; stagec, jobc on the laptop) |
+| `test_eav139_order3_build.py` → `tests-build.txt` | 61 tests (laptop or VM), incl. the label (AST) and `conda_on` run against a fake conda |
+| `test_eav139_order3_stage.py` → `tests-stage.txt` | 27 tests on the VM (GNU tar/stat, O_NOATIME, /proc): a fake pscratch, shims for hostname and hsi, a recorder in front of the real tar (every hsi and tar call's stdin is measured), and C-EXACT run on built trees |
+| `test_connect_order3.py` → `tests-connect.txt` | 63 tests (laptop, macOS-only: caffeinate/pmset/ioreg): both connects run for real against a stub ssh; DerivedDiffs pins every replaced template span by first and last line and the sha256 of the lines it replaces |
+| `mutants_order3.py` → `mutants-*.json` | 118 mutants, named-target scoring: 63 on the VM (stage 23, build 25, label 1, sbatch 14) and 55 on the laptop (stagec 25, jobc 30) |
 | `binding-delta.txt` | the receipt-binding change 464 → 467 (3 files the connects pin), PENDING the director at PR:head |
 
-Still to come before PR:head: the r2 runs of every test file and of the mutants, and read 2 (codex-school2 and agy, a
-follow-up round on §10).
+Runs at r3 (`ee6d364f`): build 61 OK, stage 27 OK (VM), and the VM mutants 63/63 (`lr-o3-mut3-dry2`). Connect 63 OK
+ran at `a289d944`; the connect files have not changed since. Still to come before PR:head: the 55 laptop mutants (an
+ops slot), the committed test and mutant records at the final head, and the binding delta re-measured from merged main.
 
 ## 9. OPEN, and scope decisions
 
@@ -322,3 +336,26 @@ NO CHANGE = kept, for the reason given.
 | C9 GO and ack are presence checks | NO CHANGE: by design (director B4); the release is external, recorded in `code.txt` beside the ack |
 | C11 C-ORIGINALS misses native I/O and pre-guard opens | RESIDUAL, reported: the redirected and statically checked paths, the spawn-argv hook and the originals-atime detector bound it; a moved atime is reported, not a STOP |
 
+## 11. Read 2 (r2 at `29f8c725`): findings and dispositions
+
+Report: `reads/read2-codex-school2.txt` (findings 1-14 and a table of read-1 IDs). The run record
+(`reads/read2-codex-school2-run.txt`) gives the account, model, effort, argv, head, rc and the report's sha256. The
+read was codex-school2, gpt-6.2-sol at high effort; ops routed it because agy was OVER. FIXED = changed in r3 with a test and a
+mutant; NO CHANGE and RESIDUAL as in §10.
+
+| finding | disposition |
+|---|---|
+| 5 the deploy freshness check fails open under `set -e` | FIXED (the one real fail-open): every compound remote test ends `\|\| exit 9`; `test_deploy_fragment_refuses_for_real` runs the logged remote command in `/bin/sh` on a temp root with an existing dir, a dangling link, a record link, a marker with an extra line and a symlinked `staged/`, and requires rc 9 with no git call. Mutants DEPLOY_LOOP_FAILOPEN, DEPLOY_RECORDS_OFF, STAGE_PASS_UNCHECKED |
+| 1 fetch can certify the wrong product set | FIXED in part: a remote `stat -c '%F\|%h\|%s\|%n'` (no `-L`) of every product and `phi_t.json` must show a regular file with one link, at the receipt's size, before the re-hash (STAT_* mutants). NO CHANGE: extra `.npz` rows stay allowed, since a converter may write a side product. They are listed in `evidence.txt`, and they are stat-checked and re-hashed like the planned ones. Grid content checks belong to the consumers (2k) |
+| 2 receipt paths reach the remote shell as text | FIXED: every receipt path must match `[A-Za-z0-9._/-]+` under `NEW/gen5d*` with no `/../`, `/./` or `//` before any remote call (PATH_* mutants). The 14 planned paths plus a few extras are far below the argument limit |
+| 3 C-EXACT walks: symlinked top, skipped subtree, missing discarded, hash before link check | FIXED: both walks lstat the `staged/` top and stop on a walk error. The driver names missing files and hashes only after the type and link check. The stage's coreutils check runs after C-EXACT, and its own test runs its lines alone (STAGED_TOP_OFF, WALK_ERROR_OFF, EXACT_MISSING_OFF, EXACT_TOP_OFF, EXACT_WALK_ERROR_OFF, SUMS_OFF). NO CHANGE: the member count is pinned through `stage-members.txt`'s sha (111 names), so a smaller set cannot be consistently pinned. A file appearing only between the two verifies is outside the accident model |
+| 4 the manifest is reopened; a preexisting record is followed | FIXED: the job refuses an existing (or linked) `verify-before.json`, `verify-after.json` or `order3-receipt.json`, and the deploy check refuses them too (RECORDS_REFUSE_OFF). NO CHANGE: `inputs.json` is checked against its committed digest before any read and lives in the job's own 0700 root. Nothing else writes there during the job |
+| 6 the archive row under another heading; stderr merged into the parser | FIXED: the archive row must be the line right after its directory's heading, and the preflight's stderr goes to `preflight.err` (ROW_UNDER_OFF, PREFLIGHT_STDERR_MERGED). NO CHANGE: the stage does not re-resolve hsi; it runs in the same login environment the preflight just checked, and a failed `hsi get` stops it |
+| 7 log and marker consumers | FIXED: one byte check of `STAGE PASS` in every consumer (deploy `cmp`, the job's `cmp`, fetch reads bytes) (MARKER_CMP_OFF, STAGE_PASS_TEXT). NO CHANGE: stdout, not the `tee` log, is the authoritative stage record. The STOP scan reads a file its own shell has just created. The bash `=~` anchors reject a doubled PASS line |
+| 8 BASH_ENV; the running interpreter | FIXED: preflight and stage run as `env -u BASH_ENV -u ENV bash -s`; `conda_on` requires an empty `PYTHONHOME` and the running `python3 -I`'s `sys.prefix` = the env (PREFLIGHT_BASH_ENV_KEPT, STAGE_LOGIN_ENV_TO_RB, PYTHONHOME_OFF, SYS_PREFIX_OFF) |
+| 9 spawn and link path forms; native I/O | RESIDUAL, as §10 C11: every planned argument is absolute and statically checked. The spawn hook and the atime detector are defense in depth, not the control |
+| 10 an initial lstat error skips the fallback | FIXED: any OSError from the first lstat is recorded (`refused: lstat …`) and the next source tried; the descriptor is fstat'ed before close and compared (LSTAT_OSERROR_OFF) |
+| 11 the inherited fence parses malformed accounting | NO CHANGE, as §10 C7: the template's reviewed code, kept verbatim, and cov2d's window |
+| 12 tests stub the remote gates; MKROOT_P by inspection; spans unenforced | FIXED: the deploy fragment runs for real (above); `test_call_order_and_environments` refuses any `mkdir -p`; the generator refuses unless its replaced spans equal `SPAN_PINS`, and a test holds that table equal to the harness's. RESIDUAL: the other remote commands run only on NERSC |
+| 13 FLATTEN/ORDER3 lines and the SUBMITTED row are loose | FIXED: both lines must match exactly with a UTC stamp; the SUBMITTED row must name a real state, and the file must hold exactly one line (EXACT_LINES_OFF, SUBMITTED_STATE_ANY, SUBMITTED_ROW_OFF) |
+| 14 a large `stage.log` can be dropped; §2 stale | FIXED: §2 corrected. NO CHANGE: `stage.log` and `refs.json` are fetched by the stage connect itself, which refuses a PASS without both; the job's top-level records are named, not size-filtered |
