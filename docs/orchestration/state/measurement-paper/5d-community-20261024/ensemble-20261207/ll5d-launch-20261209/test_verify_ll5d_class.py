@@ -234,6 +234,8 @@ class Verify(unittest.TestCase):
                                             "main/task-2/v2/: 0 done markers"),
             "two done markers": (lambda f: f.update({"main/task-2/v2/RUN-y.done": b"other"}),
                                  "main/task-2/v2/: 2 done markers"),
+            "stat-1's fixval record absent": (lambda f: f.update({"main/task-2/rerun/v2.json": None}),
+                                              "main/task-2/rerun/v2.json: not in the fetch's MANIFEST with a sha256"),
         }
         for what, (edit, msg) in cases.items():
             with self.subTest(what):
@@ -257,6 +259,7 @@ class Verify(unittest.TestCase):
         self.assertNotIn("fix_validation", v)
         for what, edit in (("a pins check failed", lambda f: f["main/task-1/launch-run.json"]["attempts"]["n1"]["checks"]
                             .update(pins_sha256=False)),
+                           ("a member's rc", lambda f: f["main/task-0/launch-run.json"]["attempts"]["n0"].update(rc=3)),
                            ("a reference check where none belongs", lambda f: f["main/task-0/launch-run.json"]["attempts"]
                             ["n0"]["checks"].update(rerun={"pass": True, "n_checked": 1}))):
             with self.subTest(what):
