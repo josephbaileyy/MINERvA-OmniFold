@@ -45,3 +45,11 @@ From `docs/analysis-note` of a worktree at main f0fdc911:
 - C-PUBLISH: the caption sites for f-R04, f-R07, f-R14 and f-unit drop out, so the count goes from 2519 to 2512.
   `literal:12#undercoverage` moves to Sec. 3's sixteen-cell sentence "the joint shortfall at held-out tunes". The new
   Fig. 9 caption cites that paragraph (sec:result-uses). director-note approved this on 2026-12-12.
+- Limitations register (`docs/analysis-note/limitations-export.tsv`): the trim removed two rows' anchors, so each row was
+  re-anchored by hand in the second commit, following director-note's ruling of 2026-12-12. `limitations_export.py
+  --write` was not used, because it would rewrite about 80 rows.
+  - n40 was anchored to the old Fig. 8 outline sentence. It now points to sec2_datasets.tex "one with GENIE's default
+    channels, which exclude MEC,".
+  - q03 was anchored to the deleted Sec. 3 sentence. It now points to sec5_xsec.tex "They have central values only, so
+    every comparison in this subsection is between central values."
+  - `--check` now gives present 0, reanchor 5, records 84, review 0, the same counts as main f0fdc911.
