@@ -657,6 +657,12 @@ class U139Anchors(unittest.TestCase):
     def test_no_first_record_fails(self):
         self.assertFail(self.world(rec=False))
 
+    def test_a_running_first_job_with_no_record_yet_is_checked_against_the_anchors(self):
+        """no record yet (the job still runs): the anchors are the committed table's, so 7 anchor steps pass and a
+        non-anchor step fails"""
+        self.assertPass(self.world(rec=False, state="RUNNING"))
+        self.assertFail(self.world([*self.anchors[:6], NAMES[0]], rec=False, state="RUNNING"))
+
     def test_the_fetch_must_hold_exactly_one_first_job(self):
         """read 1 of universes139, #6: a missing first job must not leave the anchors unchecked"""
         w = self.world()
