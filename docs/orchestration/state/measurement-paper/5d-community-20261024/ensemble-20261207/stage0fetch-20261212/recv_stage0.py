@@ -284,7 +284,9 @@ def main(argv=None):
         rec.update(missing=miss, bad=bad)
         if "RECEIPT.json" not in remote or "SHA256SUMS" not in remote:
             raise Refused("no RECEIPT.json or no SHA256SUMS in the stream")
-        r = json.loads(remote["RECEIPT.json"])
+        if any(g in UNPINNED_GROUPS for g in groups):
+            stager_record(remote, {})                         # read 4: the receipt/sums digest check runs for every
+        r = json.loads(remote["RECEIPT.json"])                # run-2 stream, even one with no unpinned file in it
         loose = [g for g in groups if g not in STRICT]
         unstaged = {g: sorted(u["dest"] for u in r["groups"][g]["unstaged"]) for g in loose}
         flat = sorted(d for g in loose for d in unstaged[g])

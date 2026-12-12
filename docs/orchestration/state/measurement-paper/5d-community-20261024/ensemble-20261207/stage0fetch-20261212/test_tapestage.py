@@ -30,6 +30,7 @@ import make_tapestage as mk  # noqa: E402
 import stage_tape as st  # noqa: E402
 
 TOP_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212"
+LOCK_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock"
 
 
 def sha(b):
@@ -1023,6 +1024,9 @@ class Login(unittest.TestCase):
         src = (HERE / "login_tapestage.sh").read_text()
         self.top = self.d / "ps/ensemble-stage0fetch-20261212"
         src = src.replace(f"TOP={TOP_REAL}\n", f"TOP={self.top}\n", 1)
+        self.lock = self.d / "ps/ensemble-stage0fetch-submit.lock"
+        self.assertEqual(src.count(f"LOCK={LOCK_REAL} "), 1)
+        src = src.replace(f"LOCK={LOCK_REAL} ", f"LOCK={self.lock} ", 1)
         self.script = self.d / "login.sh"
         self.script.write_text(src)
         (self.d / "ps").mkdir()
@@ -1083,7 +1087,7 @@ esac''')
                              f"{sha((HERE / 'sbatch_tapestage.sh').read_bytes())}")
         self.assertEqual(stat.S_IMODE(self.top.stat().st_mode), 0o700)
         self.assertEqual(stat.S_IMODE(wk.stat().st_mode), 0o700, "the login umask is 077")
-        self.assertIn("squeue --me -h -t all ", self.calls())
+        self.assertIn("squeue --all --me -h -t all ", self.calls())
         self.assertEqual((wk / "stage_tape.py").read_bytes(), (HERE / "stage_tape.py").read_bytes())
         self.assertEqual(stat.S_IMODE((wk / "stage_tape.py").stat().st_mode), 0o400)
         calls = self.calls()
@@ -3157,6 +3161,22 @@ class Recv2Read3(unittest.TestCase):
         self.assertIn("rb/res_boot_2.npz: RECEIPT.json records sha256", rec["reason"])
         self.assertFalse((self.d / "dest/rb/res_boot_2.npz").exists())
 
+    def test_a_pinned_only_stream_with_a_disagreeing_receipt_digest_stops(self):
+        # read 4: every unpinned file unstaged, so no unpinned payload triggers the check; it must run anyway
+        for bad in (True, False):                                           # False: the control, a PARTIAL
+            with self.subTest(bad=bad):
+                self.tearDown()
+                self.setUp()                                                # new files, new pins
+                pinned = {d: b for d, b in self.files.items() if d in ("rpd/dumps/lat_1A.npz", "rb/res_boot_1.npz")}
+                make_stream2(self.stream, pinned, unstaged=sorted(set(self.files) - set(pinned)),
+                             shas={"rb/res_boot_1.npz": "0" * 64} if bad else None)
+                r, rec = self.recv()
+                if bad:
+                    self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+                    self.assertIn("rb/res_boot_1.npz: RECEIPT.json records sha256", rec["reason"])
+                else:
+                    self.assertEqual((r.returncode, rec["verdict"]), (0, "PARTIAL"), r.stdout)
+
     def test_a_run_that_staged_nothing_is_received_as_partial(self):
         make_stream2(self.stream, {}, unstaged=sorted(self.files), sums="")
         r, rec = self.recv()
@@ -3218,7 +3238,7 @@ class LoginRead3(unittest.TestCase):
                 calls = self.calls()
                 self.assertIn("scancel 101", calls)
                 self.assertNotIn("scontrol release", calls)
-                self.assertEqual(calls.count("squeue --me -h -t all"), 2)
+                self.assertEqual(calls.count("squeue --all --me -h -t all"), 2)
                 shutil.rmtree(self.top)
                 self.log.unlink()
 
@@ -3242,6 +3262,51 @@ class LoginRead3(unittest.TestCase):
         self.assertIn("squeue (the re-check before release) failed", r.stdout)
         self.assertIn("scancel 101", self.calls())
         self.assertNotIn("scontrol release", self.calls())
+
+    def test_a_held_lock_refuses_before_any_squeue_and_is_left_alone(self):
+        # read 4: the other mode's submit is between its squeue and its release (its TOP does not exclude this one)
+        self.lock.mkdir()
+        for mode in ("submit", "submit2"):
+            with self.subTest(mode=mode):
+                r = self.go(mode)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn(f"STOP {self.lock} exists: another submit", r.stdout)
+                self.assertNotIn("squeue", self.calls())
+                self.assertNotIn("sbatch", self.calls())
+                self.assertFalse(self.top.exists())
+                self.assertTrue(self.lock.is_dir(), "a refusal never removes another submit's lock")
+
+    def test_the_lock_is_held_from_the_first_squeue_to_the_release_and_dropped_at_exit(self):
+        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; [ -d {self.lock} ] && echo lock-held >> {self.log}; '
+                                   f'[ -n "${{T_QUEUED:-}}" ] && echo "1 RUNNING $T_QUEUED"; exit 0')
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.calls().count("lock-held"), 2, "both squeue reads inside the lock")
+        self.assertFalse(self.lock.exists(), "dropped at exit")
+        shutil.rmtree(self.top)
+        self.log.unlink()
+        r = self.go("submit", T_QUEUED="enss0_fetch")                      # a STOP after the lock was taken
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertFalse(self.lock.exists(), "dropped at a STOP too")
+
+    def test_squeue_reads_every_partition(self):
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        sq = [l for l in self.calls().splitlines() if l.startswith("squeue ")]
+        self.assertEqual(len(sq), 2)
+        self.assertTrue(all(l.startswith("squeue --all --me -h -t all -o ") for l in sq), sq)
+
+    def test_padded_or_tab_separated_rows_are_read(self):
+        for row in ("  202 PENDING enss0_fetch", "202\tPENDING\tenss0_fetch", " \t202  RUNNING   enss0_x y"):
+            with self.subTest(row=row):
+                fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; [ -e "$T_WK/job.jobid" ] || exit 0; '
+                                           f'printf "101 PENDING enss0_fetch\\n{row}\\n"; exit 0')
+                r = self.go("submit")
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn("another enss0_* job is not ended at the re-check", r.stdout)
+                self.assertNotIn("scontrol release", self.calls())
+                shutil.rmtree(self.top)
+                self.log.unlink()
 
     def test_git_status_reads_no_untracked_files(self):
         r = self.go("submit")

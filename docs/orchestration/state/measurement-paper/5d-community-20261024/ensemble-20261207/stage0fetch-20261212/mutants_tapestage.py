@@ -83,7 +83,7 @@ MUTANTS = [
     ('J11 the job row is read from the bound file', J, '"$JSHA" "$HC/sbatch_tapestage.sh"', '"$(awk -v f="$HC/sbatch_tapestage.sh" \'$2 == f {print $1}\' "$WK/bound.sha256")" "$HC/sbatch_tapestage.sh"'),
     ('L21 SCANCEL_* survives', L, ' $(compgen -e SCANCEL_); do', '; do'),
     ('L22 the login umask is inherited', L, '\numask 077\n', '\n'),
-    ('L23 squeue lists only pending and running', L, 'squeue --me -h -t all -o \'%i %T %j\') || stop "squeue failed"', 'squeue --me -h -o \'%i %T %j\') || stop "squeue failed"'),
+    ('L23 squeue lists only pending and running', L, 'squeue --all --me -h -t all -o', 'squeue --all --me -h -o'),
     ('L24 an ended-or-not test is skipped', L, ' && s !~ /^(COMPLETED|', ' && 0 && s !~ /^(COMPLETED|'),
     ('L25 the used field may be anything', L, 'NF>=7 && $2 ~ /^[0-9]+[*]?$/ && ', 'NF>=7 && '),
     ('L26 the raw id is not kept', L, 'printf \'%s\\n\' "$id" > "$WK/job.jobid"', 'true'),
@@ -103,7 +103,7 @@ MUTANTS = [
     ('L36 no raw line names the job for the register', L, 'scontrol show job -o "$id" ||', 'true ||'),
     ('L34 a stray word after the stdio path passes', L, 'if (i == N || t[i + 1] ~ /^[A-Za-z][A-Za-z0-9_]*=/) ok++', 'if (1) ok++'),
     ('J12 the stager runs buffered', J, '"$PY" -I -B -u ', '"$PY" -I -B '),
-    ("L30 the state is read from the name's field", L, '{s = $2; n = $0; sub(/^[^ ]+ +[^ ]+ +/, "", n)}', '{s = $NF; n = $3}'),
+    ("L30 the state is read from the name's field", L, '{s = $2; n = $0; sub(/^[ \\t]*[^ \\t]+[ \\t]+[^ \\t]+[ \\t]+/, "", n)}', '{s = $NF; n = $3}'),
     ('L31 a failed job.jobid write passes', L, '[ "$jrc" = 0 ] || stop', 'true || stop'),
     ('L32 StdOut/StdErr may be anywhere', L, 'exit !(ok == 1 && bad == 0) }', 'exit 0 }'),
     ('L33 a repeated key passes', L, '  one "${kv%%=*}" && printf', '  printf'),
@@ -281,9 +281,16 @@ MUTANTS = [
     ('L44 read 3: no squeue re-check before the release', L, 'live=$(unended "$sq" "$id")', 'live='),
     ('L45 read 3: the re-check counts this job too', L, 'live=$(unended "$sq" "$id")', 'live=$(unended "$sq" -)'),
     ('L46 read 3: a failed re-check squeue goes on', L, '|| stop "squeue (the re-check before release) failed"', '|| true'),
-    ('L47 read 3: the re-check reads only pending and running', L, 'squeue --me -h -t all -o \'%i %T %j\') || stop "squeue (the re-check', 'squeue --me -h -o \'%i %T %j\') || stop "squeue (the re-check'),
+    ('L47 read 3: the re-check reads only pending and running', L, 'sq=$(sqall) || stop "squeue (the re-check', 'sq=$(squeue --all --me -h -o \'%i %T %j\') || stop "squeue (the re-check'),
     ('L48 read 3: the login git status lists untracked files', L, 'status --porcelain --untracked-files=no) || stop "git status"; h=', 'status --porcelain) || stop "git status"; h='),
     ('J23 read 3: the job git status lists untracked files', J, 'st=$(bgit -C "$W" status --porcelain --untracked-files=no)', 'st=$(bgit -C "$W" status --porcelain)'),
+    # read 4 (codex-school2, 2026-12-12, the verify read of the BLOCKER fixes)
+    ('L49 read 4: no submit lock', L, 'mkdir -m 0700 "$LOCK" 2>/dev/null ||', 'true ||'),
+    ('L50 read 4: the lock is never dropped', L, "trap 'rmdir \"$LOCK\" 2>/dev/null' EXIT", "trap '' EXIT"),
+    ('L51 read 4: a refusal drops another submit\'s lock', L, 'mkdir -m 0700 "$LOCK" 2>/dev/null || {', 'trap \'rmdir "$LOCK" 2>/dev/null\' EXIT; mkdir -m 0700 "$LOCK" 2>/dev/null || {'),
+    ('L52 read 4: squeue skips hidden partitions', L, 'squeue --all --me', 'squeue --me'),
+    ('L53 read 4: padded or tab-separated rows are misread', L, 'sub(/^[ \\t]*[^ \\t]+[ \\t]+[^ \\t]+[ \\t]+/, "", n)', 'sub(/^[^ ]+ +[^ ]+ +/, "", n)'),
+    ('R39 read 4: a pinned-only run-2 stream skips the receipt digest check', R, '            stager_record(remote, {})                         # read 4', '            pass                         # read 4'),
 ]
 
 

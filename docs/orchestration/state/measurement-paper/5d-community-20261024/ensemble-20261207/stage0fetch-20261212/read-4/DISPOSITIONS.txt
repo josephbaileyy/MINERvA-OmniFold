@@ -1,0 +1,46 @@
+Dispositions of read 4 (report.txt: the director's narrow VERIFY read of read 3's three BLOCKER fixes, at e13ed280):
+NOT-READY. B1 reopened (BLOCKER), B2's original BLOCKER closed with a MINOR gap, and B3 reopened (BLOCKER) under a
+literal reading of the fence. The director's terms (11:1xZ): fix every new BLOCKER/MAJOR, with a test and a mutant,
+and tell the director. There is no 5th read unless the director asks for one.
+
+1. B1 (BLOCKER, reopened): the job gate depends on complete queue visibility. If both re-checks see only their own
+   held job (squeue without --all hides hidden partitions, and the run-1 xfer job ran in partition "cron"), submit
+   and submit2 can both release. Also MINOR: a row with leading blanks or tab separators was misread.
+   FIX: (a) ONE lock for both modes. Before its first squeue, the login makes LOCK
+   (/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock) with an exclusive mkdir and removes it at exit (trap,
+   set only after this login made it). If the lock exists, the login STOPs before any squeue or write, and leaves
+   the lock alone. Two submits of either mode can therefore never be between squeue and release together, whatever
+   squeue shows. (b) Both squeue reads use --all (hidden partitions too). (c) The row parser splits on blanks or
+   tabs, allowing leading blanks. The re-check before release stays.
+   cov2d's run-2 fence conditions (11:3xZ) cover the lock: exact-name mkdir that fails if it exists, removed only by
+   rmdir of that exact path at exit, no glob, not an ancestor of any of the 36.
+   Tests: LoginRead3.test_a_held_lock_refuses_before_any_squeue_and_is_left_alone (both modes);
+   test_the_lock_is_held_from_the_first_squeue_to_the_release_and_dropped_at_exit (both squeue reads inside the lock;
+   dropped at PASS and at a STOP); test_squeue_reads_every_partition; test_padded_or_tab_separated_rows_are_read.
+   Mutants: L49 (no lock), L50 (the lock is never dropped), L51 (a refusal drops another's lock), L52 (no --all),
+   L53 (the old parser). Re-anchored: L23, L30, L47.
+
+2. B2 (original BLOCKER closed; MINOR): the receipt/sums digest comparison ran only when an unpinned payload arrived.
+   A run-2 stream holding only pinned files (every unpinned one unstaged) could end PARTIAL with a pinned member whose
+   receipt digest disagrees with its sums row.
+   FIX: for a run-2 table, the receiver runs the full comparison (stager_record) after the stream ends, whatever
+   arrived.
+   Test: Recv2Read3.test_a_pinned_only_stream_with_a_disagreeing_receipt_digest_stops (STOP; its control, the same
+   stream with agreeing digests, is PARTIAL).
+   Mutant: R39.
+   NOT CHANGED, by design: a pinned payload that precedes both records is written before a later STOP. Pinned bytes
+   are checked against the table (not the stager's record), and the receiver never removes written files: the record
+   lists them on a STOP (the run-1 design, its docstring). Receipts without member digests now STOP. Intended: the
+   real stager always writes them.
+
+3. B3 (BLOCKER under the literal fence): git still lists the deploy clone's own .git/objects/pack (clone, checkout,
+   status). OUT OF FENCE SCOPE, ruled by the fence owner. cov2d, 2026-12-12 ~11:3xZ, on the question I sent:
+   "OUT OF SCOPE ... No git-free deploy needed." Its condition protects the directories that hold any of the
+   protected 36 (nd-unfolding/ and its protected siblings). The deploy clone is a fresh tree under the new 0700 TOP2,
+   cloned from the GitHub URL, holding none of them. Run 1 did the same under fence c46dcdd7. cov2d's run-2 fence
+   will check in code: the clone source is exactly the https GitHub URL; every git call is bgit -C "$W" with W under
+   the new TOP2, made by an exact mkdir that fails if it exists; TOP2 is not one of the 36 nor an ancestor; the lock
+   as in item 1; and plain O_NOFOLLOW openat reads of exact names, with no readdir of nd-unfolding/ or
+   fd-rpd-20261103/. Read 3's --untracked-files=no change stays (it removes the worktree scan). The reader's other
+   note, that the new tests assert fake-git argv and so do not show enumeration, is accepted as stated: they pin the
+   flag, which is what the fix is.

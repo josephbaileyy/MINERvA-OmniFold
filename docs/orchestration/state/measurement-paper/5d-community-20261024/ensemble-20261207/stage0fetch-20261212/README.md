@@ -148,9 +148,11 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
   walk to `boot_nd_5d/` passes through `nd-unfolding/` by openat only and opens no sibling (read 3: nor a hard link to
   one). The deploy's `git status` (login and job) runs with `--untracked-files=no`: tracked paths by name, no
   directory read.
-- **One live job across both runs** (read 3): `submit` and `submit2` have different TOPs, so their exclusive mkdirs do
-  not exclude each other. After sbatch, before the release, the login reads squeue again: any OTHER unended `enss0_*`
-  job cancels this one (never released). Of two concurrent submits, the later re-check sees the earlier held job.
+- **One live job across both runs** (read 3, read 4): `submit` and `submit2` have different TOPs, so their exclusive
+  mkdirs do not exclude each other. Both modes take ONE lock (`/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock`,
+  an exclusive mkdir, removed at exit; one that exists refuses before any squeue) from before the first squeue to the
+  end. squeue reads use `--all`. After sbatch, before the release, the login reads squeue again: any OTHER unended
+  `enss0_*` job cancels this one (never released).
 - **Quota gate**: `NEED_KIB_SUBMIT2` = ceil(1.5 x (pinned bytes 1,548,605,963 + budget 2,147,483,648) / 1024) = 5,414,194
   KiB, about 5.16 GiB. The real need is the pinned bytes plus the unpinned files' real sizes
   (unknown before the run; no committed record lists them).
@@ -179,9 +181,10 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
 - `recv_stage0.py`: fetch step t, the laptop side.
 - `make_tapestage.py`: the table and pins generator; `--check` fails on any drift.
 - `tables/stage.json`: the generated table (run 1); `tables/stage2.json` (run 2).
-- `test_tapestage.py`: 164 tests (109 run 1, 37 run 2, 18 read 3). Run it with `TMPDIR` under a private 0700 base.
-- `mutants_tapestage.py`: 251 mutants (180 run 1, 13 of them re-anchored after the run-2 refactor; 51 run 2; read 3:
-  19 new, T11b added, L23/X02/X10/T11 re-anchored). They run on the VM (`vm_campaign.sh`). A suite that does not end
+- `test_tapestage.py`: 169 tests (109 run 1, 37 run 2, 18 read 3, 5 read 4). Run it with `TMPDIR` under a private
+  0700 base.
+- `mutants_tapestage.py`: 257 mutants (180 run 1, 13 of them re-anchored after the run-2 refactor; 51 run 2; read 3:
+  19 new, T11b added, L23/X02/X10/T11 re-anchored; read 4: 6 new, L23/L30/L47 re-anchored). They run on the VM (`vm_campaign.sh`). A suite that does not end
   in 900 s under a mutant counts as KILLED (TIMEOUT): s0f2-mut-1 crashed when S63's blocking fifo hung it.
 - `mutants-run1.txt`: the VM run s0f-mut-7 at b7ddf092 (2026-12-12T06:32:30Z-06:58:50Z): baseline PASS, 180 of 180
   killed. Runs s0f-mut-1..6 were at superseded heads (s0f-mut-1 left R09/R11: a test defect, fixed; read-1/
@@ -198,3 +201,7 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
 - `read-3/`: the director's ONE scoped delta read of run 2 (codex-school2, gpt-6.2-sol, high, at 5cb6b2dc), NOT-READY
   with 3 BLOCKER, 3 MAJOR, 1 MINOR. Six are fixed, each with a test and a mutant that reverts exactly that fix; the
   MINOR is kept by design. `read-3/DISPOSITIONS.txt`.
+- `read-4/`: the director's narrow VERIFY read of read 3's BLOCKER fixes (codex-school2, gpt-6.2-sol, high, at
+  e13ed280), NOT-READY. B1 was reopened and is fixed (a shared submit lock, squeue --all, tolerant parsing). B2's
+  MINOR gap is fixed. B3 was ruled OUT OF FENCE SCOPE by cov2d (git's own .git in the fresh deploy clone).
+  `read-4/DISPOSITIONS.txt`.
