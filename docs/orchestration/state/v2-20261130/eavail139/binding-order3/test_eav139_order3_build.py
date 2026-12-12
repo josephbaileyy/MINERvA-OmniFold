@@ -385,6 +385,38 @@ class Verify(unittest.TestCase):
             self.assertIn("extra " + str(Path(d, "staged/task81/FinalEvents.dat")),
                           json.loads(Path(d, "verify-before.json").read_text())["bad"])
 
+    def test_a_symlinked_staged_top_stops(self):
+        with tempfile.TemporaryDirectory() as d:
+            doc = doc_with(d)
+            os.rename(Path(d, "staged"), Path(d, "real"))
+            os.symlink(Path(d, "real"), Path(d, "staged"))
+            with self.assertRaises(B.Stop) as cm:
+                B.verify(doc, "before", d)
+            self.assertIn("is not a directory", str(cm.exception))
+            self.assertFalse(Path(d, "verify-before.json").exists())
+
+    def test_a_missing_staged_file_is_named(self):
+        with tempfile.TemporaryDirectory() as d:
+            doc = doc_with(d)
+            Path(d, doc["inputs"][1]["at"]).unlink()
+            with self.assertRaises(B.Stop):
+                B.verify(doc, "before", d)
+            self.assertIn("missing " + str(Path(d, doc["inputs"][1]["at"])),
+                          json.loads(Path(d, "verify-before.json").read_text())["bad"])
+
+    def test_an_unreadable_staged_dir_stops(self):
+        with tempfile.TemporaryDirectory() as d:
+            doc = doc_with(d)
+            sub = Path(d, "staged", "locked")
+            sub.mkdir()
+            sub.chmod(0)
+            try:
+                with self.assertRaises(B.Stop) as cm:
+                    B.verify(doc, "before", d)
+                self.assertIn("walk", str(cm.exception))
+            finally:
+                sub.chmod(0o700)
+
     def test_a_hard_linked_staged_file_stops(self):
         with tempfile.TemporaryDirectory() as d:
             doc = doc_with(d)
@@ -648,6 +680,37 @@ class SBatch(unittest.TestCase):
         self.assertIn("git -C \"$T\" show 2953727fc^:3d-unfolding/genie/nuwro_to_flat_5d.C", self.SRC)
         self.assertEqual(len(re.findall(r'\[ "\$got13[59]" = "\$MACRO13[59]_SHA" \]', self.SRC)), 2)
 
+    def test_the_stage_marker_must_be_exact_bytes(self):
+        # executed (read 2): grep -qx accepted extra lines or a missing newline; cmp takes only the exact bytes
+        code = self.sbatch_lines("printf 'STAGE PASS\\n' | cmp -s -", "printf 'STAGE PASS\\n' | cmp -s -")
+        for body, rc in ((b"STAGE PASS\n", 0), (b"STAGE PASS", 2), (b"STAGE PASS\nSTAGE PASS\n", 2),
+                         (b"x\nSTAGE PASS\n", 2), (b"STAGE PASS \n", 2), (None, 2)):
+            with tempfile.TemporaryDirectory() as d:
+                if body is not None:
+                    Path(d, "STAGE-PASS.txt").write_bytes(body)
+                self.assertEqual(self.run_bash(code, {"NEW": d})[0], rc, body)
+
+    def test_the_job_records_must_not_exist_yet(self):
+        # executed (read 2): a preexisting verify-before.json (or a link there) would be written through
+        code = self.sbatch_lines("for f in verify-before.json verify-after.json order3-receipt.json; do", "done")
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.run_bash(code, {"NEW": d})[0], 0)
+        for name in ("verify-before.json", "verify-after.json", "order3-receipt.json"):
+            for link in (False, True):
+                with tempfile.TemporaryDirectory() as d:
+                    if link:
+                        os.symlink(os.path.join(d, "nowhere"), os.path.join(d, name))
+                    else:
+                        Path(d, name).write_text("{}")
+                    rc, out = self.run_bash(code, {"NEW": d})
+                    self.assertEqual(rc, 2, out)
+                    self.assertIn(f"[STOP] {d}/{name} exists", out)
+        self.assertLess(self.SRC.index("for f in verify-before.json"), self.SRC.index('"${DRV[@]}" verify'))
+
+    def test_conda_on_checks_the_interpreter_it_runs(self):
+        for k in ('[ -z "${PYTHONHOME:-}" ]', "[ \"$(python3 -I -c 'import sys; print(sys.prefix)')\" = \"$ENV_PREFIX\" ]"):
+            self.assertEqual(self.SRC.count(k), 1, k)
+
     def test_cnull_compares_both_files_to_the_inputs_refs(self):
         self.assertIn('[ "$(sha256sum cnull_p1.root | cut -c1-64)" = "$REF_P1" ]', self.SRC)
         self.assertIn('[ "$(sha256sum cnull_supp.root | cut -c1-64)" = "$REF_SUPP" ]', self.SRC)
@@ -669,7 +732,7 @@ class SBatch(unittest.TestCase):
         self.assertNotIn("$G/", self.CODE)
         self.assertNotIn("$S5P", self.CODE)
         self.assertIn("GS=$NEW/staged/MINERvA-OmniFold/3d-unfolding/genie\n", self.CODE)
-        self.assertIn('grep -qx "STAGE PASS" "$NEW/STAGE-PASS.txt"', self.CODE)
+        self.assertIn("printf 'STAGE PASS\\n' | cmp -s - \"$NEW/STAGE-PASS.txt\"", self.CODE)
         self.assertIn('cp "$T/3d-unfolding/genie/setup_nuwro.sh"', self.CODE)
 
     def test_writes_stay_under_the_job_root(self):

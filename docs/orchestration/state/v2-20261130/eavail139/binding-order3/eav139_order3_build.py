@@ -135,7 +135,12 @@ def staged_tree(doc, new):
     nothing else (the converters glob, so an extra file would be read without a digest check)."""
     want = {at(new, x) for x in doc["inputs"] + list(doc["cnull"].values()) if x["stage"] in ("hpss", "scratch")}
     seen, odd = set(), []
-    for dp, dns, fns in os.walk(os.path.join(new, "staged")):
+    top = os.path.join(new, "staged")
+    if not stat.S_ISDIR(os.lstat(top).st_mode):          # read 2: os.walk would follow a symlinked top
+        raise Stop(f"{top} is not a directory")
+    def walk_error(e):
+        raise Stop(f"staged/ walk: {e}")
+    for dp, dns, fns in os.walk(top, onerror=walk_error):
         for n in dns + fns:
             q = os.path.join(dp, n)
             st = os.lstat(q)
@@ -165,14 +170,15 @@ def verify(doc, tag, new):
     """C-INPUT: every input and both C-NULL references have their committed digest where the job reads them, and
     staged/ holds exactly those files (C-EXACT)."""
     rows, bad = [], []
+    extra, missing, odd = staged_tree(doc, new)            # read 2: before any input is opened
     for x in doc["inputs"] + list(doc["cnull"].values()):
         p = at(new, x)
-        got = sha256(p) if os.path.isfile(p) else None
+        got = sha256(p) if os.path.isfile(p) and p not in odd and not os.path.islink(p) else None
         rows.append({"role": x["role"], "stage": x["stage"], "at": p, "want": x["sha256"], "got": got})
         if got != x["sha256"]:
             bad.append(p)
-    extra, missing, odd = staged_tree(doc, new)
-    bad += [f"extra {q}" for q in extra] + [f"not a single-link regular file {q}" for q in odd]
+    bad += [f"extra {q}" for q in extra] + [f"missing {q}" for q in missing] \
+        + [f"not a single-link regular file {q}" for q in odd]
     atimes = originals_atime(doc)
     moved = None
     prev = Path(new) / "verify-before.json"

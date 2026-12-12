@@ -44,8 +44,8 @@ PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
 INPUTS=$B/inputs.json
 # every file this connect pins, with its sha256 (filled by make_connect_order3.py from the committed files)
-FILES_SHA="a51df7e192b7275a000a289c314f0cbf0710419c7a643e90af81937f96a2dc51 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py
-23d3ef1b52d6f094282f180e899cac255c9dfbd8937af0d5f8431f5a651e2f44 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3.sbatch
+FILES_SHA="be3041852cd6f0ec865386d4ee07d968fa7a99fda62d11507533f95030338415 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py
+d3670943a8716a6607f485b25540b5c4e492f17b17a367890091e17200ef7647 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3.sbatch
 da9485ec66c01dce6dea4a28f9692174f9bb568761de445a0f6b63629370fc00 docs/orchestration/state/v2-20261130/eavail139/binding-order3/inputs.json
 64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873 3d-unfolding/genie/gen_to_xsec5d.py
 89863318015d27f0e19513a8156cd04de26f593f00a89dd3c013045ad9106fc5 3d-unfolding/genie/gen5d_flux_reweight.py
@@ -264,10 +264,11 @@ sys.exit("STAGE FIRST (within the purge margin): " + "; ".join(near) if near els
   ssh_live "$HOST" "${RB[*]} \"sbatch --test-only\"" < "$OUT/$NAME.sbatch" > "$OUT/test-only.txt" 2>&1 \
       || refuse 6 "sbatch --test-only refused the job script; see test-only.txt"
   # the job root was made by the stage connect: it must hold STAGE-PASS.txt and staged/, and no deploy/, inputs.json,
-  # job script or job output yet
-  ssh_live "$HOST" "${RB[*]} \"set -eC; test -d $ROOT && test ! -L $ROOT; grep -qx 'STAGE PASS' $ROOT/STAGE-PASS.txt; \
-      test -d $ROOT/staged && test ! -L $ROOT/staged; test \\\"\\\$(cat $ROOT/STAGE-PASS.txt)\\\" = 'STAGE PASS'; \
-      for x in deploy inputs.json gen5d gen5d_fluxfix code env tmp cnull $NAME.sbatch; do test ! -e $ROOT/\\\$x && test ! -L $ROOT/\\\$x; done; \
+  # job script or job output yet. Read 2: `test A && test B` does not trip `set -e` when A fails, so each compound
+  # test carries its own `|| exit 9`; the marker is compared byte for byte with cmp, not through $(...)
+  ssh_live "$HOST" "${RB[*]} \"set -eC; test -d $ROOT && test ! -L $ROOT || exit 9; grep -qx 'STAGE PASS' $ROOT/STAGE-PASS.txt; \
+      test -d $ROOT/staged && test ! -L $ROOT/staged || exit 9; printf 'STAGE PASS\\\\n' | cmp -s - $ROOT/STAGE-PASS.txt || exit 9; \
+      for x in deploy inputs.json gen5d gen5d_fluxfix code env tmp cnull verify-before.json verify-after.json order3-receipt.json $NAME.sbatch; do test ! -e $ROOT/\\\$x && test ! -L $ROOT/\\\$x || exit 9; done; \
       git clone -q https://github.com/josephbaileyy/MINERvA-OmniFold.git $ROOT/deploy; \
       git -C $ROOT/deploy -c advice.detachedHead=false checkout -q $M; \
       test \\\"\\\$(git -C $ROOT/deploy rev-parse HEAD)\\\" = $M; st=\\\$(git -C $ROOT/deploy status --porcelain); test -z \\\"\\\$st\\\"\"" \
@@ -276,7 +277,7 @@ sys.exit("STAGE FIRST (within the purge margin): " + "; ".join(near) if near els
       < "$OUT/$NAME.sbatch" > "$OUT/put-sbatch.txt" 2>&1 || refuse 6 "writing the job script failed; see put-sbatch.txt"
   ssh_live "$HOST" "${RB[*]} \"set -eC; cat > $ROOT/binding-files.sha256\"" \
       < "$OUT/binding-files.sha256" > "$OUT/put-files.txt" 2>&1 || refuse 6 "writing binding-files.sha256 failed"
-  ssh_live "$HOST" "${RB[*]} \"set -eC; test -d $ROOT && test ! -L $ROOT; test ! -e $ROOT/inputs.json; cat > $ROOT/inputs.json\"" \
+  ssh_live "$HOST" "${RB[*]} \"set -eC; test -d $ROOT && test ! -L $ROOT || exit 9; test ! -e $ROOT/inputs.json; test ! -L $ROOT/inputs.json; cat > $ROOT/inputs.json\"" \
       < "$R/$INPUTS" > "$OUT/put-inputs.txt" 2>&1 || refuse 6 "writing inputs.json failed; see put-inputs.txt"
   CODE=
   ssh_live "$HOST" "${RB[*]} \"set -e; cd $ROOT/deploy; sha256sum $(printf '%s\n' "$FILES_SHA" | awk 'NF == 2 { printf "%s ", $2 }') $CODE $ROOT/$NAME.sbatch $ROOT/inputs.json\"" \
@@ -329,8 +330,8 @@ sys.exit(0 if held <= left - 20 else "the job holds %.2f node-h > remaining %.1f
   # (read 1: verified, not just printed; a failure here refuses 7 with the job already SUBMITTED and LOGGED: never resubmit)
   ssh_live "$HOST" "${RB[*]} \"squeue -h -j $jid -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue-submitted.txt" 2>&1 \
       || refuse 7 "job $jid is SUBMITTED and LOGGED, but squeue -j failed (squeue-submitted.txt): get its row, do NOT resubmit"
-  row=$(grep -E "^$jid\|$NAME\|[A-Z_]+$" "$OUT/squeue-submitted.txt")
-  [ "$(printf '%s\n' "$row" | grep -c .)" = 1 ] && [ "$(grep -c . "$OUT/squeue-submitted.txt")" = 1 ] \
+  row=$(grep -E "^$jid\|$NAME\|(PENDING|CONFIGURING|RUNNING|COMPLETING|COMPLETED)$" "$OUT/squeue-submitted.txt")
+  [ "$(printf '%s\n' "$row" | grep -c .)" = 1 ] && [ "$(wc -l < "$OUT/squeue-submitted.txt")" -eq 1 ] \
       || refuse 7 "job $jid is SUBMITTED and LOGGED, but squeue -j gave no single $jid|$NAME row: get its row, do NOT resubmit"
   echo "SUBMITTED-ROW $row"
   ;;
@@ -425,22 +426,29 @@ def one(rx):
 for tag in ("before", "after"):
     if not one(r"VERIFY %s OK n=%d" % (tag, len(exp))):
         bad.append("no exact VERIFY %s OK n=%d line" % (tag, len(exp)))
-if not one(r"C-NULL PASS p1 %s supp %s \S+" % (c["p1"]["sha256"], c["supp"]["sha256"])):
+U = r"20\d\d-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\dZ"
+if not one(r"C-NULL PASS p1 %s supp %s %s" % (c["p1"]["sha256"], c["supp"]["sha256"], U)):
     bad.append("the C-NULL PASS line does not name the inputs.json references")
+for rx in (r"FLATTEN 139 OK " + U, r"ORDER3 PASS end " + U):      # read 2: the whole line, not its prefix
+    if not one(rx):
+        bad.append("no exact line %s" % rx.split(" 20")[0])
 try:
     rec = json.load(open(os.path.join(out, "order3-receipt.json")))
 except (OSError, ValueError):
     rec = {}
 ps = rec.get("products") if isinstance(rec.get("products"), list) else []
-prods = {}
+prods, sizes = {}, {}
 for p in ps:
     ok = isinstance(p, dict) and isinstance(p.get("path"), str) and H.fullmatch(str(p.get("sha256"))) \
         and isinstance(p.get("bytes"), int) and p["bytes"] > 0 and p["path"].endswith(".npz") \
-        and (p["path"].startswith(root + "/gen5d/") or p["path"].startswith(root + "/gen5d_fluxfix/"))
+        and (p["path"].startswith(root + "/gen5d/") or p["path"].startswith(root + "/gen5d_fluxfix/")) \
+        and re.fullmatch(r"[A-Za-z0-9._/-]+", p["path"]) is not None and "/../" not in p["path"] \
+        and "/./" not in p["path"] and "//" not in p["path"]      # read 2: plain, before any path reaches a shell
     if not ok or p["path"] in prods:
         bad.append("a malformed or repeated receipt row: %r" % (p,))
         break
     prods[p["path"]] = p["sha256"]
+    sizes[p["path"]] = p["bytes"]
 if rec.get("schema") != "eav139-order3-receipt/2" or rec.get("tree") != root + "/deploy":
     bad.append("the receipt schema or tree is wrong")
 if not one(r"BUILD OK products=%d" % len(prods)):
@@ -452,18 +460,32 @@ if miss:
 if prods.get(root + "/gen5d_fluxfix/phi_t.npz") != b.entry(d, "phi_t (recorded; copied, never rebuilt)")["sha256"]:
     bad.append("the phi_t.npz copy is not at the recorded digest")
 sp = os.path.join(out, "STAGE-PASS.txt")
-if not os.path.isfile(sp) or open(sp).read() != "STAGE PASS\n":
+if not os.path.isfile(sp) or open(sp, "rb").read() != b"STAGE PASS\n":      # bytes: no newline translation
     bad.append("STAGE-PASS.txt is missing or not exactly STAGE PASS")
 # the remote re-hash list: every receipt product, and the phi_t.json copy at its inputs.json pin (no product row)
 remote = dict(prods)
 remote[root + "/gen5d_fluxfix/phi_t.json"] = b.entry(d, "phi_t record (copied)")["sha256"]
 with open(plist, "w") as f:
     f.write("".join("%s  %s\n" % (remote[k], k) for k in sorted(remote)))
+with open(plist + ".size", "w") as f:              # the receipt size of each product; phi_t.json has none (-)
+    f.write("".join("%s %s\n" % (sizes.get(k, "-"), k) for k in sorted(remote)))
 extra = sorted(set(prods) - set(want))
 print("\n".join(bad) or "EVIDENCE OK: %d products, %d planned%s" % (len(prods), len(want), ("; extra: " + " ".join(extra)) if extra else ""))
 sys.exit(1 if bad else 0)' "$INPUTS" "$OUT/out" "$ROOT" "$B/eav139_order3_build.py" "$OUT/job.out" "$OUT/products.sha256") \
       > "$OUT/evidence.txt" 2>&1 || refuse 7 "the evidence: $(head -3 "$OUT/evidence.txt")"
-  # every receipt product, and the phi_t.json copy, re-hashed on the remote now: the files exist at the expected bytes
+  # every receipt product, and the phi_t.json copy, on the remote now (read 2): each a regular single-link file, not a
+  # link, of the receipt's size (stat -c, no -L), then re-hashed; the paths were checked plain above
+  ssh_live "$HOST" "${RB[*]} \"cd $ROOT && stat -c '%F|%h|%s|%n' -- $(awk '{ printf "%s ", $2 }' "$OUT/products.sha256")\"" \
+      < /dev/null > "$OUT/products-remote.stat" 2> "$OUT/products-remote-stat.err" || refuse 6 "the remote product stat failed"
+  python3 -I -B -c '
+import sys
+want = [l.split(" ", 1) for l in open(sys.argv[1]).read().splitlines()]
+got = [l.split("|", 3) for l in open(sys.argv[2]).read().splitlines()]
+ok = len(got) == len(want) and all(len(g) == 4 and g[3] == p and g[0] == "regular file" and g[1] == "1"
+                                   and (n == "-" or g[2] == n) for (n, p), g in zip(want, got))
+sys.exit(0 if ok else "a remote product is not a regular single-link file of the receipt size")' \
+      "$OUT/products.sha256.size" "$OUT/products-remote.stat" > "$OUT/products-stat-check.txt" 2>&1 \
+      || refuse 7 "$(tail -1 "$OUT/products-stat-check.txt")"
   ssh_live "$HOST" "${RB[*]} \"cd $ROOT && sha256sum -- $(awk '{ printf "%s ", $2 }' "$OUT/products.sha256")\"" \
       < /dev/null > "$OUT/products-remote.sha256" 2> "$OUT/products-remote.err" || refuse 6 "the remote product sha256 failed"
   cmp -s "$OUT/products.sha256" "$OUT/products-remote.sha256" || refuse 7 "the remote products or phi_t.json differ from the pins"

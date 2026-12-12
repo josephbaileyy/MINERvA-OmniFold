@@ -41,7 +41,7 @@ PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
 INPUTS=$B/inputs.json
 # every file this connect pins, with its sha256 (filled by make_connect_order3.py from the committed files)
-FILES_SHA="cac8a92dd6e6cacd2ba21dd42708a3e6c7acb9326fef59056b163c5c5e171909 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage.sh
+FILES_SHA="2125f93e02a62cdaaa38210501450c772a2d016fa39d1e0156f043d48a85fdc1 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage.sh
 648cdbe947512bfca4d847a4a32072fc224464990d0d98d6c3c28f079b2bc0ba docs/orchestration/state/v2-20261130/eavail139/binding-order3/stage-members.txt
 5b7e1f6fb7ee5b96d2004579db3ca3b3e51a0908e84b2f6d55ae06a42a6fca2e docs/orchestration/state/v2-20261130/eavail139/binding-order3/stage-hpss.sha256
 88f3d3ba5c665ab64109afefa37a0fcd35c21e65eb808a9ebdfd99fbbf1c1aef docs/orchestration/state/v2-20261130/eavail139/binding-order3/stage-scratch.tsv
@@ -143,7 +143,7 @@ fsha() { local s; s=$(shasum -a 256 < "$R/$B/$1") || refuse 3 "sha256 of $1"; ec
 MEM_SHA=$(fsha stage-members.txt); SUMS_SHA=$(fsha stage-hpss.sha256); SCR_SHA=$(fsha stage-scratch.tsv)
 # the preflight (read 1): a script by `bash -s` that writes nothing; one tagged line per fact, each command's status
 # on its own line; parsed exactly below (a line of any other form refuses)
-ssh_live "$HOST" "bash -s -- preflight $HTAR $ROOT" > "$OUT/preflight.txt" 2>&1 <<'PRE' || refuse 6 "the preflight failed; see preflight.txt"
+ssh_live "$HOST" "env -u BASH_ENV -u ENV bash -s -- preflight $HTAR $ROOT" > "$OUT/preflight.txt" 2> "$OUT/preflight.err" <<'PRE' || refuse 6 "the preflight failed; see preflight.txt"
 h=$(hostname -s); echo "HOST-RC $?"; echo "HOST $h"
 for t in hsi tar sha256sum stat find readlink /usr/bin/python3; do p=$(command -v "$t"); echo "TOOL $t ${p:-NONE}"; done
 v=$(tar --version < /dev/null); echo "TARV-RC $?"; echo "TARV ${v%%$'\n'*}"
@@ -188,8 +188,9 @@ if bad:
     sys.exit("preflight: " + "; ".join(bad))
 d, name = htar.rsplit("/", 1)
 row = [l.split() for l in hsi if len(l.split()) >= 9 and l.split()[-1] == name]
-dirs = [l for l in hsi if l.rstrip(":") == d or l.rstrip() == d + ":"]
-if len(row) != 1 or not row[0][0].startswith("-") or row[0][4] != size or len(dirs) != 1:
+dirs = [i for i, l in enumerate(hsi) if l == d + ":"]
+under = len(dirs) == 1 and dirs[0] + 1 < len(hsi) and hsi[dirs[0] + 1].split()[-1:] == [name]   # read 2: its section
+if len(row) != 1 or not row[0][0].startswith("-") or row[0][4] != size or not under:
     sys.exit("hsi ls does not list %s once, as a regular file of %s bytes, in %s: %r" % (name, size, d, row))
 print("preflight: %s; tar %s; hsi %s; the archive lists at %s bytes; the job root and its parents are no links; it does not exist"
       % (k["HOST"], k["TARV"].split()[-1], tools["hsi"], size))' \
@@ -225,12 +226,12 @@ sys.exit(0 if after <= 0.90 * quota else "after the P job %.1f%% > 90%%: STOP an
 ssh_live "$HOST" "${RB[*]} \"set -eC; umask 077; test ! -e $ROOT; mkdir -m 700 $ROOT; test ! -L $ROOT; mkdir -m 700 $ROOT/stage-in\"" \
     < /dev/null > "$OUT/mkroot.txt" 2>&1 || refuse 6 "making the job root failed; see mkroot.txt"
 for f in members.txt:stage-members.txt sums.sha256:stage-hpss.sha256 scratch.tsv:stage-scratch.tsv; do
-  ssh_live "$HOST" "${RB[*]} \"set -eC; umask 077; test -d $ROOT/stage-in && test ! -L $ROOT/stage-in; cat > $ROOT/stage-in/${f%%:*}\"" \
+  ssh_live "$HOST" "${RB[*]} \"set -eC; umask 077; test -d $ROOT/stage-in && test ! -L $ROOT/stage-in || exit 9; cat > $ROOT/stage-in/${f%%:*}\"" \
       < "$R/$B/${f#*:}" > "$OUT/put-${f%%:*}.txt" 2>&1 || refuse 6 "writing stage-in/${f%%:*} failed"
 done
 kill -0 "$CAF" 2>/dev/null || refuse 3 "caffeinate (pid $CAF) is no longer running"
 echo "stage start $(date -u +%T)Z"
-ssh_live "$HOST" "bash -s -- $ROOT $MEM_SHA $SUMS_SHA $SCR_SHA $TAR_SHA $HTAR" < "$STAGE" > "$OUT/stage.out" 2> "$OUT/stage.err"
+ssh_live "$HOST" "env -u BASH_ENV -u ENV bash -s -- $ROOT $MEM_SHA $SUMS_SHA $SCR_SHA $TAR_SHA $HTAR" < "$STAGE" > "$OUT/stage.out" 2> "$OUT/stage.err"
 src=$?
 echo "stage rc=$src $(date -u +%T)Z"
 grep '^\[STOP\]' "$OUT/stage.out" > "$OUT/STOP-LINES.txt"

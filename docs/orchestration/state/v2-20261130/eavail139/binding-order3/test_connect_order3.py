@@ -55,6 +55,7 @@ STUB = textwrap.dedent(r'''
     if "bash -s -- preflight " in cmd:                        # the preflight script, by stdin
         open(os.path.join(put, "PREFLIGHT-STDIN"), "wb").write(sys.stdin.buffer.read())
         open(os.path.join(put, "PREFLIGHT-ARGV"), "w").write(cmd.split("bash -s -- ", 1)[1])
+        sys.stderr.write(sc.get("preflight_err", ""))
         out(sc["preflight"], sc.get("preflight_rc", 0))
     if "bash -s -- " in cmd:                                  # the stage script, by stdin
         data = sys.stdin.buffer.read()
@@ -73,6 +74,10 @@ STUB = textwrap.dedent(r'''
         out(sc["showquota"])
     if cmd.endswith("timeout 120 iris"):
         out(sc["iris"])
+    if "cd " + root + " && stat -c '%F|%h|%s|%n' -- " in cmd:   # the fetch's remote stat of the products
+        paths = cmd.split("-- ", 1)[1].rstrip('"').split()
+        rs = sc.get("remote_stat", {})
+        out("".join(rs.get(p, f"regular file|1|{sc.get('remote_sizes', {}).get(p, 1000)}|{p}") + "\n" for p in paths))
     if "stat -c" in cmd:
         import time as _t
         now = int(_t.time()); age = int(sc.get("atime_age_days", 10)) * 86400
@@ -380,6 +385,7 @@ class TestStage(RigCase):
         pre = r.putfile("PREFLIGHT-STDIN").decode()
         self.assertEqual(r.putfile("PREFLIGHT-ARGV").decode().split(), ["preflight", HTAR, ROOT])
         self.assertNotRegex(pre, r"(?<![0-9&<])>(?!&)|\b(mkdir|rm|cp|mv|touch|ln|get|put)\b")
+        self.assertFalse(any("mkdir -p" in x for x in c), c)          # never -p (read 2: MKROOT_P passed by inspection)
         # the host is saul (a login node), never a DTN; nothing written outside the job root; no CFS path
         for x in c:
             self.assertIn("saul.nersc.gov", x)
@@ -424,6 +430,17 @@ class TestStage(RigCase):
     def test_preflight_root_and_ancestors(self):
         self.assert_preflight_refuses({"preflight": preflight(root="EXISTS")}, why="the job root exists")
         self.assert_preflight_refuses({"preflight": preflight(ancestor="LINK /pscratch/sd/j")}, why="symlink")
+
+    def test_preflight_stderr_is_kept_apart(self):
+        r = self.make({"preflight_err": "Warning: Permanently added 'saul.nersc.gov' to the list of known hosts.\n"})
+        rc, out = self.stage(r)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("Permanently added", (r.out / "preflight.err").read_text())
+
+    def test_the_archive_row_must_sit_under_its_directory(self):
+        d = HTAR.rsplit("/", 1)[0]
+        hsi = f"/home/j/josephrb/other:\n{TAR_ROW}\n{d}:\n-rw-r-----    1 josephrb  josephrb  10 Dec  6 09:31 x.tar\n"
+        self.assert_preflight_refuses({"preflight": preflight(hsi=hsi)}, why=HTAR.rsplit("/", 1)[1])
 
     def test_archive_size_or_listing_wrong(self):
         name = HTAR.rsplit("/", 1)[1]
@@ -553,7 +570,7 @@ class TestSubmit(RigCase):
     def test_submitted_row_must_verify(self):
         # read 1: the job is submitted and logged; a missing, foreign or doubled squeue row refuses 7, never a resubmit
         for sq in ("", f"12345|other_job|PENDING\n", f"12345|{NAME}|PENDING\n12345|{NAME}|PENDING\n",
-                   f"12346|{NAME}|PENDING\n"):
+                   f"12346|{NAME}|PENDING\n", f"12345|{NAME}|BOGUS\n", f"12345|{NAME}|PENDING\n\n"):
             with self.subTest(sq=sq):
                 r = self.make({"squeue_j": sq})
                 rc, out = self.submit(r)
@@ -583,6 +600,40 @@ class TestSubmit(RigCase):
                      f"MINERvA-OmniFold.git {ROOT}/deploy"):
             self.assertIn(need, clone)
         self.assertLess(clone.index("STAGE PASS"), clone.index("git clone"))
+
+    def test_deploy_fragment_refuses_for_real(self):
+        # read 2: `test ! -e X && test ! -L X` under set -e did not stop on an existing X. The logged remote command is
+        # run here by a real shell, with the job root swapped for a temp dir; it must exit 9 before any git clone
+        r = self.make()
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 0, out)
+        call = [x for x in r.calls() if "git clone" in x][0]
+        remote = call.split("saul.nersc.gov ", 1)[1]
+        for case in ("env-dir", "cnull-link", "record-link", "marker-blank-line", "staged-link"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as d:
+                root = Path(d, "root")
+                (root / "staged").mkdir(parents=True)
+                (root / "STAGE-PASS.txt").write_bytes(b"STAGE PASS\n")
+                if case == "env-dir":
+                    (root / "env").mkdir()
+                elif case == "cnull-link":
+                    os.symlink(Path(d, "nowhere"), root / "cnull")
+                elif case == "record-link":
+                    os.symlink(Path(d, "home-file"), root / "verify-before.json")
+                elif case == "marker-blank-line":
+                    (root / "STAGE-PASS.txt").write_bytes(b"STAGE PASS\n\n")
+                else:
+                    (root / "staged").rmdir()
+                    (Path(d, "real")).mkdir()
+                    os.symlink(Path(d, "real"), root / "staged")
+                fake = Path(d, "bin")
+                fake.mkdir()
+                (fake / "git").write_text("#!/bin/sh\ntouch " + str(Path(d, "GIT-RAN")) + "\nexit 0\n")
+                (fake / "git").chmod(0o755)
+                cmd = remote.replace(ROOT, str(root)).replace("PATH=/usr/bin:/bin", f"PATH={fake}:/usr/bin:/bin")
+                p = subprocess.run(["/bin/sh", "-c", cmd], capture_output=True, text=True)
+                self.assertEqual(p.returncode, 9, (case, p.stdout, p.stderr))
+                self.assertFalse(Path(d, "GIT-RAN").exists(), case)
 
     def test_purge_listing_names_exactly_the_reused_inputs(self):
         r = self.make()
@@ -682,8 +733,9 @@ def make_tar(path, members):
 
 NIN = len(DOC["inputs"]) + len(DOC["cnull"])
 PASS_LINES = [f"VERIFY before OK n={NIN}",
-              f"C-NULL PASS p1 {DOC['cnull']['p1']['sha256']} supp {DOC['cnull']['supp']['sha256']} t",
-              "FLATTEN 139 OK t", "BUILD OK products=__N__", f"VERIFY after OK n={NIN}", "ORDER3 PASS end t"]
+              f"C-NULL PASS p1 {DOC['cnull']['p1']['sha256']} supp {DOC['cnull']['supp']['sha256']} 2026-12-13T01:02:03Z",
+              "FLATTEN 139 OK 2026-12-13T01:05:00Z", "BUILD OK products=__N__", f"VERIFY after OK n={NIN}",
+              "ORDER3 PASS end 2026-12-13T01:20:00Z"]
 
 
 def verify_record(drv, tag):
@@ -738,6 +790,9 @@ class TestFetch(RigCase):
         rh = [x for x in r.calls() if f"cd {ROOT} && sha256sum -- " in x]
         self.assertEqual(len(rh), 1, r.calls())
         self.assertIn(ROOT + "/gen5d_fluxfix/phi_t.json", rh[0])
+        st = [k for k, x in enumerate(r.calls()) if f"cd {ROOT} && stat -c '%F|%h|%s|%n' -- " in x]
+        self.assertEqual(len(st), 1, r.calls())
+        self.assertLess(st[0], [k for k, x in enumerate(r.calls()) if f"cd {ROOT} && sha256sum -- " in x][0])
         self.assertTrue((r.out / "out" / "order3-receipt.json").is_file())
         tarcall = [x for x in r.calls() if "tar --null" in x][0]
         self.assertNotIn("staged", tarcall.split("for d in ", 1)[1].split("; do", 1)[0])
@@ -837,6 +892,50 @@ class TestFetch(RigCase):
         r = self.make()
         rc, out, _ = self.fetch(r, remote={first: "1" * 64})
         self.assertEqual(rc, 7, out)
+
+    def test_remote_stat_refuses_links_extra_links_and_sizes(self):
+        # read 2: a symlink to identical bytes passes sha256sum; stat (no -L) must refuse it, and a hard link or a size
+        # other than the receipt's
+        drv = load_driver()
+        first = sorted(o for _n, _k, _p, outs in drv.plan(DOC, ROOT, ROOT + "/deploy") for o in outs if o.endswith(".npz"))[0]
+        for line in (f"symbolic link|1|1000|{first}", f"regular file|2|1000|{first}", f"regular file|1|999|{first}"):
+            with self.subTest(line=line):
+                r = self.make()
+                sc, _ = fetch_scenario(r)
+                r.set(**sc, remote_stat={first: line})
+                rc, out = r.run(JOB, "fetch", "12345", str(r.out), r.m)
+                self.assertEqual(rc, 7, out)
+                self.assertIn("not a regular single-link file of the receipt size", out)
+                self.assertFalse(any(f"cd {ROOT} && sha256sum -- " in x for x in r.calls()))
+
+    def test_receipt_paths_must_be_plain(self):
+        drv = load_driver()
+        want = sorted(o for _n, _k, _p, outs in drv.plan(DOC, ROOT, ROOT + "/deploy") for o in outs if o.endswith(".npz"))
+        base = {"schema": "eav139-order3-receipt/2", "tree": ROOT + "/deploy"}
+        rows = [{"path": q, "sha256": "c" * 64, "bytes": 1} for q in want]
+        for bad in (f"{ROOT}/gen5d/a b.npz", f"{ROOT}/gen5d/x;touch y.npz", f"{ROOT}/gen5d/../gen5d/z.npz",
+                    f"{ROOT}/gen5d//w.npz", f"{ROOT}/gen5d/$(id).npz"):
+            with self.subTest(bad=bad):
+                r = self.make()
+                rc, out, _ = self.fetch(r, receipt={**base, "products": rows + [{"path": bad, "sha256": "d" * 64, "bytes": 1}]})
+                self.assertEqual(rc, 7, out)
+                self.assertIn("malformed", out)
+                self.assertFalse(any(" && stat -c '%F" in x or " && sha256sum -- " in x for x in r.calls()))
+
+    def test_flatten_and_order3_lines_are_exact(self):
+        for i in (2, 5):
+            for bad in (PASS_LINES[i] + " garbage", PASS_LINES[i].rsplit(" ", 1)[0] + " garbage"):
+                with self.subTest(bad=bad):
+                    r = self.make()
+                    rc, out, _ = self.fetch(r, job_out=PASS_LINES[:i] + [bad] + PASS_LINES[i + 1:])
+                    self.assertEqual(rc, 7, out)
+                    self.assertIn("no exact line", out)
+
+    def test_stage_pass_copy_is_bytes(self):
+        r = self.make()
+        rc, out, _ = self.fetch(r, extra={"./STAGE-PASS.txt": b"STAGE PASS\r\n"})
+        self.assertEqual(rc, 7, out)
+        self.assertIn("STAGE-PASS.txt", out)
 
     def test_tar_members_refused(self):
         for bad in ("./staged/x.txt", "./deploy/README.md", "./gen5d/a.npz", "./gen5d_fluxfix/b.root", "./x.txt",
@@ -961,6 +1060,9 @@ class TestDerivedDiffs(unittest.TestCase):
             self.assertEqual(len(firsts), len(pins), (name, firsts))
             for got, pin in zip(firsts, pins):
                 self.assertTrue(got.startswith(pin), (name, got, pin))
+
+    def test_the_generator_holds_the_same_span_table(self):
+        self.assertEqual(self.gen.SPAN_PINS, PINNED_SPANS)
 
     def test_spans_and_template_digests_are_pinned(self):
         for name, blocks in self.gen.OUTPUTS.items():

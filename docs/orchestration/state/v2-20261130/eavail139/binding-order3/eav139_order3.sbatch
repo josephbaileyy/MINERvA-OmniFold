@@ -46,12 +46,16 @@ MACRO135_SHA=01e89fb215f1641554b750377e33ba01c1f4bc9462ccd45ae969a4499dbd9b81
 MACRO139_SHA=f4d79daca331cbb702a4deea889e00513e774b270a92fc3836f85e22ae690a8e
 echo "host $(hostname) start $(date -u +%FT%TZ) job ${SLURM_JOB_ID:-none} root $NEW"
 [ -d "$T/.git" ] && [ -f "$NEW/inputs.json" ] && [ -d "$NEW/staged" ] || { echo "[STOP] $NEW lacks deploy/, staged/ or inputs.json"; exit 2; }
-grep -qx "STAGE PASS" "$NEW/STAGE-PASS.txt" || { echo "[STOP] $NEW/STAGE-PASS.txt does not say STAGE PASS"; exit 2; }
+printf 'STAGE PASS\n' | cmp -s - "$NEW/STAGE-PASS.txt" || { echo "[STOP] $NEW/STAGE-PASS.txt is not exactly STAGE PASS"; exit 2; }
 [ -e "$NEW/gen5d" ] || [ -e "$NEW/gen5d_fluxfix" ] && { echo "[STOP] $NEW/gen5d or gen5d_fluxfix exists; refusing to overwrite"; exit 2; }
 st=$(git -C "$T" status --porcelain) && [ -z "$st" ] || { echo "[STOP] deploy is dirty or unreadable"; exit 2; }
 [ "$(git -C "$T" rev-parse HEAD)" = "$M" ] || { echo "[STOP] deploy is not at $M"; exit 2; }
 [ "$(sha256sum "$NEW/inputs.json" | cut -c1-64)" = "$INPUTS_SHA" ] || { echo "[STOP] inputs.json is not $INPUTS_SHA"; exit 2; }
 echo "deploy head $M; inputs.json $INPUTS_SHA"
+# read 2: the job's own records are written by path later; none may exist yet (a planted link would be followed)
+for f in verify-before.json verify-after.json order3-receipt.json; do
+  [ ! -e "$NEW/$f" ] && [ ! -L "$NEW/$f" ] || { echo "[STOP] $NEW/$f exists"; exit 2; }
+done
 for d in code env tmp gen5d gen5d_fluxfix cnull; do
   [ ! -e "$NEW/$d" ] && [ ! -L "$NEW/$d" ] || { echo "[STOP] $NEW/$d exists"; exit 2; }
   mkdir "$NEW/$d" || { echo "[STOP] mkdir $NEW/$d"; exit 2; }
@@ -72,6 +76,9 @@ conda_on() {   # returns nonzero unless the env is the one named, by python path
   export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8 MKL_NUM_THREADS=8 TMPDIR=$NEW/tmp
   [ "${CONDA_PREFIX:-}" = "$ENV_PREFIX" ] || { echo "[STOP] CONDA_PREFIX is '${CONDA_PREFIX:-}', not $ENV_PREFIX"; return 1; }
   [ "$(command -v python3)" = "$ENV_PREFIX/bin/python3" ] || { echo "[STOP] python3 is $(command -v python3)"; return 1; }
+  # read 2: the RUNNING interpreter is the env's (an activation hook could set PYTHONHOME or a different bin/python3)
+  [ -z "${PYTHONHOME:-}" ] || { echo "[STOP] PYTHONHOME is set ($PYTHONHOME)"; return 1; }
+  [ "$(python3 -I -c 'import sys; print(sys.prefix)')" = "$ENV_PREFIX" ] || { echo "[STOP] python3's sys.prefix is not $ENV_PREFIX"; return 1; }
 }
 DRV=(python3 -B "$T/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py")
 

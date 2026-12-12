@@ -262,7 +262,7 @@ class Stage(unittest.TestCase):
     def test_a_member_off_its_digest_stops(self):
         bad = {**self.c.members, sorted(self.c.members)[1]: b"tampered\n"}
         self.c.make_tar(list(bad.items()))
-        self.stopped(self.c.run(), "differs from its committed sha256")
+        self.stopped(self.c.run(), "digest differs")
 
     def test_a_list_off_its_sha_stops(self):
         def tamper(c):

@@ -106,6 +106,9 @@ for line in open(tsv).read().splitlines():
         except FileNotFoundError:
             t["result"] = "missing"
             continue
+        except OSError as e:                     # read 2: EACCES/EIO on the stat is recorded, the next source tried
+            t["result"] = "refused: lstat %s" % e.__class__.__name__ + (" %s" % e.errno if e.errno else "")
+            continue
         t.update(size=st.st_size, atime=int(st.st_atime), mtime=int(st.st_mtime),
                  atime_age_days=round((time.time() - st.st_atime) / 86400, 2))
         if not stat.S_ISREG(st.st_mode):
@@ -122,13 +125,15 @@ for line in open(tsv).read().splitlines():
                 for b in iter(lambda: f.read(1 << 22), b""):
                     h.update(b)
                     chunks.append(b)
+                fs2 = os.fstat(f.fileno())
             st2 = os.lstat(src)
         except OSError as e:
             t["result"] = "refused: %s" % e.__class__.__name__ + (" %s" % e.errno if e.errno else "")
             continue
         t["sha256"] = h.hexdigest()
         if (st2.st_dev, st2.st_ino, st2.st_size, st2.st_atime_ns, st2.st_mtime_ns) != \
-                (st.st_dev, st.st_ino, st.st_size, st.st_atime_ns, st.st_mtime_ns):
+                (st.st_dev, st.st_ino, st.st_size, st.st_atime_ns, st.st_mtime_ns) \
+                or (fs2.st_dev, fs2.st_ino, fs2.st_size, fs2.st_mtime_ns) != (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns):
             t["result"] = "refused: size, atime or mtime moved during the read"
             continue
         if t["sha256"] != want:
@@ -190,10 +195,6 @@ tar -xf "$T" -C "$ROOT/staged" --no-recursion --keep-old-files --no-same-owner -
     --files-from="$I/members.txt" < /dev/null > "$ROOT/stage/tar-x.log" 2>&1 || bail "tar -x rc=$? (stage/tar-x.log)"
 
 # 5. every extracted member at its committed sha256; staged/ holds exactly the members and the 8 references
-( cd "$ROOT" && sha256sum --strict -c "$I/sums.sha256" ) > "$ROOT/stage/sums-check.log" 2>&1 \
-    || bail "a staged member differs from its committed sha256 (stage/sums-check.log)"
-nok=$(grep -c ': OK$' "$ROOT/stage/sums-check.log")
-[ "$nok" -eq "$NMEM" ] || bail "$nok of $NMEM members verified"
 # C-EXACT (read 1): staged/ holds EXACTLY the 111 members and the 8 references, each a regular single-link file, every
 # one (references too, again) at its committed sha256; nothing else, no link, no special file
 "$PY" -I -B - "$ROOT" "$I/sums.sha256" "$I/scratch.tsv" "$NMEM" <<'PY' || bail "staged/ is not exactly the members and the references"
@@ -208,8 +209,13 @@ for l in open(scr).read().splitlines():
     want[os.path.join(root, p)] = h
 if len(want) != nmem + 8:
     sys.exit("the lists name %d files, not %d members + 8 references" % (len(want), nmem))
+top = os.path.join(root, "staged")
+if not stat.S_ISDIR(os.lstat(top).st_mode):
+    sys.exit("staged/ is not a directory")
+def walk_error(e):
+    raise e
 seen, bad = set(), []
-for dp, dns, fns in os.walk(os.path.join(root, "staged")):
+for dp, dns, fns in os.walk(top, onerror=walk_error):
     for n in dns + fns:
         q = os.path.join(dp, n)
         st = os.lstat(q)
@@ -231,6 +237,11 @@ if bad:
 print("staged: exactly %d files (%d members + 8 references), each regular, single-link, at its committed sha256"
       % (len(seen), nmem))
 PY
+# then coreutils' own check of the members, as a second tool (read 2: after C-EXACT, so no link is opened first)
+( cd "$ROOT" && sha256sum --strict -c "$I/sums.sha256" ) > "$ROOT/stage/sums-check.log" 2>&1 \
+    || bail "a staged member differs from its committed sha256 (stage/sums-check.log)"
+nok=$(grep -c ': OK$' "$ROOT/stage/sums-check.log")
+[ "$nok" -eq "$NMEM" ] || bail "$nok of $NMEM members verified"
 
 # 6. the fetched tar is removed; the pass marker
 rm -f -- "$ROOT/stage/a9.tar" || bail "rm the fetched tar"
