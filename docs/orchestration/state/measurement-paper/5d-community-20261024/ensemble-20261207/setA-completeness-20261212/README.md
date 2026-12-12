@@ -158,3 +158,17 @@ The environment for both: `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)ic/t`, `OMP_NUM
 - `measure_cb.py`: rc 0, 27.5 s, 2.67 GB RSS. Its bincount cell index is asserted equal to `histogramdd`
   (rtol 1e-12).
 - `cells_cterm.py`: rc 0. Its outputs are `cb.json`, `cells.json` and `*.stdout.txt`.
+
+## Side finding: U-A's background dumps are not byte-reproducible (KNOWN_ISSUES 114)
+
+U-A's eight lanes ran `s5c_dump_bkg.py` with one argv, and the dumps came out as five different files. The source is
+the fetch manifest, `binding-u1/receipts/fetch-ua-20261206/npz.manifest.txt`, lines 2, 13, 24, 35, 46, 53, 59 and 64:
+
+- lane0: `6c7bebc5`
+- lane1: `61f1da35`
+- lanes 2 and 4: `d1ea28f5`
+- lanes 3, 5 and 6: `18f3088b`
+- lane7: `024cbac8`
+
+Sizes are 16,017,221 or 16,017,222 B. Nobody has checked whether the arrays differ. For 139, set A and the central both
+read lane 4's dump, `d1ea28f5`, pinned by sha256 (the director's ruling, 2026-12-12).
