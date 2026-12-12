@@ -1430,8 +1430,11 @@ def _rp_groups(s: dict[str, str]) -> bool:
 # Fig. sixteen-cell-generator-residuals plots): every pooled high-pT margin (g - f)/f is negative for the three hydrocarbon
 # predictions, and "In several cells the difference is much smaller than the reported uncertainty" means at least three distinct high-pT cells
 # in which at least one of them is within half the reported per-cell sigma (|margin| < 0.5 sigma_rep).
-GENRESID_REL = "2d-closeout/stageF/methods/note-vffigs-20261126/figs/fived16_genresidual_values.json"
-GENRESID_SHA = "bb901af8109066f21c806992f9d32638db418c0ace42badd5d6f183257ed0176"
+# 2026-12-11 (Q10): the figure is now panel (b) of fived16_combined.pdf, and the record is its producer's values file,
+# whose bands and residuals equal the retired fived16_genresidual_values.json (bb901af8) exactly, key for key
+# (note-fig910-20261211/runs/CHECKS.txt). Was note-vffigs-20261126/figs/fived16_genresidual_values.json, bb901af8.
+GENRESID_REL = "2d-closeout/stageF/methods/note-fig910-20261211/figs/fived16_combined_values.json"
+GENRESID_SHA = "dba1868ace699bf3c5065be12c21623ce1199ac45b0ce0059fe3cfcaf61a20e5"
 GENRESID_OVERRIDE = None  # the self-test plants an altered record here
 HIGH_PT_CELLS = [f"R{i:02d}" for i in range(8, 16)]
 HYDROCARBON = ("genie_cv", "genie_mec", "mnvtune_v1")
@@ -2663,9 +2666,9 @@ BATCH3W_CLAIMS = (
      "At two held-out tunes, joint regions fall short of the coverage criterion under a covariance rebuilt at each tune "
      "with the prior-shape term and without the run-period term (Sec.~\\ref{sec:coverage-tunes}).",
      lambda d, s: _b3w_tested_cov(d)),
-    ("B3-5: Fig. 5 right: data and simulation statistics before unfolding; bootstrap and simulation-truth after "
-     "(make_fig5_rfinal.py a_sig; fd_rpd.py r1_reading, t_noise)", "sec3_strategy.tex",
-     "Right: $s$ for each run period before unfolding (data and simulation statistical uncertainties) and after the "
+    ("B3-5: Fig. 5 right: statistical uncertainties (data and simulation) before unfolding; bootstrap and "
+     "simulation-truth after (make_fig5_rfinal.py a_sig; fd_rpd.py r1_reading, t_noise)", "sec3_strategy.tex",
+     "Right: $s$ for each run period before unfolding (statistical uncertainties) and after the "
      "five-observable unfolding (bootstrap and simulation-truth uncertainties).",
      lambda d, s: _b3w_fig5_bars(d)),
     ("B3-6: every flagged bin's deficit is attributed to bias (attribution driven_by, both grades), as App. A states",
@@ -3754,14 +3757,14 @@ def _r7_wreco(s: dict[str, str]) -> bool:
 
 R7_CLAIMS = (
     ("R7-S1: below 1 sigma_rep in >= 3 high-pT cells for each GENIE prediction; above 2 sigma_rep for all three in "
-     "R08 and R14 only (fived16_genresidual_values.json; Sec. 6 no longer prints it, the fived16-gen-descriptive copy)",
+     "R08 and R14 only (fived16_combined_values.json; Sec. 6 no longer prints it, the fived16-gen-descriptive copy)",
      "records_r13_sec5.tex", 'In several cells the difference is much smaller than the reported uncertainty. In cells R08 and R14 it is more than twice the per-cell uncertainty for all three.',
      lambda s: _r7_several()),
     ("R7-S1c: the per-cell comparisons carry no calibrated significance (sec:result-uses, the sixteen-cell paragraph; "
      "anchored there since Joseph cut Sec. 6's copy, 2026-12-08)",
      "sec3_strategy.tex", 'The covariance gives no calibrated significance for generator comparisons.',
      _r7_validity),
-    ("R7-S1b: above 2 sigma_rep for all three in R08 and R14 only (fived16_genresidual_values.json)",
+    ("R7-S1b: above 2 sigma_rep for all three in R08 and R14 only (fived16_combined_values.json)",
      "records_r13_sec5.tex", 'In cells R08 and R14 it is more than twice the per-cell uncertainty for all three.',
      lambda s: _r7_twice()),
     ("R7-S2: Eq. transfer-mass-reco builds reconstructed W from the other reconstructed inputs (Sec. 5's copy since "
@@ -3939,7 +3942,7 @@ READABILITY_CLAIMS = [
      "1.60, 1.40, and 1.53 (statistical errors only), each at least 3$\\sigma$ above 1, so it is not confined to one run "
      "period.", _rp_groups),
     ("generators: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells with one "
-     "within 0.5 sigma_rep (fived16_genresidual_values.json)", "records_r13_sec5.tex",
+     "within 0.5 sigma_rep (fived16_combined_values.json)", "records_r13_sec5.tex",
      "All three lie below the unfolded integrals in every high-$p_T$ cell. In several cells the difference is much "
      "smaller than the reported uncertainty.", _highpt_margins),
     ("run period: the unfolded per-playlist step largest in 1L and 1M, smaller in 1G and 1N-1P, early within 2 sigma, "
@@ -3958,7 +3961,7 @@ READABILITY_CLAIMS = [
      "The run-period step across $p_\\parallel=8$~GeV/$c$ is visible before unfolding, persists at similar magnitude after "
      "unfolding, and is largest in the middle run periods (1G--1M).", _fig5_caption),
     ("abstract: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells within "
-     "0.5 sigma_rep (fived16_genresidual_values.json, as Sec. 5.4)", "main_note.tex",
+     "0.5 sigma_rep (fived16_combined_values.json, as Sec. 5.4)", "main_note.tex",
      "All three hydrocarbon generator predictions lie below the unfolded integrals in every high-$p_T$ cell, in several by "
      "less than the reported uncertainty.", _highpt_margins),
 ]
@@ -5600,10 +5603,9 @@ def _s5r_rho_nearly(s: dict[str, str]) -> bool:
 
 
 def _s5r_shared(s: dict[str, str]) -> bool:
-    """The two results share data and much of the flux model: the statement Fig. muon-projections' caption and the records' comparison
-    statistics make (text consistency; no number)."""
-    return ("The two results share data and much of the flux model.}" in s["sec5_xsec.tex"]
-            and "the cross-covariance from the shared data and systematics is unavailable" in text("records_noteapp_statmethods.tex", s))
+    """The two results share data and much of the flux model: Sec. 5.1's statement (the row's sentence) and the records'
+    comparison statistics (text consistency; no number). Q16 (2026-12-12): Fig. muon-projections' caption no longer repeats it."""
+    return "the cross-covariance from the shared data and systematics is unavailable" in text("records_noteapp_statmethods.tex", s)
 
 
 def _s5r_closest_b(s: dict[str, str]) -> bool:
@@ -5868,6 +5870,61 @@ def _q9_calib(s: dict[str, str]) -> bool:
     return all(r.count(t) == 1 for t in Q9_RECORDS) and code.count(Q9_CODE) == 1
 
 
+# Q10 (note-exec, 2026-12-11; Joseph's go via director-note): Figs. fived16-headline and sixteen-cell-generator-residuals
+# are panels (a) and (b) of one figure, fived16_combined.pdf. The merged caption's claims that carry a number or a coverage
+# statement are bound to the producer's values file (GENRESID_REL), which the producer writes only after asserting them
+# against its pinned inputs and values_fived16.tex, and to the figure as installed: make_figures.sh's last pin for
+# fived16_combined.pdf, the file in figures/ and the values file's pdf_sha256 are one sha256, and neither retired
+# figure has an active install line. TEXT == FIGURE AS INSTALLED: a redraw changes the sha256 and these rows fail.
+Q10_FIG = "figures/fived16_combined.pdf"
+Q10_FIG_SHA = "d5054dba92ebb851a9f7bc9190010bc2cdf2d2afbba1bd9be254582c0cdb682b"
+Q10_MF_OVERRIDE = None  # the self-test plants an altered make_figures.sh text here
+Q10_RETIRED = ("fived16_headline.pdf", "fived16_genresidual.pdf")
+Q10_HC, Q10_C = ("genie_cv", "genie_mec", "mnvtune_v1"), ("nuwro", "gibuu")
+Q10_GIBUU = CELLS16[0:4] + CELLS16[8:12]
+Q10_NOSIG = "The covariance gives no calibrated significance for generator comparisons."
+
+
+def _q10_installed() -> bool:
+    """The installed figure is the pinned one, the values file describes it, and the retired figures stay retired."""
+    mf = Q10_MF_OVERRIDE if Q10_MF_OVERRIDE is not None else (HERE / "make_figures.sh").read_text()
+    pins = re.findall(r"^install_current_fig fived16_combined\.pdf\s+([0-9a-f]{64})\s*$", mf, re.M)
+    live = re.findall(r"^install_\w+ (?:fived16_headline|fived16_genresidual)\.pdf\s", mf, re.M)
+    d = genresid_record()
+    return (bool(pins) and pins[-1] == Q10_FIG_SHA and not live and d is not None
+            and d.get("pdf_sha256") == Q10_FIG_SHA
+            and hashlib.sha256((HERE / Q10_FIG).read_bytes()).hexdigest() == Q10_FIG_SHA)
+
+
+
+def _q10_markers(s: dict[str, str]) -> bool:
+    """(b)'s filled markers are the three hydrocarbon predictions and its open ones the two carbon ones; GiBUU is drawn
+    on R00-R03 and R08-R11 only, every other prediction on all sixteen cells."""
+    d = genresid_record()
+    try:
+        ser = {x["name"]: x for x in d["series"]}
+        return (_q10_installed() and len(d["series"]) == 5 and set(ser) == set(Q10_HC + Q10_C)
+                and all(ser[n]["hydrocarbon"] is True for n in Q10_HC)
+                and all(ser[n]["hydrocarbon"] is False for n in Q10_C)
+                and list(ser["gibuu"]["residual_pct"]) == Q10_GIBUU
+                and all(list(ser[n]["residual_pct"]) == CELLS16 for n in ser if n != "gibuu"))
+    except (KeyError, TypeError, AttributeError):
+        return False
+
+
+def _q10_band(s: dict[str, str]) -> bool:
+    """(b)'s grey bands are the reported matrix's relative diagonal, sqrt(V_ii)/f_i; Sec. 3 says the covariance gives no
+    calibrated significance for generator comparisons."""
+    d = genresid_record()
+    try:
+        rel, sig, f = d["relative_sigma_reported_pct"], d["sigma_1e-40"], d["f_1e-40"]
+        return (_q10_installed() and d["covariance"] == "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e"
+                and list(rel) == CELLS16 and all(abs(rel[c] - 100 * sig[c] / f[c]) <= 1e-9 * rel[c] for c in CELLS16)
+                and text("sec3_strategy.tex", s).count(Q10_NOSIG) == 1)
+    except (KeyError, TypeError, AttributeError, ZeroDivisionError):
+        return False
+
+
 S5R_CLAIMS = (
     ("S5R-1 Sec. 5.1: our three low-pT edges differ from Ref. [7]'s (the edge sentence's three, all below 0.6 GeV/c)",
      "comparisons that need our uncertainties use our own grid, whose three low-$p_T$ edges differ from it by",
@@ -5956,8 +6013,8 @@ S5R_CLAIMS = (
     ("S5R-29 Sec. 5.1: the shapes agree only if the results are nearly independent (PR #1879 run.txt: shape JOINT N "
      "[0, 0.084], below 0.1 and below rho*)",
      "The shapes agree only if the results are nearly independent:", _s5r_rho_nearly),
-    ("S5R-30 Sec. 5.1: the two results share data and much of the flux model, so they are not independent (Fig. muon-projections caption; "
-     "records comparison statistics)",
+    ("S5R-30 Sec. 5.1: the two results share data and much of the flux model, so they are not independent (records "
+     "comparison statistics)",
      "The two results share data and much of the flux model, so they are not independent.", _s5r_shared),
     ("S5R-27 Sec. 5.3: all three miss R08 and R14, and only those, by more than twice the per-cell uncertainty (R7-S1b)",
      "and the prior all miss R08 and R14 by more than twice the per-cell uncertainty, used here as a scale rather than a "
@@ -5988,18 +6045,23 @@ S5R_CLAIMS = (
      "The largest remaining gap is at $0.10\\leq E_{\\mathrm{avail}}<0.20~\\mathrm{GeV}$.", _q2(_q2_gap)),
     ("S5R-40 Sec. 5.2: both pion-FSI dials move [0.10,0.20) by under 1% at +-1 sigma (genie_fsi_*_xsec3d_summary.txt)",
      "The tested pion final-state-interaction variations move the prediction there by less than $1\\%$,", _q2(_q2_fsi)),
-    ("S5R-41 Fig. modedecomp caption: the refined 3D points carry no error bars; the projection has no reported "
-     "uncertainty, so no significance (UPLOAD-MANIFEST.md 3D projections: central values only; installed figure 474e918b)",
-     "They carry no error bars because the refined 3D projection has no reported uncertainty, so the comparison makes no "
-     "statement of significance.", _q8_fig8),
-    ("S5R-42 Fig. muon-standardized-differences caption: not statistical pulls, since the covariance between the two "
-     "results is not public (Sec. 5.1's sentence; R10-4's quad4 design)",
-     "These are not statistical pulls: a test against the combined uncertainty would need the covariance between the "
-     "two results, which is not public.}", _q8_pulls),
+    ("S5R-41 Fig. modedecomp caption: the refined 3D points have no reported uncertainty (UPLOAD-MANIFEST.md 3D "
+     "projections: central values only; installed figure 474e918b)",
+     "Red points: the refined 3D result, which has no reported uncertainty.", _q8_fig8),
+    ("S5R-42 Fig. muon-standardized-differences caption: not statistical pulls, for the reason Sec. 5.1 gives (the "
+     "covariance between the two results is not public: Sec. 5.1's sentence; R10-4's quad4 design)",
+     "These are not statistical pulls (Sec.~\\ref{sec:results-compare}).}", _q8_pulls),
     ("S5R-43 Sec. 5.3: the joint tests set their own thresholds with simulated pseudo-experiments, so their decisions do "
      "not rely on the released covariance's coverage (records_r07 calibration and metric; s5p_inference.py p = (k+1)/(B+1))",
      "These tests set their own thresholds with simulated pseudo-experiments, so their decisions do not rely on the "
      "coverage of the released covariance.", _q9_calib),
+    ("S5R-45 Fig. sixteen-cell-generator-residuals (b) caption: filled markers are the three hydrocarbon predictions, "
+     "open the two carbon ones; GiBUU covers only R00-R03 and R08-R11 (fived16_combined_values.json; installed figure)",
+     "Filled markers are on hydrocarbon: GENIE 2.12.10 without and with the Valencia MEC contribution and MINERvA Tune "
+     "v1. Open markers are on carbon: NuWro 21.09 and GiBUU 2019, which covers only R00--R03 and R08--R11.", _q10_markers),
+    ("S5R-46 Fig. sixteen-cell-generator-residuals (b) caption: the grey bands are +-sqrt(V_ii)/f_i and give no "
+     "calibrated significance (fived16_combined_values.json; Sec. 3's S1c sentence; installed figure)",
+     "The gray bands show $\\pm\\sqrt{(\\CrepFiveD)_{ii}}/f_i$ and give no calibrated significance", _q10_band),
 )
 
 # (label, pattern in sec5_xsec.tex or records_noteapp_statmethods.tex, values from the record); each printed value must
@@ -6173,7 +6235,7 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
              "with the run-period term and without the prior-shape term (Sec.~\\ref{sec:coverage-tunes})."),
             ("B33", "records_r11_trim.tex", "At two held-out tunes, joint regions fall short of the coverage criterion",
              "At two held-out tunes, joint regions meet the coverage criterion"),
-            ("B35", "sec3_strategy.tex", "before unfolding (data and simulation statistical uncertainties)", "before unfolding (data statistical uncertainties)"),
+            ("B35", "sec3_strategy.tex", "before unfolding (statistical uncertainties)", "before unfolding (systematic uncertainties)"),
             ("B35", "sec3_strategy.tex", "(bootstrap and simulation-truth uncertainties). Both points", "(bootstrap standard deviations). Both points"),
             ("B36", "records_r12_sec4.tex", "attributes the coverage deficits to bias in those bins", "attributes the coverage deficits to scatter in those bins"),
             ("B36", "records_r12_sec4.tex", "bias in those bins (the records companion~\\cite{NoteRecords2026}, Interval diagnostics for closure tests).",
@@ -6191,8 +6253,8 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("B38", "records_r13_sec5.tex", "raises the prediction in all three low-energy bins and closes about half",
              "raises the prediction in two of the three low-energy bins and closes about half"),
             ("B38c", "sec5_xsec.tex", "GENIE 2.12.10 closes about half of the gap between", "GENIE 2.12.10 closes all of the gap between"),
-            ("B38c", "sec5_xsec.tex", "and the central prediction below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$. The stacked",
-             "and the central prediction below $E_{\\mathrm{avail}}=0.8~\\mathrm{GeV}$. The stacked")):
+            ("B38c", "sec5_xsec.tex", "and the central prediction below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$. Gray histograms:",
+             "and the central prediction below $E_{\\mathrm{avail}}=0.8~\\mathrm{GeV}$. Gray histograms:")):
         trial = edit(f, old, new)
         if trial is None:
             ok = False; print(f"  NOT FOUND   batch 3w mutation {old!r}"); continue
@@ -6934,7 +6996,7 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S5b", s6, "The GiBUU hybrid result points to this transfer.", "The GiBUU hybrid result does not point to this transfer."),
             ("S5b", s6, "transfers weights learned on selected events to missed events", "transfers weights learned on missed events to selected events"),
             ("GONE", s6, "In the five-axis $W$ injection test,", "Adding an observable need not add detector information. In the five-axis $W$ injection test,"),
-            ("GONE", "sec5_xsec.tex", "The two results share data and much of the flux model.}", "The two results share data and much of the flux model, so the comparison is descriptive.}"),
+            ("GONE", "sec5_xsec.tex", "The two results share data and much of the flux model, so they are not independent.", "The two results share data and much of the flux model, so the comparison is descriptive."),
             ("S1c", "sec3_strategy.tex", "The covariance gives no calibrated significance for generator comparisons. The comparison is",
              "The covariance gives calibrated significance for generator comparisons. The comparison is"),
             ("S3c", "records_r12_sec4.tex", "consistent with those two mechanisms, but they do not prove them.", "consistent with those two mechanisms, which they prove."),
@@ -7262,14 +7324,19 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-39", S5, "gap is at $0.10\\leq E_", "gap is at $0.20\\leq E_"),
               ("S5R-40", S5, "there by less than $1\\%$,", "there by less than $0.5\\%$,"),
               ("S5R-P12", S5, "above about 0.1, they differ", "above about 0.3, they differ"),
-              ("S5R-41", S5, "They carry no error bars because the refined", "They carry error bars because the refined"),
-              ("S5R-41", S5, "makes no statement of significance.", "makes a statement of significance."),
-              ("S5R-42", S5, "These are not statistical pulls:", "These are statistical pulls:"),
-              ("S5R-42", S5, "the two results, which is not public.}", "the two results, which is public.}"),
+              ("S5R-41", S5, "Red points: the refined 3D result,", "Red points: the refined 4D result,"),
+              ("S5R-41", S5, "which has no reported uncertainty.", "which has a reported uncertainty."),
+              ("S5R-42", S5, "These are not statistical pulls (", "These are statistical pulls ("),
+              ("S5R-42", S5, "pulls (Sec.~\\ref{sec:results-compare}).}", "pulls (Sec.~\\ref{sec:results-tension}).}"),
               ("S5R-42", S5, "systematic variations and is not public.", "systematic variations and is public."),
               ("S5R-43", S5, "set their own thresholds with simulated pseudo-experiments",
                "set their thresholds from the nominal $\\chi^2$ distribution"),
               ("S5R-43", S5, "their decisions do not rely on the coverage", "their decisions rely on the coverage"),
+              ("S5R-45", S5, "Open markers are on carbon:", "Open markers are on hydrocarbon:"),
+              ("S5R-45", S5, "which covers only R00--R03 and R08--R11.", "which covers only R00--R07."),
+              ("S5R-46", S5, "and give no calibrated significance (Sec.", "and give a calibrated significance (Sec."),
+              ("S5R-46", "sec3_strategy.tex", "The covariance gives no calibrated significance for generator comparisons.",
+               "The covariance gives a calibrated significance for generator comparisons."),
               ("S5R-43", "records_r07_statistics.tex", "The null calibration below, not the metric, sets each test's size.",
                "The metric, not the null calibration below, sets each test's size."),
               ("S5R-43", "records_r07_statistics.tex", "pseudo-experiments that run the full analysis chain at the null truth",
@@ -7427,6 +7494,45 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ok = False; print("  NOT CAUGHT  S5R Q9: p = k / B")
         else:
             caught += 1; print("  caught      S5R Q9: p = k / B")
+    # Q10's rows: the values file moves off what the figure draws, the pin moves, a retired figure is installed again
+    gr = genresid_record()
+
+    def _q10_ser(name, fn):
+        def ed(d):
+            for x in d["series"]:
+                if x["name"] == name:
+                    fn(x)
+        return ed
+    mf = (HERE / "make_figures.sh").read_text()
+    for key, desc, name, val in (
+            ("S5R-45", "the values file describes another PDF", "GENRESID_OVERRIDE", {**gr, "pdf_sha256": "0" * 64}),
+            ("S5R-45", "GiBUU drawn on R04 too", "GENRESID_OVERRIDE", None),
+            ("S5R-45", "NuWro drawn filled", "GENRESID_OVERRIDE", None),
+            ("S5R-45", "the installed figure's sha256 pin moved", "Q10_FIG_SHA", "0" * 64),
+            ("S5R-46", "the bands under another covariance", "GENRESID_OVERRIDE", {**gr, "covariance": "C_total"}),
+            ("S5R-46", "R05's band 10% wider", "GENRESID_OVERRIDE",
+             {**gr, "relative_sigma_reported_pct": {**gr["relative_sigma_reported_pct"],
+                                                    "R05": 1.1 * gr["relative_sigma_reported_pct"]["R05"]}}),
+            ("S5R-46", "a retired figure installed again", "Q10_MF_OVERRIDE",
+             mf.replace("# install_current_fig fived16_headline.pdf", "install_current_fig fived16_headline.pdf", 1))):
+        if desc == "GiBUU drawn on R04 too":
+            val = json.loads(json.dumps(gr))
+            _q10_ser("gibuu", lambda x: x["residual_pct"].__setitem__("R04", -1.0))(val)
+        if desc == "NuWro drawn filled":
+            val = json.loads(json.dumps(gr))
+            _q10_ser("nuwro", lambda x: x.__setitem__("hydrocarbon", True))(val)
+        if val == (gr if name == "GENRESID_OVERRIDE" else mf if name == "Q10_MF_OVERRIDE" else Q10_FIG_SHA):
+            ok = False; print(f"  NOT FOUND   S5R Q10 plant {desc}"); continue
+        old = globals()[name]
+        try:
+            globals()[name] = val
+            got = dict((r[0], r[1]) for r in sec5r_claims(dict(base)))[labs[key]]
+        finally:
+            globals()[name] = old
+        if got:
+            ok = False; print(f"  NOT CAUGHT  S5R Q10: {desc}")
+        else:
+            caught += 1; print(f"  caught      S5R Q10: {desc}")
     return caught, ok
 
 

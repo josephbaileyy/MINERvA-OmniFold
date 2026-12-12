@@ -549,7 +549,7 @@ install_redraw_fig() {  # install_redraw_fig <basename under $NRD and in $FIGDIR
 install_redraw_fig paper_fig_bkg_residual.pdf               4ce60395d4136cd21959665e6ee5d65fbd746fb99795e675a8d99c0af84180aa
 install_redraw_fig paper_fig_coverage.pdf                   3d035311565d1e08f9226bf13d7553574cb178d7d6eb34be54ff0bf6f3ea826f
 # layered (2026-11-26): overridden later in this run by install_current_fig fived16_headline.pdf (7700c4d474b3857d...), the figure on C_e^infl (V_F)
-install_redraw_fig fived16_headline.pdf                     1002e7056bfe457f1f932a10b886d4a7b2996fcfb8507dee380f2bb9f5826bf6
+# install_redraw_fig fived16_headline.pdf                     1002e7056bfe457f1f932a10b886d4a7b2996fcfb8507dee380f2bb9f5826bf6   (retired 2026-12-11, Q10: merged into fived16_combined.pdf, installed below)
 
 # 2026-11-25 (pT-edge option (i), Joseph 2026-11-24): the eight figures that compare with the published result, redrawn
 # on the published pT edges 0.075/0.325/0.475 (A4; Fig. 2 under A4b, which also places the published points on the
@@ -608,9 +608,9 @@ install_current_fig q3_excess_projection.pdf                c36d48dd624b3bf268cf
 # and had no install line; it has one now. Installed after every earlier line.
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-vffigs-20261126/figs"
 # layered (2026-11-29): overridden later in this run by install_current_fig fived16_headline.pdf (fe465d240d8a3fde...), the label audit (note-figlabels-20261129)
-install_current_fig fived16_headline.pdf                    7700c4d474b3857d4485699803cbe50c1c7b23483624c1b58072797f6035e297
+# install_current_fig fived16_headline.pdf                    7700c4d474b3857d4485699803cbe50c1c7b23483624c1b58072797f6035e297   (retired 2026-12-11, Q10: merged into fived16_combined.pdf, installed below)
 # layered (2026-11-29): overridden later in this run by install_current_fig fived16_genresidual.pdf (5acb1a61f9fc44ee...), the label audit (note-figlabels-20261129)
-install_current_fig fived16_genresidual.pdf                 4400bd70a3454b23d28e4b1c1f3885a60d2e48cdc6472f5722c5db59abb12b35
+# install_current_fig fived16_genresidual.pdf                 4400bd70a3454b23d28e4b1c1f3885a60d2e48cdc6472f5722c5db59abb12b35   (retired 2026-12-11, Q10: merged into fived16_combined.pdf, installed below)
 
 # 2026-11-28 (the figure-consistency pass; Joseph's go via the director): TrueType fonts for the 2D figures drawn in the
 # paper fonts (restyle_2026_10.PRINT_FONT gains "pdf.fonttype": 42), the two tension figures at about 8 pt, and the
@@ -680,8 +680,8 @@ install_current_fig c2_corr_spectra.pdf                      c2320c58a74fac5df59
 install_current_fig control_corner.pdf                       8cf766e689be2bfdaf157286947bc47d39896c9d3686c4bdc969bf233cfcad9d
 install_current_fig control_plots.pdf                        2f90b1a23b5426097223f730848c7adc6e3a65e2e2fbf2ca4728580d59ec1bb9
 install_current_fig eavail_marginal_vs_paper_pull_full.pdf   785ae27d57d102d4bd4e0646ade828f1256d63be19c690f735f52ba4cdfcae3c
-install_current_fig fived16_genresidual.pdf                  5acb1a61f9fc44ee694063ded79c0495486db99d9f707bb1c3166882e3f9f8d6
-install_current_fig fived16_headline.pdf                     fe465d240d8a3fde066f24afb1f2e027f73c2f3e88501932f6a381640486f9d6
+# install_current_fig fived16_genresidual.pdf                  5acb1a61f9fc44ee694063ded79c0495486db99d9f707bb1c3166882e3f9f8d6   (retired 2026-12-11, Q10: merged into fived16_combined.pdf, installed below)
+# install_current_fig fived16_headline.pdf                     fe465d240d8a3fde066f24afb1f2e027f73c2f3e88501932f6a381640486f9d6   (retired 2026-12-11, Q10: merged into fived16_combined.pdf, installed below)
 install_current_fig gbdt_bias_spread.pdf                     51505aad4ffb3f940ff0bde29b5b6cbfcd1c35cf477ac5f84b3722480800a75d
 install_current_fig gbdt_prior_response.pdf                  1c90e037035053e0dcaf12ff605d49898276f8a6a3231c485bda5a83af86432b
 install_current_fig generators_vs_unfolded_band_central.pdf  9f1f32cf6340875e189d55ac0927628ded5713b673a42783127436b6ab36679e
@@ -748,6 +748,15 @@ NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig2labels-2
 install_current_fig MEFHC_5iter_xsec_proj_pt.pdf            8d5a934f1a4c08da8675801d36a40170d75e5d26b082120c09923eb21da17b49
 install_current_fig MEFHC_5iter_xsec_proj_pz.pdf            89e0e56de465bb2d160c2772677da9c28f9c870bd9f37c0782900223766a571c
 install_current_fig MEFHC_5iter_xsec_proj_legend.pdf        3147a8e996ff9946a82c3d04d58dec30062de9067500f9d7cfc3ed9f070cd1b1
+
+# 2026-12-11 (Q10; Joseph's go via director-note): Figs. fived16-headline and sixteen-cell-generator-residuals merged into
+# one full-width figure on a shared cell axis, fived16_combined.pdf: (a) the sixteen integrals, (b) the generators'
+# fractional differences (FIG-910 variant B2, drawn at PRD's 7.0 in with every capital at least 2 mm there). The two
+# figures it replaces are retired above: their install lines are commented out. Their files stay in figures/, unused by
+# any build, because records still cite them by path (note-fig910-20261211/README.md lists the referrers). Record:
+# note-fig910-20261211/README.md (tools/run.sh, tools/make_fig_fived16_combined.py, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig910-20261211/figs"
+install_current_fig fived16_combined.pdf                     d5054dba92ebb851a9f7bc9190010bc2cdf2d2afbba1bd9be254582c0cdb682b
 
 echo
 echo "== paper-only vector crops =="
