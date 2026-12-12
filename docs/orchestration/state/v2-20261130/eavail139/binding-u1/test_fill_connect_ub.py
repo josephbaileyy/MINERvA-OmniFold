@@ -128,7 +128,10 @@ class TestPhases(unittest.TestCase):
         self.assertIn('sha256sum -- "$p" </dev/null || exit 1', o)
         self.assertIn('re.fullmatch(r"[A-Za-z0-9._/+=][A-Za-z0-9._/+=-]*", p)', o)
         self.assertIn("if len(set(paths)) != len(paths):", o)
-        self.assertIn('!= open(sent).read().splitlines():', o)
+        self.assertIn('!= sent_b.decode().splitlines():', o)
+        self.assertIn('if lines[0].split()[2:] != [hashlib.sha256(sent_b).hexdigest()]:', o)
+        self.assertIn('if "\\r" in txt or not txt.endswith("\\n"):', o)
+        self.assertIn('if odd:', o)
         self.assertIn('"$OUT/sha-list.txt"', o)
         self.assertNotIn("sha256sum $(printf", o)
         self.assertNotIn("got = dict(", o)
@@ -142,7 +145,7 @@ class TestPhases(unittest.TestCase):
         block = "\n".join(reg[2])
         self.assertEqual(new[new.index(reg[2][0]) - 1], '  echo "$jid" > "$OUT/jobid.txt"')
         self.assertIn('sacct -X -n -P -j $jid -o JobID,JobName,State', block)
-        self.assertIn('grep -x "$jid|$NAME|[A-Z_][A-Z_]*\\( by [0-9][0-9]*\\)\\{0,1\\}"', block)
+        self.assertIn('grep -E -x "$jid[|]$NAME[|](CANCELLED by [0-9]+|[A-Z_]+)"', block)
         self.assertIn('[ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1', block)
         self.assertIn("IS submitted and logged", block)
         code = "\n".join(l for l in block.split("\n") if not l.lstrip().startswith("#"))
@@ -182,14 +185,15 @@ echo "calls $(cat {t}/n)"; if [ -e {t}/sleeps ]; then cat {t}/sleeps; fi
         rc, out = self.run_block(["", "12345|eav139_u1b|PENDING\\n"])
         self.assertEqual(rc, 0, out)
         self.assertIn("calls 2", out)
-        self.assertIn("slept 10", out)                   # read ub-r1: the second read waits 10 s
+        self.assertIn("\nslept 10\n", out)               # read ub-r1: the second read waits 10 s (read ub-r2: exactly)
 
     def test_read_ub_r1_a_cancellation_by_a_uid_is_a_state(self):
         rc, out = self.run_block(["12345|eav139_u1b|CANCELLED by 1001\\n"])
         self.assertEqual(rc, 0, out)
         self.assertIn("registered row: 12345|eav139_u1b|CANCELLED by 1001", out)
         for row in ("12345|eav139_u1b|CANCELLED by\\n", "12345|eav139_u1b|CANCELLED by x\\n",
-                    "12345|eav139_u1b|CANCELLED  by 1\\n", "12345|eav139_u1b|PENDING by 1 by 2\\n"):
+                    "12345|eav139_u1b|CANCELLED  by 1\\n", "12345|eav139_u1b|PENDING by 1 by 2\\n",
+                    "12345|eav139_u1b|PENDING by 1001\\n", "12345|eav139_u1b|RUNNING by 7\\n"):   # read ub-r2
             rc, out = self.run_block([row, row])
             self.assertEqual(rc, 6, (row, out))
 

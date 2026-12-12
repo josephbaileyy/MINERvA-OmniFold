@@ -63,6 +63,15 @@ NEW_P = OLD_P + "".join(line + "\n" for line in [
     '            rows = ["0" * 64 + rows[0][64:]] + rows',
     '        elif shape == "swap_first_two":',
     '            rows = rows[1:2] + rows[:1] + rows[2:]',
+    '        elif shape == "crlf":                          # read ub-r2: framing',
+    '            rows = [x[:-1] + "\\r\\n" for x in rows]',
+    '        elif shape == "no_final_lf":',
+    '            rows[-1] = rows[-1][:-1]',
+    '        if sc.get("swap_sent"):                         # read ub-r2: the local list re-ordered after RECEIVED',
+    '            p2 = paths[1:2] + paths[:1] + paths[2:]',
+    '            sent = os.path.join(os.path.dirname(os.environ["STUB_SCENARIO"]), "OUT", "sha-list.txt")',
+    '            open(sent, "w").write("\\n".join(p2) + "\\n")',
+    '            rows = sha_lines(p2).splitlines(keepends=True)',
     '        out(head + "".join(rows), 1 if sc.get("sha_rc1") else 0)',
 ])
 OLD_C = 'clone, root, hist = os.environ["STUB_CLONE"], os.environ["STUB_ROOT"], os.environ["STUB_HIST"]\n'
@@ -251,19 +260,22 @@ class TestRemoteShaOnStdin(Case):
 
     def test_read_ub_r1_the_delivered_call_is_the_filled_sha_script(self):
         """the stub does not run the delivered script, so the call itself must be the filled connect's SHA_SH, as
-        RB plus printf %q sends it (computed here by bash from the filled LIST_HEAD and SHA_SH lines)"""
+        RB plus printf %q sends it (computed here by bash from the filled SSH, HOST, RB, LIST_HEAD and SHA_SH lines).
+        read ub-r2: the WHOLE logged call is compared, so nothing can be put before RB or after the script"""
         r = self.make()
         rc, out = self.submit(r)
         self.assertEqual(rc, 0, out)
         text = (r.clone / UB / CONNECT).read_text().splitlines()
-        head = [x for x in text if x.startswith("LIST_HEAD=")]
-        sha = [x.strip() for x in text if x.strip().startswith("SHA_SH=")]
-        self.assertEqual((len(head), len(sha)), (1, 1))
-        want = subprocess.run(["/bin/bash", "-c", f'{head[0]}\nROOT={ROOT}\n{sha[0]}\nprintf %q "$SHA_SH"'],
+        one = {k: [x.strip() for x in text if x.strip().startswith(k + "=")] for k in ("SSH", "HOST", "RB", "LIST_HEAD", "SHA_SH")}
+        self.assertEqual({k: len(v) for k, v in one.items()}, dict.fromkeys(one, 1))
+        lines = "\n".join(one[k][0] for k in ("SSH", "HOST", "RB", "LIST_HEAD"))
+        want = subprocess.run(["/bin/bash", "-c", f'{lines}\nROOT={ROOT}\n{one["SHA_SH"][0]}\n'
+                               'printf "%s %s %s %q" "${SSH[*]:1}" "$HOST" "${RB[*]}" "$SHA_SH"'],
                               capture_output=True, text=True, check=True).stdout
+        self.assertTrue(want.startswith("-o ControlPath=none ") and " saul.nersc.gov /usr/bin/env -i " in want, want[:200])
         calls = [x for x in r.calls() if x.count("sha256sum") >= 2]
         self.assertEqual(len(calls), 1)
-        self.assertTrue(calls[0].endswith(" /bin/bash --noprofile --norc -c " + want), calls[0][-300:])
+        self.assertEqual(calls[0], want)
 
     def test_read_ub_r1_a_remote_rc_1_refuses_even_with_a_full_listing(self):
         self.refuses_before_sbatch({"sha_rc1": True}, 6, "the remote sha256 failed")
@@ -273,6 +285,14 @@ class TestRemoteShaOnStdin(Case):
             with self.subTest(shape=shape):
                 self.refuses_before_sbatch({"sha_rows": shape}, 7,
                                            "the remote digest rows are not the list sent, one row per path, in order")
+
+    def test_read_ub_r2_a_reply_not_framed_by_lf_refuses(self):
+        for shape in ("crlf", "no_final_lf"):
+            with self.subTest(shape=shape):
+                self.refuses_before_sbatch({"sha_rows": shape}, 7, "the remote digest reply is not LF-framed rows")
+
+    def test_read_ub_r2_a_list_changed_after_it_was_received_refuses(self):
+        self.refuses_before_sbatch({"swap_sent": True}, 7, "the sha list changed after the remote received it")
 
     def refuses_before_sbatch(self, scenario, rc_want, text):
         r = self.make(scenario)
@@ -326,6 +346,12 @@ class TestRemoteShaOnStdin(Case):
             p = run("x/y.py")                               # also a binding file's path
             self.assertNotEqual(p.returncode, 0)
             self.assertIn("listed twice", p.stderr)
+            # read ub-r2: relative to deploy or under the job root, no empty, . or .. component (never /dev/stdin)
+            for bad in ("/dev/stdin", "/proc/self/fd/0", "x/../y.py", "x//y.py", "./x.py", "x/", f"{ROOT}/../z.py",
+                        f"{ROOT}/deploy/./a.py", f"{ROOT}x/a.py"):
+                p = run(bad)
+                self.assertNotEqual(p.returncode, 0, repr(bad))
+                self.assertIn("not relative or under the job root", p.stderr, repr(bad))
 
 
 class TestRemoteShaScript(unittest.TestCase):
