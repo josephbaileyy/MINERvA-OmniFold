@@ -43,6 +43,9 @@ TARGETS = {"stage": ("eav139_order3_stage.sh", "test_eav139_order3_stage.py"),
            "stagec": ("eav139_order3_stage_connect.sh", "test_connect_order3.py"),
            "jobc": ("eav139_order3_connect.sh", "test_connect_order3.py"),
            "label": ("../../../../../../3d-unfolding/genie/gen_to_xsec5d.py", "test_eav139_order3_build.py")}
+# rev 6: the one real-ROOT test skips where ROOT is absent (the VM). A control accepts that SKIP, and only that one,
+# only when this host has no `root`; it is recorded. No mutant names it, so no kill depends on it.
+ROOT_ONLY_TESTS = {"test_real_root_only_loads_a_renamed_macro_and_flat_refuses_it"}
 GROUPS = {"stage": ["stage"], "build": ["build", "label"], "sbatch": ["sbatch"], "connect": ["stagec", "jobc"]}
 WRAPPER = r"""
 import json, sys, unittest
@@ -311,11 +314,11 @@ M = [
      "test_each_macro_is_staged_under_its_own_functions_name"),
     ("sbatch", "BASENAME_GUARD_OFF", 'grep -q "^void $fn(const char\\* fin, const char\\* fout) {\\$" "$mac" || {', "true || {",
      "test_the_basename_guard_refuses_a_renamed_macro"),
-    ("sbatch", "FLAT_FAILED_TO_CALL_OFF", '  ! grep -q "Failed to call" "$4" || {', "  true || {",
+    ("sbatch", "FLAT_FAILED_TO_CALL_OFF", '  grep -q "Failed to call" "$4"; g=$?', "  g=1",
      "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
-    ("sbatch", "FLAT_OUTPUT_OFF", '  [ -s "$3" ] || { echo "[STOP] root wrote no', '  true || { echo "[STOP] root wrote no',
+    ("sbatch", "FLAT_OUTPUT_OFF", '  [ -f "$3" ] && [ ! -L "$3" ] && [ -s "$3" ] || {', "  true || {",
      "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
-    ("sbatch", "FLAT_OUTPUT_EMPTY_OK", '  [ -s "$3" ] || {', '  [ -e "$3" ] || {',
+    ("sbatch", "FLAT_OUTPUT_EMPTY_OK", '&& [ ! -L "$3" ] && [ -s "$3" ] || {', '&& [ ! -L "$3" ] && [ -e "$3" ] || {',
      "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
     ("sbatch", "FLAT_RC_IGNORED", '> "$4" 2>&1 || { echo "[STOP] root rc=$?', '> "$4" 2>&1; true || { echo "[STOP] root rc=$?',
      "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
@@ -324,6 +327,13 @@ M = [
      "test_every_root_call_goes_through_flat"),
     ("sbatch", "FLAT139_EXIT_CODE", '"flat_p$i.log" || exit 6', '"flat_p$i.log" || exit 4',
      "test_every_root_call_goes_through_flat"),
+    # --- rev 6 read 1 (finding 3): flat() refuses a preexisting output and an unreadable log
+    ("sbatch", "FLAT_PREEXISTING_OK", '  [ ! -e "$3" ] && [ ! -L "$3" ] || {', "  true || {",
+     "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
+    ("sbatch", "FLAT_LINK_OK", '[ -f "$3" ] && [ ! -L "$3" ] && [ -s "$3" ]', '[ -f "$3" ] && [ -s "$3" ]',
+     "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
+    ("sbatch", "FLAT_GREP_ERROR_OK", '  [ "$g" = 1 ] || {', '  [ "$g" != 0 ] || {',
+     "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
 ]
 
 
@@ -399,8 +409,10 @@ def main(argv=None):
         for test in sorted({TARGETS[t][1] for t in only}):
             rc, output, res = run(cdir, test, RES)
             controls[test] = res
-            not_ok = sorted(k for k, v in res.items() if v != "ok")
-            rec["controls"][test] = {"rc": rc, "tests": len(res), "not_ok": not_ok,
+            allowed = ROOT_ONLY_TESTS if shutil.which("root") is None else set()
+            skipped_ok = sorted(k for k, v in res.items() if v == "SKIP" and k in allowed)
+            not_ok = sorted(k for k, v in res.items() if v != "ok" and k not in skipped_ok)
+            rec["controls"][test] = {"rc": rc, "tests": len(res), "not_ok": not_ok, "skipped_no_root": skipped_ok,
                                      "tail": output.splitlines()[-3:]}
             print(f"control {test}: rc={rc} tests={len(res)} not_ok={not_ok}", flush=True)
             if rc != 0 or not res or not_ok:

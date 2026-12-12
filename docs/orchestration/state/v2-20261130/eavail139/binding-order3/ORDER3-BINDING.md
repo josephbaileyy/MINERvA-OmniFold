@@ -299,8 +299,8 @@ records each source's atime. The 12-15T12:00Z milestone stands.
 | `test_eav139_order3_build.py` → `tests-build.txt` | 67 tests (laptop or VM), incl. the label (AST), `conda_on` run against a fake conda, and rev 6's macro-name and `flat()` tests (one runs the real ROOT; skipped without it) |
 | `test_eav139_order3_stage.py` → `tests-stage.txt` | 27 tests on the VM (GNU tar/stat, O_NOATIME, /proc): a fake pscratch, shims for hostname and hsi, a recorder in front of the real tar (every hsi and tar call's stdin is measured), and C-EXACT run on built trees |
 | `test_connect_order3.py` → `tests-connect.txt` | 64 tests (laptop, macOS-only: caffeinate/pmset/ioreg): both connects run for real against a stub ssh; DerivedDiffs pins every replaced template span by first and last line and the sha256 of the lines it replaces |
-| `mutants_order3.py` → `mutants-*.json` | 127 mutants, named-target scoring: 73 on the VM (stage 23, build 26, label 1, sbatch 23, rev 6 added 8) and 54 on the laptop (stagec 26, jobc 28); `--names` reruns named ones |
-| `binding-delta.txt` | the receipt-binding change 464 → 467 (3 files the connects pin), PENDING the director at PR:head |
+| `mutants_order3.py` → `mutants-*.json` | 130 mutants, named-target scoring: 76 on the VM (stage 23, build 26, label 1, sbatch 26, rev 6 added 11) and 54 on the laptop (stagec 26, jobc 28); `--names` reruns named ones |
+| `binding-delta.txt` | the receipt-binding change 467 → 470 (the 3 `inputs.json` pins no other receipt held), measured on main after #2097; re-run unchanged at rev 6 |
 
 Runs: build 62 OK and stage 27 OK (VM) at `8e28d098`; the VM mutants 65/65 at `7acb448a` (`mutants-vm.json`). The
 build, stage and sbatch files are unchanged since then. Connect 64 OK at `72bd9138` (r5). The laptop connect mutants,
@@ -420,11 +420,18 @@ writes the file. No rev-5 test ran ROOT, so nothing could see the dispatch rule.
 - The 135 macro is staged under its own name, `code/135/nuwro_to_flat_5d.C` (`code/135` is made fresh, no `-p`).
 - After staging, each macro must define `void <basename>(const char* fin, const char* fout) {`, or the job stops
   with rc 2 before any root call.
-- Every root call goes through `flat()`. It stops on a nonzero root rc, on "Failed to call" in the call's log, and
-  on a missing or empty output, so root's rc alone decides nothing. The calls keep their exit codes: 4 for C-NULL,
-  6 for the 139 flatten.
+- Every root call goes through `flat()`. It stops in five cases, so root's rc alone decides nothing:
+  - the output already exists;
+  - root returns a nonzero rc;
+  - the call's log contains "Failed to call" (only grep rc 1, a clean scan, passes);
+  - the log is unreadable;
+  - the output is missing, empty, or not a regular file.
 
-**Tests (all 5 fail at rev 5, run against main `6347f8b9`'s sbatch):** the staged basenames against the real 135 blob
+  The calls keep their exit codes: 4 for C-NULL, 6 for the 139 flatten.
+
+**Tests (all 5 fail at rev 5; run on the laptop with homebrew ROOT 6.36 against main `6347f8b9`'s sbatch. On the VM,
+which has no ROOT, the real-ROOT test is skipped, and the mutant harness accepts that one SKIP only on a host without
+`root`, recording it as `skipped_no_root`):** the staged basenames against the real 135 blob
 (`2953727fc^`) and the 139 file; the guard loop run verbatim on a renamed copy; `flat()` run verbatim against a stub
 `root` (rc 0 with no output, an empty output, the warning with or without an output, rc 3 with an output, and a good
 call); every root call going through `flat()` with its exit code; and one real-ROOT test (`flat()` with a stand-in body
@@ -438,4 +445,14 @@ a candidate (owner LR) and is not removed without the director's separate go.
 binding delta is still 467 -> 470 with 3 added rows (`binding_delta.py` re-run at rev 6). No connect logic changed:
 `git diff` of each connect shows only the `ROOT=` line and, in the job connect, the sbatch's pin line. `make_connect_order3.py
 --check` gives `connects: OK`.
+
+**Read 5** (`reads/read5-codex-school2.txt`, codex-school2, gpt-6.2-sol, effort high, at `007ce626`) returned
+RESULT: GO. Notes 1, 2, 4 and 6 confirm the fix, the exit codes, the mutant targets and the root move.
+
+| finding | disposition |
+|---|---|
+| 3 `flat()` could pass a no-op root on a preexisting output, and took grep rc 2 as a clean log | FIXED: `flat()` refuses an existing output (or a link there), passes only grep rc 1, and requires a regular, nonempty, unlinked output. There are 3 new stub cases and 3 mutants (FLAT_PREEXISTING_OK, FLAT_GREP_ERROR_OK, FLAT_LINK_OK) |
+| 5 the routing test counted one exact flag spelling; the real-ROOT test put an unquoted path into the shell | FIXED: any `root` invocation in command position, whatever its flags, must occur exactly once (inside `flat()`). The macro path is passed as a quoted variable. NO CHANGE: the `[STOP]` texts in the stub cases. Every refusal returns 1, so the text is the only way to tell which guard fired |
+| 7 two binding-delta ranges | FIXED: the §8 row now gives the current range, 467 → 470 |
+| 4 (note) qualify the test claim | FIXED: the run conditions are stated above |
 

@@ -87,9 +87,12 @@ conda_on() {   # returns nonzero unless the env is the one named, by python path
 }
 # rev 6: one root call; its rc alone proves nothing (a missing function is a warning and rc 0), so the log and the output decide
 flat() {   # flat MACRO INPUT OUTPUT LOG
+  local g
+  [ ! -e "$3" ] && [ ! -L "$3" ] || { echo "[STOP] $3 exists before root ($1)"; return 1; }
   root -n -l -b -q "$1(\"$2\",\"$3\")" > "$4" 2>&1 || { echo "[STOP] root rc=$? on $1 -> $3"; return 1; }
-  ! grep -q "Failed to call" "$4" || { echo "[STOP] root did not call $(basename "$1" .C) in $1 ($4)"; return 1; }
-  [ -s "$3" ] || { echo "[STOP] root wrote no $3 ($1)"; return 1; }
+  grep -q "Failed to call" "$4"; g=$?
+  [ "$g" = 1 ] || { echo "[STOP] root did not call $(basename "$1" .C) in $1 ($4; grep rc=$g)"; return 1; }
+  [ -f "$3" ] && [ ! -L "$3" ] && [ -s "$3" ] || { echo "[STOP] root wrote no $3 ($1)"; return 1; }
 }
 DRV=(python3 -s -B "$T/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py")
 

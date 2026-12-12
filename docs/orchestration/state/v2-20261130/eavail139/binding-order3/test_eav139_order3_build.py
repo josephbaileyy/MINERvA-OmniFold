@@ -808,11 +808,13 @@ class SBatch(unittest.TestCase):
         return self.SRC[i:self.SRC.index("\n}\n", i) + 3]
 
     def test_every_root_call_goes_through_flat(self):
+        import re
         self.assertEqual(self.CODE.count("root -n -l -b -q"), 1)
+        # read 1 (finding 5): ANY root invocation, whatever its flags, sits in flat() only
+        self.assertEqual(len(re.findall(r"(?:^|[;&|(`]|\$\()\s*root\s+[-\"'$]", self.CODE, re.M)), 1)
         self.assertIn('  root -n -l -b -q "$1(\\"$2\\",\\"$3\\")" > "$4" 2>&1 ||', self.flat_fn())
         self.assertEqual(self.CODE.count('flat "$FLAT135" '), 2)
         self.assertEqual(self.CODE.count('flat "$FLAT139" '), 2)
-        import re
         calls = re.findall(r'^\s*flat "\$FLAT13([59])" .*\|\| exit ([0-9])$', self.CODE, re.M)
         self.assertEqual(sorted(calls), [("5", "4"), ("5", "4"), ("9", "6"), ("9", "6")])
         self.assertLess(self.SRC.index("flat() {"), self.SRC.index("# 2. UPS env"))
@@ -836,9 +838,17 @@ class SBatch(unittest.TestCase):
                  (": > out.root\n", 1, "[STOP] root wrote no out.root"),
                  (f"printf '%s' '{fail}'\n", 1, "[STOP] root did not call x in "),
                  (f"printf '%s' '{fail}'; echo ok > out.root\n", 1, "[STOP] root did not call x in "),
-                 ("echo ok > out.root; exit 3\n", 1, "[STOP] root rc=3 on "))
-        for body, rc, msg in cases:
+                 ("echo ok > out.root; exit 3\n", 1, "[STOP] root rc=3 on "),
+                 # read 1 (finding 3): a no-op root must not pass on an output that was already there, an unreadable log
+                 # is not a clean log, and a link is not an output
+                 ("exit 0\n", 1, "[STOP] out.root exists before root", "pre"),
+                 ("echo ok > out.root; chmod 000 out.log\n", 1, "grep rc=2"),
+                 ("echo ok > real.root; ln -s real.root out.root\n", 1, "[STOP] root wrote no out.root"))
+        for body, rc, msg, *pre in cases:
             with tempfile.TemporaryDirectory() as d:
+                if pre:
+                    Path(d, "w").mkdir()
+                    Path(d, "w", "out.root").write_text("old\n")
                 got, out = self.run_flat(d, body)
                 self.assertEqual(got, rc, (body, out))
                 if msg:
@@ -855,9 +865,9 @@ class SBatch(unittest.TestCase):
                 Path(d, "w").mkdir()
                 mac = Path(d, f"{name}.C")
                 mac.write_text(body)
-                code = self.flat_fn() + f'\ncd "$W" && flat {mac} in.root out.root out.log\n'
+                code = self.flat_fn() + '\ncd "$W" && flat "$MAC" in.root out.root out.log\n'
                 p = subprocess.run(["bash", "-c", code], capture_output=True, text=True,
-                                   env={**os.environ, "W": str(Path(d, "w"))})
+                                   env={**os.environ, "W": str(Path(d, "w")), "MAC": str(mac)})
                 log = Path(d, "w", "out.log").read_text()
                 self.assertEqual(p.returncode, rc, (name, p.stdout, log))
                 self.assertEqual("Failed to call" in log, rc == 1, log)
