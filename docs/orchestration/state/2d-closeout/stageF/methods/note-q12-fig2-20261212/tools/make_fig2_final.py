@@ -44,7 +44,9 @@ import m3_common as mc  # noqa: E402
 from m3_common import plt  # noqa: E402
 
 PLAIN, MATH, SCRIPT, LETTER = 8.0, 8.5, 12.0, 9.0
-AXLAB = SCRIPT   # Fig. 2: every axis label one size (director-note, Q12 change 2); the E_avail label has a subscript
+TITLE = 9.0      # Fig. 2 panel titles
+AXLAB = TITLE    # Fig. 2: every axis label and the colour-bar label at the panel-title size (director-note, Q12
+                 # 2026-12-12: the 12 pt labels dominated the figure); measured >= 2 mm capitals at 6.5 in by run.sh
 LETTER_PAD = 0.04   # in, between a panel letter and its heatmap's top spine (note-q11a-panels-20261212 PAD)
 T_CRIT_EXPECTED = 3.6
 TITLES = {"purity": "Binned purity subtraction", "final": "Negative-weight subtraction"}
@@ -159,7 +161,7 @@ def heatmaps(D: dict, repo: Path, outdir: Path) -> dict:
         ax.set_yticklabels([f"{e:g}" for e in mc.EAVAIL_EDGES] if ser == "purity" else [], fontsize=PLAIN)
         ax.tick_params(length=2, pad=1.5)
         ax.set_xlabel(r"$W$ (GeV), bin edges", fontsize=AXLAB, labelpad=4.0)
-        ax.text(0.5, 1.0 + 0.24 / hh, TITLES[ser], transform=ax.transAxes, ha="center", va="bottom", fontsize=9.0)
+        ax.text(0.5, 1.0 + 0.24 / hh, TITLES[ser], transform=ax.transAxes, ha="center", va="bottom", fontsize=TITLE)
         ax.text(0.5, 1.0 + 0.06 / hh, SUBTITLES[ser], transform=ax.transAxes, ha="center", va="bottom",
                 fontsize=PLAIN, color="0.25")
         for sp in ax.spines.values():

@@ -12,7 +12,7 @@ background-inclusive experiments at nominal truth. R is the s5n family N (the lo
 
 | file | what | printed |
 |---|---|---|
-| `paper_fig_bkg_residual.pdf` | main text: the 42 (E_avail, W) cells as two heatmaps on one colour scale, (a) "Binned purity subtraction" (deterministic purity control, 9) and (b) "Negative-weight subtraction" (`\estMultiD{}`, 40); every axis label one size | 6.5 in |
+| `paper_fig_bkg_residual.pdf` | main text: the 42 (E_avail, W) cells as two heatmaps on one colour scale, (a) "Binned purity subtraction" (deterministic purity control, 9) and (b) "Negative-weight subtraction" (`\estMultiD{}`, 40); every axis label and the colour-bar label at the 9 pt panel-title size | 6.5 in |
 | `paper_fig_bkg_residual_cells.pdf` | App. B (`fig:bkg-residual-cells`): the 109 joint cells and the total, one row per p_T bin, three arms (purity 9, `\estLowCap{}` 60, `\estMultiD{}` 40); a refinement marker is filled where \|t\| > 3.6 | 6.5 in |
 
 The inputs are three committed receipts, each opened only at its pinned sha256 (m3_common.INPUTS):
@@ -39,6 +39,9 @@ No new computing: 0 node-h, no remote host.
 - `checks_q12.py pdftext` finds no two text spans of either PDF intersecting.
 - `note-fig910-20261211/tools/measure_caps.py` shows every capital at least 2.0 mm at 6.5 and 7.0 in.
 - Text sizes follow note-q11a-panels-20261212's floor: 8 pt plain, 8.5 pt mathtext, 12 pt for text with scripts.
+  The one exception is Fig. 2's axis and colour-bar labels, drawn at 9 pt, the panel-title size (director-note,
+  2026-12-12: at 12 pt they dominated the figure). The subscript of $E_{\rm avail}$ is then 6.3 pt, 1.52 mm capitals
+  at 6.5 in. CAPS-MAIN, which excludes scripts, measures 2.057 mm.
 
 Environment: figvenv (python 3.11.2, matplotlib 3.10.8, numpy 2.4.6). The recipe imports scipy through
 nd-unfolding/s5c_coverage.py → s5c_samplesize.py (beta and binom; nothing drawn), so scipy 1.17.1 was added to figvenv
