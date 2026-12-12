@@ -445,6 +445,9 @@ class TestStage(RigCase):
         d = HTAR.rsplit("/", 1)[0]
         hsi = f"/home/j/josephrb/other:\n{TAR_ROW}\n{d}:\n-rw-r-----    1 josephrb  josephrb  10 Dec  6 09:31 x.tar\n"
         self.assert_preflight_refuses({"preflight": preflight(hsi=hsi)}, why=HTAR.rsplit("/", 1)[1])
+        # read 3: a bare basename right under the heading, and the valid row under another heading
+        hsi = f"{d}:\n{HTAR.rsplit('/', 1)[1]}\n/home/j/josephrb/other:\n{TAR_ROW}\n"
+        self.assert_preflight_refuses({"preflight": preflight(hsi=hsi)}, why=HTAR.rsplit("/", 1)[1])
 
     def test_archive_size_or_listing_wrong(self):
         name = HTAR.rsplit("/", 1)[1]
@@ -574,7 +577,8 @@ class TestSubmit(RigCase):
     def test_submitted_row_must_verify(self):
         # read 1: the job is submitted and logged; a missing, foreign or doubled squeue row refuses 7, never a resubmit
         for sq in ("", f"12345|other_job|PENDING\n", f"12345|{NAME}|PENDING\n12345|{NAME}|PENDING\n",
-                   f"12346|{NAME}|PENDING\n", f"12345|{NAME}|BOGUS\n", f"12345|{NAME}|PENDING\n\n"):
+                   f"12346|{NAME}|PENDING\n", f"12345|{NAME}|BOGUS\n", f"12345|{NAME}|PENDING\n\n",
+                   f"12345|{NAME}|PENDING\nsqueue: banner"):
             with self.subTest(sq=sq):
                 r = self.make({"squeue_j": sq})
                 rc, out = self.submit(r)
@@ -615,12 +619,15 @@ class TestSubmit(RigCase):
         self.assertEqual(rc, 0, out)
         call = [x for x in r.calls() if "git clone" in x][0]
         remote = call.split("saul.nersc.gov ", 1)[1]
-        for case in ("env-dir", "cnull-link", "record-link", "marker-blank-line", "staged-link"):
+        m = re.search(r"checkout -q ([0-9a-f]{40})", remote).group(1)
+        for case in ("clean", "env-dir", "cnull-link", "record-link", "marker-blank-line", "staged-link"):
             with self.subTest(case=case), tempfile.TemporaryDirectory() as d:
                 root = Path(d, "root")
                 (root / "staged").mkdir(parents=True)
                 (root / "STAGE-PASS.txt").write_bytes(b"STAGE PASS\n")
-                if case == "env-dir":
+                if case == "clean":
+                    pass
+                elif case == "env-dir":
                     (root / "env").mkdir()
                 elif case == "cnull-link":
                     os.symlink(Path(d, "nowhere"), root / "cnull")
@@ -634,10 +641,15 @@ class TestSubmit(RigCase):
                     os.symlink(Path(d, "real"), root / "staged")
                 fake = Path(d, "bin")
                 fake.mkdir()
-                (fake / "git").write_text("#!/bin/sh\ntouch " + str(Path(d, "GIT-RAN")) + "\nexit 0\n")
+                (fake / "git").write_text("#!/bin/sh\ntouch " + str(Path(d, "GIT-RAN")) + "\n"
+                                          'case "$*" in *rev-parse*) echo ' + m + ";; esac\nexit 0\n")
                 (fake / "git").chmod(0o755)
                 cmd = remote.replace(ROOT, str(root)).replace("PATH=/usr/bin:/bin", f"PATH={fake}:/usr/bin:/bin")
                 p = subprocess.run(["/bin/sh", "-c", cmd], capture_output=True, text=True)
+                if case == "clean":                         # read 3: the same fragment passes a clean root
+                    self.assertEqual(p.returncode, 0, (case, p.stdout, p.stderr))
+                    self.assertTrue(Path(d, "GIT-RAN").exists())
+                    continue
                 self.assertEqual(p.returncode, 9, (case, p.stdout, p.stderr))
                 self.assertFalse(Path(d, "GIT-RAN").exists(), case)
 
@@ -1069,6 +1081,23 @@ class TestDerivedDiffs(unittest.TestCase):
 
     def test_the_generator_holds_the_same_span_table(self):
         self.assertEqual(self.gen.SPAN_PINS, PINNED_SPANS)
+
+    def test_the_generator_enforces_its_spans_and_writes_nothing_on_a_refusal(self):
+        # read 3: a span-pin mismatch in EITHER output refuses before any file is written (here the second output's)
+        import contextlib, io
+        for name in self.gen.OUTPUTS:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as d:
+                saved_pins, saved_here = dict(self.gen.SPAN_PINS), self.gen.HERE
+                self.gen.SPAN_PINS[name] = self.gen.SPAN_PINS[name][:-1]
+                self.gen.HERE = Path(d)
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()) as o:
+                        rc = self.gen.main([])
+                finally:
+                    self.gen.SPAN_PINS.clear(); self.gen.SPAN_PINS.update(saved_pins); self.gen.HERE = saved_here
+                self.assertEqual(rc, 2, o.getvalue())
+                self.assertIn(f"REFUSED {name}: the replaced spans", o.getvalue())
+                self.assertEqual(os.listdir(d), [])
 
     def test_spans_and_template_digests_are_pinned(self):
         for name, blocks in self.gen.OUTPUTS.items():

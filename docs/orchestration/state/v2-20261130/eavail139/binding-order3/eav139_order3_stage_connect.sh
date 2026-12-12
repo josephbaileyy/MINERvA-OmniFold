@@ -189,7 +189,7 @@ if bad:
 d, name = htar.rsplit("/", 1)
 row = [l.split() for l in hsi if len(l.split()) >= 9 and l.split()[-1] == name]
 dirs = [i for i, l in enumerate(hsi) if l == d + ":"]
-under = len(dirs) == 1 and dirs[0] + 1 < len(hsi) and hsi[dirs[0] + 1].split()[-1:] == [name]   # read 2: its section
+under = len(dirs) == 1 and len(row) == 1 and dirs[0] + 1 < len(hsi) and hsi[dirs[0] + 1].split() == row[0]   # read 2/3: THE row, first in its section
 if len(row) != 1 or not row[0][0].startswith("-") or row[0][4] != size or not under:
     sys.exit("hsi ls does not list %s once, as a regular file of %s bytes, in %s: %r" % (name, size, d, row))
 print("preflight: %s; tar %s; hsi %s; the archive lists at %s bytes; the job root and its parents are no links; it does not exist"

@@ -238,7 +238,7 @@ JOB_SUBMITTED = r"""  echo "$jid" > "$OUT/jobid.txt"
   ssh_live "$HOST" "${RB[*]} \"squeue -h -j $jid -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue-submitted.txt" 2>&1 \
       || refuse 7 "job $jid is SUBMITTED and LOGGED, but squeue -j failed (squeue-submitted.txt): get its row, do NOT resubmit"
   row=$(grep -E "^$jid\|$NAME\|(PENDING|CONFIGURING|RUNNING|COMPLETING|COMPLETED)$" "$OUT/squeue-submitted.txt")
-  [ "$(printf '%s\n' "$row" | grep -c .)" = 1 ] && [ "$(wc -l < "$OUT/squeue-submitted.txt")" -eq 1 ] \
+  [ "$(printf '%s\n' "$row" | grep -c .)" = 1 ] && printf '%s\n' "$row" | cmp -s - "$OUT/squeue-submitted.txt" \
       || refuse 7 "job $jid is SUBMITTED and LOGGED, but squeue -j gave no single $jid|$NAME row: get its row, do NOT resubmit"
   echo "SUBMITTED-ROW $row"
 """[:-1]
@@ -372,7 +372,7 @@ sys.exit(1 if bad else 0)' "$INPUTS" "$OUT/out" "$ROOT" "$B/eav139_order3_build.
 import sys
 want = [l.split(" ", 1) for l in open(sys.argv[1]).read().splitlines()]
 got = [l.split("|", 3) for l in open(sys.argv[2]).read().splitlines()]
-ok = len(got) == len(want) and all(len(g) == 4 and g[3] == p and g[0] == "regular file" and g[1] == "1"
+ok = len(want) > 0 and len(got) == len(want) and all(len(g) == 4 and g[3] == p and g[0] == "regular file" and g[1] == "1"
                                    and (n == "-" or g[2] == n) for (n, p), g in zip(want, got))
 sys.exit(0 if ok else "a remote product is not a regular single-link file of the receipt size")' \
       "$OUT/products.sha256.size" "$OUT/products-remote.stat" > "$OUT/products-stat-check.txt" 2>&1 \
@@ -497,7 +497,7 @@ if bad:
 d, name = htar.rsplit("/", 1)
 row = [l.split() for l in hsi if len(l.split()) >= 9 and l.split()[-1] == name]
 dirs = [i for i, l in enumerate(hsi) if l == d + ":"]
-under = len(dirs) == 1 and dirs[0] + 1 < len(hsi) and hsi[dirs[0] + 1].split()[-1:] == [name]   # read 2: its section
+under = len(dirs) == 1 and len(row) == 1 and dirs[0] + 1 < len(hsi) and hsi[dirs[0] + 1].split() == row[0]   # read 2/3: THE row, first in its section
 if len(row) != 1 or not row[0][0].startswith("-") or row[0][4] != size or not under:
     sys.exit("hsi ls does not list %s once, as a regular file of %s bytes, in %s: %r" % (name, size, d, row))
 print("preflight: %s; tar %s; hsi %s; the archive lists at %s bytes; the job root and its parents are no links; it does not exist"
@@ -699,8 +699,8 @@ def main(argv=None):
     if argv not in ([], ["--check"]):
         print(__doc__)
         return 2
-    bad = []
-    for name, blocks in OUTPUTS.items():
+    bad, texts = [], {}
+    for name, blocks in OUTPUTS.items():          # read 3: both outputs are built and checked before either is written
         try:
             text, spans = build_one(blocks())
             tmpl = TEMPLATE.read_text().split("\n")
@@ -711,6 +711,8 @@ def main(argv=None):
         except Refused as e:
             print(f"REFUSED {name}: {e}")
             return 2
+        texts[name] = text
+    for name, text in texts.items():
         dst = HERE / name
         if check:
             if not dst.is_file() or dst.read_text() != text:

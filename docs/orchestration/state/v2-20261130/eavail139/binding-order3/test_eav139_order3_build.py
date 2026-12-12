@@ -426,6 +426,30 @@ class Verify(unittest.TestCase):
             self.assertIn("not a single-link regular file " + str(Path(d, doc["inputs"][0]["at"])),
                           json.loads(Path(d, "verify-before.json").read_text())["bad"])
 
+    def test_no_input_is_hashed_through_a_symlinked_staged_dir(self):
+        # read 3: a stale staged/sub symlink put sub's leaves in `missing`, yet verify hashed them through the link
+        with tempfile.TemporaryDirectory() as d:
+            doc = doc_with(d)
+            sub = Path(d, "staged", "sub")
+            sub.mkdir()
+            (sub / "leaf.bin").write_bytes(b"leaf\n")
+            doc["inputs"].append({"role": "leaf", "stage": "hpss", "at": "staged/sub/leaf.bin",
+                                  "sha256": hashlib.sha256(b"leaf\n").hexdigest()})
+            self.assertEqual(B.verify(doc, "before", d), 7)
+            Path(d, "verify-before.json").unlink()
+            os.rename(sub, Path(d, "elsewhere"))
+            os.symlink(Path(d, "elsewhere"), sub)
+            hashed, real = [], B.sha256
+            B.sha256 = lambda p: hashed.append(p) or real(p)
+            try:
+                with self.assertRaises(B.Stop):
+                    B.verify(doc, "before", d)
+            finally:
+                B.sha256 = real
+            leaf = str(sub / "leaf.bin")
+            self.assertNotIn(leaf, hashed)
+            self.assertIn(f"missing {leaf}", json.loads(Path(d, "verify-before.json").read_text())["bad"])
+
     def test_a_staged_symlink_stops(self):
         with tempfile.TemporaryDirectory() as d:
             doc = doc_with(d)
@@ -710,6 +734,7 @@ class SBatch(unittest.TestCase):
         self.assertLess(self.SRC.index("for f in verify-before.json"), self.SRC.index('"${DRV[@]}" verify'))
 
     def test_conda_on_checks_the_interpreter_it_runs(self):
+        self.assertEqual(self.SRC.count('DRV=(python3 -s -B "$T/'), 1)          # read 3: no user site for the driver
         for k in ('[ -z "${PYTHONHOME:-}" ]', "[ \"$(python3 -I -c 'import sys; print(sys.prefix)')\" = \"$ENV_PREFIX\" ]"):
             self.assertEqual(self.SRC.count(k), 1, k)
 

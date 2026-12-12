@@ -173,7 +173,11 @@ def verify(doc, tag, new):
     extra, missing, odd = staged_tree(doc, new)            # read 2: before any input is opened
     for x in doc["inputs"] + list(doc["cnull"].values()):
         p = at(new, x)
-        got = sha256(p) if os.path.isfile(p) and p not in odd and not os.path.islink(p) else None
+        if x["stage"] in ("hpss", "scratch"):          # read 3: only a file the walk itself saw as regular (a leaf
+            ok = p not in missing and p not in odd      # behind a symlinked dir is "missing": the walk never enters it)
+        else:
+            ok = os.path.isfile(p) and not os.path.islink(p)
+        got = sha256(p) if ok else None
         rows.append({"role": x["role"], "stage": x["stage"], "at": p, "want": x["sha256"], "got": got})
         if got != x["sha256"]:
             bad.append(p)

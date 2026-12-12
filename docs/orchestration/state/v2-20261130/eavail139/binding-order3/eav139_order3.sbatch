@@ -80,7 +80,7 @@ conda_on() {   # returns nonzero unless the env is the one named, by python path
   [ -z "${PYTHONHOME:-}" ] || { echo "[STOP] PYTHONHOME is set ($PYTHONHOME)"; return 1; }
   [ "$(python3 -I -c 'import sys; print(sys.prefix)')" = "$ENV_PREFIX" ] || { echo "[STOP] python3's sys.prefix is not $ENV_PREFIX"; return 1; }
 }
-DRV=(python3 -B "$T/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py")
+DRV=(python3 -s -B "$T/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py")
 
 # 1. C-INPUT before anything is written (verify hashes every staged input, deploy file and in-place file); the C-NULL references
 ( conda_on || exit 3

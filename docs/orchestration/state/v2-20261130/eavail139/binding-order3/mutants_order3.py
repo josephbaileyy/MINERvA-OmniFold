@@ -186,7 +186,7 @@ M = [
     # --- the job connect (r2: the strict evidence, the remote re-hash, the verified SUBMITTED row)
     ("jobc", "STAGE_PASS_UNCHECKED", "printf 'STAGE PASS\\\\\\\\n' | cmp -s - $ROOT/STAGE-PASS.txt || exit 9;", "true;",
      "test_deploy_fragment_refuses_for_real"),
-    ("jobc", "SUBMITTED_ROW_OFF", """[ "$(printf '%s\\n' "$row" | grep -c .)" = 1 ] && [ "$(wc -l < "$OUT/squeue-submitted.txt")" -eq 1 ] \\""",
+    ("jobc", "SUBMITTED_ROW_OFF", """[ "$(printf '%s\\n' "$row" | grep -c .)" = 1 ] && printf '%s\\n' "$row" | cmp -s - "$OUT/squeue-submitted.txt" \\""",
      "true \\", "test_submitted_row_must_verify"),
     ("jobc", "QOS_ANY", 'and rows[0][6] == "debug" and', "and", "test_wrong_qos_or_state"),
     ("jobc", "PASS_LINES_ANY", '[ "$(grep -c "$l" "$OUT/job.out")" = 1 ] || refuse 7', 'grep -q "$l" "$OUT/job.out" || refuse 7',
@@ -299,6 +299,14 @@ M = [
      'if False:\n    sys.exit("staged/ is not a directory")', "test_a_symlinked_staged_top_refuses"),
     ("stage", "EXACT_WALK_ERROR_OFF", "for dp, dns, fns in os.walk(top, onerror=walk_error):", "for dp, dns, fns in os.walk(top):",
      "test_an_unreadable_directory_refuses_by_its_error"),
+    # --- r4 (read 3)
+    ("build", "HASH_THROUGH_LINK", "            ok = p not in missing and p not in odd", "            ok = os.path.isfile(p) and p not in odd",
+     "test_no_input_is_hashed_through_a_symlinked_staged_dir"),
+    ("stagec", "ROW_ADJACENT_LOOSE", "hsi[dirs[0] + 1].split() == row[0]", "hsi[dirs[0] + 1].split()[-1:] == [name]",
+     "test_the_archive_row_must_sit_under_its_directory"),
+    ("jobc", "SUBMITTED_FILE_LOOSE", """printf '%s\\n' "$row" | cmp -s - "$OUT/squeue-submitted.txt" \\""",
+     """[ "$(wc -l < "$OUT/squeue-submitted.txt")" -eq 1 ] \\""", "test_submitted_row_must_verify"),
+    ("sbatch", "DRV_USER_SITE", 'DRV=(python3 -s -B "$T/', 'DRV=(python3 -B "$T/', "test_conda_on_checks_the_interpreter_it_runs"),
 ]
 
 
