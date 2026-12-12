@@ -1,0 +1,7 @@
+# ~/miniconda3/bin/python3 -I -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py on the laptop (macOS-only class), run at head 72bd91382a4236483aedd32ace971f779d51ed61 (clean tree; r5, the P rev 3 template)
+................................................................
+----------------------------------------------------------------------
+Ran 64 tests in 205.894s
+
+OK
+rc=0

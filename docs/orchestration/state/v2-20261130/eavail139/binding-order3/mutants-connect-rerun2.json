@@ -1,0 +1,43 @@
+{
+ "schema": "eav139-order3-mutation/1",
+ "head": "4b213562c4ca452c3d49643cd7ed34b0a0e9c753",
+ "names": [
+  "INPUTS_SHA_OFF"
+ ],
+ "harness_sha256": "59065c8cba0f3368a0dde5ed743b017d97c6499f59df87700f9f241648e62ea1",
+ "targets": [
+  "stagec",
+  "jobc"
+ ],
+ "files": {
+  "eav139_order3_stage_connect.sh": "71a279ca529fcb91a4390d4cda0e63b7b1e2fd286c41d1204628938b7b4bf3ea",
+  "test_connect_order3.py": "7d3620923f7da126130517cdb614382d14af318c92b7530cfa6493c126167ebf",
+  "eav139_order3_connect.sh": "271aae5400e1208134e29d4b7283ba1bb084c86a903ba213890e2786f068dcda"
+ },
+ "controls": {
+  "test_connect_order3.py": {
+   "rc": 0,
+   "tests": 62,
+   "not_ok": [],
+   "tail": [
+    "Ran 64 tests in 196.823s",
+    "",
+    "OK"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "jobc",
+   "name": "INPUTS_SHA_OFF",
+   "test": "test_remote_digest_mismatch",
+   "verdict": "killed",
+   "why": "test_remote_digest_mismatch FAIL"
+  }
+ ],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 1,
+  "killed": 1
+ }
+}

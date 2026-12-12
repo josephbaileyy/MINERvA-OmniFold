@@ -152,13 +152,13 @@ echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 cat > "$PW/bound.sha256" <<'SUMS'
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
-e4a3d479ac939f06c92c7ab4ec08506405ec81c998b0690ee13de92906e34946  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy-specs.json
-8461bd04391f9e918cbba98344be1156f9e5671e00c0755bc43952a7ab3bcd27  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py
-ef6f8f589536af7cfaa05b6f2f491c1ce40b088d14244ac56bc139ccc51aea46  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
-d219c5303d231343a540de4c8e4d35a9f3d92c20532cdd416cf9d0f9b44a291d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
+d71b2f37912aae75d8ea2ca3020d45edd145d6bacdc9155ed98bdadbb33a6107  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy-specs.json
+c3f74c3c4e96fcb743e855a00c4cae07906f0f766c4be1a6837e2bc6453b76f0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py
+55026fda0adea8b41fa64546f5e72e3d573379fae11d6399519aa6fd91939754  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
+0078464ba61f3781f254c8028af5f9356509111036770cc9ef2913da17c41970  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
 c4a84b2d8b4f33908274bdf76d1ee6eb48b7ad75043ed1b4896b50f714432c16  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.py
 f7c4189f95f57d2cc952c4d66d8fabb2b567c99362083848d5a077d918e51e72  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.sh
-86f544d5d2dd792183367ed4453c42dbf12d3eaa693cf48456368b05ab7fb35c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh
+870da68c15c17829e1e38635ec4c21f324d6530f317be58287b5b9b1bf7dbd7b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 SUMS
 [ -s "$PW/bound.sha256" ] || stop "no bound blobs"

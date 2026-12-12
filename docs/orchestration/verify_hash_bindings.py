@@ -642,8 +642,29 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: .../repilot-lr-20261209/tables/final-members.json 1bcae8ad; nothing removed or repointed, all OK. Power-tested on the
 #: merged tree (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 3
 #: tracked paths and on nothing else, rc 1. Delta and controls: .../ensemble-20261207/model-spread-b-20261211/binding-delta.txt.
-RECEIPT_BINDING_COUNT = 464
-RECEIPT_BINDING_SHA256 = "0077cba68e225fb256cb3ae70da97413a206523c3a5aa6550564bd12e75b3abd"
+#: 464 -> 467, digest 0077cba6 -> b2d5a1e2 (2026-12-12, the (A) array package's DEF 139 production mode, class
+#: universes139; PENDING the director's ruling at its PR:head; first written as 463 -> 466 (cc5210a7) on main before
+#: the model spread (B) bump, re-derived on the merged tree). Its table (.../arrays-a-20261210/tables/
+#: arrays-a-universes139.json, make_arrays_a_tables.py --class universes139) pins the frozen ensemble-roster/1, the
+#: anchor roster, the DEF 139 input manifest and the fence (already inventoried). The merged inventory less these 3 rows
+#: is exactly main's 464 (digest 0077cba6): 3 ADDED, nothing removed or repointed, all OK:
+#:   ADDED   .../arrays-a-20261210/tables/rosters/universes-139.tsv                         095dd813
+#:   ADDED   .../arrays-a-20261210/tables/rosters/anchors-139.tsv                           a293b146
+#:   ADDED   .../ensemble-20261207/inputs-139-20261211/inputs-139.json                      527d9cd2
+#: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its
+#: tracked paths and on nothing else, rc 1. Delta and controls: .../arrays-a-20261210/binding-delta.txt (its
+#: universes139 section and the merge note under it).
+#: 467 -> 470, digest b2d5a1e2 -> 378516f6 (2026-12-12, the order 3 binding's inputs.json; PENDING the director's ruling
+#: at its PR:head; first written as 464 -> 467 (636b2f79d) before universes139 (#2097) took 464 -> 467, re-derived on the
+#: merged tree). The job reads only staged copies; inputs.json names each input's digest and the records it came from.
+#: Enumerated with and without the package's JSON (receipt_inventory(), arrays-a-20261210/binding_delta.py): 3 ADDED,
+#: nothing removed or repointed, all OK:
+#:   ADDED   3d-unfolding/genie/setup_nuwro.sh 15007d6f; .../s5p/gen5d/gen5d-build.json 0652b2bc;
+#:           .../eavail139/scoping-order3/hpss/receipts/hpss-20261206d/hpss-stdout.txt c92af40d
+#: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 5
+#: tracked paths and on nothing else, rc 1. Delta and controls: .../eavail139/binding-order3/binding-delta.txt.
+RECEIPT_BINDING_COUNT = 470
+RECEIPT_BINDING_SHA256 = "378516f675f480243d7c54f00f53f9bc7f829d11ea6e63c8e10c66805c5a90b0"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

@@ -1,0 +1,31 @@
+Read 4 (codex-school2, HIGH; delta read after read 3, reachable defects only) of the KNOWN_ISSUES 113 fix:
+dispositions (ibu-chi, 2026-12-12)
+
+Under the stopping rule agreed with ops (read-3 dispositions, last paragraph), no production code changes after read 3.
+Hardening goes to this log. The test-only changes below touch only test_ki113_completeness.py.
+
+- MAJOR 1 (forwarding ends while scope A is open, after an in-place rebinding of s5e_trace.unf_inputs): NOT REACHABLE,
+  and fail-closed if it were.
+  - No party rebinds s5e_trace.unf_inputs except completeness_forwarding itself. Evidence:
+    git grep -E 'unf_inputs[[:space:]]*=[^=]|setattr\([^)]*unf_inputs|reload\(.*s5e_trace' over every tracked .py
+    except this test file hits only s5c_unfold.py:203 and :215, the swap's own lines.
+  - A search for "unf_inputs" quoted as an attribute name has no hits on main. On tier3's lane/ll5d-fixval-20261212
+    the only hits are a SimpleNamespace test double in its own test.
+  - If it happened anyway, A's next replica refuses (the detector); it never unfolds with c_b. The test now asserts
+    that refusal inside A, after B exits (test_a_replaced_binding_is_not_trusted_or_clobbered).
+- MAJOR 2 (a synchronous failure while publishing the slot, e.g. MemoryError on a dict insert, with a second thread
+  entering in the rollback gap): NOT REACHABLE in practice. The worst case is benign: a forwarding wrapper stays
+  installed. forward_completeness adds nothing when COMP_KEY is absent, so a lingering wrapper changes no
+  non-replica result (NonReplica.test_swap_is_a_no_op_off_replicas) and makes every replica correct.
+  The test half is FIXED:
+  - the fault test asserts that the fault lands AFTER installation;
+  - its finally restores the binding as well as the dictionary;
+  - mutant (publish before install): killed.
+- MINOR serialized replica: FIXED. Byte identity (shape, dtype, C-order bytes) of the loaded and in-process unfolds.
+- MINOR import validation (a lock with acquire but no context-manager protocol): LOGGED hardening. Nothing else writes
+  the project-qualified state name. A malformed one would fail loudly at the first scope; it never passes silently.
+- MINOR thread test can hold the suite on a wedged lock: FIXED. The workers are daemon threads.
+- MINOR frozen-trace wording: closed by the reader.
+
+Tests: 33 pass. Mutant (publish before install): killed.
+The 13 production-code mutants of read 3 stand, since production code is unchanged since dd950dcf.

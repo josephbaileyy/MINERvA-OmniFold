@@ -35,7 +35,10 @@ import json
 import os
 import platform
 import sys
+import threading
 import time
+import types
+import weakref
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -99,11 +102,123 @@ def load_inputs(npz_path: Path) -> dict:
     keys = ("MCgen", "MCreco", "measured", "pass_reco", "pass_truth", "w_truth", "w_reco",
             "measured_weights", "denom_nd", "flux", "data_pot", "n_nucleons", "nedges")
     out = {k: d[k] for k in keys}
+    if COMP_KEY in d.files:                       # KNOWN_ISSUES 113: a serialized replica keeps its completeness (read 2)
+        out[COMP_KEY] = d[COMP_KEY]
+        _register(out["w_truth"])                 # and stays a replica: dropping the key later refuses (read 3)
     out["edges"] = [np.asarray(d[f"edges_{i}"], float) for i in range(int(d["nedges"]))]
     return out
 
 
+# KNOWN_ISSUES 113. The completeness the extraction divides by is ofin / denom_nd, and denom_nd is never resampled.
+# A replica's resampled w_truth would give it its own c_b = sum(pm*w)/sum(w) per cell, which the central value does
+# not carry. So a replica keeps the UN-resampled truth weights under COMP_KEY, and every completeness takes ofin from
+# them: the central value's c, bit for bit. Training inputs, and every Poisson stream, are unchanged. RE-2's KI-84 fix
+# (re2_driver.py, "completeness uses the un-resampled MC truth weights") is the same rule in 2D.
+COMP_KEY = "w_truth_comp"
+
+
+_STATE_NAME = "minerva_omnifold_known_issues_113_state"
+
+
+def _new_state() -> types.ModuleType:
+    s = types.ModuleType(_STATE_NAME)
+    s.replica_truth = {}            # id -> weakref of a replica's resampled w_truth, registered by mark_replica
+    s.lock = threading.RLock()      # guards swaps
+    s.swaps = {}                    # id(trace module) -> {"module", "depth", "original", "wrapper"}
+    return s
+
+
+# ONE registry and swap state per process, shared by every instance of this module: a reload or a second import
+# under another name (importlib by path, a different sys.path entry) must not start an empty registry (read 1).
+_K113 = sys.modules.setdefault(_STATE_NAME, _new_state())
+if not (isinstance(getattr(_K113, "replica_truth", None), dict) and isinstance(getattr(_K113, "swaps", None), dict)
+        and callable(getattr(getattr(_K113, "lock", None), "acquire", None))):
+    raise RuntimeError(f"sys.modules[{_STATE_NAME!r}] is not KNOWN_ISSUES 113's state (read 2)")
+_REPLICA_TRUTH = _K113.replica_truth
+
+
+def _register(w) -> None:
+    k, reg = id(w), _REPLICA_TRUTH      # the callback cleans the dictionary it registered into (read 2)
+    reg[k] = weakref.ref(w, lambda r, k=k, reg=reg: reg.pop(k) if reg.get(k) is r else None)
+
+
+def mark_replica(rep: dict, source: dict) -> dict:
+    """A replica built from ``source`` keeps its source's un-resampled truth weights under COMP_KEY, and its resampled
+    ``w_truth`` array is registered, so a completeness that receives that array WITHOUT COMP_KEY refuses (a caller
+    copied a fixed key list and dropped it) instead of dividing by the replica's own c_b. Call after rep["w_truth"].
+    Not detected: a caller that COPIES w_truth (a cast or a fancy index) and drops COMP_KEY (KNOWN_ISSUES 113)."""
+    rep[COMP_KEY] = completeness_weights(source)
+    _register(rep["w_truth"])
+    return rep
+
+
+def is_marked_replica_truth(w) -> bool:
+    r = _REPLICA_TRUTH.get(id(w))
+    return r is not None and r() is w
+
+
+def completeness_weights(d: dict) -> np.ndarray:
+    """The truth weights a completeness's numerator uses: the un-resampled ones a replica carries, else w_truth.
+    Refuses a registered replica's w_truth that arrives without them (KNOWN_ISSUES 113)."""
+    if COMP_KEY in d:
+        return d[COMP_KEY]
+    if is_marked_replica_truth(d["w_truth"]):
+        raise RuntimeError("KNOWN_ISSUES 113: a bootstrap replica reached the completeness without its un-resampled "
+                           f"truth weights ({COMP_KEY}); run its unfold inside s5c_unfold.completeness_forwarding()")
+    return d["w_truth"]
+
+
+def forward_completeness(exp: dict, unf_in: dict) -> dict:
+    """Carry a replica's COMP_KEY from its experiment into the unfold inputs built from it."""
+    if COMP_KEY in exp:
+        unf_in[COMP_KEY] = exp[COMP_KEY]
+    return unf_in
+
+
+@contextmanager
+def completeness_forwarding():
+    """For the duration, ``s5e_trace.unf_inputs`` (a fixed key list, byte-frozen: ensemble_data pins it) forwards
+    COMP_KEY. Every s5p_numerics.unfold_one replica path needs it: seeds and set A (ensemble_data's writer),
+    LL5D stat (ll5d_b -> fd_1b_mc.stat_experiment -> unfold_one), fd_xcov's mapped replica.
+    Scopes are counted per trace MODULE OBJECT, not nested by saving the binding: the swap is installed on the module
+    the scope resolved when the first open scope on it enters, and removed when the last one exits, so overlapping
+    scopes (threads, or exits out of order) neither drop it while one is open nor leave it installed (read 1). Each
+    scope pins its state, its module and its slot at entry, and an interrupted entry rolls back (read 2).
+    The wrapper object is the ownership token (read 3): a scope joins the live slot only if the module's binding IS that
+    slot's wrapper, else (the binding was replaced: an in-place reload, an interrupted exit) it installs a fresh one;
+    and a scope restores the binding only if it still IS its own wrapper, so it never clobbers another binding."""
+    import s5e_trace
+    state, mod, slot, counted = _K113, s5e_trace, None, False
+    try:
+        with state.lock:
+            live = state.swaps.get(id(mod))
+            if live is not None and live["module"] is mod and mod.unf_inputs is live["wrapper"]:
+                slot = live
+            else:
+                original = mod.unf_inputs
+
+                def unf_inputs(exp, feat, w_ref):
+                    return forward_completeness(exp, original(exp, feat, w_ref))
+                slot = {"module": mod, "depth": 0, "original": original, "wrapper": unf_inputs}
+                mod.unf_inputs = unf_inputs
+                state.swaps[id(mod)] = slot
+            slot["depth"] += 1
+            counted = True
+        yield
+    finally:
+        with state.lock:
+            if slot is not None:
+                if counted:
+                    slot["depth"] -= 1
+                if slot["depth"] <= 0:
+                    if mod.unf_inputs is slot["wrapper"]:
+                        mod.unf_inputs = slot["original"]
+                    if state.swaps.get(id(mod)) is slot:
+                        del state.swaps[id(mod)]
+
+
 def permute(inputs: dict, seed: int) -> dict:
+    completeness_weights(inputs)          # KNOWN_ISSUES 113: refuses a registered replica that lost COMP_KEY
     rng = np.random.default_rng(seed)
     n_mc = inputs["MCgen"].shape[0]
     n_data = inputs["measured"].shape[0]
@@ -111,6 +226,9 @@ def permute(inputs: dict, seed: int) -> dict:
     out = dict(inputs)
     for key in ("MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco"):
         out[key] = inputs[key][pm]
+    if COMP_KEY in inputs:                                               # KNOWN_ISSUES 113: per MC row, like w_truth
+        out[COMP_KEY] = inputs[COMP_KEY][pm]
+        _register(out["w_truth"])                                        # the permuted replica is still a replica
     for key in ("measured", "measured_weights"):
         out[key] = inputs[key][pd]
     return out
@@ -136,7 +254,7 @@ def unfold(inputs: dict, config: str, seed: int, threads: int, iters: int) -> tu
     edges = d["edges"]
     samp = np.column_stack([d["MCgen"][m, i] for i in range(d["MCgen"].shape[1])])
     unf, _ = np.histogramdd(samp, bins=edges, weights=wpush * d["w_truth"][m])
-    ofin, _ = np.histogramdd(samp, bins=edges, weights=d["w_truth"][m])
+    ofin, _ = np.histogramdd(samp, bins=edges, weights=completeness_weights(d)[m])   # KNOWN_ISSUES 113
     dn = d["denom_nd"]
     comp = np.zeros_like(ofin)
     nz = dn > 0

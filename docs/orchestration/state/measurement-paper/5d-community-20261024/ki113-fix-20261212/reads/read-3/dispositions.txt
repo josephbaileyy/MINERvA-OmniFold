@@ -1,0 +1,76 @@
+Read 3 (codex-school2, HIGH; closure read of the delta after read 2) of the KNOWN_ISSUES 113 fix: dispositions
+(ibu-chi, 2026-12-12)
+
+Read 3 confirms the read-1 BLOCKER and these read-2 items CLOSED:
+- registry split;
+- permute provenance;
+- numerical identity;
+- central bit identity;
+- restoring into the wrong trace module;
+- canonical reload contaminating the suite.
+Remaining items, each with what was done:
+
+- MAJOR serialized replicas (PARTLY): FIXED. load_inputs also registers the loaded w_truth when the archive carries
+  w_truth_comp. Test test_a_serialized_replica_keeps_its_completeness_and_stays_a_replica checks three things:
+  - the loaded key is equal;
+  - the loaded replica's unfold equals the in-process replica's, bit for bit;
+  - dropping the key after loading refuses.
+  Mutant (load without registration): killed.
+- MAJOR overlapping scopes / entry and exit transitions (PARTLY, and new MAJOR 1 and 2): FIXED where a caller can
+  reach it. The wrapper object is now the ownership token:
+  - A scope joins the live slot only if the module's binding IS that slot's wrapper. Otherwise (an in-place reload,
+    or an exit interrupted after restoring) it installs a fresh wrapper. So a depth-zero or stale slot is never
+    trusted.
+  - A scope restores the binding only if it still IS its own wrapper. So it never clobbers a replacement.
+  - The binding is installed before the slot is published. A fault between the two restores the binding (the
+    finally checks the wrapper, not the published slot).
+  Tests:
+  - test_a_fault_after_installation_restores_the_binding (publishing the slot fails after installation);
+  - test_a_replaced_binding_is_not_trusted_or_clobbered.
+  Mutants (reconcile off; restore any binding): both killed.
+  NOT FIXED, hardening, not reachable by a caller: an asynchronous KeyboardInterrupt landing between two bytecodes
+  inside the locked entry (between the count and its flag), or while exit waits for the lock. The callers are
+  in-process launchers. A SIGINT ends their process, and with it this per-process state, and no caller catches
+  KeyboardInterrupt and goes on unfolding. Read 3's prompt asked it to separate such hardening, and it did; logged here.
+- MAJOR stale products (OPEN): CONDITION, enforcement requested from the launcher owner. Asked tier3 (2026-12-12) to
+  make ens_data_fix / ens_ll5d_fix refuse a destination that already holds products. The PR states the condition.
+  Any fixed-run GO must cite either tier3's guard commit or a fresh output root.
+- MAJOR frozen trace refusal (PARTLY): FIXED wording. The test module's docstring now says the :258 check would refuse
+  THIS fixture's replica and is data-dependent, not a general guard.
+  Reaching that path needs a launcher that traces a replica. None does: read 1's call-sites.txt has the 7
+  unf_inputs / trace callers. Logged under D01 with a trigger.
+- MINOR state validation (PARTLY): FIXED. Import also requires a lock with acquire(). Test:
+  test_a_malformed_state_slot_refuses_at_import (a lookalike without a lock). Mutant (lock check off): killed.
+  Hardening not done: live eviction of the state while scopes are open. Nothing evicts it.
+- MINOR live rebinding (new): the reachable case is an in-place rebinding of the trace module's function. The
+  ownership token now covers it (test above). Two state dictionaries alive at once needs the private state evicted
+  mid-run. Nothing does that, and it is logged as hardening.
+- MINOR test cleanup (PARTLY, and new MINOR): FIXED.
+  - Every manually entered scope exits exactly once on every path (nested try / finally; a = None after its exit).
+  - The thread test sets every event and joins every started worker in a finally.
+  - sys.modules is changed one key at a time (module_entry restores only that key; no patch.dict of the whole
+    mapping).
+  - Alias instances are executed without entering sys.modules.
+  - Alias creation sits outside assertRaisesRegex, and the refusal tests match "reached the completeness without",
+    which an import-time state error cannot match.
+
+Not reproduced by the reader (as it says): runs and mutants. They are in this commit's message and the PR.
+
+Tests at this head: 33 pass.
+Mutants on a copy, all killed:
+- reconcile off: 1 fail
+- restore any binding: 1
+- load without registration: 1
+- lock check off: 1
+- load drops key: 1
+- restore through sys.modules: 2
+- uncounted restore: 2
+- per-instance registry: 4
+- detector off: 6
+- forwarding off: 13
+- registration off: 9
+- permute check off: 1
+- permute registration off: 1
+
+Stopping rule for further reads: a delta read 4 covers this commit's code delta only. It reports only defects
+reachable by an in-process caller. Hardening goes to this log, not to another code round.

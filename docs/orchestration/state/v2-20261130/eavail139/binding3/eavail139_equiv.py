@@ -293,6 +293,11 @@ def main(argv=None) -> int:
     with stdout_to_stderr():
         rc, line = _main(argv)
     print(line)                                      # the one stdout line, after fd 1 is restored
+    if rc == 3:
+        # P rev 3 (read p3-r1): on a FAIL the driver's STOP line quotes stderr's last three lines whenever stderr is
+        # non-empty, so the summary (E2's arrays included) is repeated as stderr's LAST line, after the guard's drain
+        sys.stdout.flush()
+        print(f"[FAIL] {line}", file=sys.stderr, flush=True)
     return rc
 
 
@@ -341,7 +346,8 @@ def _main(argv):
     with os.fdopen(fd, "w") as f:
         f.write(json.dumps(body, indent=1, sort_keys=True) + "\n")
     return (0 if v == "PASS" else 3), json.dumps({"verdict": v, "out": a.out, "atime_changed": body["atime_changed"],
-                                                  "E1_rows_differing": e1[1], "E3_moved": e3["moved_events"],
+                                                  "E1_rows_differing": e1[1], "E2_arrays_differing": e2[1],
+                                                  "E3_moved": e3["moved_events"],
                                                   "E3_unexplained": e3["unexplained_moves"]})
 
 
