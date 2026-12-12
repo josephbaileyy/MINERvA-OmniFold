@@ -371,11 +371,13 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
                                                          and HEX64.fullmatch(str(d)) for p, d in reads.items())):
             raise Refused(f"{m['name']}: reads is not a map of absolute paths to sha256")
         for path, pin in (("--npz", "--expect-npz-sha256"), ("--bkg", "--expect-bkg-sha256")):
-            if not producer_option(argv, path) or reads.get(producer_option(argv, path)) != producer_option(argv, pin):
+            want = producer_option(argv, pin)
+            if not producer_option(argv, path) or not HEX64.fullmatch(str(want)) or \
+                    reads.get(producer_option(argv, path)) != want:
                 raise Refused(f"{m['name']}: its reads do not hold its argv's {path} at its {pin}")
         if any(not any(p.startswith(r + "/") for r in roots) or p in roots for p in reads):
             raise Refused(f"{m['name']}: a read is not a file under the table's input roots")
-        if [cmd[i + 1] for i, t in enumerate(cmd) if t == "--input-root"] != roots:
+        if cmd_roots(cmd) != roots:
             raise Refused(f"{m['name']}: its --input-root values are not the table's input_roots")
     aroster = obj(obj(table.get("anchors")).get("roster"))
     raw = committed(wrapper, aroster, "the anchor roster").decode()
@@ -401,7 +403,7 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
                      and Path(a["reference"]).name == f"{a['name']}.npz"):
             raise Refused(f"anchor {a['name']}: its cmd is not a DEF 139 C-BIND on its U-A product and the roster")
     tcmd = obj(table.get("table")).get("cmd")
-    if not isinstance(tcmd, list) or [tcmd[i + 1] for i, t in enumerate(tcmd[:-1]) if t == "--input-root"] != roots:
+    if not isinstance(tcmd, list) or cmd_roots(tcmd) != roots:
         raise Refused("the table step's --input-root values are not the table's input_roots")
     if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
         raise Refused(f"the table step's path {obj(table.get('table')).get('path')!r} is not table/<file name>")
@@ -635,11 +637,26 @@ def census_pins(members: list[dict], anchors: list[dict], validations: dict | No
     return want
 
 
+def cmd_roots(cmd: list) -> list[str]:
+    """A wrapper cmd's --input-root values in order, in either form the wrapper's parser takes (``--input-root v`` or
+    ``--input-root=v``; read 4 of universes139); one given with no value refuses."""
+    out = []
+    for i, t in enumerate(cmd):
+        if t == "--input-root":
+            if i + 1 >= len(cmd) or not isinstance(cmd[i + 1], str) or not cmd[i + 1] or cmd[i + 1].startswith("--"):
+                raise Refused("an --input-root with no value")
+            out.append(cmd[i + 1])
+        elif isinstance(t, str) and t.startswith("--input-root="):
+            if not t[len("--input-root="):]:
+                raise Refused("an --input-root= with no value")
+            out.append(t[len("--input-root="):])
+    return out
+
+
 def census_roots(members: list[dict], anchors: list[dict]) -> list[str]:
     """Every --input-root of every member and anchor cmd: each must be an existing DIRECTORY with no symlink on its
     path (ensemble_data.allowed_roots refuses a non-directory root; read 1 of universes139, BLOCKER)."""
-    roots = sorted({m["cmd"][i + 1] for m in [*members, *anchors] for i, t in enumerate(m["cmd"])
-                    if t == "--input-root"})
+    roots = sorted({r for m in [*members, *anchors] for r in cmd_roots(m["cmd"])})
     for r in roots:
         try:
             is_dir = stat.S_ISDIR(os.lstat(r).st_mode)
@@ -650,13 +667,28 @@ def census_roots(members: list[dict], anchors: list[dict]) -> list[str]:
     return roots
 
 
-def read_plain_bytes(path: str) -> bytes:
-    """A regular file's bytes, opened O_NOFOLLOW, unchanged in size and mtime while read."""
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+def open_dir_nofollow(path: Path) -> int:
+    """A directory fd reached from "/" one component at a time, each O_DIRECTORY|O_NOFOLLOW (no symlink anywhere)."""
+    dflags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    fd = os.open("/", dflags)
+    try:
+        for part in Path(path).parts[1:]:
+            nxt = os.open(part, dflags, dir_fd=fd)
+            os.close(fd)
+            fd = nxt
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def read_at(dfd: int, name: str) -> bytes:
+    """A regular file's bytes under the directory fd, opened O_NOFOLLOW, unchanged in size and mtime while read."""
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dfd)
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
-            raise Refused(f"{path} is not a regular file")
+            raise Refused(f"{name} is not a regular file")
         raw = b""
         while chunk := os.read(fd, 1 << 20):
             raw += chunk
@@ -664,7 +696,7 @@ def read_plain_bytes(path: str) -> bytes:
     finally:
         os.close(fd)
     if (st2.st_size, st2.st_mtime_ns) != (st.st_size, st.st_mtime_ns):
-        raise Refused(f"{path} changed while it was read")
+        raise Refused(f"{name} changed while it was read")
     return raw
 
 
@@ -678,12 +710,18 @@ def validation_chains(validations: dict | None) -> None:
             # read 3: the marker's path is canonical and its ONE buffer is at its pin before either sibling is opened
             if not done.is_absolute() or os.path.realpath(done) != str(done):
                 raise Refused(f"validation {shape}: {done} is not a canonical path")
-            raw = read_plain_bytes(str(done))
-            if hashlib.sha256(raw).hexdigest() != obj(v).get("sha256"):
-                raise Refused(f"validation {shape}: {done} is not its pin")
-            marker = json.loads(raw)
-            sums_sha, _, _ = hash_plain(str(done.parent / "SHA256SUMS"))
-            run_sha, _, _ = hash_plain(str(done.parent / "run.json"))
+            # read 4: the attempt directory is opened ONCE, by a no-follow walk from "/", and the marker and both
+            # siblings are read relative to it, so no directory swapped after the marker's check is read through
+            dfd = open_dir_nofollow(done.parent)
+            try:
+                raw = read_at(dfd, done.name)
+                if hashlib.sha256(raw).hexdigest() != obj(v).get("sha256"):
+                    raise Refused(f"validation {shape}: {done} is not its pin")
+                marker = json.loads(raw)
+                sums_sha = hashlib.sha256(read_at(dfd, "SHA256SUMS")).hexdigest()
+                run_sha = hashlib.sha256(read_at(dfd, "run.json")).hexdigest()
+            finally:
+                os.close(dfd)
         except (OSError, ValueError) as e:
             raise Refused(f"validation {shape}: its chain at {done.parent} is unreadable: {e}") from None
         if not (isinstance(marker, dict) and marker.get("sha256sums_sha256") == sums_sha

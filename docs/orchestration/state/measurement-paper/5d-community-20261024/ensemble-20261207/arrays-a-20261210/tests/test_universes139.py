@@ -402,6 +402,27 @@ class Driver(unittest.TestCase):
             c[c.index("--input-root") + 1] = "/pscratch/sd/j/josephrb/elsewhere"
         self.refuses(edit)
 
+    def test_input_roots_parse_in_both_forms(self):
+        """Read 4: the wrapper takes --input-root=v too, so an extra root in that form is a different root set."""
+        self.assertEqual(ra.cmd_roots(["w", "--input-root", "/a", "--input-root=/b"]), ["/a", "/b"])
+        for bad in (["w", "--input-root"], ["w", "--input-root="], ["w", "--input-root", "--out"]):
+            with self.subTest(bad=bad), self.assertRaises(ra.Refused):
+                ra.cmd_roots(bad)
+        self.refuses(lambda t: t["table"]["cmd"].append("--input-root=/pscratch/extra"))
+        self.refuses(lambda t: t["members"][4]["cmd"].append("--input-root=/pscratch/extra"))
+
+    def test_check_table_139_refuses_reads_without_the_argv_npz(self):
+        """The argv's --npz must be a read at its pin (read 4's pinless case cannot be built from committed argv
+        bytes: check_table_139 requires the pin to be 64-hex before comparing)."""
+        def edit(t):
+            m = t["members"][1]
+            npz = option(m["producer_argv"], "--npz")
+            m["reads"].pop(npz)
+        bad = json.loads(json.dumps(TABLE))
+        edit(bad)
+        with self.assertRaises(ra.Refused):
+            ra.check_table(bad, CLS, TOP)
+
     def test_check_table_139_refuses_an_anchor_input_not_named_by_its_cmd(self):
         def edit(t):
             a = t["anchors"]["members"][0]
