@@ -37239,8 +37239,14 @@ docs/orchestration/state/proj5d-published-r2-20261210/run-utc.txt	tracked	MACHIN
 docs/orchestration/state/proj5d-published-r2-20261210/sentinel-console.txt	tracked	MACHINE	state-artifact	proj5d-published-r2-20261210		generated		exact-path-only	yes
 docs/orchestration/state/proj5d-published-r2-20261210/sentinel-out.json	tracked	MACHINE	state-artifact	proj5d-published-r2-20261210		generated		exact-path-only	yes
 docs/orchestration/state/proj5d-published-r2-20261210/sentinel_check.py	tracked	MACHINE	state-artifact	proj5d-published-r2-20261210		generated		exact-path-only	yes
-docs/orchestration/state/pscratch-listing-20261212/ancestor-guard-search.txt	intended	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
-docs/orchestration/state/pscratch-listing-20261212/ancestors.txt	intended	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/ancestor-guard-search.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/ancestors.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/package/ancestors.txt	intended	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/package/connect_pscratch_list.sh	intended	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/package/fence_pscratch_list.py	intended	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/package/lister.py	intended	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/package/plants_pscratch_list.py	intended	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/package/prot.txt	intended	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-DECLARATION.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-REPILOT-DESIGN.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-SCOPING.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
