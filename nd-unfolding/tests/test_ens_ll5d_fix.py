@@ -355,6 +355,8 @@ class Row(Base):
             with self.subTest(what):
                 r = self.row(**kw)
                 self.assertFalse(r["pass"], what)
+        r = self.row(**cases["a one-sided per-run key"])        # named by its own control, not only by check_rerun's
+        self.assertEqual(r["a3"]["per_run_symmetric"], {"one_sided": ["peak_rss_kib"], "pass": False})
 
     def test_no_declared_file_recorded_fails(self):
         r = self.row(s_code={"fd_1b_mc.py": REF_CODE["fd_1b_mc.py"]}, r_code={"fd_1b_mc.py": REF_CODE["fd_1b_mc.py"]})
@@ -364,6 +366,9 @@ class Row(Base):
     def test_pins_and_the_manifest(self):
         self.assertFalse(self.row(verdict="FAIL")["pass"])
         self.assertFalse(self.row(pins=(PINS_NEW, PINS_OLD))["pass"])
+        r = self.row(pins=(H("another saved pins\n"), PINS_NEW))   # the remade side right, the saved side not
+        self.assertFalse(r["a3"]["pins_pair"]["pass"])
+        self.assertFalse(r["pass"])
         with self.assertRaisesRegex(ec.Refused, "two distinct"):
             self.row(pins=(PINS_OLD, PINS_OLD))
         r = self.row(pins=None)                            # the pins differ: the strict meta comparison fails
@@ -513,6 +518,22 @@ class Check(Base):
         _, _, info = lf.member_completeness(stand_in_mods(), inputs, bkg, "toy", 4761060)
         self.assertNotIn("cells_moved_by_jitter", info)
 
+    def test_the_jitter_seed_is_the_producers(self):
+        """The seed cannot be seen in c: the edge-safe jitter moves no row across an edge (only the float32 cast does,
+        whatever the seed), so the seed handed to ``jittered`` is checked directly."""
+        inputs, bkg = world()
+        c101 = lf.member_completeness(stand_in_mods(), inputs, bkg, "stat", 1)[0]
+        mods = stand_in_mods()
+        mods["mc"] = types.SimpleNamespace(JITTER_OFFSET=101)
+        self.assertTrue(np.array_equal(lf.member_completeness(mods, inputs, bkg, "stat", 1)[0], c101))
+        for role, item, b in (("stat", "1733", 1733), ("control", "setA_b1", 1)):
+            seeds = []
+            mods = stand_in_mods()
+            mods["s5p_numerics"] = types.SimpleNamespace(
+                jittered=lambda i, k, seed: (seeds.append(seed), s5p_numerics.jittered(i, k, seed))[1])
+            lf.member_completeness(mods, inputs, bkg, role, lf.member_b(mods, "ar23", role, item))
+            self.assertEqual(seeds, [100 + b], role)
+
 
 class LoadWorld(Base):
     def test_each_input_is_hashed_against_its_pin_first(self):
@@ -615,6 +636,12 @@ class Samecode(Base):
             self.guard(*self.validation(), code={"ens_capture.py": "9" * 64})
         with self.assertRaisesRegex(ec.Refused, "verdict"):
             self.guard(*self.validation(edit_run=lambda r: r["complete"].update(**{"pass": False})))
+        # done_chain refuses a FAIL marker first; the guard's own verdict check, on a run whose marker says PASS
+        args = self.validation()
+        marker, run = ec.done_chain(args[0], args[1], cap.SCHEMA_DONE)
+        with mock.patch.object(ec, "done_chain", return_value=(marker, dict(run, verdict="FAIL"))), \
+                self.assertRaisesRegex(ec.Refused, "C-SAMECODE: the validation's verdict is not"):
+            self.guard(*args)
 
     def test_the_deploy_must_be_the_m_prime_set(self):
         for files in (NEW, dict(NEW, **{"s5n_pseudo.py": "s5n v1\n"})):       # the v1 code: not the validation's

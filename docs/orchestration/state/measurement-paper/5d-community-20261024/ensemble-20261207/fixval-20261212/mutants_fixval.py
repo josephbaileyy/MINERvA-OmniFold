@@ -188,7 +188,8 @@ def main(argv=None) -> int:
             if src[f].count(old) != 1:
                 print(f"ANCHOR {name}: occurs {src[f].count(old)} times in {f}")
                 return 2
-        print(f"HEAD {head}; {len(chosen)} of {len(MUTANTS)} mutants + {len(CONTROLS)} controls", flush=True)
+        print(f"HEAD {head}; {sum(n in MUTANTS for n in chosen)} of {len(MUTANTS)} mutants + "
+              f"{sum(n in CONTROLS for n in chosen)} of {len(CONTROLS)} controls", flush=True)
         t0 = time.time()
         ok, why = run_suites(root)
         print(f"BASELINE {'PASS' if ok else 'FAIL ' + why} ({time.time() - t0:.0f}s)", flush=True)
