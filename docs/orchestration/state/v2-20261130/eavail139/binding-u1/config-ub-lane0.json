@@ -1,0 +1,929 @@
+{
+ "cfs_dir": "/nonexistent-no-cfs-in-binding-u1",
+ "code": {
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/fd_ct_period_inputs.py": "4d005f265ea6abf4ee7cfec988fe7c06553556ca7984387929f77409dfc244b1",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/flux_universe.py": "75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/project_cov_nd.py": "c70319c06907d2e099cca908b012025b6343b5d52cf380444a2fcacb594ab976",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/s5c_coverage.py": "e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/s5c_samplesize.py": "3e0b3975c0893f1e7506359b1ea956d2beadc0025bc494afca4b4ba8d4c0b6df",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/s5p_mc_truth_pred.py": "e4518d0a75c82c7c232ec079e715d47a64111222e15fa60ac9d1ecec9265ddb5",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/s5p_truths.py": "40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/seed_offset_policy.py": "2161e7ca3c5bbacdac69b6b59456c8a5d5fba2e4b9c3047a531d6467f01b6d22",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/unfold_nd_omnifold_unbinned.py": "8a9bc84ecea206a8f3f59913a18e41fab31b47ebdbeac83cc7bb16f25b75c9c4",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/uq_math.py": "dde84d0a36b9bb7b2b747b27f3d6b3aa86e9bc004003d20a9f3ac0c0d6bb4977",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/2d-unfolding/unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/flux_universe.py": "75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/project_cov_nd.py": "c70319c06907d2e099cca908b012025b6343b5d52cf380444a2fcacb594ab976",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/s5c_coverage.py": "e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/s5c_samplesize.py": "3e0b3975c0893f1e7506359b1ea956d2beadc0025bc494afca4b4ba8d4c0b6df",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/s5p_truths.py": "da60de3faf9972e58d5a980a20aec9c1c367aa06cfae7c41dabadbb53bb8ff2b",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/seed_offset_policy.py": "2161e7ca3c5bbacdac69b6b59456c8a5d5fba2e4b9c3047a531d6467f01b6d22",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/unfold_nd_omnifold_unbinned.py": "8a9bc84ecea206a8f3f59913a18e41fab31b47ebdbeac83cc7bb16f25b75c9c4",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/uq_math.py": "dde84d0a36b9bb7b2b747b27f3d6b3aa86e9bc004003d20a9f3ac0c0d6bb4977",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56/nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py": "2398410e6d29c8b282540e1694f581fea63de8fc8da2155b450ba6001c861207",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_job.py": "9e1a15fa87f3d710c6f3d508d278bf5e8cced693e1adcc3a1c32adfc21c93bd2",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py": "328852492c852b9f1a7916d7e6c77f7512b1b2e945a523c2c89600a72d647dab",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/fd_ct_check_v2.py": "75668731da1e97b1280d7c9192403f7c4bb283f520f706b05b1515a7dedfb9b0",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/eavail139_patch.py": "5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/fd_ct_period_inputs.py": "4d005f265ea6abf4ee7cfec988fe7c06553556ca7984387929f77409dfc244b1",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/flux_universe.py": "75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/project_cov_nd.py": "c70319c06907d2e099cca908b012025b6343b5d52cf380444a2fcacb594ab976",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/s5c_coverage.py": "e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/s5c_pseudo.py": "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/s5c_samplesize.py": "3e0b3975c0893f1e7506359b1ea956d2beadc0025bc494afca4b4ba8d4c0b6df",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/s5c_unfold.py": "1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/s5n_pseudo.py": "c25b7534fb4044ca6f72e933763e46d0670639878effdeef1980f09ef48e5af1",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/s5p_truths.py": "40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/seed_offset_policy.py": "2161e7ca3c5bbacdac69b6b59456c8a5d5fba2e4b9c3047a531d6467f01b6d22",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/unfold_nd_omnifold_unbinned.py": "c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/uq_math.py": "dde84d0a36b9bb7b2b747b27f3d6b3aa86e9bc004003d20a9f3ac0c0d6bb4977",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+ },
+ "compute_host_prefix": "nid",
+ "deploy": "/pscratch/sd/j/josephrb/eav139-u1b/deploy",
+ "env": {
+  "EAV139_ND": "/pscratch/sd/j/josephrb/eav139-u1b/deploy/nd-unfolding",
+  "OMP_NUM_THREADS": "32",
+  "PYTHONDONTWRITEBYTECODE": "1",
+  "PYTHONPYCACHEPREFIX": "/pscratch/sd/j/josephrb/eav139-u1b/lane0/stage/no-pycache",
+  "PYTHONUNBUFFERED": "1"
+ },
+ "env_check": "record",
+ "env_prefix": "/global/homes/j/josephrb/.conda/envs/root_6_28",
+ "family": "lane0",
+ "hist_pins": {
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659": "2c96065956d59b29a1ec0e7c611d52536f92a785",
+  "/pscratch/sd/j/josephrb/eav139-u1b/deploy-4e4b4f56": "4e4b4f56bb0c4715dcf567829ac0449bfac745de"
+ },
+ "ns": "/pscratch/sd/j/josephrb/eav139-u1b/lane0",
+ "out": "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out",
+ "pilot": false,
+ "protected": [
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/etc/MParamFiles/data/FluxConstraints/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+  "/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/partb/out/ER/xsec.root",
+  "/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/partb/out",
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/minerva_paper_anc/cov_ptpl_minerva_inclusive_6GeV.root",
+  "/pscratch/sd/j/josephrb/cov2d-run-20261104",
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux",
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root",
+  "/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root",
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+  "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
+  "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+  "/pscratch/sd/j/josephrb/fd-1b-20261030/pins.json",
+  "/pscratch/sd/j/josephrb/fd-1b-staged-20261102/stage1/in/flux_universes.npz",
+  "/pscratch/sd/j/josephrb/fd-f1-20261027/f1b3/prep",
+  "/pscratch/sd/j/josephrb/fd-1b-inv-20261101/i0/in",
+  "/pscratch/sd/j/josephrb/ll5d-calib-20261108",
+  "/pscratch/sd/j/josephrb/ll5d-calib-2-20261109",
+  "/pscratch/sd/j/josephrb/ll5d-calib-3-20261110",
+  "/pscratch/sd/j/josephrb/ll5d-gate-g18-20261108",
+  "/pscratch/sd/j/josephrb/ll5d-gate-ar23-20261108",
+  "/pscratch/sd/j/josephrb/ll5d-gate-2-g18-20261110",
+  "/pscratch/sd/j/josephrb/ll5d-gate-2-ar23-20261110",
+  "/pscratch/sd/j/josephrb/ll5d-vicheck-20261110",
+  "/pscratch/sd/j/josephrb/ll5d-pilot-r1",
+  "/pscratch/sd/j/josephrb/ll5d-unfolds-r1",
+  "/pscratch/sd/j/josephrb/ll5d-bulk-r1",
+  "/pscratch/sd/j/josephrb/ll5d-null-r1",
+  "/pscratch/sd/j/josephrb/ll5d-readout-r1",
+  "/pscratch/sd/j/josephrb/cov2d-inputs-20261104",
+  "/pscratch/sd/j/josephrb/cov2d-g2r-20261112",
+  "/pscratch/sd/j/josephrb/cov2d-g2r-deploy-j1",
+  "/pscratch/sd/j/josephrb/cov2d-re2shapes-20261114",
+  "/pscratch/sd/j/josephrb/cov2d-re2shapes-20261115",
+  "/pscratch/sd/j/josephrb/cov2d-cr-g2r-20261116",
+  "/pscratch/sd/j/josephrb/cov2d-xk-g2r-20261116"
+ ],
+ "protected_list_file": "/pscratch/sd/j/josephrb/eav139-u1b/deploy/docs/orchestration/state/v2-20261130/eavail139/binding-u1/protected-list.txt",
+ "protected_list_sha256": "8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79",
+ "pscratch_root": "/pscratch/sd/j/josephrb",
+ "python": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+ "python_version": "3.11.14",
+ "records": {
+  "inventory": "docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl",
+  "p_fetch": "docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/fetch-20261212-p3",
+  "steps_2f": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/5b-inputs-steps.tsv",
+  "tables_2e": "measurement-paper/phase1/mp1/mp1_s1_tables.py"
+ },
+ "reused_unprotected": [
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_ALL_v2.npz",
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_ALL_v2.npz.eavail139.json",
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz",
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz.eavail139.json",
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz",
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz.eavail139.json",
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz",
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz.eavail139.json",
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_zero_v2.npz",
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_zero_v2.npz.eavail139.json",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL_bkg.npz",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA.npz",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA_bkg.npz",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB.npz",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB_bkg.npz",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC.npz",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC_bkg.npz",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_ALL.npz",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_PA.npz",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_PB.npz",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_PC.npz",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_ALL.root",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_PA.root",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_PB.root",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_PC.root",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root.json",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root.json",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root.json",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root.json",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero.npz",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero_bkg.npz",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root"
+ ],
+ "root_opener": "ROOT",
+ "schema": "eavail139-b3/1",
+ "stage_dir": "/pscratch/sd/j/josephrb/eav139-u1b/lane0/stage",
+ "steps": [
+  {
+   "kind": "verify",
+   "name": "verify-00",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_ALL_v2.npz",
+   "sha256": "68635d041220c3e910f5ff191f85467d2a3fefe584aac170686ff369a2400aad"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-01",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_ALL_v2.npz.eavail139.json",
+   "sha256": "d3adabe0cad255527520dffad279f9f06354c96c43bbf44dfd4a711d6c57b25d"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-02",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz",
+   "sha256": "481518587f4e29c8a07af6245452f8f92560b14e12b65a6a42415076e3114263"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-03",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz.eavail139.json",
+   "sha256": "20e8913c4ff4def1d20fac8aaccf1747dcb7ead041496d1a51c64660a3bf5374"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-04",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz",
+   "sha256": "30577b0c42cc862406f53806c9428642fb9767070e93edadbf2899fb10f622b9"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-05",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz.eavail139.json",
+   "sha256": "96b05ad484aa56e1af7604552797495ed619077e7a71c3a5b0fa47c697487c07"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-06",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz",
+   "sha256": "69764378107e187db7821f3087ffe7274a4fc157ad317b8499353cea550a5736"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-07",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz.eavail139.json",
+   "sha256": "b10dc40f48de3978b7e24d6bbdffc0042a2bb5be8642a3fdaf87efa4612152b2"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-08",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_zero_v2.npz",
+   "sha256": "68635d041220c3e910f5ff191f85467d2a3fefe584aac170686ff369a2400aad"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-09",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_zero_v2.npz.eavail139.json",
+   "sha256": "c01a08dc2f9d37e35056869a721a8703467fb0b313548fc4018e0d6a928c60bf"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-10",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz",
+   "sha256": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-11",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL_bkg.npz",
+   "sha256": "a52b8069e6b92eddcab003507dde67d1fb84c5cb5d6f4abe4f25680fcf37f1ef"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-12",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA.npz",
+   "sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-13",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA_bkg.npz",
+   "sha256": "5742f52b42b3d215711602bc1a12703c924544d3f98eacb0908b38917fb54cc8"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-14",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB.npz",
+   "sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-15",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB_bkg.npz",
+   "sha256": "842622acf2b399205f189e0ba3605cfac4ddcd889ecd081212115289a54736ca"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-16",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC.npz",
+   "sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-17",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC_bkg.npz",
+   "sha256": "69c3114448d8e69dbe30915cbae3b98cb5aeb852e125018ed787af52e607e6d5"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-18",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_ALL.npz",
+   "sha256": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-19",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_PA.npz",
+   "sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-20",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_PB.npz",
+   "sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-21",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_PC.npz",
+   "sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-22",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_ALL.root",
+   "sha256": "e3dc9e63bc8db07ab545cee6d8b227cdaa7f8249c657cc1a60119020dd6a86de"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-23",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_PA.root",
+   "sha256": "927f5af214b15935c1093b83c7e703730b8a5993b5e8f43f60a56eb8f07963fe"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-24",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_PB.root",
+   "sha256": "c64637d58961c4681f83611ab79f057f741329398cde00df175fac28dad15f0d"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-25",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_PC.root",
+   "sha256": "95c45a5f91f1fc356bfde74b463e1a24a70d698d8693a766773a6a37c3bdfafc"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-26",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root",
+   "sha256": "d44966d21727ade9dc7e7dac9c8a9130c29311f37734fa56d89f3f3a12518e72"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-27",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root.json",
+   "sha256": "4b1b7ff0333a2b16f3185c1841190f0c7deb73429657e8c556b6c11d956db9be"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-28",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root",
+   "sha256": "a9be297e071affd74c8df0b7a7205556eaf12d3082081f4cd8355034ce3359ff"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-29",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root.json",
+   "sha256": "668c07754a14295fad693cd50d067b8669a3c8ec3b80e1be19e9251ef051ef1a"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-30",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root",
+   "sha256": "ee004a4cd42f552512265d66012825dabb447467a9f072739a8200b56004679b"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-31",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root.json",
+   "sha256": "f801bd124106aaa41fa0ea6ba93332eb95c5e93046ed1bf8b4d3314b10ac08fd"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-32",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root",
+   "sha256": "9fcc8dee823d901f94bcbb018b31f37a3b430fb056cbcd56eec75119a6218129"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-33",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root.json",
+   "sha256": "1f59e579652f67a6561d82defab0f0edf2dbb8ba9ca6ac591924b7efaae9b02c"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-34",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero.npz",
+   "sha256": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-35",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero_bkg.npz",
+   "sha256": "f09727d04521f77ba101a51eb77f6182305baaad8a342dc59b7a3d86cf37ea66"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-36",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root",
+   "sha256": "7f9b3f8a94f53a3a498621536eedffe08273d126f241fd61333fb5e51e4af832"
+  },
+  {
+   "absent_files": [],
+   "argv": [
+    "--nd-dir",
+    "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding",
+    "--period",
+    "PA",
+    "--merged",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root",
+    "--flux",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_PA.root",
+    "--nn-npz",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_PA.npz",
+    "--source",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA.npz",
+    "--lat-bkg",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA_bkg.npz",
+    "--patched",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz",
+    "--truth-out",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PA/truth_PA.npz",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PA/check_PA.json",
+    "--merged-sha256",
+    "a9be297e071affd74c8df0b7a7205556eaf12d3082081f4cd8355034ce3359ff",
+    "--nn-sha256",
+    "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3",
+    "--source-sha256",
+    "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3",
+    "--lat-bkg-sha256",
+    "5742f52b42b3d215711602bc1a12703c924544d3f98eacb0908b38917fb54cc8",
+    "--patch-receipt-sha256",
+    "20e8913c4ff4def1d20fac8aaccf1747dcb7ead041496d1a51c64660a3bf5374"
+   ],
+   "aux_dirs": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding"
+   ],
+   "flags": [
+    "--nd-dir",
+    "--period",
+    "--merged",
+    "--flux",
+    "--nn-npz",
+    "--source",
+    "--lat-bkg",
+    "--patched",
+    "--truth-out",
+    "--out",
+    "--merged-sha256",
+    "--nn-sha256",
+    "--source-sha256",
+    "--lat-bkg-sha256",
+    "--patch-receipt-sha256"
+   ],
+   "input_dirs": [],
+   "input_files": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz.eavail139.json",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root.json"
+   ],
+   "input_flags": [
+    "--merged",
+    "--flux",
+    "--nn-npz",
+    "--source",
+    "--lat-bkg",
+    "--patched"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_PA.root",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_PA.npz",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA.npz",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA_bkg.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz.eavail139.json",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root.json"
+   ],
+   "kind": "rerun",
+   "name": "rerun-check_PA",
+   "out_dir": "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PA",
+   "out_flag": null,
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PA/check_PA.json",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PA/truth_PA.npz"
+   ],
+   "sha_flags": {
+    "--lat-bkg-sha256": "--lat-bkg",
+    "--merged-sha256": "--merged",
+    "--nn-sha256": "--nn-npz",
+    "--patch-receipt-sha256": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz.eavail139.json",
+    "--source-sha256": "--source"
+   },
+   "tool": "/pscratch/sd/j/josephrb/eav139-u1b/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/fd_ct_check_v2.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-u1b/deploy"
+  },
+  {
+   "absent_files": [],
+   "argv": [
+    "--nd-dir",
+    "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding",
+    "--period",
+    "PB",
+    "--merged",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root",
+    "--flux",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_PB.root",
+    "--nn-npz",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_PB.npz",
+    "--source",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB.npz",
+    "--lat-bkg",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB_bkg.npz",
+    "--patched",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz",
+    "--truth-out",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PB/truth_PB.npz",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PB/check_PB.json",
+    "--merged-sha256",
+    "ee004a4cd42f552512265d66012825dabb447467a9f072739a8200b56004679b",
+    "--nn-sha256",
+    "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f",
+    "--source-sha256",
+    "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f",
+    "--lat-bkg-sha256",
+    "842622acf2b399205f189e0ba3605cfac4ddcd889ecd081212115289a54736ca",
+    "--patch-receipt-sha256",
+    "96b05ad484aa56e1af7604552797495ed619077e7a71c3a5b0fa47c697487c07"
+   ],
+   "aux_dirs": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding"
+   ],
+   "flags": [
+    "--nd-dir",
+    "--period",
+    "--merged",
+    "--flux",
+    "--nn-npz",
+    "--source",
+    "--lat-bkg",
+    "--patched",
+    "--truth-out",
+    "--out",
+    "--merged-sha256",
+    "--nn-sha256",
+    "--source-sha256",
+    "--lat-bkg-sha256",
+    "--patch-receipt-sha256"
+   ],
+   "input_dirs": [],
+   "input_files": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz.eavail139.json",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root.json"
+   ],
+   "input_flags": [
+    "--merged",
+    "--flux",
+    "--nn-npz",
+    "--source",
+    "--lat-bkg",
+    "--patched"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_PB.root",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_PB.npz",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB.npz",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB_bkg.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz.eavail139.json",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root.json"
+   ],
+   "kind": "rerun",
+   "name": "rerun-check_PB",
+   "out_dir": "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PB",
+   "out_flag": null,
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PB/check_PB.json",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PB/truth_PB.npz"
+   ],
+   "sha_flags": {
+    "--lat-bkg-sha256": "--lat-bkg",
+    "--merged-sha256": "--merged",
+    "--nn-sha256": "--nn-npz",
+    "--patch-receipt-sha256": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz.eavail139.json",
+    "--source-sha256": "--source"
+   },
+   "tool": "/pscratch/sd/j/josephrb/eav139-u1b/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/fd_ct_check_v2.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-u1b/deploy"
+  },
+  {
+   "absent_files": [],
+   "argv": [
+    "--nd-dir",
+    "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding",
+    "--period",
+    "PC",
+    "--merged",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root",
+    "--flux",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_PC.root",
+    "--nn-npz",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_PC.npz",
+    "--source",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC.npz",
+    "--lat-bkg",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC_bkg.npz",
+    "--patched",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz",
+    "--truth-out",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PC/truth_PC.npz",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PC/check_PC.json",
+    "--merged-sha256",
+    "9fcc8dee823d901f94bcbb018b31f37a3b430fb056cbcd56eec75119a6218129",
+    "--nn-sha256",
+    "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2",
+    "--source-sha256",
+    "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2",
+    "--lat-bkg-sha256",
+    "69c3114448d8e69dbe30915cbae3b98cb5aeb852e125018ed787af52e607e6d5",
+    "--patch-receipt-sha256",
+    "b10dc40f48de3978b7e24d6bbdffc0042a2bb5be8642a3fdaf87efa4612152b2"
+   ],
+   "aux_dirs": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding"
+   ],
+   "flags": [
+    "--nd-dir",
+    "--period",
+    "--merged",
+    "--flux",
+    "--nn-npz",
+    "--source",
+    "--lat-bkg",
+    "--patched",
+    "--truth-out",
+    "--out",
+    "--merged-sha256",
+    "--nn-sha256",
+    "--source-sha256",
+    "--lat-bkg-sha256",
+    "--patch-receipt-sha256"
+   ],
+   "input_dirs": [],
+   "input_files": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz.eavail139.json",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root.json"
+   ],
+   "input_flags": [
+    "--merged",
+    "--flux",
+    "--nn-npz",
+    "--source",
+    "--lat-bkg",
+    "--patched"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_PC.root",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_PC.npz",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC.npz",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC_bkg.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz.eavail139.json",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root.json"
+   ],
+   "kind": "rerun",
+   "name": "rerun-check_PC",
+   "out_dir": "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PC",
+   "out_flag": null,
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PC/check_PC.json",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PC/truth_PC.npz"
+   ],
+   "sha_flags": {
+    "--lat-bkg-sha256": "--lat-bkg",
+    "--merged-sha256": "--merged",
+    "--nn-sha256": "--nn-npz",
+    "--patch-receipt-sha256": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz.eavail139.json",
+    "--source-sha256": "--source"
+   },
+   "tool": "/pscratch/sd/j/josephrb/eav139-u1b/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/fd_ct_check_v2.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-u1b/deploy"
+  },
+  {
+   "absent_files": [],
+   "argv": [
+    "--nd-dir",
+    "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding",
+    "--period",
+    "ALL",
+    "--merged",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root",
+    "--flux",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_ALL.root",
+    "--nn-npz",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_ALL.npz",
+    "--source",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz",
+    "--lat-bkg",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL_bkg.npz",
+    "--patched",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_ALL_v2.npz",
+    "--truth-out",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_ALL/truth_ALL.npz",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_ALL/check_ALL.json",
+    "--merged-sha256",
+    "d44966d21727ade9dc7e7dac9c8a9130c29311f37734fa56d89f3f3a12518e72",
+    "--nn-sha256",
+    "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f",
+    "--source-sha256",
+    "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f",
+    "--lat-bkg-sha256",
+    "a52b8069e6b92eddcab003507dde67d1fb84c5cb5d6f4abe4f25680fcf37f1ef",
+    "--patch-receipt-sha256",
+    "d3adabe0cad255527520dffad279f9f06354c96c43bbf44dfd4a711d6c57b25d",
+    "--mp1-zero-patched",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_zero_v2.npz",
+    "--mp1-zero-source",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero.npz",
+    "--mp1-zero-merged",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root",
+    "--mp1-lat-bkg",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero_bkg.npz",
+    "--mp1-zero-receipt-sha256",
+    "c01a08dc2f9d37e35056869a721a8703467fb0b313548fc4018e0d6a928c60bf",
+    "--mp1-zero-merged-sha256",
+    "7f9b3f8a94f53a3a498621536eedffe08273d126f241fd61333fb5e51e4af832"
+   ],
+   "aux_dirs": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding"
+   ],
+   "flags": [
+    "--nd-dir",
+    "--period",
+    "--merged",
+    "--flux",
+    "--nn-npz",
+    "--source",
+    "--lat-bkg",
+    "--patched",
+    "--truth-out",
+    "--out",
+    "--merged-sha256",
+    "--nn-sha256",
+    "--source-sha256",
+    "--lat-bkg-sha256",
+    "--patch-receipt-sha256",
+    "--mp1-zero-patched",
+    "--mp1-zero-source",
+    "--mp1-zero-merged",
+    "--mp1-lat-bkg",
+    "--mp1-zero-receipt-sha256",
+    "--mp1-zero-merged-sha256"
+   ],
+   "input_dirs": [],
+   "input_files": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_ALL_v2.npz.eavail139.json",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root.json",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_zero_v2.npz.eavail139.json"
+   ],
+   "input_flags": [
+    "--merged",
+    "--flux",
+    "--nn-npz",
+    "--source",
+    "--lat-bkg",
+    "--patched",
+    "--mp1-zero-patched",
+    "--mp1-zero-source",
+    "--mp1-zero-merged",
+    "--mp1-lat-bkg"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_ALL.root",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/nn_ALL.npz",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL_bkg.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_ALL_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_zero_v2.npz",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero.npz",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero_bkg.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_ALL_v2.npz.eavail139.json",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root.json",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_zero_v2.npz.eavail139.json"
+   ],
+   "kind": "rerun",
+   "name": "rerun-check_ALL",
+   "out_dir": "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_ALL",
+   "out_flag": null,
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_ALL/check_ALL.json",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_ALL/truth_ALL.npz"
+   ],
+   "sha_flags": {
+    "--lat-bkg-sha256": "--lat-bkg",
+    "--merged-sha256": "--merged",
+    "--mp1-zero-merged-sha256": "--mp1-zero-merged",
+    "--mp1-zero-receipt-sha256": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_zero_v2.npz.eavail139.json",
+    "--nn-sha256": "--nn-npz",
+    "--patch-receipt-sha256": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_ALL_v2.npz.eavail139.json",
+    "--source-sha256": "--source"
+   },
+   "tool": "/pscratch/sd/j/josephrb/eav139-u1b/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/fd_ct_check_v2.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-u1b/deploy"
+  },
+  {
+   "absent_files": [],
+   "argv": [
+    "--bkg",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL_bkg.npz",
+    "--bkg-sha256",
+    "__SHA__",
+    "--patched",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_ALL_v2.npz",
+    "--patched-sha256",
+    "__SHA__",
+    "--source-sha256",
+    "__SHA__",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/bkg_ALL/lat_ALL_bkg.npz"
+   ],
+   "flags": [
+    "--bkg",
+    "--bkg-sha256",
+    "--patched",
+    "--patched-sha256",
+    "--source-sha256",
+    "--out"
+   ],
+   "input_dirs": [],
+   "input_files": [
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz"
+   ],
+   "input_flags": [
+    "--bkg",
+    "--patched"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL_bkg.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_ALL_v2.npz",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz"
+   ],
+   "kind": "rerun",
+   "name": "rerun-bkg_ALL",
+   "out_dir": "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/bkg_ALL",
+   "out_flag": null,
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/bkg_ALL/lat_ALL_bkg.npz"
+   ],
+   "sha_flags": {
+    "--bkg-sha256": "--bkg",
+    "--patched-sha256": "--patched",
+    "--source-sha256": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz"
+   },
+   "tool": "/pscratch/sd/j/josephrb/eav139-u1b/deploy/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-u1b/deploy"
+  },
+  {
+   "absent_files": [],
+   "argv": [
+    "--npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_ALL_v2.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/bkg_ALL/lat_ALL_bkg.npz",
+    "--expect-npz-sha256",
+    "__SHA__",
+    "--expect-bkg-sha256",
+    "__SHA__",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--construction",
+    "data",
+    "--pairs=-:-",
+    "--estimator-seed",
+    "42",
+    "--tag",
+    "5b_ALL",
+    "--threads",
+    "32",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/unf_ALL"
+   ],
+   "flags": [
+    "--npz",
+    "--bkg",
+    "--expect-npz-sha256",
+    "--expect-bkg-sha256",
+    "--config",
+    "--iters",
+    "--construction",
+    "--pairs",
+    "--estimator-seed",
+    "--tag",
+    "--threads",
+    "--out"
+   ],
+   "input_dirs": [],
+   "input_files": [],
+   "input_flags": [
+    "--npz",
+    "--bkg"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_ALL_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/bkg_ALL/lat_ALL_bkg.npz"
+   ],
+   "kind": "rerun",
+   "name": "rerun-unfold_ALL",
+   "out_dir": "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/unf_ALL",
+   "out_flag": "--out",
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/unf_ALL/5b_ALL_b-_j-.npz"
+   ],
+   "sha_flags": {
+    "--expect-bkg-sha256": "--bkg",
+    "--expect-npz-sha256": "--npz"
+   },
+   "tool": "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659/nd-unfolding/s5p_numerics.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-u1b/deploy-2c960659"
+  }
+ ]
+}
