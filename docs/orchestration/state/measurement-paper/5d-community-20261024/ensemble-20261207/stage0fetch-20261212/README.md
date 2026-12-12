@@ -205,15 +205,24 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
 - `recv_stage0.py`: fetch step t, the laptop side.
 - `make_tapestage.py`: the table and pins generator; `--check` fails on any drift.
 - `tables/stage.json`: the generated table (run 1); `tables/stage2.json` (run 2).
-- `test_tapestage.py`: 194 tests (109 run 1, 37 run 2, 18 read 3, 5 read 4, 17 read 5, 8 read 6). Run it with `TMPDIR` under a
+- `test_tapestage.py`: 196 tests (109 run 1, 37 run 2, 18 read 3, 5 read 4, 17 read 5, 8 read 6, 2 for s0f2-mut-8's
+  survivors L65/L68). Run it with `TMPDIR` under a
   private 0700 base.
-- `mutants_tapestage.py`: 257 mutants (180 run 1, 13 of them re-anchored after the run-2 refactor; 51 run 2; read 3:
+- `mutants_tapestage.py`: 294 mutants (180 run 1, 13 of them re-anchored after the run-2 refactor; 51 run 2; read 3:
   19 new, T11b added, L23/X02/X10/T11 re-anchored; read 4: 6 new, L23/L30/L47 re-anchored; read 5: 23 new,
   L49-L51 re-anchored; read 6: 14 new, L21/L60/L68 re-anchored). 294 in all. They run on the VM (`vm_campaign.sh`). A suite that does not end
   in 900 s under a mutant counts as KILLED (TIMEOUT): s0f2-mut-1 crashed when S63's blocking fifo hung it.
 - `mutants-run1.txt`: the VM run s0f-mut-7 at b7ddf092 (2026-12-12T06:32:30Z-06:58:50Z): baseline PASS, 180 of 180
   killed. Runs s0f-mut-1..6 were at superseded heads (s0f-mut-1 left R09/R11: a test defect, fixed; read-1/
   DISPOSITIONS.txt); s0f-mut-2..6 were stopped (rc 143).
+- `mutants-run2.txt`: the VM run s0f2-mut-8 at 06cf829c (2026-12-12T12:40:12Z-14:14:11Z): baseline PASS, 294 run,
+  290 killed, 4 not killed: L65, L68, L82, X24. L65 and L68 now have tests of their own; the L68 test's INT case also
+  covers L82. `mutants-run2-survivors.txt` is the VM run s0f2-surv-9 at 9419d642 (14:16:07Z-14:25:20Z): baseline PASS,
+  L65, L68 and L82 KILLED. X24 SURVIVED, as expected: it is EQUIVALENT. send_stage0.sh refuses unless exactly one line
+  holds "verdict" (:31-32) and that line is a full-line match for PASS or PARTIAL (:33), so the PARTIAL check at :45
+  sees only that line, and a substring match there equals the full-line one. s0f2-mut-2..5 ran at superseded heads and
+  were stopped; s0f2-mut-6/7 had a BASELINE FAIL in the harness only (nohup/& left HUP/INT ignored; fixed by
+  default_signals at 06cf829c).
 - Named residuals (cov2d's trial fence at b7ddf092, TRIAL CLEAR, notes not gates): A3_ROOT itself (the account's
   pscratch root) is opened without O_NOFOLLOW (closed by read 3 for the new head: see above); send_stage0.sh reads RECEIPT.json three times before tarring it (the
   receiver re-checks the bytes it receives); `a3_dir_real`'s realpath lstats the components below A3_ROOT (unprotected;
