@@ -402,3 +402,8 @@ read (E06). It returned NOT-READY. Fixed, each with a test and a killed mutant:
 Read 2 disagreed with two spec readings: one witness per main task, and the attempt form with `rejected_attempts` "-".
 Both went to ens-build and ibu-chi on 2026-12-12. The default is the release C-REPEAT and manifest form, until an owner
 asks for the stricter rule.
+
+**Run 7** (the hub VM, `vm_campaign.sh run c3db721a… r139-mut-3`, `mutants_class_verify.py --jobs 4`, at `c3db721a`;
+`mutants-class-verify-run7.txt`): baseline PASS (79 + 53 tests; the one skip is the release-roster test, which skips in
+the mutant mirror both at baseline and per mutant), and 159 of 159 killed (V1–V95, and R1–R66 without the retired R52
+and R53). Runs r139-mut-1 and r139-mut-2 were stopped as superseded by read 2's fixes.
