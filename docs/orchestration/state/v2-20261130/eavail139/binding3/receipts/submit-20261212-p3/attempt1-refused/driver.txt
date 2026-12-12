@@ -1,0 +1,10 @@
+warning: The last gc run reported the following. Please correct the root cause
+and remove /Users/josephbailey/local-research/MINERvA-OmniFold/.git/worktrees/wt-eav139-p2/gc.log
+Automatic cleanup will not be performed until the file is removed.
+
+warning: There are too many unreachable loose objects; run 'git prune' to remove them.
+
+local gates passed: P job, 7 binding files at their shas, M 985a981b55ffede92c33337608e8b37db9dc11fe, ack ACK-COV2D-EAV139B3P3-20261212T040251Z, GO DIR-GO-EAV139-B3P3-20261212
+power: AC
+cert: 70836 s left
+REFUSED: the fence: a job of ours is pending or running: ['63050573|enspilotps_repeat|PENDING', '63050572|enspilotps_main|RUNNING']
