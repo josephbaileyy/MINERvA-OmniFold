@@ -1766,18 +1766,35 @@ class Recv(unittest.TestCase):
         r, rec = self.recv()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual((rec["verdict"], rec["missing"]["a3"]), ("PARTIAL", ["a3/boot/boot_b1.npz"]))
-        for name, kw in (("not listed", {}), ("listed, verdict PASS", {"unstaged": ["a3/boot/boot_b1.npz"],
-                                                                        "verdict": "PASS"})):
+        for name, kw, msg in (("not listed", {}, "are not the stager's unstaged"),
+                              ("listed, verdict PASS", {"unstaged": ["a3/boot/boot_b1.npz"], "verdict": "PASS"},
+                               "are not the stager's unstaged")):
             with self.subTest(name=name):
-                self.setUp()
+                self.setUp()                                  # new tables and bytes: rebuild the files from them
+                files = dict(self.files)
+                files.pop("a3/boot/boot_b1.npz")
                 make_stream(self.stream, self.table, files, **kw)
                 r, rec = self.recv()
                 self.assertEqual(r.returncode, 2, r.stdout)
                 self.assertEqual(rec["verdict"], "STOP")
+                self.assertIn(msg, rec["reason"])
+                self.assertEqual((rec["bad"], rec["files"]), ([], 3), "every other file arrived at its pin")
         self.setUp()
         make_stream(self.stream, self.table, self.files, unstaged=["a3/boot/boot_b1.npz"])   # listed, yet arrived
         r, rec = self.recv()
         self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"))
+
+    def test_an_unstaged_a3_file_that_arrives_off_its_pin_stops(self):
+        # the stager listed it as unstaged, yet a copy of other bytes arrives and SHA256SUMS omits it: only `bad` is left
+        # to catch it (everything else would read PARTIAL)
+        files = dict(self.files)
+        files["a3/boot/boot_b1.npz"] = b"other bytes"
+        good = "".join(f"{sha(b)}  {d}\n" for d, b in sorted(self.files.items()) if d != "a3/boot/boot_b1.npz")
+        make_stream(self.stream, self.table, files, unstaged=["a3/boot/boot_b1.npz"], sums=good)
+        r, rec = self.recv()
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertIn("0 s0 files missing, 1 files not at their pin", rec["reason"])
+        self.assertTrue((self.d / "dest/a3/boot/boot_b1.npz.REFUSED").exists())
 
     def test_a_missing_s0_file_stops(self):
         files = dict(self.files)
@@ -1913,18 +1930,20 @@ class Recv(unittest.TestCase):
         self.assertEqual((self.d / "dest/s0/data_b1_j101.npz").read_bytes(), self.files["s0/data_b1_j101.npz"])
 
     def test_sha256sums_must_arrive_and_list_exactly_the_received_files(self):
-        rows = {d: f"{sha(b)}  {d}\n" for d, b in sorted(self.files.items())}
-        cases = [("absent", False, "no RECEIPT.json or no SHA256SUMS"),
-                 ("stale row", "".join(rows.values()).replace(sha(self.files["a3/data_R_upcast.npz"]), "0" * 64),
+        cases = [("absent", lambda rows: False, "no RECEIPT.json or no SHA256SUMS"),
+                 ("stale row", lambda rows: "".join(rows.values()).replace(
+                     sha(self.files["a3/data_R_upcast.npz"]), "0" * 64), "not exactly the 4 received"),
+                 ("a row short", lambda rows: "".join(list(rows.values())[1:]), "not exactly the 4 received"),
+                 ("an extra row", lambda rows: "".join(rows.values()) + f"{'1' * 64}  a3/x.npz\n",
                   "not exactly the 4 received"),
-                 ("a row short", "".join(list(rows.values())[1:]), "not exactly the 4 received"),
-                 ("an extra row", "".join(rows.values()) + f"{'1' * 64}  a3/x.npz\n", "not exactly the 4 received"),
-                 ("a repeated row", "".join(rows.values()) + list(rows.values())[0], "malformed or repeated row"),
-                 ("a malformed row", "".join(rows.values()) + "junk\n", "malformed or repeated row")]
+                 ("a repeated row", lambda rows: "".join(rows.values()) + list(rows.values())[0],
+                  "malformed or repeated row"),
+                 ("a malformed row", lambda rows: "".join(rows.values()) + "junk\n", "malformed or repeated row")]
         for name, sums, msg in cases:
             with self.subTest(name=name):
-                self.setUp()
-                make_stream(self.stream, self.table, self.files, sums=sums)
+                self.setUp()                                  # new bytes: the rows are built from them
+                rows = {d: f"{sha(b)}  {d}\n" for d, b in sorted(self.files.items())}
+                make_stream(self.stream, self.table, self.files, sums=sums(rows))
                 r, rec = self.recv()
                 self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
                 self.assertIn(msg, rec["reason"])

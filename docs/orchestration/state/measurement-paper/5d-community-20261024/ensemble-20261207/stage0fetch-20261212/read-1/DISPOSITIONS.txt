@@ -90,4 +90,12 @@ else every a3 file is unstaged (BAD) and s0 goes on; the receipt records a3_dir_
 Tests: Stager.test_an_a3_dir_that_resolves_outside_its_root_is_unstaged_and_recorded,
 Stager.test_the_receipt_records_where_a3_dir_resolves. Mutants: S66, S67.
 
-Totals: 101 tests, 170 mutants (145 + 25).
+The first VM mutant run (s0f-mut-1, at 053b9903, before these fixes) left R09 and R11 SURVIVED. The cause is a test
+defect: the two STOP subtests of Recv.test_missing_a3_files_pass_as_partial_only_when_the_stager_listed_them called
+setUp() (new random bytes) and then streamed the OLD bytes, so they stopped on bad files instead of on the case under
+test. FIXED: the subtests rebuild their files after setUp() and assert the reason and that every other file arrived.
+New Recv.test_an_unstaged_a3_file_that_arrives_off_its_pin_stops (R09: only `bad` catches it). The same defect in
+the new SHA256SUMS test is fixed too (its rows are built after setUp()). Runs s0f-mut-2 and s0f-mut-3 (at cdbf7567
+and 08c10133) were stopped (rc 143) as superseded.
+
+Totals: 102 tests, 170 mutants (145 + 25).
