@@ -147,6 +147,8 @@ blob-less, sparse clone, and only `git ls-tree` is safe there (ens-build).
 - Read records: `reads/cbind-read-1/` (REVISE, 3 BLOCKER, 7 MAJOR at fb7b0845) and `reads/cbind-read-2-delta/` (the
   review cap's one delta read at 38a73d64), each with the prompt, the report, the run record and the dispositions.
   The delta read's two residues (`run`'s .done is not the verdict; a hand-forged done chain) are dispositioned there.
+  `reads/cbind-control-read-1/` is the narrow delta read of the control-items change (REVISE, one MAJOR: `cbind_row`
+  now requires the remade basename to be the saved one).
 - Tests are in `nd-unfolding/tests/test_ens_ll5d_cbind.py`:
   - synthetic two-commit producers, including a blob-less sparse clone whose origin has been deleted;
   - `RealConstant`, which checks the shipped triples against this repository's history;

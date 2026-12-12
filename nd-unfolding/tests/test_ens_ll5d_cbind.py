@@ -641,6 +641,14 @@ class Check(Base):
                 else:
                     with self.assertRaisesRegex(ec.Refused, "is not a cbind role named by its file name"):
                         lc.cbind_row(*args)
+        # a remade setA_b1 checked against a saved MaRES_0 (the cbind-control delta read, MAJOR)
+        self.fresh()
+        self.build(names=("ll5d_data_control_MaRES_0.npz",))
+        moved = self.root / "remade" / "ll5d_data_control_setA_b1.npz"
+        (self.root / "remade" / "ll5d_data_control_MaRES_0.npz").rename(moved)
+        saved = self.root / "saved" / "ll5d_data_control_MaRES_0.npz"
+        with self.assertRaisesRegex(ec.Refused, "the remade product is not the saved"):
+            lc.cbind_row(moved, saved, ec.sha256_file(saved), (PINS_OLD, PINS_NEW), "PASS")
         for edit in (lambda r: r.update(writer_argv=writer_argv("control", items="MaRES_0,setA_b1", truth="data")),
                      lambda r: r.update(role="central")):
             self.fresh()

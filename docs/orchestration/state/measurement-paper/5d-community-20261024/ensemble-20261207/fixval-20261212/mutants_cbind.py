@@ -101,6 +101,7 @@ MUTANTS = {
     "C-release-unchecked": (CB, "        if release.get(name) != sha:", "        if False:"),
     "C-meta-role-unchecked": (CB, '    if m is None or s_meta.get("role") != m.group(2) or fix_reaches(m.group(2), m.group(3)):',
                               "    if m is None or fix_reaches(m.group(2), m.group(3)):"),
+    "C-row-names-differ-ok": (CB, "    if Path(remade).name != Path(saved).name:", "    if False:"),
     "C-row-reached-ok": (CB, '    if m is None or s_meta.get("role") != m.group(2) or fix_reaches(m.group(2), m.group(3)):',
                          '    if m is None or s_meta.get("role") != m.group(2):'),
     # the run evidence

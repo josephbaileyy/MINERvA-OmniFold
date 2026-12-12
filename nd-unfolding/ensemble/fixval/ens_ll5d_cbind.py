@@ -408,6 +408,8 @@ def cbind_row(remade: Path, saved: Path, saved_sha256: str, pins_pair, relocatio
     every non-meta array equal bit for bit, dtype and shape included (``ensemble_common.check_rerun``; no tolerance);
     the meta strict but for PER_RUN, the A3 pins pair (``ens_capture.rerun_check``'s rules) and ``code_sha256``,
     which ``code_delta_meta`` checks instead."""
+    if Path(remade).name != Path(saved).name:      # the product is the saved name on both sides (delta read 3, MAJOR)
+        raise ec.Refused(f"{Path(remade).name}: the remade product is not the saved {Path(saved).name}")
     s_sha, s_arr = ec.read_npz_hashed(saved)
     if s_sha != saved_sha256:
         raise ec.Refused(f"{Path(saved).name}: sha256 {s_sha} is not the manifest's {saved_sha256}")
