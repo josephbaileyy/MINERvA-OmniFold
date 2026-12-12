@@ -83,7 +83,7 @@ MUTANTS = [
     ('J11 the job row is read from the bound file', J, '"$JSHA" "$HC/sbatch_tapestage.sh"', '"$(awk -v f="$HC/sbatch_tapestage.sh" \'$2 == f {print $1}\' "$WK/bound.sha256")" "$HC/sbatch_tapestage.sh"'),
     ('L21 SCANCEL_* survives', L, ' $(compgen -e SCANCEL_); do', '; do'),
     ('L22 the login umask is inherited', L, '\numask 077\n', '\n'),
-    ('L23 squeue lists only pending and running', L, 'squeue --me -h -t all ', 'squeue --me -h '),
+    ('L23 squeue lists only pending and running', L, 'squeue --me -h -t all -o \'%i %T %j\') || stop "squeue failed"', 'squeue --me -h -o \'%i %T %j\') || stop "squeue failed"'),
     ('L24 an ended-or-not test is skipped', L, ' && s !~ /^(COMPLETED|', ' && 0 && s !~ /^(COMPLETED|'),
     ('L25 the used field may be anything', L, 'NF>=7 && $2 ~ /^[0-9]+[*]?$/ && ', 'NF>=7 && '),
     ('L26 the raw id is not kept', L, 'printf \'%s\\n\' "$id" > "$WK/job.jobid"', 'true'),
@@ -177,7 +177,7 @@ MUTANTS = [
     ('R25 files are written under their final name', R, 'fd = os.open(base + ".partial", os.O_WRONLY', 'fd = os.open(base, os.O_WRONLY'),
     ('R26 each write reopens its destination by path', R, 'dfd = make_dirs(fds[g], os.path.dirname(rel))', 'dfd = make_dirs(os.open(dests[g], os.O_RDONLY | os.O_DIRECTORY), os.path.dirname(rel))'),
     ('X01 the receipt verdict is not checked', X, 'grep -q -x -E \' "verdict": "(PASS|PARTIAL)",?\' "$TOP/RECEIPT.json" ||', 'true ||'),
-    ('X02 the verdict line may be a substring', X, 'grep -q -x -E', 'grep -q -E'),
+    ('X02 the verdict line may be a substring', X, 'grep -q -x -E \' "verdict": "(PASS|PARTIAL)",?\'', 'grep -q -E \' "verdict": "(PASS|PARTIAL)",?\''),
     ('X03 a linked tree is sent', X, '[ -e "$TOP/$f" ] && [ ! -L "$TOP/$f" ]', '[ -e "$TOP/$f" ]'),
     ('X04 TAR_OPTIONS is kept', X, 'unset TAR_OPTIONS 2>/dev/null || { echo "STOP TAR_OPTIONS cannot be unset (readonly)" >&2; exit 2; }\n', ''),
     ('X05 the verdict count is not checked', X, '[ "$rc" -eq 0 ] && [ "$nv" = 1 ] ||', 'true ||'),
@@ -185,7 +185,7 @@ MUTANTS = [
     ('X07 the SHA256SUMS rows are not checked', X, '[ "$rc" -eq 1 ] || { echo "STOP SHA256SUMS has a malformed row', 'true || { echo "STOP SHA256SUMS has a malformed row'),
     ('X08 a linked subdirectory is sent', X, '[ "$(cd "${f%/*}" && pwd -P)" = "$PTOP/${f%/*}" ] ||', 'true ||'),
     ('X09 a linked file is sent', X, '[ -f "$f" ] && [ ! -L "$f" ] ||', '[ -f "$f" ] ||'),
-    ('X10 an empty SHA256SUMS passes', X, '[ -n "$sums" ] ||', 'true ||'),
+    ('X10 an empty SHA256SUMS passes under any verdict', X, 'grep -q -x -E \' "verdict": "PARTIAL",?\' RECEIPT.json ||', 'true ||'),
     ('X11 a failed unset of TAR_OPTIONS passes', X, ' 2>/dev/null || { echo "STOP TAR_OPTIONS cannot be unset (readonly)" >&2; exit 2; }', ' 2>/dev/null'),
     ('X12 a \\u escape in the receipt passes', X, '[ "$rc" -eq 1 ] || { echo "STOP the receipt holds a', 'true || { echo "STOP the receipt holds a'),
     ('X13 SHA256SUMS is read twice', X, 'list=$(printf \'%s\\n\' "$sums" | cut -c67-)', 'list=$(cut -c67- SHA256SUMS)'),
@@ -222,7 +222,8 @@ MUTANTS = [
     ('T08 run 2: the unpinned budget is ignored', S, 'if st_.st_size > budget["left"]:', 'if False:'),
     ('T09 run 2: the budget is not spent', S, '            budget["left"] -= n\n', '            pass\n'),
     ('T10 run 2: each group gets its own budget', S, 'stage_files(g, table["groups"][g], top, partials, errors, budget)', 'stage_files(g, table["groups"][g], top, partials, errors)'),
-    ('T11 run 2: growth past fstat is copied', S, '                        if n > limit:\n', '                        if False:\n'),
+    ('T11 run 2: growth past fstat is copied', S, '                        if n + len(block) > limit:', '                        if False:'),
+    ('T11b read 3: the overflow block is written before the check', S, '                        if n + len(block) > limit:            # read 3: checked BEFORE the write; never past limit\n                            raise Refused(f"BAD: grew past its size {limit} while copied")\n                        h.update(block)\n                        n += len(block)\n                        out.write(block)\n', '                        h.update(block)\n                        n += len(block)\n                        out.write(block)\n                        if n > limit:\n                            raise Refused(f"BAD: grew past its size {limit} while copied")\n'),
     ('T12 run 2: the unpinned re-read is not compared', S, 'if not pinned and (r.hexdigest() != h.hexdigest() or n != limit):', 'if False:'),
     ('T13 run 2: an unpinned special file passes', S, 'if not stat.S_ISREG(st_.st_mode) or st_.st_size > MAX_UNPINNED_FILE:', 'if st_.st_size > MAX_UNPINNED_FILE:'),
     ('T14 run 2: unstaged rpd/rb files leave the verdict PASS', S, 'unstaged = [u for g in receipt["groups"] for u in receipt["groups"][g].get("unstaged", [])]', 'unstaged = receipt["groups"].get("a3", {}).get("unstaged", [])'),
@@ -263,6 +264,26 @@ MUTANTS = [
     ('C34 run 2: the run-2 destinations are swapped', C, 'RARGS=(--dest-rpd "$DEST_RPD" --dest-rb "$DEST_RB")', 'RARGS=(--dest-rpd "$DEST_RB" --dest-rb "$DEST_RPD")'),
     ('C35 run 2: fetch2 sends the run-1 fetch', C, 'RCMD="exec timeout -k 10 900 nice -n 19 bash -s $MODE" ;;', 'RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch" ;;'),
     ('C36 run 2: the bound rows are read from every block', C, '$0 == want {f=1; next} f && /^cat', '$0 == want {f=1; next} /^cat'),
+    # read 3 (codex-school2, 2026-12-12): one mutant per fix
+    ('T21 read 3: a refused unpinned copy leaves the budget untouched', S, 'budget["left"] -= n                           # .REFUSED)', 'pass                           # .REFUSED)'),
+    ('T22 read 3: refused unpinned bytes are not recorded', S, 'budget["refused"] += n', 'pass'),
+    ('T23 read 3: refused bytes count as staged unpinned bytes', S, ' - budget["left"] - budget["refused"]', ' - budget["left"]'),
+    ('T24 read 3: the root may resolve anywhere', S, 'if real not in A3_ROOT_REAL:', 'if False:'),
+    ('T25 read 3: the root walk follows a link', S, 'os.open(part, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY, dir_fd=cur)', 'os.open(part, os.O_DIRECTORY | os.O_RDONLY, dir_fd=cur)'),
+    ('T26 read 3: the root is opened by its path', S, '    cur = open_root()\n', '    cur = os.open(A3_ROOT, os.O_RDONLY | os.O_DIRECTORY)\n'),
+    ('T27 read 3: a hard-linked source is opened', S, 'if stat.S_ISREG(pre.st_mode) and pre.st_nlink != 1:', 'if False:'),
+    ('T28 read 3: the open is not bound to the lstat', S, 'if (post.st_ino, post.st_dev) != (pre.st_ino, pre.st_dev) or (stat.S_ISREG(post.st_mode) and post.st_nlink != 1):', 'if False:'),
+    ('T29 read 3: the walked root is not recorded', S, '            receipt["a3_root_real"] = os.path.realpath(A3_ROOT)', '            pass'),
+    ('R38 read 3: the receipt digest of a dest is not compared to its sums row', R, 'if digests[d] != sums[d]:', 'if False:'),
+    ('X22 read 3: a SHA256SUMS of blank lines passes as empty', X, '[ ! -s SHA256SUMS ] ||', 'true ||'),
+    ('X23 read 3: an empty SHA256SUMS always refuses', X, 'if [ -z "$sums" ]; then\n', 'if [ -z "$sums" ]; then echo "STOP SHA256SUMS is empty" >&2; exit 2\n'),
+    ('X24 read 3: the PARTIAL verdict line may be a substring', X, 'grep -q -x -E \' "verdict": "PARTIAL",?\'', 'grep -q -E \' "verdict": "PARTIAL",?\''),
+    ('L44 read 3: no squeue re-check before the release', L, 'live=$(unended "$sq" "$id")', 'live='),
+    ('L45 read 3: the re-check counts this job too', L, 'live=$(unended "$sq" "$id")', 'live=$(unended "$sq" -)'),
+    ('L46 read 3: a failed re-check squeue goes on', L, '|| stop "squeue (the re-check before release) failed"', '|| true'),
+    ('L47 read 3: the re-check reads only pending and running', L, 'squeue --me -h -t all -o \'%i %T %j\') || stop "squeue (the re-check', 'squeue --me -h -o \'%i %T %j\') || stop "squeue (the re-check'),
+    ('L48 read 3: the login git status lists untracked files', L, 'status --porcelain --untracked-files=no) || stop "git status"; h=', 'status --porcelain) || stop "git status"; h='),
+    ('J23 read 3: the job git status lists untracked files', J, 'st=$(bgit -C "$W" status --porcelain --untracked-files=no)', 'st=$(bgit -C "$W" status --porcelain)'),
 ]
 
 
@@ -292,8 +313,11 @@ def run_case(name, fname, old, new, tmpbase):
                            timeout=300)
         if g.returncode != 0:
             return ("KILLED", "the generator refused") if fname else ("BAD", g.stdout + g.stderr)
-        t = subprocess.run([sys.executable, "-I", "-B", str(pkg / "test_tapestage.py")], capture_output=True,
-                           text=True, env=env, timeout=900)
+        try:
+            t = subprocess.run([sys.executable, "-I", "-B", str(pkg / "test_tapestage.py")], capture_output=True,
+                               text=True, env=env, timeout=900)
+        except subprocess.TimeoutExpired:          # s0f2-mut-1 (2026-12-12): S63's blocking fifo hung the suite and
+            return ("KILLED", "TIMEOUT: the suite did not end in 900 s") if fname else ("BAD", "baseline TIMEOUT")
         tail = [l for l in t.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))]
         if t.returncode == 0:
             return "SURVIVED", ""

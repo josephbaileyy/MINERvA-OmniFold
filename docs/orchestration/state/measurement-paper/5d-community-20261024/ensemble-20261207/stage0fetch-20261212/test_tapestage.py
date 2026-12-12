@@ -91,8 +91,11 @@ exit ${{T_HSI_RC:-0}}''')
         self.stager = self.d / "stage_tape.py"
         root = f'A3_ROOT = "{st.A3_ROOT}"'
         self.assertEqual(src.count(root), 1)
-        self.stager.write_text(src.replace(line, f'A3_DIR = "{self.a3dir}/"').replace(root, f'A3_ROOT = "{self.d}/"'))
-        for k, v in (("A3_DIR", f"{self.a3dir}/"), ("A3_ROOT", f"{self.d}/")):
+        rreal = re.findall(r"^A3_ROOT_REAL = .*$", src, re.M)
+        self.assertEqual(len(rreal), 1)
+        self.stager.write_text(src.replace(line, f'A3_DIR = "{self.a3dir}/"').replace(root, f'A3_ROOT = "{self.d}/"')
+                               .replace(rreal[0], f'A3_ROOT_REAL = ("{self.d}",)'))
+        for k, v in (("A3_DIR", f"{self.a3dir}/"), ("A3_ROOT", f"{self.d}/"), ("A3_ROOT_REAL", (str(self.d),))):
             patcher = unittest.mock.patch.object(st, k, v)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -307,6 +310,9 @@ exit ${{T_HSI_RC:-0}}''')
         # a literal, read from the stager's source: every other test replaces A3_ROOT, so only this sees its value
         self.assertEqual(re.findall(r'^A3_ROOT = "(.*)"', (HERE / "stage_tape.py").read_text(), re.M),
                          ["/pscratch/sd/j/josephrb/"])
+        # read 3: the only namespaces it may resolve to (the login nodes' real path, dtn01's /global alias)
+        self.assertEqual(re.findall(r"^A3_ROOT_REAL = (.*)$", (HERE / "stage_tape.py").read_text(), re.M),
+                         ['("/pscratch/sd/j/josephrb", "/global/pscratch/sd/j/josephrb")'])
         self.assertTrue(mk.A3_DIR.startswith("/pscratch/sd/j/josephrb/") and mk.DEST_TOP.startswith(
             "/pscratch/sd/j/josephrb/"))
 
@@ -2207,7 +2213,8 @@ class Stager2(unittest.TestCase):
         self.rb = self.d / "MINERvA-OmniFold/nd-unfolding/boot_nd_5d"
         (self.d / "MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz").parent.mkdir(parents=True)
         (self.d / "MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz").write_bytes(b"protected sibling")
-        for k, v in (("A3_ROOT", f"{self.d}/"), ("PS_DIRS", {"rpd": f"{self.rpd}/", "rb": f"{self.rb}/"})):
+        for k, v in (("A3_ROOT", f"{self.d}/"), ("A3_ROOT_REAL", (str(self.d),)),
+                     ("PS_DIRS", {"rpd": f"{self.rpd}/", "rb": f"{self.rb}/"})):
             patcher = unittest.mock.patch.object(st, k, v)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -2577,13 +2584,15 @@ def syn_table2(root):
             "groups": groups}, files
 
 
-def make_stream2(path, files, unstaged=(), sizes=None, verdict=None, sums=None, order=("RECEIPT.json", "SHA256SUMS")):
-    """Run 2's send stream: RECEIPT.json (with each staged member's dest and bytes, and each group's unstaged list),
-    SHA256SUMS, then each file. sizes overrides a member's recorded bytes; sums overrides the SHA256SUMS text."""
-    sizes = sizes or {}
+def make_stream2(path, files, unstaged=(), sizes=None, verdict=None, sums=None, order=("RECEIPT.json", "SHA256SUMS"),
+                 shas=None):
+    """Run 2's send stream: RECEIPT.json (with each staged member's dest, sha256 and bytes, as the stager records them,
+    and each group's unstaged list), SHA256SUMS, then each file. sizes overrides a member's recorded bytes, shas its
+    recorded sha256; sums overrides the SHA256SUMS text."""
+    sizes, shas = sizes or {}, shas or {}
     rec = {"verdict": verdict or ("PARTIAL" if unstaged else "PASS"),
-           "groups": {g: {"members": [{"dest": d, "bytes": sizes.get(d, len(b))} for d, b in files.items()
-                                      if d.split("/")[0] == g],
+           "groups": {g: {"members": [{"dest": d, "bytes": sizes.get(d, len(b)), "sha256": shas.get(d, sha(b))}
+                                      for d, b in files.items() if d.split("/")[0] == g],
                           "unstaged": [{"dest": d, "reason": "MISSING"} for d in unstaged if d.split("/")[0] == g]}
                       for g in ("rpd", "rb")}}
     small = {"RECEIPT.json": (json.dumps(rec, indent=1, sort_keys=True) + "\n").encode(),
@@ -2648,7 +2657,8 @@ class Recv2(unittest.TestCase):
         self.assertEqual(rec["missing"], {"rpd": [], "rb": []})
 
     def test_an_unpinned_file_off_the_stagers_record_is_bad(self):
-        for name, kw in (("another sha256 in SHA256SUMS", lambda f: {"sums": "".join(
+        for name, kw in (("another sha256 in the stager's record (receipt and SHA256SUMS agree)", lambda f: {
+                             "shas": {"rb/res_boot_2.npz": "0" * 64}, "sums": "".join(
                              f"{sha(b) if d != 'rb/res_boot_2.npz' else '0' * 64}  {d}\n" for d, b in sorted(f.items()))}),
                          ("another size in the receipt", lambda f: {"sizes": {"rb/res_boot_2.npz": 509}})):
             with self.subTest(name=name):
@@ -2994,6 +3004,284 @@ class Launcher2(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout)
         r = self.go("fetch", "--check-only")
         self.assertEqual(r.returncode, 3, r.stdout)
+
+
+class Stager2Read3(unittest.TestCase):
+    """Read 3 (codex-school2, 2026-12-12) on the stager: M1 (no copy past its size; refused unpinned bytes are
+    charged), M2 (A3_ROOT reached without links but a listed namespace alias; hard links refused before an open),
+    M4's producer side (a run that stages nothing writes an empty SHA256SUMS and PARTIAL)."""
+    setUp, tearDown, src, build, argv, receipt, reset_top = (Stager2.setUp, Stager2.tearDown, Stager2.src,
+                                                             Stager2.build, Stager2.argv, Stager2.receipt,
+                                                             Stager2.reset_top)
+
+    def unstaged(self, rec):
+        return {u["dest"]: u["reason"] for g in ("rpd", "rb") for u in rec["groups"][g]["unstaged"]}
+
+    def test_a_growing_copy_is_never_written_past_its_size(self):
+        dest = "rb/res_boot_2.npz"                                         # unpinned, 510 bytes at its fstat
+        real_open = st.open_a3
+
+        class Growing(io.BytesIO):
+            def __init__(self, f, data):
+                super().__init__(data)
+                self.f = f
+
+            def fileno(self):
+                return self.f.fileno()
+
+            def close(self):
+                self.f.close()
+                super().close()
+
+        def fake(path):
+            f = real_open(path)
+            return Growing(f, f.read() + b"more") if path == str(self.src(dest)) else f
+        with unittest.mock.patch.object(st, "open_a3", side_effect=fake):
+            self.assertEqual(st.main(self.argv()), 0)
+        self.assertIn("grew past its size 510", self.unstaged(self.receipt())[dest])
+        refused = self.top / "rb/res_boot_2.npz.REFUSED"
+        self.assertTrue(refused.exists())
+        self.assertLessEqual(refused.stat().st_size, 510, "no byte past the fstat size is ever written")
+
+    def test_refused_unpinned_copies_are_charged_to_the_budget(self):
+        dest = "rb/res_boot_2.npz"                                         # unpinned, 510 bytes: copied, then refused
+        real = st.open_nofollow
+
+        def other(path):
+            f = real(path)
+            if path.endswith("res_boot_2.npz.partial"):
+                data = f.read()
+                f.close()
+                return io.BytesIO(bytes(255 - x for x in data))            # its re-read differs: refused
+            return f
+        budget = 1340
+        with unittest.mock.patch.object(st, "open_nofollow", side_effect=other), \
+                unittest.mock.patch.object(st, "UNPINNED_BUDGET", budget):
+            self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        self.assertIn(dest, self.unstaged(rec))
+        refused = self.top / "rb/res_boot_2.npz.REFUSED"
+        self.assertEqual(refused.stat().st_size, 510)
+        self.assertEqual(rec["unpinned_refused_bytes"], 510)
+        staged = [m for g in ("rb", "rpd") for m in rec["groups"][g]["members"] if not m["pinned"]]
+        self.assertEqual(rec["unpinned_bytes"], sum(m["bytes"] for m in staged))
+        on_disk = sum((self.top / m["dest"]).stat().st_size for m in staged) + refused.stat().st_size
+        self.assertLessEqual(on_disk, budget, "unpinned bytes left on disk, staged or .REFUSED, stay in the budget")
+        # charged: 510 refused leaves 830; res_boot_100 (520) and rpd_1A_b- (300) fit, then nothing else
+        self.assertEqual(sorted(m["dest"] for m in staged), ["rb/res_boot_100.npz", "rpd/unf/1A/rpd_1A_b-_j-.npz"])
+
+    def test_a_hard_linked_source_is_unstaged_without_being_opened(self):
+        protected = self.d / "MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz"
+        for dest in ("rb/res_boot_2.npz", "rb/res_boot_1.npz"):            # unpinned and pinned
+            self.src(dest).unlink()
+            os.link(protected, self.src(dest))
+        opened = []
+        real_open = os.open
+
+        def recording(path, flags, *a, **kw):
+            opened.append(os.path.basename(str(path)))
+            return real_open(path, flags, *a, **kw)
+        with unittest.mock.patch.object(st.os, "open", recording):
+            self.assertEqual(st.main(self.argv()), 0)
+        u = self.unstaged(self.receipt())
+        for dest in ("rb/res_boot_2.npz", "rb/res_boot_1.npz"):
+            self.assertIn("BAD: a hard link (3 names)", u[dest])
+            self.assertNotIn(os.path.basename(dest), opened, "refused from its lstat, never opened")
+        self.assertIn("res_boot_100.npz", opened)
+
+    def test_a_source_replaced_between_its_lstat_and_its_open_is_unstaged(self):
+        dest = "rb/res_boot_2.npz"
+        (self.d / "other.npz").write_bytes(os.urandom(510))
+        real_stat = os.stat
+        done = []
+
+        def swapping(path, *a, **kw):
+            out = real_stat(path, *a, **kw)
+            if path == "res_boot_2.npz" and not done:
+                os.replace(self.d / "other.npz", self.src(dest))            # another inode, one name, same size
+                done.append(1)
+            return out
+        with unittest.mock.patch.object(st.os, "stat", swapping):
+            self.assertEqual(st.main(self.argv()), 0)
+        self.assertEqual(done, [1])
+        self.assertIn("replaced or given another name", self.unstaged(self.receipt())[dest])
+
+    def test_the_root_must_resolve_to_a_listed_namespace(self):
+        self.assertEqual(st.main(self.argv()), 0)
+        self.assertEqual(self.receipt()["a3_root_real"], str(self.d))
+        self.reset_top()
+        with unittest.mock.patch.object(st, "A3_ROOT_REAL", ("/pscratch/sd/j/josephrb",)):
+            self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["files"]), ("PARTIAL", 0))
+        self.assertTrue(all("resolves to" in r for r in self.unstaged(rec).values()))
+        self.assertEqual(len(self.unstaged(rec)), len(self.files))
+
+    def test_the_root_is_walked_from_slash_without_following_a_link(self):
+        # a component of the real path swapped for a link after realpath read it: the walk must not follow it
+        alias = self.d.parent / (self.d.name + "-alias")
+        os.symlink(self.d, alias)
+        self.addCleanup(os.unlink, alias)
+        real_rp = os.path.realpath
+
+        def rp(p, *a, **kw):
+            return str(alias) if p == st.A3_ROOT else real_rp(p, *a, **kw)
+        with unittest.mock.patch.object(st, "A3_ROOT_REAL", (str(alias),)), \
+                unittest.mock.patch.object(st.os.path, "realpath", rp):
+            self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["files"]), ("PARTIAL", 0))
+        self.assertTrue(all("a link on its path" in r for r in self.unstaged(rec).values()), self.unstaged(rec))
+
+    def test_a_run_that_stages_nothing_writes_an_empty_sums_and_partial(self):
+        for dest in self.files:
+            self.src(dest).unlink()
+        self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["files"], rec["unstaged"]), ("PARTIAL", 0, len(self.files)))
+        self.assertEqual((self.top / "SHA256SUMS").read_bytes(), b"")
+        self.assertTrue((self.top / "rpd").is_dir() and (self.top / "rb").is_dir(), "send2 needs both group dirs")
+
+
+class Recv2Read3(unittest.TestCase):
+    """Read 3 on the receiver: B2 (the receipt's digest and the SHA256SUMS row must agree) and M4 (a zero-file
+    PARTIAL is received as PARTIAL)."""
+    setUp, tearDown, recv = Recv2.setUp, Recv2.tearDown, Recv2.recv
+
+    def test_an_unpinned_file_substituted_with_its_sums_row_rewritten_stops(self):
+        files = dict(self.files, **{"rb/res_boot_2.npz": os.urandom(510)})      # other bytes, the same length
+        make_stream2(self.stream, files, shas={"rb/res_boot_2.npz": sha(self.files["rb/res_boot_2.npz"])})
+        r, rec = self.recv()
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertEqual(rec["verdict"], "STOP")
+        self.assertIn("rb/res_boot_2.npz: RECEIPT.json records sha256", rec["reason"])
+        self.assertFalse((self.d / "dest/rb/res_boot_2.npz").exists())
+
+    def test_a_run_that_staged_nothing_is_received_as_partial(self):
+        make_stream2(self.stream, {}, unstaged=sorted(self.files), sums="")
+        r, rec = self.recv()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((rec["verdict"], rec["files"]), ("PARTIAL", 0))
+        self.assertEqual(rec["remote_unstaged"], sorted(self.files))
+
+
+class Send2Read3(unittest.TestCase):
+    """Read 3 on send2 (M4): an EMPTY SHA256SUMS is sent under a PARTIAL receipt only."""
+    setUp, tearDown, run_send = Send2.setUp, Send2.tearDown, Send2.run_send
+
+    def empty(self, verdict, sums=""):
+        for p in (self.top / "rpd/unf/1A/rpd_1A_b-_j-.npz", self.top / "rb/res_boot_1.npz"):
+            p.unlink()
+        (self.top / "SHA256SUMS").write_text(sums)
+        (self.top / "RECEIPT.json").write_text(json.dumps({"verdict": verdict}, indent=1) + "\n")
+
+    def test_an_empty_sha256sums_under_partial_sends_the_receipt_and_the_sums(self):
+        self.empty("PARTIAL")
+        r = self.run_send("send2")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with tarfile.open(fileobj=io.BytesIO(r.stdout), mode="r|") as tf:
+            got = [(i.name, i.size) for i in tf]
+        self.assertEqual([n for n, _ in got], ["RECEIPT.json", "SHA256SUMS"])
+        self.assertEqual(dict(got)["SHA256SUMS"], 0)
+
+    def test_an_empty_sha256sums_under_pass_refuses(self):
+        self.empty("PASS")
+        r = self.run_send("send2")
+        self.assertEqual((r.returncode, r.stdout), (2, b""))
+        self.assertIn(b"SHA256SUMS is empty and the receipt is not PARTIAL", r.stderr)
+
+    def test_a_sha256sums_of_blank_lines_refuses(self):
+        self.empty("PARTIAL", sums="\n\n")
+        r = self.run_send("send2")
+        self.assertEqual((r.returncode, r.stdout), (2, b""))
+        self.assertIn(b"SHA256SUMS holds only blank lines", r.stderr)
+
+
+class LoginRead3(unittest.TestCase):
+    """Read 3 on the login: B1 (squeue is read again after sbatch, before the release: another unended enss0_* job
+    cancels this one, never released) and B3 (git status reads no directory for untracked files)."""
+    M = Login.M
+    setUp, tearDown, calls, go = Login.setUp, Login.tearDown, Login.calls, Login.go
+
+    def race_squeue(self):
+        # before sbatch: an empty queue (both submits pass the first check); after it: this job, and T_RACE if set
+        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; [ -e "$T_WK/job.jobid" ] || exit 0; '
+                                   f'echo "101 PENDING enss0_fetch"; [ -n "${{T_RACE:-}}" ] && echo "$T_RACE"; exit 0')
+
+    def test_another_unended_job_at_the_recheck_cancels_this_one(self):
+        self.race_squeue()
+        for race in ("202 PENDING enss0_fetch", "202 RUNNING enss0_fetch", "202 PENDING enss0_other"):
+            with self.subTest(race=race):
+                r = self.go("submit", T_RACE=race)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn("another enss0_* job is not ended at the re-check before release", r.stdout)
+                calls = self.calls()
+                self.assertIn("scancel 101", calls)
+                self.assertNotIn("scontrol release", calls)
+                self.assertEqual(calls.count("squeue --me -h -t all"), 2)
+                shutil.rmtree(self.top)
+                self.log.unlink()
+
+    def test_this_job_and_ended_jobs_pass_the_recheck(self):
+        self.race_squeue()
+        for race in (None, "202 COMPLETED enss0_fetch", "202 RUNNING other_job"):
+            with self.subTest(race=race):
+                r = self.go("submit", **({"T_RACE": race} if race else {}))
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                calls = self.calls()
+                second = calls.index("squeue", calls.index("sbatch"))
+                self.assertLess(second, calls.index("scontrol release 101"), "the re-check precedes the release")
+                self.assertIn("squeue before release: [101 PENDING enss0_fetch", r.stdout)
+                shutil.rmtree(self.top)
+                self.log.unlink()
+
+    def test_a_failed_squeue_at_the_recheck_cancels_this_one(self):
+        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; [ -e "$T_WK/job.jobid" ] && exit 1; exit 0')
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("squeue (the re-check before release) failed", r.stdout)
+        self.assertIn("scancel 101", self.calls())
+        self.assertNotIn("scontrol release", self.calls())
+
+    def test_git_status_reads_no_untracked_files(self):
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        st_calls = [l for l in self.calls().splitlines() if l.startswith("git ") and " status " in l]
+        self.assertEqual(len(st_calls), 1)
+        self.assertTrue(st_calls[0].endswith(" status --porcelain --untracked-files=no"), st_calls[0])
+
+
+class Login2Read3(unittest.TestCase):
+    """B1 for submit2 (the mode whose TOP does not exclude run 1's)."""
+    M = Login.M
+    setUp, tearDown, calls, go2, race_squeue = (Login2.setUp, Login2.tearDown, Login.calls, Login2.go2,
+                                                LoginRead3.race_squeue)
+
+    def test_a_run1_job_queued_at_the_recheck_cancels_submit2(self):
+        self.race_squeue()
+        r = self.go2(T_RACE="202 PENDING enss0_fetch")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("another enss0_* job is not ended at the re-check before release", r.stdout)
+        self.assertIn("scancel 101", self.calls())
+        self.assertNotIn("scontrol release", self.calls())
+
+
+JOB_GIT_LOGGING = '''echo "git $*" >> {log}; dir=$2; shift 2
+case "$1" in rev-parse) cat "$dir/.head" ;; status) exit 0 ;; esac'''
+
+
+class JobRead3(unittest.TestCase):
+    """B3 in the job: git status reads no directory for untracked files."""
+    M = Job.M
+    setUp, tearDown, go = Job.setUp, Job.tearDown, Job.go
+
+    def test_git_status_reads_no_untracked_files(self):
+        fake_bin(self.d, "git", JOB_GIT_LOGGING.format(log=self.log))
+        r = self.go()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        st_calls = [l for l in self.log.read_text().splitlines() if l.startswith("git ") and " status " in l]
+        self.assertEqual(len(st_calls), 1)
+        self.assertTrue(st_calls[0].endswith(" status --porcelain --untracked-files=no"), st_calls[0])
 
 
 if __name__ == "__main__":
