@@ -117,7 +117,8 @@ class TestPhases(unittest.TestCase):
         self.assertEqual(old[i + 1:], new[j + 1 + added:])
         block = "\n".join(new[j + 1: j + 1 + added])
         self.assertIn('sacct -X -n -P -j $jid -o JobID,JobName,State', block)
-        self.assertIn('grep -x "$jid|$NAME|[A-Z_]*"', block)
+        self.assertIn('grep -x "$jid|$NAME|[A-Z_][A-Z_]*"', block)
+        self.assertIn('[ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1', block)
         self.assertIn("IS submitted and logged", block)
         code = "\n".join(l for l in block.split("\n") if not l.lstrip().startswith("#"))
         self.assertNotIn("sbatch", code)                  # no second submission can come from the block
@@ -156,6 +157,14 @@ echo "calls $(cat {t}/n)"
         rc, out = self.run_block(["", "12345|eav139_u1b|PENDING\\n"])
         self.assertEqual(rc, 0, out)
         self.assertIn("calls 2", out)
+
+    def test_read_p3_r1_an_empty_state_or_two_rows_refuse_after_two_reads(self):
+        for reply in ("12345|eav139_u1b|\\n", "12345|eav139_u1b|PENDING\\n12345|eav139_u1b|RUNNING\\n",
+                      "12345|eav139_u1b|PENDING\\n12345|other|PENDING\\n"):
+            rc, out = self.run_block([reply, reply])
+            self.assertEqual(rc, 6, (reply, out))
+            self.assertIn("IS submitted and logged", out)
+            self.assertNotIn("registered row", out)
 
     def test_a_wrong_name_id_or_extra_field_refuses_after_two_reads(self):
         for row in ("12345|eav139_u1a|PENDING\\n", "123456|eav139_u1b|PENDING\\n", "1234|eav139_u1b|PENDING\\n",
