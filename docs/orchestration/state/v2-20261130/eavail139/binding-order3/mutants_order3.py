@@ -210,7 +210,9 @@ M = [
      "pass", "test_remote_rehash_must_match"),
     ("jobc", "TAR_TOP_ANY", "or not (n in TOP if \"/\" not in n else n.split(\"/\")[0] in DIRS) \\", "\\",
      "test_tar_members_refused"),
-    ("jobc", "INPUTS_SHA_OFF", "want[inp] = insha", "want[inp] = got.get(inp)", "test_remote_digest_mismatch"),
+    ("jobc", "INPUTS_SHA_OFF", 'sys.exit(0 if got == want else "remote digests differ',      # r5: the old replacement read
+     'got[inp] = want[inp]\nsys.exit(0 if got == want else "remote digests differ',             # got before it existed
+     "test_remote_digest_mismatch"),
     ("jobc", "PURGE_STAGED_OFF", 'ps |= {root + "/" + x["at"] for x in d["inputs"] + list(d["cnull"].values()) if x["stage"] in ("hpss", "scratch")}',
      "ps |= set()", "test_purge_listing_names_exactly_the_reused_inputs"),
     ("jobc", "FENCE_RECHECK_OFF", "  squeue_fence -2                       # read b3-p-r1", "  :                                    # read b3-p-r1",
