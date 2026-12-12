@@ -962,6 +962,7 @@ class Generator(unittest.TestCase):
     def test_the_login_has_one_sums_block_and_no_path_pinned_twice(self):
         # check_login_pins (hosted record-checks) refuses a path pinned twice in one login; run 2's second block did
         login = (HERE / "login_tapestage.sh").read_text()
+        self.assertEqual(len(re.findall(r"<<\s*'?SUMS'?\s*$", login, re.M)), 1, "one SUMS heredoc (check_login_pins' SUMS_OPEN)")
         blocks = re.findall(r"<<\s*'?SUMS'?\s*\n(.*?)\nSUMS\n", login, re.S)
         self.assertEqual(len(blocks), 1, "one SUMS block for both runs")
         paths = [l.split("  ", 1)[1] for b in blocks for l in b.splitlines()]

@@ -253,7 +253,8 @@ MUTANTS = [
     ('L40 run 2: submit2 uses run 1\'s table', L, 'TOP=$TOP2; TBL=$TABLE2;', 'TOP=$TOP2; TBL=$TABLE;'),
     ('L41 run 2: submit2 uses run 1\'s need', L, 'NEED_KIB=$NEED_KIB_SUBMIT2;', 'NEED_KIB=$NEED_KIB_SUBMIT;'),
     ('L42 run 2: submit2 writes under run 1\'s TOP', L, 'submit2) NEED_KIB=$NEED_KIB_SUBMIT2; TOP=$TOP2;', 'submit2) NEED_KIB=$NEED_KIB_SUBMIT2;'),
-    ('L83 one block: the login pins a path twice (a second block)', L, 'SUMS\n}\n# --- end PINS', 'SUMS\n}\nwrite_bound2() {\ncat > "$1" <<\'SUMS\'\nSUMS\n}\n# --- end PINS'),
+    # outside the PINS markers: the harness regenerates the pins after each edit, which rewrites what is between them
+    ('L83 one block: the login pins a path twice (a second block)', L, '# --- end PINS\n', '# --- end PINS\nwrite_bound2() {\ncat > "$1" <<\'SUMS\'\n' + '0' * 64 + '  ' + mk.PKG + '/stage_tape.py\nSUMS\n}\n'),
     ('J20 run 2: submit2 stages run 1\'s groups', J, 'GROUPS_ARG=rb,rpd;', 'GROUPS_ARG=s0,a3;'),
     ('J21 run 2: submit2 takes run 1\'s table', J, 'GROUPS_ARG=rb,rpd; TN=stage2', 'GROUPS_ARG=rb,rpd; TN=stage'),
     ('J22 run 2: submit2 takes any TOP', J, '|| stop "TOP is not this package\'s run-2 TOP"', '|| true'),
