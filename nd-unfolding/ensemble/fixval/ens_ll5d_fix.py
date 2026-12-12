@@ -182,6 +182,10 @@ def run_main(rest: list[str]) -> int:
         sra = opts.get("stat_reference_argv")
         ref_argv = json.loads(Path(sra).read_text()) if sra else None
         a = eb.parse_writer_argv(wargv)
+        # The frozen writers skip an existing target silently, so a pre-fix product in a reused --out would stand beside
+        # the fixed ones (#2116 read 2; the director, 2026-12-12): a destination that holds anything refuses, here,
+        # before any producer import.
+        cap.require_new_out(Path(a.out))
         cap.dry_run_switch(Path(a.out))                      # before any producer import
         if kind == fv.MODE:
             fix = fv.read_fix_files(opts["fix_files"], opts["expect_fix_files_sha256"])

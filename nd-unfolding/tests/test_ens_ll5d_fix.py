@@ -781,6 +781,27 @@ class Modes(Base):
         self.assertEqual(loaded, [])
         self.assertTrue(sha)
 
+    def test_a_destination_holding_a_product_refuses_before_any_producer_import(self):
+        """A pre-fix product left in a reused --out would be skipped by the writer and survive beside the fixed ones."""
+        for kind in ("--fix-validation", "--reference-free"):
+            with self.subTest(kind):
+                out = self.root / f"reused{kind}"
+                out.mkdir()
+                (out / "ll5d_ar23_stat_1.npz").write_bytes(b"a pre-fix product")
+                argv = ["run", kind, "--definition", "135", "--producer-repo", str(self.root), "--", "unfold",
+                        "--truth", "ar23", "--role", "stat", "--items", "1", "--out", str(out)]
+                loaded = []
+                with mock.patch.object(lf, "split_args", lambda rest: (
+                        [], rest[rest.index("--") + 1:], {"producer_repo": self.root, "definition": "135"},
+                        fv.MODE if kind == "--fix-validation" else "reference-free")), \
+                        mock.patch.object(fv, "read_fix_files", lambda *a: loaded.append("fix") or self.fail("read")), \
+                        mock.patch.object(eb, "load_modules", lambda *a, **k: loaded.append(a)), \
+                        contextlib.redirect_stdout(io.StringIO()) as buf:
+                    self.assertEqual(lf.main(argv), lf.RC_STOP)
+                self.assertIn("exists and is not an empty directory", buf.getvalue())
+                self.assertEqual(loaded, [])
+                self.assertEqual(sorted(q.name for q in out.iterdir()), ["ll5d_ar23_stat_1.npz"])
+
     def test_main_usage(self):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(lf.main([]), 2)

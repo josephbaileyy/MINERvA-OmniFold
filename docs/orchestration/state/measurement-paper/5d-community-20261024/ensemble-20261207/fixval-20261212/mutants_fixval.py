@@ -146,6 +146,7 @@ MUTANTS = {
                     '        pinned = dict(fix["files"])\n'),
     "R-cli-sha-unbound": (LL5D, "        if (o.expect_relocation_verdict_sha256, o.expect_relocation_checker_sha256) != (",
                           "        if False and (o.expect_relocation_verdict_sha256, o.expect_relocation_checker_sha256) != ("),
+    "OUT-reused": (LL5D, "        cap.require_new_out(Path(a.out))\n", ""),
     "F1-many-sets": (LL5D, "    if len(sets) != 1:\n", "    if not sets:\n"),
     "F1-ref-sha": (LL5D, "        if got != sha:\n            raise ec.Refused(f\"{name}: the saved reference",
                    "        if False:\n            raise ec.Refused(f\"{name}: the saved reference"),
