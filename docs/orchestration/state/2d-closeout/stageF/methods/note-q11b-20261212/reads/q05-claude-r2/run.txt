@@ -1,4 +1,4 @@
-account=claude-school (CLAUDE_CONFIG_DIR=~/.claude-school)
+account=claude-PERSONAL (CORRECTED 2026-12-12 16:4xZ; this line first read claude-school. The zsh alias `claude` = `env CLAUDE_CONFIG_DIR=$HOME/.claude-personal claude` overrode the CLAUDE_CONFIG_DIR prefix. Evidence: this read's session transcript is under ~/.claude-personal/projects/, and none is under ~/.claude-school/projects/. Personal-account use was NOT authorized by Joseph; reported to the director and desk.)
 model=claude-opus-5-5
 effort=high
 argv=claude -p --model claude-opus-5-5 --effort high --allowed-tools Read,Grep,Glob -- "$(cat prompt.txt)" </dev/null > last.md 2> err.txt
