@@ -469,7 +469,16 @@ historical pins would take call 7 past the bound. This test fails if any call do
 | fetch | 4 | job stdout/stderr | 454 |
 | fetch | 5 | tar of out/ | 1,485 |
 
-**Filled connect.** sha256 `bb01b9589d0eb791059aaf5b9385c96935a7995d58362a65d8b25b0176692514`. ROOT `eav139-u1b`, NAME
+**Re-pin after main moved (2026-12-12).** main gained the KNOWN_ISSUES 113 fixes (3c784efc..dd950dcf), which change
+three files U-B reads from the deploy checkout: `nd-unfolding/s5c_pseudo.py`, `s5c_unfold.py` and `s5n_pseudo.py`.
+After the merge of main, `make_config_u1.py ub` rebuilt the eight configs. Each differs from the previous build in
+exactly those three pins, each equal to the merged blob's sha256. The protected list is byte-identical.
+U-B's results do not change: its reruns are `s5p_numerics.py` (central, `--construction data`, no bootstrap),
+`eavail139_bkg_rebind.py` and `fd_ct_check_v2.py`. On a non-replica input, `completeness_weights` returns `w_truth`
+itself, so the unfold's completeness is the same array as before.
+
+**Filled connect.** sha256 `d4f4e9be12f95fa89a5a2c0eecec6f76b5ceaa1201192683398c1ca4bfe81421` (after the re-pin;
+read ub-r1's fixes gave `bb01b958…`, and only the eight config sha lines differ between the two). ROOT `eav139-u1b`, NAME
 `eav139_u1b`, LIMIT 01:30:00 (5,400 s), PAR 8, eight configs, NEED_BYTES 3,431,094,435.
 
 **Tests.** `test_connect_ub.py` (20) is the U-B harness on test_connect_uc's rig. It covers:
