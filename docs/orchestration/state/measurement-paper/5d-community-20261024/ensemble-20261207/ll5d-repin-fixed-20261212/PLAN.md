@@ -104,3 +104,29 @@ reference-free yet. The refree leg drove `ensemble_data`.
    - the three validation members become set `validation` (the mode above).
 3. Re-fill every ACTIVE login package's pins (`check_login_pins --rev`). The pilot part's `PRODUCER` moves too.
 4. Tests, mutants, one read, hosted CI, PR:head. Then re-smoke 5 at M' (a GO and a cov2d window), then production.
+
+## The fix-validation mode: tier3-design's design (owner per the director; LR co-signs; PR:head 20:00Z; DRAFT)
+
+- **Where.** A NEW subdirectory, `nd-unfolding/ensemble/fixval/`, with entrypoint `ens_ll5d_fix.py`.
+  `ens_capture.py`, `ens_ll5d_b.py`, `ensemble_data.py` and `ensemble_common.py` stay byte-identical. Six ACTIVE logins
+  pin `nd-unfolding/ensemble/*.py` with a non-recursive glob, so they need no re-pin. This re-pin adds `fixval/*.py` to
+  ll5d-launch's SUMS explicitly.
+- **Validation members:** `ens_ll5d_fix.py run --fix-validation --definition 135 --producer-repo M' --code-reference
+  <refs>/…/<member>.npz --fix-files F --expect-fix-files-sha256 H -- unfold <writer argv>`.
+  - F (`ensemble-fix-files/1`) is filled from the fix PR, never typed.
+  - The code guard accepts a delta only in F's files, each at its declared sha.
+- **The check,** in rerun-check's slot (in-job, on the compute node): `ens_ll5d_fix.py fixval-check …` writes
+  `ensemble-fixval/1`, whose rows carry identity_check's record.
+- **c and c_b.** Computed with the producer's own functions at M':
+  - stat/control: `s5p_numerics.jittered(inputs, bkg, 100 + b)`, then an ASSERTED MCgen cell membership equal to the
+    un-jittered input's. LL5D's `stat_experiment` never runs `s5p_numerics`' own check at :184-191, and `jittered()`
+    (:79) does not check, so the assertion refuses on any moved row.
+  - toy: the nominal inputs.
+  - c_b: pm from `bootstrap_replica` on a stub, at stream b + 10,000,000.
+- **Runtime power check.** `identity_check.check(xs_ref, xs_ref, c_b, c)` must FAIL on ≥ 50% of class (a), and the
+  record keeps n_a and the median |c_b/c − 1|. Otherwise c_b/c is trivial and a fix that never applied could pass:
+  with c_b == c and xs_new == xs_ref, the identity holds trivially.
+- **Reference-free members:** `ens_ll5d_fix.py run --reference-free … --validation <fix DONE> --validation-rerun
+  <fixval JSON>`. `ens_ll5d_b.py`'s own reference-free path refuses that pair, as it should.
+- **`identity_check.py`** moves to `fixval/ens_identity.py`, byte-for-byte with its tests and mutants. This
+  directory's copy is dropped in the re-pin PR, so one version remains.
