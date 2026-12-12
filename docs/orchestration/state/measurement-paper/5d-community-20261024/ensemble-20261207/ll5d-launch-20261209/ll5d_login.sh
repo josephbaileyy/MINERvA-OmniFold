@@ -1,7 +1,7 @@
 #!/bin/bash
 # The ll5d_b launch package's login step (saul), sent on stdin by connect_ll5d.sh as one of
-#   bash -s <M> debug  <rerun|new|validation>                    the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
-#   bash -s <M> submit <rerun|new|validation> <receipt PATH:SHA> the production arrays; the receipt is the smoke's, at the SAME M
+#   bash -s <M> debug  <rerun|validation>                        the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
+#   bash -s <M> submit <rerun|validation>     <receipt PATH:SHA> the production arrays; the receipt is the smoke's, at the SAME M
 # M is the commit that merges this package (named in the director's GO); the smoke and the submit of a set run at the
 # same M, and the submit GO names the smoke's receipt only after its OUT is committed on main (the director,
 # 2026-12-09). In order, each refusing with STOP, and every command whose output a gate reads must itself succeed:
@@ -99,7 +99,7 @@ case "$MODE" in
   *) echo "STOP mode must be debug or submit"; exit 2 ;;
 esac
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-case "$SET" in rerun|new|validation) ;; *) echo "STOP set must be rerun, new or validation"; exit 2 ;; esac
+case "$SET" in rerun|validation) ;; *) echo "STOP set must be rerun or validation (set new runs in the FixFreeMode follow-up package)"; exit 2 ;; esac
 [[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the table commits are not filled"; exit 2; }
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment (sbatch would export it)"; exit 2; }
 bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) bad="$bad $v" ;; esac; done
@@ -145,12 +145,12 @@ echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 # --- BOUND (written by fill_ll5d_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
-1a52ef689df0d7565e45597767c37c41f137ca2c58325f037cc79b78042de9a9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py
+6113db71a70e880be53f0895929e0aa93de0a9b5676f18bd6a8616422cbdc834  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py
 ee7060e3e1cc60508d462a14410d4cbcc3cbcfbd99ed57a53bcc3f92a82e914c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
 1df5292be7ca1fe9e75bc0266847fdd8a4738aebb7403cd58e3467face0041cd  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py
 3e31aa29b4d5b36431a3c5f519841a9f66092bb8556d4d50050d0d208570cf0a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
 553f5662b321be943efb3abf7ff2e18a44905f15136575bba94d5f794cb84746  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
-f368c7bbb10d90ce82d79767658513610a6351dd6c0649f2fd4bfd87aa40e722  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
+d561ea44f12c20e3b6c00ee62349c922c6785657035d636fb7b472fbaedec502  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
 1204ac8828c6d9bc8763676fe89ae696688ffd22f76bf8e77613d3a49c3cec1c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-paths.txt
 fcaf686cdf82544d1bcaa913e6fb54638da0d6e42c4b8864ff0da5bd2437b414  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-required.txt
 5a6915279c1405b044cf9099df1b292ef5153cae19449cff29247236ceefd802  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-wrapper.txt

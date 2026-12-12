@@ -154,10 +154,10 @@ echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log};
 
     def test_the_validation_set_passes_the_set_check_and_others_do_not(self):
         """KI-113 re-pin: RS5 runs as set ``validation``; the job script's set check takes it and nothing else new."""
-        for which, refused in (("rerun", False), ("new", False), ("validation", False), ("both", True), ("", True)):
+        for which, refused in (("rerun", False), ("validation", False), ("new", True), ("both", True), ("", True)):
             with self.subTest(which=which):
                 r = self.go(self.prod_pw, M, which, "main", "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64)
-                self.assertEqual("STOP set must be rerun, new or validation" in r.stdout, refused, r.stdout)
+                self.assertEqual("STOP set must be rerun or validation (set new runs in the FixFreeMode follow-up package)" in r.stdout, refused, r.stdout)
 
     def test_refuses_ENS_DRY_RUN_on_every_pass_before_anything_runs(self):
         for v in ("1", "", "0"):
@@ -228,7 +228,7 @@ echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log};
         self.assertIn("STOP bound blobs differ", self.go(self.prod_pw, *self.prod_args("first")).stdout)
         (self.dbg_pw / f"deploy/producer-{'e' * 40}").mkdir()
         self.assertIn("not exactly one producer worktree", self.go(self.dbg_pw, M, "rerun", "debug", "T:x").stdout)
-        r = self.go(self.make_pw("ensemble-ll5d-new-20261209T120002Z"), M, "new", "first", "T:x", "P:x", "R:x",
+        r = self.go(self.make_pw("ensemble-ll5d-validation-20261209T120002Z"), M, "validation", "first", "T:x", "P:x", "R:x",
                     T_PYV="3.9")
         self.assertIn("environment did not activate (python 3.9, not 3.11)", r.stdout)
         self.assertNotIn("driver", self.calls())
@@ -449,7 +449,7 @@ exec {sys.executable} "$@"''')
         self.assertIn("balance_node_h=900.0 this=90.5", r.stdout)
 
     def test_a_failed_start_estimate_is_reported_not_a_stop(self):
-        r = self.go(M, "debug", "new", T_SQS_RC="1")
+        r = self.go(M, "debug", "validation", T_SQS_RC="1")
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("squeue-start rc=1", r.stdout)
         self.assertIn("SUBMITTED debug=201", r.stdout)
@@ -459,10 +459,11 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ('STOP M is not 40 hex', (("abc", "debug", "rerun")), {}),
             "mode": ('STOP mode must be debug or submit', (M, "fetch", "rerun"), {}),
-            "set": ('STOP set must be rerun, new or validation', (M, "debug", "both"), {}),
+            "set": ('STOP set must be rerun or validation (set new runs in the FixFreeMode follow-up package)', (M, "debug", "both"), {}),
+            "set new (the follow-up package)": ('STOP set must be rerun or validation (set new runs in the FixFreeMode follow-up package)', (M, "debug", "new"), {}),
             "debug with a receipt": ('STOP usage: <M> debug <set>', (M, "debug", "rerun", rec), {}),
             "submit without one": ('STOP usage: <M> submit', (M, "submit", "rerun"), {}),
-            "a receipt of the other set": ('STOP the receipt is not', (M, "submit", "new", rec), {}),
+            "a receipt of the other set": ('STOP the receipt is not', (M, "submit", "validation", rec), {}),
             "a receipt outside a debug PW": ('STOP the receipt is not', (M, "submit", "rerun", rec.replace("ensemble-debug-ll5d", "ensemble-ll5d")), {}),
             "a receipt not debug-run.json": ('STOP the receipt is not', (M, "submit", "rerun", rec.replace("debug-run.json", "x.json")), {}),
             "ENS_DRY_RUN in the login": ('STOP ENS_DRY_RUN is set in the login environment', (M, "debug", "rerun"), {"ENS_DRY_RUN": "1"}),
@@ -509,7 +510,7 @@ exec {sys.executable} "$@"''')
             "a changed job-script copy": ("STOP the job script copy is not the bound one", (M, "submit", "rerun", rec),
                                           {"T_CPTAMPER": "1"}),
         }
-        self.assertEqual(len(cases), 38)                         # every case names the STOP it must hit
+        self.assertEqual(len(cases), 39)                         # every case names the STOP it must hit
         for what, (why, args, env) in cases.items():
             with self.subTest(what=what):
                 self.clear()                                       # no earlier case's PW can collide by name
@@ -880,7 +881,7 @@ exec /bin/date "$@"''')
     def test_sends_the_pinned_scripts_with_the_pinned_commands(self):
         t = "ACK-COV2D-T1"
         for args, tail, script in (
-                (("debug", M, "new"), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} debug new", "ll5d_login.sh"),
+                (("debug", M, "validation"), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} debug validation", "ll5d_login.sh"),
                 (("submit", M, "rerun", self.rec), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} submit rerun {self.rec}",
                  "ll5d_login.sh"),
                 (("fetch", "ensemble-debug-ll5d-new-20261209T120000Z"),
@@ -1127,10 +1128,13 @@ set -- $2; [ "$1 $3" = "get :" ] || exit 9; cp "$4" "$2"''')
             del d["members"][0]["reference_tape"]
         self.assertEqual(self.go(self.table(v=untaped), "validation", tag="y"), 2)
 
-    def test_the_new_set_fetches_only_its_code_references(self):
-        self.assertEqual(self.go(self.table(), "new"), 0)
-        self.assertEqual(sorted(p.name for p in (self.d / "x/refs" / self.REF_DIR).iterdir()), ["ll5d_g18_stat_1.npz"])
-        self.assertEqual(len((self.d / "hsi.log").read_text().splitlines()), 1)
+    def test_set_new_is_refused_before_any_fetch(self):
+        """ll5d-repin-r1 (MAJOR): set new runs in the FixFreeMode follow-up package, never from this deploy's refs."""
+        with self.assertRaisesRegex(ll5d_refs.Refused, "not a set of this deploy"):
+            ll5d_refs.needed(self.doc(), "new")
+        with self.assertRaises(SystemExit):
+            self.go(self.table(), "new")
+        self.assertFalse((self.d / "hsi.log").exists())
 
     def test_refusals(self):
         def setref(i, **kw):
@@ -1141,7 +1145,7 @@ set -- $2; [ "$1 $3" = "get :" ] || exit 9; cp "$4" "$2"''')
             "an unsafe member": setref(0, member="../x.npz"),
             "outside ref_dir": setref(0, member="pscratch/other/ll5d_g18_seed_T.npz"),
             "bytes not an int": setref(0, bytes=True),
-            "a code reference with no tape entry": lambda d: d["members"][4].update(code_reference=f"{self.REF_DIR}/nope.npz"),
+            "a code reference with no tape entry": lambda d: d["members"][1].update(code_reference=f"{self.REF_DIR}/nope.npz"),
             "a rerun member with no tape entry": lambda d: d["members"][0].pop("reference_tape"),
             "two entries, other bytes": lambda d: d["members"].append({**d["members"][3], "name": "dup", "set": "x",
                                                                        "reference_tape": {**d["members"][3]["reference_tape"],
@@ -1154,7 +1158,7 @@ set -- $2; [ "$1 $3" = "get :" ] || exit 9; cp "$4" "$2"''')
                "two entries, other bytes": "two entries name different bytes"}
         for i, (what, edit) in enumerate(bad.items()):
             with self.subTest(what=what):
-                which = "new" if what.startswith("a code reference") else "rerun"     # member 4 is set new's
+                which = "rerun"
                 self.assertEqual(self.go(self.table(e=edit), which, tag=f"b{i}"), 2)
                 if what in why:                       # refused by THIS rule, before any fetch
                     with self.assertRaisesRegex(ll5d_refs.Refused, why[what]):
