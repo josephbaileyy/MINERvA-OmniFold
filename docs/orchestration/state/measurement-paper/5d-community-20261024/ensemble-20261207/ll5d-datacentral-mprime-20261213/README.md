@@ -13,23 +13,31 @@ C-PINS. The director ruled design (1):
 
 - `ensemble_data.py` is NOT modified. `ens_data_delta.py` imports it and replaces three module globals:
   `code_pins` (the five re-pins), `check_binding` (normalization + verdict) and `publish_verdict` (record fields).
-  All other C-BIND checks run unchanged. `test_dc.Install` checks `ensemble_data.py` against a FROZEN digest: the
-  pilot part's bound row, i.e. the bytes RS4 ran.
+  All other C-BIND checks run unchanged. `make_dc.py` refuses to generate unless `ensemble_data.py` and
+  `ensemble_common.py` are the bytes RS4 ran: the `wrapper_code_sha256` of RS4's own main and repeat records, read
+  from the committed RS4 fetch (read 2 finding 5). `test_dc.Install` also checks `ensemble_data.py` against the
+  pilot part's bound row.
 - The five triples (path, old sha256, M' sha256) are COMPUTED by `make_dc.py` from `git show <commit>:<path>`.
   Each old sha256 is checked equal to the reference code RS4 recorded. The unchanged modules are listed with
   old == new.
 - `ens_data_delta.py` refuses:
   - a table that does not declare exactly five changed files;
-  - a table other than this package's committed `tables/code-delta.json` (by path), or whose sha256 is not
-    `--expect-code-delta-sha256`;
+  - a table other than this package's committed `tables/code-delta.json` (by path), an
+    `--expect-code-delta-sha256` other than the entrypoint's own `TABLE_SHA256` pin, or a table whose bytes are not
+    that sha256 (read 2 finding 1; `make_dc.py` refuses when the pin is not the generated table's);
   - an `--expect-identity` that is not the table's recorded RS4 identity;
   - a sixth differing digest, or a reference `.py` key set that is not the table's;
   - a reference pin that is off the table's old sha;
   - a deploy file whose sha256 is not the M' sha, a missing file, or a symlink;
+  - an ensemble_data argv that is not C-BIND mode (`--make-table` or `--reference-free`);
+  - a producer path that is not the login's deploy layout: it must be a git worktree ROOT (`.git` a regular file,
+    so a subdirectory is refused rather than resolved to its parent) whose git directory and common directory are
+    the deploy wrapper's, `<repo>/../wrapper/.git` (read 2 findings 2 and 3);
   - a producer HEAD that is not `new_commit`. The producer path is the value ensemble_data's own parser
-    (`parse_cli`) gives, so a second spelling cannot move it. The path is checked against ensemble_data's cov2d
-    fence before git runs, and git runs in ensemble_data's bounded environment. On any of these the entrypoint
-    stops with rc 8 before installing anything or calling `ensemble_data.main`.
+    (`parse_cli`) gives, so a second spelling cannot move it. The path, the wrapper's `.git`, the worktree's git
+    directory and its common directory are each checked against ensemble_data's cov2d fence before they are read,
+    and git runs in ensemble_data's bounded environment with stdin closed. On any of these the entrypoint stops
+    with rc 8 before installing anything or calling `ensemble_data.main`.
 
 ## Verdict (director's amended (e))
 
@@ -78,12 +86,13 @@ RS4 chain: RS4's own C-BIND passed against this reference. Its main and repeat a
   line and its `SB=` line.
 - Job prefix `ensdcm`; PW `/pscratch/sd/j/josephrb/ensemble-ll5d-datacentral-mprime-20261213`. The queue gate
   refuses a queued or running `ensdcm*` job and also an `enspilot*` job, the pilot part's gate (the same central
-  reads the same staged inputs).
+  reads the same staged inputs). A failing filter stops the login; it is not read as an empty queue (read 2
+  finding 6).
 - Producer worktrees: the attempt's (M') AND the table step's (pilot-c's table entry, the old commit, so the
   kinematics table is RS4's). pilot-c's preflight resolves both (read 1 finding 9).
 - `make_dc.py --check` (run by `connect_dc.sh` before the run connect, on M's clean tree) checks that every
   committed file is this generation. It then replays the login's committed-file gates in bash: L1 constants; L2 the
-  table stanza and producer listing; L3 the input roots; L4 the producers are in M's clone; L5 the job script's
+  table stanza, the producer listing and `RT` (exactly `--tables <table>:<its sha256>`, read 2 finding 4); L3 the input roots; L4 the producers are in M's clone; L5 the job script's
   bound digest; L6 the roster; L7 the listed producers are exactly the set pilot-c's `load_tables` makes it resolve.
 - `check_input_roots_dc.py` is `check_input_roots_p.py` plus one rule: the command
   `[ens_data_delta.py, opts…, "--", argv…]` is checked as `[ensemble_data.py, argv…]`. It refuses unless there is
@@ -91,8 +100,10 @@ RS4 chain: RS4's own C-BIND passed against this reference. Its main and repeat a
 
 ## Reads
 
-- Read 1: codex-school2, gpt-6.2-sol, effort high (`read1.txt`, packet at head b1747915). Dispositions:
-  `DISPOSITIONS.md`.
+- Read 1: codex-school2, gpt-6.2-sol, effort high (`read1.txt`, packet at head b1747915).
+- Read 2, a delta read of the read-1 fixes: codex-school2, gpt-6.2-sol, effort high (`read2.txt`, packet at head
+  876dfc37).
+- Dispositions of both: `DISPOSITIONS.md`. Mutant runs: `mutants-run1.txt`, `mutants-run2.txt`, `mutants-run3.txt`.
 
 ## Files
 
@@ -106,6 +117,7 @@ RS4 chain: RS4's own C-BIND passed against this reference. Its main and repeat a
 | `verdict_dc.py` | the verdict, read from the committed fetch OUT (laptop; not bound into the login) |
 | `test_dc.py` | tests: real `code_pins`/`verify_pins`/`check_binding`/`publish_verdict`, 1-byte and 1-ULP variants; the login gates; the verdict reader on synthetic OUTs and on RS4's real fetch |
 | `mutants_dc.py` | mutant runner on a shared clone (VM only) |
+| `read1.txt`, `read2.txt`, `DISPOSITIONS.md`, `mutants-run*.txt` | the reads, their dispositions, the VM mutant receipts |
 
 Commands:
 
@@ -128,10 +140,18 @@ Commands:
 - (i) compares the remade arrays with the saved tape reference. RS4's identity enters only through (ii).
 - pilot-c's `run_pilot_c.py` is frozen and is used as-is. Its C-REPEAT compares the main and repeat files with each
   other; it does not re-check them against each member's published digests. A file replaced in both roots after
-  the members finished would pass C-REPEAT (read 1 finding 4). The jobs run unattended under the lane's account on
-  pscratch. The fetch prints every record and each npz's sha256, and `verdict_dc.py` ties each published digest
-  to them; a replacement in both roots that also rewrote every record would still pass.
+  the members finished would pass C-REPEAT (read 1 finding 4). `verdict_dc.py` closes this for the fetch: each npz
+  must equal its fetch-time MANIFEST row, the job log's hash line and `ensemble_data.done` (read 2 finding 8). A
+  replacement that also rewrote every record and both job logs would still pass; the jobs run unattended under
+  the lane's account on pscratch.
 - pilot-c accepts a table whose data-central row is `deferred` (read 1 finding 5). The table here is regenerated at
   the login and must equal `tables/SHA256SUMS`, and `test_dc` checks its one row is scheduled.
 - The bound file rows include `nd-unfolding/ensemble/*.py` and `fixval/*.py` at the bytes of the trial head. A main
   merge that moves either set needs `make_dc.py --write` and the tests to be rerun.
+- An exception raised inside the original C-BIND (after the three lines are computed) leaves the digests out of
+  `STOP.json`; they are still in the member's stdout (`DELTA-PRODUCT …`), which the fetch keeps (read 2 finding
+  7). Changing that path would change ensemble_data's STOP handling.
+- Two needless STOPs, never a false PASS (read 2 findings 12 and 13): `make_dc.py --check`'s L2 replay splits a
+  laptop `TMPDIR` that contains a space, and L4 checks producers against M's local history, so a producer only on
+  a remote branch the laptop has not fetched is refused. Today the laptop TMPDIR has no space and both producers
+  are ancestors of M.

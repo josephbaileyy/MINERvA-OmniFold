@@ -60,6 +60,9 @@ HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 N_DELTA = 5         # the director's count (2026-12-12): five files differ old -> M'; also make_dc.N_DELTA
 TABLE = HERE / "tables/code-delta.json"
+#: the committed table's sha256, a copy that make_dc.py refuses unless it equals the generated table's (read 2
+#: finding 1: a caller-supplied digest alone would authenticate any table at the right path)
+TABLE_SHA256 = "b9f61b37e9caa2f1e8ff56618cf08fea2fdbf7d7e19580cf82f32faae5b086ed"
 ORIGINAL = {"code_pins": ed.code_pins, "check_binding": ed.check_binding, "publish_verdict": ed.publish_verdict}
 
 
@@ -95,12 +98,37 @@ def py_keys(code: dict) -> set:
     return {k for k in code if isinstance(k, str) and k.endswith(".py")}
 
 
+def git_link(path: Path, name: str) -> Path:
+    """the directory a git link file (``.git`` or ``commondir``) names, resolved against its own directory"""
+    text = path.read_text()
+    m = re.fullmatch(r"(?:gitdir: )?(\S[^\n]*)\n?", text)
+    if not m:
+        raise ed.Stop(f"C-DELTA: {path} is not a git {name} link")
+    target = Path(m[1])
+    return target if target.is_absolute() else path.parent / target
+
+
 def deploy_head(repo) -> str:
-    """The producer checkout's HEAD: the path first checked against ensemble_data's cov2d fence (its own pinned list
-    and check_paths), and git run in ensemble_data's bounded environment (no inherited GIT_*, no user config)."""
+    """The producer checkout's HEAD, read only from the login's deploy layout: the path is checked against
+    ensemble_data's cov2d fence (its pinned list, check_paths); it must be a git WORKTREE root (``.git`` a regular
+    file, so a subdirectory of a checkout is refused rather than resolved to its parent: read 2 finding 2) whose git
+    directory and common directory lie in the deploy's wrapper clone, ``<repo>/../wrapper/.git`` (each fence-checked
+    before it is read: read 2 finding 3); git then runs in ensemble_data's bounded environment."""
     protected = tuple(Path(p) for p in ed.evw.strict_json(ed.pinned_bytes(ed.FENCE, ed.FENCE_SHA))
                       ["cov2d_protected_paths"])
-    ed.check_paths([ed.strict_path(repo, "--producer-repo")], protected)
+    repo = ed.strict_path(repo, "--producer-repo")
+    ed.check_paths([repo], protected)
+    dotgit = repo / ".git"
+    if dotgit.is_symlink() or not dotgit.is_file():
+        raise ed.Stop(f"C-DELTA: {repo} is not a worktree root of the deploy (its .git is not a regular file)")
+    wrapper_git = (repo.parent / "wrapper" / ".git")
+    ed.check_paths([wrapper_git], protected)
+    gitdir = git_link(dotgit, "gitdir")
+    ed.check_paths([gitdir], protected)
+    common = git_link(gitdir / "commondir", "commondir")
+    ed.check_paths([common], protected)
+    if gitdir.resolve().parent.parent != wrapper_git.resolve() or common.resolve() != wrapper_git.resolve():
+        raise ed.Stop(f"C-DELTA: {repo}'s git directory {gitdir} is not a worktree of the deploy wrapper {wrapper_git}")
     with ed.bounded_git():
         r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "HEAD^{commit}"], capture_output=True,
                            text=True, stdin=subprocess.DEVNULL)
@@ -270,6 +298,8 @@ def main(argv=None) -> int:
     try:
         if a.code_delta.resolve() != TABLE.resolve():
             raise ed.Stop(f"C-DELTA: {a.code_delta} is not this package's committed table {TABLE}")
+        if a.expect_code_delta_sha256 != TABLE_SHA256:
+            raise ed.Stop(f"C-DELTA: --expect-code-delta-sha256 is not the committed table's {TABLE_SHA256}")
         delta = load_delta(a.code_delta, a.expect_code_delta_sha256)
         if a.expect_identity != delta["rs4"]["product_identity_sha256"]:
             raise ed.Stop(f"C-DELTA: --expect-identity {a.expect_identity} is not the table's RS4 identity "

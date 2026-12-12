@@ -195,16 +195,36 @@ class Scripts(unittest.TestCase):
         self.assertIn("RUN=" + "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
                       "pilot-c-20261209/run_pilot_c.py\n", (HERE / "sbatch_dc.sh").read_text())
 
+    def queue_gate(self):
+        lines = (HERE / "login_dc.sh").read_text().splitlines()
+        i = [n for n, l in enumerate(lines) if l.startswith("qj=$(printf '%s\\n' \"$sq\" | awk ")]
+        self.assertEqual(len(i), 1)
+        self.assertTrue(lines[i[0] + 1].startswith('[ -z "$qj" ] || stop '), lines[i[0] + 1])
+        return "\n".join(lines[i[0]:i[0] + 2])
+
+    def run_gate(self, gate, sq, path=None):
+        env = dict(os.environ, PATH=path) if path else None
+        return subprocess.run(["/bin/bash", "-c", 'stop() { echo "STOP $*"; exit 2; }; sq=$1\n' + gate + "\necho OPEN",
+                               "g", sq], capture_output=True, text=True, env=env)
+
     def test_the_queue_gate_refuses_this_checks_and_a_pilots_jobs(self):
-        gate = [l for l in (HERE / "login_dc.sh").read_text().splitlines()
-                if l.startswith('[ "$(printf \'%s\\n\' "$sq" | awk ')]
-        self.assertEqual(len(gate), 1)
+        gate = self.queue_gate()
         for sq, ok in (("1 ensdcm_main PENDING 45:00 1", False), ("2 enspilotp_main RUNNING 1:30:00 1", False),
                        ("3 enspilotps_repeat PENDING 1:00:00 1", False), ("4 ensll5d_x RUNNING 1:00 1", True),
-                       ("", True)):
-            r = subprocess.run(["/bin/bash", "-c", 'stop() { echo "STOP $*"; exit 2; }; sq=$1\n' + gate[0], "g", sq],
-                               capture_output=True, text=True)
-            self.assertEqual(r.returncode == 0, ok, (sq, r.stdout))
+                       ("5 xensdcm RUNNING 1:00 1", True), ("", True)):
+            r = self.run_gate(gate, sq)
+            self.assertEqual((r.returncode, r.stdout.endswith("OPEN\n")), (0, True) if ok else (2, False), (sq, r.stdout))
+
+    def test_a_failing_queue_filter_stops(self):
+        """read 2 finding 6: an awk that fails (here a stub that prints nothing and exits 1) must not read as empty"""
+        gate = self.queue_gate()
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = Path(tmp) / "awk"
+            stub.write_text("#!/bin/sh\nexit 1\n")
+            stub.chmod(0o755)
+            r = self.run_gate(gate, "", path=f"{tmp}:/usr/bin:/bin")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP the queue filter failed", r.stdout)
 
     def test_the_login_lists_the_table_steps_producer(self):
         doc = json.loads(build()["tables/dc-members.json"])
@@ -238,6 +258,35 @@ class Scripts(unittest.TestCase):
         out["login_dc.sh"] = login.replace(make_dc.PRODUCERS_PY, old).encode()
         with self.assertRaisesRegex(SystemExit, "L7"):
             make_dc.login_gates(out)
+
+    def test_l2_refuses_a_tables_argument_other_than_the_regenerated_tables_sha(self):
+        """read 2 finding 4: RT is what the preflight and the jobs receive"""
+        out = dict(build())
+        login = out["login_dc.sh"].decode()
+        old = '  TF+=("${t%:*}"); RT+=(--tables "$t")\n'
+        self.assertEqual(login.count(old), 1)
+        out["login_dc.sh"] = login.replace(old, '  TF+=("${t%:*}"); RT+=(--tables "${t%:*}:' + "0" * 64 + '")\n').encode()
+        with self.assertRaisesRegex(SystemExit, "L2 the table stanza: RT"):
+            make_dc.login_gates(out)
+
+    def test_the_wrapper_files_are_the_bytes_rs4_ran(self):
+        """read 2 finding 5: a changed ensemble_data.py or ensemble_common.py (1 byte) is refused against RS4's
+        records, and the committed files pass"""
+        runs = make_dc.rs4_runs()
+        make_dc.check_frozen(runs)
+        for name in ("ensemble_data.py", "ensemble_common.py"):
+            real = lambda rel: (make_dc.REPO / rel).read_bytes()
+            read = lambda rel, n=name: real(rel) + (b"#" if rel.endswith(n) else b"")
+            with self.assertRaisesRegex(SystemExit, f"{name} is not the"):
+                make_dc.check_frozen(runs, read=read)
+
+    def test_the_entrypoints_table_sha_is_the_generated_tables(self):
+        delta = make_dc.dump(make_dc.code_delta())
+        text = (HERE / "ens_data_delta.py").read_text()
+        make_dc.check_frozen(make_dc.rs4_runs(), entry=(text, sha(delta)))
+        self.assertEqual(dd.TABLE_SHA256, sha(delta))
+        with self.assertRaisesRegex(SystemExit, "TABLE_SHA256"):
+            make_dc.check_frozen(make_dc.rs4_runs(), entry=(text, flip(sha(delta))))
 
     def test_the_connect_pins_the_login_and_fetch_it_sends(self):
         text = (HERE / "connect_dc.sh").read_text()
@@ -445,13 +494,28 @@ def products(rng_seed=7):
 class Binding(unittest.TestCase):
     """make_check_binding around the REAL ensemble_data.check_binding (ensemble_common.check_rerun)."""
 
-    def run_binding(self, saved, remade, expect=None):
+    def run_binding(self, saved, remade, expect=None, captured=None):
         state = {}
         expect = expect or ec.product_identity_sha256(saved)
         cb = dd.make_check_binding(DELTA, state, expect)
-        captured = remade["xsec_flat"].reshape(tuple(remade["shape"]))
+        if captured is None:
+            captured = remade["xsec_flat"].reshape(tuple(remade["shape"]))
         res = cb("s5p_numerics", remade, saved, captured, {})
         return res, state
+
+    def test_one_ulp_only_in_the_captured_array_fails_c_bind_with_no_final_pass(self):
+        """read 2 finding 16: saved and remade files agree, so lines (i)-(iii) pass, and the in-memory capture is one
+        ULP off; the original C-BIND clause must fail the result (run_member then STOPs before publication) and no
+        DELTA-VERDICT line is printed here"""
+        saved, remade, *_ = products()
+        cap = remade["xsec_flat"].reshape(4, 6).copy()
+        cap[1, 2] = np.nextafter(cap[1, 2], np.float32(2), dtype=np.float32)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            res, state = self.run_binding(saved, remade, captured=cap)
+        self.assertTrue(state["verdict"]["pass"], "the file-level lines alone cannot see the capture")
+        self.assertFalse(res["pass"], res)
+        self.assertNotIn("DELTA-VERDICT", out.getvalue())
 
     def test_the_same_arrays_at_m_prime_pass_all_three_lines(self):
         saved, remade, *_ = products()
@@ -687,6 +751,29 @@ class Cli(unittest.TestCase):
         with self.assertRaises(SystemExit):
             dd.parse(self.BASE[:-1] + argv)
 
+    def other_mode_argvs(self):
+        """argvs ensemble_data's own parser ACCEPTS in its other two modes (read 2 finding 15): so the refusal tested
+        below is this entrypoint's mode gate, not ensemble_data's"""
+        argv = inner_argv()
+        keep = {"--writer", "--argv-json", "--table", "--out-root", "--producer-repo"}
+        base = [x for i in range(0, len(argv), 2) for x in argv[i:i + 2] if argv[i].split("=")[0] in keep]
+        self.assertEqual(len(base), 2 * len(keep), argv)
+        h = "a" * 64
+        return {"make-table": base + ["--make-table"],
+                "reference-free": base + ["--reference-free", "--definition", "135", "--input-manifest", "/m.json",
+                                          "--expect-input-manifest-sha256", h, "--validation", "/v.done",
+                                          "--expect-validation-sha256", h, "--roster", "/r.json",
+                                          "--expect-roster-sha256", h, "--out", "/o/out"]}
+
+    def test_valid_make_table_and_reference_free_argvs_are_refused_by_the_mode_gate(self):
+        for mode, argv in self.other_mode_argvs().items():
+            inner = ed.parse_cli(argv)
+            self.assertIsNone(inner.reference, mode)
+            err = io.StringIO()
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(err):
+                dd.parse(self.BASE + argv)
+            self.assertIn("must be C-BIND mode", err.getvalue(), mode)
+
     def run_main(self, argv):
         calls = []
         real = ed.main
@@ -699,11 +786,61 @@ class Cli(unittest.TestCase):
             ed.main = real
         return rc, calls, err.getvalue()
 
-    def git_repo(self, tmp):
-        subprocess.run(["git", "init", "-q", tmp], check=True)
-        subprocess.run(["git", "-C", tmp, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty",
+    def git_repo(self, tmp, name="wrapper"):
+        """the login's deploy layout in ``tmp``: a wrapper clone and one detached producer worktree beside it"""
+        w = str(Path(tmp) / name)
+        subprocess.run(["git", "init", "-q", w], check=True)
+        subprocess.run(["git", "-C", w, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty",
                         "-m", "x"], check=True)
-        return tmp
+        prod = str(Path(tmp) / "producer-x")
+        subprocess.run(["git", "-C", w, "worktree", "add", "-q", "--detach", prod, "HEAD"], check=True,
+                       capture_output=True)
+        return prod
+
+    def head_err(self, repo):
+        try:
+            return dd.deploy_head(repo)
+        except ed.Stop as e:
+            return f"STOP {e}"
+
+    def test_the_deploy_layouts_head_is_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prod = self.git_repo(tmp)
+            want = subprocess.run(["git", "-C", prod, "rev-parse", "HEAD"], capture_output=True, text=True).stdout
+            self.assertEqual(self.head_err(prod), want.strip())
+
+    def test_a_plain_checkout_is_not_the_deploy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.git_repo(tmp)
+            self.assertIn("not a worktree root", self.head_err(str(Path(tmp) / "wrapper")))
+
+    def test_a_subdirectory_of_the_producer_is_refused_not_resolved_to_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sub = Path(self.git_repo(tmp)) / "sub"
+            sub.mkdir()
+            self.assertIn("not a worktree root", self.head_err(str(sub)))
+
+    def test_a_worktree_of_another_wrapper_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.git_repo(tmp, name="other")
+            subprocess.run(["git", "init", "-q", str(Path(tmp) / "wrapper")], check=True)
+            self.assertIn("not a worktree of the deploy wrapper", self.head_err(str(Path(tmp) / "producer-x")))
+
+    def test_a_common_directory_outside_the_wrapper_is_refused(self):
+        """the worktree's git directory is the wrapper's, but its commondir names another repository"""
+        with tempfile.TemporaryDirectory() as tmp:
+            prod = self.git_repo(tmp)
+            subprocess.run(["git", "init", "-q", str(Path(tmp) / "other")], check=True)
+            gitdir = dd.git_link(Path(prod) / ".git", "gitdir")
+            (gitdir / "commondir").write_text(str(Path(tmp) / "other" / ".git") + "\n")
+            self.assertIn("not a worktree of the deploy wrapper", self.head_err(prod))
+
+    def test_a_symlinked_dot_git_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prod = Path(self.git_repo(tmp))
+            (prod / ".git").rename(prod / "dotgit")
+            (prod / ".git").symlink_to(prod / "dotgit")
+            self.assertIn("not a worktree root", self.head_err(str(prod)))
 
     def test_a_producer_not_at_m_prime_stops_before_ensemble_data(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -734,6 +871,19 @@ class Cli(unittest.TestCase):
         self.assertEqual((rc, calls), (ed.RC_STOP, []))
         self.assertIn("not this package's committed table", err)
 
+    def test_a_table_sha_other_than_the_pinned_one_stops(self):
+        """read 2 finding 1: --expect-code-delta-sha256 must equal the entrypoint's own TABLE_SHA256, not only the
+        table file's bytes (here the argument and the file agree, and the pin differs)"""
+        real = dd.TABLE_SHA256
+        try:
+            dd.TABLE_SHA256 = flip(real)
+            with tempfile.TemporaryDirectory() as tmp:
+                rc, calls, err = self.run_main(self.BASE + inner_argv(self.git_repo(tmp)))
+        finally:
+            dd.TABLE_SHA256 = real
+        self.assertEqual((rc, calls), (ed.RC_STOP, []))
+        self.assertIn("not the committed table's", err)
+
     def test_an_identity_other_than_the_tables_stops(self):
         argv = list(self.BASE)
         argv[5] = flip(argv[5])
@@ -750,48 +900,70 @@ RS4_PW = "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212"
 
 
 def synth_out(edit=None):
-    """A fetch OUT for this package's PW: per pass a run.json carrying a passing C-DELTA-VERDICT and code_delta, its
-    ensemble_data.done and SHA256SUMS, the npz lines; pilot-c's c-repeat.json. ``edit(parts)`` may change the parts
-    before the blocks are written (each header is computed from the bytes written)."""
+    """A fetch OUT in fetch_dc.sh's format for this package's PW: the job logs (with the job's npz hash lines),
+    c-repeat.json, per pass run.json (a passing C-DELTA-VERDICT and code_delta), ensemble_data.done, SHA256SUMS and
+    the member's stdout tail, then the fetch-time MANIFEST and the footer. ``edit(parts)`` may change the parts first;
+    every header and manifest row is computed from the bytes written (unless the edit sets them)."""
     raw_id, rs4 = "e" * 64, DELTA["rs4"]["product_identity_sha256"]
-    parts = {}
-    for pas in ("main", "repeat"):
-        npz = {"product/data_b-_j-.npz": "1" * 64, "product/ensemble-columns/data_b-_j-.w.npz": "2" * 64,
+    parts = {"c-repeat": None, "footer": "end=2026-12-13T12:00:00Z rc=0", "top": [], "manifest_edit": {},
+             "after_footer": ""}
+    norm_files = {Path(r["path"]).name: {"reference": r["old_sha256"], "remade": r["new_sha256"],
+                                         "declared": r["new_sha256"], "pass": True} for r in DELTA["files"]}
+    for k, pas in enumerate(("main", "repeat")):
+        npz = {"product/data_b-_j-.npz": f"{k + 1}" * 64, "product/ensemble-columns/data_b-_j-.w.npz": "2" * 64,
                "product/ensemble-union/data_b-_j-.union.npz": "3" * 64}
         v = {"pass": True, "i_arrays_identity": {"remade": "4" * 64, "reference": "4" * 64, "pass": True},
              "ii_normalized_identity": {"remade": rs4, "expected": rs4, "pass": True},
              "iii_raw_identity": {"remade": raw_id, "differs_from_expected": True},
-             "normalization": {"pass": True}}
-        run = {"verdict": "PASS", "product_sha256": "1" * 64, "product_identity_sha256": raw_id,
+             "normalization": {"pass": True, "files": copy.deepcopy(norm_files), "key_sets_equal": True}}
+        run = {"verdict": "PASS", "product_sha256": npz["product/data_b-_j-.npz"], "product_identity_sha256": raw_id,
+               "slurm_job": str(700 + k), "node": f"nid00{k}",
                "controls": {"C-DELTA-VERDICT": v},
                "code_delta": {"mode": dd.MODE, "table": "t", "table_sha256": DELTA_SHA, "files": DELTA["files"],
                               "old_commit": DELTA["old_commit"], "new_commit": DELTA["new_commit"]}}
-        parts[pas] = {"run": run, "npz": npz, "npz_lines": dict(npz)}
-    parts["c-repeat"] = {"pass": True}
+        parts[pas] = {"run": run, "npz": npz, "joblog": dict(npz), "manifest": dict(npz), "done": {}, "sums": None,
+                      "tail": ["DELTA-PRODUCT PASS ...", None, '{"out": "data_b-_j-.npz", "rc": 0}']}
+    parts["c-repeat"] = {"pass": True, "attempts": {"data-central": {"pass": True, "jobs": ["700", "701"],
+                                                                     "nodes": ["nid000", "nid001"]}}}
     if edit:
         edit(parts)
-    out = []
+    out, man = [b"host=x start=y\nmain job 700\nrepeat job 701\n" + "".join(l + "\n" for l in parts["top"]).encode()], {}
 
     def put(path, raw):
         out.append(f"== FILE {path} sha256={sha(raw)} bytes={len(raw)}\n".encode() + raw + b"\n")
+        man[path[len(vd.PW) + 1:]] = (sha(raw), len(raw))
 
+    for k, pas in enumerate(("main", "repeat")):
+        base = f"{vd.PW}/{pas}/data-central"
+        log = "".join(f"{d}  {base}/{rel}\n" for rel, d in parts[pas]["joblog"].items()).encode()
+        put(f"{vd.PW}/logs/{vd.JOB}_{pas}_{700 + k}.out", b"host=x\nrun_pilot_c rc=0\n" + log)
+    put(f"{vd.PW}/repeat/c-repeat.json", json.dumps(parts["c-repeat"]).encode())
     for pas in ("main", "repeat"):
         base = f"{vd.PW}/{pas}/data-central"
         run_raw = json.dumps(parts[pas]["run"], indent=1).encode()
         prods = {**parts[pas]["npz"], "run.json": sha(run_raw)}
-        sums = "".join(f"{d}  {rel}\n" for rel, d in sorted(prods.items())).encode()
+        sums_map = parts[pas]["sums"] or prods
+        sums = "".join(f"{d}  {rel}\n" for rel, d in sorted(sums_map.items())).encode()
         done = {"products": prods, "schema": "ensemble-data/1", "sha256sums_sha256": sha(sums), "verdict": "PASS"}
-        done.update(parts[pas].get("done", {}))
-        out.append("".join(f"{d}  {base}/{rel}\n" for rel, d in parts[pas]["npz_lines"].items()).encode())
+        done.update(parts[pas]["done"])
         put(f"{base}/run.json", run_raw)
         put(f"{base}/ensemble_data.done", json.dumps(done, indent=1).encode())
         put(f"{base}/SHA256SUMS", sums)
-    put(f"{vd.PW}/repeat/c-repeat.json", json.dumps(parts["c-repeat"]).encode())
+        final = (f"DELTA-VERDICT PASS record=PASS rc=0 normalized={DELTA['rs4']['product_identity_sha256']} "
+                 f"raw={parts[pas]['run']['product_identity_sha256']}")
+        tail = [final if l is None else l for l in parts[pas]["tail"]]
+        out.append(f"== TAIL {pas}/logs/data-central.out\n".encode() + "".join(l + "\n" for l in tail).encode())
+        for rel, d in parts[pas]["manifest"].items():
+            man[f"{pas}/data-central/{rel}"] = (d, 100)
+    man.update(parts["manifest_edit"])
+    out.append(b"== MANIFEST (every file under PW except the deploy; a file with another name is listed, not hashed)\n")
+    out.append("".join(f"{h}\t{n}\t{rel}\n" for rel, (h, n) in sorted(man.items())).encode())
+    out.append((parts["footer"] + "\n" + parts["after_footer"]).encode())
     return b"".join(out)
 
 
 class Verdict(unittest.TestCase):
-    """verdict_dc.py on a synthetic OUT and on RS4's real fetch (the same fetch format)."""
+    """verdict_dc.py on synthetic OUTs in fetch_dc.sh's format and on RS4's real fetch (the same format)."""
 
     def verdict(self, edit=None):
         return vd.check(synth_out(edit), DELTA_RAW)
@@ -804,16 +976,18 @@ class Verdict(unittest.TestCase):
     def test_a_passing_out_passes(self):
         ok, rows = self.verdict()
         self.assertTrue(ok, [r for r in rows if not r[1]])
-        self.assertEqual(len(rows), 20)
+        self.assertEqual(len(rows), 1 + 2 * 11 + 2)
 
     def test_rs4s_real_fetch_parses_its_chain_and_fails_the_delta(self):
-        raw = RS4.read_bytes()
-        ok, rows = vd.check(raw, DELTA_RAW, pw=RS4_PW)
+        ok, rows = vd.check(RS4.read_bytes(), DELTA_RAW, pw=RS4_PW, job="enspilotps")
         good = {name for name, g, _ in rows if g}
         self.assertFalse(ok)
         self.assertEqual(good, {f"{p} {n}" for p in ("main", "repeat") for n in (
             "run.json verdict PASS", "ensemble_data.done verdict PASS, run.json and SHA256SUMS are the blocks",
-            "published npz digests are the OUT's npz lines")} | {"C-REPEAT pass (pilot-c)"})
+            "the products are the three npz, each the MANIFEST's and the job log's digest",
+            "the record blocks are their MANIFEST rows")}
+            | {"fetch complete: footer rc=0, no FETCH-ERROR or STOP line",
+               "C-REPEAT pass, its data-central row on main's then repeat's job and node"})
 
     def test_a_normalized_identity_off_rs4s_fails(self):
         def e(p):
@@ -821,35 +995,97 @@ class Verdict(unittest.TestCase):
                 DELTA["rs4"]["product_identity_sha256"])
         self.assertIn("repeat (ii) normalized identity is RS4's", self.failing(e))
 
-    def test_a_failed_normalization_fails(self):
-        def e(p):
+    def test_a_failed_or_partial_normalization_fails(self):
+        def off(p):
             p["main"]["run"]["controls"]["C-DELTA-VERDICT"]["normalization"]["pass"] = False
-        self.assertEqual(self.failing(e), {"main normalization pass"})
 
-    def test_arrays_identity_off_fails(self):
-        def e(p):
+        def four(p):
+            files = p["main"]["run"]["controls"]["C-DELTA-VERDICT"]["normalization"]["files"]
+            files.pop(sorted(files)[0])
+
+        def declared(p):
+            files = p["repeat"]["run"]["controls"]["C-DELTA-VERDICT"]["normalization"]["files"]
+            k = sorted(files)[1]
+            files[k]["declared"] = flip(files[k]["declared"])
+        self.assertEqual(self.failing(off), {"main normalization pass on the table's five files at M'"})
+        self.assertEqual(self.failing(four), {"main normalization pass on the table's five files at M'"})
+        self.assertEqual(self.failing(declared), {"repeat normalization pass on the table's five files at M'"})
+
+    def test_arrays_identity_off_or_absent_fails(self):
+        def off(p):
             p["main"]["run"]["controls"]["C-DELTA-VERDICT"]["i_arrays_identity"]["remade"] = "5" * 64
-        self.assertEqual(self.failing(e), {"main (i) arrays identity equal"})
 
-    def test_a_raw_identity_equal_to_rs4s_or_off_the_record_fails(self):
-        def e(p):
+        def absent(p):
+            p["main"]["run"]["controls"]["C-DELTA-VERDICT"]["i_arrays_identity"] = {"pass": True}
+        self.assertEqual(self.failing(off), {"main (i) arrays identity equal"})
+        self.assertEqual(self.failing(absent), {"main (i) arrays identity equal"})
+
+    def test_a_raw_identity_off_the_record_or_not_sha256_fails(self):
+        def off(p):
             p["main"]["run"]["controls"]["C-DELTA-VERDICT"]["iii_raw_identity"]["remade"] = "f" * 64
-        self.assertIn("main (iii) raw identity is the record's and not RS4's", self.failing(e))
 
-    def test_an_npz_line_other_than_the_published_digest_fails(self):
-        def e(p):
-            p["repeat"]["npz_lines"]["product/data_b-_j-.npz"] = "9" * 64
-        self.assertEqual(self.failing(e), {"repeat published npz digests are the OUT's npz lines"})
+        def nonhex(p):
+            for pas in ("main", "repeat"):
+                p[pas]["run"]["product_identity_sha256"] = "x"
+                p[pas]["run"]["controls"]["C-DELTA-VERDICT"]["iii_raw_identity"]["remade"] = "x"
+        self.assertIn("main (iii) raw identity is the record's and not RS4's", self.failing(off))
+        self.assertIn("main (iii) raw identity is the record's and not RS4's", self.failing(nonhex))
 
-    def test_a_done_run_digest_off_fails(self):
+    def test_a_product_off_the_fetch_time_manifest_fails(self):
         def e(p):
-            p["main"]["done"] = {"verdict": "FAIL"}
-        self.assertIn("main ensemble_data.done verdict PASS, run.json and SHA256SUMS are the blocks", self.failing(e))
+            p["repeat"]["manifest"]["product/data_b-_j-.npz"] = "9" * 64
+        self.assertEqual(self.failing(e), {"repeat the products are the three npz, each the MANIFEST's and the job "
+                                           "log's digest"})
 
-    def test_a_failed_c_repeat_fails(self):
+    def test_a_product_off_the_job_log_fails(self):
         def e(p):
-            p["c-repeat"]["pass"] = False
-        self.assertEqual(self.failing(e), {"C-REPEAT pass (pilot-c)"})
+            p["main"]["joblog"]["product/ensemble-union/data_b-_j-.union.npz"] = "8" * 64
+        self.assertEqual(self.failing(e), {"main the products are the three npz, each the MANIFEST's and the job "
+                                           "log's digest"})
+
+    def test_other_product_paths_fail(self):
+        def e(p):
+            for k in ("npz", "joblog", "manifest"):
+                p["main"][k] = {"product/other.npz": p["main"][k]["product/data_b-_j-.npz"]}
+        self.assertIn("main the products are the three npz, each the MANIFEST's and the job log's digest",
+                      self.failing(e))
+
+    def test_a_record_block_off_its_manifest_row_fails(self):
+        def e(p):
+            p["manifest_edit"]["repeat/data-central/run.json"] = ("7" * 64, 10)
+        self.assertEqual(self.failing(e), {"repeat the record blocks are their MANIFEST rows"})
+
+    def test_done_and_sums_are_checked_separately(self):
+        def done_run(p):
+            p["main"]["done"] = {"products": {**p["main"]["npz"], "run.json": "6" * 64}}
+
+        def sums_row(p):
+            p["repeat"]["sums"] = {**p["repeat"]["npz"], "run.json": "6" * 64}
+        name = "ensemble_data.done verdict PASS, run.json and SHA256SUMS are the blocks"
+        self.assertIn(f"main {name}", self.failing(done_run))
+        self.assertEqual(self.failing(sums_row), {f"repeat {name}"})
+
+    def test_a_missing_or_wrong_final_line_fails(self):
+        def gone(p):
+            p["repeat"]["tail"] = ["DELTA-PRODUCT PASS ..."]
+
+        def wrong(p):
+            p["main"]["tail"][1] = "DELTA-VERDICT FAIL record=FAIL rc=1 normalized=x raw=y"
+
+        def twice(p):
+            p["main"]["tail"].append(None)
+        name = "the member printed one DELTA-VERDICT PASS for this record"
+        self.assertEqual(self.failing(gone), {f"repeat {name}"})
+        self.assertEqual(self.failing(wrong), {f"main {name}"})
+        self.assertEqual(self.failing(twice), {f"main {name}"})
+
+    def test_c_repeat_must_pass_on_both_jobs_and_nodes(self):
+        name = "C-REPEAT pass, its data-central row on main's then repeat's job and node"
+        for e in (lambda p: p["c-repeat"].update({"pass": False}),
+                  lambda p: p["c-repeat"].update({"attempts": {}}),
+                  lambda p: p["c-repeat"]["attempts"]["data-central"].update({"jobs": ["700", "702"]}),
+                  lambda p: p["c-repeat"]["attempts"]["data-central"].update({"nodes": ["nid000", "nid000"]})):
+            self.assertEqual(self.failing(e), {name})
 
     def test_main_and_repeat_raw_identities_differing_fails(self):
         def e(p):
@@ -867,13 +1103,27 @@ class Verdict(unittest.TestCase):
             p["repeat"]["run"]["verdict"] = "FAIL"
         self.assertEqual(self.failing(e), {"repeat run.json verdict PASS"})
 
-    def test_a_block_off_its_header_or_missing_is_refused(self):
+    def test_a_fetch_error_or_nonzero_rc_fails(self):
+        name = "fetch complete: footer rc=0, no FETCH-ERROR or STOP line"
+        self.assertEqual(self.failing(lambda p: p.update(footer="end=2026-12-13T12:00:00Z rc=3")), {name})
+        self.assertEqual(self.failing(lambda p: p["top"].append("FETCH-ERROR sacct rc 1")), {name})
+
+    def test_a_truncated_or_ill_framed_out_is_refused(self):
         raw = synth_out()
+        with self.assertRaisesRegex(vd.Refused, "footer"):
+            vd.check(raw[:raw.index(b"== MANIFEST")], DELTA_RAW)
+        with self.assertRaisesRegex(vd.Refused, "footer"):
+            vd.check(raw[:raw.index(f"== TAIL repeat/".encode())], DELTA_RAW)
         with self.assertRaises(vd.Refused):
             vd.check(raw.replace(b'"verdict": "PASS"', b'"verdict": "PASs"', 1), DELTA_RAW)
-        cut = raw[:raw.index(f"== FILE {vd.PW}/repeat/c-repeat.json".encode())]
-        with self.assertRaisesRegex(vd.Refused, "c-repeat"):
-            vd.check(cut, DELTA_RAW)
+        with self.assertRaisesRegex(vd.Refused, "after the footer"):
+            vd.check(synth_out(lambda p: p.update(after_footer="more\n")), DELTA_RAW)
+
+    def test_framing_inside_a_file_is_not_read_as_framing(self):
+        def e(p):
+            p["main"]["run"]["note"] = "\n== FILE /x sha256=" + "0" * 64 + " bytes=3\nabc\n== MANIFEST\nend=x rc=0\n"
+        ok, rows = self.verdict(e)
+        self.assertTrue(ok, [r for r in rows if not r[1]])
 
     def test_the_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -884,7 +1134,6 @@ class Verdict(unittest.TestCase):
                 r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "verdict_dc.py"), str(f)],
                                    capture_output=True, text=True)
                 self.assertEqual(r.returncode, want, r.stdout)
-
 
 if __name__ == "__main__":
     unittest.main()

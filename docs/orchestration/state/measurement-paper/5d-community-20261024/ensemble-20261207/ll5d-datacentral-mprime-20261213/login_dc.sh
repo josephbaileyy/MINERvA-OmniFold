@@ -50,7 +50,8 @@ DD=$PW/deploy; W=$DD/wrapper
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M"
 sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
-[ "$(printf '%s\n' "$sq" | awk 'index($2, "ensdcm") == 1 || index($2, "enspilot") == 1' | wc -l | tr -d ' ')" = "0" ] || stop "an ensdcm* or enspilot* job is queued or running"
+qj=$(printf '%s\n' "$sq" | awk 'index($2, "ensdcm") == 1 || index($2, "enspilot") == 1') || stop "the queue filter failed"
+[ -z "$qj" ] || stop "an ensdcm* or enspilot* job is queued or running: $qj"
 sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
 cv=$(printf '%s\n' "$sa" | awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/')
 [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
@@ -74,10 +75,10 @@ echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 cat > "$PW/bound.sha256" <<'SUMS'
 64ee77fcde32ed50f9986ab2f6f34ed396db49bba32bb81211dd83b041a6e66b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/check_input_roots_dc.py
-17eb42c52a6f0b89da3998af7f274910ef2f6e3aa4e434a75f57ca4e3dd5ca02  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/ens_data_delta.py
-83722cf8d3690e879f7b1f4ca0c0f0a575fcabbeb35236f5184d7b3d062934ce  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/make_dc.py
+ab2d6dfac9c6da1f79637676aff46f3688fc6013091d6cebb399cf994c93cb33  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/ens_data_delta.py
+bed3b743e52227bfff55b7f57cb1469007141b7191e9d34b9ce5f3fba1f52cd4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/make_dc.py
 ac7f568bad436bacfe79f73c463d6c05e70fa5d217f92954dbd41a966d013a06  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/sbatch_dc.sh
-fc4a5db62928b0bb0eb1ad11c1d2114244f479c74c8a0167573f48f58888d2db  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/tables/SHA256SUMS
+f0f36ce08dea577f28e514128e641ceb5374f1af991f524b4d56ffd0fc84616b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/tables/SHA256SUMS
 b9f61b37e9caa2f1e8ff56618cf08fea2fdbf7d7e19580cf82f32faae5b086ed  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/tables/code-delta.json
 8b17882cecd5f4260d79ac2a1e73f3123fe952d8e5fb3c97ca750ee746d515ba  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/check_input_roots_p.py
 f7e85865a34ff95f79d424d7004a12390b3f4f7f6a24521c9c15775d326c5bc3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/make_pilot_part.py

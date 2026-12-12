@@ -181,8 +181,25 @@ def dc_row(delta, delta_sha):
     return row
 
 
+def check_frozen(runs, read=lambda rel: (REPO / rel).read_bytes(), entry=None):
+    """RS4's records (its run.json wrapper_code_sha256, main and repeat) are the frozen digests of ensemble_data.py
+    and ensemble_common.py: the C-BIND this check wraps is the one RS4 ran (read 2 finding 5). And the entrypoint's
+    TABLE_SHA256 copy is the generated table's sha256 (read 2 finding 1); ``entry`` is (entrypoint text, table sha)."""
+    frozen = [r["doc"].get("wrapper_code_sha256") for r in runs.values()]
+    if not frozen[0] or frozen[0] != frozen[1]:
+        raise SystemExit(f"REFUSED: RS4's main and repeat wrapper digests {frozen} are absent or differ")
+    for name, digest in sorted(frozen[0].items()):
+        if sha(read(f"nd-unfolding/ensemble/{name}")) != digest:
+            raise SystemExit(f"REFUSED: nd-unfolding/ensemble/{name} is not the {digest} RS4 ran")
+    if entry is not None:
+        found = re.findall(r'^TABLE_SHA256 = "([0-9a-f]{64})"$', entry[0], re.M)
+        if found != [entry[1]]:
+            raise SystemExit(f"REFUSED: {ENTRY}'s TABLE_SHA256 {found} is not the generated table's {entry[1]}")
+
+
 def tables():
     delta = dump(code_delta())
+    check_frozen(rs4_runs(), entry=((HERE / ENTRY).read_text(), sha(delta)))
     doc0 = json.loads(delta)
     pc = json.loads((PILOT_C / "tables/pilot-members.json").read_text())
     doc = {"schema": "ensemble-pilot-tables/1", "table": pc["table"], "fence": pc["fence"],
@@ -311,6 +328,12 @@ LOGIN_HEAD = """#!/bin/bash
 #: the queue gate: neither this check's jobs nor a pilot's (the pilot part's gate, kept: the same central reads the
 #: same staged inputs, make_pilot_part.py's atime record)
 QUEUE_AWK = f"awk 'index($2, \"{JOB}\") == 1 || index($2, \"enspilot\") == 1'"
+#: the pilot part's one-line gate counted the filter's output with wc, so a failing awk read as an empty queue (read 2
+#: finding 6); here the filter's own status is checked before its output is
+QUEUE_OLD = ("[ \"$(printf '%s\\n' \"$sq\" | awk -v j=enspilot 'index($2, j) == 1' | wc -l | tr -d ' ')\" = \"0\" ] "
+             "|| stop \"an enspilot* job is queued or running\"\n")
+QUEUE_NEW = (f"qj=$(printf '%s\\n' \"$sq\" | {QUEUE_AWK}) || stop \"the queue filter failed\"\n"
+             f"[ -z \"$qj\" ] || stop \"an {JOB}* or enspilot* job is queued or running: $qj\"\n")
 #: the producer listing: every scheduled attempt's producer AND the table step's (run_pilot_c.py's preflight resolves
 #: producer-<table producer_commit> before it returns; read 1 finding 9)
 PRODUCERS_PY = ('d = [json.load(open(t)) for t in sys.argv[1:]]\n'
@@ -349,8 +372,7 @@ def login_src(generated):
         ("FLUX_SCHEDULED=0; SEALED=$PW.sealed; TABLES=\n", "FLUX_SCHEDULED=0; TABLES=\n", 1),
         ('[[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the table commits are not filled"; exit 2; }\n'
          '[ -e "$SEALED" ] && { echo "STOP $SEALED exists"; exit 2; }\n', "", 1),
-        ("awk -v j=enspilot 'index($2, j) == 1'", QUEUE_AWK, 1),
-        ('stop "an enspilot* job is queued or running"', f'stop "an {JOB}* or enspilot* job is queued or running"', 1),
+        (QUEUE_OLD, QUEUE_NEW, 1),
         ('c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(open(t))["attempts"] if not a.get("deferred")}\n',
          PRODUCERS_PY, 1),
         ('mkdir -m 0700 "$SEALED" || stop "could not reserve $SEALED (exists?)"\n', "", 1),
@@ -548,14 +570,18 @@ def login_gates(out):
         pw.mkdir()
         pre = 'stop() { echo "STOP $*"; exit 2; }; W=$1; PW=$2; PYL=$3; HDC=$4; HC=$5\n'
         post = ("\nprintf 'TFN=%s\\n' \"${#TF[@]}\"; [ \"${#TF[@]}\" -eq 0 ] || printf 'TF=%s\\n' \"${TF[@]}\"; "
-                "printf 'PRODUCERS=%s\\n' \"$PRODUCERS\"\n")
+                "printf 'PRODUCERS=%s\\n' \"$PRODUCERS\"; printf 'RT=%s\\n' \"${RT[@]}\"\n")
         got = replay(pre + stanza + post, [str(REPO), str(pw), sys.executable, c["HDC"], c["HC"]],
                      "L2 the table stanza", env)
         tf = [l[3:] for l in got.splitlines() if l.startswith("TF=")]
         tfn = [l[4:] for l in got.splitlines() if l.startswith("TFN=")]
         producers = [l[10:] for l in got.splitlines() if l.startswith("PRODUCERS=")]
+        rt = [l[3:] for l in got.splitlines() if l.startswith("RT=")]
         if tfn != ["1"] or len(tf) != 1 or len(producers) != 1 or not producers[0].split():
             refuse(f"L2 the table stanza: TF {tf} (count {tfn}), PRODUCERS {producers}")
+        # the preflight's and the jobs' --tables argument is RT: one spec, the table TF names at its own sha256
+        if rt != ["--tables", f"{tf[0]}:{sha(Path(tf[0]).read_bytes())}"]:
+            refuse(f"L2 the table stanza: RT {rt} is not --tables {tf[0]}:<its sha256>")
         listed = producers[0].split()
         out_lines.append(f"login gate L2 the table stanza replayed (1 table, {len(listed)} producers): PASS")
         roots = [l for l in lines if l.startswith('"$PYL" -I -B "$W/$HDC/check_input_roots_dc.py" ') and "|| stop" in l]
