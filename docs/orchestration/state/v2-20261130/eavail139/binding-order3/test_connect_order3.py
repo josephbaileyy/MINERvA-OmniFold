@@ -705,7 +705,8 @@ class TestSubmit(RigCase):
         self.assertFalse(any("cat > " in x or "sbatch --parsable" in x for x in r.calls()))
 
     def test_remote_digest_mismatch(self):
-        for bad in ("inputs.json", "eav139_order3_build.py", f"{NAME}.sbatch", "gen_to_xsec5d.py"):
+        # f"{ROOT}/inputs.json": the uploaded copy alone (a bare "inputs.json" also corrupts the package's pinned copy)
+        for bad in ("inputs.json", f"{ROOT}/inputs.json", "eav139_order3_build.py", f"{NAME}.sbatch", "gen_to_xsec5d.py"):
             r = self.make({"corrupt_sha": bad})
             rc, out = self.submit(r)
             self.assertEqual(rc, 7, (bad, out))
@@ -902,6 +903,7 @@ class TestFetch(RigCase):
                 r = self.make()
                 rc, out, _ = self.fetch(r, receipt=rec)
                 self.assertEqual(rc, 7, out)
+                self.assertIn(why, out)          # the gate itself, not a later phi_t or count mismatch (mutant run r5)
 
     def test_remote_rehash_must_match(self):
         r = self.make()

@@ -187,8 +187,8 @@ M = [
     ("jobc", "STAGE_PASS_UNCHECKED", "printf 'STAGE PASS\\\\\\\\n' | cmp -s - $ROOT/STAGE-PASS.txt || exit 9;", "true;",
      "test_deploy_fragment_refuses_for_real"),
     ("jobc", "QOS_ANY", 'and rows[0][6] == "debug" and', "and", "test_wrong_qos_or_state"),
-    ("jobc", "PASS_LINES_ANY", '[ "$(grep -c "$l" "$OUT/job.out")" = 1 ] || refuse 7', 'grep -q "$l" "$OUT/job.out" || refuse 7',
-     "test_pass_lines_exactly_once"),
+    # PASS_LINES_ANY dropped at r5 as EQUIVALENT: since r3 each PASS line also passes an exact one() check in the
+    # evidence, so the shell count is redundant (mutant run at 03f080a5: survived, every test passed)
     ("jobc", "VERIFY_ROWS_VACUOUS", 'or [(r.get("at"), r.get("want")) for r in rows if isinstance(r, dict)] != exp \\', "\\",
      "test_verify_not_clean"),
     ("jobc", "VERIFY_GOT_OFF", '            or any(r.get("got") != r.get("want") for r in rows):', "            or False:",
