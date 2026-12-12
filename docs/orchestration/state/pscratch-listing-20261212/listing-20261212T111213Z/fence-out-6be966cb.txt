@@ -1,0 +1,82 @@
+cov2d fence: pscratch listing package /Users/josephbailey/cov2d-ops/scratchpad-20261212/pscratch-list/real-6be966cb/docs/orchestration/state/pscratch-listing-20261212/package (2026-12-12T08:58:47Z)
+sha256 ad8bb9c0113cd1a9a5b2bbb8589855289c3ef279f820d480fee814278cc4cbfe lister.py
+sha256 ed611be0d6d12644413103900e24abf4ca263ea4e6cbdb63b3a53755a34d5df1 connect_pscratch_list.sh
+sha256 9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847 prot.txt
+sha256 9b3bc8c6fdf3dcc01edbbce8cc2c04f0b156dc0dadf9b8afd0b23f994b67fd82 ancestors.txt
+== 1. inputs and pins
+ok   PROT-36: prot 9de02274bd83, 36 lines
+ok   ANCESTORS-EXACT: 25 ancestors == recomputed proper ancestors (protected ones dropped)
+ok   PINS: connect pins lister ad8bb9c0113c prot 9de02274bd83 anc 9b3bc8c6fdf3
+== 2. path gates (STRICT: the whole text, comments and docstrings included; every occurrence, not every line)
+ok   PATHS-lister.py: 3 path tokens; outside {/global/homes/j/josephrb, /pscratch/sd/j/josephrb}: []
+ok   NO-CFS-lister.py: cfs/dvs/global/gpfs words outside the allowed paths: []; zero-reserve string 0 (want 0)
+ok   PATHS-connect: 2 path tokens; outside {/global/homes/j/josephrb, /pscratch/sd/j/josephrb}: []
+ok   NO-CFS-connect: cfs/dvs/global/gpfs words outside the allowed paths: []; zero-reserve string 1 (want 1)
+ok   ROOT-CONST: lister ROOT exact
+ok   HOME-CONST: lister HOME_PREFIX exact, trailing /
+== 3. lister.py (AST)
+ok   IMPORTS: imports ['argparse', 'json', 'os', 're', 'socket', 'stat', 'sys', 'time']
+ok   NO-OPEN-IO: banned calls []
+ok   OPEN-SITES: open() sites 4 (load_list 1, os.path.join(a.out, ...) 3)
+ok   OWN-PATH-FIRST: load_list's first statement is path = own_path(path, what)
+ok   OWN-PATH: own_path refuses outside HOME_PREFIX
+ok   OUT-OWN-BEFORE-MKDIR: main: a.out = own_path(...) before os.mkdir
+ok   STAT-NOFOLLOW: 4 .stat() calls, 4 with follow_symlinks=False
+ok   SCANDIR-GUARDED: os.scandir once, in scan(), after `if self.protected_or_under(d): raise`
+ok   PROT-TEST: protected_or_under = any(is_under(p, q))
+ok   IS-UNDER: is_under exact or q + '/'
+ok   SUBTREE-ORDER: subtree: cap check, scan, enter (clone detect); protected check, then add, then S_ISDIR, then push
+ok   MAIN-PROT-ORDER: main: depth-1/2 protected checks before add/scan/subtree
+ok   CAP: monotonic deadline, cap 60..4800 s (80 min, the director's raise)
+ok   PROT-COUNT: prot list must have 36 lines
+ok   ROOT-GATE: root must equal ROOT
+ok   ANC-SCANNED-RECORDED: ancestor atime lstat'd before its scandir and after the walk
+== 3b. clone roots (lister.py AST)
+ok   GIT-BY-NAME: git_marker is exactly: .git found by DirEntry name, type from e.stat(follow_symlinks=False), dir|file only
+ok   GIT-NO-PATHS: '.git' appears 3 times (git_marker's name compare; prot_table's `in parts` and parts.index), never joined into a path; no HEAD
+ok   ENTER-SITES: enter() after every scandir of the walk (root, depth-1, subtree; 2 on scandir errors): 5 calls
+ok   ENTER-MOVE: a new root's own dir inode MOVES (minus from the parent owner, plus to the root), only if counted now
+ok   ADD-ONE-OWNER: add() counts into the row and ONE owner
+ok   CLONE-TABLES-PURE: clone_table/prot_table touch no filesystem (prot flags from the path strings only): []
+ok   TOTALS-CODE: the lister checks roots' own + not-in-any-root == depth-1 rows == inodes seen, and reports it
+ok   CAP-PARTIAL: at the cap every unfinished owner (clone/deploy-like root or not-in-any-root) is marked partial(cap)
+ok   DEPLOY-RX: deploy-like = ^(deploy|wt)[-_]
+ok   HARDLINK-ONCE: inodes counted once per (dev, ino)
+== 4. connect (code only)
+ok   ONE-SSH: 1 ssh invocation(s); host tokens ['saul.nersc.gov']
+ok   NO-COPY-TOOLS: no scp/rsync/sftp/ssh-keygen/curl
+ok   NO-CERT: cov2d never reads the cert
+ok   TOKEN-BEFORE-SSH: token regex, HELD block, zero reserve, then ssh
+ok   REMOTE-ORDER: remote: unset env, loginNN, HOME exact, squeue once, its rc and emptiness, mktemp under HOME, trap rm, python ([20, 105, 227, 352, 450, 518, 615, 699, 1030])
+ok   ONE-PYTHON: one python invocation (the lister)
+ok   LISTER-ARGS: lister argv: exact root, one --cap-s, 4800
+ok   WALL-FITS-CAP: real-mode local wall ['5400'] s >= cap 4800 s + 600 s margin
+ok   REMOTE-EXIT-ON-REFUSE: squeue refusals exit 5, host/HOME exit 4
+== 5. lister behaviour probe (local temp tree)
+ok   PROBE-REWRITE: the probe rewrites ROOT, HOME_PREFIX and PROT_LINES once each
+ok   PROBE-RUN: rc 0 00gn/T/pslfence.72icnash/global/homes/j/josephrb/out1/listing.json", "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pslfence.72icnash/global/homes/j/josephrb/out1/listing.txt", "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pslfence.72icnash/global/homes/j/josephrb/out1/ancestors-atime.txt"]}
+
+ok   PROBE-NO-PROTECTED-SCANDIR: 32 scandirs, protected among them: []
+ok   PROBE-NO-OPEN-IN-TREE: 5 opens, all in the lister's home dir
+ok   PROBE-NO-LINK-FOLLOWED: scandirs outside the root: []
+ok   PROBE-TOTALS: depth-1 inodes/bytes_alloc vs an independent walk: []
+ok   PROBE-STATUS: C protected-unmeasured, A/B contains-protected, D has the unreadable-dir error: {'/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pslfence.72icnash/pscratch/sd/j/josephrb/A': 'contains-protected', '/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pslfence.72icnash/pscratch/sd/j/josephrb/B': 'contains-protected', '/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pslfence.72icnash/pscratch/sd/j/josephrb/C': 'protected-unmeasured', '/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pslfence.72icnash/pscratch/sd/j/josephrb/D': 'complete', '/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pslfence.72icnash/pscratch/sd/j/josephrb/E': 'complete', '/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pslfence.72icnash/pscratch/sd/j/josephrb/F': 'complete', '/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pslfence.72icnash/pscratch/sd/j/josephrb/G': 'complete', '/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pslfence.72icnash/pscratch/sd/j/josephrb/J': 'contains-protected', '/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pslfence.72icnash/pscratch/sd/j/josephrb/K': 'complete', '/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pslfence.72icnash/pscratch/sd/j/josephrb/toplevel.txt': 'complete'}
+ok   PROBE-ANC-TABLE: 6 ancestor rows, each scanned with before/after atime
+ok   PROBE-CLONES: roots ['F/repo', 'F/repo/sub/inner', 'F/wt-x', 'G/deploy_abc', 'J/repo3']; own/incl vs an independent walk differ at []
+ok   PROBE-TOTALS-CONSISTENT: roots' own + not-in-any-root [52, 25717, 73728] == depth-1 rows [52, 25717, 73728]; loose == independent [31, 13699, 36864]
+ok   PROBE-PROT-CLONE: the clone under B/protdir is never listed or counted; J/repo3/.git flagged from the prot string only
+ok   PROBE-CLONE-TXT: listing.txt clone section sorted by incl_inodes desc: [13, 5, 3, 3, 2]
+ok   PROBE-HARDLINK: E: dirs x, y + one inode for the hardlinked pair (E itself + x + y + file = 4)
+ok   PROBE-CAP: a clock jump: timed_out, partial rows; every short clone root partial(cap) ([]); totals still consistent
+ok   PROBE-CAP-MAX: --cap-s 4801 is refused before any scandir
+ok   PROBE-CAP-4800: --cap-s 4800 is accepted
+ok   PROBE-PROT35: a 35-line prot list is refused
+ok   PROBE-ROOT-LOOKALIKE: root ROOTX is refused before any scandir
+ok   PROBE-OUT-OUTSIDE-HOME: an out dir under the root is refused
+== 6. connect behaviour probe (TEST mode, fake remote)
+ok   CONNECT-OK: rc 0; lister ran True; fetched True; remote dir removed True; squeue argv '-h -u josephrb -o %i|%j|%T'
+ok   CONNECT-TOKEN-REFUSES: unknown token: rc 2
+ok   CONNECT-SQUEUE-REFUSES: a live job: rc 5, lister ran False, remote dir made False
+ok   CONNECT-HOST-REFUSES: not loginNN: rc 4, squeue ran False, lister ran False
+gates: 0 []
+RESULT: CLEAR
