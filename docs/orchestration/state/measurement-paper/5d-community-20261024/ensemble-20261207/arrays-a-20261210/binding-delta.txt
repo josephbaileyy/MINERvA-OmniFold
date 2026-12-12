@@ -466,3 +466,27 @@ rc=1 pinned_tracked=258 mismatch_from_package=258 missed=0 extra=0 mismatch_from
 
 $ python3 docs/orchestration/verify_hash_bindings.py   (after the bump)
 ALL BINDINGS INTACT
+
+== universes139 (ibu-chi 2026-12-11, the DEF 139 production mode; PENDING the director's ruling at its PR:head)
+binding_delta.py, against the constant 463 b4c8f1ca:
+without 210 870a29e511ee0f4bde829a8db66fa402d9053d550c03e79264990117948e41fe
+with    466 cc5210a74afb3d2e3af0fe6bd1c734928852377ec7206e5233057998fe6c4b82
+constant 463 b4c8f1ca2b9385050d9a60edf546b7f9a8e95b906f55f0665b83ab2ecb4776ba
+added 256 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/anchors-139.tsv  a293b146  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/universes-139.tsv  095dd813  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211/inputs-139.json  527d9cd2  OK
+binding_power.py (every 64-hex pin in the package flipped in memory):
+rc=1 pinned_tracked=261 mismatch_from_package=261 missed=0 extra=0 mismatch_from_elsewhere=0
+("added 256" counts against the tree WITHOUT the package; against the constant the three rows above are the whole delta: 463 + 3 = 466.)
+merge note (ibu-chi 2026-12-12, merging main d61c76fd after model spread (B) bumped 463 -> 464 0077cba6): re-derived on the merged tree.
+binding_delta.py, against the constant 464 0077cba6:
+without 211 802900cf5692662b4b729a6bcbcca00d5eb1834c0544c316d2175c980b8871b9
+with    467 b2d5a1e240c534701212cbb0a36f7b98ab6cc7396e35575ad7fa5915a38148fd
+constant 464 0077cba68e225fb256cb3ae70da97413a206523c3a5aa6550564bd12e75b3abd
+added 256 removed 0 repointed 0
+mismatches 0
+The merged inventory less the three universes139 rows (anchors-139.tsv a293b146, universes-139.tsv 095dd813, inputs-139.json 527d9cd2) has 464 rows and digest 0077cba6 = main's constant: 464 + 3 = 467.
+binding_power.py on the merged tree:
+rc=1 pinned_tracked=261 mismatch_from_package=261 missed=0 extra=0 mismatch_from_elsewhere=0
+verify_hash_bindings.py at 467: rc 0, ALL BINDINGS INTACT

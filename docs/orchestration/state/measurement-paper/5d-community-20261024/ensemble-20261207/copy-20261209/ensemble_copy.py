@@ -25,9 +25,10 @@ NOT exist (a new directory, cov2d).
 
 THE COPY, per file in list order:
 1. mkdir the parent directories under DEST (each one new, 0o750).
-2. Open the source with O_RDONLY | O_NOATIME | O_NOFOLLOW; its fstat must equal pass 1's key (ino, dev, size, mtime,
-   ctime).
-3. Stream it into `<final>.partial.<host>.<pid>`, created O_CREAT | O_EXCL | O_NOFOLLOW, while hashing; then fsync.
+2. Open the source with O_RDONLY | O_NOATIME | O_NOFOLLOW | O_NONBLOCK (a FIFO swapped in cannot block); its fstat
+   must equal pass 1's key (ino, dev, size, mtime, ctime).
+3. Stream it into `<final>.partial.<host>.<pid>`, created O_CREAT | O_EXCL | O_NOFOLLOW, while hashing, stopping
+   (rc 1) before any byte past the list's size is written; then fsync.
 4. Check the source key unchanged (an atime move alone is recorded, not fatal: these are our own unprotected outputs),
    the size equal to the list's, and the sha256 equal to the list's where it has one.
 5. Re-read the partial, hash it, and require it equal to the source's.
@@ -361,7 +362,7 @@ def copy(a, protected=None, hook=None):
         part = final + ".partial." + tag
         if hook:
             hook("before-open", src)
-        fd = os.open(src, os.O_RDONLY | NOATIME | os.O_NOFOLLOW)
+        fd = os.open(src, os.O_RDONLY | NOATIME | os.O_NOFOLLOW | os.O_NONBLOCK)   # a FIFO swapped in cannot block
         try:
             if key(os.fstat(fd)) != key(before[rel]):
                 end(1, "%s changed between pass 1 and the open" % src)
@@ -375,6 +376,8 @@ def copy(a, protected=None, hook=None):
                         break
                     h.update(b)
                     n += len(b)
+                    if n > size:                 # a growing source: stop before writing past the list's size
+                        end(1, "%s grew past the list's %d bytes while it was read" % (src, size))
                     write_all(out, b)
                 os.fsync(out)
             finally:

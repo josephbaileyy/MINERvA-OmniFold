@@ -1,13 +1,13 @@
 verify_hash_bindings.py receipt-binding inventory: 464 -> 467 (2026-12-12, the order 3 binding's inputs.json). PENDING the
 director at PR:head, as the earlier bumps were.
 
-Measured on this lane's tree at 1a0fa3015 (origin/main a2f7b0bb95580005d673eb352a07338d41f915d6 merged in; clean tree), by
+Measured on this lane's merge of origin/main 3c1a5fa0daf8224ac416b8a948ad6e74949999fc (after #2097, universes139, took 464 -> 467), by
 measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/binding_delta.py, unchanged:
 receipt_inventory() over every live receipt, with and without the package's JSON.
-  without 464 0077cba68e225fb256cb3ae70da97413a206523c3a5aa6550564bd12e75b3abd
-  with    467 914a3030ce5993c9a3d54e3337aa7b9a5a0016209e9e3802dfff4daf8833f398
-  constant 467 914a3030ce5993c9a3d54e3337aa7b9a5a0016209e9e3802dfff4daf8833f398
-(the constant is this branch's verify_hash_bindings.py, bumped 464 -> 467 in 636b2f79d; origin/main still holds 464)
+  without 467 b2d5a1e240c534701212cbb0a36f7b98ab6cc7396e35575ad7fa5915a38148fd
+  with    470 378516f675f480243d7c54f00f53f9bc7f829d11ea6e63c8e10c66805c5a90b0
+  constant 470 378516f675f480243d7c54f00f53f9bc7f829d11ea6e63c8e10c66805c5a90b0
+(this branch's verify_hash_bindings.py, re-derived 467 -> 470 on the merged tree; origin/main holds 467 b2d5a1e2)
   added 3 removed 0 repointed 0
     ADDED  3d-unfolding/genie/setup_nuwro.sh  15007d6f  OK
     ADDED  docs/orchestration/state/s5p/gen5d/gen5d-build.json  0652b2bc  OK

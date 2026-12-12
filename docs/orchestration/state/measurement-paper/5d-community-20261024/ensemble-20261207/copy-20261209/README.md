@@ -39,6 +39,48 @@ charges no CPU or GPU node-h. The connect is attached, and the OUT is committed 
   `$P`, the job `${CR%/*}`. A CFS-rooted row is refused before anything is looked up. The job's tools then re-fence
   everything by realpath.
 
+## The files layout (inputs139, 2026-12-11)
+
+The director approved (2026-12-11) copying to CFS the only v2 139 inputs that have no copy anywhere off pscratch:
+`bank_v2/cv.npz` (`a91ada46…`, 2,163,649,648 B) and the 8 recomputed `bank_detector_v2/*_denom_nd.npy` (526,976 B
+each), 2,167,865,456 B in all. They sit in eav139's binding-1 `out/` (`/pscratch/sd/j/josephrb/eav139-b1-run2/out`),
+beside about 70 GB of other files. HPSS is skipped while it is full; the `hpss` phase is not GO'd for this row.
+Search: a91ada46, 166d840b (full sha256s) in tracked paths matching hpss|copy|cfs|archive|tar @ 84b2b063e55095467c15703d414e8851aa1b118c: no hits
+(43 and 6 files name them: receipts, manifests and records of the files on pscratch).
+These files have no class verifier, so the row `inputs139` says `layout: files`:
+- `manifest`, `report`, `repeats` and their sha256s are all `null`, and `skip` is `[]`; giving any refuses;
+- `stage` = `root` = that `out/`; `context` pins each file to copy by exact relative path at
+  `{"sha256": …, "size": …}`; the pinned sizes may not exceed `cap_bytes` (2,200,000,000);
+- the pins are the sha256 and size that EVERY committed U-A/U-C verify step (`binding-u1/receipts/fetch-u[ac]-*/out/
+  lane*/out/steps.json`, `expect == sha256`) gives each path, and the sha256 `../inputs-139-20261211/inputs-139.json`
+  gives the same name. The test `test_the_committed_inputs139_row_is_the_verify_receipts_files` re-derives them.
+
+The list builder takes NO census there (it is another lane's directory) and needs no write lock. It lists exactly the
+pinned files as `context` rows. The stage is fenced LEXICALLY first (no lookup before its chain is proven
+link-free), then every directory of the stage's chain and of each pinned file's path is lstat'd before any lookup
+through it (read 1, B1 list half). Each file must be a regular file of this uid with one link, of the pinned size,
+unchanged while it is hashed, at the pinned sha256. A file that is absent, linked, resized or at other bytes refuses.
+The job passes no receipts for a files row. The list is fully determined by the row: `copy_spec` computes
+`files_list_sha256`, the sha256 of the row's canonical list, and the copy phase refuses unless the GO's list sha256
+equals it (read 1, M1). The copy phase re-checks each digest against the list, opens each source with O_NOATIME,
+O_NOFOLLOW and O_NONBLOCK (a FIFO swapped in cannot block it), stops before writing past a file's listed size (a
+growing source refuses; read 1, M2), and writes a NEW CFS directory, `$DEST_PARENT/inputs139-nocopy-20261211`. The
+local gates take `-` for the fetch: `bash gates_local.sh <M> inputs139 -`.
+
+**Accepted residuals for this one copy (the director, 2026-12-11).**
+- B2: a same-uid directory swap between the lstat walk and the open is not closed (pre-existing in
+  `ensemble_copy.py`). It is accepted for this 2.17 GB copy only, on eav139's written confirmation that nothing of
+  theirs writes under `eav139-b1-run2/out` (reconfirmed before the copy connect if the copy has not ended by
+  2026-12-13T00:00Z). The dirfd-relative rewrite plus a full mutant rerun is a post-v2 cleanup item, and it GATES the
+  next reuse of `ensemble_copy.py` for any new class.
+- B1 copy half (the copy resolves source and destination paths before its directory walk): covered by cov2d's fence
+  for this copy, not by code here.
+- A failed copy leaves its NEW destination directory in place: files copied and verified before the failure keep
+  their final names, and the failing file stays `.partial.`. A retry refuses that directory. No file is linked to its
+  final name before its own digest check passes (ensemble_copy.py steps 3-6), and the copy's run record (PASS) is the authority for a completed
+  copy; nothing may consume the directory without it. A retry needs a GO with a new destination name (closure read 2,
+  MAJOR 2's retry half: proposed as a residual for the director).
+
 ## The arrays-a layout (universes, 2026-12-11)
 
 The (A) arrays classes (`../arrays-a-20261210/`) were verified on their production work directory (PW) itself
@@ -264,11 +306,11 @@ connect_ensemble_copy.sh <sha> <token> submit <M> <class> hpss <list sha256> <su
 connect_ensemble_copy.sh <sha> <token> fetch <class> hpss
 ```
 
-Every row names its `layout` (`reruns` or `arrays-a`, above). `<class>` is the class's launch slug: the declaration's name in lowercase, with each run of other characters turned
+Every row names its `layout` (`reruns`, `arrays-a` or `files`, above). `<class>` is the class's launch slug: the declaration's name in lowercase, with each run of other characters turned
 into one `-` (`C_PL,5D` is `c-pl-5d`, `model spread` is `model-spread`). `ensemble_copy_list.py` resolves it to exactly
 one class, and the slug keys the class's row. M is a commit holding this package and the class's row in
-`copy-specs.json`. The committed table holds one row, `universes` (above); each further class's row is added, from
-its class verifier's receipts, once that class has landed. After each submit:
+`copy-specs.json`. The committed table holds two rows, `universes` and `inputs139` (above); each further class's row
+is added, from its class verifier's receipts, once that class has landed. After each submit:
 - register the job id with cov2d (`cov2d-window-release.sh TOKEN --register 'ID:enscopy_<phase>' --fence FENCE_OUT
   --out COMMIT:PATH`);
 - schedule a status check at start + 10 min (the director's rule for every submit).
@@ -345,12 +387,13 @@ own put/get pilot. These premises are measured there, not assumed:
 
 ## Tests
 
-- `test_ensemble_copy.py` (42): the list and the copy, on the class verifier's fixture, verified by the real verifier
-  first.
+- `test_ensemble_copy.py` (85 at the files-layout commit): the list and the copy, on the class verifier's fixture,
+  verified by the real verifier first; `Files` (8): the files layout's list and copy.
 - `test_ensemble_hpss.py` (37): the filled `ensemble_hpss.sh` under bash, with stub hsi and hpssquota (a fake HPSS
   dir) and a GNU-style `tar -tvf`. It covers the happy path, every refusal before HPSS, and every failure after the
   stream (the archive is not renamed).
-- `test_ensemble_copy_launch.py` (52 unique; the 50 counted at `e583a814` held 7 inherited duplicates, 43 unique):
+- `test_ensemble_copy_launch.py` (76 at the files-layout commit; the 50 counted at `e583a814` held 7 inherited
+  duplicates, 43 unique). `JobFiles` runs a files row through the real job script, list then copy:
   - `copy_spec`; the pins; the ssh options;
   - **list → copy → hpss end to end through the real job script** on the fixture, with a fake CFS and stub hsi;
   - the job's, the login's, the launcher's and the fetch's refusals;
@@ -584,6 +627,8 @@ Further residuals from read 2, for the director (added to the table above in sub
 - cov2d's look at the read-2 deltas N1–N3 (F1–F7 re-review: OK at `e583a814`).
 - Hosted record-checks SUCCESS at the head, then PR:head to the director.
 - Per class: its row in `copy-specs.json` (a merge); then the three GOs.
+- inputs139 (files, the director 2026-12-11): mutants (ops slot), a HIGH read, PR:head; then cov2d's fence and the
+  director's GOs for `list` and `copy` only (no `hpss`).
 - universes (arrays-a): merged as #2044 (`b48ac6c1`). The L06 replay at that M passes 17/17
   (`pre/universes-list-b48ac6c1/`). Next: cov2d's fence at M, then the list GO. ens-build's parity review gates the
   COPY GO, not the list (the director, 2026-12-11). Each later phase reruns `gates_local.sh` at its own M.
