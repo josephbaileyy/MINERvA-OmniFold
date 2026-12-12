@@ -30,6 +30,10 @@ LL5D = "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py"
 IDEN = "nd-unfolding/ensemble/fixval/ens_identity.py"
 EDF = "nd-unfolding/ensemble/fixval/ens_data_fix.py"
 A3_DIR = "docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209"
+#: test_ens_data_fix's ensemble_data world reads the producer's 2D module and the cov2d fence
+EDF_COPY = ("2d-unfolding/unfold_2d_omnifold_unbinned.py",
+            "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/"
+            "production-config.ready.json")
 SUITES = ("nd-unfolding/tests/test_ens_ll5d_fix.py", "nd-unfolding/tests/test_ens_identity.py",
           "nd-unfolding/tests/test_ens_data_fix.py")
 
@@ -304,7 +308,7 @@ def main(argv=None) -> int:
         root = Path(tmp)
         arch = subprocess.run(["git", "-C", str(REPO), "archive", "--format=tar", head, "nd-unfolding",
                                "2d-unfolding/uq", A3_DIR + "/a3_relocation_check.py",
-                               A3_DIR + "/run-20261209T031916Z/verdict.json"],
+                               A3_DIR + "/run-20261209T031916Z/verdict.json", *EDF_COPY],
                               capture_output=True, check=True).stdout
         subprocess.run(["tar", "-x", "-C", str(root)], input=arch, check=True)
         for rel, blob in overlay.items():
