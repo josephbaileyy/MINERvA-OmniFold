@@ -7,12 +7,14 @@
 # check_input_roots_dc.py; the preflight and the job's driver are pilot-c's FROZEN run_pilot_c.py; the job script is
 # sbatch_dc.sh. M is the commit that merges this package (named in the director's GO). In order, each refusing
 # with STOP, and every command whose output a gate reads must itself succeed:
-#   1. M is 40 hex; PW is new; no ensdcm* job is queued; no cov2d job is unended (squeue, sacct);
+#   1. M is 40 hex; PW is new; no ensdcm* job and no enspilot* job (a pilot's, on the same inputs) is queued; no
+#      cov2d job is unended (squeue, sacct);
 #   2. iris: this submit's reservation THIS (2 jobs x 1 node x TL) is at most half the m3246_g balance;
 #   3. lfs quota: the pscratch headroom holds NEED_KIB;
 #   4. PW is reserved by an exclusive mkdir (two concurrent submits cannot share it);
 #   5. the deploy: a fresh clone at M, clean, the bound blobs; the table REGENERATED and checked against its committed
-#      SHA256SUMS; one detached worktree per producer commit it schedules (M'), clean at its commit; the --input-root
+#      SHA256SUMS; one detached worktree per producer commit the preflight resolves (the attempt's, M', and the table
+#      step's, pilot-c's table entry), clean at its commit; the --input-root
 #      pairs (check_input_roots_dc.py: the data central's {REF} root compared on its expanded path, $PW/refs);
 #   6. the PREFLIGHT (run_pilot_c.py --pass preflight): the exact ROSTER, committed inputs, every read fenced before it
 #      is touched, receipted reads by size and mtime_ns, the producer clone's code_sha256;
@@ -28,10 +30,7 @@ P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208
 HC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209
-HPP=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210
 HDC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213
-COMMIT=bd11b5940010bf7bc1c9d5e40b4b389e8db229df
-PRODUCER=a08982dab5109e8f8037c9dd3319235bf46a6f1c
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 FLUX=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/flux_integral_universes_MEFHC.root
 FLUX_SHA=5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb
@@ -51,7 +50,7 @@ DD=$PW/deploy; W=$DD/wrapper
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M"
 sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
-[ "$(printf '%s\n' "$sq" | awk -v j=ensdcm 'index($2, j) == 1' | wc -l | tr -d ' ')" = "0" ] || stop "an ensdcm* job is queued or running"
+[ "$(printf '%s\n' "$sq" | awk 'index($2, "ensdcm") == 1 || index($2, "enspilot") == 1' | wc -l | tr -d ' ')" = "0" ] || stop "an ensdcm* or enspilot* job is queued or running"
 sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
 cv=$(printf '%s\n' "$sa" | awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/')
 [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
@@ -75,10 +74,10 @@ echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 cat > "$PW/bound.sha256" <<'SUMS'
 64ee77fcde32ed50f9986ab2f6f34ed396db49bba32bb81211dd83b041a6e66b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/check_input_roots_dc.py
-7cb6e9c806d19ee15499491df459de2e06aff239cf2c3e7e93c2b51854f813ef  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/ens_data_delta.py
-8b345149bfd735603c69b28035c02341925cf311af1e1f07f2271b38cca194f0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/make_dc.py
-34efce71035f1893d610ed920488e8c3f917cf4c9c457d2b691a172d6eee60ce  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/sbatch_dc.sh
-f672380740ea3df7bfe2feb76646a71a8154a7bbc8b638c9ba7000d8b4c83177  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/tables/SHA256SUMS
+17eb42c52a6f0b89da3998af7f274910ef2f6e3aa4e434a75f57ca4e3dd5ca02  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/ens_data_delta.py
+83722cf8d3690e879f7b1f4ca0c0f0a575fcabbeb35236f5184d7b3d062934ce  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/make_dc.py
+ac7f568bad436bacfe79f73c463d6c05e70fa5d217f92954dbd41a966d013a06  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/sbatch_dc.sh
+fc4a5db62928b0bb0eb1ad11c1d2114244f479c74c8a0167573f48f58888d2db  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/tables/SHA256SUMS
 b9f61b37e9caa2f1e8ff56618cf08fea2fdbf7d7e19580cf82f32faae5b086ed  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/tables/code-delta.json
 8b17882cecd5f4260d79ac2a1e73f3123fe952d8e5fb3c97ca750ee746d515ba  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/check_input_roots_p.py
 f7e85865a34ff95f79d424d7004a12390b3f4f7f6a24521c9c15775d326c5bc3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/make_pilot_part.py
@@ -99,8 +98,8 @@ c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee  nd-unfolding/e
 cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  nd-unfolding/ensemble/ensemble_data.py
 29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7  nd-unfolding/ensemble/fixval/ens_identity.py
 cd5ff62993680b3f66e4741ba36d4ccc63c6fbe612e35493944974403bd19512  nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py
-bd6a2f4dfacbdc8fd04b6d528f655351ee048ed961e2f6b37ab749778f2ae7e8  nd-unfolding/ensemble/fixval/ens_ll5d_fix.py
-7325819c4b8f71f6faddd613cb242750f096fc28067bb649cf532d803af58070  nd-unfolding/ensemble/fixval/fixval_core.py
+f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074  nd-unfolding/ensemble/fixval/ens_ll5d_fix.py
+0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8  nd-unfolding/ensemble/fixval/fixval_core.py
 5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c  nd-unfolding/ensemble/overlay_check.py
 4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da  nd-unfolding/ess_e/ess_capture.py
 f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990  nd-unfolding/evw5d/evw5d.py
@@ -120,7 +119,9 @@ for t in $TABLES; do
 done
 "$PYL" -I -B "$W/$HDC/check_input_roots_dc.py" --ref-root "$PW/refs" "${TF[@]}" || stop "the committed tables' --input-root pairs"
 PRODUCERS=$("$PYL" -I -B -c 'import json, re, sys
-c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(open(t))["attempts"] if not a.get("deferred")}
+d = [json.load(open(t)) for t in sys.argv[1:]]
+c = {a["producer_commit"] for x in d for a in x["attempts"] if not a.get("deferred")}
+c |= {x["table"]["producer_commit"] for x in d if x.get("table")}
 assert c and all(re.fullmatch(r"[0-9a-f]{40}", x) for x in c), c
 print(" ".join(sorted(c)))' "${TF[@]}") || stop "could not list the producer commits"
 echo "producers: $PRODUCERS"

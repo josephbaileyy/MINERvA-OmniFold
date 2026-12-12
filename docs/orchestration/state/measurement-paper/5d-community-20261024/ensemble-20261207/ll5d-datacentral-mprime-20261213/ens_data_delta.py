@@ -58,6 +58,8 @@ SCHEMA = "ensemble-data-code-delta/1"
 MODE = "cbind-code-delta-data"
 HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
+N_DELTA = 5         # the director's count (2026-12-12): five files differ old -> M'; also make_dc.N_DELTA
+TABLE = HERE / "tables/code-delta.json"
 ORIGINAL = {"code_pins": ed.code_pins, "check_binding": ed.check_binding, "publish_verdict": ed.publish_verdict}
 
 
@@ -72,6 +74,10 @@ def load_delta(path, expect_sha256: str) -> dict:
         raise ed.Stop(f"C-DELTA: {path} is not an {SCHEMA} table")
     if not (HEX40.fullmatch(str(doc.get("old_commit"))) and HEX40.fullmatch(str(doc.get("new_commit")))):
         raise ed.Stop("C-DELTA: the table's commits are not 40 hex")
+    if len(files) != N_DELTA:
+        raise ed.Stop(f"C-DELTA: the table declares {len(files)} changed files, not the ruled {N_DELTA}")
+    if not HEX64.fullmatch(str((doc.get("rs4") or {}).get("product_identity_sha256"))):
+        raise ed.Stop("C-DELTA: the table records no RS4 product_identity_sha256")
     names = [r.get("path") for r in files] + [r.get("path") for r in same]
     if len({Path(str(n)).name for n in names}) != len(names):
         raise ed.Stop("C-DELTA: the table names a basename twice")
@@ -90,8 +96,14 @@ def py_keys(code: dict) -> set:
 
 
 def deploy_head(repo) -> str:
-    r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "HEAD^{commit}"], capture_output=True,
-                       text=True)
+    """The producer checkout's HEAD: the path first checked against ensemble_data's cov2d fence (its own pinned list
+    and check_paths), and git run in ensemble_data's bounded environment (no inherited GIT_*, no user config)."""
+    protected = tuple(Path(p) for p in ed.evw.strict_json(ed.pinned_bytes(ed.FENCE, ed.FENCE_SHA))
+                      ["cov2d_protected_paths"])
+    ed.check_paths([ed.strict_path(repo, "--producer-repo")], protected)
+    with ed.bounded_git():
+        r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "HEAD^{commit}"], capture_output=True,
+                           text=True, stdin=subprocess.DEVNULL)
     if r.returncode != 0:
         raise ed.Stop(f"C-DELTA: git rev-parse in {repo}: {r.stderr.strip()[:300]}")
     return r.stdout.strip()
@@ -146,24 +158,38 @@ def normalized_meta(remade_meta: dict, saved_meta: dict, delta: dict) -> tuple[d
     return rmeta, rec
 
 
-def verdict_line(v: dict) -> str:
-    return ("DELTA-VERDICT " + ("PASS" if v["pass"] else "FAIL")
-            + f" (i) arrays={(v.get('i_arrays_identity') or {}).get('pass')}"
-            + f" (ii) normalized={(v.get('ii_normalized_identity') or {}).get('pass')}"
-            + f" (iii) raw_differs={(v.get('iii_raw_identity') or {}).get('differs_from_expected')}")
+def product_line(v: dict) -> str:
+    """The product's lines, printed at C-BIND BEFORE the original checks: not the verdict (``final_line`` is)."""
+    i, ii, iii = (v.get(k) or {} for k in ("i_arrays_identity", "ii_normalized_identity", "iii_raw_identity"))
+    return ("DELTA-PRODUCT " + ("PASS" if v["pass"] else "FAIL")
+            + f" (i) arrays={i.get('pass')} remade={i.get('remade')} reference={i.get('reference')}"
+            + f" (ii) normalized={ii.get('pass')} remade={ii.get('remade')} expected={ii.get('expected')}"
+            + f" (iii) raw={iii.get('remade')} differs={iii.get('differs_from_expected')}"
+            + f" normalization={(v.get('normalization') or {}).get('pass')}"
+            + " (not the verdict: C-BIND and the record follow)")
+
+
+def final_line(verdict: str, rc: int, v: dict) -> str:
+    """The member's verdict, printed after the original publish_verdict wrote run.json: PASS only when the record's
+    verdict is PASS, it returned 0 and C-DELTA-VERDICT passed."""
+    ok = verdict == "PASS" and rc == 0 and bool(v.get("pass"))
+    return (f"DELTA-VERDICT {'PASS' if ok else 'FAIL'} record={verdict} rc={rc} "
+            f"normalized={(v.get('ii_normalized_identity') or {}).get('remade')} "
+            f"raw={(v.get('iii_raw_identity') or {}).get('remade')}")
 
 
 def make_check_binding(delta: dict, state: dict, expect_identity: str):
     def check_binding(writer, remade, saved, captured, relocation, lateral=False):
-        """The verdict's three lines are computed and printed HERE, before the original C-BIND, so a run that then
-        stops at C-BIND still logs them."""
+        """The three lines are computed and printed HERE (with their digests), before the original C-BIND, and put
+        into its result, so a run that then stops at C-BIND keeps them in STOP.json's controls."""
         rmeta, norm = normalized_meta(ed.metadata(remade), ed.metadata(saved), delta)
         normalized = {**remade, "meta": ed.meta_array(rmeta)}
         state.update(remade=remade, saved=saved, normalized=normalized, normalization=norm)
         state["verdict"] = delta_verdict(state, expect_identity, ec.product_identity_sha256(remade))
-        print(verdict_line(state["verdict"]), flush=True)
+        print(product_line(state["verdict"]), flush=True)
         result = ORIGINAL["check_binding"](writer, normalized, saved, captured, relocation, lateral=lateral)
         result["code_delta_normalization"] = norm
+        result["code_delta_verdict"] = state["verdict"]
         result["pass"] = bool(result["pass"] and norm["pass"])
         return result
     return check_binding
@@ -174,7 +200,9 @@ def arrays_identity(arrays: dict) -> str:
 
 
 def delta_verdict(state: dict, expect_identity: str, raw_identity) -> dict:
-    """C-DELTA-VERDICT's three lines (module docstring); ``pass`` is (i) AND (ii)."""
+    """C-DELTA-VERDICT's three lines (module docstring); ``pass`` is (i) AND (ii) AND the normalization's pass (each
+    delta key at its M' sha, the reference at its old sha, the key sets equal): a key off its M' sha is replaced all
+    the same by the normalizer, so (ii) alone cannot see it."""
     if not all(k in state for k in ("remade", "saved", "normalized")):
         return {"pass": False, "error": "no product reached C-BIND"}
     i_have, i_want = arrays_identity(state["remade"]), arrays_identity(state["saved"])
@@ -184,7 +212,8 @@ def delta_verdict(state: dict, expect_identity: str, raw_identity) -> dict:
                                       "pass": ii_have == expect_identity},
            "iii_raw_identity": {"remade": raw_identity, "differs_from_expected": raw_identity != expect_identity},
            "normalization": state.get("normalization")}
-    out["pass"] = bool(out["i_arrays_identity"]["pass"] and out["ii_normalized_identity"]["pass"])
+    out["pass"] = bool(out["i_arrays_identity"]["pass"] and out["ii_normalized_identity"]["pass"]
+                       and (state.get("normalization") or {}).get("pass"))
     return out
 
 
@@ -202,7 +231,9 @@ def make_publish_verdict(delta: dict, state: dict, delta_ref: dict):
                                 "new_commit": delta["new_commit"], "files": delta["files"]}
         if not v["pass"]:
             verdict = "FAIL"
-        return ORIGINAL["publish_verdict"](out, record, digests, verdict)
+        rc = ORIGINAL["publish_verdict"](out, record, digests, verdict)
+        print(final_line(verdict, rc, v), flush=True)
+        return rc
     return publish_verdict
 
 
@@ -219,11 +250,11 @@ def parse(argv):
     rest = argv[at + 1:]
     if not HEX64.fullmatch(a.expect_identity) or not HEX64.fullmatch(a.expect_code_delta_sha256):
         ap.error("--expect-identity and --expect-code-delta-sha256 are sha256")
-    if "--reference" not in rest or {"--reference-free", "--make-table"} & set(rest):
+    # ensemble_data's OWN parser: the values checked here are the ones its main will use (read 1 finding 3)
+    inner = ed.parse_cli(rest)
+    if inner.reference is None or inner.reference_free or inner.make_table:
         ap.error("the ensemble_data argv must be C-BIND mode: --reference, no --reference-free or --make-table")
-    if rest.count("--producer-repo") != 1:
-        ap.error("the ensemble_data argv names --producer-repo once")
-    return a, rest
+    return a, rest, inner
 
 
 def install(delta: dict, expect_identity: str, delta_ref: dict) -> dict:
@@ -235,10 +266,15 @@ def install(delta: dict, expect_identity: str, delta_ref: dict) -> dict:
 
 
 def main(argv=None) -> int:
-    a, rest = parse(list(sys.argv[1:] if argv is None else argv))
+    a, rest, inner = parse(list(sys.argv[1:] if argv is None else argv))
     try:
+        if a.code_delta.resolve() != TABLE.resolve():
+            raise ed.Stop(f"C-DELTA: {a.code_delta} is not this package's committed table {TABLE}")
         delta = load_delta(a.code_delta, a.expect_code_delta_sha256)
-        prod = Path(rest[rest.index("--producer-repo") + 1])
+        if a.expect_identity != delta["rs4"]["product_identity_sha256"]:
+            raise ed.Stop(f"C-DELTA: --expect-identity {a.expect_identity} is not the table's RS4 identity "
+                          f"{delta['rs4']['product_identity_sha256']}")
+        prod = inner.producer_repo
         head = deploy_head(prod)
         if head != delta["new_commit"]:
             raise ed.Stop(f"C-DELTA: the producer checkout {prod} is at {head}, not M' {delta['new_commit']}")

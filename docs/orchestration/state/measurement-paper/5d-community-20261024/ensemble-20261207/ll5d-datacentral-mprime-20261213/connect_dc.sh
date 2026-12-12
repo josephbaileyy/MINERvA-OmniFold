@@ -43,7 +43,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_dc.sh
 SF=$HERE/fetch_dc.sh
-SL_SHA=60fb5f6f43363b7baca9d18429d0db2a97f3e47f4db6b015630c652620fdd7f3
+SL_SHA=768b41f6a1715420400ee69c3017bc7b2e13ca6ad532d8afc62ed59e38dbc63f
 SF_SHA=1fbc9ef540483e8c5c266702cb064e22537d71c6515fa5c2de1980450548e0a7
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -104,7 +104,7 @@ esac
 [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
 if [ "$MODE" = run ]; then
   # register L06 (the director, 2026-12-11): every login gate that depends only on committed files runs HERE, before a
-  # run connect (here make_dc.py --check: every committed file is this generation), on M's own tree (read 9 B1:
+  # run connect (make_dc.py --check: login_gates replays the rendered login), on M's own tree (read 9 B1:
   # HEAD is M and the checkout is clean, so every input of the check is M's); the login, the fetch and this launcher
   # hashed here and at M against their pins, and the login's bound rows here. The re-smoke spent a window on such a gate.
   g9() { echo "REFUSED: the generator check: $*"; exit 9; }
@@ -139,7 +139,7 @@ if [ "$MODE" = run ]; then
   gc=$("$PYC" -I -B "$HERE/make_dc.py" --check 2>&1); rc=$?
   last=$(printf '%s\n' "$gc" | /usr/bin/tail -n 1)
   [ "$rc" -eq 0 ] && [ "$last" = "CHECK PASS" ] || g9 "make_dc.py --check rc $rc: ${gc:$(( ${#gc} > 600 ? ${#gc} - 600 : 0 ))}"
-  echo "generator check: CHECK PASS on M's clean checkout; $nb bound files, the login, the fetch and this launcher are their pins here and at M"
+  echo "generator check: $(printf '%s\n' "$gc" | /usr/bin/grep -c '^login gate .*: PASS$') login gates PASS on M's clean checkout; $nb bound files, the login, the fetch and this launcher are their pins here and at M"
 fi
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.

@@ -26,8 +26,9 @@ committed file states: each is parsed from its source, and the source is named.
   (S2-S9 serve only ll5d_b attempts: S4 and S9 refuse a roster with none); no class table, endpoints, sealed
   directory or S7 input; the job's TL 00:45:00.
 
-``--check`` writes nothing and exits 1 if a committed file would change. ``--out DIR`` writes the regenerated table
-into DIR (refusing an existing file) after checking the committed files are this generation.
+``--check`` writes nothing; it exits 1 if a committed file would change or a login gate refuses (``login_gates``:
+the login's committed-file gates replayed in bash, L1-L7). ``--out DIR`` writes the regenerated table into DIR
+(refusing an existing file) after checking the committed files are this generation.
 
     python3 -I -B make_dc.py [--check | --write | --out DIR]
 """
@@ -268,6 +269,12 @@ def sbatch_src():
         ('X=(--class-table "$CT" --endpoints "$EP" --sealed "$PW.sealed/$PASS" --s1-npz '
          '"$PW/refs-s7/pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz")\n', "", 1),
         (' "${T[@]}" "${X[@]}"\n', ' "${T[@]}"\n', 2),
+        ("Submitted twice by login_part.sh:", "Submitted twice by login_dc.sh:", 1),
+        ("(written by login_part.sh before", "(written by login_dc.sh before", 1),
+        ("then hands over to run_pilot.py,\n", "then hands over to run_pilot_c.py,\n", 1),
+        ("all the same (run_pilot.py), so", "all the same (run_pilot_c.py), so", 1),
+        ("(run_pilot.py refuses a repeat on it)", "(run_pilot_c.py refuses a repeat on it)", 1),
+        ('echo "run_pilot rc=$rc"\n', 'echo "run_pilot_c rc=$rc"\n', 1),
     ], "sbatch_part.sh")
 
 
@@ -280,12 +287,14 @@ LOGIN_HEAD = """#!/bin/bash
 # check_input_roots_dc.py; the preflight and the job's driver are pilot-c's FROZEN run_pilot_c.py; the job script is
 # sbatch_dc.sh. M is the commit that merges this package (named in the director's GO). In order, each refusing
 # with STOP, and every command whose output a gate reads must itself succeed:
-#   1. M is 40 hex; PW is new; no ensdcm* job is queued; no cov2d job is unended (squeue, sacct);
+#   1. M is 40 hex; PW is new; no ensdcm* job and no enspilot* job (a pilot's, on the same inputs) is queued; no
+#      cov2d job is unended (squeue, sacct);
 #   2. iris: this submit's reservation THIS (2 jobs x 1 node x TL) is at most half the m3246_g balance;
 #   3. lfs quota: the pscratch headroom holds NEED_KIB;
 #   4. PW is reserved by an exclusive mkdir (two concurrent submits cannot share it);
 #   5. the deploy: a fresh clone at M, clean, the bound blobs; the table REGENERATED and checked against its committed
-#      SHA256SUMS; one detached worktree per producer commit it schedules (M'), clean at its commit; the --input-root
+#      SHA256SUMS; one detached worktree per producer commit the preflight resolves (the attempt's, M', and the table
+#      step's, pilot-c's table entry), clean at its commit; the --input-root
 #      pairs (check_input_roots_dc.py: the data central's {REF} root compared on its expanded path, $PW/refs);
 #   6. the PREFLIGHT (run_pilot_c.py --pass preflight): the exact ROSTER, committed inputs, every read fenced before it
 #      is touched, receipted reads by size and mtime_ns, the producer clone's code_sha256;
@@ -297,6 +306,16 @@ LOGIN_HEAD = """#!/bin/bash
 # Writes only under PW. Reads, besides the deploy: the staged inputs (6, 7: lstat) and the reference tar on HPSS (7).
 # Not under set -u.
 """
+
+
+#: the queue gate: neither this check's jobs nor a pilot's (the pilot part's gate, kept: the same central reads the
+#: same staged inputs, make_pilot_part.py's atime record)
+QUEUE_AWK = f"awk 'index($2, \"{JOB}\") == 1 || index($2, \"enspilot\") == 1'"
+#: the producer listing: every scheduled attempt's producer AND the table step's (run_pilot_c.py's preflight resolves
+#: producer-<table producer_commit> before it returns; read 1 finding 9)
+PRODUCERS_PY = ('d = [json.load(open(t)) for t in sys.argv[1:]]\n'
+                'c = {a["producer_commit"] for x in d for a in x["attempts"] if not a.get("deferred")}\n'
+                'c |= {x["table"]["producer_commit"] for x in d if x.get("table")}\n')
 
 
 def login_src(generated):
@@ -312,9 +331,12 @@ def login_src(generated):
                  "msha=$(awk '$2 == \"dc-members.json\" {print $1}' \"$W/$HDC/tables/SHA256SUMS\")\n"
                  '[[ $msha =~ ^[0-9a-f]{64}$ ]] || stop "tables/SHA256SUMS names no single dc-members.json digest"\n'
                  'TABLES=$PW/tables/dc/dc-members.json:$msha\necho "tables $TABLES"\n')
+    consts = re.search(r"^HPP=\S+\nHL=\S+\nCOMMIT=[0-9a-f]{40}\nPRODUCER=[0-9a-f]{40}\n", src, re.M)[0]
+    if not consts.startswith(f"HPP={pp.REL}\nHL={pp.HL}\n"):
+        raise SystemExit("REFUSED: login_part.sh's HPP/HL lines are not the pilot part's")
     return subst(src, [
         (head, LOGIN_HEAD, 1),
-        (f"HPP={pp.REL}\nHL={pp.HL}\n", f"HPP={pp.REL}\nHDC={REL}\n", 1),
+        (consts, f"HDC={REL}\n", 1),
         ("NEED_KIB=52428800                  # 50 GiB: one 1.1 GB table, 2 x 8 attempts' products, columns and side files\n",
          f"NEED_KIB={NEED_KIB}                  # 10 GiB: one 1.1 GB table, 2 x one product, its column and side file\n", 1),
         ("  submit) J=enspilotp; PW=$P/ensemble-ll5d-pilot-part-20261210; QOS=regular; THIS=3.0; TL=01:30:00 ;;\n"
@@ -327,8 +349,10 @@ def login_src(generated):
         ("FLUX_SCHEDULED=0; SEALED=$PW.sealed; TABLES=\n", "FLUX_SCHEDULED=0; TABLES=\n", 1),
         ('[[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the table commits are not filled"; exit 2; }\n'
          '[ -e "$SEALED" ] && { echo "STOP $SEALED exists"; exit 2; }\n', "", 1),
-        ("awk -v j=enspilot 'index($2, j) == 1'", f"awk -v j={JOB} 'index($2, j) == 1'", 1),
-        ('stop "an enspilot* job is queued or running"', f'stop "an {JOB}* job is queued or running"', 1),
+        ("awk -v j=enspilot 'index($2, j) == 1'", QUEUE_AWK, 1),
+        ('stop "an enspilot* job is queued or running"', f'stop "an {JOB}* or enspilot* job is queued or running"', 1),
+        ('c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(open(t))["attempts"] if not a.get("deferred")}\n',
+         PRODUCERS_PY, 1),
         ('mkdir -m 0700 "$SEALED" || stop "could not reserve $SEALED (exists?)"\n', "", 1),
         (old_rows, rows, 1),
         (table_old, table_new, 1),
@@ -409,17 +433,174 @@ def connect_src(login_sha, fetch_sha):
          '  *) echo "REFUSED: usage: <sha> <token> run <M> | fetch run [--check-only]"; exit 2 ;;\n', 1),
         ('if [ "$MODE" = smoke ]; then\n  # register L06', 'if [ "$MODE" = run ]; then\n  # register L06', 1),
         ("  # smoke connect (make_pilot_part.py --check: login_gates replays the rendered login), on M's own tree (read 9 B1:\n",
-         "  # run connect (here make_dc.py --check: every committed file is this generation), on M's own tree (read 9 B1:\n", 1),
+         "  # run connect (make_dc.py --check: login_gates replays the rendered login), on M's own tree (read 9 B1:\n", 1),
         ('  for pin in "login_part.sh $SL_SHA" "fetch_part.sh $SF_SHA" "connect_part.sh ${l%% *}"; do\n',
          '  for pin in "login_dc.sh $SL_SHA" "fetch_dc.sh $SF_SHA" "connect_dc.sh ${l%% *}"; do\n', 1),
         ('  gc=$("$PYC" -I -B "$HERE/make_pilot_part.py" --check 2>&1); rc=$?\n',
          '  gc=$("$PYC" -I -B "$HERE/make_dc.py" --check 2>&1); rc=$?\n', 1),
         ('|| g9 "make_pilot_part.py --check rc $rc:', '|| g9 "make_dc.py --check rc $rc:', 1),
-        ("  echo \"generator check: $(printf '%s\\n' \"$gc\" | /usr/bin/grep -c '^login gate .*: PASS$') login gates PASS on M's clean checkout; ",
-         "  echo \"generator check: CHECK PASS on M's clean checkout; ", 1),
         ('index($2, "/ll5d-pilot-part-20261210/tables/"))', f'index($2, "/ll5d-pilot-part-20261210/tables/") || index($2, "/{HERE.name}/tables/"))', 1),
         (smoke_pass, "", 1),
     ], "connect_part.sh")
+
+
+# --------------------------------------------------------------------------------------------- the login gates
+
+def table_producers(tables):
+    """The producer commits run_pilot_c.py resolves before its preflight returns, computed from the driver itself
+    (its load_tables): each scheduled attempt's, and the one table entry's."""
+    rpc = load("run_pilot_c_gates", PILOT_C / "run_pilot_c.py")
+    specs = [f"{t}:{sha(Path(t).read_bytes())}" for t in tables]
+    roster = [a["attempt"] for t in tables for a in json.loads(Path(t).read_text())["attempts"]]
+    attempts, _, spec, _ = rpc.load_tables(specs, roster)
+    return {a["producer_commit"] for a in attempts if not a.get("deferred")} | {spec["producer_commit"]}
+
+
+def login_gates(out):
+    """The pilot part's register L06 (make_pilot_part.login_gates) for login_dc.sh: every gate of the login that depends
+    only on committed files, REPLAYED here from the rendered login's own lines in bash, so `--check` (connect_dc.sh
+    runs it before the run connect) refuses what the login would. One `login gate <name>: PASS` line each; a refusal
+    raises SystemExit. Not here (NERSC state): squeue, sacct, iris, quota, PW, the clone, the worktrees, the preflight's
+    staged reads, the tape reference, sbatch.
+
+    L1  the constants block (login start through the FLUX_SCHEDULED check), replayed for mode run: PW, J, QOS, THIS,
+        TL are this generator's constants, HDC is this package, ROSTER is data-central.
+    L2  the table stanza (after "bound blobs differ" through the PRODUCERS listing), replayed with the deploy at this
+        checkout and PW at a scratch dir: make_dc.py --out, sha256sum -c against tables/SHA256SUMS, TF/RT, the
+        --input-root line, the producer listing.
+    L3  the --input-root line again with the real PW; --ref-root, the preflight's --refs and pilot_refs.py's --dest
+        are one directory.
+    L4  each listed producer commit is in M's clone (make_pilot_part.producer_ancestor).
+    L5  the job script's lines, replayed against the login's bound heredoc: the copy's digest is the committed
+        sbatch_dc.sh's.
+    L6  ROSTER is the tables' attempts, each once.
+    L7  the listed producers are EXACTLY the commits run_pilot_c.py resolves (table_producers: the driver's own
+        load_tables), so the preflight finds every producer clone (read 1 finding 9).
+    """
+    import os
+    import shutil
+    import tempfile
+    login = out["login_dc.sh"].decode()
+    lines = login.split("\n")
+
+    def refuse(why):
+        raise SystemExit(f"REFUSED: login gate {why}")
+
+    sentinel = f"REPLAY-END {os.urandom(8).hex()}"
+
+    def replay(script, args, what, env):
+        try:
+            r = subprocess.run(["/bin/bash", "--norc", "--noprofile", "-c", script + f'\necho "{sentinel}"\n', "login",
+                                *args], capture_output=True, text=True, timeout=900, env=env)
+        except (OSError, subprocess.SubprocessError) as exc:
+            refuse(f"{what}: {exc}")
+        if r.returncode != 0:
+            refuse(f"{what}: rc {r.returncode}: {(r.stdout + r.stderr)[-600:]}")
+        got = r.stdout.splitlines()
+        stops = [l for l in got + r.stderr.splitlines() if l.startswith("STOP")]
+        if stops or not got or got[-1] != sentinel or got.count(sentinel) != 1:
+            refuse(f"{what}: STOP {stops[:3]} or no single sentinel at the end: {r.stdout[-400:]}")
+        return r.stdout
+
+    def at(line):
+        hits = [k for k, l in enumerate(lines) if l == line]
+        if len(hits) != 1:
+            refuse(f"the login has {len(hits)} lines {line!r}")
+        return hits[0]
+
+    def values(text):
+        return dict(l.partition("=")[::2] for l in text.splitlines())
+
+    r = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True)
+    if r.returncode != 0:
+        refuse("L1 HEAD: git rev-parse failed")
+    m = r.stdout.strip()
+    gitdir = os.path.dirname(shutil.which("git") or "/usr/bin/git")
+    base = {"PATH": f"{gitdir}:/usr/bin:/bin", "LC_ALL": "C", "HOME": "/nonexistent"}
+    head = "\n".join(lines[:at('[[ $FLUX_SCHEDULED =~ ^[01]$ ]] || { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }')
+                           + 1])
+    show = ("\nprintf '%s\\n' \"PW=$PW\" \"J=$J\" \"QOS=$QOS\" \"THIS=$THIS\" \"TL=$TL\" \"ROSTER=$ROSTER\" \"HDC=$HDC\" "
+            "\"HC=$HC\" \"HERE=$HERE\" \"FLUX_SCHEDULED=$FLUX_SCHEDULED\"\n")
+    c = values(replay(head + show, [m, "run"], "L1 the constants block (run)", base).rsplit("\n", 2)[0])
+    want = {"PW": PW, "J": JOB, "QOS": "regular", "THIS": THIS, "TL": TL, "ROSTER": "data-central", "HDC": REL,
+            "HC": PILOT_C.relative_to(REPO).as_posix(), "HERE": PILOT.relative_to(REPO).as_posix(),
+            "FLUX_SCHEDULED": "0"}
+    if {k: c.get(k) for k in want} != want:
+        refuse(f"L1 the constants block: {({k: c.get(k) for k in want})} is not {want}")
+    bad = subprocess.run(["/bin/bash", "--norc", "--noprofile", "-c", head, "login", m, "submit"], capture_output=True,
+                         text=True, timeout=60, env=base)
+    if bad.returncode == 0 or "STOP mode must be run" not in bad.stdout:
+        refuse("L1 the constants block accepts a mode other than run")
+    out_lines = ["login gate L1 the constants block replayed (run; another mode STOPs): PASS"]
+    stanza = "\n".join(lines[at('(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"') + 1:
+                             at("for c in $PRODUCERS; do")])
+    if re.search(r"^\s*(git|sbatch|scancel|scontrol|rm|mv|hsi|htar)\b", stanza, flags=re.M):
+        refuse("L2 the table stanza runs a command this replay must not")
+    with tempfile.TemporaryDirectory(prefix="dc-gates-") as d:
+        d = Path(d)
+        env = dict(base)
+        if not shutil.which("sha256sum", path=base["PATH"]):
+            (d / "bin").mkdir()
+            (d / "bin/sha256sum").write_text('#!/bin/bash\nexec /usr/bin/shasum -a 256 "$@"\n')
+            (d / "bin/sha256sum").chmod(0o755)
+            env["PATH"] = f"{d / 'bin'}:{env['PATH']}"
+        pw = d / "pw"
+        pw.mkdir()
+        pre = 'stop() { echo "STOP $*"; exit 2; }; W=$1; PW=$2; PYL=$3; HDC=$4; HC=$5\n'
+        post = ("\nprintf 'TFN=%s\\n' \"${#TF[@]}\"; [ \"${#TF[@]}\" -eq 0 ] || printf 'TF=%s\\n' \"${TF[@]}\"; "
+                "printf 'PRODUCERS=%s\\n' \"$PRODUCERS\"\n")
+        got = replay(pre + stanza + post, [str(REPO), str(pw), sys.executable, c["HDC"], c["HC"]],
+                     "L2 the table stanza", env)
+        tf = [l[3:] for l in got.splitlines() if l.startswith("TF=")]
+        tfn = [l[4:] for l in got.splitlines() if l.startswith("TFN=")]
+        producers = [l[10:] for l in got.splitlines() if l.startswith("PRODUCERS=")]
+        if tfn != ["1"] or len(tf) != 1 or len(producers) != 1 or not producers[0].split():
+            refuse(f"L2 the table stanza: TF {tf} (count {tfn}), PRODUCERS {producers}")
+        listed = producers[0].split()
+        out_lines.append(f"login gate L2 the table stanza replayed (1 table, {len(listed)} producers): PASS")
+        roots = [l for l in lines if l.startswith('"$PYL" -I -B "$W/$HDC/check_input_roots_dc.py" ') and "|| stop" in l]
+        if len(roots) != 1:
+            refuse(f"L3 the --input-root line: {len(roots)} lines")
+        ref_root = re.findall(r'--ref-root "([^"]+)"', roots[0])
+        pre_refs = re.findall(r'--refs "([^"]+)" "\$\{RT\[@\]\}"', login)
+        dest = re.findall(r'pilot_refs\.py" "\$\{RT\[@\]\}" --dest "([^"]+)"', login)
+        if not (len(ref_root) == len(pre_refs) == len(dest) == 1 and ref_root[0] == pre_refs[0] == dest[0]):
+            refuse(f"L3 --input-root pairs: --ref-root {ref_root}, --refs {pre_refs}, --dest {dest}")
+        replay('stop() { echo "STOP $*"; exit 2; }; W=$1; HDC=$2; PW=$3; PYL=$4; shift 4; TF=("$@"); ' + roots[0],
+               [str(REPO), c["HDC"], c["PW"], sys.executable, *tf], f"L3 --input-root pairs (PW {c['PW']})", env)
+        out_lines.append("login gate L3 --input-root pairs (the run PW; --ref-root = --refs = --dest): PASS")
+        notes = []
+        for commit in listed:
+            why, note = pp.producer_ancestor(REPO, commit)
+            if why:
+                refuse(f"L4 producer commits: {why}")
+            notes += [note] if note else []
+        out_lines.append(f"login gate L4 producer commits in M's clone ({len(listed)}"
+                         f"{'; ' + '; '.join(notes) if notes else ', all ancestors of HEAD'}): PASS")
+        j0 = at("JOB=$PW/job/sbatch_dc.sh")
+        j1 = at('[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d\' \' -f1)" = "$want" ] '
+                '|| stop "the job script copy is not the bound one"')
+        if j1 != j0 + 3:
+            refuse(f"L5 the job script's lines are not the four-line copy-and-check block ({j0}, {j1})")
+        s0 = at("cat > \"$PW/bound.sha256\" <<'SUMS'")
+        s1 = [k for k in range(s0 + 1, len(lines)) if lines[k] == "SUMS"]
+        if not s1 or s1[0] == s0 + 1:
+            refuse("L5 the bound.sha256 heredoc has no body or no end")
+        (pw / "job").mkdir()
+        (pw / "bound.sha256").write_text("\n".join(lines[s0 + 1:s1[0]]) + "\n")
+        replay('stop() { echo "STOP $*"; exit 2; }; W=$1; PW=$2; HDC=$3\n' + "\n".join(lines[j0:j1 + 1]),
+               [str(REPO), str(pw), c["HDC"]], "L5 the job script's bound digest", env)
+        out_lines.append("login gate L5 the job script's bound digest replayed: PASS")
+        roster = c["ROSTER"].split(",")
+        attempts = [a["attempt"] for f in tf for a in json.loads(Path(f).read_text())["attempts"]]
+        if sorted(roster) != sorted(attempts) or len(set(roster)) != len(roster):
+            refuse(f"L6 ROSTER {roster} is not the tables' attempts {attempts}")
+        out_lines.append(f"login gate L6 ROSTER is the tables' {len(roster)} attempts: PASS")
+        need = table_producers(tf)
+        if set(listed) != need or len(listed) != len(need):
+            refuse(f"L7 the login lists producers {sorted(listed)}, the driver resolves {sorted(need)}")
+        out_lines.append(f"login gate L7 the listed producers are the {len(need)} the driver resolves: PASS")
+    return out_lines
 
 
 # ------------------------------------------------------------------------------------------------- the build
@@ -453,8 +634,16 @@ def main(argv=None):
     if a.check:
         for rel in drift:
             print(f"DRIFT {rel}")
-        print("CHECK", "FAIL" if drift else "PASS")
-        return 1 if drift else 0
+        gates_ok = False
+        if not drift:   # the login gates read the committed files: only meaningful when they are this generation
+            try:
+                for line in login_gates(out):
+                    print(line)
+                gates_ok = True
+            except SystemExit as exc:
+                print(exc)
+        print("CHECK", "PASS" if gates_ok else "FAIL")
+        return 0 if gates_ok else 1
     if a.write:
         for rel in drift:
             (HERE / rel).parent.mkdir(parents=True, exist_ok=True)
