@@ -1,0 +1,14 @@
+head 3c1a5fa0daf8224ac416b8a948ad6e74949999fc
+rc=1 19s docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a1/test_a1_toys.py :: 1 failed, 66 passed in 17.80s
+rc=0 54s docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/adapters/test_adapters.py :: 87 passed, 9 skipped in 53.27s
+rc=2 0s docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/mumax/test_ll5d_mumax.py :: 1 error in 0.07s
+rc=5 1s docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/null/synthetic/test_null_order.py :: no tests ran in 0.00s
+rc=0 39s nd-unfolding/ensemble/test_ensemble_data.py :: 76 passed in 38.38s
+rc=1 104s nd-unfolding/evw5d/test_evw5d.py :: 23 passed, 99 errors in 103.92s (0:01:43)
+rc=0 2s nd-unfolding/msr/test_msr_build.py :: 16 passed in 1.67s
+rc=1 35s nd-unfolding/prior_retention/test_prr.py :: 1 failed, 115 passed in 34.43s
+rc=0 113s nd-unfolding/ref_g1/test_ref_g1.py :: 40 passed in 112.01s (0:01:52)
+rc=0 5s nd-unfolding/s2r/test_s2r.py :: 58 passed in 4.60s
+rc=1 21s nd-unfolding/tests/test_fb_pilot.py :: 1 failed, 73 passed, 9 skipped in 20.47s
+rc=0 11s nd-unfolding/tier3/test_t3p.py :: 69 passed in 10.87s
+tree unchanged
