@@ -1,0 +1,5 @@
+NOT A READ. codex-school2, gpt-6.2-sol, high, same argv; packet at bab8fb02 (attempt1 prompt; the attempt-2 packet was rebuilt at 7cf4cebb).
+started: 2026-12-12T09:05:49Z
+ended: 2026-12-12T09:07:08Z
+rc: 1; report bytes: 0
+err tail: "ERROR: You've hit your usage limit. ... try again at 1:21 AM." (PT; 09:21Z)
