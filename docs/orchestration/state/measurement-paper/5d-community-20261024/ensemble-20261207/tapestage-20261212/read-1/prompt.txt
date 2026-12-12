@@ -1,0 +1,24 @@
+You are the second reader of a NERSC launch package (first read, HIGH). Read-only review; do not edit files.
+
+The package is in pkg/tapestage-20261212/ (README.md first). Excerpts of the committed records it reads are in records/.
+It stages pinned members of three HPSS tars to a NEW pscratch directory with ONE xfer Slurm job:
+- cstat.tar (30 C_stat references), stage0-inputs.tar (22 GB plain tar: 33 of its 42 members; W2b lines 34-42 of
+  INVENTORY.sha256 are excluded on purpose), central.tar (1 member, only in mode submit-central).
+- The tar is never written to disk: it is streamed (its pscratch copy if one of the exact size exists, else
+  `hsi -q "get - : <tar>"`) through Python tarfile "r|"; listed members go to .partial, and are promoted (hard link,
+  0444) only after the whole stream's bytes+md5(+sha256) match the record, hsi rc is 0, no member is a link/special,
+  every listed member was seen once at its pinned size and sha256. HPSS is only read.
+- The laptop connect (adapted from records/connect_refree.sh) sends login_tapestage.sh over ssh; the login gates
+  (TOP absent, no queued enstape_ job, pscratch soft-quota headroom >= NEED_KIB = 1.5 x the tars' bytes, files >= 1000),
+  clones the repo at M, checks bound blobs, sbatches the job HELD on -q xfer, reads its record back, releases it.
+- make_tapestage.py generates tables/stage.json and the pins from committed records; --check fails on drift.
+
+Find defects that would make a run: (1) stage wrong, unpinned or unverified bytes, or promote anything before every
+check passes; (2) write outside the top, overwrite anything, or write to HPSS; (3) pass a gate it should refuse
+(quota, existing top, queued job, wrong record, changed blob, .tape path); (4) refuse or crash on correct real
+inputs (e.g. tarfile stream mode on a GNU plain tar or an htar-built tar, hsi stdout, lfs quota parsing, Python
+version on NERSC, bash quirks), wasting the one connect; (5) misstate a pin or number against the records.
+Also say which tests or mutants are missing for a defect you name.
+
+Output: a numbered list, most severe first. Each item: BLOCKER / MAJOR / MINOR, file:line, the concrete failure
+scenario, and the fix. End with one line: VERDICT: GO-READY or VERDICT: NOT-READY.

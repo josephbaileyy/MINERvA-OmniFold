@@ -542,16 +542,21 @@ class FreeB(unittest.TestCase):
                                [], writer=w.WRITER, role="pseudo")
         with self.assertRaisesRegex(ec.Refused, r"h.json \(hypothesis\) is not its manifest pin"):
             mode_with("c" * 64).check_inputs(files={self.npz: "npz"}, ratios={ratio: "hypothesis"})
-        reads = []
-        real = Path.read_bytes
+        reads, plain = [], []
+        real, real_plain = cap.open_noatime, Path.read_bytes
 
-        def counting(path):
+        def counting(path):                             # every open of the ratio, all through O_NOATIME (re-smoke 3)
             if Path(path) == ratio:
                 reads.append(path)
             return real(path)
-        with mock.patch.object(Path, "read_bytes", counting):
+
+        def plain_read(path):
+            if Path(path) == ratio:
+                plain.append(path)
+            return real_plain(path)
+        with mock.patch.object(cap, "open_noatime", counting), mock.patch.object(Path, "read_bytes", plain_read):
             res = mode_with(ec.sha256_file(ratio)).check_inputs(files={self.npz: "npz"}, ratios={ratio: "hypothesis"})
-        self.assertEqual(len(reads), 1)
+        self.assertEqual((len(reads), plain), (1, []))
         self.assertEqual(res["n_files"], 3)                     # the signal, the ratio and the rho it names
 
     def test_census_options_without_a_directory_input_are_refused(self):
@@ -788,6 +793,191 @@ class FreeB(unittest.TestCase):
         m = load(nd / "lrshadow_mod.py")
         with self.assertRaisesRegex(ec.Refused, "not a tracked file"):
             cap.check_module_origins([pv, nd], {"m": m}, root=repo)
+
+
+FAKE_NOATIME = 1 << 30           # off Linux: a flag bit the emulated kernel below strips and honours
+
+
+class _AtimeKept:
+    """A file object whose reads leave the file's atime as it was at open: what O_NOATIME does in the kernel."""
+
+    def __init__(self, fh, path, atime_ns):
+        self._fh, self._path, self._atime_ns = fh, path, atime_ns
+
+    def __getattr__(self, k):
+        return getattr(self._fh, k)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def close(self):
+        if not self._fh.closed:
+            self._fh.close()
+            os.utime(self._path, ns=(self._atime_ns, os.stat(self._path).st_mtime_ns))
+
+
+@contextlib.contextmanager
+def noatime_kernel():
+    """On Linux, the real O_NOATIME. Elsewhere (macOS has none) an emulation inside ens_capture only: an os.open
+    carrying FAKE_NOATIME keeps the file's atime; every other open, and every open by any other module, is plain."""
+    if sys.platform.startswith("linux") and getattr(os, "O_NOATIME", 0):
+        yield
+        return
+    real_open, real_fdopen, kept = os.open, os.fdopen, {}
+
+    class OsView:
+        def __getattr__(self, k):
+            return getattr(os, k)
+
+        def open(self, path, flags, *a):
+            fd = real_open(path, flags & ~FAKE_NOATIME, *a)
+            if flags & FAKE_NOATIME:
+                kept[fd] = (path, os.fstat(fd).st_atime_ns)
+            return fd
+
+        def fdopen(self, fd, *a, **kw):
+            fh = real_fdopen(fd, *a, **kw)
+            return _AtimeKept(fh, *kept.pop(fd)) if fd in kept else fh
+    with mock.patch.object(cap, "os", OsView()), mock.patch.object(cap, "NOATIME", FAKE_NOATIME):
+        yield
+
+
+def sibling_guard(paths):
+    """A sibling member's writer guard, the real one (fd_1b_inv.open_noatime / atime_check): each path opened once,
+    its atime recorded. Off Linux the guard's own open is plain (it reads nothing, so moves nothing)."""
+    sys.path.insert(0, str(_T.parent))
+    import fd_1b_inv as inv
+    inv.OPENED.clear()
+    flag = mock.patch.object(inv, "NOATIME_FLAG", inv.NOATIME_FLAG or 0)
+    with flag:
+        for p in paths:
+            inv.open_noatime(p).close()
+    return inv
+
+
+class SharedInputAtime(unittest.TestCase):
+    """LL5D re-smoke 3 (2026-12-11): the wrapper's own reads of a SHARED input (C-INPUT at the start, the
+    normalization, the delta re-hash after its writer) must not move the input's atime under a sibling member whose
+    writer guards it (ll5d_b exits 8 on a moved atime). Each input's atime is set before its mtime first, so any plain
+    read moves it (relatime's rule on Linux; macOS's too). FreeB's world, without re-running FreeB's tests."""
+    setUp, argv, mods, validation, free_opts, rows = (FreeB.setUp, FreeB.argv, FreeB.mods, FreeB.validation,
+                                                      FreeB.free_opts, FreeB.rows)
+
+    def age(self, *paths):
+        for p in paths:
+            st = os.stat(p)
+            os.utime(p, ns=(st.st_mtime_ns - 10 ** 10, st.st_mtime_ns))
+
+    def mode(self):
+        a = self.argv(self.root / "free", "--pseudo-seeds", "5:6")
+        return cap.RunMode(self.free_opts(rows=self.rows(a, range(5, 7))), [], writer=w.WRITER, role="pseudo")
+
+    def wrapper_reads(self, mode):
+        """What a member's wrapper reads of the shared inputs, in order: C-INPUT, the normalization, the delta re-hash
+        (ens_ll5d_b.run: check_inputs, normalization, then recheck_inputs after the writer)."""
+        res = mode.check_inputs(files={self.npz: "npz", self.bkg: "bkg"})
+        norm = cap.normalization(self.npz, mode)
+        after = mode.recheck_inputs()
+        return res, norm, after
+
+    def test_a_member_s_reads_leave_a_sibling_s_guarded_atimes_alone(self):
+        mode = self.mode()
+        self.age(self.npz, self.bkg)
+        inv = sibling_guard([self.npz, self.bkg])        # the sibling's writer is running: its guard is open
+        with noatime_kernel():
+            res, norm, after = self.wrapper_reads(mode)
+        self.assertTrue(res["pass"] and after["pass"], (res, after))
+        self.assertEqual(norm["input_npz_sha256"], self.npz_sha)
+        chk = inv.atime_check()
+        self.assertEqual(sorted(chk["files"]), sorted(map(str, (self.npz, self.bkg))))
+        self.assertEqual(chk["moved"], [])
+
+    def test_the_old_plain_reads_move_both_inputs_under_the_guard(self):
+        """The guard sees bkg_dump.npz as well as of_inputs: the pre-fix plain re-hash (ensemble_common.sha256_file)
+        moves BOTH. So a bkg that did not trip in re-smoke 3 is not explained by the guard missing it."""
+        mode = self.mode()
+        mode.check_inputs(files={self.npz: "npz", self.bkg: "bkg"})
+        self.age(self.npz, self.bkg)
+        inv = sibling_guard([self.npz, self.bkg])
+        with mock.patch.object(cap, "sha256_file_noatime", ec.sha256_file):
+            self.assertTrue(mode.recheck_inputs()["pass"])
+        self.assertEqual(inv.atime_check()["moved"], sorted(map(str, (self.npz, self.bkg))))
+
+    def test_each_read_alone_would_move_the_atime_if_it_were_plain(self):
+        """Mutation-style: each of the three wrapper reads, made plain again, is caught by the sibling's guard."""
+        plain_open = lambda p: open(p, "rb")              # noqa: E731
+        for name in ("check_inputs", "normalization", "recheck_inputs"):
+            with self.subTest(read=name):
+                mode = self.mode()
+                with noatime_kernel():
+                    if name != "check_inputs":
+                        mode.check_inputs(files={self.npz: "npz", self.bkg: "bkg"})
+                self.age(self.npz, self.bkg)
+                inv = sibling_guard([self.npz, self.bkg])
+                with noatime_kernel(), mock.patch.object(cap, "open_noatime", plain_open):
+                    if name == "check_inputs":
+                        mode.check_inputs(files={self.npz: "npz", self.bkg: "bkg"})
+                    elif name == "normalization":
+                        cap.normalization(self.npz, mode)
+                    else:
+                        mode.recheck_inputs()
+                want = [str(self.npz)] if name == "normalization" else sorted(map(str, (self.npz, self.bkg)))
+                self.assertEqual(inv.atime_check()["moved"], want)
+
+    def test_a_census_hash_and_a_ratio_read_keep_atimes(self):
+        """dir_census's per-file hash and a coarse ratio's one read go through O_NOATIME as well."""
+        self.age(self.npz, self.bkg)
+        inv = sibling_guard([self.npz, self.bkg])
+        with noatime_kernel():
+            self.assertEqual(cap.sha256_file_noatime(self.npz), self.npz_sha)
+            self.assertEqual(cap.read_bytes_noatime(self.bkg), b"background")
+        self.assertEqual(inv.atime_check()["moved"], [])
+
+    def test_ensemble_common_and_ensemble_data_are_main_s_bytes(self):
+        """The helpers live in ens_capture.py, not in these two: they are ensemble_data's wrapper_code_digests, which
+        every 135 validation binds (C-SAMECODE: refree-leg's, and pilot-c's that 139 production uses), so a byte here
+        voids them (the director, 2026-12-11). The digests are main's at 0ccc77bde556."""
+        want = {"ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+                "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"}
+        here = _T.parent / "ensemble"
+        self.assertEqual({n: ec.sha256_file(here / n) for n in want}, want)
+        self.assertFalse(hasattr(ec, "open_noatime") or hasattr(ec, "sha256_file_noatime"))
+
+    def test_linux_without_the_flag_refuses_instead_of_a_plain_read(self):
+        with mock.patch.object(cap, "NEED_NOATIME", True), mock.patch.object(cap, "NOATIME", 0), \
+                mock.patch.object(cap.os, "open", side_effect=AssertionError("opened")):
+            for f in (cap.sha256_file_noatime, cap.read_bytes_noatime, cap.open_noatime):
+                with self.subTest(f=f.__name__), self.assertRaisesRegex(ec.Refused, "no os.O_NOATIME on Linux"):
+                    f(self.npz)
+            with self.assertRaisesRegex(ec.Refused, "no os.O_NOATIME on Linux"):
+                self.mode().check_inputs(files={self.npz: "npz"})
+
+    def test_a_failed_wrap_closes_the_descriptor(self):
+        fds = []
+        real = os.open
+
+        def spy(path, flags, *a):
+            fds.append(real(path, flags, *a))
+            return fds[-1]
+        with mock.patch.object(cap.os, "open", spy), self.assertRaises(IsADirectoryError):
+            cap.open_noatime(self.npz.parent)
+        self.assertEqual(len(fds), 1)
+        with self.assertRaises(OSError):
+            os.fstat(fds[0])
+
+    def test_the_noatime_flag_is_passed_to_the_open(self):
+        seen = []
+        real = os.open
+
+        def spy(path, flags, *a):
+            seen.append((Path(path), flags))
+            return real(path, flags & ~FAKE_NOATIME, *a)
+        with mock.patch.object(cap, "NOATIME", FAKE_NOATIME), mock.patch.object(cap.os, "open", spy):
+            cap.sha256_file_noatime(self.npz)
+        self.assertEqual(seen, [(self.npz, os.O_RDONLY | FAKE_NOATIME)])
 
 
 class World:
@@ -1082,6 +1272,31 @@ class Wrappers(unittest.TestCase):
         census = cap.check_census(world.census, world.census_sha, "139", ec.sha256_file(world.manifest))
         with self.assertRaisesRegex(ec.Refused, "0 records"):
             cap.census_dir(census, world.paths["--bank"], "prep", world.entries)
+
+    def test_census_hash_keeps_a_sibling_s_guarded_atimes(self):
+        """LL5D re-smoke 3: dir_census hashes every directory file through O_NOATIME, under a sibling's real guard."""
+        world = self.ll5d_world()
+        files = sorted(q for d in world.dirs for q in Path(d).rglob("*") if q.is_file())
+        self.assertTrue(files)
+        for q in files:
+            st = os.stat(q)
+            os.utime(q, ns=(st.st_mtime_ns - 10 ** 10, st.st_mtime_ns))
+        inv = sibling_guard(files)
+        with noatime_kernel():
+            cap.dir_census("139", world.manifest, ec.sha256_file(world.manifest), world.dirs,
+                           self.root / "census-noatime.json")
+        chk = inv.atime_check()
+        self.assertEqual(sorted(chk["files"]), sorted(map(str, files)))
+        self.assertEqual(chk["moved"], [])
+        # the control: the same census with a plain hash moves every one of those atimes under the same guard
+        for q in files:
+            st = os.stat(q)
+            os.utime(q, ns=(st.st_mtime_ns - 10 ** 10, st.st_mtime_ns))
+        inv = sibling_guard(files)
+        with noatime_kernel(), mock.patch.object(cap, "sha256_file_noatime", ec.sha256_file):
+            cap.dir_census("139", world.manifest, ec.sha256_file(world.manifest), world.dirs,
+                           self.root / "census-plain.json")
+        self.assertEqual(inv.atime_check()["moved"], sorted(map(str, files)))
 
     def test_census_cli(self):
         world = self.ll5d_world()

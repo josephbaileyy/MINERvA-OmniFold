@@ -51,11 +51,11 @@
  # --- end of the block
 -SL=$HERE/ll5d_login.sh
 -SF=$HERE/ll5d_fetch.sh
--SL_SHA=cf1fa204a1926d33e17d1ec1a041f9e2d5ee3d3153a0ead8afb8c12931047a8b
+-SL_SHA=7b3e576d9bd39da3530128e60800e4cdbeb6484f9ba1af7c2dd0230719b511c9
 -SF_SHA=8848af732f89a4003c901ac28766711e94c1250c3d7ce52fb9437cbc1a49fbff
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=25081439b188aac7963a9d619f5c7d6cb120714eff61da5d38426b1e0dd98f94
++SL_SHA=1ef67354e635656556da0c3b3eb148508c33ccfa17ff1c38fbfb50ea76ba4403
 +SF_SHA=a3882712153553932552cc95d60ea932cce51bb451468ec79397f59f913904d8
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -326,7 +326,7 @@
 +0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json
 +7c1b94e542d08f12be435906165a06c4a33cf0aa6fb2aa3542b1609d5ddb4967  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py
  108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
- fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5  nd-unfolding/ensemble/ens_capture.py
+ 5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f  nd-unfolding/ensemble/ens_capture.py
  5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f  nd-unfolding/ensemble/ens_ll5d_b.py
 @@ -155,26 +172,33 @@
  ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh

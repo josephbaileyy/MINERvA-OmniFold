@@ -12,7 +12,7 @@
 [ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }
 case "$2" in
   submit) PW=/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-20261210 ;;
-  smoke)  PW=/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke3-20261211 ;;
+  smoke)  PW=/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212 ;;
   *) echo "STOP the kind must be submit or smoke"; exit 2 ;;
 esac
 [ -L "$PW" ] && { echo "STOP $PW is a link: nothing under it is read"; exit 2; }
@@ -79,7 +79,7 @@ for pass in main repeat; do
     for q in ensemble-union product product/ensemble-union; do      # read 7: a record parent that is not a directory
       { ! present "$d$q" || { [ -d "$d$q" ] && [ ! -L "$d$q" ]; }; } || fail "$pass/$a/$q is not a directory; its records are not read"
     done
-    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do
+    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json "$d"atime-*.json; do
       present "$f" && show "$f"
     done
     present "$PW/$pass/logs/$a.err" && tl 80 "$PW/$pass/logs/$a.err" "$pass/logs/$a.err"
