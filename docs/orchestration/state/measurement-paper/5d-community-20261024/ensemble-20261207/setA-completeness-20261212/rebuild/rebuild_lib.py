@@ -96,6 +96,12 @@ def check_full_row_bootstrap(meta: dict, path, inp: Input) -> int:
     if schema == "s5p-numerics/1":
         if meta.get("construction") != "data":
             raise Refused(f"{path}: s5p construction {meta.get('construction')!r} is not data")
+    elif schema == "s5n-unfold/1":
+        # s5n_pseudo --data --bootstrap-seeds: bootstrap_replica(build_data(inputs, bkg), b); build_data keeps the
+        # full MC rows in input order, so the replica's pm_b is the one Input.ratio draws
+        if (meta.get("data") is not True or any(meta.get(k) not in (None, "None")
+                                                for k in ("pseudo_seed", "split_key", "permute_seed", "truth"))):
+            raise Refused(f"{path}: s5n-unfold/1 is not a whole-input --data bootstrap")
     elif schema == "s5c-pseudo-boot/1":
         if meta.get("split_key") not in (None, "None"):
             raise Refused(f"{path}: s5c bootstrap on a split experiment (split_key {meta.get('split_key')})")

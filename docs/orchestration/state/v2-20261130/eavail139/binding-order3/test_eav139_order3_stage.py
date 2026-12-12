@@ -26,7 +26,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 SRC = (HERE / "eav139_order3_stage.sh").read_text()
-DATE_ROOT = "eav139-order3-20261213"
+DATE_ROOT = "eav139-order3-20261214"
 HTAR = "/home/j/josephrb/mnv-eav139-a9-hpss-20261206/eav139-a9-raw-20261206d.tar"
 G = "MINERvA-OmniFold/3d-unfolding/genie"
 

@@ -35,7 +35,7 @@ case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exi
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
 R=$(git -C "$D" rev-parse --show-toplevel) || { echo "REFUSED: the script is not in a git checkout"; exit 3; }
 B=docs/orchestration/state/v2-20261130/eavail139/binding-order3
-ROOT=/pscratch/sd/j/josephrb/eav139-order3-20261213
+ROOT=/pscratch/sd/j/josephrb/eav139-order3-20261214
 NAME=eav139_order3
 LIMIT=00:30:00
 LIMIT_S=1800
@@ -45,7 +45,7 @@ PURGE_MARGIN_DAYS=7
 INPUTS=$B/inputs.json
 # every file this connect pins, with its sha256 (filled by make_connect_order3.py from the committed files)
 FILES_SHA="ab562922271df4ddc14a8b09c3a5b8d8ef4cf4f5ea5e8a66918bbd5a535af9e5 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py
-a0c29f94ad421bf3e8f6c5cd6dde5e4c50b780d5b927922e04fd112ffccf4927 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3.sbatch
+40b0f97927f8636d0839140b90db433cff43468575fd81931ffc2d06d0241d5d docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3.sbatch
 da9485ec66c01dce6dea4a28f9692174f9bb568761de445a0f6b63629370fc00 docs/orchestration/state/v2-20261130/eavail139/binding-order3/inputs.json
 64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873 3d-unfolding/genie/gen_to_xsec5d.py
 89863318015d27f0e19513a8156cd04de26f593f00a89dd3c013045ad9106fc5 3d-unfolding/genie/gen5d_flux_reweight.py
@@ -166,7 +166,7 @@ submit)
   [ -e "$LOG" ] || { : > "$LOG" || refuse 3 "cannot create the submission log"; }
   [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] || refuse 3 "the submission log is not a writable regular file"
   squeue_fence() {   # $1: a file suffix (the first snapshot, then the re-check before the submission)
-    ssh_live "$HOST" "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue$1.txt" \
+    ssh_live "$HOST" "${RB[*]} \"squeue --all -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue$1.txt" \
         2> "$OUT/squeue$1.err" || refuse 6 "squeue failed; see squeue$1.err"
     python3 -I -B -c '
 import sys

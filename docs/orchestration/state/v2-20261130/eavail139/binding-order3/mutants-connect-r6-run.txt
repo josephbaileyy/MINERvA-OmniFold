@@ -1,0 +1,5 @@
+# ~/miniconda3/bin/python3 -I -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants_order3.py --only connect --names SQUEUE_FENCE_NO_ALL on the laptop (ops slot), head aec6ee97286ad15674a1ccb7eb0a810ab2d511dd (clean tree), start=2026-12-12T13:04:18Z
+control test_connect_order3.py: rc=0 tests=63 not_ok=[]
+jobc:SQUEUE_FENCE_NO_ALL: killed (test_fence_sees_hidden_partition_jobs FAIL (+1 more))
+mutants: 1/1 killed; clone clean after: True
+rc=0 end=2026-12-12T13:09:19Z
