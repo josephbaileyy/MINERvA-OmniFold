@@ -642,8 +642,16 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: .../repilot-lr-20261209/tables/final-members.json 1bcae8ad; nothing removed or repointed, all OK. Power-tested on the
 #: merged tree (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 3
 #: tracked paths and on nothing else, rc 1. Delta and controls: .../ensemble-20261207/model-spread-b-20261211/binding-delta.txt.
-RECEIPT_BINDING_COUNT = 464
-RECEIPT_BINDING_SHA256 = "0077cba68e225fb256cb3ae70da97413a206523c3a5aa6550564bd12e75b3abd"
+#: 464 -> 467, digest 0077cba6 -> 914a3030 (2026-12-12, the order 3 binding's inputs.json; PENDING the director's ruling
+#: at its PR:head). The job reads only staged copies; inputs.json names each input's digest and the records it came from.
+#: Enumerated with and without the package's JSON (receipt_inventory(), arrays-a-20261210/binding_delta.py): 3 ADDED,
+#: nothing removed or repointed, all OK:
+#:   ADDED   3d-unfolding/genie/setup_nuwro.sh 15007d6f; .../s5p/gen5d/gen5d-build.json 0652b2bc;
+#:           .../eavail139/scoping-order3/hpss/receipts/hpss-20261206d/hpss-stdout.txt c92af40d
+#: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 5
+#: tracked paths and on nothing else, rc 1. Delta and controls: .../eavail139/binding-order3/binding-delta.txt.
+RECEIPT_BINDING_COUNT = 467
+RECEIPT_BINDING_SHA256 = "914a3030ce5993c9a3d54e3337aa7b9a5a0016209e9e3802dfff4daf8833f398"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

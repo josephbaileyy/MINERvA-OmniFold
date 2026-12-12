@@ -1,0 +1,24 @@
+verify_hash_bindings.py receipt-binding inventory: 464 -> 467 (2026-12-12, the order 3 binding's inputs.json). PENDING the
+director at PR:head, as the earlier bumps were.
+
+Measured on this lane's working tree (main 0ccc77bde5565fd44b286af3f1d7a3ee2ec445ee merged in, plus the package's generated files), by
+measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/binding_delta.py, unchanged:
+receipt_inventory() over every live receipt, with and without the package's JSON.
+  without 464 0077cba68e225fb256cb3ae70da97413a206523c3a5aa6550564bd12e75b3abd
+  with    467 914a3030ce5993c9a3d54e3337aa7b9a5a0016209e9e3802dfff4daf8833f398
+  constant 464 0077cba68e225fb256cb3ae70da97413a206523c3a5aa6550564bd12e75b3abd
+  added 3 removed 0 repointed 0
+    ADDED  3d-unfolding/genie/setup_nuwro.sh  15007d6f  OK
+    ADDED  docs/orchestration/state/s5p/gen5d/gen5d-build.json  0652b2bc  OK
+    ADDED  docs/orchestration/state/v2-20261130/eavail139/scoping-order3/hpss/receipts/hpss-20261206d/hpss-stdout.txt  c92af40d  OK
+  mismatches 0
+The three ADDED rows are inputs.json's own pins that no other receipt held:
+- 3d-unfolding/genie/setup_nuwro.sh: the NuWro UPS setup the job reads from its deploy clone;
+- state/s5p/gen5d/gen5d-build.json: the 'sources' pin of the 8 validation references' record;
+- scoping-order3/hpss/receipts/hpss-20261206d/hpss-stdout.txt: the 'sources' pin of the A9 HPSS receipt.
+Nothing was removed or repointed.
+
+Power test, in memory (no tracked file written): arrays-a-20261210/binding_power.py, unchanged, run with binding-order3/
+as its package. It flips the last hex digit of every 64-hex string in the package's JSON, then runs verify_hash_bindings.main().
+  rc=1 pinned_tracked=5 mismatch_from_package=5 missed=0 extra=0 mismatch_from_elsewhere=0
+The five tracked paths are the three ADDED rows plus the GiBUU jobcard and gen5d-fluxfix.json, which other receipts already pin.
