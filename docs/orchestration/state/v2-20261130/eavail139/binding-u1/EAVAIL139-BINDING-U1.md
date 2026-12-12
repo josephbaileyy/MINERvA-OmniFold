@@ -427,18 +427,25 @@ product is verified in-job at its fetch's SHA256SUMS row. No config names `eav13
 - The fix applies §10's ruling to this one check. The paths go through `remote_list`: the RECEIVED count and sha256
   proof, a per-path `sha256sum -- "$p" </dev/null` run in `$ROOT/deploy`, and the digest check reading the lines after
   RECEIVED. The list is the binding files, every config's code and the job script, one per line. A path outside
-  `[A-Za-z0-9._/+=-]` refuses before sending.
+  `[A-Za-z0-9._/+=-]`, a path starting with `-` (`sha256sum -- -` hashes stdin), or a path listed twice refuses
+  before sending (read ub-r1).
+- The digest check receives the sent list. The reply's rows must name exactly the sent paths, one row per path, in
+  the order sent, before any digest is compared. A duplicated, extra or reordered row refuses (rc 7; read ub-r1).
 - Only the template at HEAD changes, and ub is the only phase filled from it. U-A's and U-C's connects stay
   byte-identical, filled from their TEMPLATE_REVs.
-- Against U-C's TEMPLATE_REV the template differs by exactly three hunks: this one, the RECEIVED skip in the digest
-  check, and the registration row (`test_fill_connect_ub.py`).
+- Against U-C's TEMPLATE_REV the template differs by exactly two hunks: the sha region (this list, through the digest
+  check) and the registration row (`test_fill_connect_ub.py`).
 
-**Registration row.** The block is P rev 3's, byte-identical: exactly one non-empty sacct row naming the job's id and
-name, with a non-empty state, read once more after 10 s. A miss refuses (rc 6) after the one submission.
+**Registration row.** The block is P rev 3's with one change: exactly one non-empty sacct row naming the job's id and
+name, with a state, read once more after 10 s. A miss refuses (rc 6) after the one submission. The state is a word of
+`[A-Z_]`, optionally followed by ` by <uid>`: sacct prints a cancellation as `CANCELLED by 1001` (read ub-r1; P rev 3's
+pattern would have refused that row after the submission).
 
 **Every ssh argv (the director's D01 condition).** `test_connect_ub.py` measures every call of the filled ub connect
-against `ARGV_BOUND`. `--check-only` makes no connect. Largest: 1,485 B. The table is
-`receipts/local-20261212-ub/argv-table.tsv`:
+against `ARGV_BOUND`. `--check-only` makes no ssh call (it runs a local `git fetch -q origin` first). Largest: 1,485 B.
+The table is `receipts/local-20261212-ub/argv-table.tsv`, generated at the clean head e16ece57 that carries read
+ub-r1's fixes (the values are unchanged from the first table, at defe4ce5). There is no general ceiling: about 75 more
+historical pins would take call 7 past the bound. This test fails if any call does.
 
 | mode | call | what | argv bytes |
 |---|---|---|---|
@@ -462,17 +469,27 @@ against `ARGV_BOUND`. `--check-only` makes no connect. Largest: 1,485 B. The tab
 | fetch | 4 | job stdout/stderr | 454 |
 | fetch | 5 | tar of out/ | 1,485 |
 
-**Filled connect.** sha256 `460d386c017b6040d81d836efcf14c084e0c0468bdf6787770e20da14f161344`. ROOT `eav139-u1b`, NAME
+**Filled connect.** sha256 `bb01b9589d0eb791059aaf5b9385c96935a7995d58362a65d8b25b0176692514`. ROOT `eav139-u1b`, NAME
 `eav139_u1b`, LIMIT 01:30:00 (5,400 s), PAR 8, eight configs, NEED_BYTES 3,431,094,435.
 
-**Tests.** `test_connect_ub.py` (17) is the U-B harness on test_connect_uc's rig. It covers:
+**Tests.** `test_connect_ub.py` (20) is the U-B harness on test_connect_uc's rig. It covers:
 - the happy submit: the filled limit, the sbatch, and the registration row in `submitted.txt`;
 - the path lists, computed from the configs;
 - no row (and an empty state, another name or two rows): rc 6 after one sbatch;
 - the sha list received, and no code path in argv;
-- transit tampering and rc 255/2/126/143 on the sha stream;
-- a corrupt remote digest;
-- the charset;
+- the delivered sha call is the filled `SHA_SH`, as bash's own `printf %q` of it (read ub-r1);
+- transit tampering and rc 255/2/126/143 on the sha stream, and rc 1 after a full correct listing (rc 6);
+- a corrupt remote digest, and a duplicated or reordered row (rc 7);
+- the charset, a leading `-`, and a path listed twice;
 - the real `SHA_SH` on a temporary deploy, with a stdin-draining canary;
 - the fill, and U-A's and U-C's connects unchanged.
-`test_fill_connect_ub.py` (13) and `test_make_config_u1.py` complete the set.
+`test_fill_connect_ub.py` (14: the template's two hunks, the row test including `CANCELLED by <uid>`, and the 10 s
+wait before the second read) and `test_make_config_u1.py` complete the set.
+
+**Read ub-r1** (codex-school2, gpt-6.2-sol, high, 2026-12-12 08:23:59-08:29:19Z, at 4e93138c): REVISE, 2 MAJOR and
+5 MINOR, all fixed. Each fix has a test and a mutant (`reads/ub-r1/DISPOSITIONS.txt`). The connect it read was
+`460d386c…`; the fixes refilled it as above.
+
+**Mutants** (`mutants_ub.py`, 23, change-only). A mutant counts as KILLED only on a FAIL line with no ERROR line
+(read ub-r1). Run 1, at 4e93138c before the read's fixes: 16/16 killed, the 13 macOS-capable suite files RC 0, and the
+two Linux-only files 9/9 on the VM (`receipts/local-20261212-ub-run1/`). The run at the fixed head is to follow.
