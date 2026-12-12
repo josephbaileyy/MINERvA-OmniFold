@@ -423,6 +423,8 @@ class Verify(unittest.TestCase):
             os.link(Path(d, doc["inputs"][0]["at"]), Path(d, "hl.bin"))
             with self.assertRaises(B.Stop):
                 B.verify(doc, "before", d)
+            self.assertIn("not a single-link regular file " + str(Path(d, doc["inputs"][0]["at"])),
+                          json.loads(Path(d, "verify-before.json").read_text())["bad"])
 
     def test_a_staged_symlink_stops(self):
         with tempfile.TemporaryDirectory() as d:

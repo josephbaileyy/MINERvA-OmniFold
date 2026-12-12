@@ -78,7 +78,7 @@ M = [
     ("stage", "NAMED_MISSING_OFF", "if bad or miss:", "if bad:", "test_a_named_member_absent_from_the_archive_stops"),
     ("stage", "SUMS_OFF", '( cd "$ROOT" && sha256sum --strict -c "$I/sums.sha256" )',
      '( cd "$ROOT" && sha256sum -c "$I/sums.sha256" | sed "s/: FAILED$/: OK/" )',
-     "test_a_member_off_its_digest_stops"),
+     "test_the_coreutils_member_check_alone"),
     ("stage", "LIST_SHA_OFF", '[ "${s:0:64}" = "$w" ] || bail "$n is ${s:0:64}, not $w"', "true",
      "test_a_list_off_its_sha_stops"),
     ("stage", "LIST_PLAIN_OFF", 'return bool(ok.match(p)) and not any(c in ("", ".", "..") for c in p.split("/"))',

@@ -425,6 +425,25 @@ class Exact(unittest.TestCase):
         self.assertNotEqual(rc, 0, out)
         self.assertIn("PermissionError", out)
 
+    def test_the_coreutils_member_check_alone(self):
+        # r3: the coreutils check now runs after C-EXACT, which catches a changed member first; its own lines, cut
+        # from the script verbatim, are run here on their own so the second tool stays tested
+        self.assertEqual(need_linux_tools(), [], "these tests need the VM's Linux tools; run them through vm_campaign.sh")
+        lines = SRC.split("\n")
+        i = [k for k, l in enumerate(lines) if l.startswith('( cd "$ROOT" && sha256sum ')]
+        self.assertEqual(len(i), 1)
+        j = next(k for k in range(i[0], len(lines)) if lines[k].startswith('[ "$nok" -eq "$NMEM" ] || bail'))
+        code = 'bail() { echo "[STOP] $*"; exit 9; }\n' + "\n".join(lines[i[0]:j + 1]) + "\necho SUMS-OK\n"
+        (self.t / "sums.sha256").write_text((self.t / "sums").read_text())
+        (self.root / "stage").mkdir()
+        env = {"PATH": os.environ["PATH"], "ROOT": str(self.root), "I": str(self.t), "NMEM": "3"}
+        p = subprocess.run(["bash", "-c", code], capture_output=True, text=True, env=env)
+        self.assertEqual((p.returncode, p.stdout.strip()), (0, "SUMS-OK"), p.stdout + p.stderr)
+        (self.root / "staged/m/f1").write_bytes(b"tampered\n")
+        p = subprocess.run(["bash", "-c", code], capture_output=True, text=True, env=env)
+        self.assertEqual(p.returncode, 9, p.stdout + p.stderr)
+        self.assertIn("[STOP] a staged member differs", p.stdout)
+
     def test_the_count_is_the_member_count_plus_8(self):
         rc, out = self.check(nmem=4)
         self.assertNotEqual(rc, 0)
