@@ -1,0 +1,1 @@
+[INFO] signal: kept=5830550 dropped_phase=0 bad_weight=0 excluded_nonfinite_truth_support=507
