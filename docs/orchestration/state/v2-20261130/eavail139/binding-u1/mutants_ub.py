@@ -79,6 +79,8 @@ MUTANTS = {
     "SHA_FRAMING_LOOSE": (CONNECT, 'if "\\r" in txt or not txt.endswith("\\n"):', "if False:", T_STDIN),
     "SHA_SENT_UNBOUND": (CONNECT, "if lines[0].split()[2:] != [hashlib.sha256(sent_b).hexdigest()]:", "if False:", T_STDIN),
     "SHA_PATH_SHAPE_OFF": (CONNECT, "odd = [p for p in paths if not shaped(p)]", "odd = []", T_STDIN),
+    # director-bailey D01: squeue sees hidden partitions
+    "SQUEUE_NO_ALL": (CONNECT, "squeue -h -u josephrb --all -o", "squeue -h -u josephrb -o", T_SUB),
     # the registration row
     "REG_ONE_ROW_OFF": (CONNECT, '    [ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1\n', "", T_REG),
     "REG_EMPTY_STATE_OK": (CONNECT, REG_PAT, REG_PAT.replace("[A-Z_]+)", "[A-Z_]*)", 1), T_REG),

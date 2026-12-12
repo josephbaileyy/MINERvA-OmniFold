@@ -74,6 +74,10 @@ NEW_P = OLD_P + "".join(line + "\n" for line in [
     '            rows = sha_lines(p2).splitlines(keepends=True)',
     '        out(head + "".join(rows), 1 if sc.get("sha_rc1") else 0)',
 ])
+# director-bailey D01 (2026-12-12): a job in a hidden partition is listed only under squeue --all
+OLD_Q = '    out(sc.get("squeue2", sc.get("squeue", "")) if n >= 2 else sc.get("squeue", ""))\n'
+NEW_Q = ('    out((sc.get("squeue2", sc.get("squeue", "")) if n >= 2 else sc.get("squeue", ""))\n'
+         '        + (sc.get("squeue_hidden", "") if "--all" in cmd else ""))\n')
 OLD_C = 'clone, root, hist = os.environ["STUB_CLONE"], os.environ["STUB_ROOT"], os.environ["STUB_HIST"]\n'
 NEW_C = OLD_C + "".join(line + "\n" for line in [
     "def sha_lines(inner):",
@@ -95,7 +99,7 @@ NEW_C = OLD_C + "".join(line + "\n" for line in [
     '        lines.append(f"{d}  {p}\\n")',
     '    return "".join(lines)',
 ])
-for _old, _new in ((OLD_W, NEW_W), (OLD_P, NEW_P), (OLD_C, NEW_C)):
+for _old, _new in ((OLD_W, NEW_W), (OLD_P, NEW_P), (OLD_C, NEW_C), (OLD_Q, NEW_Q)):
     assert h.STUB.count(_old) == 1, _old
     h.STUB = h.STUB.replace(_old, _new, 1)
 
@@ -116,6 +120,16 @@ class Case(c.Case):
 
 
 class TestSubmitUB(Case):
+    def test_d01_a_job_in_a_hidden_partition_trips_both_fences(self):
+        """director-bailey D01 (2026-12-12): the fence's squeue passes --all, so a job only --all lists refuses"""
+        r = self.make({"squeue_hidden": "777|xfer_cron|RUNNING\n"})
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 5, out)
+        self.assertIn("a job of ours is pending or running", out)
+        self.assertFalse(any("sbatch --parsable" in x for x in r.calls()), out)
+        sq = [x for x in r.calls() if "squeue -h -u josephrb" in x]
+        self.assertTrue(sq and all("--all" in x for x in sq), sq)
+
     def test_happy_submit_logs_the_filled_limit_and_registers_one_row(self):
         r = self.make()
         rc, out = self.submit(r)

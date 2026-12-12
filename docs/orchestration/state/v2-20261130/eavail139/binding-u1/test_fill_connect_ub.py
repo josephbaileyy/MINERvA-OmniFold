@@ -138,8 +138,12 @@ class TestPhases(unittest.TestCase):
         old, new = old[:oi] + ["SHA REGION"] + old[oj:], new[:ni] + ["SHA REGION"] + new[nj:]
         hunks = [(tag, old[i1:i2], new[j1:j2]) for tag, i1, i2, j1, j2 in
                  difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes() if tag != "equal"]
-        self.assertEqual(len(hunks), 1, [(t, o[:1], n[:1]) for t, o, n in hunks])
-        reg, = hunks
+        self.assertEqual(len(hunks), 2, [(t, o[:1], n[:1]) for t, o, n in hunks])
+        sq, reg = hunks
+        # 3 (director-bailey D01): the squeue fence passes --all, a comment and one changed line
+        self.assertEqual(sq[0], "replace")
+        self.assertEqual([x.replace(" --all", "") for x in sq[2] if not x.lstrip().startswith("#")], sq[1])
+        self.assertIn("squeue -h -u josephrb --all -o", "\n".join(sq[2]))
         # 2: the registration block is an insertion after the submission's jobid line
         self.assertEqual((reg[0], reg[1]), ("insert", []))
         block = "\n".join(reg[2])

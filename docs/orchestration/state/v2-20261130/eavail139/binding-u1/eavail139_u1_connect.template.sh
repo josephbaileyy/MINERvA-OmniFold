@@ -215,7 +215,8 @@ submit)
   # read u1-r1: one submission per job name; a logged NAME refuses a second submit (a rerun needs a new name and binding)
   ! grep -q " $NAME\$" "$LOG" || refuse 3 "$NAME is already in the submission log: one submission per job name"
   squeue_fence() {   # $1: a file suffix (the first snapshot, then the re-check before the submission)
-    ssh_live "$HOST" "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue$1.txt" \
+    # director-bailey D01 (2026-12-12): --all, since squeue without it hides jobs in hidden partitions
+    ssh_live "$HOST" "${RB[*]} \"squeue -h -u josephrb --all -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue$1.txt" \
         2> "$OUT/squeue$1.err" || refuse 6 "squeue failed; see squeue$1.err"
     python3 -I -B -c '
 import sys
