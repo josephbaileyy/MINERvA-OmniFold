@@ -598,6 +598,38 @@ class U139Anchors(unittest.TestCase):
     def test_no_first_record_fails(self):
         self.assertFail(self.world(rec=False))
 
+    def test_the_fetch_must_hold_exactly_one_first_job(self):
+        """read 1 of universes139, #6: a missing first job must not leave the anchors unchecked"""
+        w = self.world()
+        w.rows = [r for r in w.rows if not r.split("|")[0].split(".")[0] == "300"]
+        self.assertFail(w)                                                      # no first job at all
+        w = self.world()
+        w.rows += job_rows("301", f"ensarra_first_{TAG}", self.anchors, table_step=True)
+        self.assertFail(w)                                                      # two first jobs
+        ok, lines, _ = self.check(w)
+        self.assertTrue(any("not exactly one" in x for x in lines), lines)
+        w = self.world()
+        w.rows += [row("300.extern", "extern")]                                   # a job's step is not a second job
+        self.assertPass(w)
+        w = self.world()
+        w.rows += [row("399", f"ensarra_first_{TAG}", state="PENDING", elapsed=0)]  # a second, even pending, fails
+        self.assertFail(w)
+
+    def set_table_end(self, w, end):
+        i = next(k for k, r in enumerate(w.rows) if r.split("|")[1] == cp.TABLE_STEP)
+        f = w.rows[i].split("|")
+        f[5] = end if isinstance(end, str) else ts(end)
+        w.rows[i] = "|".join(f)
+
+    def test_wave_one_starts_only_after_the_table_step_ended(self):
+        """read 1 of universes139, #6: the anchors' first wave may not overlap the table step"""
+        for end, good in ((T0 - timedelta(seconds=1), True), (T0, True), (T0 + timedelta(seconds=1), False),
+                          (T0 + timedelta(seconds=200), False), ("Unknown", False)):
+            with self.subTest(end=end):
+                w = self.world()
+                self.set_table_end(w, end)
+                (self.assertPass if good else self.assertFail)(w)
+
     def test_a_class_without_anchors_skips_its_first_job(self):
         p = mock.patch.multiple(sys.modules[__name__], **class_globals("universes"))
         p.start()
