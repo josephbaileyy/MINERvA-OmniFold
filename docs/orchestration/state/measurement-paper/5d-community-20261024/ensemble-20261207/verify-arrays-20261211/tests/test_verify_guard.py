@@ -1042,6 +1042,10 @@ class Latredump(unittest.TestCase):
                  ("--mode", "latredump", "--manifest", "m", "--expect-manifest-sha256", "0" * 64, "--table", "t",
                   "--expect-table-sha256", "0" * 64)),
                 ("latredump with a plan sha", None, "laterals", ("--mode", "latredump", "--expect-plan-sha256", "0" * 64)),
+                # one second-reader argument alone (all four are refused by the second-reader pairing already)
+                ("latredump with --manifest only", None, "laterals", ("--mode", "latredump", "--manifest", "m")),
+                ("latredump with --expect-table-sha256 only", None, "laterals",
+                 ("--mode", "latredump", "--expect-table-sha256", "0" * 64)),
                 ("latredump on another dir named as run 3's PW", "other", "laterals", ("--mode", "latredump"))):
             with self.subTest(what):
                 if pw == "other":

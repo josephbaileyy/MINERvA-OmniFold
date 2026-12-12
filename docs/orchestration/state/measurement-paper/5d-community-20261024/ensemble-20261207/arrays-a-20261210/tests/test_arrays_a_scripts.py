@@ -695,7 +695,7 @@ exec {sys.executable} "$@"''')
                 self.clear()
                 twice = what.endswith("line twice")
                 cmd = (f"sed -n '{sed}' \"$4/{sums_rel}\" >> \"$4/{sums_rel}\"" if twice
-                       else f"sed -i '' -e '{sed}' \"$4/{sums_rel}\"")
+                       else f"sed -i.orig -e '{sed}' \"$4/{sums_rel}\"")   # GNU and BSD sed
                 copy = f"(cd {REPO} && tar cf - {sums_rel}) | (cd \"$4\" && tar xf -)"   # out of BOUND: not cloned
                 (self.d / "bin" / "git").write_text(git.replace("exit 0; fi", f"{copy}; {cmd}; exit 0; fi", 1))
                 r = self.go(M, "debug", cls)
@@ -712,8 +712,11 @@ exec {sys.executable} "$@"''')
     def test_the_debug_mode_prices_the_committed_plan_before_sbatch(self):
         """97cc04d2 (read 2, #8): the smoke is never spent at an M whose committed plan could not be submitted."""
         plan_rel = f"{PKG}/plan.json"
+        # out of BOUND (below), the plan is not cloned: copy it in, then lower the cap (GNU and BSD sed); before
+        # this, the STOP came from the MISSING plan, never from its price
+        copy = f"(cd {REPO} && tar cf - {plan_rel}) | (cd \"$4\" && tar xf -)"
         src = (self.d / "bin" / "git").read_text().replace(
-            "exit 0; fi", f"sed -i '' 's/\"cap_node_h\": 20.0/\"cap_node_h\": 19.0/' \"$4/{plan_rel}\"; exit 0; fi", 1)
+            "exit 0; fi", f"{copy}; sed -i.orig 's/\"cap_node_h\": 20.0/\"cap_node_h\": 19.0/' \"$4/{plan_rel}\"; exit 0; fi", 1)
         (self.d / "bin" / "git").write_text(src)
         # take the plan out of the BOUND block (the bound check would refuse the changed plan first)
         lines = self.script.read_text().splitlines(keepends=True)
@@ -723,6 +726,8 @@ exec {sys.executable} "$@"''')
         r = self.go(M, "debug", CLS)
         self.assertEqual(r.returncode, 2, r.stdout[-400:])
         self.assertIn("STOP the plan committed at M is not submittable", r.stdout)
+        self.assertNotIn("No such file", r.stdout + r.stderr)
+        self.assertNotIn("not a plain committed file", r.stdout)
         self.assertEqual(self.sbatches(), [])
 
     def test_python_variables_in_the_login_are_shown_not_refused(self):

@@ -1,0 +1,34 @@
+# run.sh (2026-12-11T20:55:58Z); worktree HEAD 043152de3dd976dcc0a8f8f85d5cd07e94f5a586
+env figure: python 3.11.2 matplotlib 3.10.8 numpy 2.4.6
+env measure: python 3.12.16 pymupdf 2.2 fontTools 4.69.1
+tools/make_fig_fived16_combined.py sha256 c236ef8dc0209bb4a9441a3202029a358b8cd976e4c16c96326d43b873a4783d
+tools/measure_caps.py sha256 6d83db43c96e9de3aee3a23002a3b175a26cfce0d02370b43a28d676ad37d1cc
+tools/measure_fig_text.py sha256 50cdc814794ed9bec56ad2c64f76e30be99ed0969f3f50428ad59c53b3ed0c06
+tools/run.sh sha256 4db1be50bdee3d1a7e4c031e4cb45bcf27ae0148c8daa2449030802f6b707544
+   | run 1: wrote <tmp>/run1/fived16_combined.pdf d5054dba92ebb851a9f7bc9190010bc2cdf2d2afbba1bd9be254582c0cdb682b
+   | run 2: wrote <tmp>/run2/fived16_combined.pdf d5054dba92ebb851a9f7bc9190010bc2cdf2d2afbba1bd9be254582c0cdb682b
+  OK   fived16_combined.pdf byte-equal across the two runs
+  OK   fived16_combined_values.json byte-equal across the two runs
+  OK   (b) bands and residuals equal the retired fived16_genresidual_values.json (bb901af8) exactly
+  OK   the values file's pdf_sha256 is the PDF's
+== capitals at PRD's 7.0 in (tools/measure_caps.py)
+   | natural 7.000 in, printed 7.00 in, scale 1.0000; spans 134 (122 main)
+   | min any  1.434 mm  5.95 pt  cmmi10  'T'
+   | min main 2.048 mm  8.50 pt  cmmi10  'p'
+   |   cap cmmi10 (0.683, 'fallback constant')
+   |   cap cmr10 (0.683, 'fallback constant')
+   |   cap cmsy10 (0.683, 'fallback constant')
+   |   cap dejavuserif (0.729, 'fallback constant')
+   |   cap dejavuserif-bold (0.729, 'fallback constant')
+   |   cap stixgeneral-regular (0.662, 'OS/2')
+   | spans under 2.0 mm (mm, text, font, script): 6
+   |     (1.434, '2', 'cmr10', True)
+   |     (1.434, '3', 'cmr10', True)
+   |     (1.434, '40', 'cmr10', True)
+   |     (1.434, 'T', 'cmmi10', True)
+   |     (1.434, 'avail', 'cmr10', True)
+   |     (1.434, 'i', 'cmmi10', True)
+   | CAPS-MAIN :: PASS 2.048 mm at 7.00 in
+figs/fived16_combined.pdf d5054dba92ebb851a9f7bc9190010bc2cdf2d2afbba1bd9be254582c0cdb682b
+figs/fived16_combined_values.json dba1868ace699bf3c5065be12c21623ce1199ac45b0ce0059fe3cfcaf61a20e5
+RUN :: PASS
