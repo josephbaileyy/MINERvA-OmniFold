@@ -695,6 +695,7 @@ install_current_fig mode_decomp_mec_eavail_central.pdf       474e918bbdf8b6ab14f
 # layered (2026-11-29): overridden later in this run by install_current_fig negweight_ratio_2d.pdf (612376f80a1a2de2...), the log-p_parallel redesign (note-fig12-logpz-20261129)
 install_current_fig negweight_ratio_2d.pdf                   aacd20a242a836960bfbc001c4682805740d088bd2b7c5aa304d46d165a63a6e
 install_current_fig paper_fig2_joint.pdf                     2d599deacca87a8ad08ec2828f017088c5483e1c5e39d2d62e79e81e0ba2879e
+# layered (2026-12-12): overridden later in this run by install_current_fig paper_fig_bkg_residual.pdf (242418a606cac5c6...), Fig. 2 on the final estimator (note-q12-fig2-20261212)
 install_current_fig paper_fig_bkg_residual.pdf               11ce6129dc20e8b4666e97a2ba1949c38f5461674aeb1451eab6cfc6d9f29f50
 install_current_fig q3_excess_projection.pdf                 ca8bca9c520defe4f113f3d9dbd0d2372528969b445343973a879607fa51f7f7
 install_current_fig tension_chi2_map.pdf                     deaca19311c7460302e21cce7a8fa154f4a28135bd43e389e7988aac6a0817ab
@@ -757,6 +758,15 @@ install_current_fig MEFHC_5iter_xsec_proj_legend.pdf        3147a8e996ff9946a82c
 # note-fig910-20261211/README.md (tools/run.sh, tools/make_fig_fived16_combined.py, runs/CHECKS.txt).
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig910-20261211/figs"
 install_current_fig fived16_combined.pdf                     d5054dba92ebb851a9f7bc9190010bc2cdf2d2afbba1bd9be254582c0cdb682b
+
+# 2026-12-12 (Q12; Joseph's design via director-note's work order): Fig. bkg-residual-note shows the multidimensional
+# refined estimator's nominal closure (s5e assess_receipt.json 84266e30 points.nominal, 40 experiments) beside the
+# deterministic purity control, as two heatmaps; the joint-cell strip moves to the appendix figure bkg-residual-cells
+# with three arms (purity 9, low-capacity refinement 60, final 40). Every capital at least 2 mm at 6.5 and 7.0 in.
+# Record: note-q12-fig2-20261212/README.md (tools/run.sh, tools/make_fig2_final.py, tools/checks_q12.py, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q12-fig2-20261212/figs"
+install_current_fig paper_fig_bkg_residual.pdf               242418a606cac5c644d2001ca889a2aa724a3d99e2173625f2bfa4f76070110c
+install_current_fig paper_fig_bkg_residual_cells.pdf         b104a01ec335a143d0ddd87faa154dbab1399fb66a35b978365dac1770d517a9
 
 echo
 echo "== paper-only vector crops =="
