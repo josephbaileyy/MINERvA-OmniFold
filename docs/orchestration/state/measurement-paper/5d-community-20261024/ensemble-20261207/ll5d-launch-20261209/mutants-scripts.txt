@@ -1,3 +1,42 @@
+# run 2 (the re-pin's change-only mutants, laptop: the suite is macOS-only; ops slot, nice 19, BLAS=1)
+# Measured head: 728ad63e (the ops GO named 9feb82d3; between them the scripts and test_ll5d_scripts.py are
+# byte-identical, and the per-mutant suite is test_ll5d_scripts.py ONLY: test_ll5d_launch.py, which changed, is
+# not run, imported or bound by it). 26 = the 23 mutants not in run 1 + 3 re-anchored since run 1.
+# 3 SURVIVED (no test sent their input): I6-plan-need-unchecked (a zero inode need), R-validation-untaped-ok (a
+# validation member without a tape reference), C-new-accepted-debug (a debug request for set new); the cases are
+# added after this run and re-run in run 3.
+start=2026-12-12T10:56:19Z host=laptop sha=728ad63e1985dc928793dd87fc1be8ea457f9e39
+BASELINE PASS
+KILLED C-fetch-any-name [connect_ll5d.sh, Launcher]: FAIL: test_gates (__main__.Launcher.test_gates) (args=('fetch', 'ensemble-ll5d-rerun-x'))
+KILLED F-any-name [ll5d_fetch.sh, Fetch]: FAIL: test_a_validation_pw_is_an_ll5d_pw (__main__.Fetch.test_a_validation_pw_is_an_ll5d_pw) (name='ensemble-ll5d-validationx-20261212T120000Z')
+KILLED L-name-re-loose [ll5d_login.sh, Login]: FAIL: test_the_cancel_names_reach_no_other_lanes_job (__main__.Login.test_the_cancel_names_reach_no_other_lanes_job)
+KILLED I1-inode-gate-gone [ll5d_login.sh, Login]: FAIL: test_gates_before_sbatch (__main__.Login.test_gates_before_sbatch) (what='the inode headroom')
+KILLED I2-inode-line-at-100 [ll5d_login.sh, Login]: FAIL: test_gates_before_sbatch (__main__.Login.test_gates_before_sbatch) (what='the inode headroom')
+KILLED I3-inode-need-dropped [ll5d_login.sh, Login]: FAIL: test_gates_before_sbatch (__main__.Login.test_gates_before_sbatch) (what='the inode headroom')
+KILLED I4-no-quota-accepted [ll5d_login.sh, Login]: FAIL: test_gates_before_sbatch (__main__.Login.test_gates_before_sbatch) (what='no file quota')
+KILLED I5-inode-rc-ignored [ll5d_login.sh, Login]: FAIL: test_gates_before_sbatch (__main__.Login.test_gates_before_sbatch) (what='a failed inode parser')
+SURVIVED I6-plan-need-unchecked [ll5d_login.sh, Login]: tests passed
+KILLED L1-clone-full [ll5d_login.sh, Login]: FAIL: test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so (__main__.Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so)
+KILLED L2-sparse-set-unchecked [ll5d_login.sh, Login]: FAIL: test_the_sparse_set_used_must_be_the_bound_lists (__main__.Login.test_the_sparse_set_used_must_be_the_bound_lists)
+KILLED L3-producer-full-checkout [ll5d_login.sh, Login]: FAIL: test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so (__main__.Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so)
+KILLED L4-producer-not-sparse [ll5d_login.sh, Login]: FAIL: test_the_deploy_is_sparse_for_both_checkouts (__main__.Login.test_the_deploy_is_sparse_for_both_checkouts)
+KILLED L6-validation-name-refused [ll5d_login.sh, Login]: FAIL: test_a_failed_start_estimate_is_reported_not_a_stop (__main__.Login.test_a_failed_start_estimate_is_reported_not_a_stop)
+KILLED J-validation-refused [sbatch_ll5d.sh, JobScript]: FAIL: test_the_deploy_gates (__main__.JobScript.test_the_deploy_gates)
+KILLED J-any-set [sbatch_ll5d.sh, JobScript]: FAIL: test_refusals (__main__.JobScript.test_refusals) (what='set')
+KILLED C-validation-debug-refused [connect_ll5d.sh, Launcher]: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED C-validation-submit-refused [connect_ll5d.sh, Launcher]: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED F-validation-name-refused [ll5d_fetch.sh, Fetch]: FAIL: test_a_validation_pw_is_an_ll5d_pw (__main__.Fetch.test_a_validation_pw_is_an_ll5d_pw) (name='ensemble-ll5d-validation-20261212T120000Z')
+KILLED R-validation-refused [ll5d_refs.py, Refs]: FAIL: test_the_validation_set_fetches_its_own_tape_references (__main__.Refs.test_the_validation_set_fetches_its_own_tape_references)
+SURVIVED R-validation-untaped-ok [ll5d_refs.py, Refs]: tests passed
+KILLED L7-wrapper-list-not-in-set [ll5d_login.sh, Login]: FAIL: test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so (__main__.Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so)
+KILLED J-new-accepted [sbatch_ll5d.sh, JobScript]: FAIL: test_the_validation_set_passes_the_set_check_and_others_do_not (__main__.JobScript.test_the_validation_set_passes_the_set_check_and_others_do_not) (which='new')
+SURVIVED C-new-accepted-debug [connect_ll5d.sh, Launcher]: tests passed
+KILLED L-new-accepted [ll5d_login.sh, Login]: FAIL: test_gates_before_sbatch (__main__.Login.test_gates_before_sbatch) (what='set new (the follow-up package)')
+KILLED R-new-accepted [ll5d_refs.py, Refs]: FAIL: test_set_new_is_refused_before_any_fetch (__main__.Refs.test_set_new_is_refused_before_any_fetch)
+killed 23 of 26
+end=2026-12-12T11:15:46Z rc=0
+
+# run 1 (before the re-pin)
 BASELINE PASS
 KILLED J-switch-not-refused [sbatch_ll5d.sh, JobScript]: FAIL: test_refuses_ENS_DRY_RUN_on_every_pass_before_anything_runs (__main__.JobScript.test_refuses_ENS_DRY_RUN_on_every_pass_before_anything_runs) (v='1', which='debug')
 KILLED J-switch-after-setup-not-refused [sbatch_ll5d.sh, JobScript]: FAIL: test_refuses_ENS_DRY_RUN_set_by_the_setup_script (__main__.JobScript.test_refuses_ENS_DRY_RUN_set_by_the_setup_script)

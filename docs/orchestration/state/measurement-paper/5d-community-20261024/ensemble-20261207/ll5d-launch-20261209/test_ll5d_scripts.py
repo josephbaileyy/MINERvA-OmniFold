@@ -489,6 +489,8 @@ exec {sys.executable} "$@"''')
             "the plan's inode need": ('above 90% of the file quota', (M, "submit", "rerun", rec),
                                       {"T_PF": json.dumps({**self.PF, "scratch_need_inodes": 1703206})}),
             "no file quota": ('could not read the pscratch inode quota', (M, "debug", "rerun"), {"T_FQUOTA": "0"}),
+            "a zero inode need": ("could not read the preflight's plan values", (M, "submit", "rerun", rec),
+                                  {"T_PF": json.dumps({**self.PF, "scratch_need_inodes": 0})}),
             "no inode need in the plan": ("could not read the preflight's plan values", (M, "submit", "rerun", rec),
                                           {"T_PF": json.dumps({k: v for k, v in self.PF.items()
                                                                if k != "scratch_need_inodes"})}),
@@ -510,7 +512,7 @@ exec {sys.executable} "$@"''')
             "a changed job-script copy": ("STOP the job script copy is not the bound one", (M, "submit", "rerun", rec),
                                           {"T_CPTAMPER": "1"}),
         }
-        self.assertEqual(len(cases), 39)                         # every case names the STOP it must hit
+        self.assertEqual(len(cases), 40)                         # every case names the STOP it must hit
         for what, (why, args, env) in cases.items():
             with self.subTest(what=what):
                 self.clear()                                       # no earlier case's PW can collide by name
@@ -834,7 +836,8 @@ exec /bin/date "$@"''')
         self.assertEqual(self.go(self.sha, "nope", "debug", M, "rerun").returncode, 2)
         self.assertEqual(self.go(self.sha, "ACK-COV2D-T2", "debug", M, "rerun").returncode, 3)
         for bad in (("debug", "abc", "rerun"), ("debug", M, "both"), ("debug", M), ("submit", M, "rerun"),
-                    ("submit", M, "new", self.rec), ("submit", M, "rerun", self.rec.replace("-debug", "")),
+                    ("submit", M, "new", self.rec), ("debug", M, "new"),
+                    ("submit", M, "rerun", self.rec.replace("-debug", "")),
                     ("submit", M, "rerun", self.rec + "; rm -rf ~"), ("fetch", "ensemble-ll5d-rerun-x"),
                     ("fetch", "../etc"), ("other",)):
             with self.subTest(args=bad):
@@ -1122,6 +1125,13 @@ set -- $2; [ "$1 $3" = "get :" ] || exit 9; cp "$4" "$2"''')
         self.assertEqual((doc["set"], doc["n"]), ("validation", 2))
         self.assertEqual(sorted(p.name for p in (self.d / "x/refs" / self.REF_DIR).iterdir()),
                          ["ll5d_g18_seed_T.npz", "ll5d_g18_stat_1.npz"])
+
+        def untaped(d):                   # a validation member needs its saved v1 product, as a rerun member does
+            val(d)
+            d["members"][0].pop("reference_tape")
+        self.assertEqual(self.go(self.table(v=untaped), "validation", tag="u"), 2)
+        with self.assertRaisesRegex(ll5d_refs.Refused, "without a tape reference"):
+            ll5d_refs.needed(self.doc(v=untaped), "validation")
 
         def untaped(d):
             val(d)
