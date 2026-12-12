@@ -3,14 +3,14 @@
 against its pin, through the producer's ``fd_1b_inv.sha256_noatime`` (O_NOATIME, never a plain read, so another
 lane's running writer does not see its access time move), then replace this process with the wrapper.
 
-    python3 -B ll5d_step.py --producer PROD --cv PATH --cv-sha256 SHA --dry-run 0|1 -- <ens_ll5d_b.py> run ...
+    python3 -B ll5d_step.py --producer PROD --cv PATH --cv-sha256 SHA --dry-run 0|1 -- <fixval/ens_ll5d_cbind.py | fixval/ens_ll5d_fix.py> run ...
 
 ``--dry-run`` is the driver's pass (1 on the debug pass only). The step's OWN environment must agree with it before
 anything is read: 0 refuses any ENS_DRY_RUN (a value a TaskProlog or the step's environment added after the
 driver's guard would otherwise reach the wrapper through execv: #1916 read 1, MAJOR 5); 1 needs exactly "1".
 
 ``cv.npz`` is pinned but read by the writer under ``check_pins``' size and mtime only (``fd_1b_mc.py:391``), so this
-hash is its content check. On a match the process becomes ``python3 -B <ens_ll5d_b.py> run ...`` (os.execv: the
+hash is its content check. On a match the process becomes ``python3 -B <wrapper> run ...`` (os.execv: the
 wrapper, and so the capture hooks, run in the step's own process). On a mismatch or a failed read it prints the
 wrapper's STOP line form and exits 9 (``ens_ll5d_b.RC_STOP``) without running anything.
 """
@@ -37,9 +37,9 @@ def parse(argv: list[str]) -> tuple[Path, Path, str, bool, list[str]]:
         raise ValueError("--dry-run must be 0 or 1")
     if not re.fullmatch(r"[0-9a-f]{64}", opts["--cv-sha256"]):
         raise ValueError("--cv-sha256 must be 64 hex")
-    if len(rest) < 2 or not rest[0].endswith(("/ensemble/ens_ll5d_b.py", "/ensemble/fixval/ens_ll5d_fix.py")) \
+    if len(rest) < 2 or not rest[0].endswith(("/ensemble/fixval/ens_ll5d_cbind.py", "/ensemble/fixval/ens_ll5d_fix.py")) \
             or rest[1] != "run":
-        raise ValueError("the command after -- must be <ens_ll5d_b.py> run ... or <fixval/ens_ll5d_fix.py> run ...")
+        raise ValueError("the command after -- must be <fixval/ens_ll5d_cbind.py> run ... or <fixval/ens_ll5d_fix.py> run ...")
     return Path(opts["--producer"]), Path(opts["--cv"]), opts["--cv-sha256"], opts["--dry-run"] == "1", rest
 
 

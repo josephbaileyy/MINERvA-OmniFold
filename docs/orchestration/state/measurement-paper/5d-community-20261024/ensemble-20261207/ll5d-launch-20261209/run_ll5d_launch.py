@@ -50,8 +50,9 @@ A MEMBER is one srun step (``SRUN``: ``run_pilot.SRUN``'s 4 lanes x 32 CPUs plus
 ``run_pilot.LANES``; ``launch()`` refuses a step launcher without ``--gres=none``: a step with no GRES option takes all
 four of the job's GPUs, so srun runs a wave's steps one at a time, as in pilot-c's smoke 62927881 and §8's run 2,
 62951480; no member uses a GPU, ``gpu-free-ll5d.txt``) of
-``ll5d_step.py`` (cv.npz re-hashed, then exec of ``ens_ll5d_b.py run --definition 135 --producer-repo PROD
---code-reference <its reference> [--stat-reference-argv F] -- unfold <WORLD> --truth --role --items --out
+``ll5d_step.py`` (cv.npz re-hashed, then exec of the member's route: ``fixval/ens_ll5d_cbind.py run --definition 135
+--producer-repo PROD --class C --code-reference <its reference> -- unfold <WORLD>``, ``fixval/ens_ll5d_fix.py run
+--fix-validation ...`` or, set new, ``... --reference-free ...``; the writer argv ``unfold <WORLD> --truth --role --items --out
 --threads 32 [--clip-prep ...]``), into a new empty ``--out``. Truth, role and item are parsed from the product name.
 Its verdict is PASS only if ALL hold:
 * the wrapper's own rule (``run_pilot.read_record``, ``ens-stdout``): rc 0, last stdout line PASS, one run record;
@@ -59,7 +60,8 @@ Its verdict is PASS only if ALL hold:
 * the run record's side file entry for the product carries passing controls C-IDX, C-UNION (a), C-UNION (b) and
   C-LINK for the result, and for the truth where the product holds ``xtrue_flat`` (ENSEMBLE §5, §6: every member;
   C-UNION (b) on every side file). A missing control is a STOP;
-* set ``rerun``: ``ens_ll5d_b.py rerun-check`` (C-RERUN with A3 §6's pins pair and symmetric per-run keys) exits 0
+* sets ``rerun`` and ``validation``: route cbind's ``cbind-check`` or the fix routes' ``fixval-check`` (tier3; the
+  member's one release row, A3 §6's pins pair) exits 0
   with pass and exactly one product checked, and the product's zip member set equals its reference's;
 * set ``new``: the product's ``pins_sha256`` is the new pins' sha256 (A3 §6).
 A failed member is reported, never repaired or retried.
@@ -116,9 +118,11 @@ import make_launch_tables as mlt  # noqa: E402
 import run_pilot as rp  # noqa: E402
 
 PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209"
-WRAPPER = "nd-unfolding/ensemble/ens_ll5d_b.py"
 #: KNOWN_ISSUES 113 (the director, 2026-12-12): every member the fix reaches runs in tier3's fix-validation mode
 FIX_WRAPPER = "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py"
+#: C-BIND across the KNOWN_ISSUES 113 code delta (the director's option A, 2026-12-12): every cbind member runs in
+#: tier3's CBindMode at M' and is certified by its cbind-check (ens_ll5d_b.py rerun-check cannot pass the delta)
+CBIND_WRAPPER = "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py"
 SETS = ("rerun", "new", "validation")
 DEFINITION = "135"                       # ENSEMBLE §0.1: the validation and every C-RERUN run on 135
 WRITER = "ll5d_b"
@@ -136,7 +140,7 @@ SET_FIELDS = ("members_per_task", "time_limit", "repeat_time_limit", "array_max_
 CODE_FILES = ("nd-unfolding/ensemble/ens_ll5d_b.py", "nd-unfolding/ensemble/ens_capture.py",
               "nd-unfolding/ensemble/ensemble_common.py", "nd-unfolding/ensemble/ensemble_data.py",
               "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py", "nd-unfolding/ensemble/fixval/fixval_core.py",
-              "nd-unfolding/ensemble/fixval/ens_identity.py",
+              "nd-unfolding/ensemble/fixval/ens_identity.py", "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py",
               f"{PKG}/run_ll5d_launch.py", f"{PKG}/ll5d_step.py", f"{PKG}/make_launch_tables.py",
               "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py")
 PILOT_MEMBERS = {8, 9}                   # ENSEMBLE §6: ll5d_b's toy and central-at-T pilot members
@@ -641,10 +645,14 @@ def step_cmd(table: dict, wrapper: Path, producer: Path, refs: Path, member: dic
                 "--dir-census", census["path"], "--expect-dir-census-sha256", census["sha256"],
                 "--stat-reference-argv", str(stat_ref)]
         return [*cmd, "--", *writer_argv(table, None, member, out)]
-    cmd += [str(wrapper / (FIX_WRAPPER if fixed else WRAPPER)), "run", *(["--fix-validation"] if fixed else []),
+    cmd += [str(wrapper / (FIX_WRAPPER if fixed else CBIND_WRAPPER)), "run", *(["--fix-validation"] if fixed else []),
             "--definition", DEFINITION,
             "--producer-repo", str(producer), "--code-reference", str(refs / member["code_reference"])]
-    if fixed:
+    if not fixed:       # route cbind: its release class (CBindMode checks the run's class against the product's)
+        if not member.get("klass"):
+            raise Refused(f"{member['name']}: a cbind member with no release class")
+        cmd += ["--class", member["klass"]]
+    else:
         ff = table["fix_files"]
         cmd += ["--class", member["klass"], "--fix-files", str(wrapper / ff["path"]),
                 "--expect-fix-files-sha256", ff["sha256"]]
@@ -698,6 +706,26 @@ def check_producer(table: dict, producer: Path) -> None:
     f1 = table["f1_prep_sums"]
     if rp.sha256_file(producer / f1["path"]) != f1["sha256"]:
         raise Refused("f1-prep-SHA256SUMS at the producer is not the committed one")
+
+
+def check_producer_commit(table: dict, producer: Path) -> None:
+    """Route cbind's deploy rule (tier3's CBindMode, cbind-read-1 BLOCKER 1): the producer worktree's HEAD is the
+    table's producer commit (M') exactly, no tracked file changed (``git status``, which reads no blob in the
+    blob-less sparse worktree), and its first parent (M'^1, whose tree the code delta is compared against) is in the
+    clone. Checked at every pass, so a wrong deploy refuses before any member, not inside each cbind member."""
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", "-C", str(producer), *args], stdin=subprocess.DEVNULL, capture_output=True,
+                              text=True)
+    head = git("rev-parse", "--verify", "HEAD^{commit}")
+    if head.returncode != 0 or head.stdout.strip() != table["producer_commit"]:
+        raise Refused(f"the producer's HEAD {head.stdout.strip() or head.stderr.strip()[:200]} is not "
+                      f"{table['producer_commit']}")
+    dirty = git("status", "--porcelain=v1", "--untracked-files=no", "--no-renames")
+    if dirty.returncode != 0 or dirty.stdout.strip():
+        raise Refused(f"the producer has changed tracked files (or git status failed): "
+                      f"{(dirty.stdout or dirty.stderr).strip()[:300]}")
+    if git("cat-file", "-e", f"{table['producer_commit']}^1^{{commit}}").returncode != 0:
+        raise Refused(f"the producer clone lacks {table['producer_commit']}^1 (M'^1: C-BIND's code-delta tree)")
 
 
 SPARSE_REQUIRED = f"{PKG}/sparse-required.txt"
@@ -831,6 +859,7 @@ def gates(a, out_reloc: Path) -> dict:
         new_validation = validation_gate((plan.get("gates") or {}).get("validation_pass"), wrapper, table, table_ref,
                                          scratch=a.pw.parent)
     check_producer(table, a.producer)
+    check_producer_commit(table, a.producer)
     check_sparse(wrapper, a.producer)
     members = set_members(table, a.set)
     n_reads = check_reads(table, wrapper, members, a.producer, a.refs)
@@ -955,7 +984,7 @@ def member_checks(g: dict, a, member: dict, out: Path, root: Path) -> dict:
             one.write_text(rows[0] + "\n")
             pins = ["--pins-old", table["pins_pair"]["old"], "--pins-new", table["pins_pair"]["new"]]
             if member["route"] == "cbind":
-                check = [str(wrapper / WRAPPER), "rerun-check", "--remade", str(out), "--saved", str(saved),
+                check = [str(wrapper / CBIND_WRAPPER), "cbind-check", "--remade", str(out), "--saved", str(saved),
                          "--manifest", str(one), "--out", str(o), *pins, "--relocation-verdict", g["relocation_verdict"]]
             else:   # KNOWN_ISSUES 113: the identity c_b/c and the power check against the member's own v1 product
                 src, files = table["sources"], table["world"]["files"]

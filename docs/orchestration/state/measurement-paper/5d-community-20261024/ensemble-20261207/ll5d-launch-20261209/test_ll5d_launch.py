@@ -7,7 +7,7 @@ The director's rulings of 2026-12-09, each a test that fails if the rule is skip
   exiting 0 and printing exactly ``PASS``; rc 3 (its STOP) and every other shape is a STOP of the driver;
 - C-UNION (b): a member whose side file lacks a passing ``result_union_b`` (or ``truth_union_b`` for a role that
   carries the truth) is a STOP, even when the wrapper said PASS;
-- C-RERUN: every rerun member's run path calls ``ens_ll5d_b.py rerun-check`` with the computed pins pair and the
+- C-RERUN: every cbind member's run path calls tier3's ``fixval/ens_ll5d_cbind.py cbind-check`` with the computed pins pair and the
   verified relocation verdict, and a failing rerun-check is a STOP.
 And of 2026-12-10 (GresNone, Packing): every member step's launcher carries --gres=none (by default, by parse()'s and
 launch()'s refusals, and through the job script), and check_packing.py reads a fetch's sacct block and run records.
@@ -221,7 +221,7 @@ class RunPath(unittest.TestCase):
         t = Path(self.tmp.name)
         self.w, self.refs, self.root = t / "w", t / "refs", t / "pw"
         self.root.mkdir()
-        put(self.w, rl.WRAPPER, FAKE_WRAPPER.encode())
+        put(self.w, rl.CBIND_WRAPPER, FAKE_WRAPPER.encode())
         put(self.w, "rerun-manifest.tsv", b"")
         self.table = {"ref_dir": "refdir", "rerun_manifest": "rerun-manifest.tsv",
                       "pins_pair": {"old": OLD, "new": NEW}}
@@ -282,7 +282,7 @@ class RunPath(unittest.TestCase):
         calls = [json.loads(l) for l in self.calls.read_text().splitlines()]
         self.assertEqual(len(calls), 1)
         argv = calls[0]
-        self.assertEqual(argv[0], "rerun-check")
+        self.assertEqual(argv[0], "cbind-check")
         got = {argv[i]: argv[i + 1] for i in range(1, len(argv), 2)}
         self.assertEqual((got["--pins-old"], got["--pins-new"], got["--relocation-verdict"]), (OLD, NEW, "PASS"))
         self.assertEqual(got["--remade"], str(self.root / "ll5d_g18_stat_1"))
@@ -323,23 +323,31 @@ class RunPath(unittest.TestCase):
         self.assertFalse(self.calls.exists())
 
 
-class RealRerunCheck(RunPath):
-    """member_checks through the REAL ``ens_ll5d_b.py rerun-check`` (and so ens_capture.rerun_member_set) on a
-    one-member directory, the layout every attempt has (RunPath's fake wrapper hid this: the LL5D pilot-part smoke
-    62995317 stopped all three members with member_set.missing = 1661 because the whole class manifest was passed).
-    The class manifest here has three rows; the remade directory holds one product."""
+class RealCbindCheck(RunPath):
+    """member_checks through the REAL ``fixval/ens_ll5d_cbind.py cbind-check`` (tier3, the director's option A) on a
+    one-member directory, the layout every attempt has (a fake wrapper hid the LL5D pilot-part smoke 62995317's
+    member_set.missing = 1661, and a fake callee hid §8's exit 3): the driver's argv parses, the member's row is the
+    COMMITTED tables/rerun-manifest.tsv's and passes the pinned 135 release manifest check, the one-row manifest
+    reaches member_set, and the check then refuses on the run evidence the fake launch does not make (RUN-*.done,
+    .cbind-after.json): a STOP. A PASS needs a real cbind run; tier3's own suite covers it."""
+
+    #: a cbind member of the real table (member-sets.tsv: set cbind; a role the fix does not reach)
+    PRODUCT = "ll5d_ar23_block_2p2h_0.npz"
 
     def setUp(self):
         super().setUp()
-        self.g["wrapper"] = REPO                     # the real ens_ll5d_b.py, not FAKE_WRAPPER
+        self.g["wrapper"] = REPO                     # the real ens_ll5d_cbind.py, not FAKE_WRAPPER
 
-    #: RunPath's tests run here too, through the real rerun-check; this one reads the fake wrapper's call log only
+    #: RunPath's tests that need a PASS or the fake's call log; a PASS needs a real cbind run's evidence
+    test_all_controls_and_rerun_pass = None
     test_C_RERUN_is_called_with_the_pair_and_the_verified_verdict = None
+    test_a_truth_role_needs_truth_union_b = None
     bad_sha = False
 
     def manifest(self, product):
-        saved = self.refs / "refdir" / product
-        rows = [f"{product}\t{'e' * 64 if self.bad_sha else sha(saved.read_bytes())}"] + [f"ll5d_g18_stat_{k}.npz\t{'d' * 64}" for k in (7, 8)]
+        rows = dict(l.split("\t") for l in (HERE / "tables/rerun-manifest.tsv").read_text().splitlines())
+        own = "e" * 64 if self.bad_sha else rows[product]
+        rows = [f"{product}\t{own}"] + [f"ll5d_g18_stat_{k}.npz\t{'d' * 64}" for k in (7, 8)]
         path = Path(self.tmp.name) / "class-manifest.tsv"
         path.write_text("\n".join(rows) + "\n")
         self.table["rerun_manifest"] = str(path)
@@ -347,20 +355,19 @@ class RealRerunCheck(RunPath):
     def run_real(self, product):
         return self.run_member(product, ALL_RESULT)
 
-    def test_a_one_member_dir_passes_the_real_rerun_check(self):
-        row = self.run_real("ll5d_g18_stat_1.npz")
+    def test_the_real_cbind_check_takes_the_driver_s_argv_and_the_committed_row(self):
+        row = self.run_real(self.PRODUCT)
         rerun = row["checks"]["rerun"]
-        self.assertEqual((rerun["rc"], rerun["n_checked"], rerun["pass"]), (0, 1, True), rerun)
-        doc = json.loads((self.root / "rerun" / "ll5d_g18_stat_1.json").read_text())
-        self.assertEqual(doc["member_set"], {"missing": [], "extra": []})
-        self.assertEqual(row["verdict"], "PASS")
+        self.assertEqual((rerun["rc"], rerun["pass"], row["verdict"]), (9, False, "STOP"), rerun)
+        self.assertIn('"cbind": "STOP"', rerun["stdout"])
+        self.assertIn("no cbind run's done marker (RUN-*.done)", rerun["stdout"])
 
     def test_a_failing_C_RERUN_is_a_stop(self):
-        """A real refusal: the member's manifest row names another sha256 than its reference's."""
+        """A real refusal earlier: the member's row names another sha256 than the release's."""
         self.bad_sha = True
-        row = self.run_real("ll5d_g18_stat_1.npz")
+        row = self.run_real(self.PRODUCT)
         self.assertEqual((row["ok"], row["verdict"], row["checks"]["rerun"]["pass"]), (False, "STOP", False))
-        self.assertIn('"rerun": "STOP"', row["checks"]["rerun"]["stdout"])
+        self.assertIn("not the pinned 135 release manifest's product", row["checks"]["rerun"]["stdout"])
 
     def test_a_member_without_exactly_one_manifest_row_is_a_stop(self):
         for n in (0, 2):
@@ -653,6 +660,7 @@ class DebugPass(unittest.TestCase):
                 mock.patch.object(rl, "committed_table", lambda *x: seen.append("TABLE")), \
                 mock.patch.object(rl, "check_sources", lambda *x: None), \
                 mock.patch.object(rl, "check_producer", lambda *x: None), \
+                mock.patch.object(rl, "check_producer_commit", lambda *x: seen.append("COMMIT")), \
                 mock.patch.object(rl, "check_sparse", lambda *x: seen.append("SPARSE") or 1), \
                 mock.patch.object(rl, "check_reads", lambda *x: 0), \
                 mock.patch.object(rl, "relocation", lambda *x: "PASS"), \
@@ -664,7 +672,7 @@ class DebugPass(unittest.TestCase):
         # sacct binds the receipt to its job at the preflight only (the login node); the scratch root is the PW's parent
         self.assertEqual(seen, [x for w in ("preflight", "first", "main", "repeat")
                                 for x in ("TABLE", ("SPEC", {"scratch": self.t / "ps", "slurm": w == "preflight"}),
-                                          "SPARSE")])
+                                          "COMMIT", "SPARSE")])
 
     def test_the_receipt_must_be_debug_run_json_of_a_debug_pw(self):
         """The director's addition (2026-12-09): a receipt whose path, after symlinks, is not
@@ -903,7 +911,7 @@ class DebugPass(unittest.TestCase):
     # --- #1916 read 1, MAJOR 5: the step's own environment agrees with the pass
     def test_the_step_flag_follows_the_pass(self):
         table = {"cv": {"path": "/cv.npz", "sha256": "c" * 64}}
-        m = {"set": "rerun", "route": "cbind", "code_reference": "r.npz"}
+        m = {"set": "rerun", "route": "cbind", "code_reference": "r.npz", "klass": "K"}
         with mock.patch.object(rl, "writer_argv", lambda *a: ["W"]):
             prod = rl.step_cmd(table, self.t, self.t, self.t, m, "/o", None)
             dbg = rl.step_cmd(table, self.t, self.t, self.t, m, "/o", None, dry=True)
@@ -928,7 +936,7 @@ class DebugPass(unittest.TestCase):
         import subprocess
         base = [sys.executable, "-I", "-B", str(HERE / "ll5d_step.py"), "--producer", str(self.t / "noproducer"),
                 "--cv", str(self.t / "cv.npz"), "--cv-sha256", "c" * 64]
-        tail = ["--", "/w/nd-unfolding/ensemble/ens_ll5d_b.py", "run"]
+        tail = ["--", "/w/nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py", "run"]
         env0 = {k: v for k, v in os.environ.items() if k != rl.DRY_ENV}
         for dry, env, refused in (("0", {rl.DRY_ENV: "1"}, True), ("0", {rl.DRY_ENV: ""}, True),
                                   ("1", {}, True), ("1", {rl.DRY_ENV: "0"}, True),
@@ -944,7 +952,8 @@ class DebugPass(unittest.TestCase):
                     self.assertIn("cv.npz unread", said)
         r = subprocess.run([*base, *tail], capture_output=True, text=True, env=env0, timeout=60)
         self.assertIn("--dry-run", json.loads(r.stdout.splitlines()[-1])["refused"])
-        for other in ("/w/nd-unfolding/ensemble/ens_other.py", "/w/ens_ll5d_b.py", "/w/x/fixval/ens_ll5d_fix.py"):
+        for other in ("/w/nd-unfolding/ensemble/ens_other.py", "/w/ens_ll5d_b.py", "/w/x/fixval/ens_ll5d_fix.py",
+                      "/w/nd-unfolding/ensemble/ens_ll5d_b.py", "/w/nd-unfolding/ensemble/ens_ll5d_cbind.py"):
             with self.subTest(wrapper=other):
                 r = subprocess.run([*base, "--dry-run", "0", "--", other, "run"], capture_output=True, text=True,
                                    env=env0, timeout=60)
@@ -1264,7 +1273,7 @@ def fix_member(name, product, route="fixval", which="rerun", klass="LL5D toys"):
     return {"name": name, "set": which, "route": route, "product": product, "klass": klass, "code_reference": product}
 
 
-VAL = [fix_member(f"v{k}", p, route=r, which="validation", klass=None if r == "cbind" else "K")
+VAL = [fix_member(f"v{k}", p, route=r, which="validation", klass="K")
        for k, (p, r) in enumerate(sorted(rl.mlt.VALIDATION_SET.items()))]
 
 
@@ -1312,12 +1321,23 @@ class Routes(unittest.TestCase):
                 self.assertEqual(head[head.index("--code-reference") + 1], str(w / "ll5d_g18_toy_all_1.npz"))
                 self.assertNotIn("--stat-reference-argv", head)
 
-    def test_a_cbind_member_runs_the_unchanged_wrapper(self):
-        cmd, w = self.cmd(fix_member("c", "ll5d_g18_central_T.npz", "cbind", klass=None))
+    def test_a_cbind_member_runs_cbind_mode_with_its_class(self):
+        """Route cbind: tier3's ens_ll5d_cbind.py run (CBindMode at M'), its release class, its tape reference; the
+        argv parses under the wrapper's own ens_capture.split_run_args, as ens_ll5d_cbind.run_main calls it."""
+        cmd, w = self.cmd(fix_member("c", "ll5d_g18_central_T.npz", "cbind", klass="LL5D null roles"))
         head = cmd[cmd.index("--") + 1:]
-        self.assertEqual(head[:2], [str(w / rl.WRAPPER), "run"])
-        for flag in ("--fix-validation", "--class", "--fix-files"):
+        self.assertEqual(head[:2], [str(w / rl.CBIND_WRAPPER), "run"])
+        for flag in ("--fix-validation", "--fix-files", "--expect-fix-files-sha256", "--reference-free"):
             self.assertNotIn(flag, head)
+        sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
+        import ens_capture as cap
+        refs, wargv, opts = cap.split_run_args(head[2:], extra=("--stat-reference-argv",))
+        self.assertEqual((refs, wargv), ([w / "ll5d_g18_central_T.npz"], ["W"]))
+        self.assertEqual((opts["definition"], opts["producer_repo"], opts["class"], opts["reference_free"]),
+                         ("135", w, "LL5D null roles", False))
+        for klass in (None, ""):
+            with self.subTest(klass=klass), self.assertRaisesRegex(rl.Refused, "no release class"):
+                self.cmd(fix_member("c", "ll5d_g18_central_T.npz", "cbind", klass=klass))
 
     def test_an_unknown_route_has_no_command(self):
         with self.assertRaisesRegex(rl.Refused, "has no step command"):
@@ -1333,7 +1353,7 @@ class Routes(unittest.TestCase):
 
     def test_a_fix_member_is_checked_by_fixval_check(self):
         """member_checks calls tier3's fixval-check (not rerun-check) with the A3 verdict and checker, the fix files,
-        the producer and the two pinned inputs; a cbind member still calls rerun-check."""
+        the producer and the two pinned inputs; a cbind member calls tier3's cbind-check with rerun-check's flags."""
         t = Path(tempfile.mkdtemp())
         put(t, "m.tsv", b"ll5d_g18_toy_all_1.npz\t" + b"a" * 64 + b"\nll5d_g18_central_T.npz\t" + b"b" * 64 + b"\n")
         table = {"ref_dir": "refs", "rerun_manifest": "m.tsv", "pins_pair": {"old": "o" * 64, "new": "n" * 64},
@@ -1361,7 +1381,7 @@ class Routes(unittest.TestCase):
                 "--producer-repo": str(t / "prod"), "--npz": "/s/in.npz", "--expect-npz-sha256": "3" * 64,
                 "--bkg": "/s/bkg.npz", "--expect-bkg-sha256": "4" * 64, "--pins-old": "o" * 64, "--pins-new": "n" * 64}
         self.assertEqual({k: fix[fix.index(k) + 1] for k in want}, want)
-        self.assertEqual(cb[2:4], [str(t / rl.WRAPPER), "rerun-check"])
+        self.assertEqual(cb[2:4], [str(t / rl.CBIND_WRAPPER), "cbind-check"])
         self.assertEqual(cb[cb.index("--relocation-verdict") + 1], "PASS")
 
 
@@ -1644,9 +1664,9 @@ class SetNew(unittest.TestCase):
     def test_the_step_execs_the_wrapper_in_the_deploy_root(self):
         import subprocess
         d = self.t / "deploy"
-        ens = d / "nd-unfolding/ensemble"
+        ens = d / "nd-unfolding/ensemble/fixval"
         ens.mkdir(parents=True)
-        (ens / "ens_ll5d_b.py").write_text("import json, os, sys\nprint(json.dumps({'cwd': os.getcwd(), 'argv': sys.argv[1:]}))\n")
+        (ens / "ens_ll5d_cbind.py").write_text("import json, os, sys\nprint(json.dumps({'cwd': os.getcwd(), 'argv': sys.argv[1:]}))\n")
         prod = self.t / "prod" / "nd-unfolding"
         prod.mkdir(parents=True)
         (prod / "fd_1b_inv.py").write_text("import hashlib\ndef sha256_noatime(p):\n    return hashlib.sha256(open(p, 'rb').read()).hexdigest()\n")
@@ -1654,11 +1674,68 @@ class SetNew(unittest.TestCase):
         cv.write_bytes(b"cv")
         env0 = {k: v for k, v in os.environ.items() if k != rl.DRY_ENV}
         r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "ll5d_step.py"), "--producer", str(self.t / "prod"),
-                            "--cv", str(cv), "--cv-sha256", sha(b"cv"), "--dry-run", "0", "--", str(ens / "ens_ll5d_b.py"),
+                            "--cv", str(cv), "--cv-sha256", sha(b"cv"), "--dry-run", "0", "--", str(ens / "ens_ll5d_cbind.py"),
                             "run", "x"], capture_output=True, text=True, cwd=str(self.t), env=env0, timeout=60)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         got = json.loads(r.stdout.splitlines()[-1])
         self.assertEqual((got["cwd"], got["argv"]), (str(d), ["run", "x"]))
+
+
+class ProducerCommit(unittest.TestCase):
+    """Route cbind's deploy rule at every pass: the producer worktree is the table's producer commit exactly, clean,
+    with its first parent (M'^1) in the clone (tier3's CBindMode, cbind-read-1 BLOCKER 1)."""
+
+    def setUp(self):
+        import subprocess
+        self.tmp = tempfile.TemporaryDirectory()
+        self.r = Path(self.tmp.name) / "p"
+        self.r.mkdir()
+        self.git = lambda *a: subprocess.run(["git", "-C", str(self.r), *a], capture_output=True, text=True, check=True)
+        self.git("init", "-q")
+        for k in (1, 2):
+            (self.r / "a.py").write_text(f"v{k}\n")
+            self.git("add", "a.py")
+            self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", f"c{k}")
+        self.head = self.git("rev-parse", "HEAD").stdout.strip()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def check(self, commit=None):
+        rl.check_producer_commit({"producer_commit": commit or self.head}, self.r)
+
+    def test_the_deploy_at_its_commit_passes(self):
+        self.check()
+        (self.r / "untracked.py").write_text("x")              # untracked files are not the deploy's code
+        self.check()
+
+    def test_another_head_refuses(self):
+        first = self.git("rev-parse", "HEAD^").stdout.strip()
+        with self.assertRaisesRegex(rl.Refused, "the producer's HEAD"):
+            self.check(first)
+        self.git("checkout", "-q", "--detach", first)
+        with self.assertRaisesRegex(rl.Refused, "the producer's HEAD"):
+            self.check()
+
+    def test_a_changed_tracked_file_refuses(self):
+        (self.r / "a.py").write_text("edited\n")
+        with self.assertRaisesRegex(rl.Refused, "changed tracked files"):
+            self.check()
+        self.git("checkout", "-q", "--", "a.py")
+        self.git("rm", "-q", "--cached", "a.py")                # a staged change too
+        with self.assertRaisesRegex(rl.Refused, "changed tracked files"):
+            self.check()
+
+    def test_a_clone_without_the_first_parent_refuses(self):
+        import subprocess
+        orphan = self.git("commit-tree", self.git("rev-parse", "HEAD^{tree}").stdout.strip(), "-m", "o").stdout.strip()
+        self.git("checkout", "-q", "--detach", orphan)
+        with self.assertRaisesRegex(rl.Refused, "lacks"):
+            self.check(orphan)
+
+    def test_not_a_repo_refuses(self):
+        with self.assertRaisesRegex(rl.Refused, "the producer's HEAD"):
+            rl.check_producer_commit({"producer_commit": self.head}, Path(self.tmp.name) / "none")
 
 
 class ConcurrentChecks(unittest.TestCase):

@@ -319,8 +319,9 @@ def fix_files(repo: Path, producer: str) -> dict:
 
 
 def release_classes(members: list[dict], raw_release: bytes, raw_capture: bytes) -> None:
-    """Each member on a fix-validation route (``FIXED_ROUTES``: a saved 135 product) gets ``klass``: its ONE class in the
-    release manifest ens_capture pins (fix validation's ``--class``, checked there against the same manifest)."""
+    """Each member with a saved 135 product (a fix-validation route, ``FIXED_ROUTES``, or ``cbind``) gets ``klass``: its
+    ONE class in the release manifest ens_capture pins (fix validation's and C-BIND's ``--class``, each checked there
+    against the same manifest)."""
     pinned = RELEASE_SHA.findall(raw_capture.decode())
     if pinned != [sha(raw_release)]:
         raise Refused("the release manifest is not the one ens_capture.py pins (RELEASE_SHA)")
@@ -329,7 +330,7 @@ def release_classes(members: list[dict], raw_release: bytes, raw_capture: bytes)
         if r.get("content") == "fine-grid unfold":
             cls.setdefault(r["file_name"], set()).add(r["ensemble"])
     for m in members:
-        if m["route"] in FIXED_ROUTES:
+        if m["route"] in (*FIXED_ROUTES, "cbind"):
             got = cls.get(m["product"], set())
             if len(got) != 1:
                 raise Refused(f"{m['product']}: {len(got)} classes in the release manifest, not one")
