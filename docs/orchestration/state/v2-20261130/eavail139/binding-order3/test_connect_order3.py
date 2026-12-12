@@ -993,6 +993,7 @@ COMMON_PINS = ["B=docs/orchestration/state/v2-20261130/eavail139/binding3", "ROO
                'FILES_SHA="__FILES_SHA__"', "SBT=$R/$B/eavail139_b3p.sbatch.template"]
 PINNED_BLOCKS = {
     JOB: ["#!/bin/bash", *COMMON_PINS, 'echo "local gates passed: P job',
+          '    ssh_live "$HOST" "${RB[*]} \\"squeue -h -u josephrb -o',          # rev 6: the fence's squeue gets --all
           "  # pscratch inputs only: every CFS source is excluded here and opened by literal path on compute (AMENDMENT 1)",
           "  # the purge-age listing (binding 3 condition (b)): stat-only atimes of every REUSED input",
           '  sed -e "s|__FILES_LIST_SHA__|$FL_SHA|g"', "  EPS=$(cd \"$R\" && python3 -I -B -c '",
@@ -1083,8 +1084,9 @@ class TestDerivedDiffs(unittest.TestCase):
                 pos = k + len(seg)
             nkept = sum(len(s) for s in kept)
             # the reviewed template lines kept, pinned exactly (r2: the stage's exemption block went, 105 -> 95; r5: the
-            # job keeps the template's jobid line and its 13-line reg_row block, 266 -> 280)
-            self.assertEqual(nkept, {JOB: 280, STAGE: 95}[name], name)
+            # job keeps the template's jobid line and its 13-line reg_row block, 266 -> 280; rev 6: the fence's squeue line
+            # is replaced by its --all form, 280 -> 279)
+            self.assertEqual(nkept, {JOB: 279, STAGE: 95}[name], name)
 
     def test_blocks_are_the_pinned_list(self):
         for name, blocks in self.gen.OUTPUTS.items():
