@@ -68,7 +68,12 @@ inside a cov2d window.
   symlink on it (its realpath must be itself). First, main and repeat compare each file's `lstat` size and mtime with
   the census. Main and repeat also bind the preflight record's bytes, by its sha256 in the first pass's record. The
   census is a pass-entry check: a same-size replacement that keeps the mtime would pass it. The bytes a member uses
-  are bound by the wrapper's own C-INPUT pins, which re-hash each pinned file before and after use.
+  are bound by the wrapper's own C-INPUT pins, which re-hash each pinned file before and after use. The preflight
+  also checks each validation's whole chain: `SHA256SUMS` and `run.json` at the digests its done marker names.
+  **Launch condition (read 2):** nothing writes under the input roots from preflight to the last member. A file
+  that appears and vanishes during a member's run, such as a `*_denom_nd.npy` between the wrapper's probe and the
+  producer's, would escape both checks. Confirm with eav139 (the roots' owner) at the fence that its binding-1 and
+  U-A work dirs are finished and nothing writes to them.
 - **Validations (D3):** each member names the pilot-c run that validated its argv shape. A Flux member names
   m3 (`Flux:0`), a member with `--weights-dir` names m4 (`MinosEfficiency:0`) and the rest name m2 (`2p2h:0`): 100 / 8 / 67 members. Each
   `ensemble_data.done` digest is parsed from pilot-c's committed submit fetch and must be a PASS reproduction of

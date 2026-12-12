@@ -53,7 +53,8 @@ for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/ENS-DEBUG-PW.json \
   [ -e "$f" ] || [ -L "$f" ] || continue
   if plain "$f"; then show "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, deploy/ or npz)"; fi
 done
-# member log tails: every member of a smoke; in production only those whose record row is not PASS
+# member log tails: every member of a smoke; in production only those whose record row is not PASS (the first job's
+# anchors included: read 2 of universes139)
 tails=$("$PYL" -I -B -c 'import json, os, pathlib, re, stat, sys
 pw = pathlib.Path(sys.argv[1]); debug = pw.name.startswith("ensemble-debug-")
 def plain(p):   # the shell plain(): no symlink below PW, a regular file with one link
@@ -64,7 +65,7 @@ def plain(p):   # the shell plain(): no symlink below PW, a regular file with on
         if stat.S_ISLNK(st.st_mode):
             return False
     return stat.S_ISREG(st.st_mode) and st.st_nlink == 1
-for rec in sorted([*pw.glob("debug/debug-run.json"), *pw.glob("main/task-*/arrays-run.json"), *pw.glob("repeat/task-*/arrays-run.json")]):
+for rec in sorted([*pw.glob("debug/debug-run.json"), *pw.glob("first/arrays-run.json"), *pw.glob("main/task-*/arrays-run.json"), *pw.glob("repeat/task-*/arrays-run.json")]):
     try:
         if not plain(rec):
             print(f"{rec.parent}\t!"); continue
@@ -76,7 +77,7 @@ for rec in sorted([*pw.glob("debug/debug-run.json"), *pw.glob("main/task-*/array
             print(f"{rec.parent}\t!"); continue
         if debug or row.get("verdict") != "PASS":
             print(f"{rec.parent}\t{name}")
-for root in sorted([*pw.glob("main/task-*"), *pw.glob("repeat/task-*"), *pw.glob("debug")]):
+for root in sorted([*pw.glob("first"), *pw.glob("main/task-*"), *pw.glob("repeat/task-*"), *pw.glob("debug")]):
     if not (root / ("debug-run.json" if root.name == "debug" else "arrays-run.json")).exists():
         print(f"{root}\t*")' "$PW") || fail "list the member logs (rc $?)"
 while IFS=$'\t' read -r root name; do

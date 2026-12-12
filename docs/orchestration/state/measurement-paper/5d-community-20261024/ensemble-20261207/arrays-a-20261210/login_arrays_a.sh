@@ -151,7 +151,7 @@ cat > "$PW/bound.sha256" <<'SUMS'
 cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
 4ec0baa6d7eab66661c033e9c66e930ee4fe81fbf92c4aa2687212f0219eefcc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 6388c430012f2ffb8b986fcff69c673ea184362d52674dccf6c183f327cd138c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-422caea8207d24f9a7ddcfe07fb4edc1203c4e0a74978a318b4a2b4794485975  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
+cd90b0bceb06e5f1488c7814dc602b566c69f526ae3330ddcace27c59c12ac91  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 9a1cc6cf0b55be6b328ed49ef74ce50267144d6cd9b6fc35c071f577cbd79831  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 4cfff446f845a6afb0135ac427cab2e792f5da4de4dbe7310c5bfa2efaa475a6  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 5a37ad597ab8b6e29f3567e0ace17e0a78e66c7f62370ad0670e66a4ebc335be  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json

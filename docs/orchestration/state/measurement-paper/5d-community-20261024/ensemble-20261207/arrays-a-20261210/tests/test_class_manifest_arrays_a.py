@@ -16,12 +16,14 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 PKG_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PKG_DIR))
 sys.path.insert(0, str(PKG_DIR / "tests"))
 import class_manifest_arrays_a as cm  # noqa: E402
+import run_arrays_a as ra  # noqa: E402
 from test_run_arrays_a import member_files, write_member  # noqa: E402
 
 sys.path.insert(0, str(cm.VERIFIER.parent))
@@ -64,7 +66,7 @@ class Hook(unittest.TestCase):
 
     def record(self, which, k, members, **over):
         rec = {"pass": which, "task": k, "class": CLS, "table": self.pre["table"], "plan": self.pre["plan"],
-               "preflight": {"pass": True, "job": "201"},
+               "preflight": self.pf,
                "kinematics_table": {"path": str(self.pw / "first" / "table" / "kin.npz"), "sha256": sha(b"KIN")},
                "members": members,
                "pass_all": True}
@@ -77,8 +79,24 @@ class Hook(unittest.TestCase):
         p = self.pw / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps(doc))
+        if rel == "preflight/preflight.json":
+            self.sync_preflight()
+
+    def sync_preflight(self):
+        """The records' preflight identity carries the digest of the preflight's bytes (run_arrays_a.first_table;
+        read 2 of universes139): a test that rewrites the preflight on purpose gets records that name the new bytes,
+        so each test still meets the refusal it is about. A rewrite NOT followed by this is the digest test's case."""
+        self.pf = {"pass": True, "job": "201", "sha256": sha((self.pw / "preflight" / "preflight.json").read_bytes())}
+        if getattr(self, "first", None) is not None:
+            self.first["preflight"] = self.pf
+        for f in sorted(self.pw.glob("*/**/arrays-run.json")) + sorted(self.pw.glob("first/arrays-run.json")):
+            d = json.loads(f.read_text())
+            if isinstance(d, dict) and "preflight" in d:
+                d["preflight"] = self.pf
+                f.write_text(json.dumps(d))
 
     def build(self, tasks=None):
+        self.first = None
         self.pre = {"pass": "preflight", "pass_all": True, "class": CLS,
                     "table": self.ref("table.json", self.table), "plan": self.ref("plan.json", self.plan),
                     "gates": {"debug_run": {"pass": True, "job": {"pass": True, "job": "201"}}}}
@@ -86,7 +104,7 @@ class Hook(unittest.TestCase):
         # a799b536 (read 3, #6): the identity comes from the preflight's debug job and the first step's record and
         # kinematics table
         self.first = {"pass": "first", "pass_all": True, "table": self.pre["table"], "plan": self.pre["plan"],
-                      "preflight": {"pass": True, "job": "201"}, "table_step": {"rc": 0, "sha256": sha(b"KIN")}}
+                      "preflight": self.pf, "table_step": {"rc": 0, "sha256": sha(b"KIN")}}
         self.write("first/arrays-run.json", self.first)
         (self.pw / "first" / "table").mkdir(parents=True, exist_ok=True)
         (self.pw / "first" / "table" / "kin.npz").write_bytes(b"KIN")
@@ -123,6 +141,23 @@ class Hook(unittest.TestCase):
         return rows, reps
 
     # ------------------------------------------------------------------------------------------------ the tests
+    def test_the_drivers_own_first_record_is_accepted(self):
+        """Read 2 of universes139, BLOCKER: the hook's identity is the one run_arrays_a.first_table writes (the debug
+        job and the preflight bytes' digest), so a driver-made first record and the records after it pass."""
+        a = SimpleNamespace(pw=self.pw, which="first")
+        g = {"table_ref": self.pre["table"], "plan_ref": self.pre["plan"], "plan": {"gates": {"debug_run": {}}}}
+        rec = {}
+        ra.first_table(a, g, rec)
+        self.assertEqual(rec["preflight"], self.pf)
+        self.write("first/arrays-run.json", {**self.first, "preflight": rec["preflight"]})
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+
+    def test_a_preflight_rewritten_after_first_refuses(self):
+        p = self.pw / "preflight" / "preflight.json"
+        p.write_text(json.dumps({**self.pre, "input_census": {}}))          # NOT through write(): no re-sync
+        self.refused("first step")
+
     def test_a_complete_pw_gives_tsvs_the_verifier_reads(self):
         rc, out, so, se = self.run_hook()
         self.assertEqual(rc, 0, se)
@@ -246,7 +281,9 @@ class Hook(unittest.TestCase):
                 self.refused("debug sacct job")
         self.write("preflight/preflight.json", self.pre)
         for over in ({"pass_all": False}, {"table": {**self.pre["table"], "sha256": "f" * 64}},
-                     {"plan": None}, {"preflight": {"pass": True, "job": "202"}}, {"table_step": {"rc": 0}},
+                     {"plan": None}, {"preflight": {"pass": True, "job": "202"}},
+                     {"preflight": {"pass": True, "job": "201"}}, {"preflight": {**self.pf, "sha256": "0" * 64}},
+                     {"table_step": {"rc": 0}},
                      {"table_step": {"sha256": "x"}}):
             with self.subTest(first=over):
                 self.write("first/arrays-run.json", {**self.first, **over})

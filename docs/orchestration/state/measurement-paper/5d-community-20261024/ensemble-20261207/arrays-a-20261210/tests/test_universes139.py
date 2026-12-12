@@ -342,6 +342,56 @@ class Driver(unittest.TestCase):
                    "cmd": ["w", "--input-root", str(d / "real")]}]
             self.assertEqual(set(ra.census_139(a, ok, [])), {str(d / "real" / "x.npy")})
 
+    def test_producer_options_parse_in_both_forms(self):
+        """Read 2: the producer's parser takes --x v and --x=v, so the shape and the pins must too."""
+        for argv, shape in ((["--universes", "Flux:3"], "flux"), (["--universes=Flux:3"], "flux"),
+                            (["--universes", "GEANT_Neutron:1", "--weights-dir", "/w"], "detector"),
+                            (["--universes", "GEANT_Neutron:1", "--weights-dir=/w"], "detector"),
+                            (["--universes=2p2h:0"], "plain")):
+            with self.subTest(argv=argv):
+                self.assertEqual(ra.shape_139(argv), shape)
+        self.assertEqual(ra.producer_option(["--npz=/a.npz"], "--npz"), "/a.npz")
+        for bad in (["--npz", "/a", "--npz=/b"], ["--npz"]):
+            with self.subTest(bad=bad), self.assertRaises(ra.Refused):
+                ra.producer_option(bad, "--npz")
+
+    def test_the_committed_argv_is_never_read_through_a_symlink(self):
+        with tempfile.TemporaryDirectory() as d:
+            w = Path(os.path.realpath(d))
+            (w / "real").mkdir()
+            (w / "real" / "argv.json").write_bytes(b"[]")
+            (w / "alias").symlink_to(w / "real")
+            (w / "real" / "link.json").symlink_to(w / "real" / "argv.json")
+            self.assertEqual(ra.plain_committed(w, "real/argv.json", sha(b"[]"), "t"), b"[]")
+            for rel in ("alias/argv.json", "real/link.json"):
+                with self.subTest(rel=rel), self.assertRaises((ra.Refused, OSError)):
+                    ra.plain_committed(w, rel, sha(b"[]"), "t")
+            with self.assertRaises(ra.Refused):
+                ra.plain_committed(w, "real/argv.json", "0" * 64, "t")
+
+    def test_the_preflight_checks_each_validation_chain(self):
+        with tempfile.TemporaryDirectory() as d:
+            v = Path(os.path.realpath(d))
+            (v / "run.json").write_bytes(b'{"verdict": "PASS"}')
+            (v / "SHA256SUMS").write_bytes(b"sums\n")
+            marker = {"sha256sums_sha256": sha(b"sums\n"), "products": {"run.json": sha(b'{"verdict": "PASS"}')}}
+            (v / "ensemble_data.done").write_text(json.dumps(marker))
+            vals = {"plain": {"done": str(v / "ensemble_data.done")}}
+            ra.validation_chains(vals)
+            (v / "run.json").write_bytes(b'{"verdict": "FAIL"}')
+            with self.assertRaises(ra.Refused):
+                ra.validation_chains(vals)
+            (v / "run.json").unlink()
+            with self.assertRaises(ra.Refused):
+                ra.validation_chains(vals)
+
+    def test_check_table_139_refuses_an_anchor_input_not_named_by_its_cmd(self):
+        def edit(t):
+            a = t["anchors"]["members"][0]
+            k = [k for k in a["inputs_sha256"] if k.endswith("read-pins.json")][0]
+            a["inputs_sha256"]["docs/other/read-pins.json"] = a["inputs_sha256"].pop(k)
+        self.refuses(edit)
+
     def test_a_member_that_pinned_an_unlisted_read_fails(self):
         """The smoke's refusal: run.json's reads must EQUAL the table's (an extra denom_nd pin fails)."""
         m = TABLE["members"][0]
