@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline Q11b checks. All rendered data and driver inputs are synthetic."""
 
+import ast
 from contextlib import redirect_stdout
 import hashlib
 import importlib.util
@@ -42,6 +43,80 @@ from matplotlib.mathtext import MathTextParser
 
 
 class LegacyRedraw(unittest.TestCase):
+    def test_projection_uses_legacy_page_for_its_once_saved_legend(self):
+        import compose_fig2_r6 as projection
+
+        # Exercise the installed legend function and its page calculation with toy handles.
+        # Extract only those definitions and assignments. Never execute the pinned producer.
+        source = projection.R4.read_text()
+        r5_source = projection.R5.read_text()
+        saved_page = next(ast.get_source_segment(r5_source, node) for node in ast.parse(r5_source).body
+                          if isinstance(node, ast.FunctionDef) and node.name == "saved_page")
+        inputs = {"pz_page", "scale", "legend"}
+        selected = [
+            ast.get_source_segment(source, node) for node in ast.parse(source).body
+            if (isinstance(node, ast.FunctionDef) and node.name in {"mediabox_pt", "write_legend"})
+            or (isinstance(node, ast.Assign) and any(
+                isinstance(target, ast.Name) and target.id in inputs for target in node.targets))
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            r4 = tmp / "r4.py"
+            r4.write_text(
+                "import re, sys\n"
+                "from pathlib import Path\n"
+                "from matplotlib.lines import Line2D\n"
+                "argv = sys.argv[1:]\n"
+                "PANEL_FRAC, TEXTWIDTH_IN, LEGEND_PAD_IN = .49, 6.5, .04\n"
+                "LEGEND_FILE = 'MEFHC_5iter_xsec_proj_legend'\n"
+                "LEGEND_AFTER = ['Original']\n"
+                "LEG = {'fontsize': 9, 'handles': [Line2D([], [])]}\n"
+                + "\n\n".join(selected) + "\n"
+            )
+            r5 = tmp / "r5.py"
+            r5.write_text(
+                "import io, runpy, sys\n"
+                "from pathlib import Path\n"
+                "from matplotlib.figure import Figure\n"
+                "import matplotlib.pyplot as plt\n"
+                "r4, _, out = sys.argv[1:]\n"
+                "_save = Figure.savefig\n"
+                + saved_page + "\n"
+                "fig, ax = plt.subplots()\n"
+                "ax.plot([0, 1], [1, 2])\n"
+                "pdf = Path(out) / 'MEFHC_5iter_xsec_proj_pz.pdf'\n"
+                "page = saved_page(fig, pdf, {'bbox_inches': 'tight', 'pad_inches': .05})\n"
+                "fig.savefig(pdf, bbox_inches=page)\n"
+                "g = runpy.run_path(r4, run_name='__main__')\n"
+                "g['write_legend'](g['LEG']['handles'], ['Final'], 9 * g['scale'],\n"
+                "                  str(Path(out) / g['LEGEND_FILE']))\n"
+                "plt.close(fig)\n"
+            )
+            replay, redraw_out = tmp / "replay", tmp / "redraw"
+            replay.mkdir()
+            redraw_out.mkdir()
+            old_saves = Figure.savefig
+            pages = {}
+
+            def pdf_only(fig, filename, *args, **kwargs):
+                self.assertIsInstance(filename, Path, "the page probe called savefig")
+                return old_saves(fig, filename, *args, **kwargs)
+
+            with (patch.dict(os.environ, SOURCE_DATE_EPOCH="0"),
+                  patch.object(sys, "argv", [str(r5), str(r4), "-", str(replay)])):
+                runpy.run_path(str(r5), run_name="__main__")
+                with patch.object(projection, "R4", r4), patch.object(Figure, "savefig", pdf_only):
+                    redraw.run_installed(
+                        r5, [str(r4), "-", str(redraw_out)], hashlib.sha256(r5.read_bytes()).hexdigest(),
+                        {"MEFHC_5iter_xsec_proj_pz": (3.43, [(0, "(b)")], 17)},
+                        run_recipe=projection.projection_recipe(pages), legacy_pages=pages,
+                    )
+            self.assertIs(Figure.savefig, old_saves)
+            legend = "MEFHC_5iter_xsec_proj_legend.pdf"
+            self.assertEqual((replay / legend).read_bytes(), (redraw_out / legend).read_bytes())
+            self.assertEqual(sorted(p.name for p in redraw_out.iterdir()),
+                             [legend, "MEFHC_5iter_xsec_proj_pz.pdf"])
+
     def test_projection_math_and_offset_at_final_scale(self):
         make_figs.style()
         fig, (top, bottom) = make_figs.plt.subplots(2, 1, figsize=(3.18, 2.9), sharex=True,
@@ -113,6 +188,12 @@ class CaptureAndCaps(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.out = Path(tmp.name)
 
+    def capture(self, capture, recipe, args=(), single_save=()):
+        return subprocess.run(
+            [sys.executable, "-B", str(TOOLS / "capture_q11b.py"), str(capture), str(recipe), *map(str, args)],
+            env=dict(os.environ, Q11B_SINGLE_SAVE=" ".join(single_save)), capture_output=True, text=True,
+        )
+
     def test_capture_hook_sees_only_the_post_resize_save(self):
         recipe = self.out / "synthetic_proj.py"
         capture = self.out / "capture"
@@ -125,8 +206,8 @@ class CaptureAndCaps(unittest.TestCase):
             "fig, ax = plt.subplots()\n"
             "ax.plot([0, 1], [1, 2])\n"
             "fig.savefig(pdf)\n"
-            "assert pdf.read_bytes().startswith(b'%PDF')\n"
-            "assert not list(capture.iterdir()), 'capture saw the intermediate save'\n"
+            "assert not pdf.exists(), 'recipe wrote a preliminary PDF'\n"
+            "assert not list(capture.iterdir()), 'capture saw a preliminary save'\n"
             "plt.close(fig)\n"
         )
         wrapper = self.out / "invoke_redraw.py"
@@ -140,12 +221,56 @@ class CaptureAndCaps(unittest.TestCase):
             "run_installed(recipe, [pdf, capture], hashlib.sha256(recipe.read_bytes()).hexdigest(),\n"
             "              {Path(pdf).stem: (3.43, [(0, '(a)')], 17)})\n"
         )
-        result = subprocess.run([sys.executable, "-B", str(TOOLS / "capture_q11b.py"), str(capture),
-                                 str(wrapper), str(TOOLS), str(recipe), str(pdf), str(capture)],
-                                capture_output=True, text=True)
+        result = self.capture(capture, wrapper, [TOOLS, recipe, pdf, capture], single_save=[pdf.name])
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"{pdf.name}: one PDF save and one palette capture", result.stdout)
+        self.assertTrue(pdf.read_bytes().startswith(b"%PDF"))
         records = json.loads((capture / (pdf.name + ".texts")).read_text())
         self.assertEqual([text for _, text in records["texts"] if text.startswith("(")], ["(a)"])
+
+    def test_capture_rejects_missing_duplicate_or_uncaptured_pdf(self):
+        recipe = self.out / "save_count.py"
+        pdf = self.out / "synthetic.pdf"
+        for saves, error in (
+            ("", "expected one save and capture each"),
+            ("fig.savefig(pdf)\nfig.savefig(pdf)\n", "more than one PDF save"),
+            ("fig.canvas.print_figure(pdf)\n", "expected one save and capture each"),
+        ):
+            with self.subTest(saves=saves):
+                recipe.write_text("import sys\nimport matplotlib.pyplot as plt\n"
+                                  "pdf = sys.argv[1]\nfig, ax = plt.subplots()\n"
+                                  + saves + "sys.exit(0)\n")
+                result = self.capture(self.out / "capture", recipe, [pdf], single_save=[pdf.name])
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(error, result.stderr)
+
+    def test_unedited_fig4_and_fig5_fail_arm1_identity_and_overlap_gate(self):
+        names = ("MEFHC_5iter_xsec_proj_pt.pdf", "MEFHC_5iter_xsec_proj_pz.pdf",
+                 "MEFHC_5iter_pull_full.pdf")
+        recipe = self.out / "unedited.py"
+        recipe.write_text(
+            "import sys\n"
+            "from pathlib import Path\n"
+            "import matplotlib.pyplot as plt\n"
+            "out, *names = sys.argv[1:]\n"
+            "for name in names:\n"
+            "    fig, (left, right) = plt.subplots(1, 2)\n"
+            "    if 'pull' in name:\n"
+            "        left.imshow([[1, 2], [3, 4]])\n"
+            "        right.hist([1, 2, 3])\n"
+            "    else:\n"
+            "        left.errorbar([0, 1], [1, 2], yerr=[.1, .2])\n"
+            "        right.plot([0, 1], [1, 1])\n"
+            "    fig.savefig(Path(out) / name)\n"
+            "    plt.close(fig)\n"
+        )
+        arm0 = self.out / "arm0"
+        result = self.capture(arm0, recipe, [self.out, *names])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name in names:
+            with (self.subTest(figure=name), redirect_stdout(io.StringIO()),
+                  self.assertRaisesRegex(ValueError, "final redraw capture")):
+                check_q11b.compare(arm0 / name, arm0 / name)
 
     def test_nonjoint_comparison_requires_exact_text_delta(self):
         for filename, letters in (
@@ -272,6 +397,8 @@ class JointFigures(unittest.TestCase):
             letter, = [t for t in ax.texts if t.get_text() == tag]
             bb = letter.get_window_extent(renderer)
             self.assertEqual(letter.get_fontsize(), 9)
+            self.assertEqual(letter.get_fontfamily(), ["DejaVu Serif"])
+            self.assertAlmostEqual(bb.x0, ax.bbox.x0)
             self.assertGreater(bb.y0, ax.bbox.y1)
             self.assertTrue(all(not bb.overlaps(other.bbox) for other in wide.axes))
         for ax in wide.axes:
@@ -307,11 +434,20 @@ class JointFigures(unittest.TestCase):
             "    figs[layout](z, Path(out))\n"
         )
         stems = []
-        for layout, name in (("fig2", "fig2_joint_localization.pdf"),
-                             ("fig2_wide", "paper_fig2_joint_wide.pdf")):
+        for layout, name, command in (
+            ("fig2", "fig2_joint_localization.pdf",
+             [str(recipe), str(ROOT / RELEASE), "fig2", str(self.npz), str(self.out)]),
+            ("fig2_wide", "paper_fig2_joint_wide.pdf",
+             [str(ROOT / RELEASE), "--npz", str(self.npz), "--outdir", str(self.out), "--fig2-wide"]),
+        ):
             cap = self.out / layout
-            subprocess.run([sys.executable, "-B", str(TOOLS / "capture_q11b.py"), str(cap), str(recipe),
-                            str(ROOT / RELEASE), layout, str(self.npz), str(self.out)], check=True)
+            result = subprocess.run(
+                [sys.executable, "-B", str(TOOLS / "capture_q11b.py"), str(cap), *command],
+                env=dict(os.environ, Q11B_SINGLE_SAVE=name if layout == "fig2_wide" else ""),
+                capture_output=True, text=True, check=True,
+            )
+            if layout == "fig2_wide":
+                self.assertIn(f"{name}: one PDF save and one palette capture", result.stdout)
             stems.append(cap / name)
         check_q11b.compare(*stems, joint=True)
 

@@ -19,7 +19,7 @@ The driver uses the spec defaults. Optional overrides are `ER`, `A`, `RC7`, `ROO
 
 `runs/CHECKS.txt` records the clean worktree check, installed PDF digest checks, date-masked replay, ordered array and artist comparisons, text differences, collision checks, and all-span cap heights at 3.43 inches for each Fig. 4 projection, and 7.0 inches for the legend and Figs. 5 and 7. The captures retain the standard palette records and the original array dtypes and masks. The Fig. 4 and 5 redraw captures must contain exactly the expected new letters and preserve every existing string. The axes-free legend strip is checked by date-masked PDF equality. A successful run writes all five PDFs and `SHA256SUMS` in `figs/`. Figs. 5 and 7 require full-width placement in PRD.
 
-**OPEN for director-note.** The wide Fig. 7 PDF draws (a) and (b), while the spec also calls for LaTeX `\paneltag{a}` and `\paneltag{b}`. Using both would duplicate the letters. The note include and its `check_sec4` binding need the director's choice.
+The wide Fig. 7 PDF draws (a) and (b). The note uses `\paneltag{a}` and `\paneltag{b}` to make references such as “7(a)”. The macro only sets the reference label.
 
 ## Offline tests
 

@@ -69,8 +69,9 @@ def resize(fig, width, panels, clearance):
     check_panel_letters(fig, letters)
 
 
-def run_installed(recipe, args, expected_sha, edits, *, select_panels=None):
-    """Retain the final saves, then redraw from the retained figures using the capture hook."""
+def run_installed(recipe, args, expected_sha, edits, *, select_panels=None,
+                  run_recipe=runpy.run_path, legacy_pages=None):
+    """Defer the requested PDFs until their typography is ready, then save through capture_palette."""
     if hashlib.sha256(recipe.read_bytes()).hexdigest() != expected_sha:
         raise SystemExit(f"Q11b: installed recipe digest differs for {recipe}")
     save = Figure.savefig
@@ -79,36 +80,31 @@ def run_installed(recipe, args, expected_sha, edits, *, select_panels=None):
     def remember(fig, filename, *args, **kwargs):
         if isinstance(filename, (str, Path)) and Path(filename).stem in edits:
             path = Path(filename)
-            jobs[path] = (fig, args, kwargs)
-            # The installed recipes still need their files for page checks. A stream
-            # save bypasses capture_palette's filename hook until after the resize.
-            options = dict(kwargs)
-            options["format"] = options.get("format") or path.suffix.lstrip(".")
-            with path.open("wb") as stream:
-                return save(fig, stream, *args, **options)
+            if path.suffix == ".png":
+                return  # The laptop driver consumes only the checked PDFs.
+            if path.suffix != ".pdf" or path.stem in jobs:
+                raise RuntimeError(f"Q11b expected one PDF save for {path.stem}, got {path}")
+            if legacy_pages is not None:
+                # r5 computed the old PDF page with the PDF renderer already.
+                box = kwargs["bbox_inches"]
+                legacy_pages[path] = (72 * box.width, 72 * box.height)
+            jobs[path.stem] = (fig, path, args, kwargs)
+            return
         return save(fig, filename, *args, **kwargs)
 
     argv = sys.argv
     Figure.savefig = remember
     try:
         sys.argv = [str(recipe), *args]
-        runpy.run_path(str(recipe), run_name="__main__")
+        run_recipe(str(recipe), run_name="__main__")
     finally:
         sys.argv = argv
         Figure.savefig = save
 
-    pdfs = {path.stem for path in jobs if path.suffix == ".pdf"}
-    if pdfs != set(edits):
-        raise RuntimeError(f"Q11b expected {sorted(edits)}, captured {sorted(pdfs)}")
-    if len({path.name for path in jobs}) != len(jobs):
-        raise RuntimeError("Q11b found multiple output paths with the same capture filename")
+    if jobs.keys() != edits.keys():
+        raise RuntimeError(f"Q11b expected {sorted(edits)}, got PDF save requests for {sorted(jobs)}")
     for stem, (width, tags, clearance) in edits.items():
-        paths = [path for path in jobs if path.stem == stem]
-        fig = jobs[paths[0]][0]
+        fig, path, args, kwargs = jobs[stem]
         panels = select_panels(fig, tags) if select_panels else [(fig.axes[i], tag) for i, tag in tags]
         resize(fig, width, panels, clearance)
-        for path in paths:
-            saved_fig, args, kwargs = jobs[path]
-            if saved_fig is not fig:
-                raise RuntimeError(f"Q11b found different figures for {stem}")
-            save(fig, path, *args, **dict(kwargs, bbox_inches="tight", pad_inches=PAD_IN))
+        save(fig, path, *args, **dict(kwargs, bbox_inches="tight", pad_inches=PAD_IN))

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Run capture_palette with original array dtypes and direct legend saves included."""
 
+from collections import Counter
 import json
+import os
 from pathlib import Path
 import runpy
 import sys
@@ -74,14 +76,38 @@ def main():
     original_write = artists.write
     original_print = FigureCanvasAgg.print_figure
     out = Path(sys.argv[1])
+    expected = Counter(os.environ.get("Q11B_SINGLE_SAVE", "").split())
+    saved = Counter()
+    captured = Counter()
 
     def print_figure(canvas, filename, *args, **kwargs):
+        if isinstance(filename, (str, Path)) and (name := Path(filename).name) in expected:
+            saved[name] += 1
+            if saved[name] != 1:
+                raise RuntimeError(f"Q11b {name}: more than one PDF save")
         return capture_direct_legend(out, canvas, filename, *args, **kwargs)
 
+    def capture_write(stem, arrays, index):
+        name = Path(stem).name
+        if name in expected:
+            captured[name] += 1
+            if captured[name] != 1:
+                raise RuntimeError(f"Q11b {name}: more than one palette capture")
+        write(stem, arrays, index)
+
     sys.argv[0] = str(CAPTURE)
-    with (patch.object(artists, "collect", collect), patch.object(artists, "write", write),
+    with (patch.object(artists, "collect", collect), patch.object(artists, "write", capture_write),
           patch.object(FigureCanvasAgg, "print_figure", print_figure)):
-        runpy.run_path(str(CAPTURE), run_name="__main__")
+        try:
+            runpy.run_path(str(CAPTURE), run_name="__main__")
+        except SystemExit as exit_status:
+            if exit_status.code not in (None, 0):
+                raise
+    if saved != expected or captured != expected:
+        raise RuntimeError(f"Q11b expected one save and capture each for {sorted(expected)}; "
+                           f"saved {dict(saved)}, captured {dict(captured)}")
+    for name in expected:
+        print(f"Q11b {name}: one PDF save and one palette capture")
 
 
 if __name__ == "__main__":

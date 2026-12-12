@@ -107,16 +107,21 @@ for arm in 0 1; do
     proj_recipe=$M/note-fig2labels-20261130/tools/compose_fig2_r5.py
     pull_recipe=$M/note-figround3-20261121/tools/compose_fig3_r3.py
     joint_args=(--npz "$RC7" --outdir "$R/joint/out")
+    proj_saves= pull_saves= joint_saves=
     if [[ $arm == 1 ]]; then
         proj_recipe=$N/compose_fig2_r6.py
         pull_recipe=$N/compose_fig3_r4.py
         joint_args+=(--fig2-wide)
+        proj_saves="${PROJ[*]}"
+        pull_saves=$PULL
+        joint_saves=$WIDE
     fi
 
     # Identical installed chain and working directory structure to run_fig2labels.sh arm 1.
     (
         cd "$R/proj"
         env -i PATH="$ROOTMPL/bin:/usr/bin:/bin" HOME="$R/home" MPLCONFIGDIR="$R/mpl-root" \
+        Q11B_SINGLE_SAVE="$proj_saves" \
         PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
         FIG2_ROUND_JSON=$R/proj/r2.json FIG2_R3_JSON=$R/proj/r3.json FIG2_R4_JSON=$R/proj/r4.json \
         FIG2_R5_JSON=$R/proj/r5.json "$ROOT_PY" "$N/capture_q11b.py" "$R/proj/cap" "$T/remap_anc.py" "$A" \
@@ -127,6 +132,7 @@ for arm in 0 1; do
     (
         cd "$R/pull/out"
         env -i PATH="$ROOTMPL/bin:/usr/bin:/bin" HOME="$R/home" MPLCONFIGDIR="$R/mpl-root" \
+            Q11B_SINGLE_SAVE="$pull_saves" \
             PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
             FIG3_ROUND_JSON="$R/pull/r2.json" FIG3_R3_JSON="$R/pull/r3.json" \
             "$ROOT_PY" "$N/capture_q11b.py" "$R/pull/cap" "$pull_recipe" "$T/palette_run.py" \
@@ -137,6 +143,7 @@ for arm in 0 1; do
     (
         cd "$W"
         env -i PATH="$MPL/bin:/usr/bin:/bin" HOME="$R/home" MPLCONFIGDIR="$R/mpl-release" \
+            Q11B_SINGLE_SAVE="$joint_saves" \
             PYTHONDONTWRITEBYTECODE=1 SOURCE_DATE_EPOCH=0 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
             MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
             "$MPL_PY" "$N/capture_q11b.py" "$R/joint/cap" "$W/publication/release/figs/make_figs.py" "${joint_args[@]}"
