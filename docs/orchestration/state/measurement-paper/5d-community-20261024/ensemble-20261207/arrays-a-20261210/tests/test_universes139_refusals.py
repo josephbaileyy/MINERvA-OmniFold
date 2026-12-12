@@ -164,8 +164,10 @@ class Census139(unittest.TestCase):
             self.files[str(p)] = sha(p.read_bytes())
         names = list(ra.DEBUG_MEMBERS[CLS])
         paths = list(self.files)
-        self.members = [{"name": names[0], "reads": {paths[0]: self.files[paths[0]]}},
-                        {"name": "S1_NotDebug_0", "reads": {paths[1]: self.files[paths[1]], paths[2]: self.files[paths[2]]}}]
+        root = ["w", "--input-root", str(self.d)]          # census_roots (read 1 of universes139): a real directory
+        self.members = [{"name": names[0], "reads": {paths[0]: self.files[paths[0]]}, "cmd": root},
+                        {"name": "S1_NotDebug_0", "reads": {paths[1]: self.files[paths[1]], paths[2]: self.files[paths[2]]},
+                         "cmd": root}]
 
     def tearDown(self):
         self.tmp.cleanup()
