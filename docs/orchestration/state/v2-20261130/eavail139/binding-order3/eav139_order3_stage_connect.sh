@@ -33,7 +33,7 @@ case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exi
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
 R=$(git -C "$D" rev-parse --show-toplevel) || { echo "REFUSED: the script is not in a git checkout"; exit 3; }
 B=docs/orchestration/state/v2-20261130/eavail139/binding-order3
-ROOT=/pscratch/sd/j/josephrb/eav139-order3-20261213
+ROOT=/pscratch/sd/j/josephrb/eav139-order3-20261214
 NAME=eav139_order3_stage
 NEED_BYTES=14927741195
 TAR_BYTES=7463485440
