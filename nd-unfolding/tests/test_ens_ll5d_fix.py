@@ -418,9 +418,18 @@ class Check(Base):
             lines.append(f"{name}\t{sha}\n")
         (self.root / "manifest.tsv").write_text("".join(lines))
 
-    def check(self):
+    def check(self, relocation=None):
         return lf.fixval_check_dir(self.root / "remade", self.root / "saved", self.root / "manifest.tsv",
-                                   (PINS_OLD, PINS_NEW), "PASS", self.fix(), stand_in_mods(), self.inputs, self.bkg)
+                                   (PINS_OLD, PINS_NEW), relocation or {"verdict": "PASS"}, self.fix(), stand_in_mods(),
+                                   self.inputs, self.bkg)
+
+    def test_the_relocation_record_is_kept_and_its_verdict_is_the_rows(self):
+        self.build()
+        with contextlib.redirect_stdout(io.StringIO()):
+            doc = self.check({"verdict": "FAIL", "pins_pair": [PINS_OLD, PINS_NEW]})
+        self.assertEqual(doc["relocation"], {"verdict": "FAIL", "pins_pair": [PINS_OLD, PINS_NEW]})
+        self.assertFalse(doc["pass"])
+        self.assertEqual({r["a3"]["pins_pair"]["relocation_verdict"] for r in doc["rows"]}, {"FAIL"})
 
     def test_the_three_members_pass_each_on_its_own_mc(self):
         self.build()
@@ -664,7 +673,7 @@ class Samecode(Base):
                                                   lambda d: d["rows"][0]["power"].update(**{"pass": False}),
                                                   lambda d: d["rows"][0].update(remade_sha256="0" * 64),
                                                   lambda d: d["rows"][0].update(saved_sha256="0" * 64)],
-            "caller's word": [lambda d: d["rows"][0]["a3"].update(pins_pair={"pass": True})],
+            "binds no relocation verdict": [lambda d: d["rows"][0]["a3"].update(pins_pair={"pass": True})],
         }
         for needle, edits in cases.items():
             for edit in edits:
@@ -929,6 +938,165 @@ class RealForwarding(unittest.TestCase):
                                                 float(d["n_nucleons"]), d["edges"])[0]
             np.testing.assert_array_equal(np.asarray(xs, float), xs_with(rep[s5c_unfold.COMP_KEY]))
             self.assertFalse(np.array_equal(np.asarray(xs, float), xs_with(rep["w_truth"])))   # not its own c_b
+
+
+A3_PAIR = json.loads((fv.WRAPPER_ROOT / fv.A3_VERDICT).read_text())["pins_pair"]
+
+
+def bound_relocation():
+    return fv.verify_relocation(fv.WRAPPER_ROOT / fv.A3_CHECKER, fv.A3_CHECKER_SHA256, fv.WRAPPER_ROOT / fv.A3_VERDICT,
+                                fv.A3_VERDICT_SHA256, *A3_PAIR)
+
+
+class Relocation(Samecode):
+    """LR's ruling R: a fixval row that compared a pins pair is citable only under the bound A3 verdict, verified by
+    the bound checker's verify-verdict, at fixval-check time and again in the guard."""
+
+    def test_verify_relocation_is_the_checkers_word(self):
+        rel = bound_relocation()
+        self.assertEqual((rel["verdict"], rel["rc"], rel["pins_pair"]), ("PASS", 0, A3_PAIR))
+        self.assertEqual(fv.verify_relocation(fv.WRAPPER_ROOT / fv.A3_CHECKER, fv.A3_CHECKER_SHA256,
+                                              fv.WRAPPER_ROOT / fv.A3_VERDICT, fv.A3_VERDICT_SHA256,
+                                              A3_PAIR[1], A3_PAIR[0])["verdict"], "FAIL")
+        with self.assertRaisesRegex(ec.Refused, "not the pinned"):
+            fv.verify_relocation(fv.WRAPPER_ROOT / fv.A3_CHECKER, "0" * 64, fv.WRAPPER_ROOT / fv.A3_VERDICT,
+                                 fv.A3_VERDICT_SHA256, *A3_PAIR)
+        with self.assertRaisesRegex(ec.Refused, "not a full sha256"):
+            fv.verify_relocation(fv.WRAPPER_ROOT / fv.A3_CHECKER, fv.A3_CHECKER_SHA256,
+                                 fv.WRAPPER_ROOT / fv.A3_VERDICT, fv.A3_VERDICT_SHA256, "PASS", A3_PAIR[1])
+
+    def pinned_rows(self, rel, saved=None, remade=None, ok=True):
+        def edit(d):
+            d["rows"][0]["a3"]["pins_pair"] = {"saved": saved or A3_PAIR[0], "remade": remade or A3_PAIR[1],
+                                               "relocation_verdict": "PASS", "pass": ok}
+            if rel is not None:
+                d["relocation"] = rel
+        return edit
+
+    def test_a_row_under_the_bound_verdict_is_citable(self):
+        g = self.guard(*self.validation(edit_doc=self.pinned_rows(bound_relocation())))
+        self.assertTrue(g["pass"])
+
+    def test_a_self_written_pass_verdict_refuses(self):
+        forged = self.root / "verdict.json"
+        sha = write_json(forged, {"schema": "a3-relocation-check/1", "verdict": "PASS", "problems": [],
+                                  "pins_pair": A3_PAIR})
+        rel = fv.verify_relocation(fv.WRAPPER_ROOT / fv.A3_CHECKER, fv.A3_CHECKER_SHA256, forged, sha, *A3_PAIR)
+        self.assertEqual(rel["verdict"], "PASS")                     # the checker passes it: only the binding refuses
+        with self.assertRaisesRegex(ec.Refused, "not the bound A3 verdict"):
+            self.guard(*self.validation(edit_doc=self.pinned_rows(rel)))
+
+    def test_the_guard_refusals(self):
+        rel = bound_relocation()
+        cases = {
+            "binds no relocation verdict": self.pinned_rows(None),
+            "not the bound A3 verdict": self.pinned_rows(dict(rel, verdict="FAIL")),
+            "with a PASS from the bound checker": self.pinned_rows(dict(rel, checker=dict(rel["checker"],
+                                                                                         sha256="0" * 64))),
+            "does not pass for the pair": self.pinned_rows(dict(rel, pins_pair=[A3_PAIR[1], A3_PAIR[0]])),
+            "caller's word": self.pinned_rows(rel, saved=PINS_OLD),
+            "its pins pair is not": self.pinned_rows(rel, ok=False),
+        }
+        for needle, edit in cases.items():
+            with self.subTest(needle), self.assertRaisesRegex(ec.Refused, needle):
+                self.guard(*self.validation(edit_doc=edit))
+
+
+class MPrime(Base):
+    """LR's read F1: fixval-check pins every producer module it loads to the validation's M' set."""
+    NAMES = ("ll5d_ar23_toy_all_4761060.npz", "ll5d_ar23_stat_1.npz")
+
+    def refs(self, codes):
+        (self.root / "saved").mkdir()
+        want = {}
+        for name, code in zip(self.NAMES, codes):
+            want[name] = save_product(self.root / "saved" / name, np.ones(3), meta_of(name, code, PINS_OLD))
+        return want
+
+    def test_the_set_is_the_references_with_the_declared_files(self):
+        want = self.refs([REF_CODE, REF_CODE])
+        pinned = lf.mprime_pins(self.root / "saved", want, self.fix())
+        self.assertEqual(pinned, dict(REF_CODE, **DECLARED))
+        self.assertEqual(pinned["fd_1b_mc.py"], REF_CODE["fd_1b_mc.py"])
+
+    def test_refusals(self):
+        for what, codes, edit in (("2 producer code sets", [REF_CODE, dict(REF_CODE, **{"fd_1b_mc.py": H("x")})], None),
+                                  ("records no code digests", [REF_CODE, {}], None),
+                                  ("not the manifest's", [REF_CODE, REF_CODE], lambda w: w.update(
+                                      {self.NAMES[0]: "0" * 64}))):
+            with self.subTest(what):
+                self.root = Path(tempfile.mkdtemp(dir=self.tmp.name))
+                want = self.refs(codes)
+                if edit:
+                    edit(want)
+                with self.assertRaisesRegex(ec.Refused, what):
+                    lf.mprime_pins(self.root / "saved", want, self.fix())
+
+    def test_a_non_declared_module_off_the_m_prime_set_refuses(self):
+        """ens_capture's own pin check, with the set mprime_pins computes: fd_1b_mc at other bytes than the references
+        recorded is refused; at the recorded bytes it passes."""
+        pinned = lf.mprime_pins(self.root / "saved", self.refs([REF_CODE, REF_CODE]), self.fix())
+        for text, ok in ((OLD["fd_1b_mc.py"], True), ("mc changed\n", False)):
+            with self.subTest(ok=ok):
+                repo = git_repo(Path(tempfile.mkdtemp(dir=self.tmp.name)) / "deploy", {"nd-unfolding/fd_1b_mc.py": text})
+                f = repo / "nd-unfolding/fd_1b_mc.py"
+                got = cap.tracked_origins([repo / "nd-unfolding"], {"origins": {"fd_1b_mc": str(f)}}, pinned,
+                                          root=repo)
+                self.assertEqual(got["pass"], ok, got)
+
+    def test_fixval_main_loads_the_producer_under_the_m_prime_set(self):
+        want = self.refs([REF_CODE, REF_CODE])
+        (self.root / "manifest.tsv").write_text("".join(f"{n}\t{h}\n" for n, h in want.items()))
+        fp = self.root / "fix.json"
+        fsha = write_json(fp, fix_doc())
+        seen = []
+
+        def load(repo, pinned=None):
+            seen.append(pinned)
+            raise ec.Refused("stop after load_modules")
+        argv = ["fixval-check", "--remade", str(self.root), "--saved", str(self.root / "saved"),
+                "--manifest", str(self.root / "manifest.tsv"), "--out", str(self.root / "o.json"),
+                "--fix-files", str(fp), "--expect-fix-files-sha256", fsha, "--producer-repo", str(self.root),
+                "--npz", "/x.npz", "--bkg", "/b.npz", "--expect-npz-sha256", "1" * 64, "--expect-bkg-sha256", "2" * 64,
+                "--pins-old", A3_PAIR[0], "--pins-new", A3_PAIR[1],
+                "--relocation-checker", str(fv.WRAPPER_ROOT / fv.A3_CHECKER),
+                "--expect-relocation-checker-sha256", fv.A3_CHECKER_SHA256,
+                "--relocation-verdict", str(fv.WRAPPER_ROOT / fv.A3_VERDICT),
+                "--expect-relocation-verdict-sha256", fv.A3_VERDICT_SHA256]
+        with mock.patch.object(eb, "load_modules", load), contextlib.redirect_stdout(io.StringIO()) as buf:
+            self.assertEqual(lf.main(argv), lf.RC_STOP)
+        self.assertEqual(seen, [dict(REF_CODE, **DECLARED)])
+        self.assertIn("stop after load_modules", buf.getvalue())
+        for flag in ("--expect-relocation-verdict-sha256", "--expect-relocation-checker-sha256"):
+            with self.subTest(flag), mock.patch.object(eb, "load_modules", load), \
+                    contextlib.redirect_stdout(io.StringIO()) as buf:
+                bad = list(argv)
+                bad[bad.index(flag) + 1] = "e" * 64
+                self.assertEqual(lf.main(bad), lf.RC_STOP)
+            self.assertIn("not the bound A3 one", buf.getvalue())
+        self.assertEqual(len(seen), 1)
+        (self.root / "manifest.tsv").write_text("no tab here\n")                 # LR NIT2: a STOP, not a traceback
+        with mock.patch.object(eb, "load_modules", load), contextlib.redirect_stdout(io.StringIO()) as buf:
+            self.assertEqual(lf.main(argv), lf.RC_STOP)
+        self.assertIn("is not a name and a sha256", buf.getvalue())
+        self.assertEqual(len(seen), 1)
+        (self.root / "manifest.tsv").write_text("".join(f"{n}\t{h}\n" for n, h in want.items()))
+        mods = dict(stand_in_mods(), _producer_dirs=[self.root], _producer_root=self.root, _module_origins={"pass": True})
+        for after_ok in (True, False):
+            with self.subTest(after_ok=after_ok):
+                out = self.root / f"o{after_ok}.json"
+                args = [a if a != str(self.root / "o.json") else str(out) for a in argv]
+                with mock.patch.object(eb, "load_modules", lambda *a, **k: mods), \
+                        mock.patch.object(lf, "load_world_inputs", lambda *a: (None, None)), \
+                        mock.patch.object(lf, "fixval_check_dir", lambda *a: {
+                            "pass": True, "n_checked": 0, "rows": []}), \
+                        mock.patch.object(cap, "origins_after", lambda *a, **k: {"pass": after_ok}), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    rc = lf.main(args)
+                doc = json.loads(out.read_text())
+                self.assertEqual((rc, doc["pass"]), (0, True) if after_ok else (lf.RC_STOP, False))
+                self.assertEqual(doc["pinned_code"], dict(REF_CODE, **DECLARED))
+                self.assertEqual(doc["module_origins"], {"pass": True})
 
 
 class EndToEnd(Base):

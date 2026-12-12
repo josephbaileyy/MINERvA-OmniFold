@@ -71,7 +71,8 @@ def forwarding(mods: dict):
     before = trace.unf_inputs
     with cm():
         if trace.unf_inputs is before:
-            raise ec.Refused(f"{FORWARDING}() left s5e_trace.unf_inputs in place: no forwarding installed")
+            raise ec.Refused(f"{FORWARDING}() left s5e_trace.unf_inputs in place: no forwarding installed (the "
+                             f"writer's scope must be the outermost: an open scope does not re-wrap)")
         yield
     if trace.unf_inputs is not before:
         raise ec.Refused(f"{FORWARDING}() did not restore s5e_trace.unf_inputs")
@@ -258,16 +259,48 @@ def load_world_inputs(mods: dict, npz: Path, npz_sha: str, bkg: Path, bkg_sha: s
     return inputs, {"bkg_reco": bz["bkg_reco"], "bkg_w": bz["bkg_w"], "bkg_nd": bz["bkg_nd"]}
 
 
-def fixval_check_dir(remade: Path, saved: Path, manifest: Path, pins_pair, relocation_verdict: str, fix: dict,
-                     mods: dict, inputs: dict, bkg: dict) -> dict:
+def read_manifest(manifest: Path) -> dict:
+    """rerun-check's manifest: one ``name<TAB>sha256`` per line; a malformed or repeated line refuses."""
     want = {}
     for line in Path(manifest).read_text().splitlines():
         if not line.strip() or line.startswith("#"):
             continue
-        name, sha = line.split("\t")[:2]
-        if name in want:
-            raise ec.Refused(f"the manifest names {name} twice")
-        want[name] = sha
+        parts = line.split("\t")
+        if len(parts) < 2 or not parts[0] or not fv._HEX64.fullmatch(parts[1]):
+            raise ec.Refused(f"the manifest line {line[:200]!r} is not a name and a sha256")
+        if parts[0] in want:
+            raise ec.Refused(f"the manifest names {parts[0]} twice")
+        want[parts[0]] = parts[1]
+    return want
+
+
+def mprime_pins(saved: Path, want: dict, fix: dict) -> dict:
+    """The M' set fixval-check pins its producer modules to (LR's read, F1): each saved reference's recorded code
+    digests, the declared files at their declared digests, ONE set over every reference (or refuse), plus the declared
+    files themselves (basename -> sha256), the set the validation run's code guard bound."""
+    declared, sets = fix["files"], set()
+    for name, sha in want.items():
+        got, arr = ec.read_npz_hashed(Path(saved) / name)
+        if got != sha:
+            raise ec.Refused(f"{name}: the saved reference is {got}, not the manifest's {sha}")
+        code = json.loads(str(arr["meta"])).get("code_sha256") if "meta" in arr else None
+        if not isinstance(code, dict) or not code:
+            raise ec.Refused(f"{name}: the saved reference records no code digests")
+        eff = {}
+        for k, v in code.items():
+            base = k.rsplit(":", 1)[-1]
+            eff[base] = declared.get(base, v)
+        sets.add(json.dumps(eff, sort_keys=True))
+    if len(sets) != 1:
+        raise ec.Refused(f"the saved references name {len(sets)} producer code sets, not one")
+    return {**json.loads(sets.pop()), **declared}
+
+
+def fixval_check_dir(remade: Path, saved: Path, manifest: Path, pins_pair, relocation: dict, fix: dict,
+                     mods: dict, inputs: dict, bkg: dict) -> dict:
+    """``relocation``: ``fixval_core.verify_relocation``'s record; its verdict is the rows' relocation verdict and
+    the record is kept in the doc (the guard re-verifies it)."""
+    want = read_manifest(manifest)
     names, member_set = cap.rerun_member_set(remade, want, "ll5d_*.npz")
     rows = []
     for name in names:
@@ -280,18 +313,19 @@ def fixval_check_dir(remade: Path, saved: Path, manifest: Path, pins_pair, reloc
         check_meta_b(json.loads(str(arr["meta"])), role, b, mods["mc"].JITTER_OFFSET)
         c, c_b, info = member_completeness(mods, inputs, bkg, role, b)
         row = fv.fixval_row(Path(remade) / name, Path(saved) / name, want[name], fix, c, c_b,
-                            pins_pair=pins_pair, relocation_verdict=relocation_verdict)
+                            pins_pair=pins_pair, relocation_verdict=relocation.get("verdict"))
         row["member"] = {"truth": truth, "role": role, "item": item, **info}
         rows.append(row)
-    return fv.fixval_doc(rows, member_set, fix)
+    return fv.fixval_doc(rows, member_set, fix, {"relocation": relocation})
 
 
 def fixval_main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="ens_ll5d_fix fixval-check")
-    for k in ("remade", "saved", "manifest", "out", "fix-files", "producer-repo", "npz", "bkg"):
+    for k in ("remade", "saved", "manifest", "out", "fix-files", "producer-repo", "npz", "bkg", "relocation-verdict",
+              "relocation-checker"):
         p.add_argument(f"--{k}", type=Path, required=True)
-    for k in ("pins-old", "pins-new", "relocation-verdict", "expect-fix-files-sha256", "expect-npz-sha256",
-              "expect-bkg-sha256"):
+    for k in ("pins-old", "pins-new", "expect-relocation-verdict-sha256", "expect-relocation-checker-sha256",
+              "expect-fix-files-sha256", "expect-npz-sha256", "expect-bkg-sha256"):
         p.add_argument(f"--{k}", required=True)
     o = p.parse_args(argv)
     if o.out.exists():
@@ -299,13 +333,21 @@ def fixval_main(argv: list[str]) -> int:
         return 3
     try:
         fix = fv.read_fix_files(o.fix_files, o.expect_fix_files_sha256)
-        mods = eb.load_modules(o.producer_repo, pinned=dict(fix["files"]))
+        if (o.expect_relocation_verdict_sha256, o.expect_relocation_checker_sha256) != (fv.A3_VERDICT_SHA256,
+                                                                                         fv.A3_CHECKER_SHA256):
+            raise ec.Refused("the relocation verdict or checker is not the bound A3 one (fixval_core.A3_*_SHA256)")
+        pinned = mprime_pins(o.saved, read_manifest(o.manifest), fix)
+        rel = fv.verify_relocation(o.relocation_checker, o.expect_relocation_checker_sha256, o.relocation_verdict,
+                                   o.expect_relocation_verdict_sha256, o.pins_old, o.pins_new)
+        mods = eb.load_modules(o.producer_repo, pinned=pinned)
         inputs, bkg = load_world_inputs(mods, o.npz, o.expect_npz_sha256, o.bkg, o.expect_bkg_sha256)
-        res = fixval_check_dir(o.remade, o.saved, o.manifest, (o.pins_old, o.pins_new), o.relocation_verdict, fix,
-                               mods, inputs, bkg)
+        res = fixval_check_dir(o.remade, o.saved, o.manifest, (o.pins_old, o.pins_new), rel, fix, mods, inputs, bkg)
+        after = cap.origins_after(mods["_producer_dirs"], pinned, root=mods["_producer_root"])
     except cap.STOP_ERRORS as exc:
         print(json.dumps({"fixval": "STOP", "refused": cap.refusal(exc)}), flush=True)
         return RC_STOP
+    res.update(pinned_code=pinned, module_origins=mods["_module_origins"], module_origins_after=after)
+    res["pass"] = bool(res["pass"] and after["pass"])
     res["inputs"] = {"npz_sha256": o.expect_npz_sha256, "bkg_sha256": o.expect_bkg_sha256}
     res["producer_repo"] = str(o.producer_repo)
     ec.write_json_atomic(o.out, res)

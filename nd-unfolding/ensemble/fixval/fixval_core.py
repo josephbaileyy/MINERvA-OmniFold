@@ -26,6 +26,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -48,6 +49,14 @@ SCHEMA_FIXVAL = "ensemble-fixval/1"
 POWER_MIN_FRAC = 0.5
 _HEX40 = re.compile(r"[0-9a-f]{40}")
 _HEX64 = re.compile(r"[0-9a-f]{64}")
+#: A3 §6's relocation verdict, the one DECISION-20261210 item 1 binds (LR, 2026-12-12): a fixval row that compared
+#: the products' pins pair is citable only under THIS verdict, verified by THIS checker's ``verify-verdict``.
+A3_DIR = "docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209"
+A3_CHECKER = A3_DIR + "/a3_relocation_check.py"
+A3_CHECKER_SHA256 = "88821d3e9573ef5b990920b9041dd7229c68562f71389b504380289f7a95dd46"
+A3_VERDICT = A3_DIR + "/run-20261209T031916Z/verdict.json"
+A3_VERDICT_SHA256 = "97b65506a28897b9ba911278b1ae8c8be50e57c5ec2c7c5e6768af94981566e2"
+WRAPPER_ROOT = _HERE.parents[2]
 _BASENAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.py")
 
 
@@ -183,6 +192,46 @@ def power(xs_ref, c_b, c) -> dict:
             "pass": bool(n_a > 0 and fail >= POWER_MIN_FRAC * n_a)}
 
 
+def verify_relocation(checker, checker_sha256: str, verdict, verdict_sha256: str, old: str, new: str) -> dict:
+    """A3 §6: the relocation verdict is PASS only from the checker's ``verify-verdict`` (rc 0, one line PASS), run as
+    the launch driver runs it (run_ll5d_launch.py relocation()); the checker's bytes are hashed against their pin
+    first. Never raises on a FAIL verdict: a record with ``verdict``."""
+    checker, verdict = Path(checker), Path(verdict)
+    for v, what in ((checker_sha256, "checker"), (verdict_sha256, "verdict"), (old, "old pins"), (new, "new pins")):
+        if not (isinstance(v, str) and _HEX64.fullmatch(v)):
+            raise ec.Refused(f"the relocation {what} sha256 {v!r} is not a full sha256")
+    have = hashlib.sha256(checker.read_bytes()).hexdigest()
+    if have != checker_sha256:
+        raise ec.Refused(f"the relocation checker {checker} is {have}, not the pinned {checker_sha256}")
+    argv = [sys.executable, "-I", "-B", str(checker), "verify-verdict", "--verdict", str(verdict),
+            "--verdict-sha256", verdict_sha256, "--old-pins-sha256", old, "--new-pins-sha256", new]
+    r = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    return {"checker": {"path": str(checker), "sha256": checker_sha256},
+            "verdict_file": {"path": str(verdict), "sha256": verdict_sha256}, "pins_pair": [old, new],
+            "rc": r.returncode, "stdout": r.stdout[-2000:], "stderr": r.stderr[-2000:],
+            "verdict": "PASS" if r.returncode == 0 and r.stdout.splitlines() == ["PASS"] else "FAIL"}
+
+
+def check_bound_relocation(rel) -> list:
+    """The guard's side of a cited pins pair: the doc's relocation record names the bound checker and verdict
+    (A3_CHECKER_SHA256, A3_VERDICT_SHA256) and says PASS; the committed files under WRAPPER_ROOT are re-hashed and
+    ``verify-verdict`` is RE-RUN on them with the doc's pair. Returns that pair."""
+    if not isinstance(rel, dict) or not isinstance(rel.get("checker"), dict) or \
+            not isinstance(rel.get("verdict_file"), dict):
+        raise ec.Refused("C-SAMECODE: a fixval row compared a pins pair, but the record binds no relocation verdict")
+    pair = rel.get("pins_pair")
+    if rel["checker"].get("sha256") != A3_CHECKER_SHA256 or rel["verdict_file"].get("sha256") != A3_VERDICT_SHA256 \
+            or rel.get("verdict") != "PASS" or not (isinstance(pair, list) and len(pair) == 2):
+        raise ec.Refused("C-SAMECODE: the fixval record's relocation verdict is not the bound A3 verdict "
+                         f"{A3_VERDICT_SHA256[:12]} with a PASS from the bound checker")
+    again = verify_relocation(WRAPPER_ROOT / A3_CHECKER, A3_CHECKER_SHA256, WRAPPER_ROOT / A3_VERDICT,
+                              A3_VERDICT_SHA256, *pair)
+    if again["verdict"] != "PASS":
+        raise ec.Refused(f"C-SAMECODE: verify-verdict re-run on the committed A3 verdict does not pass for the pair "
+                         f"{pair}: {again['stdout'].strip()[-300:]}")
+    return pair
+
+
 # ------------------------------------------------------------------------------------------------ one product
 
 def _meta_code_normalized(r_meta: dict, s_meta: dict, fix: dict) -> dict:
@@ -300,6 +349,7 @@ def check_fixval_doc(path, expect_sha256: str, run: dict, marker: dict | None, k
             raise ec.Refused("C-SAMECODE: the validation's marker lists other products or digests than its run record")
     saved = cap.release_products()
     classes = cap.release_products(classes=True)
+    bound = None
     for r in rows:
         name = r["product"]
         digests = (r.get("remade_sha256"), written[name], r.get("saved_sha256"), saved.get(name))
@@ -310,12 +360,20 @@ def check_fixval_doc(path, expect_sha256: str, run: dict, marker: dict | None, k
             raise ec.Refused(f"C-SAMECODE: the validation's fixval-check row {name} is not a PASS of the validation's "
                              "product against its saved 135 reference")
         a3 = r.get("a3")
-        if not isinstance(a3, dict) or "pins_pair" in a3:
-            raise ec.Refused(f"C-SAMECODE: the fixval-check row {name} has no comparator record, or accepted a pins "
-                             "relocation on the caller's word: no relocation receipt binds it")
+        if not isinstance(a3, dict):
+            raise ec.Refused(f"C-SAMECODE: the fixval-check row {name} has no comparator record")
+        if "pins_pair" in a3:
+            pp = a3["pins_pair"] if isinstance(a3["pins_pair"], dict) else {}
+            if bound is None:
+                bound = check_bound_relocation(doc.get("relocation"))
+            if pp.get("pass") is not True or pp.get("relocation_verdict") != "PASS" or \
+                    [pp.get("saved"), pp.get("remade")] != bound:
+                raise ec.Refused(f"C-SAMECODE: the fixval-check row {name} accepted a pins relocation on the caller's "
+                                 f"word: its pins pair is not the bound A3 verdict's {bound}")
         if klass is not None and klass not in classes.get(name, ()):
             raise ec.Refused(f"C-SAMECODE: {name} is not a {klass!r} product of the release manifest")
-    return {"path": str(Path(path).resolve()), "sha256": expect_sha256, "n_rows": len(rows), "products": sorted(names)}
+    return {"path": str(Path(path).resolve()), "sha256": expect_sha256, "n_rows": len(rows), "products": sorted(names),
+            "relocation_pins_pair": bound}
 
 
 def fix_samecode_guard(validation, expect_sha256: str, deploy_root, code_sha256: dict, *, writer: str, role: str,

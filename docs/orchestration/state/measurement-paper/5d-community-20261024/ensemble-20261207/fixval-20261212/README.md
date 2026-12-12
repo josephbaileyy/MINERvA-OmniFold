@@ -39,11 +39,22 @@ a fixed key list, so it drops a replica's `COMP_KEY` on every `s5p_numerics.unfo
 refuses a registered replica `w_truth` that arrives without that key.
 - Both `run` modes therefore call the writer inside the fix's own `s5c_unfold.completeness_forwarding()`.
 - The entrypoint refuses in three cases: the producer has no such context manager, it swaps nothing, or it does not
-  restore `unf_inputs` afterwards.
+  restore `unf_inputs` afterwards. The fix's swap is counted per module (an open scope does not re-wrap), so the
+  writer's scope must be the outermost.
 - Both run records name the swap (`completeness_forwarding`).
 - `ens_ll5d_b.py` stays byte-identical. Its C-BIND rows run plain, without the swap.
 
 **`fixval-check`.** It takes rerun-check's slot, which runs in-job on the compute node (`run_ll5d_launch.py:748`).
+- It loads the producer under the validation's M' set (LR's read, F1): every saved reference's recorded code digests,
+  with the declared files at their declared digests, as ONE set over the references (otherwise it refuses), plus the
+  declared files. The record keeps `pinned_code`, `module_origins` and `module_origins_after`. An after-run origin
+  failure fails the record.
+- The relocation verdict is the A3 checker's `verify-verdict` on the verdict FILE (`--relocation-verdict`,
+  `--relocation-checker`, each with its `--expect-…-sha256`). The checker is run as the launch driver runs it, and
+  never re-implemented. The record keeps the verdict, the checker and the pair.
+- A malformed manifest line is a STOP, not a traceback.
+- The toy's b comes from its product name only; the release manifest pins that name. Only stat products record b
+  themselves (`bootstrap_seed`, `jitter_seed`), and those are cross-checked.
 - c and c_b come from the member's own unfolding MC, built by the producer's functions at M':
   - stat and control `setA_b<b>`: `s5p_numerics.jittered(inputs, bkg, JITTER_OFFSET + b)`;
   - toy: the nominal inputs;
@@ -66,6 +77,16 @@ refuses a registered replica `w_truth` that arrives without that key.
 - an `ensemble-fixval/1` PASS whose rows are exactly the validation's products, each binding the validation's product
   and the release manifest's reference.
 
+**A cited pins pair (LR's ruling R, the director, 2026-12-12).** In a fixval row, a3.pins_pair (the products'
+old→new pins) is citable only under these conditions:
+- the record's relocation names the bound A3 checker and verdict (`A3_CHECKER_SHA256`, `A3_VERDICT_SHA256`, the
+  verdict DECISION-20261210 item 1 binds) and says PASS;
+- the guard re-hashes the committed files and RE-RUNS `verify-verdict` on them with the record's pair;
+- the row's saved and remade pins equal that pair, and its own pass is True.
+A PASS-shaped verdict at any other sha refuses, and so does every pins pair without that binding.
+`ens_capture.py` is unchanged. The fix's declared files are bound separately: the record's `fix` must be the validation
+run's.
+
 Each guard accepts only its own pair: `ens_capture.samecode_guard` refuses a fix validation, and this guard refuses a
 reproduction validation.
 
@@ -73,4 +94,4 @@ reproduction validation.
 
 - `nd-unfolding/tests/test_ens_ll5d_fix.py`;
 - `nd-unfolding/tests/test_ens_identity.py`, ens-build's 7 tests;
-- `mutants_fixval.py` here: 98 mutants and 2 controls, run on the hub VM (`vm_campaign.sh`). Receipts sit beside it.
+- `mutants_fixval.py` here: 112 mutants and 2 controls, run on the hub VM (`vm_campaign.sh`). Receipts sit beside it.

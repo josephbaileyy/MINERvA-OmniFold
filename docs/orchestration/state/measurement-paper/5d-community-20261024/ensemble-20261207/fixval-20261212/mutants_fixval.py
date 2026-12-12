@@ -28,6 +28,7 @@ REPO = Path(subprocess.run(["git", "-C", str(Path(__file__).resolve().parent), "
 CORE = "nd-unfolding/ensemble/fixval/fixval_core.py"
 LL5D = "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py"
 IDEN = "nd-unfolding/ensemble/fixval/ens_identity.py"
+A3_DIR = "docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209"
 SUITES = ("nd-unfolding/tests/test_ens_ll5d_fix.py", "nd-unfolding/tests/test_ens_identity.py")
 
 MUTANTS = {
@@ -91,7 +92,7 @@ MUTANTS = {
     "CD-power": (CORE, ' or pw.get("pass") is not True \\', " \\"),
     "CD-remade": (CORE, "digests[0] != digests[1] or digests[2]", "digests[2]"),
     "CD-saved": (CORE, " or digests[2] != digests[3]:", ":"),
-    "CD-pins": (CORE, '        if not isinstance(a3, dict) or "pins_pair" in a3:', "        if not isinstance(a3, dict):"),
+    "CD-pins": (CORE, '        if "pins_pair" in a3:\n            pp = ', '        if False:\n            pp = '),
     "CD-class": (CORE, "        if klass is not None and klass not in classes.get(name, ()):", "        if False:"),
     "CD-rows-exact": (CORE, "    if len(set(names)) != len(names) or set(names) != set(written) or set(names) != done:",
                       "    if False:"),
@@ -140,13 +141,36 @@ MUTANTS = {
                       "fixval_code_sha256=fv.fixval_code_digests())"),
     "FW-record-free": (LL5D, "fixval_code_sha256=fv.fixval_code_digests(),\n                   completeness_forwarding=FORWARDING)",
                        "fixval_code_sha256=fv.fixval_code_digests())"),
+    # LR's read: F1 (fixval-check pins the M' set) and R (the bound relocation verdict)
+    "F1-fix-only": (LL5D, "        pinned = mprime_pins(o.saved, read_manifest(o.manifest), fix)\n",
+                    '        pinned = dict(fix["files"])\n'),
+    "R-cli-sha-unbound": (LL5D, "        if (o.expect_relocation_verdict_sha256, o.expect_relocation_checker_sha256) != (",
+                          "        if False and (o.expect_relocation_verdict_sha256, o.expect_relocation_checker_sha256) != ("),
+    "F1-many-sets": (LL5D, "    if len(sets) != 1:\n", "    if not sets:\n"),
+    "F1-ref-sha": (LL5D, "        if got != sha:\n            raise ec.Refused(f\"{name}: the saved reference",
+                   "        if False:\n            raise ec.Refused(f\"{name}: the saved reference"),
+    "F1-after-ignored": (LL5D, '    res["pass"] = bool(res["pass"] and after["pass"])\n', ""),
+    "F1-manifest-line": (LL5D, "        if len(parts) < 2 or not parts[0] or not fv._HEX64.fullmatch(parts[1]):",
+                         "        if False:"),
+    "R-doc-dropped": (LL5D, 'fv.fixval_doc(rows, member_set, fix, {"relocation": relocation})',
+                      "fv.fixval_doc(rows, member_set, fix)"),
+    "R-row-verdict": (LL5D, 'relocation_verdict=relocation.get("verdict"))', 'relocation_verdict="PASS")'),
+    "R-checker-unhashed": (CORE, "    if have != checker_sha256:\n", "    if False:\n"),
+    "R-guard-unbound": (CORE, '                bound = check_bound_relocation(doc.get("relocation"))',
+                        '                bound = [pp.get("saved"), pp.get("remade")]'),
+    "R-verdict-sha-unbound": (CORE, 'rel["verdict_file"].get("sha256") != A3_VERDICT_SHA256 \\\n',
+                              "False \\\n"),
+    "R-checker-sha-unbound": (CORE, 'if rel["checker"].get("sha256") != A3_CHECKER_SHA256 or ', "if "),
+    "R-no-rerun": (CORE, '    if again["verdict"] != "PASS":\n', "    if False:\n"),
+    "R-row-pair": (CORE, ' or \\\n                    [pp.get("saved"), pp.get("remade")] != bound:', ":"),
+    "R-row-pass": (CORE, 'if pp.get("pass") is not True or pp.get("relocation_verdict")', 'if pp.get("relocation_verdict")'),
     "MC-jitter-offset": (LL5D, 'jittered(inputs, bkg, mods["mc"].JITTER_OFFSET + b)',
                          'jittered(inputs, bkg, mods["mc"].JITTER_OFFSET + b + 1)'),
     "MC-b-shifted": (LL5D, 'bootstrap_replica, w, b)', 'bootstrap_replica, w, b + 1)'),
     "Meta-b-unchecked": (LL5D, '    if role == "stat" and (meta.get("bootstrap_seed") != b or meta.get("jitter_seed") != '
                                'jitter_offset + b):', "    if False:"),
     "Load-pin-unchecked": (LL5D, "        if got != want:\n", "        if False:\n"),
-    "Dir-manifest-dup": (LL5D, "        if name in want:\n", "        if False:\n"),
+    "Dir-manifest-dup": (LL5D, "        if parts[0] in want:\n", "        if False:\n"),
     "Dir-block-admitted": (LL5D, "(toy|stat|control)_", "(toy|stat|control|block)_"),
     # ens_identity (ens-build's 11, on the moved module)
     "I1 rtol loosened to 1e-9": (IDEN, 'TOLERANCE = {np.dtype("float64"): 1e-12}', 'TOLERANCE = {np.dtype("float64"): 1e-9}'),
@@ -208,7 +232,8 @@ def main(argv=None) -> int:
     with tempfile.TemporaryDirectory(prefix="fxm-") as tmp:
         root = Path(tmp)
         arch = subprocess.run(["git", "-C", str(REPO), "archive", "--format=tar", head, "nd-unfolding",
-                               "2d-unfolding/uq"],
+                               "2d-unfolding/uq", A3_DIR + "/a3_relocation_check.py",
+                               A3_DIR + "/run-20261209T031916Z/verdict.json"],
                               capture_output=True, check=True).stdout
         subprocess.run(["tar", "-x", "-C", str(root)], input=arch, check=True)
         for rel, blob in overlay.items():
