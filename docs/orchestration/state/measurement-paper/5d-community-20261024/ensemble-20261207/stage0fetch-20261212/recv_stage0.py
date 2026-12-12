@@ -201,8 +201,8 @@ def receive(stream, pins, dests, fds, out, got, bad, remote, state, groups=("s0"
                 if name not in rec_:
                     raise Refused(f"{name}: unpinned, and not in the stream's SHA256SUMS and RECEIPT.json")
                 want, nbytes = rec_[name]
-                if not (isinstance(nbytes, int) and not isinstance(nbytes, bool) and nbytes > 0):
-                    raise Refused(f"{name}: the receipt's size {nbytes!r} is not a positive integer")
+                if not (isinstance(nbytes, int) and not isinstance(nbytes, bool) and nbytes >= 0):
+                    raise Refused(f"{name}: the receipt's size {nbytes!r} is not a non-negative integer")
             rel = name.split("/", 1)[1]
             dfd = make_dirs(fds[g], os.path.dirname(rel))
             try:

@@ -68,10 +68,10 @@ RPD_DIR = "/pscratch/sd/j/josephrb/fd-rpd-20261103/"
 RB_DIR = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/"
 PS_DIRS = {"rpd": RPD_DIR, "rb": RB_DIR}         # run 2's pscratch-file groups and their directories
 PLAYLISTS = "(1A|1B|1C|1D|1E|1F|1G|1L|1M|1N|1O|1P)"
-NAMES = {   # run 2: exact names only (cov2d: no readdir or glob; the playlist list fixed in code)
-    "rpd": re.compile(re.escape(RPD_DIR) + rf"(dumps/lat_{PLAYLISTS}\.npz|truth/truth_{PLAYLISTS}\.npz"
-                      rf"|unf/(?P<x>{PLAYLISTS})/rpd_(?P=x)_b(-|[0-9]{{4}})_j-\.npz)"),
-    "rb": re.compile(re.escape(RB_DIR) + r"res_boot_([1-9][0-9]?|100)\.npz"),
+NAMES = {   # run 2: exact names below each group's directory (cov2d: no readdir or glob; the playlists fixed in code)
+    "rpd": rf"(dumps/lat_{PLAYLISTS}\.npz|truth/truth_{PLAYLISTS}\.npz"
+           rf"|unf/(?P<x>{PLAYLISTS})/rpd_(?P=x)_b(-|[0-9]{{4}})_j-\.npz)",
+    "rb": r"res_boot_([1-9][0-9]?|100)\.npz",
 }
 UNPINNED_GROUPS = ("rb", "rpd")                 # the only groups whose members may be unpinned
 MAX_UNPINNED_FILE = 67108864                    # 64 MiB: an unpinned file larger than this is unstaged
@@ -145,7 +145,7 @@ def load_table(spec):
                 if not (isinstance(m["member"], str) and m["member"].startswith(gdir)):
                     raise Refused(f"{m['member']!r}: an {g} path must lie under {gdir}")
                 no_tape(safe_rel(m["member"][1:], f"{g} path"), f"{g} path")
-                if g in NAMES and not NAMES[g].fullmatch(m["member"]):
+                if g in NAMES and not re.fullmatch(re.escape(gdir) + NAMES[g], m["member"]):
                     raise Refused(f"{m['member']!r}: not one of the {g} group's exact names")
                 if g in UNPINNED_GROUPS and m.get("sha256") is None and m.get("bytes") is None:
                     pass                                      # unpinned: hash-and-record

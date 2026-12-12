@@ -153,8 +153,11 @@ def stager_budget():
     tree = ast.parse((HERE / "stage_tape.py").read_text())
     found = [n.value for n in tree.body if isinstance(n, ast.Assign)
              and [getattr(t, "id", None) for t in n.targets] == ["UNPINNED_BUDGET"]]
-    value = ast.literal_eval(one(found, "UNPINNED_BUDGET in stage_tape.py"))
-    if not (isinstance(value, int) and value > 0):
+    try:
+        value = ast.literal_eval(one(found, "UNPINNED_BUDGET in stage_tape.py"))
+    except ValueError:
+        value = None
+    if not (isinstance(value, int) and not isinstance(value, bool) and value > 0):
         raise SystemExit("make_tapestage: UNPINNED_BUDGET is not a positive integer literal")
     return value
 
