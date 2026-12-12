@@ -159,7 +159,7 @@ The environment for both: `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)ic/t`, `OMP_NUM
   (rtol 1e-12).
 - `cells_cterm.py`: rc 0. Its outputs are `cb.json`, `cells.json` and `*.stdout.txt`.
 
-## Side finding: U-A's background dumps are not byte-reproducible (KNOWN_ISSUES 114)
+## Side finding: U-A's background dumps are not byte-reproducible (KNOWN_ISSUES 115)
 
 U-A's eight lanes ran `s5c_dump_bkg.py` with one argv, and the dumps came out as five different files. The source is
 the fetch manifest, `binding-u1/receipts/fetch-ua-20261206/npz.manifest.txt`, lines 2, 13, 24, 35, 46, 53, 59 and 64:
