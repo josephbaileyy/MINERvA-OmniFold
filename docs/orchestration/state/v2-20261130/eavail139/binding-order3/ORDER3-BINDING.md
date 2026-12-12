@@ -464,8 +464,8 @@ RESULT: GO. Notes 1, 2, 4 and 6 confirm the fix, the exit codes, the mutant targ
   - (C) rev 5's C-NULL line, run verbatim with real ROOT on rev 5's staging name, gives rc 0 with no output and the
     "Failed to call" warning: job 63062532's failure;
   - (D) rev 6's `flat()` refuses that file (rc 1) and passes the own-name copy.
-- `tests-connect.txt`: 64 OK at `0a235aec`. The merge of main after it changed no file of this package outside
-  `receipts/`.
+- `tests-connect.txt`: 65 OK at `a59c60c7`, the squeue `--all` fix included. The later `aec6ee97` changed only one
+  assertion of the call-order test.
 - VM (`vm_campaign.sh` at `0a235aec`): build 67 OK (1 skip, no ROOT there), stage 27 OK.
 - `mutants-vm-r6.json`: 76/76 killed (stage 23, build 26, label 1, sbatch 26), `skipped_no_root` = the real-ROOT test
   only. The 54 laptop connect mutants were not re-run, because the connects changed only in their `ROOT=` and sbatch
@@ -476,5 +476,7 @@ verbatim from the binding-3 template: `squeue -h -u josephrb`, without `--all`, 
 such as the cron xfer one. Rev 6 replaces that one template line (span 152, pinned) with `squeue --all -h -u josephrb`,
 in both the first snapshot and the re-check before `sbatch`. The test stub lists a hidden-partition job only under
 `--all`, and `test_fence_sees_hidden_partition_jobs` requires refusal 5 with no `sbatch --parsable`. The mutant
-SQUEUE_FENCE_NO_ALL (jobc) drops `--all`. The stage connect runs no squeue.
+SQUEUE_FENCE_NO_ALL (jobc) drops `--all`. Its run at `aec6ee97` (laptop, ops slot) gives 1/1 killed
+(`mutants-connect-r6.json`, `mutants-connect-r6-run.txt`). The first attempt was INVALID: the call-order test raised
+StopIteration, an ERROR, so it now fails by assertion. The stage connect runs no squeue.
 

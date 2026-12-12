@@ -1,7 +1,7 @@
-# ~/miniconda3/bin/python3 -I -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py on the laptop, 2026-12-12T09:07:05Z, head 0a235aecf57784591a89b1ebde853124d7b7a637 (clean tree)
-................................................................
+# ~/miniconda3/bin/python3 -I -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py on the laptop, 2026-12-12T12:53:36Z, head a59c60c7b3e6385c90c56a90db39a4433a79b2ad (clean tree)
+.................................................................
 ----------------------------------------------------------------------
-Ran 64 tests in 235.802s
+Ran 65 tests in 215.864s
 
 OK
 rc=0
