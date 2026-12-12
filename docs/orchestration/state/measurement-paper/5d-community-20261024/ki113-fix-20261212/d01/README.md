@@ -24,8 +24,9 @@ The full main baseline of the 12 was started and stopped after 2 minutes to free
 
 ## Pins outside record folders
 
-190 pin sites bind the three drivers' pre-fix shas (156 unfold_nd c5ab5ca4, 33 3D 4ae38620, 1 bootstrap_nd
-7e45b2b0). The 56 outside record folders are eav139's binding configs (re-pinned in its next revision), order3's
+194 pin sites bind the three drivers' pre-fix shas at this branch's head after the main merge of 2026-12-12 (156
+unfold_nd c5ab5ca4, 37 3D 4ae38620, 1 bootstrap_nd 7e45b2b0; MANIFEST excluded). 4 of the 3D sites arrived with
+main that day: order3's receipts for job 63062532 and its diagnostic fetch (records). The 56 outside record folders are eav139's binding configs (re-pinned in its next revision), order3's
 `eavail139_order3_connect.sh` (a live gate, owner LR) and records (gencmp INPUTS, stage0 INVENTORY, gen5d build
 JSONs), which are left as they are: they record what ran.
 
