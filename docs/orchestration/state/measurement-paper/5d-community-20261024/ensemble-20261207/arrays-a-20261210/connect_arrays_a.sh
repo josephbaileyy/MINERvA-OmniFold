@@ -41,26 +41,26 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_arrays_a.sh
 SF=$HERE/fetch_arrays_a.sh
-SL_SHA=79eab6f950beddc027fb7a19652771ab5f0d9f93ab5cd1551bfeb4b6e5a48e09
-SF_SHA=e3581eaceff8c6f580776685008caf1e7d15c4e3ca92a5f860213c517d2a14c0
+SL_SHA=262f046f5ac4c13980fd0dac828d6e6df41c2979686a2718d2718ed166b6d2d5
+SF_SHA=f6ce49530ff30b67363b1497a8421cb3429fcbb1e2bf0ed9e9210bd4b814c5c6
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
   debug)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> debug <M> <class> [--check-only]"; exit 2; }
           M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
-          [[ "$CLS" =~ ^(universes)$ ]] || { echo "REFUSED: class must be universes"; exit 2; }
+          [[ "$CLS" =~ ^(universes|seeds)$ ]] || { echo "REFUSED: class must be universes or seeds"; exit 2; }
           RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $CLS" ;;
   submit) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> <class> <receipt> [--check-only]"; exit 2; }
           M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
-          [[ "$CLS" =~ ^(universes)$ ]] || { echo "REFUSED: class must be universes"; exit 2; }
+          [[ "$CLS" =~ ^(universes|seeds)$ ]] || { echo "REFUSED: class must be universes or seeds"; exit 2; }
           [[ "$REC" =~ ^$PS/ensemble-debug-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$ ]] \
             || { echo "REFUSED: the receipt is not <a debug PW of class $CLS>/debug/debug-run.json:<sha256>"; exit 2; }
           RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M submit $CLS $REC" ;;
   fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> [--check-only]"; exit 2; }
           PWN=$4; FLAG=${5:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
-          [[ "$PWN" =~ ^ensemble-(debug-)?arraysa-(universes)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"; exit 2; }
+          [[ "$PWN" =~ ^ensemble-(debug-)?arraysa-(universes|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"; exit 2; }
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
   *) echo "REFUSED: usage: <sha> <token> debug <M> <class> | submit <M> <class> <receipt> | fetch <PW name> [--check-only]"; exit 2 ;;
 esac

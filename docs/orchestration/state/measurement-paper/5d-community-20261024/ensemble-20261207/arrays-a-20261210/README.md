@@ -1,4 +1,4 @@
-# ENSEMBLE §7 item 1 (A), the array package: class `universes` (ibu-chi, 2026-12-10)
+# ENSEMBLE §7 item 1 (A), the array package: classes `universes`, `seeds` and `universes139` (ibu-chi, 2026-12-10; seeds and universes139 2026-12-11)
 
 ENSEMBLE-DECLARATION.md §7 item 1: "**The arrays:** (A) by class, then (B) by class, after the pilot's PASS, with
 rates re-derived from it." The director assigned this package on 2026-12-10. It covers the non-LL5D reproduction
@@ -17,13 +17,103 @@ inside a cov2d window.
   hpss, which would need a tape-fetch step. The director accepted universes first.
 - **Producer:** the universes code set `4231b14de5ea693e92cb31b1358a816b5c2f6625`, which the table records as
   `producer_commit`.
+- **Definition:** DEF 135, the wrapper's default (`ensemble_data.py` `DEFAULT_DEFINITION`; no `--definition` in any
+  cmd), on the 135 inputs (`of_inputs_5d.npz` `07fccc1a…`, `bank/`). This is a **reproduction**: C-BIND against the
+  stored references, NOT a v2 (139) number. The 139 universes' inputs exist (binding 1, ENSEMBLE-DECLARATION.md:170);
+  their runs do not: ":169: Seeds and the other 168 universes wait on S1 admission and step 2b". The committed universes table is left byte-identical
+  (it ran, `../arrays-a-run-20261211/`), so this README states its DEF; the seeds table carries a `definition` field.
+
+## The class: seeds (the widening delta, 2026-12-11; the director's GO, "SEEDS FIRST")
+
+- **Size:** 80 members (`C_seed`: 4 estimator seeds × 20 data bootstrap/jitter pairs). Writer `s5p_numerics`, through
+  the same data wrapper; pilot-c's m1 was this argv shape.
+- **Roster:** RELEASE-MANIFEST.tsv's `C_seed` × `fine-grid unfold` rows; references `s1/readout/s1_assembly/<name>.npz`,
+  all in git.
+- **Argv:** `s1/tasks-seed.tsv:2-9` (ENSEMBLE §1), each line's `--pairs=` CUT to one `b:j` (`one_pair`: §1 "One member
+  per run", pilot-c's m1 rule); the member name is `<--tag>_b<b>_j<j>`. Reads: the staged central npz (`07fccc1a…`) and
+  background dump (`2addac8f…`), each a staging RECEIPT row; no bank, relocation or read pins. Its only
+  `--input-root` is the stage's `inputs/` (`SEED_INPUT_ROOTS`); the generator refuses a repeated option or a `--tag`
+  that does not name its `--estimator-seed`.
+- **Producer:** `4231b14de5ea693e92cb31b1358a816b5c2f6625`, the universes' code set: the seed references' meta code
+  digests are reproduced there (`code_set` OK on S1seed45_b1_j101, S1seed48_b11_j111, S1seed54_b20_j120), and NOT at
+  pilot-c m1's `abdc88c5`. So the login's single `PRODUCER` pin holds both classes.
+- **Definition:** DEF 135 (the table's `definition` field), a **reproduction**: C-BIND against the stored S1
+  references, NOT a v2 number. The 139 seeds wait on S1 admission and step 2b (ENSEMBLE-DECLARATION.md:169).
+- **Plan:** the universes' time limits and basis (pilot-c's data member m1 took 770/796 s, inside the 799 s basis);
+  80 / 16 = 5 tasks; held 0.25 + 5 × 1.25 + 5 × 0.5 = 9.0 node-h (cap and reservation 9.5); scratch 1.25 × (85 outputs
+  × 132,154,086 B + the table + the deploy). Jobs `ensarra*_see`; PWs `ensemble-(debug-)arraysa-seeds-<UTC>`.
+- **Debug members:** one per estimator seed, from both task lines of the seeds: `S1seed45_b1_j101`,
+  `S1seed48_b11_j111`, `S1seed51_b10_j110`, `S1seed54_b20_j120`.
+- **What changed for it:** `--class` on the generator (universes regenerates byte-identical, `0d4963ac…`); the driver's
+  `CLASSES`, `DEBUG_MEMBERS` and `table_name(cls)`; tables/SHA256SUMS has one line per class and the login checks the
+  class's line only; the class gates in login, connect, sbatch and fetch; `check_packing_arrays_a.py` reads the fetched
+  preflight's `class`; `class_manifest_arrays_a.py --class` and the verify package's `SUPPORTED` gain seeds.
+
+## The class: universes139 (DEF 139 production, 2026-12-11; the director's D1–D3)
+
+- **What it is:** the same 175 universes, run as **DEF 139 production**, not as a reproduction. The wrapper's
+  reference-free mode (`ensemble_data.py --definition 139 --reference-free`) needs C-SAMECODE, C-INPUT and the frozen
+  `ensemble-roster/1`. There is no stored reference to C-BIND against. The class verdict waits on ens-build's
+  verifier `--roster` mode (`class_manifest_arrays_a.py --class universes139` prints the roster, not a verifier command).
+- **Inputs (D2, in place):** every read is an entry of `../inputs-139-20261211/inputs-139.json` (`527d9cd2…`), at
+  eav139's pscratch work dirs: `of_inputs_5d_v2.npz` (`3fcf34c2…`), the designated dump `lane4/out/bkg/bkg_dump.npz`
+  (`d1ea28f5…`, declaration line 163) for every member, `bank_v2/` (with binding 1's patched `cv.npz` `a91ada46…`),
+  `bank_detector_v2/` and the flux ROOT file. The generator maps each 135 read in place and matches it with the
+  wrapper's committed `match_input`. The mapped set must equal what the wrapper's `weight_keys` will pin, emulated over
+  binding 1's bank file lists. The 8 detector members read their 139 `*_denom_nd.npy`. The table holds 704 distinct
+  reads.
+- **Census (D2):** the preflight (on the login node, before any charge) hashes every member read, every anchor file and
+  each validation's `ensemble_data.done` against its pin, and records size and mtime (`input_census`). The debug pass
+  hashes only its four members' reads. Every `--input-root` must be an existing directory, and no path may have a
+  symlink on it (its realpath must be itself). First, main and repeat compare each file's `lstat` size and mtime with
+  the census. Main and repeat also bind the preflight record's bytes, by its sha256 in the first pass's record. The
+  census is a pass-entry check: a same-size replacement that keeps the mtime would pass it. The bytes a member uses
+  are bound by the wrapper's own C-INPUT pins, which re-hash each pinned file before and after use. The preflight
+  also checks each validation's whole chain: `SHA256SUMS` and `run.json` at the digests its done marker names.
+  **Launch condition (read 2):** nothing writes under the input roots from preflight to the last member. A file
+  that appears and vanishes during a member's run, such as a `*_denom_nd.npy` between the wrapper's probe and the
+  producer's, would escape both checks. Confirm with eav139 (the roots' owner) at the fence that its binding-1 and
+  U-A work dirs are finished and nothing writes to them.
+- **Validations (D3):** each member names the pilot-c run that validated its argv shape. A Flux member names
+  m3 (`Flux:0`), a member with `--weights-dir` names m4 (`MinosEfficiency:0`) and the rest name m2 (`2p2h:0`): 100 / 8 / 67 members. Each
+  `ensemble_data.done` digest is parsed from pilot-c's committed submit fetch and must be a PASS reproduction of
+  DEF 135, C-BIND pass, with data class `universes`, and its wrapper digests must equal the current `ensemble_data.py` and
+  `ensemble_common.py` (the director: those two files stay byte-identical to main). A member's code set is the
+  validation's executed set, and its 135 code must equal the validation's `reference_code_sha256`.
+- **The smoke's refusal:** for a reference-free member, `run.json`'s `reads` (the files the wrapper PINNED, including
+  any extra `weight_keys` picked) must EQUAL the table's reads, so a member that pins a file the table does not list
+  fails (`member_checks`). This compares pins, not every `open`: the wrapper's own read guard keeps plain reads
+  inside the `--input-root` directories, and `match_input` refuses a pinned file that is not in the manifest.
+  `check_table_139` derives each member's validation shape from its committed argv bytes. It refuses a member that
+  carries a reference, reads that do not hold the argv's `--npz`/`--bkg` at their pins, a read outside the table's
+  input roots, and `--input-root` values that differ from the table's.
+- **Anchors (D1, a separate gate):** the 7 U-A universes (lane 6: Flux_0, Flux_99, 2p2h_0; lane 7: MaCCQE_1,
+  FrAbs_pi_0, MinosEfficiency_0, GEANT_Neutron_1; CV is excluded) run as DEF 139 reproductions, C-BIND against their U-A
+  products, each on its own lane's dump. Each argv is U-A's committed rerun argv (`config-ua-lane{6,7}.json`) with only
+  `--out` and the dump pin changed. The pin is the U-A fetch manifest's. Roster: `tables/rosters/anchors-139.tsv`.
+  They run in the FIRST job after the table step, in two waves of `LANES`. A failed anchor fails the first job, so no
+  main element starts (`afterok`). `check_packing_arrays_a.py` checks the first job's anchor waves like any member wave.
+- **Plan:** time limits and basis as for universes, except `first_time_limit` 00:45:00 (the table step 18 s plus 2 anchor
+  waves × 799 s × 1.25 = 2,016 s, plus gates). Held 0.75 + 11 × (1.25 + 0.5) = 20.0 node-h; cap and reservation 20.5.
+  `scratch_need_kib` 37,666,392 = ceil(1.25 × (193 outputs × 132,154,086 B + 1,215,420,643 + 4,135,148,544) / 1024),
+  where 193 = 175 members + 11 witnesses + 7 anchors. A test pins the exact ceiling. Jobs `ensarra*_u39`; PWs
+  `ensemble-(debug-)arraysa-universes139-<UTC>`.
+- **Producer:** `4231b14d`, the same as universes. U-A's deploy `d5617470` has identical bytes for all 13 producer files.
+- **Debug members:** the universes' four (`S1_Flux_0`, `S1_GEANT_Neutron_1`, `S1_MinosEfficiency_0`, `S1_2p2h_0`),
+  one of each validation shape.
+- **Tests:** `tests/test_universes139.py` (the plan's exact ceiling and held node-h, byte-for-byte regeneration, roster ↔
+  argv, reads ↔ inputs-139, validations ↔ the fetch, anchors ↔ U-A's argv, job names, the driver's table, reads and
+  census refusals).
+- **Recorded:** universes' plan `scratch_need_kib` 36,537,144 vs the formula's exact ceiling 36,537,145. One KiB, which is
+  immaterial against the 1.25× already in it (the login's headroom gate requires headroom ≥ `scratch_need_kib`). The
+  committed universes table and plan ran as they are and are left unchanged.
 
 ## Files
 
 | file | what |
 |---|---|
-| `make_arrays_a_tables.py` | the class table, generated from committed records only, reusing the frozen pilot generator's functions (imported). It refuses a count other than 175 or a member not in the manifest |
-| `tables/arrays-a-universes.json`, `tables/SHA256SUMS`, `tables/attempts/` | the committed class table (`ensemble-arrays-a/1`, 175 members, 450 files) and its one sha256 |
+| `make_arrays_a_tables.py` | the class table, generated from committed records only, reusing the frozen pilot generator's functions (imported). It refuses a count other than the class's (175, 80) or a member not in the manifest |
+| `tables/arrays-a-universes.json`, `tables/arrays-a-seeds.json`, `tables/SHA256SUMS`, `tables/attempts/` | the committed class tables (`ensemble-arrays-a/1`; universes 175 members, 450 files; seeds 80 members, 80 files) and one sha256 line per table |
 | `run_arrays_a.py` | the job driver: passes `preflight`, `first`, `main`, `repeat`, `debug`; every gate in code (module docstring = the contract) |
 | `cap_arrays_a.py` | the cap gate: held node-h at FULL time limits, within the reservation, the director's cap and (login) half the iris balance. Owned by eav139 (tests, hardening) behind its signature |
 | `plan.json` | the bound plan. Every null is UNBOUND, and the driver refuses while one is null |
@@ -75,6 +165,8 @@ a plan edit after the smoke is a new M and a new smoke. The smoke CONFIRMS the p
 | first | `ensarra_first_uni` | regular / 0:15, submitted HELD | the table step, in a production PW `ensemble-arraysa-universes-<UTC>` |
 | main | `ensarra_main_uni` | regular / 1:15, `--array=0-10%C`, afterok first | 16 members per element |
 | repeat | `ensarra_rep_uni` | regular / 0:30, `--array=0-10%C`, aftercorr main | C-REPEAT: main element K's FIRST member re-run on ANOTHER node |
+
+seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors.
 
 ## The debug smoke (the director's ruling, 2026-12-10)
 
@@ -194,20 +286,37 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
    - the producer worktree at `4231b14d`;
    - the staged inputs `ensemble-stage-20261208/{inputs,bank,bank_detector,inputs-flux}`;
    - the flux ROOT file, through its addendum receipt.
+
+   That is the 135 classes' set (universes; seeds reads only `inputs/`). **universes139 reads none of the stage.** Its
+   read set is the table's `input_roots` in place:
+   - `eav139-b1-run2/out` (`of_inputs_5d_v2.npz`, `bank_v2/`, `bank_detector_v2/`);
+   - `eav139-u1a/lane4/out/bkg`;
+   - `eav139-u1a/lane6/stage` (the flux ROOT file);
+   - for the anchors, lanes 6 and 7's `out/bkg`, `stage` and `out/s1_pilot_<K>` (the U-A products);
+   - the three pilot-c validation attempts `ensemble-pilot-c-20261209/main/m{2,3,4}-float32/`;
+   - the committed inputs-139 manifest and the two rosters.
    Also tell cov2d about the new job family `ensarra*` and the PW prefixes `ensemble-debug-arraysa-` and
    `ensemble-arraysa-`.
-3. Debug smoke: `connect_arrays_a.sh <sha> <token> debug <M> universes`. Commit the OUT unread.
+3. Debug smoke: `connect_arrays_a.sh <sha> <token> debug <M> <class>`. Commit the OUT unread.
 4. Fetch: `connect_arrays_a.sh <sha> <token> fetch <debug PW name>`. Commit the OUT unread. Then run
    `check_packing_arrays_a.py <s.out>` and write the verdict.
 5. Director: rule the smoke against the plan's confirmation rule (above). The receipt lands on main; M is unchanged.
-6. Submit: `connect_arrays_a.sh <sha> <token> submit <M> universes <debug PW>/debug/debug-run.json:<sha256>`.
-7. After the arrays, fetch each PW. Then `class_manifest_arrays_a.py --pw PW --class universes --out DIR` (on NERSC,
+6. Submit: `connect_arrays_a.sh <sha> <token> submit <M> <class> <debug PW>/debug/debug-run.json:<sha256>`.
+7. After the arrays, fetch each PW. Then `class_manifest_arrays_a.py --pw PW --class <class> --out DIR` (on NERSC,
    where the products are) and the printed `ensemble_class_verify.py` command. Both run under their own GO.
+   **universes139: class admission is PENDING.** The hook writes the roster-keyed rows and prints the roster, but no
+   verifier command: the DEF 139 class verdict waits on ens-build's verifier `--roster` mode. That mode must verify
+   class coverage against the roster, the witnesses, and the first job's 7 anchors' C-BIND PASS. Until it exists, no
+   universes139 product is admitted.
 
 ## Regenerating
 
-- **Table:** `python3 -I -B make_arrays_a_tables.py --repo <wt> --commit <base> --producer 4231b14de5ea693e92cb31b1358a816b5c2f6625 --out tables`
-  prints `0d4963ac…  members=175 files=450`. Two runs were byte-identical.
+- **Tables:** `python3 -I -B make_arrays_a_tables.py --class <universes|seeds> --repo <wt> --commit <C> --producer 4231b14de5ea693e92cb31b1358a816b5c2f6625 --out <empty dir>`,
+  then copy into `tables/` and append the sha256 line. universes at C = `c524ea25…` prints
+  `0d4963ac…  members=175 files=450` (two runs byte-identical; re-checked after `--class`, 2026-12-11); seeds at
+  C = `628df344…` prints `5a37ad59…  members=80 files=80` (after read 1 of the seeds widening); universes139 at
+  C = `316dbc3c…` prints `dca59e51…  members=175 files=191` (two runs byte-identical). The generator refuses an out dir that already holds the
+  table or `attempts/`.
 - **Pins:** `python3 -B fill_arrays_a_pins.py`, then `--check`.
 - **Diff:** for each pair (connect_ll5d.sh, connect_arrays_a.sh), (ll5d_login.sh, login_arrays_a.sh),
   (ll5d_fetch.sh, fetch_arrays_a.sh), (sbatch_ll5d.sh, sbatch_arrays_a.sh), (check_packing.py,

@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -27,8 +28,9 @@ HEAD = "JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocT
 T0 = datetime(2026, 12, 11, 1, 0, 0)
 CPU = "billing=128,cpu=128,mem=228G,node=1"
 GPU = "billing=128,cpu=128,gres/gpu=4,mem=228G,node=1"
-PLAN = json.loads((PKG_DIR / "plan.json").read_text())["classes"]["universes"]
-NAMES = [m["name"] for m in json.loads((PKG_DIR / "tables" / "arrays-a-universes.json").read_text())["members"]]
+CLS = "universes"
+PLAN = json.loads((PKG_DIR / "plan.json").read_text())["classes"][CLS]
+NAMES = [m["name"] for m in json.loads((PKG_DIR / "tables" / f"arrays-a-{CLS}.json").read_text())["members"]]
 N, TOTAL = PLAN["members_per_task"], len(NAMES)
 TASKS = -(-TOTAL // N)
 TAG = PLAN["run_tag"]
@@ -71,9 +73,20 @@ def file_block(rel, data):
     return f"== FILE {rel} sha256={hashlib.sha256(raw).hexdigest()} bytes={len(raw)}\n{raw.decode()}\n"
 
 
+def pick(k):
+    """Task k if the class's plan has it with a full slice (tasks 0..TASKS-2), else task TASKS-2."""
+    return min(k, TASKS - 2)
+
+
 def slice_of(k, kind):
     names = NAMES[k * N:(k + 1) * N]
     return names[:1] if kind == "repeat" else names
+
+
+def table_ref(cls):
+    """The fetched preflight's table: the committed class table's digest (check_packing binds it; read 4)."""
+    return {"path": f"tables/arrays-a-{cls}.json",
+            "sha256": hashlib.sha256((PKG_DIR / "tables" / f"arrays-a-{cls}.json").read_bytes()).hexdigest()}
 
 
 class World:
@@ -82,7 +95,8 @@ class World:
     def __init__(self):
         self.rows = [row("300", f"ensarra_first_{TAG}", tres=GPU), row("301", f"ensarra_main_{TAG}", tres=GPU),
                      row("302", f"ensarra_rep_{TAG}", tres=GPU)]
-        self.files = {"preflight/preflight.json": {"plan_summary": {"members_per_task": N, "n_members": TOTAL,
+        self.files = {"preflight/preflight.json": {"class": CLS, "table": table_ref(CLS),
+                                                   "plan_summary": {"members_per_task": N, "n_members": TOTAL,
                                                                     "n_tasks": TASKS}}}
         for k in range(TASKS):
             for a, kind, short in (("301", "main", "main"), ("302", "repeat", "rep")):
@@ -101,7 +115,7 @@ class World:
 
 
 def debug_world(members=None, *, state="COMPLETED", table_step=True, rec=True, **kw):
-    members = list(ra.DEBUG_MEMBERS["universes"]) if members is None else members
+    members = list(ra.DEBUG_MEMBERS[CLS]) if members is None else members
     rows = job_rows("201", f"ensarradbg_{TAG}", members, state=state, table_step=table_step, **kw)
     files = {"debug/debug-run.json": record(members)} if rec else {}
     return (f"== sacct 201\n{HEAD}\n" + "\n".join(rows) + "\n"
@@ -111,12 +125,17 @@ def debug_world(members=None, *, state="COMPLETED", table_step=True, rec=True, *
 class Binding(unittest.TestCase):
     def test_the_checker_constants_are_the_drivers(self):
         self.assertEqual(cp.LANES, rp.LANES)
-        self.assertEqual(cp.DEBUG_NAMES, {TAG: set(ra.DEBUG_MEMBERS["universes"])})
-        self.assertEqual(set(cp.KIND), {"main", "rep"})
+        # every class's smoke: the tag its debug job carries -> the driver's debug members (seeds included)
+        self.assertEqual(cp.DEBUG_NAMES, {ra.job_names(c)["debug"].split("_", 1)[1]: set(ra.DEBUG_MEMBERS[c])
+                                          for c in ra.CLASSES})
+        self.assertEqual(set(cp.KIND), {"main", "rep", "first"})
+        self.assertEqual(cp.CLASS_TAGS, {c: ra.job_names(c)["first"].rsplit("_", 1)[1] for c in ra.CLASSES})
+        for c in ra.CLASSES:
+            for name in ra.job_names(c).values():
+                self.assertEqual(cp.ANY_JOB.fullmatch(name)["tag"], cp.CLASS_TAGS[c], name)
         jn = ra.job_names("universes")
-        for k in ("debug", "main", "repeat"):
+        for k in ("debug", "first", "main", "repeat"):          # first: universes139's anchors (others: no member)
             self.assertTrue(cp.JOB.fullmatch(jn[k]), jn[k])
-        self.assertIsNone(cp.JOB.fullmatch(jn["first"]))        # the first job launches no member
 
     def test_the_start_tolerance_is_the_readmes(self):
         """the package README states the packing check: a wave's steps start within 5 s; TOL_S is that number"""
@@ -126,8 +145,9 @@ class Binding(unittest.TestCase):
         self.assertEqual(cp.TOL_S, int(_re.search(r"start within (\d+) s\b", row).group(1)))
 
     def test_the_bound_plan_is_the_committed_plan_and_roster(self):
-        self.assertEqual(cp.bound_names(), (N, NAMES))
-        self.assertEqual(cp.bound_plan({}), (16, 175, 11))
+        self.assertEqual(cp.bound_names(CLS), (N, NAMES))
+        self.assertEqual(cp.bound_plan({"preflight/preflight.json": {"class": CLS, "table": table_ref(CLS), "plan_summary": {
+            "members_per_task": 16, "n_members": 175, "n_tasks": 11}}}), (16, 175, 11))
         self.assertEqual([len(slice_of(k, "main")) for k in range(TASKS)], [16] * 10 + [15])
 
 
@@ -185,24 +205,25 @@ class Production(unittest.TestCase):
 
     def test_a_task_outside_the_plan_is_unreadable(self):
         """9e168906 (read 4): roster_slice refuses an index past the plan, never an empty slice."""
-        for jid in ("301_11", "302_11"):
+        for jid in (f"301_{TASKS}", f"302_{TASKS}"):
             with self.subTest(jid=jid):
                 w = World()
                 w.rows += job_rows(jid, f"ensarra_{'main' if jid[2] == '1' else 'rep'}_{TAG}", NAMES[:1])
-                self.assertRaisesRegex(cp.Unreadable, "outside the plan's 0..10", cp.check, w.text())
+                self.assertRaisesRegex(cp.Unreadable, f"outside the plan's 0..{TASKS - 1}", cp.check, w.text())
 
     def test_any_row_of_a_task_past_the_plan_fails_in_any_state(self):
         """3b0b01a1: a concrete row <array>_<k>, k >= n_tasks, is a FAIL whatever its state (a pending one too)."""
-        for jid, short in (("301_11", "main"), ("302_12", "rep")):
+        for jid, short in ((f"301_{TASKS}", "main"), (f"302_{TASKS + 1}", "rep")):
             with self.subTest(jid=jid):
                 w = World()
                 w.rows.append(row(jid, f"ensarra_{short}_{TAG}", "PENDING", "Unknown", "Unknown", 0))
-                self.assertFail(w.text(), "name tasks outside the plan's 0..10")
+                self.assertFail(w.text(), f"name tasks outside the plan's 0..{TASKS - 1}")
 
     def test_more_steps_than_the_records_members_fails(self):
         w = World()
-        w.rows.append(row("301_5.16", NAMES[0], start=T0 + timedelta(seconds=400)))
-        self.assertFail(w.text(), "301_5: 17 steps, 16 members")
+        k = pick(5)
+        w.rows.append(row(f"301_{k}.16", NAMES[0], start=T0 + timedelta(seconds=400)))
+        self.assertFail(w.text(), f"301_{k}: 17 steps, 16 members")
 
     def test_a_wave_started_while_the_previous_one_runs_fails(self):
         w = World()
@@ -232,12 +253,12 @@ class Production(unittest.TestCase):
         self.assertFail(w.text(), "before the previous wave ended")
 
     def test_a_missing_task_fails_and_a_pending_one_is_excused(self):
-        w = World()
-        w.drop_task("301_7")
-        self.assertFail(w.text(), "301_7: the plan's task is not in the accounting")
-        w.rows.append(row("301_[7]", f"ensarra_main_{TAG}", "PENDING", "Unknown", "Unknown", 0))
+        w, k = World(), pick(7)
+        w.drop_task(f"301_{k}")
+        self.assertFail(w.text(), f"301_{k}: the plan's task is not in the accounting")
+        w.rows.append(row(f"301_[{k}]", f"ensarra_main_{TAG}", "PENDING", "Unknown", "Unknown", 0))
         lines = self.assertPass(w.text())
-        self.assertIn("--   main 301_7: not in the accounting yet (the array has pending tasks)", lines)
+        self.assertIn(f"--   main 301_{k}: not in the accounting yet (the array has pending tasks)", lines)
 
     def test_a_grouped_row_excuses_only_pending_tasks_of_the_plan(self):
         w = World()
@@ -291,16 +312,16 @@ class Production(unittest.TestCase):
         self.assertRaisesRegex(cp.Unreadable, "at a time", cp.check, w.text())
 
     def test_steps_of_another_wave_fail(self):
-        w = World()
-        mem = slice_of(6, "main")
+        w, k = World(), pick(6)
+        mem = slice_of(k, "main")
         swapped = [mem[4], *mem[1:4], mem[0], *mem[5:]]                 # wave 1 and 2 trade a member
-        w.rows = [r for r in w.rows if not r.startswith("301_6")] + job_rows("301_6", f"ensarra_main_{TAG}", swapped)
+        w.rows = [r for r in w.rows if not r.startswith(f"301_{k}")] + job_rows(f"301_{k}", f"ensarra_main_{TAG}", swapped)
         self.assertFail(w.text(), "are not the record's wave")
 
     def test_an_ended_task_without_its_record_fails(self):
-        w = World()
-        del w.files["main/task-8/arrays-run.json"]
-        self.assertFail(w.text(), "301_8: ended COMPLETED and the fetch holds no run record")
+        w, k = World(), pick(8)
+        del w.files[f"main/task-{k}/arrays-run.json"]
+        self.assertFail(w.text(), f"301_{k}: ended COMPLETED and the fetch holds no run record")
 
     def test_a_missing_wave_fails_in_an_ended_job_and_is_not_reached_in_a_live_one(self):
         w = World()
@@ -345,11 +366,65 @@ class Production(unittest.TestCase):
                      {"members_per_task": N, "n_members": TOTAL, "n_tasks": 12}):
             with self.subTest(summ=summ):
                 w = World()
-                w.files["preflight/preflight.json"] = {"plan_summary": summ}
+                w.files["preflight/preflight.json"] = {"class": CLS, "table": table_ref(CLS), "plan_summary": summ}
                 self.assertRaisesRegex(cp.Unreadable, "not the committed plan", cp.check, w.text())
+
+    def test_a_preflight_class_not_a_plan_class_is_unreadable(self):
+        for cls in (None, "spectators", 1, ["universes"]):
+            with self.subTest(cls=cls):
+                w = World()
+                pre = dict(w.files["preflight/preflight.json"])
+                if cls is None:
+                    pre.pop("class")
+                else:
+                    pre["class"] = cls
+                w.files["preflight/preflight.json"] = pre
+                self.assertRaises(cp.Unreadable, cp.check, w.text())
+
+    def test_a_fetch_is_one_class(self):
+        """read 1 (MAJOR 2): every class-naming record names ONE class, and every arrays-a job carries its tag"""
+        other = next(c for c in cp.CLASS_TAGS if c != CLS)
+        otag = cp.CLASS_TAGS[other]
+        w = World()
+        self.assertEqual(cp.one_class(cp.sacct_rows(w.text()), cp.fetched_files(w.text())), CLS)
+        cases = {}
+        w = World(); w.rows.append(row("399", f"ensarra_main_{otag}", tres=GPU)); cases["a job of the other class"] = w
+        w = World(); w.rows.append(row("398", f"ensarradbg_{otag}", tres=GPU)); cases["a smoke of the other class"] = w
+        w = World()
+        w.files["main/task-0/arrays-run.json"] = {**w.files["main/task-0/arrays-run.json"], "class": other}
+        cases["a run record of the other class"] = w
+        w = World()
+        w.rows = [r.replace(f"_{TAG}|", f"_{otag}|") for r in w.rows]
+        cases["every job of the other class"] = w
+        for what, w in cases.items():
+            with self.subTest(what):
+                self.assertRaises(cp.Unreadable, cp.check, w.text())
+        # a live fetch (no record names a class): the job tags must still be one
+        w = World(); w.files = {}
+        self.assertIsNone(cp.one_class(cp.sacct_rows(w.text()), {}))
+        w.rows.append(row("399", f"ensarra_rep_{otag}", tres=GPU))
+        self.assertRaises(cp.Unreadable, cp.one_class, cp.sacct_rows(w.text()), {})
+
+    def test_the_slice_is_the_preflight_classs_roster(self):
+        """the roster is read from the class the fetched preflight names, never from member names"""
+        other = "seeds" if CLS == "universes" else "universes"
+        w = World()
+        w.files["preflight/preflight.json"] = {**w.files["preflight/preflight.json"], "class": other}
+        self.assertRaises(cp.Unreadable, cp.check, w.text())
 
 
 class Debug(unittest.TestCase):
+    def test_a_smoke_of_mixed_classes_is_unreadable(self):
+        """read 1's planted case: a marker naming this class over another class's job and member steps"""
+        other = next(c for c in cp.CLASS_TAGS if c != CLS)
+        text = debug_world()
+        marked = text + file_block("ENS-DEBUG-PW.json", {"schema": "ensemble-debug-pw/1", "class": other})
+        self.assertRaises(cp.Unreadable, cp.check, marked)
+        swapped = text.replace(f"ensarradbg_{TAG}|", f"ensarradbg_{cp.CLASS_TAGS[other]}|")
+        self.assertRaises(cp.Unreadable, cp.check, swapped + file_block("ENS-DEBUG-PW.json", {"class": CLS}))
+        ok, lines, _ = cp.check(text + file_block("ENS-DEBUG-PW.json", {"class": CLS}))
+        self.assertTrue(ok, lines)
+
     def test_a_clean_smoke_passes(self):
         ok, lines, n = cp.check(debug_world())
         self.assertTrue(ok, lines)
@@ -363,7 +438,7 @@ class Debug(unittest.TestCase):
         self.assertTrue(any("201.0 (make-table) holds GPUs" in x for x in lines), lines)
 
     def test_a_table_step_among_the_member_steps_fails(self):
-        mem = list(ra.DEBUG_MEMBERS["universes"])
+        mem = list(ra.DEBUG_MEMBERS[CLS])
         text = debug_world()
         text = text.replace(f"201.4|{mem[3]}|", f"201.4|{cp.TABLE_STEP}|")
         ok, lines, _ = cp.check(text)
@@ -376,9 +451,10 @@ class Debug(unittest.TestCase):
         self.assertTrue(any("its first step is not the table step" in x for x in lines), lines)
 
     def test_a_smoke_of_other_members_is_unreadable(self):
-        other = [*list(ra.DEBUG_MEMBERS["universes"])[:3], NAMES[100]]
+        dbg = list(ra.DEBUG_MEMBERS[CLS])
+        other = [*dbg[:3], next(n for n in reversed(NAMES) if n not in dbg)]
         self.assertRaisesRegex(cp.Unreadable, "the smoke ran", cp.check, debug_world(other))
-        twice = [*list(ra.DEBUG_MEMBERS["universes"]), ra.DEBUG_MEMBERS["universes"][0]]
+        twice = [*dbg, dbg[0]]
         self.assertRaises(cp.Unreadable, cp.check, debug_world(twice))
 
     def test_an_ended_smoke_without_a_record_fails(self):
@@ -419,6 +495,210 @@ class Main(unittest.TestCase):
         r = self.run_main(w.text())
         self.assertEqual(r.returncode, 1, r.stdout[-500:])
         self.assertIn("no arrays-a member job", r.stdout)
+
+
+def class_globals(cls):
+    """This module's fixture constants for another class (its committed plan entry and table)."""
+    plan = json.loads((PKG_DIR / "plan.json").read_text())["classes"][cls]
+    names = [m["name"] for m in json.loads((PKG_DIR / "tables" / f"arrays-a-{cls}.json").read_text())["members"]]
+    n = plan["members_per_task"]
+    return dict(CLS=cls, PLAN=plan, NAMES=names, N=n, TOTAL=len(names), TASKS=-(-len(names) // n), TAG=plan["run_tag"])
+
+
+class SeedsMixin:
+    def setUp(self):
+        p = mock.patch.multiple(sys.modules[__name__], **class_globals("seeds"))
+        p.start()
+        self.addCleanup(p.stop)
+        super().setUp()
+
+
+class SeedsProduction(SeedsMixin, Production):
+    """Every Production test again, on a seeds fetch (80 members, 16 per task: 5 tasks, jobs *_see)."""
+
+    def test_a_grouped_row_excuses_only_pending_tasks_of_the_plan(self):
+        self.skipTest("its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and "
+                      "test_pending_ids_expand_exactly covers it")
+
+    def test_the_seeds_fixture_is_the_committed_plan(self):
+        self.assertEqual((CLS, N, TOTAL, TASKS, TAG), ("seeds", 16, 80, 5, "see"))
+
+
+class SeedsDebug(SeedsMixin, Debug):
+    """Every Debug test again, on a seeds smoke (ensarradbg_see, the four seeds debug members)."""
+
+
+class U139Anchors(unittest.TestCase):
+    """universes139's first job runs the committed table's 7 anchors after its table step, LANES at a time (two waves,
+    4 + 3): each wave must start within TOL_S (ibu-chi 9af47d80, the gate tier3 asked for: a serialized anchor wave
+    would burn the 45-min first job and fail it)."""
+
+    def setUp(self):
+        p = mock.patch.multiple(sys.modules[__name__], **class_globals("universes139"))
+        p.start()
+        self.addCleanup(p.stop)
+        self.anchors = [m["name"] for m in json.loads((PKG_DIR / "tables" / "arrays-a-universes139.json").read_text())
+                        ["anchors"]["members"]]
+
+    def world(self, anchors=None, *, rec=True, rec_anchors=None, **kw):
+        w = World()
+        anchors = self.anchors if anchors is None else anchors
+        kw.setdefault("table_step", True)
+        w.rows = job_rows("300", f"ensarra_first_{TAG}", anchors, **kw) + w.rows[1:]
+        if rec:
+            names = self.anchors if rec_anchors is None else rec_anchors
+            w.files["first/arrays-run.json"] = {"anchors": list(names), "slurm_job": "300",
+                                                "table": {"sha256": hashlib.sha256((PKG_DIR / "tables" /
+                                                          "arrays-a-universes139.json").read_bytes()).hexdigest()},
+                                                "attempts": {n: {"wave": i // cp.LANES + 1} for i, n in enumerate(names)}}
+        return w
+
+    def test_a_first_record_of_another_job_or_table_is_unreadable(self):
+        """Read 2 of universes139: the fetched first record is THIS allocation's (slurm_job), on the committed
+        table the anchors came from (its sha256)."""
+        for over in ({"slurm_job": "999"}, {"slurm_job": None}, {"table": {"sha256": "0" * 64}}, {"table": None}):
+            with self.subTest(over=over):
+                w = self.world()
+                w.files["first/arrays-run.json"].update(over)
+                self.assertFail(w)
+
+    def test_a_preflight_on_another_table_is_unreadable(self):
+        """Read 3 of universes139: the roster and anchors come from the committed table, so the fetched preflight
+        must name that table."""
+        w = self.world()
+        w.files["preflight/preflight.json"]["table"] = {"path": "x", "sha256": "0" * 64}
+        with self.assertRaises(cp.Unreadable):
+            self.check(w)
+
+    def test_a_preflight_table_that_is_not_an_object_is_unreadable(self):
+        for bad in ("x", ["0" * 64], 5, {}):
+            with self.subTest(table=bad):
+                w = self.world()
+                w.files["preflight/preflight.json"]["table"] = bad
+                with self.assertRaises(cp.Unreadable):
+                    self.check(w)
+
+    def test_a_preflight_without_a_table_is_unreadable_in_every_class(self):
+        """Read 4: an absent or null preflight table is no binding (it passed before, in all three classes)."""
+        for cls in ("universes", "seeds", "universes139"):
+            with mock.patch.multiple(sys.modules[__name__], **class_globals(cls)):
+                for how in ("absent", "null"):
+                    with self.subTest(cls=cls, how=how):
+                        w = World()
+                        if how == "absent":
+                            w.files["preflight/preflight.json"].pop("table")
+                        else:
+                            w.files["preflight/preflight.json"]["table"] = None
+                        with self.assertRaises(cp.Unreadable):
+                            cp.check(w.text())
+
+    def test_a_pending_first_job_with_a_stale_record_fails(self):
+        """Read 3 of universes139: a present first record is checked even while its job pends."""
+        w = self.world()
+        w.rows = [r for r in w.rows if not (r.startswith("300|") or r.startswith("300."))]
+        w.rows.insert(0, row("300", f"ensarra_first_{TAG}", "PENDING", "Unknown", "Unknown", 0))
+        w.files["first/arrays-run.json"]["slurm_job"] = "299"
+        self.assertFail(w)
+
+    def test_a_live_first_job_with_anchor_steps_and_no_table_step_fails(self):
+        """Read 2 of universes139: wave 1's order after the table step cannot be checked without the table row."""
+        self.assertFail(self.world(state="RUNNING", table_step=False))
+
+    def check(self, w):
+        return cp.check(w.text())
+
+    def assertPass(self, w):
+        ok, lines, n = self.check(w)
+        self.assertTrue(ok, "\n".join(x for x in lines if x.startswith("FAIL")))
+        return n
+
+    def assertFail(self, w):
+        try:
+            ok, lines, _ = self.check(w)
+        except cp.Unreadable:
+            return
+        self.assertFalse(ok, "\n".join(lines))
+
+    def test_the_fixture_is_the_committed_class(self):
+        self.assertEqual((CLS, TAG, len(self.anchors)), ("universes139", "u39", 7))
+        self.assertEqual(cp.bound_anchors(World().files), self.anchors)
+
+    def test_two_waves_each_within_tol_pass_and_are_counted(self):
+        """job_rows starts lane i at i*spread: a wave of LANES spans (LANES-1)*spread"""
+        n = self.assertPass(self.world())
+        self.assertEqual(self.assertPass(self.world(spread=cp.TOL_S // (cp.LANES - 1))), n)
+        w = self.world()
+        w.rows = [r for r in w.rows if not r.startswith("300")] + [row("300", f"ensarra_first_{TAG}", tres=GPU)]
+        self.assertFail(w)                                   # (the first job without its anchors' steps)
+
+    def test_a_spread_wave_fails(self):
+        self.assertFail(self.world(spread=cp.TOL_S // (cp.LANES - 1) + 1))
+        self.assertFail(self.world(spread=100))
+
+    def test_one_anchor_a_full_member_time_late_fails(self):
+        w = self.world()
+        i = next(k for k, r in enumerate(w.rows) if r.split("|")[1] == self.anchors[1])
+        f = w.rows[i].split("|")
+        late = datetime.strptime(f[4], "%Y-%m-%dT%H:%M:%S") + timedelta(seconds=90)
+        f[4], f[5] = ts(late), ts(late + timedelta(seconds=90))
+        w.rows[i] = "|".join(f)
+        self.assertFail(w)
+
+    def test_fewer_than_seven_anchors_fail(self):
+        self.assertFail(self.world(self.anchors[:6]))                              # a step missing, record full
+        self.assertFail(self.world(self.anchors[:6], rec_anchors=self.anchors[:6]))  # the record names 6
+
+    def test_a_non_anchor_member_in_the_first_job_fails(self):
+        self.assertFail(self.world([*self.anchors[:6], NAMES[0]]))
+
+    def test_no_table_step_fails(self):
+        self.assertFail(self.world(table_step=False))
+
+    def test_no_first_record_fails(self):
+        self.assertFail(self.world(rec=False))
+
+    def test_a_running_first_job_with_no_record_yet_is_checked_against_the_anchors(self):
+        """no record yet (the job still runs): the anchors are the committed table's, so 7 anchor steps pass and a
+        non-anchor step fails"""
+        self.assertPass(self.world(rec=False, state="RUNNING"))
+        self.assertFail(self.world([*self.anchors[:6], NAMES[0]], rec=False, state="RUNNING"))
+
+    def test_the_fetch_must_hold_exactly_one_first_job(self):
+        """read 1 of universes139, #6: a missing first job must not leave the anchors unchecked"""
+        w = self.world()
+        w.rows = [r for r in w.rows if not r.split("|")[0].split(".")[0] == "300"]
+        self.assertFail(w)                                                      # no first job at all
+        w = self.world()
+        w.rows += job_rows("301", f"ensarra_first_{TAG}", self.anchors, table_step=True)
+        self.assertFail(w)                    # two first jobs (read 3: the record binds job 300, so 301 is unreadable)
+        w = self.world()
+        w.rows += [row("300.extern", "extern")]                                   # a job's step is not a second job
+        self.assertPass(w)
+        w = self.world()
+        w.rows += [row("399", f"ensarra_first_{TAG}", state="PENDING", elapsed=0)]  # a second, even pending, fails
+        self.assertFail(w)
+
+    def set_table_end(self, w, end):
+        i = next(k for k, r in enumerate(w.rows) if r.split("|")[1] == cp.TABLE_STEP)
+        f = w.rows[i].split("|")
+        f[5] = end if isinstance(end, str) else ts(end)
+        w.rows[i] = "|".join(f)
+
+    def test_wave_one_starts_only_after_the_table_step_ended(self):
+        """read 1 of universes139, #6: the anchors' first wave may not overlap the table step"""
+        for end, good in ((T0 - timedelta(seconds=1), True), (T0, True), (T0 + timedelta(seconds=1), False),
+                          (T0 + timedelta(seconds=200), False), ("Unknown", False)):
+            with self.subTest(end=end):
+                w = self.world()
+                self.set_table_end(w, end)
+                (self.assertPass if good else self.assertFail)(w)
+
+    def test_a_class_without_anchors_skips_its_first_job(self):
+        p = mock.patch.multiple(sys.modules[__name__], **class_globals("universes"))
+        p.start()
+        self.addCleanup(p.stop)
+        self.assertEqual(cp.bound_anchors(World().files), [])
+        self.assertTrue(cp.check(World().text())[0])
 
 
 if __name__ == "__main__":

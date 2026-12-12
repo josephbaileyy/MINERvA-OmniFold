@@ -16,11 +16,14 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 PKG_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PKG_DIR))
 sys.path.insert(0, str(PKG_DIR / "tests"))
 import class_manifest_arrays_a as cm  # noqa: E402
+import run_arrays_a as ra  # noqa: E402
 from test_run_arrays_a import member_files, write_member  # noqa: E402
 
 sys.path.insert(0, str(cm.VERIFIER.parent))
@@ -28,6 +31,11 @@ import ensemble_class_verify as ecv  # noqa: E402
 
 CLS = "universes"
 NAMES = [f"S1_Flux_{i}" for i in range(5)]           # 5 members, 2 per task -> tasks of 2, 2, 1
+
+
+def other() -> str:
+    """A class that is not this run's (the hook takes universes or seeds)."""
+    return "seeds" if CLS == "universes" else "universes"
 
 
 def sha(b: bytes) -> str:
@@ -58,7 +66,7 @@ class Hook(unittest.TestCase):
 
     def record(self, which, k, members, **over):
         rec = {"pass": which, "task": k, "class": CLS, "table": self.pre["table"], "plan": self.pre["plan"],
-               "preflight": {"pass": True, "job": "201"},
+               "preflight": self.pf,
                "kinematics_table": {"path": str(self.pw / "first" / "table" / "kin.npz"), "sha256": sha(b"KIN")},
                "members": members,
                "pass_all": True}
@@ -71,8 +79,24 @@ class Hook(unittest.TestCase):
         p = self.pw / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps(doc))
+        if rel == "preflight/preflight.json":
+            self.sync_preflight()
+
+    def sync_preflight(self):
+        """The records' preflight identity carries the digest of the preflight's bytes (run_arrays_a.first_table;
+        read 2 of universes139): a test that rewrites the preflight on purpose gets records that name the new bytes,
+        so each test still meets the refusal it is about. A rewrite NOT followed by this is the digest test's case."""
+        self.pf = {"pass": True, "job": "201", "sha256": sha((self.pw / "preflight" / "preflight.json").read_bytes())}
+        if getattr(self, "first", None) is not None:
+            self.first["preflight"] = self.pf
+        for f in sorted(self.pw.glob("*/**/arrays-run.json")) + sorted(self.pw.glob("first/arrays-run.json")):
+            d = json.loads(f.read_text())
+            if isinstance(d, dict) and "preflight" in d:
+                d["preflight"] = self.pf
+                f.write_text(json.dumps(d))
 
     def build(self, tasks=None):
+        self.first = None
         self.pre = {"pass": "preflight", "pass_all": True, "class": CLS,
                     "table": self.ref("table.json", self.table), "plan": self.ref("plan.json", self.plan),
                     "gates": {"debug_run": {"pass": True, "job": {"pass": True, "job": "201"}}}}
@@ -80,7 +104,7 @@ class Hook(unittest.TestCase):
         # a799b536 (read 3, #6): the identity comes from the preflight's debug job and the first step's record and
         # kinematics table
         self.first = {"pass": "first", "pass_all": True, "table": self.pre["table"], "plan": self.pre["plan"],
-                      "preflight": {"pass": True, "job": "201"}, "table_step": {"rc": 0, "sha256": sha(b"KIN")}}
+                      "preflight": self.pf, "table_step": {"rc": 0, "sha256": sha(b"KIN")}}
         self.write("first/arrays-run.json", self.first)
         (self.pw / "first" / "table").mkdir(parents=True, exist_ok=True)
         (self.pw / "first" / "table" / "kin.npz").write_bytes(b"KIN")
@@ -111,12 +135,42 @@ class Hook(unittest.TestCase):
             self.assertIn(contains, se)
         self.assertEqual(sorted(out.glob("*.tsv")) if out.exists() else [], [])
 
+    def test_a_preflight_that_is_a_symlink_or_not_an_object_refuses(self):
+        """load_hashed (read 3 of universes139): the preflight is read once, a regular JSON object"""
+        p = self.pw / "preflight" / "preflight.json"
+        real = self.t / "elsewhere-preflight.json"
+        real.write_bytes(p.read_bytes())
+        p.unlink()
+        p.symlink_to(real)
+        self.refused("is not a regular file")
+        p.unlink()
+        p.write_text(json.dumps([self.pre]))
+        self.sync_preflight()
+        self.refused("is not a JSON object")
+
     def parsed(self, out):
         rows = ecv.manifest_rows((out / "class-manifest.tsv").read_bytes(), "A")
         reps = ecv.repeats_rows((out / "class-repeats.tsv").read_bytes(), "A", rows)
         return rows, reps
 
     # ------------------------------------------------------------------------------------------------ the tests
+    def test_the_drivers_own_first_record_is_accepted(self):
+        """Read 2 of universes139, BLOCKER: the hook's identity is the one run_arrays_a.first_table writes (the debug
+        job and the preflight bytes' digest), so a driver-made first record and the records after it pass."""
+        a = SimpleNamespace(pw=self.pw, which="first")
+        g = {"table_ref": self.pre["table"], "plan_ref": self.pre["plan"], "plan": {"gates": {"debug_run": {}}}}
+        rec = {}
+        ra.first_table(a, g, rec)
+        self.assertEqual(rec["preflight"], self.pf)
+        self.write("first/arrays-run.json", {**self.first, "preflight": rec["preflight"]})
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+
+    def test_a_preflight_rewritten_after_first_refuses(self):
+        p = self.pw / "preflight" / "preflight.json"
+        p.write_text(json.dumps({**self.pre, "input_census": {}}))          # NOT through write(): no re-sync
+        self.refused("first step")
+
     def test_a_complete_pw_gives_tsvs_the_verifier_reads(self):
         rc, out, so, se = self.run_hook()
         self.assertEqual(rc, 0, se)
@@ -174,7 +228,7 @@ class Hook(unittest.TestCase):
         self.refused("debug PW")
 
     def test_the_preflight_must_pass_on_this_class(self):
-        for over in ({"pass": "main"}, {"pass_all": False}, {"pass_all": 1}, {"class": "seeds"}):
+        for over in ({"pass": "main"}, {"pass_all": False}, {"pass_all": 1}, {"class": other()}):
             with self.subTest(over=over):
                 self.write("preflight/preflight.json", {**self.pre, **over})
                 self.refused("preflight")
@@ -198,18 +252,18 @@ class Hook(unittest.TestCase):
         for i, plan in enumerate(({**self.plan, "classes": {CLS: {"members_per_task": 0}}},
                                   {**self.plan, "classes": {CLS: {"members_per_task": True}}},
                                   {**self.plan, "classes": {CLS: {"members_per_task": 2.0}}},
-                                  {**self.plan, "classes": {"seeds": {"members_per_task": 2}}})):
+                                  {**self.plan, "classes": {other(): {"members_per_task": 2}}})):
             with self.subTest(plan=plan["classes"]):
                 self.write("preflight/preflight.json", {**self.pre, "plan": self.ref(f"plan{i}.json", plan)})
                 self.refused("members_per_task")
-        for i, table in enumerate(({**self.table, "class": "seeds"}, {**self.table, "members": {}}, [])):
+        for i, table in enumerate(({**self.table, "class": other()}, {**self.table, "members": {}}, [])):
             with self.subTest(table=str(table)[:40]):
                 self.write("preflight/preflight.json", {**self.pre, "table": self.ref(f"table{i}.json", table)})
                 self.refused()
 
     def test_a_main_record_of_another_task_pass_or_identity_refuses(self):
         cases = {"another task": dict(task=2), "another pass": dict(**{"pass": "repeat"}),
-                 "another class": dict(**{"class": "seeds"}),
+                 "another class": dict(**{"class": other()}),
                  "another table": dict(table={**self.pre["table"], "sha256": "f" * 64}),
                  "another plan": dict(plan={**self.pre["plan"], "sha256": "f" * 64}),
                  "a failed preflight": dict(preflight={"pass": False, "job": "201"}),
@@ -240,7 +294,9 @@ class Hook(unittest.TestCase):
                 self.refused("debug sacct job")
         self.write("preflight/preflight.json", self.pre)
         for over in ({"pass_all": False}, {"table": {**self.pre["table"], "sha256": "f" * 64}},
-                     {"plan": None}, {"preflight": {"pass": True, "job": "202"}}, {"table_step": {"rc": 0}},
+                     {"plan": None}, {"preflight": {"pass": True, "job": "202"}},
+                     {"preflight": {"pass": True, "job": "201"}}, {"preflight": {**self.pf, "sha256": "0" * 64}},
+                     {"table_step": {"rc": 0}},
                      {"table_step": {"sha256": "x"}}):
             with self.subTest(first=over):
                 self.write("first/arrays-run.json", {**self.first, **over})
@@ -352,6 +408,106 @@ class Hook(unittest.TestCase):
         self.assertEqual((cm.MANIFEST_COLUMNS, cm.REPEATS_COLUMNS), (ecv.MANIFEST_COLUMNS, ecv.REPEATS_COLUMNS))
         self.assertEqual(cm.VERIFIER.name, "ensemble_class_verify.py")
         self.assertTrue(cm.VERIFIER.is_file())
+
+
+class SeedsHook(Hook):
+    """Every Hook test again, on a seeds PW (C_seed member names, class seeds)."""
+    def setUp(self):
+        p = mock.patch.multiple(sys.modules[__name__], CLS="seeds",
+                                NAMES=["S1seed45_b1_j101", "S1seed45_b2_j102", "S1seed48_b11_j111",
+                                       "S1seed51_b10_j110", "S1seed54_b20_j120"])
+        p.start()
+        self.addCleanup(p.stop)
+        super().setUp()
+
+    def test_the_pw_and_records_name_seeds(self):
+        self.assertEqual((CLS, self.pw.name, self.pre["class"]),
+                         ("seeds", "ensemble-arraysa-seeds-20261211T010000Z", "seeds"))
+
+
+class U139Hook(Hook):
+    """Every Hook test again, on a universes139 PW (DEF 139: reference-free members, roster-keyed rows)."""
+    def setUp(self):
+        p = mock.patch.multiple(sys.modules[__name__], CLS="universes139")
+        p.start()
+        self.addCleanup(p.stop)
+        super().setUp()
+        for m in self.table["members"]:                     # reference-free: reads instead of a reference
+            m.pop("reference")
+            m.pop("reference_sha256")
+            m["reads"] = {f"/pscratch/in/{m['name']}.npy": sha(m["name"].encode())}
+        self.table["roster"] = {"path": "tables/rosters/universes-139.tsv", "sha256": "r" * 64}
+        self.build()
+
+    def parsed(self, out):
+        """the verifier's readers with the one 139 difference undone: its reference_sha256 "-" (the verifier has no
+        --roster mode yet; test_the_verifier_does_not_yet_read_139_rows pins that) read as a placeholder digest"""
+        lines, col = (out / "class-manifest.tsv").read_text().split("\n"), None
+        for i, l in enumerate(lines):
+            f = l.split("\t")
+            if col is None and "reference_sha256" in f:
+                col = f.index("reference_sha256")
+            elif col is not None and len(f) > col and not l.startswith("#"):
+                self.assertEqual(f[col], "-")
+                f[col] = "0" * 64
+                lines[i] = "\t".join(f)
+        rows = ecv.manifest_rows("\n".join(lines).encode(), "A")
+        return rows, ecv.repeats_rows((out / "class-repeats.tsv").read_bytes(), "A", rows)
+
+    def test_a_complete_pw_gives_tsvs_the_verifier_reads(self):
+        """the base test, but with the 139 differences: no reference digest, and the roster printed instead of a verifier command"""
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        rows, reps = self.parsed(out)
+        self.assertEqual(sorted(rows), sorted(f"{n}.npz" for n in NAMES))
+        self.assertEqual(len(reps), 3)                          # one witness per main task
+        for k, ms in enumerate(self.tasks):
+            for m in ms:
+                r = rows[f"{m}.npz"]
+                att = self.pw / f"main/task-{k}/{m}"
+                self.assertEqual(r["attempt"], f"main/task-{k}/{m}")
+                self.assertEqual(r["done_sha256"], sha((att / cm.DONE).read_bytes()))
+                self.assertEqual(r["product_sha256"], sha((att / f"product/{m}.npz").read_bytes()))
+                self.assertEqual(r["side_sha256"], sha((att / "product/ensemble-union/u.npz").read_bytes()))
+                self.assertEqual(r["column_sha256"], sha((att / "product/ensemble-columns/c.npz").read_bytes()))
+                self.assertEqual(r["reference_sha256"], "0" * 64)   # the hook's "-", via parsed()
+                self.assertEqual((r["rejected"], r["rerun_sha256"]), ([], "-"))
+            [w] = [x for x in reps if x["attempt"] == f"repeat/task-{k}/{ms[0]}"]
+            self.assertEqual(w["member"], f"{ms[0]}.npz")
+        # the printed command names exactly the files written, at their sha256
+        info = json.loads(so.splitlines()[0])
+        self.assertEqual(info["manifest"], f"{out / 'class-manifest.tsv'}:{sha((out / 'class-manifest.tsv').read_bytes())}")
+        self.assertEqual((info["members"], info["witnesses"]), (5, 3))
+        self.assertTrue(so.splitlines()[1].startswith("VERIFIER: waits on ens-build's --roster mode"), so)
+
+    def test_the_verifier_does_not_yet_read_139_rows(self):
+        """the hook's stated wait (VERIFIER: waits on ens-build's --roster mode): the class verifier refuses a
+        reference-free row; this test turns red when that mode lands, so the hook's print is revisited"""
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        with self.assertRaises(ecv.Refused):
+            ecv.manifest_rows((out / "class-manifest.tsv").read_bytes(), "A")
+
+    def test_rows_are_keyed_by_the_roster_stem_with_no_reference(self):
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        rows = [l.split("\t") for l in (out / "class-manifest.tsv").read_text().splitlines() if l and not l.startswith("#")]
+        head, body = rows[0], rows[1:]
+        self.assertEqual(sorted(r[head.index("member")] for r in body), sorted(f"{n}.npz" for n in NAMES))
+        self.assertEqual({r[head.index("reference_sha256")] for r in body}, {"-"})
+        self.assertIn(f"roster tables/rosters/universes-139.tsv:{'r' * 64}", so)
+        self.assertNotIn("ensemble_class_verify.py --class", so)
+
+    def test_a_member_with_a_reference_is_not_reference_free(self):
+        """a 139 table member that names a reference keys its row by the reference (the 135 form): pinned so a mixed
+        table is visible (check_table_139 refuses such a table before any job runs)"""
+        self.table["members"][0]["reference"] = f"refs/{NAMES[0]}.npz"
+        self.table["members"][0]["reference_sha256"] = sha(NAMES[0].encode())
+        self.build()
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        man = (out / "class-manifest.tsv").read_text()
+        self.assertIn(sha(NAMES[0].encode()), man)
 
 
 if __name__ == "__main__":
