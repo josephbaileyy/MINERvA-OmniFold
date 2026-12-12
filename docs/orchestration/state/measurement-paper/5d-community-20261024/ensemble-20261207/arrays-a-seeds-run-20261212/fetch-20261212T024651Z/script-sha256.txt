@@ -1,0 +1,1 @@
+a3882712153553932552cc95d60ea932cce51bb451468ec79397f59f913904d8  /Users/josephbailey/seeds-launch-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fetch_arrays_a.sh (sent as its verified snapshot)
