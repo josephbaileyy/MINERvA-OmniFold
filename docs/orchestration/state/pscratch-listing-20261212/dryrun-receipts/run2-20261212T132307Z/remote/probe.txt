@@ -1,0 +1,324 @@
+pscratch dry-run probe host login16 start 2026-12-12T13:23:11Z end 2026-12-12T13:25:20Z duration 128.8 s timed_out False git_calls 1177 {'SAFE-PENDING-ORIGIN': 262, 'NEEDS-OWNER': 33, 'EXCLUDED': 27}
+1	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/MINERvA101/GENIEXSecExtract	clean; HEAD to check on origin
+2	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/MINERvA101/UnfoldUtils	clean; HEAD to check on origin
+3	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/MINERvA101/MINERvA-101-Cross-Section	5 modified/staged; 5 untracked not allowlisted
+4	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/k0env/MINERvA101/UnfoldUtils	clean; HEAD to check on origin
+5	EXCLUDED	git-dir	/pscratch/sd/j/josephrb/codex-home/memories	no HEAD (rev-parse rc 128: fatal: not a git repository (or any parent up to mount point /)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).)
+6	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/codex-home/.tmp/plugins	clean; HEAD to check on origin
+7	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/k0env/MINERvA101/MAT	clean; HEAD to check on origin
+8	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/k0env/MINERvA101/GENIEXSecExtract	clean; HEAD to check on origin
+9	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/k0env/MINERvA101/MAT-MINERvA	clean; HEAD to check on origin
+10	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/ff-prep-20260820/fixture/case1	1 modified/staged; 1 untracked not allowlisted; 1 ignored not allowlisted
+11	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/ff-prep-20260820/fixture/case2	1 modified/staged
+12	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/ff-prep-20260820/fixture/case3	1 untracked not allowlisted
+13	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/ff-prep-20260820/fixture/case4	1 modified/staged
+14	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/MINERvA101/OmniFold/unbinned_unfolding	1 modified/staged; 1 untracked not allowlisted
+15	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_ignored_bound_artifact_is0/repo	1 ignored not allowlisted
+16	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_tracking_the_same_artifac0/repo	clean; HEAD to check on origin
+17	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_a_previously_committed_ve0/repo	clean; HEAD to check on origin
+18	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_blob_oid_agrees_with_git_0/repo	clean; HEAD to check on origin
+19	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_blob_oid_is_a_pure_functi0/repo	clean; HEAD to check on origin
+20	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_never_committed_content_i0/repo	clean; HEAD to check on origin
+21	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_stale_and_uncommitted_are0/repo	clean; HEAD to check on origin
+22	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_the_current_version_is_CU0/repo	clean; HEAD to check on origin
+23	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_a_one_byte_edit_of_the_cu0/repo	clean; HEAD to check on origin
+24	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_added_but_uncommitted_blo0/repo	1 modified/staged
+25	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_exit_0_when_all_current0/repo	clean; HEAD to check on origin
+26	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_missing_executing_file_is0/repo	clean; HEAD to check on origin
+27	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_path_absent_from_HEAD_doe0/repo	clean; HEAD to check on origin
+28	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_exit_2_on_malformed_pair0/repo	clean; HEAD to check on origin
+29	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_exit_2_when_no_pairs_give0/repo	clean; HEAD to check on origin
+30	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_exit_3_when_stale0/repo	clean; HEAD to check on origin
+31	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_json_report_carries_the_o0/repo	clean; HEAD to check on origin
+32	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_json_report_on_a_clean_ru0/repo	clean; HEAD to check on origin
+33	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-0/test_one_stale_pair_fails_the_0/repo	clean; HEAD to check on origin
+34	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_ignored_bound_artifact_is0/repo	1 ignored not allowlisted
+35	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_tracking_the_same_artifac0/repo	clean; HEAD to check on origin
+36	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_ignored_bound_artifact_is0/repo	1 ignored not allowlisted
+37	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_tracking_the_same_artifac0/repo	clean; HEAD to check on origin
+38	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_ignored_bound_artifact_is0/repo	1 ignored not allowlisted
+39	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_tracking_the_same_artifac0/repo	clean; HEAD to check on origin
+40	EXCLUDED	git-dir	/pscratch/sd/j/josephrb/k0r2/baseline_fabeedc2	.git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/k0r2/bare.git/objects
+41	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_blob_oid_agrees_with_git_0/repo	clean; HEAD to check on origin
+42	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_blob_oid_is_a_pure_functi0/repo	clean; HEAD to check on origin
+43	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_a_one_byte_edit_of_the_cu0/repo	clean; HEAD to check on origin
+44	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_a_previously_committed_ve0/repo	clean; HEAD to check on origin
+45	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_never_committed_content_i0/repo	clean; HEAD to check on origin
+46	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_stale_and_uncommitted_are0/repo	clean; HEAD to check on origin
+47	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_the_current_version_is_CU0/repo	clean; HEAD to check on origin
+48	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_added_but_uncommitted_blo0/repo	1 modified/staged
+49	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_exit_0_when_all_current0/repo	clean; HEAD to check on origin
+50	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_exit_3_when_stale0/repo	clean; HEAD to check on origin
+51	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_missing_executing_file_is0/repo	clean; HEAD to check on origin
+52	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_one_stale_pair_fails_the_0/repo	clean; HEAD to check on origin
+53	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_path_absent_from_HEAD_doe0/repo	clean; HEAD to check on origin
+54	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_exit_2_on_malformed_pair0/repo	clean; HEAD to check on origin
+55	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_exit_2_when_no_pairs_give0/repo	clean; HEAD to check on origin
+56	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_json_report_carries_the_o0/repo	clean; HEAD to check on origin
+57	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_baseline/pytest-of-josephrb/pytest-0/test_json_report_on_a_clean_ru0/repo	clean; HEAD to check on origin
+58	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_blob_oid_agrees_with_git_0/repo	clean; HEAD to check on origin
+59	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_a_previously_committed_ve0/repo	clean; HEAD to check on origin
+60	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_blob_oid_is_a_pure_functi0/repo	clean; HEAD to check on origin
+61	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_never_committed_content_i0/repo	clean; HEAD to check on origin
+62	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_stale_and_uncommitted_are0/repo	clean; HEAD to check on origin
+63	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_the_current_version_is_CU0/repo	clean; HEAD to check on origin
+64	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_a_one_byte_edit_of_the_cu0/repo	clean; HEAD to check on origin
+65	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_added_but_uncommitted_blo0/repo	1 modified/staged
+66	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_exit_0_when_all_current0/repo	clean; HEAD to check on origin
+67	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_missing_executing_file_is0/repo	clean; HEAD to check on origin
+68	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_path_absent_from_HEAD_doe0/repo	clean; HEAD to check on origin
+69	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_exit_2_on_malformed_pair0/repo	clean; HEAD to check on origin
+70	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_exit_2_when_no_pairs_give0/repo	clean; HEAD to check on origin
+71	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_exit_3_when_stale0/repo	clean; HEAD to check on origin
+72	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_json_report_carries_the_o0/repo	clean; HEAD to check on origin
+73	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_json_report_on_a_clean_ru0/repo	clean; HEAD to check on origin
+74	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-1/test_one_stale_pair_fails_the_0/repo	clean; HEAD to check on origin
+75	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_a_previously_committed_ve0/repo	clean; HEAD to check on origin
+76	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_blob_oid_agrees_with_git_0/repo	clean; HEAD to check on origin
+77	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_blob_oid_is_a_pure_functi0/repo	clean; HEAD to check on origin
+78	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_the_current_version_is_CU0/repo	clean; HEAD to check on origin
+79	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_a_one_byte_edit_of_the_cu0/repo	clean; HEAD to check on origin
+80	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_added_but_uncommitted_blo0/repo	1 modified/staged
+81	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_missing_executing_file_is0/repo	clean; HEAD to check on origin
+82	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_never_committed_content_i0/repo	clean; HEAD to check on origin
+83	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_path_absent_from_HEAD_doe0/repo	clean; HEAD to check on origin
+84	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_stale_and_uncommitted_are0/repo	clean; HEAD to check on origin
+85	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_exit_0_when_all_current0/repo	clean; HEAD to check on origin
+86	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_exit_2_on_malformed_pair0/repo	clean; HEAD to check on origin
+87	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_exit_2_when_no_pairs_give0/repo	clean; HEAD to check on origin
+88	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_exit_3_when_stale0/repo	clean; HEAD to check on origin
+89	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_one_stale_pair_fails_the_0/repo	clean; HEAD to check on origin
+90	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_json_report_carries_the_o0/repo	clean; HEAD to check on origin
+91	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_postcheck/pytest-of-josephrb/pytest-2/test_json_report_on_a_clean_ru0/repo	clean; HEAD to check on origin
+92	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_ignored_bound_artifact_is0/repo	1 ignored not allowlisted
+93	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_tracking_the_same_artifac0/repo	clean; HEAD to check on origin
+94	EXCLUDED	git-dir	/pscratch/sd/j/josephrb/k0r2/cand_e93364d1	.git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/k0r2/bare.git/objects
+95	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_blob_oid_agrees_with_git_0/repo	clean; HEAD to check on origin
+96	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_a_previously_committed_ve0/repo	clean; HEAD to check on origin
+97	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_blob_oid_is_a_pure_functi0/repo	clean; HEAD to check on origin
+98	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_never_committed_content_i0/repo	clean; HEAD to check on origin
+99	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_stale_and_uncommitted_are0/repo	clean; HEAD to check on origin
+100	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_the_current_version_is_CU0/repo	clean; HEAD to check on origin
+101	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_a_one_byte_edit_of_the_cu0/repo	clean; HEAD to check on origin
+102	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_added_but_uncommitted_blo0/repo	1 modified/staged
+103	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_exit_0_when_all_current0/repo	clean; HEAD to check on origin
+104	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_exit_3_when_stale0/repo	clean; HEAD to check on origin
+105	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_missing_executing_file_is0/repo	clean; HEAD to check on origin
+106	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_path_absent_from_HEAD_doe0/repo	clean; HEAD to check on origin
+107	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_exit_2_on_malformed_pair0/repo	clean; HEAD to check on origin
+108	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_exit_2_when_no_pairs_give0/repo	clean; HEAD to check on origin
+109	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_json_report_carries_the_o0/repo	clean; HEAD to check on origin
+110	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_json_report_on_a_clean_ru0/repo	clean; HEAD to check on origin
+111	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/tmp_candclone/pytest-of-josephrb/pytest-0/test_one_stale_pair_fails_the_0/repo	clean; HEAD to check on origin
+112	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gate6-gap1-fullinv-3c4e63e5	clean; HEAD to check on origin
+113	NEEDS-OWNER	deploy	/pscratch/sd/j/josephrb/k0r2/deploy-20260830	no .git (deploy-like); the owner decides
+114	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gap3-nonfinite-repaired-98382562	clean; HEAD to check on origin
+115	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gap3-nonfinite-repaired-c0683c96	clean; HEAD to check on origin
+116	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gap3-nonfinite-repaired-ab367e85	clean; HEAD to check on origin
+117	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/k0r2/recovery-test-20260901T171027Z/rec	clean; HEAD to check on origin
+118	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/k0r2/recovery-20260901T173433Z/rec	clean; HEAD to check on origin
+119	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gap3-code-e43d838d	clean; HEAD to check on origin
+120	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gap3-mapping-code-499b0dab	clean; HEAD to check on origin
+121	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gap3-nfd-code-c77babaa	clean; HEAD to check on origin
+122	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gap3-r1-code-c1e7db84	clean; HEAD to check on origin
+123	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/MINERvA-OmniFold-Analysis-Note	30 ignored not allowlisted
+124	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gate-checks-20260909/repo	clean; HEAD to check on origin
+125	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/exec-20260907	clean; HEAD to check on origin
+126	EXCLUDED	git-file	/pscratch/sd/j/josephrb/pet-v2-source-audit-58832843	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+127	EXCLUDED	git-file	/pscratch/sd/j/josephrb/pet-runtime-synthetic-20260910	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+128	EXCLUDED	git-file	/pscratch/sd/j/josephrb/pet-runtime-numerics-20260910	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+129	EXCLUDED	git-file	/pscratch/sd/j/josephrb/pet-roundoff-preparation-20260910	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+130	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pet-source-audit-repaired-exec-20260910	clean; HEAD to check on origin
+131	EXCLUDED	git-dir	/pscratch/sd/j/josephrb/MINERvA-OmniFold-pet-routing-20260911	.git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/MINERvA-OmniFold/.git/objects
+132	EXCLUDED	git-dir	/pscratch/sd/j/josephrb/MINERvA-OmniFold-pet-routing-retry1-20260911	.git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/MINERvA-OmniFold-pet-routing-20260911/.git/objects
+133	EXCLUDED	git-file	/pscratch/sd/j/josephrb/MINERvA-OmniFold-production-interface	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+134	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pet-numerical-exec-20260914	clean; HEAD to check on origin
+135	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/zdeploy-9dba1194	clean; HEAD to check on origin
+136	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/zdeploy-e09513d8	clean; HEAD to check on origin
+137	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pet-fp32-exec-20260914	clean; HEAD to check on origin
+138	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/zdeploy-20b97fa9	clean; HEAD to check on origin
+139	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/zdeploy-15315e75	clean; HEAD to check on origin
+140	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/zdeploy-4c9b5066	clean; HEAD to check on origin
+141	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pet-optimizer-exec-20260915	clean; HEAD to check on origin
+142	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pet-amended-exec-20260915	clean; HEAD to check on origin
+143	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pet-amended-exec-20260916	clean; HEAD to check on origin
+144	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pet-matrix-exec-20260916	clean; HEAD to check on origin
+145	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/zdeploy-69cd4eb1	clean; HEAD to check on origin
+146	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pet-closeout-exec-20260916	clean; HEAD to check on origin
+147	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/zdeploy-12250ba2	clean; HEAD to check on origin
+148	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pet-matrix-exec-20260916b	clean; HEAD to check on origin
+149	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pet-bench-exec-20260917	clean; HEAD to check on origin
+150	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pet-bench-exec-20260917b	clean; HEAD to check on origin
+151	EXCLUDED	git-dir	/pscratch/sd/j/josephrb/MINERvA-OmniFold-pet-packing-20260913	.git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/MINERvA-OmniFold-pet-routing-retry1-20260911/.git/objects
+152	EXCLUDED	git-dir	/pscratch/sd/j/josephrb/pet-a1-exec-20260918	.git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/pet-matrix-exec-20260916/.git/objects
+153	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/zdeploy-fb9ec356	clean; HEAD to check on origin
+154	EXCLUDED	git-dir	/pscratch/sd/j/josephrb/pet-cal-gpu-20260918	.git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/pet-a1-exec-20260918/.git/objects
+155	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/pet-profile-exec-20260919	1 ignored not allowlisted
+156	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/pet-profile2-exec-20260919	1 ignored not allowlisted
+157	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pet-profile4-exec-20260919	clean; HEAD to check on origin
+158	EXCLUDED	git-file	/pscratch/sd/j/josephrb/MINERvA-OmniFold-zdet-20260918	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+159	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/pet-profile5-exec-20260919	1 ignored not allowlisted
+160	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/pet-profile6-exec-20260919	1 ignored not allowlisted
+161	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/pet-validate-exec-20260920	1 ignored not allowlisted
+162	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/pet-validate2-exec-20260920	1 ignored not allowlisted
+163	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/pet-fp32-exec-20260920	2 ignored not allowlisted
+164	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/pet-knn-exec-20260920	1 ignored not allowlisted
+165	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/pet-rp-exec	1 ignored not allowlisted
+166	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/pet-tf32off-exec	2 ignored not allowlisted
+167	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/k0r2/clean	clean; HEAD to check on origin
+168	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/z2m-assembly/clean	clean; HEAD to check on origin
+169	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/z2m-bridge/clean	clean; HEAD to check on origin
+170	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/pet-variance-exec-20260920	22 ignored not allowlisted
+171	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/z2m-20260919/clean	clean; HEAD to check on origin
+172	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/z2m-proj/clean	clean; HEAD to check on origin
+173	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/pet-campaign-exec	37 ignored not allowlisted
+174	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/pet-deliver-exec	9 ignored not allowlisted
+175	EXCLUDED	git-file	/pscratch/sd/j/josephrb/MINERvA-OmniFold-gbdt-20260922	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+176	EXCLUDED	git-file	/pscratch/sd/j/josephrb/MINERvA-OmniFold-l2-20260921	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+177	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/pet-campaign-exec2	28 ignored not allowlisted
+178	EXCLUDED	git-dir	/pscratch/sd/j/josephrb/MINERvA-OmniFold-strip-20260923	.git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/MINERvA-OmniFold/.git/objects
+179	EXCLUDED	git-dir	/pscratch/sd/j/josephrb/MINERvA-OmniFold-eavailscale-20260923	.git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/MINERvA-OmniFold/.git/objects
+180	EXCLUDED	git-file	/pscratch/sd/j/josephrb/MINERvA-OmniFold-i30-20260923	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+181	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/44a23a40	clean; HEAD to check on origin
+182	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/50402c0a	clean; HEAD to check on origin
+183	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/2f4432d6	clean; HEAD to check on origin
+184	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/868864e5	clean; HEAD to check on origin
+185	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/9bf0e740	clean; HEAD to check on origin
+186	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/02452789	clean; HEAD to check on origin
+187	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/018c0483	clean; HEAD to check on origin
+188	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/e9018c14	clean; HEAD to check on origin
+189	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/078f2dba	clean; HEAD to check on origin
+190	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/fc8d1ee8	clean; HEAD to check on origin
+191	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/855790e9	clean; HEAD to check on origin
+192	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/579f99a3	clean; HEAD to check on origin
+193	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/30d85875	clean; HEAD to check on origin
+194	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/eaa69bb4	clean; HEAD to check on origin
+195	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/a3e373de	clean; HEAD to check on origin
+196	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/437ebaa6	clean; HEAD to check on origin
+197	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/02ae31f9	clean; HEAD to check on origin
+198	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/41682228	clean; HEAD to check on origin
+199	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/e843b41f	clean; HEAD to check on origin
+200	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/3683a4af	clean; HEAD to check on origin
+201	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/fcb6dfd7	clean; HEAD to check on origin
+202	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/b57ba022	clean; HEAD to check on origin
+203	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/238f385c	clean; HEAD to check on origin
+204	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/79b07fc5	clean; HEAD to check on origin
+205	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/83b16c16	clean; HEAD to check on origin
+206	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5n-20260925/deploy/430413eb	clean; HEAD to check on origin
+207	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5n-20260925/deploy/82dc1517	clean; HEAD to check on origin
+208	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5n-20260925/deploy/cac87ced	clean; HEAD to check on origin
+209	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5n-20260925/deploy/bd0faf0b	clean; HEAD to check on origin
+210	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5n-20260925/deploy/e76cb126	clean; HEAD to check on origin
+211	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5e-20260925/deploy/7577a4a6	clean; HEAD to check on origin
+212	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5e-20260925/deploy/581daf98	clean; HEAD to check on origin
+213	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5e-20260925/deploy/da71c7b7	clean; HEAD to check on origin
+214	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5e-20260925/deploy/700797e3	clean; HEAD to check on origin
+215	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5e-20260925/deploy/2f958652	clean; HEAD to check on origin
+216	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-parallel-reproduction/fresh-888dae69	clean; HEAD to check on origin
+217	NEEDS-OWNER	git-dir	/pscratch/sd/j/josephrb/s5p-parallel-reproduction/dev	12 untracked not allowlisted
+218	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-parallel-reproduction/fresh-335fd481	clean; HEAD to check on origin
+219	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-parallel-reproduction/fresh-6f080601	clean; HEAD to check on origin
+220	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-20260926/deploy/5dc0fee2	clean; HEAD to check on origin
+221	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-20260926/deploy/55a41765	clean; HEAD to check on origin
+222	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-20260926/deploy/4f5a613f	clean; HEAD to check on origin
+223	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-20260926/deploy/ae85b7f2	clean; HEAD to check on origin
+224	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-20260926/deploy/bf65a6c1	clean; HEAD to check on origin
+225	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-20260926/deploy/b93445c4	clean; HEAD to check on origin
+226	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-20260926/deploy/c754f3cd	clean; HEAD to check on origin
+227	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-20260926/deploy/5c0ec169	clean; HEAD to check on origin
+228	EXCLUDED	git-file	/pscratch/sd/j/josephrb/MINERvA-OmniFold-2d-coverage-20261005	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+229	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-20260926/deploy/95572965	clean; HEAD to check on origin
+230	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-20260926/deploy/756e1d6c	clean; HEAD to check on origin
+231	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-20260926/deploy/e0d7b04a	clean; HEAD to check on origin
+232	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-20260926/deploy/e9372b75	clean; HEAD to check on origin
+233	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-20260926/deploy/51648245	clean; HEAD to check on origin
+234	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pub-release-20261006/figs/repo	clean; HEAD to check on origin
+235	EXCLUDED	git-file	/pscratch/sd/j/josephrb/MINERvA-OmniFold-ki84-20261006	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+236	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-parallel-reproduction/dev-bc80806b	clean; HEAD to check on origin
+237	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-parallel-reproduction/fresh-3a80aa74	clean; HEAD to check on origin
+238	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5p-parallel-reproduction/pin-da1ffb50	clean; HEAD to check on origin
+239	EXCLUDED	git-file	/pscratch/sd/j/josephrb/MINERvA-OmniFold-sb1-2b35ba52	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+240	EXCLUDED	git-file	/pscratch/sd/j/josephrb/MINERvA-OmniFold-xr-b838fc02	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+241	EXCLUDED	git-file	/pscratch/sd/j/josephrb/MINERvA-OmniFold-xrr-9ec77fa1	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+242	EXCLUDED	git-file	/pscratch/sd/j/josephrb/MINERvA-OmniFold-xrl-probe-ad786c68	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+243	EXCLUDED	git-file	/pscratch/sd/j/josephrb/MINERvA-OmniFold-xrl-92386d3f	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+244	EXCLUDED	git-file	/pscratch/sd/j/josephrb/MINERvA-OmniFold-wclosure-20261012	gitdir outside the root; gitdir inside a protected ancestor /pscratch/sd/j/josephrb/MINERvA-OmniFold; main repo /pscratch/sd/j/josephrb/MINERvA-OmniFold keeps a stale .git/worktrees entry if this root is deleted
+245	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/MINERvA101/MAT	clean; HEAD to check on origin
+246	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/MINERvA101/MAT-MINERvA	clean; HEAD to check on origin
+247	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/w2-recoil-20261006/repo	clean; HEAD to check on origin
+248	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/w2-recoil-20261006/deploy/e9372b75	clean; HEAD to check on origin
+249	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/w2-recoil-20261006/deploy/c1cba7bf	clean; HEAD to check on origin
+250	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/methods-paper/sf1-20261019/deploy-4f5a613f	clean; HEAD to check on origin
+251	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/methods-paper/re1-20261020/deploy-2e2ffd20	clean; HEAD to check on origin
+252	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/w2-recoil-20261006/deploy/4e4b4f56	clean; HEAD to check on origin
+253	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/4bdfa75e	clean; HEAD to check on origin
+254	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s5c-20260924/deploy/12d94181	clean; HEAD to check on origin
+255	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/methods-paper/re1-20261022/deploy-1e92657c	clean; HEAD to check on origin
+256	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/methods-paper/re1-20261022/deploy-651163e9	clean; HEAD to check on origin
+257	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/methods-paper/re1-20261022/deploy-b3d89421	clean; HEAD to check on origin
+258	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/methods-paper/re1-20261022/deploy-e4886f90	clean; HEAD to check on origin
+259	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/methods-paper/re1-20261022/deploy-ec829e28	clean; HEAD to check on origin
+260	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/methods-paper/re1-20261022/deploy-47d0049d	clean; HEAD to check on origin
+261	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gpu-timing-20261023/deploy/18337b8c	clean; HEAD to check on origin
+262	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/methods-paper/re2-dev-20261023/clone-6970abd9	clean; HEAD to check on origin
+263	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/ibu1-20261022/deploy/7ea30e3d	clean; HEAD to check on origin
+264	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/5d-stage0-20261023/deploy/97886770	clean; HEAD to check on origin
+265	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pv2d-20261023/deploy/repo	clean; HEAD to check on origin
+266	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/5d-stage0-20261023/repo	clean; HEAD to check on origin
+267	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/deploy-668e9b44	clean; HEAD to check on origin
+268	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pv2d-20261023/deploy/repo-ref	clean; HEAD to check on origin
+269	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/deploy-bbd0609a	clean; HEAD to check on origin
+270	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/r10-20261024/deploy/b4b1136c	clean; HEAD to check on origin
+271	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/r10-20261024/deploy/289a1ff7	clean; HEAD to check on origin
+272	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/pv-ladder-20261024/deploy/repo	clean; HEAD to check on origin
+273	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/deploy-dbdad2f9	clean; HEAD to check on origin
+274	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/review/partc-dryrun/deploy-1d095e1b	clean; HEAD to check on origin
+275	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/review/partc-dryrun/deploy-3654be55	clean; HEAD to check on origin
+276	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/review/partc-dryrun/deploy-dbadf053	clean; HEAD to check on origin
+277	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/review/partc-dryrun/deploy-8c2b626d	clean; HEAD to check on origin
+278	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/deploy-e079ff05	clean; HEAD to check on origin
+279	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/deploy-903fb78b	clean; HEAD to check on origin
+280	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/deploy-d108286c	clean; HEAD to check on origin
+281	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/cmodel5d-20261024/repo	clean; HEAD to check on origin
+282	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s1-20261024/tmp/fixcheck-fe5d79c6	clean; HEAD to check on origin
+283	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s1-20261024/deploy/3f545564	clean; HEAD to check on origin
+284	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/s1-20261024/deploy/d5617470	clean; HEAD to check on origin
+285	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-f0-20261025/deploy/7fad6e83	clean; HEAD to check on origin
+286	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/cresp-20261026/repo	clean; HEAD to check on origin
+287	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-g-20261025/deploy/c4396756	clean; HEAD to check on origin
+288	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-g-diag-20261026/deploy/d02ce2f2	clean; HEAD to check on origin
+289	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-g-followup-20261026/deploy/02bf756a	clean; HEAD to check on origin
+290	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-g-sens2-20261026/deploy/3ed50ed5	clean; HEAD to check on origin
+291	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-g-figures-20261027/deploy/933cfe35	clean; HEAD to check on origin
+292	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-flux-boot-20261027/deploy/f370da5b	clean; HEAD to check on origin
+293	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-f1-20261027/deploy/5015535e	clean; HEAD to check on origin
+294	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-flux-boot-20261028/deploy/91312bc8	clean; HEAD to check on origin
+295	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-f1-20261027/deploy/4b7a9892	clean; HEAD to check on origin
+296	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-f1-20261027/deploy/5f5e392c	clean; HEAD to check on origin
+297	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-f1-20261027/deploy/f1c	clean; HEAD to check on origin
+298	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-f0b-20261026/deploy/c4396756	clean; HEAD to check on origin
+299	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-f1-20261027/deploy/grade	clean; HEAD to check on origin
+300	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-ct-readers-20261028/deploy/28ea789e	clean; HEAD to check on origin
+301	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-ct-readers-am1-20261029/deploy/bb8dc101	clean; HEAD to check on origin
+302	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-ct-run-steps-20261029/p3b/testclone	clean; HEAD to check on origin
+303	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-ct-run-steps-20261029/p3b/testclone2	clean; HEAD to check on origin
+304	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-ct-3b-20261029/deploy/e904d635	clean; HEAD to check on origin
+305	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-ct-5b-dev-20261030/clone	clean; HEAD to check on origin
+306	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/deploy/2c960659	clean; HEAD to check on origin
+307	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-ct-5b-audit-20261030/deploy/6dd41539	clean; HEAD to check on origin
+308	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-1b-20261030/stage1-derivation/d633e6ba	clean; HEAD to check on origin
+309	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-1b-20261030/deploy/stage2-pins	clean; HEAD to check on origin
+310	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-ct-5b-addition-20261031/deploy/3b12c451	clean; HEAD to check on origin
+311	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-1b-20261030/deploy/stage2	clean; HEAD to check on origin
+312	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-1b-20261030/deploy/stage2-r	clean; HEAD to check on origin
+313	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-1b-20261030/deploy/diag	clean; HEAD to check on origin
+314	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/fd-1b-inv-20261101/deploy	clean; HEAD to check on origin
+315	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gencmp-20261101/deploy	clean; HEAD to check on origin
+316	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gencmp-e-20261101/deploy	clean; HEAD to check on origin
+317	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gencmp-e-20261101/rerun1/deploy	clean; HEAD to check on origin
+318	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gencmp-x-20261102/deploy	clean; HEAD to check on origin
+319	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gencmp-e2-20261102/deploy	clean; HEAD to check on origin
+320	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/gencmp-x-20261102/deploy-a1	clean; HEAD to check on origin
+321	SAFE-PENDING-ORIGIN	git-dir	/pscratch/sd/j/josephrb/gencmp-e2a1-20261102/deploy	clean; HEAD to check on origin
+322	SAFE-PENDING-ORIGIN	deploy	/pscratch/sd/j/josephrb/gencmp-x-20261102/deploy-a2	clean; HEAD to check on origin
