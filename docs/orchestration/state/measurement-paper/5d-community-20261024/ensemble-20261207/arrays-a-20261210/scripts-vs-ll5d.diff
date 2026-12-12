@@ -55,7 +55,7 @@
 -SF_SHA=8848af732f89a4003c901ac28766711e94c1250c3d7ce52fb9437cbc1a49fbff
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=1e12be4525e0b2631fa0d94693fa93a534fb724bf5979f45a3326017d0b02bc9
++SL_SHA=0fd29b9c5ef3570e8d3fc59c9a733c477c7dc2813ddad046e03e3983e13299eb
 +SF_SHA=f6ce49530ff30b67363b1497a8421cb3429fcbb1e2bf0ed9e9210bd4b814c5c6
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -319,7 +319,7 @@
 +cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
 +4ec0baa6d7eab66661c033e9c66e930ee4fe81fbf92c4aa2687212f0219eefcc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 +6388c430012f2ffb8b986fcff69c673ea184362d52674dccf6c183f327cd138c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-+4be4cf496512f3a425b0a2eefb7b70b452e1173f620456633a171b1bbe7af040  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
++11c6c5abf925f0dfe8ca26608c632f990852bc780cc8ba24db3d200fc8b0420b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 +9a1cc6cf0b55be6b328ed49ef74ce50267144d6cd9b6fc35c071f577cbd79831  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 +4cfff446f845a6afb0135ac427cab2e792f5da4de4dbe7310c5bfa2efaa475a6  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 +5a37ad597ab8b6e29f3567e0ace17e0a78e66c7f62370ad0670e66a4ebc335be  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
@@ -940,8 +940,8 @@
 +        raise Unreadable(f"the fetched preflight's class {cls!r} is not a class of the committed plan")
 +    # read 3 of universes139: the preflight ran on THIS committed table (its roster and anchors are read from it)
 +    tref = pre.get("table")
-+    if tref is not None and (not isinstance(tref, dict) or tref.get("sha256") != hashlib.sha256(
-+            (here / "tables" / f"arrays-a-{cls}.json").read_bytes()).hexdigest()):
++    if not isinstance(tref, dict) or tref.get("sha256") != hashlib.sha256(          # present (read 4)
++            (here / "tables" / f"arrays-a-{cls}.json").read_bytes()).hexdigest():
 +        raise Unreadable(f"the fetched preflight's table {tref!r} is not the committed {cls} table")
 +    return cls
 +

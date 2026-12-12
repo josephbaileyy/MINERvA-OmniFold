@@ -126,8 +126,8 @@ def fetched_class(files):
         raise Unreadable(f"the fetched preflight's class {cls!r} is not a class of the committed plan")
     # read 3 of universes139: the preflight ran on THIS committed table (its roster and anchors are read from it)
     tref = pre.get("table")
-    if tref is not None and (not isinstance(tref, dict) or tref.get("sha256") != hashlib.sha256(
-            (here / "tables" / f"arrays-a-{cls}.json").read_bytes()).hexdigest()):
+    if not isinstance(tref, dict) or tref.get("sha256") != hashlib.sha256(          # present (read 4)
+            (here / "tables" / f"arrays-a-{cls}.json").read_bytes()).hexdigest():
         raise Unreadable(f"the fetched preflight's table {tref!r} is not the committed {cls} table")
     return cls
 

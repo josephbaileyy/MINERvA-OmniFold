@@ -1,0 +1,16 @@
+You are the adversarial second reader, round 4 (closure), of the (A) arrays package's class `universes139`. Round 3's
+report and the author's disposition are in docs/.../arrays-a-20261210/read-u139-3/ (rounds 1–2 beside it). The
+round-3 fixes are in fixes.diff (eb0b9dd4 → 9dd3e9bc); the full files at 9dd3e9bc are under docs/... and
+nd-unfolding/ensemble/ (ensemble_data.py and ensemble_common.py are FROZEN).
+
+1. For each round-3 item, say CLOSED / PARTLY CLOSED / OPEN, checking the disposition against the code, and whether
+   each ACCEPTED risk is sound.
+2. Look for regressions the round-3 fixes introduced: plain_committed's fd walk (the deploy root itself; macOS vs
+   Linux O_DIRECTORY/O_NOFOLLOW; fd leaks on every path), read_plain_bytes and validation_chains' new order inside
+   census_139 (does the preflight still return the census; is the debug pass unaffected), fetched_class's table
+   binding for the 135 classes and for a debug fetch (whose preflight may be absent), the first-only pre-PENDING
+   expected() call (a live first job without a record; classes without anchors), load_hashed in the hook, and the
+   fetch selector's rc condition (rc absent in a smoke row; the debug PW).
+3. Any NEW issue that would let a wrong result pass or a correct run fail.
+Report BLOCKER / MAJOR / MINOR / NIT with file:line, scenario, fix. Run tests if you can (temp-file creation may fail
+read-only). End with GO-READY or NOT GO-READY.
