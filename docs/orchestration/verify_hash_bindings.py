@@ -677,8 +677,17 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: the same 4 ADDED, all OK; against the constant, one REPOINTED: plan-basis-validation.md 0179b53f -> b6a70219.
 #: Power-tested (binding_power.py): MISMATCH on each of its 4 tracked paths and on nothing else, rc 1. Delta and
 #: controls: .../ll5d-repin-fixed-20261212/binding-delta.txt (its second section).
+#: 474 -> 474, digest 69fdbb33 -> bab81e50 (2026-12-12, ens-build: the director's set-new scope ruling adds plan.json's
+#: repeat_time_limit, so plan-basis-validation.md gains its row). Against 470 without, the same 4 ADDED, all OK;
+#: against the constant, one REPOINTED: plan-basis-validation.md b6a70219 -> f3843916. Power-tested: MISMATCH on each
+#: of its 4 tracked paths and on nothing else, rc 1 (binding-delta.txt, its third section).
+#: 474 -> 474, digest bab81e50 -> 13a1ca30 (2026-12-12, ens-build: route cbind's check is cbind-check, and the
+#: director's ruling records the m3246_g balance from cov2d's status pass in the plan basis). Against 470 without, the
+#: same 4 ADDED, all OK; against the constant, one REPOINTED: plan-basis-validation.md f3843916 -> bf437d79.
+#: Power-tested: MISMATCH on each of its 4 tracked paths and on nothing else, rc 1 (binding-delta.txt, its fourth
+#: section).
 RECEIPT_BINDING_COUNT = 474
-RECEIPT_BINDING_SHA256 = "69fdbb336f6cf8e5528113b97c354295bf1f5d77da644e462a4ba48193d53f01"
+RECEIPT_BINDING_SHA256 = "13a1ca30fb3b74bd61f282ce35b373b396d1f2cf068181ab6572a62000f311f2"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

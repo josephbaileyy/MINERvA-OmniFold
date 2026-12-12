@@ -1,7 +1,7 @@
 #!/bin/bash
 # The ll5d_b launch package's login step (saul), sent on stdin by connect_ll5d.sh as one of
-#   bash -s <M> debug  <rerun|validation>                        the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
-#   bash -s <M> submit <rerun|validation>     <receipt PATH:SHA> the production arrays; the receipt is the smoke's, at the SAME M
+#   bash -s <M> debug  <rerun|new|validation>                        the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
+#   bash -s <M> submit <rerun|new|validation>   <receipt PATH:SHA> the production arrays; the receipt is the smoke's, at the SAME M
 # M is the commit that merges this package (named in the director's GO); the smoke and the submit of a set run at the
 # same M, and the submit GO names the smoke's receipt only after its OUT is committed on main (the director,
 # 2026-12-09). In order, each refusing with STOP, and every command whose output a gate reads must itself succeed:
@@ -99,7 +99,7 @@ case "$MODE" in
   *) echo "STOP mode must be debug or submit"; exit 2 ;;
 esac
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-case "$SET" in rerun|validation) ;; *) echo "STOP set must be rerun or validation (set new runs in the FixFreeMode follow-up package)"; exit 2 ;; esac
+case "$SET" in rerun|new|validation) ;; *) echo "STOP set must be rerun, new or validation"; exit 2 ;; esac
 [[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the table commits are not filled"; exit 2; }
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment (sbatch would export it)"; exit 2; }
 bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) bad="$bad $v" ;; esac; done
@@ -146,17 +146,19 @@ echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 # --- BOUND (written by fill_ll5d_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
-6113db71a70e880be53f0895929e0aa93de0a9b5676f18bd6a8616422cbdc834  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py
-ee7060e3e1cc60508d462a14410d4cbcc3cbcfbd99ed57a53bcc3f92a82e914c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
-1df5292be7ca1fe9e75bc0266847fdd8a4738aebb7403cd58e3467face0041cd  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py
-d0f68b3f6795a218c8c2150daaa14e65dfe272d67d98bfdb6a982aa0edf8fde8  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
-f43dcc2688611688955594d1a2d90e3c13fe1c6c26cf1c813be90b493027bb6b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
-d561ea44f12c20e3b6c00ee62349c922c6785657035d636fb7b472fbaedec502  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
+3652858e4a8a93671631b75a9ed2703adc5604a354fd2583b3ef43ed33fc0a9b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py
+7cd175054f162b405ce1d2dd64bdeef5b96801e556f12bd5467a1b827b4950a4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
+88755da7efdef232e5e4c42208b9abb22cb08b1daad3f955aea3638da7c6355a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py
+729210ec58616475acc08a38fdaf29b6de2c51df8b72f167c189426d65c2bbdb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
+7f8da733c2a6723df9fdf2673b83bf1f3444e2fda8b557f8b3c89cd2e8a2822e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
+f368c7bbb10d90ce82d79767658513610a6351dd6c0649f2fd4bfd87aa40e722  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
 1204ac8828c6d9bc8763676fe89ae696688ffd22f76bf8e77613d3a49c3cec1c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-paths.txt
 fcaf686cdf82544d1bcaa913e6fb54638da0d6e42c4b8864ff0da5bd2437b414  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-required.txt
-5a6915279c1405b044cf9099df1b292ef5153cae19449cff29247236ceefd802  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-wrapper.txt
-55d5d0357af399e7027f7627806d672773fc4d096fd4f6698619b2125a6a5f94  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS
+ca664de992598db1c2f32057b6195de060c2ce53b5c24ba05dfa63f9047b7045  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-wrapper.txt
+9a49bb540036faa333a983ce12c2b2e0bf9c32206eb259f96db93f7aaa1c6a8e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS
 47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/fix-files.json
+7ff3de518ae3db9e736fa81434a8655ae5d2411c07b9c9b78d961de7f310a4c3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/new-inputs.json
+892f754d2825b09608444e99063a5492ea6a3263ec7b6c885e5a5b034d49ca3c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/new-roster.tsv
 04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv
 c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
 108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
@@ -168,6 +170,10 @@ a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60  nd-unfolding/e
 c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee  nd-unfolding/ensemble/ens_s5p_nullexp.py
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  nd-unfolding/ensemble/ensemble_data.py
+29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7  nd-unfolding/ensemble/fixval/ens_identity.py
+cd5ff62993680b3f66e4741ba36d4ccc63c6fbe612e35493944974403bd19512  nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py
+bd6a2f4dfacbdc8fd04b6d528f655351ee048ed961e2f6b37ab749778f2ae7e8  nd-unfolding/ensemble/fixval/ens_ll5d_fix.py
+7325819c4b8f71f6faddd613cb242750f096fc28067bb649cf532d803af58070  nd-unfolding/ensemble/fixval/fixval_core.py
 5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c  nd-unfolding/ensemble/overlay_check.py
 4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da  nd-unfolding/ess_e/ess_capture.py
 f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990  nd-unfolding/evw5d/evw5d.py
@@ -206,12 +212,12 @@ assert len(d) == 1 and d[0]["preflight"] == "PASS", d
 d = d[0]
 tl = re.compile(r"\d{1,2}:[0-5]\d:[0-5]\d")
 assert all(isinstance(d[k], int) and not isinstance(d[k], bool) and d[k] >= 1 for k in ("n_tasks", "array_max_concurrent", "scratch_need_kib", "scratch_need_inodes"))
-assert tl.fullmatch(d["time_limit"]) and tl.fullmatch(d["first_time_limit"])
+assert tl.fullmatch(d["time_limit"]) and tl.fullmatch(d["first_time_limit"]) and tl.fullmatch(d["repeat_time_limit"])
 assert isinstance(d["reserved_node_h"], (int, float)) and d["reserved_node_h"] > 0
-print(d["n_tasks"], d["time_limit"], d["first_time_limit"], d["array_max_concurrent"], d["reserved_node_h"], d["scratch_need_kib"], d["scratch_need_inodes"])') \
+print(d["n_tasks"], d["time_limit"], d["first_time_limit"], d["repeat_time_limit"], d["array_max_concurrent"], d["reserved_node_h"], d["scratch_need_kib"], d["scratch_need_inodes"])') \
     || stop "could not read the preflight's plan values"
-  read -r NT TL FTL CONC THIS NEED_KIB NEED_INODES <<< "$vals"
-  echo "plan: tasks=$NT tl=$TL first_tl=$FTL concurrent=$CONC reserved_node_h=$THIS scratch_need_kib=$NEED_KIB scratch_need_inodes=$NEED_INODES"
+  read -r NT TL FTL RTL CONC THIS NEED_KIB NEED_INODES <<< "$vals"
+  echo "plan: tasks=$NT tl=$TL first_tl=$FTL repeat_tl=$RTL concurrent=$CONC reserved_node_h=$THIS scratch_need_kib=$NEED_KIB scratch_need_inodes=$NEED_INODES"
 else
   TL=$DEBUG_TL; THIS=$DEBUG_NODE_H; NEED_KIB=$DEBUG_NEED_KIB; NEED_INODES=$DEBUG_NEED_INODES
 fi
@@ -292,7 +298,7 @@ main=$(sbatch --parsable "${SB[@]}" -q regular -t "$TL" --array="$ARR" --depende
 main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] || stop "sbatch main printed [$main]"
 JOBS+=("$main"); echo "$main" > "$PW/main.jobid" || stop "main.jobid"
 echo "main $main array $ARR (afterok $first)"
-rep=$(sbatch --parsable "${SB[@]}" -q regular -t "$TL" --array="$ARR" --dependency="aftercorr:$main" --kill-on-invalid-dep=yes \
+rep=$(sbatch --parsable "${SB[@]}" -q regular -t "$RTL" --array="$ARR" --dependency="aftercorr:$main" --kill-on-invalid-dep=yes \
       -J "${J}_${SET}_repeat" -o "$PW/logs/%x_%A_%a.out" "$JOB" "$PW" "$M" "$SET" repeat "$TABLE" "$PLAN" "$RECEIPT") || stop "sbatch repeat"
 rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
 JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
@@ -300,7 +306,7 @@ echo "repeat $rep array $ARR (aftercorr $main)"
 if [ "$NT" -eq 1 ]; then RANGE=0; else RANGE=0-$((NT - 1)); fi
 jobcheck "$first" regular "$FTL" "${J}_${SET}_first"
 jobcheck "$main" regular "$TL" "${J}_${SET}_main" "$RANGE" "$CONC"
-jobcheck "$rep" regular "$TL" "${J}_${SET}_repeat" "$RANGE" "$CONC"
+jobcheck "$rep" regular "$RTL" "${J}_${SET}_repeat" "$RANGE" "$CONC"
 scontrol release "$first" || stop "release $first"
 # the start estimate, into the OUT (the director, 2026-12-09); the jobs exist now, so a failure is reported, not a STOP
 sqs=$(squeue -j "$first,$main,$rep" --start -o '%i %T %r %S' 2>&1); sqrc=$?

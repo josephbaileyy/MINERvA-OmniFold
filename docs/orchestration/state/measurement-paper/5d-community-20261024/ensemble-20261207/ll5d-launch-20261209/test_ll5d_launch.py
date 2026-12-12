@@ -7,7 +7,7 @@ The director's rulings of 2026-12-09, each a test that fails if the rule is skip
   exiting 0 and printing exactly ``PASS``; rc 3 (its STOP) and every other shape is a STOP of the driver;
 - C-UNION (b): a member whose side file lacks a passing ``result_union_b`` (or ``truth_union_b`` for a role that
   carries the truth) is a STOP, even when the wrapper said PASS;
-- C-RERUN: every rerun member's run path calls ``ens_ll5d_b.py rerun-check`` with the computed pins pair and the
+- C-RERUN: every cbind member's run path calls tier3's ``fixval/ens_ll5d_cbind.py cbind-check`` with the computed pins pair and the
   verified relocation verdict, and a failing rerun-check is a STOP.
 And of 2026-12-10 (GresNone, Packing): every member step's launcher carries --gres=none (by default, by parse()'s and
 launch()'s refusals, and through the job script), and check_packing.py reads a fetch's sacct block and run records.
@@ -89,7 +89,7 @@ class PilotPartGate(unittest.TestCase):
     def test_check_plan_needs_the_gate_for_every_set(self):
         """A fully bound plan set with a null ll5d_pilot_part refuses, for rerun as well as new."""
         basis = put(self.w, "basis.txt", b"basis\n")
-        sset = {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1,
+        sset = {"members_per_task": 1, "time_limit": "01:00:00", "repeat_time_limit": "01:00:00", "array_max_concurrent": 1,
                 "reservation_node_h": 100.0, "first_time_limit": "00:30:00", "scratch_need_kib": 1, "scratch_need_inodes": 1, "check_concurrency": 1, "run_tag": "t",
                 "basis": basis}
         table = {"members": [{"name": "x", "set": "rerun", "route": "cbind"}, *VAL],
@@ -126,7 +126,7 @@ class PilotPartGate(unittest.TestCase):
         import re as _re
         login = (HERE / "ll5d_login.sh").read_text()
         commit, producer = (_re.search(rf"^{k}=([0-9a-f]{{40}})", login, _re.M).group(1) for k in ("COMMIT", "PRODUCER"))
-        table, _, _ = rl.mlt.build(REPO, commit, producer)
+        table, *_ = rl.mlt.build(REPO, commit, producer)
         plan = json.loads((HERE / "plan.json").read_text())
         with mock.patch.object(rl, "debug_gate", lambda *a, **k: {"pass": "mocked"}):
             out = rl.check_plan(plan, "validation", table, {"sha256": "t" * 64}, REPO, "R")
@@ -221,7 +221,7 @@ class RunPath(unittest.TestCase):
         t = Path(self.tmp.name)
         self.w, self.refs, self.root = t / "w", t / "refs", t / "pw"
         self.root.mkdir()
-        put(self.w, rl.WRAPPER, FAKE_WRAPPER.encode())
+        put(self.w, rl.CBIND_WRAPPER, FAKE_WRAPPER.encode())
         put(self.w, "rerun-manifest.tsv", b"")
         self.table = {"ref_dir": "refdir", "rerun_manifest": "rerun-manifest.tsv",
                       "pins_pair": {"old": OLD, "new": NEW}}
@@ -282,7 +282,7 @@ class RunPath(unittest.TestCase):
         calls = [json.loads(l) for l in self.calls.read_text().splitlines()]
         self.assertEqual(len(calls), 1)
         argv = calls[0]
-        self.assertEqual(argv[0], "rerun-check")
+        self.assertEqual(argv[0], "cbind-check")
         got = {argv[i]: argv[i + 1] for i in range(1, len(argv), 2)}
         self.assertEqual((got["--pins-old"], got["--pins-new"], got["--relocation-verdict"]), (OLD, NEW, "PASS"))
         self.assertEqual(got["--remade"], str(self.root / "ll5d_g18_stat_1"))
@@ -323,23 +323,31 @@ class RunPath(unittest.TestCase):
         self.assertFalse(self.calls.exists())
 
 
-class RealRerunCheck(RunPath):
-    """member_checks through the REAL ``ens_ll5d_b.py rerun-check`` (and so ens_capture.rerun_member_set) on a
-    one-member directory, the layout every attempt has (RunPath's fake wrapper hid this: the LL5D pilot-part smoke
-    62995317 stopped all three members with member_set.missing = 1661 because the whole class manifest was passed).
-    The class manifest here has three rows; the remade directory holds one product."""
+class RealCbindCheck(RunPath):
+    """member_checks through the REAL ``fixval/ens_ll5d_cbind.py cbind-check`` (tier3, the director's option A) on a
+    one-member directory, the layout every attempt has (a fake wrapper hid the LL5D pilot-part smoke 62995317's
+    member_set.missing = 1661, and a fake callee hid §8's exit 3): the driver's argv parses, the member's row is the
+    COMMITTED tables/rerun-manifest.tsv's and passes the pinned 135 release manifest check, the one-row manifest
+    reaches member_set, and the check then refuses on the run evidence the fake launch does not make (RUN-*.done,
+    .cbind-after.json): a STOP. A PASS needs a real cbind run; tier3's own suite covers it."""
+
+    #: a cbind member of the real table (member-sets.tsv: set cbind; a role the fix does not reach)
+    PRODUCT = "ll5d_ar23_block_2p2h_0.npz"
 
     def setUp(self):
         super().setUp()
-        self.g["wrapper"] = REPO                     # the real ens_ll5d_b.py, not FAKE_WRAPPER
+        self.g["wrapper"] = REPO                     # the real ens_ll5d_cbind.py, not FAKE_WRAPPER
 
-    #: RunPath's tests run here too, through the real rerun-check; this one reads the fake wrapper's call log only
+    #: RunPath's tests that need a PASS or the fake's call log; a PASS needs a real cbind run's evidence
+    test_all_controls_and_rerun_pass = None
     test_C_RERUN_is_called_with_the_pair_and_the_verified_verdict = None
+    test_a_truth_role_needs_truth_union_b = None
     bad_sha = False
 
     def manifest(self, product):
-        saved = self.refs / "refdir" / product
-        rows = [f"{product}\t{'e' * 64 if self.bad_sha else sha(saved.read_bytes())}"] + [f"ll5d_g18_stat_{k}.npz\t{'d' * 64}" for k in (7, 8)]
+        rows = dict(l.split("\t") for l in (HERE / "tables/rerun-manifest.tsv").read_text().splitlines())
+        own = "e" * 64 if self.bad_sha else rows[product]
+        rows = [f"{product}\t{own}"] + [f"ll5d_g18_stat_{k}.npz\t{'d' * 64}" for k in (7, 8)]
         path = Path(self.tmp.name) / "class-manifest.tsv"
         path.write_text("\n".join(rows) + "\n")
         self.table["rerun_manifest"] = str(path)
@@ -347,20 +355,19 @@ class RealRerunCheck(RunPath):
     def run_real(self, product):
         return self.run_member(product, ALL_RESULT)
 
-    def test_a_one_member_dir_passes_the_real_rerun_check(self):
-        row = self.run_real("ll5d_g18_stat_1.npz")
+    def test_the_real_cbind_check_takes_the_driver_s_argv_and_the_committed_row(self):
+        row = self.run_real(self.PRODUCT)
         rerun = row["checks"]["rerun"]
-        self.assertEqual((rerun["rc"], rerun["n_checked"], rerun["pass"]), (0, 1, True), rerun)
-        doc = json.loads((self.root / "rerun" / "ll5d_g18_stat_1.json").read_text())
-        self.assertEqual(doc["member_set"], {"missing": [], "extra": []})
-        self.assertEqual(row["verdict"], "PASS")
+        self.assertEqual((rerun["rc"], rerun["pass"], row["verdict"]), (9, False, "STOP"), rerun)
+        self.assertIn('"cbind": "STOP"', rerun["stdout"])
+        self.assertIn("no cbind run's done marker (RUN-*.done)", rerun["stdout"])
 
     def test_a_failing_C_RERUN_is_a_stop(self):
-        """A real refusal: the member's manifest row names another sha256 than its reference's."""
+        """A real refusal earlier: the member's row names another sha256 than the release's."""
         self.bad_sha = True
-        row = self.run_real("ll5d_g18_stat_1.npz")
+        row = self.run_real(self.PRODUCT)
         self.assertEqual((row["ok"], row["verdict"], row["checks"]["rerun"]["pass"]), (False, "STOP", False))
-        self.assertIn('"rerun": "STOP"', row["checks"]["rerun"]["stdout"])
+        self.assertIn("not the pinned 135 release manifest's product", row["checks"]["rerun"]["stdout"])
 
     def test_a_member_without_exactly_one_manifest_row_is_a_stop(self):
         for n in (0, 2):
@@ -390,7 +397,9 @@ class RerunManifestPin(unittest.TestCase):
                "pins_new": put(self.w, "new.json", b"n")}
         tsv = put(self.w, "tables/rerun-manifest.tsv", b"p.npz\t" + b"a" * 64 + b"\n")
         self.table = {"sources": src, "pins_pair": {"old": src["pins_old"]["sha256"], "new": src["pins_new"]["sha256"]},
-                      "rerun_manifest": tsv["path"], "rerun_manifest_sha256": tsv["sha256"]}
+                      "rerun_manifest": tsv["path"], "rerun_manifest_sha256": tsv["sha256"],
+                      "new_set": {"inputs": put(self.w, "tables/new-inputs.json", b"{}"),
+                                  "roster": put(self.w, "tables/new-roster.tsv", b"# r\n")}}
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -400,6 +409,16 @@ class RerunManifestPin(unittest.TestCase):
             rl.check_sources(self.table, self.w)
 
     def test_the_committed_manifest_passes(self):
+        self.check()
+
+    def test_a_changed_set_new_file_refuses(self):
+        for name, why in (("new-inputs.json", "set new's input manifest"), ("new-roster.tsv", "set new's frozen roster")):
+            f = self.w / "tables" / name
+            keep = f.read_bytes()
+            f.write_bytes(keep + b"x")
+            with self.subTest(name), self.assertRaisesRegex(rl.Refused, why):
+                self.check()
+            f.write_bytes(keep)
         self.check()
 
     def test_a_changed_or_missing_manifest_refuses(self):
@@ -509,7 +528,7 @@ class DebugPass(unittest.TestCase):
             return SimpleNamespace(wait=lambda: rc), ["fake", name], []
 
         g = {"table": {}, "wrapper": self.t, "members": [m for m in self.MEMBERS if m["set"] == "rerun"]}
-        a = SimpleNamespace(producer=self.t, refs=self.t, srun=list(rl.SRUN), python=sys.executable)
+        a = SimpleNamespace(producer=self.t, refs=self.t, srun=list(rl.SRUN), python=sys.executable, set="rerun")
         record = {"attempts": {}}
         with mock.patch.dict(os.environ, {}), mock.patch.object(rl.rp, "launch", fake_launch), \
                 mock.patch.object(rl, "step_cmd", lambda *x, **k: ["true"]):
@@ -608,7 +627,7 @@ class DebugPass(unittest.TestCase):
                 mock.patch.object(rl, "class_gate", lambda *a: {"pass": True}), \
                 mock.patch.object(rl, "validation_gate", lambda *a, **k: seen.append(("V", k)) or {"pass": "V"}), \
                 mock.patch.object(rl, "debug_gate", lambda ref, *a, **k: seen.append((ref, k)) or {"pass": True}):
-            sets = {k: {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1,
+            sets = {k: {"members_per_task": 1, "time_limit": "01:00:00", "repeat_time_limit": "01:00:00", "array_max_concurrent": 1,
                         "reservation_node_h": 9, "first_time_limit": "00:10:00", "scratch_need_kib": 1, "scratch_need_inodes": 1, "check_concurrency": 1, "run_tag": "x",
                         "basis": {"path": "b", "sha256": "a" * 64}} for k in ("rerun", "new")}
             plan = {"sets": sets, "gates": dict.fromkeys(rl.PLAN_GATES)}
@@ -625,7 +644,7 @@ class DebugPass(unittest.TestCase):
 
     def test_check_concurrency_is_a_bound_int_from_1_to_lanes(self):
         """ll5d-repin-r1 (MAJOR): how many checks run at once is a plan field, refused when absent or outside 1..LANES."""
-        base = {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1, "reservation_node_h": 9,
+        base = {"members_per_task": 1, "time_limit": "01:00:00", "repeat_time_limit": "01:00:00", "array_max_concurrent": 1, "reservation_node_h": 9,
                 "first_time_limit": "00:10:00", "scratch_need_kib": 1, "scratch_need_inodes": 1, "run_tag": "x",
                 "basis": {"path": "b", "sha256": "a" * 64}}
         for bad, why in ((None, "UNBOUND"), (0, "wrong type"), (rl.rp.LANES + 1, "wrong type"), (True, "wrong type"),
@@ -641,6 +660,7 @@ class DebugPass(unittest.TestCase):
                 mock.patch.object(rl, "committed_table", lambda *x: seen.append("TABLE")), \
                 mock.patch.object(rl, "check_sources", lambda *x: None), \
                 mock.patch.object(rl, "check_producer", lambda *x: None), \
+                mock.patch.object(rl, "check_producer_commit", lambda *x: seen.append("COMMIT")), \
                 mock.patch.object(rl, "check_sparse", lambda *x: seen.append("SPARSE") or 1), \
                 mock.patch.object(rl, "check_reads", lambda *x: 0), \
                 mock.patch.object(rl, "relocation", lambda *x: "PASS"), \
@@ -652,7 +672,7 @@ class DebugPass(unittest.TestCase):
         # sacct binds the receipt to its job at the preflight only (the login node); the scratch root is the PW's parent
         self.assertEqual(seen, [x for w in ("preflight", "first", "main", "repeat")
                                 for x in ("TABLE", ("SPEC", {"scratch": self.t / "ps", "slurm": w == "preflight"}),
-                                          "SPARSE")])
+                                          "COMMIT", "SPARSE")])
 
     def test_the_receipt_must_be_debug_run_json_of_a_debug_pw(self):
         """The director's addition (2026-12-09): a receipt whose path, after symlinks, is not
@@ -891,7 +911,7 @@ class DebugPass(unittest.TestCase):
     # --- #1916 read 1, MAJOR 5: the step's own environment agrees with the pass
     def test_the_step_flag_follows_the_pass(self):
         table = {"cv": {"path": "/cv.npz", "sha256": "c" * 64}}
-        m = {"set": "rerun", "route": "cbind", "code_reference": "r.npz"}
+        m = {"set": "rerun", "route": "cbind", "code_reference": "r.npz", "klass": "K"}
         with mock.patch.object(rl, "writer_argv", lambda *a: ["W"]):
             prod = rl.step_cmd(table, self.t, self.t, self.t, m, "/o", None)
             dbg = rl.step_cmd(table, self.t, self.t, self.t, m, "/o", None, dry=True)
@@ -901,7 +921,7 @@ class DebugPass(unittest.TestCase):
         root = self.t / "dbg2"
         root.mkdir()
         g = {"table": {}, "wrapper": self.t, "members": [m for m in self.MEMBERS if m["set"] == "rerun"]}
-        a = SimpleNamespace(producer=self.t, refs=self.t, srun=list(rl.SRUN), python=sys.executable)
+        a = SimpleNamespace(producer=self.t, refs=self.t, srun=list(rl.SRUN), python=sys.executable, set="rerun")
 
         def fake_launch(cmd, log, srun, python, name):
             log.with_suffix(".out").write_text("")
@@ -910,13 +930,13 @@ class DebugPass(unittest.TestCase):
                 mock.patch.object(rl, "step_cmd", lambda *x, **k: seen.append(k) or ["true"]):
             os.environ.pop(rl.DRY_ENV, None)
             rl.run_debug(g, a, root, {"attempts": {}})
-        self.assertEqual(seen, [{"dry": True}] * 2)
+        self.assertEqual(seen, [{"dry": True, "free": None}] * 2)
 
     def test_the_step_refuses_an_env_that_is_not_its_pass(self):
         import subprocess
         base = [sys.executable, "-I", "-B", str(HERE / "ll5d_step.py"), "--producer", str(self.t / "noproducer"),
                 "--cv", str(self.t / "cv.npz"), "--cv-sha256", "c" * 64]
-        tail = ["--", "/w/nd-unfolding/ensemble/ens_ll5d_b.py", "run"]
+        tail = ["--", "/w/nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py", "run"]
         env0 = {k: v for k, v in os.environ.items() if k != rl.DRY_ENV}
         for dry, env, refused in (("0", {rl.DRY_ENV: "1"}, True), ("0", {rl.DRY_ENV: ""}, True),
                                   ("1", {}, True), ("1", {rl.DRY_ENV: "0"}, True),
@@ -932,7 +952,8 @@ class DebugPass(unittest.TestCase):
                     self.assertIn("cv.npz unread", said)
         r = subprocess.run([*base, *tail], capture_output=True, text=True, env=env0, timeout=60)
         self.assertIn("--dry-run", json.loads(r.stdout.splitlines()[-1])["refused"])
-        for other in ("/w/nd-unfolding/ensemble/ens_other.py", "/w/ens_ll5d_b.py", "/w/x/fixval/ens_ll5d_fix.py"):
+        for other in ("/w/nd-unfolding/ensemble/ens_other.py", "/w/ens_ll5d_b.py", "/w/x/fixval/ens_ll5d_fix.py",
+                      "/w/nd-unfolding/ensemble/ens_ll5d_b.py", "/w/nd-unfolding/ensemble/ens_ll5d_cbind.py"):
             with self.subTest(wrapper=other):
                 r = subprocess.run([*base, "--dry-run", "0", "--", other, "run"], capture_output=True, text=True,
                                    env=env0, timeout=60)
@@ -1252,7 +1273,7 @@ def fix_member(name, product, route="fixval", which="rerun", klass="LL5D toys"):
     return {"name": name, "set": which, "route": route, "product": product, "klass": klass, "code_reference": product}
 
 
-VAL = [fix_member(f"v{k}", p, route=r, which="validation", klass=None if r == "cbind" else "K")
+VAL = [fix_member(f"v{k}", p, route=r, which="validation", klass="K")
        for k, (p, r) in enumerate(sorted(rl.mlt.VALIDATION_SET.items()))]
 
 
@@ -1263,9 +1284,11 @@ class Routes(unittest.TestCase):
     TABLE = {"cv": {"path": "/cv.npz", "sha256": "c" * 64},
              "fix_files": {"path": "pkg/tables/fix-files.json", "sha256": "f" * 64}}
 
-    def test_set_new_refuses_in_this_package(self):
-        with self.assertRaisesRegex(rl.Refused, "UNBOUND: set new runs on --reference-free"):
-            rl.set_members({"members": [fix_member("d", "ll5d_g18_stat_51.npz", "refree", "new")]}, "new")
+    def test_set_new_runs_route_refree_only(self):
+        new = fix_member("d", "ll5d_g18_stat_51.npz", "refree", "new")
+        self.assertEqual(rl.set_members({"members": [new]}, "new"), [new])
+        with self.assertRaisesRegex(rl.Refused, "route it does not allow"):
+            rl.set_members({"members": [dict(new, route="cbind")]}, "new")
 
     def test_the_validation_set_is_exactly_rs5(self):
         self.assertEqual(len(rl.set_members({"members": VAL}, "validation")), 5)
@@ -1298,20 +1321,39 @@ class Routes(unittest.TestCase):
                 self.assertEqual(head[head.index("--code-reference") + 1], str(w / "ll5d_g18_toy_all_1.npz"))
                 self.assertNotIn("--stat-reference-argv", head)
 
-    def test_a_cbind_member_runs_the_unchanged_wrapper(self):
-        cmd, w = self.cmd(fix_member("c", "ll5d_g18_central_T.npz", "cbind", klass=None))
+    def test_a_cbind_member_runs_cbind_mode_with_its_class(self):
+        """Route cbind: tier3's ens_ll5d_cbind.py run (CBindMode at M'), its release class, its tape reference; the
+        argv parses under the wrapper's own ens_capture.split_run_args, as ens_ll5d_cbind.run_main calls it."""
+        cmd, w = self.cmd(fix_member("c", "ll5d_g18_central_T.npz", "cbind", klass="LL5D null roles"))
         head = cmd[cmd.index("--") + 1:]
-        self.assertEqual(head[:2], [str(w / rl.WRAPPER), "run"])
-        for flag in ("--fix-validation", "--class", "--fix-files"):
+        self.assertEqual(head[:2], [str(w / rl.CBIND_WRAPPER), "run"])
+        for flag in ("--fix-validation", "--fix-files", "--expect-fix-files-sha256", "--reference-free"):
             self.assertNotIn(flag, head)
+        sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
+        import ens_capture as cap
+        refs, wargv, opts = cap.split_run_args(head[2:], extra=("--stat-reference-argv",))
+        self.assertEqual((refs, wargv), ([w / "ll5d_g18_central_T.npz"], ["W"]))
+        self.assertEqual((opts["definition"], opts["producer_repo"], opts["class"], opts["reference_free"]),
+                         ("135", w, "LL5D null roles", False))
+        for klass in (None, ""):
+            with self.subTest(klass=klass), self.assertRaisesRegex(rl.Refused, "no release class"):
+                self.cmd(fix_member("c", "ll5d_g18_central_T.npz", "cbind", klass=klass))
 
     def test_an_unknown_route_has_no_command(self):
         with self.assertRaisesRegex(rl.Refused, "has no step command"):
+            self.cmd(fix_member("d", "ll5d_g18_stat_51.npz", "bogus", "new"))
+
+    def test_route_refree_is_set_new_s_and_needs_its_references(self):
+        with self.assertRaisesRegex(rl.Refused, "route refree is set new's"):
+            self.cmd(fix_member("d", "ll5d_g18_stat_51.npz", "refree", "rerun"))
+        with self.assertRaisesRegex(rl.Refused, "route refree is set new's"):
+            self.cmd(fix_member("d", "ll5d_g18_stat_51.npz", "cbind", "new"))
+        with self.assertRaisesRegex(rl.Refused, "needs its census, validation and stat reference"):
             self.cmd(fix_member("d", "ll5d_g18_stat_51.npz", "refree", "new"))
 
     def test_a_fix_member_is_checked_by_fixval_check(self):
         """member_checks calls tier3's fixval-check (not rerun-check) with the A3 verdict and checker, the fix files,
-        the producer and the two pinned inputs; a cbind member still calls rerun-check."""
+        the producer and the two pinned inputs; a cbind member calls tier3's cbind-check with rerun-check's flags."""
         t = Path(tempfile.mkdtemp())
         put(t, "m.tsv", b"ll5d_g18_toy_all_1.npz\t" + b"a" * 64 + b"\nll5d_g18_central_T.npz\t" + b"b" * 64 + b"\n")
         table = {"ref_dir": "refs", "rerun_manifest": "m.tsv", "pins_pair": {"old": "o" * 64, "new": "n" * 64},
@@ -1339,8 +1381,424 @@ class Routes(unittest.TestCase):
                 "--producer-repo": str(t / "prod"), "--npz": "/s/in.npz", "--expect-npz-sha256": "3" * 64,
                 "--bkg": "/s/bkg.npz", "--expect-bkg-sha256": "4" * 64, "--pins-old": "o" * 64, "--pins-new": "n" * 64}
         self.assertEqual({k: fix[fix.index(k) + 1] for k in want}, want)
-        self.assertEqual(cb[2:4], [str(t / rl.WRAPPER), "rerun-check"])
+        self.assertEqual(cb[2:4], [str(t / rl.CBIND_WRAPPER), "cbind-check"])
         self.assertEqual(cb[cb.index("--relocation-verdict") + 1], "PASS")
+
+
+class SetNew(unittest.TestCase):
+    """Set new in the re-pin (the director, 2026-12-12, set-new scope ruling; D03): route refree runs tier3's
+    FixFreeMode with the frozen roster and input manifest, the array's directory census and RS5's stat-1 fix
+    validation; the roster's argv sha is the same in every deploy (D03 a); a census that is missing, failed or changed
+    refuses the task before any member (D03 b); the repeat array is charged at its own limit."""
+
+    _built = None
+    STAND = {"path": "/x/stand", "sha256": "0" * 64}
+
+    @classmethod
+    def built(cls):
+        if cls._built is None:
+            import re as _re
+            login = (HERE / "ll5d_login.sh").read_text()
+            commit, producer = (_re.search(rf"^{k}=([0-9a-f]{{40}})", login, _re.M).group(1)
+                                for k in ("COMMIT", "PRODUCER"))
+            cls._built = rl.mlt.build(REPO, commit, producer)
+        return cls._built
+
+    def setUp(self):
+        self.t = Path(tempfile.mkdtemp()).resolve()
+
+    def free(self):
+        return {"census": {"path": "/pw/first/dir-census.json", "sha256": "1" * 64},
+                "validation": {"done": {"path": "/rs5/RUN.done", "sha256": "2" * 64},
+                               "fixval": {"path": "/rs5/rerun/v.json", "sha256": "3" * 64}}}
+
+    @staticmethod
+    def writer(cmd):
+        return cmd[[k for k, x in enumerate(cmd) if x == "--"][1] + 1:]
+
+    def test_the_committed_set_new_files_are_the_generator_s(self):
+        table, _, _, files = self.built()
+        for name, ref in (("new-inputs.json", table["new_set"]["inputs"]), ("new-roster.tsv", table["new_set"]["roster"])):
+            raw = (REPO / ref["path"]).read_bytes()
+            self.assertEqual(raw, files[name], name)
+            self.assertEqual(sha(raw), ref["sha256"])
+        sums = (HERE / "tables" / "SHA256SUMS").read_text()
+        for name, raw in files.items():
+            self.assertIn(f"{sha(raw)}  {name}\n", sums)
+        self.assertEqual(table["new_set"]["inputs"]["n"], 749)
+        self.assertEqual(table["new_set"]["roster"]["class"], "LL5D null roles")
+        # every cbind member carries its one release class (CBindMode's --class): 354 null roles, 7 extras
+        import collections
+        cb = [m for m in table["members"] if m["route"] == "cbind"]
+        self.assertEqual(collections.Counter(m.get("klass") for m in cb), {"LL5D null roles": 354, "LL5D extras": 7})
+
+    def test_D03a_the_roster_argv_sha_is_the_same_in_two_deploys(self):
+        """The writer argv of a set new member is byte-identical under two deploy roots, and the wrapper's own
+        roster reader (ensemble_common.roster_row) takes its ens_capture.argv_sha256 from the COMMITTED roster; a rerun
+        member's argv, by contrast, names its deploy (the check can see a root)."""
+        table, *_ = self.built()
+        sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
+        import ens_capture as cap
+        import ensemble_common as ec
+        roster = (REPO / table["new_set"]["roster"]["path"]).read_bytes()
+        news = [m for m in table["members"] if m["set"] == "new"]
+        for m in (news[0], news[1949], news[1950], news[-1]):
+            with self.subTest(m["name"]):
+                a = rl.step_cmd(table, Path("/deploy/A-20261213T000000Z/deploy"), Path("/p"), Path("/r"), m,
+                                "/pwA/main/task-0/x", "/s.json", free=self.free())
+                b = rl.step_cmd(table, Path("/other/B-20261214T111111Z/deploy"), Path("/p"), Path("/r"), m,
+                                "/pwB/repeat/task-9/x", "/s.json", free=self.free())
+                wa, wb = self.writer(a), self.writer(b)
+                self.assertEqual(cap.roster_argv(wa), cap.roster_argv(wb))
+                self.assertEqual(cap.argv_sha256(wa), cap.argv_sha256(wb))
+                row = ec.roster_row(roster, "135", "ll5d_b", m["product"][:-4], cap.argv_sha256(wa))
+                self.assertEqual(row["class"], "LL5D null roles")
+                self.assertEqual(wa[wa.index("--pins") + 1], table["world"]["pins"])
+                self.assertFalse(wa[wa.index("--manifest") + 1].startswith("/"))
+        rr = next(m for m in table["members"] if m["set"] == "rerun")
+        ra = rl.writer_argv(table, Path("/deploy/A"), rr, "/o")
+        rb = rl.writer_argv(table, Path("/other/B"), rr, "/o")
+        self.assertNotEqual(cap.argv_sha256(ra), cap.argv_sha256(rb))
+
+    def test_the_roster_refuses_a_stat_1_that_is_not_set_validation_s_and_an_out_dependent_sha(self):
+        """new_roster takes its class from the stat-1 fix validation of set validation only, and refuses an argv sha
+        that moves with --out (a stand-in ens_capture that hashes --out too)."""
+        import copy, hashlib
+        table, *_ = self.built()
+        sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
+        import ens_capture as cap
+        import ensemble_common as ec
+        for field, value in (("route", "cbind"), ("set", "rerun")):
+            with self.subTest(field):
+                members = copy.deepcopy(table["members"])
+                next(m for m in members if m["product"] == rl.mlt.NEW_VALIDATION)[field] = value
+                with self.assertRaisesRegex(rl.mlt.Refused, "not a classed fix-validation member"):
+                    rl.mlt.new_roster(table, members, cap, ec)
+
+        class OutCap:
+            check_class = staticmethod(cap.check_class)
+            argv_sha256 = staticmethod(lambda argv: hashlib.sha256("\0".join(argv).encode()).hexdigest())
+        with self.assertRaisesRegex(rl.mlt.Refused, "depends on --out"):
+            rl.mlt.new_roster(table, table["members"], OutCap, ec)
+
+    def test_the_refree_command(self):
+        table, *_ = self.built()
+        m = next(m for m in table["members"] if m["set"] == "new")
+        w = Path("/dep")
+        cmd = rl.step_cmd(table, w, Path("/prod"), Path("/refs"), m, "/out", "/s.json", free=self.free())
+        head = cmd[cmd.index("--") + 1:]
+        head = head[:head.index("--")]
+        self.assertEqual(head[:3], [str(w / rl.FIX_WRAPPER), "run", "--reference-free"])
+        opts = dict(zip(head[3::2], head[4::2]))
+        ns = table["new_set"]
+        self.assertEqual(opts, {
+            "--definition": "135", "--producer-repo": "/prod",
+            "--input-manifest": str(w / ns["inputs"]["path"]), "--expect-input-manifest-sha256": ns["inputs"]["sha256"],
+            "--validation": "/rs5/RUN.done", "--expect-validation-sha256": "2" * 64,
+            "--validation-rerun": "/rs5/rerun/v.json", "--expect-validation-rerun-sha256": "3" * 64,
+            "--roster": str(w / ns["roster"]["path"]), "--expect-roster-sha256": ns["roster"]["sha256"],
+            "--dir-census": "/pw/first/dir-census.json", "--expect-dir-census-sha256": "1" * 64,
+            "--stat-reference-argv": "/s.json"})
+        self.assertNotIn("--code-reference", head)
+        sys.path.insert(0, str(REPO / "nd-unfolding/ensemble/fixval"))
+        import ens_ll5d_fix as fx                       # tier3's own parser takes it as a reference-free run
+        refs, wargv, o, kind = fx.split_args(cmd[cmd.index("--") + 2:][1:])
+        self.assertEqual((refs, kind, o["reference_free"]), ([], "reference-free", True))
+        self.assertEqual(wargv, self.writer(cmd))
+
+    def test_the_stat_reference_argv_is_repo_relative_for_set_new(self):
+        table, *_ = self.built()
+        m = next(m for m in table["members"] if m["set"] == "new")
+        path = rl.stat_reference(table, Path("/dep"), m, self.t)
+        argv = json.loads(path.read_text())
+        self.assertEqual(argv[argv.index("--pins") + 1], table["world"]["pins"])
+
+    # --- D03 (b): the census-first array
+    def first(self, pw, census_raw=b'{"verdict": "PASS"}\n', **edit):
+        path = pw / "first" / rl.CENSUS
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(census_raw)
+        rec = {"pass": True, "path": str(path), "sha256": sha(census_raw), **edit}
+        return {"dir_census": rec}, path
+
+    def test_D03b_a_missing_failed_or_changed_census_refuses(self):
+        pw = self.t / "ensemble-ll5d-new-20261213T000000Z"
+        a = SimpleNamespace(pw=pw)
+        first, path = self.first(pw)
+        self.assertEqual(rl.first_census(a, first), {"path": str(path), "sha256": first["dir_census"]["sha256"]})
+        cases = {"no census in the first record": ({}, "holds no passing directory census"),
+                 "a failed census": ({"dir_census": dict(first["dir_census"], **{"pass": False})}, "holds no passing"),
+                 "a census of another path": ({"dir_census": dict(first["dir_census"], path=str(self.t / "x.json"))},
+                                              "holds no passing"),
+                 "no sha": ({"dir_census": dict(first["dir_census"], sha256=None)}, "holds no passing")}
+        for what, (rec, why) in cases.items():
+            with self.subTest(what), self.assertRaisesRegex(rl.Refused, why):
+                rl.first_census(a, rec)
+        path.write_bytes(b'{"verdict": "PASS", "dirs": []}\n')
+        with self.assertRaisesRegex(rl.Refused, "gone or not the first step's"):
+            rl.first_census(a, first)
+        path.unlink()
+        path.symlink_to(self.t / "elsewhere.json")
+        (self.t / "elsewhere.json").write_bytes(b'{"verdict": "PASS"}\n')
+        with self.assertRaisesRegex(rl.Refused, "gone or not the first step's"):
+            rl.first_census(a, first)
+
+    def test_D03b_main_refuses_a_changed_census_before_any_member(self):
+        pw = self.t / "ps" / "ensemble-ll5d-new-20261213T000000Z"
+        pw.mkdir(parents=True)
+        first, path = self.first(pw)
+        pre = {"pass": True, "job": "201"}
+        (pw / "first" / "launch-run.json").write_text(json.dumps(
+            {"pass_all": True, "table": "T", "plan": "P", "preflight": pre, **first}))
+        g = {"plan": {"members_per_task": 1, "n_members": 1, "n_tasks": 1,
+                      "gates": {"validation_pass": {"fix_validation": self.free()["validation"]}}},
+             "n_reads": 0, "relocation_verdict": "PASS", "table_ref": "T", "plan_ref": "P",
+             "members": [{"name": "m", "set": "new", "route": "refree", "product": "ll5d_g18_stat_51.npz"}]}
+        argv = ["--pass", "main", "--task", "0", "--set", "new", "--pw", str(pw), "--wrapper", str(self.t),
+                "--producer", str(self.t), "--refs", str(self.t), "--table", "t:" + "a" * 64, "--plan", "p:" + "b" * 64,
+                "--debug-receipt", "/r:" + "c" * 64]
+        for changed, want_rc, want_ran in ((True, 2, []), (False, 0, [1])):
+            if (pw / "main").exists():
+                import shutil
+                shutil.rmtree(pw / "main")
+            path.write_bytes(b"changed\n" if changed else b'{"verdict": "PASS"}\n')
+            ran, frees = [], []
+            with mock.patch.dict(os.environ, {}), mock.patch.object(rl, "gates", lambda a, out: dict(g)), \
+                    mock.patch.object(rl, "base_record", lambda *x: {"attempts": {}}), \
+                    mock.patch.object(rl, "preflight_gate", lambda a, g: pre), \
+                    mock.patch.object(rl, "run_members", lambda g, *x: ran.append(1) or frees.append(g["free"]) or True):
+                os.environ.pop(rl.DRY_ENV, None)
+                self.assertEqual(rl.main(argv), want_rc)
+            self.assertEqual(ran, want_ran)                # the control: the unchanged census runs the members
+        self.assertEqual(frees[0]["census"]["path"], str(path))
+        self.assertEqual(frees[0]["validation"], self.free()["validation"])
+
+    def test_the_census_is_the_wrappers_own_dir_census(self):
+        """run_census calls ens_capture.dir_census on the world's three directories with set new's input manifest:
+        PASS on the manifest's file set; a file the manifest does not name is a recorded FAIL, never a raise."""
+        sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
+        import ens_capture as cap
+        root = self.t / "ps"
+        world = {"bank": str(root / "stage/bank"), "detector_dir": str(root / "stage/bank_detector"),
+                 "prep": str(root / "stage/prep")}
+        entries = []
+        for key, names in (("bank", ["a.npy", "b.npy"]), ("detector_dir", ["d.npz"]), ("prep", ["p.txt"])):
+            for n in names:
+                f = Path(world[key]) / n
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_bytes(n.encode())
+                entries.append({"name": f"stage/{Path(world[key]).name}/{n}", "sha256": sha(n.encode()), "receipt": None})
+        raw = json.dumps({"schema": "ensemble-inputs/1", "definition": "135", "inputs": entries}).encode()
+        inputs = put(self.t, "tables/new-inputs.json", raw)
+        g = {"wrapper": self.t, "table": {"world": world, "new_set": {"inputs": inputs}}}
+        ok = rl.run_census(g, self.t / "pw" / "first" / rl.CENSUS)
+        self.assertTrue(ok["pass"], ok)
+        self.assertEqual(ok["sha256"], sha((self.t / "pw" / "first" / rl.CENSUS).read_bytes()))
+        rec = json.loads((self.t / "pw" / "first" / rl.CENSUS).read_text())
+        self.assertEqual(sorted(d["role"] for d in rec["dirs"]), ["bank", "detector-dir", "prep"])
+        cap.check_census(self.t / "pw" / "first" / rl.CENSUS, ok["sha256"], "135", inputs["sha256"])
+        (Path(world["bank"]) / "extra.npy").write_bytes(b"x")
+        bad = rl.run_census(g, self.t / "pw2" / rl.CENSUS)
+        self.assertFalse(bad["pass"])
+        self.assertIn("C-INPUT", bad["error"])
+
+    def test_the_set_new_debug_pass_makes_its_census_first(self):
+        members = [{"name": "d", "set": "new", "route": "refree", "product": "ll5d_g18_stat_51.npz"}]
+        a = SimpleNamespace(producer=self.t, refs=self.t, srun=list(rl.SRUN), python=sys.executable, set="new")
+        val = {"fix_validation": self.free()["validation"]}
+        for census_ok in (False, True):
+            root = self.t / f"dbg{census_ok}"
+            root.mkdir()
+            seen = []
+            g = {"table": {}, "wrapper": self.t, "members": members, "new_validation": val}
+            census = ({"pass": True, "path": str(root / rl.CENSUS), "sha256": "9" * 64} if census_ok
+                      else {"pass": False, "path": str(root / rl.CENSUS), "error": "C-INPUT: x"})
+
+            def fake_launch(cmd, log, srun, python, name):
+                log.with_suffix(".out").write_text("")
+                return SimpleNamespace(wait=lambda: 3), ["fake"], []
+            with mock.patch.dict(os.environ, {}), mock.patch.object(rl.rp, "launch", fake_launch), \
+                    mock.patch.object(rl, "run_census", lambda g, out: census), \
+                    mock.patch.object(rl, "stat_reference", lambda *x: Path("/s.json")), \
+                    mock.patch.object(rl, "step_cmd", lambda *x, **k: seen.append(k) or ["true"]):
+                os.environ.pop(rl.DRY_ENV, None)
+                rec = {"attempts": {}}
+                self.assertFalse(rl.run_debug(g, a, root, rec))      # rc 3 either way; the census decides the launch
+            if census_ok:
+                self.assertEqual(seen, [{"dry": True, "free": {"census": {"path": census["path"], "sha256": "9" * 64},
+                                                               "validation": val["fix_validation"]}}])
+            else:
+                self.assertEqual(seen, [])                 # no member ran without its census
+
+    # --- the repeat array's own limit (the director, 2026-12-12)
+    def test_the_reservation_floor_charges_the_repeat_at_its_own_limit(self):
+        members = [{"name": f"m{k}", "set": "rerun", "route": "cbind"} for k in range(10)]
+        base = {"members_per_task": 1, "time_limit": "01:00:00", "repeat_time_limit": "00:15:00",
+                "array_max_concurrent": 1, "first_time_limit": "00:30:00", "scratch_need_kib": 1,
+                "scratch_need_inodes": 1, "check_concurrency": 1, "run_tag": "x", "basis": {"path": "b", "sha256": "a" * 64}}
+        with mock.patch.object(rl, "committed", lambda *a: b""), \
+                mock.patch.object(rl, "pilot_part_gate", lambda *a: {"pass": True}), \
+                mock.patch.object(rl, "binding_gate", lambda *a: {"pass": True}), \
+                mock.patch.object(rl, "validation_gate", lambda *a, **k: {"pass": True}), \
+                mock.patch.object(rl, "debug_gate", lambda *a, **k: {"pass": True}):
+            def plan(res, **edit):
+                return {"sets": {"rerun": {**base, "reservation_node_h": res, **edit}}, "gates": dict.fromkeys(rl.PLAN_GATES)}
+            table = {"members": members, "sources": {"a3": {"sha256": "x"}}, "pins_pair": {"new": "n"},
+                     "manifest_new_sha256": "m"}
+            # 10 x (1 + 0.25) + 0.5 = 13.0: fits at 13.0, though the old 2 x 10 x 1 + 0.5 = 20.5 would refuse it
+            out = rl.check_plan(plan(13.0), "rerun", table, {"sha256": "t"}, self.t, "R")
+            self.assertEqual(out["reserved_node_h"], 13.0)
+            with self.assertRaisesRegex(rl.Refused, r"under the arrays' 13\.00"):
+                rl.check_plan(plan(12.9), "rerun", table, {"sha256": "t"}, self.t, "R")
+            with self.assertRaisesRegex(rl.Refused, r"UNBOUND: plan set 'rerun' has null \['repeat_time_limit'\]"):
+                rl.check_plan(plan(13.0, repeat_time_limit=None), "rerun", table, {"sha256": "t"}, self.t, "R")
+
+    # --- the step runs in the deploy root
+    def test_the_step_s_deploy_root(self):
+        d = self.t / "deploy"
+        (d / "nd-unfolding/ensemble/fixval").mkdir(parents=True)
+        step = __import__("ll5d_step")
+        self.assertEqual(step.deploy_root(str(d / "nd-unfolding/ensemble/ens_ll5d_b.py")), d)
+        self.assertEqual(step.deploy_root(str(d / "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py")), d)
+        for bad in ("nd-unfolding/ensemble/ens_ll5d_b.py", str(self.t / "x/nd-unfolding/ensemble/ens_ll5d_b.py"),
+                    str(d / "other/ensemble/ens_ll5d_b.py"), str(d / "nd-unfolding/ensemble/x/fixval/ens_ll5d_fix.py")):
+            with self.subTest(bad):
+                self.assertIsNone(step.deploy_root(bad))
+
+    def test_the_step_execs_the_wrapper_in_the_deploy_root(self):
+        import subprocess
+        d = self.t / "deploy"
+        ens = d / "nd-unfolding/ensemble/fixval"
+        ens.mkdir(parents=True)
+        (ens / "ens_ll5d_cbind.py").write_text("import json, os, sys\nprint(json.dumps({'cwd': os.getcwd(), 'argv': sys.argv[1:]}))\n")
+        prod = self.t / "prod" / "nd-unfolding"
+        prod.mkdir(parents=True)
+        (prod / "fd_1b_inv.py").write_text("import hashlib\ndef sha256_noatime(p):\n    return hashlib.sha256(open(p, 'rb').read()).hexdigest()\n")
+        cv = self.t / "cv.npz"
+        cv.write_bytes(b"cv")
+        env0 = {k: v for k, v in os.environ.items() if k != rl.DRY_ENV}
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "ll5d_step.py"), "--producer", str(self.t / "prod"),
+                            "--cv", str(cv), "--cv-sha256", sha(b"cv"), "--dry-run", "0", "--", str(ens / "ens_ll5d_cbind.py"),
+                            "run", "x"], capture_output=True, text=True, cwd=str(self.t), env=env0, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        got = json.loads(r.stdout.splitlines()[-1])
+        self.assertEqual((got["cwd"], got["argv"]), (str(d), ["run", "x"]))
+
+
+class FirstPassCensus(unittest.TestCase):
+    """The first pass of set new makes the directory census and its result is one of the pass's checks (D03 b: main
+    and repeat then refuse without it). first_pass runs here with stand-in producer modules (fd_1b_inv, ll5d, ll5d_b)
+    and 701 real pinned files, so every other check passes and the census alone decides pass_all."""
+
+    TDW = "7" * 64
+    CV = "c" * 64
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = Path(self.tmp.name)
+        files = {}
+        for k in range(701):
+            f = t / "pinned" / f"f{k}"
+            f.parent.mkdir(exist_ok=True)
+            f.write_bytes(b"x")
+            st = f.stat()
+            files[str(f)] = {"size": st.st_size, "mtime_ns": st.st_mtime_ns}
+        self.tags = [f"tag{k}" for k in range(6)]
+        put(t, "w/pins.json", json.dumps({"files": files}).encode())
+        put(t, "w/manifest.txt", "".join(f"{self.TDW}  {t}/bank/{g}_tdw.npy\n" for g in self.tags).encode())
+        self.table = {"world": {"pins": "pins.json", "manifest": "manifest.txt", "bank": f"{t}/bank"},
+                      "cv": {"path": f"{t}/cv.npz", "sha256": self.CV}}
+        self.g = {"table": self.table, "wrapper": t / "w"}
+        self.root = t / "first"
+        self.root.mkdir()
+        cv = self.table["cv"]["path"]
+        inv = SimpleNamespace(sha256_noatime=lambda p: self.CV if str(p) == cv else self.TDW,
+                              atime_check=lambda: {"moved": False})
+        ll5d = SimpleNamespace(GEANT_BANK_TAGS=self.tags, TDW_REF_SHA256=self.TDW, load_world=lambda a: ({}, None))
+        ll5d_b = SimpleNamespace(_world_args=lambda ap: None)
+        self.mods = {"fd_1b_inv": inv, "ll5d": ll5d, "ll5d_b": ll5d_b}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def first(self, which, census):
+        seen = []
+        a = SimpleNamespace(set=which, producer=Path(self.tmp.name) / "prod")
+        with mock.patch.dict(sys.modules, self.mods), mock.patch.object(rl, "world_argv", lambda *x: []), \
+                mock.patch.object(rl, "run_census", lambda g, out: seen.append(out) or census):
+            rec = rl.first_pass(self.g, a, self.root)
+        return rec, seen
+
+    def test_set_rerun_makes_no_census_and_passes(self):
+        rec, seen = self.first("rerun", None)
+        self.assertEqual((rec["pass_all"], seen), (True, []))
+        self.assertNotIn("dir_census", rec)
+
+    def test_set_new_makes_the_census_here_and_it_decides_the_pass(self):
+        good = {"pass": True, "path": str(self.root / rl.CENSUS), "sha256": "1" * 64}
+        rec, seen = self.first("new", good)
+        self.assertEqual((seen, rec["dir_census"], rec["checks"]["dir_census"], rec["pass_all"]),
+                         ([self.root / rl.CENSUS], good, True, True))
+        rec, _ = self.first("new", {"pass": False, "path": str(self.root / rl.CENSUS), "error": "Refused: x"})
+        self.assertEqual((rec["checks"]["dir_census"], rec["pass_all"]), (False, False))
+
+
+class ProducerCommit(unittest.TestCase):
+    """Route cbind's deploy rule at every pass: the producer worktree is the table's producer commit exactly, clean,
+    with its first parent (M'^1) in the clone (tier3's CBindMode, cbind-read-1 BLOCKER 1)."""
+
+    def setUp(self):
+        import subprocess
+        self.tmp = tempfile.TemporaryDirectory()
+        self.r = Path(self.tmp.name) / "p"
+        self.r.mkdir()
+        self.git = lambda *a: subprocess.run(["git", "-C", str(self.r), *a], capture_output=True, text=True, check=True)
+        self.git("init", "-q")
+        for k in (1, 2):
+            (self.r / "a.py").write_text(f"v{k}\n")
+            self.git("add", "a.py")
+            self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", f"c{k}")
+        self.head = self.git("rev-parse", "HEAD").stdout.strip()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def check(self, commit=None):
+        rl.check_producer_commit({"producer_commit": commit or self.head}, self.r)
+
+    def test_the_deploy_at_its_commit_passes(self):
+        self.check()
+        (self.r / "untracked.py").write_text("x")              # untracked files are not the deploy's code
+        self.check()
+
+    def test_another_head_refuses(self):
+        first = self.git("rev-parse", "HEAD^").stdout.strip()
+        with self.assertRaisesRegex(rl.Refused, "the producer's HEAD"):
+            self.check(first)
+        self.git("checkout", "-q", "--detach", first)
+        with self.assertRaisesRegex(rl.Refused, "the producer's HEAD"):
+            self.check()
+
+    def test_a_changed_tracked_file_refuses(self):
+        (self.r / "a.py").write_text("edited\n")
+        with self.assertRaisesRegex(rl.Refused, "changed tracked files"):
+            self.check()
+        self.git("checkout", "-q", "--", "a.py")
+        self.git("rm", "-q", "--cached", "a.py")                # a staged change too
+        with self.assertRaisesRegex(rl.Refused, "changed tracked files"):
+            self.check()
+
+    def test_a_clone_without_the_first_parent_refuses(self):
+        import subprocess
+        orphan = self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit-tree",
+                          self.git("rev-parse", "HEAD^{tree}").stdout.strip(), "-m", "o").stdout.strip()
+        self.git("checkout", "-q", "--detach", orphan)
+        with self.assertRaisesRegex(rl.Refused, "lacks"):
+            self.check(orphan)
+
+    def test_not_a_repo_refuses(self):
+        with self.assertRaisesRegex(rl.Refused, "the producer's HEAD"):
+            rl.check_producer_commit({"producer_commit": self.head}, Path(self.tmp.name) / "none")
 
 
 class ConcurrentChecks(unittest.TestCase):
@@ -1467,7 +1925,8 @@ class ValidationGate(unittest.TestCase):
         self.t = Path(tempfile.mkdtemp()).resolve()
         self.scratch = self.t / "ps"
         self.pw = self.scratch / "ensemble-ll5d-validation-20261213T000000Z"
-        self.table = {"members": VAL, "producer_commit": "p" * 40}
+        self.table = {"members": VAL, "producer_commit": "p" * 40,
+                      "new_set": {"validation_product": "ll5d_ar23_stat_1.npz"}}
 
     def verdict(self, edit=None):
         files = {}
@@ -1481,6 +1940,12 @@ class ValidationGate(unittest.TestCase):
              "products": {m["name"]: files[(m["name"], "product")] for m in VAL},
              "records": [{"member": m["name"], "role": r, **files[(m["name"], r)]} for m in VAL
                          for r in ("main", "repeat")]}
+        k, stat = next((k, m) for k, m in enumerate(VAL) if m["product"] == "ll5d_ar23_stat_1.npz")
+        fv = {"member": stat["name"]}
+        for kind, rel in (("done", f"main/task-{k}/{stat['name']}/RUN-ar23-stat-1-x.done"),
+                          ("fixval", f"main/task-{k}/rerun/{stat['name']}.json")):
+            fv[kind] = {**put(self.pw, rel, f"{kind}".encode()), "path": str(self.pw / rel)}
+        v["fix_validation"] = fv
         if edit:
             edit(v)
         return put(self.t, "verdict.json", json.dumps(v).encode())
@@ -1491,7 +1956,11 @@ class ValidationGate(unittest.TestCase):
 
     def test_a_pass_holds_with_and_without_the_purge_check(self):
         self.assertFalse(self.gate(self.verdict())["purge_checked"])
-        self.assertTrue(self.gate(self.verdict(), scratch=self.scratch)["purge_checked"])
+        out = self.gate(self.verdict(), scratch=self.scratch)
+        self.assertTrue(out["purge_checked"])
+        v = json.loads((self.t / "verdict.json").read_text())["fix_validation"]
+        self.assertEqual(out["fix_validation"], {k: {"path": v[k]["path"], "sha256": v[k]["sha256"]}
+                                                 for k in ("done", "fixval")})
 
     def test_refusals(self):
         with self.assertRaisesRegex(rl.Refused, "UNBOUND: gate validation_pass"):
@@ -1520,7 +1989,18 @@ class ValidationGate(unittest.TestCase):
                  "only the PW name changed": (lambda v: v.update(pw=v["pw"].replace("ensemble-ll5d-", "ensemble-debug-ll5d-")),
                                               "is not an ensemble-ll5d-validation"),
                  "no PW named": (lambda v: v.pop("pw"), "is not an ensemble-ll5d-validation"),
-                 "all of it in a debug PW": (moved, "is not an ensemble-ll5d-validation")}
+                 "all of it in a debug PW": (moved, "is not an ensemble-ll5d-validation"),
+                 "no stat-1 fix validation": (lambda v: v.pop("fix_validation"), "no stat-1 fix validation"),
+                 "the fix validation of another member": (lambda v: v["fix_validation"].update(member="v0"),
+                                                          "no stat-1 fix validation"),
+                 "a done marker without its sha": (lambda v: v["fix_validation"]["done"].pop("sha256"),
+                                                   "no stat-1 fix validation"),
+                 "a done marker of another member": (lambda v: v["fix_validation"]["done"].update(
+                     path=v["fix_validation"]["done"]["path"].replace("/v2/", "/v0/")), CANON),
+                 "a done marker not named RUN-*.done": (lambda v: v["fix_validation"]["done"].update(
+                     path=v["fix_validation"]["done"]["path"].replace(".done", ".json")), CANON),
+                 "the repeat pass's fixval record": (lambda v: v["fix_validation"]["fixval"].update(
+                     path=v["fix_validation"]["fixval"]["path"].replace("/main/", "/repeat/")), CANON)}
         for what, (edit, why) in cases.items():
             with self.subTest(what), self.assertRaisesRegex(rl.Refused, why):
                 self.gate(self.verdict(edit))
@@ -1537,6 +2017,12 @@ class ValidationGate(unittest.TestCase):
             self.gate(ref, scratch=self.scratch)
         with self.assertRaisesRegex(rl.Refused, "purge gate: .* not in a validation PW"):
             self.gate(self.verdict(), scratch=self.t / "elsewhere")
+        for kind in ("done", "fixval"):          # set new's RS5 references are purge-checked too
+            ref = self.verdict()
+            f = Path(json.loads((self.t / ref["path"]).read_text())["fix_validation"][kind]["path"])
+            f.write_bytes(b"changed")
+            with self.subTest(kind), self.assertRaisesRegex(rl.Refused, "purge gate"):
+                self.gate(ref, scratch=self.scratch)
 
 if __name__ == "__main__":
     unittest.main()

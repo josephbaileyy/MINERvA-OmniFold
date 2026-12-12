@@ -1,0 +1,39 @@
+start=2026-12-12T13:28:52Z host=omnifold-hub sha=fec62ebbcd8c062039055bbfd52e719be98be66c
+BASELINE PASS
+KILLED V-manifest-unchecked: FAIL: test_a_log_cannot_forge_a_record (__main__.Verify.test_a_log_cannot_forge_a_record)
+KILLED V-block-not-rehashed: FAIL: test_a_log_cannot_forge_a_record_under_the_real_sha (__main__.Verify.test_a_log_cannot_forge_a_record_under_the_real_sha)
+KILLED V-first-manifest: FAIL: test_a_log_cannot_forge_a_record (__main__.Verify.test_a_log_cannot_forge_a_record)
+KILLED V-header-anywhere: FAIL: test_refusals (__main__.Verify.test_refusals) [no header first]
+KILLED V-debug-pw-ok: FAIL: test_refusals (__main__.Verify.test_refusals) [a debug PW]
+KILLED V-end-rc-ignored: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-preflight-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [preflight not PASS]
+KILLED V-per-task-any: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [two members a task]
+KILLED V-first-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the first record on another table]
+KILLED V-table-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [another table]
+KILLED V-bound-any-table: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the first record on another table]
+KILLED V-producer-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [another producer]
+KILLED V-plan-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [another plan]
+KILLED V-members-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a task's members]
+KILLED V-rc-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a member's rc]
+SURVIVED V-new-rc-unchecked: tests passed
+KILLED V-new-pins-unchecked: FAIL: test_set_new_is_verified_by_its_pins_check (__main__.Verify.test_set_new_is_verified_by_its_pins_check) [a pins check failed]
+KILLED V-fv-two-dones-ok: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [two done markers]
+SURVIVED V-fv-record-unchecked: tests passed
+KILLED V-fv-product-any: ERROR: test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check (__main__.Verify.test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check)
+KILLED V-n-checked-any: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [fixval-check checked none]
+KILLED V-c-repeat-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [C-REPEAT]
+KILLED V-products-from-repeat: ERROR: test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check (__main__.Verify.test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check)
+KILLED V-product-absent-ok: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a product absent]
+KILLED V-every-member-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a task never read]
+KILLED V-code-maps-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [two code maps]
+KILLED V-verdict-always-pass: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-rc-always-0: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-out-overwrites: FAIL: test_the_verdict_is_written_once (__main__.Verify.test_the_verdict_is_written_once)
+KILLED V-witness-row-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a witness row failed (aggregate says pass)]
+KILLED V-witness-same-node-ok: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the witness on the same node]
+KILLED V-checker-output-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a checker output failed]
+KILLED V-remade-unbound: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the product replaced after its check]
+KILLED V-sacct-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a Slurm task failed]
+KILLED V-first-any-table: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the first record on another table]
+killed 33 of 35
+end=2026-12-12T13:57:47Z secs=1735 rc=0

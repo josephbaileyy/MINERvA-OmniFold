@@ -49,8 +49,11 @@ class Verify(unittest.TestCase):
         self.members = [{"name": f"v{k}", "set": "validation", "product": p, "route": r}
                         for k, (p, r) in enumerate(sorted(rl.mlt.VALIDATION_SET.items()))]
         others = [{"name": "r0", "set": "rerun", "product": "ll5d_ar23_stat_2.npz", "route": "fixval"}]
+        self.news = [{"name": f"n{k}", "set": "new", "product": f"ll5d_g18_stat_{51 + k}.npz", "route": "refree"}
+                     for k in range(2)]
         self.table = {"schema": "ensemble-ll5d-launch/1", "producer_commit": "p" * 40,
-                      "members": [*self.members, *others]}
+                      "members": [*self.members, *others, *self.news],
+                      "new_set": {"validation_product": "ll5d_ar23_stat_1.npz"}}
         self.traw = json.dumps(self.table).encode()
         (self.t / "table.json").write_bytes(self.traw)
         src = (HERE / "ll5d_fetch.sh").read_text()
@@ -69,10 +72,14 @@ class Verify(unittest.TestCase):
         shutil.rmtree(self.t)
 
     # ------------------------------------------------------------------------------------------------ the fixture
+    which = "validation"
+
     def record(self, role, k, name, **kw):
         row = {"rc": 0, "verdict": "PASS", "checks": {"pass": True, "rerun": {"pass": True, "n_checked": 1}}}
+        if self.which == "new":
+            row["checks"] = {"pass": True, "pins_sha256": True}
         job, node = (f"20{k}", f"nidA{k}") if role == "main" else (f"30{k}", f"nidB{k}")
-        rec = {"schema": "ensemble-ll5d-run/1", "pass": role, "set": "validation", "task": k, "pass_all": True,
+        rec = {"schema": "ensemble-ll5d-run/1", "pass": role, "set": self.which, "task": k, "pass_all": True,
                "table": {"path": "tables/ll5d-launch.json", "sha256": sha(self.traw)}, "plan": PLAN,
                "producer_commit": "p" * 40, "code": CODE, "members": [name], "attempts": {name: row},
                "slurm_job": job, "node": node, "array_job": ARRAY[role]}
@@ -86,22 +93,28 @@ class Verify(unittest.TestCase):
     def write_pw(self, edit=None):
         """The PW as the launcher leaves it; ``edit(files)`` changes {rel: doc or bytes or None (absent)} first."""
         tref = {"path": "tables/ll5d-launch.json", "sha256": sha(self.traw)}
-        files = {"preflight/preflight.json": {"schema": "ensemble-ll5d-run/1", "pass": "preflight", "set": "validation",
+        members = self.news if self.which == "new" else self.members
+        files = {"preflight/preflight.json": {"schema": "ensemble-ll5d-run/1", "pass": "preflight", "set": self.which,
                                               "plan": PLAN, "pass_all": True, "table": tref,
-                                              "plan_summary": {"n_tasks": 5, "members_per_task": 1, "n_members": 5}},
-                 "first/launch-run.json": {"schema": "ensemble-ll5d-run/1", "pass": "first", "set": "validation",
+                                              "plan_summary": {"n_tasks": len(members), "members_per_task": 1,
+                                                               "n_members": len(members)}},
+                 "first/launch-run.json": {"schema": "ensemble-ll5d-run/1", "pass": "first", "set": self.which,
                                            "plan": PLAN, "pass_all": True, "table": tref},
                  "main.jobid": b"102\n", "repeat.jobid": b"103\n", "first.jobid": b"101\n"}
-        for k, m in enumerate(self.members):
+        for k, m in enumerate(members):
             for role in ("main", "repeat"):
                 files[f"{role}/task-{k}/launch-run.json"] = self.record(role, k, m["name"])
                 product = f"{role}-{m['name']}".encode()
                 files[f"{role}/task-{k}/{m['name']}/{m['product']}"] = product
+                # each member's done marker (ens_capture.finish_run: <out>/<record stem>.done)
+                files[f"{role}/task-{k}/{m['name']}/RUN-x-{role}-{m['name']}.done"] = f"done-{role}-{m['name']}".encode()
+                if self.which == "new":
+                    continue
                 files[f"{role}/task-{k}/rerun/{m['name']}.json"] = {
                     "pass": True, "n_checked": 1, "member_set": {"missing": [], "extra": []},
                     "rows": [{"product": m["product"], "pass": True, "remade_sha256": sha(product),
                               "saved_sha256": "5" * 64}]}
-        self.sacct = {f"{ARRAY[r]}_{k}": ("COMPLETED", "0:0") for r in ("main", "repeat") for k in range(5)}
+        self.sacct = {f"{ARRAY[r]}_{k}": ("COMPLETED", "0:0") for r in ("main", "repeat") for k in range(len(members))}
         if edit:
             edit(files)
         (self.t / "sacct.txt").write_text(
@@ -152,6 +165,15 @@ class Verify(unittest.TestCase):
         self.assertEqual(len(v["records"]), 10)
         g = self.gate(scratch=self.scratch)
         self.assertTrue(g["pass"] and g["purge_checked"])
+        # set new's C-SAMECODE references: stat-1's (v2, task 2) MAIN done marker and fixval-check record, real bytes
+        fv = v["fix_validation"]
+        self.assertEqual(fv["member"], "v2")
+        self.assertEqual(Path(fv["done"]["path"]).read_bytes(), b"done-main-v2")
+        self.assertEqual(fv["fixval"]["path"], f"{self.pw}/main/task-2/rerun/v2.json")
+        self.assertEqual(g["fix_validation"], {k: {"path": fv[k]["path"], "sha256": fv[k]["sha256"]}
+                                               for k in ("done", "fixval")})
+        for k in ("done", "fixval"):
+            self.assertEqual(sha(Path(fv[k]["path"]).read_bytes()), fv[k]["sha256"])
         # the products named are the MAIN products, with their real sha256
         for m in self.members:
             p = Path(v["products"][m["name"]]["path"])
@@ -208,6 +230,12 @@ class Verify(unittest.TestCase):
             "a task never read": (lambda f: f["preflight/preflight.json"]["plan_summary"].update(n_tasks=4),
                                   "every member of the set exactly once"),
             "first not PASS": (lambda f: f["first/launch-run.json"].update(pass_all=False), "first/launch-run.json"),
+            "stat-1's done marker absent": (lambda f: f.update({"main/task-2/v2/RUN-x-main-v2.done": None}),
+                                            "main/task-2/v2/: 0 done markers"),
+            "two done markers": (lambda f: f.update({"main/task-2/v2/RUN-y.done": b"other"}),
+                                 "main/task-2/v2/: 2 done markers"),
+            "stat-1's fixval record absent": (lambda f: f.update({"main/task-2/rerun/v2.json": None}),
+                                              "main/task-2/rerun/v2.json: not in the fetch's MANIFEST with a sha256"),
         }
         for what, (edit, msg) in cases.items():
             with self.subTest(what):
@@ -219,6 +247,27 @@ class Verify(unittest.TestCase):
                 self.assertTrue(any(msg in f for f in v["failed"]), (msg, v["failed"]))
                 with self.assertRaises(rl.Refused):
                     self.gate()
+
+    def test_set_new_is_verified_by_its_pins_check(self):
+        """Set new (no saved product, no reference check): PASS needs each member's pins check, and its verdict names
+        no products, records or fix validation."""
+        self.which = "new"
+        self.pw = self.scratch / "ensemble-ll5d-new-20261214T000000Z"
+        self.write_pw()
+        rc, v, out = self.verify(which="new")
+        self.assertEqual((rc, v["verdict"], v["failed"]), (0, "PASS", []), out)
+        self.assertNotIn("fix_validation", v)
+        for what, edit in (("a pins check failed", lambda f: f["main/task-1/launch-run.json"]["attempts"]["n1"]["checks"]
+                            .update(pins_sha256=False)),
+                           ("a member's rc", lambda f: f["main/task-0/launch-run.json"]["attempts"]["n0"].update(rc=3)),
+                           ("a reference check where none belongs", lambda f: f["main/task-0/launch-run.json"]["attempts"]
+                            ["n0"]["checks"].update(rerun={"pass": True, "n_checked": 1}))):
+            with self.subTest(what):
+                shutil.rmtree(self.pw, ignore_errors=True)
+                self.write_pw(edit)
+                rc, v, out = self.verify(which="new")
+                self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+                self.assertTrue(any("is not rc 0, PASS, with its pins check PASS" in f for f in v["failed"]), v["failed"])
 
     def test_a_fetch_that_did_not_end_rc_0_fails(self):
         self.write_pw()
