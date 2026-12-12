@@ -128,7 +128,9 @@ class Layout(Base):
                                                 "fixval": True},
                                       "universes139": {"n_members": 175, "writer": "s5p_universe",
                                                        "roster_class": "universes", "definition": "139",
-                                                       "job_tag": "u39", "n_anchors": 7}})
+                                                       "job_tag": "u39", "n_anchors": 7},
+                                      "cresp135": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_resp",
+                                                   "census": True, "roster_members": ("mp1s1_zero_b-_j-.npz",)}})
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -141,8 +143,9 @@ class Layout(Base):
                 names = [m["name"] for m in table["members"]]
                 self.assertEqual((table["class"], len(names)), (cls, spec["n_members"]))
                 dbg = ra.DEBUG_MEMBERS[cls]
-                self.assertEqual(len(dbg), 4)
-                self.assertEqual(len(set(dbg)), 4)
+                want = 1 if cls == "cresp135" else 4    # a validation class debugs its whole (one-member) table
+                self.assertEqual(len(dbg), want)
+                self.assertEqual(len(set(dbg)), want)
                 self.assertTrue(set(dbg) <= set(names), set(dbg) - set(names))
         # seeds: one debug member per estimator seed (tasks-seed.tsv: 4 seeds x 2 lines)
         seeds = [re.fullmatch(r"S1seed(\d+)_b\d+_j\d+", n).group(1) for n in ra.DEBUG_MEMBERS["seeds"]]

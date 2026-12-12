@@ -96,7 +96,12 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
            # DEF 139 production (make_arrays_a_tables.py build_universes_139): reference-free, the frozen
            # ensemble-roster/1, in place on eav139's inputs; its first pass also runs the 7 C-ANCHOR reproductions
            "universes139": {"n_members": 175, "writer": "s5p_universe", "roster_class": "universes",
-                            "definition": "139", "job_tag": "u39", "n_anchors": 7}}
+                            "definition": "139", "job_tag": "u39", "n_anchors": 7},
+           # C_resp's DEF 135 validation (make_arrays_a_tables.py build_cresp135): ONE member of the frozen roster's
+           # 11 C_resp rows, by C-BIND; its reads are the tape-stage copies, re-hashed by the census (no staging
+           # receipt row with mtime_ns exists for them)
+           "cresp135": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_resp", "census": True,
+                        "roster_members": ("mp1s1_zero_b-_j-.npz",)}}
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
 #: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both
@@ -104,7 +109,8 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
 DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"),
                  "seeds": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"),
                  # the same four argv shapes, each on its own D3 validation (Flux, --weights-dir x2, plain bank)
-                 "universes139": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0")}
+                 "universes139": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"),
+                 "cresp135": ("mp1s1_zero_b-_j-",)}
 DRY_ENV = "ENS_DRY_RUN"                  # never set by this driver; refused if inherited (no dry run exists here)
 DEBUG_PW = re.compile(r"ensemble-debug-arraysa-[a-z0-9]+-\d{8}T\d{6}Z")
 DEBUG_MARKER = "ENS-DEBUG-PW.json"
@@ -148,6 +154,11 @@ def job_names(cls: str) -> dict:
 
 def reference_free(cls: str) -> bool:
     return CLASSES[cls].get("definition") == "139"
+
+
+def census_class(cls: str) -> bool:
+    """A class whose reads the census re-hashes (in place, or staged with no receipt row): DEF 139, or a flagged one."""
+    return reference_free(cls) or CLASSES[cls].get("census") is True
 
 
 # ------------------------------------------------------------------------------------------------ named inputs
@@ -262,6 +273,11 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
         f = line.split("\t")
         if f[col["ensemble"]] == spec["manifest_ensemble"] and f[col["content"]] == "fine-grid unfold":
             roster[f[col["file_name"]]] = f[col["sha256"]]
+    subset = spec.get("roster_members")
+    if subset is not None:                       # a validation class runs these rows only, each one a roster row
+        if len(subset) != spec["n_members"] or not set(subset) <= set(roster):
+            raise Refused(f"{cls}: its roster members {list(subset)} are not {spec['n_members']} rows of the roster")
+        roster = {k: roster[k] for k in subset}
     got = {Path(m["reference"]).name: m["reference_sha256"] for m in members}
     if got != roster:
         raise Refused(f"the table's {len(got)} members are not the frozen roster's {len(roster)} {cls} rows")
@@ -274,6 +290,13 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
             raise Refused(f"{m['name']}: cmd must be a non-empty list of strings")
         if f"{m['name']}.npz" != Path(m["reference"]).name:
             raise Refused(f"{m['name']}: its reference is {m['reference']}")
+        if spec.get("census") is True:           # the census re-hashes these; a receipt row would be read by lstat only
+            reads = m.get("reads")
+            if not (isinstance(reads, dict) and reads and not m.get("reads_receipted")
+                    and all(isinstance(p, str) and p.startswith("/") and HEX64.fullmatch(str(d))
+                            for p, d in reads.items())):
+                raise Refused(f"{m['name']}: a census class member needs reads {{absolute path: sha256}} and no "
+                              f"reads_receipted")
     if spec.get("fixval"):
         fixval_route(table, members)
     if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
@@ -1241,7 +1264,7 @@ def gates(a) -> dict:
     check_inputs([*members, *anchors], wrapper)
     check_producer([*members, *anchors], a.producer)
     n_reads = check_reads(table, [*members, *anchors], wrapper, a.producer)
-    census = census_139(a, members, anchors, table.get("validations")) if reference_free(a.cls) else None
+    census = census_139(a, members, anchors, table.get("validations")) if census_class(a.cls) else None
     if census is not None:
         n_reads += len(census)
     plan_out, plan_ref, dplan = None, None, None

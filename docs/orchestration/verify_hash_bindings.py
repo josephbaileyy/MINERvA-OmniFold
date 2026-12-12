@@ -688,8 +688,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: 474 -> 475, digest 69fdbb33 -> 1d37cc87 (2026-12-12, merging main a3fe66ce into arrays-a): the merged inventory less
 #: the arrays-a row is exactly main's 474 (digest 69fdbb33); 1 ADDED (fix-files-ki113.json 47e312ba), nothing removed
 #: or repointed.
-RECEIPT_BINDING_COUNT = 475
-RECEIPT_BINDING_SHA256 = "1d37cc87702bec4b6ffcf86cd768fba333db99dcd8b9882419f706dfb3f1e637"
+#: 475 -> 477, digest 1d37cc87 -> 90150b4d (2026-12-12, ibu-chi: the arrays-a cresp135 table, C_resp's DEF 135
+#: validation, stacked on the arrays-a fixval branch). The table pins 4 paths; 2 were already bound (the fence and
+#: RELEASE-MANIFEST.tsv), 2 are ADDED, nothing removed or repointed:
+#:   ADDED   phase1/mp1/s1-receipts/verify/mp1s1_zero_b-_j-.npz f1d5178a (the member's C-BIND reference)
+#:   ADDED   .../tapestage-20261212/receipts/fetch-20261212T042344Z/s.out b34842b7 (the staged dumps' receipt)
+RECEIPT_BINDING_COUNT = 477
+RECEIPT_BINDING_SHA256 = "90150b4ddcb12464e6605e09e1b61396f834a3bfad65b5d065aa40abc6604288"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

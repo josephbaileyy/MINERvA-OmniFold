@@ -1,0 +1,137 @@
+{
+ "class": "cresp135",
+ "commit": "e4f9baf6a88ac9e50e8a51d7d7ec0621c2c580d4",
+ "definition": {
+  "def": "135",
+  "run": "C_resp's 135 validation: one member by C-BIND against its committed MP-1 S1 reference (ENSEMBLE D:81-84); the class's 139 array waits on it"
+ },
+ "dtype": "float32",
+ "fence": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json",
+  "sha256": "f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a"
+ },
+ "flux_receipt": null,
+ "input_roots": [
+  "/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/cresp/lateral"
+ ],
+ "manifest": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv",
+  "sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"
+ },
+ "members": [
+  {
+   "cmd": [
+    "{W}/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp/mp1s1_zero_b-_j-/argv.json",
+    "--reference",
+    "{W}/docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/mp1s1_zero_b-_j-.npz",
+    "--expect-reference-sha256",
+    "f1d5178a86c1aa417d477d205669b642c66760b7e8e65f98b426e1d9d950d195",
+    "--table",
+    "{TABLE}",
+    "--dtype",
+    "float32",
+    "--out",
+    "{OUT}",
+    "--out-root",
+    "{ROOT}",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/cresp/lateral",
+    "--producer-repo",
+    "{PROD}"
+   ],
+   "code_sha256": {
+    "2d-unfolding/unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+    "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+    "nd-unfolding/s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+    "nd-unfolding/s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+    "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+    "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+    "nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+    "nd-unfolding/s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+    "nd-unfolding/s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+    "nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+   },
+   "dtype": "float32",
+   "inputs_sha256": {
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp/mp1s1_zero_b-_j-/argv.json": "475e4730c02826cd557511d5a9c812351363faec331ad621fc0270330f266d26"
+   },
+   "name": "mp1s1_zero_b-_j-",
+   "pair": "-:-",
+   "producer_argv": [
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/cresp/lateral/lat_zero.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/cresp/lateral/lat_zero_bkg.npz",
+    "--expect-npz-sha256",
+    "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f",
+    "--expect-bkg-sha256",
+    "f09727d04521f77ba101a51eb77f6182305baaad8a342dc59b7a3d86cf37ea66",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--construction",
+    "data",
+    "--pairs=-:-",
+    "--tag",
+    "mp1s1_zero",
+    "--threads",
+    "32",
+    "--out",
+    "$OUT/product"
+   ],
+   "producer_commit": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+   "read_pins": {},
+   "reads": {
+    "/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/cresp/lateral/lat_zero.npz": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f",
+    "/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/cresp/lateral/lat_zero_bkg.npz": "f09727d04521f77ba101a51eb77f6182305baaad8a342dc59b7a3d86cf37ea66"
+   },
+   "reference": "docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/mp1s1_zero_b-_j-.npz",
+   "reference_sha256": "f1d5178a86c1aa417d477d205669b642c66760b7e8e65f98b426e1d9d950d195",
+   "relocation": {},
+   "repeat": {
+    "bitwise": [
+     "product/ensemble-columns/*.npz",
+     "product/ensemble-union/*.npz"
+    ],
+    "products": [
+     "product/*.npz"
+    ],
+    "record": "run.json"
+   },
+   "task_line": "measurement-paper/phase1/mp1/mp1_s1_tables.py:51-58",
+   "writer": "s5p_numerics"
+  }
+ ],
+ "producer_commit": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+ "receipt": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/receipts/fetch-20261212T042344Z/s.out",
+  "sha256": "b34842b7102f20b93d7b4831c90172b297e829b05acae66a7b8f6e4247935a02"
+ },
+ "schema": "ensemble-arrays-a/1",
+ "staging_root": "/pscratch/sd/j/josephrb/ensemble-tapestage-20261212",
+ "table": {
+  "cmd": [
+   "{W}/nd-unfolding/ensemble/ensemble_data.py",
+   "--writer",
+   "s5p_numerics",
+   "--argv-json",
+   "{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp/mp1s1_zero_b-_j-/argv.json",
+   "--table",
+   "{TABLE}",
+   "--make-table",
+   "--out-root",
+   "{ROOT}",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/cresp/lateral",
+   "--producer-repo",
+   "{PROD}"
+  ],
+  "path": "table/lat_zero.table.npz"
+ },
+ "writer": "s5p_numerics"
+}
