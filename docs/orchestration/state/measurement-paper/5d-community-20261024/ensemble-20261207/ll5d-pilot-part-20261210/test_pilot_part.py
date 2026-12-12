@@ -810,6 +810,25 @@ class Record(unittest.TestCase):
         self.assertEqual((exited, wave2_started), ({n: 0 for n in guarded}, []))
         self.assertLess(at, min(t for n, t in started.items() if waves[n] == 2))
 
+    def test_s9_load_tables_refuses_a_plain_reader_beside_a_guarded_wave(self):
+        """The preflight the login runs before submitting reads the tables through load_tables, so a mixed wave is
+        refused at the login, not first on the compute node (run_waves checks it again there)."""
+        raw = mpp.build()["tables/pilot-part-members.json"]
+        doc = json.loads(raw)
+        roster = [x["attempt"] for x in doc["attempts"]]
+        last = max(x["wave"] for x in doc["attempts"] if x.get("writer") == rll.WRITER)
+        with tempfile.TemporaryDirectory() as d:
+            def spec(b, name):
+                (Path(d) / name).write_bytes(b)
+                return f"{Path(d) / name}:{sha(b)}"
+            self.assertEqual(len(rpp.load_tables([spec(raw, "ok.json")], roster)[0]), len(roster))   # the control
+            for x in doc["attempts"]:
+                if x.get("writer") != rll.WRITER:
+                    x["wave"] = last
+            mixed = json.dumps(doc).encode()
+            with self.assertRaisesRegex(rpp.Refused, "^atime order: "):
+                rpp.load_tables([spec(mixed, "mixed.json")], roster)
+
     def test_s9_a_failed_table_step_launches_no_later_wave(self):
         launched = []
 
