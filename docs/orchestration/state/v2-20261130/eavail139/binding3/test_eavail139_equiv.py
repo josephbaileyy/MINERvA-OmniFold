@@ -483,7 +483,9 @@ class TestSummaryLine(unittest.TestCase):
         self.assertIn("[INFO] a helper's stderr line", r.stderr)
         stop = " | ".join((r.stderr or r.stdout).splitlines()[-3:])
         self.assertIn('"E2_arrays_differing": ["flux"]', stop)
-        self.assertEqual(json.loads(r.stdout)["E2_arrays_differing"], ["flux"])           # stdout: still one JSON
+        lines = r.stdout.splitlines()                  # stdout: still exactly one JSON line (asserted before parsing,
+        self.assertEqual(len(lines), 1, r.stdout)      # so a mutant that loses it FAILs here rather than ERRORs)
+        self.assertEqual(json.loads(lines[0]).get("E2_arrays_differing"), ["flux"])
 
 
 if __name__ == "__main__":
