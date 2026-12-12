@@ -11,6 +11,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import types
 import unittest
 from pathlib import Path
@@ -161,6 +162,15 @@ class FixedWorld(ted.World):
     central weights under COMP_KEY, and the product's xs the extraction with the central completeness."""
 
     def fixed_attempt(self, out, swaps=()):
+        # C-FRESH compares the product's mtime with time.time_ns() at the run's start; the kernel stamps files from a
+        # coarser clock, so a stand-in writer that finishes inside one tick can look older than the start (seen on the
+        # hub VM). These tests are not about C-FRESH: the run's start is read 50 ms early.
+        clock = types.SimpleNamespace(**{k: getattr(time, k) for k in dir(time) if not k.startswith("_")})
+        clock.time_ns = lambda: time.time_ns() - 50_000_000
+        with mock.patch.object(ed, "time", clock):
+            return self._fixed_attempt(out, swaps)
+
+    def _fixed_attempt(self, out, swaps=()):
         real = ed.evw.driver_maps
         calls = []
         central = np.array([2.0, 0., 1.5])
