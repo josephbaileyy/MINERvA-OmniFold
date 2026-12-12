@@ -398,3 +398,11 @@ builtin `test` in the canonical loop. No builtin reads stdin, and the CHECKED co
 
 **New U-C connect sha** and receipts: `receipts/local-20261208-ucfix/`. The a0e3c631 fence and windows do not carry
 over: the connect needs cov2d's fence at the new M, a window, check-only and the director's GO.
+
+## 11. P rev 3 (2026-12-12, eav139 lane): U-B reads eav139-b3-p3
+
+**It authorizes nothing.** §8's mechanism stands. `P_ROOT` is `mb3.ROOT`, and P rev 3 (`EAVAIL139-BINDING-3.md` §10)
+moves that constant to a new root, `eav139-b3-p3`. P rev 2's products (`eav139-b3-p2`) are SUPERSEDED: job 63033192
+FAILED, and its cv/mp1 outputs are not admitted. U-B is built only from P rev 3's committed fetch. §8's
+"U-B reads eav139-b3-p2" now reads p3. The SYNTHETIC P-fetch fixture's 15 receipts name `eav139-b3-p3`, and their
+SHA256SUMS rows are recomputed by command. The typed expected root in `test_make_config_u1.py` is `eav139-b3-p3`.

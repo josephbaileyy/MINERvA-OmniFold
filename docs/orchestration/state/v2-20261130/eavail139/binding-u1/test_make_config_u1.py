@@ -18,7 +18,7 @@ WT = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"
                          check=True).stdout.strip())
 REL = HERE.relative_to(WT)
 FETCH = str(REL / "test-fixtures" / "p-fetch-SYNTHETIC")
-P_ROOT_REV2 = "/pscratch/sd/j/josephrb/eav139-b3-p2"     # typed here on purpose: the expected value, not the code's
+P_ROOT_REV3 = "/pscratch/sd/j/josephrb/eav139-b3-p3"     # typed here on purpose: the expected value, not the code's
 SHARED = {}
 
 
@@ -127,24 +127,24 @@ class TestBuild(unittest.TestCase):
         for fam in ("mp1", "b5"):
             for line in (HERE / "test-fixtures/p-fetch-SYNTHETIC/out" / fam / "out/SHA256SUMS").read_text().splitlines():
                 s, n = line.split("  ")
-                sums[f"{P_ROOT_REV2}/{fam}/out/{n}"] = s
+                sums[f"{P_ROOT_REV3}/{fam}/out/{n}"] = s
         seen = set()
         for c in cfgs:                                   # every P product is verified at the fetch's sha
             for s in c["steps"]:
                 if s["kind"] == "verify" and s["path"].startswith("/pscratch/sd/j/josephrb/eav139-b3-p"):
-                    self.assertTrue(s["path"].startswith(P_ROOT_REV2 + "/"), s["path"])     # never rev 1's root
+                    self.assertTrue(s["path"].startswith(P_ROOT_REV3 + "/"), s["path"])     # never rev 1's root
                     self.assertEqual(s["sha256"], sums[s["path"]])
                     seen.add(s["path"])
-        products = {f"{P_ROOT_REV2}/mp1/out/mp1_{v}_v2.npz" for v in ["zero", "proton_m1", "proton_p1", "meson_m1",
+        products = {f"{P_ROOT_REV3}/mp1/out/mp1_{v}_v2.npz" for v in ["zero", "proton_m1", "proton_p1", "meson_m1",
                     "meson_p1", "em_m1", "em_p1", "other_m1", "other_p1", "xtalk_m1", "xtalk_p1"]}
-        products |= {f"{P_ROOT_REV2}/b5/out/b5_{x}_v2.npz" for x in ["PA", "PB", "PC", "ALL"]}
+        products |= {f"{P_ROOT_REV3}/b5/out/b5_{x}_v2.npz" for x in ["PA", "PB", "PC", "ALL"]}
         self.assertLessEqual(products, seen, "every one of the 15 P products is verified (fails closed on 0)")
         n_read = 0
         for c in cfgs:                    # read downstream-r1: per lane, each P path a step reads is verified IN that lane
             verified = {s["path"] for s in c["steps"] if s["kind"] == "verify"}
             for s in c["steps"]:
                 for x in s.get("argv", []):
-                    if isinstance(x, str) and x.startswith(P_ROOT_REV2 + "/"):
+                    if isinstance(x, str) and x.startswith(P_ROOT_REV3 + "/"):
                         self.assertIn(x, verified, f"{c.get('family')}: {s['name']} reads {x} unverified in its lane")
                         n_read += 1
         self.assertGreater(n_read, 0)
@@ -153,12 +153,13 @@ class TestBuild(unittest.TestCase):
                          if p.endswith("_zero_v2.npz") or "/b5/" in p))
 
     def test_p_rev2_ub_reads_binding_3s_own_root(self):
-        """P rev 2 (#1848): U-B reads P's products where binding 3 writes them, eav139-b3-p2, by binding 3's constant"""
+        """P rev 2 (#1848), P rev 3: U-B reads P's products where binding 3 writes them, eav139-b3-p3, by binding 3's
+        constant"""
         sys.path.insert(0, str(HERE))
         sys.path.insert(0, str(HERE.parent / "binding3"))
         import make_config_b3 as mb3
         import make_config_u1 as mcu
-        self.assertEqual(mb3.ROOT, P_ROOT_REV2)
+        self.assertEqual(mb3.ROOT, P_ROOT_REV3)
         self.assertIs(mcu.P_ROOT, mb3.ROOT)
 
     def test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks(self):
