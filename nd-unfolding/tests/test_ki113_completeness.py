@@ -23,9 +23,12 @@ from __future__ import annotations
 
 import contextlib
 import gc
+import importlib
+import importlib.util
 import shutil
 import sys
 import tempfile
+import threading
 import types
 import unittest
 from pathlib import Path
@@ -93,7 +96,7 @@ def run_unfold(d: dict, push: np.ndarray) -> np.ndarray:
     with mock.patch.object(s5c_unfold.onc, "omnifold_loop", lambda *a, **k: (None, push)), \
             mock.patch.object(s5c_unfold, "estimator_config", _no_factory):
         xs, _ = s5c_unfold.unfold(d, "deterministic", 42, 1, 5)
-    return np.asarray(xs, float)
+    return xs                                     # raw: the identity asserts its dtype (read 1)
 
 
 class Case(unittest.TestCase):
@@ -158,25 +161,46 @@ class Regression(Case):
 
 class Identity(Case):
     def check(self, exp: dict, b: int) -> dict:
+        """Every cell, nothing filtered (read 1): the raw xsec_flat is float64 and finite; every live cell (c, c_b > 0)
+        equals old * c_b / c at rtol 1e-12, atol 0; every c_b = 0 < c cell and every c = 0 cell is exactly 0."""
         rep = s5n_pseudo.bootstrap_replica(exp, b)
         d, push = self.unf_in(rep), self.push()
         new = run_unfold(d, push)
+        self.assertEqual(np.asarray(new).dtype, np.float64)
         old = extract(d, push, np.asarray(rep["w_truth"], float))          # the unfixed product
         pm = np.random.default_rng(b + 10_000_000).poisson(1.0, exp["w_truth"].shape[0]).astype(float)
         c = completeness(d, np.asarray(exp["w_truth"], float)).ravel()
         cb = completeness(d, np.asarray(exp["w_truth"], float) * pm).ravel()
-        new, old = new.ravel(), old.ravel()
+        new, old = np.asarray(new).ravel(), np.asarray(old).ravel()
+        self.assertTrue(np.all(np.isfinite(new)) and np.all(np.isfinite(old)))
         live = (c > 0) & (cb > 0)
-        rel = np.abs(new[live] / (old[live] * cb[live] / c[live]) - 1) if np.any(old[live] != 0) else np.zeros(0)
-        rel = rel[np.isfinite(rel)]
-        self.assertTrue(np.all(rel <= RTOL_XSEC_FLAT), f"max_rel {rel.max() if rel.size else 0}")
-        zero = ((cb == 0) & (c > 0)) | (c == 0)
-        self.assertTrue(np.all(new[zero] == 0) and np.all(old[zero] == 0))
-        return {"max_rel": float(rel.max()) if rel.size else 0.0, "cb_zero_cells": int(((cb == 0) & (c > 0)).sum())}
+        self.assertTrue(np.any(old[live] != 0), "no live cell carries a nonzero result: the identity checks nothing")
+        want = old[live] * cb[live] / c[live]
+        np.testing.assert_allclose(new[live], want, rtol=RTOL_XSEC_FLAT, atol=0)
+        nz = want != 0
+        rel = np.abs(new[live][nz] / want[nz] - 1)
+        cb_zero, c_zero = (cb == 0) & (c > 0), c == 0
+        np.testing.assert_array_equal(new[cb_zero | c_zero], 0)
+        np.testing.assert_array_equal(old[cb_zero | c_zero], 0)
+        return {"max_rel": float(rel.max()), "live_cells": int(live.sum()), "cb_zero_cells": int(cb_zero.sum()),
+                "c_zero_cells": int(c_zero.sum())}
 
     def test_identity_holds_per_cell(self):
         out = [self.check(self.exp, b) for b in (1, 7, 30)]
         self.assertTrue(all(o["max_rel"] <= RTOL_XSEC_FLAT for o in out))
+
+    def test_identity_with_a_cell_whose_c_is_zero(self):
+        """Every MC truth row moved out of the last cell of every axis: c = 0 there (and so c_b = 0)."""
+        exp = dict(self.exp)
+        gen = np.array(exp["MCgen"], copy=True)
+        m = np.flatnonzero(np.asarray(exp["pass_truth"], bool))
+        gen[m[0]] = [e[-1] - 1e-9 * (e[-1] - e[0]) for e in exp["edges"]]  # make sure the cell was populated
+        in_last = np.all([gen[:, i] >= exp["edges"][i][-2] for i in range(gen.shape[1])], axis=0)
+        self.assertGreater(int(in_last.sum()), 0)
+        gen[in_last] = [e[0] for e in exp["edges"]]
+        exp["MCgen"] = gen
+        out = self.check(exp, 3)
+        self.assertGreaterEqual(out["c_zero_cells"], 1)
 
     def test_identity_with_a_cell_whose_cb_is_zero(self):
         """One cell holding a single MC truth row, at a b whose MC draw removes that row: c_b = 0 < c there."""
@@ -271,6 +295,71 @@ class Detector(Case):
         del rep
         gc.collect()
         self.assertNotIn(k, s5c_unfold._REPLICA_TRUTH)
+
+    def test_a_reload_or_an_alias_import_keeps_the_registry(self):
+        """Read 1's BLOCKER: a second instance of s5c_unfold must see the same registry and refuse the same array."""
+        rep = s5n_pseudo.bootstrap_replica(self.exp, 4)
+        d = self.unf_in(rep, swap=False)
+        spec = importlib.util.spec_from_file_location("s5c_unfold_alias_ki113", ND / "s5c_unfold.py")
+        alias = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(alias)
+        self.assertIsNot(alias, s5c_unfold)
+        with self.assertRaisesRegex(RuntimeError, "KNOWN_ISSUES 113"):
+            alias.completeness_weights(d)
+        importlib.reload(s5c_unfold)
+        with self.assertRaisesRegex(RuntimeError, "KNOWN_ISSUES 113"):
+            run_unfold(d, self.push())
+
+    def test_permute_refuses_a_lost_key_and_keeps_the_permuted_replica_marked(self):
+        d = self.unf_in(s5n_pseudo.bootstrap_replica(self.exp, 8), swap=False)
+        with self.assertRaisesRegex(RuntimeError, "KNOWN_ISSUES 113"):
+            s5c_unfold.permute(d, 11)
+        p = s5c_unfold.permute(self.unf_in(s5n_pseudo.bootstrap_replica(self.exp, 8)), 11)
+        p.pop(s5c_unfold.COMP_KEY)
+        with self.assertRaisesRegex(RuntimeError, "KNOWN_ISSUES 113"):
+            run_unfold(p, self.push())
+        central = s5c_unfold.permute(self.unf_in(self.exp), 11)
+        self.assertFalse(s5c_unfold.is_marked_replica_truth(central["w_truth"]))
+
+    def test_out_of_order_scopes_keep_the_swap_until_the_last_exits(self):
+        original = s5e_trace.unf_inputs
+        rep = s5n_pseudo.bootstrap_replica(self.exp, 5)
+        args = (rep, self.inputs["measured"], np.ones(len(self.inputs["measured"])))
+        a, b = s5c_unfold.completeness_forwarding(), s5c_unfold.completeness_forwarding()
+        a.__enter__()
+        b.__enter__()
+        a.__exit__(None, None, None)
+        self.assertIn(s5c_unfold.COMP_KEY, s5e_trace.unf_inputs(*args))
+        b.__exit__(None, None, None)
+        self.assertIs(s5e_trace.unf_inputs, original)
+        self.assertEqual(s5c_unfold._K113.depth, 0)
+
+    def test_overlapping_threads(self):
+        """A enters, B enters, A exits, then B unfolds: B still forwards; after both, the original is back."""
+        original = s5e_trace.unf_inputs
+        rep = s5n_pseudo.bootstrap_replica(self.exp, 5)
+        args = (rep, self.inputs["measured"], np.ones(len(self.inputs["measured"])))
+        a_in, b_in, a_out, seen = threading.Event(), threading.Event(), threading.Event(), {}
+
+        def thread_a():
+            with s5c_unfold.completeness_forwarding():
+                a_in.set()
+                b_in.wait(10)
+            a_out.set()
+
+        def thread_b():
+            a_in.wait(10)
+            with s5c_unfold.completeness_forwarding():
+                b_in.set()
+                a_out.wait(10)
+                seen["carries"] = s5c_unfold.COMP_KEY in s5e_trace.unf_inputs(*args)
+        ts = [threading.Thread(target=f) for f in (thread_a, thread_b)]
+        for th in ts:
+            th.start()
+        for th in ts:
+            th.join(20)
+        self.assertTrue(seen.get("carries"))
+        self.assertIs(s5e_trace.unf_inputs, original)
 
     def test_a_non_replica_never_refuses(self):
         d = self.unf_in(self.exp, swap=False)

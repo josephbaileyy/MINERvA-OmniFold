@@ -35,7 +35,9 @@ import json
 import os
 import platform
 import sys
+import threading
 import time
+import types
 import weakref
 from contextlib import contextmanager
 from pathlib import Path
@@ -112,16 +114,32 @@ def load_inputs(npz_path: Path) -> dict:
 COMP_KEY = "w_truth_comp"
 
 
-_REPLICA_TRUTH: dict = {}   # id -> weakref of a replica's resampled w_truth, registered by mark_replica
+def _new_state() -> types.ModuleType:
+    s = types.ModuleType("_known_issues_113")
+    s.replica_truth = {}            # id -> weakref of a replica's resampled w_truth, registered by mark_replica
+    s.lock = threading.RLock()      # guards the swap's depth and saved original
+    s.depth, s.original = 0, None
+    return s
+
+
+# ONE registry and swap state per process, shared by every instance of this module: a reload or a second import
+# under another name (importlib by path, a different sys.path entry) must not start an empty registry (read 1).
+_K113 = sys.modules.setdefault("_known_issues_113", _new_state())
+_REPLICA_TRUTH = _K113.replica_truth
+
+
+def _register(w) -> None:
+    k = id(w)
+    _REPLICA_TRUTH[k] = weakref.ref(w, lambda r, k=k: _REPLICA_TRUTH.pop(k) if _REPLICA_TRUTH.get(k) is r else None)
 
 
 def mark_replica(rep: dict, source: dict) -> dict:
     """A replica built from ``source`` keeps its source's un-resampled truth weights under COMP_KEY, and its resampled
     ``w_truth`` array is registered, so a completeness that receives that array WITHOUT COMP_KEY refuses (a caller
-    copied a fixed key list and dropped it) instead of dividing by the replica's own c_b. Call after rep["w_truth"]."""
+    copied a fixed key list and dropped it) instead of dividing by the replica's own c_b. Call after rep["w_truth"].
+    Not detected: a caller that COPIES w_truth (a cast or a fancy index) and drops COMP_KEY (KNOWN_ISSUES 113)."""
     rep[COMP_KEY] = completeness_weights(source)
-    w, k = rep["w_truth"], id(rep["w_truth"])
-    _REPLICA_TRUTH[k] = weakref.ref(w, lambda r, k=k: _REPLICA_TRUTH.pop(k) if _REPLICA_TRUTH.get(k) is r else None)
+    _register(rep["w_truth"])
     return rep
 
 
@@ -152,20 +170,30 @@ def forward_completeness(exp: dict, unf_in: dict) -> dict:
 def completeness_forwarding():
     """For the duration, ``s5e_trace.unf_inputs`` (a fixed key list, byte-frozen: ensemble_data pins it) forwards
     COMP_KEY. Every s5p_numerics.unfold_one replica path needs it: seeds and set A (ensemble_data's writer),
-    LL5D stat (ll5d_b -> fd_1b_mc.stat_experiment -> unfold_one), fd_xcov's mapped replica."""
+    LL5D stat (ll5d_b -> fd_1b_mc.stat_experiment -> unfold_one), fd_xcov's mapped replica.
+    Scopes are counted, not nested by saving the binding: the swap is installed when the first open scope enters and
+    removed when the last one exits, so overlapping scopes (threads, or exits out of order) neither drop it while one
+    is open nor leave it installed (read 1)."""
     import s5e_trace
-    original = s5e_trace.unf_inputs
+    with _K113.lock:
+        if _K113.depth == 0:
+            original = _K113.original = s5e_trace.unf_inputs
 
-    def unf_inputs(exp, feat, w_ref):
-        return forward_completeness(exp, original(exp, feat, w_ref))
-    s5e_trace.unf_inputs = unf_inputs
+            def unf_inputs(exp, feat, w_ref):
+                return forward_completeness(exp, original(exp, feat, w_ref))
+            s5e_trace.unf_inputs = unf_inputs
+        _K113.depth += 1
     try:
         yield
     finally:
-        s5e_trace.unf_inputs = original
+        with _K113.lock:
+            _K113.depth -= 1
+            if _K113.depth == 0:
+                s5e_trace.unf_inputs, _K113.original = _K113.original, None
 
 
 def permute(inputs: dict, seed: int) -> dict:
+    completeness_weights(inputs)          # KNOWN_ISSUES 113: refuses a registered replica that lost COMP_KEY
     rng = np.random.default_rng(seed)
     n_mc = inputs["MCgen"].shape[0]
     n_data = inputs["measured"].shape[0]
@@ -175,6 +203,7 @@ def permute(inputs: dict, seed: int) -> dict:
         out[key] = inputs[key][pm]
     if COMP_KEY in inputs:                                               # KNOWN_ISSUES 113: per MC row, like w_truth
         out[COMP_KEY] = inputs[COMP_KEY][pm]
+        _register(out["w_truth"])                                        # the permuted replica is still a replica
     for key in ("measured", "measured_weights"):
         out[key] = inputs[key][pd]
     return out
