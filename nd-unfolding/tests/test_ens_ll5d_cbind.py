@@ -743,11 +743,13 @@ class Check(Base):
 
 
 class Untouched(unittest.TestCase):
-    """The plain wrapper and #2118's fix mode are imported, never edited: their bytes are main's at 76477805."""
+    """The plain wrapper and the fix mode are imported, never edited. ens_ll5d_b.py and ens_capture.py are main's at
+    76477805; ens_ll5d_fix.py and fixval_core.py are the forwarding move's (the director's split ruling, 2026-12-12),
+    the bytes ll5d-launch's RS5 binds."""
     SHA = {"ensemble/ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
            "ensemble/ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
-           "ensemble/fixval/ens_ll5d_fix.py": "bd6a2f4dfacbdc8fd04b6d528f655351ee048ed961e2f6b37ab749778f2ae7e8",
-           "ensemble/fixval/fixval_core.py": "7325819c4b8f71f6faddd613cb242750f096fc28067bb649cf532d803af58070"}
+           "ensemble/fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+           "ensemble/fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"}
 
     def test_bytes(self):
         for rel, sha in self.SHA.items():
