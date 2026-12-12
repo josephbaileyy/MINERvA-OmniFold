@@ -37327,6 +37327,13 @@ docs/orchestration/state/pscratch-listing-20261212/dryrun-package/finalize.py	tr
 docs/orchestration/state/pscratch-listing-20261212/dryrun-package/plants_pscratch_dryrun.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/dryrun-package/prober.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/dryrun-package/prot.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-receipts/run1-refused-20261212T124509Z/console.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-receipts/run1-refused-20261212T124509Z/local-console.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-receipts/run1-refused-20261212T124509Z/probe.json	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-receipts/run1-refused-20261212T124509Z/probe.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-receipts/run1-refused-20261212T124509Z/prober.stderr	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-receipts/run1-refused-20261212T124509Z/prober.stdout	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dryrun-receipts/run1-refused-20261212T124509Z/times.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-DECLARATION.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-REPILOT-DESIGN.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-SCOPING.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
