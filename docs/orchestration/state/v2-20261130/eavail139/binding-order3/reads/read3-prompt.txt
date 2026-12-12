@@ -1,0 +1,30 @@
+You are an independent second reader for a launch package that will run on NERSC (Perlmutter). This is READ 3, a follow-up round on a delta. Read 2 found r2 NOT-READY (4 BLOCKER / 8 MAJOR / 2 MINOR). The authors say r3 fixes or dispositions every read-2 finding. Check that claim adversarially and find any NEW defect the r3 changes introduced. Do not run anything on a cluster. Read files only.
+
+Inputs (all under ./inputs):
+- docs/orchestration/state/v2-20261130/eavail139/binding-order3/ : the package at r3 (head 1dd0116f).
+  - ORDER3-BINDING.md: section 11 is the table of read-2 findings and dispositions; the "r3 changes r2" paragraph near the top summarizes r3.
+  - reads/read2-codex-school2.txt: read 2 (findings 1-14).
+  - eav139_order3_stage.sh, eav139_order3.sbatch, eav139_order3_build.py, make_connect_order3.py and the two generated connects, the tests and mutants_order3.py.
+  - tests-*.txt are records from earlier rounds; they are regenerated at the final head. Do not treat them as r3 results.
+- docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p_connect.template.sh: the reviewed template.
+- r2-to-r3.diff: the full diff from r2 (29f8c725) to r3 (1dd0116f) for these paths. Start here.
+
+Threat model: a single user's private (0700) scratch tree; accidents and stale state, not an attacker racing the user's own processes.
+
+Check, citing file:line for every claim:
+1. For each read-2 finding marked FIXED in section 11: does the r3 code close the scenario read 2 described, and would a named test or mutant fail if the fix were reverted? Name any that are not really closed.
+2. For each NO CHANGE or RESIDUAL: is the stated reason true of the code, and defensible under the threat model above?
+3. NEW defects in the r3 changes, in particular:
+   - the job connect's deploy fragment: every compound test under `set -e` now ends `|| exit 9`. Check the quoting through the local double-quoted string, ssh and the remote `bash -c`, and look for any remaining errexit-exempt test;
+   - the remote `stat -c '%F|%h|%s|%n'` step and its Python check: ordering vs the local list, a path that stat prints differently, phi_t.json's "-" size;
+   - the receipt path regex and its placement before any remote call;
+   - the exact FLATTEN/ORDER3 lines with the U stamp, the SUBMITTED row regex and `wc -l`;
+   - `env -u BASH_ENV -u ENV bash -s` for preflight and stage; preflight.err; the row-under-heading parse;
+   - SPAN_PINS enforcement in make_connect_order3.py;
+   - the C-EXACT walks (stage heredoc and driver staged_tree): the lstat of the top, onerror, the order of hashing vs link checks; the coreutils check now after C-EXACT;
+   - the stage reference copy's lstat OSError branch and the fstat-before-close comparison;
+   - the sbatch's byte-exact marker cmp, the refuse-if-exists loop for the three records, and conda_on's PYTHONHOME / sys.prefix checks;
+   - the new tests: does each one fail when its gate is removed (look at the mutant list), and could any pass on empty input?
+4. Fail-open checks anywhere in the r3 delta: a status lost to a pipe, an errexit-exempt position, a regex that matches more than intended, a test that passes vacuously.
+
+Output: start with one line, READY or NOT-READY. Then a numbered list of findings, each tagged BLOCKER / MAJOR / MINOR, with file:line, a concrete failure scenario, and a fix. End with a short table: each read-2 finding number (1-14) and your verdict (CLOSED / NOT CLOSED / DISPOSITION OK / DISPOSITION WEAK). Be concrete and terse. Do not restate the design.
