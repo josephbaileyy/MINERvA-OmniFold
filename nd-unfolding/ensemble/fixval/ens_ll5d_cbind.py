@@ -12,14 +12,20 @@ Subcommands:
 
 * ``run --definition 135 --producer-repo M' --class C --code-reference F... [--stat-reference-argv F] -- unfold
   <ll5d_b's argv>``: ``ens_ll5d_b.run`` unchanged, with ``CBindMode``. Before any producer import: DEF 135, a role
-  the fix does not reach, every expected product and every reference a ``C`` product of the pinned 135 release
-  manifest, then ``cbind_code_guard`` (the deploy's three files are the M' blobs and were the M'^1 blobs at M'^1, by
-  tree; every digest a reference records is the deploy's except the allowance's basenames, which must be the M'^1
-  sha256). After the producer import and again after the writer: ``loaded_delta`` (every loaded producer module is
-  M'^1's blob at its path, except the three paths). The run record says mode ``cbind-code-delta``.
+  the fix does not reach (also the writer argv's --role), every expected product and every reference a ``C`` product
+  of the pinned 135 release manifest, each reference the release's bytes, then ``cbind_code_guard``: the deploy is
+  M' (``MPRIME``) checked out clean; its three files are the M' blobs and were the M'^1 blobs at M'^1, by tree; every
+  digest a reference records is the deploy's except the allowance's basenames, which must be the M'^1 sha256 (aliases
+  agree). After the producer import and again after the writer: ``loaded_delta`` (every loaded producer module, no
+  symlink, is M'^1's blob at its path, except the three paths; so fd_xcov, which #2116 also changed, may not load).
+  The run record says mode ``cbind-code-delta``; the post-writer verdict is written beside the done marker
+  (``<stem>.cbind-after.json``). A SystemExit from a producer import is a STOP.
 * ``cbind-check --remade DIR --saved DIR --manifest TSV --out JSON --pins-old SHA --pins-new SHA
-  --relocation-verdict V``: rerun-check's flags. For every remade product the manifest names (and no other):
-  ``cbind_row``. Writes ``ensemble-cbind/1``; rc 0 PASS, 9 otherwise, 3 when --out exists.
+  --relocation-verdict V``: rerun-check's flags. Each manifest row is the release's own (name, sha256) of a cbind
+  role; ``run_evidence`` requires in DIR passing cbind runs (done chain, mode, DEF 135, allowance, M', M'^1, passing
+  loaded_delta before and after) that recorded each product's sha256, of its release class. For every remade product
+  the manifest names (and no other): ``cbind_row``. Writes ``ensemble-cbind/1``; rc 0 PASS, 9 otherwise, 3 when --out
+  exists. ``run`` alone never certifies a product: the C-BIND verdict is cbind-check's.
 
 MEASURES, when run: the writer's products, side files and run record, or the cbind-check record. CANNOT AUTHORIZE:
 any job, any change to ``ll5d_b`` or to a reported number.
@@ -29,6 +35,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -50,6 +58,12 @@ SCHEMA = "ensemble-cbind/1"
 #: M'^1: the first parent of #2116's merge (M' = a4fde1d9cae498d39161dd0478de95258db36c69), the code every v1 ll5d_b
 #: product was made with
 MPRIME_1 = "e58e6db723b12e06f55162afe1c480b697f43cbd"
+#: M': the producer commit the deploy must be checked out at, clean (read 1, BLOCKER 1: the full M'^1 -> M' diff also
+#: changes nd-unfolding/fd_xcov.py, which no cbind role may load, and adds a test; ``loaded_delta`` refuses either)
+MPRIME = "a4fde1d9cae498d39161dd0478de95258db36c69"
+AFTER_SCHEMA = "ensemble-cbind-after/1"
+#: ll5d_b.product_name: ll5d_<truth>_<role>_<item>.npz, any role
+PRODUCT = re.compile(r"ll5d_([a-z0-9]+)_([a-z]+)_([A-Za-z0-9_]+)\.npz")
 #: (path, M'^1 sha256, M' sha256, M'^1 git blob, M' git blob): the director's ruling, 2026-12-12, exactly
 CODE_DELTA = (
     ("nd-unfolding/s5c_unfold.py",
@@ -103,21 +117,53 @@ def mprime_1_tree(root: Path) -> dict[str, str]:
 
 
 def deploy_delta(root: Path) -> dict:
-    """The deploy's three files: each tracked at its path, its bytes the M' blob (sha256 and git blob id), and M'^1's
-    tree naming the M'^1 blob there. Refuses otherwise."""
+    """The deploy is M', clean: HEAD is ``MPRIME``, whose first parent is ``MPRIME_1``, with no tracked file changed
+    in the index or the worktree (``git status``, no blob read). Its three files: each the one tracked file of its
+    basename, at its path, a regular file (never a symlink), its bytes the M' blob (sha256 and git blob id); M'^1's
+    tree names the M'^1 blob there. Refuses otherwise."""
     root = Path(root)
-    old_tree, tracked = mprime_1_tree(root), cap._tracked_blobs(root)
+    head = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+    if head != MPRIME:
+        raise ec.Refused(f"code delta: the deploy's HEAD {head} is not M' {MPRIME}")
+    parent = _git(root, "rev-parse", "--verify", f"{MPRIME}^1").decode().strip()
+    if parent != MPRIME_1:
+        raise ec.Refused(f"code delta: M'^1 is {parent}, not {MPRIME_1}")
+    dirty = _git(root, "status", "--porcelain=v1", "--untracked-files=no", "--no-renames").decode().strip()
+    if dirty:
+        raise ec.Refused(f"code delta: the deploy has uncommitted changes to tracked files: {dirty[:500]}")
+    old_tree, tracked, names = mprime_1_tree(root), cap._tracked_blobs(root), cap._tracked_by_basename(root)
     for path, old_sha, new_sha, old_blob, new_blob in CODE_DELTA:
         if old_tree.get(path) != old_blob:
             raise ec.Refused(f"code delta: M'^1 {MPRIME_1[:12]} has {path} at blob {old_tree.get(path)}, not the "
                              f"allowance's old blob {old_blob}")
+        if names.get(Path(path).name) != [path]:
+            raise ec.Refused(f"code delta: the deploy tracks {names.get(Path(path).name)} named {Path(path).name}, "
+                             f"not exactly {path}")
         if tracked.get(path) != new_blob:
             raise ec.Refused(f"code delta: the deploy tracks {path} at blob {tracked.get(path)}, not the allowance's "
                              f"new blob {new_blob}")
+        if (root / path).is_symlink() or not (root / path).is_file():
+            raise ec.Refused(f"code delta: the deploy's {path} is not a regular file")
         raw = (root / path).read_bytes()
         if cap._git_blob(raw) != new_blob or hashlib.sha256(raw).hexdigest() != new_sha:
-            raise ec.Refused(f"code delta: the deploy's {path} is not the allowance's new blob {new_sha}")
-    return {"pass": True, "mprime_1": MPRIME_1, "files": delta_record()}
+            raise ec.Refused(f"code delta: the deploy's {path} bytes are not the allowance's new blob {new_sha}")
+    return {"pass": True, "mprime": MPRIME, "mprime_1": MPRIME_1, "files": delta_record()}
+
+
+def check_aliases(record, what: str) -> None:
+    """A code record's keys that name a .py file (``x.py`` or ``prefix:x.py``) each hold a full sha256, and the keys
+    that name one basename agree (read 1, MAJOR 4: an alias with another value would otherwise go unchecked)."""
+    if not isinstance(record, dict):
+        raise ec.Refused(f"{what} is not a mapping")
+    seen = {}
+    for key, value in record.items():
+        base = str(key).rsplit(":", 1)[-1]
+        if not base.endswith(".py"):
+            continue
+        if not (isinstance(value, str) and cap._HEX64.fullmatch(value)):
+            raise ec.Refused(f"{what}: {key} is not a sha256 ({str(value)[:80]!r})")
+        if seen.setdefault(base, value) != value:
+            raise ec.Refused(f"{what}: the keys naming {base} disagree")
 
 
 def cbind_code_guard(references: list, deploy_root) -> dict:
@@ -141,6 +187,7 @@ def cbind_code_guard(references: list, deploy_root) -> dict:
         files = {k: v for k, v in record.items() if isinstance(v, str) and cap._HEX64.fullmatch(v)}
         if not files:
             raise ec.Refused(f"C-BIND code delta: {Path(ref).name} records no code digest")
+        check_aliases(record, f"{Path(ref).name}'s code_sha256")
         effective, moved, bad = {}, {}, {}
         for key, want in sorted(files.items()):
             base = key.rsplit(":", 1)[-1]
@@ -181,6 +228,9 @@ def loaded_delta(root, origins: dict) -> dict:
         differ, outside, rows = [], {}, 0
         for name, f in sorted(origins.items()):
             p = Path(f).resolve()
+            if os.path.islink(f) or p.name != Path(f).name:
+                outside[name] = f"{f} is a symlink"
+                continue
             if root not in p.parents:
                 outside[name] = f"{p} is not under the producer checkout"
                 continue
@@ -220,15 +270,20 @@ class CBindMode(cap.RunMode):
             raise ec.Refused("C-BIND code delta: no --code-reference")
         if self.klass is None:
             raise ec.Refused("C-BIND code delta needs --class: the member's release class")
-        release = cap.release_products(classes=True)
+        if eb.parse_writer_argv(writer_argv).role != self.role:
+            raise ec.Refused(f"C-BIND code delta: the writer's --role is not the mode's {self.role!r}")
+        release, digests = cap.release_products(classes=True), cap.release_products()
         for n in sorted(set(expected) | {Path(r).name for r in self.refs}):
             if self.klass not in release.get(n, ()):
                 raise ec.Refused(f"C-BIND code delta: {n} is not a {self.klass!r} product of the 135 release manifest")
+        for r in self.refs:
+            if ec.sha256_file(r) != digests[Path(r).name]:
+                raise ec.Refused(f"C-BIND code delta: the code reference {r} is not the release's bytes")
         return cbind_code_guard(self.refs, deploy_root)
 
     def record(self) -> dict:
         rec = super().record()
-        rec.update(mode=MODE, code_delta=delta_record(), mprime_1=MPRIME_1, loaded_delta=self.loaded,
+        rec.update(mode=MODE, code_delta=delta_record(), mprime=MPRIME, mprime_1=MPRIME_1, loaded_delta=self.loaded,
                    fixval_code_sha256=fv.fixval_code_digests())
         return rec
 
@@ -257,15 +312,32 @@ def run_main(rest: list[str]) -> int:
         if not mode.loaded["pass"]:
             raise ec.Refused(f"C-BIND code delta: loaded modules: {json.dumps(mode.loaded)[:1500]}")
         rc = eb.run(wargv, ref_argv, mods, refs, opts["producer_repo"], definition=opts["definition"], mode=mode)
-        # lazy imports inside the writer: every module loaded by now, checked again
+        # lazy imports inside the writer: every module loaded by now, checked again; the verdict is written beside
+        # each done marker, and cbind-check requires a passing one (read 1, MAJOR 6: the marker is written first)
         after = loaded_delta(mods["_producer_root"], cap.module_origins(mods["_producer_dirs"], {})["origins"])
+        write_after(Path(a.out), after)
     except cap.STOP_ERRORS as exc:
         print(json.dumps({"ens_ll5d_cbind": "STOP", "refused": cap.refusal(exc)}), flush=True)
+        return RC_STOP
+    except SystemExit as exc:                  # a producer module's import or the writer exiting (read 1, MAJOR 8)
+        print(json.dumps({"ens_ll5d_cbind": "STOP", "refused": f"SystemExit({exc.code!r})"}), flush=True)
         return RC_STOP
     if not after["pass"]:
         print(json.dumps({"ens_ll5d_cbind": "STOP", "loaded_delta_after": after}), flush=True)
         return RC_STOP
     return rc
+
+
+def after_path(done: Path) -> Path:
+    return done.with_name(done.name[:-len(".done")] + ".cbind-after.json")
+
+
+def write_after(out: Path, after: dict) -> None:
+    """Beside each done marker in the run's (new) out directory: its sha256 and the post-writer loaded_delta."""
+    for done in sorted(out.glob("RUN-*.done")):
+        ec.write_json_atomic(after_path(done), {"schema": AFTER_SCHEMA, "done": done.name,
+                                                "done_sha256": ec.sha256_file(done), "pass": bool(after["pass"]),
+                                                "loaded_delta_after": after})
 
 
 # ------------------------------------------------------------------------------------------------ cbind-check
@@ -275,6 +347,12 @@ def code_delta_meta(saved, remade) -> dict:
     sha256 and remade at its M' one; every other key equal. At least one allowance key (else no delta ran)."""
     saved, remade, allowed = saved or {}, remade or {}, by_base()
     rows, ok = {}, isinstance(saved, dict) and isinstance(remade, dict) and sorted(saved) == sorted(remade)
+    for side, rec in (("saved", saved), ("remade", remade)):
+        try:
+            check_aliases(rec, f"the {side} code_sha256")
+        except ec.Refused as exc:
+            rows[f"<{side} aliases>"] = {"pass": False, "why": str(exc)}
+            ok = False
     n_delta = 0
     for key in sorted(set(saved) | set(remade)):
         s, r = saved.get(key), remade.get(key)
@@ -302,6 +380,10 @@ def cbind_row(remade: Path, saved: Path, saved_sha256: str, pins_pair, relocatio
         raise ec.Refused(f"{Path(saved).name}: sha256 {s_sha} is not the manifest's {saved_sha256}")
     r_sha, r_arr = ec.read_npz_hashed(remade)
     r_meta, s_meta = json.loads(str(r_arr["meta"])), json.loads(str(s_arr["meta"]))
+    m = PRODUCT.fullmatch(Path(saved).name)
+    if m is None or s_meta.get("role") != m.group(2) or s_meta.get("role") in lf.FIX_ROLES:
+        raise ec.Refused(f"{Path(saved).name}: its meta's role {s_meta.get('role')!r} is not a cbind role named by "
+                         f"its file name")
     one_sided = [f for f in ec.PER_RUN if cap._has_dotted(r_meta, f) != cap._has_dotted(s_meta, f)]
     a3 = {"per_run_symmetric": {"one_sided": one_sided, "pass": not one_sided}}
     old, new = pins_pair
@@ -318,19 +400,61 @@ def cbind_row(remade: Path, saved: Path, saved_sha256: str, pins_pair, relocatio
     return out
 
 
+def run_evidence(remade: Path) -> tuple[dict, list]:
+    """The cbind runs that made the remade directory's products (read 1, BLOCKER 3): every ``RUN-*.done`` a PASS
+    done chain whose record is a cbind run (mode, DEF 135, a cbind role, this allowance, M' and M'^1, a passing
+    pre-writer loaded_delta) with a passing post-writer record beside it. Returns ({product: (sha256, class)},
+    [one summary per run]). Refuses on any failure, or when there is no run."""
+    products, runs = {}, []
+    dones = sorted(Path(remade).glob("RUN-*.done"))
+    if not dones:
+        raise ec.Refused(f"{remade}: no cbind run's done marker (RUN-*.done)")
+    for done in dones:
+        dsha = ec.sha256_file(done)
+        _, run = ec.done_chain(done, dsha, cap.SCHEMA_DONE)
+        want = {"mode": MODE, "definition": "135", "code_delta": delta_record(), "mprime": MPRIME,
+                "mprime_1": MPRIME_1}
+        bad = sorted(k for k, v in want.items() if run.get(k) != v)
+        if bad or run.get("role") in lf.FIX_ROLES or not (run.get("loaded_delta") or {}).get("pass") \
+                or (run.get("code_guard") or {}).get("mode") != MODE:
+            raise ec.Refused(f"{done.name}: not a passing cbind run ({bad or 'role, loaded_delta or code guard'})")
+        ap = after_path(done)
+        after = json.loads(ap.read_text()) if ap.is_file() else {}
+        if after.get("schema") != AFTER_SCHEMA or after.get("done_sha256") != dsha or after.get("pass") is not True:
+            raise ec.Refused(f"{done.name}: no passing post-writer record {ap.name}")
+        for rec in run.get("side_files") or ():
+            if rec.get("product") in products:
+                raise ec.Refused(f"{rec.get('product')}: made by two runs in {remade}")
+            products[rec.get("product")] = (rec.get("product_sha256"), run.get("class"))
+        runs.append({"done": done.name, "done_sha256": dsha, "class": run.get("class"), "role": run.get("role")})
+    return products, runs
+
+
 def cbind_check_dir(remade: Path, saved: Path, manifest: Path, pins_pair, relocation_verdict) -> dict:
+    """``cbind_row`` for every remade product the manifest names, each manifest row the pinned 135 release's own
+    (name and sha256) and each product made by a passing cbind run of its release class (``run_evidence``)."""
     want = lf.read_manifest(manifest)
+    release, classes = cap.release_products(), cap.release_products(classes=True)
+    for name, sha in sorted(want.items()):
+        if release.get(name) != sha:
+            raise ec.Refused(f"{name}: not the pinned 135 release manifest's product at {sha}")
+        m = PRODUCT.fullmatch(name)
+        if m is None or m.group(2) in lf.FIX_ROLES:
+            raise ec.Refused(f"{name}: not a cbind role's product (the fix's roles {lf.FIX_ROLES}: fixval-check)")
     names, member_set = cap.rerun_member_set(remade, want, "ll5d_*.npz")
+    made, runs = run_evidence(remade) if names else ({}, [])
     rows = []
     for name in names:
-        m = lf.PRODUCT.fullmatch(name)
-        if m is not None and m.group(2) in lf.FIX_ROLES:
-            raise ec.Refused(f"{name}: a role the fix reaches {lf.FIX_ROLES}: fixval-check, never C-BIND")
-        rows.append(cbind_row(Path(remade) / name, Path(saved) / name, want[name], pins_pair, relocation_verdict))
+        row = cbind_row(Path(remade) / name, Path(saved) / name, want[name], pins_pair, relocation_verdict)
+        sha, klass = made.get(name, (None, None))
+        row["run"] = {"recorded_sha256": sha, "class": klass,
+                      "pass": sha == row["remade_sha256"] and klass in classes.get(name, ())}
+        row["pass"] = bool(row["pass"] and row["run"]["pass"])
+        rows.append(row)
     ok = all(r["pass"] for r in rows)
     return {"schema": SCHEMA, "pass": bool(ok and rows and not member_set["missing"] and not member_set["extra"]),
-            "n_checked": len(rows), "member_set": member_set, "code_delta": delta_record(), "mprime_1": MPRIME_1,
-            "rows": rows}
+            "n_checked": len(rows), "member_set": member_set, "code_delta": delta_record(), "mprime": MPRIME,
+            "mprime_1": MPRIME_1, "runs": runs, "rows": rows}
 
 
 def check_main(argv: list[str]) -> int:

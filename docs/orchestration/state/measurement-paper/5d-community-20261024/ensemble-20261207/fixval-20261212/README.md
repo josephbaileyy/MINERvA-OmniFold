@@ -114,23 +114,32 @@ blob-less, sparse clone, and only `git ls-tree` is safe there (ens-build).
 
 - **`run`** uses `ens_ll5d_b`'s reproduction argv under another script, with `--class` required. It refuses:
   - DEF ≠ 135;
-  - a fix role;
-  - a product or reference that is not a `--class` product of the 135 release manifest.
-- `cbind_code_guard` checks the deploy's three files are the M' blobs (sha256 and blob id) and that M'^1's tree names
-  the M'^1 blobs there. Every digest a reference records equals the deploy's, except the allowance basenames, which
-  must be the M'^1 sha256 (a product records `s5n_pseudo.py` of the three). The guard pins M' for those basenames.
+  - a fix role, or a writer `--role` other than the mode's;
+  - a product or reference that is not a `--class` product of the 135 release manifest;
+  - a reference that is not the release's bytes.
+- `cbind_code_guard` checks the deploy first:
+  - it must be M' `a4fde1d9`, checked out clean (`git status`, no blob read);
+  - its three files must be the M' blobs (sha256 and blob id), tracked once each;
+  - M'^1's tree must name the M'^1 blobs there.
+  Every digest a reference records equals the deploy's, except the allowance basenames, which must be the M'^1 sha256.
+  Aliases (`x.py` and `prefix:x.py`) must agree.
 - `loaded_delta` runs after the producer import and again after the writer. Every loaded producer module must be M'^1's
-  blob at its path, except the three paths (at their M' blob). So "all other digests equal" covers the code that ran,
-  not only the 17 digests a product's meta records.
+  blob at its path, except the three paths (at their M' blob), and none may be a symlink.
+  - #2116 also changed `nd-unfolding/fd_xcov.py`, which no cbind role loads. If a cbind run ever loads it, the run refuses.
+  - The post-writer verdict is written beside the done marker (`<stem>.cbind-after.json`).
 - No completeness forwarding is installed. A cbind role registers no replica `w_truth`, and if one ever did, the fixed
   unfold refuses.
-- **`cbind-check`** takes rerun-check's flags and writes `ensemble-cbind/1`:
+- `run` alone certifies nothing. **`cbind-check`** gives the C-BIND verdict. It takes rerun-check's flags and writes
+  `ensemble-cbind/1`:
+  - each manifest row must be the pinned release's own (name, sha256), of a cbind role;
+  - in `--remade`, passing cbind runs must have recorded each product's sha256, with their class among the product's
+    release classes and passing pre- and post-writer `loaded_delta` records;
   - every non-meta array is equal in dtype, shape and bytes (`ensemble_common.check_rerun`), with no tolerance;
-  - the meta is strict, except for PER_RUN, the A3 pins pair, and `code_sha256`;
-  - `code_sha256` may differ only on allowance basenames, saved at M'^1 and remade at M';
+  - the meta is strict, except for PER_RUN, the A3 pins pair, and `code_sha256`, which may differ only on allowance
+    basenames (saved at M'^1, remade at M');
   - the remade set must equal the manifest's;
-  - a fix-role product refuses;
   - rc 0 PASS, 9 otherwise.
+- The read record is in `reads/cbind-read-1/`: the prompt, the report, the run record and the dispositions.
 - Tests are in `nd-unfolding/tests/test_ens_ll5d_cbind.py`:
   - synthetic two-commit producers, including a blob-less sparse clone whose origin has been deleted;
   - `RealConstant`, which checks the shipped triples against this repository's history;

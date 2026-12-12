@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """C-BIND across the KNOWN_ISSUES 113 code delta for ll5d_b (ensemble/fixval/ens_ll5d_cbind.py).
 
-The code-delta checks run on synthetic two-commit producer repositories (M'^1, then M' with three files changed),
-with ``CODE_DELTA`` and ``MPRIME_1`` patched to that repository's blobs, including a blob-less, sparse clone whose
-origin is gone (the NERSC deploy's shape: ens-build, 2026-12-12). ``RealConstant`` checks the shipped constant
-against the git history of ENS_HISTORY_REPO (the mutant runner's real checkout; default: this checkout), never
-skipped.
+The code-delta checks run on synthetic two-commit producer repositories (M'^1, then M' with three files changed and
+one unloaded file changed, as #2116 changed fd_xcov), with ``CODE_DELTA``, ``MPRIME_1`` and ``MPRIME`` patched to that
+repository's commits and blobs, including a blob-less, sparse clone whose origin is gone (the NERSC deploy's shape:
+ens-build, 2026-12-12). ``RealConstant`` checks the shipped constants against the git history of ENS_HISTORY_REPO
+(the mutant runner's real checkout; default: this checkout), never skipped.
 Run: python3 -B test_ens_ll5d_cbind.py (its own process)."""
 from __future__ import annotations
 
@@ -67,12 +67,13 @@ def commit_all(root: Path, files: dict, msg: str) -> str:
     return git(root, "rev-parse", "HEAD").strip()
 
 
-def two_commit_repo(root: Path, old=None, new=None) -> tuple[Path, str]:
+def two_commit_repo(root: Path, old=None, new=None) -> tuple[Path, str, str]:
+    """(root, M'^1, M')."""
     root.mkdir(parents=True)
     git(root, "init", "-q")
     m1 = commit_all(root, dict(OLD if old is None else old), "M'^1")
-    commit_all(root, dict(NEW if new is None else new), "M'")
-    return root, m1
+    m = commit_all(root, dict(NEW if new is None else new), "M'")
+    return root, m1, m
 
 
 def release_with(test, saved: dict, klass: str = KLASS) -> None:
@@ -85,12 +86,16 @@ def release_with(test, saved: dict, klass: str = KLASS) -> None:
         test.addCleanup(p.stop)
 
 
+def writer_argv(role="central", out="/x/out", items="T", truth="g18"):
+    return ["unfold", "--npz", "/x/n.npz", "--truth", truth, "--role", role, "--items", items, "--out", str(out)]
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        self.repo, m1 = two_commit_repo(self.root / "producer")
-        for name, value in (("CODE_DELTA", DELTA), ("MPRIME_1", m1)):
+        self.repo, m1, m = two_commit_repo(self.root / "producer")
+        for name, value in (("MPRIME_1", m1), ("MPRIME", m), ("CODE_DELTA", DELTA)):
             p = mock.patch.object(lc, name, value)
             p.start()
             self.addCleanup(p.stop)
@@ -118,16 +123,16 @@ class RealConstant(unittest.TestCase):
               "c25b7534fb4044ca6f72e933763e46d0670639878effdeef1980f09ef48e5af1"),
              ("nd-unfolding/s5c_pseudo.py", "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
               "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c"))
-    MPRIME = "a4fde1d9cae498d39161dd0478de95258db36c69"
 
     def test_the_allowance_is_exactly_the_ruled_triples(self):
         self.assertEqual(tuple(t[:3] for t in lc.CODE_DELTA), self.RULED)
+        self.assertEqual(lc.MPRIME, "a4fde1d9cae498d39161dd0478de95258db36c69")
 
     def test_the_blob_ids_are_the_ruled_blobs_in_this_checkouts_history(self):
         repo = Path(os.environ.get("ENS_HISTORY_REPO") or _ND.parent)
-        self.assertEqual(git(repo, "rev-parse", f"{self.MPRIME}^1").strip(), lc.MPRIME_1)
+        self.assertEqual(git(repo, "rev-parse", f"{lc.MPRIME}^1").strip(), lc.MPRIME_1)
         for path, old_sha, new_sha, old_blob, new_blob in lc.CODE_DELTA:
-            for commit, sha, blob in ((lc.MPRIME_1, old_sha, old_blob), (self.MPRIME, new_sha, new_blob)):
+            for commit, sha, blob in ((lc.MPRIME_1, old_sha, old_blob), (lc.MPRIME, new_sha, new_blob)):
                 with self.subTest(path=path, commit=commit):
                     self.assertEqual(git(repo, "rev-parse", f"{commit}:{path}").strip(), blob)
                     raw = subprocess.run(["git", "-C", str(repo), "cat-file", "blob", blob], check=True,
@@ -142,22 +147,42 @@ class DeployDelta(Base):
         d = lc.deploy_delta(self.repo)
         self.assertTrue(d["pass"])
         self.assertEqual([f["path"] for f in d["files"]], [t[0] for t in DELTA])
+        self.assertEqual(d["mprime"], lc.MPRIME)
 
     def test_refusals(self):
-        cases = {
-            "not the allowance's old blob": two_commit_repo(self.root / "p-old", old=dict(OLD, **{"s5n_pseudo.py":
-                                                                                                  "s5n v0\n"})),
-            "not the allowance's new blob": two_commit_repo(self.root / "p-new", new=dict(NEW, **{"s5c_pseudo.py":
-                                                                                                  "s5cp v3\n"})),
+        repos = {
+            "not the allowance's old blob": two_commit_repo(self.root / "p-old",
+                                                            old=dict(OLD, **{"s5n_pseudo.py": "s5n v0\n"})),
+            "the deploy tracks .*s5c_pseudo.py at blob": two_commit_repo(
+                self.root / "p-new", new=dict(NEW, **{"s5c_pseudo.py": "s5cp v3\n"})),
+            "not exactly nd-unfolding/s5n_pseudo.py": two_commit_repo(
+                self.root / "p-dup", new=dict(NEW, **{"sub/s5n_pseudo.py": "s5n fixed\n"})),
         }
-        for needle, (repo, m1) in cases.items():
-            with self.subTest(needle), mock.patch.object(lc, "MPRIME_1", m1), \
+        for needle, (repo, m1, m) in repos.items():
+            with self.subTest(needle), mock.patch.object(lc, "MPRIME_1", m1), mock.patch.object(lc, "MPRIME", m), \
                     self.assertRaisesRegex(ec.Refused, needle):
                 lc.deploy_delta(repo)
-        with mock.patch.object(lc, "MPRIME_1", "f" * 40), self.assertRaisesRegex(ec.Refused, "cat-file"):
+        with mock.patch.object(lc, "MPRIME", "f" * 40), self.assertRaisesRegex(ec.Refused, "is not M'"):
             lc.deploy_delta(self.repo)
-        (self.repo / ND / "s5c_unfold.py").write_text("s5c edited, uncommitted\n")
-        with self.assertRaisesRegex(ec.Refused, "is not the allowance's new blob"):
+        with mock.patch.object(lc, "MPRIME_1", "f" * 40), self.assertRaisesRegex(ec.Refused, "M'\\^1 is"):
+            lc.deploy_delta(self.repo)
+
+    def test_the_deploy_must_be_clean(self):
+        target = self.repo / ND / "s5c_unfold.py"
+        target.write_text("s5c edited, uncommitted\n")
+        with self.assertRaisesRegex(ec.Refused, "uncommitted changes"):
+            lc.deploy_delta(self.repo)
+        target.unlink()
+        copy = self.root / "copy.py"
+        copy.write_text(NEW["s5c_unfold.py"])
+        target.symlink_to(copy)                               # the right bytes behind a symlink (read 1, MAJOR 5)
+        with self.assertRaisesRegex(ec.Refused, "uncommitted changes"):
+            lc.deploy_delta(self.repo)
+        target.unlink()
+        target.write_text(NEW["s5c_unfold.py"])
+        (self.repo / ND / "fd_1b_mc.py").write_text("mc staged\n")
+        git(self.repo, "add", ND + "fd_1b_mc.py")
+        with self.assertRaisesRegex(ec.Refused, "uncommitted changes"):
             lc.deploy_delta(self.repo)
 
 
@@ -174,17 +199,24 @@ class CodeGuard(Base):
         cases = [
             ("outside the code delta", dict(REF_CODE, **{"ll5d:fd_1b_mc.py": H("mc other\n")})),   # a 4th file
             ("not the allowance's old", dict(REF_CODE, **{"s5n_pseudo.py": H("s5n v0\n")})),     # old-blob mismatch
+            ("the keys naming s5c_unfold.py", {**REF_CODE, "s5c_unfold.py": H(OLD["s5c_unfold.py"]),
+                                               "ll5d:s5c_unfold.py": H(NEW["s5c_unfold.py"])}),
             ("not the allowance's old", dict(REF_CODE, **{"ll5d:s5c_unfold.py": H(NEW["s5c_unfold.py"])})),
             ("records none of the delta's files", {k: v for k, v in REF_CODE.items() if k != "s5n_pseudo.py"}),
             ("records no code digest", {}),
             ("0 tracked files named", dict(REF_CODE, **{"nowhere.py": H("x\n")})),
+            ("is not a sha256", dict(REF_CODE, **{"ll5d:s5n_pseudo.py": "bad"})),                 # read 1, MAJOR 4
+            ("the keys naming s5n_pseudo.py disagree", dict(REF_CODE, **{"ll5d:s5n_pseudo.py": H("s5n v0\n")})),
         ]
-        dup, m1 = two_commit_repo(self.root / "p-dup", new=dict(NEW, **{"sub/ll5d_b.py": OLD["ll5d_b.py"]}))
-        with mock.patch.object(lc, "MPRIME_1", m1), self.assertRaisesRegex(ec.Refused, "2 tracked files named"):
-            lc.cbind_code_guard([self.ref()], dup)
         for needle, code in cases:
             with self.subTest(needle), self.assertRaisesRegex(ec.Refused, needle):
                 lc.cbind_code_guard([self.ref(code)], self.repo)
+        dup, m1, m = two_commit_repo(self.root / "p-dup", new=dict(NEW, **{"sub/ll5d_b.py": OLD["ll5d_b.py"]}))
+        with mock.patch.object(lc, "MPRIME_1", m1), mock.patch.object(lc, "MPRIME", m), \
+                self.assertRaisesRegex(ec.Refused, "2 tracked files named"):
+            lc.cbind_code_guard([self.ref()], dup)
+        with mock.patch.object(lc, "MPRIME", "f" * 40), self.assertRaisesRegex(ec.Refused, "is not M'"):
+            lc.cbind_code_guard([self.ref()], self.repo)                    # the guard runs deploy_delta
         with self.assertRaisesRegex(ec.Refused, "no --code-reference"):
             lc.cbind_code_guard([], self.repo)
         with self.assertRaisesRegex(ec.Refused, "no producer checkout"):
@@ -207,6 +239,9 @@ class LoadedDelta(Base):
         rec = lc.loaded_delta(self.repo, self.origins("ll5d_b.py", "fd_xcov.py"))          # a 4th changed file
         self.assertFalse(rec["pass"])
         self.assertEqual(list(rec["outside_allowance"]), ["fd_xcov"])
+        (self.repo / ND / "alias.py").symlink_to(self.repo / ND / "ll5d_b.py")         # read 1, MAJOR 5
+        rec = lc.loaded_delta(self.repo, {"alias": str(self.repo / ND / "alias.py")})
+        self.assertIn("is a symlink", rec["outside_allowance"]["alias"])
         commit_all(self.repo, {"new_mod.py": "new\n"}, "a file M'^1 lacks")
         self.assertFalse(lc.loaded_delta(self.repo, self.origins("new_mod.py"))["pass"])
         (self.repo / ND / "s5c_pseudo.py").write_text("s5cp edited\n")
@@ -231,7 +266,7 @@ class BlobLess(Base):
         subprocess.run(["git", "clone", "-q", "--filter=blob:none", "--no-checkout", f"file://{self.repo}",
                         str(clone)], check=True, capture_output=True)
         git(clone, "sparse-checkout", "set", "--no-cone", "/nd-unfolding/s5*.py", "/nd-unfolding/ll5d_b.py")
-        git(clone, "checkout", "-q", "HEAD")
+        git(clone, "checkout", "-q", lc.MPRIME)
         shutil.rmtree(self.repo)                               # the origin is unreachable from here on
         self.assertFalse((clone / ND / "fd_xcov.py").exists())
         missing = subprocess.run(["git", "-C", str(clone), "cat-file", "-e", f"{lc.MPRIME_1}:{ND}s5c_unfold.py"],
@@ -255,34 +290,43 @@ class Mode(Base):
                             [self.ref()] if refs is None else refs, writer="ll5d_b", role=role)
 
     def test_the_guard_refuses_outside_route_cbind(self):
-        release_with(self, {NAME: "d" * 64, "ll5d_g18_clipmean_all.npz": "e" * 64}, KLASS)
-        cases = [("on 139", dict(definition="139"), [NAME]),
-                 ("one the fix reaches", dict(role="toy"), [NAME]),
-                 ("one the fix reaches", dict(role="stat"), [NAME]),
-                 ("one the fix reaches", dict(role="control"), [NAME]),
-                 ("no --code-reference", dict(refs=[]), [NAME]),
-                 ("needs --class", dict(klass=None), [NAME]),
-                 ("not a 'LL5D extras' product", dict(klass="LL5D extras"), [NAME]),
-                 ("ll5d_g18_central_U.npz is not a", {}, ["ll5d_g18_central_U.npz"]),
-                 ("ll5d_g18_central_V.npz is not a", dict(refs=[self.ref(name="ll5d_g18_central_V.npz")]), [NAME])]
+        ref = self.ref()
+        other = self.ref(name="ll5d_g18_central_V.npz")
+        release_with(self, {NAME: ec.sha256_file(ref), "ll5d_g18_clipmean_all.npz": "e" * 64})
+        cases = [("on 139", dict(definition="139"), [NAME], writer_argv()),
+                 ("one the fix reaches", dict(role="toy"), [NAME], writer_argv("toy")),
+                 ("one the fix reaches", dict(role="stat"), [NAME], writer_argv("stat")),
+                 ("one the fix reaches", dict(role="control"), [NAME], writer_argv("control")),
+                 ("no --code-reference", dict(refs=[]), [NAME], writer_argv()),
+                 ("needs --class", dict(klass=None), [NAME], writer_argv()),
+                 ("the writer's --role is not the mode's", {}, [NAME], writer_argv("seed")),       # read 1, MAJOR 7
+                 ("not a 'LL5D extras' product", dict(klass="LL5D extras"), [NAME], writer_argv()),
+                 ("ll5d_g18_central_U.npz is not a", {}, ["ll5d_g18_central_U.npz"], writer_argv(items="U")),
+                 ("ll5d_g18_central_V.npz is not a", dict(refs=[other]), [NAME], writer_argv())]
         called = []
         with mock.patch.object(lc, "cbind_code_guard", lambda *a: called.append(a) or {"pass": True, "rows": []}):
-            for needle, kw, expected in cases:
+            for needle, kw, expected, argv in cases:
                 with self.subTest(needle), self.assertRaisesRegex(ec.Refused, needle):
-                    self.mode(**kw).guard(self.repo, {}, ["unfold"], expected)
+                    self.mode(**kw).guard(self.repo, {}, argv, expected)
             self.assertEqual(called, [])
-            self.mode().guard(self.repo, {}, ["unfold"], [NAME])
+            self.mode().guard(self.repo, {}, writer_argv(), [NAME])
             self.assertEqual(len(called), 1)
         with self.assertRaisesRegex(ec.Refused, "is a reproduction"):
             self.mode(free=True)
 
-    def test_pinned_code_is_m_prime(self):
+    def test_a_code_reference_that_is_not_the_releases_bytes(self):
+        self.ref()
         release_with(self, {NAME: "d" * 64})
+        with self.assertRaisesRegex(ec.Refused, "is not the release's bytes"):
+            self.mode().guard(self.repo, {}, writer_argv(), [NAME])
+
+    def test_pinned_code_is_m_prime(self):
+        release_with(self, {NAME: ec.sha256_file(self.ref())})
         m = self.mode()
-        m.guard(self.repo, {}, ["unfold"], [NAME])
+        m.guard(self.repo, {}, writer_argv(), [NAME])
         self.assertEqual(m.pinned_code()["s5n_pseudo.py"], H(NEW["s5n_pseudo.py"]))
         rec = m.record()
-        self.assertEqual((rec["mode"], rec["mprime_1"]), (lc.MODE, lc.MPRIME_1))
+        self.assertEqual((rec["mode"], rec["mprime"], rec["mprime_1"]), (lc.MODE, lc.MPRIME, lc.MPRIME_1))
         self.assertEqual([r["path"] for r in rec["code_delta"]], [t[0] for t in DELTA])
 
 
@@ -292,12 +336,11 @@ class EndToEnd(Base):
     def test_a_cbind_run_records_the_delta(self):
         import test_ens_capture as tc
         import test_ens_ll5d_b as tl
-        release_with(self, {NAME: "d" * 64})
+        release_with(self, {NAME: ec.sha256_file(self.ref())})
         mode = Mode.mode(self)
         mods, _ = tl.make_mods()
         out = self.root / "out"
-        argv = ["unfold", "--npz", "/x/of_inputs_5d.npz", "--truth", "g18", "--role", "central", "--items", "T",
-                "--out", str(out), "--threads", "32"]
+        argv = writer_argv(out=out) + ["--threads", "32"]
         with mock.patch.object(cap, "normalization", lambda npz, m: tc.NORM), \
                 contextlib.redirect_stdout(io.StringIO()):
             rc = eb.run(argv, None, mods, [self.ref()], self.repo, definition="135", mode=mode)
@@ -307,6 +350,8 @@ class EndToEnd(Base):
         self.assertEqual((run["mode"], run["class"], run["verdict"]), (lc.MODE, KLASS, "PASS"))
         self.assertEqual(run["code_guard"]["rows"][0]["files"], NEW_CODE)
         self.assertEqual(run["fixval_code_sha256"], fv.fixval_code_digests())
+        with self.assertRaisesRegex(ec.Refused, "not a passing cbind run"):    # eb.run alone: no loaded_delta
+            lc.run_evidence(out)
 
 
 class RunMain(Base):
@@ -314,38 +359,58 @@ class RunMain(Base):
 
     def setUp(self):
         super().setUp()
-        release_with(self, {NAME: "d" * 64})
+        release_with(self, {NAME: ec.sha256_file(self.ref())})
         self.out = self.root / "out"
         self.argv = ["--definition", "135", "--producer-repo", str(self.repo), "--class", KLASS, "--code-reference",
-                     str(self.ref()), "--", "unfold", "--npz", "/x/n.npz", "--truth", "g18", "--role", "central",
-                     "--items", "T", "--out", str(self.out)]
+                     str(self.ref()), "--", *writer_argv(out=self.out)]
+        self.done = self.out / "RUN-g18-central-local-1.done"
 
-    def go(self, before, after):
+    def go(self, before, after, load=None):
         mods = {"_producer_root": self.repo, "_producer_dirs": [self.repo / ND],
                 "_module_origins": {"origins": self.origins(*before)}}
         ran = []
+
+        def run(*a, **k):
+            ran.append(k["mode"])
+            self.out.mkdir(exist_ok=True)
+            self.done.write_text("{}")
+            return 0
         buf = io.StringIO()
-        with mock.patch.object(eb, "load_modules", lambda repo, pinned: mods), \
-                mock.patch.object(eb, "run", lambda *a, **k: ran.append(k["mode"]) or 0), \
+        with mock.patch.object(eb, "load_modules", load or (lambda repo, pinned: mods)), \
+                mock.patch.object(eb, "run", run), \
                 mock.patch.object(cap, "module_origins", lambda dirs, m: {"origins": self.origins(*after)}), \
                 contextlib.redirect_stdout(buf):
             rc = lc.run_main(self.argv)
         return rc, ran, buf.getvalue()
 
+    def after(self):
+        return json.loads(lc.after_path(self.done).read_text())
+
     def test_clean_loads_run_the_writer(self):
         rc, ran, _ = self.go(("ll5d_b.py", "s5n_pseudo.py"), ("ll5d_b.py", "s5c_pseudo.py"))
         self.assertEqual(rc, 0)
         self.assertEqual(ran[0].loaded["differ"], [ND + "s5n_pseudo.py"])
+        after = self.after()
+        self.assertEqual((after["schema"], after["pass"]), (lc.AFTER_SCHEMA, True))
+        self.assertEqual(after["done_sha256"], ec.sha256_file(self.done))
 
     def test_a_changed_module_before_the_writer_refuses_it(self):
         rc, ran, out = self.go(("ll5d_b.py", "fd_xcov.py"), ("ll5d_b.py",))
         self.assertEqual((rc, ran), (lc.RC_STOP, []))
         self.assertIn("loaded modules", out)
 
-    def test_a_changed_module_after_the_writer_stops(self):
+    def test_a_changed_module_after_the_writer_stops_and_records_it(self):
         rc, ran, out = self.go(("ll5d_b.py",), ("ll5d_b.py", "fd_xcov.py"))
         self.assertEqual((rc, len(ran)), (lc.RC_STOP, 1))
         self.assertIn("loaded_delta_after", out)
+        self.assertFalse(self.after()["pass"])
+
+    def test_a_producer_import_that_exits_is_a_stop(self):
+        def load(repo, pinned):
+            raise SystemExit(0)
+        rc, ran, out = self.go((), (), load=load)
+        self.assertEqual((rc, ran), (lc.RC_STOP, []))
+        self.assertIn("SystemExit(0)", out)
 
     def test_usage(self):
         with contextlib.redirect_stderr(io.StringIO()):
@@ -355,14 +420,14 @@ class RunMain(Base):
 
 # ---------------------------------------------------------------------------------------------------- cbind-check
 
-def first(doc: dict) -> dict:
-    """The row of Check.NAMES[0] (the one ``build`` mutates); rows come sorted by product name."""
-    return next(r for r in doc["rows"] if r["product"] == Check.NAMES[0])
-
-
 def save(path: Path, meta: dict, **arrays) -> str:
     np.savez(path, meta=np.array(json.dumps(meta)), **arrays)
     return ec.sha256_file(path)
+
+
+def first(doc: dict) -> dict:
+    """The row of Check.NAMES[0] (the one ``build`` mutates); rows come sorted by product name."""
+    return next(r for r in doc["rows"] if r["product"] == Check.NAMES[0])
 
 
 class Check(Base):
@@ -373,12 +438,15 @@ class Check(Base):
         return {"xsec_flat": rng.random(40), "xtrue_flat": rng.random(40).astype(np.float32),
                 "edges": np.arange(5, dtype=np.int64)}
 
-    def build(self, mutate=None, names=NAMES, extra_remade=()):
+    def build(self, mutate=None, names=NAMES, extra_remade=(), run_edit=None, after=True, release=True):
+        """Saved and remade products, the manifest, the release, and one cbind run's done chain and post-writer
+        record in the remade directory (as run_main leaves them)."""
         for d in ("saved", "remade"):
             (self.root / d).mkdir(exist_ok=True)
-        lines = []
+        lines, saved_sha, sides = [], {}, []
         for i, name in enumerate(names):
-            base = {"truth": "g18", "role": "central", "threads": 32, "numpy_version": "2"}
+            truth, role = lc.PRODUCT.fullmatch(name).groups()[:2]
+            base = {"truth": truth, "role": role, "threads": 32, "numpy_version": "2"}
             arr = self.arrays(i)
             sha = save(self.root / "saved" / name, dict(base, code_sha256=REF_CODE, pins_sha256=PINS_OLD,
                                                          slurm_job="1"), **arr)
@@ -386,15 +454,33 @@ class Check(Base):
             rarr = {k: v.copy() for k, v in arr.items()}
             if mutate and i == 0:
                 mutate(rmeta, rarr)
-            save(self.root / "remade" / name, rmeta, **rarr)
+            rsha = save(self.root / "remade" / name, rmeta, **rarr)
+            saved_sha[name] = sha
+            sides.append({"product": name, "product_sha256": rsha, "side": name + ".union.npz",
+                          "side_sha256": "f" * 64})
             lines.append(f"{name}\t{sha}\n")
         for name in extra_remade:
             save(self.root / "remade" / name, {}, x=np.zeros(1))
         (self.root / "manifest.tsv").write_text("".join(lines))
+        if release:
+            release_with(self, saved_sha)
+        run = {"schema": "ensemble-run/1", "writer": "ll5d_b", "definition": "135", "mode": lc.MODE,
+               "role": "central", "class": KLASS, "code_delta": lc.delta_record(), "mprime": lc.MPRIME,
+               "mprime_1": lc.MPRIME_1, "loaded_delta": {"pass": True}, "code_guard": {"pass": True, "mode": lc.MODE},
+               "side_files": sides, "complete": {"pass": True}}
+        if run_edit:
+            run_edit(run)
+        if names:
+            cap.finish_run(self.root / "remade", "RUN-g18-central-local-1.json", run, True, list(names))
+            if after:
+                lc.write_after(self.root / "remade", {"pass": after is True})
 
     def check(self, verdict="PASS"):
         return lc.cbind_check_dir(self.root / "remade", self.root / "saved", self.root / "manifest.tsv",
                                   (PINS_OLD, PINS_NEW), verdict)
+
+    def fresh(self):
+        self.root = Path(tempfile.mkdtemp(dir=self.tmp.name))
 
     def test_identical_arrays_across_the_delta_pass(self):
         self.build()
@@ -407,9 +493,11 @@ class Check(Base):
                                                                        "remade": H(NEW["s5n_pseudo.py"]),
                                                                        "pass": True}})
         self.assertEqual(row["remade_sha256"], ec.sha256_file(self.root / "remade" / self.NAMES[0]))
+        self.assertEqual(row["run"], {"recorded_sha256": row["remade_sha256"], "class": KLASS, "pass": True})
+        self.assertEqual(len(doc["runs"]), 1)
 
     def failing(self, mutate, **kw):
-        self.root = Path(tempfile.mkdtemp(dir=self.tmp.name))
+        self.fresh()
         self.build(mutate, **kw)
         doc = self.check()
         self.assertFalse(doc["pass"])
@@ -433,7 +521,7 @@ class Check(Base):
         self.assertFalse(self.failing(lambda meta, arr: arr.update(edges=arr["edges"].astype(np.int32)))["pass"])
 
     def test_a_missing_or_extra_product_fails(self):
-        self.root = Path(tempfile.mkdtemp(dir=self.tmp.name))
+        self.fresh()
         self.build()
         (self.root / "remade" / self.NAMES[1]).unlink()
         doc = self.check()
@@ -441,7 +529,7 @@ class Check(Base):
         self.assertEqual(doc["member_set"]["missing"], [self.NAMES[1]])
         doc = self.failing(None, extra_remade=("ll5d_g18_central_X.npz",))
         self.assertEqual(doc["member_set"]["extra"], ["ll5d_g18_central_X.npz"])
-        self.root = Path(tempfile.mkdtemp(dir=self.tmp.name))
+        self.fresh()
         self.build(names=())
         self.assertFalse(self.check()["pass"])
 
@@ -449,7 +537,8 @@ class Check(Base):
         cases = {
             "a 4th file": lambda m, a: m["code_sha256"].update({"ll5d:fd_1b_mc.py": H("mc other\n")}),
             "remade not the new blob": lambda m, a: m["code_sha256"].update({"s5n_pseudo.py": H("s5n v3\n")}),
-            "remade still the old blob": lambda m, a: m["code_sha256"].update({"s5n_pseudo.py": H(OLD["s5n_pseudo.py"])}),
+            "remade still the old blob": lambda m, a: m["code_sha256"].update(
+                {"s5n_pseudo.py": H(OLD["s5n_pseudo.py"])}),
             "a key added": lambda m, a: m["code_sha256"].update({"other.py": H("o\n")}),
             "a key dropped": lambda m, a: m["code_sha256"].pop("ll5d_b.py"),
             "no code record": lambda m, a: m.pop("code_sha256"),
@@ -461,35 +550,100 @@ class Check(Base):
             with self.subTest(why):
                 self.failing(mutate)
 
-    def test_the_saved_side(self):
-        def old_saved():
-            self.root = Path(tempfile.mkdtemp(dir=self.tmp.name))
-            self.build()
-            name = self.NAMES[0]
-            meta = dict(json.loads(str(np.load(self.root / "saved" / name)["meta"])))
-            meta["code_sha256"] = dict(REF_CODE, **{"s5n_pseudo.py": H("s5n v0\n")})
-            sha = save(self.root / "saved" / name, meta, **self.arrays(0))
-            text = (self.root / "manifest.tsv").read_text().splitlines()
-            (self.root / "manifest.tsv").write_text("\n".join([f"{name}\t{sha}", *text[1:]]) + "\n")
-        old_saved()
-        self.assertFalse(first(self.check())["code_delta"]["pass"])
-        self.assertFalse(lc.code_delta_meta(REF_CODE, REF_CODE)["pass"])          # no delta ran
+    def test_code_delta_meta(self):
         self.assertTrue(lc.code_delta_meta(REF_CODE, NEW_CODE)["pass"])
+        self.assertFalse(lc.code_delta_meta(REF_CODE, REF_CODE)["pass"])          # the remade still the old
+        plain = {"ll5d_b.py": H("x\n")}
+        self.assertFalse(lc.code_delta_meta(plain, dict(plain))["pass"])          # no allowance key: no delta ran
+        alias = {"ll5d_b.py": H("x\n"), "ll5d:ll5d_b.py": H("y\n")}               # read 1, MAJOR 4
+        self.assertFalse(lc.code_delta_meta(dict(NEW_CODE, **alias), dict(NEW_CODE, **alias))["pass"])
+
+    def rewrite_saved(self, edit):
+        """Replace NAMES[0]'s saved product by an edited one, and its manifest and release rows to match."""
+        name = self.NAMES[0]
+        meta = dict(json.loads(str(np.load(self.root / "saved" / name)["meta"])))
+        edit(meta)
+        sha = save(self.root / "saved" / name, meta, **self.arrays(0))
+        text = (self.root / "manifest.tsv").read_text().splitlines()
+        (self.root / "manifest.tsv").write_text("\n".join([f"{name}\t{sha}", *text[1:]]) + "\n")
+        release_with(self, {name: sha, self.NAMES[1]: text[1].split("\t")[1]})
+
+    def test_the_saved_side(self):
+        self.fresh()
+        self.build()
+        self.rewrite_saved(lambda m: m.update(code_sha256=dict(REF_CODE, **{"s5n_pseudo.py": H("s5n v0\n")})))
+        self.assertFalse(first(self.check())["code_delta"]["pass"])
+
+    def test_the_release_binds_the_manifest(self):
+        """read 1, BLOCKER 3: the caller's manifest is the release's own rows, of cbind roles only."""
+        self.fresh()
+        self.build(release=False)
+        release_with(self, {self.NAMES[0]: "0" * 64, self.NAMES[1]: "1" * 64})
+        with self.assertRaisesRegex(ec.Refused, "not the pinned 135 release manifest's product"):
+            self.check()
+        release_with(self, {self.NAMES[1]: "1" * 64})
+        with self.assertRaisesRegex(ec.Refused, "not the pinned 135 release manifest's product"):
+            self.check()
+        self.fresh()
+        self.build(names=("ll5d_ar23_toy_all_1.npz",))
+        with self.assertRaisesRegex(ec.Refused, "not a cbind role's product"):
+            self.check()
+
+    def test_a_meta_role_that_is_not_the_file_names(self):
+        """A toy pair renamed to a central name, with role toy in both metas (read 1, BLOCKER 3)."""
+        self.fresh()
+        self.build(lambda meta, arr: meta.update(role="toy"))
+        self.rewrite_saved(lambda m: m.update(role="toy"))
+        with self.assertRaisesRegex(ec.Refused, "is not a cbind role named by its file name"):
+            self.check()
+
+    def test_the_run_evidence(self):
+        """read 1, BLOCKERs 2-3 and MAJOR 6: each product made by a passing cbind run of its class, with a passing
+        post-writer record beside the done marker."""
+        refusals = [
+            ("not a passing cbind run", dict(run_edit=lambda r: r.update(mode="reproduction"))),
+            ("not a passing cbind run", dict(run_edit=lambda r: r.update(definition="139"))),
+            ("not a passing cbind run", dict(run_edit=lambda r: r.update(role="toy"))),
+            ("not a passing cbind run", dict(run_edit=lambda r: r.update(loaded_delta={"pass": False}))),
+            ("not a passing cbind run", dict(run_edit=lambda r: r.update(mprime="f" * 40))),
+            ("not a passing cbind run", dict(run_edit=lambda r: r.update(mprime_1="f" * 40))),
+            ("not a passing cbind run", dict(run_edit=lambda r: r.update(code_delta=[]))),
+            ("not a passing cbind run", dict(run_edit=lambda r: r.update(code_guard={"mode": "reproduction"}))),
+            ("no passing post-writer record", dict(after=False)),
+            ("no passing post-writer record", dict(after="failed")),
+        ]
+        for needle, kw in refusals:
+            with self.subTest(needle=needle, kw=sorted(kw)):
+                self.fresh()
+                self.build(**kw)
+                with self.assertRaisesRegex(ec.Refused, needle):
+                    self.check()
+        self.fresh()
+        self.build()
+        next((self.root / "remade").glob("RUN-*.done")).unlink()
+        with self.assertRaisesRegex(ec.Refused, "no cbind run's done marker"):
+            self.check()
+        self.fresh()
+        self.build(run_edit=lambda r: r["side_files"][0].update(product_sha256="0" * 64))
+        doc = self.check()
+        self.assertFalse(doc["pass"])
+        self.assertFalse(first(doc)["run"]["pass"])
+        self.fresh()
+        self.build(run_edit=lambda r: r.update(**{"class": "LL5D extras"}))
+        self.assertFalse(self.check()["pass"])
 
     def test_refusals_and_the_relocation_verdict(self):
         self.build()
         self.assertFalse(self.check("FAIL")["pass"])
+        self.assertFalse(lc.cbind_check_dir(self.root / "remade", self.root / "saved", self.root / "manifest.tsv",
+                                            ("c" * 64, PINS_NEW), "PASS")["pass"])     # the saved pins unchecked
         with self.assertRaisesRegex(ec.Refused, "two distinct"):
             lc.cbind_check_dir(self.root / "remade", self.root / "saved", self.root / "manifest.tsv",
                                (PINS_OLD, PINS_OLD), "PASS")
-        self.assertFalse(lc.cbind_check_dir(self.root / "remade", self.root / "saved", self.root / "manifest.tsv",
-                                            ("c" * 64, PINS_NEW), "PASS")["pass"])     # the saved pins unchecked
-        (self.root / "manifest.tsv").write_text(f"{self.NAMES[0]}\t{'0' * 64}\n")
+        name = self.NAMES[0]
+        release_with(self, {name: "0" * 64})
+        (self.root / "manifest.tsv").write_text(f"{name}\t{'0' * 64}\n")
         with self.assertRaisesRegex(ec.Refused, "is not the manifest's"):
-            self.check()
-        self.root = Path(tempfile.mkdtemp(dir=self.tmp.name))
-        self.build(names=("ll5d_ar23_toy_all_1.npz",))
-        with self.assertRaisesRegex(ec.Refused, "fixval-check, never C-BIND"):
             self.check()
 
     def test_main(self):
