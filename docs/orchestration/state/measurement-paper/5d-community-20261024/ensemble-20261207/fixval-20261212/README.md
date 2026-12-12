@@ -156,4 +156,4 @@ blob-less, sparse clone, and only `git ls-tree` is safe there (ens-build).
   - `FixReaches` (the predicate against `member-sets.tsv`) and `Check.test_every_role_one_ulp`: the three cbind
     controls pass identical and fail one ULP; toy, stat and control `setA_b1` refuse with or without it.
 - Mutants are in `mutants_cbind.py` here, run on the hub VM. Receipts: `vm-mutants-cbind-<head>.txt`; the last,
-  at 98742cf2, killed 84/84 with both controls surviving.
+  at 0ea9aca1 (the control-items change), killed 95/95 with both controls surviving.
