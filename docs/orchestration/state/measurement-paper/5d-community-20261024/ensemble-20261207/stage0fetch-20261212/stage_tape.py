@@ -79,7 +79,7 @@ UNPINNED_BUDGET = 2147483648                    # 2 GiB in all; make_tapestage.p
 A3_ROOT = "/pscratch/sd/j/josephrb/"     # a3 sources are opened by a no-link walk from here (cov2d; read 2)
 # read 3: what A3_ROOT may resolve to. /pscratch is real on the login nodes (run 1's xfer job ran on login28); on dtn01
 # it is a link elsewhere (2026-12-08: staging-20261208/run-20261208T094415Z/a.out). Only the real path is accepted
-# (cov2d's D01 gate allows no global-mount path, 2026-12-12): a node where it resolves elsewhere STOPs, closed.
+# (cov2d's D01 gate allows only this exact dir, 2026-12-12): a node where it resolves elsewhere STOPs, closed.
 # The job's node records its own in the receipt.
 A3_ROOT_REAL = ("/pscratch/sd/j/josephrb",)
 TAR_PATH = re.compile(r"(/[A-Za-z0-9_.+-]+)+\.tar")   # absolute; no space, quote, ';' or other hsi syntax

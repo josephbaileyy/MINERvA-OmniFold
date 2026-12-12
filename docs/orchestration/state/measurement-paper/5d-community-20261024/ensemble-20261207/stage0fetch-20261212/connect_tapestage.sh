@@ -61,7 +61,7 @@ SF=$HERE/fetch_tapestage.sh
 SS=$HERE/send_stage0.sh
 SR=$HERE/recv_stage0.py
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
-SL_SHA=0bc196231eb34b1f10a0704281d0a86fa989040631ae89ea5b2cee5e0db8e687
+SL_SHA=509fa09987a1e614885767c61ca3eeca824839e0723e950d3b4b73e4399e918b
 SF_SHA=943b64d5555d638f84b67b1d4d3d4f7fe6c05740c9f1955a1e85da7e007b6e71
 SS_SHA=516b575c5c7541a79b86a63d29f2f9242e8bff8b64d3b8ff3cb9ad2114709884
 SR_SHA=86b530df0cb5c857bd6c0986c01a34d4582cca0bb865d0364ec77168c6eed58d

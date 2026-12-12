@@ -26,7 +26,7 @@ M=$1; MODE=$2
 TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
 TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212
 LOCK=/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock   # read 4: ONE submit (either mode) at a time
-LOCK_PARENTS="/pscratch/sd/j/josephrb"   # read 5: the lock's parent, resolved, is one of these (no global-mount path: cov2d D01)
+LOCK_PARENTS="/pscratch/sd/j/josephrb"   # read 5: the lock's parent, resolved, is one of these (only the exact LOCK_PARENTS dir: cov2d D01)
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 HC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212
 J=enss0_fetch; TL=01:00:00
@@ -37,14 +37,14 @@ NEED_KIB_SUBMIT=4857249
 NEED_KIB_SUBMIT2=5414194
 write_bound() {
 cat > "$1" <<'SUMS'
-928907a31822f626414522b703463a3e8246f20c8bcaad540df9eb1a8bed2192  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
+18b525b2921616cf364af7a1c7622a8867b455a1c80763de25394bfcbe660d6d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
 b02c026085cf3e84043501efd011f07081ad2dd0e6da237a64b66a04e754c949  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json
 SUMS
 }
 write_bound2() {
 cat > "$1" <<'SUMS'
-928907a31822f626414522b703463a3e8246f20c8bcaad540df9eb1a8bed2192  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
+18b525b2921616cf364af7a1c7622a8867b455a1c80763de25394bfcbe660d6d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
 b02c026085cf3e84043501efd011f07081ad2dd0e6da237a64b66a04e754c949  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json
 SUMS
