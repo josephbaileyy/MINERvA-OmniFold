@@ -479,3 +479,14 @@ added 256 removed 0 repointed 0
 binding_power.py (every 64-hex pin in the package flipped in memory):
 rc=1 pinned_tracked=261 mismatch_from_package=261 missed=0 extra=0 mismatch_from_elsewhere=0
 ("added 256" counts against the tree WITHOUT the package; against the constant the three rows above are the whole delta: 463 + 3 = 466.)
+merge note (ibu-chi 2026-12-12, merging main d61c76fd after model spread (B) bumped 463 -> 464 0077cba6): re-derived on the merged tree.
+binding_delta.py, against the constant 464 0077cba6:
+without 211 802900cf5692662b4b729a6bcbcca00d5eb1834c0544c316d2175c980b8871b9
+with    467 b2d5a1e240c534701212cbb0a36f7b98ab6cc7396e35575ad7fa5915a38148fd
+constant 464 0077cba68e225fb256cb3ae70da97413a206523c3a5aa6550564bd12e75b3abd
+added 256 removed 0 repointed 0
+mismatches 0
+The merged inventory less the three universes139 rows (anchors-139.tsv a293b146, universes-139.tsv 095dd813, inputs-139.json 527d9cd2) has 464 rows and digest 0077cba6 = main's constant: 464 + 3 = 467.
+binding_power.py on the merged tree:
+rc=1 pinned_tracked=261 mismatch_from_package=261 missed=0 extra=0 mismatch_from_elsewhere=0
+verify_hash_bindings.py at 467: rc 0, ALL BINDINGS INTACT

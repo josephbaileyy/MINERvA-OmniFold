@@ -98,7 +98,7 @@ class Base(unittest.TestCase):
                "repeats_sha256": args.get("--expect-repeats-sha256"), "dest_name": "x", "cap_bytes": 1 << 40,
                "hpss_dir": "/home/j/josephrb/e", "archive_name": "x",
                "tl": {"list": "00:30:00", "copy": "01:00:00", "hpss": "02:00:00"}}
-        if args["--layout"] != "arrays-a":
+        if args["--layout"] not in ("arrays-a", "latredump"):     # the PW layouts pin skips and context
             row["skip"], row["context"] = [], {}
         f = self.d / "specs.json"
         f.write_text(json.dumps({"schema": "ensemble-copy-specs/1", "classes": {ecl.slug(self.klass): row}}))
@@ -1201,6 +1201,143 @@ class ArraysA(Base):
         with mock.patch("sys.stdout", new_callable=_Buf) as so:
             self.assertEqual(ec.main(argv, protected=self.protected), 1, so.text)
         self.assertIn("not the list's", so.text.strip().split("\n")[-1])
+
+
+CONTEXT_LAT = ["bound.sha256", "dump.jobid", "main.jobid", "repeat.jobid", "job/sbatch_latredump.sh",
+               "dump/dump-run.json", "dump/records/lat_E0.json", "main/main-run.json", "repeat/repeat-run.json",
+               "repeat/c-repeat.json", "main/inputs/lat_E0_b-_j-/argv.json", "logs/login.log",
+               "logs/enslat_dump_62963094.out", "logs/enslat_main_62963095.out", "logs/enslat_repeat_62963096.out",
+               "logs/env-main.log", "tables/latredump.json"]
+
+
+def relayout_lat(t):
+    """§8 run 3's PW shape from the reruns fixture: root/<stem> -> root/main/<stem>; a witness at repeat/<stem>; run
+    3's records as context files (t.pins); deploy/ and a verify dir skipped (holding a link and a fifo); then locked."""
+    root = t.f.root
+    (root / "main").mkdir()
+    for row in t.f.rows:
+        os.rename(root / row["attempt"], root / "main" / row["attempt"])
+        for k in ("done", "product", "side", "column", "attempt"):
+            row[k] = "main/" + row[k]
+    t.f.write()
+    w = t.f.add_member("lat_E0_b-_j-.npz", 0, node="nid00200", attempt="repeat/lat_E0_b-_j-", job="2000",
+                       register=False)
+    t.repeats = t.f.write_repeats([w])
+    t.pins = {}
+    for rel in CONTEXT_LAT:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_bytes(("context " + rel).encode())
+        t.pins[rel] = sha(("context " + rel).encode())
+    for d in ("deploy/wrapper/.git", VD + "/deploy/wrapper"):
+        (root / d).mkdir(parents=True)
+        (root / d / "f").write_text("x")
+    os.symlink("/etc/hosts", root / "deploy" / "wrapper" / "link")
+    os.mkfifo(str(root / VD / "fifo"))
+    t.skip = ["deploy", VD]
+    lock_tree(root, t.skip)
+
+
+class Latredump(ArraysA):
+    """The latredump layout (ibu-chi 6e1a2bcf): ArraysA's PW rules on run 3's shape, attempts <main|repeat>/<endpoint>.
+    ArraysA's own tests (task-N paths and wording) are not re-run here; this class's are."""
+
+    def setUp(self):
+        Base.setUp(self)
+        relayout_lat(self)
+
+    def make_lat_list(self, expect_rc=0, needle=None, during=None, **over):
+        return self.make_aa_list(expect_rc, needle, during, **{"--layout": "latredump", **over})
+
+    def test_lat_evidence_context_and_receipts_are_listed(self):
+        out, log = self.make_lat_list()
+        rows = self.rows(out)
+        by = {k: sorted(r[1] for r in rows if r[0] == k) for k in ec.KINDS}
+        self.assertEqual(len(by["evidence"]), 4 * 6)
+        self.assertTrue(all(re.fullmatch(r"(main/lat_E[0-2]_b-_j-|repeat/lat_E0_b-_j-)/.+", p) for p in by["evidence"]),
+                        by["evidence"])
+        self.assertEqual(by["context"], sorted(CONTEXT_LAT))
+        self.assertEqual(by["rejected"], [])
+        self.assertEqual(len(by["receipt"]), 3)
+        for kind, rel, size, digest in rows:
+            raw = (self.f.root / rel).read_bytes()
+            self.assertEqual((sha(raw), len(raw)), (digest, size), rel)
+        self.assertIn("skipped (declared, latredump): deploy %s" % VD, log)
+
+    def test_lat_every_attempt_has_the_endpoint_shape_and_none_is_rejected(self):
+        real = ecl.v.repeats_rows
+        for att in ("main/task-0/lat_E0_b-_j-", "lat_E0_b-_j-", "other/lat_E0_b-_j-", "main/lat.E0", "repeat/"):
+            with self.subTest(att=att):
+                self.make_lat_list(2, "the attempt %s is not <main|repeat>/<endpoint>" % att,
+                                   during=mock.patch.object(ecl.v, "repeats_rows",
+                                                            lambda *a, x=att: [dict(r, attempt=x) for r in real(*a)]))
+        real_m = ecl.v.manifest_rows
+
+        def rejects_one(*args):
+            rows = real_m(*args)
+            first = sorted(rows)[0]
+            rows[first] = dict(rows[first], rejected=list(rows[first]["rejected"]) + ["main/lat_E0_b-_j--old"])
+            return rows
+        self.make_lat_list(2, "the latredump layout takes no rejected attempts (main/lat_E0_b-_j--old)",
+                           during=mock.patch.object(ecl.v, "manifest_rows", rejects_one))
+
+    def test_lat_the_arrays_a_layout_refuses_run_3s_shape(self):
+        self.make_lat_list(2, "is not <main|repeat>/task-N/<name>", **{"--layout": "arrays-a"})
+
+    def test_lat_the_root_is_the_stage(self):
+        self.make_lat_list(2, "the latredump layout's --root is the PW itself", **{"--root": str(self.f.root / "main")})
+
+    def test_lat_a_stray_file_refuses(self):
+        for rel in ("stray", "main/stray", "main/lat_E0_b-_j-/stray", "repeat/lat_E1_b-_j-/x", "logs/stray.out",
+                    "deployx/f", VD + "x/f", "main/deploy/f"):
+            with self.subTest(rel=rel):
+                self.plant(rel)
+                try:
+                    self.make_lat_list(2)
+                finally:
+                    self.unplant(rel)
+
+    def test_lat_a_pinned_context_file_absent_or_changed_refuses(self):
+        p = self.f.root / "repeat" / "c-repeat.json"
+        unlock_tree(self.f.root)
+        p.write_bytes(p.read_bytes().upper())
+        lock_tree(self.f.root, self.skip)
+        self.make_lat_list(2)
+
+    def test_lat_the_row_must_be_a_latredump_row_with_skips_and_context(self):
+        import copy_spec as cs
+        self.make_lat_list()
+        doc = json.loads((self.d / "specs.json").read_text())
+        row = doc["classes"]["laterals"]
+        self.assertEqual(cs.row(doc, "laterals", protected=self.protected, stage_root=str(self.f.d))["layout"],
+                         "latredump")
+        for what, over in (("no skip", {"skip": []}), ("no context", {"context": {}}),
+                           ("skip not a list", {"skip": "deploy"}), ("a repeated skip", {"skip": ["deploy", "deploy"]}),
+                           ("a .tape context path", {"context": {"a/.tape/b": "0" * 64}})):
+            with self.subTest(what):
+                bad = {"schema": doc["schema"], "classes": {"laterals": {**row, **over}}}
+                with self.assertRaises(cs.Refuse):
+                    cs.row(bad, "laterals", protected=self.protected, stage_root=str(self.f.d))
+        bad = {"schema": doc["schema"], "classes": {"laterals": {**row, "layout": "latredumps"}}}
+        with self.assertRaises(cs.Refuse):
+            cs.row(bad, "laterals", protected=self.protected, stage_root=str(self.f.d))
+
+    def test_lat_the_list_is_copied(self):
+        out, _ = self.make_lat_list()
+        rows = self.rows(out)
+        (self.d / "cfs").mkdir()
+        argv = ["--stage", str(self.f.root), "--list", str(out), "--expect-list-sha256", sha(out.read_bytes()),
+                "--dest-parent", str(self.d / "cfs"), "--dest-name", "lat", "--cap-bytes", str(1 << 40)]
+        with mock.patch("sys.stdout", new_callable=_Buf) as so:
+            self.assertEqual(ec.main(argv, protected=self.protected), 0, so.text)
+        dest = self.d / "cfs" / "lat"
+        for r in rows:
+            self.assertEqual((dest / r[1]).read_bytes(), (self.f.root / r[1]).read_bytes())
+        self.assertFalse((dest / "deploy").exists())
+
+
+for _n in [n for n in dir(ArraysA) if n.startswith("test_")]:
+    setattr(Latredump, _n, None)          # not re-run on this shape (their paths and wording are arrays-a's)
+del _n
 
 
 class NoAtime(Base):

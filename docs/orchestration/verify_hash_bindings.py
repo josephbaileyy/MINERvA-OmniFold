@@ -636,19 +636,26 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: Power-tested before the bump: every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 258
 #: tracked paths (178 universes + 80 seeds) and on nothing else, rc 1 (binding_power.py). Delta and controls:
 #: .../arrays-a-20261210/binding-delta.txt (its seeds section, appended).
-#: 463 -> 466, digest b4c8f1ca -> cc5210a7 (2026-12-11, the (A) array package's DEF 139 production mode, class
-#: universes139; PENDING the director's ruling at its PR:head). Its table (.../arrays-a-20261210/tables/
+#: 463 -> 464, digest b4c8f1ca -> 0077cba6 (2026-12-11, the model spread (B) package; APPROVED by director-bailey
+#: 2026-12-11, count taken from merged main after #2084). Enumerated with and without the package's JSON
+#: (receipt_inventory(), arrays-a-20261210/binding_delta.py): 1 ADDED, the class table's `from` pin
+#: .../repilot-lr-20261209/tables/final-members.json 1bcae8ad; nothing removed or repointed, all OK. Power-tested on the
+#: merged tree (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 3
+#: tracked paths and on nothing else, rc 1. Delta and controls: .../ensemble-20261207/model-spread-b-20261211/binding-delta.txt.
+#: 464 -> 467, digest 0077cba6 -> b2d5a1e2 (2026-12-12, the (A) array package's DEF 139 production mode, class
+#: universes139; PENDING the director's ruling at its PR:head; first written as 463 -> 466 (cc5210a7) on main before
+#: the model spread (B) bump, re-derived on the merged tree). Its table (.../arrays-a-20261210/tables/
 #: arrays-a-universes139.json, make_arrays_a_tables.py --class universes139) pins the frozen ensemble-roster/1, the
-#: anchor roster, the DEF 139 input manifest and the fence (already inventoried). Enumerated against main's constant
-#: (receipt_inventory(), arrays-a-20261210/binding_delta.py): 3 ADDED, nothing removed or repointed, all OK:
+#: anchor roster, the DEF 139 input manifest and the fence (already inventoried). The merged inventory less these 3 rows
+#: is exactly main's 464 (digest 0077cba6): 3 ADDED, nothing removed or repointed, all OK:
 #:   ADDED   .../arrays-a-20261210/tables/rosters/universes-139.tsv                         095dd813
 #:   ADDED   .../arrays-a-20261210/tables/rosters/anchors-139.tsv                           a293b146
 #:   ADDED   .../ensemble-20261207/inputs-139-20261211/inputs-139.json                      527d9cd2
-#: Power-tested before the bump: every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 261
-#: tracked paths and on nothing else, rc 1 (binding_power.py). Delta and controls: .../arrays-a-20261210/
-#: binding-delta.txt (its universes139 section, appended).
-RECEIPT_BINDING_COUNT = 466
-RECEIPT_BINDING_SHA256 = "cc5210a74afb3d2e3af0fe6bd1c734928852377ec7206e5233057998fe6c4b82"
+#: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its
+#: tracked paths and on nothing else, rc 1. Delta and controls: .../arrays-a-20261210/binding-delta.txt (its
+#: universes139 section and the merge note under it).
+RECEIPT_BINDING_COUNT = 467
+RECEIPT_BINDING_SHA256 = "b2d5a1e240c534701212cbb0a36f7b98ab6cc7396e35575ad7fa5915a38148fd"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

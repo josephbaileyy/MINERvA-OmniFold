@@ -408,6 +408,25 @@ MUTANTS = {
     "MT-seed-lines": ("SEED_LINES = range(2, 10)", "SEED_LINES = range(2, 9)", MT),
     "MT-seed-ensemble": ('"ensemble": "C_seed"}', '"ensemble": "universes"}', MT),
     "MT-builders-seeds": ('BUILDERS = {"universes": build, "seeds": build_seeds}', 'BUILDERS = {"universes": build, "seeds": build}', MT),
+    # --- read 1 of the seeds widening (98b6082f/ae67c15c)
+    "SD-sums-shape-ok": ("if not lines or not all(sums) or len(", "if not lines or len(", D),
+    "SD-sums-dup-ok": (" or len({m[2] for m in sums}) != len(sums):", ":", D),
+    "SD-sums-empty-ok": ("if not lines or not all(sums)", "if not all(sums)", D),
+    "SD-sums-loose-line": ('SUMS_LINE = re.compile(r"([0-9a-f]{64})  ([A-Za-z0-9_.+-]+)")',
+                           'SUMS_LINE = re.compile(r"([0-9a-fA-F]{64})\\s+(\\S+)")', D),
+    "CK-one-class-uncalled": ("    one_class(rows, files)\n", "", CK),
+    "CK-class-type-off": ("    if not all(isinstance(c, str) for c in named):", "    if False:", CK),
+    "CK-classes-many-ok": ("if len(classes) > 1 or not classes <= set(CLASS_TAGS):", "if not classes <= set(CLASS_TAGS):", CK),
+    "CK-class-unknown-ok": ("if len(classes) > 1 or not classes <= set(CLASS_TAGS):", "if len(classes) > 1:", CK),
+    "CK-tags-many-ok": ("if len(tags) > 1 or (want and tags - want):", "if want and tags - want:", CK),
+    "CK-tags-want-off": ("if len(tags) > 1 or (want and tags - want):", "if len(tags) > 1:", CK),
+    "CK-class-tag-wrong": ('CLASS_TAGS = {"universes": "uni", "seeds": "see"}', 'CLASS_TAGS = {"universes": "uni", "seeds": "sed"}', CK),
+    "CK-anyjob-no-dbg": ('ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)', 'ANY_JOB = re.compile(r"ensarra(?:_(?:first|main|rep)_)', CK),
+    "MT-seed-opts-repeat-ok": ('if "--" in opts or len(opts) != len(set(opts)):', 'if "--" in opts:', MT),
+    "MT-seed-dashdash-ok": ('if "--" in opts or len(opts) != len(set(opts)):', "if len(opts) != len(set(opts)):", MT),
+    "MT-seed-opt-eq-kept": ('opts = [t.partition("=")[0] for t in argv if t.startswith("--")]', 'opts = [t for t in argv if t.startswith("--")]', MT),
+    "MT-seed-tag-seed-off": ("""        if tag != f"S1seed{mpt.option(argv, '--estimator-seed')}":""", "        if False:", MT),
+    "MT-seed-input-roots": ('SEED_INPUT_ROOTS = (f"{mpt.S}/inputs",)', "SEED_INPUT_ROOTS = INPUT_ROOTS", MT),
 }
 
 
@@ -530,8 +549,20 @@ SCRIPT_MUTANTS = {
     "CN-fetch-seeds-dropped": ('arraysa-(universes|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"',
                                'arraysa-(universes)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
     "CN-receipt-any-class": ("ensemble-debug-arraysa-$CLS-[0-9]{8}", "ensemble-debug-arraysa-[a-z]+-[0-9]{8}", CN),
+    "LG-sums-shape-off": ("""[ -s "$SUMS" ] && ! grep -q -v -E -x '[0-9a-f]{64}  [A-Za-z0-9_.+-]+' "$SUMS" \\""", '[ -s "$SUMS" ] && true \\', LG),
+    "LG-sums-dup-off": ("""&& [ -z "$(cut -c67- "$SUMS" | sort | uniq -d)" ] ||""", "&& true ||", LG),
+    "LG-sums-unanchored": ("grep -q -v -E -x '[0-9a-f]{64}", "grep -q -v -E '[0-9a-f]{64}", LG),
     "FT-seeds-dropped": ('arraysa-(universes|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name',
                          'arraysa-(universes)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+}
+
+# equivalent mutants (VM run seeds-mut at fda47cdb, 2026-12-11): each survives because another check refuses the
+# same input; counted as expected, not killed
+EXPECTED_SURVIVORS = {
+    "MT-seed-pairs-count": "equivalent: two --pairs= tokens are a repeated option, which roster_seeds refuses first",
+    "SD-sums-empty-ok": "equivalent: an empty SHA256SUMS has no line for the class, so the one-line want check refuses it",
+    "CK-plan-class-fixed": "equivalent at the committed plan: universes and seeds both pack 16 members per task, the "
+                           "one plan field bound_names reads",
 }
 
 
@@ -776,7 +807,10 @@ def main(argv: list[str]) -> int:
             new_fails = sorted(fails - base)
             killed = bool(new_fails) or not ran
             why = new_fails[0] if new_fails else ("the tests did not run to their end" if not ran else "no new failure")
-            out.append(f"{'KILLED' if killed else 'SURVIVED'} {name} [{fname}]: {why}")
+            if not killed and name in EXPECTED_SURVIVORS:
+                out.append(f"SURVIVED-EXPECTED {name} [{fname}]: {EXPECTED_SURVIVORS[name]}")
+            else:
+                out.append(f"{'KILLED' if killed else 'SURVIVED'} {name} [{fname}]: {why}")
         print("\n".join(out))
         bad_controls = [l for l in out if l.split(" ", 2)[1:2] and l.split(" ", 2)[1] in CONTROLS
                         and not l.startswith("SURVIVED")]
@@ -785,8 +819,10 @@ def main(argv: list[str]) -> int:
             return 2
         total = len(only) if only else len(ALL)
         killed = sum(l.startswith("KILLED") and l.split(" ", 2)[1] not in CONTROLS for l in out)
-        print(f"controls survived {len(CONTROLS)} of {len(CONTROLS)}; killed {killed} of {total}")
-        return 0 if killed == total else 1
+        expected = sum(l.startswith("SURVIVED-EXPECTED ") for l in out)
+        print(f"controls survived {len(CONTROLS)} of {len(CONTROLS)}; killed {killed} of {total}; "
+              f"expected survivors {expected}")
+        return 0 if killed + expected == total else 1
 
 
 if __name__ == "__main__":
