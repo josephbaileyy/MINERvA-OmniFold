@@ -118,9 +118,11 @@ reference-free yet. The refree leg drove `ensemble_data`.
 - **The check,** in rerun-check's slot (in-job, on the compute node): `ens_ll5d_fix.py fixval-check …` writes
   `ensemble-fixval/1`, whose rows carry identity_check's record.
 - **c and c_b.** Computed with the producer's own functions at M':
-  - stat/control: `s5p_numerics.jittered(inputs, bkg, 100 + b)`, then an ASSERTED MCgen cell membership equal to the
-    un-jittered input's. LL5D's `stat_experiment` never runs `s5p_numerics`' own check at :184-191, and `jittered()`
-    (:79) does not check, so the assertion refuses on any moved row.
+  - stat/control: `s5p_numerics.jittered(inputs, bkg, 100 + b)`. c and c_b are binned on these jittered
+    coordinates, the ones the unfold itself binned, so a row the float32 cast moves across an edge is binned where the
+    unfold binned it. The record keeps `cells_moved_by_jitter`, with no refusal. A refusal was proposed while c came
+    from the raw npz, and was withdrawn once c was computed on the jittered coordinates (tier3, accepted by
+    ens-build). c from the wrong role's MC fails the identity (`test_the_wrong_mc_for_a_role_fails`).
   - toy: the nominal inputs.
   - c_b: pm from `bootstrap_replica` on a stub, at stream b + 10,000,000.
 - **Runtime power check.** `identity_check.check(xs_ref, xs_ref, c_b, c)` must FAIL on ≥ 50% of class (a), and the
