@@ -18,23 +18,29 @@
 # Usage: connect_pscratch_delete.sh TOKEN OUTDIR MODE
 #   TOKEN   the HELD rev 13 window (FAMILIES pscratch_delete, zero reserve), the only block in the lock
 #   OUTDIR  a new absolute local directory
-#   MODE    dry | delete
+#   MODE    dry | delete | fixup-dry | fixup   (the fix-up modes ship fixup-list-16.tsv in place of the delete list)
 # Exit: 0 = run fetched; 2 = refused locally before the connect; 3 = connect/remote failure (OUTDIR kept);
 #       4 = the remote host/HOME gate refused; 5 = the remote job gate (squeue --all or sacct) refused;
-#       7 = STOPPED by the EXCLUSIVE re-check during the run (outputs fetched; release the window and report).
+#       7 = STOPPED by the EXCLUSIVE re-check during the run (outputs fetched; release the window and report);
+#       8 = STOP-ON-FIRST: a root was INCOMPLETE (or, in a fix-up mode, not DELETED/FIXUP-DRY-OK); the deleter started
+#           no further root (outputs fetched; release the window and report).
+# showquota (NERSC, read-only) runs on the remote once before the deleter and once after; both outputs are streamed
+# into console.txt and extracted to OUTDIR/showquota.txt.
 set -u
 export LC_ALL=C
 die() { echo "PSDEL REFUSED: $*"; exit 2; }
 [ $# -eq 3 ] || die "usage: connect_pscratch_delete.sh TOKEN OUTDIR MODE"
 TOKEN=$1; OUTDIR=$2; MODE=$3
 [[ $TOKEN =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || die "token '$TOKEN' malformed"
-case $MODE in dry|delete) ;; *) die "MODE '$MODE' is not dry or delete" ;; esac
+case $MODE in dry|delete|fixup-dry|fixup) ;; *) die "MODE '$MODE' is not dry, delete, fixup-dry or fixup" ;; esac
 HERE=$(cd "$(dirname "$0")" && pwd -P) || die "cannot resolve the package dir"
-DELETER_SHA=65f566f79a39e4630090b98b911def5264657700d9e3012af8d4a81f41a1f97c
+DELETER_SHA=8a8f4fb1d5fcd24a880d12e4b34b52870d1deab7558e79170693c496c4090e81
 GATE_SHA=ebc393680701a8b5c866b043eeb50996c7cb63c68f12a77fb03ba82e77885fb7
 LIST_SHA=aca2e6456b076ec893f45c6eb930ce8959345fa0fbd461e104b77a67dd8f736f
 ROOTS_SHA=8283dbdd8792a6e16af6b019ee1603477130d0a83bf69d604c07d9654edec251
 PROT_SHA=9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847
+FIX_SHA=0b557a7b57c22d61d24d7d7eb9fa5ba6bef6b6038166b7fccace7ad13e50a532
+TRACKED_SHA=a57edc94a110ad2ad010838f0224d2678fef054a3e5c5c590898fd58dfcc80ba
 TEST=${COV2D_TEST:-0}
 if [ "$TEST" = 1 ]; then
   HOMED=${COV2D_TEST_HOME:?}; REMOTE=${COV2D_TEST_REMOTE:?}; WALL=${COV2D_TEST_WALL:-60}; REPO=${COV2D_TEST_REPO:?}
@@ -66,15 +72,20 @@ case $OUTDIR in /*) ;; *) die "OUTDIR '$OUTDIR' is not absolute" ;; esac
 case "/$OUTDIR/" in */./*|*/../*) die "OUTDIR '$OUTDIR' has a . or .. component" ;; esac
 [ -e "$OUTDIR" ] || [ -L "$OUTDIR" ] && die "OUTDIR $OUTDIR exists"
 PROT=$HERE/../dryrun-package/prot.txt
-for f in "$HERE/deleter.py" "$HERE/local_gate.py" "$HERE/delete-list.tsv" "$HERE/listing-roots.tsv" "$PROT"; do
+case $MODE in fixup-dry|fixup) LISTF=$HERE/fixup-list-16.tsv; LIST_PIN=$FIX_SHA ;; *) LISTF=$HERE/delete-list.tsv; LIST_PIN=$LIST_SHA ;; esac
+for f in "$HERE/deleter.py" "$HERE/local_gate.py" "$HERE/delete-list.tsv" "$HERE/fixup-list-16.tsv" "$HERE/fixup-tracked.tsv" \
+         "$HERE/listing-roots.tsv" "$PROT"; do
   [ -f "$f" ] && [ ! -L "$f" ] || die "$f is not a regular file"
 done
 [ "$(shasum -a 256 "$HERE/deleter.py" | cut -d' ' -f1)" = "$DELETER_SHA" ] || die "deleter.py is not $DELETER_SHA"
 [ "$(shasum -a 256 "$HERE/delete-list.tsv" | cut -d' ' -f1)" = "$LIST_SHA" ] || die "the delete list is not $LIST_SHA"
+[ "$(shasum -a 256 "$HERE/fixup-list-16.tsv" | cut -d' ' -f1)" = "$FIX_SHA" ] || die "the fix-up list is not $FIX_SHA"
+[ "$(shasum -a 256 "$HERE/fixup-tracked.tsv" | cut -d' ' -f1)" = "$TRACKED_SHA" ] || die "the tracked list is not $TRACKED_SHA"
+[ "$(shasum -a 256 "$LISTF" | cut -d' ' -f1)" = "$LIST_PIN" ] || die "the $MODE list is not $LIST_PIN"
 [ "$(shasum -a 256 "$HERE/listing-roots.tsv" | cut -d' ' -f1)" = "$ROOTS_SHA" ] || die "the listing roots are not $ROOTS_SHA"
 [ "$(shasum -a 256 "$PROT" | cut -d' ' -f1)" = "$PROT_SHA" ] || die "prot.txt is not $PROT_SHA"
 [ "$(shasum -a 256 "$HERE/local_gate.py" | cut -d' ' -f1)" = "$GATE_SHA" ] || die "local_gate.py is not $GATE_SHA"
-NROWS=$(awk 'END { print NR - 1 }' "$HERE/delete-list.tsv") || die "cannot count the delete list"
+NROWS=$(awk 'END { print NR - 1 }' "$LISTF") || die "cannot count the list"
 gate_out=$(/usr/bin/python3 -I -B "$HERE/local_gate.py" --repo "$REPO" 2>&1); grc=$?
 printf '%s\n' "$gate_out"
 [ "$grc" = 0 ] && [ "$(printf '%s\n' "$gate_out" | tail -n 1 | cut -c1-14)" = "LOCAL GATE OK:" ] || die "the local gate (rc $grc) did not pass"
@@ -84,10 +95,11 @@ set -o noclobber
 : > "$OUT" || die "cannot create $OUT"
 
 B_DEL=$(base64 < "$HERE/deleter.py" | tr -d '\n') || die "base64 deleter"
-B_LIST=$(base64 < "$HERE/delete-list.tsv" | tr -d '\n') || die "base64 list"
+B_LIST=$(base64 < "$LISTF" | tr -d '\n') || die "base64 list"
+B_TRK=$(base64 < "$HERE/fixup-tracked.tsv" | tr -d '\n') || die "base64 tracked"
 B_ROOTS=$(base64 < "$HERE/listing-roots.tsv" | tr -d '\n') || die "base64 roots"
 B_PROT=$(base64 < "$PROT" | tr -d '\n') || die "base64 prot"
-for b in "$B_DEL" "$B_LIST" "$B_ROOTS" "$B_PROT"; do [[ $b =~ ^[A-Za-z0-9+/=]+$ ]] || die "a shipped file did not encode to plain base64"; done
+for b in "$B_DEL" "$B_LIST" "$B_TRK" "$B_ROOTS" "$B_PROT"; do [[ $b =~ ^[A-Za-z0-9+/=]+$ ]] || die "a shipped file did not encode to plain base64"; done
 REMOTE_BODY='set -u
 unset PYTHONPATH PYTHONHOME
 echo "psdel host=$(hostname -s) utc=$(date -u +%FT%TZ) mode=$MODE"
@@ -115,13 +127,21 @@ printf "%s\n" "$B_DEL" | base64 -d > "$T/deleter.py" || exit 6
 printf "%s\n" "$B_LIST" | base64 -d > "$T/delete-list.tsv" || exit 6
 printf "%s\n" "$B_ROOTS" | base64 -d > "$T/listing-roots.tsv" || exit 6
 printf "%s\n" "$B_PROT" | base64 -d > "$T/prot.txt" || exit 6
-sums=$(sha256sum "$T/deleter.py" "$T/delete-list.tsv" "$T/listing-roots.tsv" "$T/prot.txt" | cut -c1-64 | paste -sd" " -)
+printf "%s\n" "$B_TRK" | base64 -d > "$T/tracked.tsv" || exit 6
+sums=$(sha256sum "$T/deleter.py" "$T/delete-list.tsv" "$T/listing-roots.tsv" "$T/prot.txt" "$T/tracked.tsv" | cut -c1-64 | paste -sd" " -)
 echo "== shipped $sums"
 [ "$sums" = "$WANT_SUMS" ] || { echo "REMOTE REFUSED: shipped sha256 mismatch"; exit 6; }
+echo "== showquota before"
+showquota < /dev/null 2>&1
+echo "== showquota before rc $?"
 nice -n 19 /usr/bin/python3 -I -B "$T/deleter.py" --root /pscratch/sd/j/josephrb --list "$T/delete-list.tsv" \
     --list-sha "$WANT_LIST" --roots "$T/listing-roots.tsv" --roots-sha "$WANT_ROOTS" --prot "$T/prot.txt" \
+    --tracked "$T/tracked.tsv" --tracked-sha "$WANT_TRACKED" \
     --run-dir "$T" --out "$T/out" --cap-s 4200 --mode "$MODE" 2> "$T/deleter.stderr"
 echo "== deleter rc $?"
+echo "== showquota after"
+showquota < /dev/null 2>&1
+echo "== showquota after rc $?"
 for f in deleter.stderr out/delete-receipt.tsv out/deleter.json; do
   echo "== file $f"; [ -f "$T/$f" ] && base64 < "$T/$f" | tr -d "\n"; echo; echo "== end $f"
 done
@@ -131,9 +151,11 @@ B_DEL='$B_DEL'
 B_LIST='$B_LIST'
 B_ROOTS='$B_ROOTS'
 B_PROT='$B_PROT'
-WANT_SUMS='$DELETER_SHA $LIST_SHA $ROOTS_SHA $PROT_SHA'
-WANT_LIST='$LIST_SHA'
+B_TRK='$B_TRK'
+WANT_SUMS='$DELETER_SHA $LIST_PIN $ROOTS_SHA $PROT_SHA $TRACKED_SHA'
+WANT_LIST='$LIST_PIN'
 WANT_ROOTS='$ROOTS_SHA'
+WANT_TRACKED='$TRACKED_SHA'
 MODE='$MODE'
 $REMOTE_BODY
 }
@@ -164,7 +186,7 @@ while IFS= read -r line <&8; do
         why=$(lock_why)
         [ "$why" = OK ] || stop="$why"
       fi
-      if [ -z "$stop" ] && ! awk -F'\t' -v n="$n" -v p="$p" 'NR > 1 && $1 == n && $3 == p { f = 1 } END { exit !f }' "$HERE/delete-list.tsv"; then
+      if [ -z "$stop" ] && ! awk -F'\t' -v n="$n" -v p="$p" 'NR > 1 && $1 == n && $3 == p { f = 1 } END { exit !f }' "$LISTF"; then
         stop="ASK $n $p is not that row of the delete list"
       fi
       [ -z "$stop" ] && [ "$asks" -gt "$NROWS" ] && stop="more ASKs ($asks) than delete-list rows ($NROWS)"
@@ -194,6 +216,12 @@ ok=1
 [ "$(/usr/bin/grep -cx '== squeue rc 0' "$OUT")" = 1 ] || ok=0
 [ "$(/usr/bin/grep -cx '== sacct rc 0' "$OUT")" = 1 ] || ok=0
 for f in delete-receipt.tsv deleter.json; do [ -s "$OUTDIR/$f" ] || ok=0; done
+awk '$0 == "== showquota before" { on = 1 } on { print } $0 ~ /^== showquota before rc / { on = 0 }
+     $0 == "== showquota after" { on2 = 1 } on2 { print } $0 ~ /^== showquota after rc / { on2 = 0 }' "$OUT" > "$OUTDIR/showquota.txt"
+first=$(awk -F'\t' 'NR > 1 && ($3 == "INCOMPLETE" || ($3 == "NOT-STARTED" && index($4, "STOP-ON-FIRST:") == 1)) { c++ } END { print c + 0 }' "$OUTDIR/delete-receipt.tsv" 2>/dev/null)
+if [ "${first:-0}" != 0 ] || /usr/bin/grep -q '"stop_kind": "first"' "$OUTDIR/deleter.json" 2>/dev/null; then
+  echo "PSDEL STOP-ON-FIRST ($MODE; $first INCOMPLETE/stopped row(s); outputs fetched: $ok): $OUT; release the window and report"; exit 8
+fi
 if [ -n "$stop" ]; then echo "PSDEL STOPPED ($MODE, EXCLUSIVE: $stop; outputs fetched: $ok): $OUT; release the window and report"; exit 7; fi
 if [ "$ok" = 1 ]; then echo "PSDEL OK ($MODE): $OUTDIR"; exit 0; fi
 echo "PSDEL FAILED ($MODE, connect rc $rc): $OUT"; exit 3

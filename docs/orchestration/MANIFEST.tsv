@@ -37379,9 +37379,12 @@ docs/orchestration/state/pscratch-listing-20261212/delete-package/connect_pscrat
 docs/orchestration/state/pscratch-listing-20261212/delete-package/delete-list.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/delete-package/deleter.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/delete-package/fence_pscratch_delete.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/delete-package/fixup-list-16.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/delete-package/fixup-tracked.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/delete-package/hold-roots.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/delete-package/listing-roots.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/delete-package/local_gate.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/delete-package/make_fixup_inputs.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/delete-package/plants_pscratch_delete.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/delete-receipts/run-20261212T160424Z/README.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/delete-receipts/run-20261212T160424Z/delete-local-console.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes

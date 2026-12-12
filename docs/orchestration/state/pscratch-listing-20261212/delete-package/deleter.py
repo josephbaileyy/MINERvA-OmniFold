@@ -30,14 +30,32 @@ Order:
      protected is read like a listing root (.git alternates, http-alternates, commondir; a .git file's gitdir) and
      joins the borrowers as a survivor. Top-level links are not followed (listed in deleter.json). Children of those
      dirs are NOT read: that would need a readdir.
+  8. STOP-ON-FIRST (binding): the first INCOMPLETE (rm left the root, or rm returned non-zero) stops the run: no
+     further root is started, the rest are NOT-STARTED, the receipt is written (the connect exits 8). In the fix-up
+     modes ANY verdict other than DELETED / FIXUP-DRY-OK stops the run the same way.
+  9. A-2(g) measure (dry and delete): the newest-mtime walk counts the dirs without u+w; each verdict reason ends
+     "non-writable dirs before rm: N".
+ 10. FIX-UP modes (fixup-dry, fixup) take fixup-list-16.tsv (the 16 INCOMPLETE roots of the 16:04Z delete run) and
+     fixup-tracked.tsv (git ls-tree -r of each root's recorded HEAD, made on the laptop), both pinned here. All the
+     gates above (run gates, borrowed-by scan, ASK/GO, chain, owner) still apply. The per-root re-check is relaxed
+     only as far as the tree is now partial: HEAD and status cannot be re-checked on a partial tree; instead ONE
+     os.walk (followlinks=False, lstat only) checks that no non-dir entry is newer than the delete run's start
+     (FIX_CUTOFF, else SKIPPED) and that every remaining path is tracked at HEAD (a dir: a prefix of a tracked path),
+     a leftover .git, or build/cache allowlisted like the dry run's prober (else REFUSED). fixup-dry changes nothing
+     and reports the count of non-writable dirs. fixup then gives u+w to exactly those dirs (each opened
+     O_NOFOLLOW|O_DIRECTORY, realpath inside the root, same dev/inode as the walk saw, ours; os.fchmod on that fd),
+     never a link and never a path outside the root, then rm -rf -- <exact root>. Files need no change: unlinking
+     needs only the parent dir's u+w.
 Each decision is appended at once (and fsync'd) to OUT/delete-receipt.tsv: n, path, verdict, reason, inodes, utc,
 basis. OUT/deleter.json holds the run's meta and counts.
 
   nice -n 19 /usr/bin/python3 -I -B deleter.py --root /pscratch/sd/j/josephrb --list L --list-sha S --roots R \
-      --roots-sha S2 --prot P --run-dir RUNDIR --out RUNDIR/out --cap-s 4200 --mode dry|delete
+      --roots-sha S2 --tracked T --tracked-sha S3 --prot P --run-dir RUNDIR --out RUNDIR/out --cap-s 4200 \
+      --mode dry|delete|fixup-dry|fixup
 Python 3.6-compatible, stdlib only.
 """
 import argparse
+import calendar
 import hashlib
 import json
 import os
@@ -67,6 +85,18 @@ READ_MAX = 65536
 RM_TIMEOUT_S = 600
 RECEIPT_COLS = ["n", "path", "verdict", "reason", "inodes", "utc", "basis"]
 ASK_TIMEOUT_S = 300
+MODES = ("dry", "delete", "fixup-dry", "fixup")
+FIX_MODES = ("fixup-dry", "fixup")
+FIX_SHA = "0b557a7b57c22d61d24d7d7eb9fa5ba6bef6b6038166b7fccace7ad13e50a532"
+TRACKED_SHA = "a57edc94a110ad2ad010838f0224d2678fef054a3e5c5c590898fd58dfcc80ba"
+N_FIX = 16
+FIX_CUTOFF = "2026-12-12T16:08:54Z"   # the delete run's start: no remaining file may be newer
+FIX_COLS = ["n", "kind", "path", "head", "inodes", "basis", "delete_n", "cutoff_utc"]
+# the dry run's build/cache allowlist (dryrun-package/prober.py), verbatim
+ALLOW_DIRS = ("__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".ipynb_checkpoints", "build", ".eggs",
+              ".tox", ".nox")
+ALLOW_DIR_SUFFIXES = (".egg-info",)
+ALLOW_FILE_SUFFIXES = (".pyc", ".pyo", ".o", ".so", ".a")
 
 
 class Refusal(Exception):
@@ -185,6 +215,54 @@ def load_list(raw):
     return rows
 
 
+def allowlisted(path):
+    parts = [x for x in path.split("/") if x]
+    dirs = parts if path.endswith("/") else parts[:-1]
+    if any(d in ALLOW_DIRS or d.endswith(ALLOW_DIR_SUFFIXES) for d in dirs):
+        return True
+    return not path.endswith("/") and bool(parts) and parts[-1].endswith(ALLOW_FILE_SUFFIXES)
+
+
+def load_fixup(raw):
+    lines = raw.decode("utf-8").splitlines()
+    if not lines or lines[0].split("\t") != FIX_COLS:
+        raise Refusal("fix-up list header is not %s" % FIX_COLS)
+    rows = []
+    for i, l in enumerate(lines[1:], 1):
+        f = l.split("\t")
+        if len(f) != len(FIX_COLS):
+            raise Refusal("fix-up list line %d has %d fields" % (i + 1, len(f)))
+        r = dict(zip(FIX_COLS, f))
+        if (r["n"] != str(i) or r["kind"] != "fixup" or not clean_path(r["path"]) or len(r["head"]) != 40
+                or not set(r["head"]) <= set("0123456789abcdef") or not r["inodes"].isdigit()
+                or not r["delete_n"].isdigit() or r["cutoff_utc"] != FIX_CUTOFF):
+            raise Refusal("fix-up list line %d is malformed: %r" % (i + 1, l[:200]))
+        r["n"] = i
+        rows.append(r)
+    if len(rows) != N_FIX:
+        raise Refusal("fix-up list has %d rows, not %d" % (len(rows), N_FIX))
+    return rows
+
+
+def load_tracked(raw, n_rows):
+    """n -> (tracked file paths, tracked dir prefixes)."""
+    lines = raw.decode("utf-8").splitlines()
+    if not lines or lines[0] != "n\trel":
+        raise Refusal("tracked list header is not n<TAB>rel")
+    out = dict((i, (set(), set())) for i in range(1, n_rows + 1))
+    for i, l in enumerate(lines[1:], 2):
+        f = l.split("\t")
+        if len(f) != 2 or not f[0].isdigit() or int(f[0]) not in out or not f[1] or f[1].startswith("/") \
+                or ".." in f[1].split("/"):
+            raise Refusal("tracked list line %d is malformed: %r" % (i, l[:200]))
+        files, dirs = out[int(f[0])]
+        files.add(f[1])
+        parts = f[1].split("/")
+        for k in range(1, len(parts)):
+            dirs.add("/".join(parts[:k]))
+    return out
+
+
 def load_roots(raw):
     lines = raw.decode("utf-8").splitlines()
     if not lines or lines[0] != "path\tgit":
@@ -201,7 +279,7 @@ def load_roots(raw):
 
 
 class Deleter(object):
-    def __init__(self, protected, run_dir, cap_s, mode, receipt):
+    def __init__(self, protected, run_dir, cap_s, mode, receipt, tracked=None):
         self.protected = protected
         self.run_dir = run_dir
         self.env = git_env(run_dir)
@@ -212,7 +290,12 @@ class Deleter(object):
         self.rm_calls = 0
         self.counts = {}
         self.stopped = None
+        self.stop_kind = None
         self.asks = 0
+        self.tracked = tracked
+        self.nonw = {}
+        self.cutoff_ns = None
+        self.fixdirs = {}
 
     def protected_or_under(self, p):
         return any(is_under(p, q) for q in self.protected)
@@ -369,6 +452,7 @@ class Deleter(object):
         """Newest mtime (ns) over the root and everything below it, by lstat; links are counted, never followed.
         None if the deadline passed during the walk."""
         nm = s0.st_mtime_ns
+        self.nonw[root] = 0 if s0.st_mode & stat.S_IWUSR else 1
         stack = [root]
         while stack:
             if self.left() <= 0:
@@ -381,6 +465,8 @@ class Deleter(object):
                         nm = s.st_mtime_ns
                     if stat.S_ISDIR(s.st_mode):
                         stack.append(cur + "/" + e.name)
+                        if not s.st_mode & stat.S_IWUSR:
+                            self.nonw[root] += 1
         return nm
 
     def recheck(self, row):
@@ -439,13 +525,88 @@ class Deleter(object):
             return "newest mtime %s, baseline %s" % (utc(nm), row["newest_mtime"])
         return None
 
+    def fixup_scan(self, row):
+        """ONE os.walk (followlinks=False, lstat only) of a partial root: (verdict, reason) to stop with, or None and the
+        non-writable dirs as (path, dev, ino). HEAD and status cannot be re-checked on a partial tree."""
+        root = row["path"]
+        files, dirs = self.tracked[row["n"]]
+        newer, extra, errs, nonw = [], [], [], []
+        s0 = os.lstat(root)
+        if not s0.st_mode & stat.S_IWUSR:
+            nonw.append((root, s0.st_dev, s0.st_ino))
+        for cur, dnames, fnames in os.walk(self.inside(root, root), topdown=True, onerror=errs.append, followlinks=False):
+            if self.left() <= 0:
+                return ("NOT-STARTED", "the deadline passed during the fix-up walk"), None
+            self.inside(root, cur)
+            for name in dnames + fnames:
+                p = cur + "/" + name
+                rel = p[len(root) + 1:]
+                s = os.lstat(self.inside(root, p))
+                isdir = stat.S_ISDIR(s.st_mode)
+                if not isdir and s.st_mtime_ns > self.cutoff_ns:
+                    newer.append(rel)
+                if isdir and not s.st_mode & stat.S_IWUSR:
+                    nonw.append((p, s.st_dev, s.st_ino))
+                ok = (rel == ".git" or rel.startswith(".git/") or rel in files or (isdir and rel in dirs)
+                      or allowlisted(rel + "/" if isdir else rel))
+                if not ok:
+                    extra.append(rel)
+        if errs:
+            return ("SKIPPED", "fix-up walk error: %s" % errs[0]), None
+        if extra:
+            return ("REFUSED", "identity: %d remaining path(s) not tracked at HEAD %s, not .git, not allowlisted; first: %s"
+                    % (len(extra), row["head"][:12], sorted(extra)[0])), None
+        if newer:
+            return ("SKIPPED", "%d file(s) newer than the delete run's start %s; first: %s" % (len(newer), FIX_CUTOFF,
+                                                                                             sorted(newer)[0])), None
+        return None, nonw
+
+    def unlock(self, root, nonw):
+        """Give u+w to exactly the walked non-writable dirs: open O_NOFOLLOW|O_DIRECTORY, the realpath inside the
+        root, the same dev/inode the walk saw, ours; then fchmod that fd. Never a link, never outside the root."""
+        rr = os.path.realpath(root)
+        for p, dev, ino in nonw:
+            if not is_under(os.path.realpath(self.inside(root, p)), rr):
+                return "%s resolves outside the root" % p
+            fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY | NOATIME)
+            try:
+                s = os.fstat(fd)
+                if not stat.S_ISDIR(s.st_mode) or (s.st_dev, s.st_ino) != (dev, ino) or s.st_uid != os.getuid():
+                    return "%s is not the dir the walk saw" % p
+                os.fchmod(fd, stat.S_IMODE(s.st_mode) | stat.S_IWUSR)
+            finally:
+                os.close(fd)
+        return None
+
+    def fixup(self, row):
+        root = row["path"]
+        st = self.chain_state(root)
+        if st != "ok":
+            return "SKIPPED", "chain: %s" % st
+        s0 = os.lstat(root)
+        if stat.S_ISLNK(s0.st_mode) or not stat.S_ISDIR(s0.st_mode) or s0.st_uid != os.getuid():
+            return "SKIPPED", "the root is not a plain dir of ours"
+        stop, nonw = self.fixup_scan(row)
+        if stop:
+            return stop
+        self.fixdirs[root] = len(nonw)
+        note = ("non-writable dirs %d; HEAD/status re-check impossible on a partial tree: identity = every remaining path "
+                "tracked at HEAD %s (or .git, or allowlisted), no file newer than %s" % (len(nonw), row["head"][:12], FIX_CUTOFF))
+        if self.mode == "fixup-dry":
+            return "FIXUP-DRY-OK", note
+        err = self.unlock(root, nonw)
+        if err:
+            return "SKIPPED", "unlock: %s" % err
+        v, why = self.remove(row)
+        return v, "%s; %s" % (why, note)
+
     def remove(self, row):
         """The ONE removal site: a last lstat, then rm -rf -- <exact root>; returns (verdict, reason)."""
         root = row["path"]
         s = os.lstat(root)
         if stat.S_ISLNK(s.st_mode) or not stat.S_ISDIR(s.st_mode) or s.st_uid != os.getuid():
             return "SKIPPED", "last lstat: not a plain dir of ours"
-        if self.mode != "delete":
+        if self.mode not in ("delete", "fixup"):
             return "DRY-OK", "every check passed; would delete"
         self.rm_calls += 1
         try:
@@ -457,9 +618,16 @@ class Deleter(object):
             rc, err = -1, "rm timed out after %d s" % RM_TIMEOUT_S
         if os.path.lexists(root):
             return "INCOMPLETE", "rm rc %d, the root is still there: %s" % (rc, err)
+        if rc != 0:
+            return "INCOMPLETE", "rm rc %d (unexpected), the root is gone: %s" % (rc, err)
         return "DELETED", "rm rc %d" % rc
 
     def process(self, row):
+        if self.mode in FIX_MODES:
+            try:
+                return self.fixup(row)
+            except OSError as e:
+                return "SKIPPED", "error: %s" % e
         try:
             why = self.recheck(row)
         except subprocess.TimeoutExpired:
@@ -469,8 +637,15 @@ class Deleter(object):
         if why == "deadline":
             return "NOT-STARTED", "the deadline passed during the re-check"
         if why:
-            return "SKIPPED", why
-        return self.remove(row)
+            return "SKIPPED", "%s; non-writable dirs before rm: %d" % (why, self.nonw.get(row["path"], -1))
+        v, why = self.remove(row)
+        return v, "%s; non-writable dirs before rm: %d" % (why, self.nonw.get(row["path"], -1))
+
+    def stop_on(self, row, v):
+        """STOP-ON-FIRST: the first INCOMPLETE (any mode), or any verdict but DELETED / FIXUP-DRY-OK in a fix-up mode."""
+        if v == "INCOMPLETE" or (self.mode in FIX_MODES and v not in ("DELETED", "FIXUP-DRY-OK")):
+            self.stopped = "STOP-ON-FIRST: row %d %s was %s" % (row["n"], row["path"], v)
+            self.stop_kind = "first"
 
     def run(self, rows, roots):
         """Borrowed-by scan, then the fixed-point pass over the delete roots."""
@@ -512,18 +687,21 @@ class Deleter(object):
                 surv = [(R, k) for R, k in alive if R not in dset or R in kept]
                 if surv:
                     self.record(row, "REFUSED", "%s target of surviving root %s" % (surv[0][1], surv[0][0]))
+                    self.stop_on(row, "REFUSED")
                     kept.add(d)
                     progress = True
                 elif alive:
                     nxt.append(row)
                 elif not self.ask(row):
                     self.stopped = "EXCLUSIVE: the laptop did not answer GO (another window, or no answer)"
+                    self.stop_kind = "exclusive"
                     self.record(row, "NOT-STARTED", self.stopped)
                     kept.add(d)
                     progress = True
                 else:
                     v, why = self.process(row)
                     self.record(row, v, why)
+                    self.stop_on(row, v)
                     (gone if v in ("DELETED", "DRY-OK") else kept).add(d)
                     progress = True
             if not progress:
@@ -537,7 +715,8 @@ class Deleter(object):
 
 def main():
     ap = argparse.ArgumentParser()
-    for x in ("--root", "--list", "--list-sha", "--roots", "--roots-sha", "--prot", "--run-dir", "--out", "--mode"):
+    for x in ("--root", "--list", "--list-sha", "--roots", "--roots-sha", "--tracked", "--tracked-sha", "--prot", "--run-dir",
+              "--out", "--mode"):
         ap.add_argument(x, required=True)
     ap.add_argument("--cap-s", type=int, required=True)
     a = ap.parse_args()
@@ -546,8 +725,8 @@ def main():
     real = os.path.realpath(ROOT)
     if real != ROOT_REAL:
         raise Refusal("realpath of %s is %s, not the expected %s" % (ROOT, real, ROOT_REAL))
-    if a.mode not in ("dry", "delete"):
-        raise Refusal("mode %r is not dry or delete" % a.mode)
+    if a.mode not in MODES:
+        raise Refusal("mode %r is not one of %s" % (a.mode, MODES))
     if not 60 <= a.cap_s <= 4200:
         raise Refusal("cap %d s outside 60..4200" % a.cap_s)
     if NOATIME is None:
@@ -555,9 +734,15 @@ def main():
     run_dir = own_dir(a.run_dir, "run dir")
     raw = read_own(a.list, "delete list")
     got = hashlib.sha256(raw).hexdigest()
-    if not (got == a.list_sha == LIST_SHA):
-        raise Refusal("delete list sha256 %s is not the pinned %s" % (got, LIST_SHA))
-    rows = load_list(raw)
+    want_list = FIX_SHA if a.mode in FIX_MODES else LIST_SHA
+    if not (got == a.list_sha == want_list):
+        raise Refusal("list sha256 %s is not the pinned %s" % (got, want_list))
+    rows = load_fixup(raw) if a.mode in FIX_MODES else load_list(raw)
+    traw = read_own(a.tracked, "tracked list")
+    tgot = hashlib.sha256(traw).hexdigest()
+    if not (tgot == a.tracked_sha == TRACKED_SHA):
+        raise Refusal("tracked list sha256 %s is not the pinned %s" % (tgot, TRACKED_SHA))
+    tracked = load_tracked(traw, len(rows)) if a.mode in FIX_MODES else None
     rraw = read_own(a.roots, "listing roots")
     rgot = hashlib.sha256(rraw).hexdigest()
     if not (rgot == a.roots_sha == ROOTS_SHA):
@@ -591,13 +776,15 @@ def main():
     t0, start = time.monotonic(), utc()
     with open(os.path.join(a.out, "delete-receipt.tsv"), "x") as receipt:
         receipt.write("\t".join(RECEIPT_COLS) + "\n")
-        dl = Deleter(protected, run_dir, a.cap_s, a.mode, receipt)
+        dl = Deleter(protected, run_dir, a.cap_s, a.mode, receipt, tracked)
+        dl.cutoff_ns = int(calendar.timegm(time.strptime(FIX_CUTOFF, "%Y-%m-%dT%H:%M:%SZ"))) * 10 ** 9 + 999999999
         res = dl.run(rows, roots)
     meta = {"schema": "pscratch-delete/1", "mode": a.mode, "root": ROOT, "root_realpath": real,
             "host": socket.gethostname(), "start_utc": start, "end_utc": utc(),
             "duration_s": round(time.monotonic() - t0, 1), "cap_s": a.cap_s, "list_sha256": got,
             "roots_sha256": rgot, "rows": len(rows), "listing_roots": len(roots), "git_calls": dl.git_calls,
-            "rm_calls": dl.rm_calls, "asks": dl.asks, "stopped": dl.stopped, "verdicts": dl.counts}
+            "rm_calls": dl.rm_calls, "asks": dl.asks, "stopped": dl.stopped, "stop_kind": dl.stop_kind, "verdicts": dl.counts,
+            "tracked_sha256": tgot, "nonwritable_dirs_before_rm": dl.nonw, "fixup_nonwritable_dirs": dl.fixdirs}
     with open(os.path.join(a.out, "deleter.json"), "x") as fh:
         json.dump({"meta": meta, "borrowed_by": res["borrows"], "unknown": res["unknown"], "top_dirs": res["top_dirs"],
                    "top_links": res["top_links"]}, fh, indent=1,
