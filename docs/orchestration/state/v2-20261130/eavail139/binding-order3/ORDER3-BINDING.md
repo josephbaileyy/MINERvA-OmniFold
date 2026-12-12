@@ -1,0 +1,403 @@
+# EAVAIL139 order 3 binding (r5, 2026-12-12): the A9 generator grids at 139.57 MeV, from STAGED inputs
+
+**By** the limitation-resolver lane (LR). The director moved order 3 and STEP 2k from ibu-chi to LR on 2026-12-11.
+**It authorizes nothing.** Two connects, two GOs (the director, 2026-12-12, condition (3)): the STAGE connect, then the
+JOB connect. Each needs the director's GO naming M and the connect's sha256, inside its own cov2d window.
+MILESTONES (the director, 2026-12-11; they stand after the 12-12 staging ruling):
+- order 3 binding PR:head 2026-12-13T08:00Z;
+- order 3 job ENDED and fetched 2026-12-15T12:00Z (the purge clock, §6).
+
+**r1 changes r0** (the director, 2026-12-12, "stage order 3's inputs from HPSS tar 3352e242", conditions (1)-(3)):
+the job no longer reads the September originals. A stage connect fetches the A9 tar from HPSS, checks it, and
+extracts it under a NEW job root; the job reads only those staged copies (plus A1 and the CVMFS GiBUU flux in place).
+C-FROZEN (r0 §4) is replaced by C-ORIGINALS, a guard that refuses any open of an original order-3 path. The code runs
+from a clean deploy clone at M, not a `git archive` export. The four read classes of §5 are the director's (all
+APPROVED 2026-12-12).
+
+**r2 changes r1** (read 1: codex-school2 NOT-READY 9 BLOCKER / 10 MAJOR / 2 MINOR; agy NOT-READY 1 / 6 / 7; every
+finding and its disposition is in §10). The job sets HOME and verifies its conda env (r1 inherited `HOME=/tmp` from the
+connect's `env -i`), checks M and the `inputs.json` digest before any read, and makes every job dir fresh under umask
+077. The guard also refuses hard links and child processes whose argv names an original. `verify` requires `staged/`
+to hold exactly the listed files (C-EXACT) and records the originals' stat-only atimes. The stage scrubs its
+environment, requires GNU tar, and checks the staged tree exactly. Both connects check what they parse exactly (the
+preflight's tagged lines, the PASS line and file, the refs, the SUBMITTED row, the verify rows against `inputs.json`,
+the receipt) and re-hash every product on the remote. The eavail label in `gen_to_xsec5d.py` is now derived from
+`g3d.MASS_PI_PM` (the director APPROVED 2026-12-12): r1's products would have carried "pi+- +E-0.135" over a 139.57
+subtraction.
+
+**r3 changes r2** (read 2: codex-school2 NOT-READY 4 BLOCKER / 8 MAJOR / 2 MINOR; every finding and its disposition is
+in §11). The job connect's deploy check had a real fail-open: under `set -e`, `test ! -e X && test ! -L X` does not exit
+when its first test fails, so an existing `NEW/env` passed. Every compound remote test now ends `|| exit 9`, and a test
+runs the logged remote command in a real shell. The fetch checks each receipt path is plain before it reaches a
+shell, then stats every product on the remote (a regular single-link file of the receipt's size) before the re-hash.
+The PASS lines must be exact, and `STAGE PASS` is compared as bytes everywhere. The preflight and the stage run with
+`BASH_ENV`/`ENV` unset, and the preflight's stderr is kept apart. The archive row must sit under its directory heading.
+The generator enforces the pinned spans itself. Both C-EXACT walks check that the `staged/` top is a real directory,
+stop on walk errors, and check type and links before hashing. The stage's reference copy records an lstat error and
+tries the next source. The job refuses existing record files and checks the interpreter it runs.
+
+**r4 changes r3** (read 3, a delta read: codex-school2 NOT-READY 2 BLOCKER / 5 MAJOR / 3 MINOR; §12). `verify` hashes a
+staged input only if its own walk saw it as a regular file: a leaf behind a symlinked staged dir was hashed through the
+link before the STOP. The archive row must itself be the first line under its directory heading. The squeue file must
+be exactly the one row. The generator checks both connects before writing either. The driver runs with `-s`.
+
+**r5 changes r4** (main moved binding 3's template: cov2d's P rev 3, `dfc7d45a6` and `411b4f6e2`). Both connects are
+re-derived on the new template. Its ROOT anchor is now `-p3`, and every span pin was re-measured. The changed span
+shas are exactly the template's changed lines: the header comment, the ROOT line, and the stage body that holds the new
+block. Every other span only shifted by 1 or 14 lines with its sha unchanged. The job connect now keeps the template's
+`reg_row` (a sacct row naming id and name, for guard rev 13) verbatim, in place of r2-r4's own squeue row. The read-2/3
+fixes to that squeue row (§11 row 13, §12 row 8) are superseded by the reviewed template code. The stage connect is
+byte-identical to r4.
+
+**Governs:** `v1-declaration/EAVAIL139-V1-DECLARATION.md` §2, order 3 ("A9 generator grids, including NuWro
+re-flattened and the GENCMP arms"). Also `binding3/EAVAIL139-BINDING-3.md` §8, row 3 ("login builds: `gen_to_xsec5d.py`
+(GENIE CV/MEC, NuWro, GiBUU), fluxfix `reweight` / `supplement` / `marginals` with the RECORDED phi_t (sha-checked),
+Tune v1 via `s5p_mc_truth_pred.py --npz A1`"). Its premises are closed in `../scoping-order3/ORDER3-PREMISES-20261211.md`
+(P1-P4; P5, GENCMP, stays open and off this binding).
+
+## 0. DECLARED DEVIATION: compute, not login
+
+The declaration lists order 3 as "login | 0 node-h". This binding runs it as ONE compute job instead. The director
+required that it be named here (2026-12-11).
+- **Why:**
+  - the NuWro re-flatten needs the NuWro UPS environment, and it has a measured compute run: MP-3b job 60022605 on
+    nid004146 re-flattened p1 and the supplement, bitwise equal to the frozen files (premise P3);
+  - the September re-flatten ran on login (`state/s5p/gen5d/README-gen5d-build.md:152-153`, "All work ran single-core
+    on login nodes"; "The NuWro re-flatten took about 30-60 s per file in the NuWro UPS env"), but the most recent
+    bitwise check of the environment is MP-3b's compute run of 2026-10-20;
+  - one job keeps every step in one recorded environment, and gives one receipt.
+- **Cost:** about 0.5 node-h at the cap (§7). The September builds took 15-140 s each, single-core.
+
+## 1. What order 3 must produce, and for whom
+
+STEP 2k (PV prep, J1, J5) reads these five grids. The paths are those of `nd-unfolding/pv-ladder/config.json:49-65`;
+the Tune v1 path is from `state/s5p/contract-amendment-5-joint-test-design.json`. At 139 they are written under the
+new job root `NEW` (§4), never over the 135 files.
+
+| product (135 path under `/pscratch/sd/j/josephrb/s5p-20260926/`) | 135 sha256 (committed record) | made by |
+|---|---|---|
+| `gen5d_fluxfix/genie_cv_xsec5d_full.npz` | `cfa42210…` (s5p campaign-state, 2026-10-06 digests) | gen_to_xsec5d → reweight → supplement |
+| `gen5d_fluxfix/genie_mec_xsec5d_full.npz` | `c179855d…` | the same |
+| `gen5d_fluxfix/nuwro_cv_xsec5d_full.npz` | `475a2871…` | re-flatten → gen_to_xsec5d → reweight → supplement |
+| `gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz` | `48917692…` | supplement `gibuu` (raw FinalEvents) |
+| `gen5d/mnvtune_v1_xsec5d.npz` | `bf7bd278…` (s5p archive SHA256SUMS:99) | `s5p_mc_truth_pred.py --npz A1` |
+
+The other consumers named by the declaration are F1 (GENIE v3 at 139.57), RE-1 2i and Stage G. They are listed in
+§9, OPEN.
+
+## 2. The code: the 135 to 139 change is the pion-mass constant only (measured at main 316dbc3c)
+
+- **Byte-identical to the copies the 135 products ran with:** the fluxfix code. `gen5d_flux_reweight.py` is
+  `89863318…` and `gen5d_flux_supplement.py` is `ff7a2d0e…`; these are the `code` records of
+  `state/s5p/gen5d/gen5d-fluxfix{,-2}.json`. `run_gen5d_supplement.sh` is `9c208852…`, one of that receipt's two
+  records.
+- **`gen_to_xsec5d.py`:** the September build ran `1608acd5…` (`gen5d-build.json` `code.files`). r2 changed only the
+  eavail label string, which is now formatted from `g3d.MASS_PI_PM` and `g3d.MASS_P` (the approved label fix, §10 C20).
+  The file is now `64fe97b8…`. The arrays it writes are unchanged; read 2 (finding 14) asked for this correction.
+- **Changed, and only in the constant:**
+  - `genie_to_xsec3d.py` and `gibuu_to_xsec3d.py` (2953727f, then 1f4f8920 for genie_to_xsec3d):
+    `MASS_PI = 0.13957`;
+  - `nuwro_to_flat_5d.C` (2953727f): `MPI = 0.13957`, macro `f4d79dac…`. Its parent, `01e89fb2…`, is the 135 macro
+    of `gen5d-build.json`.
+  - `git diff` of each commit on these files shows only the constant line and its comment. GiBUU's E_avail in the
+    supplement reads `gib3d.MASS_PI` (`gen5d_flux_supplement.py:465`).
+## 3. The job root, and the two connects
+
+`NEW = /pscratch/sd/j/josephrb/eav139-order3-20261213` (a label fixed in `make_connect_order3.py`, not a date promise).
+
+**The STAGE connect** (`eav139_order3_stage_connect.sh stage OUT M`). It submits no job. It runs on a Perlmutter
+LOGIN node through `saul.nersc.gov`, not on a DTN: the RSN kit's DTN probe (2026-11-12) found no `hsi` on dtn01, and
+`htar` is user-blocked on login (`probe-htar-20261206`). The HPSS verb is `hsi -q "get <local> : <HPSS path>"`
+(`/usr/bin/hsi`), run in the login environment, because hsi reads its token from `~/.netrc` (the `env -i HOME=/tmp`
+wrapper of the other calls would hide it).
+1. Local gates, power, cert (7200 s), caffeinate: binding 3's reviewed code, kept verbatim (§8, DerivedDiffs).
+2. A preflight script, sent by `bash -s`, that writes nothing and prints one tagged line per fact, each command's
+   status on its own line (`HOST-RC`, `HOST`, `TOOL`, `TARV-RC`, `TARV`, `HSI-RC`, `HSI …`, `ANCESTOR`, `ROOT`,
+   `PREFLIGHT-END`). The connect parses it exactly and refuses on any other line or a repeated tag. It requires:
+   hostname rc 0 and one `loginNN`; hsi at `/usr/bin/hsi` (`RECEIPT-20260812-hpss-space-audit.md`, login11) and
+   `/usr/bin/python3`; tar, sha256sum, stat, find and readlink at file paths, not functions or aliases; `tar --version`
+   rc 0, starting `tar (GNU tar) `; `hsi -q "ls -l <tar>"` rc 0, listing the archive in its recorded directory once, as
+   a regular file of its recorded 7463485440 bytes (the 12-06 receipt's `hsi-ls-after.txt` came from the same command
+   form, `eavail139_a9_hpss.sh:220`); no component of `NEW` a symlink (on 12-10 login05 resolved
+   `/pscratch/sd/j/josephrb/period-stage-20261210` to itself: `period-stage-20261210/run-20261210T223530Z/s.out`); and
+   `NEW` absent (`test ! -e && test ! -L`). The stage takes no `EAV139_EXEMPT_JOBS`: it runs no fence, and a set list
+   refuses 3.
+3. showquota: binding 3's rule verbatim, with `NEED_BYTES` = the stage's bound (§7).
+4. `mkdir -m 700 NEW` (never `-p`; umask 077), then `NEW/stage-in/` with the three committed lists:
+   `stage-members.txt` (111 tar members), `stage-hpss.sha256` (their pinned digests, as `staged/<member>`),
+   `stage-scratch.tsv` (the 8 validation references, each with its scratch sources in order).
+5. `eav139_order3_stage.sh`, sent by `bash -s` with ROOT, the three lists' sha256s, the tar's sha256 and its HPSS path
+   as arguments. It (set -C, umask 077, LC_ALL=C; `unset PYTHONPATH PYTHONHOME TAR_OPTIONS CDPATH BASH_ENV ENV
+   GREP_OPTIONS`; HOME stays for hsi's `~/.netrc`; GNU tar required):
+   - refuses unless the host is a login node, no Slurm job is set, the tools exist, the lists are at their shas and
+     agree (111 members; 8 references disjoint from them, every name a plain relative path);
+   - **refs first** (class (a)): for each of the 8, tries its sources in order: lstat, then an `O_NOATIME|O_NOFOLLOW`
+     read (a failed open or read is recorded and the next source tried; the opened file's dev/inode must be the
+     stat'ed one), sha256, the dev/inode/size/atime/mtime unchanged, an `O_EXCL` write to `NEW/staged/...`. It writes `stage/refs.json`
+     (every attempt's stat and result, and the RETENTION GAP line, §9). Any reference with no good source STOPs before
+     HPSS is touched;
+   - **the tar** (condition (1)): `hsi -q "get NEW/stage/<tar> : <HPSS path>" < /dev/null`; its sha256 must be
+     `3352e242…` or it is removed and the stage STOPs; a Python tarfile pass over the WHOLE archive refuses it if ANY
+     member has an absolute name or a `..` component, or is a link or special file, and requires each named member
+     to be exactly one regular file; then
+     `tar -xf … --no-recursion --keep-old-files --no-same-owner --no-same-permissions --files-from stage-in/members.txt`
+     into `NEW/staged/`; `sha256sum --strict -c` over all 111; then **C-EXACT**: `staged/` holds exactly the 111
+     members and the 8 references, each a regular single-link file at its committed sha256, and nothing else;
+   - removes the fetched tar (a literal path under `NEW/stage`), writes `NEW/STAGE-PASS.txt` = `STAGE PASS`, and prints
+     one `STAGE PASS <utc> members=111 refs=8 tar=<sha>` line. Exit 9 on any STOP.
+6. The connect fetches `refs.json` and `stage.log` (also on a STOP) and refuses 8 on any `[STOP]` or nonzero rc. On a
+   PASS both records must have been read, and it requires: exactly one line
+   `STAGE PASS <utc> members=111 refs=8 tar=<this tar's sha>`; `STAGE-PASS.txt` byte for byte `STAGE PASS\n`; and
+   `refs.json` (schema `eav139-order3-refs/1`) recording each of `stage-scratch.tsv`'s 8 references once, copied
+   once, at its committed sha256, from one of its listed sources.
+
+**The JOB connect** (`eav139_order3_connect.sh submit OUT M` / `fetch JID OUT M`). It submits ONE `debug` job
+(`eav139_order3`, 1 node, 00:30:00). Binding 3's submit gates are kept: the squeue/sacct fence (twice), showquota,
+symlink-component and existence checks, the PURGE-AGE stat-only listing, `sbatch --test-only`, the remote sha256 of
+every pinned file, the CPU-balance gate, the log append, and the template's registration row (cov2d's P rev 3 for
+guard rev 13, kept verbatim since r5): one `sacct -X -n -P -j <jid> -o JobID,JobName,State` row naming the job id and
+name, read once more after 10 s if missing. It must be exactly one non-empty line matching `<jid>|eav139_order3|<STATE>`,
+else refuse 6 with "IS submitted and logged". What order 3 changes:
+- the checked paths are `NEW`, `NEW/STAGE-PASS.txt`, `NEW/staged` and A1; the purge-age set is A1 plus every staged
+  copy (120 paths);
+- before the deploy clone, the remote requires `STAGE-PASS.txt` to be exactly `STAGE PASS`, `staged/` not a link, and
+  none of `deploy/`, `inputs.json`, `gen5d/`, `gen5d_fluxfix/`, `code/`, `env/`, `tmp/`, `cnull/` or the job script
+  (`test ! -e && test ! -L`); then `git clone` + `checkout M`, clean;
+- the job script is filled with `M` and the laptop `inputs.json` sha256 (`__M__`, `__INPUTS_SHA__`), which the job
+  checks before any read;
+- `inputs.json` is written with `set -C` after `test ! -e`, and is part of the remote digest check;
+- fetch: QOS `debug`; a tar of the small files only (`verify-*.json`, `order3-receipt.json`, `STAGE-PASS.txt`, and
+  the regular files of `stage/ cnull/ env/ gen5d/ gen5d_fluxfix/` to `-maxdepth 4` and under 64 MiB (`-size -64M`),
+  except `*.npz/*.root/*.tar`; never `staged/` or `deploy/`), its NUL list in a `mktemp` file under `NEW`, extracted
+  under a member allowlist; the evidence (§4).
+
+**The job** (`eav139_order3.sbatch`; the shape of `measurement-paper/phase1/mp3b/mp3b_job.sh`, `a699b9b5`: a COPY
+of `setup_nuwro.sh` sourced in a subshell, no `set -u`, then the conda `root_6_28` env with `unset PYTHONPATH`).
+Every step STOPs the job on a nonzero rc. r2 (read 1): umask 077; `HOME=/global/homes/j/josephrb` set explicitly (the
+connect submits under `env -i HOME=/tmp`); `conda_on` checks the hook, eval and activate statuses and then requires
+`CONDA_PREFIX` = `…/.conda/envs/root_6_28` and `command -v python3` = its `bin/python3`, so a wrong HOME or env
+fails closed; the deploy HEAD must be M and `inputs.json` its filled sha256 before anything reads them; `code env tmp
+gen5d gen5d_fluxfix cnull` are each refused if they exist, then made (never `-p`). `GS = NEW/staged/MINERvA-OmniFold/3d-unfolding/genie`,
+`SS = NEW/staged/s5p-20260926`, `T = NEW/deploy`.
+0. The root holds `STAGE-PASS.txt` (`STAGE PASS`), `staged/`, a clean `deploy/` and `inputs.json`; no `gen5d/` or
+   `gen5d_fluxfix/` yet. The 135 macro is `git show 2953727fc^:…/nuwro_to_flat_5d.C` from deploy, checked `01e89fb2…`;
+   the 139 macro is deploy's own, checked `f4d79dac…`.
+1. **C-INPUT before:** the driver's `verify --tag before` (every input and both C-NULL references at their committed
+   digests where the job reads them), under the C-ORIGINALS guard. Prints `VERIFY before OK n=123`.
+2. **UPS env, C-NULL first** (`TMPDIR=NEW/tmp`, `GENIE_COMPAT=NEW/env/genie_compat`, `source … || STOP`, `root -n`,
+   so no `~/.rootrc` or rootlogon is read): the 135 macro on `GS/work_nuwro_p1/nuwro_p1.root` and on
+   `SS/gen5d_fluxfix/supp/nuwro/nuwro_supp.root` must give the `inputs.json` cnull digests bitwise (`385d5ba6…`,
+   `2a4ad552…`; MP-3b's control C1). `C-NULL PASS`. Then the 139 macro on p1..p8 (→ `NEW/gen5d/nuwro_flat5d/`) and on
+   the supplement (→ `NEW/gen5d_fluxfix/supp/nuwro/nuwro_supp_flat5d.root`). `FLATTEN 139 OK`.
+3. **conda, the driver's build** (`eav139_order3_build.py build`), each step a script run by `runpy` under the
+   C-ORIGINALS guard (`exec` mode) or an in-process call after `redirect()`:
+   - `gen_to_xsec5d.py --generator {genie_cv, genie_mec, nuwro, gibuu} --genie-dir GS --out NEW/gen5d/<key>_xsec5d.npz`
+     (NuWro also `--nuwro-flat5d-glob NEW/gen5d/nuwro_flat5d/nuwro_flat5d_p*.root --nuwro-raw-glob GS/work_nuwro_p*/nuwro_p*.root`);
+   - Tune v1: `s5p_mc_truth_pred.py --npz A1 --expect-npz-sha256 3fcf34c2… --out NEW/gen5d/mnvtune_v1_xsec5d.npz`
+     (before the supplements: `gen5d_flux_supplement.py:299` reads it);
+   - phi_t: COPY the staged `phi_t.npz` (`bbcbade3…`) and `phi_t.json` (`145f5b2c…`) into `NEW/gen5d_fluxfix/`. The
+     `phi-t` command is EXCLUDED (the director, 2026-12-04); a test shows the plan cannot reach it;
+   - `gen5d_flux_reweight.py reweight --generator {genie_cv, genie_mec, nuwro} --out-dir NEW/gen5d_fluxfix
+     --gen5d-dir NEW/gen5d --gen5d-tree T --genie-dir GS`;
+   - `redirect()` then points the UNCHANGED modules at the job: `gfr.S5P/REPO` and `gfr.DEFAULTS` (out_dir, gen5d_dir,
+     gen5d_tree, genie_dir, gibuu_jobcard = the deploy copy); `sup.S5P/OUT/SUPP/FLUX_SUPP/GRAPHS_50/GRAPHS_100/
+     SUPP_FILES` to staged paths, with `SUPP_FILES["nuwro"]` = the step-2 re-flatten. It asserts `gibuu_flux` is the
+     CVMFS entry and that every module path is under `NEW` or `/cvmfs`. Then `cmd_supplement` for genie_cv, genie_mec,
+     nuwro, and `cmd_gibuu` (this is how `mp3b_build.py:54-66` used the same two modules);
+   - the receipt `order3-receipt.json` (`eav139-order3-receipt/2`): sha256 and size of every `*.npz` under
+     `NEW/gen5d/` and `NEW/gen5d_fluxfix/`. `BUILD OK products=<n>`.
+4. **C-INPUT after:** `verify --tag after` (the staged inputs are unchanged). `VERIFY after OK n=123`, then
+   `ORDER3 PASS`.
+
+## 4. Controls
+
+- **C-ORIGINALS** (the director, condition (2)): the job reads ONLY staged copies, the deploy clone, A1 and the CVMFS
+  flux. Enforced three ways:
+  - in the job: `guard()` installs an audit hook on open/listdir/scandir/glob/copy/mkdir/remove/rename/rmdir/symlink/
+    link/truncate/chmod that raises `PermissionError("C-ORIGINALS: …")` for any realpath under `/pscratch/sd/j/josephrb`
+    that is not under `NEW` and not A1; and on subprocess.Popen/os.posix_spawn/os.exec/os.system it refuses any argv
+    word (split on `=` too) whose realpath is such a path, since a child does not inherit the hook;
+  - a detector for what the hook cannot see (ROOT's C++ I/O, children): `verify` records the stat-only atime of every
+    original order-3 path before and after; a moved atime is REPORTED (`NOTE originals_atime_moved`, and in
+    `verify-after.json`), not a STOP, since another lane may read a shared original meanwhile (§10);
+  - statically: a test asserts that `plan()`'s every argument, `redirect()`'s every module global, and the job script
+    name no original order-3 root;
+  - in fresh interpreters: tests open an original path directly, through a symlink, and from a runpy'd script, and
+    each is refused; A1 is allowed.
+- **C-NULL** (step 2): the 135 macro reproduces the frozen flat files bitwise in this job's environment.
+- **C-INPUT** (steps 1 and 4): all 121 inputs and the 2 C-NULL references at their committed digests, where the job
+  reads them. The stage already checked the 111 tar members and the 8 references once (§3).
+- **C-EXACT** (read 1): the converters glob, so an unlisted file would be read without a digest check. The stage and
+  both `verify` runs require `staged/` to hold exactly the listed files, each a regular single-link file.
+- **C-WRITE:** the stage makes `NEW` (refuse-if-exists, no `-p`); every remote write is under `NEW` (harness-tested
+  per call); the job refuses if `gen5d/` or `gen5d_fluxfix/` exists.
+- **C-FENCE:** cov2d answered 2026-12-12 that nothing in this design touches the protected set (the 36 paths), with no
+  O_NOATIME or DTN requirement. At fence time cov2d checks: L08 (an input opened without O_NOATIME that the job's own
+  atime guards watch is a BLOCKER); the submit OUT's one squeue line naming the job id and name; job names in
+  `[a-z0-9_]`, one family per connect (`eav139_order3_stage` connects only, no job; `eav139_order3` one job); `NEW`
+  refuse-if-exists; extraction confined to `staged/` (no absolute names, `..` or links). No CFS path is touched.
+
+**Fetch evidence** (the job connect refuses 7 otherwise; r2 made it strict): one `sacct` row COMPLETED 0:0 `debug`
+m3246; each of the six PASS lines exactly once, with `VERIFY before/after OK n=123`, the `C-NULL PASS` line naming the
+two `inputs.json` reference digests, and `BUILD OK products=<the receipt's count>`; both verify records tagged, with
+`bad` empty and their rows equal, in order, to `inputs.json`'s (at, want), every got = want; the receipt's schema
+`eav139-order3-receipt/2` and tree `NEW/deploy`, every row a unique `.npz` under `NEW/gen5d*` with a sha256 and bytes >
+0, every planned `.npz` present; `phi_t.npz`'s row at its recorded digest; `STAGE-PASS.txt` exactly `STAGE PASS`; and
+then a remote `sha256sum` of every product plus the `phi_t.json` copy, byte-equal to the receipt and `inputs.json`
+pins (`OUT/products.sha256` vs `OUT/products-remote.sha256`).
+
+## 5. Read set (the director's four classes, all APPROVED 2026-12-12)
+
+| class | what | where the job reads it | checked against |
+|---|---|---|---|
+| HPSS tar (109 inputs + 2 C-NULL refs) | the gst, flux and graphs files; `work_nuwro_p{1..8}`; the 80 GiBUU `FinalEvents.dat`; the s5p `gen5d_fluxfix/{phi_t.*, supp/}`; the NuWro parity refs (class (b)) | `NEW/staged/<member>` | `hpss-20261206d` `pinned.sha256` (353 rows) |
+| (a) 8 validation references | `{genie_cv, genie_mec, nuwro_cv, gibuu_cv}_xsec3d.root` and `…_xsec_eavailW.root` (`gen_to_xsec5d.py:486-489`) | `NEW/staged/…`, copied by the stage | `state/s5p/gen5d/gen5d-build.json` |
+| (c) deploy | `setup_nuwro.sh` (`15007d6f`), the GiBUU jobcard (`d00a622c`), all code | `NEW/deploy` (clone at M) | the connect's pins + remote sha256 |
+| (d) in place | the CVMFS GiBUU flux (`37b56a0a`); A1 (`3fcf34c2`, `eav139-b1-run2/out/of_inputs_5d_v2.npz`) | in place | `gen5d-fluxfix.json`; the binding-u1 configs |
+
+`inputs.json` (schema `eav139-order3-inputs/2`, 121 inputs + 2 cnull) is written by `make_inputs_order3.py` from those
+records; no digest is typed. `--check` regenerates and compares.
+
+## 6. Purge clock (the 12-06 stat-only listing, `../scoping-order3/receipts/atime-20261206/`)
+
+pscratch purges by atime at 56 days, and O_NOATIME reads do not refresh atime. Computed from that listing's oldest
+regular-file atime per root:
+
+| reaches 56 days | inputs |
+|---|---|
+| 2026-12-17 | `genie_mefhc_mec_ALL.gst.root`, `xsec_graphs.root`, `work_gibuu_arr` |
+| 2026-12-18 | `s5p-20260926/gen5d`, `gen5d_fluxfix` |
+| 2026-12-19 | `genie_mefhc_cv_ALL.gst.root`, `flux_mefhc_numu.root` |
+
+With staging, the job no longer depends on those originals: the staged copies are new files (atime = the stage), and
+the job connect's PURGE-AGE gate lists A1 and every staged copy. Only the 8 validation references are read from
+their scratch originals, once, by the stage (O_NOATIME). The 12-06 listing did not stat those 8 files; the oldest
+inputs in their directory reach 56 days on 2026-12-17, so **the stage runs before 2026-12-17**, and `refs.json`
+records each source's atime. The 12-15T12:00Z milestone stands.
+
+## 7. Cost
+
+- **The stage:** login node, 0 node-h. Disk bound `NEED_BYTES` = 14927741195: the fetched tar (7463485440, hsi ls)
+  + every byte the tar holds (7463207179, the receipt's `files:/bytes:` line, an upper bound on the 111 members)
+  + 1 MiB for the 8 references and the records (older listings put each at 5-50 KB). The tar is removed after the
+  check, so the steady state is about 7.5 GB.
+- **The job:** one `debug` node, 00:30:00, so the cap is 0.5 node-h; about 10 minutes expected (9 flattens at
+  30-60 s, 4 builds at 15-140 s, the reweights and supplements, C-NULL first). Disk bound `NEED_BYTES` = 2893669273:
+  twice the 135 `gen5d/` + `gen5d_fluxfix/` bytes (the 12-06 listing) plus the deploy clone
+  (`receipts/local-20261212/deploy-size.txt`).
+
+## 8. The package (as built)
+
+| file | role |
+|---|---|
+| `make_inputs_order3.py` → `inputs.json`, `stage-members.txt`, `stage-hpss.sha256`, `stage-scratch.tsv` | the inputs and the stage lists, from committed records |
+| `eav139_order3_stage.sh` | the remote stage (§3) |
+| `eav139_order3.sbatch`, `eav139_order3_build.py` | the job and its driver (verify / build / exec, the guard, redirect) |
+| `make_connect_order3.py` → `eav139_order3_stage_connect.sh`, `eav139_order3_connect.sh` | the two connects, by counted anchored block replacements in `../binding3/eavail139_b3p_connect.template.sh`; `--check` |
+| `test_eav139_order3_build.py` → `tests-build.txt` | 62 tests (laptop or VM), incl. the label (AST) and `conda_on` run against a fake conda |
+| `test_eav139_order3_stage.py` → `tests-stage.txt` | 27 tests on the VM (GNU tar/stat, O_NOATIME, /proc): a fake pscratch, shims for hostname and hsi, a recorder in front of the real tar (every hsi and tar call's stdin is measured), and C-EXACT run on built trees |
+| `test_connect_order3.py` → `tests-connect.txt` | 64 tests (laptop, macOS-only: caffeinate/pmset/ioreg): both connects run for real against a stub ssh; DerivedDiffs pins every replaced template span by first and last line and the sha256 of the lines it replaces |
+| `mutants_order3.py` → `mutants-*.json` | 119 mutants, named-target scoring: 65 on the VM (stage 23, build 26, label 1, sbatch 15) and 54 on the laptop (stagec 26, jobc 28); `--names` reruns named ones |
+| `binding-delta.txt` | the receipt-binding change 464 → 467 (3 files the connects pin), PENDING the director at PR:head |
+
+Runs: build 62 OK and stage 27 OK (VM) at `8e28d098`; the VM mutants 65/65 at `7acb448a` (`mutants-vm.json`). The
+build, stage and sbatch files are unchanged since then. Connect 64 OK at `72bd9138` (r5). The laptop connect mutants,
+under ops slots, came to 54/54. `mutants-connect.json` holds the full run at `03f080a5`, 51/55. `mutants-connect-rerun1.json` (`892e764f`) and
+`mutants-connect-rerun2.json` (`4b213562`) kill the other 3, after their tests were made to assert their own gate and
+INPUTS_SHA_OFF's replacement was fixed. PASS_LINES_ANY was dropped as equivalent, since each PASS line also passes an
+exact check since r3. Total: 119 mutants, every one killed. Still to come before PR:head: the binding delta from main
+merged after #2097 (expected 467 -> 470).
+
+## 9. OPEN, and scope decisions
+
+- **RETENTION GAP:** the 8 validation references have no HPSS or CFS copy (a sha grep of origin/main found only
+  records and two scratch staging copies). The stage's `refs.json` names it; the ops ledger carries "8 gen5d validation
+  refs, single-copy on scratch", and a CFS copy job (a new job-name family, its own GO and cov2d window) is LR's,
+  PR:head 2026-12-14T18:00Z, done 2026-12-16T12:00Z.
+- **F1 (GENIE v3 at 139.57, `gen5d_v3.py`): OUT of this binding.** The declaration (§2, lines 106-108) says F1 has left
+  the core and is a precondition of Option F only, run after order 3. If Option F is chosen, its v3 grid is a
+  follow-on package reading this job's staged inputs.
+- **`marginals`: OUT.** `gen5d_flux_reweight.py cmd_marginals` is "checks 4 and 6", a validation printout; no consumer in
+  §1 reads a marginals product.
+- **The 2k config at 139:** `pv-ladder/config.json` names the 135 paths; 2k's package points to `NEW`, with the shas
+  from this job's receipt.
+- **P5 (GENCMP raw samples):** stays OPEN and off this binding.
+
+## 10. Read 1 (r1 at `96fddcd6`): findings and dispositions
+
+Reports: `reads/read1-codex-school2.txt` (C1-C21) and `reads/read1-agy.txt` (A1-A14), with their run records
+(`reads/read1-*-run.txt`: account, model, effort, argv, head, rc, report sha256). FIXED = changed in r2 with a test;
+NO CHANGE = kept, for the reason given.
+
+| finding | disposition |
+|---|---|
+| C20 label says 135 MeV over a 139.57 subtraction | FIXED: `gen_to_xsec5d.py` derives the label from `g3d.MASS_PI_PM` and `g3d.MASS_P` (director APPROVED 12-12); `Label` tests (AST) and mutant LABEL_TYPED. All 8 committed gen5d metas date from 10-28, before the 11-30 constant change, so their labels are right |
+| C13, A9 job continues after env setup fails; HOME=/tmp | FIXED: explicit HOME; `conda_on` statuses plus the CONDA_PREFIX and python path; `source … \|\| STOP` |
+| C14 compute trusts a mutable manifest | FIXED: the deploy HEAD = M and the `inputs.json` sha256, both filled by the connect, checked before any read |
+| C10 batch and fetch writes can escape | FIXED: umask 077; each job dir refused if it exists, no `-p`; the fetch list a `mktemp` under `NEW` |
+| C12, C3 inputs no digest enumerates; final tree check | FIXED: C-EXACT in the stage and in both `verify` runs |
+| C15, A10, A11 `EVIDENCE OK` is vacuous | FIXED: the strict fetch evidence (§4) and the remote re-hash, incl. `phi_t.json` |
+| C8, A3 SUBMITTED-ROW printed, not verified | FIXED: one exact row or refuse 7, never a resubmit |
+| C5, A4 preflight masks a status, mixes sources | FIXED: the tagged preflight script (§3 step 2) |
+| C6, A6 stage can pass after losing evidence; loose PASS checks | FIXED: both records required on a PASS; the exact PASS line and STAGE-PASS bytes; the refs bound to `stage-scratch.tsv` |
+| C4, A1 a failed reference read skips the fallback | FIXED: try/except OSError records the attempt and tries the next source; the fstat identity check |
+| A5, C2 (in part) TAR_OPTIONS and the environment | FIXED: the stage's env scrub and the GNU tar check |
+| A7 the guard omits os.link and children | FIXED: os.link guarded; the spawn-argv hook |
+| A8 ROOT reads rootrc; TMPDIR; GENIE_COMPAT | FIXED: `root -n`; TMPDIR and GENIE_COMPAT under `NEW` |
+| C16, A12 a replacement can delete a reviewed gate | FIXED: every span pinned (first, last, sha256 of the replaced template lines) |
+| C17, A13, C18 tests substitute for remote gates; strings over execution | FIXED where the harness can execute: the preflight is a real script whose argv and stdin are asserted; `conda_on` runs against a fake conda. RESIDUAL: the remote commands themselves run only on NERSC; the stub answers them |
+| C19 two stage tests pass without their check | FIXED: consistent `..` lists asserting the plain-path refusal; hsi and tar stdin measured from /proc |
+| C21, A14 fetch limits not documented | FIXED: §3 names `-maxdepth 4` and `-size -64M` |
+| A2 a failed get or extract leaves a partial tar | NO CHANGE: by design every STOP leaves `NEW` in place for the record, `STAGE-PASS.txt` is never written, and a later stage connect refuses the existing root |
+| C1, C2 (rest) TOCTOU on our own scratch dirs; the hashed tar vs the extracted one | NO CHANGE: the threat model is accident on a single user's 0700 tree, not an attacker racing our own processes; `NEW` is new, 0700, its components checked (no symlink), and the tar is hashed and extracted under it by one script |
+| C7 the fence parses malformed accounting data | NO CHANGE: binding 3's reviewed fence code, kept verbatim (DerivedDiffs), and fenced by cov2d at window time |
+| C9 GO and ack are presence checks | NO CHANGE: by design (director B4); the release is external, recorded in `code.txt` beside the ack |
+| C11 C-ORIGINALS misses native I/O and pre-guard opens | RESIDUAL, reported: the redirected and statically checked paths, the spawn-argv hook and the originals-atime detector bound it; a moved atime is reported, not a STOP |
+
+## 11. Read 2 (r2 at `29f8c725`): findings and dispositions
+
+Report: `reads/read2-codex-school2.txt` (findings 1-14 and a table of read-1 IDs). The run record
+(`reads/read2-codex-school2-run.txt`) gives the account, model, effort, argv, head, rc and the report's sha256. The
+read was codex-school2, gpt-6.2-sol at high effort; ops routed it because agy was OVER. FIXED = changed in r3 with a test and a
+mutant; NO CHANGE and RESIDUAL as in §10.
+
+| finding | disposition |
+|---|---|
+| 5 the deploy freshness check fails open under `set -e` | FIXED (the one real fail-open): every compound remote test ends `\|\| exit 9`; `test_deploy_fragment_refuses_for_real` runs the logged remote command in `/bin/sh` on a temp root with an existing dir, a dangling link, a record link, a marker with an extra line and a symlinked `staged/`, and requires rc 9 with no git call. Mutants DEPLOY_LOOP_FAILOPEN, DEPLOY_RECORDS_OFF, STAGE_PASS_UNCHECKED |
+| 1 fetch can certify the wrong product set | FIXED in part: a remote `stat -c '%F\|%h\|%s\|%n'` (no `-L`) of every product and `phi_t.json` must show a regular file with one link, at the receipt's size, before the re-hash (STAT_* mutants). NO CHANGE: extra `.npz` rows stay allowed, since a converter may write a side product. They are listed in `evidence.txt`, and they are stat-checked and re-hashed like the planned ones. Grid content checks belong to the consumers (2k) |
+| 2 receipt paths reach the remote shell as text | FIXED: every receipt path must match `[A-Za-z0-9._/-]+` under `NEW/gen5d*` with no `/../`, `/./` or `//` before any remote call (PATH_* mutants). The 14 planned paths plus a few extras are far below the argument limit |
+| 3 C-EXACT walks: symlinked top, skipped subtree, missing discarded, hash before link check | FIXED: both walks lstat the `staged/` top and stop on a walk error. The driver names missing files and hashes only after the type and link check. The stage's coreutils check runs after C-EXACT, and its own test runs its lines alone (STAGED_TOP_OFF, WALK_ERROR_OFF, EXACT_MISSING_OFF, EXACT_TOP_OFF, EXACT_WALK_ERROR_OFF, SUMS_OFF). NO CHANGE: the member count is pinned through `stage-members.txt`'s sha (111 names), so a smaller set cannot be consistently pinned. A file appearing only between the two verifies is outside the accident model |
+| 4 the manifest is reopened; a preexisting record is followed | FIXED: the job refuses an existing (or linked) `verify-before.json`, `verify-after.json` or `order3-receipt.json`, and the deploy check refuses them too (RECORDS_REFUSE_OFF). NO CHANGE: `inputs.json` is checked against its committed digest before any read and lives in the job's own 0700 root. Nothing else writes there during the job |
+| 6 the archive row under another heading; stderr merged into the parser | FIXED: the archive row must be the line right after its directory's heading, and the preflight's stderr goes to `preflight.err` (ROW_UNDER_OFF, PREFLIGHT_STDERR_MERGED). NO CHANGE: the stage does not re-resolve hsi; it runs in the same login environment the preflight just checked, and a failed `hsi get` stops it |
+| 7 log and marker consumers | FIXED: one byte check of `STAGE PASS` in every consumer (deploy `cmp`, the job's `cmp`, fetch reads bytes) (MARKER_CMP_OFF, STAGE_PASS_TEXT). NO CHANGE: stdout, not the `tee` log, is the authoritative stage record. The STOP scan reads a file its own shell has just created. The bash `=~` anchors reject a doubled PASS line |
+| 8 BASH_ENV; the running interpreter | FIXED: preflight and stage run as `env -u BASH_ENV -u ENV bash -s`; `conda_on` requires an empty `PYTHONHOME` and the running `python3 -I`'s `sys.prefix` = the env (PREFLIGHT_BASH_ENV_KEPT, STAGE_LOGIN_ENV_TO_RB, PYTHONHOME_OFF, SYS_PREFIX_OFF) |
+| 9 spawn and link path forms; native I/O | RESIDUAL, as §10 C11: every planned argument is absolute and statically checked. The spawn hook and the atime detector are defense in depth, not the control |
+| 10 an initial lstat error skips the fallback | FIXED: any OSError from the first lstat is recorded (`refused: lstat …`) and the next source tried; the descriptor is fstat'ed before close and compared (LSTAT_OSERROR_OFF) |
+| 11 the inherited fence parses malformed accounting | NO CHANGE, as §10 C7: the template's reviewed code, kept verbatim, and cov2d's window |
+| 12 tests stub the remote gates; MKROOT_P by inspection; spans unenforced | FIXED: the deploy fragment runs for real (above); `test_call_order_and_environments` refuses any `mkdir -p`; the generator refuses unless its replaced spans equal `SPAN_PINS`, and a test holds that table equal to the harness's. RESIDUAL: the other remote commands run only on NERSC |
+| 13 FLATTEN/ORDER3 lines and the SUBMITTED row are loose | FIXED: both lines must match exactly with a UTC stamp; the SUBMITTED row must name a real state, and the file must hold exactly one line (EXACT_LINES_OFF, SUBMITTED_STATE_ANY, SUBMITTED_ROW_OFF) |
+| 14 a large `stage.log` can be dropped; §2 stale | FIXED: §2 corrected. NO CHANGE: `stage.log` and `refs.json` are fetched by the stage connect itself, which refuses a PASS without both; the job's top-level records are named, not size-filtered |
+
+## 12. Read 3 (r3 at `1dd0116f`, a delta read): findings and dispositions
+
+Report: `reads/read3-codex-school2.txt` (findings 1-10, and a verdict per read-2 finding). Run record:
+`reads/read3-codex-school2-run.txt` (codex-school2, gpt-6.2-sol, effort medium, as routed by ops). Read 3 found
+read-2 findings 5 and 10 CLOSED, and 4 and 14 DISPOSITION OK. Its other verdicts are answered by the rows below.
+
+| finding | disposition |
+|---|---|
+| 2 `verify` can hash through a linked staged dir | FIXED: a staged input is hashed only if the walk saw it as a regular file. A test replaces a staged dir with a link and asserts its leaf is never hashed and is named missing (HASH_THROUGH_LINK) |
+| 4 the adjacency check and the row can be two different lines | FIXED: the first line under the heading must equal the selected row (ROW_ADJACENT_LOOSE; the reader's case is in the test). NO CHANGE for the rest, as §11 row 6: the HSI listing is captured whole before it is tagged, and the stage runs in the environment the preflight checked |
+| 8 (part) an unterminated banner after the squeue row | FIXED: the file must equal the one row plus LF, by `cmp` (SUBMITTED_FILE_LOOSE). NO CHANGE: calendar validation of the UTC stamps. The pattern already pins the shape, and the stamps are the job's own `date -u` output |
+| 9 the generator could write one connect and then refuse the other | FIXED: both are built and span-checked first. A test refuses each output in turn and asserts nothing is written |
+| 10 (part) every real-shell deploy fixture expects refusal | FIXED: a clean root runs the same fragment to rc 0 and reaches git, so the refusals are not vacuous. NO CHANGE: the sbatch upload's first test, which is the template's line; `set -C` makes its `cat >` fail on an existing file |
+| 6 (part) user site; the probe's status | FIXED: the driver runs with `-s`. NO CHANGE: a `python3 -I -c` that prints the env's prefix and then exits nonzero is outside the accident model. Hooks running before TMPDIR is set write only the user's own temp files |
+| 7 (part) an empty stat list | FIXED: the stat check requires a nonempty list (a normal fetch always lists `phi_t.json`). NO CHANGE: the argument bound. 14 planned paths plus side products is orders of magnitude below ARG_MAX, and an overflow fails the ssh call, which refuses 6 |
+| 1 unlisted products; symlinked parents; grid content | NO CHANGE, as §11 row 1: the job creates `gen5d*/` and every subdir itself (fresh, refuse-if-exists), so a symlinked parent needs a foreign writer in a 0700 tree. Extras are listed and checked. Grid content is validated by the consumer (2k), and the evidence names the products it checked |
+| 3 the inherited fence | NO CHANGE, as §10 C7 and §11 row 11 |
+| 5 log, STOP scan, refs fields | NO CHANGE, as §11 row 7. `refs.json`'s required fields (the 8 rows, sha, source) are checked; its UTC and retention notes are informational |
+| read-2 9 (spawn path forms) | RESIDUAL, as §10 C11 |
+
+Recommendation recorded for the director: read 4 is not needed. Read 3's two new defects were fixed with tests and
+mutants. Its remaining items repeat dispositions already taken under the single-user accident model, or ask for
+attacker-grade checks.
