@@ -1,0 +1,30 @@
+You are an independent second reader for a launch package that will run on NERSC (Perlmutter). This is READ 2, a follow-up round. Read 1 found the package NOT-READY. The authors say r2 fixes or dispositions every read-1 finding. Your job is to check that claim adversarially and to find any NEW defect the r2 changes introduced. Do not run anything on a cluster. Read files only.
+
+Inputs (all under ./inputs):
+- docs/orchestration/state/v2-20261130/eavail139/binding-order3/ : the package at r2 (head 29f8c725).
+  - ORDER3-BINDING.md: the binding. Section 10 is the table of read-1 findings and their dispositions.
+  - reads/read1-codex-school2.txt (findings C1-C21) and reads/read1-agy.txt (A1-A14): read 1.
+  - eav139_order3_stage.sh: the remote stage script (HPSS tar fetch, checks, extraction into a new job root).
+  - make_connect_order3.py: generates eav139_order3_stage_connect.sh and eav139_order3_connect.sh from binding3's reviewed template by counted block replacements.
+  - eav139_order3.sbatch, eav139_order3_build.py: the compute job and its Python driver (verify / build / exec, the C-ORIGINALS audit-hook guard, redirect()).
+  - test_*.py and mutants_order3.py: the tests and the mutation runner.
+- docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p_connect.template.sh: the reviewed template.
+- 3d-unfolding/genie/gen_to_xsec5d.py: carries the r2 label fix (the eavail label is formatted from g3d.MASS_PI_PM).
+- r1-to-r2.diff: the full diff from r1 (96fddcd6) to r2 (29f8c725) for these paths.
+
+Check these, citing file:line for every claim:
+1. For each read-1 finding marked FIXED in section 10, does the r2 code actually close the scenario the reader described? Is there a test that would fail if the fix were reverted? Name any that are not really closed.
+2. For each one marked NO CHANGE or RESIDUAL, is the stated reason true of the code? Is the disposition defensible for a single-user, accident-not-attacker threat model?
+3. NEW defects in the r2 changes. In particular:
+   - the stage connect's tagged preflight script and its exact parser: can a failing or wrong host still pass, or a correct one wrongly refuse? Compare the hsi listing parse with the real receipt format the tests use;
+   - the exact STAGE PASS line regex and the STAGE-PASS.txt byte check;
+   - the refs.json check against stage-scratch.tsv;
+   - the C-EXACT heredoc in the stage script;
+   - the job connect's strict evidence and the remote `cd $ROOT && sha256sum --` re-hash (quoting, word splitting, argument length, ordering vs the local list);
+   - the SUBMITTED-ROW check;
+   - the sbatch HOME / conda_on / M / inputs-digest / fresh-dir gates (do they run before anything reads the inputs? can conda_on pass with the wrong env?);
+   - the driver's spawn-argv hook and os.link guard;
+   - the label change in gen_to_xsec5d.py (format and type correctness; any other place that still types 0.135).
+4. Fail-open checks anywhere in r2: a status lost to a pipe, a test that would pass on empty input, a grep that matches more than intended.
+
+Output: start with one line, READY or NOT-READY. Then a numbered list of findings, each tagged BLOCKER / MAJOR / MINOR, with file:line, a concrete failure scenario, and a fix. End with a short table: each read-1 finding ID and your verdict on it (CLOSED / NOT CLOSED / DISPOSITION OK / DISPOSITION WEAK). Be concrete and terse. Do not restate the design.
