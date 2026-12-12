@@ -55,7 +55,7 @@
 -SF_SHA=8848af732f89a4003c901ac28766711e94c1250c3d7ce52fb9437cbc1a49fbff
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=262f046f5ac4c13980fd0dac828d6e6df41c2979686a2718d2718ed166b6d2d5
++SL_SHA=782a73ac6bafb1af7e7ecf0139444ac0ca4d1c2f416e822f4db4075f0ce28d33
 +SF_SHA=f6ce49530ff30b67363b1497a8421cb3429fcbb1e2bf0ed9e9210bd4b814c5c6
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -105,7 +105,7 @@
    while read -r want rel; do
 --- ll5d-launch-20261209/ll5d_login.sh
 +++ arrays-a-20261210/login_arrays_a.sh
-@@ -1,51 +1,48 @@
+@@ -1,51 +1,50 @@
  #!/bin/bash
 -# The ll5d_b launch package's login step (saul), sent on stdin by connect_ll5d.sh as one of
 -#   bash -s <M> debug  <rerun|new>                    the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
@@ -181,7 +181,9 @@
 -PRODUCER=a08982dab5109e8f8037c9dd3319235bf46a6f1c    # the class's deploy (README, "Deploy")
 -DEBUG_TL=00:30:00; DEBUG_NODE_H=0.5         # rev 4.6 §6: the smoke's time limit is at most 30 min
 -DEBUG_NEED_KIB=20971520                     # 20 GiB: the deploy, the regenerated table, the set's references
-+PRODUCER=4231b14de5ea693e92cb31b1358a816b5c2f6625    # the universes and seeds classes' producer code set (README, "Class")
++PRODUCER=4231b14de5ea693e92cb31b1358a816b5c2f6625    # the universes classes' producer code set (README, "Class")
++# the seeds: the KI-113 fix's merge (PR 2116), M' (fix-files-ki113.json); every seeds member is a fix validation
++if [ "$CLS" = seeds ]; then PRODUCER=a4fde1d9cae498d39161dd0478de95258db36c69; fi
 +DEBUG_TL=00:30:00; DEBUG_NODE_H=0.5         # the director, 2026-12-10: the smoke is -q debug, TL 0:30
 +DEBUG_NEED_KIB=20971520                     # 20 GiB: the deploy, the table step and four members' products
  JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
@@ -190,7 +192,7 @@
  cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
    [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
    CANCELLED=1
-@@ -53,7 +50,7 @@
+@@ -53,7 +52,7 @@
    [ "${#JOBS[@]}" -gt 0 ] || [ "${#NAMES[@]}" -gt 0 ] || return 0
    local rc=0 n left msg
    local q=
@@ -199,7 +201,7 @@
    if [ "${#JOBS[@]}" -gt 0 ]; then timeout 20 scancel "${JOBS[@]}" || rc=1; fi
    for n in "${NAMES[@]}"; do
      [[ $n =~ $NAME_RE ]] || { rc=1; continue; }          # never a name that could reach another lane's job
-@@ -61,8 +58,6 @@
+@@ -61,8 +60,6 @@
    done
    if [ "${#NAMES[@]}" -gt 0 ]; then
      q=$(timeout 20 squeue -u josephrb -h -o '%i %j %T' -n "$(IFS=,; echo "${NAMES[*]}")") || { rc=1; q="(squeue failed)"; }
@@ -208,7 +210,7 @@
      left=$(awk '$3 != "CANCELLED" && $3 != "COMPLETING" && NF' <<< "$q") || { rc=1; left="(awk failed)"; }
      [ -z "$left" ] || rc=1
    fi
-@@ -74,7 +69,7 @@
+@@ -74,7 +71,7 @@
  }
  stop() {   # after SUBMITTED (DONE) the submit is complete: the jobs stay queued, and the STOP says so
    trap '' PIPE; cancel_all
@@ -217,7 +219,7 @@
      msg="AFTER SUBMITTED: ids=[${JOBS[*]}] stay queued (the submit completed); STOP $*"
      [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"; echo "$msg"
    fi
-@@ -82,32 +77,33 @@
+@@ -82,32 +79,33 @@
  trap 'stop "signal TERM"' TERM
  trap 'stop "signal INT"' INT
  trap 'stop "signal HUP"' HUP
@@ -262,7 +264,7 @@
  sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
  echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
  nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || stop "could not count the queued jobs"
-@@ -117,29 +113,51 @@
+@@ -117,29 +115,52 @@
    || stop "could not read sacct's rows"
  [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
  mkdir "$PW" || stop "could not reserve $PW (exists?)"
@@ -317,19 +319,30 @@
 -04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv
 -c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
 +cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
-+4ec0baa6d7eab66661c033e9c66e930ee4fe81fbf92c4aa2687212f0219eefcc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
++47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
++48ec85195326102265ecf8e732183194b914c118db11d29821d46ccef26dfe7f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 +6388c430012f2ffb8b986fcff69c673ea184362d52674dccf6c183f327cd138c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-+11c6c5abf925f0dfe8ca26608c632f990852bc780cc8ba24db3d200fc8b0420b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
++b26477bda3b1d6f7f25739e436b25c259737535caff887de780db1a542c00f70  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 +9a1cc6cf0b55be6b328ed49ef74ce50267144d6cd9b6fc35c071f577cbd79831  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
-+4cfff446f845a6afb0135ac427cab2e792f5da4de4dbe7310c5bfa2efaa475a6  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
-+5a37ad597ab8b6e29f3567e0ace17e0a78e66c7f62370ad0670e66a4ebc335be  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
++7d1c5557df8d3ca2be4b6804bf8acb4f81a8cd9a25a7e7aedb4b524b9e4b8155  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
++601723daf962d7fe64f38cf0870d64df4b9a4d845b47da81e571071c0907401b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
 +0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json
 +dca59e51b8fb07acc4649d97d2a9cf1c2b72b8af27a451007309fd7c8e11f9df  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes139.json
 +7c1b94e542d08f12be435906165a06c4a33cf0aa6fb2aa3542b1609d5ddb4967  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py
  108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
  5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f  nd-unfolding/ensemble/ens_capture.py
  5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f  nd-unfolding/ensemble/ens_ll5d_b.py
-@@ -155,26 +173,33 @@
+@@ -149,32 +170,43 @@
+ c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee  nd-unfolding/ensemble/ens_s5p_nullexp.py
+ 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
+ cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  nd-unfolding/ensemble/ensemble_data.py
++bf430cd5510ec7a497c22c7196c54920e18b1102673466704e86c1bfff0b1003  nd-unfolding/ensemble/fixval/ens_data_fix.py
++29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7  nd-unfolding/ensemble/fixval/ens_identity.py
++f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074  nd-unfolding/ensemble/fixval/ens_ll5d_fix.py
++0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8  nd-unfolding/ensemble/fixval/fixval_core.py
+ 5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c  nd-unfolding/ensemble/overlay_check.py
+ 4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da  nd-unfolding/ess_e/ess_capture.py
+ f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990  nd-unfolding/evw5d/evw5d.py
  ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
  SUMS
  # --- end BOUND
@@ -372,7 +385,7 @@
    echo "$pf"
    vals=$(printf '%s\n' "$pf" | "$PYL" -I -B -c 'import json, re, sys
  d = [json.loads(l) for l in sys.stdin if l.startswith("{\"preflight\"")]
-@@ -182,32 +207,47 @@
+@@ -182,32 +214,47 @@
  d = d[0]
  tl = re.compile(r"\d{1,2}:[0-5]\d:[0-5]\d")
  assert all(isinstance(d[k], int) and not isinstance(d[k], bool) and d[k] >= 1 for k in ("n_tasks", "array_max_concurrent", "scratch_need_kib"))
@@ -434,7 +447,7 @@
  [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
  SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)
  jobcheck() {   # jobcheck <job id> <qos> <time limit> <job name> [<array range> <throttle>]: read back, ONE record
-@@ -220,6 +260,7 @@
+@@ -220,6 +267,7 @@
    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
@@ -442,7 +455,7 @@
    if [ "$#" -eq 4 ]; then
      [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
      return 0
-@@ -229,55 +270,66 @@
+@@ -229,55 +277,66 @@
    if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
    [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
    [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [$t], not $5"

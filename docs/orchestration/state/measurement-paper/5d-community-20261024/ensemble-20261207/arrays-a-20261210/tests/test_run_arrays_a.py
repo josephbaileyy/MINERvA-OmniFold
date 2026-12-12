@@ -124,7 +124,8 @@ class Layout(Base):
     def test_the_class_is_frozen(self):
         self.assertEqual(ra.CLASSES, {CLS: {"n_members": N_MEMBERS, "writer": "s5p_universe",
                                             "manifest_ensemble": "universes"},
-                                      "seeds": {"n_members": 80, "writer": "s5p_numerics", "manifest_ensemble": "C_seed"},
+                                      "seeds": {"n_members": 80, "writer": "s5p_numerics", "manifest_ensemble": "C_seed",
+                                                "fixval": True},
                                       "universes139": {"n_members": 175, "writer": "s5p_universe",
                                                        "roster_class": "universes", "definition": "139",
                                                        "job_tag": "u39", "n_anchors": 7}})
@@ -229,6 +230,22 @@ class CommittedTable(Base):
                 if f[head.index("ensemble")] == "universes" and f[head.index("content")] == "fine-grid unfold"}
         self.assertEqual(len(want), N_MEMBERS)
         self.assertEqual({Path(m["reference"]).name: m["reference_sha256"] for m in members}, want)
+
+    def test_the_seeds_table_is_checked_as_a_fix_validation(self):
+        """the KI-113 fix (the director's ruling (5)): check_table runs fixval_route on the seeds; a member run by
+        plain ensemble_data refuses there, and ra.check_inputs re-hashes the fix record it pins in W"""
+        seeds = json.loads((PKG_DIR / "tables" / "arrays-a-seeds.json").read_bytes())
+        members = ra.check_table(seeds, "seeds", REPO)
+        self.assertEqual(len(members), 80)
+        ra.check_inputs(members[:2], REPO)
+        plain = copy.deepcopy(seeds)
+        plain["members"][3]["cmd"] = [f"{{W}}/nd-unfolding/ensemble/ensemble_data.py", *plain["members"][3]["cmd"][7:]]
+        self.refuses(ra.check_table, plain, "seeds", REPO, contains="ens_data_fix.py --fix-validation")
+        bad = copy.deepcopy(seeds)
+        bad["members"][0]["inputs_sha256"][seeds["fix"]["path"]] = "0" * 64
+        self.refuses(ra.check_inputs, bad["members"][:1], REPO, contains="is not")
+        with mock.patch.dict(ra.CLASSES["seeds"], fixval=False):
+            self.assertEqual(len(ra.check_table(plain, "seeds", REPO)), 80)      # the gate is the class's flag
 
     def test_every_edit_of_the_roster_refuses(self):
         table, _ = real_table()

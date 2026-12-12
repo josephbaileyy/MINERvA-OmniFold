@@ -30,7 +30,9 @@ import make_arrays_a_tables as mt  # noqa: E402
 import run_arrays_a as ra  # noqa: E402
 
 mpt = mt.mpt
-PRODUCER = "4231b14de5ea693e92cb31b1358a816b5c2f6625"      # login_arrays_a.sh PRODUCER (both classes)
+PRODUCER = "4231b14de5ea693e92cb31b1358a816b5c2f6625"      # login_arrays_a.sh PRODUCER (the universes classes)
+#: the seeds' producer: the KI-113 fix's merge (login_arrays_a.sh, the seeds line); every seeds member a fix validation
+PRODUCER_SEEDS = "a4fde1d9cae498d39161dd0478de95258db36c69"
 _ENV = os.environ.get("ARRAYSA_TABLES_REPO")
 REPO = Path(_ENV) if _ENV else Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=PKG_DIR,
                                                    capture_output=True, text=True).stdout.strip() or ".")
@@ -45,7 +47,7 @@ def has_commit(c):
 
 
 COMMITS = {c: table(c)["commit"] for c in ("universes", "seeds")}
-MISSING = [c for c in (*COMMITS.values(), PRODUCER) if not has_commit(c)]
+MISSING = [c for c in (*COMMITS.values(), PRODUCER, PRODUCER_SEEDS) if not has_commit(c)]
 
 
 def need_history(case):
@@ -78,7 +80,8 @@ class Identity(unittest.TestCase):
             self.assertEqual(sha(got), sums()[f"arrays-a-{cls}.json"])
             self.assertEqual(got, (PKG_DIR / "tables" / f"arrays-a-{cls}.json").read_bytes())
             made = sorted(p.relative_to(out).as_posix() for p in (out / "attempts").rglob("*") if p.is_file())
-            named = sorted(k.split("/tables/", 1)[1] for m in t["members"] for k in m["inputs_sha256"])
+            named = sorted({k.split("/tables/", 1)[1] for m in t["members"] for k in m["inputs_sha256"]
+                            if k != mt.FIX_FILES})
             self.assertEqual(made, named)
             for rel in made:
                 self.assertEqual((out / rel).read_bytes(), (PKG_DIR / "tables" / rel).read_bytes(), rel)
@@ -86,7 +89,7 @@ class Identity(unittest.TestCase):
 
     def test_the_seeds_table_regenerates_byte_for_byte(self):
         t = self.regenerate("seeds")
-        self.assertEqual((t["class"], len(t["members"]), t["producer_commit"]), ("seeds", 80, PRODUCER))
+        self.assertEqual((t["class"], len(t["members"]), t["producer_commit"]), ("seeds", 80, PRODUCER_SEEDS))
 
     def test_the_universes_table_regenerates_byte_for_byte(self):
         t = self.regenerate("universes")
@@ -108,6 +111,54 @@ class SeedsConstants(unittest.TestCase):
         self.assertEqual((t["class"], t["writer"], len(t["members"])), ("seeds", spec["writer"], spec["n_members"]))
         self.assertEqual(t["definition"]["def"], "135")
         self.assertTrue(set(ra.DEBUG_MEMBERS["seeds"]) <= {m["name"] for m in t["members"]})
+
+
+class SeedsFixValidation(unittest.TestCase):
+    """The KI-113 fix validation (the director's ruling (5), 2026-12-12): every seeds member runs ens_data_fix.py
+    --fix-validation on the committed fix record, its code set M' at the fix's merge."""
+
+    def test_every_member_is_routed_through_the_fix_validation_on_m_prime(self):
+        t = table("seeds")
+        raw = (REPO / mt.FIX_FILES).read_bytes()
+        fix = json.loads(raw)
+        self.assertEqual(t["fix"], {"path": mt.FIX_FILES, "sha256": sha(raw), "pr": fix["pr"], "head": fix["head"],
+                                    "files": fix["files"]})
+        ra.fixval_route(t, t["members"])
+        ref = table("universes")["members"][0]["code_sha256"]     # the v1 code set (one producer for the S1 runs)
+        for m in t["members"]:
+            self.assertEqual(m["cmd"][:7], [f"{{W}}/{mt.FIXVAL}", "--fix-validation", "--fix-files",
+                                            f"{{W}}/{mt.FIX_FILES}", "--expect-fix-files-sha256", sha(raw), "--"])
+            self.assertEqual(m["cmd"][7:9], ["--writer", "s5p_numerics"])
+            self.assertEqual(m["inputs_sha256"][mt.FIX_FILES], sha(raw))
+            delta = {k for k, v in m["code_sha256"].items() if ref.get(k) != v}
+            self.assertEqual(delta, {f"nd-unfolding/{n}" for n in fix["files"]} & set(m["code_sha256"]))
+            self.assertTrue(delta)
+            for k in delta:
+                self.assertEqual(m["code_sha256"][k], fix["files"][Path(k).name])
+
+    def test_a_plain_ensemble_data_member_or_another_record_refuses(self):
+        t = table("seeds")
+        plain = [dict(t["members"][0], cmd=[f"{{W}}/{mpt.WRAPPER}", *t["members"][0]["cmd"][7:]])]
+        unpinned = [dict(t["members"][0], inputs_sha256={})]
+        refree = [dict(t["members"][0], cmd=[*t["members"][0]["cmd"], "--reference-free"])]
+        other = dict(t, fix=dict(t["fix"], sha256="0" * 64))
+        for tab, ms in ((t, plain), (t, unpinned), (t, refree), (other, t["members"][:1]), (dict(t, fix=None), t["members"][:1])):
+            with self.subTest(ms[0]["cmd"][:2]), self.assertRaisesRegex(ra.Refused, "fix|ens_data_fix"):
+                ra.fixval_route(tab, ms)
+
+    def test_the_generator_refuses_a_fix_that_changes_nothing_or_a_bad_record(self):
+        meta = {"code_sha256": {"s5c_unfold.py": "1" * 64, "s5e_trace.py": "2" * 64}}
+        with self.assertRaisesRegex(mt.Refused, "change no file"):
+            mt.mprime_code(REPO, "c" * 40, "d" * 40, meta, {"files": {"fd_xcov.py": "3" * 64,
+                                                                     "s5c_unfold.py": "1" * 64}})
+        with self.assertRaisesRegex(mt.Refused, "does not run"):
+            mt.fixval_cmd(["{W}/other.py", "--writer"], "a" * 64)
+        good = json.loads((REPO / mt.FIX_FILES).read_bytes())
+        for bad in (dict(good, extra=1), dict(good, schema="x"), dict(good, files={}), dict(good, pr="2116"),
+                    dict(good, files={"../s5c_unfold.py": "1" * 64})):
+            with self.subTest(bad=sorted(bad)), mock.patch.object(mpt, "show", lambda *a, **k: json.dumps(bad).encode()), \
+                    self.assertRaisesRegex(mt.Refused, "not an exact"):
+                mt.fix_record(REPO, "c" * 40)
 
 
 class SeedsInputRoots(unittest.TestCase):
@@ -214,7 +265,7 @@ class BuildSeeds(unittest.TestCase):
         self.commit = COMMITS["seeds"]
         self.first = table("seeds")["members"][0]["name"]
 
-    def build(self, producer=PRODUCER):
+    def build(self, producer=PRODUCER_SEEDS):
         return mt.build_seeds(REPO, self.commit, producer)
 
     def test_a_reference_not_in_the_roster_refuses(self):
@@ -281,6 +332,11 @@ class BuildSeeds(unittest.TestCase):
                               text=True, check=True).stdout.split()[0]
         with self.assertRaises(mt.Refused):
             self.build(root)
+
+    def test_the_unfixed_v1_producer_refuses(self):
+        """the v1 code set is not M': a seeds table at the pre-fix producer cannot be generated"""
+        with self.assertRaisesRegex(mt.Refused, "not the reference's"):
+            self.build(PRODUCER)
 
 
 class Main(unittest.TestCase):

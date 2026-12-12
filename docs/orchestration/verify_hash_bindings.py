@@ -663,8 +663,16 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #:           .../eavail139/scoping-order3/hpss/receipts/hpss-20261206d/hpss-stdout.txt c92af40d
 #: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 5
 #: tracked paths and on nothing else, rc 1. Delta and controls: .../eavail139/binding-order3/binding-delta.txt.
-RECEIPT_BINDING_COUNT = 470
-RECEIPT_BINDING_SHA256 = "378516f675f480243d7c54f00f53f9bc7f829d11ea6e63c8e10c66805c5a90b0"
+#: 470 -> 471, digest 378516f6 -> cdc99f56 (2026-12-12, the (A) array package's seeds as KI-113 fix validations, the
+#: director's ruling (5); PENDING the director's ruling at its PR:head). The regenerated seeds table
+#: (.../arrays-a-20261210/tables/arrays-a-seeds.json) pins the committed fix record its members run on. The inventory
+#: less this row is exactly main's 470 (digest 378516f6): 1 ADDED, nothing removed or repointed, all OK:
+#:   ADDED   .../arrays-a-20261210/fix-files-ki113.json 47e312ba
+#: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its
+#: 262 tracked paths (261 before) and on nothing else, rc 1. Delta and controls: .../arrays-a-20261210/binding-delta.txt
+#: (its seeds-fixval section).
+RECEIPT_BINDING_COUNT = 471
+RECEIPT_BINDING_SHA256 = "cdc99f567dca79b66f2ecc52f8e61050c34bf0b1ff36db4e1d06fb355552cdc2"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
