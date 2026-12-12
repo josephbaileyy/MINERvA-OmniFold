@@ -491,3 +491,20 @@ unchanged.
 - The driver `eavail139_b3_job.py` and `eavail139_b3p.sbatch.template` are unchanged.
 - U-B (`EAVAIL139-BINDING-U1.md` §11): `P_ROOT` follows `mb3.ROOT` to `eav139-b3-p3`, and the SYNTHETIC fixture and
   the typed expected root move with it.
+
+**Tests, mutants and the read (receipts `receipts/local-20261212-p3/`, README there).**
+- New `test_make_config_b3.py` (10). Every expected value is read from the records by the test's own parsing: 5B's step
+  table, `s5p_input_dumps.py`'s `--mcfile` default and the inventory. `test_eavail139_equiv.py` 47 (the summary line;
+  the driver's STOP-line formula on a FAIL with a noisy stderr). `test_connect_b3p.py` 62 (the registration row,
+  U-B's tests ported, plus an empty state and two rows). `test_make_config_u1.py` at p3.
+- Suites: the binding3 + binding-u1 loop passes on the laptop at `f25a40b2`. The Linux-only `test_equiv_source_path.py`
+  and `test_sbatch_b3p.py` pass on the VM at `21309fb7`. The VM cannot run the connect suites (macOS) or
+  `test_eavail139_b3_job.py`, which fails the same 13 tests at main (numpy absent in the driver's scrubbed child env).
+- Mutants: the b3 runner kills 109 of 109 at `21309fb7`, including 10 P3 mutants (a new `config` target for
+  `make_config_b3.py`). Among them: MEFHC-back, the 5B file unverified, copy-mc always, an unpinned `--mcfile`, ROOT
+  back to p2, the step-table agreement and omnifile checks off, cv/mp1 reading the protected source, and the E2 key
+  dropped from the summary or from stderr. The connect template's two registration-row mutants are killed on a
+  scratch copy.
+- Read: ONE delta read, `reads/b3-p3-r1/` (codex-school2, gpt-6.2-sol, high), REVISE with 3 MAJOR and 1 MINOR. All
+  four were fixed, each with a test and a killed mutant (`DISPOSITIONS.txt`). No further read is planned, per the
+  read-loop stopping rule.

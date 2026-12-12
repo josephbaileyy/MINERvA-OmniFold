@@ -1,0 +1,31 @@
+start=2026-12-12T00:14:09Z host=omnifold-hub sha=f25a40b298ffb2f04345afaf1e704e5e99cb0d63
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestDump::test_dump_clean
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestDump::test_input_changed_during_dump_stops
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestDump::test_printed_sha_must_match_file
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestCnullBkg::test_bkgrec_records_arrays
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead1Majors::test_m16_bkg_meta_must_name_the_npz
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead1Grok::test_g10_a_missing_bkg_array_stops
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead1Grok::test_g5_meta_sha_is_of_the_utf8_text
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestVerifyRedump::test_redump_needs_verified_inputs_and_explicit_mcfile
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestVerifyRedump::test_unit_shas_are_resolved_from_earlier_steps_or_refused
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead2Fixes::test_m16_a_bkg_no_dump_printed_refuses
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead2Fixes::test_m16_a_wrong_printed_bkg_sha_refuses
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead2Fixes::test_m16_duplicate_bkg_members_refuse
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead2Fixes::test_n4_a_multi_element_meta_is_a_stop_not_a_crash
+13 failed, 83 passed in 6.23s
+end=2026-12-12T00:14:15Z secs=6 rc=1
+---
+rc=1

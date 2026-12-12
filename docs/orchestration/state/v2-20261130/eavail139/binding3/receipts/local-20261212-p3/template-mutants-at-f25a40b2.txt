@@ -1,0 +1,3 @@
+CONTROL rc=0 :: 5 passed, 57 deselected in 0.92s
+P3_R1_REG_EMPTY_STATE_ALLOWED: killed :: ['FAILED test_connect_b3p.py::TestRegistrationRow::test_read_p3_r1_an_empty_state_or_two_rows_refuse_after_two_reads', 'FAILED test_connect_b3p.py::TestRegistrationRow::test_the_block_reads_one_row_and_never_submits'] []
+P3_R1_REG_ONE_ROW_CHECK_OFF: killed :: ['FAILED test_connect_b3p.py::TestRegistrationRow::test_read_p3_r1_an_empty_state_or_two_rows_refuse_after_two_reads'] []
