@@ -931,7 +931,7 @@ def run_src():
 # passed by absolute PATH:SHA; the driver's --class-table/--endpoints/--sealed; the sealed directory <PW>.sealed,
 # created 0700 by the login, OUTSIDE PW, so no fetch lists it; the bound heredoc at this checkout.
 
-PW_SUBMIT, PW_SMOKE = "ensemble-ll5d-pilot-part-20261210", "ensemble-ll5d-pilot-part-resmoke3-20261211"
+PW_SUBMIT, PW_SMOKE = "ensemble-ll5d-pilot-part-20261210", "ensemble-ll5d-pilot-part-resmoke4-20261212"
 #: pscratch work dirs a pilot-part login already created: the login STOPs on an existing PW (login_part.sh "STOP $PW
 #: exists"), so a mode may never be given one of these again. Each is kept untouched as its run's evidence (pilot-c's
 #: USED_PW precedent, make_pilot_c.py).
@@ -948,6 +948,10 @@ USED_PW = {
     # /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs (ll5d-pilot-part-run-20261211/
     # smoke-20261211T152229Z/s.out:90)
     "ensemble-ll5d-pilot-part-resmoke2-20261211",
+    # re-smoke 3 at M c9e8e312, jobs 63030116 (FAILED 3:0, an atime move at the members' start)/63030120: its OUT lists
+    # /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke3-20261211/tables/class/ll5d-launch.json
+    # (ll5d-pilot-part-run-20261211/smoke-20261211T194944Z/s.out:87)
+    "ensemble-ll5d-pilot-part-resmoke3-20261211",
 }
 J_SUBMIT, J_SMOKE = "enspilotp", "enspilotps"          # under the enspilot* squeue gate of every pilot login
 OUTROOT = "/Users/josephbailey/ens-build-data/ll5d-pilot-part"
