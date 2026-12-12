@@ -41,7 +41,7 @@ T=$NEW/deploy
 GS=$NEW/staged/MINERvA-OmniFold/3d-unfolding/genie
 SS=$NEW/staged/s5p-20260926
 FLAT139=$T/3d-unfolding/genie/nuwro_to_flat_5d.C
-FLAT135=$NEW/code/nuwro_to_flat_5d_135.C
+FLAT135=$NEW/code/135/nuwro_to_flat_5d.C      # rev 6: ROOT calls the function named after the FILE (job 63062532)
 MACRO135_SHA=01e89fb215f1641554b750377e33ba01c1f4bc9462ccd45ae969a4499dbd9b81
 MACRO139_SHA=f4d79daca331cbb702a4deea889e00513e774b270a92fc3836f85e22ae690a8e
 echo "host $(hostname) start $(date -u +%FT%TZ) job ${SLURM_JOB_ID:-none} root $NEW"
@@ -60,12 +60,17 @@ for d in code env tmp gen5d gen5d_fluxfix cnull; do
   [ ! -e "$NEW/$d" ] && [ ! -L "$NEW/$d" ] || { echo "[STOP] $NEW/$d exists"; exit 2; }
   mkdir "$NEW/$d" || { echo "[STOP] mkdir $NEW/$d"; exit 2; }
 done
-mkdir "$NEW/gen5d/nuwro_flat5d" "$NEW/gen5d_fluxfix/supp" "$NEW/gen5d_fluxfix/supp/nuwro" "$NEW/env/nuwro" "$NEW/env/genie_compat" || exit 2
+mkdir "$NEW/code/135" "$NEW/gen5d/nuwro_flat5d" "$NEW/gen5d_fluxfix/supp" "$NEW/gen5d_fluxfix/supp/nuwro" "$NEW/env/nuwro" "$NEW/env/genie_compat" || exit 2
 git -C "$T" show 2953727fc^:3d-unfolding/genie/nuwro_to_flat_5d.C > "$FLAT135" || { echo "[STOP] cannot stage the 135 macro"; exit 2; }
 got135=$(sha256sum "$FLAT135" | cut -c1-64); got139=$(sha256sum "$FLAT139" | cut -c1-64)
 [ "$got135" = "$MACRO135_SHA" ] || { echo "[STOP] the 135 macro is $got135, not $MACRO135_SHA"; exit 2; }
 [ "$got139" = "$MACRO139_SHA" ] || { echo "[STOP] the 139 macro is $got139, not $MACRO139_SHA"; exit 2; }
 echo "macros 135 $got135 139 $got139"
+# rev 6: `root -q 'X.C(args)'` calls the function named X; a file of another name is only loaded and root exits 0
+for mac in "$FLAT135" "$FLAT139"; do
+  fn=$(basename "$mac" .C)
+  grep -q "^void $fn(const char\* fin, const char\* fout) {\$" "$mac" || { echo "[STOP] $mac defines no $fn(fin, fout); root would only load it"; exit 2; }
+done
 
 conda_on() {   # returns nonzero unless the env is the one named, by python path AND CONDA_PREFIX
   local hook
@@ -79,6 +84,12 @@ conda_on() {   # returns nonzero unless the env is the one named, by python path
   # read 2: the RUNNING interpreter is the env's (an activation hook could set PYTHONHOME or a different bin/python3)
   [ -z "${PYTHONHOME:-}" ] || { echo "[STOP] PYTHONHOME is set ($PYTHONHOME)"; return 1; }
   [ "$(python3 -I -c 'import sys; print(sys.prefix)')" = "$ENV_PREFIX" ] || { echo "[STOP] python3's sys.prefix is not $ENV_PREFIX"; return 1; }
+}
+# rev 6: one root call; its rc alone proves nothing (a missing function is a warning and rc 0), so the log and the output decide
+flat() {   # flat MACRO INPUT OUTPUT LOG
+  root -n -l -b -q "$1(\"$2\",\"$3\")" > "$4" 2>&1 || { echo "[STOP] root rc=$? on $1 -> $3"; return 1; }
+  ! grep -q "Failed to call" "$4" || { echo "[STOP] root did not call $(basename "$1" .C) in $1 ($4)"; return 1; }
+  [ -s "$3" ] || { echo "[STOP] root wrote no $3 ($1)"; return 1; }
 }
 DRV=(python3 -s -B "$T/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py")
 
@@ -98,19 +109,17 @@ read -r REF_P1 REF_SUPP < "$NEW/cnull/refs.txt"
   source "$NEW/env/nuwro/setup_nuwro.sh" > "$NEW/env/nuwro/setup.log" 2>&1 || { echo "[STOP] setup_nuwro.sh failed"; exit 2; }
   command -v root > /dev/null || { echo "[STOP] no root after setup_nuwro.sh"; exit 2; }
   cd "$NEW/cnull" || exit 2
-  root -n -l -b -q "$FLAT135(\"$GS/work_nuwro_p1/nuwro_p1.root\",\"cnull_p1.root\")" > cnull_p1.log 2>&1 || exit 4
-  root -n -l -b -q "$FLAT135(\"$SS/gen5d_fluxfix/supp/nuwro/nuwro_supp.root\",\"cnull_supp.root\")" > cnull_supp.log 2>&1 || exit 4
+  flat "$FLAT135" "$GS/work_nuwro_p1/nuwro_p1.root" cnull_p1.root cnull_p1.log || exit 4
+  flat "$FLAT135" "$SS/gen5d_fluxfix/supp/nuwro/nuwro_supp.root" cnull_supp.root cnull_supp.log || exit 4
   [ "$(sha256sum cnull_p1.root | cut -c1-64)" = "$REF_P1" ] || { echo "[STOP] C-NULL FAIL p1 $(sha256sum cnull_p1.root)"; exit 5; }
   [ "$(sha256sum cnull_supp.root | cut -c1-64)" = "$REF_SUPP" ] || { echo "[STOP] C-NULL FAIL supp $(sha256sum cnull_supp.root)"; exit 5; }
   echo "C-NULL PASS p1 $REF_P1 supp $REF_SUPP $(date -u +%FT%TZ)"
   cd "$NEW/gen5d/nuwro_flat5d" || exit 2
   for i in 1 2 3 4 5 6 7 8; do
-    root -n -l -b -q "$FLAT139(\"$GS/work_nuwro_p$i/nuwro_p$i.root\",\"nuwro_flat5d_p$i.root\")" > flat_p$i.log 2>&1 || exit 6
-    [ -s "nuwro_flat5d_p$i.root" ] || exit 6
+    flat "$FLAT139" "$GS/work_nuwro_p$i/nuwro_p$i.root" "nuwro_flat5d_p$i.root" "flat_p$i.log" || exit 6
   done
   cd "$NEW/gen5d_fluxfix/supp/nuwro" || exit 2
-  root -n -l -b -q "$FLAT139(\"$SS/gen5d_fluxfix/supp/nuwro/nuwro_supp.root\",\"nuwro_supp_flat5d.root\")" > flat_supp.log 2>&1 || exit 6
-  [ -s nuwro_supp_flat5d.root ] || exit 6
+  flat "$FLAT139" "$SS/gen5d_fluxfix/supp/nuwro/nuwro_supp.root" nuwro_supp_flat5d.root flat_supp.log || exit 6
   echo "FLATTEN 139 OK $(date -u +%FT%TZ)"
 ); rc=$?
 [ "$rc" = 0 ] || { echo "[STOP] the UPS step (rc=$rc: 4 = C-NULL macro failed, 5 = C-NULL mismatch, 6 = 139 flatten)"; exit 3; }

@@ -15,7 +15,7 @@ the inclusive block between them is replaced. Every template line outside the na
 in order (the test checks this). Blocks shared by the two connects (the local gates, power, cert, caffeinate and the
 showquota rule) therefore stay the reviewed binding 3 code.
 
-The job root is fixed here, ROOT=/pscratch/sd/j/josephrb/eav139-order3-20261213. It is a label, not a date
+The job root is fixed here, ROOT=/pscratch/sd/j/josephrb/eav139-order3-20261214. It is a label, not a date
 promise: the stage connect makes it (refuse-if-exists) and the job connect requires it.
 """
 import hashlib
@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[5]
 B = "docs/orchestration/state/v2-20261130/eavail139/binding-order3"
 TEMPLATE = HERE.parent / "binding3/eavail139_b3p_connect.template.sh"
-ROOT = "/pscratch/sd/j/josephrb/eav139-order3-20261213"
+ROOT = "/pscratch/sd/j/josephrb/eav139-order3-20261214"
 JOB_NAME, STAGE_NAME = "eav139_order3", "eav139_order3_stage"
 LIMIT, LIMIT_S = "00:30:00", "1800"
 ATIME = HERE.parent / "scoping-order3/receipts/atime-20261206/atime.jsonl"

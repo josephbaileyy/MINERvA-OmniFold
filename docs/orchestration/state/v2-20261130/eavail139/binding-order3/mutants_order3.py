@@ -306,6 +306,24 @@ M = [
     # --- r5: the template's reg_row (P rev 3) replaces the squeue row; one mutant on its row count
     ("jobc", "REG_ROW_COUNT_OFF", '    [ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1', "    true || return 1",
      "test_submitted_row_must_verify"),
+    # --- rev 6 (job 63062532: the 135 macro was staged under another name; ROOT only loaded it and exited 0)
+    ("sbatch", "FLAT135_RENAMED", "FLAT135=$NEW/code/135/nuwro_to_flat_5d.C", "FLAT135=$NEW/code/nuwro_to_flat_5d_135.C",
+     "test_each_macro_is_staged_under_its_own_functions_name"),
+    ("sbatch", "BASENAME_GUARD_OFF", 'grep -q "^void $fn(const char\\* fin, const char\\* fout) {\\$" "$mac" || {', "true || {",
+     "test_the_basename_guard_refuses_a_renamed_macro"),
+    ("sbatch", "FLAT_FAILED_TO_CALL_OFF", '  ! grep -q "Failed to call" "$4" || {', "  true || {",
+     "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
+    ("sbatch", "FLAT_OUTPUT_OFF", '  [ -s "$3" ] || { echo "[STOP] root wrote no', '  true || { echo "[STOP] root wrote no',
+     "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
+    ("sbatch", "FLAT_OUTPUT_EMPTY_OK", '  [ -s "$3" ] || {', '  [ -e "$3" ] || {',
+     "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
+    ("sbatch", "FLAT_RC_IGNORED", '> "$4" 2>&1 || { echo "[STOP] root rc=$?', '> "$4" 2>&1; true || { echo "[STOP] root rc=$?',
+     "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
+    ("sbatch", "CNULL_BARE_ROOT", '  flat "$FLAT135" "$GS/work_nuwro_p1/nuwro_p1.root" cnull_p1.root cnull_p1.log || exit 4',
+     '  root -n -l -b -q "$FLAT135(\\"$GS/work_nuwro_p1/nuwro_p1.root\\",\\"cnull_p1.root\\")" > cnull_p1.log 2>&1 || exit 4',
+     "test_every_root_call_goes_through_flat"),
+    ("sbatch", "FLAT139_EXIT_CODE", '"flat_p$i.log" || exit 6', '"flat_p$i.log" || exit 4',
+     "test_every_root_call_goes_through_flat"),
 ]
 
 

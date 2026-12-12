@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 B = "docs/orchestration/state/v2-20261130/eavail139/binding-order3"
 WT = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                          check=True).stdout.strip())
-ROOT = "/pscratch/sd/j/josephrb/eav139-order3-20261213"
+ROOT = "/pscratch/sd/j/josephrb/eav139-order3-20261214"
 JOB, STAGE = "eav139_order3_connect.sh", "eav139_order3_stage_connect.sh"
 NAME = "eav139_order3"
 B3 = HERE.parent / "binding3"
