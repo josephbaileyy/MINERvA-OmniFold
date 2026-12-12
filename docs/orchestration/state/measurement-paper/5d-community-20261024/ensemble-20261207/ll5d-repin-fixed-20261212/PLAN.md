@@ -166,6 +166,15 @@ For LL5D:
   `fixval/ens_ll5d_fix.py`, for both the validation and the reference-free runs.
 - Without the swap, stat (`ll5d_b.py:257-258`) and control `setA_b1` (`:227`) refuse at M'.
 - The 361 C-BIND members run plain `ens_ll5d_b` without the swap. Re-smoke 5 tests this on central_T and clipmean.
-- OPEN (asked of ibu-chi):
-  - Is the swap a bit-identical no-op off replicas?
-  - Does the toy path (`_unfold` → `s5n_pseudo.unfold_negweight`) pass through `unf_inputs`?
+- CLOSED (ibu-chi, then checked against the code at a08982da):
+  - Off replicas, the swap is a no-op. It adds the key only if the experiment carries it. The detector fires only on
+    an array registered by `mark_replica`, which `bootstrap_replica`, `s5c_pseudo.run_bootstrap` and
+    `fd_xcov.replica_external` write.
+  - The toy needs no swap. `unfold_negweight` builds its own `unf_in` and forwards the key itself.
+  - No C-BIND member makes a registered replica:
+    - central, seed and block: `fd_1b_mc.mean_experiment` :325-330 → `build_full(expectation=True)`.
+    - clipmean: built on `mean_experiment`.
+    - The other three controls: `ll5d_b.py:230` compose → `build_data`.
+    - The only replica makers on LL5D's path are `stat_experiment` :349 and `mc_template_streams` (called at
+      `fd_1b_toys.py:345`). Both belong to validation or reference-free rows, which run with the swap.
+    - `member-sets.tsv` has 0 C-BIND rows with role stat or item `setA_b1`.
