@@ -22,6 +22,12 @@
 # OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt (fetch also:
 # t.err, t-rc.txt, r.out, r.err, r-rc.txt, recv.json, remote-RECEIPT.json, remote-SHA256SUMS),
 # remote-commands.txt, window.txt, utc.txt. The OUT is committed before it is read.
+# RUN 2 (the director, 2026-12-12): modes submit2 and fetch2 do the same for groups rpd and rb. submit2 sends the
+# login as `bash -s <M> submit2` and checks write_bound2's rows (stage2.json); fetch2 sends `bash -s fetch2`, then
+# `... bash -s send2` into the receiver with TABLE_SPEC2 and DEST_RPD, DEST_RB. Each mode reads only its own run's
+# bound block. The OUT is $OUTROOT/<mode>-<UTC>/ as above.
+#   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> submit2 <M> [--check-only]
+#   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> fetch2 [--check-only]
 set -u
 set -o noclobber
 HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
@@ -44,28 +50,37 @@ REPOROOT=$HERE/../../../../../../..
 PY=/Users/josephbailey/miniconda3/bin/python3
 DEST_S0=/Users/josephbailey/ibu-chi-data/ki113-rebuild/stage0
 DEST_A3=/Users/josephbailey/ibu-chi-data/ki113-rebuild/a3
+DEST_RPD=/Users/josephbailey/ibu-chi-data/ki113-rebuild/rpd
+DEST_RB=/Users/josephbailey/ibu-chi-data/ki113-rebuild/rb
 # --- end of the block
 SL=$HERE/login_tapestage.sh
 SF=$HERE/fetch_tapestage.sh
 SS=$HERE/send_stage0.sh
 SR=$HERE/recv_stage0.py
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
-SL_SHA=c1feb945d105b02e279378bc4e6ca4e318032ef3beab5bef67cb0b0d19955e9a
-SF_SHA=59c5ba518bd66be6b4c50d1d18199fabab2aec249707a347e1f8a06d96ed83e3
-SS_SHA=dc7711cb7ef4712296d0bfdf118abe6035b6ea3ea2be3252b7429e4e4485537c
-SR_SHA=ca97ed18372c6fee156b20f7e42b38389901f24c40121ceb1f898533e19cff49
+SL_SHA=e8c06d02437cf3212547bc059c8a846e6fbee416df426aa1c21020301c4ec3a8
+SF_SHA=cb3449a1e9f8c069f3c4a3df1c010704f5d62816c5b30c3881f69e0c63a587f2
+SS_SHA=2fde4b3271b0f21fe4b2f4662082db9c01646f5cd335d6dedf57ad1f85a8b78f
+SR_SHA=e1457c68eda1c96a1c994af6c3342287c89df31d412fae501a18e80affd99e9d
 TABLE_SPEC="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f"
+TABLE_SPEC2="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json:a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304"
 # --- end PINS
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
-  submit) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> [--check-only]"; exit 2; }
-          M=$4; FLAG=${5:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800
+  submit|submit2)
+          [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> $MODE <M> [--check-only]"; exit 2; }
+          M=$4; FLAG=${5:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800; KIND=submit
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
           RCMD="exec timeout -k 10 1500 nice -n 19 bash -s $M $MODE" ;;
-  fetch)  [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch [--check-only]"; exit 2; }
-          FLAG=${4:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
-          RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch" ;;
-  *) echo "REFUSED: usage: <sha> <token> submit <M> | fetch [--check-only]"; exit 2 ;;
+  fetch|fetch2)
+          [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> $MODE [--check-only]"; exit 2; }
+          FLAG=${4:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200; KIND=fetch
+          RCMD="exec timeout -k 10 900 nice -n 19 bash -s $MODE" ;;
+  *) echo "REFUSED: usage: <sha> <token> submit <M> | fetch | submit2 <M> | fetch2 [--check-only]"; exit 2 ;;
+esac
+case "$MODE" in   # the run's bound block in the login, its table, its destinations and its send command
+  submit|fetch) BLOCK=write_bound; TSPEC=$TABLE_SPEC; DESTS=("$DEST_S0" "$DEST_A3"); RARGS=(--dest-s0 "$DEST_S0" --dest-a3 "$DEST_A3"); SEND=send ;;
+  *) BLOCK=write_bound2; TSPEC=$TABLE_SPEC2; DESTS=("$DEST_RPD" "$DEST_RB"); RARGS=(--dest-rpd "$DEST_RPD" --dest-rb "$DEST_RB"); SEND=send2 ;;
 esac
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
 [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
@@ -122,13 +137,16 @@ certleft() {
 }
 left=$(certleft)
 NEED=$(( WALL + 900 ))
-[ "$MODE" = fetch ] && NEED=$(( WALL + 1800 + 900 ))     # fetch: step s, then step t's 1800 s wall (codex MINOR 12)
+[ "$KIND" = fetch ] && NEED=$(( WALL + 1800 + 900 ))     # fetch: step s, then step t's 1800 s wall (codex MINOR 12)
 [[ $left =~ ^[0-9]{1,9}$ ]] && [ "$left" -ge "$NEED" ] || { echo "REFUSED: the NERSC cert has $left s left, under $NEED"; exit 4; }
 TAPE_RE='(^|[/"[:space:]=])[.]tape([/"[:space:]]|$)'
-if [ "$MODE" != fetch ]; then
+# the run's bound rows: the heredoc right after "<BLOCK>() {" in the login snapshot
+bound_rows() { /usr/bin/awk -v want="$BLOCK() {" '$0 == want {f=1; next} f && /^cat > "[$]1" <<.SUMS.$/ {on=1; next}
+                                                 on && /^SUMS$/ {on=0; f=0} on' "$SNAP"; }
+if [ "$KIND" != fetch ]; then
   ROOT=$(cd "$REPOROOT" && pwd -P) || { echo "REFUSED: blinding: no repo root $REPOROOT"; exit 6; }
-  rows=$(/usr/bin/awk '/^cat > "[$]1" <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0}
-                       on && index($2, "/stage0fetch-20261212/tables/")' "$SNAP") || { echo "REFUSED: blinding: awk failed"; exit 6; }
+  all=$(bound_rows) || { echo "REFUSED: blinding: awk failed"; exit 6; }
+  rows=$(printf '%s\n' "$all" | /usr/bin/awk 'index($2, "/stage0fetch-20261212/tables/")') || { echo "REFUSED: blinding: awk failed"; exit 6; }
   [ -n "$rows" ] || { echo "REFUSED: blinding: the login snapshot binds no table files"; exit 6; }
   nt=0
   while read -r want rel; do
@@ -142,11 +160,11 @@ if [ "$MODE" != fetch ]; then
   [ "$rc" -eq 1 ] || { echo "REFUSED: blinding: the login snapshot names a .tape path or cannot be scanned (grep rc $rc): ${hit:0:300}"; exit 6; }
   echo "blinding: $nt bound table files and the login snapshot name no .tape path"
 fi
-if [ "$MODE" != fetch ]; then
+if [ "$KIND" != fetch ]; then
   # REPORT-12: every bound row of the login snapshot must be M's blob, in this checkout, BEFORE any connect
   ty=$("$GIT" -C "$ROOT" cat-file -t "$M" 2>/dev/null) || { echo "REFUSED: pins: $M is not an object in $ROOT (fetch it first)"; exit 7; }
   [ "$ty" = commit ] || { echo "REFUSED: pins: $M is a $ty, not a commit"; exit 7; }
-  sums=$(/usr/bin/awk '/^cat > "[$]1" <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0} on' "$SNAP") || { echo "REFUSED: pins: awk failed"; exit 7; }
+  sums=$(bound_rows) || { echo "REFUSED: pins: awk failed"; exit 7; }
   np=0
   while read -r want rel; do
     [[ $want =~ ^[0-9a-f]{64}$ ]] && [ -n "$rel" ] || { echo "REFUSED: pins: a malformed bound row [$want $rel]"; exit 7; }
@@ -158,21 +176,21 @@ if [ "$MODE" != fetch ]; then
   [ "$np" -gt 0 ] || { echo "REFUSED: pins: the login snapshot binds no file"; exit 7; }
   echo "pins: the $np bound files are their blobs at M"
 fi
-if [ "$MODE" = fetch ]; then
+if [ "$KIND" = fetch ]; then
   # the send step's receiver, its sender and its table: pinned snapshots and digests, and empty destinations, BEFORE
   # any connect
   snapcheck "$SS" "$SNAPDIR/send.sh" "$SS_SHA" || exit 3
   snapcheck "$SR" "$SNAPDIR/recv.py" "$SR_SHA" || exit 3
   RROOT=$(cd "$REPOROOT" && pwd -P) || { echo "REFUSED: no repo root $REPOROOT"; exit 3; }
-  [[ ${TABLE_SPEC##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: TABLE_SPEC is not filled"; exit 3; }
-  t=$(shasum -a 256 "$RROOT/${TABLE_SPEC%:*}") || { echo "REFUSED: cannot hash the table"; exit 3; }
-  [ "${t%% *}" = "${TABLE_SPEC##*:}" ] || { echo "REFUSED: the table is ${t%% *}, not the pinned ${TABLE_SPEC##*:}"; exit 3; }
+  [[ ${TSPEC##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: TABLE_SPEC is not filled"; exit 3; }
+  t=$(shasum -a 256 "$RROOT/${TSPEC%:*}") || { echo "REFUSED: cannot hash the table"; exit 3; }
+  [ "${t%% *}" = "${TSPEC##*:}" ] || { echo "REFUSED: the table is ${t%% *}, not the pinned ${TSPEC##*:}"; exit 3; }
   [ -x "$PY" ] || { echo "REFUSED: no $PY"; exit 3; }
   # The home directory is 0777 (Joseph's call, 2026-12-08), so the whole-path safe_dir walk cannot pass; instead
   # each destination and its parent must be plain directories of ours, the parent with no group/other access (no
   # other account can enter), and each must be its own physical path (no link anywhere on it). The receiver gets
   # these same paths and re-checks all of it (codex BLOCKER 1).
-  for d in "$DEST_S0" "$DEST_A3"; do
+  for d in "${DESTS[@]}"; do
     for c in "$d" "${d%/*}"; do
       [ -d "$c" ] && [ ! -L "$c" ] || { echo "REFUSED: $c is not a directory, or is a link"; exit 3; }
       [ "$(cd "$c" && pwd -P)" = "$c" ] || { echo "REFUSED: $c is not its own physical path (a link on it)"; exit 3; }
@@ -184,7 +202,7 @@ if [ "$MODE" = fetch ]; then
     lst=$(/bin/ls -A "$d") || { echo "REFUSED: cannot list $d"; exit 3; }
     [ -z "$lst" ] || { echo "REFUSED: $d is not empty"; exit 3; }
   done
-  echo "send gates: sender $SS_SHA, receiver $SR_SHA, table ${TABLE_SPEC##*:}, destinations empty"
+  echo "send gates: sender $SS_SHA, receiver $SR_SHA, table ${TSPEC##*:}, destinations empty"
 fi
 echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, $power, cert ${left}s"
 [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
@@ -214,8 +232,8 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
   echo "step $x ssh_rc=$rc (output not shown: commit OUT first)"
   return "$rc"
 }
-TCMD="exec /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/timeout -k 10 1500 /usr/bin/nice -n 19 /bin/bash --noprofile --norc -s send"
-if [ "$MODE" = fetch ]; then
+TCMD="exec /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/timeout -k 10 1500 /usr/bin/nice -n 19 /bin/bash --noprofile --norc -s $SEND"
+if [ "$KIND" = fetch ]; then
   # re-checked just before step s (read 2: a laptop suspended since the preflight): step s must not connect when
   # step t could no longer pass its own gate afterwards
   lft=$(certleft)
@@ -224,7 +242,7 @@ if [ "$MODE" = fetch ]; then
   fi
 fi
 step s "$HOST_L" "$RCMD" "$SNAP" "$WALL" || exit $?
-if [ "$MODE" = fetch ]; then
+if [ "$KIND" = fetch ]; then
   # step t: the send step's stdout goes only into the receiver; nothing of it reaches this terminal
   wall=1800; lft=$(certleft)
   if ! { [[ $lft =~ ^[0-9]{1,9}$ ]] && [ "$lft" -ge $(( wall + 300 )) ]; }; then
@@ -238,8 +256,7 @@ if [ "$MODE" = fetch ]; then
     -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default \
     -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$HOST_L" \
     "$TCMD" < "$SNAPDIR/send.sh" 2> "$OUT/t.err" \
-    | "$PY" -I -B "$SNAPDIR/recv.py" --table "$RROOT/$TABLE_SPEC" --dest-s0 "$DEST_S0" --dest-a3 "$DEST_A3" \
-        --out "$OUT" > "$OUT/r.out" 2> "$OUT/r.err"
+    | "$PY" -I -B "$SNAPDIR/recv.py" --table "$RROOT/$TSPEC" "${RARGS[@]}" --out "$OUT" > "$OUT/r.out" 2> "$OUT/r.err"
   st=("${PIPESTATUS[@]}")
   echo "${st[0]}" > "$OUT/t-rc.txt"; echo "${st[1]}" > "$OUT/r-rc.txt"
   echo "t end $(date -u +%FT%TZ) ssh_rc=${st[0]} recv_rc=${st[1]}" >> "$OUT/utc.txt"

@@ -15,32 +15,46 @@
 # Every inherited SBATCH_*, SLURM_*, SQUEUE_*, SACCT_* and SCANCEL_* variable is cleared first: none can change the
 # request, hide a queued job or narrow a cancel. umask 077: TOP is created 0700, so no other account can write in it.
 # Writes only under TOP. Reads no HPSS (the job does). Not under set -u.
+# RUN 2 (`bash -s <M> submit2`): TOP is the run-2 TOP, the table is TABLE2, the bound rows are write_bound2's (the
+# stager, the job script, stage2.json) and the quota gate is NEED_KIB_SUBMIT2 (the pinned bytes plus the stager's
+# unpinned budget, x1.5). Everything else is the same.
 M=$1; MODE=$2
 TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
-WK=$TOP/work; DD=$WK/deploy; W=$DD/wrapper
+TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 HC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212
 J=enss0_fetch; TL=01:00:00
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
 TABLE="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f"
+TABLE2="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json:a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304"
 NEED_KIB_SUBMIT=4857249
+NEED_KIB_SUBMIT2=5414194
 write_bound() {
 cat > "$1" <<'SUMS'
-60fcba95a38b163c2930d4efd0127451e3b21430c9ade28501a0e81df2fccc00  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
-cf0102724f72d4d52f0f27336f0b85ce3258fbef451e531d200dfc36b173a6a5  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
+262ee6eb8ffd186bbb8ad763bd7ffec63de3d83df25159ae8fd2f98a8dd3d45b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
+b2dc540d38b6e0e83e5e6e9b9c646e7ec8a5d7cc4956a0ca68bc51c593c0217e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json
+SUMS
+}
+write_bound2() {
+cat > "$1" <<'SUMS'
+262ee6eb8ffd186bbb8ad763bd7ffec63de3d83df25159ae8fd2f98a8dd3d45b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
+b2dc540d38b6e0e83e5e6e9b9c646e7ec8a5d7cc4956a0ca68bc51c593c0217e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
+a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json
 SUMS
 }
 # --- end PINS
 JOBS=()
 stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo "scancel ${JOBS[*]} rc=$?"; }; echo "end=$(date -u +%FT%TZ)"; exit 2; }
 case "$MODE" in
-  submit) NEED_KIB=$NEED_KIB_SUBMIT ;;
-  *) echo "STOP mode must be submit"; exit 2 ;;
+  submit) NEED_KIB=$NEED_KIB_SUBMIT; TBL=$TABLE; TN=stage; WB=write_bound ;;
+  submit2) NEED_KIB=$NEED_KIB_SUBMIT2; TOP=$TOP2; TBL=$TABLE2; TN=stage2; WB=write_bound2 ;;
+  *) echo "STOP mode must be submit or submit2"; exit 2 ;;
 esac
+WK=$TOP/work; DD=$WK/deploy; W=$DD/wrapper
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
 [[ $NEED_KIB =~ ^[1-9][0-9]*$ ]] || { echo "STOP NEED_KIB is not filled"; exit 2; }
-[[ ${TABLE##*:} =~ ^[0-9a-f]{64}$ && ${TABLE%:*} == "$HC/tables/stage.json" ]] || { echo "STOP the table spec is not filled"; exit 2; }
+[[ ${TBL##*:} =~ ^[0-9a-f]{64}$ && ${TBL%:*} == "$HC/tables/$TN.json" ]] || { echo "STOP the table spec is not filled"; exit 2; }
 [ -e "$TOP" ] || [ -L "$TOP" ] && { echo "STOP $TOP exists"; exit 2; }
 cleared=
 umask 077
@@ -79,9 +93,9 @@ bgit() { ( for v in $(compgen -e GIT_); do unset "$v"; done
 st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-parse"
 echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
-write_bound "$WK/bound.sha256" || stop "bound.sha256"
+"$WB" "$WK/bound.sha256" || stop "bound.sha256"
 (cd "$W" && sha256sum -c "$WK/bound.sha256") || stop "bound blobs differ"
-[ "$(cd "$W" && sha256sum "${TABLE%:*}" | cut -d' ' -f1)" = "${TABLE##*:}" ] || stop "${TABLE%:*} is not ${TABLE##*:}"
+[ "$(cd "$W" && sha256sum "${TBL%:*}" | cut -d' ' -f1)" = "${TBL##*:}" ] || stop "${TBL%:*} is not ${TBL##*:}"
 private() {   # private <file in the package> <mode>: a copy under WK whose sha256 is the bound one; prints the sha
   local want got
   cp "$W/$HC/$1" "$WK/$1" && chmod "$2" "$WK/$1" || return 1
@@ -93,7 +107,7 @@ JOB=$WK/sbatch_tapestage.sh
 JSHA=$(private sbatch_tapestage.sh 0500) || stop "the job script copy is not the bound one"
 SSHA=$(private stage_tape.py 0400) || stop "the stager copy is not the bound one"
 id=$(sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t "$TL" -J "$J" --chdir "$WK" \
-     -o "$WK/logs/%x_%j.out" -e "$WK/logs/%x_%j.err" "$JOB" "$TOP" "$M" "$MODE" "$TABLE" "$SSHA" "$JSHA"); src=$?
+     -o "$WK/logs/%x_%j.out" -e "$WK/logs/%x_%j.err" "$JOB" "$TOP" "$M" "$MODE" "$TBL" "$SSHA" "$JSHA"); src=$?
 [[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")                # in memory first: a STOP cancels it even if the record fails
 printf '%s\n' "$id" > "$WK/job.jobid"; jrc=$?          # as printed, before any check reads it
 if [[ $id =~ ^([0-9]+)\;([A-Za-z0-9_-]+)$ ]]; then

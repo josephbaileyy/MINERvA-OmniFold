@@ -4,9 +4,15 @@
 # job left under TOP, for the laptop to commit UNREAD. No npz is printed: each staged file appears as a mode, size and
 # sha256 line only (re-hashed here, independently of the stager). Printed: sacct of the job in work/job.jobid, the job
 # log, login.log, RECEIPT.json, SHA256SUMS, the stager's hsi stderr, then the MANIFEST of every file under TOP except
-# the deploy. Not under set -u.
-[ "$1" = fetch ] && [ "$#" -eq 1 ] || { echo "STOP usage: fetch"; exit 2; }
+# the deploy. `bash -s fetch2` does the same for RUN 2's TOP. Not under set -u.
+[ "$#" -eq 1 ] || { echo "STOP usage: fetch | fetch2"; exit 2; }
 TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
+TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212
+case "$1" in
+  fetch) ;;
+  fetch2) TOP=$TOP2 ;;
+  *) echo "STOP usage: fetch | fetch2"; exit 2 ;;
+esac
 WK=$TOP/work
 [ -d "$TOP" ] && [ ! -L "$TOP" ] || { echo "STOP no $TOP"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"

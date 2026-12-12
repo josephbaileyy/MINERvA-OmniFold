@@ -8,6 +8,8 @@
 # stage_tape.py (<TOP>/work/stage_tape.py, whose sha256 must be the one passed), which copies the a3 pscratch files
 # and streams the Stage 0 tar (`hsi get -`), staging the pinned members under <TOP>. HPSS and the a3 files are only
 # read. Writes only under <TOP>. Not under set -u (as the house job scripts).
+# RUN 2 (mode submit2): <TOP> is the run-2 TOP, the table is tables/stage2.json, and the stager stages groups rpd and
+# rb (plain pscratch files only; no HPSS read).
 TOP=$1; M=$2; MODE=$3; TS=$4; SSHA=$5; JSHA=$6
 WK=$TOP/work; W=$WK/deploy/wrapper
 HC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212
@@ -15,13 +17,15 @@ PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }
 echo "host=$(hostname) job=$SLURM_JOB_ID mode=$MODE start=$(date -u +%FT%TZ)"
 [ "$#" -eq 6 ] || stop "usage: <TOP> <M> <mode> <table spec> <stager sha256> <job sha256>"
-[ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212 ] || stop "TOP is not this package's"
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M is not 40 hex"
 case "$MODE" in
-  submit) GROUPS_ARG=s0,a3 ;;
-  *) stop "mode must be submit" ;;
+  submit) GROUPS_ARG=s0,a3; TN=stage
+          [ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212 ] || stop "TOP is not this package's" ;;
+  submit2) GROUPS_ARG=rb,rpd; TN=stage2
+           [ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212 ] || stop "TOP is not this package's run-2 TOP" ;;
+  *) stop "mode must be submit or submit2" ;;
 esac
-[[ $TS =~ ^$HC/tables/stage[.]json:[0-9a-f]{64}$ ]] || stop "$TS is not $HC/tables/stage.json:<sha256>"
+[[ $TS =~ ^$HC/tables/$TN[.]json:[0-9a-f]{64}$ ]] || stop "$TS is not $HC/tables/$TN.json:<sha256>"
 [[ $SSHA =~ ^[0-9a-f]{64}$ && $JSHA =~ ^[0-9a-f]{64}$ ]] || stop "the stager or job sha256 is not 64 hex"
 s=$(sha256sum "$0") || stop "cannot hash this script"
 [ "${s%% *}" = "$JSHA" ] || stop "this script is ${s%% *}, not $JSHA"
