@@ -1,0 +1,38 @@
+Read ub-r3 (codex-school2, gpt-6.2-sol, high; 12:49:27-12:55:01Z, rc 0; a narrow delta read of ub-r2's fixes and the
+squeue --all change, at 17e64e0c): VERDICT REVISE, 1 MAJOR, 5 MINOR. The MAJOR is fixed in a test with a mutant.
+Three MINORs are fixed in §12's wording (one with a measured check); two are recorded, not changed. The director
+capped U-B at three reads, so there is no read 4: the director reviews the MAJOR fix's delta.
+
+M1 MAJOR: the delivered-call test was line-based. The stub logs " ".join(argv) and a newline per call, and Rig.calls()
+  splits on lines, so a call carrying an LF and a command after the script (LF exit 1) passed: the test selected
+  the one line holding the script. FIXED.
+  The test patches the stub to also write each call's whole argv as one JSON line (STUB_LOG + ".argv"). The test
+  requires one JSON line per logged line (no call carried an LF), every call to start with "-o ControlPath=none "
+  (every ssh goes through SSH), and the one sha call's " ".join(argv) to equal the bash-computed want.
+  mutant: SHA_CALL_SUFFIXED (remote_list's command gets a literal LF and "exit 1" after the quoted script). At
+  322a196c: "SHA_CALL_SUFFIXED KILLED [test_connect_ub.TestRemoteShaOnStdin] fails=1 errors=0 FAIL:
+  test_read_ub_r1_the_delivered_call_is_the_filled_sha_script".
+
+M2 MINOR: the second digest check trusts a newly read receipt (sha-list.txt and remote-sha.txt both rewritten
+  locally, consistently, after remote_list). NOT CHANGED, recorded.
+  Both files are written by this connect into its own OUT directory between two of its own steps; changing them
+  needs a local writer acting in the connect's run. That is outside the threat this check is for (the remote
+  hashing a list other than the one sent, which the RECEIVED proof and the row check cover). A change to either
+  file alone refuses (the read confirmed it).
+
+M3 MINOR: the path rule checks spelling; sha256sum follows a symlink at a listed path. WORDING FIXED in §12.
+  Measured at 322a196c: the 26 distinct code paths of the 8 configs are regular files (git modes 100644/100755) at
+  their deploy commits (2c960659: 20, 4e4b4f56: 18, the head: 25); no pin in any config is the empty-file sha256
+  (e3b0c442...: 0 hits), so a symlink to /dev/null or /dev/stdin would hash empty and refuse as a differing digest.
+
+M4 MINOR: the hidden-job test reaches only the first fence. NOT CHANGED, recorded.
+  Both snapshots call one function, squeue_fence, which holds the one squeue line with --all (connect lines 228-243
+  and 456), so SQUEUE_NO_ALL changes both. A job that appears only at the second snapshot is tested in binding 3's
+  harness (test_connect_b3p.py:651, "888|late|PENDING"), not re-run against the ub connect, and no ub mutant removes
+  "squeue_fence -2". Recorded as a gap in the ub suite; not changed under the director's three-read cap.
+
+M5 MINOR: §12 said an ssh-URL origin would reach GitHub, never NERSC. WORDING FIXED: the script does not constrain
+  origin; check-only is NERSC-free only with this checkout's https origin.
+
+M6 MINOR: the receipt coverage wording implied a receipt mutant. WORDING FIXED: the every-argv test rejects stale
+  rows and a stale filled-connect sha256; it does not check the head stamp, and no mutant edits the receipt.
