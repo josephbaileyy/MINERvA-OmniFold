@@ -148,13 +148,25 @@ def fig1(z, out: Path, uq_median: str | None = None):
     fig.savefig(out / "fig1_validation.pdf", metadata=PDF_META); plt.close(fig)
 
 
-def fig2(z, out: Path):
-    """Joint (E_avail, W) central value relative to MINERvA Tune v1: per-cell ratio and cell-integrated difference,
-    stacked for a single column, with each cell's value printed."""
+def joint_data(z):
+    """Bin edges and the two joint maps, in the order drawn by both layouts."""
     ee, we = z["eavail_edges"], z["W_edges"]
     area = np.outer(np.diff(ee), np.diff(we))
     ratio = z["hData2D"] / np.where(z["hGenCV2D"] > 0, z["hGenCV2D"], np.nan)
     diff = (z["hData2D"] - z["hGenCV2D"]) * area / 1e-40
+    return ee, we, ratio, diff
+
+
+def joint_cell_text(value, fmt, lo, hi):
+    value = 0.0 if abs(value) < 0.05 and fmt == "{:.1f}" else value
+    strong = abs((value - (lo + hi) / 2) / ((hi - lo) / 2)) > 0.6
+    return fmt.format(value).replace("-", "\u2212"), "w" if strong else "k"
+
+
+def fig2(z, out: Path):
+    """Joint (E_avail, W) central value relative to MINERvA Tune v1: per-cell ratio and cell-integrated difference,
+    stacked for a single column, with each cell's value printed."""
+    ee, we, ratio, diff = joint_data(z)
     fig, axs = plt.subplots(2, 1, figsize=(3.4, 5.4), gridspec_kw={"hspace": 0.32, "left": 0.17, "right": 0.86,
                                                                    "top": 0.98, "bottom": 0.08})
     vmax = float(np.ceil(np.nanmax(np.abs(diff))))
@@ -167,10 +179,8 @@ def fig2(z, out: Path):
             for j in range(val.shape[1]):
                 v = val[i, j]
                 if np.isfinite(v):
-                    v = 0.0 if abs(v) < 0.05 and fmt == "{:.1f}" else v   # no "-0.0"
-                    strong = abs((v - (lo + hi) / 2) / ((hi - lo) / 2)) > 0.6
-                    ax.text(j + 0.5, i + 0.5, fmt.format(v).replace("-", "\u2212"), ha="center", va="center", fontsize=6.3,
-                            color="w" if strong else "k")
+                    label, color = joint_cell_text(v, fmt, lo, hi)
+                    ax.text(j + 0.5, i + 0.5, label, ha="center", va="center", fontsize=6.3, color=color)
         ax.set_xticks(np.arange(len(we))); ax.set_xticklabels([f"{x:g}" for x in we])
         ax.set_yticks(np.arange(len(ee))); ax.set_yticklabels([f"{x:g}" for x in ee])
         ax.set_xlabel(r"$W$ (GeV), bin edges"); ax.set_ylabel(r"$E_{\mathrm{avail}}$ (GeV), bin edges")
@@ -178,6 +188,46 @@ def fig2(z, out: Path):
         cb.set_label(clab, fontsize=7, labelpad=2 if ax is axs[1] else None)
         cb.ax.tick_params(labelsize=6.5)
     fig.savefig(out / "fig2_joint_localization.pdf", metadata=PDF_META); plt.close(fig)
+
+
+WIDE_TEXT_PT = 8.2
+WIDE_CELL_PT = 8.3
+WIDE_MATH_PT = 8.7
+WIDE_SCRIPT_BASE_PT = 12.4  # MathText applies its 0.7 scale to subscripts and superscripts.
+WIDE_PANEL_PT = 9.0
+
+
+def fig2_wide(z, out: Path):
+    """Draw the joint maps side by side on a 7-inch PDF page."""
+    ee, we, ratio, diff = joint_data(z)
+    vmax = float(np.ceil(np.nanmax(np.abs(diff))))
+    specs = (
+        (ratio, 0.5, 1.5, "{:.2f}", "purity diagnostic /\nMINERvA Tune v1 prior", WIDE_TEXT_PT),
+        (diff, -vmax, vmax, "{:.1f}",
+         "purity diagnostic $-$ MINERvA Tune v1\nprior per cell " r"($10^{-40}$ cm$^2$/nucleon)", WIDE_SCRIPT_BASE_PT),
+    )
+    with plt.rc_context({"font.family": "DejaVu Serif", "mathtext.fontset": "cm", "pdf.fonttype": 42,
+                         "font.size": WIDE_TEXT_PT, "xtick.labelsize": WIDE_TEXT_PT,
+                         "ytick.labelsize": WIDE_TEXT_PT}):
+        fig, axs = plt.subplots(1, 2, figsize=(7.0, 4.25), gridspec_kw={
+            "left": 0.095, "right": 0.865, "bottom": 0.13, "top": 0.90, "wspace": 0.72})
+        for ax, panel, (values, lo, hi, fmt, clab, label_pt) in zip(axs, ("(a)", "(b)"), specs):
+            im = ax.pcolormesh(np.arange(len(we)), np.arange(len(ee)), values,
+                               cmap="RdBu_r", vmin=lo, vmax=hi, shading="flat")
+            for (i, j), value in np.ndenumerate(values):
+                if np.isfinite(value):
+                    label, color = joint_cell_text(value, fmt, lo, hi)
+                    ax.text(j + 0.5, i + 0.5, label, ha="center", va="center", fontsize=WIDE_CELL_PT, color=color)
+            ax.set_xticks(np.arange(len(we)), [f"{x:g}" for x in we])
+            ax.set_yticks(np.arange(len(ee)), [f"{x:g}" for x in ee])
+            ax.set_xlabel(r"$W$ (GeV), bin edges", fontsize=WIDE_MATH_PT)
+            ax.set_ylabel(r"$E_{\mathrm{avail}}$ (GeV), bin edges", fontsize=WIDE_SCRIPT_BASE_PT)
+            cb = fig.colorbar(im, ax=ax, pad=0.03, fraction=0.07)
+            cb.set_label(clab, fontsize=label_pt, labelpad=2 if ax is axs[1] else None)
+            ax.annotate(panel, (0, 1), xycoords="axes fraction", xytext=(0, 5),
+                        textcoords="offset points", va="bottom", fontsize=WIDE_PANEL_PT)
+        fig.savefig(out / "paper_fig2_joint_wide.pdf", metadata=PDF_META)
+        plt.close(fig)
 
 
 def fig3(z, out: Path, name: str = "fig3_generator_context.pdf"):
@@ -213,6 +263,7 @@ def main(argv=None) -> int:
     ap.add_argument("--npz", type=Path, required=True)
     ap.add_argument("--outdir", type=Path, required=True)
     ap.add_argument("--values", type=Path, default=None, help="values.tex (its \\uqMedian is read, not drawn)")
+    ap.add_argument("--fig2-wide", action="store_true", help="write only paper_fig2_joint_wide.pdf")
     a = ap.parse_args(argv)
     uq = None
     if a.values:
@@ -221,6 +272,10 @@ def main(argv=None) -> int:
     a.outdir.mkdir(parents=True, exist_ok=True)
     style()
     z = np.load(a.npz, allow_pickle=False)
+    if a.fig2_wide:
+        fig2_wide(z, a.outdir)
+        print("wrote paper_fig2_joint_wide.pdf")
+        return 0
     fig1(z, a.outdir, uq); fig2(z, a.outdir); fig3(z, a.outdir)
     print("wrote", sorted(p.name for p in a.outdir.glob("fig*.pdf")))
     return 0
