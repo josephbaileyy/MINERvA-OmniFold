@@ -301,6 +301,26 @@ exit ${{T_HSI_RC:-0}}''')
         self.assertEqual([p for p in self.staged() if p.startswith("a3/")], [])
         self.assertEqual(len([p for p in self.staged() if p.startswith("s0/")]), 3)
 
+    def test_an_a3_dir_that_resolves_to_a_prefix_sibling_of_its_root_is_unstaged(self):
+        sib = Path(str(self.d) + "X")                                     # "<root>X": shares the prefix, not the root
+        sib.mkdir()
+        self.addCleanup(shutil.rmtree, sib)
+        os.rename(self.a3dir, sib / "a3")
+        os.symlink(sib / "a3", self.a3dir)
+        r = self.run_stage()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["unstaged"]), ("PARTIAL", 3))
+        for u in rec["groups"]["a3"]["unstaged"]:
+            self.assertIn("not under", u["reason"])
+
+    def test_the_a3_root_is_the_owners_pscratch_home(self):
+        # a literal, read from the stager's source: every other test replaces A3_ROOT, so only this sees its value
+        self.assertEqual(re.findall(r'^A3_ROOT = "(.*)"', (HERE / "stage_tape.py").read_text(), re.M),
+                         ["/pscratch/sd/j/josephrb/"])
+        self.assertTrue(mk.A3_DIR.startswith("/pscratch/sd/j/josephrb/") and mk.DEST_TOP.startswith(
+            "/pscratch/sd/j/josephrb/"))
+
     def test_the_receipt_records_where_a3_dir_resolves(self):
         r = self.run_stage()
         self.assertEqual(r.returncode, 0, r.stderr)

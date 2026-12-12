@@ -115,8 +115,8 @@ same package and fence, with its own GO, after (a)+(b).
 - `recv_stage0.py`: fetch step t, the laptop side.
 - `make_tapestage.py`: the table and pins generator; `--check` fails on any drift.
 - `tables/stage.json`: the generated table.
-- `test_tapestage.py`: 102 tests. Run it with `TMPDIR` under a private 0700 base.
-- `mutants_tapestage.py`: 170 mutants. They run on the VM (`vm_campaign.sh`).
+- `test_tapestage.py`: 104 tests. Run it with `TMPDIR` under a private 0700 base.
+- `mutants_tapestage.py`: 173 mutants. They run on the VM (`vm_campaign.sh`).
 - `read-1/`: the one scoped HIGH read (codex-school2, gpt-6.2-sol, high), NOT-READY with 2 BLOCKER, 8 MAJOR and 2
   MINOR; `DISPOSITIONS.txt` gives each one's fix, test and mutant. The fixes themselves are unread (the director:
   one read only).

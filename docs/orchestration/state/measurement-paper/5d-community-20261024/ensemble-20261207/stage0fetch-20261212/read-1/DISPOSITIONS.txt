@@ -98,4 +98,10 @@ New Recv.test_an_unstaged_a3_file_that_arrives_off_its_pin_stops (R09: only `bad
 the new SHA256SUMS test is fixed too (its rows are built after setUp()). Runs s0f-mut-2 and s0f-mut-3 (at cdbf7567
 and 08c10133) were stopped (rc 143) as superseded.
 
-Totals: 102 tests, 170 mutants (145 + 25).
+cov2d's fence at 4b93f0ea (TRIAL CLEAR) suggested mutants for a widened A3_ROOT and a dropped trailing "/". Every
+other test replaces A3_ROOT, so its value is pinned by a literal read from the stager's source
+(Stager.test_the_a3_root_is_the_owners_pscratch_home; mutants S68 widened, S70 no trailing "/"), and a prefix sibling
+"<root>X" is refused (Stager.test_an_a3_dir_that_resolves_to_a_prefix_sibling_of_its_root_is_unstaged; mutant S69).
+s0f-mut-4 (at 4b93f0ea) was stopped (rc 143) as superseded.
+
+Totals: 104 tests, 173 mutants (145 + 28).
