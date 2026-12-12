@@ -12,3 +12,12 @@ item C_e / 8.20% — run record
 item_ce.py sha256 04461f267846c37c2045ecda365df601c31d19ee81b70689f37093308cac5706; rebuild_lib.py as above
 argv: item_ce.py <archive> ~/ibu-chi-data/ki113-rebuild/stage0 ~/ibu-chi-data/ki113-rebuild/stage0/of_inputs_5d.npz 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f out.json
 start 11:19:40Z  end 11:20:52Z  rc 0  stderr 0 bytes
+
+REF-G1 kappa (paired-frame term, UNVERIFIED estimate per E08) — run record
+kappa_refg1.py sha256 318b8002a1ea793fc4b28490e3c5f5a69e8e38250cd5bf5caf1b4cf107d68e80 (committed here); rebuild_lib.py as above
+code root: git archive of e58e6db723b12e06f55162afe1c480b697f43cbd (M'^1; ref_g1 producer pins refuse the fixed code) + the 15 non-nd-unfolding paths pinned by nd-unfolding/ibu1/config.json and ref_g1/config.json at that sha
+records root: git archive of origin/main 9ec7aafd2ffbffeec965c83fab1d9a14d7066560 (fd/receipts-ref-g1/a1-read/readout.json, s1/readout/s1_assembly.json)
+argv: kappa_refg1.py <root> <records> stage0/of_inputs_5d.npz (07fccc1a) stage0/bkg_dump.npz (2addac8f, cov2d-protected: fetched local copy only) stage0/data_b-_j-.npz (fb5cc679) out.json
+env: nice 19, OMP/OPENBLAS/MKL/VECLIB=1, TMPDIR private 0700, RSS watchdog kill at 8 GiB (not triggered); ops slot GO 11:2xZ
+attempt 1: 2026-12-12T11:23:26Z -> 11:23:31Z rc 1: archive lacked docs/.../d-id/did.py (ibu1 pin) -> kappa_refg1.attempt1.err.txt
+attempt 2: start 2026-12-12T11:23:44Z end 2026-12-12T11:25:45Z rc 0; time -l: 116.73 s real, max RSS 3595468800 B, peak footprint 9289850968 B, 0 swaps (kappa_refg1.time.txt)
