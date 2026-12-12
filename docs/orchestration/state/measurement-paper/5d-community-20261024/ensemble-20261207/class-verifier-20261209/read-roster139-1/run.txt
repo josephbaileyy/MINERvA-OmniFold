@@ -1,0 +1,14 @@
+read: 1 (first read of class_verify_roster139.py, the reference-free roster mode)
+reader: codex-school2
+started=2026-12-12T03:38:17Z  rc=0; ended=2026-12-12T03:41:57Z; report non-empty (10159 B); no limit error in the err tail
+header: model: gpt-6.2-sol; reasoning effort: high
+packet: git archive of class-verifier-20261209/ at 40fdac1f5f3c7759419b68f4753778f345ef239d, with excerpts in ref/:
+ensemble_common.py L440-566 and ensemble_data.py L1000-1060 at that sha, refree.tsv, the real main/r3 and repeat/r3
+run.json and main/r3 done marker (cut from fetch-submit-20261211T182158Z/s.out at their digests), the mutant-runner
+diff since 09a1b813, and ens-build's spec (condensed). Not committed (scratchpad). The report's file links point into
+that packet.
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: CODEX_HOME=~/.codex-school2 codex exec --skip-git-repo-check -C $SCRATCH/read-r139-1 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/read-r139-1/last.md "$(cat $SCRATCH/read-r139-1/PROMPT.md)" </dev/null > $SCRATCH/read-r139-1/codex.out 2> $SCRATCH/read-r139-1/codex.err
+($SCRATCH = the lane's scratchpad)
