@@ -1,0 +1,6 @@
+baseline rc=0 ['RESULT: CLEAR']
+OK   fail-closed: prot with 35 lines              rc=1
+TARGETED RERUN of 1 plant(s): ['INVENTORY central sha changed']
+OK   INVENTORY central sha changed                rc=1 gates=4 | want 'central / of_inputs / bkg_dump rows'
+plants: 1 (+1 fail-closed) | misses+baseline failures: 0
+RESULT: ALL PLANTS TRIPPED
