@@ -338,7 +338,7 @@ class MemberC(Base):
                 "s5p_numerics": types.SimpleNamespace(parse_pairs=s5p_numerics.parse_pairs,
                                                       jittered=s5p_numerics.jittered),
                 "s5n_pseudo": s5n_pseudo}
-        return swapper(fv.MODE, fixrec(), argv_json=argv), d, mods
+        return swapper(fv.MODE, fixrec(), argv_json=argv, reference=self.root / "S1seed_b3_j103.npz"), d, mods
 
     def test_the_captured_completeness_is_the_cpu_one(self):
         sw, d, mods = self.setup()
@@ -390,6 +390,7 @@ class CheckBinding(MemberC):
         self.assertEqual(r["kind"], fv.MODE)
         self.assertTrue(r["completeness_check"]["pass"])
         self.assertTrue(r["row"]["power"]["pass"])
+        self.assertEqual(r["row"]["product"], "S1seed_b3_j103.npz")
 
     def test_an_unfixed_member_or_another_capture_fails(self):
         self.assertFalse(self.binding(fixed=False)["pass"])
@@ -503,7 +504,6 @@ class Main(Base):
             "only s5p_numerics": argv[:argv.index("--writer") + 1] + ["s5p_universe"] + argv[argv.index("--writer") + 2:],
             "needs ensemble_data's reproduction": ["--fix-validation"] + self.argv("--reference-free")[1:],
             "needs ensemble_data's --reference-free": ["--reference-free"] + argv[1:],
-            "a v1 reference exists on 135 only": self.argv() + ["--definition", "139"],
             "not the pinned bytes": [x if x != argv[4] else "0" * 64 for x in argv],
         }
         for needle, a in cases.items():

@@ -143,7 +143,7 @@ class Swapper:
             raise ec_refused("fix validation: no captured unfold input or code guard")
         d = self.capture[0]
         c, c_b, check = self.member_c(d)
-        row = fv.fixval_compare(remade, saved, "product", self.fix, c, c_b)
+        row = fv.fixval_compare(remade, saved, Path(self.a.reference).name, self.fix, c, c_b)
         same = bool(np.array_equal(np.ravel(captured, order="C"), remade["xsec_flat"]))
         return {"kind": fv.MODE, "fix": {k: self.fix[k] for k in ("path", "sha256", "pr", "head", "files")},
                 "code_guard": self.guard, "completeness_check": check, "row": row, "captured_equals_remade": same,
@@ -243,8 +243,6 @@ def main(argv=None) -> int:
             raise ec_refused(f"--writer {a.writer}: only {WRITER} members are reached by the fix")
         if bool(a.reference_free) != (kind == "reference-free"):
             raise ec_refused(f"{kind} needs ensemble_data's {'--reference-free' if kind == 'reference-free' else 'reproduction'} mode")
-        if kind == fv.MODE and a.definition != "135":
-            raise ec_refused(f"fix validation on {a.definition}: a v1 reference exists on 135 only")
         if a.out is not None and Path(a.out).exists():
             # the frozen writer skips an existing target: a reused destination refuses here, before ensemble_data runs
             raise ec_refused(f"{a.out} already exists: a fixed run needs a fresh destination")
