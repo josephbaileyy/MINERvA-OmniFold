@@ -1,0 +1,62 @@
+You are the single scoped HIGH second reader of a launch package: the ONLY read it gets before it runs. Read-only.
+Do not run anything that writes outside this directory.
+
+## The package
+
+`docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/` (git archive at
+053b9903). It is cloned from an earlier package, tapestage-20261212, which was read six times and ran PASS.
+`diff/*.diff` show every change from that package's file. `send_stage0.sh` and `recv_stage0.py` are new files. Read
+README.md first.
+
+What the package does:
+- The job stages two groups to a new pscratch top.
+  - s0: 52 pinned members, streamed once from an HPSS tar with `hsi get -`.
+  - a3: 103 pinned files copied from pscratch.
+- One later fetch connect sends the staged files as ONE tar stream into a pinned laptop receiver. The receiver writes
+  them into two existing, empty destination directories and checks each file against the pinned table.
+- The products are never committed. The OUT (logs and receipts) is committed unread.
+
+`ref/` holds the committed records the table is derived from:
+- the Stage 0 preserve report (lines 1-40);
+- `preserve.log`;
+- the 425-row `INVENTORY.sha256`.
+
+## Scope: review ONLY what changed
+
+1. `stage_tape.py`:
+   - the link rule: an unlisted hard link or symlink is skipped and counted; a listed link STOPs; a device or fifo
+     STOPs;
+   - an s0 member's `bytes` may be null (sha256 gate), but the key must be present;
+   - HPSS only (`pscratch_copy` must be null);
+   - the a3 per-file path (`stage_files`): a missing, unreadable, wrong-size or wrong-sha file is unstaged with a
+     reason, its copy is set aside, the run goes on, and the verdict is PARTIAL;
+   - how a3 copies join the existing promotion and rollback.
+2. `make_tapestage.py`:
+   - the 52-row selection from INVENTORY (set A data_b<b>_j<100+b>, b = 1..50; data_b-_j-; of_inputs_5d);
+   - the bytes taken from same-sha records;
+   - the 103 a3 rows;
+   - NEED_KIB;
+   - the new connect pins (SS_SHA, SR_SHA, TABLE_SPEC).
+3. `connect_tapestage.sh`, fetch mode:
+   - the pre-connect gates (snapshots of the sender and receiver, the table digest, empty destinations; the
+     destination/parent ownership, mode and 0700-parent check that replaces the whole-path safe_dir walk);
+   - step t: ssh stdout piped into the receiver, PIPESTATUS, exit 5.
+4. `send_stage0.sh`: the verdict-line gate, and the paths it streams.
+5. `recv_stage0.py`, all of it.
+6. The changed modes and names in `login_tapestage.sh` and `sbatch_tapestage.sh`.
+
+These are named residuals; do not re-report them:
+- The home directory above the destinations is 0777 (the owner's decision). The 0700 parent bounds it.
+- scontrol's unquoted `Key=` continuation, inherited from the earlier package.
+- Plain pscratch reads update atime; the director allowed it.
+
+## What to report
+
+For each finding, give:
+- severity: BLOCKER (wrong or unchecked bytes could reach the destination as verified, or the run could write
+  outside its directories), MAJOR (a fail-open path or an unchecked gate), or MINOR;
+- the file and line;
+- a CONCRETE failure scenario: the inputs or state, and the wrong outcome.
+
+A test-gap is MINOR unless it hides a real fail-open. Do not propose style changes. Finish with READY or NOT-READY
+and one line why.
