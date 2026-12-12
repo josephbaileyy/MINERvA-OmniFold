@@ -1,8 +1,8 @@
-# run.sh (2026-12-12T22:51:26Z); worktree HEAD 2b54c033e69656e5c6a390aee5c372b110dce0f8
+# run.sh (2026-12-12T23:02:41Z); worktree HEAD ac576befd328eface0c30a8cfa9b7b97446ad19b
 env figure: python 3.11.2 matplotlib 3.10.8 numpy 2.4.6 scipy 1.17.1
 env measure: python 3.12.16 pymupdf 2.2 fontTools 4.69.1
 poppler: pdftoppm version 22.12.0
-tools/make_fig2_final.py sha256 20c75a26de29c5481e77685985ce5a9aa2973fe1966edfd3a2d1c317fe593376
+tools/make_fig2_final.py sha256 618912b312d81f4aaf2deb5727c5a6fdcbc4dc7d16c7a86bd0d3e68de03ad0f6
 tools/checks_q12.py sha256 711183eb1d79160f84dcb91bd90a738d980fddbcf0668e8d550902f9b7a4f05e
 tools/run.sh sha256 458da7e4cebc671d51e3607ecf21a40635c4e02a240cdf59737031d780a9e7e7
 docs/orchestration/state/2d-closeout/stageF/methods/note-figredraw-20261123/tools/fig_m3_background.py sha256 7429df692b29c6c27ebdf6469272f3ab7b1df8524e02bce17cb2388d22283c8f
@@ -87,7 +87,7 @@ docs/orchestration/state/s5c/contract.json sha256 d54fd7c9641901736e58430e666db1
    |   cap stixgeneral-regular (0.662, 'OS/2')
    | spans under 2.0 mm (mm, text, font, script): 0
    | CAPS-MAIN :: PASS 2.216 mm at 7.00 in
-figs/paper_fig_bkg_residual.pdf 242418a606cac5c644d2001ca889a2aa724a3d99e2173625f2bfa4f76070110c
+figs/paper_fig_bkg_residual.pdf 7c50b59902143541a30a22cbbb791c4544fe65875ea88009b247c999c303d035
 figs/paper_fig_bkg_residual_cells.pdf b104a01ec335a143d0ddd87faa154dbab1399fb66a35b978365dac1770d517a9
 fig2_heatmaps_data.json c6b3fd5fc90a2e549dedc3bcfeb5390714076917e75635a9e12dba8b64b5d4ef
 fig2_cells_data.json 569e04957ab0487f1250a83e9576a94161d27c10c5c340eda37fe5665935f2a5

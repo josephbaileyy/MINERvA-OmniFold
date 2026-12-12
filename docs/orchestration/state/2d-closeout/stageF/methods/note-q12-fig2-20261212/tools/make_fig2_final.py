@@ -116,7 +116,7 @@ def check_texts_inside(fig) -> None:
 def heatmaps(D: dict, repo: Path, outdir: Path) -> dict:
     names, ew = D["names"], D["ew"]
     nE, nW = len(mc.EAVAIL_EDGES) - 1, mc.N_W
-    W_IN, H_IN = 6.5, 3.35
+    W_IN, H_IN = 6.5, 3.08
     fig = plt.figure(figsize=(W_IN, H_IN))
 
     def box(x0, y0, w, h):
@@ -124,7 +124,7 @@ def heatmaps(D: dict, repo: Path, outdir: Path) -> dict:
 
     vmax = math.ceil(2 * float(max(np.max(np.abs(D["val"][k][ew])) for k in ("purity", "final")))) / 2
     norm, cmap = Normalize(-vmax, vmax), plt.get_cmap("PuOr_r")
-    x0, hw, gap, hy0, hh = 0.98, 2.24, 0.30, 0.72, 1.95
+    x0, hw, gap, hy0, hh = 0.98, 2.24, 0.30, 0.56, 1.95
     axes = {"purity": box(x0, hy0, hw, hh), "final": box(x0 + hw + gap, hy0, hw, hh)}
     cb = box(x0 + 2 * hw + gap + 0.12, hy0, 0.1, hh)
     dump = {"schema": "note-q12-fig2-heatmaps/1", "t_crit": D["t_crit"], "receipts": D["receipts"],
