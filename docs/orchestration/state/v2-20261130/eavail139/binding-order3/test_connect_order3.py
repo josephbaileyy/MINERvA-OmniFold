@@ -44,7 +44,7 @@ TAR_SHA = DOC["tar"]["sha256"]
 
 STUB = textwrap.dedent(r'''
     #!/usr/bin/env python3
-    import hashlib, json, os, sys
+    import hashlib, json, os, re, sys
     sc = json.load(open(os.environ["STUB_SCENARIO"]))
     cmd = " ".join(sys.argv[1:])
     with open(os.environ["STUB_LOG"], "a") as f:
@@ -1069,8 +1069,9 @@ class TestDerivedDiffs(unittest.TestCase):
                 self.assertIsNotNone(k, f"{name}: kept template lines from {seg[0]!r} are not in the output in order")
                 pos = k + len(seg)
             nkept = sum(len(s) for s in kept)
-            # the reviewed template lines kept, pinned exactly (r2: the stage's exemption block went, 105 -> 95)
-            self.assertEqual(nkept, {JOB: 266, STAGE: 95}[name], name)
+            # the reviewed template lines kept, pinned exactly (r2: the stage's exemption block went, 105 -> 95; r5: the
+            # job keeps the template's jobid line and its 13-line reg_row block, 266 -> 280)
+            self.assertEqual(nkept, {JOB: 280, STAGE: 95}[name], name)
 
     def test_blocks_are_the_pinned_list(self):
         for name, blocks in self.gen.OUTPUTS.items():
