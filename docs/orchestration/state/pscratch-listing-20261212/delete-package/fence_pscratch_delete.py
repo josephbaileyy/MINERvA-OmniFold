@@ -17,6 +17,13 @@ subprocess call is logged): the deleter (dry and delete; home a link, home plain
 builder (a local bare origin with an evidence tag and a pinned inputs file), the finalize reverse pass on the REAL
 run-2 records, the builder's recent-mentions check on the REAL records and the laptop clone, the local gate on fixture
 repos, and the connect in TEST mode against a fake remote (the EXCLUSIVE lock gate at start AND before each root).
+FIX-UP (2026-12-12, after the 16:04Z delete run left 16 INCOMPLETE roots): the fix-up inputs are re-derived here from
+the committed delete receipt, the delete list and the laptop clone (git ls-tree -r of each recorded HEAD); the
+STOP-ON-FIRST, fix-up scan (identity, cutoff), unlock and fixup-dry gates are read statically and probed on a fake
+partial tree with read-only dirs and a tracked link to a read-only dir outside the root (fixup_probe), and the
+connect's exit 8 and showquota are probed in TEST mode.
+Run it with /usr/bin/python3 (its shebang): the static gates compare ast.unparse text, which differs across Python
+versions; another version fails closed (STOP), never open.
 Exactly one RESULT line: RESULT: CLEAR, RESULT: TRIAL CLEAR (--trial), or RESULT: STOP (n gates).
 """
 import argparse, ast, hashlib, json, os, re, shutil, stat, subprocess, sys, tempfile, time
@@ -31,6 +38,9 @@ PROT_SHA = "9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847"
 RUN2 = "dryrun-receipts/run2-20261212T132307Z"
 PET_MATRIX = ROOT + "/pet-matrix-exec-20260916"
 N_LIST, N_ROOTS = 163, 573
+N_FIX = 16
+DEL_RUN = "delete-receipts/run-20261212T160424Z/delete"
+FIX_COLS = ["n", "kind", "path", "head", "inodes", "basis", "delete_n", "cutoff_utc"]
 SF1 = ROOT + "/methods-paper/sf1-20261019/deploy-4f5a613f"
 D5617470 = ROOT + "/s1-20261024/deploy/d5617470"
 PET_TEXT = [ROOT + "/pet-amended-exec-20260915", ROOT + "/pet-optimizer-exec-20260915"]
@@ -116,7 +126,7 @@ def pos(text, s):
     return text.find(s)
 
 
-BANNED = re.compile(r"os\.(walk|listdir|system|popen|exec\w*|spawn\w*|fdopen|stat|readlink|chmod|chown|remove|unlink|"
+BANNED = re.compile(r"os\.(walk|listdir|system|popen|exec\w*|spawn\w*|fdopen|stat|readlink|[fl]?chmod|[fl]?chown|chflags|lchflags|remove|unlink|"
                     r"rename|replace|rmdir|removedirs|makedirs|utime|truncate|symlink|link|write|chdir|kill)|io\.\w+|"
                     r"shutil\.\w+|subprocess\.(?!run$|TimeoutExpired$)\w+|.*\.is_(dir|file|symlink)|"
                     r"os\.path\.(getsize|getatime|exists)|.*\.(write_text|write_bytes|unlink|rmdir|touch)")
@@ -127,7 +137,10 @@ def static(pkg, tree_dir):
     say("== 1. inputs and pins")
     P = {k: os.path.join(pkg, k) for k in ("deleter.py", "connect_pscratch_delete.sh", "build_delete_list.py", "local_gate.py",
                                            "delete-list.tsv", "listing-roots.tsv", "hold-roots.tsv", "allow-pinned.tsv",
-                                           "build-summary.txt", "README.md")}
+                                           "build-summary.txt", "README.md", "fixup-list-16.tsv", "fixup-tracked.tsv",
+                                           "make_fixup_inputs.py")}
+    P["receipt"] = os.path.join(tree_dir, DEL_RUN, "delete-receipt.tsv")
+    P["deljson"] = os.path.join(tree_dir, DEL_RUN, "deleter.json.txt")
     P["prot"] = os.path.join(tree_dir, "dryrun-package", "prot.txt")
     P["finalize"] = os.path.join(tree_dir, "dryrun-package", "finalize.py")
     P["final"] = os.path.join(tree_dir, RUN2, "final", "dryrun.json.txt")
@@ -144,14 +157,28 @@ def static(pkg, tree_dir):
     gate("LIST-SHAPE", lst[:1] == ["\t".join(LIST_COLS)] and len(lst) == N_LIST + 1 and len(rts) == N_ROOTS + 1,
          "delete list %d rows (want %d), listing roots %d (want %d)" % (len(lst) - 1, N_LIST, len(rts) - 1, N_ROOTS))
     gate("PROT-36", sha(P["prot"]) == PROT_SHA and len([l for l in open(P["prot"]) if l.strip()]) == 36, "prot %s" % sha(P["prot"])[:12])
-    pins = dict(re.findall(r"^(DELETER_SHA|GATE_SHA|LIST_SHA|ROOTS_SHA|PROT_SHA)=([0-9a-f]{64})$", con, re.M))
-    gate("PINS", pins == {"DELETER_SHA": sha(P["deleter.py"]), "GATE_SHA": sha(P["local_gate.py"]), "LIST_SHA": lsha, "ROOTS_SHA": rsha,
-                          "PROT_SHA": PROT_SHA},
-         "connect pins deleter %s gate %s list %s roots %s prot %s" % tuple(pins.get(k, "-")[:12] for k in ("DELETER_SHA", "GATE_SHA", "LIST_SHA",
-                                                                                                          "ROOTS_SHA", "PROT_SHA")))
+    fsha, tsha = sha(P["fixup-list-16.tsv"]), sha(P["fixup-tracked.tsv"])
+    pl = re.findall(r"^(DELETER_SHA|GATE_SHA|LIST_SHA|ROOTS_SHA|PROT_SHA|FIX_SHA|TRACKED_SHA)=([0-9a-f]{64})$", con, re.M)
+    pins = dict(pl)
+    PK = ("DELETER_SHA", "GATE_SHA", "LIST_SHA", "ROOTS_SHA", "PROT_SHA", "FIX_SHA", "TRACKED_SHA")
+    gate("PINS", len(pl) == len(PK) and pins == {"DELETER_SHA": sha(P["deleter.py"]), "GATE_SHA": sha(P["local_gate.py"]), "LIST_SHA": lsha,
+                                                 "ROOTS_SHA": rsha, "PROT_SHA": PROT_SHA, "FIX_SHA": fsha, "TRACKED_SHA": tsha},
+         "connect pins (once each) deleter %s gate %s list %s roots %s prot %s fix-up list %s tracked %s"
+         % tuple(pins.get(k, "-")[:12] for k in PK))
+    pchk = [l for l in sh_code(con).splitlines() if re.match(r'^\[ "\$\(shasum -a 256 "\$[A-Z]+(/[a-z0-9_.-]+)?" \| cut -d\' \' -f1\)" = "\$[A-Z_]+" \] \|\| die', l)]
+    want_chk = ['"$HERE/deleter.py"', '"$HERE/delete-list.tsv"', '"$HERE/fixup-list-16.tsv"', '"$HERE/fixup-tracked.tsv"', '"$LISTF"',
+                '"$HERE/listing-roots.tsv"', '"$PROT"', '"$HERE/local_gate.py"']
+    gate("CONNECT-PIN-CHECKS", [re.search(r'shasum -a 256 ("[^"]+")', l).group(1) for l in pchk] == want_chk
+         and [re.search(r'= "(\$[A-Z_]+)" \]', l).group(1) for l in pchk]
+         == ["$DELETER_SHA", "$LIST_SHA", "$FIX_SHA", "$TRACKED_SHA", "$LIST_PIN", "$ROOTS_SHA", "$PROT_SHA", "$GATE_SHA"],
+         "the connect checks every shipped file against its pin before the ssh, the mode's list against LIST_PIN: %d checks" % len(pchk))
     d1 = re.findall(r'^LIST_SHA = "([0-9a-f]{64})"$', de, re.M)
     d2 = re.findall(r'^ROOTS_SHA = "([0-9a-f]{64})"$', de, re.M)
-    gate("DELETER-PINS", d1 == [lsha] and d2 == [rsha], "the deleter pins the shipped list %s and roots %s once each" % (lsha[:12], rsha[:12]))
+    d3 = re.findall(r'^FIX_SHA = "([0-9a-f]{64})"$', de, re.M)
+    d4 = re.findall(r'^TRACKED_SHA = "([0-9a-f]{64})"$', de, re.M)
+    gate("DELETER-PINS", d1 == [lsha] and d2 == [rsha] and d3 == [fsha] and d4 == [tsha],
+         "the deleter pins the shipped list %s, roots %s, fix-up list %s and tracked list %s once each"
+         % (lsha[:12], rsha[:12], fsha[:12], tsha[:12]))
     summ = open(P["build-summary.txt"]).read()
     gate("BUILD-SUMMARY", ("outputs: delete-list.tsv %s, listing-roots.tsv %s" % (lsha, rsha)) in summ
          and summ.startswith("pscratch delete list: %d roots" % N_LIST), "build-summary.txt names the shipped list and roots shas")
@@ -173,7 +200,9 @@ def static(pkg, tree_dir):
          and open(P["allow-pinned.tsv"]).read().splitlines()[0] == "path\tbasis\truling", "hold and allow headers")
 
     say("== 2. path gates (STRICT: the whole text, comments and docstrings included; every occurrence)")
-    for name, whole, n_res in (("deleter.py", de, 0), ("build_delete_list.py", bd, 0), ("connect", con, 1), ("local_gate.py", lg, 0)):
+    mf = open(P["make_fixup_inputs.py"]).read()
+    for name, whole, n_res in (("deleter.py", de, 0), ("build_delete_list.py", bd, 0), ("connect", con, 1), ("local_gate.py", lg, 0),
+                               ("make_fixup_inputs.py", mf, 0)):
         toks = [m.group(0) for m in PATH_TOKEN.finditer(whole)]
         bad = [t for t in toks if t.rstrip("/") not in ALLOWED_PATHS]
         gate("PATHS-%s" % name, not bad, "%d path tokens; outside {%s}: %s" % (len(toks), ", ".join(sorted(ALLOWED_PATHS)), bad[:6]))
@@ -188,7 +217,8 @@ def static(pkg, tree_dir):
     A = assigns(tree)
     imps = sorted({a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names} |
                   {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)})
-    gate("IMPORTS", imps == ["argparse", "hashlib", "json", "os", "select", "socket", "stat", "subprocess", "sys", "time"], "imports %s" % imps)
+    gate("IMPORTS", imps == ["argparse", "calendar", "hashlib", "json", "os", "select", "socket", "stat", "subprocess", "sys", "time"],
+         "imports %s" % imps)
     gate("CONSTS", U(A.get("ROOT")) == "'%s'" % ROOT and U(A.get("HOME_PREFIX")) == "'%s/'" % HOMEP and U(A.get("PROT_LINES")) == "36"
          and U(A.get("N_LIST")) == str(N_LIST) and U(A.get("N_ROOTS")) == str(N_ROOTS) and U(A.get("GIT")) == "'/usr/bin/git'"
          and U(A.get("RM")) == "'/bin/rm'" and U(A.get("RM_TIMEOUT_S")) == "600" and U(A.get("NOATIME")) == "getattr(os, 'O_NOATIME', None)"
@@ -196,8 +226,13 @@ def static(pkg, tree_dir):
          "ROOT, ROOT_REAL, HOME_PREFIX, PROT_LINES 36, N_LIST %d, N_ROOTS %d, GIT, RM /bin/rm, RM_TIMEOUT_S 600, NOATIME" % (N_LIST, N_ROOTS))
     gate("PY36", not [n for n in ast.walk(tree) if type(n).__name__ in ("JoinedStr", "NamedExpr")], "no f-strings or walrus (python 3.6)")
     names = [dotted(c.func) for c in calls(tree)]
-    banned = [n for n in names if BANNED.fullmatch(n)]
-    gate("NO-WRITE-DELETE-APIS", not banned, "banned calls %s" % banned)
+    walks = [c for c in calls(tree) if dotted(c.func) == "os.walk"]
+    fchs = [c for c in calls(tree) if dotted(c.func) == "os.fchmod"]
+    allowed = set(id(c) for c in walks if within(c, fn(tree, "fixup_scan"))) | set(id(c) for c in fchs if within(c, fn(tree, "unlock")))
+    banned = [dotted(c.func) for c in calls(tree) if BANNED.fullmatch(dotted(c.func)) and id(c) not in allowed]
+    gate("NO-WRITE-DELETE-APIS", not banned and len(walks) == 1 and len(fchs) == 1 and len(allowed) == 2,
+         "banned calls %s; the only exceptions: ONE os.walk in fixup_scan() and ONE os.fchmod in unlock() (%d walk, %d fchmod)"
+         % (banned, len(walks), len(fchs)))
     gate("NO-ENVIRON", "environ" not in de and "getenv" not in de, "the deleter reads no environment variable")
     runs = [c for c in calls(tree) if dotted(c.func) == "subprocess.run"]
     gf, rmf = fn(tree, "git"), fn(tree, "remove")
@@ -223,13 +258,16 @@ def static(pkg, tree_dir):
          "rm -rf -- <the row's exact path>, with a timeout")
     p_last = rmt.find("s = os.lstat(root)")
     p_chk = rmt.find("if stat.S_ISLNK(s.st_mode) or not stat.S_ISDIR(s.st_mode) or s.st_uid != os.getuid():")
-    p_dry = rmt.find("if self.mode != 'delete':")
+    p_dry = rmt.find("if self.mode not in ('delete', 'fixup'):")
     p_rm = rmt.find("[RM, '-rf', '--', root]")
     gate("RM-GUARDS", 0 <= p_last < p_chk < p_dry < p_rm and "return ('DRY-OK'," in rmt and "if os.path.lexists(root):" in rmt,
          "remove(): last lstat (not a link, a dir, ours) -> dry mode returns before rm -> rm -> the root must be gone")
     pt = U(fn(tree, "process"))
-    gate("RECHECK-BEFORE-RM", 0 <= pt.find("why = self.recheck(row)") < pt.find("if why:") < pt.find("return ('SKIPPED', why)")
-         < pt.find("return self.remove(row)"), "process(): re-check, SKIPPED on any reason, only then remove()")
+    rbr = [pt.find(s) for s in ("if self.mode in FIX_MODES:", "return self.fixup(row)", "why = self.recheck(row)", "if why:",
+                                "return ('SKIPPED', '%s; non-writable dirs before rm: %d' % (why, self.nonw.get(row['path'], -1)))",
+                                "(v, why) = self.remove(row)")]
+    gate("RECHECK-BEFORE-RM", all(x >= 0 for x in rbr) and rbr == sorted(rbr) and pt.count("self.remove(") == 1 and pt.count("self.fixup(") == 1,
+         "process(): fix-up modes go to fixup() only; else re-check, SKIPPED on any reason (with the non-writable count), only then remove(): %s" % rbr)
     rct = U(rc_)
     steps = ["st = self.chain_state(root)", "if s0.st_uid != os.getuid():", "if utc(s0.st_mtime_ns) != row['root_mtime']:",
              "if not stat.S_ISDIR(os.lstat(self.inside(root, gp)).st_mode):", "'[filter' in", "if not is_under(q, root):",
@@ -254,8 +292,10 @@ def static(pkg, tree_dir):
     gate("INSIDE", "if not is_under(p, root) or self.protected_or_under(p):" in ins, "inside(): under the delete root and never protected")
     gate("IS-UNDER", "return p == q or p.startswith(q + '/')" in U(fn(tree, "is_under")), "is_under exact or q + '/'")
     oo = [c for c in calls(tree) if dotted(c.func) == "os.open"]
-    gate("OS-OPEN-NOATIME", len(oo) == 2 and all(U(c.args[1]) == "os.O_RDONLY | os.O_NOFOLLOW | NOATIME" for c in oo),
-         "every os.open is O_RDONLY|O_NOFOLLOW|O_NOATIME: %s" % [U(c.args[1]) for c in oo])
+    oo_ul = [c for c in oo if within(c, fn(tree, "unlock"))]
+    gate("OS-OPEN-NOATIME", len(oo) == 3 and len(oo_ul) == 1 and U(oo_ul[0].args[1]) == "os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY | NOATIME"
+         and all(U(c.args[1]) == "os.O_RDONLY | os.O_NOFOLLOW | NOATIME" for c in oo if c is not oo_ul[0]),
+         "every os.open is O_RDONLY|O_NOFOLLOW|O_NOATIME (unlock(): plus O_DIRECTORY): %s" % [U(c.args[1]) for c in oo])
     opens = [c for c in calls(tree) if dotted(c.func) == "open"]
     modes = sorted(U(c.args[1]) if len(c.args) > 1 else "'r'" for c in opens)
     gate("OPEN-SITES", modes == ["'rb'", "'x'", "'x'"] and within([c for c in opens if U(c.args[1]) == "'rb'"][0], fn(tree, "read_own")),
@@ -275,16 +315,19 @@ def static(pkg, tree_dir):
     cs = U(fn(tree, "chain_state"))
     gate("CHAIN", "p = ROOT\n" in cs and "for x in root[len(ROOT) + 1:].split('/'):" in cs and "if stat.S_ISLNK(s.st_mode):" in cs,
          "the no-link chain starts BELOW ROOT")
-    order = [mt.find(s) for s in ("if a.root != ROOT:", "if real != ROOT_REAL:", "if a.mode not in ('dry', 'delete'):",
+    order = [mt.find(s) for s in ("if a.root != ROOT:", "if real != ROOT_REAL:", "if a.mode not in MODES:",
                                   "if not 60 <= a.cap_s <= 4200:", "if NOATIME is None:", "run_dir = own_dir(",
-                                  "if not got == a.list_sha == LIST_SHA:", "rows = load_list(raw)",
+                                  "want_list = FIX_SHA if a.mode in FIX_MODES else LIST_SHA", "if not got == a.list_sha == want_list:",
+                                  "rows = load_fixup(raw) if a.mode in FIX_MODES else load_list(raw)",
+                                  "if not tgot == a.tracked_sha == TRACKED_SHA:", "tracked = load_tracked(traw, len(rows)) if a.mode in FIX_MODES else None",
                                   "if not rgot == a.roots_sha == ROOTS_SHA:", "if len(prot_all) != PROT_LINES:",
                                   "if y.startswith(x + '/'):", "if roots.get(p) != 'dir':",
                                   "if any((is_under(p, q) or is_under(q, p) for q in protected)):",
                                   "if [q for q in roots if q != p and is_under(q, p)]:", "os.mkdir(a.out, 448)", "res = dl.run(rows, roots)")]
-    gate("MAIN-ORDER", all(x >= 0 for x in order) and order == sorted(order),
-         "root, realpath, mode, cap 60..4200, O_NOATIME, run dir, list sha, rows, roots sha, prot 36, nesting, roots, protected, "
-         "nested listing root, mkdir, run: %s" % order)
+    gate("MAIN-ORDER", all(x >= 0 for x in order) and order == sorted(order)
+         and U(A.get("MODES")) == "('dry', 'delete', 'fixup-dry', 'fixup')" and U(A.get("FIX_MODES")) == "('fixup-dry', 'fixup')",
+         "root, realpath, mode (dry, delete, fixup-dry, fixup), cap 60..4200, O_NOATIME, run dir, the mode's pinned list sha, rows, tracked "
+         "sha, roots sha, prot 36, nesting, roots, protected, nested listing root, mkdir, run: %s" % order)
     gate("LOAD-LIST", "if len(rows) != N_LIST:" in U(fn(tree, "load_list")) and "not clean_path(r['path'])" in U(fn(tree, "load_list"))
          and "if len(roots) != N_ROOTS:" in U(fn(tree, "load_roots")), "row counts and clean paths")
     gate("CLEAN-PATH", "comps = p[len(ROOT) + 1:].split('/') if p.startswith(ROOT + '/') else []" in U(fn(tree, "clean_path"))
@@ -296,7 +339,7 @@ def static(pkg, tree_dir):
                                "surv = [(R, k) for (R, k) in alive if R not in dset or R in kept]", "if surv:",
                                "self.record(row, 'REFUSED', '%s target of surviving root %s'", "elif alive:", "elif not self.ask(row):",
                                "self.stopped = 'EXCLUSIVE:", "(v, why) = self.process(row)",
-                               "(gone if v in ('DELETED', 'DRY-OK') else kept).add(d)", "'borrow cycle among delete roots'")]
+                               "(gone if v in ('DELETED', 'DRY-OK', 'FIXUP-DRY-OK') else kept).add(d)", "'borrow cycle among delete roots'")]
     gate("BORROWED-BY", all(x >= 0 for x in bo) and bo == sorted(bo) and rt.count("if d != R and is_under(t, d):") == 1,
          "every listing root AND every new top-level dir scanned; any UNKNOWN refuses all; stopped; deadline; a surviving borrower "
          "REFUSES; wait for delete borrowers; ASK before each root; kept = not gone; cycles refused: %s" % bo)
@@ -314,6 +357,70 @@ def static(pkg, tree_dir):
          "alternates, http-alternates, commondir, gitdir (+ its commondir); never protected; a bad chain is UNKNOWN")
     gate("RECEIPT-FSYNC", "os.fsync(self.receipt.fileno())" in U(fn(tree, "record")), "each receipt line is flushed and fsync'd")
 
+    say("== 3b. deleter.py fix-up (AST): STOP-ON-FIRST, fixup(), fixup_scan(), unlock(), inputs")
+    ut = U(tree)
+    so = U(fn(tree, "stop_on"))
+    sor = [rt.find(s) for s in ("self.record(row, 'REFUSED', '%s target of surviving root %s'", "self.stop_on(row, 'REFUSED')", "elif alive:",
+                                "(v, why) = self.process(row)", "self.record(row, v, why)", "self.stop_on(row, v)",
+                                "(gone if v in ('DELETED', 'DRY-OK', 'FIXUP-DRY-OK') else kept).add(d)")]
+    gate("STOP-ON-FIRST", "if v == 'INCOMPLETE' or (self.mode in FIX_MODES and v not in ('DELETED', 'FIXUP-DRY-OK')):" in so
+         and "self.stopped = 'STOP-ON-FIRST: row %d %s was %s' % (row['n'], row['path'], v)" in so and "self.stop_kind = 'first'" in so
+         and ut.count("self.stop_on(") == 2 and ut.count("self.stop_kind = 'first'") == 1 and all(x >= 0 for x in sor) and sor == sorted(sor)
+         and rt.find("if self.stopped:") < rt.find("alive = ["),
+         "stop_on(): the first INCOMPLETE (any mode), or in a fix-up mode any verdict but DELETED/FIXUP-DRY-OK, stops the run; called "
+         "after each processed root and after a borrowed-by REFUSED; a stopped run starts no root: %s" % sor)
+    fx = U(fn(tree, "fixup"))
+    fxo = [fx.find(s) for s in ("st = self.chain_state(root)", "if st != 'ok':", "s0 = os.lstat(root)",
+                                "if stat.S_ISLNK(s0.st_mode) or not stat.S_ISDIR(s0.st_mode) or s0.st_uid != os.getuid():",
+                                "(stop, nonw) = self.fixup_scan(row)", "if stop:\n        return stop",
+                                "if self.mode == 'fixup-dry':\n        return ('FIXUP-DRY-OK', note)", "err = self.unlock(root, nonw)",
+                                "if err:\n        return ('SKIPPED', 'unlock: %s' % err)", "(v, why) = self.remove(row)")]
+    gate("FIXUP-ORDER", all(x >= 0 for x in fxo) and fxo == sorted(fxo) and ut.count("self.unlock(") == 1 and ut.count("self.fixup_scan(") == 1
+         and ut.count("self.remove(") == 2,
+         "fixup(): chain, a plain dir of ours, the scan (any stop returns), fixup-dry returns before any change, unlock, then the ONE "
+         "remove(): %s" % fxo)
+    fs = U(fn(tree, "fixup_scan"))
+    wk = [c for c in calls(tree) if dotted(c.func) == "os.walk"]
+    fso = [fs.find(s) for s in ("(files, dirs) = self.tracked[row['n']]", "if not s0.st_mode & stat.S_IWUSR:\n        nonw.append((root, s0.st_dev, s0.st_ino))",
+                                "for (cur, dnames, fnames) in os.walk(self.inside(root, root), topdown=True, onerror=errs.append, followlinks=False):",
+                                "if self.left() <= 0:", "self.inside(root, cur)", "s = os.lstat(self.inside(root, p))",
+                                "if not isdir and s.st_mtime_ns > self.cutoff_ns:", "if isdir and (not s.st_mode & stat.S_IWUSR):",
+                                "ok = rel == '.git' or rel.startswith('.git/') or rel in files or (isdir and rel in dirs) or allowlisted(rel + '/' if isdir else rel)",
+                                "if not ok:\n                extra.append(rel)", "if errs:", "if extra:", "return (('REFUSED', 'identity:", "if newer:",
+                                "return (None, nonw)")]
+    gate("FIXUP-SCAN", all(x >= 0 for x in fso) and fso == sorted(fso) and len(wk) == 1
+         and [(k.arg, U(k.value)) for k in wk[0].keywords] == [("topdown", "True"), ("onerror", "errs.append"), ("followlinks", "False")]
+         and "isdir = stat.S_ISDIR(s.st_mode)" in fs and "rel = p[len(root) + 1:]" in fs,
+         "fixup_scan(): ONE os.walk (followlinks=False, errors kept), lstat via inside(), files newer than the cutoff, non-writable dirs "
+         "(the root too), IDENTITY = tracked at HEAD / a tracked dir prefix / .git / allowlisted; walk error SKIPPED, identity REFUSED, "
+         "newer SKIPPED: %s" % fso)
+    ul = U(fn(tree, "unlock"))
+    ulo = [ul.find(s) for s in ("rr = os.path.realpath(root)", "for (p, dev, ino) in nonw:",
+                                "if not is_under(os.path.realpath(self.inside(root, p)), rr):", "return '%s resolves outside the root' % p",
+                                "fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY | NOATIME)", "s = os.fstat(fd)",
+                                "if not stat.S_ISDIR(s.st_mode) or (s.st_dev, s.st_ino) != (dev, ino) or s.st_uid != os.getuid():",
+                                "return '%s is not the dir the walk saw' % p", "os.fchmod(fd, stat.S_IMODE(s.st_mode) | stat.S_IWUSR)",
+                                "finally:\n            os.close(fd)")]
+    gate("UNLOCK", all(x >= 0 for x in ulo) and ulo == sorted(ulo) and ul.count("os.fchmod(") == 1,
+         "unlock(): per walked dir: realpath inside the root, open O_NOFOLLOW|O_DIRECTORY, the same dev/inode, ours, then fchmod that fd "
+         "adding ONLY u+w: %s" % ulo)
+    lf, lt_ = U(fn(tree, "load_fixup")), U(fn(tree, "load_tracked"))
+    gate("LOAD-FIXUP", all(s in lf for s in ("r['kind'] != 'fixup'", "not clean_path(r['path'])", "len(r['head']) != 40",
+                                             "r['cutoff_utc'] != FIX_CUTOFF", "if len(rows) != N_FIX:", "r['n'] != str(i)"))
+         and all(s in lt_ for s in ("f[1].startswith('/')", "'..' in f[1].split('/')", "int(f[0]) not in out", "len(f) != 2"))
+         and U(A.get("FIX_COLS")) == repr(FIX_COLS) and U(A.get("N_FIX")) == str(N_FIX)
+         and re.fullmatch(r"'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ'", U(A.get("FIX_CUTOFF"))) is not None
+         and "dl.cutoff_ns = int(calendar.timegm(time.strptime(FIX_CUTOFF, '%Y-%m-%dT%H:%M:%SZ'))) * 10 ** 9 + 999999999" in mt,
+         "load_fixup(): numbered rows, kind fixup, clean paths, 40-hex HEAD, cutoff = FIX_CUTOFF, N_FIX rows; load_tracked(): relative "
+         "paths without '..', rows of the list only; the cutoff covers its whole second")
+    pa = assigns(ast.parse(open(os.path.join(tree_dir, "dryrun-package", "prober.py")).read()))
+    gate("ALLOWLIST-AS-PROBER", all(U(A.get(k)) == U(pa.get(k)) and A.get(k) is not None for k in ("ALLOW_DIRS", "ALLOW_DIR_SUFFIXES", "ALLOW_FILE_SUFFIXES"))
+         and U(fn(tree, "allowlisted")).count("ALLOW_") == 3, "the fix-up identity's build/cache allowlist is the dry run's prober's, verbatim")
+    nwt = U(fn(tree, "newest"))
+    gate("NONW-COUNT", "self.nonw[root] = 0 if s0.st_mode & stat.S_IWUSR else 1" in nwt and 0 <= nwt.find("if stat.S_ISDIR(s.st_mode):") < nwt.find("if not s.st_mode & stat.S_IWUSR:") < nwt.find("self.nonw[root] += 1")
+         and "'nonwritable_dirs_before_rm': dl.nonw" in mt and "'fixup_nonwritable_dirs': dl.fixdirs" in mt,
+         "the delete-mode walk counts the dirs without u+w (A-2(g)); each verdict reason and deleter.json carry the count")
+
     say("== 4. connect (shell code, comments dropped)")
     cc = sh_code(con)
     ssh = re.findall(r"(?:^|[\s;|&(])(?:/usr/bin/)?ssh\s", cc)
@@ -326,14 +433,14 @@ def static(pkg, tree_dir):
                                 '|| { echo "EXCLUSIVE: the one block in $LOCK is not token $TOKEN"; return; }', "grep -cx 'lane=cov2d')\" = 1 ]",
                                 "grep -cx 'reserve=cpu=0 gpu=0 pscratch=0 cfs=0')\" = 1 ]", "grep -cx 'families=pscratch_delete')\" = 1 ]",
                                 "  echo OK")]
-    ex = [pos(cc, s) for s in ('[[ $TOKEN =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || die', "case $MODE in dry|delete) ;; *) die", "lock_why() {",
+    ex = [pos(cc, s) for s in ('[[ $TOKEN =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || die', "case $MODE in dry|delete|fixup-dry|fixup) ;; *) die", "lock_why() {",
                                'why=$(lock_why)\n[ "$why" = OK ] || die "$why"', 'mkdir "$OUTDIR" || die', "/usr/bin/ssh -o ControlPath=none")]
     gate("EXCLUSIVE-LOCK", all(x >= 0 for x in ex + lwo) and ex == sorted(ex) and lwo == sorted(lwo) and lw.count("echo OK") == 1
          and lw.count("return; }") == 7,
          "lock_why prints OK only for ONE block, ours, lane cov2d, zero reserve, families=pscratch_delete; checked before mkdir and ssh: %s %s" % (ex, lwo))
     loop = cc[cc.find("while IFS= read -r line <&8; do"):cc.find("\ndone\n", cc.find("while IFS= read -r line <&8; do"))]
     lo = [pos(loop, s) for s in ('printf \'%s\\n\' "$line" >> "$OUT"', '"ASK "*)', 'if [ -z "$stop" ]; then\n        why=$(lock_why)',
-                                 '[ "$why" = OK ] || stop="$why"', "awk -F'\\t' -v n=\"$n\" -v p=\"$p\" 'NR > 1 && $1 == n && $3 == p { f = 1 } END { exit !f }' \"$HERE/delete-list.tsv\"",
+                                 '[ "$why" = OK ] || stop="$why"', "awk -F'\\t' -v n=\"$n\" -v p=\"$p\" 'NR > 1 && $1 == n && $3 == p { f = 1 } END { exit !f }' \"$LISTF\"",
                                  '[ -z "$stop" ] && [ "$asks" -gt "$NROWS" ] && stop=', 'if [ -z "$stop" ]; then\n        echo GO >&7', "echo STOP >&7")]
     gate("ASK-LOOP", all(x >= 0 for x in lo) and lo == sorted(lo) and cc.count("echo GO") == 1 and cc.count("why=$(lock_why)") == 2
          and pos(cc, "exec 7>\"$TO\" 8<\"$FROM\"") < pos(cc, "while IFS= read -r line <&8; do") < pos(cc, 'wait "$pid"; rc=$?')
@@ -374,8 +481,30 @@ def static(pkg, tree_dir):
     walls = re.findall(r"^\s*HOMED=\$HOME; WALL=(\d+)", cc, re.M)
     gate("WALL-FITS-CAP", walls == ["5100"], "real-mode wall %s s = 4200 + one 600 s rm + 300" % walls)
     gate("REMOTE-EXITS", body.count("exit 5") == 5 and body.count("exit 4") == 2, "job gates exit 5 (5 sites), host/HOME exit 4 (2)")
-    gate("SHA-RECHECK", "WANT_SUMS='$DELETER_SHA $LIST_SHA $ROOTS_SHA $PROT_SHA'" in cc and '--list-sha "$WANT_LIST"' in body
-         and '--roots-sha "$WANT_ROOTS"' in body, "the remote re-checks every shipped sha")
+    gate("SHA-RECHECK", "WANT_SUMS='$DELETER_SHA $LIST_PIN $ROOTS_SHA $PROT_SHA $TRACKED_SHA'" in cc and '--list-sha "$WANT_LIST"' in body
+         and '--roots-sha "$WANT_ROOTS"' in body and '--tracked "$T/tracked.tsv" --tracked-sha "$WANT_TRACKED"' in body
+         and "WANT_LIST='$LIST_PIN'" in cc and "WANT_TRACKED='$TRACKED_SHA'" in cc
+         and 'sums=$(sha256sum "$T/deleter.py" "$T/delete-list.tsv" "$T/listing-roots.tsv" "$T/prot.txt" "$T/tracked.tsv" | cut -c1-64 | paste -sd" " -)' in body,
+         "the remote re-checks every shipped sha (the mode's list as LIST_PIN, the tracked list too)")
+    lf_ = [pos(cc, s) for s in ("case $MODE in fixup-dry|fixup) LISTF=$HERE/fixup-list-16.tsv; LIST_PIN=$FIX_SHA ;; *) LISTF=$HERE/delete-list.tsv; LIST_PIN=$LIST_SHA ;; esac",
+                                'NROWS=$(awk \'END { print NR - 1 }\' "$LISTF")', 'B_LIST=$(base64 < "$LISTF" | tr -d \'\\n\')',
+                                'B_TRK=$(base64 < "$HERE/fixup-tracked.tsv" | tr -d \'\\n\')')]
+    gate("LISTF", all(x >= 0 for x in lf_) and lf_ == sorted(lf_) and cc.count("LISTF=") == 2 and cc.count("B_LIST=$(") == 1
+         and "B_TRK='$B_TRK'" in cc and 'printf "%s\\n" "$B_TRK" | base64 -d > "$T/tracked.tsv" || exit 6' in body,
+         "the fix-up modes ship fixup-list-16.tsv as the list (pinned FIX_SHA), the others delete-list.tsv; NROWS and the ASK row check "
+         "read the same file; the tracked list ships in every mode: %s" % lf_)
+    e8 = [pos(cc, s) for s in ("first=$(awk -F'\\t' 'NR > 1 && ($3 == \"INCOMPLETE\" || ($3 == \"NOT-STARTED\" && index($4, \"STOP-ON-FIRST:\") == 1)) { c++ } END { print c + 0 }' \"$OUTDIR/delete-receipt.tsv\" 2>/dev/null)",
+                               'if [ "${first:-0}" != 0 ] || /usr/bin/grep -q \'"stop_kind": "first"\' "$OUTDIR/deleter.json" 2>/dev/null; then',
+                               'echo "PSDEL STOP-ON-FIRST', "exit 8", 'if [ -n "$stop" ]; then echo "PSDEL STOPPED', 'if [ "$ok" = 1 ]; then echo "PSDEL OK')]
+    gate("EXIT-8", all(x >= 0 for x in e8) and e8 == sorted(e8) and cc.count("exit 8") == 1
+         and pos(cc, "for f in delete-receipt.tsv deleter.json; do [ -s") < e8[0],
+         "after the fetch: an INCOMPLETE row, a STOP-ON-FIRST NOT-STARTED row, or stop_kind first exits 8, before exit 7 and OK: %s" % e8)
+    sq_ = [body.find(s) for s in ('[ "$sums" = "$WANT_SUMS" ] ||', 'echo "== showquota before"\nshowquota < /dev/null 2>&1\necho "== showquota before rc $?"\n',
+                                  'nice -n 19 /usr/bin/python3 -I -B "$T/deleter.py"', 'echo "== deleter rc $?"\n',
+                                  'echo "== showquota after"\nshowquota < /dev/null 2>&1\necho "== showquota after rc $?"\n', 'for f in deleter.stderr out/delete-receipt.tsv')]
+    gate("SHOWQUOTA", all(x >= 0 for x in sq_) and sq_ == sorted(sq_) and len(re.findall(r"\bshowquota\b", sh_code(body))) == 6
+         and len(re.findall(INV % "showquota", body, re.M)) == 2 and 'OUTDIR/showquota.txt' in cc,
+         "showquota (read-only, stdin /dev/null, no arguments) once before and once after the deleter; both extracted to showquota.txt: %s" % sq_)
 
     say("== 5. build_delete_list.py (AST)")
     bt_ = ast.parse(bd)
@@ -416,8 +545,8 @@ def static(pkg, tree_dir):
 HARNESS = r'''
 import builtins, json, os, subprocess, sys
 sys.path.insert(0, sys.argv[1])
-LOG = {"scandir": [], "open": [], "os_open": [], "lstat": [], "run": []}
-rs, ro, roo, rl, rr = os.scandir, builtins.open, os.open, os.lstat, subprocess.run
+LOG = {"scandir": [], "open": [], "os_open": [], "lstat": [], "run": [], "fchmod": []}
+rs, ro, roo, rl, rr, rfc = os.scandir, builtins.open, os.open, os.lstat, subprocess.run, os.fchmod
 def sd(p):
     LOG["scandir"].append(os.fspath(p)); return rs(p)
 def op(p, mode="r", *a, **k):
@@ -428,7 +557,9 @@ def ls(p, *a, **k):
     LOG["lstat"].append(os.fspath(p)); return rl(p, *a, **k)
 def run(argv, *a, **k):
     LOG["run"].append({"argv": list(argv), "env": k.get("env")}); return rr(argv, *a, **k)
-os.scandir, builtins.open, os.open, os.lstat, subprocess.run = sd, op, oop, ls, run
+def fch(fd, mode):
+    LOG["fchmod"].append([os.readlink("/dev/fd/%d" % fd) if os.path.exists("/proc") else fd, mode]); return rfc(fd, mode)
+os.scandir, builtins.open, os.open, os.lstat, subprocess.run, os.fchmod = sd, op, oop, ls, run, fch
 import deleter
 if os.environ.get("HARNESS_LATE") == "1":
     deleter.Deleter.left = lambda self: -1.0
@@ -571,19 +702,21 @@ def behaviour(pkg, P, home_link, root_link, sfx):
         R, H, lst, rts, prot_dir, el, want = build_tree(td, home_link, root_link)
         run_dir = os.path.join(H, "run"); os.mkdir(run_dir); os.chmod(run_dir, 0o700)
         lp, rp, pp = os.path.join(run_dir, "l.tsv"), os.path.join(run_dir, "r.tsv"), os.path.join(run_dir, "prot.txt")
-        open(lp, "w").write(lst); open(rp, "w").write(rts)
+        tp = os.path.join(run_dir, "t.tsv")
+        open(lp, "w").write(lst); open(rp, "w").write(rts); open(tp, "w").write("n\trel\n1\ta.py\n")
         open(pp, "w").write("\n".join([prot_dir] + ["/elsewhere/pad%02d" % i for i in range(35)]) + "\n")
-        ls_, rs_ = sha(lp), sha(rp)
+        ls_, rs_, ts_ = sha(lp), sha(rp), sha(tp)
         src0 = open(os.path.join(pkg, "deleter.py")).read()
         A = assigns(ast.parse(src0))
         pairs = [('ROOT = "/pscratch/sd/j/josephrb"\n', 'ROOT = %r\n' % R), ('HOME_PREFIX = "/global/homes/j/josephrb/"\n', 'HOME_PREFIX = %r\n' % (H + "/")),
                  ('ROOT_REAL = "/pscratch/sd/j/josephrb"   #', 'ROOT_REAL = %r   #' % os.path.realpath(R)),
                  ('LIST_SHA = %s\n' % U(A.get("LIST_SHA")).replace("'", '"'), 'LIST_SHA = %r\n' % ls_),
                  ('ROOTS_SHA = %s\n' % U(A.get("ROOTS_SHA")).replace("'", '"'), 'ROOTS_SHA = %r\n' % rs_),
+                 ('TRACKED_SHA = %s\n' % U(A.get("TRACKED_SHA")).replace("'", '"'), 'TRACKED_SHA = %r\n' % ts_),
                  ("N_LIST = %d\n" % N_LIST, "N_LIST = 11\n"), ("N_ROOTS = %d\n" % N_ROOTS, "N_ROOTS = 13\n"),
                  ('NOATIME = getattr(os, "O_NOATIME", None)\n', "NOATIME = 0\n")]
         src, miss = rewrite(src0, pairs)
-        if not g("PROBE-REWRITE", src is not None, "ROOT, HOME_PREFIX, ROOT_REAL, LIST_SHA, ROOTS_SHA, N_LIST, N_ROOTS, NOATIME each rewritten "
+        if not g("PROBE-REWRITE", src is not None, "ROOT, HOME_PREFIX, ROOT_REAL, LIST_SHA, ROOTS_SHA, TRACKED_SHA, N_LIST, N_ROOTS, NOATIME each rewritten "
                  "exactly once (missing: %r)" % (miss,)):
             return
         code = os.path.join(td, "code"); os.makedirs(code)
@@ -598,8 +731,8 @@ def behaviour(pkg, P, home_link, root_link, sfx):
             return r, (json.loads(hl[-1][8:]) if hl else None)
 
         def args(out, mode, lpath=lp, root=R, rd=run_dir):
-            return ["--root", root, "--list", lpath, "--list-sha", ls_, "--roots", rp, "--roots-sha", rs_, "--prot", pp, "--run-dir", rd,
-                    "--out", out, "--cap-s", "300", "--mode", mode]
+            return ["--root", root, "--list", lpath, "--list-sha", ls_, "--roots", rp, "--roots-sha", rs_, "--tracked", tp, "--tracked-sha", ts_,
+                    "--prot", pp, "--run-dir", rd, "--out", out, "--cap-s", "300", "--mode", mode]
 
         def verdicts(out):
             """(path -> verdict) and the raw rows. The dict keeps only a path's LAST row, so every verdict gate must
@@ -607,7 +740,7 @@ def behaviour(pkg, P, home_link, root_link, sfx):
             f = os.path.join(out, "delete-receipt.tsv")
             rows = [l.split("\t") for l in open(f).read().splitlines()[1:]] if os.path.isfile(f) else []
             return dict((os.path.relpath(r[1], R), (r[2], r[3], r[6])) for r in rows), rows
-        NOLOG = {"scandir": [], "open": [], "os_open": [], "lstat": [], "run": []}
+        NOLOG = {"scandir": [], "open": [], "os_open": [], "lstat": [], "run": [], "fchmod": []}
         tdr = os.path.realpath(td)
         RR, RD = (td + os.path.realpath(x)[len(tdr):] for x in (R, run_dir))   # as os.walk(td) spells them
         skip = lambda p: p == RD or p.startswith(RD + "/")
@@ -742,6 +875,237 @@ def behaviour(pkg, P, home_link, root_link, sfx):
               "a user dir whose realpath is not ROOT_REAL is refused before anything")
     finally:
         shutil.rmtree(td, ignore_errors=True)
+
+
+def force_rmtree(td):
+    """rmtree that first gives u+w back to the probe's own read-only dirs (never through a link)."""
+    for dp, dn, fns in os.walk(td):
+        for x in dn:
+            p = os.path.join(dp, x)
+            if not os.path.islink(p):
+                try:
+                    os.chmod(p, 0o755)
+                except OSError:
+                    pass
+    shutil.rmtree(td, ignore_errors=True)
+
+
+def fixup_probe(pkg, home_link, root_link, sfx):
+    say("== 6f%s. fix-up + STOP-ON-FIRST probe (fake partial tree: read-only dirs, a tracked link to a read-only dir outside the "
+        "root; home %s, user dir %s)" % (sfx, "a SYMLINK" if home_link else "a plain dir", "a SYMLINK" if root_link else "a plain dir"))
+
+    def g(name, ok, detail=""):
+        return gate(name + sfx, ok, detail)
+    td = tempfile.mkdtemp(prefix="pdlfix.")
+    try:
+        R = os.path.join(td, "pscratch/sd/j/josephrb"); H = os.path.join(td, "global/homes/j/josephrb")
+        for p, link, real in ((R, root_link, os.path.join(td, "lustre/real-user")), (H, home_link, os.path.join(td, "homereal/u"))):
+            if link:
+                os.makedirs(real); os.makedirs(os.path.dirname(p), exist_ok=True); os.symlink(real, p)
+            else:
+                os.makedirs(p)
+        G = ["/usr/bin/git"]
+        outside = os.path.join(td, "outside"); os.makedirs(outside)
+        open(os.path.join(outside, "keep.txt"), "w").write("k"); os.chmod(outside, 0o555)
+        origin = os.path.join(td, "origin.git"); sh(G + ["init", "-q", "--bare", "-b", "main", origin])
+        seed = os.path.join(td, "seed"); sh(G + ["clone", "-q", origin, seed])
+        open(os.path.join(seed, "a.py"), "w").write("a = 1\n"); os.makedirs(os.path.join(seed, "sub"))
+        open(os.path.join(seed, "sub/s.py"), "w").write("s = 1\n")
+        sh(G + ["add", "."], seed); sh(G + ["commit", "-q", "-m", "c0"], seed); c0 = sh(G + ["rev-parse", "HEAD"], seed)
+        os.makedirs(os.path.join(seed, "lib/deep")); open(os.path.join(seed, "lib/x.py"), "w").write("x = 1\n")
+        open(os.path.join(seed, "lib/deep/y.py"), "w").write("y = 1\n"); os.symlink(outside, os.path.join(seed, "lnk"))
+        sh(G + ["add", "."], seed); sh(G + ["commit", "-q", "-m", "c1"], seed); c1 = sh(G + ["rev-parse", "HEAD"], seed)
+        sh(G + ["push", "-q", "origin", "HEAD:main"], seed)
+        names = ["ok1", "ok2", "extra", "wrong", "newer", "rosub", "clean"]
+        F = dict((n, os.path.join(R, "f", n)) for n in names)
+        for n in names:
+            sh(G + ["clone", "-q", origin, F[n]])
+
+        def partial(n, extra_file=False):   # what the 16:04Z run left: tracked files gone except under the A-2(g) read-only dirs
+            r = F[n]
+            os.remove(os.path.join(r, "a.py")); shutil.rmtree(os.path.join(r, "sub")); os.remove(os.path.join(r, ".git/index"))
+            os.makedirs(os.path.join(r, "lib/__pycache__")); open(os.path.join(r, "lib/__pycache__/x.cpython-36.pyc"), "w").write("c")
+            if extra_file:
+                open(os.path.join(r, "lib/notes.txt"), "w").write("n")
+            os.chmod(os.path.join(r, "lib/deep"), 0o555); os.chmod(os.path.join(r, "lib"), 0o555)
+        for n in ("ok1", "ok2", "wrong", "newer"):
+            partial(n)
+        partial("extra", True)
+        os.makedirs(os.path.join(F["rosub"], "keep")); open(os.path.join(F["rosub"], "keep/k.txt"), "w").write("k")
+        os.chmod(os.path.join(F["rosub"], "keep"), 0o555)
+        base_rows = []
+        for i, n in enumerate(("rosub", "clean"), 1):
+            h, c, u, g_, rm_, nm = baseline(F[n])
+            base_rows.append([str(i), "git-dir", F[n], h, "refs/heads/main", str(c), str(u), str(g_), rm_, nm, "10", "0.01", "origin/main", "-"])
+        lst = "\t".join(LIST_COLS) + "\n" + "".join("\t".join(r) + "\n" for r in base_rows)
+        cut = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        time.sleep(2.1)
+        os.utime(os.path.join(F["newer"], "lib/x.py"))
+        rts = "path\tgit\n" + "".join("%s\tdir\n" % F[n] for n in sorted(names))
+        run_dir = os.path.join(H, "run"); os.mkdir(run_dir); os.chmod(run_dir, 0o700)
+        rp, pp, lp = os.path.join(run_dir, "r.tsv"), os.path.join(run_dir, "prot.txt"), os.path.join(run_dir, "l.tsv")
+        open(rp, "w").write(rts); open(lp, "w").write(lst)
+        open(pp, "w").write("\n".join(["/elsewhere/pad%02d" % i for i in range(36)]) + "\n")
+        rs_, ls_ = sha(rp), sha(lp)
+        commit_of = dict((n, c1) for n in names); commit_of["wrong"] = c0
+
+        def inputs(tag, ns):
+            rows = [[str(i), "fixup", F[n], commit_of[n], "10", "-", str(40 + i), cut] for i, n in enumerate(ns, 1)]
+            fl = os.path.join(run_dir, "fix-%s.tsv" % tag); tl = os.path.join(run_dir, "trk-%s.tsv" % tag)
+            open(fl, "w").write("\t".join(FIX_COLS) + "\n" + "".join("\t".join(r) + "\n" for r in rows))
+            tr = []
+            for i, n in enumerate(ns, 1):
+                tr += [(i, x) for x in sh(G + ["ls-tree", "-r", "--name-only", commit_of[n]], seed).splitlines()]
+            open(tl, "w").write("n\trel\n" + "".join("%d\t%s\n" % x for x in sorted(tr)))
+            return fl, tl
+        src0 = open(os.path.join(pkg, "deleter.py")).read()
+        A = assigns(ast.parse(src0))
+        q = lambda k: U(A.get(k)).replace("'", '"')
+        base = [('ROOT = "/pscratch/sd/j/josephrb"\n', 'ROOT = %r\n' % R), ('HOME_PREFIX = "/global/homes/j/josephrb/"\n', 'HOME_PREFIX = %r\n' % (H + "/")),
+                ('ROOT_REAL = "/pscratch/sd/j/josephrb"   #', 'ROOT_REAL = %r   #' % os.path.realpath(R)),
+                ('ROOTS_SHA = %s\n' % q("ROOTS_SHA"), 'ROOTS_SHA = %r\n' % rs_), ("N_ROOTS = %d\n" % N_ROOTS, "N_ROOTS = %d\n" % len(names)),
+                ('NOATIME = getattr(os, "O_NOATIME", None)\n', "NOATIME = 0\n")]
+        open(os.path.join(td, "harness.py"), "w").write(HARNESS)
+        misses = []
+
+        def code_for(tag, extra):
+            src, miss = rewrite(src0, base + extra)
+            if src is None:
+                misses.append(miss)
+                src = ""
+            d = os.path.join(td, "code-" + tag); os.makedirs(d); open(os.path.join(d, "deleter.py"), "w").write(src)
+            return d
+
+        def fix_code(tag, fl, tl, n):
+            return code_for(tag, [('FIX_SHA = %s\n' % q("FIX_SHA"), 'FIX_SHA = %r\n' % sha(fl)), ("N_FIX = %d\n" % N_FIX, "N_FIX = %d\n" % n),
+                                  ('FIX_CUTOFF = %s' % q("FIX_CUTOFF"), 'FIX_CUTOFF = %r' % cut), ('TRACKED_SHA = %s\n' % q("TRACKED_SHA"), 'TRACKED_SHA = %r\n' % sha(tl))])
+
+        def harness(args, code_dir, answers="GO\n" * 10):
+            r = subprocess.run(["/usr/bin/python3", "-I", "-B", os.path.join(td, "harness.py"), code_dir, json.dumps(args)],
+                               input=answers, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=600,
+                               env={"PATH": "/usr/bin:/bin", "HARNESS_LATE": "0"})
+            hl = [l for l in r.stdout.splitlines() if l.startswith("HARNESS ")]
+            return r, (json.loads(hl[-1][8:]) if hl else None)
+
+        def args(out, mode, lpath, lsha, tpath, tsha):
+            return ["--root", R, "--list", lpath, "--list-sha", lsha, "--roots", rp, "--roots-sha", rs_, "--tracked", tpath, "--tracked-sha", tsha,
+                    "--prot", pp, "--run-dir", run_dir, "--out", out, "--cap-s", "300", "--mode", mode]
+
+        def result(out, h):
+            f = os.path.join(out, "delete-receipt.tsv"); jf = os.path.join(out, "deleter.json")
+            rows = [l.split("\t") for l in open(f).read().splitlines()[1:]] if os.path.isfile(f) else []
+            meta = json.load(open(jf))["meta"] if os.path.isfile(jf) else {}
+            lg = h["log"] if h else {"run": [], "fchmod": [], "os_open": []}
+            rms = [x["argv"] for x in lg["run"] if x["argv"][:1] == ["/bin/rm"]]
+            return dict((os.path.basename(r[1]), (r[2], r[3])) for r in rows), rows, meta, rms, lg.get("fchmod", [])
+        tdr = os.path.realpath(td)
+        RD = td + os.path.realpath(run_dir)[len(tdr):]
+        skip = lambda p: p == RD or p.startswith(RD + "/")
+        changed = lambda b, a: sorted(p for p in set(b) | set(a) if b.get(p) != a.get(p) and not skip(p))
+        stopped = lambda v: v[0] == "NOT-STARTED" and v[1].startswith("STOP-ON-FIRST: row 1 ")
+        # ---- S1: delete mode, a read-only subdir: rm leaves root 1 INCOMPLETE and root 2 is never started
+        cd1 = code_for("s1", [('LIST_SHA = %s\n' % q("LIST_SHA"), 'LIST_SHA = %r\n' % ls_), ("N_LIST = %d\n" % N_LIST, "N_LIST = 2\n"),
+                              ('TRACKED_SHA = %s\n' % q("TRACKED_SHA"), 'TRACKED_SHA = %r\n' % rs_)])
+        g("FIXPROBE-REWRITE", not misses, "every pin and constant rewritten exactly once in the probe copies (missing: %r)" % misses[:1])
+        b0 = snapshot(td)
+        r, h = harness(args(os.path.join(run_dir, "s1"), "delete", lp, ls_, rp, rs_), cd1)
+        v, rows, meta, rms, fch = result(os.path.join(run_dir, "s1"), h)
+        g("FIXPROBE-STOP-FIRST-DELETE", h is not None and h["rc"] == 0 and len(rows) == 2 == len(v)
+          and v.get("rosub", ("",))[0] == "INCOMPLETE" and "the root is still there" in v["rosub"][1]
+          and v["rosub"][1].endswith("non-writable dirs before rm: 1") and stopped(v.get("clean", ("", "")))
+          and rms == [["/bin/rm", "-rf", "--", F["rosub"]]] and os.path.isdir(F["clean"]) and meta.get("stop_kind") == "first"
+          and meta.get("asks") == 1 and meta.get("nonwritable_dirs_before_rm") == {F["rosub"]: 1}
+          and not [p for p in changed(b0, snapshot(td)) if not p.startswith(os.path.join(td, os.path.relpath(os.path.realpath(F["rosub"]), tdr)))],
+          "delete mode: root 1 with a read-only subdir is INCOMPLETE (1 non-writable dir counted), root 2 NOT-STARTED STOP-ON-FIRST, "
+          "one rm, nothing else changed: %s rm %d" % (sorted((k, x[0]) for k, x in v.items()), len(rms)))
+        # ---- S2: fixup-dry: identity passes, the read-only dirs are counted, nothing changes
+        fl, tl = inputs("s2", ["ok1", "ok2"]); cd2 = fix_code("s2", fl, tl, 2)
+        b0 = snapshot(td)
+        r, h = harness(args(os.path.join(run_dir, "s2"), "fixup-dry", fl, sha(fl), tl, sha(tl)), cd2)
+        v, rows, meta, rms, fch = result(os.path.join(run_dir, "s2"), h)
+        g("FIXPROBE-DRY", h is not None and h["rc"] == 0 and len(rows) == 2 == len(v)
+          and all(v.get(n, ("",))[0] == "FIXUP-DRY-OK" and v[n][1].startswith("non-writable dirs 2;") for n in ("ok1", "ok2"))
+          and not rms and not fch and not changed(b0, snapshot(td)) and meta.get("fixup_nonwritable_dirs") == {F["ok1"]: 2, F["ok2"]: 2}
+          and meta.get("asks") == 2 and meta.get("stopped") is None and meta.get("git_calls") == 0,
+          "fixup-dry: both partial roots FIXUP-DRY-OK with 2 read-only dirs each (the tracked link and the allowlisted cache pass); no "
+          "rm, no fchmod, no git, nothing changed: %s" % sorted((k, x[0]) for k, x in v.items()))
+        # ---- S4/S5/S6: identity (an extra file; a wrong HEAD) and the cutoff stop the run at root 1, before any change
+        for gname, first, word in (("FIXPROBE-IDENTITY-EXTRA", "extra", "first: lib/notes.txt"), ("FIXPROBE-WRONG-HEAD", "wrong", "identity:"),
+                                   ("FIXPROBE-NEWER", "newer", "newer than the delete run's start")):
+            tag = first
+            fl, tl = inputs(tag, [first, "ok2"]); cdx = fix_code(tag, fl, tl, 2)
+            b0 = snapshot(td)
+            r, h = harness(args(os.path.join(run_dir, tag), "fixup", fl, sha(fl), tl, sha(tl)), cdx)
+            v, rows, meta, rms, fch = result(os.path.join(run_dir, tag), h)
+            want_v = "SKIPPED" if first == "newer" else "REFUSED"
+            g(gname, h is not None and h["rc"] == 0 and len(rows) == 2 == len(v) and v.get(first, ("",))[0] == want_v and word in v[first][1]
+              and stopped(v.get("ok2", ("", ""))) and not rms and not fch and not changed(b0, snapshot(td)) and meta.get("stop_kind") == "first",
+              "fixup: root 1 (%s) %s, root 2 NOT-STARTED STOP-ON-FIRST; no rm, no fchmod, nothing changed: %s"
+              % (first, want_v, sorted((k, x[0], x[1][:90]) for k, x in v.items())))
+        # ---- S7: pins: a fix-up mode never takes the delete list; a tracked list off its pin is refused
+        fl, tl = inputs("s7", ["ok1", "ok2"]); cd7 = fix_code("s7", fl, tl, 2)
+        r1, h1 = harness(args(os.path.join(run_dir, "s7a"), "fixup", lp, ls_, tl, sha(tl)), cd7)
+        tl2 = os.path.join(run_dir, "trk-s7b.tsv"); open(tl2, "w").write(open(tl).read() + "1\tplanted.py\n")
+        r2, h2 = harness(args(os.path.join(run_dir, "s7b"), "fixup", fl, sha(fl), tl2, sha(tl2)), cd7)
+        g("FIXPROBE-PINS", h1 is not None and h1["rc"] == 3 and "list sha256" in r1.stdout and h2 is not None and h2["rc"] == 3
+          and "tracked list sha256" in r2.stdout and not h1["log"]["run"] and not h2["log"]["run"]
+          and not os.path.exists(os.path.join(run_dir, "s7a")) and not os.path.exists(os.path.join(run_dir, "s7b")),
+          "fixup with the delete list, and with a tracked list off its pin: both refused before anything: %r %r"
+          % (r1.stdout.splitlines()[:1], r2.stdout.splitlines()[:1]))
+        # ---- S3: fixup: u+w on exactly the walked read-only dirs (fchmod on the fd), then rm; the link target outside stays
+        fl, tl = inputs("s3", ["ok1", "ok2"]); cd3 = fix_code("s3", fl, tl, 2)
+        b0 = snapshot(td)
+        r, h = harness(args(os.path.join(run_dir, "s3"), "fixup", fl, sha(fl), tl, sha(tl)), cd3)
+        v, rows, meta, rms, fch = result(os.path.join(run_dir, "s3"), h)
+        a0 = snapshot(td)
+        gone = [os.path.join(td, os.path.relpath(os.path.realpath(F[n]), tdr)) for n in ("ok1", "ok2")]
+        lost = [p for p in changed(b0, a0) if not any(p == d or p.startswith(d + "/") for d in gone) and p not in [os.path.dirname(d) for d in gone]]
+        g("FIXPROBE-FIXUP", h is not None and h["rc"] == 0 and len(rows) == 2 == len(v)
+          and all(v.get(n, ("",))[0] == "DELETED" and v[n][1].startswith("rm rc 0; non-writable dirs 2;") for n in ("ok1", "ok2"))
+          and sorted(rms) == sorted(["/bin/rm", "-rf", "--", F[n]] for n in ("ok1", "ok2")) and not os.path.lexists(F["ok1"])
+          and not os.path.lexists(F["ok2"]) and len(fch) == 4 and all((m & 0o7777) == 0o755 for _, m in fch)
+          and stat.S_IMODE(os.lstat(outside).st_mode) == 0o555 and os.path.isfile(os.path.join(outside, "keep.txt")) and not lost
+          and meta.get("fixup_nonwritable_dirs") == {F["ok1"]: 2, F["ok2"]: 2} and meta.get("stopped") is None,
+          "fixup: 4 fchmod (0555 -> 0755, u+w only), both roots DELETED, the read-only dir behind the tracked link untouched, nothing else "
+          "changed: %s fchmod %s lost %s" % (sorted((k, x[0]) for k, x in v.items()), [m for _, m in fch], lost[:3]))
+    finally:
+        force_rmtree(td)
+
+
+def fixup_inputs(P, repo):
+    say("== 10. fix-up inputs re-derived (the committed delete receipt, the delete list, the laptop clone's git ls-tree)")
+    rec = [l.split("\t") for l in open(P["receipt"]).read().splitlines()]
+    inc = [r for r in rec[1:] if len(r) == 7 and r[2] == "INCOMPLETE"]
+    start = json.load(open(P["deljson"]))["meta"]["start_utc"]
+    lst = dict((r["path"], r) for r in (dict(zip(LIST_COLS, l.split("\t"))) for l in open(P["delete-list.tsv"]).read().splitlines()[1:]))
+    fl = open(P["fixup-list-16.tsv"]).read().splitlines()
+    try:
+        want = ["\t".join(FIX_COLS)] + ["\t".join([str(i), "fixup", r[1], lst[r[1]]["head"], lst[r[1]]["inodes"], lst[r[1]]["basis"], r[0], start])
+                                        for i, r in enumerate(inc, 1)]
+    except KeyError as e:
+        want = ["receipt path %s not in the delete list" % e]
+    gate("FIXUP-INPUTS", rec[:1] == [["n", "path", "verdict", "reason", "inodes", "utc", "basis"]] and len(inc) == N_FIX
+         and all(r[1] in lst and lst[r[1]]["n"] == r[0] and "the root is still there" in r[3] for r in inc) and fl == want,
+         "fixup-list-16.tsv = the %d INCOMPLETE rows of the committed receipt, in order, with the delete list's HEAD, inodes and basis, "
+         "the receipt row number, and the run's start %s as the cutoff; mismatched rows: %s"
+         % (len(inc), start, [i for i, (a, b) in enumerate(zip(fl, want)) if a != b][:4] + ([] if len(fl) == len(want) else ["len %d vs %d" % (len(fl), len(want))])))
+    A = assigns(ast.parse(open(P["deleter.py"]).read()))
+    gate("FIXUP-CUTOFF", U(A.get("FIX_CUTOFF")) == repr(start) and U(A.get("N_FIX")) == str(len(inc)),
+         "the deleter's FIX_CUTOFF %s = the delete run's start %s; N_FIX %s = %d" % (U(A.get("FIX_CUTOFF")), start, U(A.get("N_FIX")), len(inc)))
+    rows, errs = [], []
+    for i, l in enumerate(fl[1:], 1):
+        h = l.split("\t")[3]
+        r = subprocess.run(["/usr/bin/git", "-C", repo, "ls-tree", "-r", "--name-only", "-z", h], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           env=dict(GIT_ENV, HOME="/nonexistent"))
+        names = [x.decode("utf-8") for x in r.stdout.split(b"\0") if x]
+        if r.returncode or not names:
+            errs.append("%s rc %d" % (h[:12], r.returncode))
+        rows += [(i, x) for x in names]
+    want_t = "n\trel\n" + "".join("%d\t%s\n" % x for x in sorted(rows))
+    got_t = open(P["fixup-tracked.tsv"]).read()
+    gate("FIXUP-TRACKED", not errs and got_t == want_t,
+         "fixup-tracked.tsv = git ls-tree -r of each row's HEAD in the laptop clone, re-derived here: %d paths (file %d lines); errors %s"
+         % (len(rows), got_t.count("\n") - 1, errs[:3]))
 
 
 def builder_probe(pkg):
@@ -950,8 +1314,14 @@ SHIMS = {
             '  [ "$ans" = GO ] || break\n'
             '  [ "$PROBE_CASE" = midrun ] && [ $k = 1 ] && { printf "\\n"; cat "$PROBE_T/plant"; } >> "$PROBE_LOCK"\n'
             'done\n'
-            'for f in delete-receipt.tsv deleter.json; do echo "fake $f" > "$o/$f"; done\necho done\n',
+            'shasum -a 256 "$l" | cut -c1-64 > "$PROBE_T/list.sha"\n'
+            'H="n\\tpath\\tverdict\\treason\\tinodes\\tutc\\tbasis\\n"\n'
+            'if [ "$PROBE_CASE" = first ]; then printf "${H}1\\tp\\tINCOMPLETE\\trm rc 1\\t1\\tt\\t-\\n" > "$o/delete-receipt.tsv"; echo "{}" > "$o/deleter.json"\n'
+            'elif [ "$PROBE_CASE" = firstjson ]; then printf "${H}1\\tp\\tREFUSED\\tidentity\\t1\\tt\\t-\\n" > "$o/delete-receipt.tsv"\n'
+            '  printf \'{\\n "meta": {\\n  "stop_kind": "first"\\n }\\n}\\n\' > "$o/deleter.json"\n'
+            'else for f in delete-receipt.tsv deleter.json; do echo "fake $f" > "$o/$f"; done; fi\necho done\n',
     "sha256sum": '#!/bin/bash\nshasum -a 256 "$@"\n',
+    "showquota": '#!/bin/bash\necho "$*" >> "$PROBE_T/showquota.args"\necho "quota-probe ok"\n',
 }
 
 
@@ -977,7 +1347,13 @@ def connect_cases(pkg, clean, hit):
              ("live", own, "delete", 5, "PSDEL JOB GATE REFUSED"), ("sacctlive", own, "delete", 5, "PSDEL JOB GATE REFUSED"),
              ("badhost", own, "delete", 4, "PSDEL REMOTE HOST/HOME REFUSED"),
              ("midrun", own, "delete", 7, "PSDEL STOPPED (delete, EXCLUSIVE: EXCLUSIVE:"), ("badask", own, "delete", 7, "is not that row of the delete list"),
-             ("gatehit", own, "delete", 2, "the local gate (rc 2) did not pass")]
+             ("gatehit", own, "delete", 2, "the local gate (rc 2) did not pass"),
+             ("ok", own, "fixup-dry", 0, "PSDEL OK (fixup-dry)"), ("ok", own, "fixup", 0, "PSDEL OK (fixup)"),
+             ("first", own, "delete", 8, "PSDEL STOP-ON-FIRST (delete; 1 INCOMPLETE/stopped row(s); outputs fetched: 1)"),
+             ("firstjson", own, "fixup", 8, "PSDEL STOP-ON-FIRST (fixup; 0 INCOMPLETE/stopped row(s); outputs fetched: 1)")]
+    pin = {"delete": sha(os.path.join(pkg, "delete-list.tsv")), "dry": sha(os.path.join(pkg, "delete-list.tsv")),
+           "fixup": sha(os.path.join(pkg, "fixup-list-16.tsv")), "fixup-dry": sha(os.path.join(pkg, "fixup-list-16.tsv"))}
+    SQ = ["== showquota before", "quota-probe ok", "== showquota before rc 0", "== showquota after", "quota-probe ok", "== showquota after rc 0"]
     answers = {"ok": "GO\nGO\n", "midrun": "GO\nSTOP\n", "badask": "STOP\n"}
     res = []
     for case, lock, mode, want_rc, want in cases:
@@ -1001,8 +1377,12 @@ def connect_cases(pkg, clean, hit):
             rdir = rd("remote.dir").strip() or None
             ok = r.returncode == want_rc and want in r.stdout
             con = open(os.path.join(outd, "console.txt")).read() if os.path.exists(os.path.join(outd, "console.txt")) else ""
-            if want_rc in (0, 7):
+            if want_rc in (0, 7, 8):
                 ok = ok and rd("answers") == answers.get(case, answers["ok"]) and not [x for x in os.listdir(outd) if x.startswith(".")]
+            if want_rc in (0, 8):
+                sqf = os.path.join(outd, "showquota.txt")
+                ok = ok and rd("list.sha").strip() == pin[mode] and os.path.isfile(sqf) and open(sqf).read().splitlines() == SQ \
+                    and rd("showquota.args") == "\n\n" and rdir and not os.path.exists(rdir)
             if case == "midrun":
                 ok = ok and "LOCAL ASK 1 GO" in con and "LOCAL ASK 2 STOP" in con and "holds 2 blocks" in con
             if want_rc == 7:
@@ -1038,7 +1418,8 @@ def main():
     say("cov2d fence: pscratch cleanup DELETE package %s (%s)" % (pkg, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
     say("sha256 %s fence_pscratch_delete.py" % sha(os.path.abspath(__file__)))
     for f in ("deleter.py", "connect_pscratch_delete.sh", "local_gate.py", "build_delete_list.py", "delete-list.tsv", "listing-roots.tsv", "hold-roots.tsv",
-              "allow-pinned.tsv", "build-summary.txt", "README.md", "../dryrun-package/finalize.py", "../dryrun-package/prot.txt"):
+              "allow-pinned.tsv", "build-summary.txt", "README.md", "fixup-list-16.tsv", "fixup-tracked.tsv", "make_fixup_inputs.py",
+              "../dryrun-package/finalize.py", "../dryrun-package/prot.txt", "../%s/delete-receipt.tsv" % DEL_RUN, "../%s/deleter.json.txt" % DEL_RUN):
         p = os.path.join(pkg, f)
         say("sha256 %s %s" % (sha(p) if os.path.isfile(p) else "-", f))
     # each section runs under its own try: a crash (or a failed gate) in one section never skips another section;
@@ -1054,6 +1435,10 @@ def main():
         for name, f in (("BEHAVIOUR", lambda: behaviour(pkg, P, True, False, "")),
                         ("BEHAVIOUR-PLAINHOME", lambda: behaviour(pkg, P, False, False, "-PLAINHOME")),
                         ("BEHAVIOUR-LINKROOT", lambda: behaviour(pkg, P, True, True, "-LINKROOT")),
+                        ("FIXUP-PROBE", lambda: fixup_probe(pkg, True, False, "")),
+                        ("FIXUP-PROBE-PLAINHOME", lambda: fixup_probe(pkg, False, False, "-PLAINHOME")),
+                        ("FIXUP-PROBE-LINKROOT", lambda: fixup_probe(pkg, True, True, "-LINKROOT")),
+                        ("FIXUP-INPUTS", lambda: fixup_inputs(P, os.path.abspath(a.repo))),
                         ("BUILDER", lambda: builder_probe(pkg)), ("FINALIZE", lambda: finalize_real(P)),
                         ("MENTIONS", lambda: mentions_real(P, os.path.abspath(a.repo))), ("LOCAL-GATE", lambda: local_gate_probe(pkg)),
                         ("CONNECT", lambda: connect_probe(pkg))):

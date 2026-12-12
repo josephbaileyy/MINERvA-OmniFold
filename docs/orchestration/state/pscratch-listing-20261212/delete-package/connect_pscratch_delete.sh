@@ -34,7 +34,7 @@ TOKEN=$1; OUTDIR=$2; MODE=$3
 [[ $TOKEN =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || die "token '$TOKEN' malformed"
 case $MODE in dry|delete|fixup-dry|fixup) ;; *) die "MODE '$MODE' is not dry, delete, fixup-dry or fixup" ;; esac
 HERE=$(cd "$(dirname "$0")" && pwd -P) || die "cannot resolve the package dir"
-DELETER_SHA=8a8f4fb1d5fcd24a880d12e4b34b52870d1deab7558e79170693c496c4090e81
+DELETER_SHA=aad7c836c94f6331516c60d75dda139d496d664171c16dd8bdadf9ad6f4ac648
 GATE_SHA=ebc393680701a8b5c866b043eeb50996c7cb63c68f12a77fb03ba82e77885fb7
 LIST_SHA=aca2e6456b076ec893f45c6eb930ce8959345fa0fbd461e104b77a67dd8f736f
 ROOTS_SHA=8283dbdd8792a6e16af6b019ee1603477130d0a83bf69d604c07d9654edec251

@@ -18,13 +18,18 @@ TREE = os.path.dirname(HERE)
 RUN2 = "dryrun-receipts/run2-20261212T132307Z"
 D, C, B, L, HO, AL = "deleter.py", "connect_pscratch_delete.sh", "build_delete_list.py", "delete-list.tsv", "hold-roots.tsv", "allow-pinned.tsv"
 LG = "local_gate.py"
+FL, TK, MF = "fixup-list-16.tsv", "fixup-tracked.tsv", "make_fixup_inputs.py"
 D56 = "/pscratch/sd/j/josephrb/s1-20261024/deploy/d5617470"
 FZ = "../dryrun-package/finalize.py"
-PKG_FILES = (D, C, B, LG, L, "listing-roots.tsv", HO, AL, "build-summary.txt", "README.md", "fence_pscratch_delete.py")
-TREE_FILES = ("dryrun-package/finalize.py", "dryrun-package/prot.txt", RUN2 + "/final/dryrun.json.txt", RUN2 + "/final-reverse/dryrun.json.txt")
+PKG_FILES = (D, C, B, LG, L, "listing-roots.tsv", HO, AL, "build-summary.txt", "README.md", "fence_pscratch_delete.py", FL, TK, MF)
+DEL_RUN = "delete-receipts/run-20261212T160424Z/delete"
+TREE_FILES = ("dryrun-package/finalize.py", "dryrun-package/prot.txt", "dryrun-package/prober.py", RUN2 + "/final/dryrun.json.txt",
+              RUN2 + "/final-reverse/dryrun.json.txt", DEL_RUN + "/delete-receipt.tsv", DEL_RUN + "/deleter.json.txt")
 SF1 = "/pscratch/sd/j/josephrb/methods-paper/sf1-20261019/deploy-4f5a613f"
 
-# (name, file, anchor, replacement, anchor count, expected gate[, flag])   flag: norepin | control
+# (name, file, anchor, replacement, anchor count, expected gate[, flag])
+#   flag: norepin | control* (benign: must stay TRIAL CLEAR) | edit_list | add_hold | drop_hold_d56 | fix_head | fix_drop |
+#         trk_extra | trk_extra_norepin
 PL = [
     # --- EXCLUSIVE window (connect) ----------------------------------------------------------------------------------------
     ("EXCLUSIVE: more than one block accepted", C, '[ "$n" = 1 ] || { echo "EXCLUSIVE:', '[ "$n" -ge 1 ] || { echo "EXCLUSIVE:', 1, "EXCLUSIVE-LOCK"),
@@ -36,11 +41,12 @@ PL = [
     ("EXCLUSIVE: no lock re-read before each root (always GO)", C,
      'if [ -z "$stop" ]; then\n        why=$(lock_why)\n        [ "$why" = OK ] || stop="$why"\n      fi\n', "", 1, "CONNECT-MIDRUN-DELETE-12"),
     ("EXCLUSIVE: ASK row check removed", C,
-     "      if [ -z \"$stop\" ] && ! awk -F'\\t' -v n=\"$n\" -v p=\"$p\" 'NR > 1 && $1 == n && $3 == p { f = 1 } END { exit !f }' \"$HERE/delete-list.tsv\"; then\n"
+     "      if [ -z \"$stop\" ] && ! awk -F'\\t' -v n=\"$n\" -v p=\"$p\" 'NR > 1 && $1 == n && $3 == p { f = 1 } END { exit !f }' \"$LISTF\"; then\n"
      "        stop=\"ASK $n $p is not that row of the delete list\"\n      fi\n", "", 1, "CONNECT-BADASK-DELETE-13"),
     ("EXCLUSIVE: the deleter ignores the answer", D, '        return buf == b"GO\\n"\n', "        return True\n", 1, "PROBE-EXCLUSIVE-STOP"),
     ("EXCLUSIVE: the deleter never asks", D, "                elif not self.ask(row):\n", "                elif False:\n", 1, "ASK-EACH-ROOT"),
-    ("mode gate removed", C, "case $MODE in dry|delete) ;; *) die \"MODE '$MODE' is not dry or delete\" ;; esac\n", "", 1, "EXCLUSIVE-LOCK"),
+    ("mode gate removed", C, "case $MODE in dry|delete|fixup-dry|fixup) ;; *) die \"MODE '$MODE' is not dry, delete, fixup-dry or fixup\" ;; esac\n", "", 1,
+     "EXCLUSIVE-LOCK"),
     # --- post-listing roots (ruling 2) ------------------------------------------------------------------------------------------
     ("local gate dropped from the connect", C, 'gate_out=$(/usr/bin/python3 -I -B "$HERE/local_gate.py" --repo "$REPO" 2>&1); grc=$?',
      'gate_out="LOCAL GATE OK: skipped"; grc=0', 1, "CONNECT-GATEHIT-DELETE-14"),
@@ -59,7 +65,7 @@ PL = [
     # --- borrowed-by ---------------------------------------------------------------------------------------------------------
     ("surviving borrower ignored", D, "surv = [(R, k) for R, k in alive if R not in dset or R in kept]", "surv = []", 1, "BORROWED-BY"),
     ("unknown borrowers ignored", D, "        if unknown:\n", "        if False:\n", 1, "BORROWED-BY"),
-    ("kept roots counted as gone", D, '(gone if v in ("DELETED", "DRY-OK") else kept).add(d)', "gone.add(d)", 1, "BORROWED-BY"),
+    ("kept roots counted as gone", D, '(gone if v in ("DELETED", "DRY-OK", "FIXUP-DRY-OK") else kept).add(d)', "gone.add(d)", 1, "BORROWED-BY"),
     ("http-alternates not read", D, '("objects/info/alternates", "objects/info/http-alternates")', '("objects/info/alternates",)', 1, "BORROW-READS"),
     ("gitdir borrows not recorded", D, '            out.append(("gitdir", g))\n', "", 1, "BORROW-READS"),
     ("borrow reads protected paths", D, "        if self.protected_or_under(path):\n            raise Unknown",
@@ -81,7 +87,7 @@ PL = [
     ("connect passes cap 9999", C, '--cap-s 4200 --mode "$MODE"', '--cap-s 9999 --mode "$MODE"', 1, "DELETER-ARGS"),
     ("local wall 9000", C, "  HOMED=$HOME; WALL=5100", "  HOMED=$HOME; WALL=9000", 1, "WALL-FITS-CAP"),
     # --- pins -------------------------------------------------------------------------------------------------------------------
-    ("list sha unpinned (any list accepted)", D, "    if not (got == a.list_sha == LIST_SHA):\n", "    if not got:\n", 1, "MAIN-ORDER"),
+    ("list sha unpinned (any list accepted)", D, "    if not (got == a.list_sha == want_list):\n", "    if not got:\n", 1, "MAIN-ORDER"),
     ("a list row edited, not re-pinned", L, None, None, 0, "PINS", "edit_list"),
     ("deleter changed, not re-pinned", D, "PROT_LINES = 36\n", "PROT_LINES = 36\nX = 1\n", 1, "PINS", "norepin"),
     ("hold row added, list not rebuilt", HO, None, None, 0, "LIST-MATCHES-FINAL", "add_hold"),
@@ -108,7 +114,7 @@ PL = [
     ("inside() loses the protected check", D, "        if not is_under(p, root) or self.protected_or_under(p):\n", "        if not is_under(p, root):\n", 1, "INSIDE"),
     # --- removal ------------------------------------------------------------------------------------------------------------------
     ("rm of the parent dir", D, '[RM, "-rf", "--", root]', '[RM, "-rf", "--", os.path.dirname(root)]', 1, "RM-ONE-SITE"),
-    ("dry mode deletes", D, '        if self.mode != "delete":\n            return "DRY-OK"', '        if False:\n            return "DRY-OK"', 1, "RM-GUARDS"),
+    ("dry mode deletes", D, '        if self.mode not in ("delete", "fixup"):\n            return "DRY-OK"', '        if False:\n            return "DRY-OK"', 1, "RM-GUARDS"),
     ("os.remove added", D, "        self.rm_calls += 1\n", "        os.remove(root + \"/.git/index\")\n        self.rm_calls += 1\n", 1, "NO-WRITE-DELETE-APIS"),
     ("not-gone check removed", D, "        if os.path.lexists(root):\n", "        if False:\n", 1, "RM-GUARDS"),
     # --- connect remote gates ------------------------------------------------------------------------------------------------------
@@ -135,11 +141,62 @@ PL = [
     ("finalize: durable rule removed", FZ, '                    if f["head_durable"] is None:\n', "                    if False:\n", 1, "FIN-REVERSE-STATIC"),
     ("finalize: evidence-tag clause dropped", FZ, '    for name, tip in [("origin/main", "refs/remotes/origin/main")] + tags:\n',
      '    for name, tip in [("origin/main", "refs/remotes/origin/main")]:\n', 1, "FIN-REVERSE-STATIC"),
+    # --- FIX-UP (2026-12-12): STOP-ON-FIRST, identity, cutoff, unlock, fixup-dry, inputs, connect exit 8 / showquota ---------------
+    ("continue-on-error mutant: stop_on never stops", D,
+     '        if v == "INCOMPLETE" or (self.mode in FIX_MODES and v not in ("DELETED", "FIXUP-DRY-OK")):\n', "        if False:\n", 1,
+     "FIXPROBE-STOP-FIRST-DELETE"),
+    ("continue-on-error mutant: no stop_on after a processed root", D, "                    self.stop_on(row, v)\n", "", 1,
+     "FIXPROBE-STOP-FIRST-DELETE"),
+    ("STOP-ON-FIRST skipped in delete mode (an INCOMPLETE root goes on)", D, '        if v == "INCOMPLETE" or (',
+     '        if (v == "INCOMPLETE" and self.rm_calls > 99) or (', 1, "FIXPROBE-STOP-FIRST-DELETE"),
+    ("fix-up modes stop only on INCOMPLETE", D, '(self.mode in FIX_MODES and v not in ("DELETED", "FIXUP-DRY-OK"))', "False", 1,
+     "FIXPROBE-IDENTITY-EXTRA"),
+    ("identity check removed", D, "    if extra:\n", "    if False:\n", 1, "FIXPROBE-IDENTITY-EXTRA"),
+    ("identity accepts any file in a tracked dir", D, "(isdir and rel in dirs)", "(os.path.dirname(rel) in dirs)", 1, "FIXPROBE-IDENTITY-EXTRA"),
+    ("identity checks dirs only (any file passes)", D, " or rel in files or ", " or not isdir or ", 1, "FIXPROBE-IDENTITY-EXTRA"),
+    ("cutoff check removed", D, "    if newer:\n", "    if False:\n", 1, "FIXPROBE-NEWER"),
+    ("fix-up walk follows links", D, "onerror=errs.append, followlinks=False)", "onerror=errs.append, followlinks=True)", 1, "FIXUP-SCAN"),
+    ("fix-up walk errors ignored", D, "    if errs:\n", "    if False:\n", 1, "FIXUP-SCAN"),
+    ("unlock follows links", D, "os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY | NOATIME", "os.O_RDONLY | os.O_DIRECTORY | NOATIME", 1, "UNLOCK"),
+    ("unlock drops the dev/inode check", D, " or (s.st_dev, s.st_ino) != (dev, ino)", "", 1, "UNLOCK"),
+    ("unlock drops the realpath-inside check", D, "        if not is_under(os.path.realpath(self.inside(root, p)), rr):\n",
+     "        if False:\n", 1, "UNLOCK"),
+    ("unlock grants 0777", D, "os.fchmod(fd, stat.S_IMODE(s.st_mode) | stat.S_IWUSR)", "os.fchmod(fd, 0o777)", 1, "FIXPROBE-FIXUP"),
+    ("unlock by path (os.chmod follows links)", D, "os.fchmod(fd, stat.S_IMODE(s.st_mode) | stat.S_IWUSR)",
+     "os.chmod(p, stat.S_IMODE(s.st_mode) | stat.S_IWUSR)", 1, "NO-WRITE-DELETE-APIS"),
+    ("fixup-dry goes on to unlock and rm", D, '        if self.mode == "fixup-dry":\n            return "FIXUP-DRY-OK", note\n', "", 1, "FIXPROBE-DRY"),
+    ("fix-up list unpinned", D, "    want_list = FIX_SHA if a.mode in FIX_MODES else LIST_SHA\n", "    want_list = got if a.mode in FIX_MODES else LIST_SHA\n", 1,
+     "MAIN-ORDER"),
+    ("tracked list unpinned", D, "    if not (tgot == a.tracked_sha == TRACKED_SHA):\n", "    if not tgot:\n", 1, "MAIN-ORDER"),
+    ("delete-mode non-writable count dropped", D, "                            self.nonw[root] += 1\n", "                            pass\n", 1,
+     "FIXPROBE-STOP-FIRST-DELETE"),
+    ("FIXUP-DRY-OK counted as kept (dry and real disagree on borrowers)", D, '(gone if v in ("DELETED", "DRY-OK", "FIXUP-DRY-OK") else kept).add(d)',
+     '(gone if v in ("DELETED", "DRY-OK") else kept).add(d)', 1, "STOP-ON-FIRST"),
+    ("allowlist widened beyond the prober's", D, '".tox", ".nox")', '".tox", ".nox", "data")', 1, "ALLOWLIST-AS-PROBER"),
+    ("connect: exit 8 dropped (a STOP-ON-FIRST run reads as OK)", C, "release the window and report\"; exit 8\n", "release the window and report\"\n", 1,
+     "CONNECT-FIRST-DELETE-17"),
+    ("connect: stop_kind first not read (a last-row stop reads as OK)", C,
+     " || /usr/bin/grep -q '\"stop_kind\": \"first\"' \"$OUTDIR/deleter.json\" 2>/dev/null", "", 1, "CONNECT-FIRSTJSON-FIXUP-18"),
+    ("connect: fix-up modes ship the delete list", C, "LISTF=$HERE/fixup-list-16.tsv; LIST_PIN=$FIX_SHA", "LISTF=$HERE/delete-list.tsv; LIST_PIN=$LIST_SHA", 1,
+     "CONNECT-OK-FIXUP-16"),
+    ("connect: showquota after dropped", C, 'echo "== showquota after"\nshowquota < /dev/null 2>&1\necho "== showquota after rc $?"\n', "", 1,
+     "CONNECT-OK-DRY-1"),
+    ("connect: tracked pin not checked", C,
+     "[ \"$(shasum -a 256 \"$HERE/fixup-tracked.tsv\" | cut -d' ' -f1)\" = \"$TRACKED_SHA\" ] || die \"the tracked list is not $TRACKED_SHA\"\n", "", 1,
+     "CONNECT-PIN-CHECKS"),
+    ("fix-up list: a row's HEAD edited (wrong HEAD), re-pinned", FL, None, None, 0, "FIXUP-INPUTS", "fix_head"),
+    ("fix-up list: a row dropped, re-pinned", FL, None, None, 0, "FIXUP-INPUTS", "fix_drop"),
+    ("tracked list: an extra path, re-pinned", TK, None, None, 0, "FIXUP-TRACKED", "trk_extra"),
+    ("tracked list: an extra path, NOT re-pinned", TK, None, None, 0, "PINS", "trk_extra_norepin"),
+    ("deleter cutoff moved later, re-pinned", D, 'FIX_CUTOFF = "2026-12-12T16:08:54Z"', 'FIX_CUTOFF = "2026-12-12T16:30:00Z"', 1, "FIXUP-CUTOFF"),
     # --- benign CONTROLS (a tripped control FAILS the run) ------------------------------------------------------------------------
     ("CONTROL: deleter utc() local renamed secs -> ts", D,
      '    secs = time.time() if ns is None else ns / 1e9\n    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(secs))\n',
      '    ts = time.time() if ns is None else ns / 1e9\n    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts))\n', 1, None, "control"),
     ("CONTROL: connect no-op line", C, "export LC_ALL=C\n", "export LC_ALL=C\n: benign\n", 1, None, "control"),
+    ("CONTROL: fix-up note reworded", D, "HEAD/status re-check impossible on a partial tree", "HEAD/status cannot be re-checked on a partial tree", 1, None,
+     "control"),
+    ("CONTROL: tracked list re-derived byte-identical (re-pinned to the same sha)", TK, None, None, 0, None, "control_trk_same"),
 ]
 
 
@@ -156,6 +213,19 @@ def apply(tree, rel, old, new, n, flag):
         open(f, "w").write("".join(lines))
     elif flag == "add_hold":
         open(f, "a").write("%s\tNEEDS-OWNER\tplanted objection\tplant\n" % SF1)
+    elif flag == "fix_head":       # row 1's HEAD -> row 2's HEAD (a real HEAD, the wrong one)
+        lines = t.splitlines(True)
+        f1, f2 = lines[1].split("\t"), lines[2].split("\t")
+        assert f1[3] != f2[3], "rows 1 and 2 share a HEAD"
+        f1[3] = f2[3]; lines[1] = "\t".join(f1)
+        open(f, "w").write("".join(lines))
+    elif flag == "fix_drop":
+        lines = t.splitlines(True)
+        open(f, "w").write("".join(lines[:-1]))
+    elif flag in ("trk_extra", "trk_extra_norepin"):
+        open(f, "w").write(t + "1\tplanted-extra.py\n")
+    elif flag == "control_trk_same":
+        open(f, "w").write(t)
     elif flag == "drop_hold_d56":
         lines = t.splitlines(True)
         assert sum(1 for l in lines if l.startswith(D56 + "\t")) == 1, "d5617470 hold row count"
@@ -163,11 +233,19 @@ def apply(tree, rel, old, new, n, flag):
     else:
         assert t.count(old) == n, "anchor count %d != %d" % (t.count(old), n)
         open(f, "w").write(t.replace(old, new))
-    if flag == "norepin":
+    if flag in ("norepin", "trk_extra_norepin"):
         return
+    df = path_of(tree, D)
+    dt = open(df).read()
+    for k, rel_ in (("FIX_SHA", FL), ("TRACKED_SHA", TK)):   # re-pin the fix-up inputs in the deleter (no-op when unchanged)
+        h = hashlib.sha256(open(path_of(tree, rel_), "rb").read()).hexdigest()
+        dt = re.sub(r'^%s = "[0-9a-f]{64}"$' % k, '%s = "%s"' % (k, h), dt, flags=re.M)
+    if flag == "fix_drop":
+        dt = dt.replace("N_FIX = 16\n", "N_FIX = 15\n")
+    open(df, "w").write(dt)
     cf = path_of(tree, C)
     ct = open(cf).read()
-    for k, rel_ in (("DELETER_SHA", D), ("GATE_SHA", LG)):
+    for k, rel_ in (("DELETER_SHA", D), ("GATE_SHA", LG), ("FIX_SHA", FL), ("TRACKED_SHA", TK)):
         h = hashlib.sha256(open(path_of(tree, rel_), "rb").read()).hexdigest()
         ct = re.sub(r"^%s=[0-9a-f]{64}$" % k, "%s=%s" % (k, h), ct, flags=re.M)
     open(cf, "w").write(ct)
@@ -191,7 +269,7 @@ def anchors_only():
         c = open(path_of(TREE, rel)).read().count(old)
         if c != n:
             print("WRONG %s: anchor count %d, want %d" % (name, c, n)); bad += 1
-    nctl = sum(1 for p in PL if len(p) > 6 and p[6] == "control")
+    nctl = sum(1 for p in PL if len(p) > 6 and p[6].startswith("control"))
     print("plants %d (%d real, %d controls), anchors checked: %d, wrong: %d" % (
         len(PL), len(PL) - nctl, nctl, sum(1 for p in PL if p[2] is not None), bad))
     return 1 if bad else 0
@@ -217,14 +295,17 @@ def run_one(name, repo, out):
     lines = r.stdout.splitlines()
     open(out, "x").write(r.stdout + ("\nSTDERR:\n" + r.stderr if r.stderr else ""))
     gates = [l for l in lines if l.startswith("GATE ")]
-    if flag == "control":
+    if flag.startswith("control"):
         ok = r.returncode == 0 and lines[-1:] == ["RESULT: TRIAL CLEAR"]
     else:
         ok = r.returncode == 1 and lines[-1:][0].startswith("RESULT: STOP") and any(l.startswith("GATE " + want + ":") for l in gates)
     for l in gates:
         print(l[:220])
     print(lines[-1] if lines else "(no output)")
-    print(("TRIPPED " if ok else "MISSED  ") + "%s -> %s" % (name, want))
+    if flag.startswith("control"):
+        print(("CLEAR   " if ok else "TRIPPED!") + " %s (control)" % name)
+    else:
+        print(("TRIPPED " if ok else "MISSED  ") + "%s -> %s" % (name, want))
     return 0 if ok else 1
 
 
@@ -242,7 +323,7 @@ def run_all(repo):
                                 "--pkg", pk, "--repo", repo, "--out", os.path.join(td, "out.txt"), "--trial", "--plant"], stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE, universal_newlines=True, timeout=900)
             out = r.stdout.splitlines()
-            if flag == "control":
+            if flag.startswith("control"):
                 ok = r.returncode == 0 and bool(out) and out[-1] == "RESULT: TRIAL CLEAR"
                 print(("CLEAR   " if ok else "TRIPPED!") + " %s (control)" % name)
                 ctl_tripped += not ok

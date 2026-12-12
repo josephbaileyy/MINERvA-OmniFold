@@ -20,8 +20,8 @@ a plain release, and runs in the reserved slot. It must release by 2026-12-13T00
   and the allow basis.
 - `listing-roots.tsv` holds all 573 listing roots, for the borrowed-by gate.
 - `deleter.py` is the remote half. Its header lists the order: gates, borrowed-by scan (listing roots plus new
-  top-level dirs), fixed-point pass, ASK before each root, per-root re-check, rm, deadline. It runs in `--mode dry` or
-  `--mode delete`.
+  top-level dirs), fixed-point pass, ASK before each root, per-root re-check, rm, deadline, STOP-ON-FIRST. It runs in
+  `--mode dry`, `--mode delete`, or the fix-up modes `--mode fixup-dry` / `--mode fixup` (section below).
 - `local_gate.py` (laptop, pinned in the connect) is the post-listing gate, director ruling (2a).
 - `connect_pscratch_delete.sh TOKEN OUTDIR MODE` makes one ssh to a saul login node.
   - EXCLUSIVE in code, at start: `~/.cov2d/window.lock` must hold exactly one block (any lane, HELD or PENDING,
@@ -30,7 +30,7 @@ a plain release, and runs in the reserved slot. It must release by 2026-12-13T00
   - Remote gates: loginNN, exact HOME, `squeue --all` empty, sacct with no unended job of ours.
   - It re-checks the shipped sha256, runs the deleter (nice 19, self-deadline 4200 s) and fetches
     `delete-receipt.tsv` and `deleter.json`. The deleter's stdout (its verdict lines and ASKs) lands in `console.txt`.
-  - EXCLUSIVE during the run, before EACH root (see below). Exit 7 = STOPPED: release the window and report.
+  - EXCLUSIVE during the run, before EACH root (see below). Exit 7 = STOPPED, exit 8 = STOP-ON-FIRST: release the window and report.
   - Local wall: 5100 s.
 - `fence_pscratch_delete.py` and `plants_pscratch_delete.py` are the fence and its plants. The plant runner checks
   anchors only by default; `--run --repo CLONE` runs the full suite and needs an ops slot; `--one NAME --repo CLONE
@@ -89,6 +89,42 @@ a plain release, and runs in the reserved slot. It must release by 2026-12-13T00
 - **Re-check before rm:** the chain below ROOT has no link. The root is a dir owned by us. Root mtime, `.git` dir,
   repo config, HEAD and status counts (changed, untracked, ignored) must match the dry run. The newest mtime of the
   whole tree (lstat walk) must equal the listing's. Any change makes the root SKIPPED, with the reason.
+
+## FIX-UP of the 16 INCOMPLETE roots (2026-12-12; needs its own director GO)
+The 16:04Z delete run (`../delete-receipts/run-20261212T160424Z/`) deleted 147 roots and left 16 INCOMPLETE: `rm -rf`
+hit `Permission denied` under deliberate A-2(g) read-only deploy dirs (`mnv_source_manifest.py --apply-readonly`). The
+deleter also went on past the first INCOMPLETE, against the GO's "stop at the first unexpected error" (an incident).
+This revision adds:
+- **STOP-ON-FIRST (every mode, binding):** the first INCOMPLETE stops the run. No further root starts, the rest are
+  NOT-STARTED (`STOP-ON-FIRST: row n ...`), and the connect exits **8** (release the window and report). In the fix-up
+  modes, ANY verdict other than DELETED / FIXUP-DRY-OK stops the run the same way.
+- **A-2(g) measure:** in dry and delete mode, the newest-mtime walk counts the dirs without u+w. Each verdict reason ends
+  `non-writable dirs before rm: N`, and `deleter.json` carries the counts.
+- **showquota** runs on the remote before and after the deleter. Both outputs go to `OUTDIR/showquota.txt` (inode %).
+- **Fix-up inputs** (`make_fixup_inputs.py`, laptop):
+  - `fixup-list-16.tsv` holds the INCOMPLETE rows of the committed receipt, with the delete list's HEAD, inodes and
+    basis, the receipt row number, and the run's start (16:08:54Z) as the cutoff.
+  - `fixup-tracked.tsv` is `git ls-tree -r` of each row's HEAD in the laptop clone (32,241 paths).
+  - Both are pinned in the deleter (FIX_SHA, TRACKED_SHA) and the connect. The fence re-derives both from the receipt,
+    the delete list and the laptop clone.
+- **`--mode fixup-dry` / `--mode fixup`** take the fix-up list in place of the delete list. All the run gates still
+  apply: borrowed-by scan, ASK/GO before each root, chain, owner. HEAD and status cannot be re-checked on a partial
+  tree, so ONE `os.walk` (followlinks=False, lstat only) checks each root instead:
+  - **IDENTITY** (director-bailey): every remaining path must be tracked at the recorded HEAD (a dir: a prefix of a
+    tracked path), a leftover `.git`, or build/cache allowlisted exactly as the dry run's prober. Anything else is
+    REFUSED. A wrong HEAD shows up the same way, as paths that HEAD does not track.
+  - **CUTOFF:** no remaining file may be newer than the delete run's start, else SKIPPED.
+  - **fixup-dry** changes nothing and reports each root's count of read-only dirs.
+  - **fixup** then gives u+w to exactly those walked dirs, then runs `rm -rf -- <exact root>`. Each dir is opened
+    O_NOFOLLOW|O_DIRECTORY, its realpath must be inside the root, it must have the same dev/inode the walk saw and be
+    ours, and `os.fchmod` on that fd adds only u+w. A link is never followed, and nothing outside the root changes.
+    Files need no change, since unlinking a file needs only u+w on its parent dir.
+- **Order for the GO:** fence CLEAR at the merged M, then plants `--run` in an ops slot, then the GO bundle. Then
+  ONE window (FAMILIES `pscratch_delete`, zero reserve, exclusive): **fixup-dry first**. Run `fixup` only if all 16 are
+  FIXUP-DRY-OK, or on the director's ruling over the rest. The fix-up needs no unended job of ours (the remote job
+  gate refuses otherwise).
+- The fence must run under `/usr/bin/python3` (its shebang). Its static gates compare `ast.unparse` text, which differs
+  across Python versions. Another version fails closed.
 
 ## Notes
 - The 20 `deploy` roots in the delete set are deploy-like by NAME only. Each has a `.git` dir (a clean checkout); the

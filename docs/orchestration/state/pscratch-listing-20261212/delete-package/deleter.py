@@ -702,7 +702,7 @@ class Deleter(object):
                     v, why = self.process(row)
                     self.record(row, v, why)
                     self.stop_on(row, v)
-                    (gone if v in ("DELETED", "DRY-OK") else kept).add(d)
+                    (gone if v in ("DELETED", "DRY-OK", "FIXUP-DRY-OK") else kept).add(d)
                     progress = True
             if not progress:
                 for row in nxt:
