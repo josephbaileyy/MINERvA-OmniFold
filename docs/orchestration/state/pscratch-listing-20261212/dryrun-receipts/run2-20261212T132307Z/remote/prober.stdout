@@ -1,0 +1,1 @@
+pscratch dry-run probe done: 322 roots {'SAFE-PENDING-ORIGIN': 262, 'NEEDS-OWNER': 33, 'EXCLUDED': 27}, 128.8 s, timed_out False

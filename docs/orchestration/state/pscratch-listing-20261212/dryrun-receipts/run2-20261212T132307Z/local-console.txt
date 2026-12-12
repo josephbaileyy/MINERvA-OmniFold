@@ -1,0 +1,1 @@
+PSDRY OK: /Users/josephbailey/cov2d-ops/scratchpad-20261212/pscratch-dryrun/out2-20261212T132307Z (next: finalize.py)
