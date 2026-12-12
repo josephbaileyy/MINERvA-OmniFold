@@ -82,19 +82,36 @@ def run_tests(clone: Path, module: str) -> tuple[int, str]:
     return p.returncode, first
 
 
-def main() -> int:
+def select(argv: list[str]) -> dict:
+    """no argument: every mutant; --only NAME... or --skip NAME... (the 12-11 rule: a mutant that is not macOS-only
+    runs on the VM, so a run may split the list). An unknown name refuses."""
+    if not argv:
+        return dict(MUTANTS)
+    if argv[0] not in ("--only", "--skip") or len(argv) < 2:
+        raise SystemExit("usage: mutants_ub.py [--only NAME... | --skip NAME...]")
+    names = set(argv[1:])
+    if names - set(MUTANTS):
+        raise SystemExit(f"REFUSED: unknown mutant(s) {sorted(names - set(MUTANTS))}")
+    return {k: v for k, v in MUTANTS.items() if (k in names) == (argv[0] == "--only")}
+
+
+def main(argv: list[str]) -> int:
+    chosen = select(argv)
+    # the baseline runs every module whose class a chosen mutant names
+    baseline = [m for m in BASELINE if any(v[3].split(".")[0] == m for v in chosen.values())]
     head = git(WT, "rev-parse", "HEAD", check=True).stdout.strip()
+    print(f"SELECTED {len(chosen)}/{len(MUTANTS)}: {' '.join(chosen)}", flush=True)
     with tempfile.TemporaryDirectory(prefix="ub-mut-") as tmp:
         clone = Path(tmp) / "repo"
         subprocess.run(["git", "clone", "-q", "--shared", str(WT), str(clone)], check=True)
         git(clone, "-c", "advice.detachedHead=false", "checkout", "-q", head, check=True)
-        for module in BASELINE:
+        for module in baseline:
             rc, first = run_tests(clone, module)
             print(f"BASELINE {module} head={head} rc={rc} {first}", flush=True)
             if rc != 0:
                 return 1
         bad = 0
-        for name, (files, old, new, module) in MUTANTS.items():
+        for name, (files, old, new, module) in chosen.items():
             counts = {fn: (clone / REL / fn).read_text().count(old) for fn in files}
             if any(n != 1 for n in counts.values()):
                 print(f"{name} ANCHOR {counts}", flush=True)
@@ -110,9 +127,9 @@ def main() -> int:
             state = ("KILLED" if first and not loader else "BROKEN") if rc != 0 else "SURVIVED"
             bad += state != "KILLED"
             print(f"{name} {state} [{module}] {first}", flush=True)
-        print(f"{len(MUTANTS) - bad}/{len(MUTANTS)} killed", flush=True)
+        print(f"{len(chosen) - bad}/{len(chosen)} killed", flush=True)
         return 1 if bad else 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))
