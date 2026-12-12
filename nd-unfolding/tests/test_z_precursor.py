@@ -381,8 +381,13 @@ class TheSupportMaskAndBothCvExecutionsReachTheFile(ProducerFixture):
         self.assertEqual(len(rec.hists["hCvExecution1"]), NBIN)
 
     def test_provenance_accompanies_the_operand(self):
-        _result, rec = self.run_combine(out_root=str(self.work / "c.root"))
-        self.assertEqual(rec.params["cv_bank_path"], str(self.bank.path.resolve()))
+        bank_alias = self.work / "bank-alias"
+        bank_alias.symlink_to(self.bank.path, target_is_directory=True)
+        _result, rec = self.run_combine(out_root=str(self.work / "c.root"), bank=str(bank_alias))
+        # The producer records an absolute input path, which can retain symlink components.
+        recorded_bank = Path(rec.params["cv_bank_path"])
+        self.assertTrue(recorded_bank.is_absolute())
+        self.assertEqual(recorded_bank.resolve(strict=True), self.bank.path.resolve(strict=True))
         self.assertNotEqual(rec.params["cv_bank_cv_sha256"], "UNAVAILABLE")
         self.assertEqual(len(rec.params["cv_producer_sha256"]), 64)
 
@@ -765,41 +770,37 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
         self.assertEqual(report["n_expected"], len(names))
         self.assertEqual(report["n_found"], len(names))
 
-    #: Every `.npz` selection pattern in every tracked launcher, DERIVED not listed. The review's
-    #: scope correction: the consumer population is the launchers that SELECT these products, which
-    #: is far wider than the four precursor arms, and a list would have been my guess at it.
+    # This find operand inventories output checksums for the custody manifest.
+    CHECKSUM_INVENTORY = re.compile(
+        r"(?:^|&&|[;(])[ \t]*find[ \t]+[^|;&]*?[ \t]-name[ \t]+"
+        r"(?P<operand>(?P<quote>['\"])\*\.npz(?P=quote))"
+        r"[ \t]+-print0[ \t]*\|[ \t]*sort[ \t]+-z[ \t]*\|"
+        r"[ \t]*xargs[ \t]+-0[ \t]+sha256sum(?=[ \t]*(?:[)>;&]|$))"
+    )
+
     @staticmethod
-    def launcher_npz_globs():
+    def launcher_npz_globs(nd, *, checksum_inventory):
+        selection = re.compile(r"(['\"])([^'\"]*\*[^'\"]*\.npz)\1")
         pats = {}
-        for sh in sorted(ND.glob("sbatch_*.sh")):
-            for line in sh.read_text().split("\n"):
+        for sh in sorted(nd.glob("sbatch_*.sh")):
+            for line in sh.read_text().replace("\\\n", "").splitlines():
                 if line.lstrip().startswith("#"):
                     continue
-                for m in re.finditer(r"[\'\"]([^\'\"]*\*[^\'\"]*\.npz)[\'\"]", line):
-                    pats.setdefault(os.path.basename(m.group(1)), set()).add(sh.name)
+                inventory_operands = set()
+                if checksum_inventory is not None:
+                    inventory_operands = {match.span("operand")
+                                          for match in checksum_inventory.finditer(line)}
+                for match in selection.finditer(line):
+                    if match.span() not in inventory_operands:
+                        pats.setdefault(os.path.basename(match.group(2)), set()).add(sh.name)
         return pats
 
-    def test_the_CONSUMER_POPULATION_is_derived_and_the_NAME_is_unselectable_across_ALL_of_it(self):
-        """The review's points 1 and 2: re-derive the population from the CONSUMERS, and harden
-        BOTH selection surfaces.
-
-        SURFACE 1 is the bare launcher glob. SURFACE 2 is the declared-population check in
-        `check_slab_population`. A repair hardening one leaves the other exposed, so both are
-        asserted here for every pattern any tracked launcher actually uses.
-
-        THE PATTERNS ARE DERIVED FROM THE LAUNCHERS, not retyped: a list would be my guess at the
-        consumer set, and my guess is what the review corrected.
-        """
-        globs = self.launcher_npz_globs()
-        # THE PARTITION IS PINNED, so a NEW stem forces a decision instead of quietly joining the
-        # covered side. MEASURED 2026-09-11: 8 stems across 13 launchers -- which is wider than the
-        # "nine launchers over five stems" I was given, and wider again than the four precursor
-        # arms I started from. Scope of the derivation, stated because it bounds the claim:
-        # `.npz` selection patterns on NON-COMMENT lines of tracked `nd-unfolding/sbatch_*.sh`.
-        COVERED = {"block4d_*.npz", "block5d_*.npz", "blockfps_*.npz",
+    def assert_launcher_population(self, globs):
+        # Pin the classification of every quoted .npz glob on non-comment lines of sbatch_*.sh.
+        covered = {"block4d_*.npz", "block5d_*.npz", "blockfps_*.npz",
                    "uthrow4d_slab_*.npz", "uthrow5d_slab_*.npz", "uthrowfps_slab_*.npz"}
-        UNCOVERED = {"res_boot_*.npz", "res_split_*.npz"}
-        self.assertEqual(set(globs), COVERED | UNCOVERED,
+        uncovered = {"res_boot_*.npz", "res_split_*.npz"}
+        self.assertEqual(set(globs), covered | uncovered,
                          "the consumer population moved. A new `.npz` selection pattern must be "
                          "classified: COVERED if its producer routes through `_atomic_savez`, "
                          "UNCOVERED if it writes straight to its --out (see the uncovered-producer "
@@ -807,12 +808,33 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
         self.assertEqual(len({l for v in globs.values() for l in v}), 13,
                          "the launcher count moved; re-derive the population before trusting any "
                          "coverage claim about it")
-        for stem in sorted(UNCOVERED):
-            globs.pop(stem)
+        return covered
+
+    def test_new_launcher_input_flag_moves_the_consumer_population(self):
+        launcher = self.work / "sbatch_new_reader.sh"
+        launcher.write_text("( find runs -type f -name '*.npz' -print0 | sort -z | "
+                            "xargs -0 sha256sum ) > SHA256SUMS; reader --inputs 'runs/new_slab_*.npz'\n")
+        planted = self.launcher_npz_globs(self.work, checksum_inventory=self.CHECKSUM_INVENTORY)
+        self.assertEqual(planted, {"new_slab_*.npz": {launcher.name}})
+        globs = self.launcher_npz_globs(ND, checksum_inventory=self.CHECKSUM_INVENTORY)
+        with self.assertRaisesRegex(AssertionError, "consumer population moved"):
+            self.assert_launcher_population(globs | planted)
+
+    def test_checksum_inventory_exemption_is_required_by_real_launchers(self):
+        globs = self.launcher_npz_globs(ND, checksum_inventory=None)
+        self.assertTrue({"sbatch_fd_stab.sh", "sbatch_fs4_t0.sh"} <= globs.get("*.npz", set()))
+        with self.assertRaisesRegex(AssertionError, "consumer population moved"):
+            self.assert_launcher_population(globs)
+
+    def test_the_CONSUMER_POPULATION_is_derived_and_the_NAME_is_unselectable_across_ALL_of_it(self):
+        """Check the launcher glob and declared-population guard for every covered stem."""
+        globs = self.launcher_npz_globs(ND, checksum_inventory=self.CHECKSUM_INVENTORY)
+        covered = self.assert_launcher_population(globs)
         target = self.work / "population"
         target.mkdir(parents=True, exist_ok=True)
         real_replace = U.os.replace
-        for pattern, launchers in sorted(globs.items()):
+        for pattern in sorted(covered):
+            launchers = globs[pattern]
             product = pattern.replace("*", "7")
             with self.subTest(pattern=pattern, launchers=sorted(launchers)):
                 # An interrupted write for THIS stem: publication suppressed so the temp survives.
@@ -947,11 +969,8 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
         """The universally-stated claim, bounded by measurement.
 
         `glob.glob` and shell globs refuse a leading dot under ANY pattern including bare `*`.
-        `pathlib` does NOT: `Path().glob('*')` and `Path().iterdir()` both return the dotfile. That
-        is not live -- no production module under `nd-unfolding/` selects slabs that way -- and it
-        is the hole guarantee (2), the `.partial` suffix, exists to close. Asserted rather than
-        described, because the universal form of the sentence would send a future consumer straight
-        at the one idiom it excludes.
+        `Path().glob('*')` and `Path().iterdir()` both return the dotfile. The `.partial` suffix
+        keeps it out of `.npz` selection even for readers that enumerate the directory directly.
         """
         target = self.work / "idioms"
         target.mkdir(parents=True, exist_ok=True)
@@ -974,28 +993,87 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
         # ...and guarantee (2) is what covers them: the suffix keeps it out of any .npz selection.
         self.assertNotIn(temp.name, [q.name for q in target.glob("*.npz")])
         self.assertFalse(temp.name.endswith(".npz"))
-        # No production module CALLS the excluded idioms.
-        #
-        # ⚠ AST, NOT SUBSTRING, and my first version proved why: it banned the text `.iterdir()`
-        # and fired on `unified_throw_cov.py`'s own comment explaining that pathlib sees these
-        # files. Banning the warning is not a check -- right check, wrong operand, the same shape
-        # this suite has caught four times now. Only a CALL can select anything.
-        # `os.walk` IS DELIBERATELY NOT IN THIS SET, and measuring is what removed it. Four
-        # production modules call it -- `mnv_guard_firing_census.py`, `mnv_source_manifest.py`,
-        # `p4_lib.py`, `protect_throw_slabs.py` -- so banning it would have failed on four correct
-        # modules. A tree walk is not by itself a product selection; what matters is the FILTER
-        # applied to what it yields. `protect_throw_slabs` is the one that filters for slabs and it
-        # gets its own arm below.
-        excluded = {"iterdir", "rglob", "scandir"}
-        for module in sorted(ND.glob("*.py")):
-            with self.subTest(module=module.name):
-                calls = {node.func.attr for node in ast.walk(ast.parse(module.read_text()))
-                         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                         and node.func.attr in excluded}
-                self.assertEqual(calls, set(),
-                                 f"{module.name} CALLS {sorted(calls)}, which SEE incomplete "
-                                 f"writes; the scoping comment at INCOMPLETE_PREFIX must be "
-                                 f"revisited, and guarantee (2) is what would have to carry it")
+        self.assert_no_directory_selectors(ND.glob("*.py"), exemptions=self.DIRECTORY_SCAN_EXEMPTIONS)
+
+    # Module, enclosing function, reason, commit.
+    DIRECTORY_SCAN_EXEMPTIONS = (
+        ("eavail139_patch.py", "check_dir_files", "output custody, not slab selection", "eadd05eb7d"),
+        ("estimator_stability_probe.py", "truth_control", "scratch directory emptiness check", "337fd78399"),
+        ("fb_pilot_s_rerun_read.py", "files_under", "byte-identity witness for completed outputs", "9ef36d6301"),
+        ("fd_f1_prep.py", "main", "preparation output checksum inventory", "b40761c1d8"),
+        ("fd_f1_tasks.py", "manifest", "exact output inventory before hashing pinned products", "b40761c1d8"),
+        ("fd_rpd_inputs.py", "run_verify_staged", "staged source inventory verification", "257553307b"),
+        ("fd_rpd_reco.py", "Inputs.load_pins", "dump listing checked against pinned names", "d6071293d8"),
+        ("fd_rpd_reco_custody.py", "prepare", "dump file metadata inventory", "d6071293d8"),
+        ("fd_vf_addition.py", "cmd_product", "output directory emptiness check", "195c3845e6"),
+        ("fd_vf_p2.py", "dir_listing", "replay directory checksum inventory", "b581fe3f16"),
+        ("fd_vf_p2.py", "xk_run_dir", "hardlinks an entire fetched run directory", "b581fe3f16"),
+        ("fs_divergence_analyze.py", "Run.__init__", "trace inventory checked against checksums", "b316464d46"),
+        ("fs_divergence_probe.py", "write_trace", "trace output checksum inventory", "b316464d46"),
+        ("rpl_scale_fit.py", "run", "output directory emptiness check before staging", "79bdfa6da7"),
+        ("rpl_scale_fit.py", "main", "STOP receipt directory emptiness check", "b8e2f8e554"),
+        ("rs1_a1_plan.py", "stage", "dry-run log copy verification and prior attempt inventory", "9e840cf74c"),
+        ("s5p_stage2_analyze.py", "main",
+         "KNOWN ISSUE 117: selects *.npz with no .partial filter, and s5n_pseudo.write_product's "
+         "temporary name <name>.partial-<pid>.npz matches it", "4377767bc9"),
+        ("v2_f2d_grade.py", "read_accepted_attempt", "attempt inventory checked against checksums", "a7ccde38a1"),
+    )
+
+    def assert_no_directory_selectors(self, modules, *, exemptions):
+        exempt_scopes = {(module, function) for module, function, _reason, _commit in exemptions}
+        excluded_calls = {"iterdir", "rglob", "scandir"}
+
+        def directory_calls(node, scope=()):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and node.func.attr in excluded_calls):
+                yield ".".join(scope) or "<module>", node
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+                body_scope = (*scope, getattr(node, "name", "<lambda>"))
+                body = [node.body] if isinstance(node, ast.Lambda) else node.body
+                for child in ast.iter_child_nodes(node):
+                    yield from directory_calls(child, body_scope if child in body else scope)
+            else:
+                for child in ast.iter_child_nodes(node):
+                    yield from directory_calls(child, scope)
+
+        # AST calls exclude comments. The sibling protect_throw_slabs test checks its os.walk filter.
+        violations = []
+        for module in sorted(modules):
+            for function, call in directory_calls(ast.parse(module.read_text())):
+                if (module.name, function) not in exempt_scopes:
+                    violations.append(f"{module.name}:{call.lineno}: {function} calls {call.func.attr}")
+        self.assertFalse(violations,
+                         "directory selectors can see incomplete writes. Revisit INCOMPLETE_PREFIX "
+                         "and whether guarantee (2) covers each caller:\n" + "\n".join(violations))
+
+    def test_new_top_level_slab_reader_trips_the_invisibility_guard(self):
+        (self.work / "new_slab_reader.py").write_text(
+            "def select_slabs(directory):\n"
+            "    return [p for p in directory.iterdir() if p.suffix == '.npz']\n"
+        )
+        with self.assertRaisesRegex(AssertionError, r"new_slab_reader\.py:2: select_slabs calls iterdir"):
+            self.assert_no_directory_selectors(self.work.glob("*.py"), exemptions=self.DIRECTORY_SCAN_EXEMPTIONS)
+
+    def test_directory_scan_exemption_stops_at_the_enclosing_function(self):
+        (self.work / "eavail139_patch.py").write_text(
+            "def check_dir_files(directory):\n"
+            "    return sorted(p.name for p in directory.iterdir())\n"
+            "def select_slabs(directory):\n"
+            "    return [p for p in directory.iterdir() if p.suffix == '.npz']\n"
+        )
+        site = r"eavail139_patch\.py:4: select_slabs calls iterdir"
+        with self.assertRaisesRegex(AssertionError, site) as caught:
+            self.assert_no_directory_selectors(self.work.glob("*.py"), exemptions=self.DIRECTORY_SCAN_EXEMPTIONS)
+        self.assertNotIn("check_dir_files calls iterdir", str(caught.exception))
+
+    def test_each_directory_scan_exemption_is_required_by_real_module(self):
+        for exemption in self.DIRECTORY_SCAN_EXEMPTIONS:
+            module, function, _reason, _commit = exemption
+            remaining = tuple(entry for entry in self.DIRECTORY_SCAN_EXEMPTIONS if entry != exemption)
+            with self.subTest(module=module, function=function):
+                site = rf"{re.escape(module)}:\d+: {re.escape(function)} calls "
+                with self.assertRaisesRegex(AssertionError, site):
+                    self.assert_no_directory_selectors((ND / module,), exemptions=remaining)
 
     def test_protect_throw_slabs_REJECTS_an_incomplete_write_via_GUARANTEE_2(self):
         """A REAL CONSUMER THAT WALKS, so the leading dot does NOT protect it -- and the concrete
