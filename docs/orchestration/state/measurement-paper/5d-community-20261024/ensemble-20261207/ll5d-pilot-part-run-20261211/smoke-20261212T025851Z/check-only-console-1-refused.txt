@@ -1,0 +1,5 @@
+# connect_part.sh 4a9b9cd07a0a0b9d0125a4e484457ed0c75f4389a5f128e340910ef771d9e4ea ACK-COV2D-LL5DRESMOKE4-20261212T025718Z smoke d61c76fdec3dddfbbdc6824d84bb736f33e544e9 --check-only   (2026-12-12T02:57:38Z)
+REFUSED: the generator check: ignored or untracked files under docs/orchestration/state/measurement-paper/5d-community-20261024: !! docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/__pycache__/mutants_ensemble_copy.cpython-312.pyc
+!! docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211/__pycache__/make_inputs_139.cpython-312.pyc
+
+rc=9

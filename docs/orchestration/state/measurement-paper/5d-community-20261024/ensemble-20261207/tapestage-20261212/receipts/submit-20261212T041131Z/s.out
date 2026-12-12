@@ -1,0 +1,18 @@
+cleared: none
+host=login01 start=2026-12-12T04:11:33Z M=b85285ea2629821348245646d76d41a705d19f9c mode=submit need_kib=32343079
+squeue: [63050573 PENDING enspilotps_repeat;63050572 RUNNING enspilotps_main;63052658 PENDING eav139_b3p]
+== lfs quota
+      /pscratch 19043572932  21474836480 32212254720       - 8794696  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+headroom_kib=2431263548 need_kib=32343079 files_headroom=1205304
+host=login01 start=2026-12-12T04:11:35Z M=b85285ea2629821348245646d76d41a705d19f9c mode=submit pid=1058700
+PYTHONPATH removed at the login: [/opt/nersc/pymon]
+wrapper porcelain=[] head=b85285ea2629821348245646d76d41a705d19f9c
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/stage_tape.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/sbatch_tapestage.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/tables/stage.json: OK
+JobId=63052813 JobName=enstape_stage Account=m3246 QOS=xfer JobState=PENDING Reason=None TimeLimit=01:00:00 Partition=cron NumNodes=1-1 Licenses=scratch:1,hpss:1 
+JobId=63052813 JobName=enstape_stage UserId=josephrb(112498) GroupId=josephrb(112498) MCS_label=N/A Priority=1 Nice=0 Account=m3246 QOS=xfer JobState=PENDING Reason=None Dependency=(null) Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0 RunTime=00:00:00 TimeLimit=01:00:00 TimeMin=N/A SubmitTime=2026-12-11T20:13:04 EligibleTime=Unknown AccrueTime=Unknown StartTime=Unknown EndTime=Unknown Deadline=N/A SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-11T20:13:04 Scheduler=Main Partition=cron AllocNode:Sid=login01:1058326 ReqNodeList=(null) ExcNodeList=(null) NodeList= StepMgrEnabled=Yes NumNodes=1-1 NumCPUs=1 NumTasks=1 CPUs/Task=1 ReqB:S:C:T=0:0:*:* ReqTRES=cpu=1,mem=2G,node=1,billing=1 AllocTRES=(null) Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=1 MinMemoryCPU=2G MinTmpDiskNode=0 Features=cron DelayBoot=00:00:00 OverSubscribe=YES Contiguous=0 Licenses=scratch:1,hpss:1 LicensesAlloc=(null) Network=(null) Command=/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/work/sbatch_tapestage.sh SubmitLine=sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 01:00:00 -J enstape_stage --chdir /pscratch/sd/j/josephrb/ensemble-tapestage-20261212/work -o /pscratch/sd/j/josephrb/ensemble-tapestage-20261212/work/logs/%x_%j.out -e /pscratch/sd/j/josephrb/ensemble-tapestage-20261212/work/logs/%x_%j.err /pscratch/sd/j/josephrb/ensemble-tapestage-20261212/work/sbatch_tapestage.sh /pscratch/sd/j/josephrb/ensemble-tapestage-20261212 b85285ea2629821348245646d76d41a705d19f9c submit docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/tables/stage.json:07a0702bbeed97e3c0ffffbfab712928399911452e5eb782d86f1b78b75cf61f bb05287988c33c26d6ec4485990c2f6401e3ec48d49d565601e9b78e615f99c7 4f0dcaa54a45ae3a69819a421d02c3580aae53a005f5c42bdcb20170f0715964 WorkDir=/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/work StdErr=/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/work/logs/enstape_stage_63052813.err StdIn=/dev/null StdOut=/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/work/logs/enstape_stage_63052813.out
+SUBMITTED mode=submit job=63052813
+end=2026-12-12T04:13:05Z
