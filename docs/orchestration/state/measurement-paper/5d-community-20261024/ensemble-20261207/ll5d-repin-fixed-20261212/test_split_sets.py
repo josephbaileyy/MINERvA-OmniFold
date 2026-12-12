@@ -24,7 +24,7 @@ class Split(unittest.TestCase):
     def test_the_sets_and_roles(self):
         t = table(RAW)
         count = {}
-        for product, truth, role, item, source, s in t:
+        for product, role, source, s in t:
             count[(s, role)] = count.get((s, role), 0) + 1
         self.assertEqual(count, {("cbind", "block"): 350, ("cbind", "central"): 2, ("cbind", "clipmean"): 4,
                                  ("cbind", "control"): 3, ("cbind", "seed"): 2, ("fixval", "stat"): 99,
@@ -32,19 +32,19 @@ class Split(unittest.TestCase):
                                  ("validation", "control"): 1})
 
     def test_the_validation_members_are_the_ruled_three_and_reruns(self):
-        v = {(r[0], r[4]) for r in table(RAW) if r[5] == "validation"}
+        v = {(r[0], r[2]) for r in table(RAW) if r[3] == "validation"}
         self.assertEqual(v, {("ll5d_ar23_toy_all_4761060.npz", "rerun"), ("ll5d_ar23_stat_1.npz", "rerun"),
                              ("ll5d_data_control_setA_b1.npz", "rerun")})
 
     def test_setA_b1_is_the_only_affected_control(self):
-        ctl = {r[3]: r[5] for r in table(RAW) if r[2] == "control"}
+        ctl = {r[0].split("_control_")[1][:-4]: r[3] for r in table(RAW) if r[1] == "control"}
         self.assertEqual(ctl, {"setA_b1": "validation", "MaRES_0": "cbind", "Flux_0": "cbind",
                                "GEANT_Pion_0": "cbind"})
 
     def test_every_new_stat_id_is_refree(self):
-        new = [r for r in table(RAW) if r[4] == "new"]
+        new = [r for r in table(RAW) if r[2] == "new"]
         self.assertEqual(len(new), 3900)
-        self.assertTrue(all(r[2] == "stat" and r[5] == "refree" for r in new))
+        self.assertTrue(all(r[1] == "stat" and r[3] == "refree" for r in new))
 
 
 class Refuses(unittest.TestCase):
