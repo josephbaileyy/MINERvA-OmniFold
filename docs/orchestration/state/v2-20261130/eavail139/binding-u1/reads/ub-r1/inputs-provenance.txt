@@ -1,0 +1,11 @@
+Read ub-r1 packet (scratch; not committed), built 2026-12-12 ~08:22Z from lane/eav139-ub-20261211 at
+4e93138cd5d356088b6526b38076d6feee20c5e2 (merge-base with origin/main e58e6db7):
+- inputs/D1-code-tests.diff: git diff <merge-base> <head> -- template, fill_connect_u1.py, test_fill_connect_ub.py,
+  test_connect_ub.py, test_make_config_u1.py, mutants_ub.py (binding-u1)
+- inputs/D3-records.diff: git diff <merge-base> <head> -- EAVAIL139-BINDING-U1.md
+- inputs/D2-template-vs-filled-ub.diff: diff -u of git show <head>:template and <head>:eavail139_u1_connect_ub.sh
+- inputs/D4-template-uc-rev-vs-head.diff: diff -u of git show 0b66e4d0:template (U-C's TEMPLATE_REV) and <head>:template
+- inputs/src/: git archive <head> of the files named in prompt.txt
+- inputs/evidence/: head.txt; argv-table.tsv (git show <head>:receipts/local-20261212-ub/argv-table.tsv);
+  argv-measurements.txt (written for the packet from the harness measurements); fill-check-at-head.txt
+  (fill_connect_u1.py check ub/ua/uc on the clean tree at <head>)

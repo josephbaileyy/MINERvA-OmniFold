@@ -11,12 +11,12 @@ that must kill it:
 A connect-script mutant changes the template and the filled U-B connect alike (the same anchor, exactly once in
 each), since the harness runs the filled connect and a test holds the two equal. Each mutant is committed on a
 throwaway clone of HEAD, because the rig clones that commit; the live tree is never edited. The unmutated clone must
-pass every named module first (the baseline). A mutant is KILLED when a named test fails; a loader error is BROKEN and
-counts against the run.
+pass every named module first (the baseline). A mutant is KILLED only when a test FAILs and none ERRORs (read ub-r1:
+an error such as a failed setUpModule is BROKEN, never a kill); a mutant that survives or breaks counts against the run.
 
-One mutant is not here because it is not separable. With the sha step's refuse 6 removed (`|| true`), a remote rc 1
-still leaves remote-sha.txt short of the list, and the digest check refuses (rc 7) before any sbatch: the step stays
-fail-closed. test_a_remote_digest_that_differs_refuses and the transit tests hold that refusal.
+Read ub-r1 added: the sha step's refuse 6 is separable after all (a full listing with a remote rc 1), the digest rows
+must be the list sent, a leading "-" and a duplicated path refuse, a "CANCELLED by <uid>" state registers, and the
+second registration read waits 10 s.
 """
 from __future__ import annotations
 
@@ -42,7 +42,8 @@ T_BUILD = "test_make_config_u1.TestBuild"
 BASELINE = ("test_connect_ub", "test_fill_connect_ub", "test_make_config_u1")
 
 SHA_CALL = 'remote_list "remote sha256" "$OUT/sha-list.txt" "$SHA_SH"'
-CHARSET = 're.fullmatch(r"[A-Za-z0-9._/+=-]+", p)'
+CHARSET = 're.fullmatch(r"[A-Za-z0-9._/+=][A-Za-z0-9._/+=-]*", p)'
+REG_PAT = '[A-Z_][A-Z_]*\\( by [0-9][0-9]*\\)\\{0,1\\}" "$OUT/submitted$1.txt"'
 
 MUTANTS = {
     # the sha list on stdin
@@ -54,14 +55,25 @@ MUTANTS = {
     "SHA_MISSING_OK": (CONNECT, 'sha256sum -- "$p" </dev/null || exit 1', 'sha256sum -- "$p" </dev/null || true', T_SCRIPT),
     "SHA_CHARSET_LOOSE": (CONNECT, CHARSET, 're.fullmatch(r"\\S+", p)', T_STDIN),
     "SHA_CHARSET_OFF": (CONNECT, "if bad:\n    sys.exit(", "if False:\n    sys.exit(", T_STDIN),
-    "SHA_RECEIVED_NOT_SKIPPED": (CONNECT, "open(out).read().splitlines()[1:])", "open(out).read().splitlines())", T_SUB),
+    "SHA_RECEIVED_NOT_SKIPPED": (CONNECT, "for l in open(out).read().splitlines()[1:]]", "for l in open(out).read().splitlines()]",
+                                 T_SUB),
     "SHA_LIST_DROPS_SBATCH": (CONNECT, "paths += sorted(code) + [sys.argv[2]]", "paths += sorted(code)", T_STDIN),
     "SHA_LIST_DROPS_BINDING_FILES": (CONNECT, "paths = [l.split()[1] for l in sys.argv[1].splitlines() if len(l.split()) == 2]",
                                      "paths = []", T_STDIN),
     "SHA_LIST_DROPS_CODE": (CONNECT, "paths += sorted(code) + [sys.argv[2]]", "paths += [sys.argv[2]]", T_STDIN),
+    # read ub-r1
+    "SHA_RC_IGNORED": (CONNECT, '|| refuse 6 "the remote sha256 failed; see remote-sha.txt, remote-sha.err"',
+                       '|| true', T_STDIN),
+    "SHA_CALL_SITE_ALTERED": (CONNECT, '"$SHA_SH" "$OUT/remote-sha.txt"', '"$SHA_SH; exit 1" "$OUT/remote-sha.txt"', T_STDIN),
+    "SHA_ROWS_UNCHECKED": (CONNECT, "if [r[1] if len(r) == 2 else None for r in rows] != open(sent).read().splitlines():",
+                           "if False:", T_STDIN),
+    "SHA_LEADING_DASH_OK": (CONNECT, CHARSET, 're.fullmatch(r"[A-Za-z0-9._/+=-]+", p)', T_STDIN),
+    "SHA_DUPLICATE_PATH_OK": (CONNECT, "if len(set(paths)) != len(paths):", "if False:", T_STDIN),
     # the registration row
     "REG_ONE_ROW_OFF": (CONNECT, '    [ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1\n', "", T_REG),
-    "REG_EMPTY_STATE_OK": (CONNECT, '[A-Z_][A-Z_]*" "$OUT/submitted$1.txt"', '[A-Z_]*" "$OUT/submitted$1.txt"', T_REG),
+    "REG_EMPTY_STATE_OK": (CONNECT, REG_PAT, REG_PAT.replace("[A-Z_][A-Z_]*", "[A-Z_]*", 1), T_REG),
+    "REG_CANCELLED_REFUSED": (CONNECT, REG_PAT, '[A-Z_][A-Z_]*" "$OUT/submitted$1.txt"', T_REG),
+    "REG_NO_DELAY": (CONNECT, "{ sleep 10; row=$(reg_row -2); }", "{ sleep 0; row=$(reg_row -2); }", T_REG),
     "REG_NO_SECOND_READ": (CONNECT, 'row=$(reg_row "") || { sleep 10; row=$(reg_row -2); }', 'row=$(reg_row "")', T_SUB),
     # the ub fill and P rev 3's root
     "UB_FILLED_FROM_UC_REV": (FILL, '                "LIMIT_S": "5400", "PAR": "8", "LANES": "8"}',
@@ -75,11 +87,13 @@ def git(repo, *a, **kw):
     return subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True, **kw)
 
 
-def run_tests(clone: Path, module: str) -> tuple[int, str]:
+def run_tests(clone: Path, module: str) -> tuple[int, str, int, int]:
     p = subprocess.run([sys.executable, "-B", "-m", "unittest", module], cwd=clone / REL, capture_output=True,
                        text=True, timeout=1800)
-    first = next((l for l in p.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))), "")
-    return p.returncode, first
+    lines = p.stderr.splitlines()
+    fails, errors = sum(l.startswith("FAIL:") for l in lines), sum(l.startswith("ERROR:") for l in lines)
+    first = next((l for l in lines if l.startswith(("FAIL:", "ERROR:"))), "")
+    return p.returncode, first, fails, errors
 
 
 def select(argv: list[str]) -> dict:
@@ -106,7 +120,7 @@ def main(argv: list[str]) -> int:
         subprocess.run(["git", "clone", "-q", "--shared", str(WT), str(clone)], check=True)
         git(clone, "-c", "advice.detachedHead=false", "checkout", "-q", head, check=True)
         for module in baseline:
-            rc, first = run_tests(clone, module)
+            rc, first, _, _ = run_tests(clone, module)
             print(f"BASELINE {module} head={head} rc={rc} {first}", flush=True)
             if rc != 0:
                 return 1
@@ -121,12 +135,11 @@ def main(argv: list[str]) -> int:
                 p = clone / REL / fn
                 p.write_text(p.read_text().replace(old, new))
             git(clone, "-c", "user.name=mutant", "-c", "user.email=m@m", "commit", "-q", "-am", name, check=True)
-            rc, first = run_tests(clone, module)
+            rc, first, fails, errors = run_tests(clone, module)
             git(clone, "-c", "advice.detachedHead=false", "checkout", "-q", head, check=True)
-            loader = "_FailedTest" in first
-            state = ("KILLED" if first and not loader else "BROKEN") if rc != 0 else "SURVIVED"
+            state = "SURVIVED" if rc == 0 else ("KILLED" if fails and not errors else "BROKEN")
             bad += state != "KILLED"
-            print(f"{name} {state} [{module}] {first}", flush=True)
+            print(f"{name} {state} [{module}] fails={fails} errors={errors} {first}", flush=True)
         print(f"{len(chosen) - bad}/{len(chosen)} killed", flush=True)
         return 1 if bad else 0
 

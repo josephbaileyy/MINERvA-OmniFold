@@ -103,9 +103,9 @@ class TestPhases(unittest.TestCase):
             self.assertIn("FILL-CHECK OK", p.stdout)
 
     def test_the_template_differs_from_uc_rev_only_by_its_three_u_b_hunks(self):
-        """against U-C's TEMPLATE_REV, the template at HEAD differs by exactly three hunks: the registration block after
-        the submission, the remote sha256 paths on stdin (the director, 2026-12-12), and its digest check skipping the
-        RECEIVED line. Every other line is equal, in order."""
+        """against U-C's TEMPLATE_REV, the template at HEAD differs in exactly two places: the remote sha256 region (its
+        paths on stdin, the director 2026-12-12; its digest check taking the rows after RECEIVED as exactly the list
+        sent, read ub-r1) and the registration block after the submission. Every other line is equal, in order."""
         import difflib
         rev = f.PHASES["uc"]["TEMPLATE_REV"]
         old = subprocess.run(["git", "-C", str(REPO), "show", f"{rev}:{f.B}/{TEMPLATE}"], capture_output=True,
@@ -119,28 +119,30 @@ class TestPhases(unittest.TestCase):
             self.assertEqual((len(i), len(j)), (1, 1), (first, last))
             self.assertLess(i[0], j[0])
             return i[0], j[0] + 1
-        oi, oj = region(old, '  CODE=$(cd "$R" && python3 -I -B -c', 'refuse 6 "the remote sha256 failed; see remote-sha.txt"')
-        ni, nj = region(new, "  # U-B (the director, 2026-12-12): INCIDENT 2", 'refuse 6 "the remote sha256 failed; see remote-sha.txt, ')
+        end = '> "$OUT/remote-sha-check.txt" 2>&1 || refuse 7'
+        oi, oj = region(old, '  CODE=$(cd "$R" && python3 -I -B -c', end)
+        ni, nj = region(new, "  # U-B (the director, 2026-12-12): INCIDENT 2", end)
         self.assertTrue(any("sha256sum $(printf" in x for x in old[oi:oj]))
         o = "\n".join(new[ni:nj])
         self.assertIn('remote_list "remote sha256" "$OUT/sha-list.txt" "$SHA_SH"', o)
         self.assertIn('sha256sum -- "$p" </dev/null || exit 1', o)
-        self.assertIn('re.fullmatch(r"[A-Za-z0-9._/+=-]+", p)', o)
+        self.assertIn('re.fullmatch(r"[A-Za-z0-9._/+=][A-Za-z0-9._/+=-]*", p)', o)
+        self.assertIn("if len(set(paths)) != len(paths):", o)
+        self.assertIn('!= open(sent).read().splitlines():', o)
+        self.assertIn('"$OUT/sha-list.txt"', o)
         self.assertNotIn("sha256sum $(printf", o)
+        self.assertNotIn("got = dict(", o)
         old, new = old[:oi] + ["SHA REGION"] + old[oj:], new[:ni] + ["SHA REGION"] + new[nj:]
         hunks = [(tag, old[i1:i2], new[j1:j2]) for tag, i1, i2, j1, j2 in
                  difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes() if tag != "equal"]
-        self.assertEqual(len(hunks), 2, [(t, o[:1], n[:1]) for t, o, n in hunks])
-        got, reg = hunks
-        # 2: the digest check reads the remote's lines after RECEIVED
-        self.assertEqual((got[0], len(got[1]), len(got[2])), ("replace", 1, 1))
-        self.assertEqual(got[2][0].split("   #")[0], got[1][0].replace(".splitlines())", ".splitlines()[1:])"))
-        # 3: the registration block is an insertion after the submission's jobid line
+        self.assertEqual(len(hunks), 1, [(t, o[:1], n[:1]) for t, o, n in hunks])
+        reg, = hunks
+        # 2: the registration block is an insertion after the submission's jobid line
         self.assertEqual((reg[0], reg[1]), ("insert", []))
         block = "\n".join(reg[2])
         self.assertEqual(new[new.index(reg[2][0]) - 1], '  echo "$jid" > "$OUT/jobid.txt"')
         self.assertIn('sacct -X -n -P -j $jid -o JobID,JobName,State', block)
-        self.assertIn('grep -x "$jid|$NAME|[A-Z_][A-Z_]*"', block)
+        self.assertIn('grep -x "$jid|$NAME|[A-Z_][A-Z_]*\\( by [0-9][0-9]*\\)\\{0,1\\}"', block)
         self.assertIn('[ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1', block)
         self.assertIn("IS submitted and logged", block)
         code = "\n".join(l for l in block.split("\n") if not l.lstrip().startswith("#"))
@@ -161,10 +163,10 @@ class TestRegistrationRow(unittest.TestCase):
 OUT={t}; jid={jid}; NAME={name}; HOST=h; RB=(x)
 echo 0 > {t}/n
 ssh_live() {{ n=$(( $(cat {t}/n) + 1 )); echo "$n" >| {t}/n; r=$(sed -n "${{n}}p" {t}/replies); [ "$r" = FAIL ] && return 255; printf '%b' "$r"; }}
-sleep() {{ :; }}
+sleep() {{ echo "slept $*" >> {t}/sleeps; }}
 refuse() {{ echo "REFUSED: $2"; exit "$1"; }}
 {block}
-echo "calls $(cat {t}/n)"
+echo "calls $(cat {t}/n)"; if [ -e {t}/sleeps ]; then cat {t}/sleeps; fi
 '''
             Path(t, "replies").write_text("\n".join(replies) + "\n")
             p = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
@@ -180,6 +182,16 @@ echo "calls $(cat {t}/n)"
         rc, out = self.run_block(["", "12345|eav139_u1b|PENDING\\n"])
         self.assertEqual(rc, 0, out)
         self.assertIn("calls 2", out)
+        self.assertIn("slept 10", out)                   # read ub-r1: the second read waits 10 s
+
+    def test_read_ub_r1_a_cancellation_by_a_uid_is_a_state(self):
+        rc, out = self.run_block(["12345|eav139_u1b|CANCELLED by 1001\\n"])
+        self.assertEqual(rc, 0, out)
+        self.assertIn("registered row: 12345|eav139_u1b|CANCELLED by 1001", out)
+        for row in ("12345|eav139_u1b|CANCELLED by\\n", "12345|eav139_u1b|CANCELLED by x\\n",
+                    "12345|eav139_u1b|CANCELLED  by 1\\n", "12345|eav139_u1b|PENDING by 1 by 2\\n"):
+            rc, out = self.run_block([row, row])
+            self.assertEqual(rc, 6, (row, out))
 
     def test_read_p3_r1_an_empty_state_or_two_rows_refuse_after_two_reads(self):
         for reply in ("12345|eav139_u1b|\\n", "12345|eav139_u1b|PENDING\\n12345|eav139_u1b|RUNNING\\n",

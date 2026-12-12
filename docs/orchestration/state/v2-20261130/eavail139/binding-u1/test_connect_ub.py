@@ -53,7 +53,18 @@ OLD_W = '    what = "canonical" if "SYMLINK-COMPONENT" in cmd else "atime"\n'
 # loop), the canonical and atime scripts once (LIST_HEAD)
 NEW_W = '    what = "canonical" if "SYMLINK-COMPONENT" in cmd else ("sha" if cmd.count("sha256sum") >= 2 else "atime")\n'
 OLD_P = "    paths = data.decode().splitlines()\n"
-NEW_P = OLD_P + '    if what == "sha":\n        out(head + sha_lines(paths))\n'
+NEW_P = OLD_P + "".join(line + "\n" for line in [
+    '    if what == "sha":',
+    '        rows = sha_lines(paths).splitlines(keepends=True)',
+    '        shape = sc.get("sha_rows")                      # read ub-r1: the response shape the digest check takes',
+    '        if shape == "dup_last":',
+    '            rows = rows + rows[-1:]',
+    '        elif shape == "wrong_then_right_first":',
+    '            rows = ["0" * 64 + rows[0][64:]] + rows',
+    '        elif shape == "swap_first_two":',
+    '            rows = rows[1:2] + rows[:1] + rows[2:]',
+    '        out(head + "".join(rows), 1 if sc.get("sha_rc1") else 0)',
+])
 OLD_C = 'clone, root, hist = os.environ["STUB_CLONE"], os.environ["STUB_ROOT"], os.environ["STUB_HIST"]\n'
 NEW_C = OLD_C + "".join(line + "\n" for line in [
     "def sha_lines(inner):",
@@ -238,6 +249,31 @@ class TestRemoteShaOnStdin(Case):
             for p in code:
                 self.assertNotIn(p, x)
 
+    def test_read_ub_r1_the_delivered_call_is_the_filled_sha_script(self):
+        """the stub does not run the delivered script, so the call itself must be the filled connect's SHA_SH, as
+        RB plus printf %q sends it (computed here by bash from the filled LIST_HEAD and SHA_SH lines)"""
+        r = self.make()
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 0, out)
+        text = (r.clone / UB / CONNECT).read_text().splitlines()
+        head = [x for x in text if x.startswith("LIST_HEAD=")]
+        sha = [x.strip() for x in text if x.strip().startswith("SHA_SH=")]
+        self.assertEqual((len(head), len(sha)), (1, 1))
+        want = subprocess.run(["/bin/bash", "-c", f'{head[0]}\nROOT={ROOT}\n{sha[0]}\nprintf %q "$SHA_SH"'],
+                              capture_output=True, text=True, check=True).stdout
+        calls = [x for x in r.calls() if x.count("sha256sum") >= 2]
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(calls[0].endswith(" /bin/bash --noprofile --norc -c " + want), calls[0][-300:])
+
+    def test_read_ub_r1_a_remote_rc_1_refuses_even_with_a_full_listing(self):
+        self.refuses_before_sbatch({"sha_rc1": True}, 6, "the remote sha256 failed")
+
+    def test_read_ub_r1_a_duplicated_or_reordered_row_refuses(self):
+        for shape in ("dup_last", "wrong_then_right_first", "swap_first_two"):
+            with self.subTest(shape=shape):
+                self.refuses_before_sbatch({"sha_rows": shape}, 7,
+                                           "the remote digest rows are not the list sent, one row per path, in order")
+
     def refuses_before_sbatch(self, scenario, rc_want, text):
         r = self.make(scenario)
         rc, out = self.submit(r)
@@ -282,6 +318,14 @@ class TestRemoteShaOnStdin(Case):
                 p = run(f"{ROOT}/deploy/{bad}")
                 self.assertNotEqual(p.returncode, 0, repr(bad))
                 self.assertIn("outside [A-Za-z0-9._/+=-]", p.stderr, repr(bad))
+            # read ub-r1: a leading "-" (sha256sum -- - hashes stdin) and a path listed twice refuse
+            for bad in ("-", "-x.py"):
+                p = run(bad)
+                self.assertNotEqual(p.returncode, 0, repr(bad))
+                self.assertIn("starts with -", p.stderr, repr(bad))
+            p = run("x/y.py")                               # also a binding file's path
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("listed twice", p.stderr)
 
 
 class TestRemoteShaScript(unittest.TestCase):

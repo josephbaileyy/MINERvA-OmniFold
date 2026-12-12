@@ -375,7 +375,8 @@ print(" ".join(json.load(open(f))["family"] for f in sys.argv[1:]))' $(for c in 
       < "$OUT/binding-files.sha256" > "$OUT/put-files.txt" 2>&1 || refuse 6 "writing binding-files.sha256 failed"
   # U-B (the director, 2026-12-12): INCIDENT 2's ruling applied to this check. Its paths (the binding files, every
   # config's code, the job script) go on stdin through remote_list, never in argv: U-B's argv was 6,341 B, over the
-  # 5,691 B NERSC has taken from this template. One line is one path: a path outside [A-Za-z0-9._/+=-] refuses.
+  # 5,691 B NERSC has taken from this template. One line is one path: a path outside [A-Za-z0-9._/+=-], one that
+  # starts with "-" (sha256sum -- - would hash stdin), or a path listed twice refuses (read ub-r1).
   (cd "$R" && python3 -I -B -c '
 import json, re, sys
 paths = [l.split()[1] for l in sys.argv[1].splitlines() if len(l.split()) == 2]
@@ -383,9 +384,11 @@ code = {}
 for f in sys.argv[3:]:
     code.update(json.load(open(f))["code"])
 paths += sorted(code) + [sys.argv[2]]
-bad = [p for p in paths if not re.fullmatch(r"[A-Za-z0-9._/+=-]+", p)]
+bad = [p for p in paths if not re.fullmatch(r"[A-Za-z0-9._/+=][A-Za-z0-9._/+=-]*", p)]
 if bad:
-    sys.exit("a sha-list path holds a character outside [A-Za-z0-9._/+=-]: %r" % bad[0])
+    sys.exit("a sha-list path holds a character outside [A-Za-z0-9._/+=-] or starts with -: %r" % bad[0])
+if len(set(paths)) != len(paths):
+    sys.exit("a sha-list path is listed twice: %r" % sorted(p for p in set(paths) if paths.count(p) > 1)[:1])
 print("\n".join(paths))' "$FILES_SHA" "$ROOT/$NAME.sbatch" $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       > "$OUT/sha-list.txt" 2> "$OUT/sha-list.err" || refuse 3 "the sha list: $(tail -1 "$OUT/sha-list.err")"
   SHA_SH="$LIST_HEAD; cd $ROOT/deploy || exit 1"'; while IFS= read -r p; do sha256sum -- "$p" </dev/null || exit 1; done < <(printf "%s" "$L")'
@@ -393,14 +396,19 @@ print("\n".join(paths))' "$FILES_SHA" "$ROOT/$NAME.sbatch" $(for c in $CONFIGS; 
       || refuse 6 "the remote sha256 failed; see remote-sha.txt, remote-sha.err"
   (cd "$R" && python3 -I -B -c '
 import json, sys
-files, out, sb, sbsha = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+files, out, sb, sbsha, sent = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
 want = {rel: sha for sha, rel in (l.split() for l in files.splitlines() if l.strip())}
-for f in sys.argv[5:]:
+for f in sys.argv[6:]:
     want.update(json.load(open(f))["code"])
 want[sb] = sbsha
-got = dict(reversed(l.split("  ", 1)) for l in open(out).read().splitlines()[1:])   # line 1: RECEIVED
+rows = [l.split("  ", 1) for l in open(out).read().splitlines()[1:]]   # line 1: RECEIVED
+# read ub-r1: one row per path sent, in the order sent (a duplicated, extra or reordered row refuses)
+if [r[1] if len(r) == 2 else None for r in rows] != open(sent).read().splitlines():
+    sys.exit("the remote digest rows are not the list sent, one row per path, in order")
+got = {p: h for h, p in rows}
 sys.exit(0 if got == want else "remote digests differ: %s" % sorted(set(got.items()) ^ set(want.items()))[:4])' \
-      "$FILES_SHA" "$OUT/remote-sha.txt" "$ROOT/$NAME.sbatch" "$SB_SHA" $(for c in $CONFIGS; do echo "$B/$c"; done)) \
+      "$FILES_SHA" "$OUT/remote-sha.txt" "$ROOT/$NAME.sbatch" "$SB_SHA" "$OUT/sha-list.txt" \
+      $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       > "$OUT/remote-sha-check.txt" 2>&1 || refuse 7 "$(tail -1 "$OUT/remote-sha-check.txt")"
   kill -0 "$CAF" 2>/dev/null || refuse 3 "caffeinate (pid $CAF) is no longer running"
   # the CPU-balance gate (the director, 2026-12-05): iris in this submit's own session, right before sbatch (the 11-24
@@ -443,9 +451,10 @@ sys.exit(0 if held <= left - 20 else "the job holds %.2f node-h > remaining %.1f
   reg_row() {
     ssh_live "$HOST" "${RB[*]} \"sacct -X -n -P -j $jid -o JobID,JobName,State\"" < /dev/null > "$OUT/submitted$1.txt" \
         2> "$OUT/submitted$1.err" || return 1
-    # read p3-r1: exactly ONE non-empty row, and its state non-empty (an empty state or two rows never register)
+    # read p3-r1: exactly ONE non-empty row, and its state non-empty (an empty state or two rows never register).
+    # read ub-r1: sacct prints a cancellation as "CANCELLED by <uid>", a state too.
     [ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1
-    grep -x "$jid|$NAME|[A-Z_][A-Z_]*" "$OUT/submitted$1.txt"
+    grep -x "$jid|$NAME|[A-Z_][A-Z_]*\( by [0-9][0-9]*\)\{0,1\}" "$OUT/submitted$1.txt"
   }
   row=$(reg_row "") || { sleep 10; row=$(reg_row -2); } \
       || refuse 6 "job $jid IS submitted and logged, but no sacct row names $jid|$NAME (see submitted*.txt, submitted*.err)"
