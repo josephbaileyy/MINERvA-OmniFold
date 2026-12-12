@@ -40,8 +40,11 @@ No new computing: 0 node-h, no remote host.
 - `note-fig910-20261211/tools/measure_caps.py` shows every capital at least 2.0 mm at 6.5 and 7.0 in.
 - Text sizes follow note-q11a-panels-20261212's floor: 8 pt plain, 8.5 pt mathtext, 12 pt for text with scripts.
   The one exception is Fig. 2's axis and colour-bar labels, drawn at 9 pt, the panel-title size (director-note,
-  2026-12-12: at 12 pt they dominated the figure). The subscript of $E_{\rm avail}$ is then 6.3 pt, 1.52 mm capitals
-  at 6.5 in. CAPS-MAIN, which excludes scripts, measures 2.057 mm.
+  2026-12-12: at 12 pt they dominated the figure). The y label is "Available energy (GeV), bin edges". With no
+  subscript, no glyph is drawn smaller than 8 pt. (As $E_{\rm avail}$ at 9 pt, the subscript measured 1.52 mm.)
+  The caption still defines the $(E_{\rm avail},W)$ plane.
+- run.sh counts every span, scripts included (the Q11 rule): it fails unless measure_caps's "min any" is at
+  least 2.0 mm for both PDFs at 6.5 and 7.0 in. The 87d9553d figure (min any 1.518 mm) is rejected.
 
 Environment: figvenv (python 3.11.2, matplotlib 3.10.8, numpy 2.4.6). The recipe imports scipy through
 nd-unfolding/s5c_coverage.py → s5c_samplesize.py (beta and binom; nothing drawn), so scipy 1.17.1 was added to figvenv

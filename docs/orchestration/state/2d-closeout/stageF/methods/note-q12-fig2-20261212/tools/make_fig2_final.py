@@ -166,7 +166,9 @@ def heatmaps(D: dict, repo: Path, outdir: Path) -> dict:
                 fontsize=PLAIN, color="0.25")
         for sp in ax.spines.values():
             sp.set_linewidth(0.5)
-    axes["purity"].set_ylabel(r"$E_{\rm avail}$ (GeV), bin edges", fontsize=AXLAB, labelpad=2)
+    # no subscript, so every glyph is drawn at 9 pt and every span measures >= 2 mm (director-note 2026-12-12: the Q11
+    # rule counts scripts); the caption still defines the (E_avail, W) plane
+    axes["purity"].set_ylabel("Available energy (GeV), bin edges", fontsize=AXLAB, labelpad=2)
     for ser, m in meshes.items():   # the colour arrays are the receipts' residuals, bit for bit
         got = np.asarray(m.get_array(), np.float64).reshape(-1)
         assert got.tobytes() == np.asarray(D["val"][ser][ew], np.float64).tobytes(), f"{ser}: colour array"

@@ -1,10 +1,10 @@
-# run.sh (2026-12-12T23:10:43Z); worktree HEAD b1a697ae049c38415bcac44552cf8b8c18025466
+# run.sh (2026-12-12T23:16:16Z); worktree HEAD 87d9553d14476df72abe6457ff64da4f22353d54
 env figure: python 3.11.2 matplotlib 3.10.8 numpy 2.4.6 scipy 1.17.1
 env measure: python 3.12.16 pymupdf 2.2 fontTools 4.69.1
 poppler: pdftoppm version 22.12.0
-tools/make_fig2_final.py sha256 0b43e8f63814593f512997a4d891c0ce364c028d4080d4a0711d845c5638183d
+tools/make_fig2_final.py sha256 5567cb95d43455dd5e4a76d84e0354b8eae84fc8c1b3fb82ca07bd5b9206c437
 tools/checks_q12.py sha256 711183eb1d79160f84dcb91bd90a738d980fddbcf0668e8d550902f9b7a4f05e
-tools/run.sh sha256 458da7e4cebc671d51e3607ecf21a40635c4e02a240cdf59737031d780a9e7e7
+tools/run.sh sha256 e087ada9bb3c1b83391a04a7c30ee6a7b8417c0775496c4a4d4544aa62d19493
 docs/orchestration/state/2d-closeout/stageF/methods/note-figredraw-20261123/tools/fig_m3_background.py sha256 7429df692b29c6c27ebdf6469272f3ab7b1df8524e02bce17cb2388d22283c8f
 docs/orchestration/state/2d-closeout/stageF/methods/note-figredraw-20261123/tools/m3_common.py sha256 0146c62d9246029835f4e0c362c9cfbc48eafa92786c0d92f387b2f7a85d507c
 docs/orchestration/state/2d-closeout/stageF/methods/note-figredraw-20261123/tools/jgrid.py sha256 32da04363d6e7817dc3b721e487990283eeb3bf0c93c1117e965d30d8ffa5c38
@@ -49,28 +49,26 @@ docs/orchestration/state/s5c/contract.json sha256 d54fd7c9641901736e58430e666db1
   OK   strip final: every point and bar equals the receipt's, bit for bit
   OK   strip final: filled exactly where |t| > 3.6 (0)
 == text spans of the delivered PDFs
-  OK   fig2_heatmaps.pdf: 117 text spans, none intersecting another (0 allowed pairs; offending: [])
+  OK   fig2_heatmaps.pdf: 115 text spans, none intersecting another (0 allowed pairs; offending: [])
   OK   fig2_cells.pdf: 51 text spans, none intersecting another (0 allowed pairs; offending: [])
    fig2_heatmaps: capitals at 6.5 in (tools/measure_caps.py):
-   | natural 6.500 in, printed 6.50 in, scale 1.0000; spans 117 (116 main)
-   | min any  1.518 mm  6.30 pt  cmr10  'avail'
+   | natural 6.500 in, printed 6.50 in, scale 1.0000; spans 115 (115 main)
+   | min any  2.057 mm  8.00 pt  dejavuserif  '0'
    | min main 2.057 mm  8.00 pt  dejavuserif  '0'
    |   cap cmmi10 (0.683, 'fallback constant')
-   |   cap cmr10 (0.683, 'fallback constant')
    |   cap dejavuserif (0.729, 'fallback constant')
-   | spans under 2.0 mm (mm, text, font, script): 1
-   |     (1.518, 'avail', 'cmr10', True)
+   | spans under 2.0 mm (mm, text, font, script): 0
    | CAPS-MAIN :: PASS 2.057 mm at 6.50 in
+  OK   fig2_heatmaps every span >= 2.0 mm at 6.5 in (2.057 mm)
    fig2_heatmaps: capitals at 7.0 in (tools/measure_caps.py):
-   | natural 6.500 in, printed 7.00 in, scale 1.0769; spans 117 (116 main)
-   | min any  1.635 mm  6.78 pt  cmr10  'avail'
+   | natural 6.500 in, printed 7.00 in, scale 1.0769; spans 115 (115 main)
+   | min any  2.216 mm  8.62 pt  dejavuserif  '0'
    | min main 2.216 mm  8.62 pt  dejavuserif  '0'
    |   cap cmmi10 (0.683, 'fallback constant')
-   |   cap cmr10 (0.683, 'fallback constant')
    |   cap dejavuserif (0.729, 'fallback constant')
-   | spans under 2.0 mm (mm, text, font, script): 1
-   |     (1.635, 'avail', 'cmr10', True)
+   | spans under 2.0 mm (mm, text, font, script): 0
    | CAPS-MAIN :: PASS 2.216 mm at 7.00 in
+  OK   fig2_heatmaps every span >= 2.0 mm at 7.0 in (2.216 mm)
    fig2_cells: capitals at 6.5 in (tools/measure_caps.py):
    | natural 6.500 in, printed 6.50 in, scale 1.0000; spans 49 (46 main)
    | min any  2.024 mm  8.40 pt  cmmi10  'T'
@@ -80,6 +78,7 @@ docs/orchestration/state/s5c/contract.json sha256 d54fd7c9641901736e58430e666db1
    |   cap stixgeneral-regular (0.662, 'OS/2')
    | spans under 2.0 mm (mm, text, font, script): 0
    | CAPS-MAIN :: PASS 2.057 mm at 6.50 in
+  OK   fig2_cells every span >= 2.0 mm at 6.5 in (2.024 mm)
    fig2_cells: capitals at 7.0 in (tools/measure_caps.py):
    | natural 6.500 in, printed 7.00 in, scale 1.0769; spans 49 (46 main)
    | min any  2.180 mm  9.05 pt  cmmi10  'T'
@@ -89,7 +88,8 @@ docs/orchestration/state/s5c/contract.json sha256 d54fd7c9641901736e58430e666db1
    |   cap stixgeneral-regular (0.662, 'OS/2')
    | spans under 2.0 mm (mm, text, font, script): 0
    | CAPS-MAIN :: PASS 2.216 mm at 7.00 in
-figs/paper_fig_bkg_residual.pdf 32e93554785bcd86ae91020d7d10588a27bd446e1f8da6e8118c9a491b0b6b69
+  OK   fig2_cells every span >= 2.0 mm at 7.0 in (2.180 mm)
+figs/paper_fig_bkg_residual.pdf 588a9eb2ee2a56429e767888b220042a7a23f2c1f7cf0ff815bbfba2763ca222
 figs/paper_fig_bkg_residual_cells.pdf b104a01ec335a143d0ddd87faa154dbab1399fb66a35b978365dac1770d517a9
 fig2_heatmaps_data.json c6b3fd5fc90a2e549dedc3bcfeb5390714076917e75635a9e12dba8b64b5d4ef
 fig2_cells_data.json 569e04957ab0487f1250a83e9576a94161d27c10c5c340eda37fe5665935f2a5

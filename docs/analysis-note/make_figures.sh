@@ -696,7 +696,7 @@ install_current_fig mode_decomp_mec_eavail_central.pdf       474e918bbdf8b6ab14f
 # layered (2026-11-29): overridden later in this run by install_current_fig negweight_ratio_2d.pdf (612376f80a1a2de2...), the log-p_parallel redesign (note-fig12-logpz-20261129)
 install_current_fig negweight_ratio_2d.pdf                   aacd20a242a836960bfbc001c4682805740d088bd2b7c5aa304d46d165a63a6e
 install_current_fig paper_fig2_joint.pdf                     2d599deacca87a8ad08ec2828f017088c5483e1c5e39d2d62e79e81e0ba2879e
-# layered (2026-12-12): overridden later in this run by install_current_fig paper_fig_bkg_residual.pdf (32e93554785bcd86...), Fig. 2 on the final estimator (note-q12-fig2-20261212)
+# layered (2026-12-12): overridden later in this run by install_current_fig paper_fig_bkg_residual.pdf (588a9eb2ee2a5642...), Fig. 2 on the final estimator (note-q12-fig2-20261212)
 install_current_fig paper_fig_bkg_residual.pdf               11ce6129dc20e8b4666e97a2ba1949c38f5461674aeb1451eab6cfc6d9f29f50
 # layered (2026-12-12): overridden later in this run by install_current_fig q3_excess_projection.pdf (f487bd52811b8cad...), panel letters and 2 mm capitals (note-q11a-panels-20261212)
 install_current_fig q3_excess_projection.pdf                 ca8bca9c520defe4f113f3d9dbd0d2372528969b445343973a879607fa51f7f7
@@ -780,7 +780,7 @@ install_current_fig q3_excess_projection.pdf                 f487bd52811b8cad600
 # with three arms (purity 9, low-capacity refinement 60, final 40). Every capital at least 2 mm at 6.5 and 7.0 in.
 # Record: note-q12-fig2-20261212/README.md (tools/run.sh, tools/make_fig2_final.py, tools/checks_q12.py, runs/CHECKS.txt).
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q12-fig2-20261212/figs"
-install_current_fig paper_fig_bkg_residual.pdf               32e93554785bcd86ae91020d7d10588a27bd446e1f8da6e8118c9a491b0b6b69
+install_current_fig paper_fig_bkg_residual.pdf               588a9eb2ee2a56429e767888b220042a7a23f2c1f7cf0ff815bbfba2763ca222
 install_current_fig paper_fig_bkg_residual_cells.pdf         b104a01ec335a143d0ddd87faa154dbab1399fb66a35b978365dac1770d517a9
 
 echo

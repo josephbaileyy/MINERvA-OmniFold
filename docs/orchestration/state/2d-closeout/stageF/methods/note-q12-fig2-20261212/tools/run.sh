@@ -74,8 +74,13 @@ echo "== text spans of the delivered PDFs"
 for f in fig2_heatmaps fig2_cells; do "$MEASPY" -I "$N/tools/checks_q12.py" pdftext "$TMPH/r1/o/$f.pdf" || ok=0; done
 for f in fig2_heatmaps fig2_cells; do for w in 6.5 7.0; do
   echo "   $f: capitals at $w in (tools/measure_caps.py):"
-  "$MEASPY" -I "$CAPS/measure_caps.py" "$CAPS/measure_fig_text.py" "$TMPH/r1/o/$f.pdf" $w 2.0 | sed 's/^/   | /'
-  [ "${PIPESTATUS[0]}" = 0 ] || { echo "  FAIL $f capitals at $w in"; ok=0; }
+  out=$("$MEASPY" -I "$CAPS/measure_caps.py" "$CAPS/measure_fig_text.py" "$TMPH/r1/o/$f.pdf" $w 2.0); rc=$?
+  printf '%s\n' "$out" | sed 's/^/   | /'
+  [ "$rc" = 0 ] || { echo "  FAIL $f capitals at $w in"; ok=0; }
+  # every span counted, scripts included (the Q11 rule; director-note 2026-12-12): "min any" >= 2.0 mm, fail closed
+  any=$(printf '%s\n' "$out" | awk '$1=="min" && $2=="any" {print $3}')
+  if [ -n "$any" ] && awk -v a="$any" 'BEGIN{exit !(a+0 >= 2.0)}'; then echo "  OK   $f every span >= 2.0 mm at $w in ($any mm)"
+  else echo "  FAIL $f a span under 2.0 mm at $w in (min any '${any:-missing}')"; ok=0; fi
 done; done
 
 cp "$TMPH/r1/o/fig2_heatmaps.pdf" "$F/paper_fig_bkg_residual.pdf"
