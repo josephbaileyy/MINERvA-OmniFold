@@ -216,6 +216,7 @@ def bootstrap_replica(exp: dict, b: int) -> dict:
     rep["w_truth"] = exp["w_truth"] * pm
     rep["w_reco"] = exp["w_reco"] * pm
     rep["tmpl_w"] = exp["tmpl_w"] * rng_t.poisson(1.0, exp["tmpl_w"].shape[0])
+    s5c_unfold.mark_replica(rep, exp)   # KNOWN_ISSUES 113
     return rep
 
 
@@ -323,6 +324,8 @@ def unfold_negweight(exp: dict, estimator_seed: int, threads: int, iters: int, p
     ev.update(ev_extra)
     unf_in = {k: exp[k] for k in ("MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco",
                                   "denom_nd", "flux", "data_pot", "n_nucleons", "edges")}
+    if s5c_unfold.COMP_KEY in exp:                                       # KNOWN_ISSUES 113
+        unf_in[s5c_unfold.COMP_KEY] = exp[s5c_unfold.COMP_KEY]
     unf_in["measured"] = feat.astype(np.float32)
     unf_in["measured_weights"] = w_ref
     if permute_seed is not None:
