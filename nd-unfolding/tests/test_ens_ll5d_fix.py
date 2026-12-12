@@ -779,6 +779,93 @@ class Modes(Base):
             self.assertEqual(lf.main(["run", "--definition", "135", "--producer-repo", "/p", "--", "unfold"]), 2)
 
 
+def forwarding_mods(swap=True, restore=True, has_cm=True):
+    """A stand-in producer pair with the fix's shape (KNOWN_ISSUES 113 b2): unf_inputs copies a fixed key list (so a
+    replica's COMP_KEY is dropped), unfold refuses a registered replica w_truth that arrives without COMP_KEY, and
+    completeness_forwarding swaps unf_inputs for a forwarding one."""
+    key, registered = "w_truth_comp", set()
+    trace = types.SimpleNamespace(unf_inputs=lambda exp: {k: exp[k] for k in ("w_truth",)})
+
+    def unfold(d):
+        if id(d["w_truth"]) in registered and key not in d:
+            raise RuntimeError("KNOWN_ISSUES 113: a replica's w_truth without its completeness weights")
+        return d.get(key, d["w_truth"])
+
+    @contextlib.contextmanager
+    def completeness_forwarding():
+        original = trace.unf_inputs
+        if swap:
+            trace.unf_inputs = lambda exp: dict(original(exp), **({key: exp[key]} if key in exp else {}))
+        try:
+            yield
+        finally:
+            if restore:
+                trace.unf_inputs = original
+
+    s5c = types.SimpleNamespace(unfold=unfold, registered=registered, COMP_KEY=key)
+    if has_cm:
+        s5c.completeness_forwarding = completeness_forwarding
+    return {"s5c_unfold": s5c, "s5e_trace": trace}
+
+
+class Forwarding(Base):
+    def writer(self, mods):
+        """An affected role's path: a replica through unf_inputs, then unfold."""
+        w = np.ones(3)
+        rep = {"w_truth": w * 2, "w_truth_comp": w}
+        mods["s5c_unfold"].registered.add(id(rep["w_truth"]))
+        return mods["s5c_unfold"].unfold(mods["s5e_trace"].unf_inputs(rep))
+
+    def test_an_affected_role_refuses_without_the_swap_and_runs_inside_it(self):
+        mods = forwarding_mods()
+        with self.assertRaisesRegex(RuntimeError, "KNOWN_ISSUES 113"):
+            self.writer(mods)
+        before = mods["s5e_trace"].unf_inputs
+        with lf.forwarding(mods):
+            self.assertTrue(np.array_equal(self.writer(mods), np.ones(3)))
+        self.assertIs(mods["s5e_trace"].unf_inputs, before)
+
+    def test_refusals(self):
+        for what, kw in (("has no completeness_forwarding", dict(has_cm=False)),
+                         ("no forwarding installed", dict(swap=False)), ("did not restore", dict(restore=False))):
+            with self.subTest(what), self.assertRaisesRegex(ec.Refused, what):
+                with lf.forwarding(forwarding_mods(**kw)):
+                    pass
+
+    def test_run_main_runs_the_writer_inside_the_swap_in_both_modes(self):
+        for kind in ("--fix-validation", "--reference-free"):
+            with self.subTest(kind):
+                mods, seen = forwarding_mods(), []
+                before = mods["s5e_trace"].unf_inputs
+                argv = [kind, "--definition", "135", "--producer-repo", str(self.root), "--class", KLASS,
+                        "--code-reference", str(self.root / "ll5d_ar23_stat_1.npz")]
+                argv += (["--fix-files", "f", "--expect-fix-files-sha256", "0" * 64] if kind == "--fix-validation"
+                         else ["--validation", "v", "--expect-validation-sha256", "0" * 64])
+                argv += ["--", "unfold", "--truth", "ar23", "--role", "stat", "--items", "1", "--out",
+                         str(self.root / f"out{kind}")]
+                fix = self.fix()
+                with mock.patch.object(fv, "read_fix_files", lambda *a: fix), \
+                        mock.patch.object(lf, "split_args", lambda rest: (
+                            [], rest[rest.index("--") + 1:], {"producer_repo": self.root, "definition": "135",
+                                                              "fix_files": "f", "expect_fix_files_sha256": "0" * 64},
+                            fv.MODE if kind == "--fix-validation" else "reference-free")), \
+                        mock.patch.object(lf, "FixFreeMode", lambda *a, **k: types.SimpleNamespace(
+                            pinned_code=lambda: None)), \
+                        mock.patch.object(lf, "FixValidationMode", lambda *a, **k: types.SimpleNamespace(
+                            pinned_code=lambda: None)), \
+                        mock.patch.object(eb, "preflight", lambda *a: None), \
+                        mock.patch.object(eb, "load_modules", lambda *a, **k: mods), \
+                        mock.patch.object(eb, "run", lambda *a, **k: seen.append(
+                            mods["s5e_trace"].unf_inputs is not before) or 0):
+                    self.assertEqual(lf.main(["run", *argv]), 0)
+                self.assertEqual(seen, [True])
+                self.assertIs(mods["s5e_trace"].unf_inputs, before)
+
+    def test_both_records_name_the_swap(self):
+        self.assertEqual(Modes.mode(self).record()["completeness_forwarding"], lf.FORWARDING)
+        self.assertIn("completeness_forwarding=FORWARDING", Path(lf.__file__).read_text().split("class FixFreeMode")[1])
+
+
 class EndToEnd(Base):
     """ens_ll5d_b.run, unchanged, under FixValidationMode with test_ens_ll5d_b's stand-in writer: the run record and
     done marker a reference-free member then cites."""

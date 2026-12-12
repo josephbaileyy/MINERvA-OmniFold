@@ -34,6 +34,15 @@ and it must be in the pinned 135 release manifest under `--class`.
 - The guard's file set is then the M' set.
 - The run record says mode `fix-validation` and carries the declared files and this mode's own code digests.
 
+**The completeness forwarding (KNOWN_ISSUES 113 (b2), the director, 2026-12-12).** `s5e_trace.unf_inputs` copies
+a fixed key list, so it drops a replica's `COMP_KEY` on every `s5p_numerics.unfold_one` path. The fixed `s5c_unfold.unfold`
+refuses a registered replica `w_truth` that arrives without that key.
+- Both `run` modes therefore call the writer inside the fix's own `s5c_unfold.completeness_forwarding()`.
+- The entrypoint refuses in three cases: the producer has no such context manager, it swaps nothing, or it does not
+  restore `unf_inputs` afterwards.
+- Both run records name the swap (`completeness_forwarding`).
+- `ens_ll5d_b.py` stays byte-identical. Its C-BIND rows run plain, without the swap.
+
 **`fixval-check`.** It takes rerun-check's slot, which runs in-job on the compute node (`run_ll5d_launch.py:748`).
 - c and c_b come from the member's own unfolding MC, built by the producer's functions at M':
   - stat and control `setA_b<b>`: `s5p_numerics.jittered(inputs, bkg, JITTER_OFFSET + b)`;
@@ -64,4 +73,4 @@ reproduction validation.
 
 - `nd-unfolding/tests/test_ens_ll5d_fix.py`;
 - `nd-unfolding/tests/test_ens_identity.py`, ens-build's 7 tests;
-- `mutants_fixval.py` here: 92 mutants and 2 controls, run on the hub VM (`vm_campaign.sh`). Receipts sit beside it.
+- `mutants_fixval.py` here: 98 mutants and 2 controls, run on the hub VM (`vm_campaign.sh`). Receipts sit beside it.
