@@ -6,7 +6,10 @@ Every task of ``ll5d-package/tables/rerun-tasks.tsv`` (1,662) and ``stat-new-tas
   validation  the three fix-validation members, one per affected role (toy, stat, control), each with a v1 reference;
   cbind       a role the defect does not reach (central, seed, block, clipmean, and the controls other than setA_b1):
               C-BIND at M' as today (rerun-check against the v1 reference);
-  refree      every other task of an affected role: reference-free at M', citing its role's validation.
+  fixval      every other RERUN task of an affected role: fix validation at M' against its own v1 product, then
+              fixval-check (the director's route ruling, 2026-12-12);
+  refree      every NEW task (all affected stat ids, no v1 product): reference-free at M' (FixFreeMode), citing the
+              stat validation (the director, 2026-12-12; its roster and input manifest are a follow-up PR).
 
 A role is AFFECTED iff its path reaches ``s5n_pseudo.bootstrap_replica`` (PLAN.md's table, by code at a08982da):
 toy and stat always; control only for the item ``setA_b1``. Counts are asserted (5,201 affected, 361 not, 3 validation);
@@ -30,7 +33,7 @@ TABLES = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensem
 VALIDATION = {"toy": "ll5d_ar23_toy_all_4761060.npz", "stat": "ll5d_ar23_stat_1.npz",
               "control": "ll5d_data_control_setA_b1.npz"}
 UNAFFECTED_ROLES = {"central", "seed", "block", "clipmean"}
-EXPECT = {"rerun": 1662, "new": 3900, "affected": 5201, "unaffected": 361, "validation": 3, "refree": 5198,
+EXPECT = {"rerun": 1662, "new": 3900, "affected": 5201, "unaffected": 361, "validation": 3, "fixval": 1298, "refree": 3900,
           "cbind": 361}
 
 
@@ -75,12 +78,12 @@ def build(rev: str) -> bytes:
                     raise Refused(f"{r['product']} is a validation member outside its role's rerun row")
                 s = "validation"
             else:
-                s = "refree" if hit else "cbind"
+                s = ("fixval" if source == "rerun" else "refree") if hit else "cbind"
             out.append((r["product"], r["truth"], r["role"], r["item"], source, s))
     names = [o[0] for o in out]
     if len(set(names)) != len(names):
         raise Refused("a product repeats")
-    n = {k: sum(o[5] == k for o in out) for k in ("validation", "refree", "cbind")}
+    n = {k: sum(o[5] == k for o in out) for k in ("validation", "fixval", "refree", "cbind")}
     hits = sum(affected(o[2], o[3]) for o in out)
     got = {"affected": hits, "unaffected": len(out) - hits, **n}
     want = {k: EXPECT[k] for k in got}

@@ -27,8 +27,8 @@ class Split(unittest.TestCase):
         for product, truth, role, item, source, s in t:
             count[(s, role)] = count.get((s, role), 0) + 1
         self.assertEqual(count, {("cbind", "block"): 350, ("cbind", "central"): 2, ("cbind", "clipmean"): 4,
-                                 ("cbind", "control"): 3, ("cbind", "seed"): 2, ("refree", "stat"): 3999,
-                                 ("refree", "toy"): 1199, ("validation", "toy"): 1, ("validation", "stat"): 1,
+                                 ("cbind", "control"): 3, ("cbind", "seed"): 2, ("fixval", "stat"): 99,
+                                 ("refree", "stat"): 3900, ("fixval", "toy"): 1199, ("validation", "toy"): 1, ("validation", "stat"): 1,
                                  ("validation", "control"): 1})
 
     def test_the_validation_members_are_the_ruled_three_and_reruns(self):

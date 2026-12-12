@@ -11,6 +11,7 @@ M = {
  "S6 validation role not checked": ('                if source != "rerun" or VALIDATION.get(r["role"]) != r["product"]:', '                if False:'),
  "S7 repeats accepted": ('    if len(set(names)) != len(names):', '    if False:'),
  "S8 validation counted as refree": ('                s = "validation"', '                s = "refree"'),
+ "S10 rerun affected run reference-free": ('                s = ("fixval" if source == "rerun" else "refree") if hit else "cbind"', '                s = "refree" if hit else "cbind"'),
  "S9 count check dropped": ('    if got != want or set(o[0] for o in out if o[5] == "validation") != set(VALIDATION.values()):', '    if False:'),
 }
 sys.path.insert(0, d)
