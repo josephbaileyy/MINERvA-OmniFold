@@ -293,6 +293,11 @@ def main(argv=None) -> int:
     with stdout_to_stderr():
         rc, line = _main(argv)
     print(line)                                      # the one stdout line, after fd 1 is restored
+    if rc == 3:
+        # P rev 3 (read p3-r1): on a FAIL the driver's STOP line quotes stderr's last three lines whenever stderr is
+        # non-empty, so the summary (E2's arrays included) is repeated as stderr's LAST line, after the guard's drain
+        sys.stdout.flush()
+        print(f"[FAIL] {line}", file=sys.stderr, flush=True)
     return rc
 
 

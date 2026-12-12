@@ -321,7 +321,9 @@ sys.exit(0 if held <= left - 20 else "the job holds %.2f node-h > remaining %.1f
   reg_row() {
     ssh_live "$HOST" "${RB[*]} \"sacct -X -n -P -j $jid -o JobID,JobName,State\"" < /dev/null > "$OUT/submitted$1.txt" \
         2> "$OUT/submitted$1.err" || return 1
-    grep -x "$jid|$NAME|[A-Z_]*" "$OUT/submitted$1.txt"
+    # read p3-r1: exactly ONE non-empty row, and its state non-empty (an empty state or two rows never register)
+    [ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1
+    grep -x "$jid|$NAME|[A-Z_][A-Z_]*" "$OUT/submitted$1.txt"
   }
   row=$(reg_row "") || { sleep 10; row=$(reg_row -2); } \
       || refuse 6 "job $jid IS submitted and logged, but no sacct row names $jid|$NAME (see submitted*.txt, submitted*.err)"

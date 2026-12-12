@@ -463,12 +463,16 @@ A1 was made on MEFHC. That is why only 5B failed. The atime move was not the cau
   unchanged).
 - **copy-mc is written only where a unit reads the staged copy** (cv and mp1). b5 no longer copies or reads the
   protected `runEventLoopMC_MEFHC.root`.
-- **The equiv tool's one stdout line names `E2_arrays_differing`.** That line is the driver's STOP line, and rev 2's
-  pointed everyone at the atime (the director's add).
+- **The equiv tool's summary names `E2_arrays_differing`** (the director's add; rev 2's STOP line pointed everyone at
+  the atime). It appears in the one stdout JSON line. On a FAIL, it is also repeated as stderr's LAST line
+  (`[FAIL] {...}`), because the driver's STOP line quotes `(err or sout).splitlines()[-3:]`: whenever stderr is
+  non-empty, the stdout line never reached it (read p3-r1, MAJOR 1).
 - **The connect records the job's registration row.** After sbatch it reads one `sacct -X -n -P -j <id> -o
   JobID,JobName,State` row and requires `<id>|eav139_b3p|<STATE>` (one more read after 10 s). It refuses with rc 6, "IS
   submitted and logged", otherwise. cov2d's guard rev 13 registers a job only from such a row, and rev 2's id-only line
-  was refused. The block is U-B's (`lane/eav139-ub-20261211`, `56000af3`), byte-identical.
+  was refused. The block is U-B's (`lane/eav139-ub-20261211`, `56000af3`), tightened after read p3-r1 (MAJOR 3): the
+  reply must hold exactly ONE non-empty row, and its state must be non-empty (`[A-Z_][A-Z_]*`). An empty state or two
+  rows refuse. U-B's copy takes the same fix in its own package.
 
 **Fence read-set change (for cov2d).** Added: `/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_PA.root`
 (b5, verify and re-dump; PA only, the unit's period). Removed from b5 (still read by cv and mp1):

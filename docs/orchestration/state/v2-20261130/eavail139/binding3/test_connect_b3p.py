@@ -845,7 +845,7 @@ echo "calls $(cat {t}/n)"
     def test_the_block_reads_one_row_and_never_submits(self):
         b = self.block()
         self.assertIn('sacct -X -n -P -j $jid -o JobID,JobName,State', b)
-        self.assertIn('grep -x "$jid|$NAME|[A-Z_]*"', b)
+        self.assertIn('grep -x "$jid|$NAME|[A-Z_][A-Z_]*"', b)
         self.assertIn("IS submitted and logged", b)
         code = "\n".join(l for l in b.split("\n") if not l.lstrip().startswith("#"))
         self.assertNotIn("sbatch", code)
@@ -860,6 +860,14 @@ echo "calls $(cat {t}/n)"
         rc, out = self.run_block(["", f"12345|{NAME}|PENDING\\n"])
         self.assertEqual(rc, 0, out)
         self.assertIn("calls 2", out)
+
+    def test_read_p3_r1_an_empty_state_or_two_rows_refuse_after_two_reads(self):
+        for reply in (f"12345|{NAME}|\\n", f"12345|{NAME}|PENDING\\n12345|{NAME}|RUNNING\\n",
+                      f"12345|{NAME}|PENDING\\n12345|other|PENDING\\n"):
+            rc, out = self.run_block([reply, reply])
+            self.assertEqual(rc, 6, (reply, out))
+            self.assertIn("IS submitted and logged", out)
+            self.assertNotIn("registered row", out)
 
     def test_a_wrong_name_id_or_extra_field_refuses_after_two_reads(self):
         for row in ("12345|eav139_u1b|PENDING\\n", f"123456|{NAME}|PENDING\\n", f"1234|{NAME}|PENDING\\n",

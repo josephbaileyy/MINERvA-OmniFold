@@ -101,6 +101,28 @@ class TestFamilies(unittest.TestCase):
         verify = [s for s in self.steps("b5") if s["kind"] == "verify" and s["path"] == mc]
         self.assertEqual([s["sha256"] for s in verify], [inventory_sha(mc)])
 
+    def test_read_p3_r1_cv_and_mp1_redump_the_staged_copy_not_the_protected_source(self):
+        """the driver accepts a --mcfile only if this run verified or produced it: cv's and mp1's must be copy-mc's dst
+        in their own stage dir (a direct protected MEFHC path would resolve to the same source and pass the test above)"""
+        for fam in ("cv", "mp1"):
+            steps = self.steps(fam)
+            red = [s for s in steps if s["kind"] == "redump"][0]
+            mc = red["argv"][red["argv"].index("--mcfile") + 1]
+            cp = [s for s in steps if s["name"] == "copy-mc"]
+            self.assertEqual(len(cp), 1, fam)
+            self.assertEqual(mc, cp[0]["argv"][cp[0]["argv"].index("--dst") + 1], fam)
+            self.assertEqual(mc, f"{mb3.ROOT}/{fam}/stage/runEventLoopMC_MEFHC.root", fam)
+            self.assertLess(steps.index(cp[0]), steps.index(red), fam)
+
+    def test_read_p3_r1_the_5b_mcfile_is_verified_before_the_redump_reads_it(self):
+        mc = tsv_flag("ct5b_nndump_PA", "--mcfile")
+        steps = self.steps("b5")
+        iv = [i for i, s in enumerate(steps) if s["kind"] == "verify" and s["path"] == mc]
+        ir = [i for i, s in enumerate(steps) if s["kind"] == "redump"]
+        self.assertEqual(len(iv), 1)
+        self.assertEqual(len(ir), 1)
+        self.assertLess(iv[0], ir[0])
+
     def test_p_rev3_copy_mc_only_where_a_unit_reads_the_staged_copy(self):
         for fam, want in (("cv", 1), ("mp1", 1), ("b5", 0)):
             self.assertEqual(sum(s["name"] == "copy-mc" for s in self.steps(fam)), want, fam)

@@ -71,6 +71,8 @@ MUTANTS = [
     ('config', 'P3_ROOT_BACK_TO_P2', 'ROOT = f"{P}/eav139-b3-p3"', 'ROOT = f"{P}/eav139-b3-p2"', 'test_p_rev3_a_new_job_root'),
     ('config', 'P3_HIST_ROWS_AGREE_OFF', '    if len(got) != 1 or None in got:', '    if None in got:', 'test_rows_naming_different_mcfiles_refuse'),
     ('config', 'P3_HIST_OMNI_CHECK_OFF', '        if flag("--omnifile") != omni:', '        if False:', 'test_a_row_on_another_omnifile_refuses'),
+    ('config', 'P3_R1_REDUMP_READS_PROTECTED_SOURCE', '"--mcfile", mcdst if mcfile is None else mcfile,', '"--mcfile", mcsrc if mcfile is None else mcfile,', 'test_read_p3_r1_cv_and_mp1_redump_the_staged_copy_not_the_protected_source'),
+    ('equiv', 'P3_R1_FAIL_SUMMARY_NOT_ON_STDERR', '        print(f"[FAIL] {line}", file=sys.stderr, flush=True)\n', '', 'test_read_p3_r1_the_drivers_stop_line_names_e2_with_a_noisy_stderr'),
     ('equiv', 'P3_STOP_LINE_E2_DROPPED', '"E1_rows_differing": e1[1], "E2_arrays_differing": e2[1],', '"E1_rows_differing": e1[1],', 'test_the_stop_line_names_the_e2_arrays_that_differ'),
     ('rig', 'RIG_TEMP_DIR_NOT_REMOVED', 'self._td = tempfile.TemporaryDirectory(prefix="eav139-rig-", ignore_cleanup_errors=True)\n        self.root = Path(self._td.name).resolve()', 'self.root = Path(tempfile.mkdtemp()).resolve()', 'test_one_rig_lifecycle_leaves_the_temp_dir_empty'),
     ('job', 'R4_VERIFIED_NO_RECEIPT_OFF', '    if held and not s.get("receipt"):', '    if False:', 'test_r4_a_verified_reader_without_a_receipt_refuses_before_it_runs'),
