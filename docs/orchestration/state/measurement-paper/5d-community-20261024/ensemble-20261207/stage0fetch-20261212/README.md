@@ -57,6 +57,12 @@ same package and fence, with its own GO, after (a)+(b).
   records `a3_dir_real`. The file must be regular and of its pinned size, is copied to `.partial` while hashing, and
   is re-read at the same inode. Accepted risk (the director): if a real directory on the a3 path is a link, all 103
   are unstaged and the run is PARTIAL; group s0 is never affected.
+  - Read 3: A3_ROOT itself is reached by a walk from `/` along its real path, O_NOFOLLOW at each component, and that
+    real path must be one of `A3_ROOT_REAL` = `/pscratch/sd/j/josephrb` or `/global/pscratch/sd/j/josephrb`
+    (`/pscratch` is a link to `/global/pscratch` on dtn01, real on the login nodes:
+    `staging-20261208/run-20261208T094415Z/a.out`). Run 2's receipt records the walked root as `a3_root_real`. A
+    regular file with more than one name (a hard link) is refused from its lstat, before it is opened; the opened file
+    must be that same inode, still with one name.
   - A file that is missing, a link, behind a linked directory, of another size or of another sha256, or that raises
     any OS error while opened, read or copied, is listed in the receipt's `unstaged` with its reason (MISSING /
     UNREADABLE / BAD), and its copy is set aside as `.REFUSED`. The run goes on.
@@ -129,11 +135,22 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
   (`MAX_UNPINNED_FILE`) while the run's unpinned bytes stay within 2 GiB (`UNPINNED_BUDGET`), records its sha256 and
   size (`"pinned": false`), and never credits it as a pin. The receiver checks it for transport only: its sha256 must be
   its row in the stream's SHA256SUMS, and its size the stager's receipt.
+  - Read 3: the receipt's sha256 for every dest must equal its SHA256SUMS row (a rewritten row STOPs). No copy is
+    written past its fstat size (the check precedes each write), and an unpinned copy that is then refused is charged
+    to the budget too (`unpinned_refused_bytes`), so the unpinned bytes on disk, staged or `.REFUSED`, stay within 2 GiB.
+  - Read 3: a run that stages no file writes an EMPTY SHA256SUMS with verdict PARTIAL; `send2` sends the receipt and
+    the empty sums (only under PARTIAL; an empty SHA256SUMS under PASS, or one of blank lines, refuses), and the
+    receiver records PARTIAL.
 - **Missing or bad** files (either group) are unstaged, giving PARTIAL; the receiver passes PARTIAL only when the files
   that did not arrive are exactly each group's unstaged list.
 - **Exact names only** (cov2d's fence, 2026-12-12; none of these paths is among the protected 36): every path must match
   its group's pattern (`NAMES`: the playlists 1A-1G, 1L-1P fixed in code; res_boot 1..100). No directory is listed; the
-  walk to `boot_nd_5d/` passes through `nd-unfolding/` by openat only and opens no sibling.
+  walk to `boot_nd_5d/` passes through `nd-unfolding/` by openat only and opens no sibling (read 3: nor a hard link to
+  one). The deploy's `git status` (login and job) runs with `--untracked-files=no`: tracked paths by name, no
+  directory read.
+- **One live job across both runs** (read 3): `submit` and `submit2` have different TOPs, so their exclusive mkdirs do
+  not exclude each other. After sbatch, before the release, the login reads squeue again: any OTHER unended `enss0_*`
+  job cancels this one (never released). Of two concurrent submits, the later re-check sees the earlier held job.
 - **Quota gate**: `NEED_KIB_SUBMIT2` = ceil(1.5 x (pinned bytes 1,548,605,963 + budget 2,147,483,648) / 1024) = 5,414,194
   KiB, about 5.16 GiB. The real need is the pinned bytes plus the unpinned files' real sizes
   (unknown before the run; no committed record lists them).
@@ -162,14 +179,15 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
 - `recv_stage0.py`: fetch step t, the laptop side.
 - `make_tapestage.py`: the table and pins generator; `--check` fails on any drift.
 - `tables/stage.json`: the generated table (run 1); `tables/stage2.json` (run 2).
-- `test_tapestage.py`: 146 tests (109 run 1, 37 run 2). Run it with `TMPDIR` under a private 0700 base.
-- `mutants_tapestage.py`: 231 mutants (180 run 1, 13 of them re-anchored after the run-2 refactor; 51 run 2). They run
-  on the VM (`vm_campaign.sh`).
+- `test_tapestage.py`: 164 tests (109 run 1, 37 run 2, 18 read 3). Run it with `TMPDIR` under a private 0700 base.
+- `mutants_tapestage.py`: 251 mutants (180 run 1, 13 of them re-anchored after the run-2 refactor; 51 run 2; read 3:
+  19 new, T11b added, L23/X02/X10/T11 re-anchored). They run on the VM (`vm_campaign.sh`). A suite that does not end
+  in 900 s under a mutant counts as KILLED (TIMEOUT): s0f2-mut-1 crashed when S63's blocking fifo hung it.
 - `mutants-run1.txt`: the VM run s0f-mut-7 at b7ddf092 (2026-12-12T06:32:30Z-06:58:50Z): baseline PASS, 180 of 180
   killed. Runs s0f-mut-1..6 were at superseded heads (s0f-mut-1 left R09/R11: a test defect, fixed; read-1/
   DISPOSITIONS.txt); s0f-mut-2..6 were stopped (rc 143).
 - Named residuals (cov2d's trial fence at b7ddf092, TRIAL CLEAR, notes not gates): A3_ROOT itself (the account's
-  pscratch root) is opened without O_NOFOLLOW; send_stage0.sh reads RECEIPT.json three times before tarring it (the
+  pscratch root) is opened without O_NOFOLLOW (closed by read 3 for the new head: see above); send_stage0.sh reads RECEIPT.json three times before tarring it (the
   receiver re-checks the bytes it receives); `a3_dir_real`'s realpath lstats the components below A3_ROOT (unprotected;
   lstat lists nothing).
 - `read-1/`: the one scoped HIGH read (codex-school2, gpt-6.2-sol, high), NOT-READY with 2 BLOCKER, 8 MAJOR and 2
@@ -177,3 +195,6 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
 - `read-2/`: the director's scoped DELTA read of those fixes (codex-school2, high, at e44c32bb), NOT-READY with 2
   BLOCKER (both reopened), 3 MAJOR, 1 MINOR. All six are fixed; per the director's ruling (no third read), each has a
   planted test shown to FAIL on the pre-fix files and a mutant, listed in `read-2/DISPOSITIONS.txt`.
+- `read-3/`: the director's ONE scoped delta read of run 2 (codex-school2, gpt-6.2-sol, high, at 5cb6b2dc), NOT-READY
+  with 3 BLOCKER, 3 MAJOR, 1 MINOR. Six are fixed, each with a test and a mutant that reverts exactly that fix; the
+  MINOR is kept by design. `read-3/DISPOSITIONS.txt`.

@@ -1,0 +1,98 @@
+Dispositions of read 3 (report.txt: the director's ONE scoped delta read of run 2, at 5cb6b2dc): NOT-READY, 3 BLOCKER,
+3 MAJOR, 1 MINOR. Six are FIXED, each with a test and a mutant; the MINOR is kept by design (fail-closed).
+
+How "fails before the fix" is shown: each read-3 mutant listed below puts back exactly one fix's pre-fix code (or
+removes the new check). The VM campaign (mutants-run2.txt) must report each one KILLED. A whole-package pre-fix run is
+not meaningful here: the fixtures redirect the new A3_ROOT_REAL constant, so every stager test errors at setUp on the
+5cb6b2dc stager.
+
+The run-1 job (63068156) ran from M f67ff013 and is not touched: every change is at the run-2 head.
+
+1. BLOCKER (B1) login_tapestage.sh:49/66/109: the second TOP weakens the one-live-job gate. submit and submit2 have
+   different TOPs, so both can pass the empty-squeue check and each release an enss0_fetch job.
+   FIX: after sbatch and the record read-back, BEFORE `scontrol release`, the login reads squeue again (same form:
+   --me -h -t all). Any OTHER enss0_* job that is not ended (its own id excluded) STOPs, which cancels this held job.
+   A failed re-check squeue also STOPs. Of two concurrent submits, each held job is queued before its own re-check, so
+   the later re-check sees the earlier job; at most one is released. Both mkdirs stay.
+   Tests: LoginRead3.test_another_unended_job_at_the_recheck_cancels_this_one (PENDING/RUNNING enss0_fetch and
+   enss0_other at the re-check: rc 2, scancel 101, no release, two squeue calls);
+   LoginRead3.test_this_job_and_ended_jobs_pass_the_recheck (own job, a COMPLETED enss0_fetch and a non-enss0 job
+   pass; the re-check precedes the release); LoginRead3.test_a_failed_squeue_at_the_recheck_cancels_this_one;
+   Login2Read3.test_a_run1_job_queued_at_the_recheck_cancels_submit2.
+   Mutants: L44 (no re-check: the pre-fix code), L45 (the re-check counts this job too), L46 (a failed re-check goes
+   on), L47 (the re-check reads only pending and running).
+
+2. BLOCKER (B2) recv_stage0.py:152/197: a different unpinned payload can be published with PASS. Replace
+   rb/res_boot_2.npz with other bytes of the same length and rewrite its SHA256SUMS row; the receiver took the digest
+   from the sums and only the size from the receipt.
+   FIX: stager_record reads each receipt member's sha256 too. For every dest listed in both, the receipt's sha256
+   must equal the SHA256SUMS row, or the receive STOPs before that file is written.
+   Test: Recv2Read3.test_an_unpinned_file_substituted_with_its_sums_row_rewritten_stops (the reader's case: STOP,
+   reason names rb/res_boot_2.npz, no final file). The fixture make_stream2 now writes each member's sha256, as the
+   real stager's receipt does; Recv2.test_an_unpinned_file_off_the_stagers_record_is_bad keeps its intent with a
+   self-consistent wrong record (the receipt and SHA256SUMS both say 0*64): the bytes are set aside as bad.
+   Mutant: R38 (the digests are not compared: the pre-fix code).
+
+3. BLOCKER (B3) login_tapestage.sh:90, sbatch_tapestage.sh:38: both submit steps enumerate the deployment directory
+   (`git status --porcelain` reads directories to find untracked files).
+   FIX: both run `git status --porcelain --untracked-files=no`. git then stats the tracked paths by name and reads no
+   directory. Detecting untracked files added nothing: TOP is 0700 and ours, made by this login; the job runs only the
+   login's private copies of the bound blobs (sha-checked, python -I). The reader's other note, that the full checkout
+   materializes both tables, is not a listing: the clone writes the repo's own tracked files into our new TOP. That
+   question goes to cov2d with the run-2 fence on the merged head.
+   Tests: LoginRead3.test_git_status_reads_no_untracked_files, JobRead3.test_git_status_reads_no_untracked_files (the
+   one status call ends in `status --porcelain --untracked-files=no`).
+   Mutants: L48 (login), J23 (job): the pre-fix call.
+
+4. MAJOR (M1) stage_tape.py:316/333: refused copies can exceed both write limits. The overflow byte was written before
+   the size check, and refused copies never reduced the budget.
+   FIX: (a) the size check precedes each write (n + len(block) > limit refuses before writing), so no copy, staged or
+   refused, is written past its fstat size; (b) the bytes of an unpinned copy that is refused are charged to the budget
+   (budget["refused"]), so staged plus .REFUSED unpinned bytes never exceed UNPINNED_BUDGET. The receipt records
+   unpinned_bytes (staged) and unpinned_refused_bytes.
+   Tests: Stager2Read3.test_a_growing_copy_is_never_written_past_its_size (.REFUSED <= 510 bytes);
+   Stager2Read3.test_refused_unpinned_copies_are_charged_to_the_budget (budget 1340: a 510-byte refused copy is
+   charged, on-disk unpinned bytes <= budget, the staged set is the charged one).
+   Mutants: T11b (write before the check: the pre-fix order), T11 (no check), T21 (a refused copy leaves the budget
+   untouched: the pre-fix code), T22 (refused bytes not recorded), T23 (refused bytes counted as staged).
+
+5. MAJOR (M2) stage_tape.py:67/144/373: exact names do not guarantee physical containment. A hard link at an exact
+   name to a protected file (of_inputs_5d.npz) was opened before its size refused it, and A3_ROOT was opened following
+   links.
+   FIX: (a) open_root: realpath(A3_ROOT) must be one of A3_ROOT_REAL = /pscratch/sd/j/josephrb or
+   /global/pscratch/sd/j/josephrb, and that real path is walked from / one component at a time
+   (O_DIRECTORY|O_NOFOLLOW). Real-input evidence for the alias: /pscratch resolved to /global/pscratch on dtn01
+   (staging-20261208/run-20261208T094415Z/a.out:2) and was real on login13/login05 (flux-addendum d.out:2,
+   period-stage s.out:2). A strict walk with no alias would unstage every file on such a node. The xfer node's own
+   namespace will be in run 1's receipt (a3_dir_real, job 63068156): CHECK it against A3_ROOT_REAL before the run-2
+   GO. Run 2's receipt records a3_root_real. (b) open_a3 lstats the file (fstatat, no follow) and refuses a regular
+   file with st_nlink != 1 BEFORE any open. After the open, fstat must give the same (ino, dev), still with one name.
+   Tests: Stager2Read3.test_a_hard_linked_source_is_unstaged_without_being_opened (res_boot_1 pinned and res_boot_2
+   unpinned, both hard links to the protected sibling: unstaged "a hard link (3 names)", and os.open never sees their
+   names); test_a_source_replaced_between_its_lstat_and_its_open_is_unstaged;
+   test_the_root_must_resolve_to_a_listed_namespace; test_the_root_is_walked_from_slash_without_following_a_link (a
+   link in the real path after realpath read it: every file unstaged); Stager.test_the_a3_root_is_the_owners_pscratch_home
+   pins the A3_ROOT_REAL literal.
+   Mutants: T24 (the root may resolve anywhere), T25 (the root walk follows a link), T26 (the root is opened by its
+   path: the pre-fix code), T27 (a hard link is opened), T28 (the open is not bound to the lstat), T29 (the walked root
+   is not recorded).
+
+6. MAJOR (M3) stage_tape.py:517, send_stage0.sh:31: send2 rejects a valid zero-file PARTIAL. If no file is staged, the
+   stager writes an empty SHA256SUMS and send2 stopped on it, so fetch2 exited 5 instead of recording PARTIAL.
+   FIX: send_stage0.sh accepts an EMPTY SHA256SUMS (0 bytes) only when the receipt's verdict line is exactly PARTIAL,
+   and sends RECEIPT.json and the empty SHA256SUMS. An empty SHA256SUMS under any other verdict, or one of blank lines,
+   refuses. The receiver needed no change.
+   Tests: Stager2Read3.test_a_run_that_stages_nothing_writes_an_empty_sums_and_partial (the producer: 0-byte sums,
+   PARTIAL, both group dirs exist); Send2Read3 (empty + PARTIAL sends the two names; empty + PASS refuses; blank lines
+   refuse); Recv2Read3.test_a_run_that_staged_nothing_is_received_as_partial.
+   Mutants: X23 (an empty SHA256SUMS always refuses: the pre-fix code), X10 (re-anchored: an empty SHA256SUMS passes
+   under any verdict), X22 (blank lines pass as empty), X24 (the PARTIAL line may be a substring).
+
+7. MINOR make_tapestage.py:165/243: run-1 generation now depends on run-2 records. KEPT (design). The generator is one
+   package. Every record it reads is tracked and copied by the mutant runner, and a missing or edited record makes
+   --check fail closed (exit non-zero, nothing written). Run 1 ran from M, whose generator is unaffected.
+
+Mutant runner (not a read finding): s0f2-mut-1 (VM, at 7a997520) crashed at 10:15:39Z with an uncaught TimeoutExpired.
+S63's blocking fifo made the suite hang past 900 s. run_case now records a suite timeout as KILLED (TIMEOUT), and a
+baseline timeout as BAD. The campaign command also passed --jobs 6144, which looks like a typo for 6; the new
+campaign uses --jobs 6.
