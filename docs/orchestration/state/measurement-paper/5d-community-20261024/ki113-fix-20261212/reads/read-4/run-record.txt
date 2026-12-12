@@ -1,0 +1,8 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), model gpt-6.2-sol, effort high, sandbox read-only
+argv: codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "Read PROMPT.md in this directory and follow it exactly. Read only files in this directory." </dev/null
+start: 2026-12-12T07:32:22Z
+rc=0 end=2026-12-12T07:34:06Z
+report bytes: 4525
+tokens used: 42,168
+packet (not committed): delta 0089b761..dd950dcfc7603b8099d89432689de222113fd34c, nd-unfolding only; files/ = git show HEAD: of s5c_unfold and tests/test_ki113_completeness.py; read3-report.txt; read3-dispositions.txt
+verdict: NOT GO-READY. 2 MAJOR, 4 MINOR. Director ACCEPTED the dispositions (logged, not coded) and the stopping rule (no production-code change after dd950dcf), 2026-12-12.

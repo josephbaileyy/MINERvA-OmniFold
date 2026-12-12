@@ -1,0 +1,15 @@
+#!/bin/bash
+# KI-113 fix: every test file importing a changed module, one pytest process per file, at the committed head.
+set -u
+cd ~/arrays-a-seeds-wt || exit 9
+[ -z "$(git status --porcelain)" ] || { echo "DIRTY TREE: refuse"; exit 9; }
+HEAD=$(git rev-parse HEAD); O=/private/tmp/claude-501/s/464902196508/scratchpad/fixtests; R=$O/run-$(date -u +%Y%m%dT%H%M%SZ); mkdir -p "$R"
+export TMPDIR="$(getconf DARWIN_USER_TEMP_DIR)ic/t" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+echo "head $HEAD" > "$R/summary.txt"
+while read -r t; do
+  n=$(echo "$t" | tr '/' '_'); s=$(date +%s)
+  ( cd "$(dirname "$t")" && nice -n 19 ~/miniconda3/bin/python3 -m pytest -q -p no:cacheprovider "$(basename "$t")" ) > "$R/$n.txt" 2>&1; rc=$?
+  echo "rc=$rc $(( $(date +%s)-s ))s $t :: $(tail -1 "$R/$n.txt" | cut -c1-90)" >> "$R/summary.txt"
+done < $O/run-list.txt
+[ "$(git rev-parse HEAD)" = "$HEAD" ] && [ -z "$(git status --porcelain)" ] && echo "tree unchanged" >> "$R/summary.txt" || echo "TREE CHANGED DURING RUN" >> "$R/summary.txt"
+echo "$R"

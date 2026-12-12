@@ -1,0 +1,67 @@
+Read 1 (codex-school2, HIGH) of the KNOWN_ISSUES 113 fix: dispositions (ibu-chi, 2026-12-12)
+
+BLOCKER: a reload or an alias import of s5c_unfold splits the registry. FIXED.
+  The registry and the swap's state are one object per process: sys.modules["_known_issues_113"], created by
+  setdefault, so every instance of s5c_unfold shares it.
+  Test: Detector.test_a_reload_or_an_alias_import_keeps_the_registry. It imports by path under another name, then
+  importlib.reload; both refuse the same array.
+  Mutant (per-instance state): killed.
+
+MAJOR 1a: permute makes a new w_truth that is not registered. FIXED.
+  permute first calls completeness_weights (a lost key refuses), then registers the permuted w_truth when COMP_KEY
+  is carried.
+  Test: Detector.test_permute_refuses_a_lost_key_and_keeps_the_permuted_replica_marked.
+  Mutants (check off; registration off): both killed.
+MAJOR 1b: load_inputs drops w_truth_comp from an NPZ. LOGGED, no change.
+  load_inputs reads the ORIGINAL inputs file (of_inputs), which never holds a replica. No producer serializes a
+  replica as unfold input: replicas are built in-process from the inputs and only their PRODUCTS are written.
+  A future caller that serializes a replica must carry the key; this is recorded in the PR's blind-spot note.
+
+MAJOR 2: overlapping swap scopes (threads, out-of-order exits). FIXED.
+  The swap is counted under an RLock: it is installed by the first open scope and removed by the last.
+  Tests: Detector.test_out_of_order_scopes_keep_the_swap_until_the_last_exits; Detector.test_overlapping_threads
+  (A in, B in, A out; B still forwards; the original is back after both).
+  Mutant (uncounted restore): killed (8 fail).
+
+MAJOR 3: existing output directories can keep defective products (skip-if-exists). CONDITION, no code change.
+  The skip-if-exists is in frozen s5p_numerics and pre-existing in s5n_pseudo / s5c_pseudo. The caller map now
+  requires every fixed run to write into a FRESH output namespace (a new package PW or out-root, never a pre-fix
+  directory). The products also record the changed module digests in meta code_sha256, so a mixed directory is
+  visible to any code-set check.
+
+MAJOR 4: the frozen trace check (s5e_trace.py:258) is data-dependent. WORDING CORRECTED, no code change.
+  s5e_trace is byte-frozen, and no caller traces a replica. The PR now says the :258 equality refuses a keyed
+  replica only when the fixed and the xs_from_push results differ (any cell with c_b != c and a nonzero yield). An
+  all-zero replica would pass it. The path stays logged (D01, owner ibu-chi, trigger: if a replica path is ever
+  traced, it must go through an unfrozen adapter that rejects replicas at entry).
+
+MAJOR 5: the identity test filtered non-finite ratios and cast the output to float. FIXED.
+  run_unfold returns the raw xsec_flat. Identity.check asserts:
+  - dtype float64, and every cell finite;
+  - at least one live cell nonzero;
+  - live cells by assert_allclose(new, old*c_b/c, rtol=1e-12, atol=0), with nothing filtered;
+  - exact zeros on c_b = 0 < c and on c = 0.
+  Each zero branch has its own fixture: test_identity_with_a_cell_whose_cb_is_zero (exists) and the new
+  test_identity_with_a_cell_whose_c_is_zero. The synthetic world has no c = 0 cell otherwise; measured.
+
+MINOR: central product files change bytes through meta code_sha256. WORDING CORRECTED.
+  The PR's claim is now NUMERICAL ARRAY identity of non-replica results (xsec_flat bit for bit), not file-byte
+  identity.
+
+Caller-map coverage (the report's table). The PR now separates two levels:
+- HELPER-level: proven here.
+- LAUNCHER-level: tier3's real-code tests in fixval (ens_data_fix, ens_ll5d_fix), and the fs4 / LL5D identity
+  validations.
+Also corrected: the s5n_pseudo --bootstrap-seeds row (the direct-unfold branch is unreachable for a valid bootstrap
+invocation; the supported route is unfold_negweight).
+
+Tests after the fixes: 25 pass at the fix head. On unfixed main (git archive copy), 24 fail on the numbers (max rel
+diff 0.31-0.38) and the central bit-identity test passes.
+Mutants on a copy, all killed:
+- per-instance registry: 1 fail
+- permute check off: 1
+- permute registration off: 1
+- uncounted swap: 8
+- detector off: 4
+- forwarding off: 12
+- registration off: 6
