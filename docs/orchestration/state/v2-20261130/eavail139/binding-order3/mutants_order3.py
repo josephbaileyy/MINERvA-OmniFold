@@ -16,7 +16,7 @@ Targets: stage (eav139_order3_stage.sh; its tests need GNU tar/stat and O_NOATIM
 (the two generated connects, test_connect_order3.py: macOS only, the laptop under an ops slot). For the connect target
 only the named test's CLASS runs per mutant (the whole file is 90 s); its control runs the whole file.
 
-    mutants_order3.py [--discover] [--only stage,build,sbatch|connect] OUT.json
+    mutants_order3.py [--discover] [--only stage,build,sbatch|connect] [--names A,B] OUT.json
 exit 0 only if every control passes and every selected mutant is killed.
 """
 import hashlib
@@ -345,6 +345,10 @@ def main(argv=None):
     if argv[:1] == ["--only"]:
         only = [t for g in argv[1].split(",") for t in GROUPS[g]]
         argv = argv[2:]
+    names = None
+    if argv[:1] == ["--names"]:                 # a rerun of named mutants only (the controls still run whole)
+        names = argv[1].split(",")
+        argv = argv[2:]
     if len(argv) != 1:
         print(__doc__.strip().splitlines()[-2], file=sys.stderr)
         return 2
@@ -356,8 +360,11 @@ def main(argv=None):
                               check=True).stdout.strip())
     head = subprocess.run(["git", "-C", str(top), "rev-parse", "HEAD"], capture_output=True, text=True,
                           check=True).stdout.strip()
-    mutants = [m for m in M if m[0] in only]
-    rec = {"schema": "eav139-order3-mutation/1", "head": head, "harness_sha256": sha(Path(__file__)), "targets": only,
+    mutants = [m for m in M if m[0] in only and (names is None or m[1] in names)]
+    if names is not None and sorted(m[1] for m in mutants) != sorted(names):
+        print(f"unknown or out-of-scope mutant names: {sorted(set(names) - {m[1] for m in mutants})}", file=sys.stderr)
+        return 2
+    rec = {"schema": "eav139-order3-mutation/1", "head": head, "names": names, "harness_sha256": sha(Path(__file__)), "targets": only,
            "files": {f: sha(HERE / f) for t in only for f in TARGETS[t]}, "controls": {}, "mutants": []}
     with tempfile.TemporaryDirectory(prefix="o3-mut-") as td:
         clone = Path(td) / "clone"
