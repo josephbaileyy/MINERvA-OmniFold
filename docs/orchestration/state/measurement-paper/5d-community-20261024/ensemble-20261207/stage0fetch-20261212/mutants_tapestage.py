@@ -145,6 +145,8 @@ MUTANTS = [
     ('S63 an a3 fifo blocks the open', S, 'os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK', 'os.O_RDONLY | os.O_NOFOLLOW'),
     ('S64 a linked directory below A3_DIR is followed', S, 'if real != os.path.join(a3_real, os.path.dirname(m["member"][len(A3_DIR):])).rstrip("/"):', 'if False:'),
     ('S65 a resolved .tape path is read', S, '            no_tape(real, "BAD: the resolved a3 directory")\n', ''),
+    ('S66 A3_DIR may resolve outside its root', S, 'if not (a3_real + "/").startswith(A3_ROOT):', 'if False:'),
+    ('S67 where A3_DIR resolves is not recorded', S, ', "a3_dir_real": os.path.realpath(A3_DIR)}', '}'),
     ('S61 a refused a3 partial stays tracked', S, '            if part in partials:\n                partials.remove(part)\n', '            if part in partials:\n'),
     ('R01 the table is not pinned', R, 'hashlib.sha256(raw).hexdigest() != digest', 'False'),
     ('R02 a non-empty destination passes', R, 'if os.listdir(d):', 'if False:'),

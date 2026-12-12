@@ -45,7 +45,9 @@ same package and fence, with its own GO, after (a)+(b).
   - A LISTED member that is a link STOPs.
   - A device or fifo anywhere STOPs.
 - An s0 member's `bytes` may be null (its sha256 is the gate). The key itself must be present.
-- a3: each file's directory must resolve to the same path under the resolved A3_DIR (no linked directory below it)
+- a3: A3_DIR must resolve under `/pscratch/sd/j/josephrb/` (A3_ROOT; a link at or above A3_DIR, cov2d's fence
+  note), else every a3 file is unstaged as BAD and s0 goes on; the receipt records `a3_dir_real`. Each file's
+  directory must resolve to the same path under the resolved A3_DIR (no linked directory below it)
   with no `.tape` component; the file is opened O_RDONLY|O_NOFOLLOW|O_NONBLOCK (a fifo cannot block), must be regular
   and of its pinned size, is copied to `.partial` while hashing, and is re-read at the same inode.
   - A file that is missing, a link, behind a linked directory, of another size or of another sha256, or that raises
@@ -113,8 +115,8 @@ same package and fence, with its own GO, after (a)+(b).
 - `recv_stage0.py`: fetch step t, the laptop side.
 - `make_tapestage.py`: the table and pins generator; `--check` fails on any drift.
 - `tables/stage.json`: the generated table.
-- `test_tapestage.py`: 99 tests. Run it with `TMPDIR` under a private 0700 base.
-- `mutants_tapestage.py`: 168 mutants. They run on the VM (`vm_campaign.sh`).
+- `test_tapestage.py`: 101 tests. Run it with `TMPDIR` under a private 0700 base.
+- `mutants_tapestage.py`: 170 mutants. They run on the VM (`vm_campaign.sh`).
 - `read-1/`: the one scoped HIGH read (codex-school2, gpt-6.2-sol, high), NOT-READY with 2 BLOCKER, 8 MAJOR and 2
   MINOR; `DISPOSITIONS.txt` gives each one's fix, test and mutant. The fixes themselves are unread (the director:
   one read only).

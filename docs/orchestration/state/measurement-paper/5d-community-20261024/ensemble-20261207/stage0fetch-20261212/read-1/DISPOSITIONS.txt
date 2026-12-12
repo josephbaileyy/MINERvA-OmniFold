@@ -82,4 +82,12 @@ the fix and a mutant that removes it (mutants_tapestage.py). Line numbers are th
     FIXED. In fetch mode the gate needs WALL + 1800 (step t) + 900 = 3,900 s.
     Test: Launcher.test_the_fetch_cert_gate_covers_step_t. Mutant: C18.
 
-Changed mutants (their text moved): C05, C07, C08, R15, R16. Totals: 99 tests, 168 mutants (145 + 23).
+Changed mutants (their text moved): C05, C07, C08, R15, R16.
+
+After the read, cov2d's trial fence at cdbf7567 (TRIAL CLEAR) noted that finding 5's check compares both sides after
+resolution, so a link AT or ABOVE A3_DIR passes. ADDED: A3_DIR must resolve under A3_ROOT = /pscratch/sd/j/josephrb/,
+else every a3 file is unstaged (BAD) and s0 goes on; the receipt records a3_dir_real.
+Tests: Stager.test_an_a3_dir_that_resolves_outside_its_root_is_unstaged_and_recorded,
+Stager.test_the_receipt_records_where_a3_dir_resolves. Mutants: S66, S67.
+
+Totals: 101 tests, 170 mutants (145 + 25).

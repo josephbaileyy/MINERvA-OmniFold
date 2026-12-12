@@ -53,6 +53,7 @@ HEX32 = re.compile(r"[0-9a-f]{32}")
 COMPONENT = re.compile(r"[A-Za-z0-9_.+-]+")
 GROUPS = ("a3", "s0")                           # the staging order: the pscratch files first
 A3_DIR = "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/"   # every a3 path lies under it
+A3_ROOT = "/pscratch/sd/j/josephrb/"     # A3_DIR must RESOLVE under it too (a link at or above A3_DIR: cov2d)
 TAR_PATH = re.compile(r"(/[A-Za-z0-9_.+-]+)+\.tar")   # absolute; no space, quote, ';' or other hsi syntax
 BLOCK = 1 << 20
 
@@ -262,7 +263,8 @@ def stage_group(group, grp, top, logdir, hsi, partials):
 
 def stage_files(group, grp, top, partials, errors):
     """a3: copies each pinned pscratch file to <dest>.partial, hashing; returns (staged, unstaged). A file that cannot
-    be staged (missing, a link anywhere below A3_DIR, a resolved directory with a .tape component, not regular, the wrong
+    be staged (A3_DIR resolving outside A3_ROOT, missing, a link anywhere below A3_DIR, a resolved directory with a
+    .tape component, not regular, the wrong
     size or digest, or any OS error while it is opened, read or copied) is listed with its reason and its .partial set
     aside as .REFUSED; it never stops the run."""
     staged, unstaged = [], []
@@ -270,6 +272,8 @@ def stage_files(group, grp, top, partials, errors):
     for m in grp["members"]:
         part = os.path.join(top, m["dest"] + ".partial")
         try:
+            if not (a3_real + "/").startswith(A3_ROOT):
+                raise Refused(f"BAD: A3_DIR resolves to {a3_real}, not under {A3_ROOT}")
             real = os.path.realpath(os.path.dirname(m["member"]))      # the basename: O_NOFOLLOW below
             if real != os.path.join(a3_real, os.path.dirname(m["member"][len(A3_DIR):])).rstrip("/"):
                 raise Refused(f"BAD: a linked directory on its path below {A3_DIR} (resolves to {real})")
@@ -434,7 +438,7 @@ def main(argv=None):
             if g == "a3":
                 staged, unstaged = stage_files(g, table["groups"][g], top, partials, errors)
                 receipt["groups"][g] = {"source": table["groups"][g]["source"], "members": staged,
-                                        "unstaged": unstaged}
+                                        "unstaged": unstaged, "a3_dir_real": os.path.realpath(A3_DIR)}
             else:
                 stream, staged = stage_group(g, table["groups"][g], top, logdir, a.hsi, partials)
                 receipt["groups"][g] = {"source": stream, "members": staged}

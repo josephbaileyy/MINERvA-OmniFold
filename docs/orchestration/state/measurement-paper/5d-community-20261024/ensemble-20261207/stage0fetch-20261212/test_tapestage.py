@@ -89,10 +89,13 @@ exit ${{T_HSI_RC:-0}}''')
         line = f'A3_DIR = "{mk.A3_DIR}"'
         self.assertEqual(src.count(line), 1)
         self.stager = self.d / "stage_tape.py"
-        self.stager.write_text(src.replace(line, f'A3_DIR = "{self.a3dir}/"'))
-        patcher = unittest.mock.patch.object(st, "A3_DIR", f"{self.a3dir}/")
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        root = f'A3_ROOT = "{st.A3_ROOT}"'
+        self.assertEqual(src.count(root), 1)
+        self.stager.write_text(src.replace(line, f'A3_DIR = "{self.a3dir}/"').replace(root, f'A3_ROOT = "{self.d}/"'))
+        for k, v in (("A3_DIR", f"{self.a3dir}/"), ("A3_ROOT", f"{self.d}/")):
+            patcher = unittest.mock.patch.object(st, k, v)
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.s0 = {"pscratch/s/data_b1_j101.npz": os.urandom(3001), "pscratch/s/data_b-_j-.npz": os.urandom(2500),
                    "pscratch/nd/of_inputs_5d.npz": os.urandom(70000)}
         self.unlisted = {"pscratch/s/other.npz": os.urandom(900)}
@@ -282,6 +285,26 @@ exit ${{T_HSI_RC:-0}}''')
             self.assertIn("a linked directory on its path below", u["reason"])
         self.assertEqual([p for p in self.staged() if p.startswith("a3/boot")], [])
         self.assertIn("a3/data_R_upcast.npz", self.staged())
+
+    def test_an_a3_dir_that_resolves_outside_its_root_is_unstaged_and_recorded(self):
+        other = Path(tempfile.mkdtemp(prefix="stage0fetch-elsewhere-")).resolve()
+        self.addCleanup(shutil.rmtree, other)
+        os.rename(self.a3dir, other / "a3")
+        os.symlink(other / "a3", self.a3dir)                              # a link AT A3_DIR, to outside the root
+        r = self.run_stage()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["unstaged"]), ("PARTIAL", 3))
+        self.assertEqual(rec["groups"]["a3"]["a3_dir_real"], str(other / "a3"))
+        for u in rec["groups"]["a3"]["unstaged"]:
+            self.assertIn(f"BAD: A3_DIR resolves to {other / 'a3'}, not under {self.d}/", u["reason"])
+        self.assertEqual([p for p in self.staged() if p.startswith("a3/")], [])
+        self.assertEqual(len([p for p in self.staged() if p.startswith("s0/")]), 3)
+
+    def test_the_receipt_records_where_a3_dir_resolves(self):
+        r = self.run_stage()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.receipt()["groups"]["a3"]["a3_dir_real"], str(self.a3dir))
 
     def test_an_a3_dir_that_resolves_into_a_tape_tree_is_unstaged(self):
         (self.d / ".tape").mkdir()
