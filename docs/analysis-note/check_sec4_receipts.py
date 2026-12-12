@@ -1643,9 +1643,13 @@ def _g4_windows(s: dict[str, str]) -> bool:
 # unfolding" = for the middle group (G4's PB) and each middle playlist, the unfolded step is within 25% of the reconstructed
 # one; "largest in the middle run periods" = every middle playlist's step exceeds every early and late playlist's, before
 # and after unfolding. The right panel's unfolded points are RPD R1's t_X; the dashed levels are G4's window levels.
-FIG5_DIR = "2d-closeout/stageF/methods/note-fig5-rfinal-20261128"
-FIG5_VALUES_SHA = "c66985a3b2a8e40b6158cd88634a4c9f9d64f01b993280db94a97f6537539423"
-FIG5_PDF_SHA = "21ae56bb225d315cb14d0b06c00eda2c8115dc823ed664231793c15c70d7b4ad"
+# 2026-12-12 (Q11a, director-note): the figure is now note-q11a-panels-20261212's column-width redraw with panel letters,
+# drawn by make_fig3_col.py, whose computation is make_fig5_rfinal.py's byte for byte (derive_fig3_col.py); its
+# fig5_values.json equals the earlier record's at every leaf but code_sha256 and one summation-order float, 3.7e-11
+# (runs/CHECKS.txt).
+FIG5_DIR = "2d-closeout/stageF/methods/note-q11a-panels-20261212"
+FIG5_VALUES_SHA = "15ffb1fbaebc5b5f89220245420817f4806ae1142e995f2c4ce2e8358970ad9a"
+FIG5_PDF_SHA = "000cdf024db83050ae3ccd7e353c276b1a36ce38071f21ea3e8e6ad8c6a20fcc"
 FIG5_OVERRIDE = None  # the self-test plants an altered record here
 FIG5_MIDDLE = ["1G", "1L", "1M"]
 
@@ -2462,7 +2466,7 @@ B3W_FILES = {
     "regrade_py": f"docs/orchestration/state/{_B3W_RG}/regrade_crep.py",
     "decl": f"docs/orchestration/state/{_B3W_RG}/REGRADE-DECLARATION.md",
     "gencmp_e": f"docs/orchestration/state/{_B3W_FD}/FD-GENCMP-AMENDMENT-E-DECLARATION.md",
-    "fig5py": "docs/orchestration/state/2d-closeout/stageF/methods/note-fig5-rfinal-20261128/tools/make_fig5_rfinal.py",
+    "fig5py": "docs/orchestration/state/2d-closeout/stageF/methods/note-q11a-panels-20261212/tools/make_fig3_col.py",
     "rpdpy": "nd-unfolding/fd_rpd.py",
     "mecpy": "3d-unfolding/genie/compare_mec_eavail.py",
 }
@@ -2720,7 +2724,7 @@ BATCH3W_CLAIMS = (
      lambda d, s: _b3w_tested_cov(d)),
     ("B3-5: Fig. 5 right: statistical uncertainties (data and simulation) before unfolding; bootstrap and "
      "simulation-truth after (make_fig5_rfinal.py a_sig; fd_rpd.py r1_reading, t_noise)", "sec3_strategy.tex",
-     "Right: $s$ for each run period before unfolding (statistical uncertainties) and after the "
+     "(b)~The step $s$ for each run period before unfolding (statistical uncertainties) and after the "
      "five-observable unfolding (bootstrap and simulation-truth uncertainties).",
      lambda d, s: _b3w_fig5_bars(d)),
     ("B3-6: every flagged bin's deficit is attributed to bias (attribution driven_by, both grades), as App. A states",
@@ -4009,7 +4013,7 @@ READABILITY_CLAIMS = [
      "the middle group and $+\\fvval{rp-pc-reco}\\%$ for the late group. The late group's double ratio is also 5--6\\% above "
      "unity in both windows.", _g4_windows),
     ("Fig. 5 caption: the step persists at similar magnitude after unfolding and is largest in the middle run periods; the "
-     "installed figure is the record's (fig5_values.json, runperiod_steps.pdf 21ae56bb)", "sec3_strategy.tex",
+     "installed figure is the record's (fig5_values.json, runperiod_steps.pdf 000cdf02; note-q11a-panels-20261212)", "sec3_strategy.tex",
      "The run-period step across $p_\\parallel=8$~GeV/$c$ is visible before unfolding, persists at similar magnitude after "
      "unfolding, and is largest in the middle run periods (1G--1M).", _fig5_caption),
     ("abstract: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells within "
