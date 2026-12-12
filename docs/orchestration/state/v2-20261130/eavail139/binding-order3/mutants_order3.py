@@ -1,0 +1,449 @@
+#!/usr/bin/env python3
+"""Mutants of the order 3 package: one per STOP, refusal and fail-closed gate of the stage script, the driver, the job
+script and the two connects. The scoring is binding 3's (named-target).
+
+Each run makes ONE `git clone --shared` of this checkout's HEAD into a temporary directory, sparse to the paths the
+tests read (the source tree is never written; a test that needs a missing file fails the control). Each mutant is
+applied to that clone's copy of its file, the target's test file runs there through a unittest result class that
+records every test's outcome, and the file is restored. A mutant counts as killed only if:
+- its anchor occurs exactly once in its target file (and a mutated .py file compiles);
+- its NAMED test reports FAIL (an assertion), not merely some test;
+- no test reports ERROR and no line starts with a broken-class name.
+The control (the unmutated clone) must pass every test of each target first.
+
+Targets: stage (eav139_order3_stage.sh; its tests need GNU tar/stat and O_NOATIME: run on the VM), build
+(eav139_order3_build.py), sbatch (eav139_order3.sbatch), both with test_eav139_order3_build.py (VM or laptop); connect
+(the two generated connects, test_connect_order3.py: macOS only, the laptop under an ops slot). For the connect target
+only the named test's CLASS runs per mutant (the whole file is 90 s); its control runs the whole file.
+
+    mutants_order3.py [--discover] [--only stage,build,sbatch|connect] [--names A,B] OUT.json
+exit 0 only if every control passes and every selected mutant is killed.
+"""
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+B = "docs/orchestration/state/v2-20261130/eavail139/binding-order3"
+E = "docs/orchestration/state/v2-20261130/eavail139"
+SPARSE = [f"{B}/", f"{E}/binding3/", f"{E}/scoping-order3/", f"{E}/binding-u1/", "3d-unfolding/genie/",
+          "3d-unfolding/unfold_3d_omnifold_unbinned.py", "nd-unfolding/s5p_mc_truth_pred.py",
+          "docs/orchestration/state/s5p/gen5d/", "reproduction/s5p/reports/",
+          "docs/orchestration/state/2d-closeout/preservation-20261014/outputs/showquota_hpss.txt"]
+BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundError|SyntaxError|IndentationError)\b",
+                    re.M)
+TARGETS = {"stage": ("eav139_order3_stage.sh", "test_eav139_order3_stage.py"),
+           "build": ("eav139_order3_build.py", "test_eav139_order3_build.py"),
+           "sbatch": ("eav139_order3.sbatch", "test_eav139_order3_build.py"),
+           "stagec": ("eav139_order3_stage_connect.sh", "test_connect_order3.py"),
+           "jobc": ("eav139_order3_connect.sh", "test_connect_order3.py"),
+           "label": ("../../../../../../3d-unfolding/genie/gen_to_xsec5d.py", "test_eav139_order3_build.py")}
+GROUPS = {"stage": ["stage"], "build": ["build", "label"], "sbatch": ["sbatch"], "connect": ["stagec", "jobc"]}
+WRAPPER = r"""
+import json, sys, unittest
+sys.path.insert(0, ".")
+t = __import__(sys.argv[1])
+res = {}
+class R(unittest.TextTestResult):
+    def addSuccess(self, x): super().addSuccess(x); res[x._testMethodName] = "ok"
+    def addFailure(self, x, e): super().addFailure(x, e); res[x._testMethodName] = "FAIL"
+    def addError(self, x, e): super().addError(x, e); res[getattr(x, "_testMethodName", str(x))] = "ERROR"
+    def addSkip(self, x, r): super().addSkip(x, r); res[x._testMethodName] = "SKIP"
+    def addSubTest(self, x, sub, e):                  # a failed subTest is the test's FAIL or ERROR (r2)
+        super().addSubTest(x, sub, e)
+        if e is not None:
+            res[x._testMethodName] = "FAIL" if issubclass(e[0], x.failureException) else "ERROR"
+L = unittest.defaultTestLoader
+suite = L.loadTestsFromName(sys.argv[2], t) if sys.argv[2] else L.loadTestsFromModule(t)
+r = unittest.TextTestRunner(resultclass=R, verbosity=0).run(suite)
+json.dump(res, open(sys.argv[3], "w"))
+sys.exit(0 if r.wasSuccessful() else 1)
+"""
+
+M = [
+    # --- the stage script (condition (1): the tar's own digest first; named members only; no abs/../links)
+    ("stage", "TAR_SHA_OFF", '[ "${s:0:64}" = "$TAR_SHA" ] || { rm', 'true || { rm',
+     "test_a_wrong_tar_digest_stops_before_extracting"),
+    ("stage", "MEMBER_LINK_OFF", "        if m.issym() or m.islnk() or not (m.isreg() or m.isdir()):",
+     "        if False:", "test_a_link_member_anywhere_stops"),
+    ("stage", "MEMBER_DOTDOT_OFF", '        if n.startswith("/") or any(c == ".." for c in n.split("/")):',
+     '        if n.startswith("/"):', "test_a_dotdot_member_stops"),
+    ("stage", "MEMBER_ABS_OFF", '        if n.startswith("/") or any(c == ".." for c in n.split("/")):',
+     '        if any(c == ".." for c in n.split("/")):', "test_an_absolute_member_stops"),
+    ("stage", "NAMED_MISSING_OFF", "if bad or miss:", "if bad:", "test_a_named_member_absent_from_the_archive_stops"),
+    ("stage", "SUMS_OFF", '( cd "$ROOT" && sha256sum --strict -c "$I/sums.sha256" )',
+     '( cd "$ROOT" && sha256sum -c "$I/sums.sha256" | sed "s/: FAILED$/: OK/" )',
+     "test_the_coreutils_member_check_alone"),
+    ("stage", "LIST_SHA_OFF", '[ "${s:0:64}" = "$w" ] || bail "$n is ${s:0:64}, not $w"', "true",
+     "test_a_list_off_its_sha_stops"),
+    ("stage", "LIST_PLAIN_OFF", 'return bool(ok.match(p)) and not any(c in ("", ".", "..") for c in p.split("/"))',
+     "return bool(ok.match(p))", "test_a_dotdot_list_entry_stops"),
+    ("stage", "LOGIN_OFF", 'case "$(hostname -s)" in login[0-9][0-9]) ;;', 'case x in x) ;;',
+     "test_not_a_login_node_stops"),
+    ("stage", "ROOT_PATTERN_OFF", '[[ "$ROOT" =~ ^/pscratch/sd/j/josephrb/eav139-order3-20[0-9]{2}[01][0-9][0-3][0-9]$ ]]',
+     '[[ "$ROOT" =~ ^/ ]]', "test_a_root_outside_the_pattern_stops"),
+    ("stage", "HSI_STDIN", 'hsi -q "get $T : $HTAR" < /dev/null', 'hsi -q "get $T : $HTAR"',
+     "test_hsi_and_tar_never_read_the_script_from_stdin"),
+    ("stage", "REFS_NOATIME_OFF", "os.O_RDONLY | os.O_NOATIME | os.O_NOFOLLOW", "os.O_RDONLY | os.O_NOFOLLOW",
+     "test_originals_keep_their_atime"),
+    ("stage", "REFS_DIGEST_OFF", '        if t["sha256"] != want:', "        if False:",
+     "test_a_missing_original_uses_a_fallback_with_the_digest"),
+    ("stage", "REFS_GONE_OFF", "if gone:\n    sys.exit(", "if False:\n    sys.exit(",
+     "test_a_reference_with_no_good_copy_stops_before_hpss"),
+    ("stage", "REFS_LINK_OFF", 'or os.path.realpath(src) != src:', ':', "test_a_source_under_a_symlinked_dir_is_refused"),
+    # --- the driver (C-ORIGINALS, C-INPUT, C-WRITE)
+    ("build", "GUARD_OFF", '            if (p == pre or p.startswith(pre + "/")) and not',
+     '            if False and (p == pre or p.startswith(pre + "/")) and not',
+     "test_an_original_is_refused_and_staged_a1_and_outside_files_open"),
+    ("build", "GUARD_NO_REALPATH", "                p = os.path.realpath(os.fsdecode(t))",
+     "                p = os.path.abspath(os.fsdecode(t))", "test_a_symlink_inside_new_to_an_original_is_refused"),
+    ("build", "GUARD_A1_ALWAYS", "                    and p not in allow:",
+     '                    and p not in allow and not p.endswith("of_inputs_5d_v2.npz"):',
+     "test_a1_is_allowed_only_when_named"),
+    ("build", "EXEC_NO_GUARD", "    guard(new, allow)\n    sys.argv = [script, *args]", "    sys.argv = [script, *args]",
+     "test_exec_mode_runs_a_script_under_the_guard"),
+    ("build", "OUT_UNDER_OFF", '            if not under(o, new):\n                raise Stop(f"{name}: output',
+     '            if False:\n                raise Stop(f"{name}: output', "test_an_output_outside_new_stops"),
+    ("build", "OVERWRITE_OFF", "            if os.path.exists(o):", "            if False:",
+     "test_an_existing_output_is_not_overwritten"),
+    ("build", "RC_OFF", "        if rc != 0 or missing:", "        if missing:", "test_a_nonzero_rc_stops"),
+    ("build", "MISSING_OFF", "        if rc != 0 or missing:", "        if rc != 0:", "test_a_missing_output_stops"),
+    ("build", "VERIFY_OFF", '        if got != x["sha256"]:\n            bad.append(p)', '        if False:\n            bad.append(p)',
+     "test_a_changed_staged_file_stops"),
+    ("build", "VERIFY_CNULL_OFF", '    for x in doc["inputs"] + list(doc["cnull"].values()):\n        p = at(new, x)',
+     '    for x in doc["inputs"]:\n        p = at(new, x)', "test_a_changed_cnull_ref_stops"),
+    ("build", "SCHEMA_OFF", '    if doc.get("schema") != "eav139-order3-inputs/2":', "    if False:",
+     "test_schema_1_is_refused"),
+    ("build", "CHECK_NEW_SLASH_OFF", ' and "/" not in rest and', " and", "test_new_must_be_an_order3_dir"),
+    ("build", "REDIRECT_PATHS_OFF", '        if not (under(p, new) or p.startswith("/cvmfs/")):', "        if False:",
+     "test_a_module_path_left_on_an_original_stops"),
+    ("build", "REDIRECT_FLUX_OFF", '    if gfr.DEFAULTS["gibuu_flux"] != entry(doc, "GiBUU flux (CVMFS)")["at"]:',
+     "    if False:", "test_a_wrong_cvmfs_flux_refuses"),
+    ("build", "REDIRECT_NUWRO_SUPP_ORIGINAL",
+     '"nuwro": f"{new}/gen5d_fluxfix/supp/nuwro/nuwro_supp_flat5d.root"}',
+     '"nuwro": f"{P}/{S5P_REL}/gen5d_fluxfix/supp/nuwro/nuwro_supp_flat5d.root"}',
+     "test_the_real_modules_read_only_staged_copies"),
+    ("build", "PLAN_GENIE_ORIGINAL", 'args = ["--generator", g, "--genie-dir", G,',
+     'args = ["--generator", g, "--genie-dir", f"{P}/{G_REL}",', "test_builds_read_the_staged_genie_dir"),
+    ("build", "RECEIPT_STAGED", 'for d in ("gen5d", "gen5d_fluxfix") for p in Path(new, d).rglob("*.npz")',
+     'for d in ("gen5d", "gen5d_fluxfix", "staged") for p in Path(new, d).rglob("*.npz")',
+     "test_the_receipt_omits_staged_npz"),
+    # --- the job script
+    ("sbatch", "QOS_REGULAR", "#SBATCH -q debug", "#SBATCH -q regular", "test_the_job_is_one_debug_node_for_30_min"),
+    ("sbatch", "GS_ORIGINAL", "GS=$NEW/staged/MINERvA-OmniFold/3d-unfolding/genie",
+     "GS=/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie",
+     "test_c_originals_the_job_names_no_original_root"),
+    ("sbatch", "VERIFY_AFTER_OFF",
+     '  "${DRV[@]}" verify --inputs "$NEW/inputs.json" --new "$NEW" --tree "$T" --tag after || exit 3\n', "",
+     "test_the_driver_runs_verify_before_build_verify_after"),
+    ("sbatch", "CNULL_SUPP_OFF",
+     '[ "$(sha256sum cnull_supp.root | cut -c1-64)" = "$REF_SUPP" ] || { echo "[STOP] C-NULL FAIL supp', 'true || { echo "[STOP] C-NULL FAIL supp',
+     "test_cnull_compares_both_files_to_the_inputs_refs"),
+    # --- the stage connect (r2: the tagged preflight, the exact PASS line and file, both records, the refs)
+    ("stagec", "PREFLIGHT_HOST_ANY", 're.fullmatch(r"login\\d\\d", k.get("HOST", "")) is not None),', "True),",
+     "test_preflight_not_a_login_node"),
+    ("stagec", "PREFLIGHT_HSI_RC_OFF", '("hsi ls failed", k.get("HSI-RC") == "0"),', '("hsi ls failed", True),',
+     "test_preflight_each_status_is_checked"),
+    ("stagec", "PREFLIGHT_HOST_RC_OFF", '("hostname failed", k.get("HOST-RC") == "0"),', '("hostname failed", True),',
+     "test_preflight_each_status_is_checked"),
+    ("stagec", "PREFLIGHT_PATHS_OFF", "all(tools.get(n) == q for n, q in want.items())),", "True),", "test_preflight_tools"),
+    ("stagec", "PREFLIGHT_GNU_OFF", 'k.get("TARV", "").startswith("tar (GNU tar) ")),', "True),", "test_preflight_tools"),
+    ("stagec", "PREFLIGHT_DUP_OK", '"ROOT", "PREFLIGHT-END") and tag not in k:', '"ROOT", "PREFLIGHT-END"):',
+     "test_preflight_lines_are_exact"),
+    ("stagec", "PREFLIGHT_END_OFF", '"PREFLIGHT-END" in k and t[-1] == "PREFLIGHT-END"),', "True),",
+     "test_preflight_lines_are_exact"),
+    ("stagec", "PREFLIGHT_ANCESTOR_OFF", 'k.get("ANCESTOR") == "OK"),', "True),", "test_preflight_root_and_ancestors"),
+    ("stagec", "PREFLIGHT_ROOT_OFF", 'k.get("ROOT") == "ABSENT"))', "True))", "test_preflight_root_and_ancestors"),
+    ("stagec", "PREFLIGHT_SIZE_OFF",
+     'if len(row) != 1 or not row[0][0].startswith("-") or row[0][4] != size or not under:', "if len(row) != 1:",
+     "test_archive_size_or_listing_wrong"),
+    ("stagec", "PREFLIGHT_WRITES", 'echo "PREFLIGHT-END"', 'touch "$3.probe"; echo "PREFLIGHT-END"',
+     "test_call_order_and_environments"),
+    ("stagec", "EXEMPT_ALLOWED", '[ -z "${EAV139_EXEMPT_JOBS-}" ] || refuse 3', "true || refuse 3",
+     "test_exemptions_refused"),
+    ("stagec", "STAGE_RC_IGNORED", 'if [ -s "$OUT/STOP-LINES.txt" ] || [ "$src" != 0 ]; then',
+     'if [ -s "$OUT/STOP-LINES.txt" ]; then', "test_stage_nonzero_without_stop_line"),
+    ("stagec", "PASS_LINE_LOOSE", r"\ members=111\ refs=8\ tar=$TAR_SHA$ ]]", ".* ]]", "test_stage_pass_line_count"),
+    ("stagec", "PASS_FILE_OFF", """printf 'STAGE PASS\\n' | cmp -s - "$OUT/STAGE-PASS.txt" || refuse 7""",
+     "true || refuse 7", "test_stage_pass_file_not_pass"),
+    ("stagec", "RECORDS_OPTIONAL", '[ "$(cat "$OUT/get-$f.rc")" = 0 ] && [ -s "$OUT/$f" ] || refuse 7', "true || refuse 7",
+     "test_pass_needs_both_records"),
+    ("stagec", "REFS_COUNT_OFF",
+     'if not isinstance(rows, list) or len(rows) != 8 or len(want) != 8 or sorted(x.get("at") for x in rows) != sorted(want):',
+     "if not isinstance(rows, list):", "test_refs_not_all_copied"),
+    ("stagec", "REFS_SHA_OFF", 'or c[0].get("sha256") != want[x["at"]] or', "or", "test_refs_not_all_copied"),
+    ("stagec", "REFS_SRC_OFF", 'or x.get("copied_from") not in src:', ":", "test_refs_not_all_copied"),
+    ("stagec", "STAGE_LOGIN_ENV_TO_RB", 'ssh_live "$HOST" "env -u BASH_ENV -u ENV bash -s -- $ROOT', 'ssh_live "$HOST" "${RB[*]} bash -s -- $ROOT',
+     "test_call_order_and_environments"),
+    ("stagec", "STAGE_STDIN_OTHER", '$HTAR" < "$STAGE" >', '$HTAR" < "$R/$B/stage-members.txt" >', "test_good_stage"),
+    ("stagec", "MKROOT_P", "mkdir -m 700 $ROOT; test ! -L $ROOT;", "mkdir -p -m 700 $ROOT; test ! -L $ROOT;",
+     "test_call_order_and_environments"),
+    # --- the job connect (r2: the strict evidence, the remote re-hash, the verified SUBMITTED row)
+    ("jobc", "STAGE_PASS_UNCHECKED", "printf 'STAGE PASS\\\\\\\\n' | cmp -s - $ROOT/STAGE-PASS.txt || exit 9;", "true;",
+     "test_deploy_fragment_refuses_for_real"),
+    ("jobc", "QOS_ANY", 'and rows[0][6] == "debug" and', "and", "test_wrong_qos_or_state"),
+    # PASS_LINES_ANY dropped at r5 as EQUIVALENT: since r3 each PASS line also passes an exact one() check in the
+    # evidence, so the shell count is redundant (mutant run at 03f080a5: survived, every test passed)
+    ("jobc", "VERIFY_ROWS_VACUOUS", 'or [(r.get("at"), r.get("want")) for r in rows if isinstance(r, dict)] != exp \\', "\\",
+     "test_verify_not_clean"),
+    ("jobc", "VERIFY_GOT_OFF", '            or any(r.get("got") != r.get("want") for r in rows):', "            or False:",
+     "test_verify_not_clean"),
+    ("jobc", "VERIFY_TAG_OFF", 'v.get("tag") != tag or ', "", "test_verify_not_clean"),
+    ("jobc", "CNULL_LINE_OFF", 'if not one(r"C-NULL PASS p1 %s supp %s %s" % (c["p1"]["sha256"], c["supp"]["sha256"], U)):',
+     "if False:", "test_c_null_line_names_the_references"),
+    ("jobc", "BUILD_COUNT_OFF", 'if not one(r"BUILD OK products=%d" % len(prods)):', "if False:",
+     "test_build_ok_counts_the_receipt"),
+    ("jobc", "RECEIPT_SCHEMA_OFF", 'if rec.get("schema") != "eav139-order3-receipt/2" or rec.get("tree") != root + "/deploy":',
+     "if False:", "test_receipt_schema_tree_and_rows"),
+    ("jobc", "RECEIPT_ROW_OFF", '    if not ok or p["path"] in prods:', "    if False:", "test_receipt_schema_tree_and_rows"),
+    ("jobc", "PHI_OFF", 'if prods.get(root + "/gen5d_fluxfix/phi_t.npz") != b.entry(',
+     'if False and prods.get(root + "/gen5d_fluxfix/phi_t.npz") != b.entry(', "test_phi_t_digest"),
+    ("jobc", "PRODUCTS_OFF", "if miss:\n    bad.append(", "if False:\n    bad.append(", "test_missing_product"),
+    ("jobc", "REMOTE_REHASH_OFF", 'cmp -s "$OUT/products.sha256" "$OUT/products-remote.sha256" || refuse 7',
+     "true || refuse 7", "test_remote_rehash_must_match"),
+    ("jobc", "PHI_JSON_UNHASHED", 'remote[root + "/gen5d_fluxfix/phi_t.json"] = b.entry(d, "phi_t record (copied)")["sha256"]',
+     "pass", "test_remote_rehash_must_match"),
+    ("jobc", "TAR_TOP_ANY", "or not (n in TOP if \"/\" not in n else n.split(\"/\")[0] in DIRS) \\", "\\",
+     "test_tar_members_refused"),
+    ("jobc", "INPUTS_SHA_OFF", 'sys.exit(0 if got == want else "remote digests differ',      # r5: the old replacement read
+     'got[inp] = want[inp]\nsys.exit(0 if got == want else "remote digests differ',             # got before it existed
+     "test_remote_digest_mismatch"),
+    ("jobc", "PURGE_STAGED_OFF", 'ps |= {root + "/" + x["at"] for x in d["inputs"] + list(d["cnull"].values()) if x["stage"] in ("hpss", "scratch")}',
+     "ps |= set()", "test_purge_listing_names_exactly_the_reused_inputs"),
+    ("jobc", "FENCE_RECHECK_OFF", "  squeue_fence -2                       # read b3-p-r1", "  :                                    # read b3-p-r1",
+     "test_fence"),
+    # --- r2 (read 1): the driver's new gates, the job script's HOME/conda/M/inputs gates, the stage's C-EXACT and
+    # environment, and the label (gen_to_xsec5d.py, the approved EAVAIL139 label fix)
+    ("build", "GUARD_LINK_OFF", '"os.symlink", "os.link", "os.truncate", "os.chmod")', '"os.symlink", "os.truncate", "os.chmod")',
+     "test_a_hard_link_to_an_original_is_refused"),
+    ("build", "SPAWN_OFF", "        if event in SPAWN and args:", "        if False:",
+     "test_a_child_whose_argv_names_an_original_is_refused"),
+    ("build", "EXACT_EXTRA_OFF", '    bad += [f"extra {q}" for q in extra] + [f"missing', '    bad += [f"missing',
+     "test_an_extra_staged_file_stops"),
+    ("build", "EXACT_ODD_OFF", ' \\\n        + [f"not a single-link regular file {q}" for q in odd]', "",
+     "test_a_hard_linked_staged_file_stops"),
+    ("build", "ATIME_MOVE_HIDDEN", "and v != before[k])", "and False)",
+     "test_the_originals_atime_is_recorded_and_a_move_is_reported"),
+    ("sbatch", "HOME_TMP", "export HOME=/global/homes/j/josephrb", "export HOME=/tmp",
+     "test_home_and_conda_are_explicit_and_verified"),
+    ("sbatch", "CONDA_PREFIX_OFF", '  [ "${CONDA_PREFIX:-}" = "$ENV_PREFIX" ] || {', "  true || {",
+     "test_conda_on_fails_closed_on_a_wrong_env"),
+    ("sbatch", "M_CHECK_OFF", '[ "$(git -C "$T" rev-parse HEAD)" = "$M" ] || {', "true || {",
+     "test_m_and_the_inputs_digest_are_checked_before_any_read"),
+    ("sbatch", "INPUTS_DIGEST_OFF", '[ "$(sha256sum "$NEW/inputs.json" | cut -c1-64)" = "$INPUTS_SHA" ] || {', "true || {",
+     "test_m_and_the_inputs_digest_are_checked_before_any_read"),
+    ("sbatch", "UMASK_OFF", "\numask 077\n", "\n", "test_umask_and_fresh_job_dirs"),
+    ("sbatch", "FRESH_DIRS_OFF", '  [ ! -e "$NEW/$d" ] && [ ! -L "$NEW/$d" ] || { echo "[STOP] $NEW/$d exists"; exit 2; }', "  true",
+     "test_umask_and_fresh_job_dirs"),
+    ("label", "LABEL_TYPED", "% (g3d.MASS_PI_PM, g3d.MASS_P),", "% (0.135, g3d.MASS_P),",
+     "test_the_label_carries_the_computing_pion_mass"),
+    ("stage", "EXACT_OFF", 'if bad:\n    sys.exit("; ".join(bad[:4])', 'if False:\n    sys.exit("; ".join(bad[:4])',
+     "test_each_departure_refuses"),
+    ("stage", "EXACT_NLINK_OFF", "        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:\n            bad.append(",
+     "        if not stat.S_ISREG(st.st_mode):\n            bad.append(", "test_each_departure_refuses"),
+    ("stage", "EXACT_COUNT_OFF", "if len(want) != nmem + 8:", "if False:", "test_the_count_is_the_member_count_plus_8"),
+    ("stage", "TAR_OPTIONS_KEPT", "unset PYTHONPATH PYTHONHOME TAR_OPTIONS CDPATH", "unset PYTHONPATH PYTHONHOME CDPATH",
+     "test_tar_options_from_the_environment_are_cleared"),
+    ("stage", "GNU_TAR_OFF", '[[ "$tv" == *"GNU tar"* ]] || bail "tar is not GNU tar"', "true",
+     "test_a_tar_that_is_not_gnu_tar_stops"),
+    # --- r3 (read 2): the deploy gate under set -e, the remote stat, plain receipt paths, exact lines and bytes, the
+    # preflight's environment and stderr, the driver's and the stage's walks, the job's records and interpreter
+    ("jobc", "DEPLOY_LOOP_FAILOPEN", "order3-receipt.json $NAME.sbatch; do test ! -e $ROOT/\\\\\\$x && test ! -L $ROOT/\\\\\\$x || exit 9; done;",
+     "order3-receipt.json $NAME.sbatch; do test ! -e $ROOT/\\\\\\$x && test ! -L $ROOT/\\\\\\$x; done;",
+     "test_deploy_fragment_refuses_for_real"),
+    ("jobc", "DEPLOY_RECORDS_OFF", "cnull verify-before.json verify-after.json order3-receipt.json $NAME.sbatch",
+     "cnull $NAME.sbatch", "test_deploy_fragment_refuses_for_real"),
+    ("jobc", "STAT_TYPE_OFF", 'and g[0] == "regular file" and g[1] == "1"', 'and g[1] == "1"',
+     "test_remote_stat_refuses_links_extra_links_and_sizes"),
+    ("jobc", "STAT_LINKS_OFF", 'and g[0] == "regular file" and g[1] == "1"', 'and g[0] == "regular file"',
+     "test_remote_stat_refuses_links_extra_links_and_sizes"),
+    ("jobc", "STAT_SIZE_OFF", '(n == "-" or g[2] == n)', "True", "test_remote_stat_refuses_links_extra_links_and_sizes"),
+    ("jobc", "STAT_STEP_OFF", '      || refuse 7 "$(tail -1 "$OUT/products-stat-check.txt")"', "      || true",
+     "test_remote_stat_refuses_links_extra_links_and_sizes"),
+    ("jobc", "PATH_CHARS_OFF", 'and re.fullmatch(r"[A-Za-z0-9._/-]+", p["path"]) is not None and', "and",
+     "test_receipt_paths_must_be_plain"),
+    ("jobc", "PATH_SLASHES_OFF", '        and "/./" not in p["path"] and "//" not in p["path"]', "        and True",
+     "test_receipt_paths_must_be_plain"),
+    ("jobc", "EXACT_LINES_OFF", 'for rx in (r"FLATTEN 139 OK " + U, r"ORDER3 PASS end " + U):', "for rx in ():",
+     "test_flatten_and_order3_lines_are_exact"),
+    ("jobc", "STAGE_PASS_TEXT", 'open(sp, "rb").read() != b"STAGE PASS\\n"', 'open(sp).read() != "STAGE PASS\\n"',
+     "test_stage_pass_copy_is_bytes"),
+    ("stagec", "ROW_UNDER_OFF", 'if len(row) != 1 or not row[0][0].startswith("-") or row[0][4] != size or not under:',
+     'if len(row) != 1 or not row[0][0].startswith("-") or row[0][4] != size:',
+     "test_the_archive_row_must_sit_under_its_directory"),
+    ("stagec", "PREFLIGHT_STDERR_MERGED", '> "$OUT/preflight.txt" 2> "$OUT/preflight.err" <<\'PRE\'',
+     '> "$OUT/preflight.txt" 2>&1 <<\'PRE\'', "test_preflight_stderr_is_kept_apart"),
+    ("stagec", "PREFLIGHT_BASH_ENV_KEPT", '"env -u BASH_ENV -u ENV bash -s -- preflight', '"bash -s -- preflight',
+     "test_call_order_and_environments"),
+    ("build", "EXACT_MISSING_OFF", ' + [f"missing {q}" for q in missing]', "", "test_a_missing_staged_file_is_named"),
+    ("build", "STAGED_TOP_OFF", "    if not stat.S_ISDIR(os.lstat(top).st_mode):          # read 2", "    if False:          # read 2",
+     "test_a_symlinked_staged_top_stops"),
+    ("build", "WALK_ERROR_OFF", "os.walk(top, onerror=walk_error)", "os.walk(top)", "test_an_unreadable_staged_dir_stops"),
+    ("sbatch", "MARKER_CMP_OFF", ' | cmp -s - "$NEW/STAGE-PASS.txt" || {', ' | cmp -s - "$NEW/STAGE-PASS.txt" || true || {',
+     "test_the_stage_marker_must_be_exact_bytes"),
+    ("sbatch", "RECORDS_REFUSE_OFF", '  [ ! -e "$NEW/$f" ] && [ ! -L "$NEW/$f" ] || { echo "[STOP] $NEW/$f exists"; exit 2; }',
+     "  true", "test_the_job_records_must_not_exist_yet"),
+    ("sbatch", "PYTHONHOME_OFF", '  [ -z "${PYTHONHOME:-}" ] || {', "  true || {", "test_conda_on_checks_the_interpreter_it_runs"),
+    ("sbatch", "SYS_PREFIX_OFF", "print(sys.prefix)')\" = \"$ENV_PREFIX\" ] || {", "print(sys.prefix)')\" = \"$(python3 -I -c 'import sys; print(sys.prefix)')\" ] || {",
+     "test_conda_on_checks_the_interpreter_it_runs"),
+    ("stage", "LSTAT_OSERROR_OFF", "        except OSError as e:                     # read 2: EACCES",
+     "        except FileExistsError as e:                     # read 2: EACCES", "test_a_source_whose_lstat_fails_falls_back"),
+    ("stage", "EXACT_TOP_OFF", 'if not stat.S_ISDIR(os.lstat(top).st_mode):\n    sys.exit("staged/ is not a directory")',
+     'if False:\n    sys.exit("staged/ is not a directory")', "test_a_symlinked_staged_top_refuses"),
+    ("stage", "EXACT_WALK_ERROR_OFF", "for dp, dns, fns in os.walk(top, onerror=walk_error):", "for dp, dns, fns in os.walk(top):",
+     "test_an_unreadable_directory_refuses_by_its_error"),
+    # --- r4 (read 3)
+    ("build", "HASH_THROUGH_LINK", "            ok = p not in missing and p not in odd", "            ok = os.path.isfile(p) and p not in odd",
+     "test_no_input_is_hashed_through_a_symlinked_staged_dir"),
+    ("stagec", "ROW_ADJACENT_LOOSE", "hsi[dirs[0] + 1].split() == row[0]", "hsi[dirs[0] + 1].split()[-1:] == [name]",
+     "test_the_archive_row_must_sit_under_its_directory"),
+    ("sbatch", "DRV_USER_SITE", 'DRV=(python3 -s -B "$T/', 'DRV=(python3 -B "$T/', "test_conda_on_checks_the_interpreter_it_runs"),
+    # --- r5: the template's reg_row (P rev 3) replaces the squeue row; one mutant on its row count
+    ("jobc", "REG_ROW_COUNT_OFF", '    [ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1', "    true || return 1",
+     "test_submitted_row_must_verify"),
+]
+
+
+def sha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def run(cdir, test, res, only=None):
+    """Run a test file (or one class of it) inside the clone's package dir; return rc, output, {test: outcome}.
+    The outcomes go to ``res``, outside the clone."""
+    if res.exists():
+        res.unlink()
+    argv = [sys.executable, "-I", "-B", "-c", WRAPPER, test[:-3], only or "", str(res)]
+    p = subprocess.run(argv, cwd=cdir, capture_output=True, text=True)
+    out = p.stdout + p.stderr
+    try:
+        r = json.loads(res.read_text())
+    except (OSError, ValueError):
+        r = {}
+    return p.returncode, out, r
+
+
+def class_of(test_file_text, name):
+    cls = None
+    for line in test_file_text.splitlines():
+        m = re.match(r"class (\w+)\(", line)
+        if m:
+            cls = m.group(1)
+        if re.match(rf"    def {name}\(", line):
+            return cls
+    return None
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    discover = "--discover" in argv
+    argv = [a for a in argv if a != "--discover"]
+    only = ["stage", "build", "label", "sbatch"]
+    if argv[:1] == ["--only"]:
+        only = [t for g in argv[1].split(",") for t in GROUPS[g]]
+        argv = argv[2:]
+    names = None
+    if argv[:1] == ["--names"]:                 # a rerun of named mutants only (the controls still run whole)
+        names = argv[1].split(",")
+        argv = argv[2:]
+    if len(argv) != 1:
+        print(__doc__.strip().splitlines()[-2], file=sys.stderr)
+        return 2
+    out = Path(argv[0])
+    if out.exists() or out.is_symlink():
+        print(f"refusing to overwrite {out}", file=sys.stderr)
+        return 2
+    top = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                              check=True).stdout.strip())
+    head = subprocess.run(["git", "-C", str(top), "rev-parse", "HEAD"], capture_output=True, text=True,
+                          check=True).stdout.strip()
+    mutants = [m for m in M if m[0] in only and (names is None or m[1] in names)]
+    if names is not None and sorted(m[1] for m in mutants) != sorted(names):
+        print(f"unknown or out-of-scope mutant names: {sorted(set(names) - {m[1] for m in mutants})}", file=sys.stderr)
+        return 2
+    rec = {"schema": "eav139-order3-mutation/1", "head": head, "names": names, "harness_sha256": sha(Path(__file__)), "targets": only,
+           "files": {f: sha(HERE / f) for t in only for f in TARGETS[t]}, "controls": {}, "mutants": []}
+    with tempfile.TemporaryDirectory(prefix="o3-mut-") as td:
+        clone = Path(td) / "clone"
+        subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(top), str(clone)], check=True)
+        subprocess.run(["git", "-C", str(clone), "sparse-checkout", "set", "--no-cone", *SPARSE], check=True)
+        subprocess.run(["git", "-C", str(clone), "checkout", "-q", "--detach", head], check=True)
+        cdir = clone / B
+        RES = Path(td) / "results.json"
+        GIT = ["git", "-C", str(clone), "-c", "user.name=mutant", "-c", "user.email=mutant@invalid", "-c",
+               "core.hooksPath=/dev/null"]
+        controls, ok = {}, True
+        for test in sorted({TARGETS[t][1] for t in only}):
+            rc, output, res = run(cdir, test, RES)
+            controls[test] = res
+            not_ok = sorted(k for k, v in res.items() if v != "ok")
+            rec["controls"][test] = {"rc": rc, "tests": len(res), "not_ok": not_ok,
+                                     "tail": output.splitlines()[-3:]}
+            print(f"control {test}: rc={rc} tests={len(res)} not_ok={not_ok}", flush=True)
+            if rc != 0 or not res or not_ok:
+                ok = False
+        if not ok:
+            out.write_text(json.dumps(rec, indent=1) + "\n")
+            print("a control failed", file=sys.stderr)
+            return 3
+        killed = 0
+        for t, name, old, new, target in mutants:
+            src, test = TARGETS[t]
+            text = (cdir / src).read_text()
+            n = text.count(old)
+            cls = class_of((cdir / test).read_text(), target)
+            v = why = None
+            if n != 1:
+                v, why = "INVALID", f"anchor occurs {n} times"
+            elif not discover and target not in controls[test]:
+                v, why = "INVALID", f"no test named {target}"
+            mt = text.replace(old, new, 1)
+            if v is None and src.endswith(".py"):
+                try:
+                    compile(mt, src, "exec")
+                except SyntaxError as e:
+                    v, why = "INVALID", f"does not compile: {e}"
+            if v is None:
+                (cdir / src).write_text(mt)
+                connect = t in ("stagec", "jobc")
+                try:
+                    if connect:   # the harness runs the connect from a clean clone at HEAD: commit it (local, temporary)
+                        subprocess.run(GIT + ["commit", "-q", "-a", "-m", f"mutant {name}"], check=True)
+                    rc, output, res = run(cdir, test, RES, only=cls if connect else None)
+                finally:
+                    if connect:
+                        subprocess.run(GIT + ["checkout", "-q", "--detach", head], check=True)
+                    (cdir / src).write_text(text)
+                b = BROKEN.search(output)
+                fails = sorted(k for k, x in res.items() if x == "FAIL")
+                errors = sorted(k for k, x in res.items() if x == "ERROR")
+                if discover:
+                    v, why = "DISCOVERED", {"FAIL": fails, "ERROR": errors}
+                elif rc == 0:
+                    v, why = "SURVIVED", "every test passed"
+                elif b:
+                    v, why = "INVALID", f"the output names {b.group(0)}"
+                elif errors:
+                    v, why = "INVALID", f"ERROR in {errors[:3]}"
+                elif res.get(target) == "FAIL":
+                    v, why = "killed", f"{target} FAIL" + (f" (+{len(fails) - 1} more)" if len(fails) > 1 else "")
+                else:
+                    v, why = "INVALID", f"{target} is {res.get(target)!r}, not FAIL"
+            killed += v == "killed"
+            rec["mutants"].append({"target": t, "name": name, "test": target, "verdict": v, "why": why})
+            print(f"{t}:{name}: {v} ({why})", flush=True)
+        st = subprocess.run(["git", "-C", str(clone), "status", "--porcelain"], capture_output=True, text=True).stdout
+        rec["clone_clean_after"] = st == ""
+    rec["summary"] = {"mutants": len(mutants), "killed": killed}
+    out.write_text(json.dumps(rec, indent=1) + "\n")
+    print(f"mutants: {killed}/{len(mutants)} killed; clone clean after: {rec['clone_clean_after']}")
+    return 0 if killed == len(mutants) and rec["clone_clean_after"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
