@@ -30,7 +30,6 @@ import argparse
 import json
 import re
 import sys
-from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -46,10 +45,9 @@ import ensemble_common as ec  # noqa: E402
 import fixval_core as fv  # noqa: E402
 
 RC_STOP = eb.RC_STOP
-#: KNOWN_ISSUES 113 (b2): s5e_trace.unf_inputs copies a fixed key list and drops a replica's COMP_KEY, and the fixed
-#: s5c_unfold.unfold refuses a registered replica w_truth that arrives without it. Both modes run the writer inside
-#: the fix's own swap, ``s5c_unfold.completeness_forwarding()``; ens_ll5d_b.py stays byte-identical.
-FORWARDING = "s5c_unfold.completeness_forwarding"
+#: both modes run the writer inside the fix's own swap (fixval_core.forwarding); ens_ll5d_b.py stays byte-identical
+FORWARDING = fv.FORWARDING
+forwarding = fv.forwarding
 FIX_OPTS = ("--fix-files", "--expect-fix-files-sha256")
 #: the roles the fix reaches (PLAN.md's table: toy, stat, control setA_b1); every other role is unchanged at M' and
 #: runs C-BIND in the reproduction mode
@@ -59,23 +57,6 @@ PRODUCT = re.compile(r"ll5d_([a-z0-9]+)_(toy|stat|control)_([A-Za-z0-9_]+)\.npz"
 USAGE = ("run --fix-validation --definition 135 --producer-repo DIR --class C --code-reference F --fix-files F "
          "--expect-fix-files-sha256 H [--stat-reference-argv F] -- unfold <ll5d_b argv> | run --reference-free "
          "<ens_capture reference-free options> [--stat-reference-argv F] -- unfold <ll5d_b argv> | fixval-check ...")
-
-
-@contextmanager
-def forwarding(mods: dict):
-    """The fix's swap of ``s5e_trace.unf_inputs`` for a forwarding one, for the duration of the writer's run; refused
-    when the producer's s5c_unfold has none (not the fixed code), when it swaps nothing, or when it does not restore."""
-    trace, cm = mods["s5e_trace"], getattr(mods["s5c_unfold"], "completeness_forwarding", None)
-    if not callable(cm):
-        raise ec.Refused("the producer's s5c_unfold has no completeness_forwarding: not the KNOWN_ISSUES 113 fix")
-    before = trace.unf_inputs
-    with cm():
-        if trace.unf_inputs is before:
-            raise ec.Refused(f"{FORWARDING}() left s5e_trace.unf_inputs in place: no forwarding installed (the "
-                             f"writer's scope must be the outermost: an open scope does not re-wrap)")
-        yield
-    if trace.unf_inputs is not before:
-        raise ec.Refused(f"{FORWARDING}() did not restore s5e_trace.unf_inputs")
 
 
 class FixValidationMode(cap.RunMode):

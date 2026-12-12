@@ -1,0 +1,15 @@
+BLOCKER 1 — NOT RESOLVED. The HEAD and parent pins reject a different commit, and the three blob checks are in place. The clean-checkout test can still miss a tracked edit. The import checks also hash files after execution, so they cannot establish which bytes ran.
+
+BLOCKER 2 — NOT RESOLVED. A writer that produces an array one ULP off can still make `run` return 0 and publish a PASS `.done`. The separate `cbind-check` correctly rejects that array.
+
+BLOCKER 3 — NOT RESOLVED. The pinned release manifest and saved metadata role checks close the original 139 and renamed-toy cases. The new run evidence can still certify a matching product without a passing C-BIND run at M′ of its release class.
+
+BLOCKER src/ens_ll5d_cbind.py:413 — The checker takes the expected marker hash from the marker in the remade directory. A caller can supply a self-consistent marker, checksum list, and run record for a matching NPZ made elsewhere. The checker accepts the claimed release class and product hash from `side_files` without checking the marker’s product entry or whether the writer invocation could produce that name. The passing fixture already credits a single `g18 central` run with an `ar23 clipmean` product (src/test_ens_ll5d_cbind.py:434,467).
+
+BLOCKER src/ens_ll5d_cbind.py:423 — A failed post-writer delta check can become a `cbind-check` PASS. If the frozen wrapper publishes PASS and the subsequent C-BIND check fails, changing only the sidecar’s top-level `pass` to `true` is enough. The checker ignores the nested `loaded_delta_after.pass`, and the sidecar is outside the checksum chain.
+
+MAJOR src/ens_ll5d_cbind.py:337 — The post-writer check writes its verdict beside every marker in the output directory. If two invocations clear the new-output checks before either creates the directory, one can write a passing sidecar for the other’s marker. An invocation that crashes after publishing its marker can therefore acquire passing evidence from the other process.
+
+MAJOR src/ens_ll5d_cbind.py:131 — Mark a non-allowance tracked file such as `s5e_trace.py` assume-unchanged and edit it. Git status can stay clean and `deploy_delta` returns PASS. A persistent edit to an imported file is caught by the later byte checks. An edit introduced after the pre-import scan and restored during import can execute and still pass those checks. A stale stat entry alone should be refreshed by Git when the bytes match. An absent skip-worktree entry outside the allowance is normal, while the three allowance files must be materialized for the explicit byte checks.
+
+MAJOR src/mutants_cbind.py:109 — `A-meta-skipped` survives by inspection. Its alias test uses the M′ digest for `s5n_pseudo.py` on both sides, so the old-digest check already fails with alias validation disabled. Contradictory aliases for an unchanged file can pass in the mutant when each alias repeats its value across both sides.
