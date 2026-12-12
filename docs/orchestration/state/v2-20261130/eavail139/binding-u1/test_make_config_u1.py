@@ -19,6 +19,8 @@ WT = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"
 REL = HERE.relative_to(WT)
 FETCH = str(REL / "test-fixtures" / "p-fetch-SYNTHETIC")
 P_ROOT_REV3 = "/pscratch/sd/j/josephrb/eav139-b3-p3"     # typed here on purpose: the expected value, not the code's
+# the real P rev 3 fetch (job 63052658, PASS in every family; binding 3 section 11), committed unread
+REAL_FETCH = "docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/fetch-20261212-p3"
 SHARED = {}
 
 
@@ -151,6 +153,40 @@ class TestBuild(unittest.TestCase):
         # the receipts verified are the five the check steps read (5B's four and MP-1 zero's), measured 2026-12-08
         self.assertEqual(sorted(p for p in seen - products), sorted(f"{p}.eavail139.json" for p in products
                          if p.endswith("_zero_v2.npz") or "/b5/" in p))
+
+    def test_the_committed_ub_configs_are_heads_build_from_the_real_p3_fetch(self):
+        """U-B binds at HEAD: the committed config-ub-*.json and protected-list.txt are HEAD's builder output from the
+        committed P rev 3 fetch, byte for byte"""
+        d = self.out("ub-real")
+        rc, out = build("ub", str(SHARED["clone"]), REAL_FETCH, d)
+        self.assertEqual(rc, 0, out)
+        t = tree(d)
+        self.assertEqual(sorted(t), sorted(["protected-list.txt"] + [f"config-ub-lane{k}.json" for k in range(8)]))
+        for n, data in t.items():
+            self.assertEqual((HERE / n).read_bytes(), data, n)
+
+    def test_the_ub_configs_pin_p3s_products_at_the_fetchs_own_sums(self):
+        """every P product a U-B config verifies sits under eav139-b3-p3 with the sha its family's SHA256SUMS row
+        gives (parsed here, not by the builder); nothing names p2, whose cv/mp1 are SUPERSEDED (binding 3 section 11)"""
+        sums = {}
+        for fam in ("mp1", "b5"):
+            for line in (WT / REAL_FETCH / "out" / fam / "out" / "SHA256SUMS").read_text().splitlines():
+                h, name = line.split("  ", 1)
+                sums[f"{P_ROOT_REV3}/{fam}/out/{name}"] = h
+        seen = set()
+        for k in range(8):
+            text = (HERE / f"config-ub-lane{k}.json").read_text()
+            self.assertNotIn("eav139-b3-p2", text, k)
+            for s in json.loads(text)["steps"]:
+                if s["kind"] == "verify" and s["path"].startswith(P_ROOT_REV3 + "/"):
+                    self.assertEqual(s["sha256"], sums.get(s["path"]), s["path"])
+                    seen.add(s["path"])
+        # the products U-B reads: MP-1's eleven patched variants and 5B's four periods, each with its receipt
+        prods = {f"{P_ROOT_REV3}/mp1/out/mp1_{v}_v2.npz" for v in ("zero", "proton_m1", "proton_p1", "meson_m1",
+                 "meson_p1", "em_m1", "em_p1", "other_m1", "other_p1", "xtalk_m1", "xtalk_p1")}
+        prods |= {f"{P_ROOT_REV3}/b5/out/b5_{x}_v2.npz" for x in ("PA", "PB", "PC", "ALL")}
+        self.assertTrue(prods <= seen, sorted(prods - seen))
+        self.assertTrue(seen <= prods | {p + ".eavail139.json" for p in prods}, sorted(seen - prods))
 
     def test_p_rev2_ub_reads_binding_3s_own_root(self):
         """P rev 2 (#1848), P rev 3: U-B reads P's products where binding 3 writes them, eav139-b3-p3, by binding 3's

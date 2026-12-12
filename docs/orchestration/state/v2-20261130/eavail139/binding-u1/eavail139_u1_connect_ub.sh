@@ -373,14 +373,24 @@ print(" ".join(json.load(open(f))["family"] for f in sys.argv[1:]))' $(for c in 
       < "$OUT/$NAME.sbatch" > "$OUT/put-sbatch.txt" 2>&1 || refuse 6 "writing the job script failed; see put-sbatch.txt"
   ssh_live "$HOST" "${RB[*]} \"set -eC; cat > $ROOT/binding-files.sha256\"" \
       < "$OUT/binding-files.sha256" > "$OUT/put-files.txt" 2>&1 || refuse 6 "writing binding-files.sha256 failed"
-  CODE=$(cd "$R" && python3 -I -B -c '
-import json, sys
+  # U-B (the director, 2026-12-12): INCIDENT 2's ruling applied to this check. Its paths (the binding files, every
+  # config's code, the job script) go on stdin through remote_list, never in argv: U-B's argv was 6,341 B, over the
+  # 5,691 B NERSC has taken from this template. One line is one path: a path outside [A-Za-z0-9._/+=-] refuses.
+  (cd "$R" && python3 -I -B -c '
+import json, re, sys
+paths = [l.split()[1] for l in sys.argv[1].splitlines() if len(l.split()) == 2]
 code = {}
-for f in sys.argv[1:]:
-    c = json.load(open(f)); code.update(c["code"])
-print(" ".join(sorted(code)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the code list"
-  ssh_live "$HOST" "${RB[*]} \"set -e; cd $ROOT/deploy; sha256sum $(printf '%s\n' "$FILES_SHA" | awk 'NF == 2 { printf "%s ", $2 }') $CODE $ROOT/$NAME.sbatch\"" \
-      < /dev/null > "$OUT/remote-sha.txt" 2>&1 || refuse 6 "the remote sha256 failed; see remote-sha.txt"
+for f in sys.argv[3:]:
+    code.update(json.load(open(f))["code"])
+paths += sorted(code) + [sys.argv[2]]
+bad = [p for p in paths if not re.fullmatch(r"[A-Za-z0-9._/+=-]+", p)]
+if bad:
+    sys.exit("a sha-list path holds a character outside [A-Za-z0-9._/+=-]: %r" % bad[0])
+print("\n".join(paths))' "$FILES_SHA" "$ROOT/$NAME.sbatch" $(for c in $CONFIGS; do echo "$B/$c"; done)) \
+      > "$OUT/sha-list.txt" 2> "$OUT/sha-list.err" || refuse 3 "the sha list: $(tail -1 "$OUT/sha-list.err")"
+  SHA_SH="$LIST_HEAD; cd $ROOT/deploy || exit 1"'; while IFS= read -r p; do sha256sum -- "$p" </dev/null || exit 1; done < <(printf "%s" "$L")'
+  remote_list "remote sha256" "$OUT/sha-list.txt" "$SHA_SH" "$OUT/remote-sha.txt" "$OUT/remote-sha.err" \
+      || refuse 6 "the remote sha256 failed; see remote-sha.txt, remote-sha.err"
   (cd "$R" && python3 -I -B -c '
 import json, sys
 files, out, sb, sbsha = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
@@ -388,7 +398,7 @@ want = {rel: sha for sha, rel in (l.split() for l in files.splitlines() if l.str
 for f in sys.argv[5:]:
     want.update(json.load(open(f))["code"])
 want[sb] = sbsha
-got = dict(reversed(l.split("  ", 1)) for l in open(out).read().splitlines())
+got = dict(reversed(l.split("  ", 1)) for l in open(out).read().splitlines()[1:])   # line 1: RECEIVED
 sys.exit(0 if got == want else "remote digests differ: %s" % sorted(set(got.items()) ^ set(want.items()))[:4])' \
       "$FILES_SHA" "$OUT/remote-sha.txt" "$ROOT/$NAME.sbatch" "$SB_SHA" $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       > "$OUT/remote-sha-check.txt" 2>&1 || refuse 7 "$(tail -1 "$OUT/remote-sha-check.txt")"
