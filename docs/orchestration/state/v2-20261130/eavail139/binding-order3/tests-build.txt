@@ -1,7 +1,76 @@
-# ~/miniconda3/bin/python3 -I -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py on the laptop, 2026-12-12T03:54:26Z, head 8e28d098be2eefa0ad0cd3c64c88ac4145fe53de (clean tree)
-..............................................................
+# ~/miniconda3/bin/python3 -I -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py -v on the laptop, 2026-12-12T09:19:55Z, head 725c8282372fee5a1953a0d7f516cb911cdb9519 (clean tree); root: /opt/homebrew/bin/root 6.36.000
+test_a_missing_output_stops (__main__.Build.test_a_missing_output_stops) ... ok
+test_a_nonzero_rc_stops (__main__.Build.test_a_nonzero_rc_stops) ... ok
+test_an_existing_output_is_not_overwritten (__main__.Build.test_an_existing_output_is_not_overwritten) ... ok
+test_an_output_outside_new_stops (__main__.Build.test_an_output_outside_new_stops) ... ok
+test_runs_and_writes_a_receipt (__main__.Build.test_runs_and_writes_a_receipt) ... ok
+test_the_default_runner_goes_through_exec_mode (__main__.Build.test_the_default_runner_goes_through_exec_mode) ... ok
+test_the_receipt_omits_staged_npz (__main__.Build.test_the_receipt_omits_staged_npz) ... ok
+test_a1_is_allowed_only_when_named (__main__.Guard.test_a1_is_allowed_only_when_named) ... ok
+test_a_child_whose_argv_names_an_original_is_refused (__main__.Guard.test_a_child_whose_argv_names_an_original_is_refused) ... ok
+test_a_hard_link_to_an_original_is_refused (__main__.Guard.test_a_hard_link_to_an_original_is_refused) ... ok
+test_a_symlink_inside_new_to_an_original_is_refused (__main__.Guard.test_a_symlink_inside_new_to_an_original_is_refused) ... ok
+test_an_original_is_refused_and_staged_a1_and_outside_files_open (__main__.Guard.test_an_original_is_refused_and_staged_a1_and_outside_files_open) ... ok
+test_exec_mode_runs_a_script_under_the_guard (__main__.Guard.test_exec_mode_runs_a_script_under_the_guard) ... ok
+test_every_job_read_is_staged_deployed_or_one_of_two_in_place (__main__.Inputs.test_every_job_read_is_staged_deployed_or_one_of_two_in_place) ... ok
+test_every_reference_has_both_fallbacks (__main__.Inputs.test_every_reference_has_both_fallbacks) ... ok
+test_the_stage_lists_cover_exactly_the_hpss_entries (__main__.Inputs.test_the_stage_lists_cover_exactly_the_hpss_entries) ... ok
+test_the_tar_is_the_a9_archive (__main__.Inputs.test_the_tar_is_the_a9_archive) ... ok
+test_the_label_carries_the_computing_pion_mass (__main__.Label.test_the_label_carries_the_computing_pion_mass) ... ok
+test_the_root_expression_uses_the_same_constant (__main__.Label.test_the_root_expression_uses_the_same_constant) ... ok
+test_new_must_be_an_order3_dir (__main__.Main.test_new_must_be_an_order3_dir) ... ok
+test_builds_read_the_staged_genie_dir (__main__.Plan.test_builds_read_the_staged_genie_dir) ... ok
+test_c_originals_static_every_plan_path_is_under_new_or_a_named_in_place_file (__main__.Plan.test_c_originals_static_every_plan_path_is_under_new_or_a_named_in_place_file) ... ok
+test_code_comes_from_the_deploy_clone (__main__.Plan.test_code_comes_from_the_deploy_clone) ... ok
+test_every_output_is_under_new (__main__.Plan.test_every_output_is_under_new) ... ok
+test_nuwro_build_reads_the_reflattened_files (__main__.Plan.test_nuwro_build_reads_the_reflattened_files) ... ok
+test_order (__main__.Plan.test_order) ... ok
+test_phi_t_is_never_rebuilt (__main__.Plan.test_phi_t_is_never_rebuilt) ... ok
+test_the_reweight_argv_parses_in_the_real_cli (__main__.Plan.test_the_reweight_argv_parses_in_the_real_cli) ... ok
+test_tune_v1_pins_a1 (__main__.Plan.test_tune_v1_pins_a1) ... ok
+test_a_module_path_left_on_an_original_stops (__main__.Redirect.test_a_module_path_left_on_an_original_stops)
+redirect() re-checks every module path after it rewrites them: one it did not rewrite STOPs the job ... ok
+test_a_new_module_path_global_would_be_seen (__main__.Redirect.test_a_new_module_path_global_would_be_seen)
+module_paths() lists every str global of sup that names a file; a new one must be added to it. ... ok
+test_a_wrong_cvmfs_flux_refuses (__main__.Redirect.test_a_wrong_cvmfs_flux_refuses) ... ok
+test_the_real_modules_read_only_staged_copies (__main__.Redirect.test_the_real_modules_read_only_staged_copies) ... ok
+test_unredirected_the_modules_name_the_originals (__main__.Redirect.test_unredirected_the_modules_name_the_originals) ... ok
+test_c_originals_the_job_names_no_original_root (__main__.SBatch.test_c_originals_the_job_names_no_original_root) ... ok
+test_cnull_compares_both_files_to_the_inputs_refs (__main__.SBatch.test_cnull_compares_both_files_to_the_inputs_refs) ... ok
+test_conda_on_checks_the_interpreter_it_runs (__main__.SBatch.test_conda_on_checks_the_interpreter_it_runs) ... ok
+test_conda_on_fails_closed_on_a_wrong_env (__main__.SBatch.test_conda_on_fails_closed_on_a_wrong_env) ... ok
+test_each_macro_is_staged_under_its_own_functions_name (__main__.SBatch.test_each_macro_is_staged_under_its_own_functions_name) ... ok
+test_every_root_call_goes_through_flat (__main__.SBatch.test_every_root_call_goes_through_flat) ... ok
+test_flat_decides_by_the_log_and_the_output_not_the_rc (__main__.SBatch.test_flat_decides_by_the_log_and_the_output_not_the_rc) ... ok
+test_home_and_conda_are_explicit_and_verified (__main__.SBatch.test_home_and_conda_are_explicit_and_verified) ... ok
+test_m_and_the_inputs_digest_are_checked_before_any_read (__main__.SBatch.test_m_and_the_inputs_digest_are_checked_before_any_read) ... ok
+test_macro_pins_are_the_git_blobs (__main__.SBatch.test_macro_pins_are_the_git_blobs) ... ok
+test_real_root_only_loads_a_renamed_macro_and_flat_refuses_it (__main__.SBatch.test_real_root_only_loads_a_renamed_macro_and_flat_refuses_it) ... ok
+test_syntax (__main__.SBatch.test_syntax) ... ok
+test_the_basename_guard_refuses_a_renamed_macro (__main__.SBatch.test_the_basename_guard_refuses_a_renamed_macro) ... ok
+test_the_driver_runs_verify_before_build_verify_after (__main__.SBatch.test_the_driver_runs_verify_before_build_verify_after) ... ok
+test_the_job_is_one_debug_node_for_30_min (__main__.SBatch.test_the_job_is_one_debug_node_for_30_min) ... ok
+test_the_job_name_is_seen_by_the_eav139_fence (__main__.SBatch.test_the_job_name_is_seen_by_the_eav139_fence) ... ok
+test_the_job_records_must_not_exist_yet (__main__.SBatch.test_the_job_records_must_not_exist_yet) ... ok
+test_the_stage_marker_must_be_exact_bytes (__main__.SBatch.test_the_stage_marker_must_be_exact_bytes) ... ok
+test_umask_and_fresh_job_dirs (__main__.SBatch.test_umask_and_fresh_job_dirs) ... ok
+test_writes_stay_under_the_job_root (__main__.SBatch.test_writes_stay_under_the_job_root) ... ok
+test_a_changed_cnull_ref_stops (__main__.Verify.test_a_changed_cnull_ref_stops) ... ok
+test_a_changed_staged_file_stops (__main__.Verify.test_a_changed_staged_file_stops) ... ok
+test_a_hard_linked_staged_file_stops (__main__.Verify.test_a_hard_linked_staged_file_stops) ... ok
+test_a_missing_in_place_input_stops (__main__.Verify.test_a_missing_in_place_input_stops) ... ok
+test_a_missing_staged_file_is_named (__main__.Verify.test_a_missing_staged_file_is_named) ... ok
+test_a_staged_symlink_stops (__main__.Verify.test_a_staged_symlink_stops) ... ok
+test_a_symlinked_staged_top_stops (__main__.Verify.test_a_symlinked_staged_top_stops) ... ok
+test_all_good (__main__.Verify.test_all_good) ... ok
+test_an_extra_staged_file_stops (__main__.Verify.test_an_extra_staged_file_stops) ... ok
+test_an_unreadable_staged_dir_stops (__main__.Verify.test_an_unreadable_staged_dir_stops) ... ok
+test_no_input_is_hashed_through_a_symlinked_staged_dir (__main__.Verify.test_no_input_is_hashed_through_a_symlinked_staged_dir) ... ok
+test_schema_1_is_refused (__main__.Verify.test_schema_1_is_refused) ... ok
+test_the_originals_atime_is_recorded_and_a_move_is_reported (__main__.Verify.test_the_originals_atime_is_recorded_and_a_move_is_reported) ... ok
+
 ----------------------------------------------------------------------
-Ran 62 tests in 3.182s
+Ran 67 tests in 5.484s
 
 OK
 rc=0

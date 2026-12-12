@@ -1,0 +1,299 @@
+start=2026-12-12T12:40:12Z host=omnifold-hub sha=06cf829cdb759b7ba75cb12e595439fd3deec079
+snapshot README.md=51d796d3e764 connect_tapestage.sh=d05f9f6a928b fetch_tapestage.sh=943b64d5555d login_tapestage.sh=509fa09987a1 make_tapestage.py=eceebfd731b2 mutants_tapestage.py=f0c3b169d30c recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=b9739e32d59b
+BASELINE PASS
+KILLED   S01 special members are allowed  FAIL: test_special_members_anywhere_stop (__main__.Stager.test_special_members_anywhere_stop) (typ=b'6')
+KILLED   S05 the hsi rc is not checked  FAIL: test_hsi_failure_stops_even_with_good_bytes (__main__.Stager.test_hsi_failure_stops_even_with_good_bytes)
+KILLED   S06 the end of the stream is not hashed  FAIL: test_the_trailer_after_the_end_marker_is_recorded (__main__.Stager.test_the_trailer_after_the_end_marker_is_recorded) (name="in tarfile's buffer")
+KILLED   S07 a missing member passes  FAIL: test_a_listed_member_missing_from_the_tar_stops (__main__.Stager.test_a_listed_member_missing_from_the_tar_stops)
+KILLED   S08 a member twice passes  FAIL: test_a_member_twice_in_the_tar_stops (__main__.Stager.test_a_member_twice_in_the_tar_stops)
+KILLED   S12 staged files stay writable  FAIL: test_pass_stages_every_listed_member_read_only (__main__.Stager.test_pass_stages_every_listed_member_read_only)
+KILLED   S13 group dirs stay writable  FAIL: test_pass_stages_every_listed_member_read_only (__main__.Stager.test_pass_stages_every_listed_member_read_only)
+KILLED   S16 the run lock is not exclusive  FAIL: test_the_top_must_exist_be_no_link_and_hold_no_earlier_run (__main__.Stager.test_the_top_must_exist_be_no_link_and_hold_no_earlier_run)
+KILLED   S18 the dest top is not the table's  FAIL: test_the_top_must_exist_be_no_link_and_hold_no_earlier_run (__main__.Stager.test_the_top_must_exist_be_no_link_and_hold_no_earlier_run)
+KILLED   S19 the table is not pinned  FAIL: test_the_table_is_pinned (__main__.Stager.test_the_table_is_pinned)
+KILLED   S20 any path component passes  FAIL: test_table_validation (__main__.Stager.test_table_validation) [is not a safe relative path]
+KILLED   S23 a dest outside its group passes  FAIL: test_table_validation (__main__.Stager.test_table_validation) [must lie under s0/]
+KILLED   S24 the re-read is not bound to the written inode  FAIL: test_a_partial_replaced_by_another_inode_stops (__main__.Stager.test_a_partial_replaced_by_another_inode_stops)
+KILLED   S25 promotion is not bound to the verified inode  FAIL: test_a_partial_swapped_after_verification_is_not_promoted (__main__.Stager.test_a_partial_swapped_after_verification_is_not_promoted)
+KILLED   S26 promoted names survive a STOP  FAIL: test_a_failed_second_link_rolls_back_the_first (__main__.Stager.test_a_failed_second_link_rolls_back_the_first)
+KILLED   S33 the receipt is not published last  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S34 a published name is not recorded for the rollback  FAIL: test_a_failure_after_promotion_rolls_back_every_promoted_name (__main__.Stager.test_a_failure_after_promotion_rolls_back_every_promoted_name)
+KILLED   S27 a linked directory passes  FAIL: test_a_linked_intermediate_directory_stops (__main__.Stager.test_a_linked_intermediate_directory_stops)
+KILLED   S28 .tape components pass  FAIL: test_table_validation (__main__.Stager.test_table_validation) [.tape component]
+KILLED   S29 any hpss path text passes  FAIL: test_table_validation (__main__.Stager.test_table_validation) [hpss path matching]
+KILLED   S31 a refused name may be replaced  FAIL: test_a_failed_a3_set_aside_is_listed_in_the_receipt (__main__.Stager.test_a_failed_a3_set_aside_is_listed_in_the_receipt)
+KILLED   L13 inherited Slurm variables survive  FAIL: test_unlock_clears_the_slurm_client_environment (__main__.LockRead5.test_unlock_clears_the_slurm_client_environment)
+KILLED   L14 any one quota row is read  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_LFS': 'garbled'}, mode='submit')
+KILLED   L15 the hold is not read back  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   L16 an array job passes  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   L17 a routed job is not cancelled  FAIL: test_sbatch_failures (__main__.Login.test_sbatch_failures)
+KILLED   L18 the stager copy is not checked  FAIL: test_a_private_copy_that_is_not_the_bound_file_stops (__main__.Login.test_a_private_copy_that_is_not_the_bound_file_stops) (name='stage_tape.py')
+KILLED   L19 stderr is not set  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L20 the record's JobId is not read  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   J08 any bound rows pass  FAIL: test_refusals (__main__.Job.test_refusals) (args=('submit', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetc
+KILLED   J09 the stager copy is not checked  FAIL: test_the_bound_rows_and_the_stager_copy_are_exact (__main__.Job.test_the_bound_rows_and_the_stager_copy_are_exact)
+KILLED   L01 the quota need is not checked  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_LFS': '/pscratch 21474000000 21474836480 32212254720 - 1 10000000 
+KILLED   L02 the file headroom is not checked  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_LFS': '/pscratch 1000 21474836480 32212254720 - 9999500 10000000 1
+KILLED   L03 an existing TOP is not refused first  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write)
+KILLED   L04 a queued enss0 job is not refused  FAIL: test_any_stop_after_the_lock_drops_it (__main__.LockRead5.test_any_stop_after_the_lock_drops_it) (env={'T_QUEUED': 'enss0_fetch'})
+KILLED   L05 the record's JobState is not read  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   L06 the record's QOS is not read  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   L07 the job is not xfer  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L08 the job is not held  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L09 a STOP cancels nothing  FAIL: test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock (__main__.LockRead5.test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock)
+KILLED   L10 the bound blobs are not checked  FAIL: test_deploy_failures_stop_before_sbatch (__main__.Login.test_deploy_failures_stop_before_sbatch)
+KILLED   L11 a dirty wrapper passes  FAIL: test_deploy_failures_stop_before_sbatch (__main__.Login.test_deploy_failures_stop_before_sbatch)
+KILLED   J01 a dirty wrapper passes  FAIL: test_refusals (__main__.Job.test_refusals)
+KILLED   J02 the bound blobs are not checked  FAIL: test_refusals (__main__.Job.test_refusals)
+KILLED   J03 any TOP passes  FAIL: test_refusals (__main__.Job.test_refusals) (args=('submit', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetc
+KILLED   J05 links are not refused  FAIL: test_a_linked_bound_file_refuses (__main__.Job.test_a_linked_bound_file_refuses)
+KILLED   J06 PYTHONPATH reaches the stager  FAIL: test_runs_the_stager_once (__main__.Job.test_runs_the_stager_once)
+KILLED   J07 the stager rc is dropped  FAIL: test_the_stager_rc_is_the_job_rc (__main__.Job.test_the_stager_rc_is_the_job_rc)
+KILLED   J10 the script's own bytes are not checked  FAIL: test_refusals (__main__.Job.test_refusals) (args=('submit', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetc
+KILLED   J11 the job row is read from the bound file  FAIL: test_the_bound_rows_and_the_stager_copy_are_exact (__main__.Job.test_the_bound_rows_and_the_stager_copy_are_exact) [is not exactly] (n=562)
+KILLED   L21 SCANCEL_* survives  FAIL: test_inherited_slurm_variables_are_cleared (__main__.Login.test_inherited_slurm_variables_are_cleared)
+KILLED   L22 the login umask is inherited  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L23 squeue lists only pending and running  FAIL: test_unlock_removes_a_stale_lock_of_that_epoch_when_no_job_is_live (__main__.LockRead5.test_unlock_removes_a_stale_lock_of_that_epoch_when_no_job_is_live)
+KILLED   L24 an ended-or-not test is skipped  FAIL: test_any_stop_after_the_lock_drops_it (__main__.LockRead5.test_any_stop_after_the_lock_drops_it) (env={'T_QUEUED': 'enss0_fetch'})
+KILLED   L25 the used field may be anything  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_LFS': '/pscratch 1*2* 21474836480 32212254720 - 1 10000000 1100000
+KILLED   L26 the raw id is not kept  ERROR: test_submit (__main__.Login.test_submit)
+KILLED   L27 a failed scancel -M reads as success  FAIL: test_sbatch_failures (__main__.Login.test_sbatch_failures)
+KILLED   L28 two records pass  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   L29 the job digest is not passed  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   S35 the stager umask is inherited  FAIL: test_the_stager_writes_owner_only_under_any_inherited_umask (__main__.Stager.test_the_stager_writes_owner_only_under_any_inherited_umask)
+KILLED   S36 a failed .tmp cleanup after publication raises  FAIL: test_a_failed_tmp_cleanup_after_the_pass_receipt_keeps_the_pass (__main__.Stager.test_a_failed_tmp_cleanup_after_the_pass_receipt_keeps_the_pass)
+KILLED   S37 a final name whose lstat fails is not recorded  FAIL: test_an_unreadable_final_name_after_its_link_is_rolled_back (__main__.Stager.test_an_unreadable_final_name_after_its_link_is_rolled_back)
+KILLED   S38 an unidentified final name is not removed  FAIL: test_an_unreadable_final_name_after_its_link_is_rolled_back (__main__.Stager.test_an_unreadable_final_name_after_its_link_is_rolled_back)
+KILLED   S39 a failing PASS print changes the exit  ERROR: test_a_broken_stdout_after_the_pass_receipt_is_still_a_pass (__main__.Stager.test_a_broken_stdout_after_the_pass_receipt_is_still_a_pass)
+KILLED   S40 tarfile's buffered trailer is not checked  FAIL: test_the_trailer_after_the_end_marker_is_recorded (__main__.Stager.test_the_trailer_after_the_end_marker_is_recorded) (name="in tarfile's buffer")
+KILLED   S42 an empty trailer reads as a zero marker  FAIL: test_the_trailer_after_the_end_marker_is_recorded (__main__.Stager.test_the_trailer_after_the_end_marker_is_recorded) (name='no end marker')
+KILLED   S43 the STOP receipt's cleanup note is dropped  FAIL: test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported (__main__.Stager.test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported)
+KILLED   S45 the STOP reason is not printed  FAIL: test_a_failing_stderr_on_a_stop_still_exits_2 (__main__.Stager.test_a_failing_stderr_on_a_stop_still_exits_2)
+KILLED   S44 a failing STOP note print escapes  ERROR: test_a_failing_stderr_on_a_stop_still_exits_2 (__main__.Stager.test_a_failing_stderr_on_a_stop_still_exits_2)
+KILLED   L36 no raw line names the job for the register  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L34 a stray word after the stdio path passes  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   J12 the stager runs buffered  FAIL: test_runs_the_stager_once (__main__.Job.test_runs_the_stager_once)
+KILLED   L30 the state is read from the name's field  ERROR: test_unlock_refusals_leave_the_lock (__main__.LockRead5.test_unlock_refusals_leave_the_lock) (name='the lock changes while it is checked')
+KILLED   L31 a failed job.jobid write passes  FAIL: test_sbatch_failures (__main__.Login.test_sbatch_failures)
+KILLED   L32 StdOut/StdErr may be anywhere  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   L33 a repeated key passes  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   C01 the pins gate is off  FAIL: test_modes_pins_and_blinding (__main__.Launcher.test_modes_pins_and_blinding)
+KILLED   C02 the tape scan is off  FAIL: test_a_changed_or_tape_naming_table_refuses (__main__.Launcher.test_a_changed_or_tape_naming_table_refuses)
+KILLED   C03 the GO sha is not checked  FAIL: test_usage_and_gates (__main__.Launcher.test_usage_and_gates)
+KILLED   C04 the window is not checked  FAIL: test_usage_and_gates (__main__.Launcher.test_usage_and_gates)
+KILLED   C05 the cert margin is not checked  FAIL: test_the_fetch_cert_gate_covers_step_t (__main__.Launcher.test_the_fetch_cert_gate_covers_step_t)
+KILLED   F01 the deploy is listed  FAIL: test_prints_records_and_a_manifest_but_no_npz (__main__.Fetch.test_prints_records_and_a_manifest_but_no_npz)
+KILLED   F02 the receipt is not printed  FAIL: test_prints_records_and_a_manifest_but_no_npz (__main__.Fetch.test_prints_records_and_a_manifest_but_no_npz)
+KILLED   G03 the quota factor is 1  FAIL: test_need_kib_and_the_member_bound (__main__.Generator.test_need_kib_and_the_member_bound)
+KILLED   S02 the stream md5 is not checked  FAIL: test_stream_md5_mismatch_stops (__main__.Stager.test_stream_md5_mismatch_stops)
+KILLED   S03 the stream size is not checked  FAIL: test_stream_size_mismatch_stops (__main__.Stager.test_stream_size_mismatch_stops)
+KILLED   S04 the stream sha256 is not checked  FAIL: test_stream_sha256_mismatch_stops (__main__.Stager.test_stream_sha256_mismatch_stops)
+KILLED   S09 the member size is not checked  FAIL: test_member_size_mismatch_stops (__main__.Stager.test_member_size_mismatch_stops)
+KILLED   S10 the member pin is not checked  FAIL: test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported (__main__.Stager.test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported)
+KILLED   S11 only the write-time hash is checked  FAIL: test_the_member_is_re_read_from_disk_after_it_is_written (__main__.Stager.test_the_member_is_re_read_from_disk_after_it_is_written) (target='of_inputs_5d.
+KILLED   S17 any groups subset passes  FAIL: test_groups_argument (__main__.Stager.test_groups_argument)
+KILLED   S21 refused partials keep their name  FAIL: test_a_listed_member_missing_from_the_tar_stops (__main__.Stager.test_a_listed_member_missing_from_the_tar_stops)
+KILLED   S22 groups are promoted one by one  ERROR: test_a_pass_receipt_that_cannot_be_published_leaves_no_pass (__main__.Stager.test_a_pass_receipt_that_cannot_be_published_leaves_no_pass) (name='link')
+KILLED   S30 the stage0 sha256 may be absent  FAIL: test_table_validation (__main__.Stager.test_table_validation) [bytes, md5 and sha256]
+KILLED   S41 a SHA256SUMS leftover is not listed  FAIL: test_a_failed_tmp_cleanup_of_sha256sums_is_listed_in_the_receipt (__main__.Stager.test_a_failed_tmp_cleanup_of_sha256sums_is_listed_in_the_receipt)
+KILLED   S46 a listed link member passes  FAIL: test_a_listed_member_that_is_a_link_stops (__main__.Stager.test_a_listed_member_that_is_a_link_stops) (typ=b'1')
+KILLED   S47 an unlisted link refuses  ERROR: test_a_pass_receipt_that_cannot_be_published_leaves_no_pass (__main__.Stager.test_a_pass_receipt_that_cannot_be_published_leaves_no_pass) (name='link')
+KILLED   S48 skipped links are not counted  FAIL: test_pass_stages_every_listed_member_read_only (__main__.Stager.test_pass_stages_every_listed_member_read_only)
+KILLED   S49 a pscratch copy may be named  FAIL: test_table_validation (__main__.Stager.test_table_validation) [HPSS only]
+KILLED   S50 an absent bytes key reads as null  ERROR: test_table_validation (__main__.Stager.test_table_validation) [positive integer or null]
+KILLED   S51 an a3 path outside A3_DIR passes  FAIL: test_table_validation (__main__.Stager.test_table_validation) [an a3 path must lie under]
+KILLED   S52 the a3 size is not checked  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S53 an a3 file link is followed  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S54 the a3 pin is not checked  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S55 the a3 copy is not re-read  FAIL: test_the_member_is_re_read_from_disk_after_it_is_written (__main__.Stager.test_the_member_is_re_read_from_disk_after_it_is_written) (target='boot_b2.npz.p
+KILLED   S56 an a3 failure stops the run  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S57 a refused a3 copy keeps its name  ERROR: test_refused_unpinned_copies_are_charged_to_the_budget (__main__.Stager2Read3.test_refused_unpinned_copies_are_charged_to_the_budget)
+KILLED   S58 unstaged files still read PASS  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S59 the a3 re-read is not bound to the inode  FAIL: test_an_a3_partial_replaced_by_another_inode_is_unstaged (__main__.Stager.test_an_a3_partial_replaced_by_another_inode_is_unstaged)
+KILLED   S60 a failed a3 set-aside is not listed  FAIL: test_a_failed_a3_set_aside_is_listed_in_the_receipt (__main__.Stager.test_a_failed_a3_set_aside_is_listed_in_the_receipt)
+KILLED   S62 an a3 OS error stops the run  FAIL: test_an_a3_read_error_is_unstaged_and_the_rest_proceeds (__main__.Stager.test_an_a3_read_error_is_unstaged_and_the_rest_proceeds)
+KILLED   S63 an a3 fifo blocks the open  TIMEOUT: the suite did not end in 900 s
+KILLED   S64 a linked directory below A3_ROOT is followed  FAIL: test_an_a3_dir_that_resolves_into_a_tape_tree_is_unstaged (__main__.Stager.test_an_a3_dir_that_resolves_into_a_tape_tree_is_unstaged)
+KILLED   S65 the no-link walk is bypassed (opened by path)  ERROR: test_a_hard_linked_source_is_unstaged_without_being_opened (__main__.Stager2Read3.test_a_hard_linked_source_is_unstaged_without_being_opened)
+KILLED   S66 a link on the a3 path reads as unreadable  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S67 where A3_DIR resolves is not recorded  ERROR: test_an_a3_dir_that_resolves_outside_its_root_is_unstaged_and_recorded (__main__.Stager.test_an_a3_dir_that_resolves_outside_its_root_is_unstaged_and_rec
+KILLED   S68 the a3 root is widened  FAIL: test_the_a3_root_is_the_owners_pscratch_home (__main__.Stager.test_the_a3_root_is_the_owners_pscratch_home)
+KILLED   S70 the a3 root loses its trailing slash  FAIL: test_the_a3_root_is_the_owners_pscratch_home (__main__.Stager.test_the_a3_root_is_the_owners_pscratch_home)
+KILLED   S61 a refused a3 partial stays tracked  FAIL: test_an_s0_stop_promotes_no_a3_file_either (__main__.Stager.test_an_s0_stop_promotes_no_a3_file_either)
+KILLED   R01 the table is not pinned  FAIL: test_destinations_and_table (__main__.Recv.test_destinations_and_table)
+KILLED   R02 a non-empty destination passes  FAIL: test_destinations_and_table (__main__.Recv.test_destinations_and_table)
+KILLED   R03 a writable destination passes  FAIL: test_destinations_and_table (__main__.Recv.test_destinations_and_table)
+KILLED   R04 links are received  FAIL: test_stream_refusals (__main__.Recv.test_stream_refusals) (name='a link')
+KILLED   R05 unknown names are received  FAIL: test_stream_refusals (__main__.Recv.test_stream_refusals) (name='an unknown name')
+KILLED   R06 the hash is not checked  FAIL: test_a_file_off_its_pin_is_set_aside_and_stops (__main__.Recv.test_a_file_off_its_pin_is_set_aside_and_stops) (dest='s0/data_b1_j101.npz')
+KILLED   R07 received files stay writable  FAIL: test_sends_the_login_and_the_fetch (__main__.Launcher.test_sends_the_login_and_the_fetch)
+KILLED   R08 a missing s0 file passes  FAIL: test_a_missing_s0_file_stops (__main__.Recv.test_a_missing_s0_file_stops)
+KILLED   R09 a file off its pin passes  FAIL: test_an_unstaged_a3_file_that_arrives_off_its_pin_stops (__main__.Recv.test_an_unstaged_a3_file_that_arrives_off_its_pin_stops)
+KILLED   R10 missing a3 files are not the stager's  FAIL: test_missing_a3_files_pass_as_partial_only_when_the_stager_listed_them (__main__.Recv.test_missing_a3_files_pass_as_partial_only_when_the_stager_listed_th
+KILLED   R11 the stager's verdict is not compared  FAIL: test_missing_a3_files_pass_as_partial_only_when_the_stager_listed_them (__main__.Recv.test_missing_a3_files_pass_as_partial_only_when_the_stager_listed_th
+KILLED   R12 a dest twice passes the check  FAIL: test_a_file_twice_stops (__main__.Recv.test_a_file_twice_stops)
+KILLED   R13 one directory for both groups  FAIL: test_destinations_and_table (__main__.Recv.test_destinations_and_table)
+KILLED   R14 the receipt size is unbounded  FAIL: test_an_oversized_or_repeated_receipt_stops (__main__.Recv.test_an_oversized_or_repeated_receipt_stops)
+KILLED   R15 a refused file keeps its name  FAIL: test_a_file_off_its_pin_is_set_aside_and_stops (__main__.Recv.test_a_file_off_its_pin_is_set_aside_and_stops) (dest='s0/data_b1_j101.npz')
+KILLED   R16 a stream without a receipt passes  FAIL: test_a_stream_without_the_receipt_stops (__main__.Recv.test_a_stream_without_the_receipt_stops)
+KILLED   R17 a destination path may hold a link  FAIL: test_a_destination_reached_through_a_link_stops (__main__.Recv.test_a_destination_reached_through_a_link_stops)
+KILLED   R18 the destination parent may admit others  FAIL: test_a_parent_with_group_or_other_access_stops (__main__.Recv.test_a_parent_with_group_or_other_access_stops)
+KILLED   R19 an incomplete file is not recorded  FAIL: test_a_failed_receive_or_send_exits_5 (__main__.Launcher.test_a_failed_receive_or_send_exits_5)
+KILLED   R20 a STOP drops the record of received files  FAIL: test_a_failed_receive_or_send_exits_5 (__main__.Launcher.test_a_failed_receive_or_send_exits_5)
+KILLED   R21 SHA256SUMS need not arrive  FAIL: test_sha256sums_must_arrive_and_list_exactly_the_received_files (__main__.Recv.test_sha256sums_must_arrive_and_list_exactly_the_received_files) (name='abs
+KILLED   R22 SHA256SUMS is not compared  FAIL: test_sha256sums_must_arrive_and_list_exactly_the_received_files (__main__.Recv.test_sha256sums_must_arrive_and_list_exactly_the_received_files) (name='sta
+KILLED   R23 a repeated SHA256SUMS row passes  FAIL: test_sha256sums_must_arrive_and_list_exactly_the_received_files (__main__.Recv.test_sha256sums_must_arrive_and_list_exactly_the_received_files) (name='a r
+KILLED   R24 a work-file dest name passes  FAIL: test_a_table_dest_named_like_a_work_file_is_refused (__main__.Recv.test_a_table_dest_named_like_a_work_file_is_refused) (suffix='.partial')
+KILLED   R25 files are written under their final name  FAIL: test_a_failed_receive_or_send_exits_5 (__main__.Launcher.test_a_failed_receive_or_send_exits_5)
+KILLED   R26 each write reopens its destination by path  FAIL: test_an_ancestor_swapped_for_a_link_after_the_checks_cannot_redirect_a_write (__main__.Recv.test_an_ancestor_swapped_for_a_link_after_the_checks_cannot_re
+KILLED   X01 the receipt verdict is not checked  FAIL: test_refusals (__main__.Send.test_refusals)
+KILLED   X02 the verdict line may be a substring  FAIL: test_refusals (__main__.Send.test_refusals)
+KILLED   X03 a linked tree is sent  FAIL: test_refusals (__main__.Send.test_refusals)
+KILLED   X04 TAR_OPTIONS is kept  FAIL: test_a_readonly_tar_options_from_bash_env_stops (__main__.Send.test_a_readonly_tar_options_from_bash_env_stops)
+KILLED   X05 the verdict count is not checked  FAIL: test_a_nested_verdict_key_refuses (__main__.Send.test_a_nested_verdict_key_refuses)
+KILLED   X06 the whole trees are sent  FAIL: test_sends_receipt_sums_and_the_two_trees_only (__main__.Send.test_sends_receipt_sums_and_the_two_trees_only) (verdict='PASS')
+KILLED   X07 the SHA256SUMS rows are not checked  FAIL: test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_are_sent (__main__.Send.test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_ar
+KILLED   X08 a linked subdirectory is sent  FAIL: test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_are_sent (__main__.Send.test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_ar
+KILLED   X09 a linked file is sent  FAIL: test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_are_sent (__main__.Send.test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_ar
+KILLED   X10 an empty SHA256SUMS passes under any verdict  FAIL: test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_are_sent (__main__.Send.test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_ar
+KILLED   X11 a failed unset of TAR_OPTIONS passes  FAIL: test_a_readonly_tar_options_from_bash_env_stops (__main__.Send.test_a_readonly_tar_options_from_bash_env_stops)
+KILLED   X12 a \u escape in the receipt passes  FAIL: test_a_unicode_escape_in_the_receipt_refuses (__main__.Send.test_a_unicode_escape_in_the_receipt_refuses)
+KILLED   X13 SHA256SUMS is read twice  FAIL: test_sha256sums_is_read_once (__main__.Send.test_sha256sums_is_read_once)
+KILLED   C07 a non-empty destination passes  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   C08 the destination parent may admit others  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   C16 a destination path may hold a link  FAIL: test_fetch_destinations_must_be_physical_paths_and_listable (__main__.Launcher.test_fetch_destinations_must_be_physical_paths_and_listable)
+KILLED   C17 an unlistable destination passes  FAIL: test_fetch_destinations_must_be_physical_paths_and_listable (__main__.Launcher.test_fetch_destinations_must_be_physical_paths_and_listable)
+KILLED   C18 the fetch cert gate ignores step t  FAIL: test_the_fetch_cert_gate_covers_step_t (__main__.Launcher.test_the_fetch_cert_gate_covers_step_t)
+KILLED   C19 step t runs in the remote environment  FAIL: test_sends_the_login_and_the_fetch (__main__.Launcher.test_sends_the_login_and_the_fetch)
+KILLED   C20 no cert re-check before step s  FAIL: test_a_cert_spent_since_the_preflight_stops_before_step_s (__main__.Launcher.test_a_cert_spent_since_the_preflight_stops_before_step_s)
+KILLED   C09 the fetch table is not checked  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   C10 the receiver snapshot is not pinned  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   C11 the sender snapshot is not pinned  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   C12 the receiver rc is ignored  FAIL: test_a_failed_receive_or_send_exits_5 (__main__.Launcher.test_a_failed_receive_or_send_exits_5)
+KILLED   C13 the send ssh rc is ignored  FAIL: test_a_failed_receive_or_send_exits_5 (__main__.Launcher.test_a_failed_receive_or_send_exits_5)
+KILLED   C14 a linked destination passes  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   C15 a group-writable destination passes  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   G07 j need not be 100+b  FAIL: test_a_record_drift_is_caught (__main__.Generator.test_a_record_drift_is_caught)
+KILLED   G08 the recorded bytes are dropped  ERROR: test_need_kib_and_the_member_bound (__main__.Generator.test_need_kib_and_the_member_bound)
+KILLED   G09 the a3 count is not checked  FAIL: test_a_record_drift_is_caught (__main__.Generator.test_a_record_drift_is_caught)
+KILLED   G10 the s0 count is not checked  FAIL: test_a_record_drift_is_caught (__main__.Generator.test_a_record_drift_is_caught)
+KILLED   G20 bkg_dump.npz is not selected  the generator refused
+KILLED   G21 the htar sizes are not joined by path  ERROR: test_need_kib_and_the_member_bound (__main__.Generator.test_need_kib_and_the_member_bound)
+KILLED   G11 the need omits the a3 bytes  FAIL: test_need_kib_and_the_member_bound (__main__.Generator.test_need_kib_and_the_member_bound)
+KILLED   G12 the tar md5 line is not required  FAIL: test_a_record_drift_is_caught (__main__.Generator.test_a_record_drift_is_caught)
+KILLED   T01 run 2: the exact-name check is skipped  FAIL: test_table_validation (__main__.Stager2.test_table_validation) [exact names]
+KILLED   T02 run 2: the playlist list is widened  FAIL: test_table_validation (__main__.Stager2.test_table_validation) [exact names]
+KILLED   T03 run 2: any res_boot number passes  FAIL: test_table_validation (__main__.Stager2.test_table_validation) [exact names]
+KILLED   T04 run 2: an unfold may name another playlist  FAIL: test_table_validation (__main__.Stager2.test_table_validation) [exact names]
+KILLED   T05 run 2: unpinned a3 members pass  FAIL: test_an_unpinned_a3_member_is_refused (__main__.Stager.test_an_unpinned_a3_member_is_refused)
+KILLED   T06 run 2: a null sha256 with a size passes  FAIL: test_table_validation (__main__.Stager2.test_table_validation) [no sha256 pin]
+KILLED   T07 run 2: the unpinned file cap is ignored  FAIL: test_an_unpinned_file_over_the_file_cap_is_unstaged (__main__.Stager2.test_an_unpinned_file_over_the_file_cap_is_unstaged)
+KILLED   T08 run 2: the unpinned budget is ignored  FAIL: test_the_unpinned_budget_is_shared_by_both_groups (__main__.Stager2.test_the_unpinned_budget_is_shared_by_both_groups)
+KILLED   T09 run 2: the budget is not spent  FAIL: test_pass_stages_every_file_and_records_the_unpinned_digests (__main__.Stager2.test_pass_stages_every_file_and_records_the_unpinned_digests)
+KILLED   T10 run 2: each group gets its own budget  FAIL: test_pass_stages_every_file_and_records_the_unpinned_digests (__main__.Stager2.test_pass_stages_every_file_and_records_the_unpinned_digests)
+KILLED   T11 run 2: growth past fstat is copied  FAIL: test_a_file_that_grows_while_copied_is_unstaged (__main__.Stager2.test_a_file_that_grows_while_copied_is_unstaged)
+KILLED   T11b read 3: the overflow block is written before the check  FAIL: test_a_growing_copy_is_never_written_past_its_size (__main__.Stager2Read3.test_a_growing_copy_is_never_written_past_its_size)
+KILLED   T12 run 2: the unpinned re-read is not compared  FAIL: test_an_unpinned_file_whose_reread_differs_is_unstaged (__main__.Stager2.test_an_unpinned_file_whose_reread_differs_is_unstaged)
+KILLED   T13 run 2: an unpinned special file passes  FAIL: test_a_missing_or_off_pin_file_is_unstaged_and_the_run_is_partial (__main__.Stager2.test_a_missing_or_off_pin_file_is_unstaged_and_the_run_is_partial) (na
+KILLED   T14 run 2: unstaged rpd/rb files leave the verdict PASS  FAIL: test_a_missing_or_off_pin_file_is_unstaged_and_the_run_is_partial (__main__.Stager2.test_a_missing_or_off_pin_file_is_unstaged_and_the_run_is_partial) (na
+KILLED   T15 run 2: the unpinned bytes are not recorded  FAIL: test_pass_stages_every_file_and_records_the_unpinned_digests (__main__.Stager2.test_pass_stages_every_file_and_records_the_unpinned_digests)
+KILLED   T16 run 2: the table digest is recorded, not the hashed one  FAIL: test_an_empty_unpinned_file_is_staged (__main__.Stager2.test_an_empty_unpinned_file_is_staged)
+KILLED   T17 run 2: every file is marked pinned  FAIL: test_pass_stages_every_file_and_records_the_unpinned_digests (__main__.Stager2.test_pass_stages_every_file_and_records_the_unpinned_digests)
+KILLED   T18 run 2: the groups need not be the run's  FAIL: test_groups_argument (__main__.Stager.test_groups_argument)
+KILLED   G30 run 2: the TSV digest is not checked  FAIL: test_a_drifted_rpd_record_is_caught (__main__.Generator2.test_a_drifted_rpd_record_is_caught) (rel='docs/orchestration/state/measurement-paper/5d-communit
+KILLED   G31 run 2: a lat pin need not be the HPSS row  FAIL: test_a_drifted_rpd_record_is_caught (__main__.Generator2.test_a_drifted_rpd_record_is_caught) (rel='docs/orchestration/state/measurement-paper/5d-communit
+KILLED   G32 run 2: the rpd row counts are not checked  FAIL: test_the_rpd_row_counts_are_checked (__main__.Generator2.test_the_rpd_row_counts_are_checked) (name='an unfold row dropped')
+KILLED   G33 run 2: res_boot_1 need not be the declaration's  FAIL: test_a_drifted_rpd_record_is_caught (__main__.Generator2.test_a_drifted_rpd_record_is_caught) (rel='docs/orchestration/state/oi160-reproduction-20261029/s
+KILLED   G34 run 2: every res_boot is pinned  FAIL: test_groups_counts_and_pins (__main__.Generator2.test_groups_counts_and_pins)
+KILLED   G35 run 2: the need omits the unpinned budget  FAIL: test_the_run2_quota_need (__main__.Generator2.test_the_run2_quota_need)
+KILLED   G36 run 2: write_bound2 binds run 1's table  FAIL: test_the_run2_quota_need (__main__.Generator2.test_the_run2_quota_need)
+KILLED   G37 run 2: the lat sizes are not the htar log's  FAIL: test_groups_counts_and_pins (__main__.Generator2.test_groups_counts_and_pins)
+KILLED   R30 run 2: an unpinned size is not checked  FAIL: test_an_unpinned_file_off_the_stagers_record_is_bad (__main__.Recv2.test_an_unpinned_file_off_the_stagers_record_is_bad) (name='another size in the receip
+KILLED   R31 run 2: an unpinned file may precede the record  FAIL: test_an_unpinned_file_before_the_record_stops (__main__.Recv2.test_an_unpinned_file_before_the_record_stops)
+KILLED   R32 run 2: an unpinned file outside the record passes  FAIL: test_an_unpinned_file_absent_from_the_record_stops (__main__.Recv2.test_an_unpinned_file_absent_from_the_record_stops)
+KILLED   R33 run 2: the receipt size's type is not checked  FAIL: test_the_receipts_size_must_be_a_non_negative_integer (__main__.Recv2.test_the_receipts_size_must_be_a_non_negative_integer) (size=True)
+KILLED   R34 run 2: unpinned files are not marked  FAIL: test_pass_checks_pinned_files_and_records_unpinned_ones (__main__.Recv2.test_pass_checks_pinned_files_and_records_unpinned_ones)
+KILLED   R35 run 2: missing rpd/rb files need not be the stager's  FAIL: test_missing_files_pass_as_partial_only_when_the_stager_listed_them (__main__.Recv2.test_missing_files_pass_as_partial_only_when_the_stager_listed_them) (
+KILLED   R36 run 2: the destinations need not be the run's  FAIL: test_a_run1_stream_with_run2_destinations_stops (__main__.Recv2.test_a_run1_stream_with_run2_destinations_stops)
+KILLED   R37 run 2: rpd/rb files are all required  FAIL: test_missing_files_pass_as_partial_only_when_the_stager_listed_them (__main__.Recv2.test_missing_files_pass_as_partial_only_when_the_stager_listed_them) (
+KILLED   X20 run 2: send2 sends run 1's groups  FAIL: test_send2_refuses_a_run1_row_and_a_missing_group (__main__.Send2.test_send2_refuses_a_run1_row_and_a_missing_group)
+KILLED   X21 run 2: send2 sends run 1's TOP  FAIL: test_send2_refuses_a_run1_row_and_a_missing_group (__main__.Send2.test_send2_refuses_a_run1_row_and_a_missing_group)
+KILLED   F20 run 2: fetch2 reads run 1's TOP  FAIL: test_fetch2_reads_run2s_top_only (__main__.Fetch2.test_fetch2_reads_run2s_top_only)
+KILLED   L40 run 2: submit2 uses run 1's table  FAIL: test_submit2 (__main__.Login2.test_submit2)
+KILLED   L41 run 2: submit2 uses run 1's need  FAIL: test_submit2 (__main__.Login2.test_submit2)
+KILLED   L42 run 2: submit2 writes under run 1's TOP  FAIL: test_submit2 (__main__.Login2.test_submit2)
+KILLED   L43 run 2: submit2 binds run 1's rows  FAIL: test_submit2 (__main__.Login2.test_submit2)
+KILLED   J20 run 2: submit2 stages run 1's groups  FAIL: test_submit2_runs_the_stager_on_run2s_groups (__main__.Job2.test_submit2_runs_the_stager_on_run2s_groups)
+KILLED   J21 run 2: submit2 takes run 1's table  FAIL: test_submit2_refuses_run1s_table_and_run1s_top (__main__.Job2.test_submit2_refuses_run1s_table_and_run1s_top)
+KILLED   J22 run 2: submit2 takes any TOP  FAIL: test_submit2_refuses_another_top (__main__.Job2.test_submit2_refuses_another_top)
+KILLED   C30 run 2: submit2 checks run 1's block  FAIL: test_submit2_checks_only_run2s_bound_block (__main__.Launcher2.test_submit2_checks_only_run2s_bound_block)
+KILLED   C31 run 2: fetch2 runs send, not send2  FAIL: test_fetch2_sends_fetch2_then_send2_into_run2s_destinations (__main__.Launcher2.test_fetch2_sends_fetch2_then_send2_into_run2s_destinations)
+KILLED   C32 run 2: fetch2 checks run 1's destinations  FAIL: test_fetch2_refuses_a_nonempty_run2_destination (__main__.Launcher2.test_fetch2_refuses_a_nonempty_run2_destination)
+KILLED   C33 run 2: fetch2 pins run 1's table  FAIL: test_fetch2_sends_fetch2_then_send2_into_run2s_destinations (__main__.Launcher2.test_fetch2_sends_fetch2_then_send2_into_run2s_destinations)
+KILLED   C34 run 2: the run-2 destinations are swapped  ERROR: test_fetch2_sends_fetch2_then_send2_into_run2s_destinations (__main__.Launcher2.test_fetch2_sends_fetch2_then_send2_into_run2s_destinations)
+KILLED   C35 run 2: fetch2 sends the run-1 fetch  FAIL: test_fetch2_sends_fetch2_then_send2_into_run2s_destinations (__main__.Launcher2.test_fetch2_sends_fetch2_then_send2_into_run2s_destinations)
+KILLED   C36 run 2: the bound rows are read from every block  FAIL: test_modes_pins_and_blinding (__main__.Launcher.test_modes_pins_and_blinding)
+KILLED   T21 read 3: a refused unpinned copy leaves the budget untouched  FAIL: test_refused_unpinned_copies_are_charged_to_the_budget (__main__.Stager2Read3.test_refused_unpinned_copies_are_charged_to_the_budget)
+KILLED   T22 read 3: refused unpinned bytes are not recorded  FAIL: test_refused_unpinned_copies_are_charged_to_the_budget (__main__.Stager2Read3.test_refused_unpinned_copies_are_charged_to_the_budget)
+KILLED   T23 read 3: refused bytes count as staged unpinned bytes  FAIL: test_refused_unpinned_copies_are_charged_to_the_budget (__main__.Stager2Read3.test_refused_unpinned_copies_are_charged_to_the_budget)
+KILLED   T24 read 3: the root may resolve anywhere  FAIL: test_the_root_must_resolve_to_a_listed_namespace (__main__.Stager2Read3.test_the_root_must_resolve_to_a_listed_namespace)
+KILLED   T25 read 3: the root walk follows a link  FAIL: test_the_root_is_walked_from_slash_without_following_a_link (__main__.Stager2Read3.test_the_root_is_walked_from_slash_without_following_a_link)
+KILLED   T26 read 3: the root is opened by its path  FAIL: test_the_root_is_walked_from_slash_without_following_a_link (__main__.Stager2Read3.test_the_root_is_walked_from_slash_without_following_a_link)
+KILLED   T27 read 3: a hard-linked source is opened  FAIL: test_a_hard_linked_source_is_unstaged_without_being_opened (__main__.Stager2Read3.test_a_hard_linked_source_is_unstaged_without_being_opened)
+KILLED   T28 read 3: the open is not bound to the lstat  ERROR: test_a_source_replaced_between_its_lstat_and_its_open_is_unstaged (__main__.Stager2Read3.test_a_source_replaced_between_its_lstat_and_its_open_is_unstage
+KILLED   T29 read 3: the walked root is not recorded  ERROR: test_the_root_must_resolve_to_a_listed_namespace (__main__.Stager2Read3.test_the_root_must_resolve_to_a_listed_namespace)
+KILLED   R38 read 3: the receipt digest of a dest is not compared to its sums row  FAIL: test_a_pinned_only_stream_with_a_disagreeing_receipt_digest_stops (__main__.Recv2Read3.test_a_pinned_only_stream_with_a_disagreeing_receipt_digest_stops) 
+KILLED   X22 read 3: a SHA256SUMS of blank lines passes as empty  FAIL: test_a_sha256sums_of_blank_lines_refuses (__main__.Send2Read3.test_a_sha256sums_of_blank_lines_refuses)
+KILLED   X23 read 3: an empty SHA256SUMS always refuses  FAIL: test_a_sha256sums_of_blank_lines_refuses (__main__.Send2Read3.test_a_sha256sums_of_blank_lines_refuses)
+SURVIVED X24 read 3: the PARTIAL verdict line may be a substring  
+KILLED   L44 read 3: no squeue re-check before the release  FAIL: test_a_run1_job_queued_at_the_recheck_cancels_submit2 (__main__.Login2Read3.test_a_run1_job_queued_at_the_recheck_cancels_submit2)
+KILLED   L45 read 3: the re-check counts this job too  FAIL: test_this_job_and_ended_jobs_pass_the_recheck (__main__.LoginRead3.test_this_job_and_ended_jobs_pass_the_recheck) (race=None)
+KILLED   L46 read 3: a failed re-check squeue goes on  FAIL: test_a_failed_squeue_at_the_recheck_cancels_this_one (__main__.LoginRead3.test_a_failed_squeue_at_the_recheck_cancels_this_one)
+KILLED   L47 read 3: the re-check reads only pending and running  FAIL: test_another_unended_job_at_the_recheck_cancels_this_one (__main__.LoginRead3.test_another_unended_job_at_the_recheck_cancels_this_one) (race='202 PENDING
+KILLED   L48 read 3: the login git status lists untracked files  FAIL: test_git_status_reads_no_untracked_files (__main__.LoginRead3.test_git_status_reads_no_untracked_files)
+KILLED   J23 read 3: the job git status lists untracked files  FAIL: test_git_status_reads_no_untracked_files (__main__.JobRead3.test_git_status_reads_no_untracked_files)
+KILLED   L49 read 4: no submit lock  FAIL: test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock (__main__.LockRead5.test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock)
+KILLED   L50 read 4: the lock is never dropped at a STOP  FAIL: test_a_signal_before_the_handoff_cancels_the_held_job_and_drops_the_lock (__main__.LockRead5.test_a_signal_before_the_handoff_cancels_the_held_job_and_dro
+KILLED   L51 read 4: a refusal drops another submit's lock  ERROR: test_a_linked_lock_path_refuses_and_its_target_is_untouched (__main__.LockRead5.test_a_linked_lock_path_refuses_and_its_target_is_untouched)
+KILLED   L52 read 4: squeue skips hidden partitions  FAIL: test_unlock_removes_a_stale_lock_of_that_epoch_when_no_job_is_live (__main__.LockRead5.test_unlock_removes_a_stale_lock_of_that_epoch_when_no_job_is_live)
+KILLED   L53 read 4: padded or tab-separated rows are misread  FAIL: test_padded_or_tab_separated_rows_are_read (__main__.LoginRead3.test_padded_or_tab_separated_rows_are_read) (row='  202 PENDING enss0_fetch')
+KILLED   R39 read 4: a pinned-only run-2 stream skips the receipt digest check  FAIL: test_a_pinned_only_stream_with_a_disagreeing_receipt_digest_stops (__main__.Recv2Read3.test_a_pinned_only_stream_with_a_disagreeing_receipt_digest_stops) 
+KILLED   L54 read 5: the lock names no owner  FAIL: test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock (__main__.LockRead5.test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock)
+KILLED   L55 read 5: the job id is not recorded in the lock  ERROR: test_signals_at_the_release_neither_stop_the_login_nor_drop_the_lock (__main__.LockRead5.test_signals_at_the_release_neither_stop_the_login_nor_drop_the_
+KILLED   L57 read 5: the lock's parent is not resolved before the mkdir  FAIL: test_a_linked_or_lookalike_parent_refuses_before_any_squeue_or_mkdir (__main__.LockParentRead5.test_a_linked_or_lookalike_parent_refuses_before_any_squeue
+KILLED   L59 read 5: unlock ignores a live enss0 job  FAIL: test_unlock_refusals_leave_the_lock (__main__.LockRead5.test_unlock_refusals_leave_the_lock) (name='a live enss0 job')
+KILLED   L60 read 5: a refused submit reads the owner through a linked lock  FAIL: test_a_linked_lock_path_refuses_and_its_target_is_untouched (__main__.LockRead5.test_a_linked_lock_path_refuses_and_its_target_is_untouched)
+KILLED   L61 read 5: unlock follows a linked lock  FAIL: test_unlock_of_no_lock_or_a_linked_lock_refuses (__main__.LockRead5.test_unlock_of_no_lock_or_a_linked_lock_refuses)
+KILLED   L62 read 5: any resolved parent is accepted  FAIL: test_a_linked_or_lookalike_parent_refuses_before_any_squeue_or_mkdir (__main__.LockParentRead5.test_a_linked_or_lookalike_parent_refuses_before_any_squeue
+KILLED   C37 read 5: the unlock epoch is not checked by the launcher  FAIL: test_unlock_usage (__main__.LauncherUnlockRead5.test_unlock_usage) (args=('unlock', 'dddddddddddddddddddddddddddddddddddddddd', '12x'))
+KILLED   L63 read 5: unlock skips the sacct cross-check (cov2d 4d)  FAIL: test_unlock_clears_the_slurm_client_environment (__main__.LockRead5.test_unlock_clears_the_slurm_client_environment)
+KILLED   L64 read 5: unlock takes any sacct state  FAIL: test_unlock_refusals_leave_the_lock (__main__.LockRead5.test_unlock_refusals_leave_the_lock) (name="the owner's job is running in sacct")
+SURVIVED L65 read 5: unlock removes through a linked lock (no same-line guard)  
+KILLED   L56 read 5: a PASS drops the lock instead of keeping it for the job  ERROR: test_signals_at_the_release_neither_stop_the_login_nor_drop_the_lock (__main__.LockRead5.test_signals_at_the_release_neither_stop_the_login_nor_drop_the_
+KILLED   L58 read 5: unlock ignores the owner's epoch  FAIL: test_unlock_refusals_leave_the_lock (__main__.LockRead5.test_unlock_refusals_leave_the_lock) (name='another epoch')
+KILLED   J24 read 5: the job removes the lock at its end  FAIL: test_the_job_script_never_names_the_lock (__main__.JobLockRead5.test_the_job_script_never_names_the_lock)
+KILLED   L66 read 5: signals run traps across the handoff  FAIL: test_signals_at_the_release_neither_stop_the_login_nor_drop_the_lock (__main__.LockRead5.test_signals_at_the_release_neither_stop_the_login_nor_drop_the_l
+KILLED   L67 read 5: the EXIT trap is dropped only after the job id is written  FAIL: test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock (__main__.LockRead5.test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock)
+SURVIVED L68 read 5: a signal before the handoff neither cancels nor reports  
+KILLED   L69 read 5: unlock (a) ignores a squeue row of the owner's job  FAIL: test_unlock_refusals_leave_the_lock (__main__.LockRead5.test_unlock_refusals_leave_the_lock) (name="squeue still shows the owner's job")
+KILLED   L70 read 5: unlock (b) has no age gate  FAIL: test_the_age_gate_is_two_hours (__main__.LockRead5.test_the_age_gate_is_two_hours)
+KILLED   L71 read 5: unlock of an ownerless lock ignores its mtime  FAIL: test_unlock_refusals_leave_the_lock (__main__.LockRead5.test_unlock_refusals_leave_the_lock) (name='no owner file, another mtime')
+KILLED   L72 read 5: unlock does not re-read the lock before removing it  FAIL: test_unlock_refusals_leave_the_lock (__main__.LockRead5.test_unlock_refusals_leave_the_lock) (name='the lock changes while it is checked')
+KILLED   L73 read 5: the parent compare strips a trailing newline  FAIL: test_a_linked_or_lookalike_parent_refuses_before_any_squeue_or_mkdir (__main__.LockParentRead5.test_a_linked_or_lookalike_parent_refuses_before_any_squeue
+KILLED   L74 read 5: unlock takes two epoch lines  FAIL: test_unlock_refusals_leave_the_lock (__main__.LockRead5.test_unlock_refusals_leave_the_lock) (name='two epoch lines')
+KILLED   L75 read 6: the login never clears the Slurm client environment  FAIL: test_unlock_clears_the_slurm_client_environment (__main__.LockRead5.test_unlock_clears_the_slurm_client_environment)
+KILLED   J27 read 6: the job never clears the Slurm client environment  FAIL: test_every_slurm_call_follows_the_clearing (__main__.SlurmEnvRead6.test_every_slurm_call_follows_the_clearing) (f='sbatch_tapestage.sh')
+KILLED   F30 read 6: fetch never clears the Slurm client environment  FAIL: test_every_slurm_call_follows_the_clearing (__main__.SlurmEnvRead6.test_every_slurm_call_follows_the_clearing) (f='fetch_tapestage.sh')
+KILLED   X30 read 6: send never clears the Slurm client environment  FAIL: test_every_slurm_call_follows_the_clearing (__main__.SlurmEnvRead6.test_every_slurm_call_follows_the_clearing) (f='send_stage0.sh')
+KILLED   F31 read 6: fetch's clearing drifts from the shared text  FAIL: test_one_function_the_same_text_in_each_script (__main__.SlurmEnvRead6.test_one_function_the_same_text_in_each_script)
+KILLED   S80 read 6: the stager never clears the Slurm client environment  FAIL: test_the_stager_clears_first (__main__.SlurmEnvRead6.test_the_stager_clears_first)
+KILLED   S81 read 6: the stager keeps SLURM_*  FAIL: test_the_stager_clears_first (__main__.SlurmEnvRead6.test_the_stager_clears_first)
+KILLED   L76 read 6: a signal while sbatch runs stops before the job is registered  FAIL: test_a_signal_while_sbatch_runs_waits_for_the_job_then_cancels_it (__main__.LockRead5.test_a_signal_while_sbatch_runs_waits_for_the_job_then_cancels_it) (
+KILLED   L77 read 6: a signal while sbatch ran is forgotten  FAIL: test_a_signal_while_sbatch_runs_waits_for_the_job_then_cancels_it (__main__.LockRead5.test_a_signal_while_sbatch_runs_waits_for_the_job_then_cancels_it) (
+KILLED   L78 read 6: a failed scancel still drops the lock  FAIL: test_a_failed_scancel_keeps_the_lock (__main__.LockRead5.test_a_failed_scancel_keeps_the_lock)
+KILLED   L79 read 6: an empty owner file is not ownerless  FAIL: test_unlock_of_an_old_lock_whose_owner_file_is_empty (__main__.LockRead5.test_unlock_of_an_old_lock_whose_owner_file_is_empty)
+KILLED   L80 read 6: the age gate is back to 1800 s  ERROR: test_unlock_refusals_leave_the_lock (__main__.LockRead5.test_unlock_refusals_leave_the_lock) (name='no job named, too young')
+KILLED   L81 read 6: INT is not ignored at the handoff  FAIL: test_signals_at_the_release_neither_stop_the_login_nor_drop_the_lock (__main__.LockRead5.test_signals_at_the_release_neither_stop_the_login_nor_drop_the_l
+SURVIVED L82 read 6: INT is not trapped before the handoff  
+mutants: 294 run of 294 defined, 4 not killed
+end=2026-12-12T14:14:11Z secs=5639 rc=1

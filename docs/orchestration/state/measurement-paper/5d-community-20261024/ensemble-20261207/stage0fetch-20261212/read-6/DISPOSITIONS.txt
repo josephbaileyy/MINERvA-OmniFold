@@ -1,0 +1,66 @@
+Dispositions of read 6 (report.txt: the narrow read of the SIMPLIFY lock/unlock, at d977a69f): NOT-READY.
+Read 6 closes read 5's (i), (iii)(c) and the ownerless-mkdir crash. It raises 4 BLOCKERs, 2 MAJORs and 1 MINOR.
+I sent it to the director as a BLOCKER (2026-12-12 ~12:08Z) with a recommendation: A = fix, B = keep as procedural.
+The director ruled (director-bailey, ~12:1xZ, inherited by the school director):
+  "A1–A5: YES, all of them. Each gets a fail-before test and a killed mutant."
+  "D01 on A1: every mode and entry point of the package, and the stager, must clear SLURM_*/SQUEUE_*/SACCT_* the
+  same way. Have ONE shared function, with a test that greps for any squeue/sacct/scontrol/sbatch/scancel call not
+  preceded by it."
+  "B: KEEP, recorded as PROCEDURAL in read-6/DISPOSITIONS. The serializers are one connect per GO, exclusive cov2d
+  windows, and unlock as its own GO + window. cov2d's fence for an unlock window must refuse while any submit-family
+  window is open; ask cov2d to add that as a plant."
+  "NO read 7. Instead: VM campaign at the new head, then PR:head with a short A-only diff summary."
+
+A. FIXED (each with a test that fails before the fix, and a mutant):
+A1 BLOCKER (unlock may consult another Slurm controller: SLURM_CONF was not cleared in unlock).
+   FIX, the director's D01: ONE function, clear_slurm_env, the same text in login, the job, fetch and send. It unsets
+   every exported SBATCH_/SLURM_/SQUEUE_/SACCT_/SCANCEL_/SCONTROL_ variable and is called right after its definition,
+   before any Slurm client call, in every mode (submit, submit2, unlock; the job; fetch, fetch2; send, send2). The job
+   reads SLURM_JOB_ID into SJOB first, for its log line. The stager does the same in Python, first thing in main
+   (clear_slurm_env, SLURM_ENV_PREFIXES).
+   Tests: LockRead5.test_unlock_clears_the_slurm_client_environment; SlurmEnvRead6 (one text in all four scripts; no
+   Slurm call or variable before the call, in every package .sh; the laptop launcher has neither; the stager clears
+   first).
+   Mutants: L75, J27, F30, X30, F31 (the text drifts), S80, S81, and L21 re-anchored.
+A2 MAJOR (a signal after sbatch accepted the held job, before its id was registered, cancelled nothing; and a failed
+   scancel still dropped the lock).
+   FIX: while sbatch runs, TERM/HUP/INT only set a flag. After the job id is registered the stop trap is restored, and
+   a set flag STOPs (the job is cancelled). stop() keeps the lock when scancel fails.
+   Tests: test_a_signal_while_sbatch_runs_waits_for_the_job_then_cancels_it (TERM, HUP, INT);
+   test_a_failed_scancel_keeps_the_lock.
+   Mutants: L76, L77, L78.
+A3 MAJOR (a kill between the owner file's creation and its write left an EMPTY owner, which unlock could never match).
+   FIX: an empty regular owner file counts as ownerless: matched by the lock's mtime, under the same age gate, and
+   printed by a refused submit as "owner: none (absent or empty); lock mtime <s>".
+   Test: test_unlock_of_an_old_lock_whose_owner_file_is_empty.
+   Mutant: L79.
+A4 BLOCKER (ii), its clock part (the age gate compared two login nodes' wall clocks).
+   FIX: AGE_MIN 1800 -> 7200 s. A crashed submit waits 2 h for its unlock.
+   Test: test_the_age_gate_is_two_hours (the literal, and an hour-old lock refused).
+   Mutant: L80.
+A5 MINOR (no INT in the signal tests).
+   FIX: the handoff test sends TERM, HUP and INT, and the release itself receives INT. Bash lets a child that exits
+   normally absorb an INT, so only a child that inherits an IGNORED INT shows the login ignores it. The pre-handoff and
+   sbatch tests run TERM, HUP and INT each.
+   Mutants: L81 (INT not ignored at the handoff), L82 (INT not trapped before it).
+
+B. KEPT, PROCEDURAL (the director). The serializers are one connect per GO, exclusive cov2d windows, and each unlock
+   as its own GO plus its own cov2d window. cov2d was asked to add this plant: an unlock window refuses while any
+   submit-family window is open. cov2d first said its guard already did; it then CORRECTED that (windows run in
+   parallel, and '-' windows meet no pair rule). The school director RULED IN cov2d's fix (2026-12-12 ~12:4xZ):
+   unlock windows declare FAMILIES enss0_unlock, with a pair row enss0_unlock <-> enss0_fetch (R3), enforced in code by
+   the guard's PAIRX re-pin. cov2d reports R3-UNLOCK-FETCH INSTALLED and IN FORCE, director-approved, ~13:12Z.
+   The guard refuses an unlock window while any enss0_fetch window is held or an enss0_fetch job is unended, and the
+   reverse.
+B1 BLOCKER (iii)(a), again: two unlocks run concurrently, plus a submit between them, can make the first unlock remove
+   the new lock. It needs two GO'd unlocks at once, which the windows exclude.
+B2 BLOCKER: a requeue forced by an operator (overriding --no-requeue) after the job ended and before or after the
+   unlock. It needs an operator action.
+B3 BLOCKER (ii), named-job part: an operator cancels the held job while the login is paused after the jobid append,
+   and an unlock runs before the login resumes. It needs an operator action and a GO'd unlock during a live submit's
+   window.
+
+Also, cov2d's run-2 fence trial at d977a69f (TRIAL STOP on comments only) asked for rewording, all done:
+login's LOCK_PARENTS comment and the stager's A3_ROOT_REAL comment now say "no global-mount path" (no /global
+literal); lockparent's comment names LOCK_PARENTS, not a bare scratch word. The README says that unlock runs in its
+own window (FAMILIES enss0_unlock, per the ruling above), and that the lock is removed only by the pre-handoff cleanup or by unlock.

@@ -1,0 +1,22 @@
+start=2026-12-12T14:16:07Z host=omnifold-hub sha=9419d642c7ff0bb56f6b918f1f691f50703c1c63
+=== --only L65 
+snapshot README.md=3521387bdf24 connect_tapestage.sh=d05f9f6a928b fetch_tapestage.sh=943b64d5555d login_tapestage.sh=509fa09987a1 make_tapestage.py=eceebfd731b2 mutants_tapestage.py=f0c3b169d30c recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=05b23c182f2d
+BASELINE PASS
+KILLED   L65 read 5: unlock removes through a linked lock (no same-line guard)  ERROR: test_unlock_never_removes_through_a_lock_swapped_for_a_link_after_its_checks (__main__.LockRead5.test_unlock_never_removes_through_a_lock_swapped_for_a_l
+mutants: 1 run of 294 defined, 0 not killed
+=== --only L68 
+snapshot README.md=3521387bdf24 connect_tapestage.sh=d05f9f6a928b fetch_tapestage.sh=943b64d5555d login_tapestage.sh=509fa09987a1 make_tapestage.py=eceebfd731b2 mutants_tapestage.py=f0c3b169d30c recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=05b23c182f2d
+BASELINE PASS
+KILLED   L68 read 5: a signal before the handoff neither cancels nor reports  FAIL: test_a_signal_before_sbatch_drops_the_lock_and_submits_nothing (__main__.LockRead5.test_a_signal_before_sbatch_drops_the_lock_and_submits_nothing) (sig='T
+mutants: 1 run of 294 defined, 0 not killed
+=== --only L82 
+snapshot README.md=3521387bdf24 connect_tapestage.sh=d05f9f6a928b fetch_tapestage.sh=943b64d5555d login_tapestage.sh=509fa09987a1 make_tapestage.py=eceebfd731b2 mutants_tapestage.py=f0c3b169d30c recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=05b23c182f2d
+BASELINE PASS
+KILLED   L82 read 6: INT is not trapped before the handoff  FAIL: test_a_signal_before_sbatch_drops_the_lock_and_submits_nothing (__main__.LockRead5.test_a_signal_before_sbatch_drops_the_lock_and_submits_nothing) (sig='I
+mutants: 1 run of 294 defined, 0 not killed
+=== --only X24 
+snapshot README.md=3521387bdf24 connect_tapestage.sh=d05f9f6a928b fetch_tapestage.sh=943b64d5555d login_tapestage.sh=509fa09987a1 make_tapestage.py=eceebfd731b2 mutants_tapestage.py=f0c3b169d30c recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=05b23c182f2d
+BASELINE PASS
+SURVIVED X24 read 3: the PARTIAL verdict line may be a substring  
+mutants: 1 run of 294 defined, 1 not killed
+end=2026-12-12T14:25:20Z secs=553 rc=1

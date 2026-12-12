@@ -1,0 +1,10 @@
+# vm_campaign.sh dry 4e93138cd5d356088b6526b38076d6feee20c5e2 eav139-ub-linux-1 \
+#   'B=docs/orchestration/state/v2-20261130/eavail139/binding3; bash --version | head -1; python -m pytest -q $B/test_sbatch_b3p.py $B/test_equiv_source_path.py'
+# stdout as printed (tail -12); the VM keeps the dry record at campaigns/dry.eav139-ub-linux-1
+start=2026-12-12T08:37:04Z host=omnifold-hub sha=4e93138cd5d356088b6526b38076d6feee20c5e2
+GNU bash, version 5.2.15(1)-release (x86_64-pc-linux-gnu)
+.........                                                                [100%]
+9 passed in 24.34s
+end=2026-12-12T08:37:29Z secs=25 rc=0
+CMDRC=0
+VM-CAMPAIGN DRY PASS (eav139-ub-linux-1 at 4e93138cd5d3): the campaign runs on the VM
