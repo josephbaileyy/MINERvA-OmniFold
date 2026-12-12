@@ -230,7 +230,8 @@ class Swapper:
         # is imported, on the argv read once at the start
         items = self.args.pairs.split(",") if self.args is not None else []
         if len(items) != 1 or items[0].split(":")[0] == "-":
-            raise ec_refused("C-SAMECODE: a reference-free member with no bootstrap seed: the fix does not reach it")
+            raise ec_refused("C-SAMECODE: a reference-free member must be ONE data pair with a bootstrap seed: the fix "
+                             "does not reach it otherwise")
         ref_files = self.orig["validation_code"](val, writer)
         bind = val.get("controls", {}).get("C-BIND") if isinstance(val.get("controls"), dict) else None
         fix = bind.get("fix") if isinstance(bind, dict) else None

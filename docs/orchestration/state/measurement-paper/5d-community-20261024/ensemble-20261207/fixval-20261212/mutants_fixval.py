@@ -201,11 +201,11 @@ EDF_MUTANTS = {
     "EDF-sha-unchecked": (EDF, "    if have != ED_SHA256:", "    if False:"),
     "EDF-identity-unchecked": (EDF, "        if not (isinstance(f, types.FunctionType) and f.__module__ == ed.__name__",
                                "        if False and not (isinstance(f, types.FunctionType) and f.__module__ == ed.__name__"),
-    "EDF-firstline-unchecked": (EDF, " and code.co_firstlineno == line\n", " and True\n"),
+    # (no firstline or closure mutant: code == compiled[(name, line)] compares co_firstlineno, and a closure needs
+    # co_freevars, which the compiled module-level code has none of: both were equivalent in edf-r7)
     "EDF-code-object-unchecked": (EDF, "                and code == compiled.get((name, line)) and", "                and"),
     "EDF-defaults-unchecked": (EDF, " and f.__defaults__ == DEFAULTS.get(name)\n", "\n"),
     "EDF-kwdefaults-unchecked": (EDF, "                and f.__kwdefaults__ is None and", "                and"),
-    "EDF-closure-unchecked": (EDF, " and f.__closure__ is None and", " and"),
     "EDF-globals-unchecked": (EDF, " and f.__globals__ is vars(ed)):", "):"),
     # gating (the director's (a)): 4 and 5 only under --fix-validation; 6 only under --reference-free
     "EDF-refree-gets-4-5": (EDF, '"reference-free": ("row_operands", "capture_unfold", "wrapper_code_digests", "validation_code")}',

@@ -449,6 +449,35 @@ class MemberC(Base):
                         self.assertRaisesRegex(ed.common.Refused, "is not the bytes the member's argv pins"):
                     sw.member_c(d)
 
+    def test_c_and_c_b_are_each_required(self):
+        """edf-r7's survivors: a CPU c (3rd completeness call) or c_b (4th) that disagrees with the captured one, the
+        other three checks passing, refuses on its own."""
+        for call, flag in ((3, "c_equal"), (4, "c_b_equal")):
+            with self.subTest(flag):
+                sw, d, mods = self.setup()
+                real, n = fv.completeness, []
+
+                def off(*args, call=call):
+                    n.append(1)
+                    out = np.asarray(real(*args), float)
+                    return np.nextafter(out, np.inf) if len(n) == call else out
+                with mock.patch.dict(sys.modules, mods), mock.patch.object(fv, "completeness", off), \
+                        self.assertRaisesRegex(ed.common.Refused, f"'{flag}': False"):
+                    sw.member_c(d)
+
+    def test_no_argv_refuses(self):
+        sw, d, mods = self.setup()
+        sw.args = None
+        with mock.patch.dict(sys.modules, mods), self.assertRaisesRegex(ed.common.Refused, "names no --argv-json"):
+            sw.member_c(d)
+
+    def test_same_is_dtype_shape_and_bits(self):
+        a = np.arange(4.0)
+        self.assertTrue(edf._same(a, a.copy()))
+        self.assertFalse(edf._same(a, a.reshape(2, 2)))
+        self.assertFalse(edf._same(a, a.astype(np.float32)))
+        self.assertFalse(edf._same(a, np.nextafter(a, np.inf)))
+
     def test_per_row_and_per_dtype(self):
         """read 1 of arrays-a, MAJOR 4: edits every per-bin completeness misses. Rows the mask drops weigh nothing in c
         or c_b, so moving their replica weights or MC values, or casting a key, changes only one row check."""
@@ -638,7 +667,7 @@ class ValidationCode(Base):
             # (one fewer recorded file: swap 4's guard passes on it, only the map comparison refuses)
             "is not its committed reference's": [dict(committed={k: v for k, v in ref.items() if k != "s5e_trace.py"})],
             # read 1 of arrays-a, MAJOR 5: a reference-free member the fix does not reach
-            "no bootstrap seed": [dict(pairs="-:103")],
+            "ONE data pair with a bootstrap seed": [dict(pairs="-:103"), dict(pairs="3:103,4:104")],
         }
         for needle, kws in cases.items():
             for kw in kws:
@@ -654,6 +683,18 @@ class ValidationCode(Base):
 class CommittedReference(unittest.TestCase):
     """Swap 6's reference: the pinned 135 release manifest's product, read from this checkout at its sha256."""
     NAME = "S1seed45_b1_j101.npz"
+
+    def test_a_name_on_two_release_rows_refuses(self):
+        """edf-r7's survivor: exactly one release row, not at least one."""
+        raw = Path(fv.cap.RELEASE).read_text()
+        lines = raw.splitlines(keepends=True)
+        row = next(ln for ln in lines if f"\t{self.NAME}\t" in ln)
+        rel = Path(tempfile.mkdtemp()) / "release.tsv"
+        rel.write_text(raw + row.replace(self.sha, "0" * 64))
+        with mock.patch.object(fv.cap, "RELEASE", rel), \
+                mock.patch.object(fv.cap, "RELEASE_SHA", hashlib.sha256(rel.read_bytes()).hexdigest()), \
+                self.assertRaisesRegex(ed.common.Refused, "is not one product of the 135 release"):
+            edf.committed_reference({"reference": f"/x/{self.NAME}", "reference_sha256": self.sha})
 
     def setUp(self):
         self.sha = ec_release()[self.NAME]

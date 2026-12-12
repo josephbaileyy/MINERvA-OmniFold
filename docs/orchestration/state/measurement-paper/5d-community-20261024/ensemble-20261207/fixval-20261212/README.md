@@ -134,8 +134,8 @@ The seeds class of `../arrays-a-20261210/` runs every member this way (`fix-file
 
 - `nd-unfolding/tests/test_ens_ll5d_fix.py`;
 - `nd-unfolding/tests/test_ens_identity.py`, ens-build's 7 tests;
-- `nd-unfolding/tests/test_ens_data_fix.py` (`ens_data_fix.py`, 36 tests);
-- `mutants_fixval.py` here: 174 mutants and 2 controls (ens_data_fix's are the EDF-*), run on the hub VM
+- `nd-unfolding/tests/test_ens_data_fix.py` (`ens_data_fix.py`, 43 tests);
+- `mutants_fixval.py` here: 172 mutants and 2 controls (ens_data_fix's are the EDF-*), run on the hub VM
   (`vm_campaign.sh`; with `--overlay-ref <head> --overlay` the four M' files). Receipts sit beside it:
   `vm-mutants-fixval-9a1a7240.txt` (147/150); its three EDF-5 survivors are killed at `a2613a11` (dry edf-r6b).
 
