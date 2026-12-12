@@ -280,8 +280,8 @@ def static(pkg):
          and "env['GIT_OPTIONAL_LOCKS'] = '0'" in U(fn(ft, "git_env")), "one subprocess.run: git -C repo, env with GIT_OPTIONAL_LOCKS=0")
     fsubs = [c.args[1].elts[0].value for c in calls(ft) if dotted(c.func) == "git" and len(c.args) == 2 and isinstance(c.args[1], ast.List)
              and c.args[1].elts and isinstance(c.args[1].elts[0], ast.Constant)]
-    gate("FIN-GIT-CALLS", sorted(fsubs) == ["cat-file", "fetch", "for-each-ref", "rev-parse"] and fsubs.count("fetch") == 1,
-         "finalize git: cat-file, for-each-ref --contains, rev-parse, and ONE fetch origin: %s" % sorted(fsubs))
+    gate("FIN-GIT-CALLS", sorted(fsubs) == ["cat-file", "fetch", "for-each-ref", "ls-remote", "merge-base", "rev-parse"] and fsubs.count("fetch") == 1,
+         "finalize git: cat-file, for-each-ref --contains, rev-parse, ls-remote --tags (evidence/*), merge-base --is-ancestor, and ONE fetch origin: %s" % sorted(fsubs))
     fn_names = [dotted(c.func) for c in calls(ft)]
     fb = [n for n in fn_names if re.fullmatch(r"os\.(remove|unlink|rmdir|removedirs|makedirs|rename|replace|system|popen)|shutil\.\w+", n)]
     fmk = [c for c in calls(ft) if dotted(c.func) == "os.mkdir"]
@@ -396,6 +396,12 @@ def build_tree(base, home_link, root_link):
     open(os.path.join(seed, "a.py"), "w").write("x = 1\n")
     open(os.path.join(seed, ".gitignore"), "w").write("__pycache__/\n*.pyc\ndata/\n")
     sh(G + ["add", "."], seed); sh(G + ["commit", "-q", "-m", "c1"], seed); sh(G + ["push", "-q", "origin", "HEAD:main"], seed)
+    for br, tag in (("feat", "evidence/keep-1"), ("feat2", None)):     # pushed branches off main: one tagged, one not
+        sh(G + ["checkout", "-q", "-b", br, "main"], seed); open(os.path.join(seed, br + ".py"), "w").write(br + "\n")
+        sh(G + ["add", "."], seed); sh(G + ["commit", "-q", "-m", br], seed); sh(G + ["push", "-q", "origin", br], seed)
+        if tag:
+            sh(G + ["tag", "-a", "-m", "keep", tag], seed); sh(G + ["push", "-q", "origin", "refs/tags/" + tag], seed)
+    sh(G + ["checkout", "-q", "main"], seed)
 
     def clone(rel):
         p = os.path.join(R, rel); os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -422,18 +428,22 @@ def build_tree(base, home_link, root_link):
     u = clone("runI/unpushed"); open(os.path.join(u, "b.py"), "w").write("b\n"); sh(G + ["add", "b.py"], u); sh(G + ["commit", "-q", "-m", "local"], u)
     lb = clone("runJ/localbr"); sh(G + ["checkout", "-q", "-b", "side"], lb); open(os.path.join(lb, "s.py"), "w").write("s\n")
     sh(G + ["add", "s.py"], lb); sh(G + ["commit", "-q", "-m", "side"], lb); sh(G + ["checkout", "-q", "main"], lb)
+    for rel, br in (("runL/tagged", "feat"), ("runM/branchonly", "feat2")):
+        sh(G + ["checkout", "-q", br], clone(rel))
     fl = clone("runK/filter"); open(os.path.join(fl, ".git/config"), "a").write('[filter "lfs"]\n\tclean = git-lfs clean -- %f\n')
     rows = [("runA", "git-dir", "runA/clean"), ("runB", "git-dir", "runB/dirty"), ("runC", "git-dir", "runC/junk"),
             ("runC", "git-dir", "runC/pyconly"), ("runD", "git-file", "runD/wt-x"), ("runE", "git-dir", "runE/linkroot"),
             ("runF", "deploy", "runF/deploy-a"), ("runG", "git-dir", "runG/gone"), ("runH", "git-file", "runH/wt-p"),
-            ("runI", "git-dir", "runI/unpushed"), ("runJ", "git-dir", "runJ/localbr"), ("runK", "git-dir", "runK/filter")]
+            ("runI", "git-dir", "runI/unpushed"), ("runJ", "git-dir", "runJ/localbr"), ("runK", "git-dir", "runK/filter"),
+            ("runL", "git-dir", "runL/tagged"), ("runM", "git-dir", "runM/branchonly")]
     tsv = "n\trun\tkind\tinodes\tbytes_GiB\tnewest_mtime\tpath\n" + "".join(
         "%d\t%s\t%s\t10\t0.01\t2026-01-01T00:00:00Z\t%s\n" % (i, r, k, os.path.join(R, p)) for i, (r, k, p) in enumerate(rows, 1))
-    want = {"runA/clean": ("SAFE-PENDING-ORIGIN", "SAFE"), "runB/dirty": ("NEEDS-OWNER", "NEEDS-OWNER"),
+    want = {"runA/clean": ("SAFE-PENDING-ORIGIN", "NEEDS-OWNER"), "runB/dirty": ("NEEDS-OWNER", "NEEDS-OWNER"),
             "runC/junk": ("NEEDS-OWNER", "NEEDS-OWNER"), "runC/pyconly": ("SAFE-PENDING-ORIGIN", "SAFE"),
             "runD/wt-x": ("EXCLUDED", "EXCLUDED"), "runE/linkroot": ("EXCLUDED", "EXCLUDED"), "runF/deploy-a": ("NEEDS-OWNER", "NEEDS-OWNER"),
             "runG/gone": ("EXCLUDED", "EXCLUDED"), "runH/wt-p": ("EXCLUDED", "EXCLUDED"), "runI/unpushed": ("SAFE-PENDING-ORIGIN", "EXCLUDED"),
-            "runJ/localbr": ("SAFE-PENDING-ORIGIN", "NEEDS-OWNER"), "runK/filter": ("EXCLUDED", "EXCLUDED")}
+            "runJ/localbr": ("SAFE-PENDING-ORIGIN", "NEEDS-OWNER"), "runK/filter": ("EXCLUDED", "EXCLUDED"),
+            "runL/tagged": ("SAFE-PENDING-ORIGIN", "SAFE"), "runM/branchonly": ("SAFE-PENDING-ORIGIN", "NEEDS-OWNER")}
     return R, H, origin, el, pr_, tsv, want
 
 
@@ -466,7 +476,7 @@ def behaviour(pkg, home_link, root_link, sfx):
         src, miss = rewrite(src0, [
             ('ROOT = "/pscratch/sd/j/josephrb"\n', 'ROOT = %r\n' % R), ('HOME_PREFIX = "/global/homes/j/josephrb/"\n', 'HOME_PREFIX = %r\n' % (H + "/")),
             ('ROOT_REAL = "/pscratch/sd/j/josephrb"   #', 'ROOT_REAL = %r   #' % os.path.realpath(R)),
-            ('TSV_SHA = "%s"\n' % TSV_SHA, 'TSV_SHA = %r\n' % tsha), ("N_ROWS = 322\n", "N_ROWS = 12\n"), ("PROT_LINES = 36\n", "PROT_LINES = 36\n")])
+            ('TSV_SHA = "%s"\n' % TSV_SHA, 'TSV_SHA = %r\n' % tsha), ("N_ROWS = 322\n", "N_ROWS = 14\n"), ("PROT_LINES = 36\n", "PROT_LINES = 36\n")])
         if not g("PROBE-REWRITE", src is not None, "ROOT, ROOT_REAL, HOME_PREFIX, TSV_SHA, N_ROWS, PROT_LINES each rewritten exactly once (missing: %r)" % (miss,)):
             return
         open(os.path.join(code, "prober.py"), "w").write(src)
@@ -493,7 +503,7 @@ def behaviour(pkg, home_link, root_link, sfx):
         argv_ok = all(g["argv"][:7] == ["/usr/bin/git", "-C", g["argv"][2], "-c", "core.fsmonitor=false", "-c", "status.showUntrackedFiles=all"]
                       and g["argv"][2] in tsv_roots and g["argv"][7:] in list(GIT_SUBS.values()) for g in lg["git"])
         gitted = {os.path.relpath(g["argv"][2], R) for g in lg["git"]}
-        g("PROBE-GIT-CALLS", lg["git"] and envs_ok and argv_ok and gitted == {"runA/clean", "runB/dirty", "runC/junk", "runC/pyconly",
+        g("PROBE-GIT-CALLS", lg["git"] and envs_ok and argv_ok and gitted == {"runA/clean", "runB/dirty", "runC/junk", "runC/pyconly", "runL/tagged", "runM/branchonly",
                                                                                "runI/unpushed", "runJ/localbr"},
              "%d git calls: exact scratch env (GIT_OPTIONAL_LOCKS=0), -C a TSV root, fixed argv; git ran only for %s" % (len(lg["git"]), sorted(gitted)))
         sds = lg["scandir"]
@@ -538,8 +548,12 @@ def behaviour(pkg, home_link, root_link, sfx):
         fg = {os.path.relpath(x["path"], R): x for x in F["roots"]}
         fbad = {k: (fg.get(k, {}).get("verdict"), fg.get(k, {}).get("reasons")) for k, (_, v) in want.items() if fg.get(k, {}).get("verdict") != v}
         g("PROBE-FINAL", r.returncode == 0 and not fbad and fg["runI/unpushed"]["reasons"] == ["HEAD not on origin"]
+             and fg["runA/clean"]["reasons"] == ["gitdir target of %s (kept)" % os.path.join(R, "runD/wt-x")]
+             and fg["runM/branchonly"]["reasons"] == ["HEAD only on a branch that may be deleted"]
+             and fg["runL/tagged"].get("head_durable") == "refs/tags/evidence/keep-1"
              and all(os.path.exists(os.path.join(fz, f)) for f in ("dryrun.tsv", "dryrun.json", "summary.txt")),
-             "final SAFE/NEEDS-OWNER/EXCLUDED as designed (unpushed HEAD -> EXCLUDED, local branch -> NEEDS-OWNER): rc %d %s %s"
+             "final SAFE/NEEDS-OWNER/EXCLUDED as designed (unpushed HEAD -> EXCLUDED, local branch -> NEEDS-OWNER, "
+             "runA/clean -> NEEDS-OWNER by the reverse borrow pass: its worktree runD/wt-x is kept): rc %d %s %s"
              % (r.returncode, fbad, r.stdout[-200:] + r.stderr[-200:]))
         T = json.load(open(os.path.join(run_dir, "out", "probe.json"))); T["roots"][0]["path"] += "x"
         tp = os.path.join(td, "tampered.json"); json.dump(T, open(tp, "w"))
@@ -573,7 +587,7 @@ def behaviour(pkg, home_link, root_link, sfx):
             bad_real, miss = rewrite(src0, [('ROOT = "/pscratch/sd/j/josephrb"\n', 'ROOT = %r\n' % R),
                                             ('HOME_PREFIX = "/global/homes/j/josephrb/"\n', 'HOME_PREFIX = %r\n' % (H + "/")),
                                             ('ROOT_REAL = "/pscratch/sd/j/josephrb"   #', 'ROOT_REAL = %r   #' % (os.path.realpath(R) + "Z")),
-                                            ('TSV_SHA = "%s"\n' % TSV_SHA, 'TSV_SHA = %r\n' % tsha), ("N_ROWS = 322\n", "N_ROWS = 12\n")])
+                                            ('TSV_SHA = "%s"\n' % TSV_SHA, 'TSV_SHA = %r\n' % tsha), ("N_ROWS = 322\n", "N_ROWS = 14\n")])
             code2 = os.path.join(td, "code2"); os.makedirs(code2); open(os.path.join(code2, "prober.py"), "w").write(bad_real or "")
             r = subprocess.run(["/usr/bin/python3", "-I", "-B", os.path.join(td, "harness.py"), code2, run_dir, json.dumps(
                 ["--root", R, "--tsv", tsvp, "--tsv-sha", tsha, "--prot", protp, "--cap-s", "300", "--per-root-s", "60", "--run-dir", run_dir,

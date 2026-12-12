@@ -37,6 +37,15 @@ as for the pscratch listing.
   local branch or stash not on origin; any deploy dir without `.git`. The owner is the TSV's `run` column.
 - **SAFE**: a clean git root whose untracked and ignored paths are all allowlisted, whose HEAD and local refs are on
   origin, and with no other reason.
+- **finalize, after 2026-12-12 run 2** (director rulings):
+  - Durable HEAD (D01): a SAFE root's HEAD must also be an ancestor of origin/main or of a pushed
+    `refs/tags/evidence/*` tag. Otherwise it is NEEDS-OWNER, "HEAD only on a branch that may be deleted".
+  - Reverse borrow pass: a SAFE root that a kept candidate borrows from becomes NEEDS-OWNER, "<kind> target of
+    <borrower> (kept)". The kind is alternates, commondir or gitdir.
+  - The re-finalized run 2 is in `../dryrun-receipts/run2-20261212T132307Z/final-reverse/`.
+  - The pass only sees what the probe recorded. The probe never read http-alternates, and non-candidate listing roots
+    were never probed. The deleter's live borrowed-by gate (`../delete-package/`) is therefore the binding check.
+- The plant runner checks anchors only by default. `--run` runs the full suite and needs an ops slot.
 
 ## Build/cache allowlist (as in prober.py)
 A path is allowlisted when any directory component is `__pycache__`, `.pytest_cache`, `.mypy_cache`, `.ruff_cache`,
