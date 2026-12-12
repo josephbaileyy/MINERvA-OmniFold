@@ -456,3 +456,18 @@ RESULT: GO. Notes 1, 2, 4 and 6 confirm the fix, the exit codes, the mutant targ
 | 7 two binding-delta ranges | FIXED: the §8 row now gives the current range, 467 → 470 |
 | 4 (note) qualify the test claim | FIXED: the run conditions are stated above |
 
+**Rev 6 runs.**
+- `tests-build.txt`: 67 OK, verbose, on the laptop at `725c8282` with homebrew ROOT 6.36. The real-ROOT test RAN and passed.
+- `tests-realroot-r6.txt`, the director's condition:
+  - (A) that test passes at `725c8282`;
+  - (B) at rev 5 (main `6347f8b9` plus this test file) it errors, and the basename test fails;
+  - (C) rev 5's C-NULL line, run verbatim with real ROOT on rev 5's staging name, gives rc 0 with no output and the
+    "Failed to call" warning: job 63062532's failure;
+  - (D) rev 6's `flat()` refuses that file (rc 1) and passes the own-name copy.
+- `tests-connect.txt`: 64 OK at `0a235aec`. The merge of main after it changed no file of this package outside
+  `receipts/`.
+- VM (`vm_campaign.sh` at `0a235aec`): build 67 OK (1 skip, no ROOT there), stage 27 OK.
+- `mutants-vm-r6.json`: 76/76 killed (stage 23, build 26, label 1, sbatch 26), `skipped_no_root` = the real-ROOT test
+  only. The 54 laptop connect mutants were not re-run, because the connects changed only in their `ROOT=` and sbatch
+  pin lines.
+
