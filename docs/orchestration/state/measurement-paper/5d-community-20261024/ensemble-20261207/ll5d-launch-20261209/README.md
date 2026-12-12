@@ -10,10 +10,14 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | file | what |
 |---|---|
 | `make_launch_tables.py` | the class table, generated from committed files at two pinned commits (`git show`; no digest typed) |
-| `tables/SHA256SUMS` | the sha256 of the generated `ll5d-launch.json` and `rerun-manifest.tsv` |
+| `tables/SHA256SUMS` | the sha256 of the generated `ll5d-launch.json`, `rerun-manifest.tsv` and `fix-files.json` |
+| `tables/fix-files.json` | the KNOWN_ISSUES 113 fix's declared files (`ensemble-fix-files/1`), derived from #2116's merge; committed and bound |
+| `sparse-paths.txt` | the deploy's sparse set (non-cone patterns), for the wrapper clone and the producer worktree |
+| `sparse-wrapper.txt` | every wrapper file the driver's gates open (generated with `sparse-required.txt`) |
+| `sparse-required.txt`, `make_sparse_required.py` | every producer file a job opens at run time (import closure, RS4's loaded modules, the repo files they name); generated at the producer, `--check` fails on drift |
 | `tables/rerun-manifest.tsv` | C-RERUN's manifest (product, saved sha256), the generator's output, committed |
 | `run_ll5d_launch.py` | the job driver: passes `preflight`, `first`, `main`, `repeat`, `debug`; every gate in code |
-| `ll5d_step.py` | one member step: `cv.npz` re-hashed, then exec of `ens_ll5d_b.py run` |
+| `ll5d_step.py` | one member step: `cv.npz` re-hashed, then exec of `ens_ll5d_b.py run` or `fixval/ens_ll5d_fix.py run` |
 | `plan.json` | the bound plan: every null is an UNBOUND parameter or gate, and the driver refuses while one is null |
 | `sbatch_ll5d.sh` | the job script, ONE for every pass (`debug`, `first`, `main`, `repeat`); refuses `ENS_DRY_RUN` in its environment |
 | `ll5d_login.sh` | the login step: `<M> debug <set>` (the smoke) or `<M> submit <set> <receipt>` (the arrays) |
@@ -21,8 +25,12 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `ll5d_fetch.sh` | read-only fetch of a PW's records, logs and manifest (no npz) |
 | `connect_ll5d.sh` | the laptop launcher: one attached connect per call, modes `debug`, `submit`, `fetch` |
 | `fill_ll5d_pins.py` | writes the login's BOUND block and the launcher's script pins; `--check` fails on drift |
-| `test_ll5d_launch.py` | the driver's gates on its run path, the --gres=none launcher and the packing check (63 tests) |
-| `test_ll5d_scripts.py` | the job script, login, launcher, fetch, reference fetcher and pins (45 tests) |
+| `test_ll5d_launch.py` | the driver's gates on its run path, the --gres=none launcher, the packing check, and the re-pin's routes, sparse refusal and validation/purge gates (86 tests) |
+| `test_ll5d_scripts.py` | the job script, login (its sparse deploy included), launcher, fetch, reference fetcher and pins (51 tests) |
+| `test_ll5d_sparse.py` | a REAL sparse checkout of HEAD and of the PRODUCER, made the login's way: every BOUND file, every `sparse-required.txt` file and every `nd-unfolding/*.py` is in it, and it stays sparse (5 tests) |
+| `verify_ll5d_class.py` | the class verdict (`ensemble-ll5d-class/1`) of a production PW of set `validation` or `rerun`, read from its committed fetch: the gates `validation_pass` and `rerun_class_pass` bind it |
+| `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record, even under the real file's sha256 (7 tests) |
+| `mutants_verify.py`, `mutants-verify.txt` | mutants of the verifier, run on a copy |
 | `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
 | `mutants_scripts.py`, `mutants-scripts.txt` | mutants of the shell side and the reference fetcher, run on a copy |
 | `check_packing.py` | the fetch's packing check: no member step holds `gres/gpu`, and each wave's steps start within 5 s (the section below) |
@@ -42,28 +50,93 @@ The generator is deterministic: two runs gave identical bytes. So only the table
 (`tables/SHA256SUMS`, line 1), and the login regenerates it and refuses any other bytes:
 
     python3 -I make_launch_tables.py --repo <checkout> \
-        --commit bd11b5940010bf7bc1c9d5e40b4b389e8db229df \
-        --producer a08982dab5109e8f8037c9dd3319235bf46a6f1c --out <PW>/tables
+        --commit e77865b43cd7e83240116ea1078e79eaa4c8567a \
+        --producer a4fde1d9cae498d39161dd0478de95258db36c69 --out <PW>/tables
 
-- `--commit` is the main at which the sources were read (#1900's merge).
-- `--producer` is the class's deploy. At a08982da the 21 writer blobs are byte-identical to the references'
-  (`../ll5d-package/README.md`, "Deploy").
-- At those two commits it prints `{"tables": "PASS", "members": 5562, "rerun": 1662, "new": 3900, ...}` with the
-  pins pair old `5adcd576…`, new `0eff51c0…` (A3 §6).
+- `--commit` is the commit at which the sources were read: the KNOWN_ISSUES 113 re-pin's `member-sets.tsv`
+  (`../ll5d-repin-fixed-20261212/`), whose routes the table carries. It was #1900's merge before the re-pin.
+- `--producer` is the class's deploy: M' `a4fde1d9`, #2116's merge (the KNOWN_ISSUES 113 fix). Before the re-pin it
+  was `a08982da`, where the 21 writer blobs are byte-identical to the references'. At M' four producer files differ
+  from the v1 references (`tables/fix-files.json`, derived from the merge), so every member the fix reaches runs
+  tier3's fix validation instead of C-BIND (the director's route ruling, 2026-12-12; "Sets and routes" below).
+- At those two commits it prints `{"tables": "PASS", "members": 5562, "rerun_rows": 1662, "new_rows": 3900,
+  "validation": 5, "rerun": 1657, "new": 3900, ...}` with the pins pair old `5adcd576…`, new `0eff51c0…` (A3 §6).
+- `tables/fix-files.json` (`ensemble-fix-files/1`: #2116's number, head and the four declared files' sha256) is
+  committed and bound; the table names its sha256 and the login's regeneration must reproduce it.
 
 `rerun-manifest.tsv` is committed: its rows name products in TSV, which the gate does not read as citations. The
 table pins it (`rerun_manifest_sha256`), and the driver refuses a manifest with other bytes before any pass.
 
-## Modes, at #1900's code
+## Sets and routes (the KNOWN_ISSUES 113 re-pin; the director, 2026-12-12)
 
-Both sets run in the REPRODUCTION mode, `--definition 135 --producer-repo P --code-reference R`, plus
-`--stat-reference-argv F` for the `new` set:
-- the reruns have saved references;
-- A2's ids 51–2000 have none. The director kept 135 reproduction for them: they are bound by the code guard of the
-  id-1 reference and by A2 §3's argv rule (`reference-free-20261209/DESIGN.md`, "Kept").
+The table's sets and each member's route come from `../ll5d-repin-fixed-20261212/member-sets.tsv` (`split_sets.py`).
+The driver refuses a member whose route its set does not allow (`make_launch_tables.SET_ROUTES`).
 
-The reference-free options and the directory census (`--dir-census`) belong to `--reference-free`, and the
-reproduction parse refuses them (`ens_capture.split_run_args`). So this package passes neither.
+| set | members | route | step | check |
+|---|---|---|---|---|
+| `validation` (RS5) | 5 | 3 `validation` (one toy, stat 1, control `setA_b1`), 2 `cbind` (central at T, clipmean all) | fix: `fixval/ens_ll5d_fix.py run --fix-validation --class C --fix-files F --expect-fix-files-sha256 H` against the member's OWN v1 product; cbind: `ens_ll5d_b.py run` as before | fix: tier3's `fixval-check`; cbind: `rerun-check` |
+| `rerun` | 1,657 | 1,298 `fixval` (toy 1,199, stat 99), 359 `cbind` | as above | as above |
+| `new` | 3,900 | `refree` | **refused in this package** | — |
+
+- `--class` is the member's ONE class in the 135 release manifest that `ens_capture.py` pins (`RELEASE_SHA`, checked
+  by the generator): toy `LL5D toys`, stat `LL5D null roles`, control `LL5D extras`.
+- `fixval-check` takes the A3 relocation verdict and checker files with their sha256 (tier3's code binds them to
+  A3's), the fix files, the producer, and the two pinned inputs (`--npz`, `--bkg` with the receipted sha256).
+- Set `new` runs on `--reference-free` (tier3's FixFreeMode), with C-SAMECODE from RS5's stat-1 fix validation, a
+  frozen roster and an input manifest. Those come in a FOLLOW-UP PR with its own GO (the director, 2026-12-12);
+  until then every entry point refuses set `new`: `connect_ll5d.sh` (debug and submit), `ll5d_login.sh`,
+  `sbatch_ll5d.sh`, `ll5d_refs.py` and the driver's `set_members` (UNBOUND). The fetch stays read-only.
+- `validation_pass` (sets `rerun` and `new`): set `validation`'s verdict (`ensemble-ll5d-class/1`) is PASS on this
+  table, producer and code, with one main and one repeat record per member, each with its path and sha256. At the
+  submit's preflight, the PURGE gate re-hashes the five adopted products and the ten records, in an
+  `ensemble-ll5d-validation-<UTC>` PW directly under scratch, with no symlink. Each path must be the canonical one
+  in the verdict's ONE PW (`main/task-K/<member>/<product>`, `{main,repeat}/task-K/launch-run.json`, K the member's
+  place in the table).
+- `verify_ll5d_class.py` (the verdict) reads the fetch's verified blocks: the preflight and first records are PASS
+  records of this set and TABLE; each member's checker output (`<pass>/task-K/rerun/<member>.json`) is a PASS of one
+  row whose `remade_sha256` is the product the fetch's MANIFEST hashes; C-REPEAT's witness row passed, on two distinct
+  jobs and nodes; every array task is `COMPLETED 0:0` in the fetch's sacct.
+- A wave's member checks run up to the plan's `check_concurrency` at once (1 for RS5, whose waves hold one member;
+  a rerun plan binds more only from RS5's measured checker time and MaxRSS). A check that raises is that member's
+  failed check, recorded with the wave's other rows; the task then FAILs.
+
+The reference-free options and `--dir-census` belong to `--reference-free`; the reproduction and fix-validation
+parses refuse them (`ens_capture.split_run_args`). So this package passes neither.
+
+## squeue sees hidden partitions (director-bailey D01, 2026-12-12)
+
+`squeue` without `--all` hides jobs in hidden partitions (the cron xfer partition; fs4's read 4). The login's
+occupancy gate (no ensll5d job queued) and its cancel readback (nothing left after scancel) both pass `--all`;
+the test's fake `squeue` lists a hidden-partition job only under `--all`, and both must trip on it (mutants
+L-squeue-gate-no-all, L-cancel-readback-no-all). The `squeue -j <ids> --start` lines only report a start
+estimate and gate nothing.
+
+Recorded, NOT edited (frozen): `../ll5d-pilot-part-20261210/login_part.sh:59`, the RS4 pilot part's enspilot*
+occupancy gate, has `squeue --me` without `--all`. Owner ens-build; recorded 2026-12-12. The pilot part has run
+(RS4) and does not launch again; a relaunch would first take `--all`.
+
+## The sparse deploy (the director, 2026-12-12, (d))
+
+The login clones with `--filter=blob:none --no-checkout` (no `--depth`), and sets the sparse set (non-cone):
+`sparse-paths.txt`'s patterns plus every line of `sparse-required.txt` and of `sparse-wrapper.txt` as an exact path.
+Then it checks out M. The producer worktree is added with `--no-checkout`, takes the same set, and is reset to
+PRODUCER. All three lists are BOUND; the login refuses if the set it used is not theirs. `test_ll5d_sparse.py` makes
+both checkouts, runs the driver's own `check_sources` and `check_sparse` on them, and counts them.
+
+- `sparse-required.txt` is the static import closure of `ll5d_b.py` and the fix's modules over the producer's import
+  roots, every module re-smoke 4 loaded (its run record's `module_origins`), and every tracked repo path those
+  loaded modules name in a string literal (145 files at M').
+- `sparse-wrapper.txt` is every file the driver's gates open from the WRAPPER: the launch table's 17 sources
+  (`check_sources`), its rerun manifest and fix files, the world's pins and manifest, and every `{path, sha256}`
+  `plan.json` binds (23 files). The HIGH read ll5d-repin-r1 found 18 of them outside the first sparse set (BLOCKER):
+  RS5 would have stopped at its first pass. Several exist only at the deploy commit, so they are checked in the
+  wrapper. A `plan.json` that binds a new file (the RS5 verdict) must regenerate it (`--check` fails until then).
+- Every pass (`gates()`) refuses at its start if any `sparse-required.txt` file is not a regular file in the producer
+  worktree, or any `sparse-wrapper.txt` file in the wrapper (`check_sparse`), so a missing file stops the pass before
+  any member, never late inside one.
+- Known limit (the same read, MAJOR): the producer list is a static closure plus RS4's observed imports. A lazy import
+  or a runtime-assembled path on a role RS4 never ran can still be missed; the debug smoke runs every route's real
+  entrypoint before any production submit.
 
 ## The debug pass
 
@@ -96,9 +169,12 @@ real argv on real inputs, and record rc 0 in a receipt.
   must run at that same M (§6). So its receipt cannot be committed into M. It is committed afterward, on main, and
   the submit GO names its sha. The director ruled this on 2026-12-09, and the plan has no `debug_run` gate:
   `check_plan` refuses a plan whose gates are not exactly `ll5d_pilot_part`, `a3_binding`, `a2_binding`,
-  `rerun_class_pass`.
-- Mutants: all killed after a passing baseline, each by the test meant for it: `mutants-debug.txt` 66 of 66,
-  `mutants-scripts.txt` 77 of 77, `a3-comparator/mutants-a3.txt` 12 of 12.
+  `rerun_class_pass` and (the re-pin, RS5) `validation_pass`.
+- Mutants: all killed after a passing baseline, each by the test meant for it: `mutants-debug.txt` 119 (the full
+  table on the hub VM at `9feb82d3`, after the read ll5d-repin-r1's fixes: 116 killed; its 3 survivors, which a
+  refusal test that took any Refused let through, killed in run 3 at `099fdf8a` with the purge gate's other mutants,
+  6 of 6), `mutants-verify.txt` 30 of 30 (the verifier, VM at `9feb82d3`), `mutants-scripts.txt` 77 of 77 before the re-pin, then the re-pin's 26 on the laptop
+  (the suite is macOS-only): 23 killed at `728ad63e`, the 3 survivors killed at `87b05ea6` once cased; the squeue `--all` pair 2 of 2 at `e1f87e2a`, `a3-comparator/mutants-a3.txt` 12 of 12.
 
 **Against the declaration's smoke (revision 4.6, §6):** "the real sbatch script with the real argv, running the
 table step and one member per wrapper kind, with a time limit of at most 30 min, in a fresh namespace, at the SAME
@@ -150,10 +226,25 @@ fails, the driver refuses a witness on the main element's node (a STOP, never a 
     python3 -B test_ll5d_launch.py
     python3 -B test_ll5d_scripts.py                      # the login test regenerates the table (about 10 s)
     python3 -B fill_ll5d_pins.py --check                 # after any change to a bound file, the login or the fetch
+    python3 -B test_verify_ll5d_class.py
     python3 -B mutants_debug.py <this directory in a clone of the commit> > mutants-debug.txt
+    python3 -B mutants_verify.py <this directory in a clone of the commit> > mutants-verify.txt
     python3 -B mutants_scripts.py <this directory in a DETACHED checkout of the commit> > mutants-scripts.txt
     python3 -B a3-comparator/test_a3_comparator.py       # needs commit af09d830a's objects: FAILS without them
     (cd a3-comparator && python3 -B mutants_a3.py <the root of a clone of the commit> > mutants-a3.txt)
+
+**Linux parity of `test_ll5d_scripts.py` (ens-build, 2026-12-12).** The suite is macOS-only. On the hub VM (Linux) it
+fails 9 (8 failures, 1 error) at this branch and identically at main `9ec7aafd` (`vm_campaign.sh dry` labels `ll5d-repin-dry1` and
+`ll5d-scripts-main-dry`). None of the 9 is a defect of a script that runs at NERSC:
+- `Launcher` (6: `test_blinding` (the 1 error), `test_gates`, `test_the_cert_reads_fail_closed`, and
+  `test_sends_the_pinned_scripts_with_the_pinned_commands` in its 3 modes): `connect_ll5d.sh` is the laptop launcher.
+  On the VM it exits 3 at once, "REFUSED: / is not a plain directory of root or ours without group/other write",
+  before the line or rc each test reads (`blinding: N bound package files`, rc 4).
+- `Fetch` (2): `ll5d_fetch.sh` calls GNU `stat -c %h` and `stat -c %s`, as NERSC's coreutils need. The test's shim maps
+  them to BSD `/usr/bin/stat -f %l|%z`, and on Linux `stat -f` is filesystem status, so every file reads "not plain".
+- `Login` TERM after SUBMITTED (1): the test TERMs the process group, which kills the log tee too. On Linux the trap's
+  first write then raises SIGPIPE, so the cleanup log says `STOP SIGPIPE` instead of `STOP signal TERM`. The state is
+  the same: no scancel, rc 2, "AFTER SUBMITTED: ids=[...] stay queued". Before SUBMITTED both paths cancel every job.
 
 ## Still owed
 
@@ -166,8 +257,18 @@ fails, the driver refuses a witness on the main element's node (a STOP, never a 
   - `ll5d_pilot_part`, which needs the LL5D pilot part (members 8–9) to PASS;
   - `a3_binding` and `a2_binding`.
 - **The receipt:** the smoke's, at M (`--debug-receipt`, named in the submit GO).
-- **`rerun_class_pass`** (set `new`). Its verifier is owed by this lane and not written yet, so the gate stays
-  UNBOUND and refuses. It will read the rerun set's committed launch records.
+- **`rerun_class_pass`** (set `new`) and **`validation_pass`** (sets `rerun`, `new`): both stay UNBOUND, and refuse,
+  until a verdict exists. The verifier is written: after RS5's fetch is committed (unread),
+
+      python3 -I -B verify_ll5d_class.py --set validation --fetch <fetch>/s.out:<sha256> \
+          --table <the generated ll5d-launch.json>:<its tables/SHA256SUMS sha256> --out <the RS5 run dir>/class-verdict.json
+
+  (the table is generated, not committed: `make_launch_tables.py` at the login's COMMIT and PRODUCER), and its PASS verdict, committed, is what `plan.json`'s `validation_pass` names (path and sha256). It reads only
+  the fetch's verified record blocks: a block counts when its printed bytes re-hash to the sha256 in its header
+  AND in the fetch's trailing MANIFEST, so a printed log cannot stand in for a record. The validation verdict names
+  each member's main product and each role's record, at their PW paths, with the MANIFEST's sha256: what the purge
+  gate re-hashes at submit.
+- **Set `new`:** the FixFreeMode roster, input manifest and table rows (the follow-up PR).
   <!-- absence-ok: owed work of this package (an unwritten verifier of this lane's own gate), not a claim about a result -->
 
 - ~~ens-build's ENS_DRY_RUN wrapper change~~: merged (#1917, `6b35a257`), and in this branch.
