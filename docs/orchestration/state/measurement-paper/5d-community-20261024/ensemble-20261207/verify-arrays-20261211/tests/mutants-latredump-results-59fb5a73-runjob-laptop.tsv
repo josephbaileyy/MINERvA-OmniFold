@@ -1,0 +1,5 @@
+# laptop; --only the two d5f6f32d gaps after their tests landed (verbatim --out)
+# rev 59fb5a738fffda384767b5be152ee61832ade55b; 2 mutants; killed 2; expected survivors 0; gaps 0 []; controls survived 0; invalid 0 []
+name	suite	verdict	rc	seconds	note
+H-run-job-check-dropped	hook	KILLED	1	0.4	FAIL: test_a_run_json_naming_another_job_or_node_refuses (__main__.Consistent.test_a_run_json_naming_another_job_or_node_refuses) [repeat names the main job]
+H-run-node-check-dropped	hook	KILLED	1	0.8	FAIL: test_a_run_json_naming_another_job_or_node_refuses (__main__.Consistent.test_a_run_json_naming_another_job_or_node_refuses) [main on another node]

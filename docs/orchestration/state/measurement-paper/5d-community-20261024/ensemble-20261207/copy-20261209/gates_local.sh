@@ -83,9 +83,9 @@ given = {"manifest": a.manifest, "manifest_sha256": a.expect_manifest_sha256, "r
          "report_sha256": a.expect_report_sha256, "repeats": a.repeats, "repeats_sha256": a.expect_repeats_sha256}
 assert recs == given, (recs, given)
 print("PASS J4 the list's row_of accepts the job's argv: specs fenced, walked, at the bound digest; row = layout/stage/root/receipts (%d skips, %d pins)" % (len(skip), len(pins)))
-if lay == "arrays-a":
+if lay in ecl.PW_LAYOUTS:
     assert stage == root, (stage, root)
-    print("PASS J5 arrays-a: --root is --stage (%s)" % stage)
+    print("PASS J5 %s: --root is --stage (%s)" % (lay, stage))
 else:
     assert root.startswith(stage + "/"), (stage, root)
     print("PASS J5 %s: --root lies under --stage" % lay)
@@ -110,10 +110,10 @@ if rps:
     reps = v.repeats_rows(rraw, kind, rows)
 every = {r["attempt"] for r in rows.values()} | {r["attempt"] for r in reps}
 rej = {x for r in rows.values() for x in r["rejected"]}
-if lay == "arrays-a":
-    assert all(ecl.ATTEMPT_ARRAYS_A.fullmatch(x) for x in every | rej) and not rej
+if lay in ecl.PW_LAYOUTS:
+    assert all(ecl.PW_LAYOUTS[lay].fullmatch(x) for x in every | rej) and not rej
 print("PASS J7 the committed receipts (fetched bytes at the row's pins) parse: %d members, %d witnesses%s" % (
-    len(rows), len(reps), ", every attempt <main|repeat>/task-N/<name>, 0 rejected" if lay == "arrays-a" else ""))
+    len(rows), len(reps), ", every attempt %s, 0 rejected" % ecl.PW_SHAPES[lay] if lay in ecl.PW_LAYOUTS else ""))
 assert not any(p.split("/")[0] in skip for p in pins) and all(m["done"].split("/")[0] not in skip for m in rows.values())
 print("PASS J8 no pin and no done marker lies under a pinned skip")
 PYEOF

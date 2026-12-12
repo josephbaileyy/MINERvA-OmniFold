@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""Tests of the class-table generator, make_arrays_a_tables.py (local; no NERSC). Run: python3 -B tests/test_make_arrays_a_tables.py
+
+The generator reads only `git show <commit>:<path>`, so these tests read the REAL repository's history (read-only):
+ARRAYSA_TABLES_REPO, else this checkout's top level. The two class tables' commits must be in it. If they are
+missing and ARRAYSA_TABLES_REPO is set, the tests FAIL (the mutant runner sets it, and a skip there would score a
+mutant as surviving for no reason). If they are missing and it is unset, the tests skip.
+
+* Identity: each committed table, and every attempts/<name>/ input it names, regenerates byte for byte at the commit
+  and producer recorded in it. The universes table is in scope because the seeds delta edited its generator.
+* Seeds refusals: each of roster_seeds' and one_pair's refusals gets one corrupted real task line; build_seeds' roster,
+  input-pin, fence, receipt and code-set refusals each get one corrupted real input. The corruption is on the FIRST
+  member, so each refusal comes before the other 79 members are built.
+* Cross-binding: the generator's seeds constants are the driver's CLASSES["seeds"] (the class the driver checks a
+  table against), computed independently of the code under test.
+"""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+PKG_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PKG_DIR))
+import make_arrays_a_tables as mt  # noqa: E402
+import run_arrays_a as ra  # noqa: E402
+
+mpt = mt.mpt
+PRODUCER = "4231b14de5ea693e92cb31b1358a816b5c2f6625"      # login_arrays_a.sh PRODUCER (both classes)
+_ENV = os.environ.get("ARRAYSA_TABLES_REPO")
+REPO = Path(_ENV) if _ENV else Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=PKG_DIR,
+                                                   capture_output=True, text=True).stdout.strip() or ".")
+
+
+def table(cls):
+    return json.loads((PKG_DIR / "tables" / f"arrays-a-{cls}.json").read_bytes())
+
+
+def has_commit(c):
+    return subprocess.run(["git", "-C", str(REPO), "cat-file", "-e", f"{c}^{{commit}}"], capture_output=True).returncode == 0
+
+
+COMMITS = {c: table(c)["commit"] for c in ("universes", "seeds")}
+MISSING = [c for c in (*COMMITS.values(), PRODUCER) if not has_commit(c)]
+
+
+def need_history(case):
+    if MISSING and _ENV:
+        case.fail(f"ARRAYSA_TABLES_REPO={_ENV} lacks {MISSING}: the generator's history is not readable")
+    if MISSING:
+        case.skipTest(f"{REPO} lacks {MISSING} (set ARRAYSA_TABLES_REPO to a full clone)")
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def sums():
+    return {l.split()[1]: l.split()[0] for l in (PKG_DIR / "tables" / "SHA256SUMS").read_text().splitlines() if l.strip()}
+
+
+class Identity(unittest.TestCase):
+    """Each committed class table regenerates byte for byte, with every attempts/ input it names."""
+
+    def regenerate(self, cls):
+        need_history(self)
+        t = table(cls)
+        with tempfile.TemporaryDirectory(prefix="arraysa-gen-") as d:
+            out = Path(d) / "t"
+            with mock.patch("sys.stdout"):
+                mt.main(["--class", cls, "--repo", str(REPO), "--commit", t["commit"], "--producer", t["producer_commit"],
+                         "--out", str(out)])
+            got = (out / f"arrays-a-{cls}.json").read_bytes()
+            self.assertEqual(sha(got), sums()[f"arrays-a-{cls}.json"])
+            self.assertEqual(got, (PKG_DIR / "tables" / f"arrays-a-{cls}.json").read_bytes())
+            made = sorted(p.relative_to(out).as_posix() for p in (out / "attempts").rglob("*") if p.is_file())
+            named = sorted(k.split("/tables/", 1)[1] for m in t["members"] for k in m["inputs_sha256"])
+            self.assertEqual(made, named)
+            for rel in made:
+                self.assertEqual((out / rel).read_bytes(), (PKG_DIR / "tables" / rel).read_bytes(), rel)
+        return t
+
+    def test_the_seeds_table_regenerates_byte_for_byte(self):
+        t = self.regenerate("seeds")
+        self.assertEqual((t["class"], len(t["members"]), t["producer_commit"]), ("seeds", 80, PRODUCER))
+
+    def test_the_universes_table_regenerates_byte_for_byte(self):
+        t = self.regenerate("universes")
+        self.assertEqual((t["class"], len(t["members"]), t["producer_commit"]), ("universes", 175, PRODUCER))
+
+
+class SeedsConstants(unittest.TestCase):
+    def test_the_seeds_constants_are_the_drivers_class(self):
+        spec = ra.CLASSES["seeds"]
+        self.assertEqual((mt.SEEDS["class"], mt.SEEDS["writer"], mt.SEEDS["n"], mt.SEEDS["ensemble"]),
+                         ("seeds", spec["writer"], spec["n_members"], spec["manifest_ensemble"]))
+        self.assertIs(mt.BUILDERS["seeds"], mt.build_seeds)
+        self.assertIs(mt.BUILDERS["universes"], mt.build)
+        self.assertEqual(set(mt.BUILDERS), set(ra.CLASSES))
+
+    def test_the_committed_seeds_table_is_what_the_driver_expects(self):
+        t = table("seeds")
+        spec = ra.CLASSES["seeds"]
+        self.assertEqual((t["class"], t["writer"], len(t["members"])), ("seeds", spec["writer"], spec["n_members"]))
+        self.assertEqual(t["definition"]["def"], "135")
+        self.assertTrue(set(ra.DEBUG_MEMBERS["seeds"]) <= {m["name"] for m in t["members"]})
+
+
+class SeedsInputRoots(unittest.TestCase):
+    def test_seeds_read_only_the_staged_inputs_root(self):
+        """read 1 (MAJOR 1): the seeds' one --input-root is S/inputs, where both reads (npz, bkg) are staged"""
+        want = [f"{mpt.S}/inputs"]
+        t = table("seeds")
+        self.assertEqual(t["input_roots"], want)
+        roots = lambda cmd: [cmd[i + 1] for i, x in enumerate(cmd) if x == "--input-root"]
+        self.assertEqual(roots(t["table"]["cmd"]), want)
+        for m in t["members"]:
+            self.assertEqual(roots(m["cmd"]), want, m["name"])
+            for r in m["reads_receipted"]:
+                self.assertTrue(r.startswith(want[0] + "/"), r)
+        self.assertEqual(table("universes")["input_roots"], list(mt.INPUT_ROOTS))
+
+
+class OnePair(unittest.TestCase):
+    ARGV = ["--npz", "a", "--pairs=1:101,2:102", "--tag", "S1seed45"]
+
+    def test_cuts_the_pairs_to_one(self):
+        self.assertEqual(mt.one_pair(self.ARGV, "2:102"), ["--npz", "a", "--pairs=2:102", "--tag", "S1seed45"])
+
+    def test_refusals(self):
+        for argv in (["--npz", "a"], [*self.ARGV, "--pairs=3:103"], [*self.ARGV, "--pairs", "3:103"]):
+            with self.subTest(argv=argv), self.assertRaises(mt.Refused):
+                mt.one_pair(argv, "1:101")
+
+
+class RosterSeeds(unittest.TestCase):
+    """roster_seeds on the real tasks-seed.tsv lines 2-9, then on one corrupted line each."""
+
+    def setUp(self):
+        need_history(self)
+        self.commit = COMMITS["seeds"]
+
+    def test_the_roster_is_the_manifests_c_seed_rows_in_line_order(self):
+        rows = mt.roster_seeds(REPO, self.commit)
+        roster = mt.manifest_roster(REPO, self.commit, "C_seed", 80)
+        self.assertEqual(sorted(f"{r[2]}.npz" for r in rows), sorted(roster))
+        self.assertEqual([r[1] for r in rows], sorted(r[1] for r in rows))            # task-line order
+        self.assertEqual({r[1] for r in rows}, set(range(2, 10)))                      # lines 2-9, each used
+        self.assertEqual([r[2] for r in rows], [m["name"] for m in table("seeds")["members"]])
+        for path, line, name, pair, argv in rows:
+            b, j = pair.split(":")
+            self.assertEqual(name, f"{mpt.option(argv, '--tag')}_b{b}_j{j}")
+
+    def corrupt(self, edit):
+        """roster_seeds with line 2's argv passed through edit (the real line, changed in one place)."""
+        real = mpt.task_argv
+
+        def fake(repo, commit, path, line, writer):
+            argv = real(repo, commit, path, line, writer)
+            return edit(list(argv)) if line == 2 else argv
+        with mock.patch.object(mpt, "task_argv", fake):
+            return mt.roster_seeds(REPO, self.commit)
+
+    @staticmethod
+    def sub(argv, prefix, new):
+        [i] = [k for k, t in enumerate(argv) if t.startswith(prefix)]
+        argv[i] = new
+        return argv
+
+    def test_refusals(self):
+        def set_opt(name, value):
+            def f(argv):
+                argv[argv.index(name) + 1] = value
+                return argv
+            return f
+        cases = {
+            "a repeated pair": lambda a: self.sub(a, "--pairs=", "--pairs=1:101,1:101"),
+            "a malformed pair": lambda a: self.sub(a, "--pairs=", "--pairs=1:101x,2:102"),
+            "a pair with a sign": lambda a: self.sub(a, "--pairs=", "--pairs=1:-101"),
+            "two --pairs= tokens": lambda a: [*a, "--pairs=11:111"],
+            "no --pairs= token": lambda a: [t for t in a if not t.startswith("--pairs=")],
+            "a tag not S1seed<N>": set_opt("--tag", "S1_Flux"),
+            "a tag with a suffix": set_opt("--tag", "S1seed45x"),
+            "an mc construction": set_opt("--construction", "mc"),
+            "a repeated option": lambda a: [*a, "--iters", "5"],
+            "a repeated option as --x=v": lambda a: [*a, "--iters=5"],
+            "a '--'": lambda a: [*a, "--"],
+            "a tag not its --estimator-seed": set_opt("--estimator-seed", "46"),
+            # VM seeds-mut (fda47cdb): a seed that is not a number, named consistently by its tag
+            "a non-numeric seed its tag names": lambda a: set_opt("--estimator-seed", "45x")(set_opt("--tag", "S1seed45x")(a)),
+        }
+        for what, edit in cases.items():
+            with self.subTest(what), self.assertRaises(mt.Refused):
+                self.corrupt(edit)
+
+    def test_a_pair_repeated_across_lines_refuses(self):
+        real = mpt.task_argv
+
+        def fake(repo, commit, path, line, writer):
+            return real(repo, commit, path, 2 if line == 3 else line, writer)
+        with mock.patch.object(mpt, "task_argv", fake), self.assertRaises(mt.Refused):
+            mt.roster_seeds(REPO, self.commit)
+
+
+class BuildSeeds(unittest.TestCase):
+    """build_seeds refuses each corrupted input; the corruption hits the first member."""
+
+    def setUp(self):
+        need_history(self)
+        self.commit = COMMITS["seeds"]
+        self.first = table("seeds")["members"][0]["name"]
+
+    def build(self, producer=PRODUCER):
+        return mt.build_seeds(REPO, self.commit, producer)
+
+    def test_a_reference_not_in_the_roster_refuses(self):
+        real = mt.manifest_roster
+
+        def fake(*a, **k):
+            r = dict(real(*a, **k))
+            r[f"{self.first}.npz"] = "0" * 64
+            return r
+        with mock.patch.object(mt, "manifest_roster", fake), self.assertRaisesRegex(mt.Refused, self.first):
+            self.build()
+
+    def test_the_roster_must_be_the_c_seed_rows(self):
+        calls = []
+        real = mt.manifest_roster
+
+        def spy(*a, **k):
+            calls.append(a[2:] + tuple(k.values()))
+            raise mt.Refused("stop here")
+        with mock.patch.object(mt, "manifest_roster", spy), self.assertRaises(mt.Refused):
+            self.build()
+        self.assertEqual(calls, [("C_seed", 80)])
+        self.assertEqual(len(real(REPO, self.commit, "C_seed", 80)), 80)
+
+    def test_a_roster_row_no_task_line_names_refuses(self):
+        real = mt.manifest_roster
+
+        def fake(*a, **k):
+            return {**real(*a, **k), "S1seed99_b1_j101.npz": "0" * 64}
+        with mock.patch.object(mt, "manifest_roster", fake), self.assertRaisesRegex(mt.Refused, "frozen roster"):
+            self.build()
+
+    def test_a_task_pin_not_the_references_refuses(self):
+        real = mpt.restage
+
+        def fake(argv):
+            out = real(argv)
+            i = out.index("--expect-npz-sha256")
+            return [*out[:i + 1], "f" * 64, *out[i + 2:]]
+        with mock.patch.object(mpt, "restage", fake), self.assertRaisesRegex(mt.Refused, "input pins"):
+            self.build()
+
+    def test_a_read_under_a_protected_path_refuses(self):
+        real = mpt.fence
+
+        def fake(repo, commit):
+            return [*real(repo, commit), f"{mpt.S}/inputs"]
+        with mock.patch.object(mpt, "fence", fake), self.assertRaisesRegex(mt.Refused, "protected"):
+            self.build()
+
+    def test_a_read_not_receipted_with_its_digest_refuses(self):
+        real = mpt.receipt
+
+        def fake(repo, commit):
+            rows = dict(real(repo, commit))
+            p = f"{mpt.S}/inputs/of_inputs_5d.npz"
+            rows[p] = {**rows[p], "sha256": "0" * 64}
+            return rows
+        with mock.patch.object(mpt, "receipt", fake), self.assertRaisesRegex(mt.Refused, "RECEIPT"):
+            self.build()
+
+    def test_a_producer_that_does_not_reproduce_the_code_refuses(self):
+        root = subprocess.run(["git", "-C", str(REPO), "rev-list", "--max-parents=0", PRODUCER], capture_output=True,
+                              text=True, check=True).stdout.split()[0]
+        with self.assertRaises(mt.Refused):
+            self.build(root)
+
+
+class Main(unittest.TestCase):
+    def test_refusals_before_anything_is_read(self):
+        with tempfile.TemporaryDirectory(prefix="arraysa-gen-") as d:
+            good = ["--repo", d, "--commit", "a" * 40, "--producer", "b" * 40, "--out", f"{d}/t"]
+            for argv in (["--class", "spectators", *good], good, ["--class", "seeds", *good[:3], "a" * 39, *good[4:]],
+                         ["--class", "seeds", *good[:5], "B" * 40, *good[6:]]):
+                with self.subTest(argv=argv), mock.patch("sys.stderr"), self.assertRaises(SystemExit) as e:
+                    mt.main(argv)
+                self.assertNotEqual(e.exception.code, 0)
+            Path(d, "t").mkdir()
+            Path(d, "t", "arrays-a-seeds.json").write_text("{}")
+            with mock.patch.object(mt, "BUILDERS", {"seeds": mock.Mock(side_effect=AssertionError("built"))}), \
+                    self.assertRaisesRegex(SystemExit, "REFUSED"):
+                mt.main(["--class", "seeds", *good])
+
+
+if __name__ == "__main__":
+    unittest.main()

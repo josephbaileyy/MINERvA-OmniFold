@@ -53,6 +53,10 @@ def fake_bin(d: Path, name: str, body: str) -> None:
     p.chmod(0o755)
 
 
+def sums() -> dict:
+    return {l.split()[1]: l.split()[0] for l in (PKG_DIR / "tables" / "SHA256SUMS").read_text().splitlines() if l.strip()}
+
+
 def bound_rows() -> dict:
     text = (PKG_DIR / "login_arrays_a.sh").read_text()
     return dict(reversed(l.split("  ", 1)) for l in
@@ -277,6 +281,22 @@ exit ${{T_DRV:-0}}''')
                     a = ra.parse(drv.split()[4:])
                 self.assertEqual(a.task, 3 if which != "first" else None)
 
+    def test_the_seeds_class_runs_every_pass(self):
+        dbg = self.make_pw("ensemble-debug-arraysa-seeds-20261210T120000Z", marker=True)
+        prod = self.make_pw("ensemble-arraysa-seeds-20261210T120000Z")
+        r = self.go(dbg, M, "seeds", "debug", "T:" + "1" * 64)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        [drv] = self.driver_calls()
+        self.assertIn(f"--pass debug --class seeds --pw {dbg} ", drv)
+        for which in ("first", "main", "repeat"):
+            with self.subTest(which=which):
+                self.log.unlink(missing_ok=True)
+                r = self.go(prod, M, "seeds", which, "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64,
+                            SLURM_ARRAY_TASK_ID="4")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                [drv] = self.driver_calls()
+                self.assertIn(f"--pass {which} --class seeds --pw {prod} ", drv)
+
     def test_inherited_python_variables_are_cleared_before_the_setup(self):
         """97cc04d2 (read 1, #9): the six PYTHON* variables never reach the setup or a member from the submitter."""
         names = ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "PYTHONINSPECT", "PYTHONEXECUTABLE")
@@ -333,7 +353,7 @@ exit ${{T_DRV:-0}}''')
     def test_refusals(self):
         cases = {
             "M": (self.prod_pw, ("abc", CLS, "first", "T:x", "P:x", "R:x")),
-            "class": (self.prod_pw, (M, "seeds", "first", "T:x", "P:x", "R:x")),
+            "class": (self.prod_pw, (M, "spectators", "first", "T:x", "P:x", "R:x")),
             "pass": (self.prod_pw, (M, CLS, "preflight", "T:x", "P:x", "R:x")),
             "debug with a plan": (self.dbg_pw, (M, CLS, "debug", "T:x", "P:x")),
             "production without the receipt": (self.prod_pw, (M, CLS, "first", "T:x", "P:x")),
@@ -614,11 +634,89 @@ exec {sys.executable} "$@"''')
         for k, v in (("first", "101"), ("main", "102"), ("repeat", "103")):
             self.assertEqual((pw / f"{k}.jobid").read_text(), v + "\n")
 
+    def test_the_seeds_class_debug_then_submit(self):
+        tn = "arrays-a-seeds.json"
+        tsha = sha((PKG_DIR / "tables" / tn).read_bytes())
+        r = self.go(M, "debug", "seeds")
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        [pw] = self.pws("ensemble-debug-arraysa-seeds-")
+        [sb] = self.sbatches()
+        self.assertIn("-q debug -t 00:30:00 -J ensarradbg_see", sb)
+        self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} seeds debug {pw}/tables/{tn}:{tsha}"), sb)
+        self.assertEqual(sorted(p.name for p in (pw / "tables").iterdir()), [tn])         # only the class's table
+        self.assertEqual((pw / "tables" / tn).read_bytes(), (PKG_DIR / "tables" / tn).read_bytes())
+        self.assertTrue(ra.smoke_submit_line_ok(sb, pw, {"deploy_commit": M, "table": {"sha256": tsha}}, "seeds"))
+        self.clear()
+        plan = _PLAN["classes"]["seeds"]
+        n = -(-ra.CLASSES["seeds"]["n_members"] // plan["members_per_task"])
+        pf = {**self.PF, "n_tasks": n, "held_node_h": 9.0, "time_limit": plan["time_limit"],
+              "repeat_time_limit": plan["repeat_time_limit"], "first_time_limit": plan["first_time_limit"],
+              "array_max_concurrent": plan["array_max_concurrent"]}
+        rec = f"{self.d}/ps/ensemble-debug-arraysa-seeds-20261210T120000Z/debug/debug-run.json:{'4' * 64}"
+        r = self.go(M, "submit", "seeds", rec, T_PF=json.dumps(pf))
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        [pw] = self.pws("ensemble-arraysa-seeds-")
+        [pfl] = [l for l in self.calls().splitlines() if l.startswith("preflight")]
+        self.assertIn(f"--pass preflight --class seeds --pw {pw} ", pfl)
+        sb = self.sbatches()
+        self.assertEqual(len(sb), 3)
+        self.assertIn(f"-t {plan['first_time_limit']} -J ensarra_first_see", sb[0])
+        self.assertIn(f"-t {plan['time_limit']} --array=0-4%5 --dependency=afterok:101 --kill-on-invalid-dep=yes "
+                      "-J ensarra_main_see", sb[1])
+        self.assertIn(f"-t {plan['repeat_time_limit']} --array=0-4%5 --dependency=aftercorr:102 "
+                      "--kill-on-invalid-dep=yes -J ensarra_rep_see", sb[2])
+        for s in sb:
+            self.assertIn(f" seeds ", s)
+            self.assertIn(f" {pw}/tables/{tn}:{tsha} ", s)
+        # a universes receipt is not a seeds receipt
+        self.clear()
+        r = self.go(M, "submit", "seeds", rec.replace("arraysa-seeds", "arraysa-universes"), T_PF=json.dumps(pf))
+        self.assertEqual(r.returncode, 2, r.stdout[-400:])
+        self.assertEqual(self.sbatches(), [])
+
+    def test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once(self):
+        sums_rel = f"{PKG}/tables/SHA256SUMS"
+        lines = self.script.read_text().splitlines(keepends=True)
+        kept = [l for l in lines if not l.endswith(f"  {sums_rel}\n")]
+        self.assertEqual(len(lines) - len(kept), 1)       # out of the BOUND block: the edits below reach the line check
+        self.script.write_text("".join(kept))
+        git = (self.d / "bin" / "git").read_text()
+        uni, see = sums()["arrays-a-universes.json"], sums()["arrays-a-seeds.json"]
+        shape = "is not one '<sha256>  <name>' line per table"
+        for what, sed, cls, want in (
+                ("the class line twice", f"/arrays-a-seeds.json/p", "seeds", shape),
+                ("the OTHER class's line twice", f"/arrays-a-universes.json/p", "seeds", shape),
+                ("a trailing field", "s/arrays-a-seeds.json$/arrays-a-seeds.json x/", "seeds", shape),
+                ("a one-space separator", "s/  arrays-a-seeds.json/ arrays-a-seeds.json/", "seeds", shape),
+                ("the class line's digest wrong", f"s/^{see}/{'0' * 64}/", "seeds", "is not tables/SHA256SUMS' arrays-a-seeds.json line"),
+                ("no class line", "/arrays-a-seeds.json/d", "seeds", "not exactly once"),
+                ("the OTHER class's digest wrong", f"s/^{uni}/{'0' * 64}/", "seeds", None)):
+            with self.subTest(what):
+                self.clear()
+                twice = what.endswith("line twice")
+                cmd = (f"sed -n '{sed}' \"$4/{sums_rel}\" >> \"$4/{sums_rel}\"" if twice
+                       else f"sed -i.orig -e '{sed}' \"$4/{sums_rel}\"")   # GNU and BSD sed
+                copy = f"(cd {REPO} && tar cf - {sums_rel}) | (cd \"$4\" && tar xf -)"   # out of BOUND: not cloned
+                (self.d / "bin" / "git").write_text(git.replace("exit 0; fi", f"{copy}; {cmd}; exit 0; fi", 1))
+                r = self.go(M, "debug", cls)
+                self.assertNotIn("No such file", r.stdout + r.stderr)
+                self.assertNotIn("can't open", r.stdout + r.stderr)
+                if want is None:
+                    self.assertEqual(r.returncode, 0, r.stdout[-600:])
+                    self.assertEqual(len(self.sbatches()), 1)
+                else:
+                    self.assertEqual(r.returncode, 2, r.stdout[-600:])
+                    self.assertIn(want, r.stdout)
+                    self.assertEqual(self.sbatches(), [])
+
     def test_the_debug_mode_prices_the_committed_plan_before_sbatch(self):
         """97cc04d2 (read 2, #8): the smoke is never spent at an M whose committed plan could not be submitted."""
         plan_rel = f"{PKG}/plan.json"
+        # out of BOUND (below), the plan is not cloned: copy it in, then lower the cap (GNU and BSD sed); before
+        # this, the STOP came from the MISSING plan, never from its price
+        copy = f"(cd {REPO} && tar cf - {plan_rel}) | (cd \"$4\" && tar xf -)"
         src = (self.d / "bin" / "git").read_text().replace(
-            "exit 0; fi", f"sed -i '' 's/\"cap_node_h\": 20.0/\"cap_node_h\": 19.0/' \"$4/{plan_rel}\"; exit 0; fi", 1)
+            "exit 0; fi", f"{copy}; sed -i.orig 's/\"cap_node_h\": 20.0/\"cap_node_h\": 19.0/' \"$4/{plan_rel}\"; exit 0; fi", 1)
         (self.d / "bin" / "git").write_text(src)
         # take the plan out of the BOUND block (the bound check would refuse the changed plan first)
         lines = self.script.read_text().splitlines(keepends=True)
@@ -628,6 +726,8 @@ exec {sys.executable} "$@"''')
         r = self.go(M, "debug", CLS)
         self.assertEqual(r.returncode, 2, r.stdout[-400:])
         self.assertIn("STOP the plan committed at M is not submittable", r.stdout)
+        self.assertNotIn("No such file", r.stdout + r.stderr)
+        self.assertNotIn("not a plain committed file", r.stdout)
         self.assertEqual(self.sbatches(), [])
 
     def test_python_variables_in_the_login_are_shown_not_refused(self):
@@ -650,7 +750,7 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ("STOP M is not 40 hex", ("abc", "debug", CLS), {}),
             "mode": ("STOP mode must be debug or submit", (M, "fetch", CLS), {}),
-            "class": ("STOP class must be universes", (M, "debug", "seeds"), {}),
+            "class": ("STOP class must be universes or seeds", (M, "debug", "spectators"), {}),
             "debug with a receipt": ("STOP usage: <M> debug <class>", (M, "debug", CLS, rec), {}),
             "submit without one": ("STOP usage: <M> submit", (M, "submit", CLS), {}),
             "a receipt outside a debug PW": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("ensemble-debug-arraysa", "ensemble-arraysa")), {}),
@@ -854,12 +954,14 @@ exec {sys.executable} "$@"''')
     def test_the_cancel_names_reach_no_other_lanes_job(self):
         src = (PKG_DIR / "login_arrays_a.sh").read_text()
         [pat] = re.findall(r"^NAME_RE='([^']+)'", src, flags=re.M)
-        ours = set(ra.job_names(CLS).values())
-        self.assertEqual(ours, {"ensarradbg_uni", *NAMES})
+        ours = {n for c in ra.CLASSES for n in ra.job_names(c).values()}
+        self.assertEqual(ours, {"ensarradbg_uni", *NAMES, "ensarradbg_see", "ensarra_first_see", "ensarra_main_see",
+                                "ensarra_rep_see"})
         self.assertEqual({n for n in ours if re.fullmatch(pat, n)}, ours)
         foreign = {"enspilot_main", "ensrepilot_main", "latredump", "cov2d", "cov2d_writer", "ensll5d_rerun_main",
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",
-                   "ensarra_main_uni2", "xensarra_main_uni", "ensarradbg_see", "fs4_t0_full"}
+                   "ensarra_main_uni2", "xensarra_main_uni", "ensarradbg_spe", "ensarra_main_see2", "ensarra_rep_se",
+                   "ensarra_first_seeds", "fs4_t0_full"}
         listed = subprocess.run(["git", "-C", str(REPO), "ls-files", "*.sh"], capture_output=True, text=True,
                                 check=True).stdout.split()
         for rel in listed:
@@ -1015,7 +1117,7 @@ exec /bin/date "$@"''')
         self.assertEqual(self.go("0" * 64, t, "debug", M, CLS).returncode, 3)
         self.assertEqual(self.go(self.sha, "nope", "debug", M, CLS).returncode, 2)
         self.assertEqual(self.go(self.sha, "ACK-COV2D-T2", "debug", M, CLS).returncode, 3)
-        for bad in (("debug", "abc", CLS), ("debug", M, "seeds"), ("debug", M), ("submit", M, CLS),
+        for bad in (("debug", "abc", CLS), ("debug", M, "spectators"), ("debug", M), ("submit", M, CLS),
                     ("submit", M, CLS, self.rec.replace("-debug", "")),
                     ("submit", M, CLS, self.rec.replace("arraysa-universes", "ll5d-rerun")),
                     ("submit", M, CLS, self.rec + "; rm -rf ~"), ("fetch", "ensemble-arraysa-universes-x"),
@@ -1027,6 +1129,13 @@ exec /bin/date "$@"''')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.go(self.sha, t, "submit", M, CLS, self.rec, "--check-only").returncode, 0)
         for pwn in (f"ensemble-arraysa-{CLS}-20261210T120000Z", f"ensemble-debug-arraysa-{CLS}-20261210T120000Z"):
+            self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
+        srec = self.rec.replace(f"arraysa-{CLS}", "arraysa-seeds")
+        self.assertEqual(self.go(self.sha, t, "debug", M, "seeds", "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "seeds", srec, "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "seeds", self.rec, "--check-only").returncode, 2)
+        self.assertEqual(self.go(self.sha, t, "submit", M, CLS, srec, "--check-only").returncode, 2)
+        for pwn in ("ensemble-arraysa-seeds-20261210T120000Z", "ensemble-debug-arraysa-seeds-20261210T120000Z"):
             self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
         self.assertFalse((self.d / "ssh.log").exists())
         with open(self.pkg / "login_arrays_a.sh", "a") as fh:
@@ -1180,6 +1289,16 @@ class Fetch(unittest.TestCase):
         self.assertNotIn("NPZBYTES", r.stdout)
         self.assertNotIn("secret.txt", r.stdout)
         self.assertNotIn("deploy file", r.stdout)
+
+    def test_a_seeds_pw_is_fetched(self):
+        pw = self.d / "ps/ensemble-debug-arraysa-seeds-20261210T120000Z"
+        (pw / "debug/logs").mkdir(parents=True)
+        (pw / "debug.jobid").write_text("201\n")
+        (pw / "ENS-DEBUG-PW.json").write_text('{"schema": "ensemble-debug-pw/1"}\n')
+        (pw / "debug/debug-run.json").write_text(json.dumps({"attempts": {"S1seed45_b1_j101": {"verdict": "PASS"}}}))
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
 
     def test_a_production_pw_tails_only_failed_members(self):
         pw = self.d / f"ps/ensemble-arraysa-{CLS}-20261210T120000Z"

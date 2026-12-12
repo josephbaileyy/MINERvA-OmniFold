@@ -464,6 +464,18 @@ MUTANTS = [
     ("C26 the source open may block on a FIFO", EC, "| os.O_NOFOLLOW | os.O_NONBLOCK)   # a FIFO", "| os.O_NOFOLLOW)   # a FIFO"),
     ("C27 a growing source streamed past its listed size", EC, "                    if n > size:                 # a growing",
      "                    if False:                 # a growing"),
+    # the latredump layout (ibu-chi's laterals branch; tier3 tests, 2026-12-12)
+    ("LR1 a latredump attempt may nest", ECL, 'ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/[A-Za-z0-9_+-]+")',
+     'ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/.+")'),
+    ("LR2 a latredump attempt may name any pass", ECL, 'ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/[A-Za-z0-9_+-]+")',
+     'ATTEMPT_LATREDUMP = re.compile(r"[A-Za-z0-9_+-]+/[A-Za-z0-9_+-]+")'),
+    ("LR3 latredump takes the arrays-a attempt shape", ECL,
+     'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A, "latredump": ATTEMPT_LATREDUMP}',
+     'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A, "latredump": ATTEMPT_ARRAYS_A}'),
+    ("LR4 latredump is not a PW layout", ECL, 'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A, "latredump": ATTEMPT_LATREDUMP}',
+     'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A}'),
+    ("LR5 a latredump spec keeps no skip or context", S, 'if out["layout"] in ("arrays-a", "latredump"):',
+     'if out["layout"] in ("arrays-a",):'),
 ]
 
 

@@ -1,0 +1,247 @@
+"""Mutation run for the tape-stage package: every mutant must be killed by test_tapestage.py.
+
+    python3 -I -B mutants_tapestage.py [--only NAME_SUBSTRING] [--jobs N (3)]
+
+Each mutant is applied to a COPY of the package, inside a temporary tree that mirrors the repo paths the tests and
+the generator read (the package and its committed records). After the edit, make_tapestage.py regenerates the pins
+in the copy, so the pin tests cannot kill a mutant: only a behavioural test can. A BASELINE (no edit) must pass first.
+Each mutation's old text must occur exactly once. Prints one line per mutant; exit 0 only if the baseline passes and
+every mutant is killed.
+"""
+import argparse
+import concurrent.futures
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
+REL = HERE.relative_to(REPO).as_posix()
+sys.path.insert(0, str(HERE))
+import make_tapestage as mk  # noqa: E402
+
+SNAP = None          # main() freezes the package here first: an edit during the run cannot reach a mutant
+
+S, L, J, C, F, G = ("stage_tape.py", "login_tapestage.sh", "sbatch_tapestage.sh", "connect_tapestage.sh",
+                    "fetch_tapestage.sh", "make_tapestage.py")
+MUTANTS = [
+    ("S01 link members are allowed", S, "if not (info.isfile() or info.isdir()):", "if False:"),
+    ("S02 the stream md5 is not checked", S, '(reader.n, stream["md5"]) != (src["bytes"], src["md5"])',
+     'reader.n != src["bytes"]'),
+    ("S03 the stream size is not checked", S, '(reader.n, stream["md5"]) != (src["bytes"], src["md5"])',
+     'stream["md5"] != src["md5"]'),
+    ("S04 the stream sha256 is not checked", S, ' or (src["sha256"] and stream["sha256"] != src["sha256"])', ""),
+    ("S05 the hsi rc is not checked", S, "    if rc != 0:\n", "    if False:\n"),
+    ("S06 the end of the stream is not hashed", S, "trailer_zero = reader.drain() and trailer_zero",
+     "trailer_zero = trailer_zero"),
+    ("S07 a missing member passes", S, "    if missing:\n", "    if False:\n"),
+    ("S08 a member twice passes", S, "if info.name in seen:", "if False:"),
+    ("S09 the member size is not checked", S, 'if not info.isfile() or info.size != m["bytes"]:', "if not info.isfile():"),
+    ("S10 the member pin is not checked", S,
+     'if s["sha256"] != m["sha256"] or h.hexdigest() != m["sha256"] or s["bytes"] != m["bytes"]:', "if False:"),
+    ("S11 only the write-time hash is checked", S,
+     'if s["sha256"] != m["sha256"] or h.hexdigest() != m["sha256"] or s["bytes"] != m["bytes"]:',
+     'if s["sha256"] != m["sha256"] or s["bytes"] != m["bytes"]:'),
+    ("S12 staged files stay writable", S, "        os.chmod(final, 0o444)", "        os.chmod(final, 0o644)"),
+    ("S13 group dirs stay writable", S, "            os.chmod(os.path.join(top, g), 0o555)",
+     "            os.chmod(os.path.join(top, g), 0o755)"),
+    ("S14 a pscratch copy of any size is read", S,
+     ' and os.stat(copy).st_size == src["bytes"]:', ":"),
+    ("S15 a linked pscratch copy is read", S, " and not os.path.islink(copy)", ""),
+    ("S16 the run lock is not exclusive", S, "        os.mkdir(logdir, 0o755)", "        os.makedirs(logdir, 0o755, exist_ok=True)"),
+    ("S17 cstat and cresp are not required", S, 'or not {"cstat", "cresp"} <= set(groups):', "or False:"),
+    ("S18 the dest top is not the table's", S, 'if top != table["dest_top"]:', "if False:"),
+    ("S19 the table is not pinned", S, "hashlib.sha256(raw).hexdigest() != digest", "False"),
+    ("S20 any path component passes", S, 'all(COMPONENT.fullmatch(c) and c not in (".", "..") for c in parts)', "True"),
+    ("S21 refused partials keep their name", S,
+     '            set_aside(part, part[: -len(".partial")] + ".REFUSED", errors)', "            pass"),
+    ("S22 groups are promoted one by one", S,
+     '            receipt["groups"][g] = {"source": stream, "members": staged}\n',
+     '            receipt["groups"][g] = {"source": stream, "members": staged}\n'
+     '            promote(top, staged, partials, created)\n            receipt["groups"][g]["done"] = 1\n'),
+    ("S23 a dest outside its group passes", S, "if dest.split(\"/\")[0] != g or ", "if "),
+    ("S24 the re-read is not bound to the written inode", S, 'if os.fstat(f.fileno())[1:3] != s["ident"]:', "if False:"),
+    ("S25 promotion is not bound to the verified inode", S, 'if linked != tuple(rec["ident"]):', "if False:"),
+    ("S26 promoted names survive a STOP", S, "                    os.unlink(final)\n", "                    pass\n"),
+    ("S33 the receipt is not published last", S,
+     '        note = write_ro(os.path.join(top, "SHA256SUMS"), sums, created)\n',
+     '        write_ro(os.path.join(top, "RECEIPT.json"), \'{"verdict": "PASS"}\', created)\n'
+     '        note = write_ro(os.path.join(top, "SHA256SUMS"), sums, created)\n'),
+    ("S34 a published name is not recorded for the rollback", S,
+     "        created.append((path, ident))\n", "        pass\n"),
+    ("S27 a linked directory passes", S, "if not stat.S_ISDIR(st_.st_mode):", "if False:"),
+    ("S28 .tape components pass", S, 'if ".tape" in str(path).split("/"):', "if False:"),
+    ("S29 any hpss path text passes", S, 'TAR_PATH = re.compile(r"(/[A-Za-z0-9_.+-]+)+\\.tar")',
+     'TAR_PATH = re.compile(r"/.+\\.tar")'),
+    ("S30 the stage0 sha256 may be absent", S, " or g in SHA_REQUIRED)", ")"),
+    ("S31 a refused name may be replaced", S, "        os.link(path, new, follow_symlinks=False)\n    except",
+     "        os.replace(path, new)\n        return\n    except"),
+    ("S32 the copy is read through a link", S, "        no_tape(os.path.realpath(copy), \"the pscratch copy, resolved,\")\n", ""),
+    ("L13 inherited Slurm variables survive", L, 'cleared="$cleared $v"; unset "$v"', 'cleared="$cleared $v"'),
+    ("L14 any one quota row is read", L, "row=$(echo \"$q\" | awk '$1 == \"/pscratch\"')", "row=$(echo \"$q\" | head -n 1)"),
+    ("L15 the hold is not read back", L, ' "Reason=JobHeldUser"; do', "; do"),
+    ("L16 an array job passes", L, 'grep -qE "(^|[[:space:]])Array(JobId|TaskId)=" && stop', "false && stop"),
+    ("L17 a routed job is not cancelled", L, 'scancel -M "${BASH_REMATCH[2]}" "${BASH_REMATCH[1]}";', "true;"),
+    ("L18 the stager copy is not checked", L, '[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "${got%% *}" = "$want" ] && echo "$want"',
+     'echo "$want"'),
+    ("L19 stderr is not set", L, ' -e "$WK/logs/%x_%j.err"', ""),
+    ("L20 the record's JobId is not read", L, 'for kv in "JobId=$id" "JobName=$J"', 'for kv in "JobName=$J"'),
+    ("J08 any bound rows pass", J, '[ "$(cat "$WK/bound.sha256")" = "$want" ] || stop', "true || stop"),
+    ("J09 the stager copy is not checked", J, '[ "${s%% *}" = "$SSHA" ] || stop', "true || stop"),
+    ("L01 the quota need is not checked", L, '[ "$head" -ge "$NEED_KIB" ]', '[ "$head" -ge 0 ]'),
+    ("L02 the file headroom is not checked", L, '[ "$fhead" -ge 1000 ]', "true"),
+    ("L03 an existing TOP is not refused first", L, '[ -e "$TOP" ] || [ -L "$TOP" ] && { echo "STOP $TOP exists"; exit 2; }',
+     "true"),
+    ("L04 a queued enstape job is not refused", L, 'index(n, "enstape_") == 1', 'index(n, "enstape_") == 99'),
+    ("L05 the record's JobState is not read", L, ' "JobState=PENDING" "Reason', ' "Reason'),
+    ("L06 the record's QOS is not read", L, ' "QOS=xfer" ', " "),
+    ("L07 the job is not xfer", L, "-A m3246 -q xfer ", "-A m3246 -q regular "),
+    ("L08 the job is not held", L, "sbatch --parsable --hold ", "sbatch --parsable "),
+    ("L09 a STOP cancels nothing", L, 'scancel "${JOBS[@]}"', "true"),
+    ("L10 the bound blobs are not checked", L, '(cd "$W" && sha256sum -c "$WK/bound.sha256") || stop "bound blobs differ"',
+     "true"),
+    ("L11 a dirty wrapper passes", L, '[ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"',
+     '[ "$h" = "$M" ] || stop "the wrapper is not clean at M"'),
+    ("L12 the central need is the submit need", L, "  submit-central) NEED_KIB=$NEED_KIB_CENTRAL ;;",
+     "  submit-central) NEED_KIB=$NEED_KIB_SUBMIT ;;"),
+    ("J01 a dirty wrapper passes", J, '[ "$h" = "$M" ] && [ -z "$st" ] || stop', '[ "$h" = "$M" ] || stop'),
+    ("J02 the bound blobs are not checked", J, '(cd "$W" && sha256sum --strict -c --quiet "$WK/bound.sha256") || stop "bound blobs differ"',
+     "true"),
+    ("J03 any TOP passes", J, '[ "$TOP" = /pscratch/sd/j/josephrb/ensemble-tapestage-20261212 ] || stop', "true || stop"),
+    ("J04 submit stages central", J, "  submit) GROUPS_ARG=cstat,cresp ;;", "  submit) GROUPS_ARG=cstat,cresp,central ;;"),
+    ("J05 links are not refused", J, '  [ ! -L "$f" ] || stop "$f is a link"', "  true"),
+    ("J06 PYTHONPATH reaches the stager", J, "\nunset PYTHONPATH\n", "\n"),
+    ("J07 the stager rc is dropped", J, "exit $rc", "exit 0"),
+    ("J10 the script's own bytes are not checked", J, '[ "${s%% *}" = "$JSHA" ] || stop', "true || stop"),
+    ("J11 the job row is read from the bound file", J, '"$JSHA" "$HC/sbatch_tapestage.sh"',
+     '"$(awk -v f="$HC/sbatch_tapestage.sh" \'$2 == f {print $1}\' "$WK/bound.sha256")" "$HC/sbatch_tapestage.sh"'),
+    ("L21 SCANCEL_* survives", L, " $(compgen -e SCANCEL_); do", "; do"),
+    ("L22 the login umask is inherited", L, "\numask 077\n", "\n"),
+    ("L23 squeue lists only pending and running", L, "squeue --me -h -t all ", "squeue --me -h "),
+    ("L24 an ended-or-not test is skipped", L,  ' && s !~ /^(COMPLETED|', ' && 0 && s !~ /^(COMPLETED|'),
+    ("L25 the used field may be anything", L, "NF>=7 && $2 ~ /^[0-9]+[*]?$/ && ", "NF>=7 && "),
+    ("L26 the raw id is not kept", L, 'printf \'%s\\n\' "$id" > "$WK/job.jobid"', "true"),
+    ("L27 a failed scancel -M reads as success", L, '[ "$crc" = 0 ] || stop', "true || stop"),
+    ("L28 two records pass", L, "wc -l | tr -d ' ')\" = 1 ] || stop \"scontrol show job", "wc -l | tr -d ' ')\" -ge 1 ] || stop \"scontrol show job"),
+    ("L29 the job digest is not passed", L, '"$TABLE" "$SSHA" "$JSHA"); src=$?', '"$TABLE" "$SSHA"); src=$?'),
+    ("S35 the stager umask is inherited", S, "    os.umask(0o077)\n", ""),
+    ("S36 a failed .tmp cleanup after publication raises", S, '        return f"kept {tmp}: {exc}"', "        raise"),
+    ("S37 a final name whose lstat fails is not recorded", S, "            created.append((final, None))", "            pass"),
+    ("S38 an unidentified final name is not removed", S, "if ident is None or os.lstat(final)[1:3] == ident:",
+     "if os.lstat(final)[1:3] == ident:"),
+    ("S39 a failing PASS print changes the exit", S, "    except (OSError, ValueError):\n        pass\n    return 0",
+     "    except ValueError:\n        pass\n    return 0"),
+    ("S40 tarfile's buffered trailer is not checked", S, "trailer_zero = reader.zero_from(end)", "trailer_zero = True"),
+    ("S42 an empty trailer reads as a zero marker", S, "trailer_zero = trailer_zero and trailer_bytes >= 1024",
+     "trailer_zero = trailer_zero"),
+    ("S43 the STOP receipt's cleanup note is dropped", S, '([f"note: {stop_note}"] if stop_note else [])', "[]"),
+    ("S45 the STOP reason is not printed", S, '+ [f"STOP: {exc}"]', "+ []"),
+    ("S44 a failing STOP note print escapes", S, "            except (OSError, ValueError):\n                pass\n        return 2",
+     "            except ValueError:\n                pass\n        return 2"),
+    ("L36 no raw line names the job for the register", L, 'scontrol show job -o "$id" ||', "true ||"),
+    ("L34 a stray word after the stdio path passes", L, "if (i == N || t[i + 1] ~ /^[A-Za-z][A-Za-z0-9_]*=/) ok++",
+     "if (1) ok++"),
+    ("J12 the stager runs buffered", J, '"$PY" -I -B -u ', '"$PY" -I -B '),
+    ("S41 a SHA256SUMS leftover is not listed", S, 'receipt["leftovers"] = [note] if note else []',
+     'receipt["leftovers"] = []'),
+    ("L30 the state is read from the name's field", L, '{s = $2; n = $0; sub(/^[^ ]+ +[^ ]+ +/, "", n)}',
+     "{s = $NF; n = $3}"),
+    ("L31 a failed job.jobid write passes", L, '[ "$jrc" = 0 ] || stop', "true || stop"),
+    ("L32 StdOut/StdErr may be anywhere", L, 'exit !(ok == 1 && bad == 0) }', "exit 0 }"),
+    ("L33 a repeated key passes", L, '  one "${kv%%=*}" && printf', "  printf"),
+    ("C01 the pins gate is off", C, '[ "${b%% *}" = "$want" ] || { echo "REFUSED: pins:', 'true || { echo "REFUSED: pins:'),
+    ("C02 the tape scan is off", C, '[ "$rc" -eq 1 ] || { echo "REFUSED: blinding: $rel names', 'true || { echo "REFUSED: blinding: $rel names'),
+    ("C03 the GO sha is not checked", C, '[ "${l%% *}" = "$GOSHA" ] ||', "true ||"),
+    ("C04 the window is not checked", C, '[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" ||', "true ||"),
+    ("C05 the cert margin is not checked", C, '[ "$left" -ge $(( WALL + 900 )) ] ||', "true ||"),
+    ("C06 submit-central sends submit", C, 'RCMD="exec timeout -k 10 1500 nice -n 19 bash -s $M $MODE"',
+     'RCMD="exec timeout -k 10 1500 nice -n 19 bash -s $M submit"'),
+    ("F01 the deploy is listed", F, '-path "$WK/deploy" -prune -o ! -type d', "! -type d"),
+    ("F02 the receipt is not printed", F, ' "$TOP"/RECEIPT.json ', " "),
+    ("G01 W2b is staged", G, "for n, (sha, path) in enumerate(inv[:33], 1):", "for n, (sha, path) in enumerate(inv, 1):"),
+    ("G02 the pin line is not cross-checked", G, "        if pinned != [r[col[\"sha256\"]], \"/\" + member]:",
+     "        if False:"),
+    ("G03 the quota factor is 1", G, "QUOTA_FACTOR = 1.5", "QUOTA_FACTOR = 1.0"),
+    ("G04 the eavail sha is not compared", G, 'if e["sha256"] != sha or e["stat"]["type"] != "file":', "if False:"),
+    ("G06 the vf sha is not compared", G, 'if (r[col["pinned_sha256"]], r[col["found_sha256"]], r[col["status"]]) != (sha, sha, "EXISTS"):',
+     "if False:"),
+    ("G05 central members land in cstat", G, '"dest": f"{tar}/{r[col[\'file_name\']]}"', '"dest": f"cstat/{r[col[\'file_name\']]}"'),
+]
+
+
+def build_tree(root):
+    """The package and every committed record the tests and the generator read, at their repo paths."""
+    shutil.copytree(SNAP or HERE, root / REL, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt", "reads"))
+    recs = [mk.MANIFEST, f"{mk.PRES}/INVENTORY.sha256", f"{mk.PRES}/preserve.log", mk.EAVAIL, mk.VFCHECK,
+            f"{mk.RET}/hsi-ls-after.txt", f"{mk.RET}/hashcreate-cstat.log.txt", f"{mk.RET}/hashcreate-central.log.txt"]
+    recs += sorted(set(re.findall(r"\t(docs/\S+/manifests/SHA256SUMS\.\w+):\d+\t", (REPO / mk.MANIFEST).read_text())))
+    for rel in recs:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO / rel, root / rel)
+
+
+def run_case(name, fname, old, new, tmpbase):
+    root = Path(tempfile.mkdtemp(prefix="tsm-", dir=tmpbase))
+    try:
+        build_tree(root)
+        pkg = root / REL
+        if fname:
+            p = pkg / fname
+            src = p.read_text()
+            if src.count(old) != 1:
+                return "BAD", f"the old text occurs {src.count(old)} times"
+            p.write_text(src.replace(old, new))
+        env = dict(os.environ, TMPDIR=str(tmpbase))
+        env.pop("PYTHONPATH", None)
+        g = subprocess.run([sys.executable, "-I", "-B", str(pkg / G)], capture_output=True, text=True, env=env,
+                           timeout=300)
+        if g.returncode != 0:
+            return ("KILLED", "the generator refused") if fname else ("BAD", g.stdout + g.stderr)
+        t = subprocess.run([sys.executable, "-I", "-B", str(pkg / "test_tapestage.py")], capture_output=True,
+                           text=True, env=env, timeout=900)
+        tail = [l for l in t.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))]
+        if t.returncode == 0:
+            return "SURVIVED", ""
+        return "KILLED", (tail[0] if tail else t.stderr.strip().splitlines()[-1])[:160]
+    finally:
+        for r, ds, _ in os.walk(root):
+            for x in ds:
+                os.chmod(os.path.join(r, x), 0o755)
+        shutil.rmtree(root)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(allow_abbrev=False)
+    ap.add_argument("--only")
+    ap.add_argument("--jobs", type=int, default=3)
+    a = ap.parse_args(argv)
+    global SNAP
+    tmpbase = Path(os.environ.get("TMPDIR", tempfile.gettempdir()))
+    snapdir = Path(tempfile.mkdtemp(prefix="tsm-snap-", dir=tmpbase))
+    SNAP = snapdir / "pkg"
+    shutil.copytree(HERE, SNAP, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt", "reads"))
+    print("snapshot " + " ".join(f"{p.name}={hashlib.sha256(p.read_bytes()).hexdigest()[:12]}"
+                                 for p in sorted(SNAP.glob("*")) if p.is_file()), flush=True)
+    verdict, why = run_case("BASELINE", None, None, None, tmpbase)
+    print(f"BASELINE {'PASS' if verdict == 'SURVIVED' else 'FAIL ' + why}", flush=True)
+    if verdict != "SURVIVED":
+        return 1
+    todo = [m for m in MUTANTS if not a.only or a.only in m[0]]
+    bad = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as pool:
+        futs = [pool.submit(run_case, *m, tmpbase) for m in todo]
+        for m, fut in zip(todo, futs):                   # printed in the list's order
+            verdict, why = fut.result()
+            print(f"{verdict:8} {m[0]}  {why}", flush=True)
+            bad += verdict != "KILLED"
+    print(f"mutants: {len(todo)} run of {len(MUTANTS)} defined, {bad} not killed")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
