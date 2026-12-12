@@ -103,6 +103,19 @@ def load_inputs(npz_path: Path) -> dict:
     return out
 
 
+# KNOWN_ISSUES 113. The completeness the extraction divides by is ofin / denom_nd, and denom_nd is never resampled.
+# A replica's resampled w_truth would give it its own c_b = sum(pm*w)/sum(w) per cell, which the central value does
+# not carry. So a replica keeps the UN-resampled truth weights under COMP_KEY, and every completeness takes ofin from
+# them: the central value's c, bit for bit. Training inputs, and every Poisson stream, are unchanged. RE-2's KI-84 fix
+# (re2_driver.py, "completeness uses the un-resampled MC truth weights") is the same rule in 2D.
+COMP_KEY = "w_truth_comp"
+
+
+def completeness_weights(d: dict) -> np.ndarray:
+    """The truth weights a completeness's numerator uses: the un-resampled ones a replica carries, else w_truth."""
+    return d[COMP_KEY] if COMP_KEY in d else d["w_truth"]
+
+
 def permute(inputs: dict, seed: int) -> dict:
     rng = np.random.default_rng(seed)
     n_mc = inputs["MCgen"].shape[0]
@@ -111,6 +124,8 @@ def permute(inputs: dict, seed: int) -> dict:
     out = dict(inputs)
     for key in ("MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco"):
         out[key] = inputs[key][pm]
+    if COMP_KEY in inputs:                                               # KNOWN_ISSUES 113: per MC row, like w_truth
+        out[COMP_KEY] = inputs[COMP_KEY][pm]
     for key in ("measured", "measured_weights"):
         out[key] = inputs[key][pd]
     return out
@@ -136,7 +151,7 @@ def unfold(inputs: dict, config: str, seed: int, threads: int, iters: int) -> tu
     edges = d["edges"]
     samp = np.column_stack([d["MCgen"][m, i] for i in range(d["MCgen"].shape[1])])
     unf, _ = np.histogramdd(samp, bins=edges, weights=wpush * d["w_truth"][m])
-    ofin, _ = np.histogramdd(samp, bins=edges, weights=d["w_truth"][m])
+    ofin, _ = np.histogramdd(samp, bins=edges, weights=completeness_weights(d)[m])   # KNOWN_ISSUES 113
     dn = d["denom_nd"]
     comp = np.zeros_like(ofin)
     nz = dn > 0
