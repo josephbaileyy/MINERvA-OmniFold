@@ -1,0 +1,6 @@
+reader=GitHub Copilot CLI (routine, director 12-12)
+argv=copilot -p "$(cat prompt.txt)" --model auto --usage-output-file usage.json </dev/null > last.md 2> err.txt (cwd pkt/)
+model=auto (named claude-opus-5.5 refused at probe; actual model from usage.json)
+effort=n/a (auto refuses --reasoning-effort)
+start=2026-12-12T13:50:02Z
+end=2026-12-12T13:50:33Z

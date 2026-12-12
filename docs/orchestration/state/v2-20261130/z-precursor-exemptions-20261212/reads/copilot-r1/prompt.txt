@@ -1,0 +1,22 @@
+You are a second reader. Read ONLY the file rows.md in the current directory (do not open any other file, do not run
+commands). It lists 18 call sites in a Python analysis codebase where a directory-scan call (Path.iterdir, Path.rglob,
+os.scandir) is EXEMPTED from a test guard. The guard exists because these calls can SEE incomplete writes (a file
+still being written under a temporary name in the same directory).
+
+The codebase protects product consumers with two guarantees:
+ (G1) incomplete writes use a leading-dot temporary name (invisible to shell globs and Path.glob of non-dot patterns);
+ (G2) incomplete writes end in the suffix ".partial", so any selection by a product suffix such as "*.npz" never
+      picks them up.
+Note: iterdir/rglob("*")/scandir DO see dotfiles, so G1 does not cover them; only G2 (a suffix filter) or a
+non-selecting use can.
+
+For EACH row answer, one block per row:
+  Row N: <module>::<function>
+  SELECTION: YES / NO   (YES = the scanned entries are used to choose files that are then read/loaded/used as
+                         analysis INPUTS or products; NO = only listing, checksumming, copying for custody,
+                         emptiness checks, or existence checks)
+  COVERED BY: G2 / NOT COVERED / N/A (when SELECTION is NO)   with the line that shows it (e.g. a "*.npz" filter)
+  REASON CORRECT: YES / NO  (is the author's stated reason an accurate description of the code shown?)
+  NOTE: one sentence; flag anything you cannot decide from the excerpt as UNDECIDABLE with what is missing.
+
+End with a summary list of rows where SELECTION is YES or REASON CORRECT is NO.

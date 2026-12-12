@@ -1013,7 +1013,9 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
         ("rpl_scale_fit.py", "run", "output directory emptiness check before staging", "79bdfa6da7"),
         ("rpl_scale_fit.py", "main", "STOP receipt directory emptiness check", "b8e2f8e554"),
         ("rs1_a1_plan.py", "stage", "dry-run log copy verification and prior attempt inventory", "9e840cf74c"),
-        ("s5p_stage2_analyze.py", "main", "Stage 2 estimator metadata and runtime audit", "4377767bc9"),
+        ("s5p_stage2_analyze.py", "main",
+         "KNOWN ISSUE 117: selects *.npz with no .partial filter, and s5n_pseudo.write_product's "
+         "temporary name <name>.partial-<pid>.npz matches it", "4377767bc9"),
         ("v2_f2d_grade.py", "read_accepted_attempt", "attempt inventory checked against checksums", "a7ccde38a1"),
     )
 

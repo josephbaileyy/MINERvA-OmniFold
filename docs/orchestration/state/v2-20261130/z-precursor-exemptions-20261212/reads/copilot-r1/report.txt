@@ -1,0 +1,120 @@
+ MD Read rows.md too large, not read
+
+ MD Read rows.md L441:660 (219 lines read)
+
+ MD Read rows.md L1:220 (220 lines read)
+
+ MD Read rows.md L221:440 (220 lines read)
+
+ MD Read rows.md L661:880 (73 lines read)
+
+Row 1: eavail139_patch.py::check_dir_files  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: The directory is only checked against expected members and file identities.
+
+Row 2: estimator_stability_probe.py::truth_control  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: `iterdir()` only checks that the scratch directory is empty.
+
+Row 3: fb_pilot_s_rerun_read.py::files_under  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: Entries are selected for bytewise witness comparison, not analysis input.
+
+Row 4: fd_f1_prep.py::main  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: The scan inventories files solely for SHA256 checksum output.
+
+Row 5: fd_f1_tasks.py::manifest  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: The scan validates the exact output inventory; hashing uses the separately computed expected paths.
+
+Row 6: fd_rpd_inputs.py::run_verify_staged  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: The scan verifies staged-directory membership, while reads use the declared source paths.
+
+Row 7: fd_rpd_reco.py::Inputs.load_pins  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: The excerpt uses the scan to validate names and record known siblings, not to read selected dump contents.
+
+Row 8: fd_rpd_reco_custody.py::prepare  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: The scan records dump-file metadata only.
+
+Row 9: fd_vf_addition.py::cmd_product  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: `iterdir()` only determines whether the output directory is empty before staging.
+
+Row 10: fd_vf_p2.py::dir_listing  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: The scanned files are hashed to form a directory checksum inventory.
+
+Row 11: fd_vf_p2.py::xk_run_dir  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: The scan copies fetched files by hardlink for custody/replay setup.
+
+Row 12: fs_divergence_analyze.py::Run.__init__  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: The scan verifies trace membership against `SHA256SUMS`; later reads use named files.
+
+Row 13: fs_divergence_probe.py::write_trace  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: The scan hashes newly written trace files for `SHA256SUMS`.
+
+Row 14: rpl_scale_fit.py::run  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: `iterdir()` only checks output-directory emptiness before staging.
+
+Row 15: rpl_scale_fit.py::main  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: The scan determines whether a STOP receipt may be written.
+
+Row 16: rs1_a1_plan.py::stage  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: The calls copy or inventory prior-attempt files for custody and planning, not analysis selection.
+
+Row 17: s5p_stage2_analyze.py::main  
+SELECTION: YES  
+COVERED BY: G2 — `num.rglob("*.npz")`, `prior.glob("prior_R5fix_*.npz")`, and `conv.glob("k_*.npz")` with `.partial` excluded  
+REASON CORRECT: YES  
+NOTE: The selected `.npz` products are passed to verification, cost, and study computations, and the suffix filters exclude `.partial` files.
+
+Row 18: v2_f2d_grade.py::read_accepted_attempt  
+SELECTION: NO  
+COVERED BY: N/A  
+REASON CORRECT: YES  
+NOTE: The scan builds an inventory for checksum and marker validation.
+
+Summary: rows requiring attention: **Row 17** (SELECTION = YES). No rows have REASON CORRECT = NO.
+
