@@ -1,8 +1,8 @@
 #!/bin/bash
 # The ll5d_b launch package's job script (one GPU node, m3246_g). ONE script for every pass, so the debug-QOS smoke
 # runs the same bytes as production (declaration rev 4.6 §6: "the real sbatch script with the real argv"):
-#   sbatch ... sbatch_ll5d.sh <PW> <M> <rerun|new> debug  <table PATH:SHA>                         (debug QOS, smoke)
-#   sbatch ... sbatch_ll5d.sh <PW> <M> <rerun|new> <first|main|repeat> <table PATH:SHA> <plan PATH:SHA> <receipt PATH:SHA>
+#   sbatch ... sbatch_ll5d.sh <PW> <M> <rerun|validation> debug  <table PATH:SHA>                         (debug QOS, smoke)
+#   sbatch ... sbatch_ll5d.sh <PW> <M> <rerun|validation> <first|main|repeat> <table PATH:SHA> <plan PATH:SHA> <receipt PATH:SHA>
 # ll5d_login.sh submits it; main and repeat run as Slurm arrays (the element is SLURM_ARRAY_TASK_ID).
 # In order, each refusing with STOP (exit 2) before the driver runs:
 #   1. ENS_DRY_RUN is NOT in the job's environment, on ANY pass (the director's condition 1). Only the driver's debug
@@ -26,7 +26,7 @@ stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }
 echo "host=$(hostname) node=$SLURMD_NODENAME job=$SLURM_JOB_ID array=$SLURM_ARRAY_JOB_ID task=$SLURM_ARRAY_TASK_ID pass=$PASS set=$SET start=$(date -u +%FT%TZ)"
 [ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set in the job's environment (only the driver's debug pass sets it)"
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M is not 40 hex"
-case "$SET" in rerun|new) ;; *) stop "set must be rerun or new" ;; esac
+case "$SET" in rerun|validation) ;; *) stop "set must be rerun or validation (set new runs in the FixFreeMode follow-up package)" ;; esac
 case "$PASS" in
   debug) [ "$#" -eq 5 ] || stop "the debug pass takes exactly <PW> <M> <set> debug <table>" ;;
   first|main|repeat) [ "$#" -eq 7 ] || stop "the $PASS pass takes exactly <PW> <M> <set> $PASS <table> <plan> <receipt>" ;;
