@@ -143,7 +143,8 @@ class Spec(unittest.TestCase):
 
     def test_a_row_prints_safe_assignments(self):
         out = copy_spec.row(self.doc(), CLASS)
-        self.assertEqual((out["repeats"], out["cap_bytes"], out["tl_hpss"]), ("", "10", "02:00:00"))
+        self.assertEqual((out["repeats"], out["cap_bytes"], out["tl_hpss"], out["files_list_sha256"]),
+                         ("", "10", "02:00:00", ""))
         out = copy_spec.row(self.doc(repeats="/pscratch/sd/j/josephrb/s/rep.tsv", repeats_sha256="c" * 64), CLASS)
         self.assertEqual(out["repeats_sha256"], "c" * 64)
 
@@ -151,7 +152,9 @@ class Spec(unittest.TestCase):
         """The universes row (arrays-a layout) names the PW and the class verification's out/ receipts at the digests
         the committed verify fetch printed (verify-arrays-run-20261211/fetch-20261211T074107Z/s.out)."""
         doc = json.loads((HERE / "copy-specs.json").read_text())
-        self.assertEqual(sorted(doc["classes"]), ["inputs139", "universes"])
+        self.assertEqual(sorted(doc["classes"]), ["inputs139", "universes"],
+                         "B2 GATE (the director, 2026-12-11): no NEW class row until ensemble_copy.py's dirfd-relative "
+                         "rewrite and a full mutant rerun land (README, 'Still to do')")
         r = doc["classes"]["universes"]
         pw = "/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z"
         out = pw + "/verify-20261211T071438Z/out"
@@ -214,6 +217,8 @@ class Spec(unittest.TestCase):
         out = copy_spec.row(self.files_doc(), CLASS)
         self.assertEqual((out["layout"], out["manifest"], out["report_sha256"], out["root"]),
                          ("files", "", "", "/pscratch/sd/j/josephrb/s"))
+        canon = "# ensemble-copy-list/1\nkind\tpath\tsize\tsha256\ncontext\ta/b.npz\t4\t%s\n" % ("c" * 64)
+        self.assertEqual(out["files_list_sha256"], sha(canon.encode()))
         copy_spec.row(self.files_doc(cap_bytes=4), CLASS)
         cases = [
             (self.files_doc(manifest="/pscratch/sd/j/josephrb/s/m.tsv"), "a files row names no manifest"),
@@ -236,6 +241,7 @@ class Spec(unittest.TestCase):
             (self.files_doc(root="/pscratch/sd/j/josephrb/s/r"), "a files row's root is its stage"),
             (self.files_doc(cap_bytes=3), "a files row's pinned sizes exceed its cap_bytes"),
             (self.doc(manifest=None), "manifest None is not a clean absolute path"),   # other layouts need receipts
+            (self.doc(manifest_sha256=None), "manifest_sha256 None does not match"),
             (self.doc(layout="arrays-a", skip=["d"], context={"a": "c" * 64}, report=None), "not a clean absolute"),
         ]
         for doc, needle in cases:
@@ -528,6 +534,7 @@ class JobFiles(World):
         rows = tec.ec.parse_list((pw / "list.tsv").read_bytes())
         self.assertEqual(rows, sorted(("context", rel, len(b), sha(b)) for rel, b in self.files.items()))
         lsha = sha((pw / "list.tsv").read_bytes())
+        self.assertIn("S_files_list_sha256=%s" % lsha, out)
         self.assertIn("ENS-COPY-LIST %s/list.tsv rows=3 sha256=%s" % (pw, lsha), (pw / "list.out").read_text())
         rc, out, pw = self.job("copy", lsha)
         self.assertEqual(rc, 0, out)
@@ -537,6 +544,17 @@ class JobFiles(World):
         for rel, body in self.files.items():
             self.assertEqual((dest / rel).read_bytes(), body)
         self.assertEqual((pw / "COPY.SHA256SUMS").read_bytes(), (dest / "COPY.SHA256SUMS").read_bytes())
+
+    def test_a_copy_go_naming_any_other_list_refuses(self):                          # read 1 (files) M1
+        rc, out, pw = self.job("list")
+        self.assertEqual(rc, 0, out)
+        rows = tec.ec.parse_list((pw / "list.tsv").read_bytes())
+        other = tec.ec.list_text(rows[:-1])              # a valid list, within the cap: not the row's
+        (pw / "list.tsv").write_text(other)
+        rc, out, cp = self.job("copy", sha(other.encode()))
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("is not the files row's canonical list", out)
+        self.assertFalse((self.cfs / "inputs139-x").exists())
 
     def test_a_pinned_file_at_other_bytes_refuses_the_list(self):
         cv = self.stage / "bank_v2" / "cv.npz"

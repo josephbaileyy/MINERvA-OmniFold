@@ -11,13 +11,16 @@ absolute paths of [A-Za-z0-9._/+-] with no empty, `.`, `..` or `.tape` component
 (exit 2). The repeats table and its sha256 are both given or both null.
 Layout `files` (the 139 inputs with no copy anywhere, the director 2026-12-11): no class verifier, so manifest, report
 and repeats are all null; `skip` is []; `context` pins each file to copy, relative to the stage, as
-{"sha256": 64 hex, "size": bytes}; root is the stage; the pinned sizes may not exceed cap_bytes. Every path value (the stage, the receipts, the
+{"sha256": 64 hex, "size": bytes}; root is the stage; the pinned sizes may not exceed cap_bytes. Such a row's list is
+fully determined by it: `files_list_sha256` is the sha256 of that canonical list (ensemble_copy.list_text of its
+`context` rows), which the job requires of the list it copies (read 1 M1); it is empty for the other layouts. Every path value (the stage, the receipts, the
 HPSS directory) is fenced against cov2d's 36 (ensemble_copy.fence), so a row can never name a protected path.
 
 It runs on the LOGIN node too, so it makes no filesystem call on a row's values: the fence is lexical only
 (resolve=False; the job's tools re-fence by realpath), and the stage must lie under STAGE_ROOT (the login's pscratch
 root, /pscratch/sd/j/josephrb), checked before the fence, so a CFS-rooted value is refused without being touched.
 """
+import hashlib
 import json
 import os
 import re
@@ -124,6 +127,9 @@ def row(doc, klass, protected=None, stage_root=STAGE_ROOT):
     out["cap_bytes"] = str(c)
     if out["layout"] == "files" and sum(pin["size"] for pin in ctx.values()) > c:
         raise Refuse("a files row's pinned sizes exceed its cap_bytes")
+    out["files_list_sha256"] = hashlib.sha256(ec.list_text(
+        [("context", p, pin["size"], pin["sha256"]) for p, pin in ctx.items()]).encode()).hexdigest() \
+        if out["layout"] == "files" else ""
     tl = r["tl"]
     if not isinstance(tl, dict) or set(tl) != set(MODES):
         raise Refuse("tl must give exactly %s" % (MODES,))

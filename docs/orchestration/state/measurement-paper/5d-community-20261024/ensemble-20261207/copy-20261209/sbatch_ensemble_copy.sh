@@ -58,7 +58,7 @@ SPECS_SHA=$(awk -v f="$HERE/copy-specs.json" '$2 == f {print $1}' "$PW/bound.sha
 [ -x "$PY" ] || stop "no $PY"
 spec=$("$PY" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "${CR%/*}") || stop "the class row (copy_spec.py)"
 S_layout=; S_stage=; S_root=; S_manifest=; S_manifest_sha256=; S_report=; S_report_sha256=; S_repeats=; S_repeats_sha256=
-S_dest_name=; S_cap_bytes=; S_hpss_dir=; S_archive_name=
+S_dest_name=; S_cap_bytes=; S_hpss_dir=; S_archive_name=; S_files_list_sha256=
 while IFS= read -r line; do
   [[ $line =~ ^S_[a-z0-9_]+=[A-Za-z0-9._/:+-]*$ ]] || stop "an unsafe spec line: $line"
   eval "$line"
@@ -86,6 +86,9 @@ case "$MODE" in
     pdir "$CR/$C/list"; pfile "$L"
     s=$(sha256sum < "$L") || stop "cannot hash $L"
     [ "${s%% *}" = "$LSHA" ] || stop "$L is ${s%% *}, not the GO's $LSHA"
+    # a files row's list is the row's canonical list: no other list may be copied, whatever the GO names (read 1 M1)
+    [ "$S_layout" != files ] || [ "$LSHA" = "$S_files_list_sha256" ] \
+      || stop "the GO's list $LSHA is not the files row's canonical list $S_files_list_sha256"
     # one mkdir (never -p) when absent; ensemble_copy.py then lstats it and requires it to be its own realpath
     if [ ! -e "$DEST_PARENT" ] && [ ! -L "$DEST_PARENT" ]; then mkdir "$DEST_PARENT" || stop "mkdir $DEST_PARENT"; fi
     "$PY" -I -B -S "$W/$HERE/ensemble_copy.py" --stage "$S_stage" --list "$L" --expect-list-sha256 "$LSHA" \

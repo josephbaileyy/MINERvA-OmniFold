@@ -63,8 +63,8 @@ MUTANTS = [
     ("C18 the CFS re-read not compared", EC, "        if (back, back_n) != (sha, n):", "        if False:"),
     ("C19 the last lstat not checked", EC, '        if key(os.lstat(stage + "/" + rel)) != key(before[rel]):',
      "        if False:"),
-    ("C20 the source opened without O_NOFOLLOW", EC, "os.open(src, os.O_RDONLY | NOATIME | os.O_NOFOLLOW)",
-     "os.open(src, os.O_RDONLY | NOATIME)"),
+    ("C20 the source opened without O_NOFOLLOW", EC, "os.open(src, os.O_RDONLY | NOATIME | os.O_NOFOLLOW | os.O_NONBLOCK)",
+     "os.open(src, os.O_RDONLY | NOATIME | os.O_NONBLOCK)"),
     ("C21 an unsorted or repeated list accepted", EC,
      "    if not rows or paths != sorted(paths) or len(set(paths)) != len(paths):", "    if not rows:"),
     ("C22 '-' accepted for an evidence file", EC, 'if not (digest == "-" and kind == "rejected") and not',
@@ -444,9 +444,10 @@ MUTANTS = [
      '    if False:\n        raise Refused("the files'),
     ("Y3 the files list written inside the stage", ECL,
      '    if (a.out + "/").startswith(stage + "/"):', '    if False:'),
-    ("Y4 the files stage not fenced", ECL, '    ec.fence(stage, protected, "--stage")\n    _, pins, _ = row_of(',
-     '    _, pins, _ = row_of('),
-    ("Y5 a pinned file not fenced by realpath", ECL, '        ec.fence(path, protected, "the pinned file " + rel)', '        pass'),
+    ("Y4 the files stage not fenced before the specs are read", ECL,
+     '    ec.fence(stage, protected, "--stage", resolve=False)', '    pass'),
+    ("Y5 a pin looked up before its directories are lstat'd", ECL,
+     '        ec.lstat_dirs(stage, rel.split("/")[:-1], "the pinned file " + rel)', '        pass'),
     ("Y6 a pinned file need not be regular", ECL, '        if not stat.S_ISREG(st.st_mode):\n            raise Refused("the pinned file', '        if False:\n            raise Refused("the pinned file'),
     ("Y7 a pinned file's size not checked", ECL, '        if st.st_size != pin["size"]:', '        if False:'),
     ("Y8 the files layout not dispatched", ECL, '    if a.layout == "files":\n        return build_files(a, protected)\n', ''),
@@ -456,6 +457,13 @@ MUTANTS = [
      '    if False:\n        raise Refused("class %r is not a class name" % a.klass)'),
     ("Z1 the job passes receipts for a files row", J, '    [ "$S_layout" = files ] && rec=()', '    :'),
     ("Z2 the job never passes receipts", J, '    [ "$S_layout" = files ] && rec=()', '    rec=()'),
+    # read 1 of the files layout (codex-school2, high): B1 list half (Y5 above), M1, M2
+    ("X10 a files row has no canonical list sha", S, '        if out["layout"] == "files" else ""', '        if False else ""'),
+    ("Z3 the copy takes any list the GO names", J, '    [ "$S_layout" != files ] || [ "$LSHA" = "$S_files_list_sha256" ]',
+     '    true || [ "$LSHA" = "$S_files_list_sha256" ]'),
+    ("C26 the source open may block on a FIFO", EC, "| os.O_NOFOLLOW | os.O_NONBLOCK)   # a FIFO", "| os.O_NOFOLLOW)   # a FIFO"),
+    ("C27 a growing source streamed past its listed size", EC, "                    if n > size:                 # a growing",
+     "                    if False:                 # a growing"),
 ]
 
 

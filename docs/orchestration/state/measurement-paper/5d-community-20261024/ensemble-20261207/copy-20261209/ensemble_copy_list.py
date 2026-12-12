@@ -26,10 +26,13 @@ THE LAYOUT names the class root's shape:
 - `files` (the 139 inputs that have no copy anywhere: bank_v2/cv.npz and the 8 recomputed denominators, the director
   2026-12-11): no class verifier, so no manifest, report or repeats (giving one refuses). ROOT is STAGE, a directory of
   ANOTHER lane's work (eav139's binding-1 out/), so there is NO census and NO write lock: the row's `context` pins each
-  file to take by exact path at {sha256, size}, and only those are listed, as `context` rows. Each is fenced by
-  realpath, every directory to it lstat'd, and it must be a regular file of this uid with one link, of the pinned
-  size, unchanged (ino, dev, size, mtime, ctime) while it is hashed, at the pinned sha256 (context_sha). A pinned file
-  that is absent, linked, resized or at other bytes refuses. The copy re-checks every digest against the list.
+  file to take by exact path at {sha256, size}, and only those are listed, as `context` rows. The stage is fenced
+  LEXICALLY and its chain lstat'd (no link), so its realpath is itself; each pin is a clean relative path
+  (copy_spec), every directory to it is lstat'd BEFORE the file is looked up (nothing is resolved through a link, read
+  1 B1), and it must be a regular file of this uid with one link, of the pinned size, unchanged (ino, dev, size,
+  mtime, ctime) while it is hashed, at the pinned sha256 (context_sha). A pinned file that is absent, linked, resized
+  or at other bytes refuses. The list is then exactly the row's canonical list (copy_spec's files_list_sha256), which
+  the copy job requires of its GO (read 1 M1); the copy re-checks every digest against the list.
 
 It reads only what the class verifier already verified, and it runs where the verifier ran (on the class's stage, in a
 job). It writes an `ensemble-copy-list/1` TSV (ensemble_copy.LIST_COLUMNS) with paths relative to STAGE.
@@ -308,14 +311,14 @@ def build_files(a, protected):
         raise Refused("the files layout's --root is the stage itself, which must be --stage")
     if (a.out + "/").startswith(stage + "/"):
         raise Refused("--out %s lies inside --root" % a.out)
-    ec.fence(stage, protected, "--stage")
+    ec.fence(stage, protected, "--stage", resolve=False)  # lexically: no lookup before the chain is proven link-free
     _, pins, _ = row_of(a, protected)               # copy_spec.row: a files row has no skip and no receipts
-    ec.lstat_dirs(stage, [], "--stage")                                   # no link anywhere on the stage's chain
+    ec.lstat_dirs(stage, [], "--stage")              # no link anywhere on the stage's chain, so its realpath is itself
     out = []
-    for rel in sorted(pins):
+    for rel in sorted(pins):                        # each a clean relative path (copy_spec): fenced with the stage
         pin = pins[rel]
         path = stage + "/" + rel
-        ec.fence(path, protected, "the pinned file " + rel)     # by realpath; context_sha lstats its directories
+        ec.lstat_dirs(stage, rel.split("/")[:-1], "the pinned file " + rel)   # no link: nothing resolved through one
         try:
             st = os.lstat(path)
         except OSError as e:

@@ -434,6 +434,47 @@ class Copy(Base):
         dest, _ = self.copy(out, 1, "not the list's")
         self.assertFalse((dest / "root/lat_E1_b-_j-/run.json").exists())
 
+    def alarmed(self, fn):
+        """fn() under a 20 s alarm: a blocked open or an endless read fails the test instead of hanging it."""
+        def alarm(*_):
+            raise TimeoutError("blocked")
+        old = signal.signal(signal.SIGALRM, alarm)
+        signal.alarm(20)
+        try:
+            return fn()
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old)
+
+    def test_a_fifo_swapped_in_before_the_open_fails_without_blocking(self):           # read 1 (files) M2
+        out = self.make_list()
+
+        def hook(step, path):
+            if step == "before-open" and path.endswith("lat_E1_b-_j-/run.json"):
+                os.unlink(path)
+                os.mkfifo(path)
+        self.alarmed(lambda: self.copy(out, 1, "changed between pass 1 and the open", hook=hook))
+
+    def test_a_growing_source_stops_before_its_listed_size_is_passed(self):           # read 1 (files) M2
+        out = self.make_list()
+        rows = {r[1]: r[2] for r in self.rows(out)}
+        target = next(r for r in sorted(rows) if r.endswith("lat_E1_b-_j-/run.json"))
+        ino = os.lstat(self.f.d / target).st_ino
+        real_read, extra = os.read, [1 << 20]
+
+        def read(fd, n):                  # the source keeps growing: 1 MiB more after its listed end
+            b = real_read(fd, n)
+            if not b and extra[0] > 0 and os.fstat(fd).st_ino == ino:
+                k = min(n, extra[0])
+                extra[0] -= k
+                return b"x" * k
+            return b
+        with mock.patch.object(ec.os, "read", read):
+            dest, _ = self.alarmed(lambda: self.copy(out, 1, "grew past the list's %d bytes" % rows[target]))
+        for p in dest.rglob("*.partial.*"):
+            rel = str(p.relative_to(dest)).split(".partial.")[0]
+            self.assertLessEqual(p.stat().st_size, rows[rel], rel)
+
     def test_a_source_changed_mid_copy_fails(self):
         out = self.make_list()
 
@@ -1316,6 +1357,9 @@ class Files(unittest.TestCase):
 
     def test_exactly_the_pinned_files_are_listed_and_copied(self):
         out, log = self.make()
+        doc = json.loads(self.specs().read_text())
+        self.assertEqual(sha(out.read_bytes()), ecl.copy_spec.row(doc, self.KLASS, self.protected, str(self.d))[
+            "files_list_sha256"])                         # the list IS the row's canonical list (read 1 M1)
         rows = ec.parse_list(out.read_bytes())
         self.assertEqual(rows, sorted(("context", rel, len(b), sha(b)) for rel, b in self.PINS.items()))
         self.assertNotIn("skipped", log)
@@ -1360,13 +1404,59 @@ class Files(unittest.TestCase):
 
     def test_a_pin_or_stage_related_to_a_protected_path_refuses(self):
         self.protected[0] = str(self.stage / "bank_v2")          # a protected tree inside the stage
-        self.make(2, "FENCE: --stage %s is ABOVE protected %s" % (self.stage, self.protected[0]))
+        with mock.patch.object(ecl, "read_own", side_effect=AssertionError("the specs were read")):
+            self.make(2, "FENCE: --stage %s is ABOVE protected %s" % (self.stage, self.protected[0]))
         self.protected[0] = str(self.d / "eav")                  # the stage inside a protected tree
         self.make(2, "FENCE: --stage %s is UNDER protected" % self.stage)
-        self.protected[0] = str(self.d / "protected-00")         # a pin that RESOLVES into a protected tree
-        (self.stage / "bank_v2").rename(self.protected[0])
-        (self.stage / "bank_v2").symlink_to(self.protected[0])
-        self.make(2, "FENCE: the pinned file bank_v2/cv.npz %s/cv.npz is UNDER protected" % self.protected[0])
+
+    def watched(self, link, **over):
+        """make() while recording every path lstat'd, stat'd, opened or resolved: none may lie beyond ``link``."""
+        seen, real = [], {n: getattr(os, n) for n in ("lstat", "stat", "open")}
+        real_rp = os.path.realpath
+
+        def wrap(name):
+            def f(p, *a, **k):
+                seen.append(str(p))
+                return real[name](p, *a, **k)
+            return f
+
+        def rp(p, *a, **k):
+            seen.append(str(p))
+            return real_rp(p, *a, **k)
+        with mock.patch.object(os, "lstat", wrap("lstat")), mock.patch.object(os, "stat", wrap("stat")), \
+                mock.patch.object(os, "open", wrap("open")), mock.patch.object(os.path, "realpath", rp):
+            got = self.make(**over)
+        beyond = [p for p in seen if p.startswith(str(link) + "/")]
+        self.assertEqual(beyond, [], "looked up through the link %s" % link)
+        return got
+
+    def test_nothing_is_looked_up_through_a_link_into_a_protected_tree(self):         # read 1 (files) B1
+        self.protected[0] = str(self.d / "protected-00")
+        link = self.stage / "bank_v2"
+        link.rename(self.protected[0])
+        link.symlink_to(self.protected[0])
+        self.watched(link, expect_rc=2, needle="is not a directory, or is a symlink")
+        link.unlink()
+        Path(self.protected[0]).rename(link)
+        eav = self.d / "eav"                                     # a link on the stage's own chain
+        eav.rename(self.d / "eav-real")
+        eav.symlink_to(self.d / "eav-real")
+        self.watched(eav, expect_rc=2, needle="is not a directory, or is a symlink")
+
+    def test_a_pinned_fifo_refuses_without_blocking(self):
+        cv = self.stage / "bank_v2" / "cv.npz"
+        cv.unlink()
+        os.mkfifo(cv)
+
+        def alarm(*_):
+            raise TimeoutError("blocked")
+        old = signal.signal(signal.SIGALRM, alarm)
+        signal.alarm(20)
+        try:
+            self.make(2, "the pinned file bank_v2/cv.npz is not a regular file")
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old)
 
     def test_receipts_or_a_root_other_than_the_stage_refuse(self):
         self.make(2, "takes no manifest, report or repeats", **{"--manifest": str(self.stage / "of_inputs.npz")})
@@ -1381,6 +1471,7 @@ class Files(unittest.TestCase):
         self.make(2, "layout, stage and root are not")
         self.row["stage"] = self.row["root"] = str(self.stage)
         self.make(2, "not a class name", **{"--class": "Inputs139;x"})
+        self.make(2, "not a class name", **{"--class": "Inputs139"})    # its slug WOULD reach the row
         self.make(2, "no row for class", **{"--class": "inputs140"})
 
     def test_a_pinned_file_edited_while_it_is_hashed_refuses(self):

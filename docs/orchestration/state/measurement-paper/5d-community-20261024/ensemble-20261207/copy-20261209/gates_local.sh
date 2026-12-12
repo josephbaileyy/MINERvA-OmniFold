@@ -45,6 +45,7 @@ ss=$(awk -v f="$HERE/copy-specs.json" '$2 == f {print $1}' bound.sha256)
   && ok "J3 the job's SPECS_SHA awk gives the specs' digest $ss" || no "J3 SPECS_SHA [$ss]"
 # --- ensemble_copy_list.py before it touches the PW: row_of on the job's argv, and the committed receipts
 eval "$(printf '%s\n' "$spec")"
+export S_FILES_LIST=${S_files_list_sha256:-}
 "$PY" -I -B - "$T" "$HERE" "$ss" "$P" "$C" "$VFETCH" "$S_layout" "$S_stage" "$S_root" "$S_manifest" "$S_manifest_sha256" "$S_report" \
     "$S_report_sha256" "$S_repeats" "$S_repeats_sha256" <<'PYEOF' || bad=1
 import sys, os, re, hashlib
@@ -68,6 +69,10 @@ if lay == "files":                                     # the job passes no recei
         ec.fence(stage + "/" + rel, ec.protected_paths(), rel, resolve=False)
     total = sum(p["size"] for p in pins.values())
     print("PASS J6 every pinned file is a clean path under the stage, lexically fenced: %d files, %d bytes" % (len(pins), total))
+    canon = ec.list_text([("context", p, c["size"], c["sha256"]) for p, c in pins.items()])
+    want = hashlib.sha256(canon.encode()).hexdigest()
+    assert want == os.environ.get("S_FILES_LIST", want) and re.fullmatch("[0-9a-f]{64}", want), want
+    print("PASS J7 files: the row's canonical list is %d rows at sha256 %s; the job copies no other list (the copy GO names it)" % (len(pins), want))
     sys.exit(0)
 argv += ["--manifest", man, "--expect-manifest-sha256", mansha, "--report", rep, "--expect-report-sha256", repsha]
 if rps:
