@@ -215,11 +215,12 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
          "the main records do not hold every member of the set exactly once")
     code = codes[0] if codes else None
     need(codes and all(c == code for c in codes), "the records do not share ONE code digest map")
+    fixv = fix_validation(table, members, manifest, pw, need) if which == "validation" else None   # before the verdict
     out = {"schema": SCHEMA, "set": which, "verdict": "FAIL" if fails else "PASS", "failed": fails,
            "pw": pw, "fetch": fetch_ref, "table_sha256": table_sha, "producer_commit": table.get("producer_commit"),
            "plan": plan, "code": code, "n_members": len(members), "n_tasks": n_tasks}
     if which == "validation":
-        out.update(products=products, records=records, fix_validation=fix_validation(table, members, manifest, pw, need))
+        out.update(products=products, records=records, fix_validation=fixv)
     return out
 
 

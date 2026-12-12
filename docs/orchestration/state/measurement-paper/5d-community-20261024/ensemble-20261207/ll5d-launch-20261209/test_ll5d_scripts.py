@@ -153,11 +153,12 @@ echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log};
         return (M, "rerun", which, "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64)
 
     def test_the_validation_set_passes_the_set_check_and_others_do_not(self):
-        """KI-113 re-pin: RS5 runs as set ``validation``; the job script's set check takes it and nothing else new."""
-        for which, refused in (("rerun", False), ("validation", False), ("new", True), ("both", True), ("", True)):
+        """KI-113 re-pin: the job script's set check takes rerun, validation (RS5) and new (FixFreeMode, in the re-pin
+        by the director's 2026-12-12 ruling), and nothing else."""
+        for which, refused in (("rerun", False), ("validation", False), ("new", False), ("both", True), ("", True)):
             with self.subTest(which=which):
                 r = self.go(self.prod_pw, M, which, "main", "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64)
-                self.assertEqual("STOP set must be rerun or validation (set new runs in the FixFreeMode follow-up package)" in r.stdout, refused, r.stdout)
+                self.assertEqual("STOP set must be rerun, new or validation" in r.stdout, refused, r.stdout)
 
     def test_refuses_ENS_DRY_RUN_on_every_pass_before_anything_runs(self):
         for v in ("1", "", "0"):
@@ -288,7 +289,7 @@ class Login(unittest.TestCase):
         shutil.rmtree(cls.tables)
 
     PF = {"preflight": "PASS", "n_tasks": 42, "reserved_node_h": 90.5, "time_limit": "01:00:00",
-          "first_time_limit": "00:20:00", "array_max_concurrent": 8, "scratch_need_kib": 1000,
+          "first_time_limit": "00:20:00", "repeat_time_limit": "00:30:00", "array_max_concurrent": 8, "scratch_need_kib": 1000,
           "scratch_need_inodes": 1000}
 
     def setUp(self):
@@ -441,6 +442,9 @@ exec {sys.executable} "$@"''')
         self.assertIn("-q regular -t 01:00:00 --array=0-41%8 --dependency=afterok:101 --kill-on-invalid-dep=yes "
                       "-J ensll5d_rerun_main", sb[1])
         self.assertIn("--array=0-41%8 --dependency=aftercorr:102 --kill-on-invalid-dep=yes -J ensll5d_rerun_repeat", sb[2])
+        # the repeat array (one witness per task) at the plan's repeat_time_limit, not the main limit (the director,
+        # 2026-12-12)
+        self.assertIn("-q regular -t 00:30:00 --array=0-41%8 --dependency=aftercorr:102", sb[2])
         for s, which in zip(sb, ("first", "main", "repeat")):
             self.assertIn(f" rerun {which} {pw}/tables/ll5d-launch.json:", s)
             self.assertTrue(s.endswith(f"plan.json:{psha} {rec}"), s)
@@ -463,8 +467,7 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ('STOP M is not 40 hex', (("abc", "debug", "rerun")), {}),
             "mode": ('STOP mode must be debug or submit', (M, "fetch", "rerun"), {}),
-            "set": ('STOP set must be rerun or validation (set new runs in the FixFreeMode follow-up package)', (M, "debug", "both"), {}),
-            "set new (the follow-up package)": ('STOP set must be rerun or validation (set new runs in the FixFreeMode follow-up package)', (M, "debug", "new"), {}),
+            "set": ('STOP set must be rerun, new or validation', (M, "debug", "both"), {}),
             "debug with a receipt": ('STOP usage: <M> debug <set>', (M, "debug", "rerun", rec), {}),
             "submit without one": ('STOP usage: <M> submit', (M, "submit", "rerun"), {}),
             "a receipt of the other set": ('STOP the receipt is not', (M, "submit", "validation", rec), {}),
@@ -517,7 +520,7 @@ exec {sys.executable} "$@"''')
             "a changed job-script copy": ("STOP the job script copy is not the bound one", (M, "submit", "rerun", rec),
                                           {"T_CPTAMPER": "1"}),
         }
-        self.assertEqual(len(cases), 41)                         # every case names the STOP it must hit
+        self.assertEqual(len(cases), 40)                         # every case names the STOP it must hit
         for what, (why, args, env) in cases.items():
             with self.subTest(what=what):
                 self.clear()                                       # no earlier case's PW can collide by name
@@ -784,6 +787,12 @@ exec {sys.executable} "$@"''')
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("-J ensll5ddbg_validation", self.calls())
 
+    def test_the_new_set_is_a_set_of_this_package(self):
+        r = self.go(M, "debug", "new")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("-J ensll5ddbg_new", self.calls())
+        [pw] = self.pws("ensemble-debug-ll5d-new-")
+
     def test_each_run_gets_a_fresh_pw(self):
         self.assertEqual(self.go(M, "debug", "rerun").returncode, 0)
         time.sleep(1.1)
@@ -843,7 +852,7 @@ exec /bin/date "$@"''')
         self.assertEqual(self.go(self.sha, "nope", "debug", M, "rerun").returncode, 2)
         self.assertEqual(self.go(self.sha, "ACK-COV2D-T2", "debug", M, "rerun").returncode, 3)
         for bad in (("debug", "abc", "rerun"), ("debug", M, "both"), ("debug", M), ("submit", M, "rerun"),
-                    ("submit", M, "new", self.rec), ("debug", M, "new"),
+                    ("submit", M, "new", self.rec),            # a set-new submit needs a set-new receipt
                     ("submit", M, "rerun", self.rec.replace("-debug", "")),
                     ("submit", M, "rerun", self.rec + "; rm -rf ~"), ("fetch", "ensemble-ll5d-rerun-x"),
                     ("fetch", "../etc"), ("other",)):
@@ -855,6 +864,9 @@ exec /bin/date "$@"''')
         self.assertEqual(self.go(self.sha, t, "submit", M, "rerun", self.rec, "--check-only").returncode, 0)
         self.assertEqual(self.go(self.sha, t, "fetch", "ensemble-ll5d-new-20261209T120000Z", "--check-only").returncode, 0)
         self.assertEqual(self.go(self.sha, t, "debug", M, "validation", "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "debug", M, "new", "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "new", self.rec.replace("-rerun-", "-new-"),
+                                 "--check-only").returncode, 0)
         self.assertEqual(self.go(self.sha, t, "submit", M, "validation", self.rec.replace("-rerun-", "-validation-"),
                                  "--check-only").returncode, 0)
         self.assertEqual(self.go(self.sha, t, "fetch", "ensemble-ll5d-validation-20261209T120000Z",
@@ -1145,13 +1157,16 @@ set -- $2; [ "$1 $3" = "get :" ] || exit 9; cp "$4" "$2"''')
             del d["members"][0]["reference_tape"]
         self.assertEqual(self.go(self.table(v=untaped), "validation", tag="y"), 2)
 
-    def test_set_new_is_refused_before_any_fetch(self):
-        """ll5d-repin-r1 (MAJOR): set new runs in the FixFreeMode follow-up package, never from this deploy's refs."""
-        with self.assertRaisesRegex(ll5d_refs.Refused, "not a set of this deploy"):
-            ll5d_refs.needed(self.doc(), "new")
-        with self.assertRaises(SystemExit):
-            self.go(self.table(), "new")
+    def test_set_new_needs_no_tape_reference(self):
+        """Set new runs FixFreeMode, which refuses --code-reference (its C-SAMECODE is RS5's stat-1 fix validation):
+        it fetches nothing from tape, and lists an empty refs.json; an unknown set is still refused."""
+        self.assertEqual(ll5d_refs.needed(self.doc(), "new"), {})
+        self.assertEqual(self.go(self.table(), "new", tag="n"), 0)
         self.assertFalse((self.d / "hsi.log").exists())
+        listing = json.loads((self.d / "n" / "refs.json").read_text())
+        self.assertEqual((listing["set"], listing["n"], listing["refs"]), ("new", 0, {}))
+        with self.assertRaisesRegex(ll5d_refs.Refused, "not a set of this deploy"):
+            ll5d_refs.needed(self.doc(), "both")
 
     def test_refusals(self):
         def setref(i, **kw):
