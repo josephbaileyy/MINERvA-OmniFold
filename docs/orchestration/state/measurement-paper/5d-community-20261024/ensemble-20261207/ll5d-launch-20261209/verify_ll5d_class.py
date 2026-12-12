@@ -1,0 +1,205 @@
+"""The class verdict of an ll5d production PW (``ensemble-ll5d-class/1``), read on the laptop from the committed fetch.
+
+    python3 -I -B verify_ll5d_class.py --set validation|rerun --fetch S.OUT:SHA --table T.json:SHA --out V.json
+
+``--fetch``: ``ll5d_fetch.sh``'s output for an ``ensemble-ll5d-<set>-<UTC>`` PW (a production PW, never a debug
+one), committed unread. ``--table``: the launch table the run used (``tables/ll5d-launch.json``). Both re-hash to
+their SHA. Writes ``--out`` once (``x``) and exits 0 on PASS, 1 on FAIL (the verdict lists every failed check);
+2 when the inputs themselves refuse (nothing written).
+
+PASS needs every one of these, each read from a ``== FILE`` block of the fetch:
+- the fetch ended ``rc=0``; ``preflight/preflight.json`` and ``first/launch-run.json`` are PASS records of this set;
+- every main and repeat record (``main/task-K``, ``repeat/task-K``) is ``ensemble-ll5d-run/1`` of this set and
+  pass, PASS overall (``pass_all``), on the table's sha, the preflight's plan, the table's producer commit and ONE
+  code digest map (C-SAMECODE: production's gate compares it with its own deploy's), with its task's members;
+- every member of the set in the table is in exactly one main record, rc 0, verdict PASS, and its checks PASS,
+  including the reference check (``checks.rerun``: rerun-check or fixval-check, n_checked 1);
+- every main task has its repeat (C-REPEAT witness of the task's first member, another node and job), and that
+  record's ``c_repeat`` passes; for set ``validation`` (one member per task, the director's RS5) that is every
+  member, main AND repeat.
+For set ``validation`` the verdict also names each member's adopted product (``main/task-K/<member>/<product>``)
+with the sha256 the fetch's MANIFEST printed for it, and each role's record with its FILE sha256: the paths the
+launcher's purge gate re-hashes at submit (``run_ll5d_launch.validation_gate``).
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+HEX64 = re.compile(r"[0-9a-f]{64}")
+SCHEMA = "ensemble-ll5d-class/1"
+FILE = re.compile(rb"^== FILE (\S+) sha256=([0-9a-f]{64}) bytes=(\d+)\n", re.M)
+HEAD = re.compile(r"host=\S+ start=\S+ PW=(/\S+)")
+END = re.compile(rb"\nend=\S+ rc=(\d+)\n?\Z")
+MANIFEST = b"\n== MANIFEST "
+
+
+class Refused(Exception):
+    pass
+
+
+def read_spec(spec: str, what: str) -> tuple[Path, bytes, str]:
+    path, sep, digest = str(spec).rpartition(":")
+    if not sep or not HEX64.fullmatch(digest):
+        raise Refused(f"--{what} {spec}: expected PATH:SHA256")
+    raw = Path(path).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise Refused(f"--{what} {path} re-hashes to {hashlib.sha256(raw).hexdigest()}, not {digest}")
+    return Path(path), raw, digest
+
+
+def parse_fetch(raw: bytes) -> tuple[str, dict, dict, int | None]:
+    """(PW, {rel: parsed JSON} of VERIFIED .json FILE blocks, {rel: sha256 or None} of the MANIFEST, end rc).
+
+    The fetch prints logs too, and a log could print a line that looks like a FILE header or a MANIFEST row. So the
+    MANIFEST is the LAST one (the fetch's own trailer: nothing is printed after it but ``end=... rc=N``), and a FILE
+    block counts only when the bytes the fetch printed (``cat`` then ``echo``: the file, then one newline) re-hash to
+    the sha256 in its header AND in that MANIFEST, at the length its header says."""
+    head = HEAD.fullmatch(raw.split(b"\n", 1)[0].decode(errors="replace"))   # the fetch's first line, not a log's
+    if not head:
+        raise Refused("the fetch's first line is not its host/start/PW header")
+    end = END.search(raw)
+    k = raw.rfind(MANIFEST)
+    manifest = {}
+    if k >= 0:
+        body = raw[raw.index(b"\n", k + 1) + 1:end.start() + 1 if end else len(raw)]
+        for line in body.decode(errors="replace").splitlines():
+            parts = line.split("\t")
+            if len(parts) != 3:
+                raise Refused(f"a MANIFEST row is not <sha256|size-only> <size> <path>: {line[:80]!r}")
+            manifest[parts[2]] = parts[0] if HEX64.fullmatch(parts[0]) else None
+    files = {}
+    for m in FILE.finditer(raw[:k] if k >= 0 else raw):
+        rel, digest, n = m[1].decode(), m[2].decode(), int(m[3])
+        if not rel.endswith(".json"):
+            continue
+        content = raw[m.end():m.end() + n]
+        if (raw[m.end() + n:m.end() + n + 1] == b"\n" and hashlib.sha256(content).hexdigest() == digest
+                and manifest.get(rel) == digest):
+            try:
+                doc = json.loads(content)
+            except ValueError:
+                continue
+            if rel in files and files[rel] != doc:
+                raise Refused(f"the fetch prints two different verified blocks for {rel}")
+            files[rel] = doc
+    return head[1], files, manifest, int(end[1]) if end else None
+
+
+def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sha: str) -> dict:
+    pw, files, manifest, end_rc = parse_fetch(fetch_raw)
+    fails: list[str] = []
+
+    def need(cond, msg):
+        if not cond:
+            fails.append(msg)
+        return bool(cond)
+
+    name = pw.rsplit("/", 1)[-1]
+    if not re.fullmatch(rf"ensemble-ll5d-{which}-\d{{8}}T\d{{6}}Z", name):
+        raise Refused(f"PW {pw} is not a production PW of set {which} (ensemble-ll5d-{which}-<UTC>)")
+    need(end_rc == 0, f"the fetch did not end rc=0 (end rc {end_rc})")
+    members = [m for m in table["members"] if m["set"] == which]
+    if not members:
+        raise Refused(f"the table has no member of set {which}")
+    by_name = {m["name"]: m for m in members}
+
+    def doc(rel):
+        return files.get(rel)
+
+    pre = doc("preflight/preflight.json") or {}
+    summary = pre.get("plan_summary") or {}
+    need(pre.get("pass_all") is True and pre.get("set") == which, "preflight/preflight.json is not a PASS of this set")
+    n_tasks, per = summary.get("n_tasks"), summary.get("members_per_task")
+    need(summary.get("n_members") == len(members), f"the preflight's plan has {summary.get('n_members')} members, "
+                                                   f"the table's set {len(members)}")
+    if not (isinstance(n_tasks, int) and n_tasks >= 1 and isinstance(per, int) and per >= 1):
+        raise Refused("the preflight's plan names no n_tasks and members_per_task")
+    if which == "validation":
+        need(per == 1, "set validation must run one member per task (each member gets its C-REPEAT witness)")
+    plan = pre.get("plan")
+    first = doc("first/launch-run.json") or {}
+    need(first.get("pass_all") is True and first.get("set") == which and first.get("plan") == plan,
+         "first/launch-run.json is not a PASS of this set on the preflight's plan")
+
+    codes, seen, records, products = [], {}, [], {}
+    for k in range(n_tasks):
+        want = [m["name"] for m in members[k * per:(k + 1) * per]]
+        for role in ("main", "repeat"):
+            rel = f"{role}/task-{k}/launch-run.json"
+            rec = doc(rel)
+            if not need(isinstance(rec, dict), f"{rel}: no verified block in the fetch (absent, not JSON, or not its MANIFEST sha)"):
+                continue
+            ok = (rec.get("schema") == "ensemble-ll5d-run/1" and rec.get("pass") == role and rec.get("set") == which
+                  and rec.get("task") == k and rec.get("pass_all") is True
+                  and (rec.get("table") or {}).get("sha256") == table_sha and rec.get("plan") == plan
+                  and rec.get("producer_commit") == table.get("producer_commit") and isinstance(rec.get("code"), dict))
+            need(ok, f"{rel}: not a PASS {role} record of this set, task, table, plan and producer")
+            codes.append(rec.get("code"))
+            got = rec.get("members")
+            need(got == (want if role == "main" else want[:1]), f"{rel}: members {got}, not {want if role == 'main' else want[:1]}")
+            atts = rec.get("attempts") or {}
+            for n in (got or []) if isinstance(got, list) else []:
+                row = atts.get(n) or {}
+                chk = row.get("checks") or {}
+                need(row.get("rc") == 0 and row.get("verdict") == "PASS" and chk.get("pass") is True
+                     and (chk.get("rerun") or {}).get("pass") is True and (chk.get("rerun") or {}).get("n_checked") == 1,
+                     f"{rel}: {n} is not rc 0, PASS, with its reference check PASS (n_checked 1)")
+                if role == "main":
+                    seen[n] = seen.get(n, 0) + 1
+            if role == "repeat":
+                rep = rec.get("c_repeat") or {}
+                need(rep.get("pass") is True and all((rep.get("attempts") or {}).get(n) is not None for n in want[:1]),
+                     f"{rel}: C-REPEAT did not pass for {want[:1]}")
+            for n in (want if role == "main" else want[:1]):
+                if which == "validation":
+                    records.append({"member": n, "role": role, "path": f"{pw}/{rel}", "sha256": manifest[rel]})
+            if which == "validation" and role == "main":
+                for n in want:
+                    prel = f"main/task-{k}/{n}/{by_name[n]['product']}"
+                    d = manifest.get(prel)
+                    if need(d is not None, f"{prel}: not in the fetch's MANIFEST with a sha256"):
+                        products[n] = {"path": f"{pw}/{prel}", "sha256": d}
+    need(sorted(seen) == sorted(by_name) and all(v == 1 for v in seen.values()),
+         "the main records do not hold every member of the set exactly once")
+    code = codes[0] if codes else None
+    need(codes and all(c == code for c in codes), "the records do not share ONE code digest map")
+    out = {"schema": SCHEMA, "set": which, "verdict": "FAIL" if fails else "PASS", "failed": fails,
+           "pw": pw, "fetch": fetch_ref, "table_sha256": table_sha, "producer_commit": table.get("producer_commit"),
+           "plan": plan, "code": code, "n_members": len(members), "n_tasks": n_tasks}
+    if which == "validation":
+        out.update(products=products, records=records)
+    return out
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(allow_abbrev=False)
+    ap.add_argument("--set", required=True, choices=("validation", "rerun"))
+    ap.add_argument("--fetch", required=True)
+    ap.add_argument("--table", required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    a = ap.parse_args(argv)
+    try:
+        fpath, fraw, fsha = read_spec(a.fetch, "fetch")
+        _, traw, tsha = read_spec(a.table, "table")
+        table = json.loads(traw)
+        if table.get("schema") != "ensemble-ll5d-launch/1":
+            raise Refused(f"--table: schema {table.get('schema')!r}")
+        v = verdict(a.set, fraw, {"path": str(fpath), "sha256": fsha}, table, tsha)
+    except (Refused, OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
+    with open(a.out, "x") as fh:
+        fh.write(json.dumps(v, indent=1, sort_keys=True) + "\n")
+    print(json.dumps({"verdict": v["verdict"], "failed": len(v["failed"])}))
+    for f in v["failed"]:
+        print(f"FAIL {f}")
+    return 0 if v["verdict"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

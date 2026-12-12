@@ -24,9 +24,12 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `ll5d_fetch.sh` | read-only fetch of a PW's records, logs and manifest (no npz) |
 | `connect_ll5d.sh` | the laptop launcher: one attached connect per call, modes `debug`, `submit`, `fetch` |
 | `fill_ll5d_pins.py` | writes the login's BOUND block and the launcher's script pins; `--check` fails on drift |
-| `test_ll5d_launch.py` | the driver's gates on its run path, the --gres=none launcher, the packing check, and the re-pin's routes, sparse refusal and validation/purge gates (83 tests) |
-| `test_ll5d_scripts.py` | the job script, login (its sparse deploy included), launcher, fetch, reference fetcher and pins (48 tests) |
+| `test_ll5d_launch.py` | the driver's gates on its run path, the --gres=none launcher, the packing check, and the re-pin's routes, sparse refusal and validation/purge gates (86 tests) |
+| `test_ll5d_scripts.py` | the job script, login (its sparse deploy included), launcher, fetch, reference fetcher and pins (51 tests) |
 | `test_ll5d_sparse.py` | a REAL sparse checkout of HEAD and of the PRODUCER, made the login's way: every BOUND file, every `sparse-required.txt` file and every `nd-unfolding/*.py` is in it, and it stays sparse (5 tests) |
+| `verify_ll5d_class.py` | the class verdict (`ensemble-ll5d-class/1`) of a production PW of set `validation` or `rerun`, read from its committed fetch: the gates `validation_pass` and `rerun_class_pass` bind it |
+| `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record (6 tests) |
+| `mutants_verify.py`, `mutants-verify.txt` | mutants of the verifier, run on a copy |
 | `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
 | `mutants_scripts.py`, `mutants-scripts.txt` | mutants of the shell side and the reference fetcher, run on a copy |
 | `check_packing.py` | the fetch's packing check: no member step holds `gres/gpu`, and each wave's steps start within 5 s (the section below) |
@@ -187,7 +190,9 @@ fails, the driver refuses a witness on the main element's node (a STOP, never a 
     python3 -B test_ll5d_launch.py
     python3 -B test_ll5d_scripts.py                      # the login test regenerates the table (about 10 s)
     python3 -B fill_ll5d_pins.py --check                 # after any change to a bound file, the login or the fetch
+    python3 -B test_verify_ll5d_class.py
     python3 -B mutants_debug.py <this directory in a clone of the commit> > mutants-debug.txt
+    python3 -B mutants_verify.py <this directory in a clone of the commit> > mutants-verify.txt
     python3 -B mutants_scripts.py <this directory in a DETACHED checkout of the commit> > mutants-scripts.txt
     python3 -B a3-comparator/test_a3_comparator.py       # needs commit af09d830a's objects: FAILS without them
     (cd a3-comparator && python3 -B mutants_a3.py <the root of a clone of the commit> > mutants-a3.txt)
@@ -216,10 +221,17 @@ fails 9 (8 failures, 1 error) at this branch and identically at main `9ec7aafd` 
   - `ll5d_pilot_part`, which needs the LL5D pilot part (members 8–9) to PASS;
   - `a3_binding` and `a2_binding`.
 - **The receipt:** the smoke's, at M (`--debug-receipt`, named in the submit GO).
-- **`rerun_class_pass`** (set `new`) and **`validation_pass`** (sets `rerun`, `new`). Their verifier
-  (`verify_ll5d_class.py`, writing `ensemble-ll5d-class/1`) is owed by this lane and not written yet, so both gates
-  stay UNBOUND and refuse. It reads the set's committed launch records. The validation verdict also names the five
-  adopted products and the per-role records with their sha256, for the purge gate.
+- **`rerun_class_pass`** (set `new`) and **`validation_pass`** (sets `rerun`, `new`): both stay UNBOUND, and refuse,
+  until a verdict exists. The verifier is written: after RS5's fetch is committed (unread),
+
+      python3 -I -B verify_ll5d_class.py --set validation --fetch <fetch>/s.out:<sha256> \
+          --table tables/ll5d-launch.json:<sha256> --out <the RS5 run dir>/class-verdict.json
+
+  and its PASS verdict, committed, is what `plan.json`'s `validation_pass` names (path and sha256). It reads only
+  the fetch's verified record blocks: a block counts when its printed bytes re-hash to the sha256 in its header
+  AND in the fetch's trailing MANIFEST, so a printed log cannot stand in for a record. The validation verdict names
+  each member's main product and each role's record, at their PW paths, with the MANIFEST's sha256: what the purge
+  gate re-hashes at submit.
 - **Set `new`:** the FixFreeMode roster, input manifest and table rows (the follow-up PR).
   <!-- absence-ok: owed work of this package (an unwritten verifier of this lane's own gate), not a claim about a result -->
 

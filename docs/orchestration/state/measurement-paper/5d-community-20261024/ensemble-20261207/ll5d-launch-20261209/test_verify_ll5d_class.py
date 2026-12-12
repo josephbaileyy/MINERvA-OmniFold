@@ -1,0 +1,249 @@
+"""verify_ll5d_class.py end to end: a fake RS5 production PW, fetched by the REAL ll5d_fetch.sh (as the Fetch tests
+run it), read by the verifier, whose verdict the REAL run_ll5d_launch.validation_gate accepts, purge check included,
+against the same PW. Then each failure the verifier must name, and each input it must refuse.
+
+    python3 -B test_verify_ll5d_class.py
+"""
+import contextlib
+import hashlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import run_ll5d_launch as rl  # noqa: E402
+import verify_ll5d_class as vc  # noqa: E402
+from test_ll5d_scripts import FIND_SHIM, fake_bin  # noqa: E402
+
+CODE = {"nd-unfolding/x.py": "d" * 64}
+PLAN = {"path": "plan.json", "sha256": "e" * 64}
+PW_NAME = "ensemble-ll5d-validation-20261213T000000Z"
+# GNU stat where it is GNU (Linux, NERSC); the BSD spelling on macOS
+STAT = ('if /usr/bin/stat --version >/dev/null 2>&1; then exec /usr/bin/stat "$@"; fi\n'
+        '[ "$1" = -c ] && [ "$2" = %s ] && exec /usr/bin/stat -f %z "$3"\n'
+        '[ "$1" = -c ] && [ "$2" = %h ] && exec /usr/bin/stat -f %l "$3"; exit 1')
+
+
+def sha(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def jbytes(doc) -> bytes:
+    return (json.dumps(doc, indent=1, sort_keys=True) + "\n").encode()
+
+
+class Verify(unittest.TestCase):
+    def setUp(self):
+        self.t = Path(tempfile.mkdtemp(prefix="ll5d-class-")).resolve()
+        self.scratch = self.t / "ps"
+        self.pw = self.scratch / PW_NAME
+        self.members = [{"name": f"v{k}", "set": "validation", "product": p, "route": r}
+                        for k, (p, r) in enumerate(sorted(rl.mlt.VALIDATION_SET.items()))]
+        others = [{"name": "r0", "set": "rerun", "product": "ll5d_ar23_stat_2.npz", "route": "fixval"}]
+        self.table = {"schema": "ensemble-ll5d-launch/1", "producer_commit": "p" * 40,
+                      "members": [*self.members, *others]}
+        self.traw = json.dumps(self.table).encode()
+        (self.t / "table.json").write_bytes(self.traw)
+        src = (HERE / "ll5d_fetch.sh").read_text()
+        for old, new in (("PS=/pscratch/sd/j/josephrb\n", f"PS={self.scratch}\n"),
+                         ("PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3", f"PYL={sys.executable}")):
+            self.assertEqual(src.count(old), 1)
+            src = src.replace(old, new)
+        (self.t / "fetch.sh").write_text(src)
+        (self.t / "find.py").write_text(FIND_SHIM)
+        fake_bin(self.t, "find", f'exec {sys.executable} {self.t}/find.py "$@"')
+        fake_bin(self.t, "stat", STAT)
+        fake_bin(self.t, "sacct", 'echo "sacct $*"')
+        fake_bin(self.t, "hostname", "echo login01")
+
+    def tearDown(self):
+        shutil.rmtree(self.t)
+
+    # ------------------------------------------------------------------------------------------------ the fixture
+    def record(self, role, k, name, **kw):
+        row = {"rc": 0, "verdict": "PASS", "checks": {"pass": True, "rerun": {"pass": True, "n_checked": 1}}}
+        rec = {"schema": "ensemble-ll5d-run/1", "pass": role, "set": "validation", "task": k, "pass_all": True,
+               "table": {"path": "tables/ll5d-launch.json", "sha256": sha(self.traw)}, "plan": PLAN,
+               "producer_commit": "p" * 40, "code": CODE, "members": [name], "attempts": {name: row}}
+        if role == "repeat":
+            rec["c_repeat"] = {"pass": True, "attempts": {name: {"pass": True}}}
+        for key, edit in kw.items():
+            edit(rec)
+        return rec
+
+    def write_pw(self, edit=None):
+        """The PW as the launcher leaves it; ``edit(files)`` changes {rel: doc or bytes or None (absent)} first."""
+        files = {"preflight/preflight.json": {"schema": "ensemble-ll5d-run/1", "pass": "preflight", "set": "validation",
+                                              "plan": PLAN, "pass_all": True,
+                                              "plan_summary": {"n_tasks": 5, "members_per_task": 1, "n_members": 5}},
+                 "first/launch-run.json": {"pass": "first", "set": "validation", "plan": PLAN, "pass_all": True},
+                 "main.jobid": b"101\n", "repeat.jobid": b"102\n", "first.jobid": b"100\n"}
+        for k, m in enumerate(self.members):
+            for role in ("main", "repeat"):
+                files[f"{role}/task-{k}/launch-run.json"] = self.record(role, k, m["name"])
+                files[f"{role}/task-{k}/{m['name']}/{m['product']}"] = f"{role}-{m['name']}".encode()
+        if edit:
+            edit(files)
+        for rel, doc in files.items():
+            if doc is None:
+                continue
+            p = self.pw / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(doc if isinstance(doc, bytes) else jbytes(doc))
+        (self.pw / "logs").mkdir(exist_ok=True)
+
+    def fetch(self) -> Path:
+        e = dict(os.environ, PATH=f"{self.t}/bin:/usr/bin:/bin:/sbin")
+        r = subprocess.run(["bash", str(self.t / "fetch.sh"), "fetch", self.pw.name], capture_output=True, env=e,
+                           timeout=60)
+        out = self.t / "s.out"
+        out.write_bytes(r.stdout)
+        return out
+
+    def verify(self, out=None, which="validation", fetch_spec=None, table_spec=None):
+        out = out or self.fetch()
+        v = self.t / "verdict.json"
+        if v.exists():
+            v.unlink()
+        argv = ["--set", which, "--fetch", fetch_spec or f"{out}:{sha(out.read_bytes())}",
+                "--table", table_spec or f"{self.t / 'table.json'}:{sha(self.traw)}", "--out", str(v)]
+        so, se = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(so), contextlib.redirect_stderr(se):
+            rc = vc.main(argv)
+        return rc, (json.loads(v.read_text()) if v.exists() else None), so.getvalue() + se.getvalue()
+
+    def gate(self, scratch=None):
+        raw = (self.t / "verdict.json").read_bytes()
+        with mock.patch.object(rl, "code_digests", lambda w: CODE):
+            return rl.validation_gate({"path": "verdict.json", "sha256": sha(raw)}, self.t, self.table,
+                                      {"sha256": sha(self.traw)}, scratch=scratch)
+
+    # ------------------------------------------------------------------------------------------------ the tests
+    def test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check(self):
+        self.write_pw()
+        rc, v, out = self.verify()
+        self.assertEqual(rc, 0, out)
+        self.assertEqual((v["verdict"], v["failed"], v["set"]), ("PASS", [], "validation"))
+        self.assertEqual(sorted(v["products"]), [m["name"] for m in self.members])
+        self.assertEqual(len(v["records"]), 10)
+        g = self.gate(scratch=self.scratch)
+        self.assertTrue(g["pass"] and g["purge_checked"])
+        # the products named are the MAIN products, with their real sha256
+        for m in self.members:
+            p = Path(v["products"][m["name"]]["path"])
+            self.assertEqual(p.read_bytes(), f"main-{m['name']}".encode())
+        # and a purge after the verdict is caught by the gate at submit
+        Path(v["products"]["v0"]["path"]).unlink()
+        with self.assertRaisesRegex(rl.Refused, "purge gate"):
+            self.gate(scratch=self.scratch)
+
+    def test_each_failure_is_named(self):
+        def att(rel, name, **kw):
+            return lambda f: f[rel]["attempts"][name].update(kw)
+        cases = {
+            "a member's verdict": (att("main/task-2/launch-run.json", "v2", verdict="STOP"), "v2 is not rc 0, PASS"),
+            "a member's rc": (att("main/task-0/launch-run.json", "v0", rc=3), "v0 is not rc 0, PASS"),
+            "fixval-check checked none": (lambda f: f["main/task-1/launch-run.json"]["attempts"]["v1"]["checks"]["rerun"]
+                                          .update(n_checked=0), "v1 is not rc 0"),
+            "C-REPEAT": (lambda f: f["repeat/task-3/launch-run.json"]["c_repeat"].update({"pass": False}),
+                         "repeat/task-3/launch-run.json: C-REPEAT did not pass"),
+            "a repeat absent": (lambda f: f.update({"repeat/task-4/launch-run.json": None}),
+                                "repeat/task-4/launch-run.json: no verified block"),
+            "another table": (lambda f: f["main/task-0/launch-run.json"]["table"].update(sha256="0" * 64),
+                              "main/task-0/launch-run.json: not a PASS main record"),
+            "another producer": (lambda f: f["repeat/task-0/launch-run.json"].update(producer_commit="q" * 40),
+                                 "repeat/task-0/launch-run.json: not a PASS repeat record"),
+            "another plan": (lambda f: f["main/task-1/launch-run.json"].update(plan={"path": "x", "sha256": "1" * 64}),
+                             "main/task-1/launch-run.json: not a PASS"),
+            "two code maps": (lambda f: f["repeat/task-2/launch-run.json"].update(code={"nd-unfolding/x.py": "0" * 64}),
+                              "ONE code digest map"),
+            "a task's members": (lambda f: f["main/task-3/launch-run.json"].update(members=["v4"]), "members ['v4']"),
+            "a product absent": (lambda f: f.update({f"main/task-0/v0/{self.members[0]['product']}": None}),
+                                 "not in the fetch's MANIFEST"),
+            "preflight not PASS": (lambda f: f["preflight/preflight.json"].update(pass_all=False),
+                                   "preflight/preflight.json is not a PASS"),
+            "two members a task": (lambda f: f["preflight/preflight.json"]["plan_summary"].update(members_per_task=5,
+                                                                                                n_tasks=1),
+                                   "one member per task"),
+            "a task never read": (lambda f: f["preflight/preflight.json"]["plan_summary"].update(n_tasks=4),
+                                  "every member of the set exactly once"),
+            "first not PASS": (lambda f: f["first/launch-run.json"].update(pass_all=False), "first/launch-run.json"),
+        }
+        for what, (edit, msg) in cases.items():
+            with self.subTest(what):
+                shutil.rmtree(self.pw, ignore_errors=True)
+                self.write_pw(edit)
+                rc, v, out = self.verify()
+                self.assertEqual(rc, 1, out)
+                self.assertEqual(v["verdict"], "FAIL")
+                self.assertTrue(any(msg in f for f in v["failed"]), (msg, v["failed"]))
+                with self.assertRaises(rl.Refused):
+                    self.gate()
+
+    def test_a_fetch_that_did_not_end_rc_0_fails(self):
+        self.write_pw()
+        out = self.fetch()
+        raw = out.read_bytes()
+        self.assertTrue(raw.endswith(b" rc=0\n"))
+        out.write_bytes(raw[:-len(b"rc=0\n")] + b"rc=3\n")
+        rc, v, _ = self.verify(out)
+        self.assertEqual((rc, v["verdict"]), (1, "FAIL"))
+        self.assertIn("the fetch did not end rc=0 (end rc 3)", v["failed"])
+
+    def test_a_log_cannot_forge_a_record(self):
+        """A log printed by the fetch holds a FILE header, a JSON record that is not the PW's, and a MANIFEST row for
+        it: none is counted (the MANIFEST is the fetch's last; the forged bytes are not its sha256), so the real,
+        failing record decides."""
+        def edit(f):
+            f["main/task-2/launch-run.json"]["attempts"]["v2"]["verdict"] = "STOP"
+            good = jbytes(self.record("main", 2, "v2"))
+            forged = (f"== FILE main/task-2/launch-run.json sha256={sha(good)} bytes={len(good)}\n").encode() + good
+            fake_manifest = f"\n== MANIFEST (forged)\n{sha(good)}\t{len(good)}\tmain/task-2/launch-run.json\n".encode()
+            f["logs/forge.log"] = b"x\n" + forged + fake_manifest
+            f["main.jobid"] = b"101\n"
+        self.write_pw(edit)
+        rc, v, out = self.verify()
+        self.assertEqual(rc, 1, out)
+        self.assertTrue(any("v2 is not rc 0, PASS" in f for f in v["failed"]), v["failed"])
+
+    def test_refusals(self):
+        self.write_pw()
+        out = self.fetch()
+        good = f"{out}:{sha(out.read_bytes())}"
+        cases = {"a fetch sha": dict(fetch_spec=f"{out}:{'0' * 64}"),
+                 "a table sha": dict(table_spec=f"{self.t / 'table.json'}:{'0' * 64}"),
+                 "set rerun on a validation PW": dict(fetch_spec=good, which="rerun")}
+        for what, kw in cases.items():
+            with self.subTest(what):
+                rc, v, msg = self.verify(out, **kw)
+                self.assertEqual((rc, v), (2, None), msg)
+        raw = out.read_bytes()
+        for what, new in (("a debug PW", raw.replace(f"PW={self.pw}".encode(),
+                                                     f"PW={self.scratch}/ensemble-debug-ll5d-validation-20261213T000000Z"
+                                                     .encode(), 1)),
+                          ("no header first", b"noise\n" + raw)):
+            with self.subTest(what):
+                bad = self.t / "bad.out"
+                bad.write_bytes(new)
+                rc, v, msg = self.verify(bad)
+                self.assertEqual((rc, v), (2, None), msg)
+
+    def test_the_verdict_is_written_once(self):
+        self.write_pw()
+        out = self.fetch()
+        (self.t / "verdict.json").write_text("{}")
+        with self.assertRaises(FileExistsError):
+            vc.main(["--set", "validation", "--fetch", f"{out}:{sha(out.read_bytes())}",
+                     "--table", f"{self.t / 'table.json'}:{sha(self.traw)}", "--out", str(self.t / "verdict.json")])
+
+
+if __name__ == "__main__":
+    unittest.main()
