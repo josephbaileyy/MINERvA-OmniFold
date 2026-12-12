@@ -1,0 +1,9 @@
+read: 6 (the director's narrow read of the SIMPLIFY lock/unlock, ruled 2026-12-12 ~11:5xZ)
+started=2026-12-12T12:02:36Z  rc=0; ended=2026-12-12T12:05:53Z; report non-empty (5603 B); no limit error in the err tail; tokens used 85,623
+header: model: gpt-6.2-sol; reasoning effort: high; sandbox: read-only
+packet: git archive at d977a69f of login_tapestage.sh, sbatch_tapestage.sh, connect_tapestage.sh, test_tapestage.py, make_tapestage.py, README.md, read-5/report.txt, read-5/DISPOSITIONS.txt; lock-r5.diff = git diff 44e905d5 d977a69f, lock-all.diff = git diff e13ed280 d977a69f (login/sbatch/connect); tests.diff = git diff e13ed280 d977a69f of test_tapestage.py. Not committed (scratchpad).
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: /bin/bash -c 'CODEX_HOME=$HOME/.codex-school2 codex exec --skip-git-repo-check -C $R --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $R/last.md "$(cat $R/PROMPT.md)" </dev/null > $R/codex.out 2> $R/codex.err'
+($R = the lane's scratchpad read-s0f2-4/; prompt.txt is PROMPT.md, report.txt is last.md, both verbatim)

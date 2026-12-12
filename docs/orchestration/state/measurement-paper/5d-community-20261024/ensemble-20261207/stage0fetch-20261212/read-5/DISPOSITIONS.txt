@@ -1,6 +1,6 @@
 Dispositions of read 5 (report.txt: the director's narrow read of the B1 submit lock, at 44e905d5): NOT-READY,
 3 BLOCKER, 1 MAJOR, 1 MINOR. I sent it to the director as a BLOCKER (2026-12-12 ~11:55Z), with a fix plan.
-The director ruled SIMPLIFY (director-bailey, ~12:0xZ). Its words:
+The director ruled SIMPLIFY (director-bailey, ~11:5xZ). Its words:
   "DROP job-side removal entirely. The job never touches the lock."
   "The login never removes the lock once `jobid=` is written. Clear the trap BEFORE release, and ignore TERM/HUP
   across the handoff. Any doubt leaves the lock in place."
