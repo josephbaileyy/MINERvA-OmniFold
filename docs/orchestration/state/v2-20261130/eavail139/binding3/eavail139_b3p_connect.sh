@@ -44,12 +44,12 @@ PURGE_MARGIN_DAYS=7
 CONFIGS="config-p-cv.json config-p-mp1.json config-p-b5.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
 FILES_SHA="328852492c852b9f1a7916d7e6c77f7512b1b2e945a523c2c89600a72d647dab docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
-cd4cd42e6e5acebf64baaee11705119eb7a1796ad6df221b6d49d901d86934c3 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
+65e9269baf7ae8c0eaa76bb9fba49e62947a4b953459000e7cde6cc7cbee4a5a docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
 75b401db777f557e7b990b34579cf5c30e3d49f200371a151033c2805236d120 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt
-0e49233839e3f71221307d1aeca9fae6c93c7a1707b8c24bc7be1b9390ab79d5 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
-435261a6bffc68a9f63db54d3035ea207e79b60485b87eb67f94a8cc83108e21 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
-540b81ce101d2a5c50982367f18bc3829e4f932bca15140b7b252a2dbebb6292 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json"
+2db68b4a1328c072b9920415287f4c6f1579293539aeca567d3842ec21ee0dd1 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
+bf4c9cb2b51809a1890c92a1c8a59a769bb0fb9b7fb040b6558098fccb091ff5 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
+3a60353c08b670e91802cb10f5aaff108880261fa1925d3c1da19a0e198826b8 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -327,7 +327,9 @@ sys.exit(0 if held <= left - 20 else "the job holds %.2f node-h > remaining %.1f
   reg_row() {
     ssh_live "$HOST" "${RB[*]} \"sacct -X -n -P -j $jid -o JobID,JobName,State\"" < /dev/null > "$OUT/submitted$1.txt" \
         2> "$OUT/submitted$1.err" || return 1
-    grep -x "$jid|$NAME|[A-Z_]*" "$OUT/submitted$1.txt"
+    # read p3-r1: exactly ONE non-empty row, and its state non-empty (an empty state or two rows never register)
+    [ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1
+    grep -x "$jid|$NAME|[A-Z_][A-Z_]*" "$OUT/submitted$1.txt"
   }
   row=$(reg_row "") || { sleep 10; row=$(reg_row -2); } \
       || refuse 6 "job $jid IS submitted and logged, but no sacct row names $jid|$NAME (see submitted*.txt, submitted*.err)"
