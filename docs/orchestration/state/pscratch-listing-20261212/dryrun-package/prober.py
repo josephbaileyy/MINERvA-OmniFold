@@ -3,8 +3,9 @@
 outside the private run dir.
 
 Per candidate root (from the pinned TSV, re-checked by sha256 here):
-  (a) lstat of every path component from the user dir down to the root: a symlink, a missing component or a non-dir
-      root -> EXCLUDED with the reason. Nothing is followed.
+  (a) lstat of every path component BELOW the user dir down to the root: a symlink, a missing component or a non-dir
+      root -> EXCLUDED with the reason. Nothing is followed. The user dir itself is checked once, by realpath, against
+      ROOT_REAL (a mismatch refuses the run); the home dir is never link-checked (on NERSC it is a link).
   (b) lstat of root/.git: dir | file | none (a .git symlink -> EXCLUDED). A .git FILE is read (O_NOFOLLOW, small,
       regular only) for its gitdir; the root is EXCLUDED if the gitdir is outside the root, under a protected path, or
       inside a protected ancestor (other than the user dir itself); its main repo is recorded (a delete would leave a
@@ -36,6 +37,7 @@ import sys
 import time
 
 ROOT = "/pscratch/sd/j/josephrb"
+ROOT_REAL = "/pscratch/sd/j/josephrb"   # realpath(ROOT) must be exactly this; the chain BELOW ROOT must have no links
 HOME_PREFIX = "/global/homes/j/josephrb/"
 PROT_LINES = 36
 TSV_SHA = "50c69a81daab9180311105dbab6b44014a262c2164130ad4c17ce9aee9de4ced"
@@ -68,11 +70,44 @@ def is_under(p, q):
 
 
 def own_path(path, what):
-    """The prober's own files (inputs, run dir, outputs) must sit under HOME_PREFIX."""
+    """A file or dir INSIDE the run dir (the shipped inputs, the out dir): under HOME_PREFIX, no '..', and its parent
+    (the run dir) is not a link. Never used on the run dir itself, whose parent is the home dir (a link on NERSC)."""
     p = os.path.abspath(path)
-    if not p.startswith(HOME_PREFIX) or "/../" in p + "/" or os.path.islink(os.path.dirname(p)):
+    if not p.startswith(HOME_PREFIX):
         raise Refusal("%s %s is not under %s" % (what, path, HOME_PREFIX))
+    if "/../" in p + "/":
+        raise Refusal("%s %s has a '..' component" % (what, path))
+    if os.path.islink(os.path.dirname(p)):
+        raise Refusal("%s %s: its parent dir is a symlink" % (what, path))
     return p
+
+
+def own_dir(path, what):
+    """The private run dir, checked by itself (its parent, the home dir, may be a link): under HOME_PREFIX, no '..',
+    and by lstat: not a link, a directory, owned by us, mode 0700."""
+    p = os.path.abspath(path)
+    if not p.startswith(HOME_PREFIX):
+        raise Refusal("%s %s is not under %s" % (what, path, HOME_PREFIX))
+    if "/../" in p + "/":
+        raise Refusal("%s %s has a '..' component" % (what, path))
+    try:
+        s = os.lstat(p)
+    except OSError as e:
+        raise Refusal("%s %s cannot be lstat'd: %s" % (what, path, e.strerror))
+    if stat.S_ISLNK(s.st_mode):
+        raise Refusal("%s %s is a symlink" % (what, path))
+    if not stat.S_ISDIR(s.st_mode):
+        raise Refusal("%s %s is not a directory" % (what, path))
+    if s.st_uid != os.getuid():
+        raise Refusal("%s %s is not owned by us (uid %d)" % (what, path, s.st_uid))
+    if stat.S_IMODE(s.st_mode) != 0o700:
+        raise Refusal("%s %s has mode %o, not 0700" % (what, path, stat.S_IMODE(s.st_mode)))
+    return p
+
+
+def canon(p):
+    """A path that git wrote through the real top dir, spelled under ROOT again (string only, nothing touched)."""
+    return ROOT + p[len(ROOT_REAL):] if ROOT_REAL != ROOT and is_under(p, ROOT_REAL) else p
 
 
 def read_own(path, what):
@@ -177,7 +212,8 @@ class Prober(object):
         return p.returncode, p.stdout, p.stderr.decode("utf-8", "replace").strip()[:300]
 
     def chain(self, root, rec):
-        """lstat each component from the user dir down to the root; nothing is followed."""
+        """lstat each component BELOW the user dir down to the root (the user dir itself is checked once, by realpath,
+        in main); nothing is followed."""
         parts = root[len(ROOT) + 1:].split("/")
         p = ROOT
         for i, x in enumerate(parts):
@@ -227,8 +263,8 @@ class Prober(object):
                     t = line.strip()
                     if not t or t.startswith("#"):
                         continue
-                    q = os.path.normpath(t if t.startswith("/") else os.path.join(gitdir if name == "commondir"
-                                                                                  else gitdir + "/objects", t))
+                    q = canon(os.path.normpath(t if t.startswith("/") else os.path.join(
+                        gitdir if name == "commondir" else gitdir + "/objects", t)))
                     if not is_under(q, root):
                         reasons.append(".git/%s points outside the root: %s" % (name, q))
         return reasons
@@ -357,7 +393,7 @@ class Prober(object):
             if len(line) != 1:
                 return "EXCLUDED", [".git file has no single gitdir: line"]
             gd = line[0][len("gitdir:"):].strip()
-            gd = os.path.normpath(gd if gd.startswith("/") else os.path.join(root, gd))
+            gd = canon(os.path.normpath(gd if gd.startswith("/") else os.path.join(root, gd)))
             rec["gitdir"] = gd
             main = None
             for mark in ("/.git/worktrees/", "/.git/modules/"):
@@ -409,6 +445,9 @@ def main():
     a = ap.parse_args()
     if a.root != ROOT:
         raise Refusal("root %r is not exactly %s" % (a.root, ROOT))
+    real = os.path.realpath(ROOT)
+    if real != ROOT_REAL:
+        raise Refusal("realpath of %s is %s, not the expected %s" % (ROOT, real, ROOT_REAL))
     if not 60 <= a.cap_s <= 5400 or not 10 <= a.per_root_s <= 600:
         raise Refusal("cap %d s / per-root %d s outside 60..5400 / 10..600" % (a.cap_s, a.per_root_s))
     raw = read_own(a.tsv, "TSV")
@@ -438,9 +477,7 @@ def main():
     for p in paths:
         if any(is_under(p, q) or is_under(q, p) for q in protected):
             raise Refusal("candidate %s is protected, under a protected path, or contains one" % p)
-    run_dir = own_path(a.run_dir, "run dir")
-    if os.path.islink(run_dir) or not os.path.isdir(run_dir):
-        raise Refusal("run dir %s is not a directory" % run_dir)
+    run_dir = own_dir(a.run_dir, "run dir")
     a.out = own_path(a.out, "out dir")
     if not is_under(a.out, run_dir) or a.out == run_dir or os.path.lexists(a.out):
         raise Refusal("out %s must be a new dir inside the run dir" % a.out)
@@ -456,7 +493,7 @@ def main():
         counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
     meta = {"schema": "pscratch-dryrun-probe/1", "root": ROOT, "host": socket.gethostname(), "start_utc": start,
             "end_utc": utc(), "duration_s": round(time.monotonic() - t0, 1), "cap_s": a.cap_s,
-            "per_root_s": a.per_root_s, "timed_out": pr.timed_out, "tsv_sha256": got, "rows": len(rows),
+            "per_root_s": a.per_root_s, "root_realpath": real, "timed_out": pr.timed_out, "tsv_sha256": got, "rows": len(rows),
             "git_calls": pr.calls, "verdicts": counts, "allowlist": {"dirs": ALLOW_DIRS,
             "dir_suffixes": ALLOW_DIR_SUFFIXES, "file_suffixes": ALLOW_FILE_SUFFIXES}}
     with open(os.path.join(a.out, "probe.json"), "w") as fh:

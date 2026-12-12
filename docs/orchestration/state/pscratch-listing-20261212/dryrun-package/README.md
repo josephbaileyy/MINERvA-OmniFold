@@ -13,6 +13,12 @@ as for the pscratch listing.
   prot.txt into a private `$HOME/.psdry.*` dir, re-checks their sha256 remotely, runs the prober niced (cap 5400 s,
   per-root 300 s), streams `probe.json` and `probe.txt` back and removes the dir. Exits: 0 ok, 2 local refusal,
   3 failure, 4 host/HOME, 5 job gate.
+- Links above the work: the NERSC home dir is a symlink (the first real run refused on it: receipt efa22857, login22).
+  The prober therefore checks the run dir BY ITSELF (prefix, no `..`, lstat: not a link, a dir, our uid, mode 0700)
+  and never its parent; files inside the run dir (TSV, prot list, out dir) also need a non-link parent. The user dir
+  is checked once by `realpath` against `ROOT_REAL` (a mismatch refuses the run; `probe.json` records
+  `root_realpath`); the no-link chain starts BELOW it. The fence runs every behaviour probe three times: home a
+  symlink (as on NERSC), home a plain dir, and home and user dir both symlinks.
 - `finalize.py --probe OUTDIR/probe.json --tsv delete-candidates-124.tsv --repo <laptop clone> --out NEWDIR`: laptop.
   It runs `git fetch origin` once, checks each HEAD (and each local branch or stash tip) against `refs/remotes/origin/*`,
   and writes `dryrun.tsv`, `dryrun.json` and `summary.txt`.

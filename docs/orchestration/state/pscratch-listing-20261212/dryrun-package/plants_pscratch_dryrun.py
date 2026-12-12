@@ -107,6 +107,24 @@ PL = [
     ("finalize: GIT_OPTIONAL_LOCKS dropped", FZ, '    env["GIT_OPTIONAL_LOCKS"] = "0"\n', "", 1, "FIN-GIT-SITE"),
     ("finalize writes beside the probe", FZ, "    os.mkdir(a.out)\n", "    os.mkdir(a.out)\n    open(a.probe + \".bak\", \"w\").close()\n", 1, "FIN-WRITES"),
     ("finalize: TSV match check removed", FZ, '        die("probe.json does not match the pinned TSV row for row")\n', "        pass\n", 1, "FIN-RULES"),
+    # --- run dir checked by itself; top dir by realpath; chain BELOW the top (NERSC home is a link: refusal efa22857) ------
+    ("run dir through own_path again (parent-link check restored)", PR, 'run_dir = own_dir(a.run_dir, "run dir")',
+     'run_dir = own_dir(own_path(a.run_dir, "run dir"), "run dir")', 1, "OWN-PATH"),
+    ("own_dir checks its parent's link-ness", PR, "    try:\n        s = os.lstat(p)\n    except OSError as e:\n        raise Refusal(\"%s %s cannot be lstat'd",
+     "    if os.path.islink(os.path.dirname(p)):\n        raise Refusal(\"%s %s: parent is a symlink\" % (what, path))\n"
+     "    try:\n        s = os.lstat(p)\n    except OSError as e:\n        raise Refusal(\"%s %s cannot be lstat'd", 1, "OWN-DIR"),
+    ("run dir own-link check dropped", PR, '    if stat.S_ISLNK(s.st_mode):\n        raise Refusal("%s %s is a symlink" % (what, path))\n', "", 1, "OWN-DIR"),
+    ("run dir mode check dropped", PR,
+     '    if stat.S_IMODE(s.st_mode) != 0o700:\n        raise Refusal("%s %s has mode %o, not 0700" % (what, path, stat.S_IMODE(s.st_mode)))\n', "", 1, "OWN-DIR"),
+    ("run dir owner check dropped", PR, '    if s.st_uid != os.getuid():\n        raise Refusal("%s %s is not owned by us (uid %d)" % (what, path, s.st_uid))\n',
+     "", 1, "OWN-DIR"),
+    ("chain re-includes the user dir (top) in the no-link walk", PR, "        p = ROOT\n        for i, x in enumerate(parts):\n",
+     "        p = ROOT\n        s = os.lstat(p)\n        if stat.S_ISLNK(s.st_mode):\n            return \"symlink at %s (never followed)\" % p\n"
+     "        for i, x in enumerate(parts):\n", 1, "CHAIN"),
+    ("realpath(ROOT) check dropped", PR, '    if real != ROOT_REAL:\n        raise Refusal("realpath of %s is %s, not the expected %s" % (ROOT, real, ROOT_REAL))\n',
+     "", 1, "REALPATH-TOP"),
+    ("gitdir not re-spelled under ROOT", PR, "            gd = canon(os.path.normpath(gd if gd.startswith(\"/\") else os.path.join(root, gd)))",
+     "            gd = os.path.normpath(gd if gd.startswith(\"/\") else os.path.join(root, gd))", 1, "CANON"),
     # --- pins / inputs ----------------------------------------------------------------------------------------------------------
     ("prober changed, not re-pinned", PR, "PROT_LINES = 36\n", "PROT_LINES = 36\nX = 1\n", 1, "PINS", "norepin"),
     ("TSV last row dropped", T, LAST_ROW, "", 1, "TSV-PIN"),

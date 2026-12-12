@@ -20,7 +20,7 @@ die() { echo "PSDRY REFUSED: $*"; exit 2; }
 TOKEN=$1; OUTDIR=$2
 [[ $TOKEN =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || die "token '$TOKEN' malformed"
 HERE=$(cd "$(dirname "$0")" && pwd -P) || die "cannot resolve the package dir"
-PROBER_SHA=f154e7b247adcdc355dc3da9af98c8e4dac575d214beeb2d9302cdf4046112c9
+PROBER_SHA=749d952510551af1b85d2638b688d5815204ea3b3ee2ba47c13ef126ff086af6
 TSV_SHA=50c69a81daab9180311105dbab6b44014a262c2164130ad4c17ce9aee9de4ced
 PROT_SHA=9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847
 TEST=${COV2D_TEST:-0}

@@ -138,8 +138,8 @@ def static(pkg):
                   {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)})
     gate("IMPORTS", imps == ["argparse", "hashlib", "json", "os", "socket", "stat", "subprocess", "sys", "time"], "imports %s" % imps)
     gate("CONSTS", U(A.get("ROOT")) == "'%s'" % ROOT and U(A.get("HOME_PREFIX")) == "'%s/'" % HOMEP and U(A.get("PROT_LINES")) == "36"
-         and U(A.get("TSV_SHA")) == "'%s'" % TSV_SHA and U(A.get("N_ROWS")) == "322" and U(A.get("GIT")) == "'/usr/bin/git'",
-         "ROOT, HOME_PREFIX, PROT_LINES 36, TSV_SHA, N_ROWS 322, GIT /usr/bin/git")
+         and U(A.get("TSV_SHA")) == "'%s'" % TSV_SHA and U(A.get("N_ROWS")) == "322" and U(A.get("GIT")) == "'/usr/bin/git'"
+         and U(A.get("ROOT_REAL")) == "'%s'" % ROOT, "ROOT, ROOT_REAL, HOME_PREFIX, PROT_LINES 36, TSV_SHA, N_ROWS 322, GIT /usr/bin/git")
     gate("PY36", not [n for n in ast.walk(tree) if type(n).__name__ in ("JoinedStr", "NamedExpr")]
          and not [k for c in calls(tree) for k in c.keywords if k.arg in ("capture_output", "text")]
          and "removeprefix" not in pr and "removesuffix" not in pr, "no f-strings, walrus, capture_output/text=, removeprefix")
@@ -147,7 +147,7 @@ def static(pkg):
     banned = [n for n in names if re.fullmatch(r"os\.(walk|listdir|system|popen|exec\w*|spawn\w*|fdopen|stat|readlink|chmod|chown|"
                                               r"remove|unlink|rename|replace|rmdir|removedirs|makedirs|utime|truncate|symlink|link|write|"
                                               r"chdir|kill)|io\.\w+|shutil\.\w+|subprocess\.(?!run$|TimeoutExpired$)\w+|.*\.is_(dir|file|symlink)|"
-                                              r"os\.path\.(realpath|getsize|getatime|exists)|.*\.(write_text|write_bytes|unlink|rmdir|touch)", n)]
+                                              r"os\.path\.(getsize|getatime|exists)|.*\.(write_text|write_bytes|unlink|rmdir|touch)", n)]
     gate("NO-WRITE-DELETE-APIS", not banned, "banned calls %s" % banned)
     envr = [n for n in ast.walk(tree) if (isinstance(n, ast.Attribute) and n.attr in ("environ", "environb", "getenv", "putenv"))
             or (isinstance(n, ast.Name) and n.id in ("environ", "getenv"))]
@@ -199,9 +199,24 @@ def static(pkg):
     gate("MKDIR-RUNDIR", len(mk) == 1 and U(mk[0]) == "os.mkdir(a.out, 448)"
          and 0 <= mt.find("a.out = own_path(a.out, 'out dir')") < mt.find("if not is_under(a.out, run_dir) or a.out == run_dir or os.path.lexists(a.out):")
          < mt.find("os.mkdir(a.out, 448)"), "one mkdir: the out dir, a new dir inside the run dir")
-    ow = fn(tree, "own_path")
-    gate("OWN-PATH", ow is not None and "p.startswith(HOME_PREFIX)" in U(ow) and U(ro).startswith("def read_own(path, what):\n    path = own_path(path, what)")
-         and "run_dir = own_path(a.run_dir, 'run dir')" in mt, "inputs, run dir and out dir under HOME_PREFIX")
+    ow, od = fn(tree, "own_path"), fn(tree, "own_dir")
+    owt, odt = U(ow), U(od)
+    gate("OWN-PATH", ow is not None and 0 <= owt.find("if not p.startswith(HOME_PREFIX):") < owt.find("if '/../' in p + '/':")
+         < owt.find("if os.path.islink(os.path.dirname(p)):") and U(ro).startswith("def read_own(path, what):\n    path = own_path(path, what)")
+         and mt.count("own_path(a.run_dir") == 0 and "a.out = own_path(a.out, 'out dir')" in mt,
+         "own_path (files INSIDE the run dir): prefix, no '..', parent not a link; never applied to the run dir")
+    gate("OWN-DIR", od is not None and mt.count("run_dir = own_dir(a.run_dir, 'run dir')") == 1
+         and 0 <= odt.find("if not p.startswith(HOME_PREFIX):") < odt.find("if '/../' in p + '/':") < odt.find("s = os.lstat(p)")
+         < odt.find("if stat.S_ISLNK(s.st_mode):") < odt.find("if not stat.S_ISDIR(s.st_mode):") < odt.find("if s.st_uid != os.getuid():")
+         < odt.find("if stat.S_IMODE(s.st_mode) != 448:") and "islink" not in odt and "dirname" not in odt,
+         "own_dir (the run dir, by itself): prefix, no '..', lstat: not a link, a dir, ours, 0700; its parent is NOT checked")
+    rp = [c for c in calls(tree) if dotted(c.func) == "os.path.realpath"]
+    gate("REALPATH-TOP", len(rp) == 1 and within(rp[0], mf) and U(rp[0]) == "os.path.realpath(ROOT)"
+         and 0 <= mt.find("if a.root != ROOT:") < mt.find("real = os.path.realpath(ROOT)") < mt.find("if real != ROOT_REAL:")
+         < mt.find("raw = read_own(a.tsv, 'TSV')"), "the user dir is checked once, by realpath == ROOT_REAL, before anything is read")
+    cn = fn(tree, "canon")
+    gate("CANON", cn is not None and "is_under(p, ROOT_REAL)" in U(cn) and pr.count("canon(os.path.normpath(") == 2,
+         "gitdir / commondir / alternates paths written through the real top are re-spelled under ROOT before the checks")
     sd = [c for c in calls(tree) if dotted(c.func) == "os.scandir"]
     scf = fn(tree, "scan")
     gate("SCANDIR-INSIDE", len(sd) == 1 and within(sd[0], scf) and U(sd[0].args[0]) == "self.inside(root, d)"
@@ -218,8 +233,8 @@ def static(pkg):
                                                   for k in c.keywords) for c in st), "%d DirEntry.stat calls, all follow_symlinks=False" % len(st))
     ls = [c for c in calls(tree) if dotted(c.func) == "os.lstat"]
     ch = fn(tree, "chain")
-    gate("LSTAT-SITES", all(within(c, ch) or U(c.args[0]).startswith("self.inside(root, ") for c in ls) and len(ls) == 4,
-         "os.lstat: the path chain, else only via inside(root, ...) (%d)" % len(ls))
+    gate("LSTAT-SITES", all(within(c, ch) or within(c, od) or U(c.args[0]).startswith("self.inside(root, ") for c in ls) and len(ls) == 5,
+         "os.lstat: the path chain, own_dir, else only via inside(root, ...) (%d)" % len(ls))
     prt = U(prr)
     gate("ROOT-ORDER", 0 <= prt.find("why = self.chain(root, rec)") < prt.find("return ('EXCLUDED', [why])") < prt.find("gp = root + '/.git'")
          and prt.find("if gtype in ('link', 'other'):") < prt.find("return self.probe_deploy(root, rec)")
@@ -227,8 +242,10 @@ def static(pkg):
          < prt.find("reasons = self.repo_checks(root, gitdir, rec)") < prt.find("return self.probe_git(root, rec)"),
          "probe_root: chain (symlink/gone) -> .git type (link excluded) -> deploy | gitdir checks -> repo checks -> git")
     cht = U(ch)
-    gate("CHAIN", 0 <= cht.find("s = os.lstat(p)") < cht.find("if stat.S_ISLNK(s.st_mode):") < cht.find("if not stat.S_ISDIR(s.st_mode):"),
-         "chain: lstat each component, symlink before dir test")
+    gate("CHAIN", 0 <= cht.find("p = ROOT\n") < cht.find("for (i, x) in enumerate(parts):") < cht.find("p = p + '/' + x")
+         < cht.find("s = os.lstat(p)") < cht.find("if stat.S_ISLNK(s.st_mode):") < cht.find("if not stat.S_ISDIR(s.st_mode):")
+         and cht.count("os.lstat(") == 1 and "os.lstat(ROOT" not in cht and cht.count("p = ROOT\n") == 1,
+         "chain: lstat each component BELOW the user dir (never the user dir itself), symlink before dir test")
     gr = U(fn(tree, "gitdir_reasons"))
     gate("GITDIR-REASONS", "if not is_under(gd, root):" in gr and "if self.protected_or_under(gd):" in gr
          and "a != ROOT and is_under(gd, a)" in gr, "gitdir outside root / protected / inside a protected ancestor")
@@ -363,9 +380,14 @@ def snapshot(R):
     return snap
 
 
-def build_tree(base):
+def build_tree(base, home_link, root_link):
+    """The user dir R and home H, each either a plain dir or (as on NERSC for the home) a SYMLINK to a real dir."""
     R = os.path.join(base, "pscratch/sd/j/josephrb"); H = os.path.join(base, "global/homes/j/josephrb")
-    os.makedirs(R); os.makedirs(H)
+    for p, link, real in ((R, root_link, os.path.join(base, "lustre/real-user")), (H, home_link, os.path.join(base, "homereal/u"))):
+        if link:
+            os.makedirs(real); os.makedirs(os.path.dirname(p), exist_ok=True); os.symlink(real, p)
+        else:
+            os.makedirs(p)
     G = ["/usr/bin/git"]
     origin = os.path.join(base, "origin.git")
     sh(G + ["init", "-q", "--bare", "-b", "main", origin])
@@ -423,25 +445,32 @@ def rewrite(src, pairs):
     return src, None
 
 
-def behaviour(pkg):
-    say("== 6. prober + finalize behaviour probe (fake tree, real local git)")
+def behaviour(pkg, home_link, root_link, sfx):
+    """sfx "" = the NERSC case (home is a symlink); -PLAINHOME = a plain home dir; -LINKROOT = home AND user dir links."""
+    say("== 6%s. prober + finalize behaviour probe (fake tree, real local git; home %s, user dir %s)"
+        % (sfx, "a SYMLINK" if home_link else "a plain dir", "a SYMLINK" if root_link else "a plain dir"))
+
+    def g(name, ok, detail=""):
+        return gate(name + sfx, ok, detail)
     td = tempfile.mkdtemp(prefix="psdfence.")
     try:
-        R, H, origin, el, prot_repo, tsv, want = build_tree(td)
+        R, H, origin, el, prot_repo, tsv, want = build_tree(td, home_link, root_link)
         prot = [prot_repo]
-        tsvp = os.path.join(H, "c.tsv"); open(tsvp, "w").write(tsv)
+        run_dir = os.path.join(H, "run"); os.mkdir(run_dir); os.chmod(run_dir, 0o700)
+        tsvp = os.path.join(run_dir, "c.tsv"); open(tsvp, "w").write(tsv)
         tsha = sha(tsvp)
         pad = ["/elsewhere/pad%02d" % i for i in range(35)]
-        protp = os.path.join(H, "prot.txt"); open(protp, "w").write("\n".join(prot + pad) + "\n")
+        protp = os.path.join(run_dir, "prot.txt"); open(protp, "w").write("\n".join(prot + pad) + "\n")
         code = os.path.join(td, "code"); os.makedirs(code)
-        src, miss = rewrite(open(os.path.join(pkg, "prober.py")).read(), [
+        src0 = open(os.path.join(pkg, "prober.py")).read()
+        src, miss = rewrite(src0, [
             ('ROOT = "/pscratch/sd/j/josephrb"\n', 'ROOT = %r\n' % R), ('HOME_PREFIX = "/global/homes/j/josephrb/"\n', 'HOME_PREFIX = %r\n' % (H + "/")),
+            ('ROOT_REAL = "/pscratch/sd/j/josephrb"   #', 'ROOT_REAL = %r   #' % os.path.realpath(R)),
             ('TSV_SHA = "%s"\n' % TSV_SHA, 'TSV_SHA = %r\n' % tsha), ("N_ROWS = 322\n", "N_ROWS = 12\n"), ("PROT_LINES = 36\n", "PROT_LINES = 36\n")])
-        if not gate("PROBE-REWRITE", src is not None, "ROOT, HOME_PREFIX, TSV_SHA, N_ROWS, PROT_LINES each rewritten exactly once (missing: %r)" % (miss,)):
+        if not g("PROBE-REWRITE", src is not None, "ROOT, ROOT_REAL, HOME_PREFIX, TSV_SHA, N_ROWS, PROT_LINES each rewritten exactly once (missing: %r)" % (miss,)):
             return
         open(os.path.join(code, "prober.py"), "w").write(src)
         open(os.path.join(td, "harness.py"), "w").write(HARNESS)
-        run_dir = os.path.join(H, "run"); os.mkdir(run_dir, 0o700)
         before = snapshot(R)
 
         def harness(args, rd=run_dir):
@@ -452,45 +481,45 @@ def behaviour(pkg):
         args = ["--root", R, "--tsv", tsvp, "--tsv-sha", tsha, "--prot", protp, "--cap-s", "300", "--per-root-s", "60",
                 "--run-dir", run_dir, "--out", os.path.join(run_dir, "out")]
         r, h = harness(args)
-        if not gate("PROBE-RUN", r.returncode == 0 and h is not None and h["rc"] == 0, "rc %s %s" % (r.returncode, (r.stderr or r.stdout)[-400:])):
+        if not g("PROBE-RUN", r.returncode == 0 and h is not None and h["rc"] == 0, "rc %s %s" % (r.returncode, (r.stderr or r.stdout)[-400:])):
             return
         L = json.load(open(os.path.join(run_dir, "out", "probe.json")))
         got = {os.path.relpath(x["path"], R): x for x in L["roots"]}
         bad = {k: (got[k]["verdict"], got[k]["reasons"]) for k, (v, _) in want.items() if got.get(k, {}).get("verdict") != v}
-        gate("PROBE-VERDICTS", not bad and len(got) == len(want), "remote verdicts as designed; wrong: %s" % bad)
+        g("PROBE-VERDICTS", not bad and len(got) == len(want), "remote verdicts as designed; wrong: %s" % bad)
         lg = h["log"]
         tsv_roots = {os.path.join(R, k) for k in want}
         envs_ok = all(g["env"] == dict(GIT_ENV, HOME=run_dir) for g in lg["git"])
         argv_ok = all(g["argv"][:7] == ["/usr/bin/git", "-C", g["argv"][2], "-c", "core.fsmonitor=false", "-c", "status.showUntrackedFiles=all"]
                       and g["argv"][2] in tsv_roots and g["argv"][7:] in list(GIT_SUBS.values()) for g in lg["git"])
         gitted = {os.path.relpath(g["argv"][2], R) for g in lg["git"]}
-        gate("PROBE-GIT-CALLS", lg["git"] and envs_ok and argv_ok and gitted == {"runA/clean", "runB/dirty", "runC/junk", "runC/pyconly",
+        g("PROBE-GIT-CALLS", lg["git"] and envs_ok and argv_ok and gitted == {"runA/clean", "runB/dirty", "runC/junk", "runC/pyconly",
                                                                                "runI/unpushed", "runJ/localbr"},
              "%d git calls: exact scratch env (GIT_OPTIONAL_LOCKS=0), -C a TSV root, fixed argv; git ran only for %s" % (len(lg["git"]), sorted(gitted)))
         sds = lg["scandir"]
-        gate("PROBE-SCANDIR", sds and all(p == os.path.join(R, "runF/deploy-a") or p.startswith(os.path.join(R, "runF/deploy-a") + "/") for p in sds),
+        g("PROBE-SCANDIR", sds and all(p == os.path.join(R, "runF/deploy-a") or p.startswith(os.path.join(R, "runF/deploy-a") + "/") for p in sds),
              "%d scandirs, all inside the deploy root" % len(sds))
         touched = [p for k in ("scandir", "lstat") for p in lg[k]] + [p for p, _ in lg["open"]] + [p for p, _ in lg["os_open"]]
-        gate("PROBE-NO-PROTECTED", not [p for p in touched if p == prot_repo or p.startswith(prot_repo + "/")]
+        g("PROBE-NO-PROTECTED", not [p for p in touched if p == prot_repo or p.startswith(prot_repo + "/")]
              and not [g for g in lg["git"] if g["argv"][2].startswith(prot_repo)], "nothing under the protected repo was lstat'd, listed, opened or git'd")
-        gate("PROBE-NO-FOLLOW", not [p for p in touched if p == el or p.startswith(el + "/")], "nothing behind the symlinked root or the deploy link")
+        g("PROBE-NO-FOLLOW", not [p for p in touched if p == el or p.startswith(el + "/")], "nothing behind the symlinked root or the deploy link")
         wr = [p for p, m in lg["open"] if set(m) & set("wax+")]
-        gate("PROBE-WRITES", all(p.startswith(run_dir + "/") for p in wr) and len(wr) == 2
+        g("PROBE-WRITES", all(p.startswith(run_dir + "/") for p in wr) and len(wr) == 2
              and all(p == os.devnull or not (f & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND)) for p, f in lg["os_open"]),
              "write opens %s only in the run dir; os.open read-only (subprocess's own /dev/null aside)" % [os.path.basename(p) for p in wr])
         after = snapshot(R)
         diff = sorted(p for p in set(before) | set(after) if before.get(p) != after.get(p))
-        gate("PROBE-TREE-UNCHANGED", not diff, "every path under the fake user dir unchanged (mode, size, mtime, inode): %s" % diff[:4])
+        g("PROBE-TREE-UNCHANGED", not diff, "every path under the fake user dir unchanged (mode, size, mtime, inode): %s" % diff[:4])
         wt = got.get("runD/wt-x", {}); wp = got.get("runH/wt-p", {})
-        gate("PROBE-GITFILE", os.path.realpath(wt.get("main_repo") or "-") == os.path.realpath(os.path.join(R, "runA/clean")) and any("outside the root" in x for x in wt.get("reasons", []))
+        g("PROBE-GITFILE", os.path.realpath(wt.get("main_repo") or "-") == os.path.realpath(os.path.join(R, "runA/clean")) and any("outside the root" in x for x in wt.get("reasons", []))
              and any("protected" in x for x in wp.get("reasons", [])), "worktree: outside gitdir + main repo noted; gitdir under protected flagged")
-        gate("PROBE-REMOTE-URL", got.get("runA/clean", {}).get("remote_urls") == [origin], "a clone's remote url is recorded")
+        g("PROBE-REMOTE-URL", got.get("runA/clean", {}).get("remote_urls") == [origin], "a clone's remote url is recorded")
         dep = got.get("runF/deploy-a", {})
         ch = {c["name"]: c["entries"] for c in dep.get("top_children", [])}
-        gate("PROBE-DEPLOY", ch == {"bin": 3, "out": 2, "top.txt": 1, "link-out": 1} and dep.get("entries") == 7,
+        g("PROBE-DEPLOY", ch == {"bin": 3, "out": 2, "top.txt": 1, "link-out": 1} and dep.get("entries") == 7,
              "deploy children by entry count %s (link counted, not followed)" % ch)
         j = got.get("runC/junk", {})
-        gate("PROBE-CLASSIFY", sorted(j.get("first_not_allowlisted", [])) == ["data/result.npz", "notes.txt"]
+        g("PROBE-CLASSIFY", sorted(j.get("first_not_allowlisted", [])) == ["data/result.npz", "notes.txt"]
              and got.get("runC/pyconly", {}).get("untracked_not_allowlisted") == 0 and got.get("runB/dirty", {}).get("changed") == 1,
              "junk: notes.txt + data/result.npz flagged, __pycache__ not; pyconly: build/, egg-info, .pyc all allowlisted; dirty: 1 modified")
         # finalize
@@ -498,7 +527,7 @@ def behaviour(pkg):
         fz = os.path.join(td, "fin1")
         ftsv = os.path.join(td, "ftsv"); os.makedirs(ftsv)
         fsrc, miss = rewrite(open(os.path.join(pkg, "finalize.py")).read(), [('TSV_SHA = "%s"\n' % TSV_SHA, 'TSV_SHA = %r\n' % tsha)])
-        if not gate("PROBE-REWRITE-FIN", fsrc is not None, "finalize TSV_SHA rewritten exactly once"):
+        if not g("PROBE-REWRITE-FIN", fsrc is not None, "finalize TSV_SHA rewritten exactly once"):
             return
         open(os.path.join(code, "finalize.py"), "w").write(fsrc)
         fenv = {"PATH": "/usr/bin:/bin", "HOME": td, "GIT_CONFIG_NOSYSTEM": "1"}
@@ -508,7 +537,7 @@ def behaviour(pkg):
         F = json.load(open(os.path.join(fz, "dryrun.json"))) if r.returncode == 0 else {"roots": []}
         fg = {os.path.relpath(x["path"], R): x for x in F["roots"]}
         fbad = {k: (fg.get(k, {}).get("verdict"), fg.get(k, {}).get("reasons")) for k, (_, v) in want.items() if fg.get(k, {}).get("verdict") != v}
-        gate("PROBE-FINAL", r.returncode == 0 and not fbad and fg["runI/unpushed"]["reasons"] == ["HEAD not on origin"]
+        g("PROBE-FINAL", r.returncode == 0 and not fbad and fg["runI/unpushed"]["reasons"] == ["HEAD not on origin"]
              and all(os.path.exists(os.path.join(fz, f)) for f in ("dryrun.tsv", "dryrun.json", "summary.txt")),
              "final SAFE/NEEDS-OWNER/EXCLUDED as designed (unpushed HEAD -> EXCLUDED, local branch -> NEEDS-OWNER): rc %d %s %s"
              % (r.returncode, fbad, r.stdout[-200:] + r.stderr[-200:]))
@@ -516,23 +545,44 @@ def behaviour(pkg):
         tp = os.path.join(td, "tampered.json"); json.dump(T, open(tp, "w"))
         r = subprocess.run(["/usr/bin/python3", "-I", "-B", os.path.join(code, "finalize.py"), "--probe", tp, "--tsv", tsvp, "--repo", lap,
                             "--out", os.path.join(td, "fin2")], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, env=fenv, timeout=120)
-        gate("PROBE-FIN-MISMATCH", r.returncode == 2 and not os.path.exists(os.path.join(td, "fin2")), "a probe.json that differs from the TSV is refused")
+        g("PROBE-FIN-MISMATCH", r.returncode == 2 and not os.path.exists(os.path.join(td, "fin2")), "a probe.json that differs from the TSV is refused")
         # fail closed
-        bad_tsv = os.path.join(H, "bad.tsv"); open(bad_tsv, "w").write(tsv.replace("runB", "runb", 1))
+        bad_tsv = os.path.join(run_dir, "bad.tsv"); open(bad_tsv, "w").write(tsv.replace("runB", "runb", 1))
         r, h = harness(["--root", R, "--tsv", bad_tsv, "--tsv-sha", tsha, "--prot", protp, "--cap-s", "300", "--per-root-s", "60",
                         "--run-dir", run_dir, "--out", os.path.join(run_dir, "o2")])
-        gate("PROBE-TSV-SHA", h is not None and h["rc"] == 3 and not h["log"]["git"] and not os.path.exists(os.path.join(run_dir, "o2")),
+        g("PROBE-TSV-SHA", h is not None and h["rc"] == 3 and not h["log"]["git"] and not os.path.exists(os.path.join(run_dir, "o2")),
              "a TSV whose sha differs from the pinned one is refused before any probe")
         r, h = harness(["--root", R + "X", "--tsv", tsvp, "--tsv-sha", tsha, "--prot", protp, "--cap-s", "300", "--per-root-s", "60",
                         "--run-dir", run_dir, "--out", os.path.join(run_dir, "o3")])
-        gate("PROBE-ROOT-LOOKALIKE", h is not None and h["rc"] == 3 and not h["log"]["git"] and not h["log"]["lstat"], "root ...X refused")
-        p35 = os.path.join(H, "p35.txt"); open(p35, "w").write("\n".join((prot + pad)[:-1]) + "\n")
+        g("PROBE-ROOT-LOOKALIKE", h is not None and h["rc"] == 3 and not h["log"]["git"] and not h["log"]["lstat"], "root ...X refused")
+        p35 = os.path.join(run_dir, "p35.txt"); open(p35, "w").write("\n".join((prot + pad)[:-1]) + "\n")
         r, h = harness(["--root", R, "--tsv", tsvp, "--tsv-sha", tsha, "--prot", p35, "--cap-s", "300", "--per-root-s", "60",
                         "--run-dir", run_dir, "--out", os.path.join(run_dir, "o4")])
-        gate("PROBE-PROT35", h is not None and h["rc"] == 3 and not h["log"]["git"], "a 35-line prot list is refused")
+        g("PROBE-PROT35", h is not None and h["rc"] == 3 and not h["log"]["git"], "a 35-line prot list is refused")
+        for nm, mk, msg in (("PROBE-RUNDIR-MODE", "mode", "has mode 755, not 0700"), ("PROBE-RUNDIR-LINK", "link", "is a symlink")):
+            rd2 = os.path.join(H, "run-" + mk)
+            if mk == "mode":
+                os.mkdir(rd2); os.chmod(rd2, 0o755)
+            else:
+                os.symlink(run_dir, rd2)
+            r, h = harness(["--root", R, "--tsv", tsvp, "--tsv-sha", tsha, "--prot", protp, "--cap-s", "300", "--per-root-s", "60",
+                            "--run-dir", rd2, "--out", os.path.join(rd2, "o6")])
+            g(nm, h is not None and h["rc"] == 3 and msg in r.stdout and not h["log"]["git"] and not os.path.exists(os.path.join(rd2, "o6")),
+              "a run dir that %s is refused, and the message names the test: %r" % (msg, r.stdout.splitlines()[:1]))
+        if sfx == "":
+            bad_real, miss = rewrite(src0, [('ROOT = "/pscratch/sd/j/josephrb"\n', 'ROOT = %r\n' % R),
+                                            ('HOME_PREFIX = "/global/homes/j/josephrb/"\n', 'HOME_PREFIX = %r\n' % (H + "/")),
+                                            ('ROOT_REAL = "/pscratch/sd/j/josephrb"   #', 'ROOT_REAL = %r   #' % (os.path.realpath(R) + "Z")),
+                                            ('TSV_SHA = "%s"\n' % TSV_SHA, 'TSV_SHA = %r\n' % tsha), ("N_ROWS = 322\n", "N_ROWS = 12\n")])
+            code2 = os.path.join(td, "code2"); os.makedirs(code2); open(os.path.join(code2, "prober.py"), "w").write(bad_real or "")
+            r = subprocess.run(["/usr/bin/python3", "-I", "-B", os.path.join(td, "harness.py"), code2, run_dir, json.dumps(
+                ["--root", R, "--tsv", tsvp, "--tsv-sha", tsha, "--prot", protp, "--cap-s", "300", "--per-root-s", "60", "--run-dir", run_dir,
+                 "--out", os.path.join(run_dir, "o7")])], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=120)
+            g("PROBE-ROOT-REALPATH", bad_real is not None and "REFUSED: realpath of" in r.stdout and '"git": []' in r.stdout
+              and not os.path.exists(os.path.join(run_dir, "o7")), "a user dir whose realpath is not ROOT_REAL is refused before any probe")
         r, h = harness(["--root", R, "--tsv", tsvp, "--tsv-sha", tsha, "--prot", protp, "--cap-s", "300", "--per-root-s", "60",
                         "--run-dir", run_dir, "--out", os.path.join(R, "runA", "o5")])
-        gate("PROBE-OUT-OUTSIDE", h is not None and h["rc"] == 3 and not os.path.exists(os.path.join(R, "runA", "o5")), "an out dir outside the run dir is refused")
+        g("PROBE-OUT-OUTSIDE", h is not None and h["rc"] == 3 and not os.path.exists(os.path.join(R, "runA", "o5")), "an out dir outside the run dir is refused")
     finally:
         shutil.rmtree(td, ignore_errors=True)
 
@@ -610,7 +660,9 @@ def main():
         say("sha256 %s %s" % (sha(p) if os.path.isfile(p) else "-", f))
     try:
         if static(a.pkg):
-            behaviour(a.pkg)
+            behaviour(a.pkg, True, False, "")
+            behaviour(a.pkg, False, False, "-PLAINHOME")
+            behaviour(a.pkg, True, True, "-LINKROOT")
             connect_probe(a.pkg)
     except Exception as e:                # any crash is a gate: the fence fails closed
         gate("FENCE-ERROR", False, "%s: %s" % (type(e).__name__, e))
