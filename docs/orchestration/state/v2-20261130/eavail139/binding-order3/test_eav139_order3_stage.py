@@ -229,6 +229,27 @@ class Stage(unittest.TestCase):
         self.assertTrue(r["tried"][0]["result"].startswith("refused: not a canonical"), r)
         self.assertEqual(r["copied_from"], str(c.fallback_dirs[0] / n))
 
+    def test_a_source_whose_lstat_fails_falls_back(self):
+        # read 2: an lstat error other than ENOENT (here EACCES: a parent without search permission) is recorded and the
+        # next source tried, never a crash
+        c = self.c
+        self.assertNotEqual(os.geteuid(), 0, "root ignores the mode; run as the VM's agent user")
+        n = "r2_xsec3d.root"
+        (c.P / "locked").mkdir()
+        (c.P / "locked" / n).write_bytes(c.refs[n])
+        (c.fallback_dirs[0] / n).write_bytes(c.refs[n])
+        _, _, scr = c.lists()
+        scr = scr.replace(f"\t{c.P / G / n}\t", f"\t{c.P / 'locked' / n}\t", 1)
+        self.assertIn(str(c.P / "locked" / n), scr)
+        (c.P / "locked").chmod(0o600)
+        try:
+            self.assertEqual(c.run(scr=scr), 0, c.out)
+        finally:
+            (c.P / "locked").chmod(0o700)
+        r = [x for x in json.loads((c.root / "stage/refs.json").read_text())["refs"] if x["at"].endswith(n)][0]
+        self.assertTrue(r["tried"][0]["result"].startswith("refused: lstat PermissionError"), r)
+        self.assertEqual(r["copied_from"], str(c.fallback_dirs[0] / n))
+
     def test_a_reference_with_no_good_copy_stops_before_hpss(self):
         (self.c.P / G / "r5_xsec3d.root").write_bytes(b"changed\n")
         self.stopped(self.c.run(), "the validation references")
@@ -384,6 +405,25 @@ class Exact(unittest.TestCase):
                 rc, out = self.check()
                 self.assertNotEqual(rc, 0, f.__name__)
                 self.assertIn(why, out, f.__name__)
+
+    def test_a_symlinked_staged_top_refuses(self):
+        # read 2: os.walk follows a symlinked top; the top itself must be a directory, by lstat
+        os.rename(self.root / "staged", self.t / "real")
+        os.symlink(self.t / "real", self.root / "staged")
+        rc, out = self.check()
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("staged/ is not a directory", out)
+
+    def test_an_unreadable_directory_refuses_by_its_error(self):
+        # read 2: os.walk drops an unreadable directory silently unless onerror raises
+        self.assertNotEqual(os.geteuid(), 0, "root ignores the mode; run as the VM's agent user")
+        (self.root / "staged/m").chmod(0)
+        try:
+            rc, out = self.check()
+        finally:
+            (self.root / "staged/m").chmod(0o700)
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("PermissionError", out)
 
     def test_the_count_is_the_member_count_plus_8(self):
         rc, out = self.check(nmem=4)

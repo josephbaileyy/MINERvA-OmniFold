@@ -204,7 +204,7 @@ JOB_SED = r"""  # the job script carries M and inputs.json's digest, and checks 
 JOB_DEPLOY = r"""  # the job root was made by the stage connect: it must hold STAGE-PASS.txt and staged/, and no deploy/, inputs.json,
   # job script or job output yet. Read 2: `test A && test B` does not trip `set -e` when A fails, so each compound
   # test carries its own `|| exit 9`; the marker is compared byte for byte with cmp, not through $(...)
-  ssh_live "$HOST" "${RB[*]} \"set -eC; test -d $ROOT && test ! -L $ROOT || exit 9; grep -qx 'STAGE PASS' $ROOT/STAGE-PASS.txt; \
+  ssh_live "$HOST" "${RB[*]} \"set -eC; test -d $ROOT && test ! -L $ROOT || exit 9; \
       test -d $ROOT/staged && test ! -L $ROOT/staged || exit 9; printf 'STAGE PASS\\\\n' | cmp -s - $ROOT/STAGE-PASS.txt || exit 9; \
       for x in deploy inputs.json gen5d gen5d_fluxfix code env tmp cnull verify-before.json verify-after.json order3-receipt.json $NAME.sbatch; do test ! -e $ROOT/\\\$x && test ! -L $ROOT/\\\$x || exit 9; done; \
       git clone -q https://github.com/josephbaileyy/MINERvA-OmniFold.git $ROOT/deploy; \

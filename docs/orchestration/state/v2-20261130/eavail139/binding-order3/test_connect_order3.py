@@ -134,7 +134,7 @@ STUB = textwrap.dedent(r'''
         out(sc.get("stage_log", "log\n"), sc.get("stage_log_rc", 0))
     if "test -f " + root + "/STAGE-PASS.txt" in cmd:
         out(sc.get("pass_file", "STAGE PASS\n"), sc.get("pass_rc", 0))
-    if "grep -qx 'STAGE PASS'" in cmd:
+    if "cmp -s - " + root + "/STAGE-PASS.txt" in cmd:
         out("", sc.get("pass_rc", 0))
     sys.stderr.write("STUB: unexpected command: " + cmd + "\n"); sys.exit(97)
 ''').lstrip()
@@ -378,6 +378,10 @@ class TestStage(RigCase):
             kinds.append(k)
         self.assertEqual(kinds, ["bash -s -- preflight", "showquota", "mkdir -m 700", "cat > ", "cat > ", "cat > ",
                                  "bash -s -- ", "refs.json", "stage.log", "STAGE-PASS.txt"])
+        runs = [x for x in c if "bash -s -- " in x]                # read 2: no startup file runs before the script
+        self.assertEqual(len(runs), 2)
+        for x in runs:
+            self.assertIn("saul.nersc.gov env -u BASH_ENV -u ENV bash -s -- ", x)
         # hsi reads ~/.netrc: the preflight and the stage run in the LOGIN environment; every other call under env -i
         for x, k in zip(c, kinds):
             self.assertEqual("env -i" in x, k not in ("bash -s -- preflight", "showquota", "bash -s -- "), x)
@@ -595,11 +599,13 @@ class TestSubmit(RigCase):
                 self.assertTrue(w.startswith(ROOT + "/"), w)
         clone = [x for x in c if "git clone" in x][0]
         # the deploy step first requires the stage's marker and staged/, and that nothing of the job exists yet
-        for need in (f"grep -qx 'STAGE PASS' {ROOT}/STAGE-PASS.txt", f"test -d {ROOT}/staged",
-                     "for x in deploy inputs.json gen5d gen5d_fluxfix code env tmp cnull eav139_order3.sbatch",
+        for need in (f"| cmp -s - {ROOT}/STAGE-PASS.txt || exit 9", f"test -d {ROOT}/staged",
+                     "for x in deploy inputs.json gen5d gen5d_fluxfix code env tmp cnull verify-before.json verify-after.json"
+                     " order3-receipt.json eav139_order3.sbatch",
                      f"MINERvA-OmniFold.git {ROOT}/deploy"):
             self.assertIn(need, clone)
         self.assertLess(clone.index("STAGE PASS"), clone.index("git clone"))
+        self.assertNotIn("grep -qx", clone)
 
     def test_deploy_fragment_refuses_for_real(self):
         # read 2: `test ! -e X && test ! -L X` under set -e did not stop on an existing X. The logged remote command is
@@ -707,7 +713,7 @@ class TestSubmit(RigCase):
             self.assertIn("set -eC;", x)                      # noclobber on the remote: no put overwrites
         inp = [x for x in puts if x.rstrip('"').endswith("/inputs.json")]
         self.assertEqual(len(inp), 1)
-        self.assertIn(f"test ! -e {ROOT}/inputs.json; cat > {ROOT}/inputs.json", inp[0])
+        self.assertIn(f"test ! -e {ROOT}/inputs.json; test ! -L {ROOT}/inputs.json; cat > {ROOT}/inputs.json", inp[0])
 
     def test_quota_over(self):
         r = self.make({"showquota": quota("19.99")})
