@@ -1,0 +1,16 @@
+# Closure read 2: KNOWN_ISSUES 113 fix, the delta after read 1
+
+Read ONLY the files in this directory. Report; do not edit or run anything that writes.
+
+Read 1 (`read1-report.txt`) said NOT GO-READY. The author's dispositions are in `read1-dispositions.txt`. The code delta since read 1 is `delta.diff`, and the head versions of the changed module and tests are in `files/`.
+
+For each finding of read 1, state CLOSED, PARTLY CLOSED or OPEN, with file:line evidence:
+1. Is a FIXED item actually fixed? Is its test able to fail on the old code?
+2. Is a LOGGED or CONDITION item honestly scoped? Is the reasoning true, given the code?
+3. Did the delta introduce a new defect? Check at least:
+   - the shared `sys.modules` state: name collisions, and the weakref callback across instances;
+   - the counted swap: the saved original when an inner scope's module instance differs; exceptions inside `__enter__`; depth going negative;
+   - `permute` now calling `completeness_weights` on central inputs;
+   - test isolation: the reload test reloads s5c_unfold mid-suite, and the thread test.
+
+Start with one line: `GO-READY` or `NOT GO-READY`. Then list findings as BLOCKER / MAJOR / MINOR, each with file:line, a concrete failure scenario and a fix.

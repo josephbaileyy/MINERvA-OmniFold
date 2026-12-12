@@ -59,3 +59,12 @@ ORDER3-SCOPING steps (2) and (3) are DONE by this record. Step (4), binding orde
 - the GENIE CV/MEC, GiBUU and Tune v1 rebuilds, then fluxfix, on login;
 - each product hash-recorded and committed unread.
 Then 2k: PV prep from the new grids, then J1/J5, which are the model spread (B) package's six rows at 139.
+
+## Correction (2026-12-11, LR, while writing the order 3 binding)
+
+"Whether login has the env stays untested" (under P3) is wrong. `state/s5p/gen5d/README-gen5d-build.md:152-153`
+records that the September work, the NuWro re-flatten included, ran single-core on login nodes, "about 30-60 s per
+file in the NuWro UPS env". So login ran that environment in September; MP-3b's 2026-10-20 compute run is the most
+recent bitwise check. P3's verdict (CLOSED) and its consequence (one short compute job) are unchanged: the director
+required compute and a declared deviation (`../binding-order3/ORDER3-BINDING.md` §0).
+<!-- absence-ok: this paragraph withdraws an earlier absence claim (it quotes it to correct it); it asserts no absence -->

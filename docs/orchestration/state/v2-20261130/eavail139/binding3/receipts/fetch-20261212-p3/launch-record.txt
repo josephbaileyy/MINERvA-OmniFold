@@ -1,0 +1,4 @@
+connect rc: 0
+launch start utc: 2026-12-12T07:41:40Z
+launch end utc: 2026-12-12T07:42:01Z
+check-only: rc 0 at 07:41:30Z (curl 200)
