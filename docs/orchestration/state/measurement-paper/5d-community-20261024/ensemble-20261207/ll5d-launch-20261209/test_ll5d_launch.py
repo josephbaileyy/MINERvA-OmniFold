@@ -1496,21 +1496,33 @@ class ValidationGate(unittest.TestCase):
     def test_refusals(self):
         with self.assertRaisesRegex(rl.Refused, "UNBOUND: gate validation_pass"):
             self.gate(None)
-        cases = {"set": lambda v: v.update(set="rerun"), "verdict": lambda v: v.update(verdict="FAIL"),
-                 "table": lambda v: v.update(table_sha256="u" * 64), "code": lambda v: v.update(code={}),
-                 "producer": lambda v: v.update(producer_commit="q" * 40),
-                 "a product short": lambda v: v["products"].popitem(),
-                 "a repeat missing": lambda v: v["records"].pop(),
-                 "a role doubled": lambda v: v["records"][1].update(role="main"),
-                 "a relative path": lambda v: next(iter(v["products"].values())).update(path="rel.bin"),
-                 "two members' products swapped": lambda v: v["products"].update(
-                     v0=v["products"]["v1"], v1=v["products"]["v0"]),
-                 "a record of another PW": lambda v: v["records"][0].update(
-                     path=v["records"][0]["path"].replace("20261213T000000Z", "20261213T000001Z")),
-                 "no PW named": lambda v: v.pop("pw"),
-                 "a debug PW": lambda v: v.update(pw=v["pw"].replace("ensemble-ll5d-", "ensemble-debug-ll5d-"))}
-        for what, edit in cases.items():
-            with self.subTest(what), self.assertRaises(rl.Refused):
+        def moved(v, old="ensemble-ll5d-", new="ensemble-debug-ll5d-"):    # the whole verdict, consistently, in another PW
+            v["pw"] = v["pw"].replace(old, new)
+            for f in [*v["products"].values(), *v["records"]]:
+                f["path"] = f["path"].replace(old, new)
+        # each case names the guard that must refuse it (ll5d-repin-r1's mutants: a bare Refused let a later guard
+        # hide an earlier one)
+        NOT_PASS, ROLES, CANON = "not a PASS of set validation", "one main and one repeat per member", "canonical path"
+        cases = {"set": (lambda v: v.update(set="rerun"), NOT_PASS), "verdict": (lambda v: v.update(verdict="FAIL"), NOT_PASS),
+                 "table": (lambda v: v.update(table_sha256="u" * 64), NOT_PASS),
+                 "code": (lambda v: v.update(code={}), NOT_PASS),
+                 "producer": (lambda v: v.update(producer_commit="q" * 40), NOT_PASS),
+                 "a product short": (lambda v: v["products"].popitem(), "the adopted products are"),
+                 "a repeat missing": (lambda v: v["records"].pop(), ROLES),
+                 "a role doubled": (lambda v: v["records"][1].update(role="main"), ROLES),
+                 "a record listed twice": (lambda v: v["records"].append(dict(v["records"][0])), ROLES),
+                 "a relative path": (lambda v: next(iter(v["products"].values())).update(path="rel.bin"),
+                                     "lacks an absolute path"),
+                 "two members' products swapped": (lambda v: v["products"].update(
+                     v0=v["products"]["v1"], v1=v["products"]["v0"]), CANON),
+                 "a record of another PW": (lambda v: v["records"][0].update(
+                     path=v["records"][0]["path"].replace("20261213T000000Z", "20261213T000001Z")), CANON),
+                 "only the PW name changed": (lambda v: v.update(pw=v["pw"].replace("ensemble-ll5d-", "ensemble-debug-ll5d-")),
+                                              "is not an ensemble-ll5d-validation"),
+                 "no PW named": (lambda v: v.pop("pw"), "is not an ensemble-ll5d-validation"),
+                 "all of it in a debug PW": (moved, "is not an ensemble-ll5d-validation")}
+        for what, (edit, why) in cases.items():
+            with self.subTest(what), self.assertRaisesRegex(rl.Refused, why):
                 self.gate(self.verdict(edit))
 
     def test_the_purge_gate(self):
