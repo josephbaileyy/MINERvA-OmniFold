@@ -297,12 +297,16 @@ records each source's atime. The 12-15T12:00Z milestone stands.
 | `test_eav139_order3_build.py` → `tests-build.txt` | 62 tests (laptop or VM), incl. the label (AST) and `conda_on` run against a fake conda |
 | `test_eav139_order3_stage.py` → `tests-stage.txt` | 27 tests on the VM (GNU tar/stat, O_NOATIME, /proc): a fake pscratch, shims for hostname and hsi, a recorder in front of the real tar (every hsi and tar call's stdin is measured), and C-EXACT run on built trees |
 | `test_connect_order3.py` → `tests-connect.txt` | 64 tests (laptop, macOS-only: caffeinate/pmset/ioreg): both connects run for real against a stub ssh; DerivedDiffs pins every replaced template span by first and last line and the sha256 of the lines it replaces |
-| `mutants_order3.py` → `mutants-*.json` | 122 mutants, named-target scoring: 65 on the VM (stage 23, build 26, label 1, sbatch 15) and 57 on the laptop (stagec 26, jobc 31) |
+| `mutants_order3.py` → `mutants-*.json` | 119 mutants, named-target scoring: 65 on the VM (stage 23, build 26, label 1, sbatch 15) and 54 on the laptop (stagec 26, jobc 28); `--names` reruns named ones |
 | `binding-delta.txt` | the receipt-binding change 464 → 467 (3 files the connects pin), PENDING the director at PR:head |
 
-Runs at r4 (`7acb448a`): build 62 OK, connect 64 OK (laptop), stage 27 OK and the VM mutants 65/65
-(`lr-o3-mut4-dry`). Still to come before PR:head: the 57 laptop mutants (an ops slot), the committed test and mutant
-records at the final head, and the binding delta re-measured from merged main.
+Runs: build 62 OK and stage 27 OK (VM) at `8e28d098`; the VM mutants 65/65 at `7acb448a` (`mutants-vm.json`). The
+build, stage and sbatch files are unchanged since then. Connect 64 OK at `72bd9138` (r5). The laptop connect mutants,
+under ops slots, came to 54/54. `mutants-connect.json` holds the full run at `03f080a5`, 51/55. `mutants-connect-rerun1.json` (`892e764f`) and
+`mutants-connect-rerun2.json` (`4b213562`) kill the other 3, after their tests were made to assert their own gate and
+INPUTS_SHA_OFF's replacement was fixed. PASS_LINES_ANY was dropped as equivalent, since each PASS line also passes an
+exact check since r3. Total: 119 mutants, every one killed. Still to come before PR:head: the binding delta from main
+merged after #2097 (expected 467 -> 470).
 
 ## 9. OPEN, and scope decisions
 
