@@ -1,0 +1,19 @@
+You are the second reader of a verifier change, read 2: a scoped HIGH read, and the LAST read for this PR. Read-only;
+do not edit files.
+
+Read 1 (an earlier session, at 40fdac1f) returned NOT-READY. Its report is
+pkg/class-verifier-20261209/read-roster139-1/report.txt; the lane's answer to each finding is
+pkg/class-verifier-20261209/read-roster139-1/DISPOSITIONS.txt. The package at 9d3b90a5 is in pkg/class-verifier-20261209/
+(class_verify_roster139.py, its tests test_class_verify_roster139.py, mutants_class_verify.py, README.md's last
+section). diff-since-read1.txt is the change. ref/ holds the spec (SPEC-ens-build.txt), ensemble_common and
+ensemble_data excerpts (ensemble_data-L775-880.py.txt is the column and union meta writer), the real records and the
+real roster. The repository is not in the packet; read the code.
+
+Scope, narrow:
+(1) Each FIXED item: CLOSED (name the test and mutant) or OPEN (a concrete scenario that still passes wrongly).
+(2) Each NOT-A-DEFECT item (BLOCKER 2, MAJOR 3, MAJOR 4b): is the reasoning sound against ref/SPEC-ens-build.txt and
+    the code? Say AGREE or DISAGREE, with the spec line.
+(3) Any NEW defect the diff introduced (BLOCKER / MAJOR / MINOR, file:line, scenario, fix). Check especially:
+    read_tracked (the single read, the index-entry parse, the relative path), check_artifacts, the fixture's 139 metas
+    and argv, the CLASSVER_MUTANT gate (it must never apply to the baseline), and the rebuilt R mutants.
+Do not re-raise closed or accepted items or style. End with one line: VERDICT: READY or VERDICT: NOT-READY.
