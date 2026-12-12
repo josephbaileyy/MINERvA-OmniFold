@@ -1,0 +1,35 @@
+ibu-chi's own answer to the director's (a), written BEFORE the codex read returned (2026-12-12 ~04:22Z). All from git at
+abdc88c5 / 4231b14d and binding-u1/config-ua-lane{0-5}.json.
+
+Call path (central and set A; s5p_numerics.py@abdc88c5): main → --construction data → s5n_pseudo.build_data (:192)
+→ per pair b: s5n_pseudo.bootstrap_replica(exp, b) (:198) → s5e_trace.measured_side (:112) → s5n_pseudo.refine →
+load_u2d() (s5n_pseudo:256-261) imports unfold_2d_omnifold_unbinned and calls ONLY u2d.refine_stay_positive (and
+patches u2d._make_bkg_classifier). u2d.main() is never called. Unfolding is the ND path (s5c_unfold, xsec_nd).
+Set A: pairs b:100+b → bootstrap_replica runs (Poisson on obs, Poisson(1) on w_truth/w_reco, Poisson(1) on tmpl_w).
+Central: pair -:- → no bootstrap.
+
+Per commit (changed scopes from an AST map of each diff):
+- c53e9c36: one comment line (module gap) → not numeric.
+- a35b1a3f: branch-selection functions, loader functions, main(); at module level only 2 constants + 3 stdlib imports
+  (contextlib, inspect, io) → import runs them, no numeric effect; changed functions not reached.
+- 355174fe: run_provenance, file_sha256, main() → not reached (main-only provenance hashing).
+- 971fc00c: run_provenance, main() → not reached.
+- bb4b0b6f KI-84: main() only (:1600-1880, --bootstrap_seed / truth_denom completeness) → NOT reached: set A's bootstrap is
+  s5n_pseudo.bootstrap_replica, not the 2D driver's --bootstrap_seed; u2d.main never runs.
+- 3669be38: s5p_numerics imports s5p_truths and calls s5p_truths.install(s5n_pseudo) in main → REACHED on every argv,
+  but install only wraps s5n_pseudo.truth_weight (adds cond_ratio/coarse_ratio) and truth_weight is called only by
+  build_pseudo (s5n_pseudo:132), never build_data → not numeric for central or set A.
+- refine_stay_positive and _make_bkg_classifier transitively reach 2 and 1 driver functions; none changed by the 6.
+SEPARATE (producer-independent): bootstrap_replica resamples w_truth and w_reco but not denom_nd — the KI-84 pattern
+in the ND path IF xsec uses completeness from resampled w_truth over un-resampled denom_nd. Every ND file on the path
+(s5n_pseudo 8981f97b, s5c_unfold 510d749a, xsec_nd 454001f3, s5e_trace c47e9dd3, s5e_candidate bda8c48c,
+omnifold_nn_core 24f87f11) is byte-identical at abdc88c5 and 4231b14d, so the producer choice cannot change it.
+
+ND detail (added ~04:30Z, still before the read returned): s5c_unfold.py@abdc88c5:138-145 and s5e_trace.py:110-118
+(xs_from_push, the s5p path) form comp = histogram(w_truth[pass_truth]) / denom_nd, with unf = histogram(wpush*w_truth).
+On a set-A replica, w_truth = w_truth*pm (s5n_pseudo.bootstrap_replica) while denom_nd is NOT resampled: the replica
+divides by its own c_b, which is exactly KI-84's pre-fix structure (KNOWN_ISSUES.md:74). KI-84's fix (bb4b0b6f) touched
+only the 2D driver; no nd-unfolding source references KI-84. denom_nd is the full truth denominator
+(collect_truth_denom_nd), so if the 5D inputs are Phase-17-like (central c ~ 1), set A replicas lose MC-stat
+normalization the way VL162 did. Unverified by me: the central c on the 5D inputs (needs product/receipt data).
+Producer-independent: these files are byte-identical at abdc88c5, 4231b14d and main.

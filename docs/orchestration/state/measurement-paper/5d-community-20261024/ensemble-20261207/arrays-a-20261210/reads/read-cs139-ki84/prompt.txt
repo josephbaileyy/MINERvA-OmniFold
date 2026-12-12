@@ -1,0 +1,21 @@
+You are an independent, adversarial code reader. Answer ONLY from the files in this directory; do not guess.
+
+Context: the "central" and "stat set A" members of an ensemble were produced by binding U-A from producer checkout
+abdc88c5 (code/*@abdc88c5.py). Their exact command lines are in argv/config-ua-lane{0..5}.steps.txt: steps named
+rerun-rep<K> are set-A replicas (`--construction data --pairs b:100+b,...`), lane 4's rerun-o5 is the central
+(`--pairs=-:-`). The tool is nd-unfolding/s5p_numerics.py. A later producer, 4231b14d, differs from abdc88c5 in the
+two files s5p_numerics.py and 2d-unfolding/unfold_2d_omnifold_unbinned.py through exactly the 6 commits in diffs/
+(c53e9c36, a35b1a3f, 355174fe, 971fc00c, bb4b0b6f = "KI-84", 3669be38).
+
+QUESTION (a). For EACH of the 6 commits: is the changed code REACHED, and does it change any NUMBER in the product,
+on (i) the central argv and (ii) a set-A replica argv (e.g. lane 0 rerun-rep0, pair 1:101)? Trace the actual call
+path from s5p_numerics.main with those argv (which modules import the 2D driver, which of its functions are called,
+whether its main() ever runs, what runs at import time). For KI-84 (bb4b0b6f) specifically: does set A run the 2D
+driver's --bootstrap_seed MC-resampling path (b_truth) with truth_denom set? Where does set A's bootstrap actually
+happen and what does it resample?
+
+For each commit give: REACHED yes/no on (i) and (ii), NUMERIC yes/no, with file:line evidence (the line in the
+code that calls or does not call the changed code). Separately: note any OTHER concern you see in set A's
+actual bootstrap path that resembles KI-84's pattern (a numerator resampled while its denominator is not), and
+whether the files on that path differ between abdc88c5 and 4231b14d (compare code/*@abdc88c5.py with what the diffs
+change). End with a one-line verdict per commit and an overall verdict.

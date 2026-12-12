@@ -1,0 +1,32 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), model gpt-6.2-sol, effort high, sandbox read-only
+argv: codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "Read PROMPT.md in the current directory and do exactly what it says." </dev/null
+start: 2026-12-12T04:21:15Z
+rc=0
+report bytes: 8552
+tokens used: 62,738
+packet (not committed: copies of tracked files): code/ = git show of s5p_numerics, s5n_pseudo, s5e_trace, s5e_candidate, s5c_unfold, xsec_nd, unfold_2d_omnifold_unbinned at abdc88c5; unfold_2d + s5p_numerics + s5p_truths at 4231b14d; s5p_truths at 3669be38; diffs/ = git show of the 6 commits on the two files; argv/ = rerun steps of binding-u1 config-ua-lane0-5.json and pilot-c m1 s.out:1670-1700
+packet file sha256:
+0cf1f106cf213ddf32a1daa77073bfaa074b417d3871b9b8a58c37359a62a4b1  argv/config-ua-lane0.steps.txt
+5c2929bc32430243d405d6e32ad585cf6afc6c25f48ff022f41618d1cbd207ca  argv/config-ua-lane1.steps.txt
+3c8f02f2b238fbef0098d9c4765832b811cb46825a71672457610cc03b89cf48  argv/config-ua-lane2.steps.txt
+a0ccc3220ed5e52fef81790135bc52c6d5bc02028a2f9da3427f2f7cc884a685  argv/config-ua-lane3.steps.txt
+72762eddb0dabb3db3d67b37729bfae1e09aad048ed956ba07ef621e5e26a8b9  argv/config-ua-lane4.steps.txt
+baf51fc8b6766926e7bf9a6cc88dd638eddc32a1be8c0d75406820df58db23be  argv/config-ua-lane5.steps.txt
+e9dea920bd6dd59f421b28f02167149fe871a7827d80e95f9efce60072219212  argv/pilot-c-m1-run.json.excerpt.txt
+510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968  code/s5c_unfold@abdc88c5.py
+bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7  code/s5e_candidate@abdc88c5.py
+c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1  code/s5e_trace@abdc88c5.py
+8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c  code/s5n_pseudo@abdc88c5.py
+7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185  code/s5p_numerics@4231b14d.py
+9d7c12322200dc2dca2944883ad0f51e41e58a70d5ac3d87991c3bb85611630a  code/s5p_numerics@abdc88c5.py
+09d7f7afff78c7a86982fde1926dec2f207d16656a4f8a65c12e3695d4aa8f66  code/s5p_truths@3669be38.py
+40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913  code/s5p_truths@4231b14d.py
+74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56  code/unfold_2d_omnifold_unbinned@4231b14d.py
+8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e  code/unfold_2d_omnifold_unbinned@abdc88c5.py
+454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5  code/xsec_nd@abdc88c5.py
+e238d1513bf251c4851e6ac206677e8348d64279139b2597f24e21beaafb626d  diffs/355174fe6.diff
+932892c7ce32331b7a054c49a846ea549a93e1a3e28a69fdeb0a0f9abce05f0e  diffs/3669be380.diff
+8a56e43c4d614951f4ffba0fdbbc21810fba184e47e39be7353fc12ae127922c  diffs/971fc00c7.diff
+344cd6d152e5646cef60e1e73d5ec016c26f24750f770b2aa9676903b048b442  diffs/a35b1a3fc.diff
+ddcd5a491864c728964e8da254173ef15337bd79aa514cac620715a3fd16fe22  diffs/bb4b0b6fb.diff
+bb2f6e5ed59a1f29afa2ace92c4333d2f027f13c2e97b28c2b4e126e11c7174a  diffs/c53e9c368.diff
