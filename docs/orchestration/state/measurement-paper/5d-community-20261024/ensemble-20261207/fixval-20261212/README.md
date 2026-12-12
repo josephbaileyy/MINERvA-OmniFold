@@ -102,7 +102,8 @@ At M' an MC-bootstrap replica (`s5p_numerics --pairs b:j` with a bootstrap seed:
 set A) divides by the central's completeness, kept under `s5c_unfold.COMP_KEY`. The frozen `ensemble_data` recomputes
 completeness from the replica's resampled `w_truth`, so its C-GRID refuses such a member. `ensemble_data.py`,
 `ensemble_common.py` and `evw5d.py` stay byte-identical. `ens_data_fix.py` swaps six of their functions at runtime,
-each only after checking that the target is the pinned file's own function, and records the swaps:
+each only after checking that the target is the pinned file's own function (its code object equals the one compiled
+from the pinned bytes, with the pinned defaults, no closure and ensemble_data's globals), and records the swaps:
 
 1. `row_operands`: with COMP_KEY, the prior is `s5c_unfold.completeness_weights(d)[mask]`; without it, the original.
 2. `capture_unfold`: the original inside `completeness_forwarding()`, keeping the unfold input for swap 5.
@@ -111,10 +112,17 @@ each only after checking that the target is the pinned file's own function, and 
 4. `code_pins` (`--fix-validation`): the reference's digests with the fix's declared files (`fix_code_guard`).
 5. `check_binding` (`--fix-validation`): identity on `xsec_flat` plus the runtime power check, `check_rerun` for the
    rest. c and c_b come from the captured input and are recomputed on CPU from the member's own MC (the pinned
-   `--npz`, jittered at j; the MC stream at b). The comp key, the mask, c and c_b must each agree exactly, or the
-   member refuses.
-6. `validation_code` (`--reference-free`): the cited validation must be a fix validation of THIS fix, and the code
-   set it executed must equal the M' set computed from committed records.
+   `--npz`, jittered at j; the MC stream at b). The member's argv is read once before ensemble_data runs, and the
+   `--npz` and `--bkg` bytes are hashed against it. The comp key, the mask, the MC rows and the replica weights must
+   each agree by dtype, shape and bits, and c and c_b exactly, or the member refuses. The capture must equal the
+   remade product in bits and shape.
+6. `validation_code` (`--reference-free`): the member must be one data pair with a bootstrap seed; the cited
+   validation must be a fix validation of THIS fix; its reference must be one product of the pinned 135 release,
+   read from the repo at its sha256, whose recorded code map equals the validation's; and the code set it executed
+   must equal swap 4's M' set on that committed reference.
+
+Before anything is probed or opened, `main()` runs ensemble_data's own fence on `--fix-files` and `--out`, then its
+`absent()` on `--out`. An inner `--make-table` refuses (it is a preparation step for plain `ensemble_data`).
 
 ```
 ens_data_fix.py (--fix-validation | --reference-free) --fix-files F --expect-fix-files-sha256 S -- <ensemble_data argv>
@@ -126,7 +134,12 @@ The seeds class of `../arrays-a-20261210/` runs every member this way (`fix-file
 
 - `nd-unfolding/tests/test_ens_ll5d_fix.py`;
 - `nd-unfolding/tests/test_ens_identity.py`, ens-build's 7 tests;
-- `nd-unfolding/tests/test_ens_data_fix.py` (`ens_data_fix.py`, 23 tests);
-- `mutants_fixval.py` here: 150 mutants and 2 controls (ens_data_fix's are the EDF-*), run on the hub VM
+- `nd-unfolding/tests/test_ens_data_fix.py` (`ens_data_fix.py`, 36 tests);
+- `mutants_fixval.py` here: 174 mutants and 2 controls (ens_data_fix's are the EDF-*), run on the hub VM
   (`vm_campaign.sh`; with `--overlay-ref <head> --overlay` the four M' files). Receipts sit beside it:
   `vm-mutants-fixval-9a1a7240.txt` (147/150); its three EDF-5 survivors are killed at `a2613a11` (dry edf-r6b).
+
+## Reads
+
+`reads/read1-arrays-a-fixval-*`: the HIGH read at `c9310456` (codex-school2, gpt-6.2-sol, high; REVISE). Its
+prompt, report, run record, packet sums and the dispositions of all eleven findings are in that directory.

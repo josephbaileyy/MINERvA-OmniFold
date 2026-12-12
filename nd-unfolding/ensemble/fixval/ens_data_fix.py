@@ -40,8 +40,11 @@ With ``--reference-free`` only (a production member citing a fix validation):
 """
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
 import json
+import re
 import sys
 import types
 from pathlib import Path
@@ -65,6 +68,9 @@ ED_SHA256 = "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
 #: each swap target, by name, with its first line in those bytes
 TARGETS = {"row_operands": 704, "capture_unfold": 582, "wrapper_code_digests": 762, "code_pins": 534,
            "check_binding": 555, "validation_code": 948}
+#: each target's __defaults__ in those bytes (none has keyword-only defaults or a closure)
+DEFAULTS = {"check_binding": (False,)}
+_PY_KEY = re.compile(r"[a-zA-Z0-9_]+\.py")
 SWAPS = {fv.MODE: ("row_operands", "capture_unfold", "wrapper_code_digests", "code_pins", "check_binding"),
          "reference-free": ("row_operands", "capture_unfold", "wrapper_code_digests", "validation_code")}
 WRITER = "s5p_numerics"
@@ -73,17 +79,35 @@ USAGE = ("ens_data_fix.py (--fix-validation | --reference-free) --fix-files F --
          "-- <ensemble_data argv>")
 
 
+def _compiled(raw: bytes, filename: str) -> dict:
+    """(name, first line) -> code object, for every function compiled from the pinned bytes."""
+    out, todo = {}, [compile(raw, filename, "exec", dont_inherit=True)]
+    while todo:
+        code = todo.pop()
+        for const in code.co_consts:
+            if isinstance(const, types.CodeType):
+                out[(const.co_name, const.co_firstlineno)] = const
+                todo.append(const)
+    return out
+
+
 def check_frozen() -> dict:
-    """ensemble_data.py is the pinned bytes and every target is still its own function (not already replaced)."""
+    """ensemble_data.py is the pinned bytes and every target is still its own function: its code object EQUALS the one
+    compiled from those bytes (read 1 of arrays-a, BLOCKER 2: a replaced ``__code__`` that keeps its name and first
+    line), with the pinned defaults, no closure, and ensemble_data's own globals."""
     path = Path(ed.__file__).resolve()
-    have = hashlib.sha256(path.read_bytes()).hexdigest()
+    raw = path.read_bytes()
+    have = hashlib.sha256(raw).hexdigest()
     if have != ED_SHA256:
         raise ec_refused(f"ensemble_data.py is {have}, not the pinned {ED_SHA256}: no swap is installed")
+    compiled = _compiled(raw, str(path))
     for name, line in TARGETS.items():
         f = getattr(ed, name, None)
         code = getattr(f, "__code__", None)
         if not (isinstance(f, types.FunctionType) and f.__module__ == ed.__name__ and code is not None
-                and Path(code.co_filename).resolve() == path and code.co_name == name and code.co_firstlineno == line):
+                and Path(code.co_filename).resolve() == path and code.co_name == name and code.co_firstlineno == line
+                and code == compiled.get((name, line)) and f.__defaults__ == DEFAULTS.get(name)
+                and f.__kwdefaults__ is None and f.__closure__ is None and f.__globals__ is vars(ed)):
             raise ec_refused(f"ensemble_data.{name} is not the pinned file's own function: no swap is installed")
     return {name: getattr(ed, name) for name in TARGETS}
 
@@ -101,6 +125,12 @@ class Swapper:
         self.orig = check_frozen()
         self.capture = None
         self.guard = None
+        # the member's producer argv, read ONCE before ensemble_data runs (read 1 of arrays-a, BLOCKER 1: swap 5 must
+        # not reread a task file that could change during the run); its bytes' sha256 is recorded by swap 5
+        self.args = self.argv_sha256 = None
+        if getattr(a, "argv_json", None) is not None:
+            _, self.args, self.argv_sha256 = ed.producer_args(_Bytes(a.argv_json, Path(a.argv_json).read_bytes()),
+                                                              WRITER)
 
     # 1
     def row_operands(self, inputs, pushes, table, base_mask, edges, jitter, flat_index):
@@ -144,10 +174,13 @@ class Swapper:
         d = self.capture[0]
         c, c_b, check = self.member_c(d)
         row = fv.fixval_compare(remade, saved, Path(self.a.reference).name, self.fix, c, c_b)
-        same = bool(np.array_equal(np.ravel(captured, order="C"), remade["xsec_flat"]))
+        # the frozen check_binding's own capture checks: bits AND shape (read 1 of arrays-a, MAJOR 6)
+        same = bool(ed.evw.same_bits(np.ravel(captured, order="C"), remade["xsec_flat"]))
+        same_shape = bool(tuple(remade["shape"]) == np.shape(captured))
         return {"kind": fv.MODE, "fix": {k: self.fix[k] for k in ("path", "sha256", "pr", "head", "files")},
                 "code_guard": self.guard, "completeness_check": check, "row": row, "captured_equals_remade": same,
-                "pass": bool(row["pass"] and same and check["pass"])}
+                "captured_shape_equals_remade": same_shape,
+                "pass": bool(row["pass"] and same and same_shape and check["pass"])}
 
     def member_c(self, d: dict):
         """c and c_b from the captured unfold input, and c and c_b again on CPU from the member's own MC loaded from
@@ -156,16 +189,19 @@ class Swapper:
         key = s5c.COMP_KEY
         if key not in d:
             raise ec_refused(f"fix validation: the captured unfold input has no {key}: not a member the fix reaches")
-        _, args, _ = ed.producer_args(self.a.argv_json, WRITER)
-        (b, j), = numerics.parse_pairs(args.pairs)
+        if self.args is None:
+            raise ec_refused("fix validation: the member names no --argv-json")
+        args = self.args
+        (b, j), = sys.modules[WRITER].parse_pairs(args.pairs)
         if b is None:
             raise ec_refused("fix validation: the member has no bootstrap seed: the fix does not reach it")
         mask = np.asarray(d["pass_truth"], bool)
         c = fv.completeness(d["MCgen"], mask, np.asarray(d[key], float), d["denom_nd"], d["edges"])
         c_b = fv.completeness(d["MCgen"], mask, np.asarray(d["w_truth"], float), d["denom_nd"], d["edges"])
-        inputs = s5c.load_inputs(args.npz)
+        # the pinned inputs, read once from bytes hashed against the member's own argv (read 1 of arrays-a, BLOCKER 1)
+        inputs = s5c.load_inputs(io.BytesIO(_pinned(args.npz, args.expect_npz_sha256)))
         if j is not None:
-            bz = np.load(args.bkg, allow_pickle=True)
+            bz = np.load(io.BytesIO(_pinned(args.bkg, args.expect_bkg_sha256)), allow_pickle=True)
             inputs, _ = numerics.jittered(inputs, {"bkg_reco": bz["bkg_reco"], "bkg_w": bz["bkg_w"],
                                                    "bkg_nd": bz["bkg_nd"]}, j)
         w = np.asarray(inputs["w_truth"], float)
@@ -173,24 +209,43 @@ class Swapper:
         c_cpu = fv.completeness(inputs["MCgen"], pt, w, inputs["denom_nd"], inputs["edges"])
         w_b = fv.replica_weights(sys.modules["s5n_pseudo"].bootstrap_replica, w, b)
         c_b_cpu = fv.completeness(inputs["MCgen"], pt, w_b, inputs["denom_nd"], inputs["edges"])
-        check = {"b": b, "j": j, "comp_key_is_unresampled_w_truth": bool(np.array_equal(np.asarray(d[key], float), w)),
-                 "mask_equal": bool(np.array_equal(mask, pt)), "c_equal": bool(np.array_equal(c, c_cpu)),
-                 "c_b_equal": bool(np.array_equal(c_b, c_b_cpu))}
-        check["pass"] = all(check[k] for k in ("comp_key_is_unresampled_w_truth", "mask_equal", "c_equal", "c_b_equal"))
+        # per row and per dtype, not per bin only (read 1 of arrays-a, MAJOR 4: swapped Poisson counts, or a jitter, can
+        # keep every bin's c and c_b)
+        check = {"b": b, "j": j, "argv_sha256": self.argv_sha256,
+                 "comp_key_is_unresampled_w_truth": _same(d[key], inputs["w_truth"]),
+                 "mask_equal": _same(d["pass_truth"], inputs["pass_truth"]),
+                 "mc_rows_equal": _same(d["MCgen"], inputs["MCgen"]),
+                 "replica_weights_equal": _same(d["w_truth"], w_b.astype(np.asarray(inputs["w_truth"]).dtype)),
+                 "c_equal": bool(np.array_equal(c, c_cpu)), "c_b_equal": bool(np.array_equal(c_b, c_b_cpu))}
+        check["pass"] = all(check[k] for k in ("comp_key_is_unresampled_w_truth", "mask_equal", "mc_rows_equal",
+                                               "replica_weights_equal", "c_equal", "c_b_equal"))
         if not check["pass"]:
             raise ec_refused(f"fix validation: the captured completeness is not the CPU recomputation: {check}")
         return c, c_b, check
 
     # 6
     def validation_code(self, val, writer):
+        # a reference-free member must be one the fix reaches: one data pair with a bootstrap seed (s5p_numerics'
+        # parse_pairs grammar, "b:j" with "-" for none; read 1 of arrays-a, MAJOR 5). Checked here, before the writer
+        # is imported, on the argv read once at the start
+        items = self.args.pairs.split(",") if self.args is not None else []
+        if len(items) != 1 or items[0].split(":")[0] == "-":
+            raise ec_refused("C-SAMECODE: a reference-free member with no bootstrap seed: the fix does not reach it")
         ref_files = self.orig["validation_code"](val, writer)
         bind = val.get("controls", {}).get("C-BIND") if isinstance(val.get("controls"), dict) else None
         fix = bind.get("fix") if isinstance(bind, dict) else None
         if not isinstance(bind, dict) or bind.get("kind") != fv.MODE or not isinstance(fix, dict) or \
                 any(fix.get(k) != self.fix[k] for k in ("sha256", "pr", "head", "files")):
             raise ec_refused("C-SAMECODE: the validation is not a fix validation of this fix")
-        declared = self.fix["files"]
-        mprime = {k: declared.get(k, v) for k, v in ref_files.items()}
+        # the M' set from COMMITTED records (read 1 of arrays-a, BLOCKER 3 and MAJOR 8): the cited validation's reference
+        # is the pinned 135 release manifest's product, read from this deploy's repo at its sha256, and swap 4's own
+        # guard runs on it (every declared file tracked once at its declared digest, present in the reference or not)
+        ref_path = committed_reference(val)
+        guard = fv.fix_code_guard([ref_path], self.a.producer_repo, self.fix)
+        row = guard["rows"][0]
+        if {k: v for k, v in row["reference_files"].items() if _PY_KEY.fullmatch(k)} != ref_files:
+            raise ec_refused("C-SAMECODE: the validation's reference_code_sha256 is not its committed reference's")
+        mprime = row["files"]
         expected = {p.name: v for p, v in self.orig["code_pins"]({"code_sha256": mprime}, self.a.producer_repo,
                                                                   writer).items()}
         executed = val.get("code")
@@ -201,12 +256,60 @@ class Swapper:
         return mprime
 
     def install(self) -> None:
-        for name in SWAPS[self.kind]:
-            setattr(ed, name, getattr(self, name))
+        try:
+            for name in SWAPS[self.kind]:
+                setattr(ed, name, getattr(self, name))
+        except BaseException:
+            self.restore()        # an interrupted install leaves no partial swap (read 1 of arrays-a, MINOR 11)
+            raise
 
     def restore(self) -> None:
         for name, f in self.orig.items():
             setattr(ed, name, f)
+
+
+class _Bytes:
+    """A path whose read_bytes() returns bytes already read (ensemble_data.producer_args reads ``path.read_bytes()``)."""
+
+    def __init__(self, path, raw: bytes):
+        self.path, self.raw = Path(path), raw
+
+    def read_bytes(self) -> bytes:
+        return self.raw
+
+    def __fspath__(self):
+        return str(self.path)
+
+
+def _pinned(path, sha: str) -> bytes:
+    raw = Path(path).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != sha:
+        raise ec_refused(f"{path} is not the bytes the member's argv pins ({sha})")
+    return raw
+
+
+def _same(a, b) -> bool:
+    """dtype, shape and bits."""
+    a, b = np.asarray(a), np.asarray(b)
+    return bool(a.dtype == b.dtype and a.shape == b.shape and a.tobytes() == b.tobytes())
+
+
+def committed_reference(val: dict) -> Path:
+    """The cited validation's reference: one row of the pinned 135 release manifest (by file name), at the digest the
+    validation recorded, read from this deploy's repo at the manifest's ``repo:`` location and hashed."""
+    name = Path(str(val.get("reference") or "")).name
+    raw = fv.cap._pinned(fv.cap.RELEASE, fv.cap.RELEASE_SHA, "the 135 release manifest").decode()
+    rows = {(r["sha256"], r["location"]) for r in csv.DictReader(io.StringIO(raw), delimiter="\t")
+            if r.get("file_name") == name and r.get("content") == fv.cap.RELEASE_CONTENT}
+    if len(rows) != 1:
+        raise ec_refused(f"C-SAMECODE: the validation's reference {name!r} is not one product of the 135 release")
+    (sha, location), = rows
+    if val.get("reference_sha256") != sha or not location.startswith("repo:"):
+        raise ec_refused(f"C-SAMECODE: the validation's reference {name} is not the release's committed bytes")
+    path = Path(ed.REPO) / location[len("repo:"):]
+    if hashlib.sha256(path.read_bytes()).hexdigest() != sha:
+        raise ec_refused(f"C-SAMECODE: {path} is not the release's {sha}")
+    return path
 
 
 def split(argv: list[str]):
@@ -243,12 +346,19 @@ def main(argv=None) -> int:
             raise ec_refused(f"--writer {a.writer}: only {WRITER} members are reached by the fix")
         if bool(a.reference_free) != (kind == "reference-free"):
             raise ec_refused(f"{kind} needs ensemble_data's {'--reference-free' if kind == 'reference-free' else 'reproduction'} mode")
-        if a.out is not None and Path(a.out).exists():
-            # the frozen writer skips an existing target: a reused destination refuses here, before ensemble_data runs
-            raise ec_refused(f"{a.out} already exists: a fixed run needs a fresh destination")
+        if a.make_table:
+            raise ec_refused("--make-table is a preparation step: run it with plain ensemble_data")
+        # the frozen fence first, as ensemble_data.main runs it, before anything is probed or opened (read 1 of
+        # arrays-a, MAJOR 7); then a reused destination, even a dangling symlink, refuses before ensemble_data runs
+        protected = tuple(Path(x) for x in ed.evw.strict_json(ed.pinned_bytes(ed.FENCE, ed.FENCE_SHA))
+                          ["cov2d_protected_paths"])
+        protected = tuple(dict.fromkeys([*protected, *(x.resolve() for x in protected)]))
+        ed.check_paths([Path(opts["--fix-files"]), *([Path(a.out)] if a.out is not None else [])], protected)
+        if a.out is not None:
+            ed.absent(a.out)
         fix = fv.read_fix_files(opts["--fix-files"], opts["--expect-fix-files-sha256"])
         sw = Swapper(kind, fix, a)
-    except (fv.ec.Refused, OSError, ValueError, SystemExit) as exc:
+    except (fv.ec.Refused, ed.Stop, OSError, ValueError, TypeError, KeyError, SystemExit) as exc:
         print(json.dumps({"ens_data_fix": "STOP", "refused": str(exc)}), flush=True)
         return RC_STOP
     sw.install()

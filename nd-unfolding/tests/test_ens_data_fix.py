@@ -39,9 +39,20 @@ H = lambda s: hashlib.sha256(s.encode()).hexdigest()      # noqa: E731
 
 @contextlib.contextmanager
 def fix_api():
-    """The fix's s5c_unfold API on this tree's module (the real one where the fix is in the tree)."""
+    """The fix's s5c_unfold API on this tree's module. Where the fix is in the tree, the REAL completeness_forwarding,
+    recorded: each entry checks that it replaced s5e_trace.unf_inputs (read 1 of arrays-a, MAJOR 10)."""
     if FIXED:
-        yield
+        real = s5c_unfold.completeness_forwarding
+
+        @contextlib.contextmanager
+        def recorded():
+            before = s5e_trace.unf_inputs
+            with real():
+                EVENTS.append("enter" if s5e_trace.unf_inputs is not before else "entered without a swap")
+                yield
+            EVENTS.append("exit")
+        with mock.patch.object(s5c_unfold, "completeness_forwarding", recorded):
+            yield
         return
 
     @contextlib.contextmanager
@@ -94,6 +105,29 @@ class Frozen(unittest.TestCase):
         with mock.patch.dict(edf.TARGETS, {"row_operands": 1}), \
                 self.assertRaisesRegex(ed.common.Refused, "row_operands is not"):
             edf.check_frozen()
+
+    def test_a_replaced_code_object_or_attribute_refuses(self):
+        """read 1 of arrays-a, BLOCKER 2: a function whose code keeps the pinned file name, name and first line, but
+        not the pinned bytecode; and the pinned code with other defaults, a closure or other globals."""
+        for name in edf.TARGETS:
+            f = getattr(ed, name)
+            code = f.__code__.replace(co_consts=f.__code__.co_consts + ("a constant the pinned file does not have",))
+            self.assertEqual((code.co_filename, code.co_name, code.co_firstlineno),
+                             (f.__code__.co_filename, f.__code__.co_name, f.__code__.co_firstlineno))
+            g = types.FunctionType(code, vars(ed), name, f.__defaults__)
+            with self.subTest(name), mock.patch.object(ed, name, g), \
+                    self.assertRaisesRegex(ed.common.Refused, f"ensemble_data.{name} is not the pinned"):
+                edf.check_frozen()
+        f = ed.check_binding
+        variants = {"defaults": types.FunctionType(f.__code__, vars(ed), "check_binding", (True,)),
+                    "globals": types.FunctionType(f.__code__, dict(vars(ed)), "check_binding", f.__defaults__)}
+        kw = types.FunctionType(f.__code__, vars(ed), "check_binding", f.__defaults__)
+        kw.__kwdefaults__ = {"x": 1}
+        variants["kwdefaults"] = kw
+        for why, g in variants.items():
+            with self.subTest(why), mock.patch.object(ed, "check_binding", g), \
+                    self.assertRaisesRegex(ed.common.Refused, "check_binding is not the pinned"):
+                edf.check_frozen()
 
 
 class Gating(unittest.TestCase):
@@ -161,16 +195,16 @@ class FixedWorld(ted.World):
     """test_ensemble_data's synthetic attempt, with the captured unfold input a FIXED replica: w_truth resampled, the
     central weights under COMP_KEY, and the product's xs the extraction with the central completeness."""
 
-    def fixed_attempt(self, out, swaps=()):
+    def fixed_attempt(self, out, swaps=(), dtype="float64"):
         # C-FRESH compares the product's mtime with time.time_ns() at the run's start; the kernel stamps files from a
         # coarser clock, so a stand-in writer that finishes inside one tick can look older than the start (seen on the
         # hub VM). These tests are not about C-FRESH: the run's start is read 50 ms early.
         clock = types.SimpleNamespace(**{k: getattr(time, k) for k in dir(time) if not k.startswith("_")})
         clock.time_ns = lambda: time.time_ns() - 50_000_000
         with mock.patch.object(ed, "time", clock):
-            return self._fixed_attempt(out, swaps)
+            return self._fixed_attempt(out, swaps, dtype)
 
-    def _fixed_attempt(self, out, swaps=()):
+    def _fixed_attempt(self, out, swaps=(), dtype="float64"):
         real = ed.evw.driver_maps
         calls = []
         central = np.array([2.0, 0., 1.5])
@@ -182,16 +216,16 @@ class FixedWorld(ted.World):
             return real(inputs, w_unfolded, w_prior, samp, extract)
 
         with mock.patch.object(ed.evw, "driver_maps", first_central), contextlib.redirect_stdout(io.StringIO()):
-            self.synthetic_attempt(self.root / "build", "float64")      # builds the world; its own attempt is unused
+            self.synthetic_attempt(self.root / "build", dtype)          # builds the world; its own attempt is unused
         self.world.inputs = dict(self.world.inputs, **{KEY: central})
         cli = self.cli(out)
         cli[cli.index("--expect-reference-sha256") + 1] = ed.common.sha256_file(self.root / "reference.npz")
         roster = self.root / "roster.tsv"
         cli.extend(["--roster", str(roster), "--expect-roster-sha256", ed.common.sha256_file(roster)])
-        sw = swapper("reference-free")
+        sw = swapper("reference-free", argv_json=Path(cli[cli.index("--argv-json") + 1]))
         del EVENTS[:]
         with fix_api(), installed(swaps, sw), contextlib.redirect_stdout(io.StringIO()):
-            return self.run_world(cli, "float64"), sw
+            return self.run_world(cli, dtype), sw
 
 
 class RedGreen(FixedWorld, unittest.TestCase):
@@ -205,6 +239,15 @@ class RedGreen(FixedWorld, unittest.TestCase):
         self.assertEqual((rc, run["verdict"]), (ed.RC_FAIL, "FAIL"))
         self.assertIn("C-GRID: driver maps do not reproduce the captured extraction", run["validation_error"])
         self.assertFalse((out / "product" / "ensemble-columns").exists())
+
+    def test_through_the_swaps_the_column_controls_pass_float32(self):
+        """The seeds table's dtype (read 1 of arrays-a, MAJOR 10)."""
+        out = self.root / "fixed32"
+        rc, _ = self.fixed_attempt(out, ("row_operands", "capture_unfold", "wrapper_code_digests"), "float32")
+        run = json.loads((out / "run.json").read_text())
+        self.assertEqual((rc, run["verdict"], run["dtype"]), (0, "PASS", "float32"), run.get("validation_error"))
+        for c in ("C-GRID", "C-SELF", "C-FLOW"):
+            self.assertTrue(run["controls"][c]["pass"], c)
 
     def test_through_the_swaps_the_column_controls_pass(self):
         out = self.root / "fixed"
@@ -227,12 +270,10 @@ class Forwarding(FixedWorld, unittest.TestCase):
         rc, sw = self.fixed_attempt(self.root / "fw", ("row_operands", "capture_unfold"))
         self.assertEqual(rc, 0)
         self.assertIs(s5e_trace.unf_inputs, trace_before)
-        if not FIXED:
-            self.assertEqual(EVENTS, ["enter", "exit"])
+        self.assertEqual(EVENTS, ["enter", "exit"])
         self.root = Path(tempfile.mkdtemp(dir=self.root))
         rc, _ = self.fixed_attempt(self.root / "fw2", ("row_operands",))
-        if not FIXED:
-            self.assertEqual(EVENTS, [])
+        self.assertEqual(EVENTS, [])
 
     def test_a_producer_without_the_fix_refuses(self):
         sw = swapper("reference-free")
@@ -324,6 +365,10 @@ def member_world():
     return tl.world()
 
 
+def H_bytes(path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
 def central_only_rows(d):
     """d with the MCgen of every passing row the replica resampled away (w_truth == 0) and the central keeps
     (COMP_KEY > 0) moved off the grid: the central's completeness c changes, the replica's c_b (those rows weigh 0)
@@ -367,8 +412,10 @@ class MemberC(Base):
         bz = self.root / "bkg.npz"
         np.savez(bz, **bkg)
         argv = self.root / "argv.json"
-        argv.write_text(json.dumps(["--npz", str(self.root / "in.npz"), "--bkg", str(bz), "--expect-npz-sha256",
-                                    "1" * 64, "--expect-bkg-sha256", "2" * 64, "--construction", "data",
+        npz = self.root / "in.npz"
+        npz.write_bytes(b"the member's pinned npz (load_inputs is stood in)")
+        argv.write_text(json.dumps(["--npz", str(npz), "--bkg", str(bz), "--expect-npz-sha256",
+                                    H_bytes(npz), "--expect-bkg-sha256", H_bytes(bz), "--construction", "data",
                                     f"--pairs={pairs or f'{self.B}:{self.J}'}", "--tag", "data", "--out", "/o"]))
         ji, _ = s5p_numerics.jittered(inputs, bkg, self.J)
         w = np.asarray(ji["w_truth"], float)
@@ -382,6 +429,53 @@ class MemberC(Base):
                                                       jittered=s5p_numerics.jittered),
                 "s5n_pseudo": s5n_pseudo}
         return swapper(fv.MODE, fixrec(), argv_json=argv, reference=self.root / "S1seed_b3_j103.npz"), d, mods
+
+    def test_the_argv_is_read_once_and_the_inputs_are_its_pinned_bytes(self):
+        """read 1 of arrays-a, BLOCKER 1: a task file replaced after the start is not reread; an npz or background that
+        is not the bytes the member's argv pins refuses."""
+        sw, d, mods = self.setup()
+        argv = self.root / "argv.json"
+        first = H_bytes(argv)
+        argv.write_text(json.dumps(["a task file replaced during the run"]))
+        with mock.patch.dict(sys.modules, mods):
+            _, _, check = sw.member_c(d)
+        self.assertTrue(check["pass"])
+        self.assertEqual(check["argv_sha256"], first)
+        for which in ("in.npz", "bkg.npz"):
+            with self.subTest(which):
+                sw, d, mods = self.setup()
+                (self.root / which).write_bytes(b"other bytes")
+                with mock.patch.dict(sys.modules, mods), \
+                        self.assertRaisesRegex(ed.common.Refused, "is not the bytes the member's argv pins"):
+                    sw.member_c(d)
+
+    def test_per_row_and_per_dtype(self):
+        """read 1 of arrays-a, MAJOR 4: edits every per-bin completeness misses. Rows the mask drops weigh nothing in c
+        or c_b, so moving their replica weights or MC values, or casting a key, changes only one row check."""
+        def drop_rows(d):
+            return np.flatnonzero(~np.asarray(d["pass_truth"], bool))
+
+        def permute_w(d):
+            r = drop_rows(d)
+            w = np.array(d["w_truth"], copy=True)
+            w[r] = w[r][::-1] + 1.0
+            d["w_truth"] = w
+
+        def move_mc(d):
+            gen = np.array(d["MCgen"], copy=True)
+            gen[drop_rows(d)[0]] += 0.25
+            d["MCgen"] = gen
+        cases = {"replica_weights_equal": permute_w, "mc_rows_equal": move_mc,
+                 "comp_key_is_unresampled_w_truth": lambda d: d.update(**{KEY: np.asarray(d[KEY]).astype(object)}),
+                 "mask_equal": lambda d: d.update(pass_truth=np.asarray(d["pass_truth"], np.int8))}
+        for flag, edit in cases.items():
+            with self.subTest(flag):
+                sw, d, mods = self.setup(d_edit=edit)
+                with mock.patch.dict(sys.modules, mods), \
+                        self.assertRaisesRegex(ed.common.Refused, "not the CPU recomputation") as cm:
+                    sw.member_c(d)
+                self.assertIn(f"'{flag}': False", str(cm.exception))
+                self.assertIn("'c_equal': True", str(cm.exception))
 
     def test_the_captured_completeness_is_the_cpu_one(self):
         sw, d, mods = self.setup()
@@ -432,6 +526,7 @@ class CheckBinding(MemberC):
         unf = np.where(c_b > 0, np.random.default_rng(2).exponential(30, c.size), 0.0)
         xs_ref = np.divide(unf, c_b, out=np.zeros_like(unf), where=c_b > 0)
         xs_new = np.divide(unf, c, out=np.zeros_like(unf), where=c > 0) if fixed else xs_ref.copy()
+        self.last_xs_new = xs_new
         ref_code = {n: H(t) for n, t in V1.items()}
         new_code = dict(ref_code, **{k: DECLARED[k] for k in ("s5c_unfold.py", "s5n_pseudo.py")})
         saved = {"xsec_flat": xs_ref, "shape": np.array([xs_ref.size]),
@@ -459,6 +554,29 @@ class CheckBinding(MemberC):
         r = self.binding(failing_check=True)
         self.assertTrue(r["row"]["pass"] and r["captured_equals_remade"])
         self.assertFalse(r["pass"])
+        # the frozen capture checks: shape and bits (read 1 of arrays-a, MAJOR 6)
+        good = self.binding()
+        self.assertTrue(good["captured_shape_equals_remade"])
+
+    def test_no_capture_or_no_guard_refuses(self):
+        for why, attrs in (("capture", {"capture": None}), ("guard", {"guard": None})):
+            with self.subTest(why):
+                sw, d, mods = self.setup()
+                sw.capture, sw.guard = (d, None, None), {"pass": True, "rows": []}
+                for k, v in attrs.items():
+                    setattr(sw, k, v)
+                with mock.patch.dict(sys.modules, mods), \
+                        self.assertRaisesRegex(ed.common.Refused, "no captured unfold input or code guard"):
+                    sw.check_binding("s5p_numerics", {}, {}, np.zeros(1), {})
+
+    def test_a_capture_of_another_shape_or_dtype_fails(self):
+        sw_r = self.binding()
+        self.assertTrue(sw_r["pass"])
+        xs = self.last_xs_new
+        r = self.binding(captured=xs.reshape(1, -1))
+        self.assertEqual((r["captured_equals_remade"], r["captured_shape_equals_remade"], r["pass"]), (True, False, False))
+        r = self.binding(captured=xs.astype(np.float32).astype(np.float64).astype(np.float32))
+        self.assertFalse(r["captured_equals_remade"] and r["pass"])
 
     def test_refusals(self):
         for kw in (dict(writer="s5p_universe"), dict(relocation={"bank": {"a": "b"}}), dict(lateral=True)):
@@ -470,12 +588,22 @@ class ValidationCode(Base):
     """Swap 6 (the director's (c)): a fix validation of THIS fix, and the code set it executed EQUAL to the M' set
     computed from committed records (the v1 reference's digests with the declared files), never "whatever ran"."""
 
-    def val(self, executed=None, **edit):
+    def val(self, executed=None, pairs="3:103", committed=None, **edit):
         ref = {n: H(t) for n, t in V1.items()}
-        self.sw = swapper("reference-free", fixrec(), producer_repo=self.root)
+        argv = self.root / "argv.json"
+        argv.write_text(json.dumps(["--npz", "/x/in.npz", "--bkg", "/x/b.npz", "--expect-npz-sha256", "1" * 64,
+                                    "--expect-bkg-sha256", "2" * 64, "--construction", "data", f"--pairs={pairs}",
+                                    "--tag", "data", "--out", "/o"]))
+        repo = self.root / "deploy"
+        if not repo.exists():
+            git_deploy(repo, FIXED_SRC)
+        self.sw = swapper("reference-free", fixrec(), producer_repo=repo, argv_json=argv)
+        # the cited validation's committed reference (committed_reference has its own tests): its meta's code map
+        self.ref_npz = self.root / "committed-ref.npz"
+        np.savez(self.ref_npz, xsec_flat=np.zeros(3), meta=np.array(json.dumps({"code_sha256": committed or ref})))
         mprime = {k: DECLARED.get(k, v) for k, v in ref.items()}
         code = executed if executed is not None else mprime
-        pins = self.sw.orig["code_pins"]({"code_sha256": code}, self.root, "s5p_numerics")
+        pins = self.sw.orig["code_pins"]({"code_sha256": code}, repo, "s5p_numerics")
         v = {"verdict": "PASS", "mode": "reproduction", "definition": "135", "writer": "s5p_numerics",
              "wrapper_code_sha256": self.sw.wrapper_code_digests(),
              "controls": {"C-BIND": {"pass": True, "kind": fv.MODE,
@@ -486,7 +614,8 @@ class ValidationCode(Base):
         return v, mprime
 
     def call(self, v):
-        with installed(("wrapper_code_digests", "validation_code"), self.sw):
+        with installed(("wrapper_code_digests", "validation_code"), self.sw), \
+                mock.patch.object(edf, "committed_reference", lambda val: self.ref_npz):
             return ed.validation_code(v, "s5p_numerics")
 
     def test_the_m_prime_set_is_returned(self):
@@ -505,6 +634,11 @@ class ValidationCode(Base):
                 dict(files=lambda v: v["controls"]["C-BIND"]["fix"].update(files={"s5c_unfold.py": "1" * 64}))],
             "wrapper sha256": [dict(w=lambda v: v.update(wrapper_code_sha256=edf.check_frozen()[
                 "wrapper_code_digests"]()))],
+            # read 1 of arrays-a, BLOCKER 3: the cited run's reference map is not its committed reference's
+            # (one fewer recorded file: swap 4's guard passes on it, only the map comparison refuses)
+            "is not its committed reference's": [dict(committed={k: v for k, v in ref.items() if k != "s5e_trace.py"})],
+            # read 1 of arrays-a, MAJOR 5: a reference-free member the fix does not reach
+            "no bootstrap seed": [dict(pairs="-:103")],
         }
         for needle, kws in cases.items():
             for kw in kws:
@@ -517,10 +651,40 @@ class ValidationCode(Base):
                         self.call(v)
 
 
+class CommittedReference(unittest.TestCase):
+    """Swap 6's reference: the pinned 135 release manifest's product, read from this checkout at its sha256."""
+    NAME = "S1seed45_b1_j101.npz"
+
+    def setUp(self):
+        self.sha = ec_release()[self.NAME]
+
+    def test_a_release_product_resolves_to_its_committed_bytes(self):
+        path = edf.committed_reference({"reference": f"/anywhere/{self.NAME}", "reference_sha256": self.sha})
+        self.assertEqual(path.name, self.NAME)
+        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), self.sha)
+
+    def test_refusals(self):
+        cases = [("not one product of the 135 release", {"reference": "/x/not_a_product.npz", "reference_sha256": self.sha}),
+                 ("not the release's committed bytes", {"reference": f"/x/{self.NAME}", "reference_sha256": "0" * 64}),
+                 ("not one product of the 135 release", {"reference_sha256": self.sha})]
+        for needle, val in cases:
+            with self.subTest(needle), self.assertRaisesRegex(ed.common.Refused, needle):
+                edf.committed_reference(val)
+        with mock.patch.object(ed, "REPO", Path(tempfile.mkdtemp())), self.assertRaises(OSError):
+            edf.committed_reference({"reference": f"/x/{self.NAME}", "reference_sha256": self.sha})
+
+
+def ec_release():
+    return fv.cap.release_products()
+
+
 class Main(Base):
     def argv(self, kind="--fix-validation", out=None, extra=()):
         fp = self.root / "fix.json"
         fp.write_text(json.dumps({"schema": fv.SCHEMA_FIX_FILES, "pr": 2116, "head": "c" * 40, "files": DECLARED}))
+        (self.root / "argv.json").write_text(json.dumps(
+            ["--npz", "/x/in.npz", "--bkg", "/x/bkg.npz", "--expect-npz-sha256", "1" * 64, "--expect-bkg-sha256",
+             "2" * 64, "--construction", "data", "--pairs=3:103", "--tag", "data", "--out", "/o"]))
         rest = ["--writer", "s5p_numerics", "--argv-json", str(self.root / "argv.json"), "--table",
                 str(self.root / "t.npz"), "--out", str(out or self.root / "out"), "--out-root", str(self.root)]
         if kind == "--fix-validation":
@@ -562,9 +726,45 @@ class Main(Base):
         self.assertEqual((rc, seen), (edf.RC_STOP, []))
         self.assertIn("already exists", text)
 
+    def test_a_dangling_symlink_destination_refuses(self):
+        out = self.root / "dangling"
+        out.symlink_to(self.root / "nowhere")
+        rc, seen, text = self.run_main(self.argv(out=out))
+        self.assertEqual((rc, seen), (edf.RC_STOP, []))
+        self.assertIn("already exists", text)
+
+    def test_the_fence_runs_before_anything_is_opened(self):
+        """read 1 of arrays-a, MAJOR 7: the frozen fence sees --fix-files and --out before either is probed or read."""
+        argv = self.argv()
+        seen_paths = []
+
+        def fence(paths, protected):
+            seen_paths.extend(str(p) for p in paths)
+            raise ed.Stop("fenced")
+
+        def opened(*a, **k):
+            raise AssertionError("the fix record was opened before the fence")
+        with mock.patch.object(ed, "check_paths", fence), mock.patch.object(fv, "read_fix_files", opened), \
+                mock.patch.object(ed, "absent", opened):
+            rc, seen, text = self.run_main(argv)
+        self.assertEqual((rc, seen), (edf.RC_STOP, []))
+        self.assertIn("fenced", text)
+        self.assertEqual(seen_paths, [argv[argv.index("--fix-files") + 1], argv[argv.index("--out") + 1]])
+
+    def test_an_interrupted_install_leaves_no_swap(self):
+        sw = swapper(fv.MODE)
+        originals = {n: getattr(ed, n) for n in edf.TARGETS}
+        with mock.patch.dict(edf.SWAPS, {fv.MODE: ("row_operands", "capture_unfold", "no_such_swap")}), \
+                self.assertRaises(AttributeError):
+            sw.install()
+        self.assertEqual({n for n in edf.TARGETS if getattr(ed, n) is not originals[n]}, set())
+
     def test_refusals(self):
         argv = self.argv()
         cases = {
+            "--make-table is a preparation step": argv[:argv.index("--") + 1] + [
+                "--writer", "s5p_numerics", "--argv-json", str(self.root / "argv.json"), "--table",
+                str(self.root / "t.npz"), "--make-table", "--out-root", str(self.root)],
             "only s5p_numerics": argv[:argv.index("--writer") + 1] + ["s5p_universe"] + argv[argv.index("--writer") + 2:],
             "needs ensemble_data's reproduction": ["--fix-validation"] + self.argv("--reference-free")[1:],
             "needs ensemble_data's --reference-free": ["--reference-free"] + argv[1:],

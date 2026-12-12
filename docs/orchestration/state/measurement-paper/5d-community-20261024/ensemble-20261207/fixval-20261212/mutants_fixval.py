@@ -33,7 +33,10 @@ A3_DIR = "docs/orchestration/state/measurement-paper/5d-community-20261024/a3-re
 #: test_ens_data_fix's ensemble_data world reads the producer's 2D module and the cov2d fence
 EDF_COPY = ("2d-unfolding/unfold_2d_omnifold_unbinned.py",
             "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/"
-            "production-config.ready.json")
+            "production-config.ready.json",
+            # swap 6's committed reference (test_ens_data_fix CommittedReference): the pinned release and one product
+            "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv",
+            "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1seed45_b1_j101.npz")
 SUITES = ("nd-unfolding/tests/test_ens_ll5d_fix.py", "nd-unfolding/tests/test_ens_identity.py",
           "nd-unfolding/tests/test_ens_data_fix.py")
 
@@ -198,7 +201,12 @@ EDF_MUTANTS = {
     "EDF-sha-unchecked": (EDF, "    if have != ED_SHA256:", "    if False:"),
     "EDF-identity-unchecked": (EDF, "        if not (isinstance(f, types.FunctionType) and f.__module__ == ed.__name__",
                                "        if False and not (isinstance(f, types.FunctionType) and f.__module__ == ed.__name__"),
-    "EDF-firstline-unchecked": (EDF, " and code.co_firstlineno == line):", "):"),
+    "EDF-firstline-unchecked": (EDF, " and code.co_firstlineno == line\n", " and True\n"),
+    "EDF-code-object-unchecked": (EDF, "                and code == compiled.get((name, line)) and", "                and"),
+    "EDF-defaults-unchecked": (EDF, " and f.__defaults__ == DEFAULTS.get(name)\n", "\n"),
+    "EDF-kwdefaults-unchecked": (EDF, "                and f.__kwdefaults__ is None and", "                and"),
+    "EDF-closure-unchecked": (EDF, " and f.__closure__ is None and", " and"),
+    "EDF-globals-unchecked": (EDF, " and f.__globals__ is vars(ed)):", "):"),
     # gating (the director's (a)): 4 and 5 only under --fix-validation; 6 only under --reference-free
     "EDF-refree-gets-4-5": (EDF, '"reference-free": ("row_operands", "capture_unfold", "wrapper_code_digests", "validation_code")}',
                             '"reference-free": ("row_operands", "capture_unfold", "wrapper_code_digests", "validation_code", '
@@ -227,17 +235,28 @@ EDF_MUTANTS = {
                                  '        if False:\n            raise ec.Refused("fix validation: a file outside the fix'),
     # swap 5 (the director's (d))
     "EDF-5-writer-unchecked": (EDF, "        if writer != WRITER or relocation or lateral:", "        if False:"),
-    "EDF-5-capture-not-compared": (EDF, 'row["pass"] and same and check["pass"]', 'row["pass"] and check["pass"]'),
-    "EDF-5-cpu-not-required": (EDF, 'row["pass"] and same and check["pass"]', 'row["pass"] and same'),
-    "EDF-5-row-not-required": (EDF, 'row["pass"] and same and check["pass"]', 'same and check["pass"]'),
-    "EDF-5-comp-key-disagrees-ok": (EDF, 'for k in ("comp_key_is_unresampled_w_truth", "mask_equal", "c_equal", "c_b_equal"))',
-                                    'for k in ("comp_key_is_unresampled_w_truth", "mask_equal", "c_b_equal"))'),
-    "EDF-5-c-b-unchecked": (EDF, 'for k in ("comp_key_is_unresampled_w_truth", "mask_equal", "c_equal", "c_b_equal"))',
-                            'for k in ("comp_key_is_unresampled_w_truth", "mask_equal", "c_equal"))'),
-    "EDF-5-key-resampled-ok": (EDF, 'for k in ("comp_key_is_unresampled_w_truth", "mask_equal", "c_equal", "c_b_equal"))',
-                               'for k in ("mask_equal", "c_equal", "c_b_equal"))'),
-    "EDF-5-mask-unchecked": (EDF, 'for k in ("comp_key_is_unresampled_w_truth", "mask_equal", "c_equal", "c_b_equal"))',
-                             'for k in ("comp_key_is_unresampled_w_truth", "c_equal", "c_b_equal"))'),
+    "EDF-5-capture-not-compared": (EDF, 'row["pass"] and same and same_shape and check["pass"]', 'row["pass"] and same_shape and check["pass"]'),
+    "EDF-5-shape-not-compared": (EDF, 'row["pass"] and same and same_shape and check["pass"]', 'row["pass"] and same and check["pass"]'),
+    "EDF-5-cpu-not-required": (EDF, 'row["pass"] and same and same_shape and check["pass"]', 'row["pass"] and same and same_shape'),
+    "EDF-5-row-not-required": (EDF, 'row["pass"] and same and same_shape and check["pass"]', 'same and same_shape and check["pass"]'),
+    "EDF-5-no-capture-ok": (EDF, "        if self.capture is None or self.guard is None:\n            raise", "        if False:\n            raise"),
+    "EDF-5-comp-key-disagrees-ok": (EDF, '("comp_key_is_unresampled_w_truth", "mask_equal", "mc_rows_equal",\n                                               "replica_weights_equal", "c_equal", "c_b_equal")',
+        '("comp_key_is_unresampled_w_truth", "mask_equal", "mc_rows_equal", "replica_weights_equal", "c_b_equal")'),
+    "EDF-5-c-b-unchecked": (EDF, '("comp_key_is_unresampled_w_truth", "mask_equal", "mc_rows_equal",\n                                               "replica_weights_equal", "c_equal", "c_b_equal")',
+        '("comp_key_is_unresampled_w_truth", "mask_equal", "mc_rows_equal", "replica_weights_equal", "c_equal")'),
+    "EDF-5-key-resampled-ok": (EDF, '("comp_key_is_unresampled_w_truth", "mask_equal", "mc_rows_equal",\n                                               "replica_weights_equal", "c_equal", "c_b_equal")',
+        '("mask_equal", "mc_rows_equal", "replica_weights_equal", "c_equal", "c_b_equal")'),
+    "EDF-5-mask-unchecked": (EDF, '("comp_key_is_unresampled_w_truth", "mask_equal", "mc_rows_equal",\n                                               "replica_weights_equal", "c_equal", "c_b_equal")',
+        '("comp_key_is_unresampled_w_truth", "mc_rows_equal", "replica_weights_equal", "c_equal", "c_b_equal")'),
+    "EDF-5-mc-rows-unchecked": (EDF, '("comp_key_is_unresampled_w_truth", "mask_equal", "mc_rows_equal",\n                                               "replica_weights_equal", "c_equal", "c_b_equal")',
+        '("comp_key_is_unresampled_w_truth", "mask_equal", "replica_weights_equal", "c_equal", "c_b_equal")'),
+    "EDF-5-replica-weights-unchecked": (EDF, '("comp_key_is_unresampled_w_truth", "mask_equal", "mc_rows_equal",\n                                               "replica_weights_equal", "c_equal", "c_b_equal")',
+        '("comp_key_is_unresampled_w_truth", "mask_equal", "mc_rows_equal", "c_equal", "c_b_equal")'),
+    "EDF-5-same-ignores-dtype": (EDF, "    return bool(a.dtype == b.dtype and a.shape == b.shape and", "    return bool(a.shape == b.shape and"),
+    "EDF-5-same-ignores-shape": (EDF, " and a.shape == b.shape and a.tobytes()", " and a.tobytes()"),
+    "EDF-5-argv-reread": (EDF, "        args = self.args\n", "        args = ed.producer_args(Path(self.a.argv_json), WRITER)[1]\n"),
+    "EDF-5-argv-unbound-ok": (EDF, '        if self.args is None:\n            raise ec_refused("fix validation: the member names no', '        if False:\n            raise ec_refused("fix validation: the member names no'),
+    "EDF-5-npz-unpinned": (EDF, "    if hashlib.sha256(raw).hexdigest() != sha:\n        raise ec_refused(f\"{path} is not the bytes", "    if False:\n        raise ec_refused(f\"{path} is not the bytes"),
     "EDF-5-raise-dropped": (EDF, "        if not check[\"pass\"]:\n            raise ec_refused(", "        if False:\n            raise ec_refused("),
     "EDF-5-other-stream": (EDF, 'fv.replica_weights(sys.modules["s5n_pseudo"].bootstrap_replica, w, b)',
                            'fv.replica_weights(sys.modules["s5n_pseudo"].bootstrap_replica, w, b + 1)'),
@@ -247,13 +266,30 @@ EDF_MUTANTS = {
                              "        c = fv.completeness(d[\"MCgen\"], mask, np.asarray(d[\"w_truth\"], float),"),
     # swap 6 (the director's (c))
     "EDF-6-executed-not-m-prime-ok": (EDF, "        if ran != expected:", "        if ran is None:"),
-    "EDF-6-m-prime-is-v1": (EDF, "        mprime = {k: declared.get(k, v) for k, v in ref_files.items()}",
-                            "        mprime = dict(ref_files)"),
+    "EDF-6-m-prime-is-v1": (EDF, '        mprime = row["files"]', "        mprime = dict(ref_files)"),
+    "EDF-6-committed-map-unchecked": (EDF, "        if {k: v for k, v in row[\"reference_files\"].items() if _PY_KEY.fullmatch(k)} != ref_files:",
+                                      "        if False:"),
+    "EDF-6-no-seed-ok": (EDF, '        if len(items) != 1 or items[0].split(":")[0] == "-":', "        if False:"),
+    "EDF-6-several-pairs-ok": (EDF, '        if len(items) != 1 or items[0].split(":")[0] == "-":', '        if items[0].split(":")[0] == "-":'),
+    "EDF-6-release-rows-not-one": (EDF, "    if len(rows) != 1:", "    if not rows:"),
+    "EDF-6-release-sha-unchecked": (EDF, '    if val.get("reference_sha256") != sha or not location.startswith("repo:"):',
+                                    '    if not location.startswith("repo:"):'),
+    "EDF-6-release-bytes-unhashed": (EDF, "    if hashlib.sha256(path.read_bytes()).hexdigest() != sha:\n        raise ec_refused(f\"C-SAMECODE: {path}",
+                                     "    if False:\n        raise ec_refused(f\"C-SAMECODE: {path}"),
     "EDF-6-kind-unchecked": (EDF, ' or bind.get("kind") != fv.MODE or', " or"),
     "EDF-6-fix-unchecked": (EDF, ' for k in ("sha256", "pr", "head", "files")):\n            raise ec_refused("C-SAMECODE: the validation is not',
                             ' for k in ()):\n            raise ec_refused("C-SAMECODE: the validation is not'),
     # main
-    "EDF-fresh-out-unchecked": (EDF, "        if a.out is not None and Path(a.out).exists():", "        if False:"),
+    "EDF-fresh-out-unchecked": (EDF, "            ed.absent(a.out)\n", "            pass\n"),
+    "EDF-fence-unchecked": (EDF, '        ed.check_paths([Path(opts["--fix-files"]), *([Path(a.out)] if a.out is not None else [])], protected)\n', ""),
+    "EDF-fence-after-open": (EDF, '        ed.check_paths([Path(opts["--fix-files"]), *([Path(a.out)] if a.out is not None else [])], protected)\n'
+                             '        if a.out is not None:\n            ed.absent(a.out)\n'
+                             '        fix = fv.read_fix_files(opts["--fix-files"], opts["--expect-fix-files-sha256"])\n',
+                             '        fix = fv.read_fix_files(opts["--fix-files"], opts["--expect-fix-files-sha256"])\n'
+                             '        ed.check_paths([Path(opts["--fix-files"]), *([Path(a.out)] if a.out is not None else [])], protected)\n'
+                             '        if a.out is not None:\n            ed.absent(a.out)\n'),
+    "EDF-make-table-ok": (EDF, "        if a.make_table:\n            raise", "        if False:\n            raise"),
+    "EDF-install-no-rollback": (EDF, "            self.restore()        # an interrupted install", "            pass        # an interrupted install"),
     "EDF-writer-any": (EDF, "        if a.writer != WRITER:", "        if False:"),
     "EDF-mode-mismatch-ok": (EDF, '        if bool(a.reference_free) != (kind == "reference-free"):', "        if False:"),
     "EDF-split-opts-optional": (EDF, '    if set(opts) != {"--fix-files", "--expect-fix-files-sha256"}:', "    if False:"),
