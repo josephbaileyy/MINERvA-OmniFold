@@ -1,0 +1,16 @@
+You are the second reader for a narrow DELTA read of a Slurm job package ("order 3", rev 6). Read only the files in this directory. You may not run anything on a cluster. Report findings; do not edit files.
+
+Background (verified facts, with evidence in this directory):
+- Rev 5's job failed. diag-job.out.txt shows "[STOP] C-NULL FAIL p1", diag-job.err.txt shows "sha256sum: cnull_p1.root: No such file or directory", and diag-cnull_p1.log.txt shows ROOT's "Failed to call `nuwro_to_flat_5d_135(...)` ... Falling back to `.L`".
+- Cause: `root -q 'X.C(args)'` calls the function named after the file's basename X. Rev 5 staged the 135 macro (macro135-head.txt, function `nuwro_to_flat_5d`) as `code/nuwro_to_flat_5d_135.C`. ROOT loaded it, exited 0 and wrote nothing.
+- rev6.diff is the full change from rev 5 (main 6347f8b9) to rev 6 (007ce626). eav139_order3.sbatch.at-rev6.txt is the whole job script at rev 6. Placeholders __ROOT__, __M__ and __INPUTS_SHA__ are filled by the connect before upload.
+- d01-report.md is the author's sweep of other packages for the same pattern.
+
+Questions (answer each one, citing file:line):
+1. Does rev 6 close the failure? Check that every root call stages a macro whose basename equals its function, and check the new guard loop's grep pattern against macro135-head.txt and macro139-head.txt (bash, GNU grep on the cluster; the pattern is in double quotes, with `\*` and `\$`).
+2. flat(): can any path let a failed or skipped macro call pass? Consider rc, the "Failed to call" text, a missing or empty output, an output left by an earlier step, relative output paths after each `cd`, and quoting of the arguments inside the ROOT expression. Does flat() change the exit codes (4 C-NULL, 6 flatten) that the step's final message maps?
+3. Do the new tests actually fail at rev 5 and pass at rev 6, and does each assert the behaviour rather than the wording? Look at the SBatch tests added in rev6.diff. Does each of the 8 new mutants target a test that kills it?
+4. The job root moved from eav139-order3-20261213 to eav139-order3-20261214. Is any reference left stale, inconsistent or unsafe in the diff (connects, generator, tests, ORDER3-BINDING.md section 13)?
+5. Anything in rev 6 that is a NEW defect. Do not re-litigate rev-5 design outside the diff.
+
+Output format: a numbered findings list. Each finding gets a severity (BLOCKER / MAJOR / MINOR / NOTE), file:line, the concrete failure scenario, and a suggested fix. Then a one-line verdict: "RESULT: GO" (no BLOCKER/MAJOR) or "RESULT: NO-GO". Keep it under 900 words.
