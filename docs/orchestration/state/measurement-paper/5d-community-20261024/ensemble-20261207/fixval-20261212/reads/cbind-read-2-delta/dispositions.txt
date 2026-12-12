@@ -1,0 +1,51 @@
+Dispositions of cbind-read-2-delta. This is the review cap's ONE delta read of cbind-read-1's BLOCKERs: codex-school2, gpt-6.2-sol, effort high, at 38a73d64.
+It reports read 1's three BLOCKERs NOT RESOLVED, two new BLOCKERs and three MAJORs. Everything that closes inside the frozen framework's trust model is fixed in one commit. Two residues are dispositioned below as BY DESIGN or OUTSIDE THE TRUST MODEL. Under the cap no further read is run without the director's decision.
+
+Trust model (the same one the frozen ens_capture / ensemble_common consumers use):
+- The producer checkout and the frozen wrapper run under the operator's own account. A done chain (marker -> SHA256SUMS -> run record) is evidence of what that wrapper wrote.
+- A forged chain written by the operator, or a file swapped mid-import and swapped back, is not something a check run in the same account can rule out. ec.done_chain and cap.check_loaded make the same assumption for every (A)/(B) run.
+
+1. BLOCKER 1 (residual): status can miss a tracked edit; imports are hashed after execution.
+   - FIXED: the missed edit. deploy_delta now reads `git ls-files -v`. It refuses any assume-unchanged (lowercase-tag) entry, and it requires the three allowance files to be tag H (materialized, not skip-worktree). Skip-worktree outside the allowance stays allowed, as the read says it should: that is the blob-less sparse producer.
+     - Test: DeployDelta.test_git_status_cannot_be_told_to_look_away. It checks that git status IS clean under assume-unchanged, then that deploy_delta refuses; and it refuses a skip-worktree s5n_pseudo.py.
+     - Mutants: D-assume-unchanged-ok, D-skip-worktree-ok.
+   - OUTSIDE THE TRUST MODEL: hashing after execution. The loaded-module check is hashed twice, before the writer and after it. Both read the module origins of the running process, which is how the frozen cap.check_loaded works. An edit made after the pre-import scan and restored before the post-writer scan needs the operator's own account to make it. It is the same window every frozen RunMode has.
+
+2. BLOCKER 2 (residual): `run` can publish a PASS .done for a 1-ULP-off writer. BY DESIGN, unchanged.
+   - The read itself says cbind-check rejects that array.
+   - `run` is the producer step, as plain reproduction's is. Its .done records that the frozen wrapper finished, not that C-BIND passed. The C-BIND verdict is cbind-check's alone, and the docstring and README say so.
+   - ens-build's re-pin consumes the product only after a cbind-check PASS (its step: --remade = the run's own --out, with a one-row release manifest).
+
+3. BLOCKER 3 (residual) and NEW BLOCKER :413: the run evidence can credit a product the run did not make. FIXED inside the trust model.
+   - run_evidence now parses each run record's writer_argv with ens_ll5d_b.parse_writer_argv. A product counts only if:
+     - it is one of the names that argv produces (ll5d_<truth>_<role>_<item>.npz);
+     - its side record's sha256 equals the done marker's own `products` entry.
+   - A run record with no ll5d_b writer argv is refused.
+   - The read's example, a g18 central run credited with an ar23 clipmean product, now refuses. The Check fixture now builds one run per (truth, role), each with its own argv, so the passing fixture no longer has that shape.
+   - Tests: Check.test_a_run_credited_with_a_product_its_argv_does_not_name. It covers:
+     - the g18 run stealing the ar23 product;
+     - argv items changed to U;
+     - no writer argv;
+     - the argv naming V while the marker does not list V (a case only the marker check can catch).
+   - Mutants: E-argv-unchecked, E-marker-unchecked, E-argv-except-narrow.
+   - OUTSIDE THE TRUST MODEL: a fully self-consistent forged chain (marker, SUMS and record all written by hand for an NPZ made elsewhere). That is the done_chain assumption above.
+
+4. NEW BLOCKER :423: the sidecar's top-level pass is trusted; the nested loaded_delta_after.pass is ignored. FIXED.
+   - run_evidence now requires both `pass` and `loaded_delta_after.pass` to be True, beside the schema and the marker's sha256.
+   - Test: Check.test_a_run_credited_with_a_product_its_argv_does_not_name (its last case: nested pass False, top-level True, refused).
+   - Mutants: E-after-nested; E-after-unchecked and E-after-pass re-anchored.
+   - OUTSIDE THE TRUST MODEL: the sidecar being outside the checksum chain. It cannot join the chain because the frozen finish_run seals the chain before the post-writer check runs. Hand-editing it is the forgery case above.
+
+5. MAJOR :337: write_after writes beside every marker in the directory. FIXED.
+   - It now writes only beside `RUN-*-<this pid>.done`. ens_ll5d_b.run names its record RUN-<truth>-<role>-<job>-<pid>, in the same process.
+   - Test: Check.test_write_after_marks_only_this_process_run (another pid's marker gets no sidecar).
+   - Mutant: W-after-every-done.
+
+6. MAJOR :131: assume-unchanged on a non-allowance file keeps status clean. FIXED (see 1).
+
+7. MAJOR: A-meta-skipped survives. FIXED.
+   - The alias case now saves at REF_CODE and remakes at NEW_CODE. Only the alias check can then fail it. cbind-r2 (at 38a73d64) confirmed the survivor.
+
+Also from cbind-r2 (75/77 killed at 38a73d64): D-commit-unchecked survived. Without the cat-file `^{commit}` check, ls-tree accepts a bare tree id as M'^1. Test DeployDelta.test_m_prime_1_names_a_commit_not_a_tree now pins it.
+
+Recommendation to the director: bind. Every finding that a check can close in the operator's own account is closed. The two residues, BLOCKER 2 and a forged chain, are respectively the documented split between run and cbind-check, and the trust model every frozen ensemble consumer already has.

@@ -118,7 +118,8 @@ blob-less, sparse clone, and only `git ls-tree` is safe there (ens-build).
   - a product or reference that is not a `--class` product of the 135 release manifest;
   - a reference that is not the release's bytes.
 - `cbind_code_guard` checks the deploy first:
-  - it must be M' `a4fde1d9`, checked out clean (`git status`, no blob read);
+  - it must be M' `a4fde1d9`, checked out clean (`git status`, no blob read), with no assume-unchanged entry and the
+    three allowance files materialized (`git ls-files -v` tag H);
   - its three files must be the M' blobs (sha256 and blob id), tracked once each;
   - M'^1's tree must name the M'^1 blobs there.
   Every digest a reference records equals the deploy's, except the allowance basenames, which must be the M'^1 sha256.
@@ -126,22 +127,25 @@ blob-less, sparse clone, and only `git ls-tree` is safe there (ens-build).
 - `loaded_delta` runs after the producer import and again after the writer. Every loaded producer module must be M'^1's
   blob at its path, except the three paths (at their M' blob), and none may be a symlink.
   - #2116 also changed `nd-unfolding/fd_xcov.py`, which no cbind role loads. If a cbind run ever loads it, the run refuses.
-  - The post-writer verdict is written beside the done marker (`<stem>.cbind-after.json`).
+  - The post-writer verdict is written beside this process's own done marker (`<stem>.cbind-after.json`).
 - No completeness forwarding is installed. A cbind role registers no replica `w_truth`, and if one ever did, the fixed
   unfold refuses.
 - `run` alone certifies nothing. **`cbind-check`** gives the C-BIND verdict. It takes rerun-check's flags and writes
   `ensemble-cbind/1`:
   - each manifest row must be the pinned release's own (name, sha256), of a cbind role;
   - in `--remade`, passing cbind runs must have recorded each product's sha256, with their class among the product's
-    release classes and passing pre- and post-writer `loaded_delta` records;
+    release classes and passing pre- and post-writer `loaded_delta` records. Each product must be one the run's own
+    writer argv names (truth, role, items), at the digest its done marker lists;
   - every non-meta array is equal in dtype, shape and bytes (`ensemble_common.check_rerun`), with no tolerance;
   - the meta is strict, except for PER_RUN, the A3 pins pair, and `code_sha256`, which may differ only on allowance
     basenames (saved at M'^1, remade at M');
   - the remade set must equal the manifest's;
   - rc 0 PASS, 9 otherwise.
-- The read record is in `reads/cbind-read-1/`: the prompt, the report, the run record and the dispositions.
+- Read records: `reads/cbind-read-1/` (REVISE, 3 BLOCKER, 7 MAJOR at fb7b0845) and `reads/cbind-read-2-delta/` (the
+  review cap's one delta read at 38a73d64), each with the prompt, the report, the run record and the dispositions.
+  The delta read's two residues (`run`'s .done is not the verdict; a hand-forged done chain) are dispositioned there.
 - Tests are in `nd-unfolding/tests/test_ens_ll5d_cbind.py`:
   - synthetic two-commit producers, including a blob-less sparse clone whose origin has been deleted;
   - `RealConstant`, which checks the shipped triples against this repository's history;
   - a check that `ens_ll5d_b.py`, `ens_capture.py`, `ens_ll5d_fix.py` and `fixval_core.py` are byte-unchanged.
-- Mutants are in `mutants_cbind.py` here, run on the hub VM.
+- Mutants are in `mutants_cbind.py` here, run on the hub VM. Receipts: `vm-mutants-cbind-<head>.txt`.
