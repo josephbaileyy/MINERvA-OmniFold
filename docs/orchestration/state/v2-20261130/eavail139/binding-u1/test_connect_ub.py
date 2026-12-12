@@ -99,7 +99,11 @@ NEW_C = OLD_C + "".join(line + "\n" for line in [
     '        lines.append(f"{d}  {p}\\n")',
     '    return "".join(lines)',
 ])
-for _old, _new in ((OLD_W, NEW_W), (OLD_P, NEW_P), (OLD_C, NEW_C), (OLD_Q, NEW_Q)):
+# read ub-r3 (MAJOR): STUB_LOG holds one line per call, so a call with an embedded LF splits into lines and a line
+# compare cannot see a suffix after it; the stub also writes each call's whole argv as one JSON line
+OLD_L = '    f.write(cmd + "\\n")\n'
+NEW_L = OLD_L + 'with open(os.environ["STUB_LOG"] + ".argv", "a") as f:\n    f.write(json.dumps(sys.argv[1:]) + "\\n")\n'
+for _old, _new in ((OLD_W, NEW_W), (OLD_P, NEW_P), (OLD_C, NEW_C), (OLD_Q, NEW_Q), (OLD_L, NEW_L)):
     assert h.STUB.count(_old) == 1, _old
     h.STUB = h.STUB.replace(_old, _new, 1)
 
@@ -282,7 +286,9 @@ class TestRemoteShaOnStdin(Case):
     def test_read_ub_r1_the_delivered_call_is_the_filled_sha_script(self):
         """the stub does not run the delivered script, so the call itself must be the filled connect's SHA_SH, as
         RB plus printf %q sends it (computed here by bash from the filled SSH, HOST, RB, LIST_HEAD and SHA_SH lines).
-        read ub-r2: the WHOLE logged call is compared, so nothing can be put before RB or after the script"""
+        read ub-r2: the WHOLE logged call is compared, so nothing can be put before RB or after the script.
+        read ub-r3: compared from the stub's per-call argv log (one JSON line per call), so an embedded LF and whatever
+        follows it are part of the call compared, and every call is an ssh call with the SSH options first"""
         r = self.make()
         rc, out = self.submit(r)
         self.assertEqual(rc, 0, out)
@@ -294,7 +300,10 @@ class TestRemoteShaOnStdin(Case):
                                'printf "%s %s %s %q" "${SSH[*]:1}" "$HOST" "${RB[*]}" "$SHA_SH"'],
                               capture_output=True, text=True, check=True).stdout
         self.assertTrue(want.startswith("-o ControlPath=none ") and " saul.nersc.gov /usr/bin/env -i " in want, want[:200])
-        calls = [x for x in r.calls() if x.count("sha256sum") >= 2]
+        argv = [json.loads(x) for x in Path(f"{r.log}.argv").read_text().splitlines()]
+        self.assertEqual(len(argv), len(r.calls()))         # no call carried an LF
+        self.assertTrue(all(" ".join(a).startswith("-o ControlPath=none ") for a in argv))
+        calls = [" ".join(a) for a in argv if " ".join(a).count("sha256sum") >= 2]
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0], want)
 

@@ -79,6 +79,9 @@ MUTANTS = {
     "SHA_FRAMING_LOOSE": (CONNECT, 'if "\\r" in txt or not txt.endswith("\\n"):', "if False:", T_STDIN),
     "SHA_SENT_UNBOUND": (CONNECT, "if lines[0].split()[2:] != [hashlib.sha256(sent_b).hexdigest()]:", "if False:", T_STDIN),
     "SHA_PATH_SHAPE_OFF": (CONNECT, "odd = [p for p in paths if not shaped(p)]", "odd = []", T_STDIN),
+    # read ub-r3 (MAJOR): an LF and a command after the script
+    "SHA_CALL_SUFFIXED": (CONNECT, 'ssh_live "$HOST" "${RB[*]} $(printf %q "$3")" < "$2"',
+                          'ssh_live "$HOST" "${RB[*]} $(printf %q "$3")\nexit 1" < "$2"', T_STDIN),
     # director-bailey D01: squeue sees hidden partitions
     "SQUEUE_NO_ALL": (CONNECT, "squeue -h -u josephrb --all -o", "squeue -h -u josephrb -o", T_SUB),
     # the registration row

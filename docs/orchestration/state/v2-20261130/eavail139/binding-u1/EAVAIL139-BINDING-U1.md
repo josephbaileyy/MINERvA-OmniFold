@@ -429,7 +429,10 @@ product is verified in-job at its fetch's SHA256SUMS row. No config names `eav13
   RECEIVED. The list is the binding files, every config's code and the job script, one per line. A path outside
   `[A-Za-z0-9._/+=-]`, a path starting with `-` (`sha256sum -- -` hashes stdin), or a path listed twice refuses
   before sending (read ub-r1). So does a path that is neither relative (to `$ROOT/deploy`) nor under `$ROOT`, or that
-  has an empty, `.` or `..` component, so no path can name `/dev/stdin` (read ub-r2).
+  has an empty, `.` or `..` component, so no path can name `/dev/stdin` (read ub-r2). This rule checks spelling,
+  not the filesystem: `sha256sum` follows a symlink at a listed path (read ub-r3). No listed code path is a symlink
+  in git at its deploy commit (2c960659, 4e4b4f56 or the head; modes 100644/100755 only), and no pin is the
+  empty-file sha256, so a symlink to `/dev/null` or `/dev/stdin` would hash empty and refuse as a differing digest.
 - The digest check receives the sent list. The reply's rows must name exactly the sent paths, one row per path, in
   the order sent, before any digest is compared. A duplicated, extra or reordered row refuses (rc 7; read ub-r1).
   The reply must be LF-framed (no CR, a final LF), and the list it is compared with must hash to the RECEIVED line's
@@ -454,7 +457,8 @@ still lack `--all`, so they would need the same change before any further window
 
 **Every ssh argv (the director's D01 condition).** `test_connect_ub.py` measures every call of the filled ub connect
 against `ARGV_BOUND`. `--check-only` makes no call to NERSC. Before it exits it runs a local `git fetch -q origin`,
-which in this checkout is `https://github.com/...`, so no ssh (an ssh-URL origin would reach GitHub, never NERSC).
+which in this checkout is `https://github.com/...`, so no ssh. The script does not constrain `origin`: an ssh origin
+would ssh to whatever host it names, so check-only is NERSC-free only with this checkout's origin (read ub-r3).
 Largest: 1,485 B. The table is `receipts/local-20261212-ub/argv-table.tsv`; its header names the clean head it was
 measured at and the filled connect's sha256. The same test, run without `UB_ARGV_TABLE`, requires the committed
 receipt to be exactly the rows it measures, for the committed filled connect (read ub-r2). So a stale table fails.
@@ -525,13 +529,23 @@ on any other state, and exactly the 10 s wait before the second read) and `test_
 
 **Read ub-r1** (codex-school2, gpt-6.2-sol, high, 2026-12-12 08:23:59-08:29:19Z, at 4e93138c): REVISE, 2 MAJOR and
 5 MINOR, all fixed (`reads/ub-r1/DISPOSITIONS.txt`). Each code fix has a test and a mutant. The receipt fix (m5)
-had neither until read ub-r2: the receipt is now checked by the every-argv test. The connect it read was `460d386c…`.
+had neither until read ub-r2: since then the every-argv test rejects stale rows and a stale filled-connect sha256.
+It does not check the receipt's head stamp, and no mutant edits the receipt (read ub-r3). The connect it read was
+`460d386c…`.
 
 **Read ub-r2** (codex-school2, gpt-6.2-sol, high, 2026-12-12 09:22:04-09:28:02Z, at 7cf4cebb; a narrow delta read
 of ub-r1's fixes and the re-pin): REVISE, 1 MAJOR and 5 MINOR (`reads/ub-r2/DISPOSITIONS.txt`). The MAJOR was in a
 test: the delivered-call check compared only a suffix, so `exit 1; ` put before RB passed. Fixed by comparing the
 whole call. The first attempt (09:05:49-09:07:08Z) hit the account's usage limit and produced no report; it is not a read.
 
-**Mutants** (`mutants_ub.py`, 29, change-only). A mutant counts as KILLED only on a FAIL line with no ERROR line
+**Read ub-r3** (codex-school2, gpt-6.2-sol, high, 2026-12-12 12:49:27-12:55:01Z, at 17e64e0c): REVISE, 1 MAJOR and
+5 MINOR (`reads/ub-r3/DISPOSITIONS.txt`). The MAJOR was again in the delivered-call test: the stub logs one line per
+call, so a call carrying an LF and a command after the script split into lines, and the test compared only the line
+holding the script. Fixed: the stub also logs each call's whole argv as one JSON line, and the test compares that,
+requires one JSON line per logged call and every call to start with the SSH options. Mutant `SHA_CALL_SUFFIXED` (LF
+plus `exit 1` after the script) is killed. The director capped reviews at three reads, so this fix has no read 4;
+the director reviews the delta.
+
+**Mutants** (`mutants_ub.py`, 30, change-only). A mutant counts as KILLED only on a FAIL line with no ERROR line
 (read ub-r1). Run 1, at 4e93138c before the read's fixes: 16/16 killed, the 13 macOS-capable suite files RC 0, and the
 two Linux-only files 9/9 on the VM (`receipts/local-20261212-ub-run1/`). The run at the fixed head is to follow.
