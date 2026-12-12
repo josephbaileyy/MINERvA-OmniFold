@@ -1,0 +1,27 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), model gpt-6.2-sol, effort high, sandbox read-only (python allowed, read-only)
+argv: codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "Read PROMPT.md in the current directory and do exactly what it says." </dev/null
+start: 2026-12-12T04:36:14Z
+rc=0
+report bytes: 10934
+tokens used: 66,532
+verdict: CORRECTED overall (items 1,2,4 CONFIRMED; 3,6 CORRECTED; 5 REFUTED: the 0.20% is a proxy, not a bound). Applied in the same commit to README.md and KNOWN_ISSUES 113.
+packet (not committed): mine/ = this directory's scripts, JSON and stdout at d4d1d8a6 plus README sections (ii),(iii),(v); code/ = git show at d4d1d8a6 of s5n_pseudo, s5c_unfold, s5e_trace, xsec_nd, s5p_numerics, s1_assemble, s5p_stage1_inspect, h2_definition.json, s1_assembly.json; KNOWN_ISSUES row 84; S1-DECLARATION lines 60-70,120-130
+packet sha256:
+b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  code/h2_definition.json
+7ff1a251266787ea2334251f3f87950aa3bb99fd268016b3f636ab6c066f1f60  code/KNOWN_ISSUES-row-84.md
+b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7  code/s1_assemble.py
+81e5ef3fe8e7b055360dc43b8a8240c9b5c39c8aa6e7c507b3211d305b326b21  code/s1_assembly.json
+9b62e6c44d83871660599fd3f14a5e1baae79f9e28afe9e5dbdec0178e80bcf6  code/S1-DECLARATION-excerpt.md
+510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968  code/s5c_unfold.py
+c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1  code/s5e_trace.py
+8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c  code/s5n_pseudo.py
+7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185  code/s5p_numerics.py
+26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71  code/s5p_stage1_inspect.py
+454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5  code/xsec_nd.py
+b7a74280474b4f6dd048d720a396a43a76ea5df23007de2a8c848e2b5d6e9b5d  mine/cb.json
+4e428c180c8142d61f58a0d2702bb9a0d03e88da48aeb52925485c48cb514e97  mine/cells_cterm.py
+ebc91ec7d0f112c3e34532577524b93433ea38f4e1fa3cc275799ae794fa6c41  mine/cells_cterm.stdout.txt
+3229fd411378bc00af21e4295412152f1b6774d5009301ba91334679dd8db940  mine/cells.json
+3c9224ba2c98d84461f40b7cedc91fed6f24c4dfd2823435df8a1ce4c6128c1a  mine/measure_cb.py
+cda7d4ac2b9e03345fa5f3768c4e949afed1d9ece2fd3ae32ef40820a1ac8b36  mine/measure_cb.stdout.txt
+c9561466407142bdeea347782d7ca50479165c83fb5e5fa3d7702b647219f497  mine/README-sections-ii-iii-v.md
