@@ -1,0 +1,17 @@
+rev 5b2152ae66856ab0a1b8412557bafa6d3890cd21
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED FT-pass-rc-unchecked [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_pass_verdict_with_a_nonzero_rc_is_tailed (__main__.Fetch.test_a_pass_verdict_with_a_nonzero_rc_is_tailed)
+KILLED FT-first-record-glob-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_universes139_first_job_tails_its_failed_anchors (__main__.Fetch.test_a_universes139_first_job_tails_its_failed_anchors)
+KILLED FT-first-root-glob-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_universes139_first_job_tails_its_failed_anchors (__main__.Fetch.test_a_universes139_first_job_tails_its_failed_anchors)
+KILLED FT-u39-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_pass_verdict_with_a_nonzero_rc_is_tailed (__main__.Fetch.test_a_pass_verdict_with_a_nonzero_rc_is_tailed)
+controls survived 3 of 3; killed 4 of 4

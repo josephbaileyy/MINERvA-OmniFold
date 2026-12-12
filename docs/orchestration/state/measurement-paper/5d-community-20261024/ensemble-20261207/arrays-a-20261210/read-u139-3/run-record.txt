@@ -1,0 +1,6 @@
+reader: codex-school2 (account), model gpt-6.2-sol, effort high (-c model_reasoning_effort=high), sandbox read-only
+argv: CODEX_HOME=$HOME/.codex-school2 codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "Read PROMPT.md in the current directory and do exactly what it says." </dev/null
+account=codex-school2 model=gpt-6.2-sol effort=high start=2026-12-12T00:28:13Z (PROMPT.md written)
+rc=0 end=2026-12-12T00:33:26Z (last.md written)
+report bytes: 10428; tokens used 131,018; codex.err tail has no limit error
+packet: git archive of eb0b9dd4a580c7dd54f0eaac13b516a51d0de36f (the package's driver, packing, hook, fetch, README, plan, tests/, the 139 table, rosters, two attempts-139 dirs, read-u139-1/ and -2/, and the two frozen wrapper files) and fixes.diff c98e2211..eb0b9dd4 without scripts-vs-ll5d.diff. Not committed (copies of tracked files).
