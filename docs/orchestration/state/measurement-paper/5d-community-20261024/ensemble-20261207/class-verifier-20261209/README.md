@@ -313,9 +313,11 @@ required. Refused (exit 2):
 - a definition other than 139: a 135 member's roster is the release roster;
 - a (B) class;
 - pins that are not 64 hex;
-- a roster that is a symlink or not a regular file, is not at its pin, or is not tracked in this checkout at the blob
-  of the bytes read (C-PINS). The roster is read ONCE, and those bytes are compared with the pin and with the index
-  blob (`git ls-files -s`). That is `ensemble_common.check_tracked`'s rule, which re-opens the file (read 1, BLOCKER 1);
+- a roster that is not at its pin, or is not tracked in this checkout at the blob of the bytes read (C-PINS). The
+  roster is read ONCE, walked down from the checkout's directory descriptor with O_NOFOLLOW at every component, and
+  it must be a regular file (`ensemble_class_verify.read_inside`). Those bytes are compared with the pin and with the
+  ONE stage-0 index entry of exactly that path (`git ls-files -s`). That is `ensemble_common.check_tracked`'s rule,
+  which re-opens the file (read 1, BLOCKER 1; read 2);
 - any row of the roster, of any definition or class, whose `<stem>.npz` the release roster (`c4b08f33…`, read at its
   pin, its form checked) lists. That row has a saved reference.
 
@@ -371,17 +373,32 @@ and SHA256SUMS are cut out of `refree-leg-20261210/receipts/fetch-submit-2026121
   `peak_rss_kib` differ, and the test asserts exactly that set. That fixture, with the real roster and a witness on the
   real repeat node, passes (exit 0).
 
-**Tests:** `test_class_verify_roster139.py` has 48 tests, in RealRecords, Complete139, Member139, Repeat139,
+**Tests:** `test_class_verify_roster139.py` has 53 tests, in RealRecords, Complete139, Member139, Repeat139,
 Refusals139 and Cli139. Each failure test changes one property and asserts its reason.
 `test_the_release_default_behaves_the_same_with_this_module_loaded` runs the release CLI with and without this module
-imported, and compares the exit code, stdout, stderr and report bytes.
+imported, and compares the exit code, stdout, stderr and report bytes. `test_the_release_default_on_its_own_roster_behaves_the_same`
+does the same with the release CLI's own pinned roster (no shim).
 
 **Mutants:** `mutants_class_verify.py` now runs both test files per mutant and adds R1–R63, one per check of the new
-module. Mutant runs set `CLASSVER_MUTANT=1`, the baseline never does, so the source-pin assertion cannot credit a V
-mutant (read 1).
+module (R52 and R53 retired at read 2). Mutant runs set `CLASSVER_MUTANT=1`, and the baseline never does, even when
+the flag is inherited. So the source-pin assertion cannot credit a V mutant (reads 1 and 2).
 
 **Read 1** (codex-school2, gpt-6.2-sol, high, at `40fdac1f`; `read-roster139-1/`): NOT-READY, 2 BLOCKERs, 4 MAJORs and
 2 MINORs. `DISPOSITIONS.txt` answers each finding. Fixed: the roster read once for its pin and its blob; the artifacts'
 definition and input pin; the saved-reference refusal over the whole roster; the runner's pin credit; seven isolating
 tests. Not defects under the spec: per-task witnesses (item 6, "REPEATS UNCHANGED"), the attempt form (item 3's own
 example is `main/r3`), and an argv recompute (the file encoding is the arrays package's).
+
+**Read 2** (codex-school2, gpt-6.2-sol, high, at `9d3b90a5`; `read-roster139-2/`) was the scoped HIGH read and the LAST
+read (E06). It returned NOT-READY. Fixed, each with a test and a killed mutant:
+- the index entry must be exactly this path at stage 0;
+- the roster is walked from the checkout's descriptor, so a parent swapped to a symlink is refused;
+- the baseline never inherits `CLASSVER_MUTANT`;
+- the witness run record is read at its digest;
+- the product-digest one-run mutant;
+- the default comparison on the built-in roster;
+- the fixture's `--out`.
+
+Read 2 disagreed with two spec readings: one witness per main task, and the attempt form with `rejected_attempts` "-".
+Both went to ens-build and ibu-chi on 2026-12-12. The default is the release C-REPEAT and manifest form, until an owner
+asks for the stricter rule.

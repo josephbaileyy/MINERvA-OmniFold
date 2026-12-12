@@ -63,9 +63,11 @@ def task_argv(stem):
     return [f"--pairs={b}:{j}" if a.startswith("--pairs=") else a for a in REAL_RUN["task_argv"]]
 
 
-def producer_argv(stem):
+def producer_argv(stem, attempt="main/r3"):
+    """The real effective argv: its data pair the stem's, its --out under ``attempt`` (main/r3 keeps the real one)."""
     p = task_argv(stem)[[a.startswith("--pairs=") for a in REAL_RUN["task_argv"]].index(True)]
-    return [p if a.startswith("--pairs=") else a for a in REAL_RUN["producer_argv"]]
+    return [p if a.startswith("--pairs=") else a.replace("/main/r3/product", f"/{attempt}/product")
+            for a in REAL_RUN["producer_argv"]]
 
 
 def argv_sha(argv):
@@ -165,7 +167,7 @@ class Fixture139(base.Fixture):
         rec.update(product_sha256=old["product_sha256"], product_identity_sha256=old["product_identity_sha256"],
                    stem=old["stem"], node=old["node"], hostname=old["node"], slurm_job=old["slurm_job"],
                    roster_row=dict(row), task_argv_sha256=row["task_argv_sha256"], writer=row["writer"],
-                   task_argv=task_argv(stem), producer_argv=producer_argv(stem), roster_sha256=sha(self.roster_raw))
+                   task_argv=task_argv(stem), producer_argv=producer_argv(stem, attempt), roster_sha256=sha(self.roster_raw))
         rec.pop("reference_sha256", None)
         rec.update(fields)
         for key in drop:
@@ -348,7 +350,8 @@ class Complete139(Base139):
         run = json.loads((f.root / f.attempts[REAL_STEM] / "run.json").read_text())
         same = {k for k in REAL_RUN if run.get(k) == REAL_RUN[k]}
         self.assertEqual(set(REAL_RUN) - same, {"product_sha256", "product_identity_sha256", "node", "hostname",
-                                                "slurm_job", "peak_rss_kib"})
+                                                "slurm_job", "peak_rss_kib", "producer_argv"})
+        self.assertEqual(run["producer_argv"], producer_argv(REAL_STEM, f.attempts[REAL_STEM]))   # only --out moves
         w = f.witness(REAL_STEM, node=REAL_REPEAT["node"])
         p, rep = f.run(repeats=f.write_repeats([w]))
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
@@ -666,6 +669,23 @@ class Repeat139(Base139):
         self.assertEqual(rep["C-REPEAT"]["failed"], {f"{self.w['member']}@{self.w['attempt']}": "KeyError: 'run.json'"})
         self.assertFalse(rep["C-REPEAT"]["pass"])
 
+    def test_the_witness_run_record_is_read_at_its_digest(self):
+        """Every open of the witness's run.json after the release verifier's two sees other bytes the 139 checks would
+        pass: the post-check reads it at the marker's listed digest, so the witness fails (read 2)."""
+        real, seen = v.read_inside, {}
+        rel = f"{self.w['attempt']}/run.json"
+
+        def read(root, path):
+            raw = real(root, path)
+            if path == rel:
+                seen[path] = seen.get(path, 0) + 1
+                if seen[path] > 2:
+                    return json.dumps(dict(json.loads(raw), hostname="nid99999")).encode()
+            return raw
+        rep = Refusals139.in_process(self, base.mock.patch.object(v, "read_inside", read))
+        self.assertEqual(seen[rel], 3)
+        self.assertIn("the witness's run record", rep["C-REPEAT"]["failed"][f"{self.w['member']}@{self.w['attempt']}"])
+
     def test_repeats_and_its_pin_go_together(self):
         p, rep = self.f.run(repeats=self.reps, repeats_sha="0" * 64)
         self.assertEqual(p.returncode, 2)
@@ -724,13 +744,13 @@ class Refusals139(Base139):
         link = self.f.repo / "rosters" / "link.tsv"
         link.symlink_to(self.f.roster139)
         git(self.f.repo, "add", "rosters/link.tsv")
-        self.refused("cannot be opened without following a link", roster_139=str(link))
+        self.refused("is not a regular file reached from", roster_139=str(link))
         # read 1: the index holds a REGULAR file, the working path is a symlink to identical bytes
         copy_ = self.d / "same-bytes.tsv"
         copy_.write_bytes(self.f.roster_raw)
         self.f.roster139.unlink()
         self.f.roster139.symlink_to(copy_)
-        self.refused("cannot be opened without following a link")
+        self.refused("is not a regular file reached from")
 
     def test_a_member_with_a_saved_reference_is_refused(self):
         self.f.roster_rows.append(dict(self.f.roster_rows[0], ensemble="C_seed", file_name="data_b52_j152.npz"))
@@ -774,6 +794,35 @@ class Refusals139(Base139):
             return real_run(cmd, *a, **k)
         with self.assertRaisesRegex(v.Refused, "is not a regular file tracked in .* at these bytes' blob"):
             self.in_process(base.mock.patch.object(r.subprocess, "run", restore_then_run))
+
+    def test_the_index_entry_is_exactly_this_path_at_stage_0(self):
+        """Read 2: a literal pathspec also lists a DESCENDANT (an index holding only rosters/refree.tsv/child), and a
+        lone unmerged entry is not stage 0. Each has the roster's mode and blob; each is REFUSED."""
+        blob = subprocess.run(["git", "-C", str(self.f.repo), "hash-object", "-w", "rosters/refree.tsv"],
+                              capture_output=True, text=True, check=True).stdout.strip()
+        git(self.f.repo, "rm", "-q", "--cached", "rosters/refree.tsv")
+        git(self.f.repo, "update-index", "--add", "--cacheinfo", f"100644,{blob},rosters/refree.tsv/child")
+        self.refused("is not tracked in")
+        git(self.f.repo, "rm", "-q", "--cached", "rosters/refree.tsv/child")
+        subprocess.run(["git", "-C", str(self.f.repo), "update-index", "--index-info"], check=True,
+                       input=f"100644 {blob} 1\trosters/refree.tsv\n", text=True, capture_output=True)
+        out = subprocess.run(["git", "-C", str(self.f.repo), "ls-files", "-s"], capture_output=True, text=True).stdout
+        self.assertEqual(out, f"100644 {blob} 1\trosters/refree.tsv\n")
+        self.refused("is not a regular file tracked in")
+
+    def test_a_parent_swapped_to_a_symlink_after_the_containment_check_is_refused(self):
+        """Read 2: rosters/ becomes a symlink to an outside copy of identical bytes, after realpath placed the path
+        inside the checkout. The read walks down from the checkout with O_NOFOLLOW: REFUSED."""
+        outside = self.d / "out-rosters"
+        outside.mkdir()
+        (outside / "refree.tsv").write_bytes(self.f.roster_raw)
+        inside = self.f.roster139.parent
+        shutil.move(str(inside), str(self.d / "moved-rosters"))
+        inside.symlink_to(outside)
+        real = os.path.realpath
+        fake = lambda q, **kw: str(Path(real(str(self.f.repo))) / "rosters") if Path(q) == inside else real(q, **kw)
+        with self.assertRaisesRegex(v.Refused, "is not a regular file reached from"):
+            self.in_process(base.mock.patch.object(r.os.path, "realpath", fake))
 
     def test_an_index_entry_that_is_not_a_regular_file_is_refused(self):
         real_run = subprocess.run
@@ -874,6 +923,49 @@ class Cli139(unittest.TestCase):
                 outs.append((p.returncode, p.stdout, p.stderr, report.read_bytes()))
             self.assertEqual(outs[0], outs[1])
             self.assertEqual(outs[0][0], 0, outs[0][2])
+        finally:
+            shutil.rmtree(d)
+
+    def test_the_runner_never_gates_the_baseline(self):
+        """Read 2: an inherited CLASSVER_MUTANT never reaches the baseline; every mutant run carries it."""
+        import mutants_class_verify as mcv
+        envs = []
+
+        def fake(cmd, **kw):
+            envs.append(kw["env"])
+            return subprocess.CompletedProcess(cmd, 0, "", "OK\n")
+        with base.mock.patch.dict(os.environ, {"CLASSVER_MUTANT": "1"}), \
+                base.mock.patch.object(mcv.subprocess, "run", fake):
+            mcv.run(Path("/nonexistent"), mutant=False)
+            base_envs, envs[:] = list(envs), []
+            mcv.run(Path("/nonexistent"), mutant=True)
+        self.assertEqual(len(base_envs), len(mcv.TESTS))
+        self.assertTrue(all("CLASSVER_MUTANT" not in e for e in base_envs))
+        self.assertTrue(all(e.get("CLASSVER_MUTANT") == "1" for e in envs))
+
+    @unittest.skipUnless(v.ROSTER.exists(), "the release roster is not at its repository path (a mutant mirror)")
+    def test_the_release_default_on_its_own_roster_behaves_the_same(self):
+        """Read 2: the release CLI with its BUILT-IN roster (no shim), on an empty manifest of laterals: exit 3 with all
+        ten release members missing, the same bytes whether or not this module was imported first."""
+        d = Path(tempfile.mkdtemp(prefix="classver139-own-"))
+        try:
+            manifest = d / "m.tsv"
+            manifest.write_text(f"# {v.MANIFEST_SCHEMA}\n" + "\t".join(v.MANIFEST_COLUMNS) + "\n")
+            (d / "root").mkdir()
+            argv = ["--class", "laterals", "--manifest", str(manifest), "--expect-manifest-sha256",
+                    sha(manifest.read_bytes()), "--root", str(d / "root"), "--report", str(d / "r.json")]
+            loaded = ("import sys; sys.path.insert(0, sys.argv[1]); import class_verify_roster139; "
+                      "import ensemble_class_verify as v; sys.exit(v.main(sys.argv[2:]))")
+            outs = []
+            for cmd in ([sys.executable, "-I", "-B", str(HERE / "ensemble_class_verify.py"), *argv],
+                        [sys.executable, "-I", "-B", "-c", loaded, str(HERE), *argv]):
+                if (d / "r.json").exists():
+                    (d / "r.json").unlink()
+                p = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+                outs.append((p.returncode, p.stdout, p.stderr, (d / "r.json").read_bytes()))
+            self.assertEqual(outs[0], outs[1])
+            rep = json.loads(outs[0][3])
+            self.assertEqual((outs[0][0], rep["roster"]["sha256"], len(rep["missing"])), (3, v.ROSTER_SHA, 10))
         finally:
             shutil.rmtree(d)
 

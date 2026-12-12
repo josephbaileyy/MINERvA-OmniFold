@@ -1,0 +1,12 @@
+read: 2 (scoped HIGH read of read 1's fixes; the LAST read for this PR under the read-loop stopping rule, E06)
+reader: codex-school2
+started=2026-12-12T03:54:38Z  rc=0; ended=2026-12-12T03:58:46Z; report non-empty (7366 B); no limit error in the err tail
+header: model: gpt-6.2-sol; reasoning effort: high
+packet: git archive of class-verifier-20261209/ at 9d3b90a5f0add1e3d4d45b3e62da91f15e1cb623 (read-roster139-1/
+included), the diff since 40fdac1f, and ref/ as in read 1 plus ensemble_data.py L775-880 at that sha. Not committed
+(scratchpad). The report's file links point into that packet.
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: CODEX_HOME=~/.codex-school2 codex exec --skip-git-repo-check -C $SCRATCH/read-r139-2 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/read-r139-2/last.md "$(cat $SCRATCH/read-r139-2/PROMPT.md)" </dev/null > $SCRATCH/read-r139-2/codex.out 2> $SCRATCH/read-r139-2/codex.err
+($SCRATCH = the lane's scratchpad)

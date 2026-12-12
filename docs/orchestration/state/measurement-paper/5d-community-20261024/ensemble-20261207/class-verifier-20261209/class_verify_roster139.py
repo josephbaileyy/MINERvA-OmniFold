@@ -44,7 +44,6 @@ import argparse
 import hashlib
 import json
 import os
-import stat
 import subprocess
 import sys
 import zipfile
@@ -103,34 +102,39 @@ def roster_stems(raw):
 
 
 def read_tracked(path, digest):
-    """--roster-139's bytes, read ONCE (O_NOFOLLOW: a symlink is refused, and a regular file only), then compared with
-    the pin and with the file's blob in TRACKED_REPO's index. This is ensemble_common.check_tracked's rule (git ls-files
-    -s, literal pathspecs, the blob's sha1), applied to the same bytes the roster is read from (read 1, BLOCKER 1)."""
+    """--roster-139's bytes, read ONCE, walked down from the checkout's one directory descriptor with O_NOFOLLOW at every
+    component and a regular file only (ensemble_class_verify.read_inside), then compared with the pin and with the
+    path's ONE stage-0 entry in TRACKED_REPO's index. This is ensemble_common.check_tracked's rule (git ls-files -s,
+    literal pathspecs, the blob's sha1), applied to the same bytes the roster is read from (read 1, BLOCKER 1; read 2:
+    the parent walked from the checkout, the entry of exactly this path at stage 0)."""
     repo = Path(TRACKED_REPO).resolve()
     try:
         rel = (Path(os.path.realpath(path.parent)) / path.name).relative_to(repo).as_posix()
     except ValueError:
         raise Refused(f"the 139 roster {path} is not inside {repo}") from None
+    root = v.Root(repo)
     try:
-        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
-    except OSError as exc:
-        raise Refused(f"--roster-139 {path} cannot be opened without following a link: {exc}") from None
-    if not stat.S_ISREG(os.fstat(fd).st_mode):
-        os.close(fd)
-        raise Refused(f"--roster-139 {path} is not a regular file")
-    with os.fdopen(fd, "rb") as fh:
-        raw = fh.read()
+        raw = v.read_inside(root, rel)
+    except (Incomplete, OSError) as exc:
+        raise Refused(f"--roster-139 {path} is not a regular file reached from {repo} without following a link: "
+                      f"{exc}") from None
+    finally:
+        root.close()
     got = hashlib.sha256(raw).hexdigest()
     if got != digest:
         raise Refused(f"the 139 roster {path} is {got}, not {digest}")
     r = subprocess.run(["git", "-C", str(repo), "--literal-pathspecs", "ls-files", "-s", "-z", "--", rel],
                        capture_output=True)
-    entries = [e for e in r.stdout.decode(errors="replace").split("\0") if e]
-    if r.returncode != 0 or len(entries) != 1:
-        raise Refused(f"C-PINS: the 139 roster {rel} is not tracked in {repo}")
-    fields = entries[0].partition("\t")[0].split()
+    hits = []
+    for entry in r.stdout.decode(errors="replace").split("\0"):
+        head, sep, name = entry.partition("\t")
+        if sep and name == rel:
+            hits.append(head.split())
+    if r.returncode != 0 or len(hits) != 1 or len(hits[0]) != 3:
+        raise Refused(f"C-PINS: the 139 roster {rel} is not tracked in {repo} (one index entry of exactly this path)")
+    mode, sha1, stage = hits[0]
     blob = hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
-    if fields[0] not in ("100644", "100755") or fields[1] != blob:
+    if mode not in ("100644", "100755") or stage != "0" or sha1 != blob:
         raise Refused(f"C-PINS: the 139 roster {rel} is not a regular file tracked in {repo} at these bytes' blob")
     return raw
 

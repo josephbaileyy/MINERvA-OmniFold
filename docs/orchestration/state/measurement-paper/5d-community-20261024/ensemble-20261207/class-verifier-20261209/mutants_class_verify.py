@@ -224,15 +224,15 @@ MUTANTS = [
     ('R6 a roster with no rows of the class accepted', R,
      '    if not members:\n        raise Refused(f"the 139 roster has no rows',
      '    if False:\n        raise Refused(f"the 139 roster has no rows'),
-    ('R7 the roster opened through a symlink', R,
-     'fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))',
-     'fd = os.open(path, os.O_RDONLY)'),
+    ('R7 the roster read through links (not walked from the checkout)', R,
+     '        raw = v.read_inside(root, rel)',
+     '        raw = path.read_bytes()'),
     ('R8 the roster pin not compared', R,
      '    if got != digest:\n        raise Refused(f"the 139 roster',
      '    if False:\n        raise Refused(f"the 139 roster'),
     ('R9 C-PINS: the blob not compared', R,
-     'if fields[0] not in ("100644", "100755") or fields[1] != blob:',
-     'if fields[0] not in ("100644", "100755"):'),
+     'if mode not in ("100644", "100755") or stage != "0" or sha1 != blob:',
+     'if mode not in ("100644", "100755") or stage != "0":'),
     ('R10 a row stem with a saved reference accepted', R,
      'saved = sorted({f"{stem}.npz" for stem in roster_stems(raw)} & release_names(release))',
      'saved = []'),
@@ -353,18 +353,12 @@ MUTANTS = [
     ('R49 C-PINS: the blob of a second read', R,
      'blob = hashlib.sha1(b"blob %d\\0" % len(raw) + raw).hexdigest()',
      'blob = hashlib.sha1(b"blob %d\\0" % len(path.read_bytes()) + path.read_bytes()).hexdigest()'),
-    ('R50 C-PINS: an untracked roster not refused', R,
-     '    if r.returncode != 0 or len(entries) != 1:',
-     '    if False:'),
+    ('R50 C-PINS: an index entry of another path (a descendant) accepted', R,
+     '        if sep and name == rel:',
+     '        if sep:'),
     ('R51 C-PINS: a non-regular index entry accepted', R,
-     'if fields[0] not in ("100644", "100755") or fields[1] != blob:',
-     'if fields[1] != blob:'),
-    ('R52 a roster outside the repository not refused', R,
-     '        raise Refused(f"the 139 roster {path} is not inside {repo}") from None',
-     '        rel = path.name'),
-    ('R53 a non-regular roster accepted', R,
-     '    if not stat.S_ISREG(os.fstat(fd).st_mode):',
-     '    if False:'),
+     'if mode not in ("100644", "100755") or stage != "0" or sha1 != blob:',
+     'if stage != "0" or sha1 != blob:'),
     ("R54 the artifacts' meta not checked", R,
      '                check_artifacts(root, rows[name], a)\n',
      ''),
@@ -393,6 +387,15 @@ MUTANTS = [
      '        with open(a.report, "x") as fh:',
      '        with open(a.report, "w") as fh:'),
     ('R63 C-REPEAT before the one-run check', R, R63_BLOCK, R63_MOVED),
+    ('R64 C-PINS: an unmerged index entry accepted', R,
+     'if mode not in ("100644", "100755") or stage != "0" or sha1 != blob:',
+     'if mode not in ("100644", "100755") or sha1 != blob:'),
+    ('R65 the witness run record read without its digest', R,
+     '            run = record_of(root, rep["attempt"], done["products"]["run.json"], "the witness\'s run record")',
+     '            run = v.strict_json(v.read_inside(root, f"{rep[\'attempt\']}/run.json"), "the witness\'s run record")'),
+    ('R66 the product digest not in the one-run check', R,
+     '            for key in ("product_sha256", "side_sha256", "column_sha256"):',
+     '            for key in ("side_sha256", "column_sha256"):'),
 ]
 
 
@@ -410,6 +413,7 @@ def run(pkg, mutant=True):
     skips the 139 suite's source-pin assertion, which any changed byte of ensemble_class_verify.py would trip
     (read 1 of the 139 mode: it credited every V mutant)."""
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
+    env.pop("CLASSVER_MUTANT", None)                   # never inherited by the baseline (read 2)
     if mutant:
         env["CLASSVER_MUTANT"] = "1"
     ok, info = True, []
