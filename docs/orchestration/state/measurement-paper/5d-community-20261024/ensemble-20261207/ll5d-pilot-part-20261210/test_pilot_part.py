@@ -55,6 +55,7 @@ class UsedWorkDirs(unittest.TestCase):
         self.assertIn("ensemble-ll5d-pilot-part-smoke-20261210", mpp.USED_PW)
         self.assertIn("ensemble-ll5d-pilot-part-resmoke-20261211", mpp.USED_PW)
         self.assertIn("ensemble-ll5d-pilot-part-resmoke2-20261211", mpp.USED_PW)
+        self.assertIn("ensemble-ll5d-pilot-part-resmoke3-20261211", mpp.USED_PW)
         login = (HERE / "login_part.sh").read_text()
         for pw in mpp.USED_PW:
             self.assertNotIn(pw, login)

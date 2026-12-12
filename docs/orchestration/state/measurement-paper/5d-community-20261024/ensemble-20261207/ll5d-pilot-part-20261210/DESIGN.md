@@ -1009,3 +1009,6 @@ inside an ensemble_data member.
 - ACROSS jobs no login refuses the other family: ll5d_login.sh refuses only `ensll5d`, login_arrays_a.sh only
   `ensarra`, and the pilot, final-members and refree-leg logins only `enspilot*`. That is cov2d's window rule
   (L07), and the PR names it as a blocking item.
+
+**Re-smoke 4's work dir.** `PW_SMOKE` is now `ensemble-ll5d-pilot-part-resmoke4-20261212`, and `USED_PW` gains
+re-smoke 3's work dir (its OUT lists it: `ll5d-pilot-part-run-20261211/smoke-20261211T194944Z/s.out:87`).
