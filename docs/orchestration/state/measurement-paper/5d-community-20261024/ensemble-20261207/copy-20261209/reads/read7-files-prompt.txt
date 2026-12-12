@@ -1,0 +1,24 @@
+You are a second reader, reviewing a small change to a NERSC copy tool. The files are in ./pkt (an excerpt of a git repo at commit e4cb0fe5d8fba10183739306e1dd662520c0d21f). ./pkt/DELTA.diff is the complete change against the previous reviewed version. Read only files under this directory. Do not run anything that writes outside it.
+
+CONTEXT. The package copies files from pscratch to a NEW CFS directory, inside a Slurm xfer job, in three phases: list -> copy -> hpss. Two layouts were reviewed before: `reruns` and `arrays-a`. This change adds a third layout, `files`, plus one row, `inputs139`. Its purpose: copy exactly 9 files (bank_v2/cv.npz and 8 bank_detector_v2/*_denom_nd.npy, 2,167,865,456 B) out of ANOTHER lane's directory /pscratch/sd/j/josephrb/eav139-b1-run2/out. That directory holds about 70 GB of other files. The 9 files have no copy anywhere else. HPSS is NOT run for this row: only list and copy. The files layout has no class verifier, so it takes no manifest, report or repeats, does no census and needs no write lock. The row pins each file at {sha256, size}. Hard constraints of the package:
+ (a) no read or write of any of 36 protected paths (ec.fence: EQUAL/UNDER/ABOVE, as written and by realpath), and no .tape component;
+ (b) no login-node filesystem call on row values (copy_spec.py is lexical only);
+ (c) the copy writes only a NEW CFS directory and never follows a link;
+ (d) nothing outside the list is copied;
+ (e) every byte copied is verified against the list's sha256.
+
+FILES TO READ: pkt/DELTA.diff first. Then, under pkt/docs/.../copy-20261209/:
+- copy_spec.py, ensemble_copy_list.py (build_files, build, parse, row_of, context_sha);
+- sbatch_ensemble_copy.sh (the list case), copy-specs.json (the inputs139 row), gates_local.sh;
+- the tests: test_ensemble_copy.py class Files; test_ensemble_copy_launch.py Spec.test_a_files_row, Spec.test_the_committed_inputs139_row_is_the_verify_receipts_files and class JobFiles;
+- mutants_ensemble_copy.py (X1-X9, Y1-Y10, Z1-Z2) and the README section "The files layout".
+For the provenance of the pins, inputs-139.json and one U-C verify steps.json are included.
+
+QUESTIONS:
+1. Can the files layout, through the real job chain (copy_spec -> sbatch list -> ensemble_copy_list -> sbatch copy -> ensemble_copy), read, list or copy anything other than the 9 pinned files? Can it touch a protected path? Can it follow a symlink, or accept a hard-linked, FIFO, special or other-uid file? Can it write anywhere except PW/list.tsv and the new CFS dir? Give a concrete path or input for any yes.
+2. Did the change weaken the reruns or arrays-a layouts? Both now get receipt arguments as optional in argparse, with build() requiring them, and copy_spec's null handling changed.
+3. Is the inputs139 row right? Check its stage, root, dest_name and cap_bytes, and the pins against the included receipts. Is the 9-file total within cap_bytes?
+4. Is any refusal claimed in the README or docstrings untested? Would any added mutant survive, or be killed only by a message string?
+5. Anything else that would make the list or copy job fail on NERSC for this row. Consider that the stage is owned by the same uid but written by another lane's jobs, and that O_NOATIME needs ownership.
+
+OUTPUT: findings, each with a severity BLOCKER / MAJOR / MINOR / NOTE, file:line, a concrete failure scenario, and a suggested fix. If you find nothing at a severity, say so explicitly. Finish with one line: VERDICT: PASS (no BLOCKER or MAJOR) or VERDICT: FAIL.

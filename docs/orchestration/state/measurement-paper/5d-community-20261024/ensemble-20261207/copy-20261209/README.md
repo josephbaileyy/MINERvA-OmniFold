@@ -56,11 +56,30 @@ These files have no class verifier, so the row `inputs139` says `layout: files`:
   gives the same name. The test `test_the_committed_inputs139_row_is_the_verify_receipts_files` re-derives them.
 
 The list builder takes NO census there (it is another lane's directory) and needs no write lock. It lists exactly the
-pinned files as `context` rows: each is fenced by realpath, every directory to it lstat'd, and it must be a regular
-file of this uid with one link, of the pinned size, unchanged while it is hashed, at the pinned sha256. A file that is
-absent, linked, resized or at other bytes refuses. The job passes no receipts for a files row. The copy phase is
-unchanged: it re-checks each digest against the list, reads with O_NOATIME, and writes a NEW CFS directory,
-`$DEST_PARENT/inputs139-nocopy-20261211`. The local gates take `-` for the fetch: `bash gates_local.sh <M> inputs139 -`.
+pinned files as `context` rows. The stage is fenced LEXICALLY first (no lookup before its chain is proven
+link-free), then every directory of the stage's chain and of each pinned file's path is lstat'd before any lookup
+through it (read 1, B1 list half). Each file must be a regular file of this uid with one link, of the pinned size,
+unchanged while it is hashed, at the pinned sha256. A file that is absent, linked, resized or at other bytes refuses.
+The job passes no receipts for a files row. The list is fully determined by the row: `copy_spec` computes
+`files_list_sha256`, the sha256 of the row's canonical list, and the copy phase refuses unless the GO's list sha256
+equals it (read 1, M1). The copy phase re-checks each digest against the list, opens each source with O_NOATIME,
+O_NOFOLLOW and O_NONBLOCK (a FIFO swapped in cannot block it), stops before writing past a file's listed size (a
+growing source refuses; read 1, M2), and writes a NEW CFS directory, `$DEST_PARENT/inputs139-nocopy-20261211`. The
+local gates take `-` for the fetch: `bash gates_local.sh <M> inputs139 -`.
+
+**Accepted residuals for this one copy (the director, 2026-12-11).**
+- B2: a same-uid directory swap between the lstat walk and the open is not closed (pre-existing in
+  `ensemble_copy.py`). It is accepted for this 2.17 GB copy only, on eav139's written confirmation that nothing of
+  theirs writes under `eav139-b1-run2/out` (reconfirmed before the copy connect if the copy has not ended by
+  2026-12-13T00:00Z). The dirfd-relative rewrite plus a full mutant rerun is a post-v2 cleanup item, and it GATES the
+  next reuse of `ensemble_copy.py` for any new class.
+- B1 copy half (the copy resolves source and destination paths before its directory walk): covered by cov2d's fence
+  for this copy, not by code here.
+- A failed copy leaves its NEW destination directory in place: files copied and verified before the failure keep
+  their final names, and the failing file stays `.partial.`. A retry refuses that directory. No file is linked to its
+  final name before its own digest check passes (ensemble_copy.py steps 3-6), and the copy's run record (PASS) is the authority for a completed
+  copy; nothing may consume the directory without it. A retry needs a GO with a new destination name (closure read 2,
+  MAJOR 2's retry half: proposed as a residual for the director).
 
 ## The arrays-a layout (universes, 2026-12-11)
 

@@ -471,6 +471,11 @@ class Copy(Base):
             return b
         with mock.patch.object(ec.os, "read", read):
             dest, _ = self.alarmed(lambda: self.copy(out, 1, "grew past the list's %d bytes" % rows[target]))
+        self.assertLess(extra[0], 1 << 20)            # the source really grew under the copy (closure read 2)
+        mine = [p for p in dest.rglob("*.partial.*") if str(p.relative_to(dest)).split(".partial.")[0] == target]
+        self.assertEqual(len(mine), 1, "the target's own partial is inspected, not whatever partials exist")
+        self.assertLessEqual(mine[0].stat().st_size, rows[target])
+        self.assertFalse((dest / target).exists())   # nothing past its size was published under its name
         for p in dest.rglob("*.partial.*"):
             rel = str(p.relative_to(dest)).split(".partial.")[0]
             self.assertLessEqual(p.stat().st_size, rows[rel], rel)
