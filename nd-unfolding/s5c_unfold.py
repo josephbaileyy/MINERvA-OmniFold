@@ -36,6 +36,7 @@ import os
 import platform
 import sys
 import time
+import weakref
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -111,9 +112,57 @@ def load_inputs(npz_path: Path) -> dict:
 COMP_KEY = "w_truth_comp"
 
 
+_REPLICA_TRUTH: dict = {}   # id -> weakref of a replica's resampled w_truth, registered by mark_replica
+
+
+def mark_replica(rep: dict, source: dict) -> dict:
+    """A replica built from ``source`` keeps its source's un-resampled truth weights under COMP_KEY, and its resampled
+    ``w_truth`` array is registered, so a completeness that receives that array WITHOUT COMP_KEY refuses (a caller
+    copied a fixed key list and dropped it) instead of dividing by the replica's own c_b. Call after rep["w_truth"]."""
+    rep[COMP_KEY] = completeness_weights(source)
+    w, k = rep["w_truth"], id(rep["w_truth"])
+    _REPLICA_TRUTH[k] = weakref.ref(w, lambda r, k=k: _REPLICA_TRUTH.pop(k) if _REPLICA_TRUTH.get(k) is r else None)
+    return rep
+
+
+def is_marked_replica_truth(w) -> bool:
+    r = _REPLICA_TRUTH.get(id(w))
+    return r is not None and r() is w
+
+
 def completeness_weights(d: dict) -> np.ndarray:
-    """The truth weights a completeness's numerator uses: the un-resampled ones a replica carries, else w_truth."""
-    return d[COMP_KEY] if COMP_KEY in d else d["w_truth"]
+    """The truth weights a completeness's numerator uses: the un-resampled ones a replica carries, else w_truth.
+    Refuses a registered replica's w_truth that arrives without them (KNOWN_ISSUES 113)."""
+    if COMP_KEY in d:
+        return d[COMP_KEY]
+    if is_marked_replica_truth(d["w_truth"]):
+        raise RuntimeError("KNOWN_ISSUES 113: a bootstrap replica reached the completeness without its un-resampled "
+                           f"truth weights ({COMP_KEY}); run its unfold inside s5c_unfold.completeness_forwarding()")
+    return d["w_truth"]
+
+
+def forward_completeness(exp: dict, unf_in: dict) -> dict:
+    """Carry a replica's COMP_KEY from its experiment into the unfold inputs built from it."""
+    if COMP_KEY in exp:
+        unf_in[COMP_KEY] = exp[COMP_KEY]
+    return unf_in
+
+
+@contextmanager
+def completeness_forwarding():
+    """For the duration, ``s5e_trace.unf_inputs`` (a fixed key list, byte-frozen: ensemble_data pins it) forwards
+    COMP_KEY. Every s5p_numerics.unfold_one replica path needs it: seeds and set A (ensemble_data's writer),
+    LL5D stat (ll5d_b -> fd_1b_mc.stat_experiment -> unfold_one), fd_xcov's mapped replica."""
+    import s5e_trace
+    original = s5e_trace.unf_inputs
+
+    def unf_inputs(exp, feat, w_ref):
+        return forward_completeness(exp, original(exp, feat, w_ref))
+    s5e_trace.unf_inputs = unf_inputs
+    try:
+        yield
+    finally:
+        s5e_trace.unf_inputs = original
 
 
 def permute(inputs: dict, seed: int) -> dict:

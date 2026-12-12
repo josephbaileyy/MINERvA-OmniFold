@@ -216,7 +216,7 @@ def bootstrap_replica(exp: dict, b: int) -> dict:
     rep["w_truth"] = exp["w_truth"] * pm
     rep["w_reco"] = exp["w_reco"] * pm
     rep["tmpl_w"] = exp["tmpl_w"] * rng_t.poisson(1.0, exp["tmpl_w"].shape[0])
-    rep[s5c_unfold.COMP_KEY] = s5c_unfold.completeness_weights(exp)   # KNOWN_ISSUES 113
+    s5c_unfold.mark_replica(rep, exp)   # KNOWN_ISSUES 113
     return rep
 
 

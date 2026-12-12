@@ -109,7 +109,7 @@ def xs_from_push(d: dict, wpush: np.ndarray) -> np.ndarray:
     edges = d["edges"]
     samp = np.column_stack([d["MCgen"][m, i] for i in range(d["MCgen"].shape[1])])
     unf, _ = np.histogramdd(samp, bins=edges, weights=wpush * d["w_truth"][m])
-    ofin, _ = np.histogramdd(samp, bins=edges, weights=s5c_unfold.completeness_weights(d)[m])   # KNOWN_ISSUES 113
+    ofin, _ = np.histogramdd(samp, bins=edges, weights=d["w_truth"][m])
     dn = d["denom_nd"]
     comp = np.zeros_like(ofin)
     nz = dn > 0
@@ -284,8 +284,7 @@ class Recorder:
         self.tflat = flat_index(gen, self.edges)
         self.rflat = flat_index(reco[self.pr], self.edges)
         self.tew = ew_of_flat(self.tflat, self.shape)
-        wc = np.asarray(s5c_unfold.completeness_weights(unf_in), float)[m]   # KNOWN_ISSUES 113
-        ofin = binned(self.tflat, wc, self.ncell).reshape(self.shape)
+        ofin = binned(self.tflat, self.wt, self.ncell).reshape(self.shape)
         dn = unf_in["denom_nd"]
         self.comp = np.zeros_like(ofin)
         self.comp[dn > 0] = ofin[dn > 0] / dn[dn > 0]
@@ -439,8 +438,6 @@ def measured_side(exp: dict, seed: int, threads: int, refine_override: dict | No
 def unf_inputs(exp: dict, feat, w_ref) -> dict:
     unf_in = {k: exp[k] for k in ("MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco",
                                   "denom_nd", "flux", "data_pot", "n_nucleons", "edges")}
-    if s5c_unfold.COMP_KEY in exp:                                       # KNOWN_ISSUES 113
-        unf_in[s5c_unfold.COMP_KEY] = exp[s5c_unfold.COMP_KEY]
     unf_in["measured"], unf_in["measured_weights"] = feat, w_ref
     return unf_in
 

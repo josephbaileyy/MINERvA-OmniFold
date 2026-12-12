@@ -10,11 +10,19 @@ test_fd_1b_mc does, so only the extraction is exercised):
   on CPU from the input and the replica's MC stream.
 * Non-replica inputs (no COMP_KEY) take the code path they took before, bit for bit.
 * permute keeps COMP_KEY row-aligned with w_truth; and the key reaches s5c_unfold.unfold through every production
-  path that builds or forwards a replica: s5p_numerics.unfold_one (so fd_1b_mc and fd_1b_toys), s5n_pseudo
-  .unfold_negweight (with and without permute), s5c_pseudo.run_bootstrap, and fd_xcov.replica_external.
+  path that builds or forwards a replica: s5p_numerics.unfold_one (fd_1b_mc's stat and setA_b1, so LL5D; seeds and
+  set A) INSIDE s5c_unfold.completeness_forwarding(), s5n_pseudo.unfold_negweight (toys; with and without permute),
+  s5c_pseudo.run_bootstrap, and fd_xcov.replica_external.
+* Fail-closed (the identity detector): a replica's w_truth that reaches the completeness without COMP_KEY refuses;
+  unfold_one without the swap is that case (s5e_trace.unf_inputs copies a fixed key list; s5e_trace.py is
+  byte-frozen, ensemble_data pins it). Non-replica inputs are untouched by the swap and never refuse.
+* s5e_trace's own replica path is unfixed and unused (KNOWN_ISSUES 113, D01 log): its traced_unfold check
+  (s5e_trace.py:258, xs == xs_from_push) refuses a keyed replica, because xs_from_push differs from the fixed unfold.
 """
 from __future__ import annotations
 
+import contextlib
+import gc
 import shutil
 import sys
 import tempfile
@@ -29,6 +37,8 @@ ND = Path(__file__).resolve().parents[1]
 sys.path.insert(1, str(ND))
 sys.path.insert(1, str(Path(__file__).resolve().parent))
 
+import fd_1b_mc  # noqa: E402
+import fd_1b_toys  # noqa: E402
 import fd_xcov  # noqa: E402
 import s5c_pseudo  # noqa: E402
 import s5c_unfold  # noqa: E402
@@ -100,9 +110,17 @@ class Case(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
-    def unf_in(self, exp: dict) -> dict:
-        d = s5e_trace.unf_inputs(exp, self.inputs["measured"], np.ones(len(self.inputs["measured"])))
-        return d
+    def unf_in(self, exp: dict, swap: bool = True) -> dict:
+        args = (exp, self.inputs["measured"], np.ones(len(self.inputs["measured"])))
+        if not swap:
+            return s5e_trace.unf_inputs(*args)
+        # nullcontext where the swap does not exist (the red run on unfixed code), so that run fails on the numbers
+        with getattr(s5c_unfold, "completeness_forwarding", contextlib.nullcontext)():
+            return s5e_trace.unf_inputs(*args)
+
+    def side(self):
+        feat = self.inputs["measured"]
+        return mock.patch.object(s5e_trace, "measured_side", lambda *a, **k: (feat, np.ones(len(feat)), {}))
 
     def push(self) -> np.ndarray:
         m = np.asarray(self.exp["pass_truth"], bool)
@@ -180,15 +198,84 @@ class Identity(Case):
 class NonReplica(Case):
     def test_central_is_bit_identical(self):
         """No COMP_KEY: the extraction is the unfixed code's, bit for bit."""
-        d, push = self.unf_in(self.exp), self.push()
+        d, push = self.unf_in(self.exp, swap=False), self.push()
         self.assertNotIn("w_truth_comp", d)          # by name, so this test also runs (and passes) on unfixed code
         np.testing.assert_array_equal(run_unfold(d, push), extract(d, push, np.asarray(d["w_truth"], float)))
 
-    def test_xs_from_push_matches_unfold(self):
-        rep = s5n_pseudo.bootstrap_replica(self.exp, 4)
-        for e in (self.exp, rep):
-            d, push = self.unf_in(e), self.push()
-            np.testing.assert_array_equal(s5e_trace.xs_from_push(d, push), run_unfold(d, push))
+    def test_swap_is_a_no_op_off_replicas(self):
+        args = (self.exp, self.inputs["measured"], np.ones(len(self.inputs["measured"])))
+        plain = s5e_trace.unf_inputs(*args)
+        with s5c_unfold.completeness_forwarding():
+            swapped = s5e_trace.unf_inputs(*args)
+        self.assertEqual(set(plain), set(swapped))
+        for k in plain:
+            self.assertIs(plain[k], swapped[k])
+        push = self.push()
+        np.testing.assert_array_equal(run_unfold(swapped, push), run_unfold(plain, push))
+
+    def test_s5e_trace_own_path_refuses_a_keyed_replica(self):
+        """traced_unfold asserts xs == xs_from_push(unf_in, w_push) (s5e_trace.py:258): equal on the central, and NOT
+        equal on a fixed replica, so s5e_trace's own (unfixed, unused) replica path refuses instead of mis-recording."""
+        push = self.push()
+        d = self.unf_in(self.exp)
+        np.testing.assert_array_equal(s5e_trace.xs_from_push(d, push), run_unfold(d, push))
+        d = self.unf_in(s5n_pseudo.bootstrap_replica(self.exp, 4))
+        self.assertFalse(np.array_equal(s5e_trace.xs_from_push(d, push), run_unfold(d, push)))
+
+
+class Detector(Case):
+    def builders(self):
+        yield "bootstrap_replica", s5n_pseudo.bootstrap_replica(self.exp, 3)
+        yield "replica_external", fd_xcov.replica_external(self.exp, *fd_xcov.native_draws(self.exp, 3))
+        yield "mc_template_streams", fd_1b_toys.mc_template_streams(self.exp, 3)
+        yield "stat_experiment", fd_1b_mc.stat_experiment(self.inputs, self.bkg, None, None, 1)
+
+    def test_every_builder_marks_its_replica(self):
+        for name, rep in self.builders():
+            with self.subTest(name):
+                self.assertTrue(s5c_unfold.is_marked_replica_truth(rep["w_truth"]))
+                self.assertIn(s5c_unfold.COMP_KEY, rep)
+
+    def test_a_dropped_key_refuses(self):
+        for name, rep in self.builders():
+            with self.subTest(name):
+                d = self.unf_in(rep, swap=False)
+                self.assertNotIn(s5c_unfold.COMP_KEY, d)
+                with self.assertRaisesRegex(RuntimeError, "KNOWN_ISSUES 113"):
+                    run_unfold(d, self.push())
+
+    def test_unfold_one_refuses_without_the_swap_and_is_fixed_with_it(self):
+        rep = fd_1b_mc.stat_experiment(self.inputs, self.bkg, None, None, 1)       # LL5D's stat / setA_b1 replica
+        push = self.push()
+        fake = lambda unf_in, *a, **k: (run_unfold(unf_in, push), [])  # noqa: E731
+        with self.side():
+            with self.assertRaisesRegex(RuntimeError, "KNOWN_ISSUES 113"):
+                fd_1b_mc._unfold_one64(rep, 1, fake)
+            with s5c_unfold.completeness_forwarding():
+                xs, _ = fd_1b_mc._unfold_one64(rep, 1, fake)
+        d = self.unf_in(rep)
+        np.testing.assert_array_equal(xs, extract(d, push, np.asarray(rep[s5c_unfold.COMP_KEY], float)))
+
+    def test_the_swap_restores_unf_inputs_even_on_error(self):
+        original = s5e_trace.unf_inputs
+        with self.assertRaises(KeyError):
+            with s5c_unfold.completeness_forwarding():
+                self.assertIsNot(s5e_trace.unf_inputs, original)
+                raise KeyError("x")
+        self.assertIs(s5e_trace.unf_inputs, original)
+
+    def test_a_dead_replica_leaves_the_registry(self):
+        rep = s5n_pseudo.bootstrap_replica(self.exp, 6)
+        k = id(rep["w_truth"])
+        self.assertIn(k, s5c_unfold._REPLICA_TRUTH)
+        del rep
+        gc.collect()
+        self.assertNotIn(k, s5c_unfold._REPLICA_TRUTH)
+
+    def test_a_non_replica_never_refuses(self):
+        d = self.unf_in(self.exp, swap=False)
+        self.assertFalse(s5c_unfold.is_marked_replica_truth(d["w_truth"]))
+        run_unfold(d, self.push())
 
 
 class Paths(Case):
@@ -218,10 +305,15 @@ class Paths(Case):
 
     def test_unfold_one(self):
         rep = s5n_pseudo.bootstrap_replica(self.exp, 3)
-        feat = self.inputs["measured"]
-        with mock.patch.object(s5e_trace, "measured_side", lambda *a, **k: (feat, np.ones(len(feat)), {})):
+        with self.side(), s5c_unfold.completeness_forwarding():
             self.assert_carries(self.captured(
                 lambda f: s5p_numerics.unfold_one(rep, np.float32, 42, 1, 5, unfold_fn=f)))
+
+    def test_toy_path_carries_without_the_swap(self):
+        rep = fd_1b_toys.mc_template_streams(self.exp, 3)
+        refine = lambda feat, signed, params: (np.abs(signed), np.ones(len(signed)), 0.0)  # noqa: E731
+        self.assert_carries(self.captured(
+            lambda f: s5n_pseudo.unfold_negweight(rep, 42, 1, 5, refine_fn=refine, unfold_fn=f)))
 
     def test_unfold_negweight_with_and_without_permute(self):
         rep = s5n_pseudo.bootstrap_replica(self.exp, 3)
