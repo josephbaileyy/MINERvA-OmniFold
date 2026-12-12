@@ -422,11 +422,13 @@ class MemberC(Base):
 
 
 class CheckBinding(MemberC):
-    def binding(self, fixed=True, captured=None, **kw):
+    def binding(self, fixed=True, captured=None, failing_check=False, **kw):
         sw, d, mods = self.setup()
         sw.capture, sw.guard = (d, None, None), {"pass": True, "rows": []}
         with mock.patch.dict(sys.modules, mods):
             c, c_b, _ = sw.member_c(d)
+        if failing_check:                       # a completeness check that fails without raising
+            sw.member_c = lambda d_: (c, c_b, {"pass": False})
         unf = np.where(c_b > 0, np.random.default_rng(2).exponential(30, c.size), 0.0)
         xs_ref = np.divide(unf, c_b, out=np.zeros_like(unf), where=c_b > 0)
         xs_new = np.divide(unf, c, out=np.zeros_like(unf), where=c > 0) if fixed else xs_ref.copy()
@@ -452,6 +454,11 @@ class CheckBinding(MemberC):
     def test_an_unfixed_member_or_another_capture_fails(self):
         self.assertFalse(self.binding(fixed=False)["pass"])
         self.assertFalse(self.binding(captured=np.zeros(12))["pass"])
+        # the binding's pass needs the completeness check's own, not only member_c's raise (edf-r5/r6 survivor
+        # EDF-5-cpu-not-required)
+        r = self.binding(failing_check=True)
+        self.assertTrue(r["row"]["pass"] and r["captured_equals_remade"])
+        self.assertFalse(r["pass"])
 
     def test_refusals(self):
         for kw in (dict(writer="s5p_universe"), dict(relocation={"bank": {"a": "b"}}), dict(lateral=True)):
