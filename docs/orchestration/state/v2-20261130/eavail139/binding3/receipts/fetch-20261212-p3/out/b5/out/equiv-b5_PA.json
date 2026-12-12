@@ -1,0 +1,115 @@
+{
+ "E1": {
+  "ok": true,
+  "rows_differing": 0,
+  "worst_ulp_steps": 0
+ },
+ "E2": {
+  "arrays_differing": [],
+  "ok": true
+ },
+ "E3": {
+  "moved_events": 0,
+  "ok": true,
+  "other_coordinates_differing": [],
+  "stored_hist_reproduced": true,
+  "unexplained_moves": 0
+ },
+ "atime_changed": [
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root"
+ ],
+ "code_sha256": "65e9269baf7ae8c0eaa76bb9fba49e62947a4b953459000e7cde6cc7cbee4a5a",
+ "omnifile": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root",
+ "patched": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz",
+ "reads": [
+  {
+   "after": {
+    "atime_ns": 1797049832000000000,
+    "ctime_ns": 1797048350000000000,
+    "dev": 3592384858,
+    "ino": 882728013802850418,
+    "mtime_ns": 1797048350000000000,
+    "size": 2201
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1797049832000000000,
+    "ctime_ns": 1797048350000000000,
+    "dev": 3592384858,
+    "ino": 882728013802850418,
+    "mtime_ns": 1797048350000000000,
+    "size": 2201
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt"
+  },
+  {
+   "after": {
+    "atime_ns": 1797050038000000000,
+    "ctime_ns": 1797050039000000000,
+    "dev": 3592384858,
+    "ino": 882728062842568731,
+    "mtime_ns": 1797050038000000000,
+    "size": 799226077
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1797050038000000000,
+    "ctime_ns": 1797050039000000000,
+    "dev": 3592384858,
+    "ino": 882728062842568731,
+    "mtime_ns": 1797050038000000000,
+    "size": 799226077
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz"
+  },
+  {
+   "after": {
+    "atime_ns": 1797050217000000000,
+    "ctime_ns": 1797050216000000000,
+    "dev": 3592384858,
+    "ino": 882728062842568736,
+    "mtime_ns": 1797050216000000000,
+    "size": 799225769
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1797050217000000000,
+    "ctime_ns": 1797050216000000000,
+    "dev": 3592384858,
+    "ino": 882728062842568736,
+    "mtime_ns": 1797050216000000000,
+    "size": 799225769
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_redump139.npz"
+  },
+  {
+   "after": {
+    "atime_ns": 1797050314000000000,
+    "ctime_ns": 1793349430000000000,
+    "dev": 3592384858,
+    "ino": 882727121607197183,
+    "mtime_ns": 1793349373000000000,
+    "size": 2489987585
+   },
+   "atime_changed": true,
+   "before": {
+    "atime_ns": 1797050165000000000,
+    "ctime_ns": 1793349430000000000,
+    "dev": 3592384858,
+    "ino": 882727121607197183,
+    "mtime_ns": 1793349373000000000,
+    "size": 2489987585
+   },
+   "opener": "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root"
+  }
+ ],
+ "redump": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_redump139.npz",
+ "schema": "eavail139-equiv/1",
+ "seconds": 111.9,
+ "sentinel_rows_aligned_out": 0,
+ "verdict": "PASS"
+}

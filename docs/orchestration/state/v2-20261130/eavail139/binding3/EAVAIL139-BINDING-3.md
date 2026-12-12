@@ -508,3 +508,34 @@ unchanged.
 - Read: ONE delta read, `reads/b3-p3-r1/` (codex-school2, gpt-6.2-sol, high), REVISE with 3 MAJOR and 1 MINOR. All
   four were fixed, each with a test and a killed mutant (`DISPOSITIONS.txt`). No further read is planned, per the
   read-loop stopping rule.
+
+## 11. P revision 3: the run (2026-12-12, eav139 lane)
+
+**Submit** (`receipts/submit-20261212-p3/`). The submit ran from M `985a981b` under GO `DIR-GO-EAV139-B3P3-20261212`
+and cov2d window `ACK-COV2D-EAV139B3P3-20261212T040251Z`.
+- Attempt 1 was refused at the fence (rc 5): two jobs of another lane were live with an empty exempt list, so
+  nothing was submitted (`attempt1-refused/`).
+- ONE retry, with the exempt pairs cov2d confirmed in writing, submitted job 63052658 `eav139_b3p` (`-t 14400`).
+  The sacct registration row is in `submitted.txt`.
+
+**Fetch** (`receipts/fetch-20261212-p3/`). The fetch ran under GO `DIR-GO-EAV139-B3P3FETCH-20261212` and window
+`ACK-COV2D-EAV139B3P3FETCH-20261212T074106Z`.
+- An earlier fetch window lapsed unused; nothing connected on it.
+- `sacct-job.txt`: COMPLETED 0:0, ElapsedRaw 4623 s. `STOP-LINES.txt` and `job.err.txt` are empty. All three driver
+  logs end `RESULT ok … check` with exit 0. `evidence-{cv,mp1,b5}.txt` say EVIDENCE OK, and `sums-check-b5.txt` says
+  SUMS OK (26).
+
+**Equivalence: PASS in every family.**
+
+| unit | E1 rows differing / worst ULP | E2 arrays differing | E3 moved / unexplained; stored hist |
+|---|---|---|---|
+| `equiv-cv5d` | 0 / 0 | none | 0 / 0; reproduced |
+| `equiv-mp1_em_p1` | 0 / 0 | none | 0 / 0; reproduced |
+| `equiv-b5_PA` | 0 / 0 | none (rev 2: `flux`) | 0 / 0; reproduced |
+
+- The 5B unit read the period MC file (`verify-08`) and wrote no copy-mc, so rev 2's cause is removed.
+- Each summary lists `atime_changed` for its unit's omnifile. These are reads already in the fence read-set.
+
+**Admission.** Rev 3's outputs under `eav139-b3-p3` are the P products U-B reads. Rev 2's cv and mp1 outputs under
+`eav139-b3-p2`, which PASSed their own equivalence, are **SUPERSEDED, not admitted**: no later step reads them, and they
+are not evidence for any EAVAIL139 result.
