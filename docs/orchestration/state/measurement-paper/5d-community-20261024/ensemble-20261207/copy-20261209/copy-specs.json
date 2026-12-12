@@ -479,6 +479,65 @@
     "copy": "02:00:00",
     "hpss": "02:00:00"
    }
+  },
+  "inputs139": {
+   "layout": "files",
+   "skip": [],
+   "context": {
+    "bank_detector_v2/GEANT_Neutron_0_denom_nd.npy": {
+     "sha256": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+     "size": 526976
+    },
+    "bank_detector_v2/GEANT_Neutron_1_denom_nd.npy": {
+     "sha256": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+     "size": 526976
+    },
+    "bank_detector_v2/GEANT_Pion_0_denom_nd.npy": {
+     "sha256": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+     "size": 526976
+    },
+    "bank_detector_v2/GEANT_Pion_1_denom_nd.npy": {
+     "sha256": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+     "size": 526976
+    },
+    "bank_detector_v2/GEANT_Proton_0_denom_nd.npy": {
+     "sha256": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+     "size": 526976
+    },
+    "bank_detector_v2/GEANT_Proton_1_denom_nd.npy": {
+     "sha256": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+     "size": 526976
+    },
+    "bank_detector_v2/MinosEfficiency_0_denom_nd.npy": {
+     "sha256": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+     "size": 526976
+    },
+    "bank_detector_v2/MinosEfficiency_1_denom_nd.npy": {
+     "sha256": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+     "size": 526976
+    },
+    "bank_v2/cv.npz": {
+     "sha256": "a91ada468314a2183bdd77d17cbcee6ef6357c58dee7c7377838f38d758ea8cd",
+     "size": 2163649648
+    }
+   },
+   "stage": "/pscratch/sd/j/josephrb/eav139-b1-run2/out",
+   "root": "/pscratch/sd/j/josephrb/eav139-b1-run2/out",
+   "manifest": null,
+   "manifest_sha256": null,
+   "report": null,
+   "report_sha256": null,
+   "repeats": null,
+   "repeats_sha256": null,
+   "dest_name": "inputs139-nocopy-20261211",
+   "cap_bytes": 2200000000,
+   "hpss_dir": "/home/j/josephrb/mnv-ensemble-139-inputs-20261211",
+   "archive_name": "inputs139-nocopy-20261211",
+   "tl": {
+    "list": "00:30:00",
+    "copy": "01:00:00",
+    "hpss": "01:00:00"
+   }
   }
  }
 }
