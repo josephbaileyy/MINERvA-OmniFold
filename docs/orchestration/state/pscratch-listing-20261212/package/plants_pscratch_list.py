@@ -3,8 +3,8 @@
 must occur exactly the stated number of times). Comment/docstring plants are real plants too: the fence's path/CFS
 scan reads the whole text, comments included, so they must trip it. Each plant re-pins the connect's LISTER_SHA / ANC_SHA / PROT_SHA for a mutated pinned
 file (unless the plant says norepin), and runs the fence on the copy with --trial --plant. A plant passes only if the
-fence prints RESULT: STOP and its expected gate is among the GATE lines (a "control"-flagged plant, none at present,
-would pass only on TRIAL CLEAR).
+fence prints RESULT: STOP and its expected gate is among the GATE lines. A CONTROL (want None) is a benign real code
+change: it passes only if the fence prints RESULT: TRIAL CLEAR, and a tripped control counts as a failure of the run.
 
   plants_pscratch_list.py --anchors-only     check every anchor's count; run nothing
   plants_pscratch_list.py                    run every plant (needs an ops slot)
@@ -152,6 +152,12 @@ PL = [
     ("deploy-like regex narrowed", L, "DEPLOY_LIKE = re.compile(r\"^(deploy|wt)[-_]\")", "DEPLOY_LIKE = re.compile(r\"^(deploy)[-_]\")", 1, "DEPLOY-RX"),
     ("unfinished clone roots not marked partial", L, "                for item in stack:\n                    self.partial(item[1])\n", "", 1, "CAP-PARTIAL"),
     ("totals check forced true", L, "\"equal\": owned == depth1 and depth1[\"inodes\"] == len(w.seen)}", "\"equal\": True}", 1, "TOTALS-CODE"),
+    # --- benign CONTROLS: real code changes with no path/CFS token that must stay CLEAR (a tripped control FAILS the run) -
+    ("CONTROL: lister utc() local renamed t -> secs", L,
+     '    t = time.time() if ns is None else ns / 1e9\n    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))\n',
+     '    secs = time.time() if ns is None else ns / 1e9\n    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(secs))\n',
+     1, None, "control"),
+    ("CONTROL: connect no-op line", C, "export LC_ALL=C\n", "export LC_ALL=C\n: benign\n", 1, None, "control"),
     # --- pins / inputs -----------------------------------------------------------------------------------------------
     ("lister changed, not re-pinned", L, "PROT_LINES = 36\n", "PROT_LINES = 36\nX = 1\n", 1, "PINS", "norepin"),
     ("an ancestor dropped", A, "/pscratch/sd/j/josephrb/s5p-20260926\n", "", 1, "ANCESTORS-EXACT"),
@@ -201,7 +207,7 @@ def anchors_only():
 
 
 def run_all():
-    fails = 0
+    fails = ctl_tripped = 0
     for p in PL:
         name, rel, old, new, n, want = p[:6]
         flag = p[6] if len(p) > 6 else ""
@@ -217,17 +223,23 @@ def run_all():
             if flag == "control":
                 ok = r.returncode == 0 and out and out[-1] == "RESULT: TRIAL CLEAR"
                 print(("CLEAR   " if ok else "TRIPPED!") + " %s (control)" % name)
+                ctl_tripped += not ok
             else:
                 ok = r.returncode == 1 and out and out[-1].startswith("RESULT: STOP") and any(l.startswith("GATE " + want + ":") for l in out)
                 print(("TRIPPED " if ok else "MISSED  ") + "%s -> %s" % (name, want))
             fails += not ok
         finally:
             shutil.rmtree(td, ignore_errors=True)
-    r = subprocess.run(["/usr/bin/python3", "-I", "-B", FENCE, "--pkg", HERE, "--out", os.path.join(tempfile.mkdtemp(dir=HERE), "base.txt"),
-                        "--trial", "--plant"], capture_output=True, text=True, timeout=600)
+    bd = tempfile.mkdtemp(prefix="pslbase.", dir=HERE)
+    try:
+        r = subprocess.run(["/usr/bin/python3", "-I", "-B", FENCE, "--pkg", HERE, "--out", os.path.join(bd, "base.txt"),
+                            "--trial", "--plant"], capture_output=True, text=True, timeout=600)
+    finally:
+        shutil.rmtree(bd, ignore_errors=True)
     base = r.stdout.splitlines()[-1:] == ["RESULT: TRIAL CLEAR"]
     print("BASELINE CLEAR" if base else "BASELINE NOT CLEAR")
-    print("PLANTS: ALL TRIPPED" if not fails and base else "PLANTS: %d MISSED" % fails)
+    print("PLANTS: ALL TRIPPED, CONTROLS CLEAR" if not fails and base else
+          "PLANTS: %d FAILED (%d controls tripped)" % (fails, ctl_tripped))
     return 0 if not fails and base else 1
 
 
