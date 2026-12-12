@@ -697,7 +697,7 @@ install_current_fig mode_decomp_mec_eavail_central.pdf       474e918bbdf8b6ab14f
 install_current_fig negweight_ratio_2d.pdf                   aacd20a242a836960bfbc001c4682805740d088bd2b7c5aa304d46d165a63a6e
 install_current_fig paper_fig2_joint.pdf                     2d599deacca87a8ad08ec2828f017088c5483e1c5e39d2d62e79e81e0ba2879e
 install_current_fig paper_fig_bkg_residual.pdf               11ce6129dc20e8b4666e97a2ba1949c38f5461674aeb1451eab6cfc6d9f29f50
-# layered (2026-12-12): overridden later in this run by install_current_fig q3_excess_projection.pdf (cfb2b1308530f8bf...), panel letters and 2 mm capitals (note-q11a-panels-20261212)
+# layered (2026-12-12): overridden later in this run by install_current_fig q3_excess_projection.pdf (f487bd52811b8cad...), panel letters and 2 mm capitals (note-q11a-panels-20261212)
 install_current_fig q3_excess_projection.pdf                 ca8bca9c520defe4f113f3d9dbd0d2372528969b445343973a879607fa51f7f7
 install_current_fig tension_chi2_map.pdf                     deaca19311c7460302e21cce7a8fa154f4a28135bd43e389e7988aac6a0817ab
 install_current_fig tension_mode_maps.pdf                    bf118623cb17cfb868cf14c1d60f830a2c28a65a61bccc1c908c068f3390711a
@@ -764,13 +764,14 @@ install_current_fig fived16_combined.pdf                     d5054dba92ebb851a9f
 # (tools/measure_caps.py of note-fig910-20261211). Fig. runperiod-steps is redrawn for one PRD column (3.4 in) with its
 # panels stacked, (a) above (b), by make_fig3_col.py, whose computation is make_fig5_rfinal.py's byte for byte; it is
 # included at that natural width. Fig. q3-excess-projection is its installed recipe with one more layer,
-# compose_q3_panels.py: fonts raised to the 2 mm floor, letters (a)-(c), the lower panels' bottom raised 0.063 in. Arm 0
+# compose_q3_panels.py: fonts raised to the 2 mm floor, letters (a)-(c) ((b) and (c) directly above their own axes, one
+# line clear of (a)'s x label), the lower panels' bottom raised 0.063 in and their top lowered 0.243 in. Arm 0
 # renders each installed file pixel-identically; every drawn array and value is equal between the arms (one
 # summation-order float, 3.7e-11, against the committed fig5_values.json). Record: note-q11a-panels-20261212/README.md
 # (tools/run.sh, runs/CHECKS.txt).
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q11a-panels-20261212/figs"
 install_current_fig runperiod_steps.pdf                      000cdf024db83050ae3ccd7e353c276b1a36ce38071f21ea3e8e6ad8c6a20fcc
-install_current_fig q3_excess_projection.pdf                 cfb2b1308530f8bfddb6d0633e4558808701d6b7323ca40b60dc2147eb979ef0
+install_current_fig q3_excess_projection.pdf                 f487bd52811b8cad60078da3c2fa63ba4e530a689cb1eeac8b9fe1b8e0379320
 
 echo
 echo "== paper-only vector crops =="

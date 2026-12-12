@@ -11,7 +11,7 @@ identity on the VM, with the summation-order float recorded rather than hidden. 
   (a) the middle/early reconstructed ratio with its window levels, (b) the step s per run period before and after the
   five-observable unfolding. The legend is one column under (b).
 - `q3_excess_projection.pdf` (Fig. q3-excess-projection), sha256
-  cfb2b1308530f8bfddb6d0633e4558808701d6b7323ca40b60dc2147eb979ef0. Full width, 6.5 × 5.0 in as before: (a) the joint
+  f487bd52811b8cad60078da3c2fa63ba4e530a689cb1eeac8b9fe1b8e0379320. Full width, 6.5 × 5.0 in as before: (a) the joint
   E_avail–q3 map, (b) the q3 marginal, (c) the E_avail marginal.
 - `fig5_values.json` (sha256 15ffb1fbaebc5b5f89220245420817f4806ae1142e995f2c4ce2e8358970ad9a): every plotted value of
   Fig. runperiod-steps, written by the producer. `check_sec4_receipts.py` now pins this record (FIG5_DIR) for the Fig.
@@ -30,9 +30,19 @@ identity on the VM, with the summation-order float recorded rather than hidden. 
   - raises each text below the floor: 8 pt for plain text, 8.5 pt for math, 12 pt for math with a sub- or
     superscript, since those print at 0.7 of the size. The stamp is exempt because `strip_stamp.py` removes it.
   - raises the two marginals' bottom edge by just enough (0.063 in) to keep the larger x labels inside the canvas.
-  - places (a) at the canvas's left edge, level with the map's top, and (b) and (c) above their panels' upper-left
-    corners.
-  - refuses (exit non-zero) if any text lies outside the canvas or any two texts overlap.
+  - places (a) at the canvas's left edge, level with the map's top.
+  - places (b) and (c) directly above their own axes' upper-left corners, left edge on the spine, 0.04 in above it.
+    To make room, the marginals' top comes down 0.243 in, so the letters sit one line of the map's x label below that
+    label. In the first draft, (b) and (c) sat on the x label's baseline and "(c)" read as part of "q3 (GeV/c)"
+    (director-note, 2026-12-12).
+  - refuses (exit non-zero) if any of the following fails:
+    - no text lies outside the canvas;
+    - no two texts overlap;
+    - each lower letter lies in its own panel's column;
+    - each lower letter is nearer its own axes than any other axes or its labels (0.040 in against 0.200 in);
+    - each lower letter is at least one x-label line (0.200 in) below the map's x label.
+
+    `runs/fig6_panels.txt` logs the distances.
 
   The cap-height arithmetic is rewrite-helper's (`note-fig910-20261211/tools/measure_caps.py`): DejaVu Serif 0.729
   needs ≥ 8 pt and Computer Modern 0.683 needs ≥ 8.5 pt for 2.0 mm.
@@ -52,9 +62,10 @@ identity on the VM, with the summation-order float recorded rather than hidden. 
   - `capture_palette.py`'s drawn arrays (33 per save, NaN-equal) and artist index are equal between the arms, and so is
     `compose_q3_steps.py`'s step record;
   - the text strings are the same 90 in the same order, plus (a), (b) and (c); the font-size census is printed;
-  - `capture_palette.py`'s five box-overlap pairs (cell values against the colour-bar label) are the same pairs in arm 0,
-    so they are not new. The delivered PDF's own text spans (PyMuPDF) intersect nowhere except the two lines of that
-    two-line label.
+  - `capture_palette.py`'s box-overlap pairs are printed for both arms. They are not a test: arm 0 already lists pairs
+    that do not overlap in the installed figure (e.g. "1.22" with the q3 label, from the PNG save). CHECKS fails only
+    if a pair involves a panel letter, and none does. The binding check is on the delivered PDF's own text spans
+    (PyMuPDF): they intersect nowhere, in arm 0 or arm 1, except the two lines of the two-line ratio label.
 - Capitals (`measure_caps.py`, every span counted, limit 2.0 mm, spans under: 0):
   - Fig. runperiod-steps at 3.4 in: minimum 2.048 mm;
   - Fig. q3-excess-projection at 6.5 in (the note): main text 2.057 mm, any span 2.024 mm;

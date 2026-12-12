@@ -67,5 +67,8 @@ raised '1.5': 7.0 -> 8.0 pt
 raised '3.0': 7.0 -> 8.0 pt
 raised '100.0': 7.0 -> 8.0 pt
 marginals lifted by 0.063 in
+marginals' top lowered by 0.243 in
+(b) 0.040 in from its axes, 0.200 in from the nearest other; 0.200 in below the map's x label (one line 0.200 in)
+(c) 0.040 in from its axes, 0.200 in from the nearest other; 0.200 in below the map's x label (one line 0.200 in)
 letters: a, b, c
 texts: 91; outside 0; overlaps 0

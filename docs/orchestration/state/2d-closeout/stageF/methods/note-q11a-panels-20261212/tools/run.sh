@@ -92,6 +92,10 @@ check "$(pix "$TMPH/f6a0/stripped/q3_excess_projection.pdf" "$WAS6")" identical 
   "arm 0 renders pixel-identical to the previously installed q3_excess_projection.pdf (${WAS6#$M/}, $(sha "$WAS6" | cut -c1-8))"
 check "$(sha "$TMPH/f6a0/q3steps.json")" "$(sha "$TMPH/f6a1r1/q3steps.json")" "compose_q3_steps.py's step record equal in both arms"
 "$FIGPY" -I "$N/tools/checks_q11a.py" capture "$TMPH/f6a0/cap/q3" "$TMPH/f6a1r1/cap/q3" || ok=0
+echo "   arm 0 (the previously installed figure), same span check:"
+"$MEASPY" -I "$N/tools/checks_q11a.py" pdftext "$TMPH/f6a0/stripped/q3_excess_projection.pdf" \
+  "4D purity-subtracted /|MINERvA Tune v1 prior" || ok=0
+echo "   arm 1:"
 "$MEASPY" -I "$N/tools/checks_q11a.py" pdftext "$TMPH/f6a1r1/stripped/q3_excess_projection.pdf" \
   "4D purity-subtracted /|MINERvA Tune v1 prior" || ok=0
 for w in 6.5 7.0; do
