@@ -1685,6 +1685,64 @@ class SetNew(unittest.TestCase):
         self.assertEqual((got["cwd"], got["argv"]), (str(d), ["run", "x"]))
 
 
+class FirstPassCensus(unittest.TestCase):
+    """The first pass of set new makes the directory census and its result is one of the pass's checks (D03 b: main
+    and repeat then refuse without it). first_pass runs here with stand-in producer modules (fd_1b_inv, ll5d, ll5d_b)
+    and 701 real pinned files, so every other check passes and the census alone decides pass_all."""
+
+    TDW = "7" * 64
+    CV = "c" * 64
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = Path(self.tmp.name)
+        files = {}
+        for k in range(701):
+            f = t / "pinned" / f"f{k}"
+            f.parent.mkdir(exist_ok=True)
+            f.write_bytes(b"x")
+            st = f.stat()
+            files[str(f)] = {"size": st.st_size, "mtime_ns": st.st_mtime_ns}
+        self.tags = [f"tag{k}" for k in range(6)]
+        put(t, "w/pins.json", json.dumps({"files": files}).encode())
+        put(t, "w/manifest.txt", "".join(f"{self.TDW}  {t}/bank/{g}_tdw.npy\n" for g in self.tags).encode())
+        self.table = {"world": {"pins": "pins.json", "manifest": "manifest.txt", "bank": f"{t}/bank"},
+                      "cv": {"path": f"{t}/cv.npz", "sha256": self.CV}}
+        self.g = {"table": self.table, "wrapper": t / "w"}
+        self.root = t / "first"
+        self.root.mkdir()
+        cv = self.table["cv"]["path"]
+        inv = SimpleNamespace(sha256_noatime=lambda p: self.CV if str(p) == cv else self.TDW,
+                              atime_check=lambda: {"moved": False})
+        ll5d = SimpleNamespace(GEANT_BANK_TAGS=self.tags, TDW_REF_SHA256=self.TDW, load_world=lambda a: ({}, None))
+        ll5d_b = SimpleNamespace(_world_args=lambda ap: None)
+        self.mods = {"fd_1b_inv": inv, "ll5d": ll5d, "ll5d_b": ll5d_b}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def first(self, which, census):
+        seen = []
+        a = SimpleNamespace(set=which, producer=Path(self.tmp.name) / "prod")
+        with mock.patch.dict(sys.modules, self.mods), mock.patch.object(rl, "world_argv", lambda *x: []), \
+                mock.patch.object(rl, "run_census", lambda g, out: seen.append(out) or census):
+            rec = rl.first_pass(self.g, a, self.root)
+        return rec, seen
+
+    def test_set_rerun_makes_no_census_and_passes(self):
+        rec, seen = self.first("rerun", None)
+        self.assertEqual((rec["pass_all"], seen), (True, []))
+        self.assertNotIn("dir_census", rec)
+
+    def test_set_new_makes_the_census_here_and_it_decides_the_pass(self):
+        good = {"pass": True, "path": str(self.root / rl.CENSUS), "sha256": "1" * 64}
+        rec, seen = self.first("new", good)
+        self.assertEqual((seen, rec["dir_census"], rec["checks"]["dir_census"], rec["pass_all"]),
+                         ([self.root / rl.CENSUS], good, True, True))
+        rec, _ = self.first("new", {"pass": False, "path": str(self.root / rl.CENSUS), "error": "Refused: x"})
+        self.assertEqual((rec["checks"]["dir_census"], rec["pass_all"]), (False, False))
+
+
 class ProducerCommit(unittest.TestCase):
     """Route cbind's deploy rule at every pass: the producer worktree is the table's producer commit exactly, clean,
     with its first parent (M'^1) in the clone (tier3's CBindMode, cbind-read-1 BLOCKER 1)."""
