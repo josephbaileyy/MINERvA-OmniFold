@@ -855,7 +855,7 @@ class Generator(unittest.TestCase):
     def test_the_groups_and_their_counts(self):
         g = self.table["groups"]
         self.assertEqual(self.table["dest_top"], TOP_REAL)
-        self.assertEqual((len(g["s0"]["members"]), len(g["a3"]["members"])), (52, 103))
+        self.assertEqual((len(g["s0"]["members"]), len(g["a3"]["members"])), (53, 103))
         names = [m["member"].rsplit("/", 1)[1] for m in g["s0"]["members"]]
         sets = sorted(int(re.fullmatch(r"data_b(\d+)_j(\d+)\.npz", n)[1]) for n in names
                       if re.fullmatch(r"data_b(\d+)_j(\d+)\.npz", n))
@@ -866,6 +866,8 @@ class Generator(unittest.TestCase):
                 self.assertEqual(int(m[2]), 100 + int(m[1]), n)
         self.assertIn("data_b-_j-.npz", names)
         self.assertIn("of_inputs_5d.npz", names)
+        self.assertIn("bkg_dump.npz", names)
+        self.assertEqual(len({m["dest"] for m in g["s0"]["members"]}), 53)
         self.assertTrue(all(m["member"].startswith("pscratch/sd/j/josephrb/") for m in g["s0"]["members"]))
         a3 = g["a3"]["members"]
         self.assertEqual(sum(m["bytes"] for m in a3), 12293996)
@@ -891,9 +893,14 @@ class Generator(unittest.TestCase):
             self.assertEqual(inv[int(line) - 1], f"{m['sha256']}  /{m['member']}")
             if m["member"].endswith("of_inputs_5d.npz"):
                 self.assertIn(f"FILE /{m['member']} bytes={m['bytes']} sha256={m['sha256']} ", pscr)
+            elif m["member"].endswith("bkg_dump.npz"):
+                self.assertEqual(m["member"], "pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz")
+                self.assertIn(f"HTAR: v {m['member']}, {m['bytes']} bytes, ", (REPO / mk.HTARLOG).read_text())
+                self.assertIn(f"{m['sha256']}  /{m['member']}\n", (REPO / mk.HSUMS).read_text())
+                self.assertEqual((m["sha256"][:8], m["bytes"]), ("2addac8f", 16017201))   # the director's request
             else:
                 self.assertEqual(msize[m["sha256"]], {m["bytes"]})
-        want = list(range(148, 159)) + list(range(160, 171)) + list(range(172, 200)) + [220, 424]
+        want = list(range(148, 159)) + list(range(160, 171)) + list(range(172, 200)) + [220, 424, 425]
         self.assertEqual(sorted(lines), want)          # ibu-chi's derivation (2026-12-12), checked by hand
         inputs = json.loads((REPO / mk.A3).read_text())["inputs"]
         self.assertEqual(len(inputs), 103)
@@ -941,7 +948,7 @@ class Generator(unittest.TestCase):
                 if f.is_file():
                     shutil.copy(f, pkg / f.name)
             shutil.copytree(HERE / "tables", pkg / "tables")
-            for rel in (mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3):
+            for rel in (mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS):
                 (d / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(REPO / rel, d / rel)
             run = lambda: subprocess.run([sys.executable, "-I", "-B", str(pkg / "make_tapestage.py"), "--check"],
@@ -961,7 +968,7 @@ class Generator(unittest.TestCase):
             p.write_text(text.replace("/data_b10_j110.npz", "/data_b10_j111.npz", 1))  # j must be 100+b
             r = run()
             self.assertNotEqual(r.returncode, 0)
-            self.assertIn("51 INVENTORY rows selected, not 52", r.stdout + r.stderr)
+            self.assertIn("52 INVENTORY rows selected, not 53", r.stdout + r.stderr)
             shutil.copy(REPO / mk.INV, p)
             self.assertEqual(run().returncode, 0)
             j = d / mk.A3

@@ -201,7 +201,9 @@ MUTANTS = [
     ('G07 j need not be 100+b', G, ' and int(m[2]) == 100 + int(m[1])', ''),
     ('G08 the recorded bytes are dropped', G, '"bytes": b.pop() if b else None', '"bytes": None'),
     ('G09 the a3 count is not checked', G, '    if len(members) != 103:', '    if False:'),
-    ('G10 the s0 count is not checked', G, '    if len(members) != 52:', '    if False:'),
+    ('G10 the s0 count is not checked', G, '    if len(members) != 53:', '    if False:'),
+    ('G20 bkg_dump.npz is not selected', G, 'if path in (OFIN, BKG, DATA + "data_b-_j-.npz"):', 'if path in (OFIN, DATA + "data_b-_j-.npz"):'),
+    ('G21 the htar sizes are not joined by path', G, '        if "/" + rel in hsha:\n            out.setdefault(hsha["/" + rel], set()).add(int(n))\n', '        pass\n'),
     ('G11 the need omits the a3 bytes', G, '(table["groups"]["s0"]["source"]["bytes"] + a3)', '(table["groups"]["s0"]["source"]["bytes"])'),
     ('G12 the tar md5 line is not required', G, 'md5 = one(re.findall(rf"^([0-9a-f]{{32}}) \\(md5\\) {re.escape(HPSS)}$", log, re.M), "the stage0 md5")', 'md5 = "0" * 32'),
 ]
@@ -210,7 +212,7 @@ MUTANTS = [
 def build_tree(root):
     """The package and every committed record the tests and the generator read, at their repo paths."""
     shutil.copytree(SNAP or HERE, root / REL, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt", "reads"))
-    recs = [mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3]
+    recs = [mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS]
     for rel in recs:
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO / rel, root / rel)

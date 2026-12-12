@@ -13,18 +13,22 @@ its mode and M, inside cov2d windows whose FAMILIES is `enss0_fetch`.
 
 | group | source | members | pins |
 |---|---|---|---|
-| `s0` (a) | HPSS `/home/j/josephrb/mnv-5d-stage0-inputs-20261023/stage0-inputs.tar` | 52 | rows of `5d-design-20261023/stage0/INVENTORY.sha256` |
+| `s0` (a) | HPSS `/home/j/josephrb/mnv-5d-stage0-inputs-20261023/stage0-inputs.tar` | 53 | rows of `5d-design-20261023/stage0/INVENTORY.sha256` |
 | `a3` (b) | pscratch `/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/` | 103 | `a3_rounding_shifts.json` "inputs" |
 
 **s0** is the 5D Stage 0 tar. Its record is 3,303,587,840 B, sha256 `5bd51c14…`, md5 `cb72a4b1…` (receipts-P/preserve.log
-lines 5 and 8). The 52 members are selected by command (make_tapestage.py `selected`) from INVENTORY.sha256, 425 rows:
+lines 5 and 8). The 53 members are selected by command (make_tapestage.py `selected`) from INVENTORY.sha256, 425 rows:
 - set A's `data_b<b>_j<100+b>.npz` (b = 1..50; lines 148-158, 160-170 and 172-199);
 - the central `data_b-_j-.npz` (line 220);
-- `nd-unfolding/of_inputs_5d.npz` (line 424).
+- `nd-unfolding/of_inputs_5d.npz` (line 424);
+- `s5c-20260924/runs/p2/bkg_dump.npz` (line 425, sha256 `2addac8f…`, 16,017,201 B): REF-G1's p2 background dump, added
+  by the director 2026-12-12 for the REF-G1 measurement in Joseph's 14:00Z report.
 
-These are exactly ibu-chi's list (TSV ce7fa97d, cross-checked 2026-12-12). Each member's bytes come from a committed
-record of the same sha256: RELEASE-MANIFEST.tsv for the 51 data files, and the pscr-20261112 fetch record for
-of_inputs_5d.npz (1,548,438,020 B). All 52 are recorded; the stager would accept null and gate on sha256 alone.
+The first 52 are exactly ibu-chi's list (TSV ce7fa97d, cross-checked 2026-12-12). Each member's bytes come from a
+committed record of the same sha256: RELEASE-MANIFEST.tsv for the 51 data files, the pscr-20261112 fetch record for
+of_inputs_5d.npz (1,548,438,020 B), and for bkg_dump.npz the 2026-11-11 shared_inputs htar verify log
+(`fd/retention-20261110/hpss-20261111/cluster/logs/htar-shared_inputs.log.txt:8`), joined by path to
+`manifests/SHA256SUMS.shared_inputs:2`. All 53 are recorded; the stager would accept null and gate on sha256 alone.
 
 **a3** is A3-r16's inputs: 3 `data_R_*.npz` and `boot/boot_b1..b100.npz`, 12,293,996 B in all. These are exactly
 ibu-chi's TSV 43d624c1. They are in no HPSS tar. Plain reads are allowed (the director: a legitimate use, not an atime
@@ -40,7 +44,7 @@ same package and fence, with its own GO, after (a)+(b).
 - Link members (the director approved this, 2026-12-12). tar printed "Removing leading `/` … from hard link targets"
   when it wrote the Stage 0 tar, but the preserve report's correction (director, 2026-10-25,
   `5d-design-20261023/STAGE0-PRESERVE-REPORT.md:52`) says there is no evidence of any hard link: GNU tar prints that
-  line without one. The rule below handles either case. INVENTORY has 3 duplicate-sha groups, all outside the 52.
+  line without one. The rule below handles either case. INVENTORY has 3 duplicate-sha groups, all outside the 53.
   - An UNLISTED hard link or symlink is read past and counted (`links_skipped`).
   - A LISTED member that is a link STOPs.
   - A device or fifo anywhere STOPs.
@@ -116,7 +120,7 @@ same package and fence, with its own GO, after (a)+(b).
 - `make_tapestage.py`: the table and pins generator; `--check` fails on any drift.
 - `tables/stage.json`: the generated table.
 - `test_tapestage.py`: 104 tests. Run it with `TMPDIR` under a private 0700 base.
-- `mutants_tapestage.py`: 173 mutants. They run on the VM (`vm_campaign.sh`).
+- `mutants_tapestage.py`: 175 mutants. They run on the VM (`vm_campaign.sh`).
 - `read-1/`: the one scoped HIGH read (codex-school2, gpt-6.2-sol, high), NOT-READY with 2 BLOCKER, 8 MAJOR and 2
   MINOR; `DISPOSITIONS.txt` gives each one's fix, test and mutant. The fixes themselves are unread (the director:
   one read only).

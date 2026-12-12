@@ -6,10 +6,12 @@ Cloned from tapestage-20261212/make_tapestage.py. Writes (or, with --check, comp
 
 - tables/stage.json. Every number and digest in it is read from a committed record, never typed:
   - s0 (the KI-113 exact rebuild's Stage 0 inputs): the rows of the 5D Stage 0 INVENTORY.sha256 (425 rows) whose path
-    is a set-A data product data_b<b>_j<100+b>.npz (b = 1..50), the central data_b-_j-.npz, or
-    nd-unfolding/of_inputs_5d.npz: 52 rows, selected by command. The tar member is the path without its leading "/"
+    is a set-A data product data_b<b>_j<100+b>.npz (b = 1..50), the central data_b-_j-.npz,
+    nd-unfolding/of_inputs_5d.npz, or s5c-20260924/runs/p2/bkg_dump.npz (REF-G1, the director 2026-12-12): 53 rows,
+    selected by command. The tar member is the path without its leading "/"
     (stage0_preserve.sh: tar strips it). A member's bytes come from a committed record of the SAME sha256 where one
-    exists (RELEASE-MANIFEST.tsv's set-A rows; the pscr-20261112 fetch record for of_inputs_5d.npz); else null, and
+    exists (RELEASE-MANIFEST.tsv's set-A rows; the pscr-20261112 fetch record for of_inputs_5d.npz; the 2026-11-11
+    shared_inputs htar verify log joined by path to its SHA256SUMS.shared_inputs for bkg_dump.npz); else null, and
     its sha256 is the gate (the director, 2026-12-12). The tar's bytes and sha256 come from receipts-P/preserve.log's
     tar line, its md5 from the hashcreate line there.
   - a3 (A3-r16's data inputs, App. A's 1.43): the "inputs" of a3_rounding_shifts.json, 103 pscratch files, each with
@@ -37,9 +39,12 @@ PLOG = "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/rec
 MANIFEST = f"{B}/release-finegrid-20261207/RELEASE-MANIFEST.tsv"
 PSCR = "docs/orchestration/state/2d-closeout/stageF/methods/methods-short-20261109/pscr-20261112/session/fetch.out.txt"
 A3 = "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json"
+HTARLOG = f"{B}/fd/retention-20261110/hpss-20261111/cluster/logs/htar-shared_inputs.log.txt"
+HSUMS = f"{B}/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.shared_inputs"
 HPSS = "/home/j/josephrb/mnv-5d-stage0-inputs-20261023/stage0-inputs.tar"
 DATA = "/pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/"
 OFIN = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz"
+BKG = "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz"
 A3_DIR = "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/"
 DEST_TOP = "/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212"
 QUOTA_FACTOR = 1.5
@@ -57,15 +62,17 @@ def one(found, what):
 
 
 def selected(path):
-    """The 52 rows: set A's data_b<b>_j<100+b>.npz (b = 1..50), the central data_b-_j-.npz, of_inputs_5d.npz."""
-    if path == OFIN or path == DATA + "data_b-_j-.npz":
+    """The 53 rows: set A's data_b<b>_j<100+b>.npz (b = 1..50), the central data_b-_j-.npz, of_inputs_5d.npz,
+    bkg_dump.npz."""
+    if path in (OFIN, BKG, DATA + "data_b-_j-.npz"):
         return True
     m = re.fullmatch(re.escape(DATA) + r"data_b([1-9][0-9]?)_j([0-9]+)\.npz", path)
     return bool(m) and 1 <= int(m[1]) <= 50 and int(m[2]) == 100 + int(m[1])
 
 
 def known_bytes():
-    """sha256 -> bytes from committed records of the same file: RELEASE-MANIFEST.tsv rows, the pscr fetch record."""
+    """sha256 -> bytes from committed records of the same file: RELEASE-MANIFEST.tsv rows, the pscr fetch record, the
+    shared_inputs htar verify lines (path, bytes) joined by path to SHA256SUMS.shared_inputs (sha256, path)."""
     out = {}
     rows = [l.split("\t") for l in text(MANIFEST).splitlines()]
     col = {k: rows[0].index(k) for k in ("sha256", "bytes")}
@@ -73,6 +80,10 @@ def known_bytes():
         out.setdefault(r[col["sha256"]], set()).add(int(r[col["bytes"]]))
     for n, sha_ in re.findall(rf"^FILE {re.escape(OFIN)} bytes=(\d+) sha256=([0-9a-f]{{64}}) ", text(PSCR), re.M):
         out.setdefault(sha_, set()).add(int(n))
+    hsha = {p: s for s, p in re.findall(r"^([0-9a-f]{64})  (/\S+)$", text(HSUMS), re.M)}
+    for rel, n in re.findall(r"^HTAR: v (pscratch/\S+), (\d+) bytes, ", text(HTARLOG), re.M):
+        if "/" + rel in hsha:
+            out.setdefault(hsha["/" + rel], set()).add(int(n))
     return out
 
 
@@ -90,8 +101,8 @@ def s0_group():
             raise SystemExit(f"make_tapestage: {sha_} has more than one recorded size {sorted(b)}")
         members.append({"member": path.lstrip("/"), "dest": f"s0/{path.rsplit('/', 1)[1]}", "sha256": sha_,
                         "bytes": b.pop() if b else None, "pin": f"{INV}:{n}"})
-    if len(members) != 52:
-        raise SystemExit(f"make_tapestage: {len(members)} INVENTORY rows selected, not 52")
+    if len(members) != 53:
+        raise SystemExit(f"make_tapestage: {len(members)} INVENTORY rows selected, not 53")
     log = text(PLOG)
     sha_, nbytes = one(re.findall(r"^\[P\] \S+ tar ([0-9a-f]{64})  /pscratch/\S+/stage0-inputs\.tar bytes=(\d+)$", log,
                                   re.M), "the stage0 tar line in preserve.log")

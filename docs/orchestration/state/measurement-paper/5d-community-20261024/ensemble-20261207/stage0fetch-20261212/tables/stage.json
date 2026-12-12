@@ -1097,6 +1097,13 @@
      "member": "pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
      "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:424",
      "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+    },
+    {
+     "bytes": 16017201,
+     "dest": "s0/bkg_dump.npz",
+     "member": "pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     "pin": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256:425",
+     "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
     }
    ],
    "source": {

@@ -104,4 +104,10 @@ other test replaces A3_ROOT, so its value is pinned by a literal read from the s
 "<root>X" is refused (Stager.test_an_a3_dir_that_resolves_to_a_prefix_sibling_of_its_root_is_unstaged; mutant S69).
 s0f-mut-4 (at 4b93f0ea) was stopped (rc 143) as superseded.
 
-Totals: 104 tests, 173 mutants (145 + 28).
+SCOPE ADD after the read (the director, 2026-12-12, before PR:head): INVENTORY line 425, bkg_dump.npz (REF-G1 p2,
+sha256 2addac8f..., 16,017,201 B), joins group s0 (53 rows). Its bytes come from the 2026-11-11 shared_inputs htar
+verify log joined by path to SHA256SUMS.shared_inputs. Generator and table only; no run-file logic changed.
+Tests: Generator counts and pins (53; line 425; the record join). Mutants G20 (not selected), G21 (the htar join
+dropped). s0f-mut-5 (at f11bebea) was stopped (rc 143) as superseded.
+
+Totals: 104 tests, 175 mutants (145 + 30).
