@@ -102,6 +102,8 @@ def load_inputs(npz_path: Path) -> dict:
     keys = ("MCgen", "MCreco", "measured", "pass_reco", "pass_truth", "w_truth", "w_reco",
             "measured_weights", "denom_nd", "flux", "data_pot", "n_nucleons", "nedges")
     out = {k: d[k] for k in keys}
+    if COMP_KEY in d.files:                       # KNOWN_ISSUES 113: a serialized replica keeps its completeness (read 2)
+        out[COMP_KEY] = d[COMP_KEY]
     out["edges"] = [np.asarray(d[f"edges_{i}"], float) for i in range(int(d["nedges"]))]
     return out
 
@@ -114,23 +116,28 @@ def load_inputs(npz_path: Path) -> dict:
 COMP_KEY = "w_truth_comp"
 
 
+_STATE_NAME = "minerva_omnifold_known_issues_113_state"
+
+
 def _new_state() -> types.ModuleType:
-    s = types.ModuleType("_known_issues_113")
+    s = types.ModuleType(_STATE_NAME)
     s.replica_truth = {}            # id -> weakref of a replica's resampled w_truth, registered by mark_replica
-    s.lock = threading.RLock()      # guards the swap's depth and saved original
-    s.depth, s.original = 0, None
+    s.lock = threading.RLock()      # guards swaps
+    s.swaps = {}                    # id(trace module) -> {"module", "depth", "original"}
     return s
 
 
 # ONE registry and swap state per process, shared by every instance of this module: a reload or a second import
 # under another name (importlib by path, a different sys.path entry) must not start an empty registry (read 1).
-_K113 = sys.modules.setdefault("_known_issues_113", _new_state())
+_K113 = sys.modules.setdefault(_STATE_NAME, _new_state())
+if not (isinstance(getattr(_K113, "replica_truth", None), dict) and isinstance(getattr(_K113, "swaps", None), dict)):
+    raise RuntimeError(f"sys.modules[{_STATE_NAME!r}] is not KNOWN_ISSUES 113's state (read 2)")
 _REPLICA_TRUTH = _K113.replica_truth
 
 
 def _register(w) -> None:
-    k = id(w)
-    _REPLICA_TRUTH[k] = weakref.ref(w, lambda r, k=k: _REPLICA_TRUTH.pop(k) if _REPLICA_TRUTH.get(k) is r else None)
+    k, reg = id(w), _REPLICA_TRUTH      # the callback cleans the dictionary it registered into (read 2)
+    reg[k] = weakref.ref(w, lambda r, k=k, reg=reg: reg.pop(k) if reg.get(k) is r else None)
 
 
 def mark_replica(rep: dict, source: dict) -> dict:
@@ -171,25 +178,33 @@ def completeness_forwarding():
     """For the duration, ``s5e_trace.unf_inputs`` (a fixed key list, byte-frozen: ensemble_data pins it) forwards
     COMP_KEY. Every s5p_numerics.unfold_one replica path needs it: seeds and set A (ensemble_data's writer),
     LL5D stat (ll5d_b -> fd_1b_mc.stat_experiment -> unfold_one), fd_xcov's mapped replica.
-    Scopes are counted, not nested by saving the binding: the swap is installed when the first open scope enters and
-    removed when the last one exits, so overlapping scopes (threads, or exits out of order) neither drop it while one
-    is open nor leave it installed (read 1)."""
+    Scopes are counted per trace MODULE OBJECT, not nested by saving the binding: the swap is installed on the module
+    the scope resolved when the first open scope on it enters, and removed when the last one exits, so overlapping
+    scopes (threads, or exits out of order) neither drop it while one is open nor leave it installed (read 1). Each
+    scope pins its state, its module and its slot at entry, and an interrupted entry rolls back (read 2)."""
     import s5e_trace
-    with _K113.lock:
-        if _K113.depth == 0:
-            original = _K113.original = s5e_trace.unf_inputs
-
-            def unf_inputs(exp, feat, w_ref):
-                return forward_completeness(exp, original(exp, feat, w_ref))
-            s5e_trace.unf_inputs = unf_inputs
-        _K113.depth += 1
+    state, mod, slot, counted = _K113, s5e_trace, None, False
     try:
+        with state.lock:
+            slot = state.swaps.get(id(mod))
+            if slot is None or slot["module"] is not mod:
+                original = mod.unf_inputs
+
+                def unf_inputs(exp, feat, w_ref):
+                    return forward_completeness(exp, original(exp, feat, w_ref))
+                slot = state.swaps[id(mod)] = {"module": mod, "depth": 0, "original": original}
+                mod.unf_inputs = unf_inputs
+            slot["depth"] += 1
+            counted = True
         yield
     finally:
-        with _K113.lock:
-            _K113.depth -= 1
-            if _K113.depth == 0:
-                s5e_trace.unf_inputs, _K113.original = _K113.original, None
+        with state.lock:
+            if slot is not None:
+                if counted:
+                    slot["depth"] -= 1
+                if slot["depth"] <= 0 and state.swaps.get(id(mod)) is slot:
+                    mod.unf_inputs = slot["original"]
+                    del state.swaps[id(mod)]
 
 
 def permute(inputs: dict, seed: int) -> dict:

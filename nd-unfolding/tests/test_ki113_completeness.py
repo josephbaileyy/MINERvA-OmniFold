@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import contextlib
 import gc
-import importlib
 import importlib.util
 import shutil
 import sys
@@ -221,10 +220,12 @@ class Identity(Case):
 
 class NonReplica(Case):
     def test_central_is_bit_identical(self):
-        """No COMP_KEY: the extraction is the unfixed code's, bit for bit."""
+        """No COMP_KEY: the extraction is the unfixed code's formula, bit for bit (shape, dtype and C-order bytes)."""
         d, push = self.unf_in(self.exp, swap=False), self.push()
         self.assertNotIn("w_truth_comp", d)          # by name, so this test also runs (and passes) on unfixed code
-        np.testing.assert_array_equal(run_unfold(d, push), extract(d, push, np.asarray(d["w_truth"], float)))
+        got, want = np.asarray(run_unfold(d, push)), np.asarray(extract(d, push, np.asarray(d["w_truth"], float)))
+        self.assertEqual((got.shape, got.dtype), (want.shape, want.dtype))
+        self.assertEqual(np.ascontiguousarray(got).tobytes(), np.ascontiguousarray(want).tobytes())
 
     def test_swap_is_a_no_op_off_replicas(self):
         args = (self.exp, self.inputs["measured"], np.ones(len(self.inputs["measured"])))
@@ -237,9 +238,10 @@ class NonReplica(Case):
         push = self.push()
         np.testing.assert_array_equal(run_unfold(swapped, push), run_unfold(plain, push))
 
-    def test_s5e_trace_own_path_refuses_a_keyed_replica(self):
-        """traced_unfold asserts xs == xs_from_push(unf_in, w_push) (s5e_trace.py:258): equal on the central, and NOT
-        equal on a fixed replica, so s5e_trace's own (unfixed, unused) replica path refuses instead of mis-recording."""
+    def test_xs_from_push_differs_from_the_fixed_unfold_on_a_keyed_replica(self):
+        """The two extractions s5e_trace.traced_unfold compares at :258 (it is not called here: it needs a real fit).
+        Equal on the central; NOT equal on this fixed replica, so :258 would refuse it. That refusal is data-dependent:
+        a replica whose results agree (all zero) would pass. No caller traces a replica (logged, D01)."""
         push = self.push()
         d = self.unf_in(self.exp)
         np.testing.assert_array_equal(s5e_trace.xs_from_push(d, push), run_unfold(d, push))
@@ -296,19 +298,80 @@ class Detector(Case):
         gc.collect()
         self.assertNotIn(k, s5c_unfold._REPLICA_TRUTH)
 
-    def test_a_reload_or_an_alias_import_keeps_the_registry(self):
-        """Read 1's BLOCKER: a second instance of s5c_unfold must see the same registry and refuse the same array."""
-        rep = s5n_pseudo.bootstrap_replica(self.exp, 4)
-        d = self.unf_in(rep, swap=False)
-        spec = importlib.util.spec_from_file_location("s5c_unfold_alias_ki113", ND / "s5c_unfold.py")
-        alias = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(alias)
-        self.assertIsNot(alias, s5c_unfold)
+    def alias(self, name: str):
+        """A separate instance of s5c_unfold, imported by path under another name; the canonical module is untouched."""
+        spec = importlib.util.spec_from_file_location(name, ND / "s5c_unfold.py")
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        self.addCleanup(sys.modules.pop, name, None)
+        spec.loader.exec_module(mod)
+        self.assertIsNot(mod, s5c_unfold)
+        return mod
+
+    def test_an_alias_import_shares_the_registry(self):
+        """Read 1's BLOCKER: a second instance of s5c_unfold sees the same registry and refuses the same array."""
+        d = self.unf_in(s5n_pseudo.bootstrap_replica(self.exp, 4), swap=False)
         with self.assertRaisesRegex(RuntimeError, "KNOWN_ISSUES 113"):
-            alias.completeness_weights(d)
-        importlib.reload(s5c_unfold)
+            self.alias("s5c_unfold_alias_ki113").completeness_weights(d)
+
+    def test_a_reloaded_instance_shares_the_registry(self):
+        d = self.unf_in(s5n_pseudo.bootstrap_replica(self.exp, 4), swap=False)
+        mod = self.alias("s5c_unfold_reload_ki113")
+        mod.__spec__.loader.exec_module(mod)          # what importlib.reload does: re-run the module in place
         with self.assertRaisesRegex(RuntimeError, "KNOWN_ISSUES 113"):
-            run_unfold(d, self.push())
+            mod.completeness_weights(d)
+
+    def test_an_alias_registers_and_the_canonical_module_observes_and_gc_cleans(self):
+        mod = self.alias("s5c_unfold_alias2_ki113")
+        rep = mod.mark_replica({"w_truth": np.ones(3) * 2.0}, {"w_truth": np.ones(3)})
+        k = id(rep["w_truth"])
+        self.assertTrue(s5c_unfold.is_marked_replica_truth(rep["w_truth"]))
+        del rep
+        gc.collect()
+        self.assertNotIn(k, s5c_unfold._REPLICA_TRUTH)
+
+    def test_a_serialized_replica_keeps_its_completeness(self):
+        d = self.unf_in(s5n_pseudo.bootstrap_replica(self.exp, 4))
+        src = np.load(self.w.inputs, allow_pickle=True)
+        arrays = {k: src[k] for k in src.files}
+        arrays["w_truth"] = d["w_truth"]
+        arrays[s5c_unfold.COMP_KEY] = d[s5c_unfold.COMP_KEY]
+        path = self.tmp / "replica_inputs.npz"
+        np.savez(path, **arrays)
+        back = s5c_unfold.load_inputs(path)
+        np.testing.assert_array_equal(back[s5c_unfold.COMP_KEY], d[s5c_unfold.COMP_KEY])
+
+    def test_an_interrupted_entry_rolls_back(self):
+        original = s5e_trace.unf_inputs
+        cm = s5c_unfold.completeness_forwarding()
+        with mock.patch.dict(sys.modules, {"s5e_trace": None}):        # the import inside the scope fails
+            with self.assertRaises(ImportError):
+                cm.__enter__()
+        self.assertIs(s5e_trace.unf_inputs, original)
+        self.assertEqual(s5c_unfold._K113.swaps, {})
+
+    def test_scopes_on_two_trace_modules_restore_each_its_own(self):
+        """Read 2: A enters on trace module A; sys.modules["s5e_trace"] is replaced; B enters on module B; A exits, then
+        B: each module gets back its own original."""
+        mod_a = s5e_trace
+        mod_b = types.ModuleType("s5e_trace")
+        orig_a, orig_b = mod_a.unf_inputs, (lambda exp, feat, w_ref: {"b": True})
+        mod_b.unf_inputs = orig_b
+        with contextlib.ExitStack() as stack:
+            a = s5c_unfold.completeness_forwarding()
+            a.__enter__()
+            stack.callback(a.__exit__, None, None, None)
+            with mock.patch.dict(sys.modules, {"s5e_trace": mod_b}):
+                b = s5c_unfold.completeness_forwarding()
+                b.__enter__()
+                self.assertIsNot(mod_b.unf_inputs, orig_b)
+                stack.pop_all()
+                a.__exit__(None, None, None)
+                self.assertIs(mod_a.unf_inputs, orig_a)
+                b.__exit__(None, None, None)
+                self.assertIs(mod_b.unf_inputs, orig_b)
+        self.assertIs(s5e_trace.unf_inputs, orig_a)
+        self.assertEqual(s5c_unfold._K113.swaps, {})
 
     def test_permute_refuses_a_lost_key_and_keeps_the_permuted_replica_marked(self):
         d = self.unf_in(s5n_pseudo.bootstrap_replica(self.exp, 8), swap=False)
@@ -326,40 +389,58 @@ class Detector(Case):
         rep = s5n_pseudo.bootstrap_replica(self.exp, 5)
         args = (rep, self.inputs["measured"], np.ones(len(self.inputs["measured"])))
         a, b = s5c_unfold.completeness_forwarding(), s5c_unfold.completeness_forwarding()
-        a.__enter__()
-        b.__enter__()
-        a.__exit__(None, None, None)
-        self.assertIn(s5c_unfold.COMP_KEY, s5e_trace.unf_inputs(*args))
-        b.__exit__(None, None, None)
+        with contextlib.ExitStack() as stack:          # cleanup even if an assertion fails (read 2)
+            a.__enter__()
+            stack.callback(a.__exit__, None, None, None)
+            b.__enter__()
+            stack.callback(b.__exit__, None, None, None)
+            stack.pop_all()
+            a.__exit__(None, None, None)
+            try:
+                self.assertIn(s5c_unfold.COMP_KEY, s5e_trace.unf_inputs(*args))
+            finally:
+                b.__exit__(None, None, None)
         self.assertIs(s5e_trace.unf_inputs, original)
-        self.assertEqual(s5c_unfold._K113.depth, 0)
+        self.assertEqual(s5c_unfold._K113.swaps, {})
 
     def test_overlapping_threads(self):
         """A enters, B enters, A exits, then B unfolds: B still forwards; after both, the original is back."""
         original = s5e_trace.unf_inputs
         rep = s5n_pseudo.bootstrap_replica(self.exp, 5)
         args = (rep, self.inputs["measured"], np.ones(len(self.inputs["measured"])))
-        a_in, b_in, a_out, seen = threading.Event(), threading.Event(), threading.Event(), {}
+        a_in, b_in, a_out, seen, errors = threading.Event(), threading.Event(), threading.Event(), {}, []
+
+        def guarded(f):
+            def run():
+                try:
+                    f()
+                except BaseException as e:            # propagated to the test below (read 2)
+                    errors.append(e)
+            return run
 
         def thread_a():
             with s5c_unfold.completeness_forwarding():
                 a_in.set()
-                b_in.wait(10)
+                seen["b_in"] = b_in.wait(10)
             a_out.set()
 
         def thread_b():
-            a_in.wait(10)
+            seen["a_in"] = a_in.wait(10)             # B enters only after A, so the order is A in, B in, A out
             with s5c_unfold.completeness_forwarding():
                 b_in.set()
-                a_out.wait(10)
+                seen["a_out"] = a_out.wait(10)
                 seen["carries"] = s5c_unfold.COMP_KEY in s5e_trace.unf_inputs(*args)
-        ts = [threading.Thread(target=f) for f in (thread_a, thread_b)]
+        ts = [threading.Thread(target=guarded(f)) for f in (thread_a, thread_b)]
         for th in ts:
             th.start()
         for th in ts:
             th.join(20)
+        self.assertFalse(any(th.is_alive() for th in ts))
+        self.assertEqual(errors, [])
+        self.assertEqual({k: seen.get(k) for k in ("a_in", "b_in", "a_out")}, {"a_in": True, "b_in": True, "a_out": True})
         self.assertTrue(seen.get("carries"))
         self.assertIs(s5e_trace.unf_inputs, original)
+        self.assertEqual(s5c_unfold._K113.swaps, {})
 
     def test_a_non_replica_never_refuses(self):
         d = self.unf_in(self.exp, swap=False)
