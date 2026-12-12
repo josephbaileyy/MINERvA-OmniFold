@@ -45,8 +45,13 @@ A5 MINOR (no INT in the signal tests).
    Mutants: L81 (INT not ignored at the handoff), L82 (INT not trapped before it).
 
 B. KEPT, PROCEDURAL (the director). The serializers are one connect per GO, exclusive cov2d windows, and each unlock
-   as its own GO plus its own cov2d window (FAMILIES '-'). cov2d is asked to add this plant: an unlock window refuses
-   while any submit-family window is open.
+   as its own GO plus its own cov2d window. cov2d was asked to add this plant: an unlock window refuses while any
+   submit-family window is open. cov2d first said its guard already did; it then CORRECTED that (windows run in
+   parallel, and '-' windows meet no pair rule). The school director RULED IN cov2d's fix (2026-12-12 ~12:4xZ):
+   unlock windows declare FAMILIES enss0_unlock, with a pair row enss0_unlock <-> enss0_fetch (R3), enforced in code by
+   the guard's PAIRX re-pin. cov2d reports R3-UNLOCK-FETCH INSTALLED and IN FORCE, director-approved, ~13:12Z.
+   The guard refuses an unlock window while any enss0_fetch window is held or an enss0_fetch job is unended, and the
+   reverse.
 B1 BLOCKER (iii)(a), again: two unlocks run concurrently, plus a submit between them, can make the first unlock remove
    the new lock. It needs two GO'd unlocks at once, which the windows exclude.
 B2 BLOCKER: a requeue forced by an operator (overriding --no-requeue) after the job ended and before or after the
@@ -58,4 +63,4 @@ B3 BLOCKER (ii), named-job part: an operator cancels the held job while the logi
 Also, cov2d's run-2 fence trial at d977a69f (TRIAL STOP on comments only) asked for rewording, all done:
 login's LOCK_PARENTS comment and the stager's A3_ROOT_REAL comment now say "no global-mount path" (no /global
 literal); lockparent's comment names LOCK_PARENTS, not a bare scratch word. The README says that unlock runs in its
-own window with FAMILIES '-', and that the lock is removed only by the pre-handoff cleanup or by unlock.
+own window (FAMILIES enss0_unlock, per the ruling above), and that the lock is removed only by the pre-handoff cleanup or by unlock.

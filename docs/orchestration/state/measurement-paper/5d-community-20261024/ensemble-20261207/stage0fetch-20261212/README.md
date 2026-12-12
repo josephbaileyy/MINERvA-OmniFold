@@ -3,8 +3,10 @@
 Status: **run 1 (groups a+b) merged at f67ff013 (#2111), awaiting its fence and GOs; run 2 (groups c+d) built on
 lane/stage0fetch-run2-20261212, not run.** Each run goes only on the director's GOs (submit, then fetch) for the
 connect's sha, its mode and M, inside cov2d windows whose FAMILIES is `enss0_fetch` (submit and fetch). The `unlock`
-mode (read 5) runs under its OWN director GO, in its OWN cov2d window with FAMILIES `-` (no job); cov2d's fence
-refuses an unlock window while any submit-family window is open.
+mode (read 5): unlock runs under its OWN director GO in its OWN cov2d window, FAMILIES `enss0_unlock` (plain release);
+pair rule R3-UNLOCK-FETCH (in force). Ruled in by the director (2026-12-12). cov2d reports it INSTALLED and IN FORCE,
+director-approved, at ~13:12Z: the guard refuses an unlock window while any `enss0_fetch` window is held or an
+`enss0_fetch` job is unended, and the reverse.
 
 **Asked by** the director, 2026-12-12, urgent: Joseph's v1 posting decision waits on the KI-113 exact rebuild
 (ibu-chi, PR #2108).
@@ -168,7 +170,8 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
   it before any Slurm client call (the job reads SLURM_JOB_ID first); the stager does the same in Python, first thing
   in main. A test compares the four texts and finds any Slurm call or variable before the call.
 - **Unlock: the ONLY removal after the handoff, once per run**: `connect_tapestage.sh <sha> <token> unlock <M> <epoch>`,
-  under its own director GO naming the launcher sha, M and the epoch, in its own cov2d window (FAMILIES `-`).
+  under its own director GO naming the launcher sha, M and the epoch, in its own cov2d window (FAMILIES `enss0_unlock`; pair
+  rule R3-UNLOCK-FETCH, in force, as above).
   `<epoch>` is the owner's `epoch=` line from the submit OUT's `lock:` line (or, for a lock with no owner file or an
   empty one, the `lock mtime` a refused submit prints). It removes the lock only if `squeue --all` shows no unended
   `enss0_*` job AND either (a) the owner names one job that `sacct -X` shows in one terminal state and squeue does not

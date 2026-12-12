@@ -3563,6 +3563,21 @@ class LockRead5(unittest.TestCase):
                 shutil.rmtree(self.top)
                 self.log.unlink()
 
+    def test_a_signal_before_sbatch_drops_the_lock_and_submits_nothing(self):
+        # s0f2-mut-8 survivor L68: the trap set right after the lock (before sbatch) had no test of its own
+        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; '
+                                   f'kill -$T_SIG "$(sed -n "s/^pid=//p" {self.lock}/owner)"; sleep 0.3; exit 0')
+        for sig in ("TERM", "HUP", "INT"):
+            with self.subTest(sig=sig):
+                r = self.go("submit", T_SIG=sig)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn("STOP signal before the handoff", r.stdout)
+                self.assertNotIn("sbatch", self.calls())
+                self.assertFalse(self.lock.exists())
+                if self.top.exists():
+                    shutil.rmtree(self.top)
+                self.log.unlink()
+
     def test_a_signal_while_sbatch_runs_waits_for_the_job_then_cancels_it(self):
         # read 6 (MAJOR): a signal after Slurm accepted the held job, before its id was registered, cancelled nothing
         real = self.d / "bin/sbatch.real"
@@ -3639,6 +3654,21 @@ class LockRead5(unittest.TestCase):
         self.assertIn("release 101 (cancelled; the lock stays", r.stdout)
         self.assertIn("scancel 101", self.calls())
         self.assertEqual(self.owner()["jobid"], "101")
+
+    def test_unlock_never_removes_through_a_lock_swapped_for_a_link_after_its_checks(self):
+        # s0f2-mut-8 survivor L65: the removal's own guard. After every check (during sacct), the lock is moved aside
+        # and its path made a link to a directory with the same owner: the removal must refuse and touch neither.
+        self.stale()
+        aside, target = self.d / "aside", self.d / "elsewhere"
+        target.mkdir()
+        (target / "owner").write_text((self.lock / "owner").read_text())
+        fake_bin(self.d, "sacct", f'mv {self.lock} {aside} && ln -s {target} {self.lock}; echo COMPLETED')
+        r = self.unlock(1797070000)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("STOP", r.stdout)
+        self.assertNotIn("UNLOCKED", r.stdout)
+        self.assertEqual((target / "owner").read_text(), (aside / "owner").read_text(), "nothing removed through the link")
+        self.assertTrue(self.lock.is_symlink())
 
     def test_unlock_of_no_lock_or_a_linked_lock_refuses(self):
         r = self.unlock(1797070000)
