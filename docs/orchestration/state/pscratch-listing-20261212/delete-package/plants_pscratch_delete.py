@@ -8,6 +8,8 @@ benign real change: it passes only on RESULT: TRIAL CLEAR, and a tripped control
   plants_pscratch_delete.py                      check every anchor's count; run nothing (the default)
   plants_pscratch_delete.py --run --repo CLONE   run every plant (needs an ops slot); CLONE is the laptop clone the
                                                  fence's recent-mentions probe reads
+  plants_pscratch_delete.py --one NAME --repo CLONE --out FILE
+                                                 run ONE plant (exact name) and write the fence's full output to FILE
 """
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 
@@ -47,6 +49,12 @@ PL = [
      "LOCAL-GATE-PROBE-MERGED"),
     ("local gate lets hits pass", LG, "    if hits:\n", "    if False:\n", 1, "LOCAL-GATE-PROBE-HIT"),
     ("top-level dirs not scanned", D, "        for R in sorted(roots) + top:\n", "        for R in sorted(roots):\n", 1, "PROBE-DRY-VERDICTS"),
+    ("borrow naming takes a lookalike prefix", D, "                    if d != R and is_under(t, d):\n",
+     "                    if d != R and t.startswith(d):\n", 1, "PROBE-DRY-VERDICTS"),
+    ("borrow naming exact path only (an objects/ target misses its root)", D, "                    if d != R and is_under(t, d):\n",
+     "                    if d != R and t == d:\n", 1, "PROBE-DRY-VERDICTS"),
+    ("receipt row duplicated (a false DRY-OK first, the true verdict after)", D, "                    v, why = self.process(row)\n",
+     '                    self.record(row, "DRY-OK", "planted")\n                    v, why = self.process(row)\n', 1, "PROBE-DRY-VERDICTS"),
     ("is_under takes a lookalike prefix", D, '    return p == q or p.startswith(q + "/")\n', "    return p.startswith(q)\n", 1, "PROBE-DRY-VERDICTS"),
     # --- borrowed-by ---------------------------------------------------------------------------------------------------------
     ("surviving borrower ignored", D, "surv = [(R, k) for R, k in alive if R not in dset or R in kept]", "surv = []", 1, "BORROWED-BY"),
@@ -114,7 +122,7 @@ PL = [
      '    for name, tip in [("origin/main", "refs/remotes/origin/main")]:\n', 1, "BUILD-DURABLE"),
     ("builder: durability ignored", B, "    delete = [p for p in safe if p not in hold and dur[p] is not None]\n",
      "    delete = [p for p in safe if p not in hold]\n", 1, "BUILD-DURABLE"),
-    ("builder: pinned refusal removed", B, "    if bad:\n", "    if False:\n", 1, "BUILD-PINNED"),
+    ("builder: pinned refusal removed", B, "    if bad:\n", "    if False:\n", 1, "BUILD-PROBE-PINNED"),
     ("builder: stale allow accepted", B, "    if stale:\n", "    if False:\n", 1, "BUILD-PINNED"),
     ("builder: recent-mention check finds nothing (d5617470 would come back)", B, '                        hits.append((p, "%s:%s" % (f, n)))\n',
      "                        pass\n", 1, "BUILD-MENTIONS-REAL"),
@@ -189,6 +197,37 @@ def anchors_only():
     return 1 if bad else 0
 
 
+def run_one(name, repo, out):
+    sel = [p for p in PL if p[0] == name]
+    if len(sel) != 1:
+        print("no single plant named %r" % name)
+        return 1
+    name, rel, old, new, n, want = sel[0][:6]
+    flag = sel[0][6] if len(sel[0]) > 6 else ""
+    td = tempfile.mkdtemp(prefix="pdlone.")
+    try:
+        copy_tree(td)
+        apply(td, rel, old, new, n, flag)
+        pk = os.path.join(td, "delete-package")
+        r = subprocess.run(["/usr/bin/nice", "-n", "19", "/usr/bin/python3", "-I", "-B", os.path.join(pk, "fence_pscratch_delete.py"),
+                            "--pkg", pk, "--repo", repo, "--out", os.path.join(td, "out.txt"), "--trial", "--plant"], stdout=subprocess.PIPE,
+                           stderr=subprocess.PIPE, universal_newlines=True, timeout=900)
+    finally:
+        shutil.rmtree(td, ignore_errors=True)
+    lines = r.stdout.splitlines()
+    open(out, "x").write(r.stdout + ("\nSTDERR:\n" + r.stderr if r.stderr else ""))
+    gates = [l for l in lines if l.startswith("GATE ")]
+    if flag == "control":
+        ok = r.returncode == 0 and lines[-1:] == ["RESULT: TRIAL CLEAR"]
+    else:
+        ok = r.returncode == 1 and lines[-1:][0].startswith("RESULT: STOP") and any(l.startswith("GATE " + want + ":") for l in gates)
+    for l in gates:
+        print(l[:220])
+    print(lines[-1] if lines else "(no output)")
+    print(("TRIPPED " if ok else "MISSED  ") + "%s -> %s" % (name, want))
+    return 0 if ok else 1
+
+
 def run_all(repo):
     fails = ctl_tripped = 0
     for p in PL:
@@ -229,8 +268,10 @@ def run_all(repo):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 7 and sys.argv[1] == "--one" and sys.argv[3] == "--repo" and sys.argv[5] == "--out":
+        sys.exit(run_one(sys.argv[2], os.path.abspath(sys.argv[4]), sys.argv[6]))
     if not (sys.argv[1:] == [] or (len(sys.argv) == 4 and sys.argv[1:3] == ["--run", "--repo"])):
-        print("usage: plants_pscratch_delete.py [--run --repo CLONE]   (no argument = anchors only)")
+        print("usage: plants_pscratch_delete.py [--run --repo CLONE | --one NAME --repo CLONE --out FILE]   (no argument = anchors only)")
         sys.exit(1)
     if sys.argv[1:2] == ["--run"]:
         print("FULL PLANT RUN (--run): %d plants" % len(PL))

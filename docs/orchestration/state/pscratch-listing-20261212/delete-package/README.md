@@ -33,7 +33,10 @@ a plain release, and runs in the reserved slot. It must release by 2026-12-13T00
   - EXCLUSIVE during the run, before EACH root (see below). Exit 7 = STOPPED: release the window and report.
   - Local wall: 5100 s.
 - `fence_pscratch_delete.py` and `plants_pscratch_delete.py` are the fence and its plants. The plant runner checks
-  anchors only by default; `--run` runs the full suite and needs an ops slot.
+  anchors only by default; `--run --repo CLONE` runs the full suite and needs an ops slot; `--one NAME --repo CLONE
+  --out FILE` runs one plant and keeps the fence's full output. The fence runs each section under its own try and
+  never returns early after a failed run, so one broken probe cannot hide the others; every verdict gate also counts
+  receipt rows, so a duplicated row cannot hide behind a later one.
 
 ## Rules carried here (director rulings of 2026-12-12)
 - **Delete set** = final SAFE (167), minus holds (4 today), minus any root without a durable HEAD: 163 roots.

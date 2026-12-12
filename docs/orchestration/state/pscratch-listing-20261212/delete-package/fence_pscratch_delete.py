@@ -297,7 +297,7 @@ def static(pkg, tree_dir):
                                "self.record(row, 'REFUSED', '%s target of surviving root %s'", "elif alive:", "elif not self.ask(row):",
                                "self.stopped = 'EXCLUSIVE:", "(v, why) = self.process(row)",
                                "(gone if v in ('DELETED', 'DRY-OK') else kept).add(d)", "'borrow cycle among delete roots'")]
-    gate("BORROWED-BY", all(x >= 0 for x in bo) and bo == sorted(bo),
+    gate("BORROWED-BY", all(x >= 0 for x in bo) and bo == sorted(bo) and rt.count("if d != R and is_under(t, d):") == 1,
          "every listing root AND every new top-level dir scanned; any UNKNOWN refuses all; stopped; deadline; a surviving borrower "
          "REFUSES; wait for delete borrowers; ASK before each root; kept = not gone; cycles refused: %s" % bo)
     ak = U(fn(tree, "ask"))
@@ -401,7 +401,8 @@ def static(pkg, tree_dir):
          and "for extra in ([], ['-m', '--first-parent']):" in U(lgt) and "if rc not in (0, 1):" in U(lgt) and "if hits:" in U(lgt),
          "local gate: since the listing start, docs/ + nd-unfolding/, the ruled pattern, commit time AND first-parent arrival")
     gate("BUILD-PINNED", "die('%d delete root(s) meet a pinned input path with no allow row: %s' % (len(bad), sorted(bad)))" in bm
-         and "if stale:" in bm and "if f.endswith('/' + PIN_FILE)" in U(fn(bt_, "pinned_paths")),
+         and "if bad:\n        die('%d delete root(s) meet a pinned input path" in bm and "bad.add(d)" in bm
+         and "if stale:\n        die(" in bm and "if f.endswith('/' + PIN_FILE)" in U(fn(bt_, "pinned_paths")),
          "a pinned inputs path in a delete root refuses unless allowed; stale allows refuse")
     fzt = U(ast.parse(open(P["finalize"]).read()))
     gate("FIN-REVERSE-STATIC", "moved = reverse_pass(out)" in fzt and "if f['head_durable'] is None:" in fzt
@@ -601,25 +602,29 @@ def behaviour(pkg, P, home_link, root_link, sfx):
                     "--out", out, "--cap-s", "300", "--mode", mode]
 
         def verdicts(out):
-            rows = [l.split("\t") for l in open(os.path.join(out, "delete-receipt.tsv")).read().splitlines()[1:]]
+            """(path -> verdict) and the raw rows. The dict keeps only a path's LAST row, so every verdict gate must
+            also check len(rows) == len(dict): a duplicated row must not hide behind a later one."""
+            f = os.path.join(out, "delete-receipt.tsv")
+            rows = [l.split("\t") for l in open(f).read().splitlines()[1:]] if os.path.isfile(f) else []
             return dict((os.path.relpath(r[1], R), (r[2], r[3], r[6])) for r in rows), rows
+        NOLOG = {"scandir": [], "open": [], "os_open": [], "lstat": [], "run": []}
         tdr = os.path.realpath(td)
         RR, RD = (td + os.path.realpath(x)[len(tdr):] for x in (R, run_dir))   # as os.walk(td) spells them
         skip = lambda p: p == RD or p.startswith(RD + "/")
         before = snapshot(td)
         # ---- dry
         r, h = harness(args(os.path.join(run_dir, "dry"), "dry"))
-        if not g("PROBE-DRY-RUN", r.returncode == 0 and h is not None and h["rc"] == 0, "rc %s %s" % (r.returncode, (r.stderr or r.stdout)[-400:])):
-            return
+        g("PROBE-DRY-RUN", r.returncode == 0 and h is not None and h["rc"] == 0, "rc %s %s" % (r.returncode, (r.stderr or r.stdout)[-400:]))
         got, rows = verdicts(os.path.join(run_dir, "dry"))
         wd = dict((k, ("DRY-OK" if v == "DELETED" else v, s)) for k, (v, s) in want.items())
         bad = dict((k, got.get(k)) for k, (v, s) in wd.items() if not got.get(k) or got[k][0] != v or s not in got[k][1])
-        g("PROBE-DRY-VERDICTS", not bad and len(got) == len(want), "dry verdicts as designed (DRY-OK for the deletable); wrong: %s" % bad)
-        rm_dry = [x for x in h["log"]["run"] if x["argv"][:1] == ["/bin/rm"]]
+        g("PROBE-DRY-VERDICTS", not bad and len(got) == len(want) and len(rows) == len(want),
+          "dry verdicts as designed (DRY-OK for the deletable), one receipt row per root (%d rows); wrong: %s" % (len(rows), bad))
+        lg = h["log"] if h else NOLOG
+        rm_dry = [x for x in lg["run"] if x["argv"][:1] == ["/bin/rm"]]
         after = snapshot(td)
         changed = sorted(p for p in set(before) | set(after) if before.get(p) != after.get(p) and not skip(p))
         g("PROBE-DRY-NOTHING-REMOVED", not rm_dry and not changed, "dry mode: no rm call, every path outside the run dir unchanged: %s" % changed[:4])
-        lg = h["log"]
         touched = [p for k in ("scandir", "lstat") for p in lg[k]] + [p for p, _ in lg["open"]] + [p for p, _ in lg["os_open"]]
         g("PROBE-NO-PROTECTED", not [p for p in touched if p == prot_dir or p.startswith(prot_dir + "/")], "nothing under the protected dir touched")
         g("PROBE-NO-FOLLOW", not [p for p in touched if p == el or p.startswith(el + "/")], "nothing behind the symlinked root")
@@ -627,7 +632,8 @@ def behaviour(pkg, P, home_link, root_link, sfx):
         dels = [os.path.join(R, k) for k, (v, _) in wd.items() if v == "DRY-OK"] + [os.path.join(R, k) for k, (v, s) in wd.items() if s in ("newest mtime",)]
         g("PROBE-SCANDIR", sds and all(any(p == d or p.startswith(d + "/") for d in dels) for p in sds) and lg["scandir"].count(R) == 1,
           "ONE scandir of the user dir itself; %d more, all inside roots that reached the newest-mtime walk" % len(sds))
-        dj = json.load(open(os.path.join(run_dir, "dry", "deleter.json")))
+        djp = os.path.join(run_dir, "dry", "deleter.json")
+        dj = json.load(open(djp)) if os.path.isfile(djp) else {"top_dirs": None, "top_links": None, "meta": {"asks": -1, "stopped": "no deleter.json"}}
         g("PROBE-TOP-DIRS", dj["top_dirs"] == [os.path.join(R, x) for x in ("a", "b", "newtop", "newtop2", "p")]
           and dj["top_links"] == [os.path.join(R, "toplink")] and got.get("a/lent4", ("",))[0] == "REFUSED"
           and got.get("a/clean1", ("",))[0] == "DRY-OK",
@@ -640,11 +646,11 @@ def behaviour(pkg, P, home_link, root_link, sfx):
           "one ASK per root that reached its re-check, none for a refused root: %d asks, %d reached" % (len(asks), len(reached)))
         # ---- EXCLUSIVE stop mid-run: GO, GO, then STOP before the third root
         r, h = harness(args(os.path.join(run_dir, "stop"), "dry"), answers="GO\nGO\nSTOP\n")
-        sv = verdicts(os.path.join(run_dir, "stop"))[0] if h and h["rc"] == 0 else {}
+        sv, srows = verdicts(os.path.join(run_dir, "stop")) if h and h["rc"] == 0 else ({}, [])
         sasks = [l for l in r.stdout.splitlines() if l.startswith("ASK ")]
         sgits = set(x["argv"][2] for x in (h["log"]["run"] if h else []) if x["argv"][:1] == ["/usr/bin/git"])
         g("PROBE-EXCLUSIVE-STOP", h is not None and h["rc"] == 0 and len(sasks) == 3 and sv.get("a/clean1", ("",))[0] == "DRY-OK"
-          and sv.get("a/clean2", ("",))[0] == "SKIPPED" and len(sv) == len(want)
+          and sv.get("a/clean2", ("",))[0] == "SKIPPED" and len(sv) == len(want) == len(srows)
           and all(v[0] == "NOT-STARTED" and "EXCLUSIVE" in v[1] for k, v in sv.items() if k not in ("a/clean1", "a/clean2"))
           and sgits == set([os.path.join(R, "a/clean1"), os.path.join(R, "a/clean2")]),
           "a STOP after root 2 stops the run before root 3: %d asks; others %s; git on %d roots"
@@ -663,17 +669,18 @@ def behaviour(pkg, P, home_link, root_link, sfx):
         # ---- delete
         before = snapshot(td)
         r, h = harness(args(os.path.join(run_dir, "del"), "delete"))
-        if not g("PROBE-DEL-RUN", r.returncode == 0 and h is not None and h["rc"] == 0, "rc %s %s" % (r.returncode, (r.stderr or r.stdout)[-400:])):
-            return
+        g("PROBE-DEL-RUN", r.returncode == 0 and h is not None and h["rc"] == 0, "rc %s %s" % (r.returncode, (r.stderr or r.stdout)[-400:]))
         got, rows = verdicts(os.path.join(run_dir, "del"))
         bad = dict((k, got.get(k)) for k, (v, s) in want.items() if not got.get(k) or got[k][0] != v or s not in got[k][1])
-        g("PROBE-DEL-VERDICTS", not bad and len(got) == len(want), "delete verdicts as designed; wrong: %s" % bad)
+        g("PROBE-DEL-VERDICTS", not bad and len(got) == len(want) and len(rows) == len(want),
+          "delete verdicts as designed, one receipt row per root (%d rows); wrong: %s" % (len(rows), bad))
         gone = [os.path.join(R, k) for k, (v, _) in want.items() if v == "DELETED"]
         rgone = [os.path.join(RR, k) for k, (v, _) in want.items() if v == "DELETED"]
         parents = set(os.path.dirname(d) for d in rgone)
-        rmc = [x["argv"] for x in h["log"]["run"] if x["argv"][:1] == ["/bin/rm"]]
+        rmc = [x["argv"] for x in (h["log"] if h else NOLOG)["run"] if x["argv"][:1] == ["/bin/rm"]]
         g("PROBE-RM-ARGV", sorted(rmc) == sorted(["/bin/rm", "-rf", "--", d] for d in gone), "rm -rf -- <exact root>, once per DELETED root: %s" % rmc[:2])
-        g("PROBE-ORDER", [os.path.relpath(r[1], R) for r in rows].index("a/borrower2") < [os.path.relpath(r[1], R) for r in rows].index("a/lender2"),
+        names_ = [os.path.relpath(r[1], R) for r in rows]
+        g("PROBE-ORDER", "a/borrower2" in names_ and "a/lender2" in names_ and names_.index("a/borrower2") < names_.index("a/lender2"),
           "a delete-set lender waits until its delete-set borrower is gone")
         after = snapshot(td)
         lost = sorted(p for p in before if p not in after and not any(p == d or p.startswith(d + "/") for d in rgone) and not skip(p))
@@ -746,15 +753,16 @@ def builder_probe(pkg):
         seed = os.path.join(td, "seed"); sh(G + ["clone", "-q", origin, seed])
         os.makedirs(os.path.join(seed, "docs/old"))
         open(os.path.join(seed, "docs/old/o.md"), "w").write("old note: %s/runQ/r and %s/runT/r\n" % (ROOT, ROOT))
+        os.makedirs(os.path.join(seed, "docs/x"))      # the pinned file is OLD: only the pinned check can see runP
+        open(os.path.join(seed, "docs/x/inputs-sha256.txt"), "w").write("ab  %s/runP/r/data/f.npz\nab  %sX/runQ/r/f\n" % (ROOT, ROOT))
         sh(G + ["add", "."], seed)
         old = dict(os.environ, GIT_AUTHOR_DATE="2026-11-20T00:00:00Z", GIT_COMMITTER_DATE="2026-11-20T00:00:00Z")
         subprocess.run(G + ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "c0"], cwd=seed, env=old, check=True)
-        os.makedirs(os.path.join(seed, "docs/x")); open(os.path.join(seed, "a.py"), "w").write("1\n")
+        open(os.path.join(seed, "a.py"), "w").write("1\n")
         os.makedirs(os.path.join(seed, "docs/y")); os.makedirs(os.path.join(seed, "docs/orchestration/state/pscratch-listing-20261212"))
         open(os.path.join(seed, "docs/y/notes.md"), "w").write("see %s/runT/r here; not %s/runT/rx\n" % (ROOT, ROOT))
         open(os.path.join(seed, "docs/MANIFEST.tsv"), "w").write("%s/runQ/r\n" % ROOT)
         open(os.path.join(seed, "docs/orchestration/state/pscratch-listing-20261212/l.txt"), "w").write("%s/runQ/r\n" % ROOT)
-        open(os.path.join(seed, "docs/x/inputs-sha256.txt"), "w").write("ab  %s/runP/r/data/f.npz\nab  %sX/runQ/r/f\n" % (ROOT, ROOT))
         sh(G + ["add", "."], seed); sh(G + ["commit", "-q", "-m", "c1"], seed); sh(G + ["push", "-q", "origin", "HEAD:main"], seed)
         main = sh(G + ["-C", seed, "rev-parse", "HEAD"])
         heads = {}
@@ -795,7 +803,7 @@ def builder_probe(pkg):
         r = build(allow, os.path.join(td, "ok"))
         lst = open(os.path.join(td, "ok", "delete-list.tsv")).read().splitlines() if r.returncode == 0 else []
         got = dict((l.split("\t")[2][len(ROOT) + 1:], l.split("\t")) for l in lst[1:])
-        gate("BUILD-PROBE-SET", r.returncode == 0 and sorted(got) == ["runP/r", "runQ/r"]
+        gate("BUILD-PROBE-SET", r.returncode == 0 and sorted(got) == ["runP/r", "runQ/r"] and len(lst) - 1 == len(got)
              and ("HELD     %s/runT/r <- docs/y/notes.md:1" % ROOT) in r.stdout and "REFUSE" not in r.stdout,
              "delete set = SAFE - held (runS, runT) - not durable (runR); a held root's mention prints HELD; mentions in an old commit, "
              "MANIFEST.tsv and the package dir do not count: %s rc %d %s" % (sorted(got), r.returncode, (r.stdout + r.stderr)[-300:]))
@@ -813,7 +821,8 @@ def builder_probe(pkg):
         gate("BUILD-PROBE-MENTION-ALLOW", r.returncode == 0 and ("ALLOWED  %s/runT/r <- docs/y/notes.md:1" % ROOT) in r.stdout
              and ("%s/runT/r\t" % ROOT) in lt and "\ttext only\n" in lt, "an allow row lets a mentioned root in, with its basis")
         r = build(noallow, os.path.join(td, "na"))
-        gate("BUILD-PROBE-PINNED", r.returncode == 2 and "with no allow row" in r.stdout and not os.path.exists(os.path.join(td, "na")),
+        gate("BUILD-PROBE-PINNED", r.returncode == 2 and ("meet a pinned input path with no allow row: ['%s/runP/r']" % ROOT) in r.stdout
+             and "named in a recently changed" not in r.stdout and not os.path.exists(os.path.join(td, "na")),
              "a pinned path in a delete root with no allow row refuses the build")
         r = build(stale, os.path.join(td, "st"))
         gate("BUILD-PROBE-STALE-ALLOW", r.returncode == 2 and "allow row(s)" in r.stdout and not os.path.exists(os.path.join(td, "st")),
@@ -1032,19 +1041,26 @@ def main():
               "allow-pinned.tsv", "build-summary.txt", "README.md", "../dryrun-package/finalize.py", "../dryrun-package/prot.txt"):
         p = os.path.join(pkg, f)
         say("sha256 %s %s" % (sha(p) if os.path.isfile(p) else "-", f))
+    # each section runs under its own try: a crash (or a failed gate) in one section never skips another section;
+    # any crash is a gate (FENCE-ERROR-<section>), so the fence fails closed
     try:
         P = static(pkg, tree_dir)
-        if P:
-            behaviour(pkg, P, True, False, "")
-            behaviour(pkg, P, False, False, "-PLAINHOME")
-            behaviour(pkg, P, True, True, "-LINKROOT")
-            builder_probe(pkg)
-            finalize_real(P)
-            mentions_real(P, os.path.abspath(a.repo))
-            local_gate_probe(pkg)
-            connect_probe(pkg)
-    except Exception as e:                # any crash is a gate: the fence fails closed
-        gate("FENCE-ERROR", False, "%s: %s" % (type(e).__name__, e))
+    except Exception as e:
+        P = None
+        gate("FENCE-ERROR-STATIC", False, "%s: %s" % (type(e).__name__, e))
+    if not P:
+        gate("FENCE-NO-INPUTS", False, "the static section did not return the inputs; no behaviour probe could run")
+    else:
+        for name, f in (("BEHAVIOUR", lambda: behaviour(pkg, P, True, False, "")),
+                        ("BEHAVIOUR-PLAINHOME", lambda: behaviour(pkg, P, False, False, "-PLAINHOME")),
+                        ("BEHAVIOUR-LINKROOT", lambda: behaviour(pkg, P, True, True, "-LINKROOT")),
+                        ("BUILDER", lambda: builder_probe(pkg)), ("FINALIZE", lambda: finalize_real(P)),
+                        ("MENTIONS", lambda: mentions_real(P, os.path.abspath(a.repo))), ("LOCAL-GATE", lambda: local_gate_probe(pkg)),
+                        ("CONNECT", lambda: connect_probe(pkg))):
+            try:
+                f()
+            except Exception as e:
+                gate("FENCE-ERROR-" + name, False, "%s: %s" % (type(e).__name__, e))
     say("gates: %d %s" % (len(GATES), GATES))
     res = ("RESULT: STOP (%d gates)" % len(GATES)) if GATES else ("RESULT: TRIAL CLEAR" if a.trial else "RESULT: CLEAR")
     say(res)
