@@ -234,13 +234,13 @@ exit ${{T_HSI_RC:-0}}''')
         why = {x["dest"]: x["reason"] for x in rec["groups"]["a3"]["unstaged"]}
         self.assertTrue(why["a3/data_R_upcast.npz"].startswith("BAD: not a regular file of 1500 bytes"))
         self.assertTrue(why["a3/boot/boot_b1.npz"].startswith("BAD: hashes to"))
-        self.assertTrue(why["a3/boot/boot_b2.npz"].startswith("UNREADABLE:"))
+        self.assertTrue(why["a3/boot/boot_b2.npz"].startswith("BAD: a link on its path below"), why)
         self.assertIn("a3/boot/boot_b1.npz.REFUSED", self.staged(), "a copy of the wrong bytes is set aside")
         self.assertEqual([p for p in self.staged() if p.startswith("a3/") and p.endswith(".npz")], [])
         self.assertEqual(len([p for p in self.staged() if p.startswith("s0/")]), 3)
 
     def test_an_a3_read_error_is_unstaged_and_the_rest_proceeds(self):
-        real = st.open_nofollow
+        real = st.open_a3
         class EIO:                                          # opens at the pinned size, then fails while read
             def __init__(self, f):
                 self.f = f
@@ -255,7 +255,7 @@ exit ${{T_HSI_RC:-0}}''')
         def failing(path):
             f = real(path)
             return EIO(f) if str(path).endswith("a3src/boot/boot_b1.npz") else f
-        with unittest.mock.patch.object(st, "open_nofollow", failing):
+        with unittest.mock.patch.object(st, "open_a3", failing):
             self.assertEqual(st.main(self.argv()), 0)
         rec = self.receipt()
         self.assertEqual((rec["verdict"], rec["unstaged"]), ("PARTIAL", 1))
@@ -282,9 +282,11 @@ exit ${{T_HSI_RC:-0}}''')
         rec = self.receipt()
         self.assertEqual((rec["verdict"], rec["unstaged"]), ("PARTIAL", 2))
         for u in rec["groups"]["a3"]["unstaged"]:
-            self.assertIn("a linked directory on its path below", u["reason"])
+            self.assertIn("BAD: a link on its path below", u["reason"])
         self.assertEqual([p for p in self.staged() if p.startswith("a3/boot")], [])
         self.assertIn("a3/data_R_upcast.npz", self.staged())
+        self.assertEqual(len([p for p in self.staged() if p.startswith("s0/")]), 3, "group (b) never blocks (a)")
+        self.assertIn("s0/of_inputs_5d.npz", (self.top / "SHA256SUMS").read_text())
 
     def test_an_a3_dir_that_resolves_outside_its_root_is_unstaged_and_recorded(self):
         other = Path(tempfile.mkdtemp(prefix="stage0fetch-elsewhere-")).resolve()
@@ -297,22 +299,9 @@ exit ${{T_HSI_RC:-0}}''')
         self.assertEqual((rec["verdict"], rec["unstaged"]), ("PARTIAL", 3))
         self.assertEqual(rec["groups"]["a3"]["a3_dir_real"], str(other / "a3"))
         for u in rec["groups"]["a3"]["unstaged"]:
-            self.assertIn(f"BAD: A3_DIR resolves to {other / 'a3'}, not under {self.d}/", u["reason"])
+            self.assertIn("BAD: a link on its path below", u["reason"])
         self.assertEqual([p for p in self.staged() if p.startswith("a3/")], [])
         self.assertEqual(len([p for p in self.staged() if p.startswith("s0/")]), 3)
-
-    def test_an_a3_dir_that_resolves_to_a_prefix_sibling_of_its_root_is_unstaged(self):
-        sib = Path(str(self.d) + "X")                                     # "<root>X": shares the prefix, not the root
-        sib.mkdir()
-        self.addCleanup(shutil.rmtree, sib)
-        os.rename(self.a3dir, sib / "a3")
-        os.symlink(sib / "a3", self.a3dir)
-        r = self.run_stage()
-        self.assertEqual(r.returncode, 0, r.stderr)
-        rec = self.receipt()
-        self.assertEqual((rec["verdict"], rec["unstaged"]), ("PARTIAL", 3))
-        for u in rec["groups"]["a3"]["unstaged"]:
-            self.assertIn("not under", u["reason"])
 
     def test_the_a3_root_is_the_owners_pscratch_home(self):
         # a literal, read from the stager's source: every other test replaces A3_ROOT, so only this sees its value
@@ -320,6 +309,30 @@ exit ${{T_HSI_RC:-0}}''')
                          ["/pscratch/sd/j/josephrb/"])
         self.assertTrue(mk.A3_DIR.startswith("/pscratch/sd/j/josephrb/") and mk.DEST_TOP.startswith(
             "/pscratch/sd/j/josephrb/"))
+
+    def test_an_a3_directory_swapped_for_a_link_during_the_walk_is_not_followed(self):
+        # read 2: the old code checked the resolved directory, then opened the PATH; a swap in between was followed
+        (self.d / "evil/boot").mkdir(parents=True)
+        (self.d / "evil/boot/boot_b1.npz").write_bytes(os.urandom(1100))   # other bytes, outside: never read
+        real_open = os.open
+        swapped = []
+        def opening(path, flags, *a, **kw):
+            if path == "boot_b1.npz" and not swapped:                     # the walk has the boot fd: swap now
+                os.rename(self.a3dir / "boot", self.d / "boot.moved")
+                os.symlink(self.d / "evil/boot", self.a3dir / "boot")
+                swapped.append(1)
+            return real_open(path, flags, *a, **kw)
+        with unittest.mock.patch.object(st.os, "open", opening):
+            self.assertEqual(st.main(self.argv()), 0)
+        self.assertEqual(swapped, [1])
+        rec = self.receipt()
+        self.assertEqual(rec["verdict"], "PARTIAL")
+        b1 = [m for m in rec["groups"]["a3"]["members"] if m["dest"] == "a3/boot/boot_b1.npz"]
+        self.assertEqual(len(b1), 1, "boot_b1 read through the directory fd the walk already held, not the link")
+        # boot_b2 is walked after the swap: its boot/ is now a link, refused
+        u = rec["groups"]["a3"]["unstaged"]
+        self.assertEqual([x["dest"] for x in u], ["a3/boot/boot_b2.npz"])
+        self.assertIn("BAD: a link on its path below", u[0]["reason"])
 
     def test_the_receipt_records_where_a3_dir_resolves(self):
         r = self.run_stage()
@@ -335,7 +348,7 @@ exit ${{T_HSI_RC:-0}}''')
         rec = self.receipt()
         self.assertEqual((rec["verdict"], rec["unstaged"]), ("PARTIAL", 3))
         for u in rec["groups"]["a3"]["unstaged"]:
-            self.assertIn("has a .tape component", u["reason"])
+            self.assertIn("BAD: a link on its path below", u["reason"])         # never followed into .tape
         self.assertEqual([p for p in self.staged() if p.startswith("a3/")], [])
 
     def test_an_s0_stop_promotes_no_a3_file_either(self):
@@ -1403,7 +1416,7 @@ class Launcher(unittest.TestCase):
         (self.d / "window.lock").write_text("token=ACK-COV2D-T1\n")
         fake_bin(self.d, "pmset", "echo \"Now drawing from '${T_POWER:-AC Power}'\"")
         # portable stand-ins (the VM is Linux): the cert's end, BSD `date -j -f`, BSD `stat -f`
-        fake_bin(self.d, "ssh-keygen", f'''end=$({sys.executable} -c "import datetime,sys; print((datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=int(sys.argv[1]))).strftime('%Y-%m-%dT%H:%M:%S'))" "${{T_CERT_S:-20000}}")
+        fake_bin(self.d, "ssh-keygen", f'''end=$({sys.executable} -c "import datetime,sys; print((datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=int(sys.argv[1]))).strftime('%Y-%m-%dT%H:%M:%S'))" "$(if [ -n "${{T_CERT_LATER:-}}" ] && [ -e {self.d}/cert.called ]; then echo "$T_CERT_LATER"; else touch {self.d}/cert.called; echo "${{T_CERT_S:-20000}}"; fi)")
 echo "        Valid: from 2026-01-01T00:00:00 to $end"''')
         real_date = shutil.which("date")
         fake_bin(self.d, "date", f'''if [ "$1" = -j ]; then
@@ -1418,7 +1431,7 @@ m = st.st_mode
 out = sys.argv[1].replace('%u', str(st.st_uid)).replace('%Mp', str((m >> 9) & 7)).replace('%Lp', format(m & 0o777, '03o'))
 print(out)" "$2" "$3"''')
         fake_bin(self.d, "ssh", f'''printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin
-case "$*" in *"bash -s send") cp {self.d}/stdin {self.d}/send-stdin; [ -n "${{T_SEND:-}}" ] && cat "$T_SEND"; exit ${{T_SEND_RC:-0}} ;; esac
+case "$*" in *" -s send") cp {self.d}/stdin {self.d}/send-stdin; [ -n "${{T_SEND:-}}" ] && cat "$T_SEND"; exit ${{T_SEND_RC:-0}} ;; esac
 exit 0''')
         fake_bin(self.d, "git", f'''[ "$1" = -C ] && shift 2
 case "$1 $2" in
@@ -1492,7 +1505,10 @@ esac''')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         calls = (self.d / "ssh.log").read_text().splitlines()
         self.assertTrue(calls[-2].endswith("bash -s fetch"))
-        self.assertTrue(calls[-1].endswith("exec timeout -k 10 1500 nice -n 19 bash -s send"))
+        self.assertTrue(calls[-1].endswith(" exec /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/timeout -k 10 1500 /usr/bin/nice -n 19 /bin/bash --noprofile --norc -s send"), calls[-1])     # env -i: read 2, B2
+        fetch_out = [p for p in sorted((self.d / "out").iterdir()) if p.name.startswith("fetch-")][-1]
+        rc_lines = (fetch_out / "remote-commands.txt").read_text().splitlines()
+        self.assertEqual(rc_lines[-1].split(" ", 2)[2], "exec /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/timeout -k 10 1500 /usr/bin/nice -n 19 /bin/bash --noprofile --norc -s send")
         self.assertEqual((self.d / "send-stdin").read_bytes(), (HERE / "send_stage0.sh").read_bytes())
         self.assertIn("step t ssh_rc=0 recv_rc=0", r.stdout)
         self.assertNotIn("NUMPY", r.stdout + r.stderr, "the stream never reaches the terminal")
@@ -1612,6 +1628,16 @@ esac''')
         self.assertEqual(self.go("fetch", "--check-only", T_CERT_S="3800").returncode, 4)
         self.assertEqual(self.go("fetch", "--check-only", T_CERT_S="4000").returncode, 0)
         self.assertEqual(self.go("submit", self.M, "--check-only", T_CERT_S="3000").returncode, 0)
+
+    def test_a_cert_spent_since_the_preflight_stops_before_step_s(self):
+        # a laptop suspended after the preflight: 4,000 s at the gate, 2,000 s just before step s (read 2)
+        self.use_synthetic_table()
+        r = self.go("fetch", T_CERT_S="4000", T_CERT_LATER="2000")
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertIn("STOP before step s", r.stdout)
+        self.assertFalse((self.d / "ssh.log").exists(), "no connect at all")
+        (self.d / "cert.called").unlink()
+        self.assertEqual(self.go("fetch", "--check-only", T_CERT_S="4000", T_CERT_LATER="2000").returncode, 0)
 
     def test_a_changed_or_tape_naming_table_refuses(self):
         p = self.d / "repo" / REL / "tables/stage.json"
@@ -1925,6 +1951,40 @@ class Recv(unittest.TestCase):
         self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"))
         self.assertIn("malformed or repeated dest", rec["reason"])
 
+    def test_an_ancestor_swapped_for_a_link_after_the_checks_cannot_redirect_a_write(self):
+        # read 2, B1: after check_dest, a directory above the destinations is renamed and a link put in its place
+        import recv_stage0 as rv
+        make_stream(self.stream, self.table, self.files)
+        evil = self.d / "evil"
+        (evil / "s0").mkdir(parents=True)
+        (evil / "a3").mkdir()
+        raw = self.stream.read_bytes()
+        d = self.d
+        class Swapping(io.BytesIO):
+            done = False
+            def read(self, n=-1):
+                if not Swapping.done:                                     # the first read: checks are done
+                    Swapping.done = True
+                    os.rename(d / "dest", d / "dest.moved")
+                    os.symlink(evil, d / "dest")
+                return super().read(n)
+        stdin = unittest.mock.Mock()
+        stdin.buffer = Swapping(raw)
+        umask = os.umask(0o022)                                           # main sets 077: restore it after
+        try:
+            with unittest.mock.patch.object(sys, "stdin", stdin), \
+                    unittest.mock.patch.object(sys, "stdout", io.StringIO()):
+                rc = rv.main(["--table", self.spec, "--dest-s0", str(d / "dest/s0"), "--dest-a3",
+                              str(d / "dest/a3"), "--out", str(d / "out")])
+        finally:
+            os.umask(umask)
+        self.assertTrue(Swapping.done)
+        self.assertEqual(rc, 0)
+        self.assertEqual(sorted(str(p.relative_to(evil)) for p in evil.rglob("*")), ["a3", "s0"], "nothing written via the link")
+        for dest, data in self.files.items():
+            g, rel = dest.split("/", 1)
+            self.assertEqual((d / "dest.moved" / g / rel).read_bytes(), data)
+
     def test_a_destination_reached_through_a_link_stops(self):
         make_stream(self.stream, self.table, self.files)
         os.symlink(self.d / "dest", self.d / "lnk")
@@ -2086,6 +2146,35 @@ class Send(unittest.TestCase):
         r = self.run_send()
         self.assertEqual((r.returncode, r.stdout), (2, b""))
         self.assertIn(b"is not a regular file, or is a link", r.stderr)
+
+    def test_a_readonly_tar_options_from_bash_env_stops(self):
+        self.receipt()
+        env_file = self.d / "bashenv"
+        env_file.write_text(f"export TAR_OPTIONS=--index-file={self.d}/idx\nreadonly TAR_OPTIONS\n")
+        r = self.run_send(BASH_ENV=str(env_file))
+        self.assertEqual((r.returncode, r.stdout), (2, b""), r.stderr)
+        self.assertIn(b"TAR_OPTIONS cannot be unset (readonly)", r.stderr)
+        self.assertFalse((self.d / "idx").exists())
+
+    def test_a_unicode_escape_in_the_receipt_refuses(self):
+        # an escaped top-level key (verd\u0069ct = STOP) hides from grep; a nested literal PASS line would pass
+        (self.top / "RECEIPT.json").write_text('{\n "groups": {\n  "x": 1\n },\n "verd\\u0069ct": "STOP",\n'
+                                                ' "y": [\n 1\n ],\n "z": {\n "verdict": "PASS",\n "w": 1\n }\n}\n')
+        self.assertEqual(json.loads((self.top / "RECEIPT.json").read_text())["verdict"], "STOP")
+        r = self.run_send()
+        self.assertEqual((r.returncode, r.stdout), (2, b""), r.stderr)
+        self.assertIn(b"holds a \\u escape", r.stderr)
+
+    def test_sha256sums_is_read_once(self):
+        # a SHA256SUMS swapped after its rows were checked (here: when cut runs) must not change what is sent
+        self.receipt()
+        real = shutil.which("cut")
+        swapped = (self.top / "SHA256SUMS").read_text() + f"{'0' * 64}  work/secret\n"
+        (self.d / "swapped").write_text(swapped)
+        fake_bin(self.d, "cut", f'cp {self.d}/swapped {self.top}/SHA256SUMS; exec {real} "$@"')
+        r = self.run_send(PATH=f"{self.d}/bin:" + os.environ["PATH"])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.names(r), ["RECEIPT.json", "SHA256SUMS", "a3/boot/boot_b1.npz", "s0/data_b1_j101.npz"])
 
     def test_tar_options_from_the_environment_are_cleared(self):
         self.receipt()

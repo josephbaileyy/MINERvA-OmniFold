@@ -49,11 +49,13 @@ same package and fence, with its own GO, after (a)+(b).
   - A LISTED member that is a link STOPs.
   - A device or fifo anywhere STOPs.
 - An s0 member's `bytes` may be null (its sha256 is the gate). The key itself must be present.
-- a3: A3_DIR must resolve under `/pscratch/sd/j/josephrb/` (A3_ROOT; a link at or above A3_DIR, cov2d's fence
-  note), else every a3 file is unstaged as BAD and s0 goes on; the receipt records `a3_dir_real`. Each file's
-  directory must resolve to the same path under the resolved A3_DIR (no linked directory below it)
-  with no `.tape` component; the file is opened O_RDONLY|O_NOFOLLOW|O_NONBLOCK (a fifo cannot block), must be regular
-  and of its pinned size, is copied to `.partial` while hashing, and is re-read at the same inode.
+- a3: each file is opened by a no-link walk from A3_ROOT = `/pscratch/sd/j/josephrb/` (read 2; cov2d's fence note):
+  every directory below A3_ROOT is opened O_DIRECTORY|O_NOFOLLOW relative to its parent's fd, and the file
+  O_NOFOLLOW|O_NONBLOCK relative to its directory's fd (a fifo cannot block). So a link anywhere below A3_ROOT (at
+  A3_DIR, below it, or into a `.tape` tree) refuses, and a swap during the walk cannot redirect it. The receipt
+  records `a3_dir_real`. The file must be regular and of its pinned size, is copied to `.partial` while hashing, and
+  is re-read at the same inode. Accepted risk (the director): if a real directory on the a3 path is a link, all 103
+  are unstaged and the run is PARTIAL; group s0 is never affected.
   - A file that is missing, a link, behind a linked directory, of another size or of another sha256, or that raises
     any OS error while opened, read or copied, is listed in the receipt's `unstaged` with its reason (MISSING /
     UNREADABLE / BAD), and its copy is set aside as `.REFUSED`. The run goes on.
@@ -70,14 +72,21 @@ same package and fence, with its own GO, after (a)+(b).
 `connect_tapestage.sh` `fetch` makes two steps in one call:
 - **s:** `fetch_tapestage.sh`, read-only. As before, it prints sacct, the logs, RECEIPT.json, SHA256SUMS and a MANIFEST
   re-hashing every file under TOP.
-- **t:** `send_stage0.sh` (`bash -s send`). It clears `TAR_OPTIONS`. It refuses unless RECEIPT.json has exactly one
-  `"verdict"` line and it is the top-level line `"verdict": "PASS"` or `"PARTIAL"`. It writes ONE tar stream to stdout:
+- **t:** `send_stage0.sh`, run as `exec /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/timeout -k 10 1500
+  /usr/bin/nice -n 19 /bin/bash --noprofile --norc -s send` (read 2: no BASH_ENV, TAR_OPTIONS or exported function of
+  the remote account reaches it). It also unsets `TAR_OPTIONS` and STOPs if that fails (readonly). It refuses unless
+  RECEIPT.json has exactly one `"verdict"` line, it is the top-level line `"verdict": "PASS"` or `"PARTIAL"`, and the
+  file holds no `\u` escape (which could hide an escaped key). It reads SHA256SUMS once: the rows it checks are the
+  rows it sends. It writes ONE tar stream to stdout:
   RECEIPT.json, SHA256SUMS and exactly the files SHA256SUMS lists. Each row must be `<sha256>  s0/…` or `a3/…` with
   no dot-led component; each file must be regular, not a link, with no linked directory on its path. So a3 `.REFUSED`
   set-asides are never sent, and a PARTIAL arrives as a PARTIAL. That stream is piped only into the pinned snapshot of
   `recv_stage0.py`, which:
   - requires each destination to be its own physical path (no link anywhere on it) and its parent to be ours with no
-    group/other access, re-checking what the launcher checked;
+    group/other access, re-checking what the launcher checked, then opens each destination ONCE as a directory fd
+    (O_DIRECTORY|O_NOFOLLOW). Every mkdir, open, link, unlink and stat after that goes through a directory fd (read 2:
+    another account renaming a directory above the destinations in the 0777 home, and putting a link there, cannot
+    redirect a write);
   - checks every file against the pinned table (TABLE_SPEC);
   - writes each file as `<name>.partial` (O_EXCL), then links it to `<name>` and sets it 0444 at its pin, else
     renames it `.REFUSED`. A stream cut inside a file leaves only `<name>.partial`, named in `recv.json` as
@@ -91,8 +100,9 @@ same package and fence, with its own GO, after (a)+(b).
   destinations (an unlistable destination refuses).
   - Each destination and its parent must be plain directories of ours without group or other write, each its own
     physical path (`pwd -P`), and the parent (`ki113-rebuild`) must have no group or other access.
-  - The fetch cert gate needs WALL + step t's 1800 s + 900 s (3,900 s), so step t cannot be refused for the cert
-    after step s passed.
+  - The fetch cert gate needs WALL + step t's 1800 s + 900 s (3,900 s), and it is re-checked just before step s
+    (WALL + 300 + 1800 + 300 s; a laptop suspended since the preflight), so step s never connects when step t could
+    not pass its own gate afterwards.
   - Named residual: the home directory is 0777 (Joseph's call, 2026-12-08), so the inherited whole-path `safe_dir`
     walk cannot be used here. The 0700 parent bounds it.
 - The products are never committed. The OUT holds only text: logs, receipts and the receiver's record.
@@ -119,8 +129,10 @@ same package and fence, with its own GO, after (a)+(b).
 - `recv_stage0.py`: fetch step t, the laptop side.
 - `make_tapestage.py`: the table and pins generator; `--check` fails on any drift.
 - `tables/stage.json`: the generated table.
-- `test_tapestage.py`: 104 tests. Run it with `TMPDIR` under a private 0700 base.
-- `mutants_tapestage.py`: 175 mutants. They run on the VM (`vm_campaign.sh`).
+- `test_tapestage.py`: 109 tests. Run it with `TMPDIR` under a private 0700 base.
+- `mutants_tapestage.py`: 180 mutants. They run on the VM (`vm_campaign.sh`).
 - `read-1/`: the one scoped HIGH read (codex-school2, gpt-6.2-sol, high), NOT-READY with 2 BLOCKER, 8 MAJOR and 2
-  MINOR; `DISPOSITIONS.txt` gives each one's fix, test and mutant. The fixes themselves are unread (the director:
-  one read only).
+  MINOR; `DISPOSITIONS.txt` gives each one's fix, test and mutant.
+- `read-2/`: the director's scoped DELTA read of those fixes (codex-school2, high, at e44c32bb), NOT-READY with 2
+  BLOCKER (both reopened), 3 MAJOR, 1 MINOR. All six are fixed; per the director's ruling (no third read), each has a
+  planted test shown to FAIL on the pre-fix files and a mutant, listed in `read-2/DISPOSITIONS.txt`.

@@ -50,10 +50,10 @@ SF=$HERE/fetch_tapestage.sh
 SS=$HERE/send_stage0.sh
 SR=$HERE/recv_stage0.py
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
-SL_SHA=a29dfd0a9c5928993a23494fce4d5734a85dbfb5d2b6539600c6194d992119d3
+SL_SHA=c1feb945d105b02e279378bc4e6ca4e318032ef3beab5bef67cb0b0d19955e9a
 SF_SHA=59c5ba518bd66be6b4c50d1d18199fabab2aec249707a347e1f8a06d96ed83e3
-SS_SHA=9d1b392eb3cfc6e9c0485bc4b72664f87fa733b13d0cf377450e4650bdae56e5
-SR_SHA=fcc7e0c8289e285b1f73b942d8762ec19477fc53cf008bbb12cc9faf8e373365
+SS_SHA=dc7711cb7ef4712296d0bfdf118abe6035b6ea3ea2be3252b7429e4e4485537c
+SR_SHA=ca97ed18372c6fee156b20f7e42b38389901f24c40121ceb1f898533e19cff49
 TABLE_SPEC="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f"
 # --- end PINS
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
@@ -214,6 +214,15 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
   echo "step $x ssh_rc=$rc (output not shown: commit OUT first)"
   return "$rc"
 }
+TCMD="exec /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/timeout -k 10 1500 /usr/bin/nice -n 19 /bin/bash --noprofile --norc -s send"
+if [ "$MODE" = fetch ]; then
+  # re-checked just before step s (read 2: a laptop suspended since the preflight): step s must not connect when
+  # step t could no longer pass its own gate afterwards
+  lft=$(certleft)
+  if ! { [[ $lft =~ ^[0-9]{1,9}$ ]] && [ "$lft" -ge $(( WALL + 300 + 1800 + 300 )) ]; }; then
+    echo 4 > "$OUT/s-rc.txt"; echo "cert $lft s < $(( WALL + 300 + 1800 + 300 ))" > "$OUT/s-stop.txt"; echo "STOP before step s: cert ${lft}s, too little for step t"; exit 4
+  fi
+fi
 step s "$HOST_L" "$RCMD" "$SNAP" "$WALL" || exit $?
 if [ "$MODE" = fetch ]; then
   # step t: the send step's stdout goes only into the receiver; nothing of it reaches this terminal
@@ -221,13 +230,14 @@ if [ "$MODE" = fetch ]; then
   if ! { [[ $lft =~ ^[0-9]{1,9}$ ]] && [ "$lft" -ge $(( wall + 300 )) ]; }; then
     echo 4 > "$OUT/t-rc.txt"; echo "cert $lft s < $(( wall + 300 ))" > "$OUT/t-stop.txt"; echo "STOP before step t: cert ${lft}s"; exit 4
   fi
-  printf 't %s %s\n' "$HOST_L" "exec timeout -k 10 1500 nice -n 19 bash -s send" >> "$OUT/remote-commands.txt"
+  # env -i: no BASH_ENV, TAR_OPTIONS or exported function of the remote account reaches the sender (read 2, B2)
+  printf 't %s %s\n' "$HOST_L" "$TCMD" >> "$OUT/remote-commands.txt"
   echo "t start $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
   $CAFF "$PERL" -e 'alarm shift; exec @ARGV or exit 127' "$wall" "$SSH" -F /dev/null -T -o ControlPath=none -o BatchMode=yes \
     -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR \
     -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default \
     -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$HOST_L" \
-    "exec timeout -k 10 1500 nice -n 19 bash -s send" < "$SNAPDIR/send.sh" 2> "$OUT/t.err" \
+    "$TCMD" < "$SNAPDIR/send.sh" 2> "$OUT/t.err" \
     | "$PY" -I -B "$SNAPDIR/recv.py" --table "$RROOT/$TABLE_SPEC" --dest-s0 "$DEST_S0" --dest-a3 "$DEST_A3" \
         --out "$OUT" > "$OUT/r.out" 2> "$OUT/r.err"
   st=("${PIPESTATUS[@]}")

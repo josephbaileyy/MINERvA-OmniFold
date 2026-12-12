@@ -36,6 +36,7 @@ exclusively before anything else, so no two runs share DIR; and every group dire
 Writes only under DIR.
 """
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -53,7 +54,7 @@ HEX32 = re.compile(r"[0-9a-f]{32}")
 COMPONENT = re.compile(r"[A-Za-z0-9_.+-]+")
 GROUPS = ("a3", "s0")                           # the staging order: the pscratch files first
 A3_DIR = "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/"   # every a3 path lies under it
-A3_ROOT = "/pscratch/sd/j/josephrb/"     # A3_DIR must RESOLVE under it too (a link at or above A3_DIR: cov2d)
+A3_ROOT = "/pscratch/sd/j/josephrb/"     # a3 sources are opened by a no-link walk from here (cov2d; read 2)
 TAR_PATH = re.compile(r"(/[A-Za-z0-9_.+-]+)+\.tar")   # absolute; no space, quote, ';' or other hsi syntax
 BLOCK = 1 << 20
 
@@ -263,26 +264,20 @@ def stage_group(group, grp, top, logdir, hsi, partials):
 
 def stage_files(group, grp, top, partials, errors):
     """a3: copies each pinned pscratch file to <dest>.partial, hashing; returns (staged, unstaged). A file that cannot
-    be staged (A3_DIR resolving outside A3_ROOT, missing, a link anywhere below A3_DIR, a resolved directory with a
-    .tape component, not regular, the wrong
-    size or digest, or any OS error while it is opened, read or copied) is listed with its reason and its .partial set
-    aside as .REFUSED; it never stops the run."""
+    be staged (missing, a link anywhere below A3_ROOT, not regular, the wrong size or digest, or any OS error while it
+    is opened, read or copied) is listed with its reason and its .partial set aside as .REFUSED; it never stops the
+    run, and never the s0 group."""
     staged, unstaged = [], []
-    a3_real = os.path.realpath(A3_DIR)
     for m in grp["members"]:
         part = os.path.join(top, m["dest"] + ".partial")
         try:
-            if not (a3_real + "/").startswith(A3_ROOT):
-                raise Refused(f"BAD: A3_DIR resolves to {a3_real}, not under {A3_ROOT}")
-            real = os.path.realpath(os.path.dirname(m["member"]))      # the basename: O_NOFOLLOW below
-            if real != os.path.join(a3_real, os.path.dirname(m["member"][len(A3_DIR):])).rstrip("/"):
-                raise Refused(f"BAD: a linked directory on its path below {A3_DIR} (resolves to {real})")
-            no_tape(real, "BAD: the resolved a3 directory")
             try:
-                src = open_nofollow(m["member"])
+                src = open_a3(m["member"])
             except FileNotFoundError:
                 raise Refused("MISSING: not on pscratch") from None
             except OSError as exc:
+                if exc.errno in (errno.ELOOP, errno.ENOTDIR):
+                    raise Refused(f"BAD: a link on its path below {A3_ROOT}: {exc}") from None
                 raise Refused(f"UNREADABLE: {exc}") from None
             with src:
                 st_ = os.fstat(src.fileno())
@@ -321,10 +316,30 @@ def stage_files(group, grp, top, partials, errors):
 
 
 def open_nofollow(path):
-    """Opens path for reading; refuses (ELOOP) if its last component is a link. O_NONBLOCK: a fifo opens at once (and
-    then fails the regular-file check) instead of blocking; it does not change reads of a regular file. Overridable in
-    tests."""
-    return os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb")
+    """Opens path (a .partial this run wrote) for reading; refuses (ELOOP) if its last component is a link.
+    Overridable in tests."""
+    return os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb")
+
+
+def open_a3(path):
+    """Opens an a3 source by walking from A3_ROOT (read 2): each directory below it is opened O_DIRECTORY|O_NOFOLLOW
+    relative to its parent's fd, and the file O_NOFOLLOW relative to its directory's fd. A link anywhere below A3_ROOT
+    refuses (ELOOP or ENOTDIR), and no rename or relink after one step can redirect the next. O_NONBLOCK: a fifo opens
+    at once (and then fails the regular-file check) instead of blocking; it does not change reads of a regular file.
+    Overridable in tests."""
+    if not path.startswith(A3_ROOT):                          # load_table: every member lies under A3_DIR, in A3_ROOT
+        raise Refused(f"BAD: {path} is not under {A3_ROOT}")
+    parts = path[len(A3_ROOT):].split("/")
+    cur = os.open(A3_ROOT, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for part in parts[:-1]:
+            nxt = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=cur)
+            os.close(cur)
+            cur = nxt
+        fd = os.open(parts[-1], os.O_NONBLOCK | os.O_RDONLY | os.O_NOFOLLOW, dir_fd=cur)
+    finally:
+        os.close(cur)
+    return os.fdopen(fd, "rb")
 
 
 def make_dirs(top, rel):
