@@ -324,6 +324,18 @@ def member_world():
     return tl.world()
 
 
+def central_only_rows(d):
+    """d with the MCgen of every passing row the replica resampled away (w_truth == 0) and the central keeps
+    (COMP_KEY > 0) moved off the grid: the central's completeness c changes, the replica's c_b (those rows weigh 0)
+    does not, and COMP_KEY stays the unresampled w_truth."""
+    w_b, w_c = np.asarray(d["w_truth"], float), np.asarray(d[KEY], float)
+    rows = np.asarray(d["pass_truth"], bool) & (w_b == 0) & (w_c > 0)
+    assert rows.any(), "the fixture has no passing row the replica resampled away"
+    gen = np.array(d["MCgen"], float, copy=True)
+    gen[rows] = [float(np.max(e)) + 1.0 for e in d["edges"]]
+    d["MCgen"] = gen
+
+
 class MemberC(Base):
     """Swap 5's completeness (the director's (d)): c and c_b from the captured unfold input, and again on CPU from the
     member's own MC (load_inputs, jittered at j; the MC stream at b); they must agree exactly."""
@@ -364,14 +376,21 @@ class MemberC(Base):
                                           dict(d_edit=lambda d: d.update(w_truth=d["w_truth"] * 0 + d[KEY])),
                                           dict(d_edit=lambda d: d.update(pass_truth=~np.asarray(d["pass_truth"])))],
             "has no w_truth_comp": [dict(d_edit=lambda d: d.pop(KEY))],
+            # c alone disagrees: rows only the central weighs moved off the grid
+            "not the CPU recomputation ": [dict(d_edit=central_only_rows)],
             "no bootstrap seed": [dict(pairs=f"-:{self.J}")],
         }
         for needle, kws in cases.items():
             for kw in kws:
                 with self.subTest(needle):
                     sw, d, mods = self.setup(**kw)
-                    with mock.patch.dict(sys.modules, mods), self.assertRaisesRegex(ed.common.Refused, needle):
+                    with mock.patch.dict(sys.modules, mods), \
+                            self.assertRaisesRegex(ed.common.Refused, needle.strip()) as cm:
                         sw.member_c(d)
+                    if needle.endswith(" "):          # only c disagrees
+                        self.assertIn("'c_equal': False", str(cm.exception))
+                        self.assertIn("'c_b_equal': True", str(cm.exception))
+                        self.assertIn("'comp_key_is_unresampled_w_truth': True", str(cm.exception))
 
 
 class CheckBinding(MemberC):
