@@ -1519,18 +1519,22 @@ class SetNew(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(census_raw)
         rec = {"pass": True, "path": str(path), "sha256": sha(census_raw), **edit}
-        return {"dir_census": rec}, path
+        return {"first": {"dir_census": rec}}, path          # as main() writes it: record.update(first=first_pass(...))
 
     def test_D03b_a_missing_failed_or_changed_census_refuses(self):
         pw = self.t / "ensemble-ll5d-new-20261213T000000Z"
         a = SimpleNamespace(pw=pw)
         first, path = self.first(pw)
-        self.assertEqual(rl.first_census(a, first), {"path": str(path), "sha256": first["dir_census"]["sha256"]})
-        cases = {"no census in the first record": ({}, "holds no passing directory census"),
-                 "a failed census": ({"dir_census": dict(first["dir_census"], **{"pass": False})}, "holds no passing"),
-                 "a census of another path": ({"dir_census": dict(first["dir_census"], path=str(self.t / "x.json"))},
+        c = first["first"]["dir_census"]
+        self.assertEqual(rl.first_census(a, first), {"path": str(path), "sha256": c["sha256"]})
+        cases = {"no census in the first record": ({"first": {}}, "holds no passing directory census"),
+                 "no first-pass block": ({}, "holds no passing directory census"),
+                 "a census at the top level only (r2 BLOCKER: the record nests it under first)": (
+                     {"dir_census": c}, "holds no passing directory census"),
+                 "a failed census": ({"first": {"dir_census": dict(c, **{"pass": False})}}, "holds no passing"),
+                 "a census of another path": ({"first": {"dir_census": dict(c, path=str(self.t / "x.json"))}},
                                               "holds no passing"),
-                 "no sha": ({"dir_census": dict(first["dir_census"], sha256=None)}, "holds no passing")}
+                 "no sha": ({"first": {"dir_census": dict(c, sha256=None)}}, "holds no passing")}
         for what, (rec, why) in cases.items():
             with self.subTest(what), self.assertRaisesRegex(rl.Refused, why):
                 rl.first_census(a, rec)
@@ -1548,7 +1552,7 @@ class SetNew(unittest.TestCase):
         pw.mkdir(parents=True)
         first, path = self.first(pw)
         pre = {"pass": True, "job": "201"}
-        (pw / "first" / "launch-run.json").write_text(json.dumps(
+        (pw / "first" / "launch-run.json").write_text(json.dumps(            # the first record's own shape
             {"pass_all": True, "table": "T", "plan": "P", "preflight": pre, **first}))
         g = {"plan": {"members_per_task": 1, "n_members": 1, "n_tasks": 1,
                       "gates": {"validation_pass": {"fix_validation": self.free()["validation"]}}},

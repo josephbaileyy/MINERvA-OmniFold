@@ -889,8 +889,9 @@ def run_census(g: dict, out: Path) -> dict:
 
 def first_census(a, first: dict) -> dict:
     """main and repeat of set new: the first step's census, at its path in this PW and still its recorded bytes; a
-    missing, failed or changed census refuses the task before any member (the director's D03 (b))."""
-    c = first.get("dir_census")
+    missing, failed or changed census refuses the task before any member (the director's D03 (b)). ``first`` is the
+    first step's launch-run.json, which holds first_pass's record under "first" (HIGH read r2, BLOCKER)."""
+    c = (first.get("first") if isinstance(first.get("first"), dict) else {}).get("dir_census")
     path = a.pw / "first" / CENSUS
     if not (isinstance(c, dict) and c.get("pass") is True and c.get("path") == str(path)
             and HEX64.fullmatch(str(c.get("sha256")))):
