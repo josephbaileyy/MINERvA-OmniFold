@@ -380,7 +380,9 @@ S7 after the members, in the main pass: C-LAT per lateral band and C-SURR on mem
    (ens_ll5d_lat.py, tier3-design's v2_f2d_grade.py) against fd_1b_score.surrogate as ll5d_b.py:613 calls it; parse()
    takes --s1-npz (S1's staged assembly, checked in the preflight); a miss above 1e-12 or a refusal sets
    c_surr.stop (a STOP to the director), never pass_all; the arrays go to --sealed only;
-S8 main() also catches rll.Refused (run_pilot.Refused).
+S8 main() also catches rll.Refused (run_pilot.Refused);
+S9 the atime order at run time (guarded_order: every attempt that is not ll5d_b runs after the last ll5d_b wave), and
+   the main pass's table step, a plain reader of the shared --npz, runs after that wave, not before the members.
 
 pilot-c's own header follows.
 
@@ -782,6 +784,112 @@ S7_CALL = '''        if a.which == "main":
 
 
 #: The step-2 allowlist: (old, new, count) per change class, applied in order to run_pilot_c.py.
+
+# S9 (LL5D re-smoke 3, the director 2026-12-11): the atime order at run time, and the table step after the guarded waves.
+S9_ORDER_OLD = '''def load_tables(specs, roster):
+'''
+S9_ORDER = '''def guarded_order(attempts):
+    \"\"\"S9, at run time, whatever the generator did: every attempt that is not atime-guarded (writer != ll5d_b) runs in a
+    wave strictly after the last guarded wave, so no plain reader of this job (a data member; the table step, which
+    run_waves runs after that wave) is alive while a guarded member's writer runs. Re-smoke 2 (63020952): data-central
+    in the same wave; re-smoke 3 (63030116): a plain read at a member's start (the director, 2026-12-11).\"\"\"
+    waves = [x["wave"] for x in attempts if x.get("writer") == rll.WRITER]
+    if not waves:
+        raise Refused("atime order: no atime-guarded attempt")
+    for x in attempts:
+        if x.get("writer") != rll.WRITER and not x["wave"] > max(waves):
+            raise Refused(f"atime order: {x['attempt']} (wave {x['wave']}) is not atime-guarded and is not after "
+                          f"the last guarded wave {max(waves)}")
+    return max(waves)
+
+
+def load_tables(specs, roster):
+'''
+S9_LANES_OLD = '''            raise Refused(f"wave {wave} schedules {n} attempts, over {LANES} lanes")
+'''
+S9_LANES = '''            raise Refused(f"wave {wave} schedules {n} attempts, over {LANES} lanes")
+    guarded_order(attempts)
+'''
+S9_WAVES_OLD = '''def run_waves(attempts, values, a, root, record):
+    logs = root / "logs"
+    logs.mkdir()
+    ok = True
+    for wave in sorted({x["wave"] for x in attempts}):
+        running = []
+'''
+S9_WAVES = '''def run_waves(attempts, values, a, root, record, after_guarded=None):
+    \"\"\"Each wave runs to the exit of every attempt before the next. ``after_guarded`` (S9: the main pass's table step,
+    a plain reader of the shared --npz) runs once, after the last atime-guarded wave and before any later wave; if it
+    returns False no later wave runs.\"\"\"
+    logs = root / "logs"
+    logs.mkdir()
+    ok = True
+    last_guarded = guarded_order(attempts)
+    for wave in sorted({x["wave"] for x in attempts}):
+        if after_guarded is not None and wave > last_guarded:
+            step, after_guarded = after_guarded, None
+            if not step():
+                return False
+        running = []
+'''
+S9_WAVES_END_OLD = '''                                         for att, *_ in running), flush=True)
+    return ok
+'''
+S9_WAVES_END = '''                                         for att, *_ in running), flush=True)
+    if after_guarded is not None and not after_guarded():
+        return False
+    return ok
+'''
+S9_TABLE_OLD = '''        if a.which == "main":
+            table = root / rel
+            cmd = fill(spec["cmd"], {**values, "PROD": producer(a.producers, spec["producer_commit"]),
+                                     "TABLE": table})
+            (root / "logs-table").mkdir()
+            started = time.monotonic()
+            proc, argv_, files = launch(cmd, root / "logs-table" / "make-table", a.srun, a.python, "make-table")
+            rc = proc.wait()
+            for fh in files:
+                fh.close()
+            record["table"] = {"path": str(table), "argv": argv_, "rc": rc,
+                               "seconds": round(time.monotonic() - started, 3),
+                               "sha256": sha256_file(table) if rc == 0 and table.is_file() else None}
+            if record["table"]["sha256"] is None:
+                (root / "pilot-run.json").write_text(json.dumps(record, indent=1, sort_keys=True) + "\\n")
+                print(f"STOP: the table step exited {rc}", file=sys.stderr)
+                return 2
+        else:
+            record["table"] = {"path": str(table), "sha256": main_rec["table"]["sha256"], "from": "main pass"}
+        values["TABLE"] = table.resolve()
+        ok = run_waves(attempts, values, a, root, record)
+'''
+S9_TABLE = '''        table_step = None
+        if a.which == "main":
+            table = root / rel
+
+            def table_step():                 # S9: a plain reader of the shared --npz, after the guarded waves only
+                cmd = fill(spec["cmd"], {**values, "PROD": producer(a.producers, spec["producer_commit"]),
+                                         "TABLE": table})
+                (root / "logs-table").mkdir()
+                started = time.monotonic()
+                proc, argv_, files = launch(cmd, root / "logs-table" / "make-table", a.srun, a.python, "make-table")
+                rc = proc.wait()
+                for fh in files:
+                    fh.close()
+                record["table"] = {"path": str(table), "argv": argv_, "rc": rc,
+                                   "seconds": round(time.monotonic() - started, 3),
+                                   "sha256": sha256_file(table) if rc == 0 and table.is_file() else None}
+                values["TABLE"] = table.resolve()
+                return record["table"]["sha256"] is not None
+        else:
+            record["table"] = {"path": str(table), "sha256": main_rec["table"]["sha256"], "from": "main pass"}
+            values["TABLE"] = table.resolve()
+        ok = run_waves(attempts, values, a, root, record, after_guarded=table_step)
+        if record.get("table", {}).get("sha256") is None:
+            (root / "pilot-run.json").write_text(json.dumps(record, indent=1, sort_keys=True) + "\\n")
+            print(f"STOP: the table step exited {record.get('table', {}).get('rc')}", file=sys.stderr)
+            return 2
+'''
+
 RUN_PAIRS = [
     ('"""GENERATED by pilot-c-20261209/make_pilot_c.py from pilot-20261208/run_pilot.py. It differs only in SRUN\'s\n',
      S1_HEAD, 1),
@@ -798,6 +906,11 @@ RUN_PAIRS = [
     ("import json\n", "import json\nimport math\n", 1),
     ("\n\ndef launch(cmd, log, srun, python, name):\n", S7_FUNCS, 1),
     ('        record["pass_all"] = ok\n', S7_CALL, 1),
+    (S9_ORDER_OLD, S9_ORDER, 1),
+    (S9_LANES_OLD, S9_LANES, 1),
+    (S9_WAVES_OLD, S9_WAVES, 1),
+    (S9_WAVES_END_OLD, S9_WAVES_END, 1),
+    (S9_TABLE_OLD, S9_TABLE, 1),
 ]
 
 
@@ -1187,7 +1300,7 @@ for pass in main repeat; do
     for q in ensemble-union product product/ensemble-union; do      # read 7: a record parent that is not a directory
       { ! present "$d$q" || { [ -d "$d$q" ] && [ ! -L "$d$q" ]; }; } || fail "$pass/$a/$q is not a directory; its records are not read"
     done
-    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do
+    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json "$d"atime-*.json; do
       present "$f" && show "$f"
     done
     present "$PW/$pass/logs/$a.err" && tl 80 "$PW/$pass/logs/$a.err" "$pass/logs/$a.err"

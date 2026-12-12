@@ -100,8 +100,10 @@ def tables_of(login, key):
 
 class Generator(unittest.TestCase):
     def test_only_the_named_bound_blob_moved(self):
-        """main moved one of pilot-c's bound blobs (#2004, ens_ll5d_lat.py); only that move, to that blob, passes."""
-        self.assertEqual(len(mf.BOUND_MOVED), 1)
+        """main moved pilot-c's bound blobs named in BOUND_MOVED (#2004 ens_ll5d_lat.py; the LL5D re-smoke 3 noatime fix,
+        ens_capture.py); only those moves, to those blobs, pass."""
+        self.assertEqual(sorted(p for p, _ in mf.BOUND_MOVED),
+                         ["nd-unfolding/ensemble/ens_capture.py", "nd-unfolding/ensemble/ens_ll5d_lat.py"])
         saved = dict(mf.BOUND_MOVED)
         try:
             mf.BOUND_MOVED.clear()
