@@ -1,0 +1,67 @@
+# The KNOWN_ISSUES 113 fix-validation mode (tier3-design, 2026-12-12)
+
+The director assigned this mode on 2026-12-12 and accepted its design; LR, as the wrapper's owner, co-signs with one
+owner read. The spec is ens-build's `ll5d-repin-fixed-20261212/PLAN.md`, on branch `lane/ll5d-repin-fixed-20261212`.
+
+## Why a third mode
+
+At the fixed producer M', a replica divides by the central's completeness c instead of its own c_b. Its v1 product
+therefore differs by c_b/c in each fine cell. The validation members fit neither existing mode:
+- in reproduction mode, the code guard refuses the fix's files;
+- in the reference-free mode, a member would cite the validation that it is itself.
+
+## The code
+
+All of it lives in `nd-unfolding/ensemble/fixval/`, a subdirectory, for two reasons:
+- the six ACTIVE logins pin `nd-unfolding/ensemble/*.py` through a non-recursive glob, so new files here re-pin nothing;
+- `ens_capture.py`, `ens_ll5d_b.py`, `ensemble_data.py` and `ensemble_common.py` stay byte-identical. Their digests are
+  the wrapper digests that every existing validation binds (the director, 2026-12-12).
+
+| file | what it holds |
+|---|---|
+| `fixval_core.py` | the shared core: the fix's declared files (`ensemble-fix-files/1`, pinned by sha256), the fix-aware code guard, c and c_b as `s5c_unfold.unfold` forms comp, the runtime power check, one product's comparison, the `ensemble-fixval/1` record, and C-SAMECODE for a member that cites a fix validation |
+| `ens_ll5d_fix.py` | `ll5d_b`'s entrypoint: `run --fix-validation`, `run --reference-free` (citing a fix validation), and `fixval-check` |
+| `ens_identity.py` | ens-build's `identity_check.py`, byte for byte (sha256 equal to the file at `6c0205ed`) |
+
+`ens_ll5d_b.run` runs unchanged, through `RunMode` subclasses.
+
+## The checks
+
+**`run --fix-validation`.** Exactly one item, run on DEF 135. The `--code-reference` is the member's own v1 product,
+and it must be in the pinned 135 release manifest under `--class`.
+- The code guard requires every code digest the reference records to be the deploy's. The exceptions are the fix's
+  declared files, which must have their declared digests, and at least one recorded file must actually differ.
+- The guard's file set is then the M' set.
+- The run record says mode `fix-validation` and carries the declared files and this mode's own code digests.
+
+**`fixval-check`.** It takes rerun-check's slot, which runs in-job on the compute node (`run_ll5d_launch.py:748`).
+- c and c_b come from the member's own unfolding MC, built by the producer's functions at M':
+  - stat and control `setA_b<b>`: `s5p_numerics.jittered(inputs, bkg, JITTER_OFFSET + b)`;
+  - toy: the nominal inputs;
+  - the replica factors are drawn by the producer's `bootstrap_replica` at b.
+- The jitter's float32 cast can move a row into another cell. c is computed on the jittered coordinates themselves, the
+  ones the unfold binned, and the number of moved cells is recorded.
+- On `xsec_flat` it runs `ens_identity.check`, after printing both dtypes. The tolerance the director accepted:
+  - c_b > 0: |xs_new − xs_ref·c_b/c| ≤ rtol·|xs_new|, with rtol from the fix PR's dtype table (float64: 1e-12);
+  - c_b = 0 < c, or c = 0: xs_new = xs_ref = 0 exactly.
+- **Runtime power check** (ens-build): the same identity on the OLD numbers must fail on at least 50% of the class-(a)
+  cells. Otherwise c_b/c is trivial, and an unfixed M' would pass.
+- Every other array must be equal bit for bit. The meta is compared under rerun_check's rules: PER_RUN keys removed,
+  A3's per-run symmetry, and the bound pins pair. The exception is the declared files' code digests, each checked from
+  the reference's value to the declared one.
+
+**C-SAMECODE (`fix_samecode_guard`).** A reference-free member that cites a fix validation needs all of the following:
+- its done chain: PASS, mode `fix-validation`, DEF 135, the same writer, role, class and wrapper set, and the same
+  fixval code;
+- one M' file set, and that set must equal the member's deploy;
+- an `ensemble-fixval/1` PASS whose rows are exactly the validation's products, each binding the validation's product
+  and the release manifest's reference.
+
+Each guard accepts only its own pair: `ens_capture.samecode_guard` refuses a fix validation, and this guard refuses a
+reproduction validation.
+
+## Tests and mutants
+
+- `nd-unfolding/tests/test_ens_ll5d_fix.py`;
+- `nd-unfolding/tests/test_ens_identity.py`, ens-build's 7 tests;
+- `mutants_fixval.py` here: 92 mutants and 2 controls, run on the hub VM (`vm_campaign.sh`). Receipts sit beside it.
