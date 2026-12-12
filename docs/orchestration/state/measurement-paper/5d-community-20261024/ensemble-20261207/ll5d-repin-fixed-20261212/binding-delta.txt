@@ -11,3 +11,18 @@ added 4 removed 0 repointed 0
 mismatches 0
 $ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
 rc=1 pinned_tracked=4 mismatch_from_package=4 missed=0 extra=0 mismatch_from_elsewhere=0
+
+# second section (ens-build, 2026-12-12): the read ll5d-repin-r1's fixes; plan.json adds check_concurrency and
+# re-binds sets.validation.basis (plan-basis-validation.md 0179b53f -> b6a70219), on the staged tree over d115c3db0
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-20261209>
+without 470 378516f675f480243d7c54f00f53f9bc7f829d11ea6e63c8e10c66805c5a90b0
+with    474 69fdbb336f6cf8e5528113b97c354295bf1f5d77da644e462a4ba48193d53f01
+constant 474 ca8e69ea72b407f69d8d0bf7e29a1651843a4853fba86ee01b06c5f2822090a6
+added 4 removed 0 repointed 0
+  ADDED  docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md  0e200e03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md  b6a70219  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec  7b272f7d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec  d9e2a25d  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
+rc=1 pinned_tracked=4 mismatch_from_package=4 missed=0 extra=0 mismatch_from_elsewhere=0

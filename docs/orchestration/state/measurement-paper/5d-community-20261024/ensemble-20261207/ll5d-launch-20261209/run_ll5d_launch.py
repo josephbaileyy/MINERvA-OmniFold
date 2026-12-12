@@ -131,7 +131,7 @@ DEBUG_MARKER = "ENS-DEBUG-PW.json"
 DEBUG_RECEIPT = "ensemble-ll5d-debug/1"
 DRY_STEPS = ("measured_side", "refine", "unfold", "omnifold_loop")   # ens-build's hook points, the first one reached
 SET_FIELDS = ("members_per_task", "time_limit", "array_max_concurrent", "reservation_node_h", "first_time_limit",
-              "scratch_need_kib", "scratch_need_inodes", "run_tag", "basis")
+              "scratch_need_kib", "scratch_need_inodes", "check_concurrency", "run_tag", "basis")
 CODE_FILES = ("nd-unfolding/ensemble/ens_ll5d_b.py", "nd-unfolding/ensemble/ens_capture.py",
               "nd-unfolding/ensemble/ensemble_common.py", "nd-unfolding/ensemble/ensemble_data.py",
               "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py", "nd-unfolding/ensemble/fixval/fixval_core.py",
@@ -220,6 +220,8 @@ def check_plan(plan: dict, which: str, table: dict, table_ref: dict, wrapper: Pa
             and isinstance(s["scratch_need_kib"], int) and s["scratch_need_kib"] > 0
             and isinstance(s["scratch_need_inodes"], int) and not isinstance(s["scratch_need_inodes"], bool)
             and s["scratch_need_inodes"] > 0
+            and isinstance(s["check_concurrency"], int) and not isinstance(s["check_concurrency"], bool)
+            and 1 <= s["check_concurrency"] <= rp.LANES
             and re.fullmatch(r"[a-z0-9]{1,16}", str(s["run_tag"]))):
         raise Refused(f"plan set {which!r}: a field has the wrong type or form")
     committed(wrapper, s["basis"], f"plan set {which!r} basis")
@@ -309,6 +311,18 @@ def validation_gate(ref, wrapper: Path, table: dict, table_ref: dict, *, scratch
     if not all(isinstance(f, dict) and HEX64.fullmatch(str(f.get("sha256"))) and Path(str(f.get("path"))).is_absolute()
                for f in files):
         raise Refused("validation_pass: a product or record lacks an absolute path and a sha256")
+    # ll5d-repin-r1 (MAJOR): every path is the canonical one in the ONE PW the verdict names (task K = the member's
+    # place in the table, one member per task), so no file of another PW or another member can stand in
+    pw = str(v.get("pw"))
+    if not (Path(pw).is_absolute() and re.fullmatch(r"ensemble-ll5d-validation-\d{8}T\d{6}Z", Path(pw).name)):
+        raise Refused(f"validation_pass: the verdict's PW {pw!r} is not an ensemble-ll5d-validation-<UTC> path")
+    ordered = [m for m in table["members"] if m["set"] == "validation"]
+    want_p = {m["name"]: f"{pw}/main/task-{k}/{m['name']}/{m['product']}" for k, m in enumerate(ordered)}
+    want_r = {(m["name"], role): f"{pw}/{role}/task-{k}/launch-run.json" for k, m in enumerate(ordered)
+              for role in ("main", "repeat")}
+    if {n: p["path"] for n, p in products.items()} != want_p or \
+            {(r["member"], r["role"]): r["path"] for r in records} != want_r:
+        raise Refused("validation_pass: a product or record is not at its canonical path in the verdict's PW")
     if scratch is not None:
         base = Path(scratch).resolve()
         for f in files:
@@ -544,7 +558,8 @@ def set_members(table: dict, which: str) -> list[dict]:
         raise Refused("UNBOUND: set new runs on --reference-free (FixFreeMode), whose roster and input manifest are "
                       "not in this package yet (the follow-up PR); this deploy cannot run it")
     out = [m for m in table["members"] if m["set"] == which]
-    if which == "validation" and {m["product"]: m["route"] for m in out} != mlt.VALIDATION_SET:
+    if which == "validation" and ({m["product"]: m["route"] for m in out} != mlt.VALIDATION_SET
+                                  or len(out) != len(mlt.VALIDATION_SET)):     # a repeated row (ll5d-repin-r1)
         raise Refused("the validation set is not exactly the five named members with their routes")
     if any(m["route"] not in mlt.SET_ROUTES[which] for m in out):
         raise Refused(f"set {which!r} holds a member whose route it does not allow")
@@ -909,11 +924,20 @@ def run_members(g: dict, a, root: Path, members: list[dict], record: dict) -> bo
             row = record["attempts"][m["name"]]
             row.update(rc=code, seconds=round(time.monotonic() - started, 3), end_utc=now(),
                        **rp.read_record(out, attempt(m), logs / m["name"], code))
-        # the wave's checks run CONCURRENTLY, one per lane, after its last member ends: a fix member's fixval-check
-        # loads the writer's inputs (tier3), so serial checks would hold the node about LANES x as long (the
-        # director's 10% node-h line, 2026-12-12). Each check writes only its own files; rows are filled in order.
-        with ThreadPoolExecutor(max_workers=rp.LANES) as pool:
-            checks = list(pool.map(lambda r: member_checks(g, a, r[0], r[1], root), running))
+        # the wave's checks run up to the plan's check_concurrency at once, after its last member ends: a fix
+        # member's fixval-check loads the writer's inputs (tier3), so serial checks hold the node longer (the
+        # director's 10% node-h line, 2026-12-12), but concurrent ones hold several input loads in memory at once
+        # (unmeasured until RS5: ll5d-repin-r1 MAJOR), so the plan binds 1 until a measured RSS raises it. Each
+        # check writes only its own files; rows are filled in order. A check that RAISES is that member's failed
+        # check (its error recorded, the task FAILs), never an exception that loses the wave's rows (ll5d-repin-r1).
+        def one(r):
+            try:
+                return member_checks(g, a, r[0], r[1], root)
+            except Exception as exc:                                    # noqa: BLE001 (recorded, then FAIL)
+                return {"pass": False, "error": f"{type(exc).__name__}: {exc}"}
+
+        with ThreadPoolExecutor(max_workers=g["plan"]["check_concurrency"]) as pool:
+            checks = list(pool.map(one, running))
         for (m, *_), chk in zip(running, checks):
             row = record["attempts"][m["name"]]
             row["checks"] = chk

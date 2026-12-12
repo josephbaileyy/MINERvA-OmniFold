@@ -46,7 +46,7 @@ COMMIT=e77865b43cd7e83240116ea1078e79eaa4c8567a      # the commit whose files th
 PRODUCER=a4fde1d9cae498d39161dd0478de95258db36c69    # the class's deploy: M', the KNOWN_ISSUES 113 fix's merge (#2116)
 DEBUG_TL=00:30:00; DEBUG_NODE_H=0.5         # rev 4.6 §6: the smoke's time limit is at most 30 min
 DEBUG_NEED_KIB=20971520                     # 20 GiB: the deploy, the regenerated table, the set's references
-DEBUG_NEED_INODES=120000                    # the deploy (2 checkouts of ~55.5k files+dirs at M'), table, references
+DEBUG_NEED_INODES=10000                     # the sparse deploy (2,253 files+dirs, both checkouts, measured 12-12), the set's references (rerun: 1,657), table, logs: ~4,000, doubled
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
 NAME_RE='^ensll5d(dbg_(rerun|new|validation)|_(rerun|new|validation)_(first|main|repeat))$'   # this package's job names, and only those
 cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
@@ -148,8 +148,8 @@ cat > "$PW/bound.sha256" <<'SUMS'
 6113db71a70e880be53f0895929e0aa93de0a9b5676f18bd6a8616422cbdc834  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py
 ee7060e3e1cc60508d462a14410d4cbcc3cbcfbd99ed57a53bcc3f92a82e914c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
 1df5292be7ca1fe9e75bc0266847fdd8a4738aebb7403cd58e3467face0041cd  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py
-3e31aa29b4d5b36431a3c5f519841a9f66092bb8556d4d50050d0d208570cf0a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
-553f5662b321be943efb3abf7ff2e18a44905f15136575bba94d5f794cb84746  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
+1c0b980605b9f5d8f5e1848f264e4aff4a35da223368f602913838c4392c4cd5  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
+f43dcc2688611688955594d1a2d90e3c13fe1c6c26cf1c813be90b493027bb6b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
 d561ea44f12c20e3b6c00ee62349c922c6785657035d636fb7b472fbaedec502  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
 1204ac8828c6d9bc8763676fe89ae696688ffd22f76bf8e77613d3a49c3cec1c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-paths.txt
 fcaf686cdf82544d1bcaa913e6fb54638da0d6e42c4b8864ff0da5bd2437b414  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-required.txt

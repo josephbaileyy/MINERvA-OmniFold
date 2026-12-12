@@ -84,11 +84,21 @@ The driver refuses a member whose route its set does not allow (`make_launch_tab
   A3's), the fix files, the producer, and the two pinned inputs (`--npz`, `--bkg` with the receipted sha256).
 - Set `new` runs on `--reference-free` (tier3's FixFreeMode), with C-SAMECODE from RS5's stat-1 fix validation, a
   frozen roster and an input manifest. Those come in a FOLLOW-UP PR with its own GO (the director, 2026-12-12);
-  until then `set_members` refuses set `new` (UNBOUND).
+  until then every entry point refuses set `new`: `connect_ll5d.sh` (debug and submit), `ll5d_login.sh`,
+  `sbatch_ll5d.sh`, `ll5d_refs.py` and the driver's `set_members` (UNBOUND). The fetch stays read-only.
 - `validation_pass` (sets `rerun` and `new`): set `validation`'s verdict (`ensemble-ll5d-class/1`) is PASS on this
   table, producer and code, with one main and one repeat record per member, each with its path and sha256. At the
   submit's preflight, the PURGE gate re-hashes the five adopted products and the ten records, in an
-  `ensemble-ll5d-validation-<UTC>` PW directly under scratch, with no symlink.
+  `ensemble-ll5d-validation-<UTC>` PW directly under scratch, with no symlink. Each path must be the canonical one
+  in the verdict's ONE PW (`main/task-K/<member>/<product>`, `{main,repeat}/task-K/launch-run.json`, K the member's
+  place in the table).
+- `verify_ll5d_class.py` (the verdict) reads the fetch's verified blocks: the preflight and first records are PASS
+  records of this set and TABLE; each member's checker output (`<pass>/task-K/rerun/<member>.json`) is a PASS of one
+  row whose `remade_sha256` is the product the fetch's MANIFEST hashes; C-REPEAT's witness row passed, on two distinct
+  jobs and nodes; every array task is `COMPLETED 0:0` in the fetch's sacct.
+- A wave's member checks run up to the plan's `check_concurrency` at once (1 for RS5, whose waves hold one member;
+  a rerun plan binds more only from RS5's measured checker time and MaxRSS). A check that raises is that member's
+  failed check, recorded with the wave's other rows; the task then FAILs.
 
 The reference-free options and `--dir-census` belong to `--reference-free`; the reproduction and fix-validation
 parses refuse them (`ens_capture.split_run_args`). So this package passes neither.
@@ -151,7 +161,8 @@ real argv on real inputs, and record rc 0 in a receipt.
 - Mutants: all killed after a passing baseline, each by the test meant for it: `mutants-debug.txt` 110 of 110 (the
   re-pin, on the hub VM at `84702612`; `run_ll5d_launch.py` and `ll5d_step.py` are byte-identical at this head, and
   the one later mutant, P-validation-job-unknown in `check_packing.py`, is in `mutants-verify.txt`'s run),
-  `mutants-verify.txt` 23 of 23 (the verifier, VM at `d28d28c2`), `mutants-scripts.txt` 77 of 77 (before the re-pin; its re-pin mutants run on
+  `mutants-verify.txt` 23 of 23 (the verifier, VM at `d28d28c2`; the read's fixes add 7 and re-anchor 3, run
+  pending), `mutants-scripts.txt` 77 of 77 (before the re-pin; its re-pin mutants run on
   the laptop: the suite is macOS-only), `a3-comparator/mutants-a3.txt` 12 of 12.
 
 **Against the declaration's smoke (revision 4.6, §6):** "the real sbatch script with the real argv, running the

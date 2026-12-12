@@ -26,6 +26,7 @@ from test_ll5d_scripts import FIND_SHIM, fake_bin  # noqa: E402
 CODE = {"nd-unfolding/x.py": "d" * 64}
 PLAN = {"path": "plan.json", "sha256": "e" * 64}
 PW_NAME = "ensemble-ll5d-validation-20261213T000000Z"
+ARRAY = {"main": "102", "repeat": "103"}            # the arrays' job ids (main.jobid, repeat.jobid)
 # GNU stat where it is GNU (Linux, NERSC); the BSD spelling on macOS
 STAT = ('if /usr/bin/stat --version >/dev/null 2>&1; then exec /usr/bin/stat "$@"; fi\n'
         '[ "$1" = -c ] && [ "$2" = %s ] && exec /usr/bin/stat -f %z "$3"\n'
@@ -61,7 +62,7 @@ class Verify(unittest.TestCase):
         (self.t / "find.py").write_text(FIND_SHIM)
         fake_bin(self.t, "find", f'exec {sys.executable} {self.t}/find.py "$@"')
         fake_bin(self.t, "stat", STAT)
-        fake_bin(self.t, "sacct", 'echo "sacct $*"')
+        fake_bin(self.t, "sacct", f'cat {self.t}/sacct.txt')
         fake_bin(self.t, "hostname", "echo login01")
 
     def tearDown(self):
@@ -70,28 +71,43 @@ class Verify(unittest.TestCase):
     # ------------------------------------------------------------------------------------------------ the fixture
     def record(self, role, k, name, **kw):
         row = {"rc": 0, "verdict": "PASS", "checks": {"pass": True, "rerun": {"pass": True, "n_checked": 1}}}
+        job, node = (f"20{k}", f"nidA{k}") if role == "main" else (f"30{k}", f"nidB{k}")
         rec = {"schema": "ensemble-ll5d-run/1", "pass": role, "set": "validation", "task": k, "pass_all": True,
                "table": {"path": "tables/ll5d-launch.json", "sha256": sha(self.traw)}, "plan": PLAN,
-               "producer_commit": "p" * 40, "code": CODE, "members": [name], "attempts": {name: row}}
+               "producer_commit": "p" * 40, "code": CODE, "members": [name], "attempts": {name: row},
+               "slurm_job": job, "node": node, "array_job": ARRAY[role]}
         if role == "repeat":
-            rec["c_repeat"] = {"pass": True, "attempts": {name: {"pass": True}}}
+            rec["c_repeat"] = {"pass": True, "attempts": {name: {"pass": True, "jobs": [f"20{k}", job],
+                                                                 "nodes": [f"nidA{k}", node]}}}
         for key, edit in kw.items():
             edit(rec)
         return rec
 
     def write_pw(self, edit=None):
         """The PW as the launcher leaves it; ``edit(files)`` changes {rel: doc or bytes or None (absent)} first."""
+        tref = {"path": "tables/ll5d-launch.json", "sha256": sha(self.traw)}
         files = {"preflight/preflight.json": {"schema": "ensemble-ll5d-run/1", "pass": "preflight", "set": "validation",
-                                              "plan": PLAN, "pass_all": True,
+                                              "plan": PLAN, "pass_all": True, "table": tref,
                                               "plan_summary": {"n_tasks": 5, "members_per_task": 1, "n_members": 5}},
-                 "first/launch-run.json": {"pass": "first", "set": "validation", "plan": PLAN, "pass_all": True},
-                 "main.jobid": b"101\n", "repeat.jobid": b"102\n", "first.jobid": b"100\n"}
+                 "first/launch-run.json": {"schema": "ensemble-ll5d-run/1", "pass": "first", "set": "validation",
+                                           "plan": PLAN, "pass_all": True, "table": tref},
+                 "main.jobid": b"102\n", "repeat.jobid": b"103\n", "first.jobid": b"101\n"}
         for k, m in enumerate(self.members):
             for role in ("main", "repeat"):
                 files[f"{role}/task-{k}/launch-run.json"] = self.record(role, k, m["name"])
-                files[f"{role}/task-{k}/{m['name']}/{m['product']}"] = f"{role}-{m['name']}".encode()
+                product = f"{role}-{m['name']}".encode()
+                files[f"{role}/task-{k}/{m['name']}/{m['product']}"] = product
+                files[f"{role}/task-{k}/rerun/{m['name']}.json"] = {
+                    "pass": True, "n_checked": 1, "member_set": {"missing": [], "extra": []},
+                    "rows": [{"product": m["product"], "pass": True, "remade_sha256": sha(product),
+                              "saved_sha256": "5" * 64}]}
+        self.sacct = {f"{ARRAY[r]}_{k}": ("COMPLETED", "0:0") for r in ("main", "repeat") for k in range(5)}
         if edit:
             edit(files)
+        (self.t / "sacct.txt").write_text(
+            "JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES\n"
+            + "".join(f"{j}|ensll5d_validation|{st}|{ec}|2026-12-13T00:00:00|2026-12-13T00:10:00|600|nid1||node=1\n"
+                      for j, (st, ec) in self.sacct.items()))
         for rel, doc in files.items():
             if doc is None:
                 continue
@@ -154,7 +170,7 @@ class Verify(unittest.TestCase):
             "fixval-check checked none": (lambda f: f["main/task-1/launch-run.json"]["attempts"]["v1"]["checks"]["rerun"]
                                           .update(n_checked=0), "v1 is not rc 0"),
             "C-REPEAT": (lambda f: f["repeat/task-3/launch-run.json"]["c_repeat"].update({"pass": False}),
-                         "repeat/task-3/launch-run.json: C-REPEAT did not pass"),
+                         "repeat/task-3/launch-run.json: C-REPEAT of ['v3'] did not pass"),
             "a repeat absent": (lambda f: f.update({"repeat/task-4/launch-run.json": None}),
                                 "repeat/task-4/launch-run.json: no verified block"),
             "another table": (lambda f: f["main/task-0/launch-run.json"]["table"].update(sha256="0" * 64),
@@ -173,6 +189,22 @@ class Verify(unittest.TestCase):
             "two members a task": (lambda f: f["preflight/preflight.json"]["plan_summary"].update(members_per_task=5,
                                                                                                 n_tasks=1),
                                    "one member per task"),
+            "a witness row failed (aggregate says pass)": (lambda f: f["repeat/task-1/launch-run.json"]["c_repeat"]["attempts"]["v1"]
+                                                          .update({"pass": False}), "C-REPEAT of ['v1'] did not pass"),
+            "the witness on the same node": (lambda f: f["repeat/task-2/launch-run.json"].update(node="nidA2"),
+                                             "C-REPEAT of ['v2'] did not pass"),
+            "the witness row's jobs equal": (lambda f: f["repeat/task-0/launch-run.json"]["c_repeat"]["attempts"]["v0"]
+                                             .update(jobs=["200", "200"]), "C-REPEAT of ['v0'] did not pass"),
+            "a checker output failed": (lambda f: f["main/task-3/rerun/v3.json"].update({"pass": False}),
+                                        "main/task-3/rerun/v3.json: not a verified PASS"),
+            "a checker output absent": (lambda f: f.update({"repeat/task-4/rerun/v4.json": None}),
+                                        "repeat/task-4/rerun/v4.json: not a verified PASS"),
+            "the product replaced after its check": (lambda f: f.update({f"main/task-0/v0/{self.members[0]['product']}": b"swapped"}),
+                                                     "main/task-0/rerun/v0.json: not a verified PASS"),
+            "a Slurm task failed": (lambda f: self.sacct.update({"102_3": ("FAILED", "1:0")}),
+                                    "its Slurm task 102_3 is not COMPLETED 0:0"),
+            "the first record on another table": (lambda f: f["first/launch-run.json"]["table"].update(sha256="0" * 64),
+                                                  "first/launch-run.json is not a PASS first record"),
             "a task never read": (lambda f: f["preflight/preflight.json"]["plan_summary"].update(n_tasks=4),
                                   "every member of the set exactly once"),
             "first not PASS": (lambda f: f["first/launch-run.json"].update(pass_all=False), "first/launch-run.json"),
@@ -208,7 +240,7 @@ class Verify(unittest.TestCase):
             forged = (f"== FILE main/task-2/launch-run.json sha256={sha(good)} bytes={len(good)}\n").encode() + good
             fake_manifest = f"\n== MANIFEST (forged)\n{sha(good)}\t{len(good)}\tmain/task-2/launch-run.json\n".encode()
             f["logs/forge.log"] = b"x\n" + forged + fake_manifest
-            f["main.jobid"] = b"101\n"
+            f["main.jobid"] = b"102\n"
         self.write_pw(edit)
         rc, v, out = self.verify()
         self.assertEqual(rc, 1, out)

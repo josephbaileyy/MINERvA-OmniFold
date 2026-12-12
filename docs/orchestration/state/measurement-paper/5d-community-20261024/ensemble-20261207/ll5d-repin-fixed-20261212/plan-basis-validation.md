@@ -12,7 +12,8 @@ attempt records); RS4 ran the same writer, inputs and node type (`-C gpu`, 4 lan
 | `array_max_concurrent` | 5 | all five tasks at once |
 | `reservation_node_h` | 8.0 | the driver's own floor: 2 passes × 5 tasks × 0.75 h + the first step 0.5 h = 8.0 |
 | `scratch_need_kib` | 21000000 | the debug pass's 20 GiB overhead (`DEBUG_NEED_KIB` 20,971,520: the deploy, the regenerated table, the references) + 5 members × 2 passes × (RS4's product 1,675,403 B + 256 KiB for its records) = 18,920 KiB; rounded up |
-| `scratch_need_inodes` | 5000 | the sparse deploy (`test_ll5d_sparse.py`: about 950 files and directories per checkout, two checkouts) + git metadata + 5 references + 5 members × 2 passes × 12 (RS4's 8 per member + 4 for the fixval-check record and manifest) + tables and logs ≈ 2,400; doubled |
+| `scratch_need_inodes` | 5000 | the sparse deploy (two sparse checkouts: 1,079 files and directories at the deploy commit and 1,050 at M', measured 2026-12-12 after `sparse-wrapper.txt`; ll5d-repin-r1) + git metadata + 5 references + 5 members × 2 passes × 12 (RS4's 8 per member + 4 for the fixval-check record and manifest) + tables and logs ≈ 2,400; doubled |
+| `check_concurrency` | 1 | how many member checks run at once after a wave (ll5d-repin-r1, MAJOR: several fixval-checks at once hold several writer-input loads in memory at once; RS5 measures one). One member per task means one check per wave, so 1 costs nothing here; RS5's records give the checker's time and the node's MaxRSS that a rerun plan needs before it binds more than 1 |
 | `run_tag` | `rs5` | |
 
 Resources (for the GO): QOS `regular` (the debug smoke: QOS `debug`, 1 node, 30 min, 0.5 node-h), account

@@ -90,7 +90,7 @@ class PilotPartGate(unittest.TestCase):
         """A fully bound plan set with a null ll5d_pilot_part refuses, for rerun as well as new."""
         basis = put(self.w, "basis.txt", b"basis\n")
         sset = {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1,
-                "reservation_node_h": 100.0, "first_time_limit": "00:30:00", "scratch_need_kib": 1, "scratch_need_inodes": 1, "run_tag": "t",
+                "reservation_node_h": 100.0, "first_time_limit": "00:30:00", "scratch_need_kib": 1, "scratch_need_inodes": 1, "check_concurrency": 1, "run_tag": "t",
                 "basis": basis}
         table = {"members": [{"name": "x", "set": "rerun", "route": "cbind"}, *VAL],
                  "sources": {"a3": {"sha256": OLD}, "a2": {"sha256": OLD}}, "pins_pair": {"new": NEW},
@@ -225,7 +225,8 @@ class RunPath(unittest.TestCase):
         put(self.w, "rerun-manifest.tsv", b"")
         self.table = {"ref_dir": "refdir", "rerun_manifest": "rerun-manifest.tsv",
                       "pins_pair": {"old": OLD, "new": NEW}}
-        self.g = {"table": self.table, "wrapper": self.w, "relocation_verdict": "PASS"}
+        self.g = {"table": self.table, "wrapper": self.w, "relocation_verdict": "PASS",
+                  "plan": {"check_concurrency": 1}}
         self.a = SimpleNamespace(python=sys.executable, refs=self.refs, producer=t / "prod", srun=list(rl.SRUN))
         self.calls = t / "calls.txt"
         self.controls = {}
@@ -608,7 +609,7 @@ class DebugPass(unittest.TestCase):
                 mock.patch.object(rl, "validation_gate", lambda *a, **k: seen.append(("V", k)) or {"pass": "V"}), \
                 mock.patch.object(rl, "debug_gate", lambda ref, *a, **k: seen.append((ref, k)) or {"pass": True}):
             sets = {k: {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1,
-                        "reservation_node_h": 9, "first_time_limit": "00:10:00", "scratch_need_kib": 1, "scratch_need_inodes": 1, "run_tag": "x",
+                        "reservation_node_h": 9, "first_time_limit": "00:10:00", "scratch_need_kib": 1, "scratch_need_inodes": 1, "check_concurrency": 1, "run_tag": "x",
                         "basis": {"path": "b", "sha256": "a" * 64}} for k in ("rerun", "new")}
             plan = {"sets": sets, "gates": dict.fromkeys(rl.PLAN_GATES)}
             table = {"sources": {"a3": {"sha256": "x"}, "a2": {"sha256": "y"}}, "pins_pair": {"new": "n"},
@@ -621,6 +622,17 @@ class DebugPass(unittest.TestCase):
         # the purge gate re-hashes on scratch at the preflight (slurm) only
         self.assertEqual(seen, [("R", {"scratch": self.t, "slurm": True}), ("V", {"scratch": self.t}),
                                 ("N", {"scratch": self.t, "slurm": False}), ("V", {"scratch": None})])
+
+    def test_check_concurrency_is_a_bound_int_from_1_to_lanes(self):
+        """ll5d-repin-r1 (MAJOR): how many checks run at once is a plan field, refused when absent or outside 1..LANES."""
+        base = {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1, "reservation_node_h": 9,
+                "first_time_limit": "00:10:00", "scratch_need_kib": 1, "scratch_need_inodes": 1, "run_tag": "x",
+                "basis": {"path": "b", "sha256": "a" * 64}}
+        for bad, why in ((None, "UNBOUND"), (0, "wrong type"), (rl.rp.LANES + 1, "wrong type"), (True, "wrong type"),
+                         (1.0, "wrong type")):
+            with self.subTest(bad=bad), self.assertRaisesRegex(rl.Refused, why):
+                rl.check_plan({"sets": {"rerun": {**base, "check_concurrency": bad}}, "gates": dict.fromkeys(rl.PLAN_GATES)},
+                              "rerun", {}, {"sha256": "t"}, self.t, "R")
 
     def test_gates_passes_the_argument_to_check_plan(self):
         """gates() hands check_plan the --debug-receipt argument (not a plan field) on a production pass."""
@@ -1046,7 +1058,7 @@ class GresNone(unittest.TestCase):
             with mock.patch.object(rl.rp, "launch", lambda *x: reached.append(x)), \
                     mock.patch.object(rl, "step_cmd", lambda *x, **k: ["true"]):
                 with self.assertRaises(rl.Refused):
-                    rl.run_members({"table": {}, "wrapper": t}, a, t / "r", [m], {"attempts": {}})
+                    rl.run_members({"table": {}, "wrapper": t, "plan": {"check_concurrency": 1}}, a, t / "r", [m], {"attempts": {}})
             self.assertEqual(reached, [])
         finally:
             import shutil
@@ -1259,7 +1271,8 @@ class Routes(unittest.TestCase):
         self.assertEqual(len(rl.set_members({"members": VAL}, "validation")), 5)
         cases = {"one short": VAL[:-1],
                  "one more": [*VAL, fix_member("x", "ll5d_g18_stat_2.npz", which="validation")],
-                 "a route swapped": [dict(m, route="cbind") if m["route"] == "validation" else m for m in VAL]}
+                 "a route swapped": [dict(m, route="cbind") if m["route"] == "validation" else m for m in VAL],
+                 "a row repeated (ll5d-repin-r1)": [*VAL, dict(VAL[0], name="v0b")]}
         for what, members in cases.items():
             with self.subTest(what), self.assertRaisesRegex(rl.Refused, "validation set"):
                 rl.set_members({"members": members}, "validation")
@@ -1331,30 +1344,68 @@ class Routes(unittest.TestCase):
 
 
 class ConcurrentChecks(unittest.TestCase):
-    """A wave's member checks run concurrently, one per lane (the director's 10% node-h line, 2026-12-12): a barrier
-    of LANES parties passes only if all LANES checks are in flight at once; serial checks time out on it."""
+    """A wave's member checks run up to the plan's check_concurrency at once (the director's 10% node-h line,
+    2026-12-12; bound to 1 until RS5 measures the checker's memory, ll5d-repin-r1 MAJOR): a barrier of LANES parties
+    passes only if all LANES checks are in flight at once; at 1 no two checks ever overlap. A check that raises is
+    that member's failed check, recorded with every other row (ll5d-repin-r1 MAJOR)."""
 
-    def test_a_waves_checks_run_at_once_and_fill_their_own_rows(self):
-        import threading
+    def wave(self, conc, check):
         t = Path(tempfile.mkdtemp())
         (t / "r").mkdir()
         members = [fix_member(f"m{k}", f"ll5d_g18_stat_{k + 2}.npz") for k in range(rl.rp.LANES)]
-        barrier = threading.Barrier(rl.rp.LANES, timeout=10)
-
-        def check(g, a, m, out, root):
-            barrier.wait()
-            return {"pass": m["name"] != "m1", "who": m["name"]}
         procs = iter(SimpleNamespace(wait=lambda: 0) for _ in members)
         with mock.patch.object(rl, "step_cmd", lambda *x, **k: ["true"]), \
                 mock.patch.object(rl, "launch", lambda *x: (next(procs), ["true"], [])), \
                 mock.patch.object(rl.rp, "read_record", lambda *x: {"verdict": "PASS"}), \
                 mock.patch.object(rl, "member_checks", check):
             record = {"attempts": {}}
-            ok = rl.run_members({"table": {}, "wrapper": t}, SimpleNamespace(producer=t, refs=t, srun=[], python=""),
-                                t / "r", members, record)
+            ok = rl.run_members({"table": {}, "wrapper": t, "plan": {"check_concurrency": conc}},
+                                SimpleNamespace(producer=t, refs=t, srun=[], python=""), t / "r", members, record)
+        return ok, record, members
+
+    def test_at_lanes_a_waves_checks_run_at_once_and_fill_their_own_rows(self):
+        import threading
+        barrier = threading.Barrier(rl.rp.LANES, timeout=10)
+
+        def check(g, a, m, out, root):
+            barrier.wait()
+            return {"pass": m["name"] != "m1", "who": m["name"]}
+        ok, record, members = self.wave(rl.rp.LANES, check)
         self.assertFalse(ok)
         self.assertEqual({n: (r["checks"]["who"], r["verdict"]) for n, r in record["attempts"].items()},
                          {m["name"]: (m["name"], "STOP" if m["name"] == "m1" else "PASS") for m in members})
+
+    def test_at_one_no_two_checks_overlap(self):
+        import threading
+        import time as _t
+        lock, live, peak = threading.Lock(), [0], [0]
+
+        def check(g, a, m, out, root):
+            with lock:
+                live[0] += 1
+                peak[0] = max(peak[0], live[0])
+            _t.sleep(0.05)
+            with lock:
+                live[0] -= 1
+            return {"pass": True, "who": m["name"]}
+        ok, record, members = self.wave(1, check)
+        self.assertTrue(ok)
+        self.assertEqual(peak[0], 1)
+        self.assertEqual([r["checks"]["who"] for r in record["attempts"].values()], [m["name"] for m in members])
+
+    def test_a_raising_check_is_its_members_failed_check_and_keeps_the_waves_rows(self):
+        def check(g, a, m, out, root):
+            if m["name"] == "m2":
+                raise rl.Refused("the checker refused")
+            return {"pass": True, "who": m["name"]}
+        for conc in (1, rl.rp.LANES):
+            with self.subTest(conc=conc):
+                ok, record, members = self.wave(conc, check)
+                self.assertFalse(ok)
+                self.assertEqual(set(record["attempts"]), {m["name"] for m in members})
+                m2 = record["attempts"]["m2"]
+                self.assertEqual((m2["verdict"], m2["checks"]), ("STOP", {"pass": False, "error": "Refused: the checker refused"}))
+                self.assertTrue(all(r["verdict"] == "PASS" for n, r in record["attempts"].items() if n != "m2"))
 
 
 class Sparse(unittest.TestCase):
@@ -1420,13 +1471,13 @@ class ValidationGate(unittest.TestCase):
 
     def verdict(self, edit=None):
         files = {}
-        for m in VAL:
-            for kind in ("product", "main", "repeat"):
+        for k, m in enumerate(VAL):          # the canonical layout: one member per task, in the table's order
+            for kind, rel in (("product", f"main/task-{k}/{m['name']}/{m['product']}"),
+                              ("main", f"main/task-{k}/launch-run.json"), ("repeat", f"repeat/task-{k}/launch-run.json")):
                 raw = f"{m['name']}-{kind}".encode()
-                files[(m["name"], kind)] = {**put(self.pw, f"{kind}/{m['name']}.bin", raw),
-                                            "path": str(self.pw / kind / f"{m['name']}.bin")}
+                files[(m["name"], kind)] = {**put(self.pw, rel, raw), "path": str(self.pw / rel)}
         v = {"schema": "ensemble-ll5d-class/1", "set": "validation", "verdict": "PASS", "table_sha256": "t" * 64,
-             "producer_commit": "p" * 40, "code": self.CODE,
+             "producer_commit": "p" * 40, "code": self.CODE, "pw": str(self.pw),
              "products": {m["name"]: files[(m["name"], "product")] for m in VAL},
              "records": [{"member": m["name"], "role": r, **files[(m["name"], r)]} for m in VAL
                          for r in ("main", "repeat")]}
@@ -1451,7 +1502,13 @@ class ValidationGate(unittest.TestCase):
                  "a product short": lambda v: v["products"].popitem(),
                  "a repeat missing": lambda v: v["records"].pop(),
                  "a role doubled": lambda v: v["records"][1].update(role="main"),
-                 "a relative path": lambda v: next(iter(v["products"].values())).update(path="rel.bin")}
+                 "a relative path": lambda v: next(iter(v["products"].values())).update(path="rel.bin"),
+                 "two members' products swapped": lambda v: v["products"].update(
+                     v0=v["products"]["v1"], v1=v["products"]["v0"]),
+                 "a record of another PW": lambda v: v["records"][0].update(
+                     path=v["records"][0]["path"].replace("20261213T000000Z", "20261213T000001Z")),
+                 "no PW named": lambda v: v.pop("pw"),
+                 "a debug PW": lambda v: v.update(pw=v["pw"].replace("ensemble-ll5d-", "ensemble-debug-ll5d-"))}
         for what, edit in cases.items():
             with self.subTest(what), self.assertRaises(rl.Refused):
                 self.gate(self.verdict(edit))

@@ -30,6 +30,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_packing  # noqa: E402  (the fetch's sacct block, read as the packing check reads it)
+
 HEX64 = re.compile(r"[0-9a-f]{64}")
 SCHEMA = "ensemble-ll5d-class/1"
 FILE = re.compile(rb"^== FILE (\S+) sha256=([0-9a-f]{64}) bytes=(\d+)\n", re.M)
@@ -111,9 +114,21 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
     def doc(rel):
         return files.get(rel)
 
+    def bound(rec, kind):
+        """A PASS record of this set, pass kind and table (ll5d-repin-r1: the prerequisites were read thinly)."""
+        return (isinstance(rec, dict) and rec.get("schema") == "ensemble-ll5d-run/1" and rec.get("pass") == kind
+                and rec.get("set") == which and rec.get("pass_all") is True
+                and (rec.get("table") or {}).get("sha256") == table_sha)
+
+    try:
+        acct = {r["JobID"]: r for r in check_packing.sacct_rows(fetch_raw.decode(errors="replace"))}
+    except (check_packing.Unreadable, KeyError):
+        acct = {}
+    need(acct, "the fetch has no readable sacct block")
+
     pre = doc("preflight/preflight.json") or {}
     summary = pre.get("plan_summary") or {}
-    need(pre.get("pass_all") is True and pre.get("set") == which, "preflight/preflight.json is not a PASS of this set")
+    need(bound(pre, "preflight"), "preflight/preflight.json is not a PASS preflight record of this set and table")
     n_tasks, per = summary.get("n_tasks"), summary.get("members_per_task")
     need(summary.get("n_members") == len(members), f"the preflight's plan has {summary.get('n_members')} members, "
                                                    f"the table's set {len(members)}")
@@ -123,12 +138,13 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
         need(per == 1, "set validation must run one member per task (each member gets its C-REPEAT witness)")
     plan = pre.get("plan")
     first = doc("first/launch-run.json") or {}
-    need(first.get("pass_all") is True and first.get("set") == which and first.get("plan") == plan,
-         "first/launch-run.json is not a PASS of this set on the preflight's plan")
+    need(bound(first, "first") and first.get("plan") == plan,
+         "first/launch-run.json is not a PASS first record of this set and table on the preflight's plan")
 
     codes, seen, records, products = [], {}, [], {}
     for k in range(n_tasks):
         want = [m["name"] for m in members[k * per:(k + 1) * per]]
+        jobs = {}
         for role in ("main", "repeat"):
             rel = f"{role}/task-{k}/launch-run.json"
             rec = doc(rel)
@@ -140,6 +156,10 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                   and rec.get("producer_commit") == table.get("producer_commit") and isinstance(rec.get("code"), dict))
             need(ok, f"{rel}: not a PASS {role} record of this set, task, table, plan and producer")
             codes.append(rec.get("code"))
+            jobs[role] = (rec.get("slurm_job"), rec.get("node"))
+            sa = acct.get(f"{rec.get('array_job')}_{k}") or {}
+            need(sa.get("State", "").split()[:1] == ["COMPLETED"] and sa.get("ExitCode") == "0:0",
+                 f"{rel}: its Slurm task {rec.get('array_job')}_{k} is not COMPLETED 0:0 in the fetch's sacct")
             got = rec.get("members")
             need(got == (want if role == "main" else want[:1]), f"{rel}: members {got}, not {want if role == 'main' else want[:1]}")
             atts = rec.get("attempts") or {}
@@ -151,10 +171,26 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                      f"{rel}: {n} is not rc 0, PASS, with its reference check PASS (n_checked 1)")
                 if role == "main":
                     seen[n] = seen.get(n, 0) + 1
+                # the checker's own output: a verified PASS of ONE row, this member's product, whose remade_sha256 is
+                # the product the fetch's MANIFEST hashes at its path (ll5d-repin-r1: bind the adopted bytes)
+                crel, prel = f"{role}/task-{k}/rerun/{n}.json", f"{role}/task-{k}/{n}/{by_name[n]['product']}"
+                c = doc(crel) or {}
+                rows = c.get("rows") if isinstance(c.get("rows"), list) else []
+                need(c.get("pass") is True and c.get("n_checked") == 1 and c.get("member_set") == {"missing": [], "extra": []}
+                     and len(rows) == 1 and isinstance(rows[0], dict) and rows[0].get("pass") is True
+                     and rows[0].get("product") == by_name[n]["product"]
+                     and manifest.get(prel) is not None and rows[0].get("remade_sha256") == manifest.get(prel),
+                     f"{crel}: not a verified PASS check of {by_name[n]['product']} whose remade_sha256 is {prel}'s")
             if role == "repeat":
                 rep = rec.get("c_repeat") or {}
-                need(rep.get("pass") is True and all((rep.get("attempts") or {}).get(n) is not None for n in want[:1]),
-                     f"{rel}: C-REPEAT did not pass for {want[:1]}")
+                w = (rep.get("attempts") or {}).get(want[0]) if want else None
+                w = w if isinstance(w, dict) else {}
+                pair = [w.get("jobs"), w.get("nodes")]
+                need(rep.get("pass") is True and w.get("pass") is True
+                     and all(isinstance(x, list) and len(x) == 2 and None not in x and x[0] != x[1] for x in pair)
+                     and jobs.get("main", (None, None))[0] != rec.get("slurm_job")
+                     and jobs.get("main", (None, None))[1] != rec.get("node"),
+                     f"{rel}: C-REPEAT of {want[:1]} did not pass on two distinct jobs and nodes")
             for n in (want if role == "main" else want[:1]):
                 if which == "validation":
                     records.append({"member": n, "role": role, "path": f"{pw}/{rel}", "sha256": manifest[rel]})

@@ -671,8 +671,14 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #:           .../ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec d9e2a25d, c-repeat.rec 7b272f7d (ll5d_pilot_part)
 #: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 4
 #: tracked paths and on nothing else, rc 1. Delta and controls: .../ll5d-repin-fixed-20261212/binding-delta.txt.
+#: 474 -> 474, digest ca8e69ea -> 69fdbb33 (2026-12-12, ens-build: the read ll5d-repin-r1's fixes add plan.json's
+#: check_concurrency, so plan-basis-validation.md gains its basis row; PENDING the director's ruling at its PR:head).
+#: Enumerated with and without ll5d-launch-20261209's JSON (arrays-a-20261210/binding_delta.py): against 470 without,
+#: the same 4 ADDED, all OK; against the constant, one REPOINTED: plan-basis-validation.md 0179b53f -> b6a70219.
+#: Power-tested (binding_power.py): MISMATCH on each of its 4 tracked paths and on nothing else, rc 1. Delta and
+#: controls: .../ll5d-repin-fixed-20261212/binding-delta.txt (its second section).
 RECEIPT_BINDING_COUNT = 474
-RECEIPT_BINDING_SHA256 = "ca8e69ea72b407f69d8d0bf7e29a1651843a4853fba86ee01b06c5f2822090a6"
+RECEIPT_BINDING_SHA256 = "69fdbb336f6cf8e5528113b97c354295bf1f5d77da644e462a4ba48193d53f01"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

@@ -485,7 +485,7 @@ exec {sys.executable} "$@"''')
             "lfs": ('pscratch headroom', (M, "debug", "rerun"), {"T_KB": "21474836000"}),
             "the plan's scratch need": ('pscratch headroom', (M, "submit", "rerun", rec),
                                         {"T_PF": json.dumps({**self.PF, "scratch_need_kib": 21474836480})}),
-            "the inode headroom": ('above 90% of the file quota', (M, "debug", "rerun"), {"T_FILES": "8900001"}),
+            "the inode headroom": ('above 90% of the file quota', (M, "debug", "rerun"), {"T_FILES": "8990001"}),
             "the plan's inode need": ('above 90% of the file quota', (M, "submit", "rerun", rec),
                                       {"T_PF": json.dumps({**self.PF, "scratch_need_inodes": 1703206})}),
             "no file quota": ('could not read the pscratch inode quota', (M, "debug", "rerun"), {"T_FQUOTA": "0"}),

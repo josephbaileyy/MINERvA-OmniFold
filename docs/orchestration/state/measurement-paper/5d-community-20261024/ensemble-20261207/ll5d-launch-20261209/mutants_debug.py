@@ -120,7 +120,7 @@ MUTANTS = {
  "Q-sparse-symlink-ok": ('ok = stat.S_ISREG(os.lstat(root / rel).st_mode)', 'ok = (root / rel).exists()'),
  "Q-sparse-abs-ok": ('        if rel.startswith("/") or ".." in Path(rel).parts:', '        if False:'),
  "S-new-runs": ('    if which == "new":      # the director', '    if False:      # the director'),
- "S-validation-any": ('    if which == "validation" and {m["product"]: m["route"] for m in out} != mlt.VALIDATION_SET:', '    if False:'),
+ "S-validation-any": ('    if which == "validation" and ({m["product"]: m["route"] for m in out} != mlt.VALIDATION_SET', '    if False and ({m["product"]: m["route"] for m in out} != mlt.VALIDATION_SET'),
  "S-route-any": ('    if any(m["route"] not in mlt.SET_ROUTES[which] for m in out):', '    if False:'),
  "S-unknown-route-ok": ('    if member["route"] not in ("cbind", *mlt.FIXED_ROUTES):', '    if False:'),
  "S-no-class": ('        cmd += ["--class", member["klass"], "--fix-files"', '        cmd += ["--fix-files"'),
@@ -129,8 +129,7 @@ MUTANTS = {
                             '            if True:\n                check = [str(wrapper / WRAPPER), "rerun-check"'),
  "C-fixval-wrong-npz-sha": ('"--expect-npz-sha256", table["reads_receipted"][files["--npz"]]["sha256"]',
                             '"--expect-npz-sha256", table["reads_receipted"][files["--bkg"]]["sha256"]'),
- "C-checks-serial": ('checks = list(pool.map(lambda r: member_checks(g, a, r[0], r[1], root), running))',
-                     'checks = [member_checks(g, a, r[0], r[1], root) for r in running]'),
+ "C-checks-serial": ('checks = list(pool.map(one, running))', 'checks = [one(r) for r in running]'),
  "V-not-wired": ('    if which != "validation":                   # production needs', '    if False:                   # production needs'),
  "V-purge-never": ('scratch=scratch if slurm else None)', 'scratch=None)'),
  "V-set-any": ('and v.get("set") == "validation" and v.get("verdict") == "PASS"', 'and v.get("verdict") == "PASS"'),
@@ -144,6 +143,12 @@ MUTANTS = {
  "Q-sparse-wrapper-unchecked": ("for listed, root in ((SPARSE_REQUIRED, producer), (SPARSE_WRAPPER, wrapper)):",
                                  "for listed, root in ((SPARSE_REQUIRED, producer),):"),
  "Q-sparse-wrapper-in-producer": ("(SPARSE_WRAPPER, wrapper)):", "(SPARSE_WRAPPER, producer)):"),
+ 'G-validation-not-canonical': ('raise Refused("validation_pass: a product or record is not at its canonical path in the verdict\'s PW")', 'pass'),
+ 'G-validation-any-pw': ('raise Refused(f"validation_pass: the verdict\'s PW {pw!r} is not an ensemble-ll5d-validation-<UTC> path")', 'pass'),
+ 'P-validation-dup-row': ('                                  or len(out) != len(mlt.VALIDATION_SET)):', '                                  or False):'),
+ 'W-check-exception-escapes': ('            except Exception as exc:                                    # noqa: BLE001 (recorded, then FAIL)', '            except ZeroDivisionError as exc:'),
+ 'W-check-concurrency-ignored': ('ThreadPoolExecutor(max_workers=g["plan"]["check_concurrency"])', 'ThreadPoolExecutor(max_workers=rp.LANES)'),
+ 'W-check-concurrency-unbounded': ('            and 1 <= s["check_concurrency"] <= rp.LANES\n', '            and 1 <= s["check_concurrency"]\n'),
 }
 ONLY = set(sys.argv[2:])                                  # optional: run only these mutants (the baseline always runs)
 if ONLY - set(MUTANTS):

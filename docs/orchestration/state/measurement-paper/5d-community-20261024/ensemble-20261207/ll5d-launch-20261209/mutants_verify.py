@@ -18,10 +18,11 @@ MUTANTS = {
                           'HEAD.search(raw.decode(errors="replace"))'),
     "V-debug-pw-ok": ('rf"ensemble-ll5d-{which}-', 'rf"ensemble-(debug-)?ll5d-{which}-'),
     "V-end-rc-ignored": ("need(end_rc == 0,", "need(True,"),
-    "V-preflight-unchecked": ('need(pre.get("pass_all") is True and', "need(True or"),
+    "V-preflight-unchecked": ('need(bound(pre, "preflight"),', "need(True,"),
     "V-per-task-any": ("need(per == 1,", "need(True,"),
-    "V-first-unchecked": ('need(first.get("pass_all") is True and', "need(True or"),
-    "V-table-unchecked": ('(rec.get("table") or {}).get("sha256") == table_sha', "True"),
+    "V-first-unchecked": ('need(bound(first, "first") and first.get("plan") == plan,', "need(True,"),
+    "V-table-unchecked": ('and (rec.get("table") or {}).get("sha256") == table_sha and rec.get("plan")', 'and rec.get("plan")'),
+    "V-bound-any-table": ('                and (rec.get("table") or {}).get("sha256") == table_sha)', '                and True)'),
     "V-producer-unchecked": ('rec.get("producer_commit") == table.get("producer_commit")', "True"),
     "V-plan-unchecked": ("== table_sha and rec.get(\"plan\") == plan\n", "== table_sha\n"),
     "V-members-unchecked": ('need(got == (want if role == "main" else want[:1]),', "need(True,"),
@@ -36,6 +37,12 @@ MUTANTS = {
     "V-verdict-always-pass": ('"verdict": "FAIL" if fails else "PASS"', '"verdict": "PASS"'),
     "V-rc-always-0": ('return 0 if v["verdict"] == "PASS" else 1', "return 0"),
     "V-out-overwrites": ('with open(a.out, "x") as fh:', 'with open(a.out, "w") as fh:'),
+ 'V-witness-row-unchecked': ('need(rep.get("pass") is True and w.get("pass") is True', 'need(rep.get("pass") is True'),
+ 'V-witness-same-node-ok': ('and jobs.get("main", (None, None))[1] != rec.get("node"),', ','),
+ 'V-checker-output-unchecked': ('need(c.get("pass") is True and c.get("n_checked") == 1', 'need(True or c.get("pass") is True and c.get("n_checked") == 1'),
+ 'V-remade-unbound': ('and rows[0].get("remade_sha256") == manifest.get(prel),', ','),
+ 'V-sacct-unchecked': ('need(sa.get("State", "").split()[:1] == ["COMPLETED"] and sa.get("ExitCode") == "0:0",', 'need(True,'),
+ 'V-first-any-table': ('need(bound(first, "first") and first.get("plan") == plan,', 'need(first.get("pass_all") is True and first.get("plan") == plan,'),
 }
 
 
