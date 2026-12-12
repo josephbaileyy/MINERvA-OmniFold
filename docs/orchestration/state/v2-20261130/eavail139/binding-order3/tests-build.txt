@@ -1,5 +1,7 @@
-..........................................
+# ~/miniconda3/bin/python3 -I -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py on the laptop, 2026-12-12T03:54:26Z, head 8e28d098be2eefa0ad0cd3c64c88ac4145fe53de (clean tree)
+..............................................................
 ----------------------------------------------------------------------
-Ran 42 tests in 2.887s
+Ran 62 tests in 3.182s
 
 OK
+rc=0
