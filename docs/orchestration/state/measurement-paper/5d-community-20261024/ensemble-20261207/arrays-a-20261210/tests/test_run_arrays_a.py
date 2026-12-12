@@ -463,6 +463,38 @@ class CrespTable(Base):
             del t["members"][0]["reads"]
             self.assertEqual(len(ra.check_table(t, "cresp135", REPO)), 1)
 
+    def test_the_reads_are_exactly_the_argv_inputs(self):
+        """read-cresp-1 (MAJOR): reads == the pinned argv file's --npz/--bkg at their --expect-*-sha256; the argv file is
+        the pinned one and the table's producer_argv; the table step reads it with the members' --input-root set"""
+        m0 = self.table["members"][0]
+        npz, bkg = sorted(m0["reads"])[0], sorted(m0["reads"])[1]
+
+        def edit(f):
+            t = copy.deepcopy(self.table)
+            f(t, t["members"][0])
+            return t
+
+        def set_(d, k, v):
+            d[k] = v
+        cases = {
+            "the background left out of reads": lambda t, m: m["reads"].pop(bkg),
+            "a read at another digest": lambda t, m: set_(m["reads"], npz, "0" * 64),
+            "an extra read": lambda t, m: set_(m["reads"], "/pscratch/x.npz", "1" * 64),
+            "a producer_argv not the argv file": lambda t, m: set_(m, "producer_argv", m["producer_argv"] + ["--x"]),
+            "an argv file not pinned": lambda t, m: set_(m, "inputs_sha256", {}),
+            "an argv file at another pin": lambda t, m: set_(m, "inputs_sha256",
+                                                             {k: "0" * 64 for k in m["inputs_sha256"]}),
+            "an argv file outside W": lambda t, m: set_(m, "cmd", [x.replace("{W}/", "/abs/") if x.endswith("argv.json")
+                                                                   else x for x in m["cmd"]]),
+            "the table step on another root": lambda t, m: set_(t["table"], "cmd", t["table"]["cmd"] + ["--input-root", "/x"]),
+            "the table step on another argv file": lambda t, m: set_(t["table"], "cmd", [
+                x.replace("argv.json", "argv2.json") for x in t["table"]["cmd"]]),
+        }
+        for what, f in cases.items():
+            with self.subTest(what):
+                self.refuses(ra.check_table, edit(f), "cresp135", REPO)
+        self.assertEqual(len(ra.check_table(self.table, "cresp135", REPO)), 1)
+
     def test_the_census_runs_for_the_class(self):
         """gates() calls census_139 for a census class: the debug pass re-hashes the member's two staged reads"""
         self.assertTrue(ra.census_class("cresp135"))
@@ -955,6 +987,19 @@ class Plan(Base):
                                 for x in ("TABLE", ("SPEC", {"scratch": self.t / "ps", "slurm": w == "preflight",
                                                              "plan_sha256": "p" * 64}))]
                          + ["TABLE", ("DEBUG_PLAN", (self.W, CLS, 0))])
+
+    def test_gates_run_the_census_for_a_census_class_on_every_pass(self):
+        """read-cresp-1 (MINOR): gates() itself calls census_139 for cresp135 (its debug, preflight and later passes) and
+        adds its rows to n_reads; never for a receipted DEF 135 class"""
+        for cls, want in (("cresp135", True), ("seeds", False), ("universes", False)):
+            for which in ("debug", "preflight", "main", "repeat"):
+                with self.subTest(cls=cls, which=which):
+                    calls = []
+                    call, seen = self.gates_world(cls=cls)
+                    with mock.patch.object(ra, "census_139", lambda a, *x: calls.append(a.which) or {"/r": {}, "/s": {}}):
+                        g = call(which, receipt=None if which == "debug" else "SPEC")
+                    self.assertEqual(calls, [which] if want else [])
+                    self.assertEqual((g["census"] is not None, g["n_reads"]), (want, 2 if want else 0))
 
     def test_gates_bind_the_seeds_class_to_its_own_table(self):
         """VM seeds-mut (fda47cdb): the gates for class seeds take the PW's tables/arrays-a-seeds.json and check it

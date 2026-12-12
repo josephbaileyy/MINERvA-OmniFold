@@ -757,7 +757,9 @@ def cresp_receipt(repo, commit) -> dict[str, dict]:
     rows = {}
     for r in obj(obj(doc.get("groups")).get("cresp")).get("members") or []:
         path = f"{CRESP_TOP}/{r.get('dest')}"
-        if path in rows or not mpt.HEX64.fullmatch(str(r.get("sha256"))) or not isinstance(r.get("bytes"), int):
+        size = r.get("bytes")
+        if path in rows or not mpt.HEX64.fullmatch(str(r.get("sha256"))) or not isinstance(size, int) \
+                or isinstance(size, bool) or size <= 0:
             raise Refused(f"{CRESP_RECEIPT}: the row for {path} is repeated or malformed")
         rows[path] = {"sha256": r["sha256"], "bytes": r["bytes"], "pin": r.get("pin")}
     if len(rows) != 33:
@@ -799,6 +801,15 @@ def build_cresp135(repo, commit, producer):
     rows = cresp_receipt(repo, commit)
     roots = mpt.fence(repo, commit)
     roster = cresp_roster(repo, commit)
+    # the receipt's 33 rows are EXACTLY each roster variant's lateral dump, its background and its unfold, the unfold at
+    # the roster's digest (read-cresp-1, MINOR): a repinned receipt of another composition refuses
+    variants = [re.fullmatch(r"mp1s1_([a-z0-9_]+)_b-_j-\.npz", f) for f in sorted(roster)]
+    if None in variants:
+        raise Refused(f"a C_resp roster row is not mp1s1_<variant>_b-_j-.npz: {sorted(roster)}")
+    want = {f"{CRESP_TOP}/cresp/{d}" for v in variants for d in
+            (f"lateral/lat_{v.group(1)}.npz", f"lateral/lat_{v.group(1)}_bkg.npz", f"unf/{v.group(0)}")}
+    if set(rows) != want or any(rows[f"{CRESP_TOP}/cresp/unf/{f}"]["sha256"] != roster[f][0] for f in roster):
+        raise Refused(f"{CRESP_RECEIPT}: its rows are not the roster variants' dumps, backgrounds and unfolds")
     writer, members, files = CRESP["writer"], [], {}
     for name in CRESP["members"]:
         m = re.fullmatch(r"mp1s1_([a-z0-9_]+)_b-_j-", name)
@@ -811,7 +822,8 @@ def build_cresp135(repo, commit, producer):
             raise Refused(f"{name}: {ref_path} is not the roster's {ref_sha}")
         meta = json.loads(str(np.load(io.BytesIO(raw), allow_pickle=False)["meta"]))
         if (meta.get("construction"), meta.get("bootstrap_seed"), meta.get("iters"), meta.get("config"),
-                meta.get("threads")) != ("data", None, 5, "R", 32):
+                meta.get("threads"), meta.get("jitter_seed"), meta.get("eavail_ratio_sha256")) \
+                != ("data", None, 5, "R", 32, None, None):
             raise Refused(f"{name}: the reference is not a central data unfold of the MP-1 S1 line (R, 5 iters, 32)")
         npz, bkg = f"{CRESP_ROOT}/lat_{variant}.npz", f"{CRESP_ROOT}/lat_{variant}_bkg.npz"
         reads = {npz: meta["input_npz_sha256"], bkg: meta["bkg_dump_sha256"]}

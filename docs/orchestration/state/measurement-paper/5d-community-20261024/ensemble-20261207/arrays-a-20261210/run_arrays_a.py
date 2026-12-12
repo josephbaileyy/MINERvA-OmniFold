@@ -297,11 +297,41 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
                             for p, d in reads.items())):
                 raise Refused(f"{m['name']}: a census class member needs reads {{absolute path: sha256}} and no "
                               f"reads_receipted")
+    if spec.get("census") is True:
+        census_reads_are_the_argv(table, members, wrapper)
     if spec.get("fixval"):
         fixval_route(table, members)
     if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
         raise Refused(f"the table step's path {obj(table.get('table')).get('path')!r} is not table/<file name>")
     return members
+
+
+def census_reads_are_the_argv(table: dict, members: list[dict], wrapper: Path) -> None:
+    """A census class (read-cresp-1, MAJOR): each member's ``reads`` is EXACTLY the --npz and --bkg its pinned argv
+    file names, at that file's --expect-*-sha256, so no input the producer opens escapes the census; the argv file is
+    the one its inputs_sha256 pins and equals the table's producer_argv. The table step reads a member's argv file
+    and exactly the members' --input-root set."""
+    files = set()
+    for m in members:
+        cmd = m["cmd"]
+        rel = cmd[cmd.index("--argv-json") + 1] if cmd.count("--argv-json") == 1 and cmd[-1] != "--argv-json" else ""
+        if not rel.startswith("{W}/") or rel[len("{W}/"):] not in obj(m.get("inputs_sha256")):
+            raise Refused(f"{m['name']}: its --argv-json is not one pinned file in W")
+        raw = (wrapper / rel[len("{W}/"):]).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != m["inputs_sha256"][rel[len("{W}/"):]]:
+            raise Refused(f"{m['name']}: {rel} is not its pin")
+        argv = json.loads(raw)
+        if argv != m.get("producer_argv"):
+            raise Refused(f"{m['name']}: {rel} is not the table's producer_argv")
+        want = {producer_option(argv, "--npz"): producer_option(argv, "--expect-npz-sha256"),
+                producer_option(argv, "--bkg"): producer_option(argv, "--expect-bkg-sha256")}
+        if None in want or None in want.values() or len(want) != 2 or want != m["reads"]:
+            raise Refused(f"{m['name']}: its reads are not exactly the --npz and --bkg its argv reads, at their pins")
+        files.add(rel)
+    tcmd = obj(table.get("table")).get("cmd") or []
+    targ = tcmd[tcmd.index("--argv-json") + 1] if tcmd.count("--argv-json") == 1 and tcmd[-1] != "--argv-json" else ""
+    if targ not in files or {tuple(sorted(cmd_roots(tcmd)))} != {tuple(sorted(cmd_roots(m["cmd"]))) for m in members}:
+        raise Refused("the table step does not read a member's argv file with exactly the members' --input-root set")
 
 
 FIXVAL = "nd-unfolding/ensemble/fixval/ens_data_fix.py"

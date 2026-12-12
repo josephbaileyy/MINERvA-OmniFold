@@ -426,13 +426,38 @@ class SeedsHook(Hook):
 
 
 class CrespHook(Hook):
-    """Every Hook test again, on a cresp135 PW (C_resp's DEF 135 validation): the same rows, and no verifier command
-    (the verifier's C-COMPLETE would count 1 of C_resp's 11 roster rows)."""
+    """Every Hook test again, on a cresp135 PW (C_resp's DEF 135 validation): no verifier command; the hook CERTIFIES
+    the validation itself (read-cresp-1 BLOCKER): every member's main attempt and witness re-hashed, C-BIND passing,
+    the witness on another node."""
+    CONTROLS = {"C-BIND": {"pass": True}, "C-PINS": {"pass": True}, "C-REHASH": {"pass": True}}
+
     def setUp(self):
         p = mock.patch.multiple(sys.modules[__name__], CLS="cresp135")
         p.start()
         self.addCleanup(p.stop)
         super().setUp()
+
+    def validated(self, out, name, node, controls=None, verdict="PASS"):
+        run = json.dumps({"verdict": verdict, "node": node, "controls": controls or self.CONTROLS}).encode()
+        write_member(out, {**member_files(name), "run.json": run}, run_verdict=None)
+
+    def record(self, which, k, members, **over):
+        """the driver's records carry the node each pass ran on (run_arrays_a.witness_gate)"""
+        return super().record(which, k, members, **{"node": "nid2" if which == "repeat" else "nid1", **over})
+
+    def build(self, tasks=None):
+        super().build(tasks)
+        for k, ms in enumerate(self.tasks):
+            for m in ms:
+                self.validated(self.pw / f"main/task-{k}/{m}", m, "nid1")
+            self.validated(self.pw / f"repeat/task-{k}/{ms[0]}", ms[0], "nid2")
+
+    def test_a_missing_main_task_is_left_out(self):
+        """the base class's case, inverted: a validation class has no verifier to report it INCOMPLETE, so it refuses"""
+        for p in sorted((self.pw / "main" / "task-1").rglob("*"), reverse=True):
+            p.rmdir() if p.is_dir() else p.unlink()
+        (self.pw / "main" / "task-1").rmdir()
+        self.refused("is missing")
 
     def test_a_complete_pw_gives_tsvs_the_verifier_reads(self):
         rc, out, so, se = self.run_hook()
@@ -444,9 +469,75 @@ class CrespHook(Hook):
         rs = sha((out / "class-repeats.tsv").read_bytes())
         self.assertEqual(info["repeats"], f"{out / 'class-repeats.tsv'}:{rs}")
         self.assertEqual(len(so.splitlines()), 2, so)
-        self.assertTrue(so.splitlines()[1].startswith("VERIFIER: none for a validation class"), so)
+        self.assertTrue(so.splitlines()[1].startswith(f"VALIDATION PASS: cresp135, {len(NAMES)} member(s) certified"), so)
         self.assertIn(rs, so.splitlines()[1])
         self.assertNotIn(cm.VERIFIER.name, so)
+
+    def test_the_certification_refusals(self):
+        def no_main_record():
+            (self.pw / "main/task-2/arrays-run.json").unlink()
+
+        def main_failed():
+            f = self.pw / "main/task-0/arrays-run.json"
+            d = json.loads(f.read_text())
+            d["pass_all"] = False
+            f.write_text(json.dumps(d))
+
+        def same_node():
+            self.write("repeat/task-1/arrays-run.json", self.record("repeat", 1, [self.tasks[1][0]], node="nid1"))
+
+        def no_node():
+            self.write("main/task-2/arrays-run.json", self.record("main", 2, self.tasks[2], node=None))
+
+        def changed_product():                          # the file changed after its done marker
+            (self.pw / f"main/task-0/{NAMES[0]}/product/{NAMES[0]}.npz").write_bytes(b"REF2")
+
+        def changed_witness():
+            (self.pw / f"repeat/task-1/{NAMES[2]}/product/ensemble-columns/c.npz").write_bytes(b"col2")
+
+        def changed_sums():
+            (self.pw / f"main/task-1/{NAMES[3]}/SHA256SUMS").write_bytes(b"x")
+
+        def symlinked_product():
+            f = self.pw / f"main/task-0/{NAMES[1]}/product/{NAMES[1]}.npz"
+            real = self.t / "elsewhere.npz"
+            real.write_bytes(f.read_bytes())
+            f.unlink()
+            f.symlink_to(real)
+
+        cases = {
+            "a missing main record": (no_main_record, "is missing"),
+            "a failed main record": (main_failed, "not a passing main record"),
+            "the witness on the main node": (same_node, "node other than"),
+            "a main record without its node": (no_node, "node other than"),
+            "a product changed after its marker": (changed_product, "plain file at the done marker's digest"),
+            "a witness file changed": (changed_witness, "plain file at the done marker's digest"),
+            "SHA256SUMS not the marker's": (changed_sums, "SHA256SUMS"),
+            "a symlinked product": (symlinked_product, "plain file at the done marker's digest"),
+            "C-BIND failing": (lambda: self.validated(self.pw / f"main/task-0/{NAMES[0]}", NAMES[0], "nid1",
+                                                      {**self.CONTROLS, "C-BIND": {"pass": False}}), "C-BIND"),
+            "no C-BIND": (lambda: self.validated(self.pw / f"main/task-0/{NAMES[0]}", NAMES[0], "nid1",
+                                                 {"C-PINS": {"pass": True}}), "C-BIND"),
+            "another control failing": (lambda: self.validated(self.pw / f"main/task-2/{NAMES[4]}", NAMES[4], "nid1",
+                                                               {**self.CONTROLS, "C-PINS": {"pass": False}}), "C-BIND"),
+            "a FAIL run.json": (lambda: self.validated(self.pw / f"repeat/task-0/{NAMES[0]}", NAMES[0], "nid2",
+                                                       verdict="FAIL"), "run.json is not a PASS"),
+            "a FAIL done marker": (lambda: write_member(self.pw / f"main/task-1/{NAMES[2]}", member_files(NAMES[2]),
+                                                        done_verdict="FAIL"), "not a PASS naming run.json"),
+        }
+        for what, (break_it, why) in cases.items():
+            with self.subTest(what):
+                self.tearDown()
+                self.setUp()
+                break_it()
+                self.refused(why)
+
+    def test_a_table_member_without_a_main_attempt_refuses(self):
+        """the table names a member no task ran (a 6th name): certified != the table's members"""
+        self.table["members"].append({"name": "mp1s1_extra_b-_j-", "reference": "refs/x.npz",
+                                      "reference_sha256": sha(b"x")})
+        self.build(tasks=self.tasks)
+        self.refused()
 
 
 class U139Hook(Hook):

@@ -28,9 +28,11 @@ reproductions; they are a gate, never rows. The class VERDICT waits on ens-build
 prints the roster it would be checked against instead of a verifier command.
 
 cresp135 (C_resp's DEF 135 validation): the same records and rules, ONE member of C_resp's 11 roster rows. The verifier
-checks C-COMPLETE against all 11, so it would report the class INCOMPLETE by design: the hook prints no verifier
-command. The validation's verdict is the member's C-BIND in the main pass record and the C-REPEAT witness this hook
-already requires; the class's C-COMPLETE comes with its DEF 139 array.
+checks C-COMPLETE against all 11, so it would report the class INCOMPLETE by design: no verifier runs, and the hook
+CERTIFIES the validation itself (``certify``; read-cresp-1 BLOCKER), or refuses: every member of the table has a
+passing main record (none is left out), and its main attempt and its C-REPEAT witness (on another node) are each a
+PASS done marker whose SHA256SUMS, run.json and published files re-hash to it, with run.json's verdict PASS, every
+control passing and C-BIND among them. The class's C-COMPLETE comes with its DEF 139 array.
 """
 from __future__ import annotations
 
@@ -109,6 +111,38 @@ def files_of(pw: Path, attempt: str, reference_name: str | None) -> dict:
             "column": f"{attempt}/{column}", "column_sha256": column_sha, "attempt": attempt}
 
 
+#: classes whose verdict this hook certifies itself (no class verifier runs on them)
+VALIDATION_CLASSES = ("cresp135",)
+REL = re.compile(r"[A-Za-z0-9_.+-]+(?:/[A-Za-z0-9_.+-]+)*")
+
+
+def certify(pw: Path, attempt: str) -> dict:
+    """A validation attempt's chain, re-hashed: a PASS done marker; its SHA256SUMS at the marker's digest; every file the
+    marker names (run.json among them) a plain file under the attempt at its digest; run.json's verdict PASS with every
+    control passing, C-BIND included. Returns run.json."""
+    root = pw / attempt
+    marker = load(root / DONE)
+    products = marker.get("products")
+    if marker.get("verdict") != "PASS" or not isinstance(products, dict) or "run.json" not in products:
+        raise Refused(f"{attempt}: the done marker is not a PASS naming run.json")
+    if not (root / "SHA256SUMS").is_file() or (root / "SHA256SUMS").is_symlink() \
+            or sha256(root / "SHA256SUMS") != marker.get("sha256sums_sha256"):
+        raise Refused(f"{attempt}: SHA256SUMS is not the done marker's")
+    for rel, digest in sorted(products.items()):
+        f = root / rel
+        if not (isinstance(rel, str) and REL.fullmatch(rel) and ".." not in rel.split("/")) \
+                or any(q.is_symlink() for q in (f, *f.parents) if q != root and root in q.parents) \
+                or not f.is_file() or sha256(f) != digest:
+            raise Refused(f"{attempt}: {rel!r} is not a plain file at the done marker's digest")
+    run = load(root / "run.json")
+    controls = run.get("controls")
+    if not (run.get("verdict") == "PASS" and isinstance(controls, dict) and controls
+            and all(isinstance(c, dict) and c.get("pass") is True for c in controls.values())
+            and obj(controls.get("C-BIND")).get("pass") is True):
+        raise Refused(f"{attempt}: run.json is not a PASS with every control, C-BIND included, passing")
+    return run
+
+
 def product_name(m: dict) -> str:
     """The member's product file name: its reference's (135), or ``<stem>.npz`` (DEF 139, reference-free)."""
     return Path(m["reference"]).name if "reference" in m else f"{m['name']}.npz"
@@ -174,11 +208,16 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
     rows, reps, seen = [], [], set()
     for k in range(n_tasks):
         rec_path = pw / "main" / f"task-{k}" / "arrays-run.json"
+        validation = cls in VALIDATION_CLASSES
         if not rec_path.exists():
+            if validation:                             # no verifier would report it INCOMPLETE: refused here
+                raise Refused(f"{rec_path} is missing: a validation class certifies every member")
             continue                                   # a missing task: its members are left out (INCOMPLETE)
         rec = load(rec_path)
         if rec.get("pass") != "main" or rec.get("task") != k:
             raise Refused(f"{rec_path} is not main task {k}")
+        if validation and rec.get("pass_all") is not True:
+            raise Refused(f"{rec_path} is not a passing main record")
         identity(rec, want)
         if rec.get("members") != roster[k * per:(k + 1) * per]:          # the committed slice (read 3, #6)
             raise Refused(f"{rec_path}: its members are not the roster's slice for task {k}")
@@ -187,6 +226,8 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
                 raise Refused(f"{rec_path}: member {name!r} is not a plain, unique roster name of the table")
             seen.add(name)
             row = files_of(pw, f"main/task-{k}/{name}", product_name(refs[name]))
+            if validation:
+                certify(pw, f"main/task-{k}/{name}")
             rows.append({"member": product_name(refs[name]), "reference_sha256": reference_sha(refs[name]), **row,
                          "rejected_attempts": "-", "rerun_sha256": "-"})
         # C-REPEAT is this package's own requirement (one witness per main task, run_arrays_a's repeat pass); the
@@ -204,8 +245,15 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
             raise Refused(f"{rep_path} is not a passing C-REPEAT of main task {k}'s first member {first!r} on the same "
                           "table, plan, preflight and kinematics table")
         row = files_of(pw, f"repeat/task-{k}/{wit[0]}", product_name(refs[wit[0]]))
+        if validation:
+            certify(pw, f"repeat/task-{k}/{wit[0]}")
+            if not (isinstance(rec.get("node"), str) and isinstance(rep.get("node"), str) and rec["node"]
+                    and rep["node"] and rec["node"] != rep["node"]):
+                raise Refused(f"{rep_path}: the witness did not run on a node other than main task {k}'s")
         reps.append({"member": product_name(refs[wit[0]]),
                      **{c: row[c] for c in REPEATS_COLUMNS if c != "member"}})
+    if cls in VALIDATION_CLASSES and seen != set(roster):
+        raise Refused(f"the validation certified {sorted(seen)}, not the table's members {sorted(roster)}")
     return rows, reps
 
 
@@ -243,9 +291,10 @@ def main(argv=None) -> int:
             print(f"VERIFIER: waits on ens-build's --roster mode (ensemble_class_verify.py has none); roster "
                   f"{obj(roster).get('path')}:{obj(roster).get('sha256')}")
             return 0
-        if a.cls == "cresp135":
-            print(f"VERIFIER: none for a validation class (1 of C_resp's 11 roster rows; C-COMPLETE comes with its DEF "
-                  f"139 array); the verdict is the main record's C-BIND and the C-REPEAT witness above ({rs})")
+        if a.cls in VALIDATION_CLASSES:
+            print(f"VALIDATION PASS: {a.cls}, {len(rows)} member(s) certified here (C-BIND in each main attempt, C-REPEAT "
+                  f"witnesses on other nodes, every chain re-hashed); no class verifier (C-COMPLETE comes with the DEF "
+                  f"139 array); repeats {rs}")
             return 0
         print(" ".join(["python3", "-I", "-B", str(VERIFIER), "--class", a.cls, "--manifest", str(man),
                         "--expect-manifest-sha256", ms, "--root", str(pw), "--repeats", str(rep),

@@ -132,9 +132,16 @@ inside a cov2d window.
   that is not exactly `n_members` roster rows refuses.
 - **Plan:** 1 member per task; first 0:12, main and repeat 0:21 (pilot-c basis); 0.9 node-h held; reservation and cap 1.0.
 - **Jobs:** tag `cre` (`ensarradbg_cre`, `ensarra_{first,main,rep}_cre`). This is a NEW job-name family: every fence is told before its GO.
-- **The verdict:** the main record's C-BIND and the C-REPEAT witness. `class_manifest_arrays_a.py --class cresp135` writes
-  the TSVs and prints no verifier command, because the verifier's C-COMPLETE would count 1 of 11 rows. The verify package
-  (`verify-arrays-20261211`) does not list the class for the same reason.
+- **The verdict:** `class_manifest_arrays_a.py --class cresp135` CERTIFIES it (`certify`; read-cresp-1 BLOCKER): the main
+  attempt's and the witness's chains re-hashed, C-BIND and every other control passing, the witness on another node, no
+  member missing; then it prints `VALIDATION PASS`. It prints no verifier command, because the verifier's C-COMPLETE
+  would count 1 of 11 rows. The verify package (`verify-arrays-20261211`) does not list the class for the same reason.
+- **The census set is the argv's:** `check_table` requires each member's `reads` to be exactly the `--npz` and `--bkg`
+  of its pinned argv file at their `--expect-*-sha256`, that file to equal `producer_argv`, and the table step to read a
+  member's argv file with the members' `--input-root` set (read-cresp-1 MAJOR).
+- **Known limit (read-cresp-1 MAJOR, accepted):** the debug smoke hashes the two staged inputs on the compute node (the
+  driver's debug census), not in the login before `sbatch`. A missing or changed input therefore costs one debug
+  allocation before it refuses, and no member starts. universes139's debug pass has the same order.
 - **Tests:** `test_make_arrays_a_tables.py` (CrespIdentity, CrespConstants, BuildCresp: receipt, roster, reference,
   fence and code-set refusals), `test_run_arrays_a.py` (CrespTable), `test_class_manifest_arrays_a.py` (CrespHook).
 
@@ -325,6 +332,13 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
    - for the anchors, lanes 6 and 7's `out/bkg`, `stage` and `out/s1_pilot_<K>` (the U-A products);
    - the three pilot-c validation attempts `ensemble-pilot-c-20261209/main/m{2,3,4}-float32/`;
    - the committed inputs-139 manifest and the two rosters.
+
+   **cresp135 reads none of the 12-08 stage either.** Its read set is:
+   - the producer worktree at `c1cba7bf` (not `4231b14d`);
+   - the tape-stage root `ensemble-tapestage-20261212/cresp/lateral`, of which it reads exactly `lat_zero.npz`
+     (`6ca02c3d…`) and `lat_zero_bkg.npz` (`f09727d0…`); the census re-hashes both before any charge in production;
+   - the committed MP-1 S1 reference `phase1/mp1/s1-receipts/verify/mp1s1_zero_b-_j-.npz` (`f1d5178a…`, in the deploy).
+   Its jobs are `ensarradbg_cre` and `ensarra_{first,main,rep}_cre`.
    Also tell cov2d about the new job family `ensarra*` and the PW prefixes `ensemble-debug-arraysa-` and
    `ensemble-arraysa-`.
 3. Debug smoke: `connect_arrays_a.sh <sha> <token> debug <M> <class>`. Commit the OUT unread.
@@ -338,6 +352,11 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
    verifier command: the DEF 139 class verdict waits on ens-build's verifier `--roster` mode. That mode must verify
    class coverage against the roster, the witnesses, and the first job's 7 anchors' C-BIND PASS. Until it exists, no
    universes139 product is admitted.
+   **cresp135: the validation verdict is the hook's own.** It prints `VALIDATION PASS` only after certifying the one
+   member: a passing main record, the main attempt's PASS done marker with SHA256SUMS, run.json and every published
+   file re-hashed, every control passing with C-BIND among them, and the C-REPEAT witness the same way on another node.
+   Anything else exits 2. That line, committed with the hook's TSVs, is the DEF 135 result C_resp's DEF 139 array
+   waits on; no class verifier runs on the class (it would count 1 of 11 rows).
 
 ## Regenerating
 

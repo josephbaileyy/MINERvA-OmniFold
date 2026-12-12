@@ -483,6 +483,12 @@ class BuildCresp(unittest.TestCase):
             rows(doc)[0]["bytes"] = str(rows(doc)[0]["bytes"])
             return doc
 
+        def set_bytes(v):
+            def f(doc):
+                rows(doc)[0]["bytes"] = v
+                return doc
+            return f
+
         def wrong_digest(doc):                   # the member's own read, at a digest that is not its reference's
             for r in rows(doc):
                 if r["dest"].endswith("cresp/lateral/lat_zero.npz"):
@@ -495,6 +501,9 @@ class BuildCresp(unittest.TestCase):
                  "a repeated row": (repeat_one, "repeated or malformed"),
                  "a malformed digest": (bad_sha, "repeated or malformed"),
                  "a size not an int": (str_bytes, "repeated or malformed"),
+                 "a boolean size": (set_bytes(True), "repeated or malformed"),
+                 "a zero size": (set_bytes(0), "repeated or malformed"),
+                 "a negative size": (set_bytes(-5), "repeated or malformed"),
                  "a read not at the reference's pin": (wrong_digest, "reference's pin")}
         for what, (edit, why) in cases.items():
             with self.subTest(what), self.assertRaisesRegex(mt.Refused, why):
@@ -541,14 +550,45 @@ class BuildCresp(unittest.TestCase):
                 self.build()
 
     def test_a_reference_not_at_the_rosters_digest_refuses(self):
-        real = mt.cresp_roster
+        """the committed reference's bytes, changed (the roster and receipt unchanged)"""
+        real = mpt.show
+        ref = table("cresp135")["members"][0]["reference"]
 
-        def fake(*a):
-            r = dict(real(*a))
-            r[f"{CRESP_MEMBER}.npz"] = ("0" * 64, r[f"{CRESP_MEMBER}.npz"][1])
-            return r
-        with mock.patch.object(mt, "cresp_roster", fake), self.assertRaisesRegex(mt.Refused, "is not the roster's"):
+        def fake(repo, commit, path, binary=False):
+            raw = real(repo, commit, path, binary=binary)
+            return raw + (b"x" if binary else "x") if path == ref else raw
+        with mock.patch.object(mpt, "show", fake), self.assertRaisesRegex(mt.Refused, "is not the roster's"):
             self.build()
+
+    def test_a_receipt_not_the_rosters_variants_refuses(self):
+        """read-cresp-1 (MINOR): 33 unique rows of another composition, or an unfold row not at the roster's digest"""
+        def rows(doc):
+            return doc["groups"]["cresp"]["members"]
+
+        def rename(doc):                         # still 33 unique destinations, one of them not a roster variant's
+            r = next(r for r in rows(doc) if r["dest"].endswith("lat_em_m1_bkg.npz"))
+            r["dest"] = r["dest"].replace("lat_em_m1_bkg", "lat_em_m9_bkg")
+            return doc
+
+        def unf_digest(doc):
+            next(r for r in rows(doc) if r["dest"].startswith("cresp/unf/"))["sha256"] = "0" * 64
+            return doc
+        for what, edit in (("another composition", rename), ("an unfold not at the roster's digest", unf_digest)):
+            with self.subTest(what), self.assertRaisesRegex(mt.Refused, "roster variants"):
+                self.with_receipt(edit)
+
+    def test_a_reference_meta_with_a_jitter_or_eavail_refuses(self):
+        real_load = mt.np.load
+        for field, value in (("jitter_seed", 7), ("eavail_ratio_sha256", "e" * 64)):
+            def load(f, **k):
+                d = dict(real_load(f, **k))
+                meta = json.loads(str(d["meta"]))
+                meta[field] = value
+                d["meta"] = json.dumps(meta)
+                return d
+            with self.subTest(field), mock.patch.object(mt.np, "load", load), \
+                    self.assertRaisesRegex(mt.Refused, "central data unfold"):
+                self.build()
 
     def test_a_reference_not_a_central_data_unfold_refuses(self):
         real_load = mt.np.load
