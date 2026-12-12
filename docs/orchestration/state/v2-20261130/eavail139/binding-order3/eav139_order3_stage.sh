@@ -33,6 +33,7 @@
 umask 077
 set -C
 export LC_ALL=C
+unset PYTHONPATH
 P=/pscratch/sd/j/josephrb
 PY=/usr/bin/python3
 bail() { echo "[STOP] $*"; exit 9; }
