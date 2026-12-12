@@ -674,6 +674,51 @@ exec {sys.executable} "$@"''')
         self.assertEqual(r.returncode, 2, r.stdout[-400:])
         self.assertEqual(self.sbatches(), [])
 
+    def test_the_universes139_class_debug_then_submit(self):
+        """ibu-chi 043728639b (universes139, job tag u39): the login's debug and submit forms for the DEF 139 class"""
+        cls, tag, tn = "universes139", "u39", "arrays-a-universes139.json"
+        tsha = sha((PKG_DIR / "tables" / tn).read_bytes())
+        r = self.go(M, "debug", cls)
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        [pw] = self.pws(f"ensemble-debug-arraysa-{cls}-")
+        [sb] = self.sbatches()
+        self.assertIn(f"-q debug -t 00:30:00 -J ensarradbg_{tag}", sb)
+        self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{tsha}"), sb)
+        self.assertEqual((pw / "tables" / tn).read_bytes(), (PKG_DIR / "tables" / tn).read_bytes())
+        self.assertTrue(ra.smoke_submit_line_ok(sb, pw, {"deploy_commit": M, "table": {"sha256": tsha}}, cls))
+        self.clear()
+        plan = _PLAN["classes"][cls]
+        n = -(-ra.CLASSES[cls]["n_members"] // plan["members_per_task"])
+        held = 0.75 + n * 1.25 + n * 0.5                     # the plan note's held node-h (first + mains + repeats)
+        pf = {**self.PF, "n_tasks": n, "held_node_h": held, "time_limit": plan["time_limit"],
+              "repeat_time_limit": plan["repeat_time_limit"], "first_time_limit": plan["first_time_limit"],
+              "array_max_concurrent": plan["array_max_concurrent"]}
+        rec = f"{self.d}/ps/ensemble-debug-arraysa-{cls}-20261210T120000Z/debug/debug-run.json:{'4' * 64}"
+        r = self.go(M, "submit", cls, rec, T_PF=json.dumps(pf))
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        [pw] = self.pws(f"ensemble-arraysa-{cls}-")
+        [pfl] = [l for l in self.calls().splitlines() if l.startswith("preflight")]
+        self.assertIn(f"--pass preflight --class {cls} --pw {pw} ", pfl)
+        sb = self.sbatches()
+        self.assertEqual(len(sb), 3)
+        arr = f"--array=0-{n - 1}%{plan['array_max_concurrent']}"
+        self.assertIn(f"-t {plan['first_time_limit']} -J ensarra_first_{tag}", sb[0])
+        self.assertIn(f"-t {plan['time_limit']} {arr} --dependency=afterok:101 --kill-on-invalid-dep=yes "
+                      f"-J ensarra_main_{tag}", sb[1])
+        self.assertIn(f"-t {plan['repeat_time_limit']} {arr} --dependency=aftercorr:102 "
+                      f"--kill-on-invalid-dep=yes -J ensarra_rep_{tag}", sb[2])
+        for s in sb:
+            self.assertIn(f" {cls} ", s)
+            self.assertIn(f" {pw}/tables/{tn}:{tsha} ", s)
+        # a universes (DEF 135) receipt is not a universes139 receipt, nor the other way round
+        for want_cls, wrong in ((cls, rec.replace(f"arraysa-{cls}-", "arraysa-universes-")),
+                                ("universes", rec)):
+            with self.subTest(cls=want_cls):
+                self.clear()
+                r = self.go(M, "submit", want_cls, wrong, T_PF=json.dumps(pf))
+                self.assertEqual(r.returncode, 2, r.stdout[-400:])
+                self.assertEqual(self.sbatches(), [])
+
     def test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once(self):
         sums_rel = f"{PKG}/tables/SHA256SUMS"
         lines = self.script.read_text().splitlines(keepends=True)
@@ -1295,6 +1340,19 @@ class Fetch(unittest.TestCase):
         r = self.go("fetch", pw.name)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
+
+    def test_a_universes139_pw_is_fetched_and_a_near_name_is_not(self):
+        pw = self.d / "ps/ensemble-debug-arraysa-universes139-20261210T120000Z"
+        (pw / "debug/logs").mkdir(parents=True)
+        (pw / "debug.jobid").write_text("201\n")
+        (pw / "ENS-DEBUG-PW.json").write_text('{"schema": "ensemble-debug-pw/1"}\n')
+        (pw / "debug/debug-run.json").write_text(json.dumps({"attempts": {"S1_Flux_0": {"verdict": "PASS"}}}))
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
+        for bad in ("ensemble-debug-arraysa-universes1390-20261210T120000Z", "ensemble-debug-arraysa-universes13-20261210T120000Z"):
+            with self.subTest(bad):
+                self.assertEqual(self.go("fetch", bad).returncode, 2)
 
     def test_a_production_pw_tails_only_failed_members(self):
         pw = self.d / f"ps/ensemble-arraysa-{CLS}-20261210T120000Z"

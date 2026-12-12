@@ -375,5 +375,90 @@ class SeedsHook(Hook):
                          ("seeds", "ensemble-arraysa-seeds-20261211T010000Z", "seeds"))
 
 
+class U139Hook(Hook):
+    """Every Hook test again, on a universes139 PW (DEF 139: reference-free members, roster-keyed rows)."""
+    def setUp(self):
+        p = mock.patch.multiple(sys.modules[__name__], CLS="universes139")
+        p.start()
+        self.addCleanup(p.stop)
+        super().setUp()
+        for m in self.table["members"]:                     # reference-free: reads instead of a reference
+            m.pop("reference")
+            m.pop("reference_sha256")
+            m["reads"] = {f"/pscratch/in/{m['name']}.npy": sha(m["name"].encode())}
+        self.table["roster"] = {"path": "tables/rosters/universes-139.tsv", "sha256": "r" * 64}
+        self.build()
+
+    def parsed(self, out):
+        """the verifier's readers with the one 139 difference undone: its reference_sha256 "-" (the verifier has no
+        --roster mode yet; test_the_verifier_does_not_yet_read_139_rows pins that) read as a placeholder digest"""
+        lines, col = (out / "class-manifest.tsv").read_text().split("\n"), None
+        for i, l in enumerate(lines):
+            f = l.split("\t")
+            if col is None and "reference_sha256" in f:
+                col = f.index("reference_sha256")
+            elif col is not None and len(f) > col and not l.startswith("#"):
+                self.assertEqual(f[col], "-")
+                f[col] = "0" * 64
+                lines[i] = "\t".join(f)
+        rows = ecv.manifest_rows("\n".join(lines).encode(), "A")
+        return rows, ecv.repeats_rows((out / "class-repeats.tsv").read_bytes(), "A", rows)
+
+    def test_a_complete_pw_gives_tsvs_the_verifier_reads(self):
+        """the base test, but with the 139 differences: no reference digest, and the roster printed instead of a verifier command"""
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        rows, reps = self.parsed(out)
+        self.assertEqual(sorted(rows), sorted(f"{n}.npz" for n in NAMES))
+        self.assertEqual(len(reps), 3)                          # one witness per main task
+        for k, ms in enumerate(self.tasks):
+            for m in ms:
+                r = rows[f"{m}.npz"]
+                att = self.pw / f"main/task-{k}/{m}"
+                self.assertEqual(r["attempt"], f"main/task-{k}/{m}")
+                self.assertEqual(r["done_sha256"], sha((att / cm.DONE).read_bytes()))
+                self.assertEqual(r["product_sha256"], sha((att / f"product/{m}.npz").read_bytes()))
+                self.assertEqual(r["side_sha256"], sha((att / "product/ensemble-union/u.npz").read_bytes()))
+                self.assertEqual(r["column_sha256"], sha((att / "product/ensemble-columns/c.npz").read_bytes()))
+                self.assertEqual(r["reference_sha256"], "0" * 64)   # the hook's "-", via parsed()
+                self.assertEqual((r["rejected"], r["rerun_sha256"]), ([], "-"))
+            [w] = [x for x in reps if x["attempt"] == f"repeat/task-{k}/{ms[0]}"]
+            self.assertEqual(w["member"], f"{ms[0]}.npz")
+        # the printed command names exactly the files written, at their sha256
+        info = json.loads(so.splitlines()[0])
+        self.assertEqual(info["manifest"], f"{out / 'class-manifest.tsv'}:{sha((out / 'class-manifest.tsv').read_bytes())}")
+        self.assertEqual((info["members"], info["witnesses"]), (5, 3))
+        self.assertTrue(so.splitlines()[1].startswith("VERIFIER: waits on ens-build's --roster mode"), so)
+
+    def test_the_verifier_does_not_yet_read_139_rows(self):
+        """the hook's stated wait (VERIFIER: waits on ens-build's --roster mode): the class verifier refuses a
+        reference-free row; this test turns red when that mode lands, so the hook's print is revisited"""
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        with self.assertRaises(ecv.Refused):
+            ecv.manifest_rows((out / "class-manifest.tsv").read_bytes(), "A")
+
+    def test_rows_are_keyed_by_the_roster_stem_with_no_reference(self):
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        rows = [l.split("\t") for l in (out / "class-manifest.tsv").read_text().splitlines() if l and not l.startswith("#")]
+        head, body = rows[0], rows[1:]
+        self.assertEqual(sorted(r[head.index("member")] for r in body), sorted(f"{n}.npz" for n in NAMES))
+        self.assertEqual({r[head.index("reference_sha256")] for r in body}, {"-"})
+        self.assertIn(f"roster tables/rosters/universes-139.tsv:{'r' * 64}", so)
+        self.assertNotIn("ensemble_class_verify.py --class", so)
+
+    def test_a_member_with_a_reference_is_not_reference_free(self):
+        """a 139 table member that names a reference keys its row by the reference (the 135 form): pinned so a mixed
+        table is visible (check_table_139 refuses such a table before any job runs)"""
+        self.table["members"][0]["reference"] = f"refs/{NAMES[0]}.npz"
+        self.table["members"][0]["reference_sha256"] = sha(NAMES[0].encode())
+        self.build()
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        man = (out / "class-manifest.tsv").read_text()
+        self.assertIn(sha(NAMES[0].encode()), man)
+
+
 if __name__ == "__main__":
     unittest.main()

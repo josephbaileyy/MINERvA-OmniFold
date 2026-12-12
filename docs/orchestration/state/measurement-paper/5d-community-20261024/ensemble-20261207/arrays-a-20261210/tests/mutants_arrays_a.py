@@ -34,7 +34,8 @@ COPY_PATHS = [
     # the login's BOUND files outside the package (the script tests' fake clone copies them)
     "nd-unfolding/ensemble", "nd-unfolding/ess_e/ess_capture.py", "nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh",
 ]
-TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py")
+TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py", "tests/test_universes139_refusals.py",
+         ["tests/test_universes139.py", "Driver"])          # (a list: a test file and the classes it runs)
 D, C = "run_arrays_a.py", "cap_arrays_a.py"
 SB, LG, CN, FT = "sbatch_arrays_a.sh", "login_arrays_a.sh", "connect_arrays_a.sh", "fetch_arrays_a.sh"
 SCRIPTS = "tests/test_arrays_a_scripts.py"
@@ -532,13 +533,59 @@ SCRIPT_MUTANTS = {
 }
 
 
+# universes139, the DEF 139 production mode (ibu-chi 9af47d80; tier3 tests, 2026-12-12)
+U139_MUTANTS = {
+    "U-roster-unchecked": ('    if {m["name"]: m.get("task_argv_sha256") for m in members} != rows:', "    if False:", D),
+    "U-validation-unchecked": ('"--validation": v.get("done"), "--expect-validation-sha256": v.get("sha256")}', "}", D),
+    "U-reference-allowed": ('for k in ("--reference", "--relocation", "--read-pins"))', 'for k in ("--relocation", "--read-pins"))', D),
+    "U-reference-free-count-loose": ('cmd.count("--reference-free") != 1', 'cmd.count("--reference-free") < 1', D),
+    "U-code-unchecked": ('        if m.get("code_sha256") != v.get("executed"):', "        if False:", D),
+    "U-argv-unchecked": ('obj(m.get("inputs_sha256")).get(argv_rel[4:]) != m["task_argv_sha256"]', "False", D),
+    "U-reads-relative-ok": ('all(isinstance(p, str) and p.startswith("/")', "all(isinstance(p, str)", D),
+    "U-definition-unchecked": ('        if option_once(m["cmd"], "--definition") != "139":', "        if False:", D),
+    "U-anchor-count-loose": ('len(anchors) != spec["n_anchors"]', "len(anchors) < 1", D),
+    "U-anchor-roster-unchecked": ("""{f"{a['name']}.npz": a.get("reference_sha256") for a in anchors} != arows""", "False", D),
+    "U-anchor-pscratch-unchecked": ('a["reference"].startswith("/pscratch/")', "True", D),
+    "U-anchor-reffree-ok": (' or "--reference-free" in a["cmd"] or', " or", D),
+    "U-census-pin-unchecked": ('            if sha != d:\n                raise Refused(f"{p} re-hashes to',
+                               '            if False:\n                raise Refused(f"{p} re-hashes to', D),
+    "U-hash-regular-unchecked": ('        if not stat.S_ISREG(st.st_mode):\n            raise Refused(f"{path} is not a regular file")',
+                                 '        if False:\n            raise Refused(f"{path} is not a regular file")', D),
+    "U-census-set-unchecked": ("    if set(cen) != set(want):", "    if False:", D),
+    "U-census-size-mtime-unchecked": ('(st.st_size, st.st_mtime_ns) != (row.get("size"), row.get("mtime_ns"))', "False", D),
+    "U-census-later-regular-unchecked": ('        if not stat.S_ISREG(st.st_mode) or row.get("sha256") != d or \\',
+                                         '        if row.get("sha256") != d or \\', D),
+    "U-census-later-pin-unchecked": ('or row.get("sha256") != d or \\', 'or False or \\', D),
+    "U-debug-hashes-all": ('        want = {p: want[p] for m in members if m["name"] in names for p in m["reads"]}', "        want = want", D),
+    "U-member-reads-unchecked": ('res["reads"] = isinstance(rec, dict) and rec.get("reads") == member["reads"]', 'res["reads"] = True', D),
+    "U-anchor-verdict-ignored": ('                ok = run_members(g, a, root, g["anchors"], made, record)',
+                                 '                run_members(g, a, root, g["anchors"], made, record)', D),
+    "U-anchors-skipped": ('            if ok and g.get("anchors"):', "            if False:", D),
+    "CK-first-kind-dropped": ('KIND = {"main": "main", "rep": "repeat", "first": "first"}', 'KIND = {"main": "main", "rep": "repeat"}', CK),
+    "CK-first-table-step-kept": ('if kind in ("debug", "first") and steps and steps[0]["JobName"] == TABLE_STEP:',
+                                 'if kind in ("debug",) and steps and steps[0]["JobName"] == TABLE_STEP:', CK),
+    "CK-first-record-anchors-unchecked": ("            if names != bound_anchors(files):", "            if False:", CK),
+    "CK-first-want-empty": ('want = bound_anchors(files) if kind == "first" else', 'want = [] if kind == "first" else', CK),
+    "CM-139-reference-sha": ('return m["reference_sha256"] if "reference" in m else "-"', 'return m.get("reference_sha256", "0" * 64)', CM),
+    "CM-139-product-stem": ("""else f"{m['name']}.npz\"""", "else m['name']", CM),
+    "CM-139-verifier-print": ('        if a.cls == "universes139":', "        if False:", CM),
+    "LG-u39-tag-dropped": ('case "$CLS" in universes139) TAG=u39 ;; *) TAG=${CLS:0:3} ;; esac', "TAG=${CLS:0:3}", LG),
+    "LG-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139) ;; *) echo "STOP class must be',
+                             'case "$CLS" in universes|seeds) ;; *) echo "STOP class must be', LG),
+    "SB-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139) ;; *) stop', 'case "$CLS" in universes|seeds) ;; *) stop', SB),
+    "FT-u39-dropped": ('arraysa-(universes|seeds|universes139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name',
+                       'arraysa-(universes|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+}
+SCRIPT_MUTANTS.update({k: v for k, v in U139_MUTANTS.items() if v[2] in SCRIPT_CLASSES})
+MUTANTS.update({k: v for k, v in U139_MUTANTS.items() if v[2] not in SCRIPT_CLASSES})
+
 def failures(text: str) -> set:
     return {TMP_RE.sub("<TMP>", l) for l in text.splitlines() if l.startswith(("FAIL:", "ERROR:"))}
 
 
 def run_tests(pkg: Path, tests=None) -> tuple[set, bool, str]:
     fails, ran, out = set(), True, ""
-    for t in tests or [[x] for x in TESTS]:
+    for t in tests or [x if isinstance(x, list) else [x] for x in TESTS]:
         r = subprocess.run([sys.executable, "-B", *t], cwd=pkg, capture_output=True, text=True, timeout=900,
                            stdin=subprocess.DEVNULL)
         t = " ".join(t)
