@@ -605,7 +605,7 @@ class DebugPass(unittest.TestCase):
                 mock.patch.object(rl, "pilot_part_gate", lambda *a: {"pass": True}), \
                 mock.patch.object(rl, "binding_gate", lambda *a: {"pass": True}), \
                 mock.patch.object(rl, "class_gate", lambda *a: {"pass": True}), \
-                mock.patch.object(rl, "validation_gate", lambda *a, **k: {"pass": True}), \
+                mock.patch.object(rl, "validation_gate", lambda *a, **k: seen.append(("V", k)) or {"pass": "V"}), \
                 mock.patch.object(rl, "debug_gate", lambda ref, *a, **k: seen.append((ref, k)) or {"pass": True}):
             sets = {k: {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1,
                         "reservation_node_h": 9, "first_time_limit": "00:10:00", "scratch_need_kib": 1, "scratch_need_inodes": 1, "run_tag": "x",
@@ -617,7 +617,10 @@ class DebugPass(unittest.TestCase):
                 out = rl.check_plan(plan, which, table, {"sha256": "t"}, self.t, want, scratch=self.t,
                                     slurm=which == "rerun")
                 self.assertEqual(out["gates"]["debug_run"], {"pass": True})
-        self.assertEqual(seen, [("R", {"scratch": self.t, "slurm": True}), ("N", {"scratch": self.t, "slurm": False})])
+                self.assertEqual(out["gates"]["validation_pass"], {"pass": "V"})
+        # the purge gate re-hashes on scratch at the preflight (slurm) only
+        self.assertEqual(seen, [("R", {"scratch": self.t, "slurm": True}), ("V", {"scratch": self.t}),
+                                ("N", {"scratch": self.t, "slurm": False}), ("V", {"scratch": None})])
 
     def test_gates_passes_the_argument_to_check_plan(self):
         """gates() hands check_plan the --debug-receipt argument (not a plan field) on a production pass."""
@@ -626,7 +629,7 @@ class DebugPass(unittest.TestCase):
                 mock.patch.object(rl, "committed_table", lambda *x: seen.append("TABLE")), \
                 mock.patch.object(rl, "check_sources", lambda *x: None), \
                 mock.patch.object(rl, "check_producer", lambda *x: None), \
-                mock.patch.object(rl, "check_sparse", lambda *x: 1), \
+                mock.patch.object(rl, "check_sparse", lambda *x: seen.append("SPARSE") or 1), \
                 mock.patch.object(rl, "check_reads", lambda *x: 0), \
                 mock.patch.object(rl, "relocation", lambda *x: "PASS"), \
                 mock.patch.object(rl, "check_plan", lambda *x, **k: seen.append((x[-1], k)) or {}):
@@ -636,7 +639,8 @@ class DebugPass(unittest.TestCase):
                 rl.gates(a, self.t / f"r-{which}.json")
         # sacct binds the receipt to its job at the preflight only (the login node); the scratch root is the PW's parent
         self.assertEqual(seen, [x for w in ("preflight", "first", "main", "repeat")
-                                for x in ("TABLE", ("SPEC", {"scratch": self.t / "ps", "slurm": w == "preflight"}))])
+                                for x in ("TABLE", ("SPEC", {"scratch": self.t / "ps", "slurm": w == "preflight"}),
+                                          "SPARSE")])
 
     def test_the_receipt_must_be_debug_run_json_of_a_debug_pw(self):
         """The director's addition (2026-12-09): a receipt whose path, after symlinks, is not
@@ -916,6 +920,11 @@ class DebugPass(unittest.TestCase):
                     self.assertIn("cv.npz unread", said)
         r = subprocess.run([*base, *tail], capture_output=True, text=True, env=env0, timeout=60)
         self.assertIn("--dry-run", json.loads(r.stdout.splitlines()[-1])["refused"])
+        for other in ("/w/nd-unfolding/ensemble/ens_other.py", "/w/ens_ll5d_b.py", "/w/x/fixval/ens_ll5d_fix.py"):
+            with self.subTest(wrapper=other):
+                r = subprocess.run([*base, "--dry-run", "0", "--", other, "run"], capture_output=True, text=True,
+                                   env=env0, timeout=60)
+                self.assertIn("the command after -- must be", json.loads(r.stdout.splitlines()[-1])["refused"])
 
     # --- #1916 read 1, MAJOR 6: the witness's node
     def test_the_witness_needs_two_known_different_nodes(self):

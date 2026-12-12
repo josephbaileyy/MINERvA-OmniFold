@@ -59,7 +59,7 @@ MUTANTS = {
  "L-residual-unchecked": ("ll5d_login.sh", '    [ -z "$left" ] || rc=1', '    :', "Login"),
  "L-no-cancel-log": ("ll5d_login.sh", 'CLOG=$PW/logs/cancel.txt', 'CLOG=', "Login"),
  "L-name-guard-off": ("ll5d_login.sh", 'for n in "${NAMES[@]}"; do [[ $n =~ $NAME_RE ]] || stop', 'for n in "${NAMES[@]}"; do true || stop', "Login"),
- "L-name-re-loose": ("ll5d_login.sh", "NAME_RE='^ensll5d(dbg_(rerun|new)|_(rerun|new)_(first|main|repeat))$'", "NAME_RE='^ens'", "Login"),
+ "L-name-re-loose": ("ll5d_login.sh", "NAME_RE='^ensll5d(dbg_(rerun|new|validation)|_(rerun|new|validation)_(first|main|repeat))$'", "NAME_RE='^ens'", "Login"),
  # MAJOR 3 / 4 / 6 and Q6 (Login)
  "L-sbatch-env-ok": ("ll5d_login.sh", '[ -z "$bad" ] || { echo "STOP Slurm input variables', 'true || { echo "STOP Slurm input variables', "Login"),
  "L-queue-count-unchecked": ("ll5d_login.sh", ' || stop "could not count the queued jobs"', '', "Login"),
@@ -121,6 +121,12 @@ MUTANTS = {
  "C2-kill-grace-short": ("connect_ll5d.sh", 'timeout -k 150 3000 nice -n 19 bash -s $M submit', 'timeout -k 10 3000 nice -n 19 bash -s $M submit', "Launcher"),
  # the pins (Pins)
  "P-setup-unbound": ("fill_ll5d_pins.py", '"nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh"]', '"nd-unfolding/evw5d/evw5d.py"]', "Pins"),
+ # the sparse deploy (the director, 2026-12-12, (d)) and set validation
+ "L1-clone-full": ("ll5d_login.sh", 'git clone --quiet --filter=blob:none --no-checkout "$URL" "$W"', 'git clone --quiet "$URL" "$W"', "Login"),
+ "L2-sparse-set-unchecked": ("ll5d_login.sh", '  | cmp -s - "$SPARSE" || stop "the sparse set used', '  | cat > /dev/null || stop "the sparse set used', "Login"),
+ "L3-producer-full-checkout": ("ll5d_login.sh", 'worktree add --quiet --no-checkout --detach', 'worktree add --quiet --detach', "Login"),
+ "L4-producer-not-sparse": ("ll5d_login.sh", 'git -C "$PROD" sparse-checkout set --no-cone --stdin < "$SPARSE" || stop "sparse-checkout (producer)"\n', '', "Login"),
+ "L6-validation-name-refused": ("ll5d_login.sh", "NAME_RE='^ensll5d(dbg_(rerun|new|validation)|_(rerun|new|validation)_(first|main|repeat))$'", "NAME_RE='^ensll5d(dbg_(rerun|new)|_(rerun|new)_(first|main|repeat))$'", "Login"),
 }
 
 
