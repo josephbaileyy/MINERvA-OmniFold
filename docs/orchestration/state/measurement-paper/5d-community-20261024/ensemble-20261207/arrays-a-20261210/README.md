@@ -114,6 +114,30 @@ inside a cov2d window.
   immaterial against the 1.25× already in it (the login's headroom gate requires headroom ≥ `scratch_need_kib`). The
   committed universes table and plan ran as they are and are left unchanged.
 
+## The class: cresp135 (C_resp's DEF 135 validation, 2026-12-12; ibu-chi)
+
+- **What it is:** ONE of C_resp's 11 frozen-roster rows, `mp1s1_zero_b-_j-`, re-run by C-BIND against its committed
+  MP-1 S1 reference. It is the class's DEF 135 validation, and its DEF 139 array waits on it (ENSEMBLE D:81-84). It is a central
+  data unfold (`--construction data --pairs=-:-`), so KNOWN_ISSUES 113 (bootstrap replicas only) does not reach it.
+- **Producer:** `c1cba7bf`. The reference's recorded code set hashes to that commit's files (it is the laterals' code set).
+  `login_arrays_a.sh` sets PRODUCER for the class on its own line, as it does for seeds.
+- **Inputs:** the tape-stage copies under `/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/cresp/lateral`
+  (`lat_zero.npz`, `lat_zero_bkg.npz`). The generator requires each to be a row of the tape-stage receipt
+  (`tapestage-20261212/receipts/fetch-20261212T042344Z/s.out`, pinned, 33 cresp rows) at the digest the reference's meta
+  records. No staging receipt with `mtime_ns` exists for them, so the class is a **census class**: the members carry
+  `reads` {path: sha256}, never `reads_receipted`, and `census_139` re-hashes them at preflight and debug and checks
+  size and `mtime_ns` on every later pass (`run_arrays_a.census_class`).
+  Search: `git grep -l ensemble-tapestage-20261212` (16 files), then `mtime_ns` in each: only `pscratch-listing-20261212/.../listing.json`, whose tape-stage rows are directories @ f50eb2cec3d00e160c2f602a5bc7f636d04cd1d9
+- **The roster:** `check_table` compares the table with the class's `roster_members` subset of the 11 rows. A subset
+  that is not exactly `n_members` roster rows refuses.
+- **Plan:** 1 member per task; first 0:12, main and repeat 0:21 (pilot-c basis); 0.9 node-h held; reservation and cap 1.0.
+- **Jobs:** tag `cre` (`ensarradbg_cre`, `ensarra_{first,main,rep}_cre`). This is a NEW job-name family: every fence is told before its GO.
+- **The verdict:** the main record's C-BIND and the C-REPEAT witness. `class_manifest_arrays_a.py --class cresp135` writes
+  the TSVs and prints no verifier command, because the verifier's C-COMPLETE would count 1 of 11 rows. The verify package
+  (`verify-arrays-20261211`) does not list the class for the same reason.
+- **Tests:** `test_make_arrays_a_tables.py` (CrespIdentity, CrespConstants, BuildCresp: receipt, roster, reference,
+  fence and code-set refusals), `test_run_arrays_a.py` (CrespTable), `test_class_manifest_arrays_a.py` (CrespHook).
+
 ## Files
 
 | file | what |
@@ -172,7 +196,7 @@ a plan edit after the smoke is a new M and a new smoke. The smoke CONFIRMS the p
 | main | `ensarra_main_uni` | regular / 1:15, `--array=0-10%C`, afterok first | 16 members per element |
 | repeat | `ensarra_rep_uni` | regular / 0:30, `--array=0-10%C`, aftercorr main | C-REPEAT: main element K's FIRST member re-run on ANOTHER node |
 
-seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors.
+seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors. cresp135 uses the tag `cre`.
 
 ## The debug smoke (the director's ruling, 2026-12-10)
 

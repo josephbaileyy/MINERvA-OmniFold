@@ -425,6 +425,30 @@ class SeedsHook(Hook):
                          ("seeds", "ensemble-arraysa-seeds-20261211T010000Z", "seeds"))
 
 
+class CrespHook(Hook):
+    """Every Hook test again, on a cresp135 PW (C_resp's DEF 135 validation): the same rows, and no verifier command
+    (the verifier's C-COMPLETE would count 1 of C_resp's 11 roster rows)."""
+    def setUp(self):
+        p = mock.patch.multiple(sys.modules[__name__], CLS="cresp135")
+        p.start()
+        self.addCleanup(p.stop)
+        super().setUp()
+
+    def test_a_complete_pw_gives_tsvs_the_verifier_reads(self):
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        rows, reps = self.parsed(out)
+        self.assertEqual(sorted(rows), sorted(f"{n}.npz" for n in NAMES))
+        self.assertEqual(len(reps), 3)                          # the C-REPEAT witnesses are still required rows
+        info = json.loads(so.splitlines()[0])
+        rs = sha((out / "class-repeats.tsv").read_bytes())
+        self.assertEqual(info["repeats"], f"{out / 'class-repeats.tsv'}:{rs}")
+        self.assertEqual(len(so.splitlines()), 2, so)
+        self.assertTrue(so.splitlines()[1].startswith("VERIFIER: none for a validation class"), so)
+        self.assertIn(rs, so.splitlines()[1])
+        self.assertNotIn(cm.VERIFIER.name, so)
+
+
 class U139Hook(Hook):
     """Every Hook test again, on a universes139 PW (DEF 139: reference-free members, roster-keyed rows)."""
     def setUp(self):

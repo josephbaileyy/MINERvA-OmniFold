@@ -1,6 +1,6 @@
 """ENSEMBLE §7 item 1 (A), one class's member table, generated from committed records only.
 
-    python3 -I make_arrays_a_tables.py --class <universes|seeds> --repo <checkout> --commit <40-hex main commit> \
+    python3 -I make_arrays_a_tables.py --class <universes|seeds|universes139|cresp135> --repo <checkout> --commit <40-hex main commit> \
         --producer <40-hex code set> --out tables
 
 `seeds` (C_seed, 80 members) is built by `build_seeds` (below); everything in this docstring up to "seeds" describes

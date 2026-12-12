@@ -401,6 +401,80 @@ class CommittedTable(Base):
 
 # ------------------------------------------------------------------------------------------- tasks, members
 
+class CrespTable(Base):
+    """cresp135: ONE row of C_resp's 11, by C-BIND; the census re-hashes its staged reads (no receipt row exists)."""
+
+    def setUp(self):
+        super().setUp()
+        self.table = json.loads((PKG_DIR / "tables" / "arrays-a-cresp135.json").read_bytes())
+
+    def test_the_real_table_is_its_roster_row(self):
+        members = ra.check_table(self.table, "cresp135", REPO)
+        self.assertEqual([m["name"] for m in members], ["mp1s1_zero_b-_j-"])
+        # computed here from the manifest, apart from check_table: the member is one of the 11 C_resp rows
+        rows = (REPO / self.table["manifest"]["path"]).read_text().splitlines()
+        head = rows[0].split("\t")
+        want = {f[head.index("file_name")]: f[head.index("sha256")] for f in (r.split("\t") for r in rows[1:])
+                if f[head.index("ensemble")] == "C_resp" and f[head.index("content")] == "fine-grid unfold"}
+        self.assertEqual(len(want), 11)
+        self.assertEqual(members[0]["reference_sha256"], want["mp1s1_zero_b-_j-.npz"])
+        ra.check_inputs(members, REPO)
+
+    def test_a_member_other_than_the_classs_row_refuses(self):
+        rows = (REPO / self.table["manifest"]["path"]).read_text().splitlines()
+        head = rows[0].split("\t")
+        other = next(f for f in (r.split("\t") for r in rows[1:]) if f[head.index("ensemble")] == "C_resp"
+                     and f[head.index("content")] == "fine-grid unfold" and f[head.index("file_name")] != "mp1s1_zero_b-_j-.npz")
+        t = copy.deepcopy(self.table)
+        m = t["members"][0]
+        m["name"] = other[head.index("file_name")][:-len(".npz")]
+        m["reference"] = str(Path(m["reference"]).with_name(other[head.index("file_name")]))
+        m["reference_sha256"] = other[head.index("sha256")]
+        self.refuses(ra.check_table, t, "cresp135", REPO, contains="frozen roster")
+
+    def test_the_roster_subset_must_be_n_rows_of_the_roster(self):
+        for what, subset in {"a row not in the roster": ("mp1s1_nope_b-_j-.npz",),
+                             "two rows for one member": ("mp1s1_zero_b-_j-.npz", "mp1s1_zero_b-_j-.npz")}.items():
+            with self.subTest(what), mock.patch.dict(ra.CLASSES["cresp135"], roster_members=subset):
+                self.refuses(ra.check_table, self.table, "cresp135", REPO, contains="roster members")
+        with mock.patch.dict(ra.CLASSES["cresp135"]):        # without the subset, the 11 rows stand: 1 != 11
+            del ra.CLASSES["cresp135"]["roster_members"]
+            self.refuses(ra.check_table, self.table, "cresp135", REPO, contains="frozen roster")
+
+    def test_a_census_member_needs_plain_reads(self):
+        good = self.table["members"][0]["reads"]
+        p0 = sorted(good)[0]
+        cases = {"no reads": None, "empty reads": {}, "a list": sorted(good),
+                 "a relative path": {p0.lstrip("/"): good[p0]}, "a short digest": {p0: good[p0][:-1]},
+                 "an upper-case digest": {p0: good[p0].upper()}}
+        for what, reads in cases.items():
+            t = copy.deepcopy(self.table)
+            if reads is None:
+                del t["members"][0]["reads"]
+            else:
+                t["members"][0]["reads"] = reads
+            with self.subTest(what):
+                self.refuses(ra.check_table, t, "cresp135", REPO, contains="census class member")
+        t = copy.deepcopy(self.table)
+        t["members"][0]["reads_receipted"] = {p0: {"size": 1, "mtime_ns": 1}}
+        self.refuses(ra.check_table, t, "cresp135", REPO, contains="no reads_receipted")
+        with mock.patch.dict(ra.CLASSES["cresp135"], census=False):     # the gate is the class's flag
+            t = copy.deepcopy(self.table)
+            del t["members"][0]["reads"]
+            self.assertEqual(len(ra.check_table(t, "cresp135", REPO)), 1)
+
+    def test_the_census_runs_for_the_class(self):
+        """gates() calls census_139 for a census class: the debug pass re-hashes the member's two staged reads"""
+        self.assertTrue(ra.census_class("cresp135"))
+        with mock.patch.dict(ra.CLASSES["cresp135"], census=False):
+            self.assertFalse(ra.census_class("cresp135"))
+        for cls in ("universes", "seeds"):
+            self.assertFalse(ra.census_class(cls))
+        self.assertTrue(ra.census_class("universes139"))
+        want = ra.census_pins(self.table["members"], [], None)
+        self.assertEqual(want, self.table["members"][0]["reads"])
+
+
 class Tasks(Base):
     MS = [{"name": f"m{i}"} for i in range(N_MEMBERS)]
 

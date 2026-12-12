@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The class verifier hook: write a production PW's class manifest and repeats TSVs for ensemble_class_verify.py.
 
-    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139> --out DIR
+    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|cresp135> --out DIR
 
 Reads ONLY the driver's records and the members' done markers in the PW; it neither searches for products nor judges
 them (that is ensemble_class_verify.py's job, which hashes every file the manifest names):
@@ -26,6 +26,11 @@ records and rules, but a member has no saved reference: its row is keyed by its 
 the attempt ``main/task-<k>/<stem>``. The first pass's record (which must PASS) includes the 7 C-ANCHOR
 reproductions; they are a gate, never rows. The class VERDICT waits on ens-build's verifier --roster mode: the hook
 prints the roster it would be checked against instead of a verifier command.
+
+cresp135 (C_resp's DEF 135 validation): the same records and rules, ONE member of C_resp's 11 roster rows. The verifier
+checks C-COMPLETE against all 11, so it would report the class INCOMPLETE by design: the hook prints no verifier
+command. The validation's verdict is the member's C-BIND in the main pass record and the C-REPEAT witness this hook
+already requires; the class's C-COMPLETE comes with its DEF 139 array.
 """
 from __future__ import annotations
 
@@ -215,7 +220,7 @@ def tsv(schema, columns, rows) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--pw", type=Path, required=True)
-    ap.add_argument("--class", dest="cls", required=True, choices=("universes", "seeds", "universes139"))
+    ap.add_argument("--class", dest="cls", required=True, choices=("universes", "seeds", "universes139", "cresp135"))
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
@@ -237,6 +242,10 @@ def main(argv=None) -> int:
             roster = obj(json.loads(Path(pre["table"]["path"]).read_bytes())).get("roster")
             print(f"VERIFIER: waits on ens-build's --roster mode (ensemble_class_verify.py has none); roster "
                   f"{obj(roster).get('path')}:{obj(roster).get('sha256')}")
+            return 0
+        if a.cls == "cresp135":
+            print(f"VERIFIER: none for a validation class (1 of C_resp's 11 roster rows; C-COMPLETE comes with its DEF "
+                  f"139 array); the verdict is the main record's C-BIND and the C-REPEAT witness above ({rs})")
             return 0
         print(" ".join(["python3", "-I", "-B", str(VERIFIER), "--class", a.cls, "--manifest", str(man),
                         "--expect-manifest-sha256", ms, "--root", str(pw), "--repeats", str(rep),
