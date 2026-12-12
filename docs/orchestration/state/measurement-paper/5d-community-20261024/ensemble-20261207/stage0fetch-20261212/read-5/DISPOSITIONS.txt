@@ -1,0 +1,68 @@
+Dispositions of read 5 (report.txt: the director's narrow read of the B1 submit lock, at 44e905d5): NOT-READY,
+3 BLOCKER, 1 MAJOR, 1 MINOR. I sent it to the director as a BLOCKER (2026-12-12 ~11:55Z), with a fix plan.
+The director ruled SIMPLIFY (director-bailey, ~12:0xZ). Its words:
+  "DROP job-side removal entirely. The job never touches the lock."
+  "The login never removes the lock once `jobid=` is written. Clear the trap BEFORE release, and ignore TERM/HUP
+  across the handoff. Any doubt leaves the lock in place."
+  "The lock is cleared ONLY by unlock, under a director GO plus a cov2d window." Unlock requires "(a) the jobid is
+  sacct-terminal AND squeue --all doesn't show it; or (b) there is no jobid, or the dir is empty, AND the owner epoch
+  (or the dir mtime) is more than 1800 s old. Before the rm, unlock re-reads the owner file and requires the same
+  epoch line."
+  "KEEP: the parent resolves under /pscratch with a sentinel-suffix compare, and the (v) test asserts the
+  unlock-specific message." "(iii)(b) is now moot. (iii)(d): KEPT as out of threat model."
+Each fix below has a test and a mutant. VM campaign at the fix head. Read 6 (narrow) is next.
+
+(i) BLOCKER: a released job could outlive the lock (a TERM between `scontrol release` and `trap - EXIT` ran the EXIT
+    trap; a lost release reply took the STOP path, which removed the lock). The job's own removal could also run
+    before Slurm reports the job ended, or after a requeue.
+    FIX (SIMPLIFY): the job never touches the lock (sbatch_tapestage.sh is back to its read-4 bytes plus one comment
+    line). At the handoff the login first ignores TERM/HUP/INT, then drops its EXIT trap, then appends jobid=, then
+    releases. A failed append or release STOPs: the held job is cancelled and the lock STAYS. Before the handoff, a
+    signal runs `stop` (cancels the held job, if any) and the EXIT trap removes the lock.
+    Tests: LockRead5.test_signals_at_the_release_neither_stop_the_login_nor_drop_the_lock;
+    test_a_signal_before_the_handoff_cancels_the_held_job_and_drops_the_lock;
+    test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock;
+    test_a_submit_hands_the_lock_to_its_job_with_the_owner_and_job_id (the lock is kept at a PASS);
+    JobLockRead5.test_the_job_script_never_names_the_lock.
+    Mutants: L56, L66, L67, L68, J24.
+
+(ii) BLOCKER: unlock could remove a LIVE submit's lock (an owner with no jobid yet: host and pid cannot be checked
+    across login nodes).
+    FIX: (b) a lock naming no job is removed only if its epoch is more than AGE_MIN = 1800 s old. That is beyond the
+    login's own hard limit, connect's `timeout -k 10 1500`, so no submit can still be live. (a) a lock naming a job
+    needs that one job in one terminal sacct state AND no squeue --all row for it. Always: no unended enss0_* row.
+    Tests: test_unlock_refusals_leave_the_lock ("no job named, too young", "squeue still shows the owner's job", and
+    the earlier sacct cases); test_unlock_without_a_job_line_or_with_a_cancelled_job.
+    Mutants: L69, L70 (and L58, L59, L63, L64 kept).
+
+MAJOR: a SIGKILL right after the mkdir left a lock with no owner file, which nothing could remove.
+    FIX: unlock takes a lock with no owner file when <epoch> equals the lock's mtime (`date -u -r`) and is more than
+    1800 s old. A refused submit prints "owner: none; lock mtime <s>" so the GO can name it. rmdir still fails if
+    anything else is in the lock.
+    Tests: test_unlock_of_an_old_ownerless_lock_by_its_mtime; refusals "no owner file, another mtime" and
+    "no owner file, too young".
+    Mutant: L71.
+
+(iii) BLOCKER, four parts:
+    (a) Two concurrent unlocks, then a fresh submit, could make the first unlock delete the new lock.
+        FIX: unlock re-reads the lock just before the removal. It needs the same single epoch line (or still no owner
+        file and the same mtime). Procedurally, each unlock also needs its own GO and window.
+        Tests: refusals "the lock changes while it is checked" and "two epoch lines". Mutants: L72, L74.
+    (b) The job never checked the lock's resolved parent. MOOT: the job no longer touches the lock.
+    (c) `pwd -P` in a command substitution loses its trailing newline, so a sibling named "josephrb<newline>" compared
+        equal. FIX: a sentinel suffix after pwd's output; exactly one newline is stripped.
+        Test: LockParentRead5.test_a_linked_or_lookalike_parent_refuses_before_any_squeue_or_mkdir (the newline
+        sibling). Mutant: L73 (the pre-fix form).
+    (d) The parent swapped mid-run by someone who can write the account's own scratch. KEPT, out of threat model
+        (the director): it needs this account.
+
+(iv) Run 1 and fetch: no finding. The reader notes that A3_ROOT_REAL now refuses the /global alias. That is intended
+    (cov2d D01; the login nodes resolve /pscratch as itself, as run 1's job did on login28).
+
+(v) MINOR: test_unlock_usage passed even if the unlock arm were deleted. FIX: it asserts the unlock-specific REFUSED
+    messages. The other untested items the reader names (signal timing, competing unlocks, a replaced lock) are
+    covered by the tests in (i) and (iii)(a) above. A symlinked compute-node parent is moot, as in (iii)(b).
+
+Fence: cov2d's (4a)-(4e) as accepted (2026-12-12). The removal sites are now TWO: the login's droplock (before the
+handoff only) and unlock. Each still has the exact guarded `rm -f -- "$LOCK/owner" && rmdir -- "$LOCK"` form. The
+job's site is gone, and cov2d is told of the change.

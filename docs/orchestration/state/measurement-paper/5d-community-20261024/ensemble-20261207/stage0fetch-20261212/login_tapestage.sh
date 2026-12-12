@@ -38,14 +38,14 @@ NEED_KIB_SUBMIT2=5414194
 write_bound() {
 cat > "$1" <<'SUMS'
 e8105302c8afc0ee4751d28e19b6489a3ea3b6e7eb9b220c82d946d99d3bc2e7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
-822280152284f8b9144d50f454e737dd4198c1ba52c9f71d7b204181f4274ba1  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
+408b2b0bbbfe48fbe0b69534f9344d2e07efc89c2475c2122e8ae6c315a81503  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json
 SUMS
 }
 write_bound2() {
 cat > "$1" <<'SUMS'
 e8105302c8afc0ee4751d28e19b6489a3ea3b6e7eb9b220c82d946d99d3bc2e7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
-822280152284f8b9144d50f454e737dd4198c1ba52c9f71d7b204181f4274ba1  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
+408b2b0bbbfe48fbe0b69534f9344d2e07efc89c2475c2122e8ae6c315a81503  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json
 SUMS
 }
@@ -58,17 +58,22 @@ unended() {   # unended <squeue text> <job id to leave out, or ->: the enss0_* r
   printf '%s\n' "$1" | awk -v me="$2" '{s = $2; n = $0; sub(/^[ \t]*[^ \t]+[ \t]+[^ \t]+[ \t]+/, "", n)} $1 != me && index(n, "enss0_") == 1 && s !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)$/'
 }
 lockparent() {   # read 5 (iii): the directory the lock goes in, with every link resolved, is the account's own scratch
-  local p; p=$(cd -P -- "${LOCK%/*}" 2>/dev/null && pwd -P) || { echo "STOP cannot resolve ${LOCK%/*}"; exit 2; }
+  # (a sentinel after pwd's newline: a command substitution strips trailing newlines, so a sibling whose name ends in
+  # one would otherwise compare equal)
+  local p; p=$(cd -P -- "${LOCK%/*}" 2>/dev/null && pwd -P && printf x) || { echo "STOP cannot resolve ${LOCK%/*}"; exit 2; }
+  p=${p%x}; [ "${p: -1}" = $'\n' ] || { echo "STOP cannot resolve ${LOCK%/*}"; exit 2; }; p=${p%?}
   case " $LOCK_PARENTS " in *" $p "*) ;; *) echo "STOP ${LOCK%/*} resolves to $p, not one of: $LOCK_PARENTS"; exit 2 ;; esac
 }
+AGE_MIN=1800   # s: more than this login's own hard limit (connect's `timeout -k 10 1500`): no submit lives this long
 if [ "$MODE" = unlock ]; then
-  # read 5 (the director's (ii)): the ONLY way a stale lock is removed, under its own director GO and cov2d window:
-  #   connect_tapestage.sh <sha> <token> unlock <M> <owner epoch>
-  # <epoch> is the owner's epoch= line, as the submit OUT printed it (a refused submit or unlock prints the owner
-  # too). It refuses unless LOCK is a real directory whose owner file (regular, no link) holds that epoch, squeue
-  # --all shows no unended enss0_* job, and, when the owner names a job (one jobid= line), sacct shows that job in a
-  # terminal state (cov2d's (4d)). Then it removes the owner file and the directory by their exact names (rmdir
-  # refuses if anything else is in it). Nothing else is read or written.
+  # read 5 (the director's SIMPLIFY ruling, 2026-12-12): the lock is removed ONLY here, under its own director GO and a
+  # cov2d window:   connect_tapestage.sh <sha> <token> unlock <M> <epoch>
+  # <epoch> is the owner's epoch= line, as the submit OUT (or a refused submit) printed it; for a lock with no owner
+  # file (a submit killed between its mkdir and its owner write), the lock's mtime, as a refused submit prints it.
+  # It removes the lock only when (a) the owner names ONE job that sacct shows in one terminal state and squeue --all
+  # does not show at all, or (b) the owner names no job, or there is no owner file, and the epoch is more than AGE_MIN
+  # old. Always: squeue --all shows no unended enss0_* job. Just before the removal it re-reads the owner (the same
+  # epoch line; or still no owner file and the same mtime). Nothing else is read or written.
   EP=${3:-}
   [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
   [[ $EP =~ ^[0-9]{9,11}$ ]] || { echo "STOP usage: <M> unlock <owner epoch>"; exit 2; }
@@ -76,25 +81,42 @@ if [ "$MODE" = unlock ]; then
   echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=unlock epoch=$EP"
   lockparent
   [ -d "$LOCK" ] && [ ! -L "$LOCK" ] || { echo "STOP no lock directory at $LOCK (nothing to remove), or it is a link"; exit 2; }
-  [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] || { echo "STOP $LOCK/owner is missing, not a regular file, or a link"; exit 2; }
-  echo "owner: [$(tr '\n' ';' < "$LOCK/owner")]"
-  grep -qx "epoch=$EP" "$LOCK/owner" || { echo "STOP the owner's epoch is not $EP: the lock stays"; exit 2; }
+  same() {   # the lock is still the one checked: its owner's ONE epoch line is EP, or it has no owner and mtime EP
+    if [ -e "$LOCK/owner" ] || [ -L "$LOCK/owner" ]; then
+      [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] && [ "$(grep -c '^epoch=' "$LOCK/owner")" = 1 ] && grep -qx "epoch=$EP" "$LOCK/owner"
+    else
+      [ "$(date -u -r "$LOCK" +%s)" = "$EP" ]
+    fi
+  }
+  if [ -e "$LOCK/owner" ] || [ -L "$LOCK/owner" ]; then
+    [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] || { echo "STOP $LOCK/owner is not a regular file, or a link"; exit 2; }
+    echo "owner: [$(tr '\n' ';' < "$LOCK/owner")]"
+    nj=$(grep -c '^jobid=' "$LOCK/owner")
+  else
+    echo "owner: none; lock mtime $(date -u -r "$LOCK" +%s)"; nj=0
+  fi
+  same || { echo "STOP the owner's epoch (or, with no owner, the lock's mtime) is not $EP: the lock stays"; exit 2; }
   sq=$(sqall) || { echo "STOP squeue failed: the lock stays"; exit 2; }
   echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
   live=$(unended "$sq" -)
   [ -z "$live" ] || { echo "STOP an enss0_* job is not ended: $live: the lock stays"; exit 2; }
-  nj=$(grep -c '^jobid=' "$LOCK/owner")
-  if [ "$nj" != 0 ]; then
+  if [ "$nj" != 0 ]; then                                               # (a)
     jid=$(sed -n 's/^jobid=//p' "$LOCK/owner")
     [ "$nj" = 1 ] && [[ $jid =~ ^[0-9]+$ ]] || { echo "STOP the owner's jobid line is not one job id: the lock stays"; exit 2; }
     sa=$(sacct -X -n -P -j "$jid" -o State) || { echo "STOP sacct of job $jid failed: the lock stays"; exit 2; }
     echo "sacct $jid: [$(printf '%s' "$sa" | tr '\n' ';')]"
     [[ $sa =~ ^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)( by [0-9]+)?$ ]] \
       || { echo "STOP job $jid is not in one terminal state in sacct: the lock stays"; exit 2; }
+    printf '%s\n' "$sq" | awk -v j="$jid" '{sub(/^[ \t]+/, "")} $1 == j {f = 1} END {exit !f}' \
+      && { echo "STOP squeue still shows job $jid: the lock stays"; exit 2; }
+  else                                                                  # (b)
+    now=$(date -u +%s)
+    [ $(( now - EP )) -gt "$AGE_MIN" ] || { echo "STOP no job is named and the epoch $EP is not more than $AGE_MIN s old (now $now): its submit may be live; the lock stays"; exit 2; }
   fi
+  same || { echo "STOP the lock changed while it was checked: the lock stays"; exit 2; }
   { [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ ! -L "$LOCK/owner" ] && rm -f -- "$LOCK/owner" && rmdir -- "$LOCK"; } \
     || { echo "STOP could not remove $LOCK"; exit 2; }
-  echo "UNLOCKED $LOCK (owner epoch $EP)"; echo "end=$(date -u +%FT%TZ)"; exit 0
+  echo "UNLOCKED $LOCK (epoch $EP)"; echo "end=$(date -u +%FT%TZ)"; exit 0
 fi
 case "$MODE" in
   submit) NEED_KIB=$NEED_KIB_SUBMIT; TBL=$TABLE; TN=stage; WB=write_bound ;;
@@ -114,19 +136,21 @@ done
 echo "cleared:${cleared:- none}"
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE need_kib=$NEED_KIB"
 # read 4/5: the two modes' TOPs do not exclude each other, and a squeue reply may not show every job. So submit and
-# submit2 take ONE lock (an exclusive mkdir) before the first squeue, and it lasts until the JOB ends: its owner file
-# names this login (host, pid, epoch, mode, M) and, before the release, the job id; after the release the job owns
-# it and removes it at its own exit (sbatch_tapestage.sh). Any STOP before the release removes it here (the held job
-# is cancelled). A lock that exists refuses, printing its owner: another submit or its job is live, or one died; a
-# stale lock goes only by the unlock mode, under a director GO. The trap is set only after this login made the lock,
-# so a refusal never removes another's; each removal checks the lock is a real directory, not a link.
+# submit2 take ONE lock (an exclusive mkdir) before the first squeue. Its owner file names this login (host, pid,
+# epoch, mode, M). A STOP or a signal before the handoff removes it here (the held job, if any, is cancelled). At the
+# handoff (the director's SIMPLIFY ruling) this login stops reacting to signals and drops its EXIT trap, THEN writes
+# the job id and releases: from the job id on, nothing in this package removes the lock but the unlock mode, under a
+# director GO, once sacct shows the job ended. The job never touches it. A lock that exists refuses, printing its
+# owner. The trap is set only after this login made the lock, so a refusal never removes another's.
 lockparent
 if ! mkdir -m 0700 "$LOCK" 2>/dev/null; then
   [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] && echo "owner: [$(tr '\n' ';' < "$LOCK/owner")]"
+  [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ ! -e "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] && echo "owner: none; lock mtime $(date -u -r "$LOCK" +%s)"
   echo "STOP $LOCK exists: another submit of this package or its job is live, or one died (only the unlock mode removes it, under a director GO)"; exit 2
 fi
 droplock() { [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ ! -L "$LOCK/owner" ] && rm -f -- "$LOCK/owner" && rmdir -- "$LOCK"; }
 trap droplock EXIT
+trap 'stop "signal before the handoff"' TERM HUP INT                  # a signal cancels the held job, then drops the lock
 ( set -C; printf 'host=%s\npid=%s\nepoch=%s\nmode=%s\nM=%s\n' "$(hostname)" "$$" "$(date -u +%s)" "$MODE" "$M" > "$LOCK/owner" ) \
   || stop "could not write $LOCK/owner"
 echo "lock: $LOCK owner: [$(tr '\n' ';' < "$LOCK/owner")]"
@@ -212,11 +236,12 @@ sq=$(sqall) || stop "squeue (the re-check before release) failed"
 echo "squeue before release: [$(printf '%s' "$sq" | tr '\n' ';')]"
 live=$(unended "$sq" "$id")
 [ -z "$live" ] || stop "another enss0_* job is not ended at the re-check before release (a concurrent submit?): $live"
+trap '' TERM HUP INT                                                   # the handoff: no signal runs any trap from here
+trap - EXIT                                                            # and this login never removes the lock again
 { [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] && printf 'jobid=%s\n' "$id" >> "$LOCK/owner"; } \
-  || stop "could not record job $id in $LOCK/owner"                   # before the release: the job cannot run yet
-scontrol release "$id" || stop "release $id"
-trap - EXIT                                                            # the job owns the lock now
-echo "lock: handed to job $id (owner: [$(tr '\n' ';' < "$LOCK/owner")]); the job removes it at its end"
+  || stop "could not record job $id in $LOCK/owner (the held job is cancelled; the lock stays)"
+scontrol release "$id" || stop "release $id (cancelled; the lock stays, naming job $id)"
+echo "lock: kept for job $id (owner: [$(tr '\n' ';' < "$LOCK/owner")]); only the unlock mode removes it, under a director GO, once sacct shows the job ended"
 scontrol show job "$id" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|Licenses)=[^ ]*" | tr '\n' ' '; echo
 # ONE line exactly as NERSC prints it, naming the job id and its name: the cov2d guard's --register reads it (rev 13)
 scontrol show job -o "$id" || echo "scontrol show job -o $id failed (rc $?): register needs a line naming $id and $J"

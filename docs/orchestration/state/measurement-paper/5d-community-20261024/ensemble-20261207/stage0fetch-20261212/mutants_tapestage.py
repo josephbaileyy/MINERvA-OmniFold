@@ -294,20 +294,28 @@ MUTANTS = [
     # read 5 (the director's narrow read of the B1 lock: its lifetime, its owner and stale-lock removal, links)
     ('L54 read 5: the lock names no owner', L, '( set -C; printf', '( set -C; true || printf'),
     ('L55 read 5: the job id is not recorded in the lock', L, "printf 'jobid=%s\\n' \"$id\" >> \"$LOCK/owner\"", 'true'),
-    ('L56 read 5: a PASS drops the lock instead of handing it to the job', L, 'trap - EXIT', 'true'),
     ('L57 read 5: the lock\'s parent is not resolved before the mkdir', L, '\nlockparent\nif ! mkdir', '\nif ! mkdir'),
-    ('L58 read 5: unlock ignores the owner\'s epoch', L, 'grep -qx "epoch=$EP" "$LOCK/owner" ||', 'true ||'),
     ('L59 read 5: unlock ignores a live enss0 job', L, '[ -z "$live" ] || { echo "STOP an enss0_*', 'true || { echo "STOP an enss0_*'),
     ('L60 read 5: a refused submit reads the owner through a linked lock', L, '[ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] && echo', '[ -f "$LOCK/owner" ] && echo'),
     ('L61 read 5: unlock follows a linked lock', L, '[ -d "$LOCK" ] && [ ! -L "$LOCK" ] || { echo "STOP no lock directory', '[ -d "$LOCK" ] || { echo "STOP no lock directory'),
     ('L62 read 5: any resolved parent is accepted', L, 'case " $LOCK_PARENTS " in *" $p "*) ;;', 'case " $LOCK_PARENTS " in *) ;;'),
-    ('J24 read 5: the job drops a lock that is not its own', J, ' \\\n      && grep -qx "jobid=$SLURM_JOB_ID" "$LOCK/owner"; then', '; then'),
-    ('J25 read 5: the job never drops its lock', J, 'trap droplock EXIT', 'trap - EXIT'),
-    ('J26 read 5: the job follows a linked lock', J, '[ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ -f "$LOCK/owner" ]', '[ -d "$LOCK" ] && [ -f "$LOCK/owner" ]'),
     ('C37 read 5: the unlock epoch is not checked by the launcher', C, '[[ "$EP" =~ ^[0-9]{9,11}$ ]] || { echo "REFUSED: the owner epoch', 'true || { echo "REFUSED: the owner epoch'),
     ('L63 read 5: unlock skips the sacct cross-check (cov2d 4d)', L, '  if [ "$nj" != 0 ]; then', '  if false; then'),
     ('L64 read 5: unlock takes any sacct state', L, '[[ $sa =~ ^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)( by [0-9]+)?$ ]]', '[[ -n $sa || -z $sa ]]'),
     ('L65 read 5: unlock removes through a linked lock (no same-line guard)', L, '  { [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ ! -L "$LOCK/owner" ] && rm -f', '  { rm -f'),
+    # read 5, the director's SIMPLIFY ruling: the job never touches the lock; only unlock removes it after the handoff
+    ('L56 read 5: a PASS drops the lock instead of keeping it for the job', L, 'trap - EXIT                                                            # and this', 'true                                                            # and this'),
+    ('L58 read 5: unlock ignores the owner\'s epoch', L, '&& grep -qx "epoch=$EP" "$LOCK/owner"', ''),
+    ('J24 read 5: the job removes the lock at its end', J, 'stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }', 'stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }\nLOCK=/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock\ntrap \'rm -f -- "$LOCK/owner"; rmdir -- "$LOCK"\' EXIT'),
+    ('L66 read 5: signals run traps across the handoff', L, "trap '' TERM HUP INT ", 'true '),
+    ('L67 read 5: the EXIT trap is dropped only after the job id is written', L, 'trap - EXIT                                                            # and this login never removes the lock again\n{ [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] && printf \'jobid=%s\\n\' "$id" >> "$LOCK/owner"; } \\\n  || stop "could not record job $id in $LOCK/owner (the held job is cancelled; the lock stays)"', '{ [ -f "$LOCK/owner" ] && [ ! -L "$LOCK/owner" ] && printf \'jobid=%s\\n\' "$id" >> "$LOCK/owner"; } \\\n  || stop "could not record job $id in $LOCK/owner (the held job is cancelled; the lock stays)"\ntrap - EXIT'),
+    ('L68 read 5: a signal before the handoff neither cancels nor reports', L, 'trap \'stop "signal before the handoff"\' TERM HUP INT', 'true'),
+    ('L69 read 5: unlock (a) ignores a squeue row of the owner\'s job', L, '      && { echo "STOP squeue still shows job $jid: the lock stays"; exit 2; }', '      && true'),
+    ('L70 read 5: unlock (b) has no age gate', L, '[ $(( now - EP )) -gt "$AGE_MIN" ] ||', 'true ||'),
+    ('L71 read 5: unlock of an ownerless lock ignores its mtime', L, '      [ "$(date -u -r "$LOCK" +%s)" = "$EP" ]', '      true'),
+    ('L72 read 5: unlock does not re-read the lock before removing it', L, '  same || { echo "STOP the lock changed while it was checked', '  true || { echo "STOP the lock changed while it was checked'),
+    ('L73 read 5: the parent compare strips a trailing newline', L, '&& pwd -P && printf x) || { echo "STOP cannot resolve ${LOCK%/*}"; exit 2; }\n  p=${p%x}; [ "${p: -1}" = $\'\\n\' ] || { echo "STOP cannot resolve ${LOCK%/*}"; exit 2; }; p=${p%?}', '&& pwd -P) || { echo "STOP cannot resolve ${LOCK%/*}"; exit 2; }'),
+    ('L74 read 5: unlock takes two epoch lines', L, '[ "$(grep -c \'^epoch=\' "$LOCK/owner")" = 1 ] && ', ''),
 ]
 
 

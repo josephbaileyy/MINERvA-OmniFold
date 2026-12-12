@@ -153,16 +153,18 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
   an exclusive mkdir, removed at exit; one that exists refuses before any squeue) from before the first squeue to the
   end. squeue reads use `--all`. After sbatch, before the release, the login reads squeue again: any OTHER unended
   `enss0_*` job cancels this one (never released).
-- **The lock lasts until the job ends** (read 5, the director's (i)-(iii)): the login writes `LOCK/owner` (host, pid,
-  epoch, mode, M), appends `jobid=` before the release, and hands the lock to the job, which removes it at its exit
-  when the owner names its own `SLURM_JOB_ID`. Any STOP before the release removes it in the login. The lock's parent,
-  links resolved, must be `/pscratch/sd/j/josephrb` (only); nothing follows a linked
-  lock or owner file. A job that never ran (cancelled while pending) or was killed leaves the lock: fail closed.
-- **Stale lock: the ONLY removal** is `connect_tapestage.sh <sha> <token> unlock <M> <owner epoch>`, under its own
-  director GO naming the launcher sha, M and the epoch (from the submit OUT's `owner:` line, or a refused submit's), in a
-  cov2d window. The login's unlock mode refuses unless the owner's epoch matches and `squeue --all` shows no unended
-  `enss0_*` job and, if the owner names a job, `sacct -X` shows it in one terminal state (cov2d's (4d)); then it
-  removes `LOCK/owner` and the lock by their exact names. Never by hand.
+- **The lock outlives the submit; only unlock removes it** (read 5, the director's SIMPLIFY ruling): the login writes
+  `LOCK/owner` (host, pid, epoch, mode, M). A STOP or a signal before the handoff cancels the held job (if any) and
+  removes the lock. At the handoff the login ignores TERM/HUP/INT and drops its EXIT trap, THEN appends `jobid=` and
+  releases: from then on any failure leaves the lock (and cancels the job if the release is in doubt). The job never
+  touches it. The lock's parent, links resolved (newline-safe), must be `/pscratch/sd/j/josephrb`; nothing follows a
+  linked lock or owner file.
+- **Unlock: the ONLY removal, once per run** — `connect_tapestage.sh <sha> <token> unlock <M> <epoch>`, under its own
+  director GO naming the launcher sha, M and the epoch, in a cov2d window. `<epoch>` is the owner's `epoch=` line from
+  the submit OUT's `lock:` line (or, for a lock with no owner file, the `lock mtime` a refused submit prints). It removes
+  the lock only if `squeue --all` shows no unended `enss0_*` job AND either (a) the owner names one job that
+  `sacct -X` shows in one terminal state and squeue does not show at all, or (b) no job is named (or there is no owner
+  file) and the epoch is more than 1800 s old. It re-reads the owner just before the removal. Never by hand.
 - **Quota gate**: `NEED_KIB_SUBMIT2` = ceil(1.5 x (pinned bytes 1,548,605,963 + budget 2,147,483,648) / 1024) = 5,414,194
   KiB, about 5.16 GiB. The real need is the pinned bytes plus the unpinned files' real sizes
   (unknown before the run; no committed record lists them).
@@ -191,11 +193,11 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
 - `recv_stage0.py`: fetch step t, the laptop side.
 - `make_tapestage.py`: the table and pins generator; `--check` fails on any drift.
 - `tables/stage.json`: the generated table (run 1); `tables/stage2.json` (run 2).
-- `test_tapestage.py`: 183 tests (109 run 1, 37 run 2, 18 read 3, 5 read 4, 14 read 5). Run it with `TMPDIR` under a
+- `test_tapestage.py`: 186 tests (109 run 1, 37 run 2, 18 read 3, 5 read 4, 17 read 5). Run it with `TMPDIR` under a
   private 0700 base.
 - `mutants_tapestage.py`: 257 mutants (180 run 1, 13 of them re-anchored after the run-2 refactor; 51 run 2; read 3:
-  19 new, T11b added, L23/X02/X10/T11 re-anchored; read 4: 6 new, L23/L30/L47 re-anchored; read 5: 16 new,
-  L49-L51 re-anchored). 273 in all. They run on the VM (`vm_campaign.sh`). A suite that does not end
+  19 new, T11b added, L23/X02/X10/T11 re-anchored; read 4: 6 new, L23/L30/L47 re-anchored; read 5: 23 new,
+  L49-L51 re-anchored). 280 in all. They run on the VM (`vm_campaign.sh`). A suite that does not end
   in 900 s under a mutant counts as KILLED (TIMEOUT): s0f2-mut-1 crashed when S63's blocking fifo hung it.
 - `mutants-run1.txt`: the VM run s0f-mut-7 at b7ddf092 (2026-12-12T06:32:30Z-06:58:50Z): baseline PASS, 180 of 180
   killed. Runs s0f-mut-1..6 were at superseded heads (s0f-mut-1 left R09/R11: a test defect, fixed; read-1/
@@ -216,3 +218,5 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
   e13ed280), NOT-READY. B1 was reopened and is fixed (a shared submit lock, squeue --all, tolerant parsing). B2's
   MINOR gap is fixed. B3 was ruled OUT OF FENCE SCOPE by cov2d (git's own .git in the fresh deploy clone).
   `read-4/DISPOSITIONS.txt`.
+- `read-5/`: the director's narrow read of the B1 lock (codex-school2, gpt-6.2-sol, high, at 44e905d5), NOT-READY
+  (3 BLOCKER, 1 MAJOR, 1 MINOR). The director ruled SIMPLIFY: no job-side removal, unlock only. `read-5/DISPOSITIONS.txt`.

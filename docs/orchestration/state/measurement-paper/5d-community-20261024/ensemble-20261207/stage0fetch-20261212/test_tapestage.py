@@ -32,6 +32,7 @@ import stage_tape as st  # noqa: E402
 TOP_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212"
 LOCK_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock"
 LOCK_PARENTS_REAL = 'LOCK_PARENTS="/pscratch/sd/j/josephrb"'
+EPOCH_NOW = int(time.time())
 
 
 def sha(b):
@@ -1063,15 +1064,15 @@ esac''')
         shutil.rmtree(self.d)
 
     def go(self, mode, **env):
-        # read 5: a submit that PASSES hands the lock to its job, which (not faked here) would remove it at its end;
-        # the next call of the same test plays that end. A lock the test made itself is never touched.
+        # read 5: a submit that PASSES keeps the lock for its job; only the unlock mode (under a GO) removes it. The
+        # next call of the same test plays that unlock. A lock the test made itself is never touched.
         if getattr(self, "handed", False) and self.lock.is_dir() and not self.lock.is_symlink():
             shutil.rmtree(self.lock)
         e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", GIT_DIR="/nonexistent-inherited",
                  T_WK=str(self.top / "work"), **env)
         r = subprocess.run(["bash", str(self.script), self.M, mode], capture_output=True, text=True, env=e,
                            timeout=120)
-        self.handed = "lock: handed to job" in r.stdout
+        self.handed = "lock: kept for job" in r.stdout
         return r
 
     def calls(self):
@@ -1314,9 +1315,6 @@ class Job(unittest.TestCase):
         src = (HERE / "sbatch_tapestage.sh").read_text()
         src = src.replace(f'[ "$TOP" = {TOP_REAL} ]', f'[ "$TOP" = {self.top} ]', 1)
         src = src.replace("PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3", f"PY={self.d}/bin/fakepy", 1)
-        self.lock = self.d / "submit.lock"
-        self.assertEqual(src.count(f"\nLOCK={LOCK_REAL}\n"), 1)
-        src = src.replace(f"\nLOCK={LOCK_REAL}\n", f"\nLOCK={self.lock}\n", 1)
         self.job = self.d / "job.sh"
         self.job.write_text(src)
         self.jsha = sha(src.encode())                     # the test's copy is what Slurm runs, and the bound blob
@@ -3368,9 +3366,8 @@ class JobRead3(unittest.TestCase):
 
 
 class LockRead5(unittest.TestCase):
-    """Read 5 (the director's (i)-(iii) on the B1 lock): the lock lasts until the JOB ends (the login hands it over
-    after recording the job id, before the release), names its owner, and is removed only by the job or by the
-    unlock mode (under a director GO)."""
+    """Read 5 (the director's SIMPLIFY ruling): the lock names its owner; once the job id is written (after the login
+    has dropped its EXIT trap and ignores signals) only the unlock mode, under a director GO, removes it."""
     M = Login.M
     setUp, tearDown, calls, go = Login.setUp, Login.tearDown, Login.calls, Login.go
 
@@ -3386,13 +3383,13 @@ class LockRead5(unittest.TestCase):
         r = self.go("submit")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("jobid-recorded-before-release", self.calls())
-        self.assertTrue(self.lock.is_dir(), "the job owns the lock after the release; the login leaves it")
+        self.assertTrue(self.lock.is_dir(), "the lock is kept for the job after the release")
         o = self.owner()
         self.assertEqual(sorted(o), ["M", "epoch", "host", "jobid", "mode", "pid"])
         self.assertEqual((o["host"], o["mode"], o["M"], o["jobid"]), ("login01", "submit", self.M, "101"))
         self.assertTrue(o["pid"].isdigit())
         self.assertTrue(before <= int(o["epoch"]) <= int(time.time()))
-        self.assertIn("lock: handed to job 101", r.stdout)
+        self.assertIn("lock: kept for job 101", r.stdout)
         self.assertIn(f"epoch={o['epoch']}", r.stdout, "the OUT records the owner (the unlock mode needs its epoch)")
 
     def test_any_stop_after_the_lock_drops_it(self):
@@ -3439,16 +3436,16 @@ class LockRead5(unittest.TestCase):
         return subprocess.run(["bash", str(self.script), self.M, "unlock", str(epoch), *extra], capture_output=True,
                               text=True, env=e, timeout=60)
 
-    def stale(self, epoch=1797070000):
+    def stale(self, epoch=1797070000, jobid=777):
         self.lock.mkdir()
         (self.lock / "owner").write_text(f"host=login07\npid=4242\nepoch={epoch}\nmode=submit2\nM={'d' * 40}\n"
-                                         f"jobid=777\n")
+                                         + (f"jobid={jobid}\n" if jobid is not None else ""))
 
     def test_unlock_removes_a_stale_lock_of_that_epoch_when_no_job_is_live(self):
         self.stale()
         r = self.unlock(1797070000)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn(f"UNLOCKED {self.lock} (owner epoch 1797070000)", r.stdout)
+        self.assertIn(f"UNLOCKED {self.lock} (epoch 1797070000)", r.stdout)
         self.assertIn("owner: [host=login07;", r.stdout)
         self.assertFalse(self.lock.exists())
         self.assertIn("squeue --all --me -h -t all", self.calls())
@@ -3458,16 +3455,28 @@ class LockRead5(unittest.TestCase):
 
     def test_unlock_refusals_leave_the_lock(self):
         for name, prep, epoch, env, msg in (
-                ("another epoch", self.stale, 1797070001, {}, "the owner's epoch is not 1797070001"),
+                ("another epoch", self.stale, 1797070001, {}, "the owner's epoch (or, with no owner, the lock's mtime) is not 1797070001"),
                 ("a live enss0 job", self.stale, 1797070000, {"T_QUEUED": "enss0_fetch"}, "an enss0_* job is not ended"),
                 ("a pending one", self.stale, 1797070000, {"T_QUEUED": "enss0_fetch", "T_QSTATE": "PENDING"},
                  "an enss0_* job is not ended"),
                 ("squeue fails", lambda: (self.stale(), fake_bin(self.d, "squeue", "exit 1")), 1797070000, {},
                  "squeue failed"),
-                ("no owner file", lambda: self.lock.mkdir(), 1797070000, {}, "owner is missing"),
+                ("no owner file, another mtime", lambda: self.lock.mkdir(), 1797070000, {}, "with no owner, the lock's mtime) is not 1797070000"),
+                ("no owner file, too young", lambda: (self.lock.mkdir(), os.utime(self.lock, (EPOCH_NOW, EPOCH_NOW))),
+                 EPOCH_NOW, {}, "is not more than 1800 s old"),
+                ("no job named, too young", lambda: self.stale(EPOCH_NOW, jobid=None), EPOCH_NOW, {},
+                 "is not more than 1800 s old"),
+                ("squeue still shows the owner's job", lambda: self.stale(jobid=1), 1797070000,
+                 {"T_QUEUED": "enss0_fetch", "T_QSTATE": "COMPLETED"}, "squeue still shows job 1"),
+                ("the lock changes while it is checked",
+                 lambda: (self.stale(), fake_bin(self.d, "sacct", f'sed -i.bak "s/^epoch=.*/epoch=1797079999/" {self.lock}/owner; '
+                                                                  f'rm -f {self.lock}/owner.bak; echo COMPLETED')),
+                 1797070000, {}, "the lock changed while it was checked"),
+                ("two epoch lines", lambda: (self.stale(), (self.lock / "owner").open("a").write("epoch=1797070000\n")),
+                 1797070000, {}, "is not 1797070000"),
                 ("an owner that is a link", lambda: (self.lock.mkdir(), (self.d / "o").write_text("epoch=1797070000\n"),
                                                      os.symlink(self.d / "o", self.lock / "owner")),
-                 1797070000, {}, "owner is missing, not a regular file, or a link"),
+                 1797070000, {}, "owner is not a regular file, or a link"),
                 ("a bad epoch argument", self.stale, "17970x", {}, "usage: <M> unlock <owner epoch>"),
                 ("the owner's job is running in sacct", self.stale, 1797070000, {"T_SACCT": "RUNNING"},
                  "job 777 is not in one terminal state in sacct"),
@@ -3488,6 +3497,7 @@ class LockRead5(unittest.TestCase):
                 shutil.rmtree(self.lock)
                 if (self.d / "o").exists():
                     (self.d / "o").unlink()
+                (self.d / "bin/sacct").unlink(missing_ok=True)
                 fake_bin(self.d, "squeue", f'echo "squeue $* SQUEUE_STATES=${{SQUEUE_STATES-unset}}" >> {self.log}; '
                                            f'[ -n "${{T_QUEUED:-}}" ] && echo "1 ${{T_QSTATE:-RUNNING}} $T_QUEUED"; exit 0')
 
@@ -3502,6 +3512,64 @@ class LockRead5(unittest.TestCase):
         r = self.unlock(1797070000, T_SACCT="CANCELLED by 12345")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertFalse(self.lock.exists())
+
+    def test_unlock_of_an_old_ownerless_lock_by_its_mtime(self):
+        self.lock.mkdir()                                               # a submit killed between mkdir and owner write
+        os.utime(self.lock, (1797070000, 1797070000))
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("owner: none; lock mtime 1797070000", r.stdout, "a refused submit prints what unlock needs")
+        r = self.unlock(1797070000)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("owner: none; lock mtime 1797070000", r.stdout)
+        self.assertNotIn("sacct", self.calls())
+        self.assertFalse(self.lock.exists())
+
+    # --- the handoff
+    def test_signals_at_the_release_neither_stop_the_login_nor_drop_the_lock(self):
+        real = self.d / "bin/scontrol.real"
+        os.rename(self.d / "bin/scontrol", real)
+        fake_bin(self.d, "scontrol", f'[ "$1" = release ] && {{ p=$(sed -n "s/^pid=//p" {self.lock}/owner); '
+                                     f'kill -TERM "$p"; kill -HUP "$p"; sleep 0.3; }}; exec {real} "$@"')
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("SUBMITTED mode=submit job=101", r.stdout)
+        self.assertEqual(self.owner()["jobid"], "101")
+
+    def test_a_signal_before_the_handoff_cancels_the_held_job_and_drops_the_lock(self):
+        real = self.d / "bin/scontrol.real"
+        os.rename(self.d / "bin/scontrol", real)
+        fake_bin(self.d, "scontrol", f'[ "$1" = show ] && [ "$2" = job ] && [ "$#" = 3 ] && '
+                                     f'kill -TERM "$(sed -n "s/^pid=//p" {self.lock}/owner)"; exec {real} "$@"')
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("STOP signal before the handoff", r.stdout)
+        self.assertIn("scancel 101", self.calls())
+        self.assertNotIn("scontrol release", self.calls())
+        self.assertFalse(self.lock.exists())
+
+    def test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock(self):
+        n = self.d / "n"
+        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; echo x >> {n}; '
+                                   f'[ "$(wc -l < {n})" -eq 2 ] && [ -n "${{T_RO:-}}" ] && chmod 0400 {self.lock}/owner; exit 0')
+        r = self.go("submit", T_RO="1")                                # the job id cannot be written
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("could not record job 101", r.stdout)
+        self.assertIn("scancel 101", self.calls())
+        self.assertTrue((self.lock / "owner").is_file(), "after the handoff began, the lock stays")
+        os.chmod(self.lock / "owner", 0o600)
+        shutil.rmtree(self.lock)
+        shutil.rmtree(self.top)
+        n.unlink()
+        self.log.unlink()
+        real = self.d / "bin/scontrol.real"
+        os.rename(self.d / "bin/scontrol", real)
+        fake_bin(self.d, "scontrol", f'[ "$1" = release ] && {{ echo "scontrol $*" >> {self.log}; exit 1; }}; exec {real} "$@"')
+        r = self.go("submit")                                          # the release fails (or its reply is lost)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("release 101 (cancelled; the lock stays", r.stdout)
+        self.assertIn("scancel 101", self.calls())
+        self.assertEqual(self.owner()["jobid"], "101")
 
     def test_unlock_of_no_lock_or_a_linked_lock_refuses(self):
         r = self.unlock(1797070000)
@@ -3518,44 +3586,12 @@ class LockRead5(unittest.TestCase):
 
 
 class JobLockRead5(unittest.TestCase):
-    """Read 5: the job removes the submit lock at its end only when it names this job (and is no link)."""
-    M = Job.M
-    setUp, tearDown, go = Job.setUp, Job.tearDown, Job.go
+    """Read 5 (the director's SIMPLIFY ruling): the job never touches the submit lock."""
 
-    def lockfile(self, jobid):
-        self.lock.mkdir()
-        (self.lock / "owner").write_text(f"host=login01\npid=1\nepoch=1797070000\nmode=submit2\nM={self.M}\n"
-                                         f"jobid={jobid}\n")
-
-    def test_the_job_removes_the_lock_that_names_it_whatever_its_exit(self):
-        for rc in ("0", "2"):
-            with self.subTest(stager_rc=rc):
-                self.lockfile("555")
-                r = self.go(SLURM_JOB_ID="555", T_PY_RC=rc)
-                self.assertEqual(r.returncode, int(rc), r.stdout + r.stderr)
-                self.assertFalse(self.lock.exists(), r.stdout)
-                self.assertIn(f"lock removed: {self.lock}", r.stdout)
-        self.lockfile("555")                                            # a job that STOPs before the stager
-        r = self.go(str(self.d / "nope"), self.M, "submit", self.spec, self.ssha, self.jsha, SLURM_JOB_ID="555")
-        self.assertEqual(r.returncode, 2, r.stdout)
-        self.assertFalse(self.lock.exists())
-
-    def test_the_job_keeps_a_lock_that_is_not_its_own(self):
-        self.lockfile("555")
-        r = self.go(SLURM_JOB_ID="556")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertTrue((self.lock / "owner").exists())
-        self.assertIn("lock kept", r.stdout)
-        unlock(self.lock)
-        shutil.rmtree(self.lock)
-        target = self.d / "elsewhere"
-        target.mkdir()
-        (target / "owner").write_text("jobid=555\n")
-        os.symlink(target, self.lock)                                   # a link at the lock path: never followed
-        r = self.go(SLURM_JOB_ID="555")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual((target / "owner").read_text(), "jobid=555\n")
-        self.assertIn("lock kept", r.stdout)
+    def test_the_job_script_never_names_the_lock(self):
+        src = (HERE / "sbatch_tapestage.sh").read_text()
+        for word in ("submit.lock", "LOCK", "rmdir", "rm -f"):
+            self.assertNotIn(word, src)
 
 
 class LauncherUnlockRead5(unittest.TestCase):
@@ -3575,7 +3611,9 @@ class LauncherUnlockRead5(unittest.TestCase):
             with self.subTest(args=args):
                 r = self.go(*args)
                 self.assertEqual(r.returncode, 2, r.stdout)
-                self.assertIn("REFUSED", r.stdout)
+                self.assertTrue("REFUSED: usage: <sha> <token> unlock <M> <owner epoch>" in r.stdout or
+                                "REFUSED: M is not 40 hex" in r.stdout or
+                                "REFUSED: the owner epoch is not 9-11 digits" in r.stdout, r.stdout)
 
 
 class LockParentRead5(unittest.TestCase):
@@ -3599,6 +3637,15 @@ class LockParentRead5(unittest.TestCase):
                 self.assertEqual(list(elsewhere.iterdir()), [])
                 self.assertNotIn("squeue", self.calls())
         os.unlink(self.d / "ps")
+        nl = self.d / "ps\n"                                            # a sibling whose name ends in a newline
+        nl.mkdir()
+        os.symlink(nl, self.d / "ps")
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("resolves to", r.stdout, "pwd's stripped newline does not make it compare equal")
+        self.assertEqual(list(nl.iterdir()), [])
+        os.unlink(self.d / "ps")
+        nl.rmdir()
         r = self.go("submit")
         self.assertEqual(r.returncode, 2, r.stdout)
         self.assertIn("STOP cannot resolve", r.stdout)
@@ -3607,7 +3654,7 @@ class LockParentRead5(unittest.TestCase):
         src = (HERE / "login_tapestage.sh").read_text()
         self.assertEqual(src.count(LOCK_PARENTS_REAL + " "), 1)
         self.assertEqual(src.count("\nLOCK=" + LOCK_REAL + " "), 1)
-        self.assertEqual((HERE / "sbatch_tapestage.sh").read_text().count("\nLOCK=" + LOCK_REAL + "\n"), 1)
+        self.assertNotIn(LOCK_REAL, (HERE / "sbatch_tapestage.sh").read_text())
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
