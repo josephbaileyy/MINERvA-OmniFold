@@ -11,6 +11,7 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import types
@@ -567,17 +568,63 @@ class SBatch(unittest.TestCase):
             self.assertIn("rc=1", p.stdout)
             self.assertIn("CONDA_PREFIX is '/wrong'", p.stdout)
 
+    def sbatch_lines(self, first, last):
+        """the job script's lines from the one starting `first` through the next one starting `last`, verbatim"""
+        lines = self.SRC.split("\n")
+        i = [k for k, ln in enumerate(lines) if ln.startswith(first)]
+        self.assertEqual(len(i), 1, first)
+        j = next((k for k in range(i[0], len(lines)) if lines[k].startswith(last)), None)
+        self.assertIsNotNone(j, last)
+        return "\n".join(lines[i[0]:j + 1]) + "\n"
+
+    def run_bash(self, code, env):
+        p = subprocess.run(["bash", "-c", code], capture_output=True, text=True, env={"PATH": os.environ["PATH"], **env})
+        return p.returncode, p.stdout + p.stderr
+
     def test_m_and_the_inputs_digest_are_checked_before_any_read(self):
-        i_m = self.SRC.index('[ "$(git -C "$T" rev-parse HEAD)" = "$M" ]')
-        i_in = self.SRC.index('[ "$(sha256sum "$NEW/inputs.json" | cut -c1-64)" = "$INPUTS_SHA" ]')
-        i_first_read = self.SRC.index('"${DRV[@]}" verify')
+        keys = ('[ "$(git -C "$T" rev-parse HEAD)" = "$M" ]', '[ "$(sha256sum "$NEW/inputs.json" | cut -c1-64)" = "$INPUTS_SHA" ]',
+                '"${DRV[@]}" verify')
+        self.assertEqual([self.SRC.count(k) for k in keys], [1, 1, 2])
+        i_m, i_in, i_first_read = (self.SRC.find(k) for k in keys)
         self.assertLess(max(i_m, i_in), i_first_read)
         self.assertIn("\nINPUTS_SHA=__INPUTS_SHA__\nM=__M__\n", self.SRC)
+        # executed: the two gate lines, verbatim, on a real git clone and a real inputs.json
+        code = self.sbatch_lines('[ "$(git -C "$T" rev-parse HEAD)" = "$M" ]', '[ "$(sha256sum "$NEW/inputs.json"')
+        with tempfile.TemporaryDirectory() as d:
+            t, new = Path(d, "deploy"), Path(d, "new")
+            new.mkdir()
+            git = ["git", "-C", str(t), "-c", "user.name=t", "-c", "user.email=t@invalid", "-c", "core.hooksPath=/dev/null"]
+            subprocess.run(["git", "init", "-q", str(t)], check=True)
+            subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "x"], check=True)
+            m = subprocess.run(["git", "-C", str(t), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+            (new / "inputs.json").write_text("{}\n")
+            ish = hashlib.sha256(b"{}\n").hexdigest()
+            good = {"T": str(t), "NEW": str(new), "M": m, "INPUTS_SHA": ish}
+            self.assertEqual(self.run_bash(code, good)[0], 0)
+            rc, out = self.run_bash(code, {**good, "M": "0" * 40})
+            self.assertEqual((rc, "[STOP] deploy is not at" in out), (2, True), out)
+            rc, out = self.run_bash(code, {**good, "INPUTS_SHA": "0" * 64})
+            self.assertEqual((rc, "[STOP] inputs.json is not" in out), (2, True), out)
 
     def test_umask_and_fresh_job_dirs(self):
         self.assertIn("\numask 077\n", self.SRC)
         self.assertNotIn("mkdir -p", self.SRC)
-        self.assertIn("for d in code env tmp gen5d gen5d_fluxfix cnull; do", self.SRC)
+        # executed: the loop, verbatim; an existing dir or a link is REFUSED by name (not merely a failed mkdir)
+        code = self.sbatch_lines("for d in code env tmp gen5d gen5d_fluxfix cnull; do", "done")
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.run_bash(code, {"NEW": d})[0], 0)
+            self.assertEqual(sorted(os.listdir(d)), ["cnull", "code", "env", "gen5d", "gen5d_fluxfix", "tmp"])
+        for pre in ("code", "cnull", "link"):
+            with tempfile.TemporaryDirectory() as d:
+                if pre == "link":
+                    os.symlink(os.path.join(d, "nowhere"), os.path.join(d, "env"))
+                    name = "env"
+                else:
+                    os.mkdir(os.path.join(d, pre))
+                    name = pre
+                rc, out = self.run_bash(code, {"NEW": d})
+                self.assertEqual(rc, 2, out)
+                self.assertIn(f"[STOP] {d}/{name} exists", out)
 
     def test_syntax(self):
         import subprocess

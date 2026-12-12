@@ -54,6 +54,10 @@ class R(unittest.TextTestResult):
     def addFailure(self, x, e): super().addFailure(x, e); res[x._testMethodName] = "FAIL"
     def addError(self, x, e): super().addError(x, e); res[getattr(x, "_testMethodName", str(x))] = "ERROR"
     def addSkip(self, x, r): super().addSkip(x, r); res[x._testMethodName] = "SKIP"
+    def addSubTest(self, x, sub, e):                  # a failed subTest is the test's FAIL or ERROR (r2)
+        super().addSubTest(x, sub, e)
+        if e is not None:
+            res[x._testMethodName] = "FAIL" if issubclass(e[0], x.failureException) else "ERROR"
 L = unittest.defaultTestLoader
 suite = L.loadTestsFromName(sys.argv[2], t) if sys.argv[2] else L.loadTestsFromModule(t)
 r = unittest.TextTestRunner(resultclass=R, verbosity=0).run(suite)
