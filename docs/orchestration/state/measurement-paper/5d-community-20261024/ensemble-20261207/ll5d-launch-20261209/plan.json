@@ -13,7 +13,7 @@
   "validation": {"members_per_task": 1, "time_limit": "00:45:00", "repeat_time_limit": "00:45:00", "array_max_concurrent": 5, "reservation_node_h": 8.0,
                  "first_time_limit": "00:30:00", "scratch_need_kib": 21000000, "scratch_need_inodes": 5000,
                  "check_concurrency": 1, "run_tag": "rs5",
-                 "basis": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md", "sha256": "f38439166881cf5499e3c970eb9acb0aaaef71a36302099ca8d1c0d74676f91d"}}
+                 "basis": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md", "sha256": "bf437d79286af3869ae5cf30c8e5e7dca36cd4382c2e2d6af768e7f8f5724c1d"}}
  },
  "gates": {
   "ll5d_pilot_part": {"main_record": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec", "sha256": "d9e2a25d4782597afecb2b25c9253a924752f079b3bf4f86e4d08006bbe350e5"},
