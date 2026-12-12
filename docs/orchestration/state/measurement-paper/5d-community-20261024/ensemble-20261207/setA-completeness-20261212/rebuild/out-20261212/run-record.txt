@@ -7,3 +7,8 @@ env: nice 19, OMP/OPENBLAS/MKL_NUM_THREADS=1, laptop
 inputs: fs4 stage0fetch group (a), recv.json at 762a264e (receipts/fetch-20261212T110816Z); all 156 re-hashed by ibu-chi before use: 156/156 sha256+bytes match, 0444, no extra files
 start 11:14:04Z  end 11:16:10Z  rc 0  stderr 0 bytes
 first attempt 11:13:01Z rc 1: rebuild_lib refused s5n-unfold/1 boots (guard had no s5n branch; fails closed); guard extended, guard_check.stdout.txt 8/8
+
+item C_e / 8.20% — run record
+item_ce.py sha256 04461f267846c37c2045ecda365df601c31d19ee81b70689f37093308cac5706; rebuild_lib.py as above
+argv: item_ce.py <archive> ~/ibu-chi-data/ki113-rebuild/stage0 ~/ibu-chi-data/ki113-rebuild/stage0/of_inputs_5d.npz 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f out.json
+start 11:19:40Z  end 11:20:52Z  rc 0  stderr 0 bytes
