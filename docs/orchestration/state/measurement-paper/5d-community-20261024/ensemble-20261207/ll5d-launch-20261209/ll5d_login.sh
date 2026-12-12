@@ -63,7 +63,7 @@ cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); not
     timeout 20 scancel -u josephrb -n "$n" || rc=1
   done
   if [ "${#NAMES[@]}" -gt 0 ]; then
-    q=$(timeout 20 squeue -u josephrb -h -o '%i %j %T' -n "$(IFS=,; echo "${NAMES[*]}")") || { rc=1; q="(squeue failed)"; }
+    q=$(timeout 20 squeue --all -u josephrb -h -o '%i %j %T' -n "$(IFS=,; echo "${NAMES[*]}")") || { rc=1; q="(squeue failed)"; }
     # CANCELLED and COMPLETING are ending; anything else (or a failed filter) is still queued. The whole readback
     # is reported either way (#1916 delta read, BLOCKER 2)
     left=$(awk '$3 != "CANCELLED" && $3 != "COMPLETING" && NF' <<< "$q") || { rc=1; left="(awk failed)"; }
@@ -111,7 +111,8 @@ if [ "$MODE" = debug ]; then PW=$P/ensemble-debug-ll5d-$SET-$TS; else PW=$P/ense
 DD=$PW/deploy; W=$DD/wrapper
 [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE set=$SET PW=$PW"
-sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+# --all: without it squeue hides jobs in hidden partitions (the cron xfer partition; fs4 read 4, director D01 12-12)
+sq=$(squeue --all --me -h -o '%i %j %T %l %D') || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
 nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || stop "could not count the queued jobs"
 [ "$nq" = 0 ] || stop "an $J job is queued or running"

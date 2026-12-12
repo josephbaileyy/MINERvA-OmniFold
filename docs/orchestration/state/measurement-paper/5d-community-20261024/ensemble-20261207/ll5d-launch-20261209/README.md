@@ -103,6 +103,18 @@ The driver refuses a member whose route its set does not allow (`make_launch_tab
 The reference-free options and `--dir-census` belong to `--reference-free`; the reproduction and fix-validation
 parses refuse them (`ens_capture.split_run_args`). So this package passes neither.
 
+## squeue sees hidden partitions (director-bailey D01, 2026-12-12)
+
+`squeue` without `--all` hides jobs in hidden partitions (the cron xfer partition; fs4's read 4). The login's
+occupancy gate (no ensll5d job queued) and its cancel readback (nothing left after scancel) both pass `--all`;
+the test's fake `squeue` lists a hidden-partition job only under `--all`, and both must trip on it (mutants
+L-squeue-gate-no-all, L-cancel-readback-no-all). The `squeue -j <ids> --start` lines only report a start
+estimate and gate nothing.
+
+Recorded, NOT edited (frozen): `../ll5d-pilot-part-20261210/login_part.sh:59`, the RS4 pilot part's enspilot*
+occupancy gate, has `squeue --me` without `--all`. Owner ens-build; recorded 2026-12-12. The pilot part has run
+(RS4) and does not launch again; a relaunch would first take `--all`.
+
 ## The sparse deploy (the director, 2026-12-12, (d))
 
 The login clones with `--filter=blob:none --no-checkout` (no `--depth`), and sets the sparse set (non-cone):

@@ -317,9 +317,13 @@ case "$1" in
   worktree) [ "$4" = --no-checkout ] || exit 96; mkdir -p "$6" ;;
 esac''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
-case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensll5d_rerun_main ${{T_RESID_STATE:-PENDING}}"; exit 0 ;; esac
+# a job in a HIDDEN partition (the cron xfer partition) is listed only under --all, as on Perlmutter
+case " $* " in *" --all "*) ALL=1 ;; *) ALL= ;; esac
+case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensll5d_rerun_main ${{T_RESID_STATE:-PENDING}}"
+                       [ -n "${{T_RESID_HIDDEN:-}}" ] && [ -n "$ALL" ] && echo "103 ensll5d_rerun_repeat PENDING"; exit 0 ;; esac
 case "$*" in *--start*) echo "1 PENDING Priority 2026-12-10T00:00:00"; exit ${{T_SQS_RC:-0}} ;; esac
-[ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
+[ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"
+[ -n "${{T_HIDDEN:-}}" ] && [ -n "$ALL" ] && echo "2 $T_HIDDEN R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
         fake_bin(self.d, "iris", 'echo "m3246_g x y ${T_USED:-100} ${T_ALLOC:-1000}"')
         # the inode columns as a real line has them (our receipts: files, 10,000,000 quota, 11,000,000 limit)
@@ -469,6 +473,7 @@ exec {sys.executable} "$@"''')
             "ENS_DRY_RUN in the login": ('STOP ENS_DRY_RUN is set in the login environment', (M, "debug", "rerun"), {"ENS_DRY_RUN": "1"}),
             "a queued ensll5d job": ('job is queued or running', (M, "debug", "rerun"), {"T_QUEUED": "ensll5d_new_main"}),
             "a queued smoke": ('job is queued or running', (M, "submit", "rerun", rec), {"T_QUEUED": "ensll5ddbg_rerun"}),
+            "a job in a hidden partition": ('job is queued or running', (M, "debug", "rerun"), {"T_HIDDEN": "ensll5d_rerun_main"}),
             "squeue failed": ('STOP squeue failed', (M, "debug", "rerun"), {"T_SQ_RC": "1"}),
             "an unended cov2d job": ('a cov2d job is unended', (M, "debug", "rerun"), {"T_COV": "1"}),
             "the generator failed": ("the class table's regeneration", (M, "debug", "rerun"), {"T_GEN": "1"}),
@@ -512,7 +517,7 @@ exec {sys.executable} "$@"''')
             "a changed job-script copy": ("STOP the job script copy is not the bound one", (M, "submit", "rerun", rec),
                                           {"T_CPTAMPER": "1"}),
         }
-        self.assertEqual(len(cases), 40)                         # every case names the STOP it must hit
+        self.assertEqual(len(cases), 41)                         # every case names the STOP it must hit
         for what, (why, args, env) in cases.items():
             with self.subTest(what=what):
                 self.clear()                                       # no earlier case's PW can collide by name
@@ -583,6 +588,8 @@ exec {sys.executable} "$@"''')
     def test_a_failed_scancel_prints_FAILED_not_cancelled(self):
         for what, env, why in (("a failed scancel", {"T_SCANCEL_RC": "1"}, "CANCEL FAILED ids=[101 102]"),
                                ("a job still queued", {"T_RESID": "1"}, "still queued=[102 ensll5d_rerun_main PENDING]"),
+                               ("a job still queued in a hidden partition", {"T_RESID_HIDDEN": "1"},
+                                "still queued=[103 ensll5d_rerun_repeat PENDING]"),
                                # #1916 delta read, BLOCKER 2: a failed filter on the readback is not "nothing queued"
                                ("the readback's filter failed", {"T_RESID": "1", "T_AWKFAIL": "cancel"},
                                 "still queued=[(awk failed)] queue after=[102 ensll5d_rerun_main PENDING]")):

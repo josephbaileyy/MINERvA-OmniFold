@@ -109,6 +109,8 @@ MUTANTS = {
  'C-new-accepted-debug': ('connect_ll5d.sh', '^(rerun|validation)$ ]] || { echo "REFUSED: set must be rerun or validation (set new runs in the FixFreeMode follow-up package)"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $SET"', '^(rerun|new|validation)$ ]] || { echo "REFUSED: set must be rerun or validation (set new runs in the FixFreeMode follow-up package)"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $SET"', 'Launcher'),
  'L-new-accepted': ('ll5d_login.sh', 'case "$SET" in rerun|validation) ;;', 'case "$SET" in rerun|new|validation) ;;', 'Login'),
  'R-new-accepted': ('ll5d_refs.py', 'if which not in ("rerun", "validation"):', 'if which not in ("rerun", "new", "validation"):', 'Refs'),
+ 'L-squeue-gate-no-all': ('ll5d_login.sh', 'sq=$(squeue --all --me -h', 'sq=$(squeue --me -h', 'Login'),
+ 'L-cancel-readback-no-all': ('ll5d_login.sh', 'q=$(timeout 20 squeue --all -u josephrb', 'q=$(timeout 20 squeue -u josephrb', 'Login'),
 }
 
 
