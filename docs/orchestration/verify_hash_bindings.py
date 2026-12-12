@@ -663,7 +663,21 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #:           .../eavail139/scoping-order3/hpss/receipts/hpss-20261206d/hpss-stdout.txt c92af40d
 #: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 5
 #: tracked paths and on nothing else, rc 1. Delta and controls: .../eavail139/binding-order3/binding-delta.txt.
-#: 470 -> 471, digest 378516f6 -> cdc99f56 (2026-12-12, the (A) array package's seeds as KI-113 fix validations, the
+#: 470 -> 474, digest 378516f6 -> ca8e69ea (2026-12-12, ens-build: the LL5D re-pin's plan.json binds what RS5 needs;
+#: PENDING the director's ruling at its PR:head). Enumerated with and without ll5d-launch-20261209's JSON
+#: (arrays-a-20261210/binding_delta.py): 4 ADDED, nothing removed or repointed, all OK:
+#:   ADDED   DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md 0e200e03 (a3_binding);
+#:           .../ll5d-repin-fixed-20261212/plan-basis-validation.md 0179b53f (sets.validation.basis);
+#:           .../ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec d9e2a25d, c-repeat.rec 7b272f7d (ll5d_pilot_part)
+#: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its 4
+#: tracked paths and on nothing else, rc 1. Delta and controls: .../ll5d-repin-fixed-20261212/binding-delta.txt.
+#: 474 -> 474, digest ca8e69ea -> 69fdbb33 (2026-12-12, ens-build: the read ll5d-repin-r1's fixes add plan.json's
+#: check_concurrency, so plan-basis-validation.md gains its basis row; PENDING the director's ruling at its PR:head).
+#: Enumerated with and without ll5d-launch-20261209's JSON (arrays-a-20261210/binding_delta.py): against 470 without,
+#: the same 4 ADDED, all OK; against the constant, one REPOINTED: plan-basis-validation.md 0179b53f -> b6a70219.
+#: Power-tested (binding_power.py): MISMATCH on each of its 4 tracked paths and on nothing else, rc 1. Delta and
+#: controls: .../ll5d-repin-fixed-20261212/binding-delta.txt (its second section).
+#: (on the arrays-a branch, against main's 470) 470 -> 471, digest 378516f6 -> cdc99f56 (2026-12-12, the (A) array package's seeds as KI-113 fix validations, the
 #: director's ruling (5); PENDING the director's ruling at its PR:head). The regenerated seeds table
 #: (.../arrays-a-20261210/tables/arrays-a-seeds.json) pins the committed fix record its members run on. The inventory
 #: less this row is exactly main's 470 (digest 378516f6): 1 ADDED, nothing removed or repointed, all OK:
@@ -671,8 +685,11 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its
 #: 262 tracked paths (261 before) and on nothing else, rc 1. Delta and controls: .../arrays-a-20261210/binding-delta.txt
 #: (its seeds-fixval section).
-RECEIPT_BINDING_COUNT = 471
-RECEIPT_BINDING_SHA256 = "cdc99f567dca79b66f2ecc52f8e61050c34bf0b1ff36db4e1d06fb355552cdc2"
+#: 474 -> 475, digest 69fdbb33 -> 1d37cc87 (2026-12-12, merging main a3fe66ce into arrays-a): the merged inventory less
+#: the arrays-a row is exactly main's 474 (digest 69fdbb33); 1 ADDED (fix-files-ki113.json 47e312ba), nothing removed
+#: or repointed.
+RECEIPT_BINDING_COUNT = 475
+RECEIPT_BINDING_SHA256 = "1d37cc87702bec4b6ffcf86cd768fba333db99dcd8b9882419f706dfb3f1e637"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

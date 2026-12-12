@@ -30,8 +30,8 @@ import ll5d_refs  # noqa: E402
 
 PKG = HERE.relative_to(REPO).as_posix()
 M = "c" * 40
-COMMIT = "bd11b5940010bf7bc1c9d5e40b4b389e8db229df"
-PRODUCER = "a08982dab5109e8f8037c9dd3319235bf46a6f1c"
+COMMIT = "e77865b43cd7e83240116ea1078e79eaa4c8567a"
+PRODUCER = "a4fde1d9cae498d39161dd0478de95258db36c69"
 TS_RE = r"[0-9]{8}T[0-9]{6}Z"
 
 
@@ -152,6 +152,13 @@ echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log};
     def prod_args(self, which):
         return (M, "rerun", which, "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64)
 
+    def test_the_validation_set_passes_the_set_check_and_others_do_not(self):
+        """KI-113 re-pin: RS5 runs as set ``validation``; the job script's set check takes it and nothing else new."""
+        for which, refused in (("rerun", False), ("validation", False), ("new", True), ("both", True), ("", True)):
+            with self.subTest(which=which):
+                r = self.go(self.prod_pw, M, which, "main", "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64)
+                self.assertEqual("STOP set must be rerun or validation (set new runs in the FixFreeMode follow-up package)" in r.stdout, refused, r.stdout)
+
     def test_refuses_ENS_DRY_RUN_on_every_pass_before_anything_runs(self):
         for v in ("1", "", "0"):
             for pw, args in ((self.dbg_pw, (M, "rerun", "debug", "T:" + "1" * 64)),
@@ -221,7 +228,7 @@ echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log};
         self.assertIn("STOP bound blobs differ", self.go(self.prod_pw, *self.prod_args("first")).stdout)
         (self.dbg_pw / f"deploy/producer-{'e' * 40}").mkdir()
         self.assertIn("not exactly one producer worktree", self.go(self.dbg_pw, M, "rerun", "debug", "T:x").stdout)
-        r = self.go(self.make_pw("ensemble-ll5d-new-20261209T120002Z"), M, "new", "first", "T:x", "P:x", "R:x",
+        r = self.go(self.make_pw("ensemble-ll5d-validation-20261209T120002Z"), M, "validation", "first", "T:x", "P:x", "R:x",
                     T_PYV="3.9")
         self.assertIn("environment did not activate (python 3.9, not 3.11)", r.stdout)
         self.assertNotIn("driver", self.calls())
@@ -281,7 +288,8 @@ class Login(unittest.TestCase):
         shutil.rmtree(cls.tables)
 
     PF = {"preflight": "PASS", "n_tasks": 42, "reserved_node_h": 90.5, "time_limit": "01:00:00",
-          "first_time_limit": "00:20:00", "array_max_concurrent": 8, "scratch_need_kib": 1000}
+          "first_time_limit": "00:20:00", "array_max_concurrent": 8, "scratch_need_kib": 1000,
+          "scratch_need_inodes": 1000}
 
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="ll5d-login-")).resolve()
@@ -295,21 +303,32 @@ class Login(unittest.TestCase):
         (self.d / "ps").mkdir()
         log = self.log = self.d / "calls.log"
         fake_bin(self.d, "git", f'''echo "git $*" >> {log}
-if [ "$1" = clone ]; then mkdir -p "$4"; (cd {REPO} && tar cf - $(sed -n "s/^[0-9a-f]\\{{64\\}}  //p" "{self.script}")) | (cd "$4" && tar xf -); exit 0; fi
+if [ "$1" = clone ]; then
+  [ "$*" = "clone --quiet --filter=blob:none --no-checkout $5 $6" ] || exit 97      # the sparse deploy's clone, only
+  mkdir -p "$6"; (cd {REPO} && tar cf - $(sed -n "s/^[0-9a-f]\\{{64\\}}  //p" "{self.script}")) | (cd "$6" && tar xf -); exit 0; fi
 dir=$2; shift 2
 case "$1" in
-  checkout) echo "$4" > "$dir/.head" ;;
+  show) cat "$dir/${{2#*:}}" ;;
+  sparse-checkout) [ "$2 $3 $4" = "set --no-cone --stdin" ] || exit 98; cat > "$dir/.sparse" ;;
+  reset) echo "$4" > "$dir/.head" ;;
+  checkout) [ -s "$dir/.sparse" ] || exit 99; echo "$4" > "$dir/.head" ;;
   rev-parse) if [ -f "$dir/.head" ]; then cat "$dir/.head"; else basename "$dir" | sed s/producer-//; fi ;;
   status) ;;
-  worktree) mkdir -p "$5" ;;
+  worktree) [ "$4" = --no-checkout ] || exit 96; mkdir -p "$6" ;;
 esac''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
-case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensll5d_rerun_main ${{T_RESID_STATE:-PENDING}}"; exit 0 ;; esac
+# a job in a HIDDEN partition (the cron xfer partition) is listed only under --all, as on Perlmutter
+case " $* " in *" --all "*) ALL=1 ;; *) ALL= ;; esac
+case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensll5d_rerun_main ${{T_RESID_STATE:-PENDING}}"
+                       [ -n "${{T_RESID_HIDDEN:-}}" ] && [ -n "$ALL" ] && echo "103 ensll5d_rerun_repeat PENDING"; exit 0 ;; esac
 case "$*" in *--start*) echo "1 PENDING Priority 2026-12-10T00:00:00"; exit ${{T_SQS_RC:-0}} ;; esac
-[ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
+[ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"
+[ -n "${{T_HIDDEN:-}}" ] && [ -n "$ALL" ] && echo "2 $T_HIDDEN R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
         fake_bin(self.d, "iris", 'echo "m3246_g x y ${T_USED:-100} ${T_ALLOC:-1000}"')
-        fake_bin(self.d, "lfs", 'echo "/pscratch ${T_KB:-1000} ${T_QUOTA:-21474836480} 32212254720 - 1 0 0 -"')
+        # the inode columns as a real line has them (our receipts: files, 10,000,000 quota, 11,000,000 limit)
+        fake_bin(self.d, "lfs", 'echo "/pscratch ${T_KB:-1000} ${T_QUOTA:-21474836480} 32212254720 - '
+                                '${T_FILES:-7296795} ${T_FQUOTA:-10000000} 11000000 -"')
         # sbatch: the job's record (what scontrol shows) is built from its OWN arguments; T_SLOW=<id> sleeps before
         # answering (a TERM can arrive then), T_GARBLE=<id> accepts the job but prints no id (the id is lost)
         fake_bin(self.d, "sbatch", f'''echo "sbatch $*" >> {log}
@@ -339,7 +358,7 @@ exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SCANCEL_RC:-0}}')
         # T_AWKFAIL: that awk program fails; for the quota and iris parsers it prints its plausible value first
         fake_bin(self.d, "awk", "case \"${T_AWKFAIL:-}:$*\" in 'queue:'*'index($2, j)'*|'sacct:'*cov2d*|'cancel:$3 != \"CANCELLED\"'*) "
-                                "exit 2 ;; 'quota:'*gsub*|'iris:'*m3246_g*|'balance:'*printf*) /usr/bin/awk \"$@\"; exit 2 ;; esac\n"
+                                "exit 2 ;; 'quota:'*'$3-u'*|'inodes:'*'$7 > 0'*|'iris:'*m3246_g*|'balance:'*printf*) /usr/bin/awk \"$@\"; exit 2 ;; esac\n"
                                 'exec /usr/bin/awk "$@"')
         fake_bin(self.d, "cp", '/bin/cp "$@" || exit $?\n'
                                '[ -n "${T_CPTAMPER:-}" ] && [[ "${@: -1}" == */job/sbatch_ll5d.sh ]] && echo "# x" >> "${@: -1}"\n'
@@ -434,7 +453,7 @@ exec {sys.executable} "$@"''')
         self.assertIn("balance_node_h=900.0 this=90.5", r.stdout)
 
     def test_a_failed_start_estimate_is_reported_not_a_stop(self):
-        r = self.go(M, "debug", "new", T_SQS_RC="1")
+        r = self.go(M, "debug", "validation", T_SQS_RC="1")
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("squeue-start rc=1", r.stdout)
         self.assertIn("SUBMITTED debug=201", r.stdout)
@@ -444,15 +463,17 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ('STOP M is not 40 hex', (("abc", "debug", "rerun")), {}),
             "mode": ('STOP mode must be debug or submit', (M, "fetch", "rerun"), {}),
-            "set": ('STOP set must be rerun or new', (M, "debug", "both"), {}),
+            "set": ('STOP set must be rerun or validation (set new runs in the FixFreeMode follow-up package)', (M, "debug", "both"), {}),
+            "set new (the follow-up package)": ('STOP set must be rerun or validation (set new runs in the FixFreeMode follow-up package)', (M, "debug", "new"), {}),
             "debug with a receipt": ('STOP usage: <M> debug <set>', (M, "debug", "rerun", rec), {}),
             "submit without one": ('STOP usage: <M> submit', (M, "submit", "rerun"), {}),
-            "a receipt of the other set": ('STOP the receipt is not', (M, "submit", "new", rec), {}),
+            "a receipt of the other set": ('STOP the receipt is not', (M, "submit", "validation", rec), {}),
             "a receipt outside a debug PW": ('STOP the receipt is not', (M, "submit", "rerun", rec.replace("ensemble-debug-ll5d", "ensemble-ll5d")), {}),
             "a receipt not debug-run.json": ('STOP the receipt is not', (M, "submit", "rerun", rec.replace("debug-run.json", "x.json")), {}),
             "ENS_DRY_RUN in the login": ('STOP ENS_DRY_RUN is set in the login environment', (M, "debug", "rerun"), {"ENS_DRY_RUN": "1"}),
             "a queued ensll5d job": ('job is queued or running', (M, "debug", "rerun"), {"T_QUEUED": "ensll5d_new_main"}),
             "a queued smoke": ('job is queued or running', (M, "submit", "rerun", rec), {"T_QUEUED": "ensll5ddbg_rerun"}),
+            "a job in a hidden partition": ('job is queued or running', (M, "debug", "rerun"), {"T_HIDDEN": "ensll5d_rerun_main"}),
             "squeue failed": ('STOP squeue failed', (M, "debug", "rerun"), {"T_SQ_RC": "1"}),
             "an unended cov2d job": ('a cov2d job is unended', (M, "debug", "rerun"), {"T_COV": "1"}),
             "the generator failed": ("the class table's regeneration", (M, "debug", "rerun"), {"T_GEN": "1"}),
@@ -469,6 +490,17 @@ exec {sys.executable} "$@"''')
             "lfs": ('pscratch headroom', (M, "debug", "rerun"), {"T_KB": "21474836000"}),
             "the plan's scratch need": ('pscratch headroom', (M, "submit", "rerun", rec),
                                         {"T_PF": json.dumps({**self.PF, "scratch_need_kib": 21474836480})}),
+            "the inode headroom": ('above 90% of the file quota', (M, "debug", "rerun"), {"T_FILES": "8990001"}),
+            "the plan's inode need": ('above 90% of the file quota', (M, "submit", "rerun", rec),
+                                      {"T_PF": json.dumps({**self.PF, "scratch_need_inodes": 1703206})}),
+            "no file quota": ('could not read the pscratch inode quota', (M, "debug", "rerun"), {"T_FQUOTA": "0"}),
+            "a zero inode need": ("could not read the preflight's plan values", (M, "submit", "rerun", rec),
+                                  {"T_PF": json.dumps({**self.PF, "scratch_need_inodes": 0})}),
+            "no inode need in the plan": ("could not read the preflight's plan values", (M, "submit", "rerun", rec),
+                                          {"T_PF": json.dumps({k: v for k, v in self.PF.items()
+                                                               if k != "scratch_need_inodes"})}),
+            "a failed inode parser": ("STOP could not read the pscratch inode quota", (M, "debug", "rerun"),
+                                      {"T_AWKFAIL": "inodes"}),
             "the references": ('the tape references', (M, "debug", "rerun"), {"T_REFS": "2"}),
             # #1916 read 1: MAJOR 3 (Slurm input variables), MAJOR 4 (a gate's producer failed), Q6 (the job copy)
             "an SBATCH_ input variable": ("STOP Slurm input variables in the login environment: SBATCH_ARRAY_INX",
@@ -485,7 +517,7 @@ exec {sys.executable} "$@"''')
             "a changed job-script copy": ("STOP the job script copy is not the bound one", (M, "submit", "rerun", rec),
                                           {"T_CPTAMPER": "1"}),
         }
-        self.assertEqual(len(cases), 33)                         # every case names the STOP it must hit
+        self.assertEqual(len(cases), 41)                         # every case names the STOP it must hit
         for what, (why, args, env) in cases.items():
             with self.subTest(what=what):
                 self.clear()                                       # no earlier case's PW can collide by name
@@ -556,6 +588,8 @@ exec {sys.executable} "$@"''')
     def test_a_failed_scancel_prints_FAILED_not_cancelled(self):
         for what, env, why in (("a failed scancel", {"T_SCANCEL_RC": "1"}, "CANCEL FAILED ids=[101 102]"),
                                ("a job still queued", {"T_RESID": "1"}, "still queued=[102 ensll5d_rerun_main PENDING]"),
+                               ("a job still queued in a hidden partition", {"T_RESID_HIDDEN": "1"},
+                                "still queued=[103 ensll5d_rerun_repeat PENDING]"),
                                # #1916 delta read, BLOCKER 2: a failed filter on the readback is not "nothing queued"
                                ("the readback's filter failed", {"T_RESID": "1", "T_AWKFAIL": "cancel"},
                                 "still queued=[(awk failed)] queue after=[102 ensll5d_rerun_main PENDING]")):
@@ -713,12 +747,42 @@ exec {sys.executable} "$@"''')
 
     def test_a_changed_bound_blob_refuses_before_sbatch(self):
         src = (self.d / "bin/git").read_text().replace(
-            "exit 0; fi", f'echo "# changed" >> "$4/{PKG}/sbatch_ll5d.sh"; exit 0; fi', 1)
+            "exit 0; fi", f'echo "# changed" >> "$6/{PKG}/sbatch_ll5d.sh"; exit 0; fi', 1)
         (self.d / "bin/git").write_text(src)
         r = self.go(M, "debug", "rerun")
         self.assertEqual(r.returncode, 2, r.stdout)
         self.assertIn("bound blobs differ", r.stdout)
         self.assertNotIn("sbatch", self.calls())
+
+    def test_the_sparse_set_used_must_be_the_bound_lists(self):
+        """The director (2026-12-12, (d)): the set handed to sparse-checkout is read with git show at M, then compared
+        with the bound files' own lines; a set that differs (here: one extra pattern) refuses before the producer."""
+        src = (self.d / "bin/git").read_text()
+        old = 'show) cat "$dir/${2#*:}" ;;'
+        self.assertEqual(src.count(old), 1)
+        (self.d / "bin/git").write_text(src.replace(old, 'show) cat "$dir/${2#*:}"; echo /extra ;;'))
+        r = self.go(M, "debug", "rerun")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("the sparse set used is not the bound", r.stdout)
+        self.assertNotIn("worktree", self.calls())
+        self.assertNotIn("sbatch", self.calls())
+
+    def test_the_deploy_is_sparse_for_both_checkouts(self):
+        self.assertEqual(self.go(M, "debug", "rerun").returncode, 0)
+        calls = self.calls()
+        self.assertIn("clone --quiet --filter=blob:none --no-checkout", calls)
+        self.assertEqual(calls.count("sparse-checkout set --no-cone --stdin"), 2)
+        self.assertIn("--no-checkout --detach", calls.split("worktree add", 1)[1].split("\n", 1)[0])
+        used = next(self.d.glob("ps/ensemble-debug-ll5d-rerun-*/sparse-set.txt")).read_text().splitlines()
+        for f in ("sparse-required.txt", "sparse-wrapper.txt"):
+            req = [l for l in (HERE / f).read_text().splitlines() if not l.startswith("#")]
+            self.assertTrue(req and set(f"/{l}" for l in req) <= set(used), f)
+        self.assertIn("/nd-unfolding/ensemble/", used)
+
+    def test_the_validation_set_is_a_set_of_this_package(self):
+        r = self.go(M, "debug", "validation")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("-J ensll5ddbg_validation", self.calls())
 
     def test_each_run_gets_a_fresh_pw(self):
         self.assertEqual(self.go(M, "debug", "rerun").returncode, 0)
@@ -779,7 +843,8 @@ exec /bin/date "$@"''')
         self.assertEqual(self.go(self.sha, "nope", "debug", M, "rerun").returncode, 2)
         self.assertEqual(self.go(self.sha, "ACK-COV2D-T2", "debug", M, "rerun").returncode, 3)
         for bad in (("debug", "abc", "rerun"), ("debug", M, "both"), ("debug", M), ("submit", M, "rerun"),
-                    ("submit", M, "new", self.rec), ("submit", M, "rerun", self.rec.replace("-debug", "")),
+                    ("submit", M, "new", self.rec), ("debug", M, "new"),
+                    ("submit", M, "rerun", self.rec.replace("-debug", "")),
                     ("submit", M, "rerun", self.rec + "; rm -rf ~"), ("fetch", "ensemble-ll5d-rerun-x"),
                     ("fetch", "../etc"), ("other",)):
             with self.subTest(args=bad):
@@ -789,6 +854,12 @@ exec /bin/date "$@"''')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.go(self.sha, t, "submit", M, "rerun", self.rec, "--check-only").returncode, 0)
         self.assertEqual(self.go(self.sha, t, "fetch", "ensemble-ll5d-new-20261209T120000Z", "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "debug", M, "validation", "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "validation", self.rec.replace("-rerun-", "-validation-"),
+                                 "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "fetch", "ensemble-ll5d-validation-20261209T120000Z",
+                                 "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "debug", M, "validationx", "--check-only").returncode, 2)
         self.assertFalse((self.d / "ssh.log").exists())
         with open(self.pkg / "ll5d_login.sh", "a") as fh:
             fh.write("\n")
@@ -820,7 +891,7 @@ exec /bin/date "$@"''')
     def test_sends_the_pinned_scripts_with_the_pinned_commands(self):
         t = "ACK-COV2D-T1"
         for args, tail, script in (
-                (("debug", M, "new"), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} debug new", "ll5d_login.sh"),
+                (("debug", M, "validation"), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} debug validation", "ll5d_login.sh"),
                 (("submit", M, "rerun", self.rec), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} submit rerun {self.rec}",
                  "ll5d_login.sh"),
                 (("fetch", "ensemble-debug-ll5d-new-20261209T120000Z"),
@@ -880,6 +951,16 @@ class Fetch(unittest.TestCase):
                      ("submit", "ensemble-ll5d-rerun-20261209T120000Z")):
             with self.subTest(args=args):
                 self.assertEqual(self.go(*args).returncode, 2)
+
+    def test_a_validation_pw_is_an_ll5d_pw(self):
+        for name, ok in (("ensemble-ll5d-validation-20261212T120000Z", True),
+                         ("ensemble-debug-ll5d-validation-20261212T120000Z", True),
+                         ("ensemble-ll5d-validationx-20261212T120000Z", False)):
+            with self.subTest(name=name):
+                (self.d / "ps" / name).mkdir(parents=True)
+                r = self.go("fetch", name)
+                self.assertEqual("STOP not an ll5d PW name" in r.stdout, not ok, r.stdout)
+                self.assertEqual(f"PW={self.d}/ps/{name}" in r.stdout, ok, r.stdout)
 
     def test_an_existing_pw_of_another_package_is_refused(self):
         (self.d / "ps/ensemble-repilot-lr-20261209").mkdir(parents=True)
@@ -1041,10 +1122,36 @@ set -- $2; [ "$1 $3" = "get :" ] || exit 9; cp "$4" "$2"''')
         doc = json.loads((self.d / "x/refs.json").read_text())
         self.assertEqual((doc["set"], doc["n"]), ("rerun", 4))
 
-    def test_the_new_set_fetches_only_its_code_references(self):
-        self.assertEqual(self.go(self.table(), "new"), 0)
-        self.assertEqual(sorted(p.name for p in (self.d / "x/refs" / self.REF_DIR).iterdir()), ["ll5d_g18_stat_1.npz"])
-        self.assertEqual(len((self.d / "hsi.log").read_text().splitlines()), 1)
+    def test_the_validation_set_fetches_its_own_tape_references(self):
+        """KI-113 re-pin: a validation member reads its saved v1 product (fixval-check, C-RERUN) as a rerun does."""
+        def val(d):
+            for i in (0, 3):
+                d["members"][i]["set"] = "validation"
+        self.assertEqual(self.go(self.table(v=val), "validation"), 0)
+        doc = json.loads((self.d / "x/refs.json").read_text())
+        self.assertEqual((doc["set"], doc["n"]), ("validation", 2))
+        self.assertEqual(sorted(p.name for p in (self.d / "x/refs" / self.REF_DIR).iterdir()),
+                         ["ll5d_g18_seed_T.npz", "ll5d_g18_stat_1.npz"])
+
+        def untaped(d):                   # a validation member needs its saved v1 product, as a rerun member does
+            val(d)
+            d["members"][0].pop("reference_tape")
+        self.assertEqual(self.go(self.table(v=untaped), "validation", tag="u"), 2)
+        with self.assertRaisesRegex(ll5d_refs.Refused, "without a tape reference"):
+            ll5d_refs.needed(self.doc(v=untaped), "validation")
+
+        def untaped(d):
+            val(d)
+            del d["members"][0]["reference_tape"]
+        self.assertEqual(self.go(self.table(v=untaped), "validation", tag="y"), 2)
+
+    def test_set_new_is_refused_before_any_fetch(self):
+        """ll5d-repin-r1 (MAJOR): set new runs in the FixFreeMode follow-up package, never from this deploy's refs."""
+        with self.assertRaisesRegex(ll5d_refs.Refused, "not a set of this deploy"):
+            ll5d_refs.needed(self.doc(), "new")
+        with self.assertRaises(SystemExit):
+            self.go(self.table(), "new")
+        self.assertFalse((self.d / "hsi.log").exists())
 
     def test_refusals(self):
         def setref(i, **kw):
@@ -1055,7 +1162,7 @@ set -- $2; [ "$1 $3" = "get :" ] || exit 9; cp "$4" "$2"''')
             "an unsafe member": setref(0, member="../x.npz"),
             "outside ref_dir": setref(0, member="pscratch/other/ll5d_g18_seed_T.npz"),
             "bytes not an int": setref(0, bytes=True),
-            "a code reference with no tape entry": lambda d: d["members"][4].update(code_reference=f"{self.REF_DIR}/nope.npz"),
+            "a code reference with no tape entry": lambda d: d["members"][1].update(code_reference=f"{self.REF_DIR}/nope.npz"),
             "a rerun member with no tape entry": lambda d: d["members"][0].pop("reference_tape"),
             "two entries, other bytes": lambda d: d["members"].append({**d["members"][3], "name": "dup", "set": "x",
                                                                        "reference_tape": {**d["members"][3]["reference_tape"],
@@ -1068,7 +1175,7 @@ set -- $2; [ "$1 $3" = "get :" ] || exit 9; cp "$4" "$2"''')
                "two entries, other bytes": "two entries name different bytes"}
         for i, (what, edit) in enumerate(bad.items()):
             with self.subTest(what=what):
-                which = "new" if what.startswith("a code reference") else "rerun"     # member 4 is set new's
+                which = "rerun"
                 self.assertEqual(self.go(self.table(e=edit), which, tag=f"b{i}"), 2)
                 if what in why:                       # refused by THIS rule, before any fetch
                     with self.assertRaisesRegex(ll5d_refs.Refused, why[what]):

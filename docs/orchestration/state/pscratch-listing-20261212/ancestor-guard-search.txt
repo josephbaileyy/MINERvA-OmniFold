@@ -1,0 +1,108 @@
+Condition (a), DIR-GO-PSCRATCHLIST-20261212 (Option B): does any atime guard read the atime of an ANCESTOR directory of
+a protected path? Answer: 0 hits. No guard on origin/main, on any other origin ref, or in cov2d's fence read-sets stats
+an ancestor directory. The ancestors below may therefore be readdir'd (a readdir changes only that directory's atime).
+
+Built by the cov2d worker fork, 2026-12-12. Local reads only; nothing ran on NERSC.
+
+== Inputs
+protected list: prot.txt, sha256 9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847, 36 non-empty lines
+  (35 under /pscratch/sd/j/josephrb, 1 on CFS; that one has no pscratch ancestors).
+ancestor set: every proper ancestor dir of a protected pscratch path, up to and including /pscratch/sd/j/josephrb, minus
+  any dir that is itself protected or under a protected path (partb/out is protected and contains partb/out/ER, so it is
+  dropped). The fence recomputes this set from prot.txt and requires equality (gate ANCESTORS-EXACT).
+ancestors.txt sha256 9b3bc8c6fdf3dcc01edbbce8cc2c04f0b156dc0dadf9b8afd0b23f994b67fd82, 25 dirs:
+  /pscratch/sd/j/josephrb
+  /pscratch/sd/j/josephrb/2d-closeout-re2-20261023
+  /pscratch/sd/j/josephrb/2d-closeout-re2-20261023/partb
+  /pscratch/sd/j/josephrb/MINERvA-OmniFold
+  /pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding
+  /pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/minerva_paper_anc
+  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101
+  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt
+  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/etc
+  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/etc/MParamFiles
+  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/etc/MParamFiles/data
+  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/etc/MParamFiles/data/FluxConstraints
+  /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding
+  /pscratch/sd/j/josephrb/fd-1b-20261030
+  /pscratch/sd/j/josephrb/fd-1b-inv-20261101
+  /pscratch/sd/j/josephrb/fd-1b-inv-20261101/i0
+  /pscratch/sd/j/josephrb/fd-1b-staged-20261102
+  /pscratch/sd/j/josephrb/fd-1b-staged-20261102/stage1
+  /pscratch/sd/j/josephrb/fd-1b-staged-20261102/stage1/in
+  /pscratch/sd/j/josephrb/fd-f1-20261027
+  /pscratch/sd/j/josephrb/fd-f1-20261027/f1b3
+  /pscratch/sd/j/josephrb/s5c-20260924
+  /pscratch/sd/j/josephrb/s5c-20260924/runs
+  /pscratch/sd/j/josephrb/s5c-20260924/runs/p2
+  /pscratch/sd/j/josephrb/s5p-20260926
+
+== What counts as a hit
+A code line that stats (os.stat, os.lstat, shell stat) an ancestor directory: either as a literal (the exact ancestor,
+optionally with a trailing /, followed by a quote, space, ), comma, ; or : or end of line) or through a variable assigned
+exactly an ancestor. Also any JSON value equal to an ancestor under a key matching atime|purge|guard|protect|noatime|
+watch|stat. A stat of a path BELOW an ancestor (a file in it, or a protected dir) is not a hit: it doesn't read the
+ancestor's own atime.
+
+== 1. origin/main at e58e6db723b12e06f55162afe1c480b697f43cbd (scans 2026-12-12 08:06-08:10Z; the remote-tracking ref
+==    was last fast-forwarded 07:45Z, before the scans)
+  git grep -l -E 'atime_check|atime_changed|atime_moved|ATIME_RC|DEVIATION|st_atime|atime_ns|O_NOATIME|%X|"atime"|
+      atime_before|atime_after|atime-age|atime_age|purge' origin/main                       -> 3010 files     (26 s)
+  git grep -n -E '<any ancestor>(non-path char|$)' origin/main                              -> 2520 lines in 1695 files (57 s)
+  files in both                                                                             -> 392 files, 623 ancestor lines;
+      the 43 of those lines with atime/purge words were read by hand: mostly P="/pscratch/sd/j/josephrb" constants in
+      purge-audit tools that then stat children, never P itself.
+  atime READS (st_atime|atime_ns|%X|stat -c %x|atime =) in *.py *.sh *.sbatch *.bash        -> 1001 lines in 435 files (320 non-test)
+  detector 1: an atime-read line whose stat target is an ancestor literal or ancestor variable -> 0
+  detector 2: ANY os.stat/os.lstat/stat on an ancestor literal or variable in those 435 files -> 0
+  JSON keys atime/purge/guard/protect with an ancestor value                                -> 20, all "protected_roots" =
+      .../MINERvA101/opt/etc/MParamFiles/data in fd-rpd-reco policies; they are path-containment rules
+      (nd-unfolding/fd_rpd_reco_custody.py _under(...) at :223, :1018, :1252, :1288, :1343, :1619), not atime reads -> 0
+  quoted exact-ancestor lines in code/config (context check)                                -> 1158 lines in 842 files; cwd/workdir uses
+  Near misses read by hand (not hits):
+    cfs_set3_copy.py reads SRC_DIR's atime (:1008, :1156-1157); SRC_DIR = .../nd-unfolding/bank_sweep_5d_bkgaware is
+      PROTECTED (prot line 11), not an ancestor.
+    cfs_set1_copy.py: SRC_DIR is the ancestor .../MINERvA-OmniFold/2d-unfolding, but it lstats only SRC_DIR + "/" + name
+      (files, :287) and DEST_PARENT (CFS); never SRC_DIR itself.
+    cov2d_protected_listing.py (:160, :168) and cov2d_atrisk_listing.py (:166, :174) list_root lstat their roots' atime;
+      the roots are protected paths, .../active_universe_5d/standard/merged and fd-ct-5b-20261030/{dumps,merged}; none
+      is an ancestor. All are completed one-shot purge-audit tools (12-06/07).
+  -> origin/main: 0 hits.
+
+== 2. every other origin ref (lane, run, receipts and all other prefixes)
+  A per-ref git grep costs about 23 s per ref (1858 refs, about 12 h), so the scan reads the BLOBS instead:
+    git rev-list --objects --remotes=origin --not origin/main   (every object on any origin ref and not on main)
+    git cat-file --batch on those with .py .sh .sbatch .bash .json .tsv .yaml .yml .cfg .toml .txt .md
+    the same detectors (literal or variable stat on an ancestor in code with atime code; JSON atime-ish key = ancestor)
+  script: nonmain_scan.py (self-bounded at 600 s). Output (nonmain-hits.txt):
+    objects 8245; code/config/text candidates 2118; blobs 2118
+    blobs with an ancestor token and atime code (code files): 9; JSON with an ancestor value parsed: 12
+    complete in 5 s
+    hits 0
+    
+  refs searched: 1859 origin refs at 2026-12-12T08:21Z, by prefix:
+    lane 427; receipts 279; docs 154; director 131; (no 79; je 71; decision 69; records 66; cov2d 64; note 61; code 
+    61; decl 54; run 26; dn 26; report 24; close-items 24; tunegen 22; bind 19; stageF 18; fd 18; fix 14; ne 12; rh 
+    10; binding 10; 5d-community 10; ops 9; dh3 9; record 8; figures 8; draft 7; analysis 6; amend 5; writer 3; 
+    routing 3; prep 3; pilot 3; connect 3; tools 2; tool 2; test 2; pr 2; paper 2; outcome 2; launch 2; declaration 
+    2; codex 2; ci 2; archive 2; tests 1; supplement 1; scoping 1; scope 1; rewrite 1; referee 1; receipt 1; pvl 1; 
+    proposal 1; pkg 1; pin 1; memo 1; infra 1; impl 1; guard 1; followups 1; ess 1; director-note 1; design 1; 
+    config 1; closeout 1; 
+  Positive control: the stat+ancestor regex matches os.stat("<ancestor>").st_atime and `stat -c %X <ancestor>/`, and
+  does not match os.lstat("<ancestor>/<protected child>").
+  -> other refs: 0 hits.
+
+== 3. cov2d fence read-sets: ~/cov2d-ops/scratchpad-2026121*/fence-*/ (33 dirs, 12-10 to 12-12)
+  every regular file, any type: 1345 files, 323 with atime words, 376 exact-ancestor lines in them,
+    0 lines with both an atime word and an ancestor token
+  code files (.py .sh .bash .sbatch): 149, 37 with atime-stat code; literal or variable stat of an ancestor -> 0
+  -> fence read-sets: 0 hits.
+
+== Result
+0 guards read an ancestor directory's atime. Under the ruling no ancestor needs to stay literal (1).
+The lister still records each ancestor's atime before its scandir and after the walk (condition (c)), so the only
+expected change, each ancestor's own atime after its readdir, is on record.
+
+== Not covered
+Guards that live only off-repo (a peer's local scratch, ops tools outside git) other than cov2d's fence dirs; guards that
+build an ancestor path at run time from pieces (no literal and no single assignment); NERSC-side cron or policy tools.

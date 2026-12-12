@@ -1,0 +1,7 @@
+host nid005409 start 2026-12-12T08:17:10Z job 63062532 root /pscratch/sd/j/josephrb/eav139-order3-20261213
+deploy head 23d8c8cac8a8177a13158d09bc7c85528b7e197b; inputs.json da9485ec66c01dce6dea4a28f9692174f9bb568761de445a0f6b63629370fc00
+macros 135 01e89fb215f1641554b750377e33ba01c1f4bc9462ccd45ae969a4499dbd9b81 139 f4d79daca331cbb702a4deea889e00513e774b270a92fc3836f85e22ae690a8e
+python /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+VERIFY before OK n=123
+[STOP] C-NULL FAIL p1 
+[STOP] the UPS step (rc=5: 4 = C-NULL macro failed, 5 = C-NULL mismatch, 6 = 139 flatten)

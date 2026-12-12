@@ -1,0 +1,43 @@
+#!/bin/bash
+# The stage0fetch fetch step s (saul; cloned from tapestage-20261212), sent on stdin by connect_tapestage.sh as
+# `bash -s fetch`. Read-only: it prints what the
+# job left under TOP, for the laptop to commit UNREAD. No npz is printed: each staged file appears as a mode, size and
+# sha256 line only (re-hashed here, independently of the stager). Printed: sacct of the job in work/job.jobid, the job
+# log, login.log, RECEIPT.json, SHA256SUMS, the stager's hsi stderr, then the MANIFEST of every file under TOP except
+# the deploy. Not under set -u.
+[ "$1" = fetch ] && [ "$#" -eq 1 ] || { echo "STOP usage: fetch"; exit 2; }
+TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
+WK=$TOP/work
+[ -d "$TOP" ] && [ ! -L "$TOP" ] || { echo "STOP no $TOP"; exit 2; }
+echo "host=$(hostname) start=$(date -u +%FT%TZ)"
+RC=0
+fail() { echo "FETCH-ERROR $*"; RC=3; }
+id=$(cat "$WK/job.jobid" 2>/dev/null)
+if [[ $id =~ ^[0-9]+$ ]]; then
+  echo "job $id"; echo "== sacct $id"
+  sacct -j "$id" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,QOS,AllocTRES || fail "sacct rc $?"
+else
+  echo "job: no local job id; job.jobid holds [$(printf '%s' "$id" | tr '\n' ';')]"
+fi
+show() {
+  local d b
+  d=$(sha256sum "$1") || { fail "sha256sum $1"; return; }
+  b=$(stat -c %s "$1") || { fail "stat $1"; return; }
+  echo "== FILE ${1#$TOP/} sha256=${d%% *} bytes=$b"; cat "$1" || fail "cat $1"; echo
+}
+for f in "$WK"/logs/*.out "$WK"/logs/*.err "$WK"/logs/*.log "$TOP"/RECEIPT.json "$TOP"/SHA256SUMS "$TOP"/logs-stage/*.err; do
+  [ -f "$f" ] && [ ! -L "$f" ] && show "$f"
+done
+echo "== MANIFEST (every entry under TOP except the deploy: mode, bytes, sha256, path)"
+list=$(find "$TOP" -path "$WK/deploy" -prune -o ! -type d -printf '%M\t%s\t%P\n') || fail "find rc $?"
+while IFS=$'\t' read -r mode size rel; do
+  [ -n "$rel" ] || continue
+  if [ -f "$TOP/$rel" ] && [ ! -L "$TOP/$rel" ]; then
+    if d=$(sha256sum "$TOP/$rel"); then d=${d%% *}; else fail "sha256sum $rel"; d=unreadable; fi
+  else d=not-a-regular-file; fi
+  printf '%s\t%s\t%s\t%s\n' "$mode" "$size" "$d" "$rel"
+done <<< "$(printf '%s\n' "$list" | sort -t$'\t' -k3)"
+echo "== DIRS"
+find "$TOP" -path "$WK/deploy" -prune -o -type d -printf '%M\t%P\n' | sort -t$'\t' -k2 || fail "find dirs"
+echo "end=$(date -u +%FT%TZ) rc=$RC"
+exit $RC
