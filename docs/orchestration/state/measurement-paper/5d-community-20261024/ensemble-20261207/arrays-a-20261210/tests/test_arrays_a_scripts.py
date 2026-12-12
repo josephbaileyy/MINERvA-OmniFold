@@ -1374,6 +1374,29 @@ class Fetch(unittest.TestCase):
         self.assertIn("FAILING MEMBER LOG", r.stdout)
         self.assertNotIn("PASSING MEMBER LOG", r.stdout)
 
+    def test_a_universes139_first_job_tails_its_failed_anchors(self):
+        """read 2 of universes139: the first job's anchors are tailed like members (only a non-PASS one; every log
+        when the first record is missing)"""
+        pw = self.d / "ps/ensemble-arraysa-universes139-20261210T120000Z"
+        (pw / "first/logs").mkdir(parents=True)
+        for k, j in (("first", "101"), ("main", "102"), ("repeat", "103")):
+            (pw / f"{k}.jobid").write_text(f"{j}\n")
+        (pw / "first/logs/S1_UA_A_0.out").write_text("PASSING ANCHOR LOG\n")
+        (pw / "first/logs/S1_UA_B_0.out").write_text("FAILING ANCHOR LOG\n")
+        (pw / "first/logs/S1_UA_B_0.err").write_text("FAILING ANCHOR ERR\n")
+        r = self.go("fetch", pw.name)                                  # no first record yet: every anchor log
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for text in ("PASSING ANCHOR LOG", "FAILING ANCHOR LOG", "FAILING ANCHOR ERR"):
+            self.assertIn(text, r.stdout)
+        (pw / "first/arrays-run.json").write_text(json.dumps({"attempts": {"S1_UA_A_0": {"verdict": "PASS"},
+                                                                          "S1_UA_B_0": {"verdict": "FAIL"}}}))
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("== FILE first/arrays-run.json", r.stdout)
+        self.assertIn("== TAIL first/logs/S1_UA_B_0.out", r.stdout)
+        self.assertIn("FAILING ANCHOR ERR", r.stdout)
+        self.assertNotIn("== TAIL first/logs/S1_UA_A_0.out", r.stdout)
+
     def test_only_plain_files_are_read(self):
         pw = self.d / f"ps/ensemble-debug-arraysa-{CLS}-20261210T120001Z"
         for d in ("debug/logs", "debug/m1", "deploy/wrapper", "logs", "elsewhere"):
