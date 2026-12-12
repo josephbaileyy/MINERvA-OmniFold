@@ -13,7 +13,7 @@
 PS=/pscratch/sd/j/josephrb
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 [ "$1" = fetch ] && [ "$#" -eq 2 ] || { echo "STOP usage: fetch <PW name>"; exit 2; }
-[[ $2 =~ ^ensemble-(debug-)?arraysa-(universes|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name: $2"; exit 2; }
+[[ $2 =~ ^ensemble-(debug-)?arraysa-(universes|seeds|universes139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name: $2"; exit 2; }
 PW=$PS/$2
 [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
@@ -53,7 +53,8 @@ for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/ENS-DEBUG-PW.json \
   [ -e "$f" ] || [ -L "$f" ] || continue
   if plain "$f"; then show "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, deploy/ or npz)"; fi
 done
-# member log tails: every member of a smoke; in production only those whose record row is not PASS
+# member log tails: every member of a smoke; in production only those whose record row is not PASS (the first job's
+# anchors included: read 2 of universes139)
 tails=$("$PYL" -I -B -c 'import json, os, pathlib, re, stat, sys
 pw = pathlib.Path(sys.argv[1]); debug = pw.name.startswith("ensemble-debug-")
 def plain(p):   # the shell plain(): no symlink below PW, a regular file with one link
@@ -64,7 +65,7 @@ def plain(p):   # the shell plain(): no symlink below PW, a regular file with on
         if stat.S_ISLNK(st.st_mode):
             return False
     return stat.S_ISREG(st.st_mode) and st.st_nlink == 1
-for rec in sorted([*pw.glob("debug/debug-run.json"), *pw.glob("main/task-*/arrays-run.json"), *pw.glob("repeat/task-*/arrays-run.json")]):
+for rec in sorted([*pw.glob("debug/debug-run.json"), *pw.glob("first/arrays-run.json"), *pw.glob("main/task-*/arrays-run.json"), *pw.glob("repeat/task-*/arrays-run.json")]):
     try:
         if not plain(rec):
             print(f"{rec.parent}\t!"); continue
@@ -74,9 +75,9 @@ for rec in sorted([*pw.glob("debug/debug-run.json"), *pw.glob("main/task-*/array
     for name, row in sorted(rows.items()):
         if not re.fullmatch(r"[A-Za-z0-9_.+-]+", name) or name in (".", ".."):
             print(f"{rec.parent}\t!"); continue
-        if debug or row.get("verdict") != "PASS":
+        if debug or row.get("verdict") != "PASS" or row.get("rc") != 0:
             print(f"{rec.parent}\t{name}")
-for root in sorted([*pw.glob("main/task-*"), *pw.glob("repeat/task-*"), *pw.glob("debug")]):
+for root in sorted([*pw.glob("first"), *pw.glob("main/task-*"), *pw.glob("repeat/task-*"), *pw.glob("debug")]):
     if not (root / ("debug-run.json" if root.name == "debug" else "arrays-run.json")).exists():
         print(f"{root}\t*")' "$PW") || fail "list the member logs (rc $?)"
 while IFS=$'\t' read -r root name; do
