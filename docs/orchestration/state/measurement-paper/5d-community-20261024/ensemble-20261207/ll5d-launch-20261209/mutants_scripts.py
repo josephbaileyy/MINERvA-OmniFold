@@ -135,11 +135,16 @@ def run(cls=None):
                           capture_output=True, text=True, timeout=1800)
 
 
+ONLY = set(sys.argv[2:])                                  # optional: run only these mutants (the baseline always runs)
+if ONLY - set(MUTANTS):
+    sys.exit(f"unknown mutants: {sorted(ONLY - set(MUTANTS))}")
 base = run()
 if base.returncode:
     sys.exit("BASELINE FAILS on the copy: no mutant is meaningful\n" + base.stdout[-2000:] + base.stderr[-2000:])
 out = ["BASELINE PASS"]
 for name, (fname, old, new, cls) in MUTANTS.items():
+    if ONLY and name not in ONLY:
+        continue
     f = D / fname
     orig = f.read_text()
     n = orig.count(old)
@@ -154,4 +159,4 @@ for name, (fname, old, new, cls) in MUTANTS.items():
     fails = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith(("FAIL:", "ERROR:"))]
     out.append(f"{'KILLED' if r.returncode else 'SURVIVED'} {name} [{fname}, {cls}]: " + (fails[0] if fails else "tests passed"))
 print("\n".join(out))
-print(f"killed {sum(l.startswith('KILLED') for l in out)} of {len(MUTANTS)}")
+print(f"killed {sum(l.startswith('KILLED') for l in out)} of {len(ONLY or MUTANTS)}")
