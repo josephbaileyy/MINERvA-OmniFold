@@ -111,8 +111,8 @@ MUTANTS = {
  "PK14-record-waves-unchecked": ("        if waves != want:", "        if False:", "check_packing.py"),
  "PK15-young-in-ended-job": ("                if live and all(young(r) for r in group):", "                if all(young(r) for r in group):", "check_packing.py"),
  # the LL5D pilot-part smoke 62995317 (proposal for LR, 2026-12-11): rerun-check gets the member's own manifest row
- "C-rerun-whole-class-manifest": ('"rerun-check", "--remade", str(out), "--saved", str(saved),\n                         "--manifest", str(one),',
-                                  '"rerun-check", "--remade", str(out), "--saved", str(saved),\n                         "--manifest", str(wrapper / table["rerun_manifest"]),'),
+ "C-rerun-whole-class-manifest": ('"cbind-check", "--remade", str(out), "--saved", str(saved),\n                         "--manifest", str(one),',
+                                  '"cbind-check", "--remade", str(out), "--saved", str(saved),\n                         "--manifest", str(wrapper / table["rerun_manifest"]),'),
  "C-rerun-row-count-any": ("        if len(rows) != 1:      # a failed member", "        if not rows:      # a failed member"),
  # the KNOWN_ISSUES 113 re-pin (the director, 2026-12-12): sparse deploy, sets and routes, fixval-check, RS5's gates
  "Q-sparse-not-called": ('    check_sparse(wrapper, a.producer)\n', ''),
@@ -124,9 +124,9 @@ MUTANTS = {
  "S-route-any": ('    if any(m["route"] not in mlt.SET_ROUTES[which] for m in out):', '    if False:'),
  "S-unknown-route-ok": ('    if member["route"] not in ("cbind", "refree", *mlt.FIXED_ROUTES):', '    if False:'),
  "S-no-class": ('        cmd += ["--class", member["klass"], "--fix-files"', '        cmd += ["--fix-files"'),
- "S-fix-plain-wrapper": ('str(wrapper / (FIX_WRAPPER if fixed else WRAPPER))', 'str(wrapper / WRAPPER)'),
- "C-fix-uses-rerun-check": ('            if member["route"] == "cbind":\n                check = [str(wrapper / WRAPPER), "rerun-check"',
-                            '            if True:\n                check = [str(wrapper / WRAPPER), "rerun-check"'),
+ "S-fix-cbind-wrapper": ('str(wrapper / (FIX_WRAPPER if fixed else CBIND_WRAPPER))', 'str(wrapper / CBIND_WRAPPER)'),
+ "C-fix-uses-cbind-check": ('            if member["route"] == "cbind":\n                check = [str(wrapper / CBIND_WRAPPER), "cbind-check"',
+                            '            if True:\n                check = [str(wrapper / CBIND_WRAPPER), "cbind-check"'),
  "C-fixval-wrong-npz-sha": ('"--expect-npz-sha256", table["reads_receipted"][files["--npz"]]["sha256"]',
                             '"--expect-npz-sha256", table["reads_receipted"][files["--bkg"]]["sha256"]'),
  "C-checks-serial": ('checks = list(pool.map(one, running))', 'checks = [one(r) for r in running]'),
@@ -138,7 +138,7 @@ MUTANTS = {
  "V-purge-hash-skip": ('if not regular or rp.sha256_file(path) != f["sha256"]:', 'if not regular:'),
  "V-purge-any-dir": ('            if pw is None or not re.fullmatch(r"ensemble-ll5d-validation-\\d{8}T\\d{6}Z", pw.name) \\',
                      '            if False \\'),
- "T-step-any-wrapper": ('rest[0].endswith(("/ensemble/ens_ll5d_b.py", "/ensemble/fixval/ens_ll5d_fix.py"))', 'rest[0].endswith(".py")', "ll5d_step.py"),
+ "T-step-any-wrapper": ('rest[0].endswith(("/ensemble/fixval/ens_ll5d_cbind.py", "/ensemble/fixval/ens_ll5d_fix.py"))', 'rest[0].endswith(".py")', "ll5d_step.py"),
  "P-validation-job-unknown": ('dbg_(?P<dset>rerun|new|validation)|_(?P<set>rerun|new|validation)_', 'dbg_(?P<dset>rerun|new)|_(?P<set>rerun|new)_', "check_packing.py"),
  "Q-sparse-wrapper-unchecked": ("for listed, root in ((SPARSE_REQUIRED, producer), (SPARSE_WRAPPER, wrapper)):",
                                  "for listed, root in ((SPARSE_REQUIRED, producer),):"),
@@ -177,6 +177,18 @@ MUTANTS = {
  "FV-path-any": ('    if not (str(done.get("path")).startswith(f"{base}/{val_m[\'name\']}/")', '    if False and (str(done.get("path")).startswith(f"{base}/{val_m[\'name\']}/")'),
  "FV-not-purge-checked": ('    files += [done, fixval]\n', ''),
  "FV-plan-validation-unused": ('"validation": g["plan"]["gates"]["validation_pass"]["fix_validation"]}', '"validation": {"done": {"path": "/x", "sha256": "0" * 64}, "fixval": {"path": "/x", "sha256": "0" * 64}}}'),
+ # route cbind: tier3's CBindMode (the director's option A, 2026-12-12)
+ "CB-no-class": ('        cmd += ["--class", member["klass"]]\n', '        pass\n'),
+ "CB-no-class-ok": ('        if not member.get("klass"):\n            raise Refused(f"{member[\'name\']}: a cbind member with no release class")', '        if False:\n            raise Refused(f"{member[\'name\']}: a cbind member with no release class")'),
+ "CB-run-plain-wrapper": ('str(wrapper / (FIX_WRAPPER if fixed else CBIND_WRAPPER))', 'str(wrapper / (FIX_WRAPPER if fixed else "nd-unfolding/ensemble/ens_ll5d_b.py"))'),
+ "CB-check-plain-rerun": ('check = [str(wrapper / CBIND_WRAPPER), "cbind-check"', 'check = [str(wrapper / "nd-unfolding/ensemble/ens_ll5d_b.py"), "rerun-check"'),
+ "CB-step-plain-b-ok": ('rest[0].endswith(("/ensemble/fixval/ens_ll5d_cbind.py", "/ensemble/fixval/ens_ll5d_fix.py"))', 'rest[0].endswith(("/ensemble/ens_ll5d_b.py", "/ensemble/fixval/ens_ll5d_cbind.py", "/ensemble/fixval/ens_ll5d_fix.py"))', "ll5d_step.py"),
+ "CB-table-no-class": ('        if m["route"] in (*FIXED_ROUTES, "cbind"):', '        if m["route"] in FIXED_ROUTES:', "make_launch_tables.py"),
+ "PC-not-called": ('    check_producer_commit(table, a.producer)\n', ''),
+ "PC-head-any": ('    if head.returncode != 0 or head.stdout.strip() != table["producer_commit"]:', '    if head.returncode != 0:'),
+ "PC-dirty-ok": ('    if dirty.returncode != 0 or dirty.stdout.strip():', '    if dirty.returncode != 0:'),
+ "PC-untracked-dirty": ('"--untracked-files=no", "--no-renames")', '"--untracked-files=all", "--no-renames")'),
+ "PC-parent-unchecked": ('    if git("cat-file", "-e", f"{table[\'producer_commit\']}^1^{{commit}}").returncode != 0:', '    if False:'),
 }
 ONLY = set(sys.argv[2:])                                  # optional: run only these mutants (the baseline always runs)
 if ONLY - set(MUTANTS):

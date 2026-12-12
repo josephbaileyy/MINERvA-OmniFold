@@ -147,15 +147,15 @@ echo "wrapper porcelain=[$st] head=$h"
 # --- BOUND (written by fill_ll5d_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
 3652858e4a8a93671631b75a9ed2703adc5604a354fd2583b3ef43ed33fc0a9b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py
-ff5a95d430f2039d7943780103e6e8eb990dd01f74232ae1180a62e1ea19e3bf  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
-e3aa5bd668f28ee6a4ed5fd4c72f4526e81382c77dccd82533884e85ede87335  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py
+7cd175054f162b405ce1d2dd64bdeef5b96801e556f12bd5467a1b827b4950a4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
+88755da7efdef232e5e4c42208b9abb22cb08b1daad3f955aea3638da7c6355a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py
 5659476fab4a84ceeb1d4d7eb759ee8cf91cc9049d47f57dff9411793db61e2c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
-0e15df4d2193f4d0f7cc9723011556b85c08ecabe917872986e1ed8f681a4729  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
+7f8da733c2a6723df9fdf2673b83bf1f3444e2fda8b557f8b3c89cd2e8a2822e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
 f368c7bbb10d90ce82d79767658513610a6351dd6c0649f2fd4bfd87aa40e722  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
 1204ac8828c6d9bc8763676fe89ae696688ffd22f76bf8e77613d3a49c3cec1c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-paths.txt
 fcaf686cdf82544d1bcaa913e6fb54638da0d6e42c4b8864ff0da5bd2437b414  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-required.txt
 ca664de992598db1c2f32057b6195de060c2ce53b5c24ba05dfa63f9047b7045  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-wrapper.txt
-8ceb61852fd82b8809d828e0cf657826c87e7f15ce48c4b16161efbabd7cdfd7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS
+9a49bb540036faa333a983ce12c2b2e0bf9c32206eb259f96db93f7aaa1c6a8e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS
 47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/fix-files.json
 7ff3de518ae3db9e736fa81434a8655ae5d2411c07b9c9b78d961de7f310a4c3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/new-inputs.json
 892f754d2825b09608444e99063a5492ea6a3263ec7b6c885e5a5b034d49ca3c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/new-roster.tsv
@@ -171,6 +171,7 @@ c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee  nd-unfolding/e
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  nd-unfolding/ensemble/ensemble_data.py
 29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7  nd-unfolding/ensemble/fixval/ens_identity.py
+cd5ff62993680b3f66e4741ba36d4ccc63c6fbe612e35493944974403bd19512  nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py
 bd6a2f4dfacbdc8fd04b6d528f655351ee048ed961e2f6b37ab749778f2ae7e8  nd-unfolding/ensemble/fixval/ens_ll5d_fix.py
 7325819c4b8f71f6faddd613cb242750f096fc28067bb649cf532d803af58070  nd-unfolding/ensemble/fixval/fixval_core.py
 5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c  nd-unfolding/ensemble/overlay_check.py

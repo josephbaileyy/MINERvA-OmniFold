@@ -41,7 +41,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/ll5d_login.sh
 SF=$HERE/ll5d_fetch.sh
-SL_SHA=bab63ae7bbebb999108c2b2f72b3344405d0b7cc0212210cf66a92583ef834ba
+SL_SHA=29ad84b12b698b87ce52c1027a5aa6f403f7c4a01061c18a5d7569d30f3ca761
 SF_SHA=d5a3f62b74c701a01627dd3b4bbef9a80bd87b1ba0b81c6db04d05763c9194a6
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb

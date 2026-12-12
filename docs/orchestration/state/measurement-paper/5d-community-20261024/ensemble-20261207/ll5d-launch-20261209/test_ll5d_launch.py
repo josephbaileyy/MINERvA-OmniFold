@@ -1427,6 +1427,10 @@ class SetNew(unittest.TestCase):
             self.assertIn(f"{sha(raw)}  {name}\n", sums)
         self.assertEqual(table["new_set"]["inputs"]["n"], 749)
         self.assertEqual(table["new_set"]["roster"]["class"], "LL5D null roles")
+        # every cbind member carries its one release class (CBindMode's --class): 354 null roles, 7 extras
+        import collections
+        cb = [m for m in table["members"] if m["route"] == "cbind"]
+        self.assertEqual(collections.Counter(m.get("klass") for m in cb), {"LL5D null roles": 354, "LL5D extras": 7})
 
     def test_D03a_the_roster_argv_sha_is_the_same_in_two_deploys(self):
         """The writer argv of a set new member is byte-identical under two deploy roots, and the wrapper's own
