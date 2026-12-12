@@ -757,6 +757,64 @@ FV_SCRIPT_MUTANTS = {
 SCRIPT_MUTANTS.update(FV_SCRIPT_MUTANTS)
 SCRIPT_MUTANTS.update({k: v for k, v in U139_MUTANTS.items() if v[2] in SCRIPT_CLASSES})
 MUTANTS.update({k: v for k, v in U139_MUTANTS.items() if v[2] not in SCRIPT_CLASSES})
+#: C_resp's DEF 135 validation, cresp135 (ibu-chi 2026-12-12)
+CR_MUTANTS = {
+    # the driver
+    "CR-census-flag-off": ('"manifest_ensemble": "C_resp", "census": True,', '"manifest_ensemble": "C_resp", "census": False,', D),
+    "CR-census-class-ignores-flag": ('    return reference_free(cls) or CLASSES[cls].get("census") is True',
+                                     "    return reference_free(cls)", D),
+    "CR-gates-census-139-only": ("if census_class(a.cls) else None", "if reference_free(a.cls) else None", D),
+    "CR-subset-unchecked": ('        if len(subset) != spec["n_members"] or not set(subset) <= set(roster):', "        if False:", D),
+    "CR-subset-len-unchecked": ('if len(subset) != spec["n_members"] or not set(subset)', "if not set(subset)", D),
+    "CR-subset-ignored": ("        roster = {k: roster[k] for k in subset}", "        pass", D),
+    "CR-reads-unchecked": ('        if spec.get("census") is True:           # the census', "        if False:  # the census", D),
+    "CR-reads-receipted-ok": (' and not m.get("reads_receipted")', "", D),
+    "CR-reads-relative-ok": ('all(isinstance(p, str) and p.startswith("/") and HEX64', "all(isinstance(p, str) and HEX64", D),
+    "CR-reads-empty-ok": ("if not (isinstance(reads, dict) and reads and not", "if not (isinstance(reads, dict) and not", D),
+    "CR-reads-digest-any": ('p.startswith("/") and HEX64.fullmatch(str(d))\n', 'p.startswith("/")\n', D),
+    # the generator
+    "CR-gen-receipt-unpinned": ("    if hashlib.sha256(raw).hexdigest() != CRESP_RECEIPT_SHA:", "    if False:", MT),
+    "CR-gen-receipt-verdict-any": ('(doc.get("schema"), doc.get("verdict"), doc.get("dest_top")) != ("tapestage-receipt/1", "PASS", CRESP_TOP)',
+                                   "False", MT),
+    "CR-gen-receipt-count-any": ("    if len(rows) != 33:", "    if False:", MT),
+    "CR-gen-receipt-repeat-ok": ("        if path in rows or not mpt.HEX64", "        if not mpt.HEX64", MT),
+    "CR-gen-receipt-bytes-any": (' or not isinstance(r.get("bytes"), int):', ":", MT),
+    "CR-gen-roster-unpinned": ('    if hashlib.sha256(raw).hexdigest() != MANIFEST_SHA:\n        raise Refused(f"{MANIFEST} at {commit} is not the frozen roster")\n'
+                               '    lines = raw.decode().splitlines()\n    head = lines[0].split("\\t")\n'
+                               '    col = {k: head.index(k) for k in ("ensemble", "content", "file_name", "sha256", "location")}',
+                               '    lines = raw.decode().splitlines()\n    head = lines[0].split("\\t")\n'
+                               '    col = {k: head.index(k) for k in ("ensemble", "content", "file_name", "sha256", "location")}', MT),
+    "CR-gen-roster-count-any": ("    if len(out) != 11:", "    if False:", MT),
+    "CR-gen-roster-loc-any": ('            if not loc.startswith("repo:") or f[col["file_name"]] in out:',
+                              '            if f[col["file_name"]] in out:', MT),
+    "CR-gen-member-any": ('        if m is None or f"{name}.npz" not in roster:', "        if m is None:", MT),
+    "CR-gen-ref-digest-unchecked": ("        if hashlib.sha256(raw).hexdigest() != ref_sha:", "        if False:", MT),
+    "CR-gen-meta-any": ('meta.get("threads")) != ("data", None, 5, "R", 32):', 'meta.get("threads")) != ("data", None, 5, "R", 32) and False:', MT),
+    "CR-gen-read-pin-unchecked": ('            if obj(rows.get(p)).get("sha256") != digest:', "            if False:", MT),
+    "CR-gen-read-fence-unchecked": ("with the reference's pin {digest}\")\n            if mpt.fenced(p, roots):",
+                                    "with the reference's pin {digest}\")\n            if False:", MT),
+    "CR-gen-code-set-unchecked": ('        code = mpt.code_set(repo, commit, producer, meta)\n        base = f"{CRESP_ATT}/{name}"',
+                                  '        code = {}\n        base = f"{CRESP_ATT}/{name}"', MT),
+    # the hook, the packing check, the pins
+    "CR-hook-verifier-printed": ('        if a.cls == "cresp135":', "        if False:", CM),
+    "CR-pack-tag-dropped": (', "cresp135": "cre"}', "}", CK),
+    "CR-bound-no-table": ('"universes139", "cresp135")', '"universes139")', FILL),
+}
+CR_SCRIPT_MUTANTS = {
+    "CR-login-producer-dropped": ('if [ "$CLS" = cresp135 ]; then PRODUCER=', "if false; then PRODUCER=", LG),
+    "CR-login-class-dropped": ('universes|seeds|universes139|cresp135) ;; *) echo "STOP class must be',
+                               'universes|seeds|universes139) ;; *) echo "STOP class must be', LG),
+    "CR-login-namere-dropped": ("_(uni|see|u39|cre)$'", "_(uni|see|u39)$'", LG),
+    "CR-sb-class-dropped": ('universes|seeds|universes139|cresp135) ;; *) stop', 'universes|seeds|universes139) ;; *) stop', SB),
+    "CR-ft-dropped": ("arraysa-(universes|seeds|universes139|cresp135)-", "arraysa-(universes|seeds|universes139)-", FT),
+    "CR-cn-debug-dropped": ('          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135)$ ]]',
+                            '          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds)$ ]]', CN),
+    "CR-cn-submit-dropped": ('          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135)$ ]]',
+                             '          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds)$ ]]', CN),
+    "CR-cn-fetch-dropped": ("arraysa-(universes|seeds|cresp135)-[0-9]{8}", "arraysa-(universes|seeds)-[0-9]{8}", CN),
+}
+MUTANTS.update(CR_MUTANTS)
+SCRIPT_MUTANTS.update(CR_SCRIPT_MUTANTS)
 
 def failures(text: str) -> set:
     return {TMP_RE.sub("<TMP>", l) for l in text.splitlines() if l.startswith(("FAIL:", "ERROR:"))}
