@@ -1012,3 +1012,22 @@ inside an ensemble_data member.
 
 **Re-smoke 4's work dir.** `PW_SMOKE` is now `ensemble-ll5d-pilot-part-resmoke4-20261212`, and `USED_PW` gains
 re-smoke 3's work dir (its OUT lists it: `ll5d-pilot-part-run-20261211/smoke-20261211T194944Z/s.out:87`).
+
+## Re-smoke 4 (main 63050572, repeat 63050573): PASS on all four criteria (the director ruled, 2026-12-12)
+
+Receipts: the submit OUT `ll5d-pilot-part-run-20261211/smoke-20261212T025851Z/` and the fetch OUT
+`ll5d-pilot-part-run-20261211/fetch-smoke-20261212T054149Z/s.out` (committed unread, then read). Both jobs ran at M
+d61c76fd (`wrapper head=… porcelain=[]`): main 03:57:59–04:31:23Z, repeat 04:39:41–05:13:36Z, both COMPLETED 0:0, on
+different nodes.
+
+| criterion | result | where (fetch `s.out`) |
+|---|---|---|
+| every member rc 0, no atime DEVIATION | PASS. Each job's three members are COMPLETED 0:0; the waves are all rc0. In all six `atime-*.json` (13, 14 and 166 files each), every file has `atime_ns_first == atime_ns_now`, and `moved` is `[]`. "DEVIATION" occurs 0 times. | `:9-11`, `:17-19`, `:29-30`, `:87-88` |
+| the central starts after the last member (sacct, Pacific) | PASS. main: the last member ends 20:18:48, make-table runs 20:18:52–20:19:08, and data-central starts 20:19:09. repeat: the last member ends 21:00:42, and data-central starts 21:00:52. | `:10-13`, `:18-20` |
+| C-SURR / S7 | PASS, `S7: C-LAT/C-SURR PASS max_rel=1.502429839695319e-15` | `:31` |
+| C-REPEAT | PASS | `:89` |
+
+**What the PASS covers.** It validates the infrastructure: the noatime reads, the guarded member wave and the table
+step, and the cross-job order. It does not validate the production numerics. KNOWN_ISSUES 113 (the 5D bootstrap
+completeness defect, ibu-chi) changes the producer that the toy and stat roles call. LL5D production runs on the fixed
+producer after a re-pin (the director, 2026-12-12).

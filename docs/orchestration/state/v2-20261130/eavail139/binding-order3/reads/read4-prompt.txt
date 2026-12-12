@@ -1,0 +1,16 @@
+You are an independent second reader. This is a NARROW delta read (read 4) of two fixes in a NERSC launch package. Read files only; run nothing.
+
+Read 3 found two new defects (./inputs/read3-findings-2-and-4.txt, findings 2 and 4). The authors fixed them in r4. Your only questions:
+(a) does each fix close the scenario read 3 described?
+(b) does either fix add a new defect?
+(c) does the named test fail, and the named mutant die, if the fix is reverted?
+
+Inputs (./inputs):
+- r4-fix.diff: the full r4 code diff (1dd0116f..7acb448a) for the driver, the generator, the stage connect, the tests and the mutant list. Only these two hunks are in scope:
+  - finding 2: eav139_order3_build.py verify(): a staged input is hashed only if it is not in `missing` and not in `odd` from staged_tree(); in-place inputs keep the isfile/islink check. Test test_no_input_is_hashed_through_a_symlinked_staged_dir; mutant HASH_THROUGH_LINK.
+  - finding 4: the stage connect's preflight parser: `under` now requires the line right after the directory heading to equal the selected row (`hsi[dirs[0] + 1].split() == row[0]`, with len(row) == 1). Test test_the_archive_row_must_sit_under_its_directory (its second case); mutant ROW_ADJACENT_LOOSE.
+- eav139_order3_build.py, eav139_order3_stage_connect.sh, test_eav139_order3_build.py, test_connect_order3.py, mutants_order3.py: the files at the current head (2ec322ae), for context. The stage connect is generated, and this is its text.
+
+Threat model: a single user's private 0700 scratch tree; accidents and stale state, not an attacker.
+
+Output: first line CLEAN or DEFECT. Then, for each of the two fixes, answer (a), (b) and (c) in 2-4 lines, citing file:line. List a new defect only if it is in these two fixes, with a concrete failure scenario. Be terse.
