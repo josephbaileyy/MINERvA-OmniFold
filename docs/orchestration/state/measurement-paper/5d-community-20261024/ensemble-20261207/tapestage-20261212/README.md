@@ -153,7 +153,9 @@ The login refuses unless the pscratch soft-quota headroom (`lfs quota`, soft lim
      against them.
    - It reads the job record back as tokens: exactly one record, and each of JobId, JobName, QOS xfer, TimeLimit,
      PENDING, Reason=JobHeldUser, StdOut and StdErr exactly once, with StdOut and StdErr under `work/logs/`; not an
-     array. Then it releases the job. If `work/job.jobid` cannot be written, it cancels instead. A cluster-qualified id is cancelled on its cluster and
+     array. Then it releases the job. If `work/job.jobid` cannot be written, it cancels instead.
+   - After the release it prints `scontrol show job -o <id>` unfiltered: ONE NERSC-printed line naming the job id and
+     `enstape_stage`, which the cov2d guard's `--register` (rev 13) requires in the OUT. A cluster-qualified id is cancelled on its cluster and
      never released; a failed cancel is reported with its rc.
 4. Commit the OUT unread. Register the job with cov2d.
 5. After the job ends, in a fetch window: `bash connect_tapestage.sh <sha> <token> fetch`. This is read-only: sacct,

@@ -855,7 +855,7 @@ esac''')
         fake_bin(self.d, "lfs", 'printf "%b\\n" "${T_LFS:-/pscratch 18980818016 21474836480 32212254720 - 8011188 10000000 11000000 -}"')
         fake_bin(self.d, "sbatch", f'echo "sbatch $*" >> {log}; [ -n "${{T_JOBID_DIR:-}}" ] && mkdir "$T_WK/job.jobid"; env | grep -E "^(SBATCH|SLURM)_" | sed "s/^/sbatch-env /" >> {log}; echo "${{T_ID:-101}}"; exit ${{T_SB_RC:-0}}')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
-[ "$1" = show ] && echo "JobId=${{T_RECID:-$3}} ${{T_REC:-JobName=enstape_stage QOS=xfer TimeLimit=01:00:00 JobState=PENDING Reason=JobHeldUser StdErr=$T_WK/logs/enstape_stage_$3.err StdOut=$T_WK/logs/enstape_stage_$3.out}}"; exit 0''')
+[ "$1" = show ] && echo "JobId=${{T_RECID:-${{@: -1}}}} ${{T_REC:-JobName=enstape_stage QOS=xfer TimeLimit=01:00:00 JobState=PENDING Reason=JobHeldUser StdErr=$T_WK/logs/enstape_stage_$3.err StdOut=$T_WK/logs/enstape_stage_$3.out}}"; exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SC_RC:-0}}')
         fake_bin(self.d, "hostname", "echo login01")
 
@@ -904,6 +904,11 @@ esac''')
         self.assertEqual((wk / "sbatch_tapestage.sh").read_bytes(), (HERE / "sbatch_tapestage.sh").read_bytes())
         self.assertEqual(stat.S_IMODE((wk / "sbatch_tapestage.sh").stat().st_mode), 0o500)
         self.assertIn("SUBMITTED", (wk / "logs/login.log").read_text())
+        raw = [l for l in r.stdout.splitlines()                # the unfiltered record (the summary has no StdOut)
+               if l.startswith("JobId=101 ") and " JobName=enstape_stage " in l and " StdOut=" in l]
+        self.assertEqual(len(raw), 1, "one raw NERSC line naming the job and its name, for cov2d's --register")
+        self.assertIn("scontrol show job -o 101", self.calls())
+        self.assertLess(calls.index("scontrol release 101"), self.calls().index("scontrol show job -o 101"))
         self.assertFalse((self.top / "cstat").exists(), "the login stages nothing")
 
     def test_submit_central_passes_its_mode_and_need(self):

@@ -143,6 +143,7 @@ MUTANTS = [
     ("S45 the STOP reason is not printed", S, '+ [f"STOP: {exc}"]', "+ []"),
     ("S44 a failing STOP note print escapes", S, "            except (OSError, ValueError):\n                pass\n        return 2",
      "            except ValueError:\n                pass\n        return 2"),
+    ("L36 no raw line names the job for the register", L, 'scontrol show job -o "$id" ||', "true ||"),
     ("L34 a stray word after the stdio path passes", L, "if (i == N || t[i + 1] ~ /^[A-Za-z][A-Za-z0-9_]*=/) ok++",
      "if (1) ok++"),
     ("J12 the stager runs buffered", J, '"$PY" -I -B -u ', '"$PY" -I -B '),

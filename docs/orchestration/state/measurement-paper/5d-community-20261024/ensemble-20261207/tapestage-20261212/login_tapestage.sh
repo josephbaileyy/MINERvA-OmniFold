@@ -129,5 +129,7 @@ done
 printf '%s\n' "$sj" | grep -qE "(^|[[:space:]])Array(JobId|TaskId)=" && stop "job $id is an array job"
 scontrol release "$id" || stop "release $id"
 scontrol show job "$id" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|Licenses)=[^ ]*" | tr '\n' ' '; echo
+# ONE line exactly as NERSC prints it, naming the job id and its name: the cov2d guard's --register reads it (rev 13)
+scontrol show job -o "$id" || echo "scontrol show job -o $id failed (rc $?): register needs a line naming $id and $J"
 echo "SUBMITTED mode=$MODE job=$id"
 echo "end=$(date -u +%FT%TZ)"
