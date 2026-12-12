@@ -1,5 +1,7 @@
 # ORDER 3 binding: design notes (LR, 2026-12-11 ~22:05Z)
 
+**Superseded (2026-12-12):** these are the r0 notes of 2026-12-11. The design that governs is ORDER3-BINDING.md r1 (staged inputs, C-ORIGINALS, the deploy clone, two connects). Kept as the dated record.
+
 ## What consumers need (re-measure at binding time)
 - PV 2k prep: nd-unfolding/pv-ladder/config.json:49-65 reads s5p gen5d_fluxfix/{genie_cv,genie_mec,nuwro_cv}_xsec5d_full.npz and
   gibuu_cv_xsec5d_fluxfix.npz; Tune v1 = gen5d/mnvtune_v1_xsec5d.npz (bf7bd278). At 139, the 2k config points to the NEW dir.
