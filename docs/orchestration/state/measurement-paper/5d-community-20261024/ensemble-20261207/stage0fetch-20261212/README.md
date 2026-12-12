@@ -228,6 +228,12 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
   PASS, with G38, L84, C38 and the bound-row mutants L10, L29, L40 KILLED. L83 SURVIVED there because its edit sat
   inside the regenerated PINS region, a no-op. It now edits outside that region, and `mutants-run2-oneblock-l83.txt`
   (s0f2-l83-11 at 24fa0cac, 14:56:12Z-14:58:18Z) shows it KILLED. G36, L43 and C30 are retired.
+- Signal reset by exec trampoline (hosted record-checks' guarded-run census refused a child-side subprocess hook):
+  `mutants-run2-signals.txt` is s0f2-sig-12 at 005f7ef1, under the campaign's nohup. L68 and L82 KILLED. L81's
+  baseline FAILED once, in Stager.test_the_member_is_re_read_from_disk_after_it_is_written: stager code unchanged
+  since run 1, and the baselines either side of it at the same sha PASSED. `mutants-run2-signals-l81.txt`
+  (s0f2-l81-13, same sha) gives baseline PASS, L81 KILLED, and that test 30 of 30 PASS in a loop. Named residual: a
+  one-off flake in that test, not reproduced.
 - `mutants-run2.txt`: the VM run s0f2-mut-8 at 06cf829c (2026-12-12T12:40:12Z-14:14:11Z): baseline PASS, 294 run,
   290 killed, 4 not killed: L65, L68, L82, X24. L65 and L68 now have tests of their own; the L68 test's INT case also
   covers L82. `mutants-run2-survivors.txt` is the VM run s0f2-surv-9 at 9419d642 (14:16:07Z-14:25:20Z): baseline PASS,
