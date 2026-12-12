@@ -104,6 +104,7 @@ def load_inputs(npz_path: Path) -> dict:
     out = {k: d[k] for k in keys}
     if COMP_KEY in d.files:                       # KNOWN_ISSUES 113: a serialized replica keeps its completeness (read 2)
         out[COMP_KEY] = d[COMP_KEY]
+        _register(out["w_truth"])                 # and stays a replica: dropping the key later refuses (read 3)
     out["edges"] = [np.asarray(d[f"edges_{i}"], float) for i in range(int(d["nedges"]))]
     return out
 
@@ -123,14 +124,15 @@ def _new_state() -> types.ModuleType:
     s = types.ModuleType(_STATE_NAME)
     s.replica_truth = {}            # id -> weakref of a replica's resampled w_truth, registered by mark_replica
     s.lock = threading.RLock()      # guards swaps
-    s.swaps = {}                    # id(trace module) -> {"module", "depth", "original"}
+    s.swaps = {}                    # id(trace module) -> {"module", "depth", "original", "wrapper"}
     return s
 
 
 # ONE registry and swap state per process, shared by every instance of this module: a reload or a second import
 # under another name (importlib by path, a different sys.path entry) must not start an empty registry (read 1).
 _K113 = sys.modules.setdefault(_STATE_NAME, _new_state())
-if not (isinstance(getattr(_K113, "replica_truth", None), dict) and isinstance(getattr(_K113, "swaps", None), dict)):
+if not (isinstance(getattr(_K113, "replica_truth", None), dict) and isinstance(getattr(_K113, "swaps", None), dict)
+        and callable(getattr(getattr(_K113, "lock", None), "acquire", None))):
     raise RuntimeError(f"sys.modules[{_STATE_NAME!r}] is not KNOWN_ISSUES 113's state (read 2)")
 _REPLICA_TRUTH = _K113.replica_truth
 
@@ -181,19 +183,25 @@ def completeness_forwarding():
     Scopes are counted per trace MODULE OBJECT, not nested by saving the binding: the swap is installed on the module
     the scope resolved when the first open scope on it enters, and removed when the last one exits, so overlapping
     scopes (threads, or exits out of order) neither drop it while one is open nor leave it installed (read 1). Each
-    scope pins its state, its module and its slot at entry, and an interrupted entry rolls back (read 2)."""
+    scope pins its state, its module and its slot at entry, and an interrupted entry rolls back (read 2).
+    The wrapper object is the ownership token (read 3): a scope joins the live slot only if the module's binding IS that
+    slot's wrapper, else (the binding was replaced: an in-place reload, an interrupted exit) it installs a fresh one;
+    and a scope restores the binding only if it still IS its own wrapper, so it never clobbers another binding."""
     import s5e_trace
     state, mod, slot, counted = _K113, s5e_trace, None, False
     try:
         with state.lock:
-            slot = state.swaps.get(id(mod))
-            if slot is None or slot["module"] is not mod:
+            live = state.swaps.get(id(mod))
+            if live is not None and live["module"] is mod and mod.unf_inputs is live["wrapper"]:
+                slot = live
+            else:
                 original = mod.unf_inputs
 
                 def unf_inputs(exp, feat, w_ref):
                     return forward_completeness(exp, original(exp, feat, w_ref))
-                slot = state.swaps[id(mod)] = {"module": mod, "depth": 0, "original": original}
+                slot = {"module": mod, "depth": 0, "original": original, "wrapper": unf_inputs}
                 mod.unf_inputs = unf_inputs
+                state.swaps[id(mod)] = slot
             slot["depth"] += 1
             counted = True
         yield
@@ -202,9 +210,11 @@ def completeness_forwarding():
             if slot is not None:
                 if counted:
                     slot["depth"] -= 1
-                if slot["depth"] <= 0 and state.swaps.get(id(mod)) is slot:
-                    mod.unf_inputs = slot["original"]
-                    del state.swaps[id(mod)]
+                if slot["depth"] <= 0:
+                    if mod.unf_inputs is slot["wrapper"]:
+                        mod.unf_inputs = slot["original"]
+                    if state.swaps.get(id(mod)) is slot:
+                        del state.swaps[id(mod)]
 
 
 def permute(inputs: dict, seed: int) -> dict:

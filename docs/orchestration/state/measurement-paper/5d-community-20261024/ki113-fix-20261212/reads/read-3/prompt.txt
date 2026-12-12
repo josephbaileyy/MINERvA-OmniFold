@@ -1,0 +1,16 @@
+# Closure read 3: KNOWN_ISSUES 113 fix, the delta after read 2
+
+Read ONLY the files in this directory. Report; do not edit or run anything that writes.
+
+Read 2 (`read2-report.txt`) said NOT GO-READY. The author's dispositions are in `read2-dispositions.txt`. The code delta since read 2 is `delta.diff`, and the head versions of the changed module and tests are in `files/`.
+
+1. For each finding of read 2, state CLOSED, PARTLY CLOSED or OPEN, with file:line evidence. For each FIXED item, would its test fail on the read-2 code?
+2. Check the new `completeness_forwarding` closely for new defects:
+   - every point an exception or interrupt can land (before, during and after installation, and in the finally);
+   - the slot identity check;
+   - the case where `id(module)` is reused after a module is garbage-collected;
+   - the lock;
+   - the state validation at import.
+3. Check the new tests for isolation leaks (sys.modules entries, the patched binding, threads) and for tests that cannot fail.
+
+Start with one line: `GO-READY` or `NOT GO-READY`. Then list findings as BLOCKER / MAJOR / MINOR, each with file:line, a concrete failure scenario and a fix. Mark as such any finding that is a hardening suggestion rather than a defect reachable by a real caller (the callers are in-process launchers that enter one scope per process or per thread).
