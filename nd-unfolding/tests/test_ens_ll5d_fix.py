@@ -866,6 +866,71 @@ class Forwarding(Base):
         self.assertIn("completeness_forwarding=FORWARDING", Path(lf.__file__).read_text().split("class FixFreeMode")[1])
 
 
+import s5c_unfold  # noqa: E402
+import s5e_trace  # noqa: E402
+
+FIXED = hasattr(s5c_unfold, "completeness_forwarding")
+
+
+@unittest.skipUnless(FIXED, "the KNOWN_ISSUES 113 fix (s5c_unfold.completeness_forwarding) is not in this tree")
+class RealForwarding(unittest.TestCase):
+    """forwarding() with the fix's REAL s5c_unfold and s5e_trace: LL5D's stat / setA_b1 replica through
+    fd_1b_mc._unfold_one64 (s5p_numerics.unfold_one -> s5e_trace.unf_inputs -> s5c_unfold.unfold) refuses without the
+    swap and runs inside it (ibu-chi's cheap entry: the training replaced by a fixed push, the measured side stubbed)."""
+
+    def test_an_affected_role_refuses_without_the_swap_and_runs_inside_forwarding(self):
+        import fd_1b_mc
+        from test_fd_1b import World
+        with tempfile.TemporaryDirectory(prefix="fxw-") as tmp:
+            w = World(Path(tmp))
+            inputs = s5c_unfold.load_inputs(w.inputs)
+            bz = np.load(w.bkg, allow_pickle=True)
+            bkg = {"bkg_reco": bz["bkg_reco"], "bkg_w": bz["bkg_w"], "bkg_nd": bz["bkg_nd"]}
+            rep = fd_1b_mc.stat_experiment(inputs, bkg, None, None, 1)
+            push = np.random.default_rng(6).uniform(0.7, 1.3, int(np.count_nonzero(rep["pass_truth"])))
+
+            class NoFactory:                                              # test_ki113_completeness._no_factory
+                def __init__(self, extra, record):
+                    self.record = record
+
+                def __enter__(self):
+                    self.record.append([])
+                    return None
+
+                def __exit__(self, *a):
+                    return False
+
+            seen = []
+
+            def fake(unf_in, *a, **k):
+                seen.append(unf_in)
+                with mock.patch.object(s5c_unfold.onc, "omnifold_loop", lambda *a, **k: (None, push)), \
+                        mock.patch.object(s5c_unfold, "estimator_config", NoFactory):
+                    return s5c_unfold.unfold(unf_in, "deterministic", 42, 1, 5)[0], []
+
+            feat = inputs["measured"]
+            mods = {"s5c_unfold": s5c_unfold, "s5e_trace": s5e_trace}
+            before = s5e_trace.unf_inputs
+            with mock.patch.object(s5e_trace, "measured_side", lambda *a, **k: (feat, np.ones(len(feat)), {})):
+                with self.assertRaisesRegex(RuntimeError, "KNOWN_ISSUES 113"):
+                    fd_1b_mc._unfold_one64(rep, 1, fake)
+                with lf.forwarding(mods):
+                    xs, _ = fd_1b_mc._unfold_one64(rep, 1, fake)
+            self.assertIs(s5e_trace.unf_inputs, before)
+            from xsec_nd import extract_cross_section_nd
+            d = seen[-1]                                                  # the unfold's own input, inside the swap
+            m = np.asarray(d["pass_truth"], bool)
+            samp = np.column_stack([d["MCgen"][m, i] for i in range(d["MCgen"].shape[1])])
+            unf = np.histogramdd(samp, bins=d["edges"], weights=push * np.asarray(d["w_truth"])[m])[0]
+
+            def xs_with(w_comp):
+                c = fv.completeness(d["MCgen"], m, np.asarray(w_comp, float), d["denom_nd"], d["edges"])
+                return extract_cross_section_nd(unf, c.reshape(unf.shape), d["flux"], float(d["data_pot"]),
+                                                float(d["n_nucleons"]), d["edges"])[0]
+            np.testing.assert_array_equal(np.asarray(xs, float), xs_with(rep[s5c_unfold.COMP_KEY]))
+            self.assertFalse(np.array_equal(np.asarray(xs, float), xs_with(rep["w_truth"])))   # not its own c_b
+
+
 class EndToEnd(Base):
     """ens_ll5d_b.run, unchanged, under FixValidationMode with test_ens_ll5d_b's stand-in writer: the run record and
     done marker a reference-free member then cites."""

@@ -5,6 +5,11 @@ restores the file. Never touches the working tree. A mutant is killed when a sui
 behaviour change) must survive. Baseline first: every suite must pass on the unmutated copy.
 
     python3 -B docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/mutants_fixval.py [--only NAME]...
+        [--overlay-ref REF --overlay nd-unfolding/s5c_unfold.py ...]
+
+With ``--overlay-ref``, each ``--overlay`` path is replaced in the copy by its blob at REF (the KNOWN_ISSUES 113 fix's
+files), so the suites' real-code tests (``RealForwarding``) run instead of skipping; every run then FAILS on any
+skipped test.
 
 Exit 0 only when the baseline passes, every mutant is killed and every control survives.
 """
@@ -163,7 +168,7 @@ CONTROLS = {
 }
 
 
-def run_suites(root: Path) -> tuple[bool, str]:
+def run_suites(root: Path, no_skips: bool = False) -> tuple[bool, str]:
     env = dict(os.environ, LR_REPO=str(root), PYTHONHASHSEED="0", PYTHONDONTWRITEBYTECODE="1")
     for s in SUITES:
         p = subprocess.run([sys.executable, "-B", str(root / s)], cwd=str((root / s).parent), env=env,
@@ -171,15 +176,29 @@ def run_suites(root: Path) -> tuple[bool, str]:
         if p.returncode != 0:
             tail = [x for x in p.stderr.splitlines() if x.startswith(("FAIL:", "ERROR:"))][:4]
             return False, f"{Path(s).name} rc={p.returncode} {tail}"
+        if no_skips and "skipped=" in p.stderr.strip().splitlines()[-1]:
+            return False, f"{Path(s).name} skipped tests with the overlay: {p.stderr.strip().splitlines()[-1]}"
     return True, ""
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", action="append", default=[])
+    ap.add_argument("--overlay-ref")
+    ap.add_argument("--overlay", action="append", default=[])
     a = ap.parse_args(argv)
+    if bool(a.overlay_ref) != bool(a.overlay):
+        print("--overlay-ref and --overlay go together")
+        return 2
     head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True,
                           check=True).stdout.strip()
+    overlay, ref = {}, None
+    if a.overlay_ref:
+        ref = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--verify", a.overlay_ref + "^{commit}"],
+                             capture_output=True, text=True, check=True).stdout.strip()
+        for rel in a.overlay:
+            overlay[rel] = subprocess.run(["git", "-C", str(REPO), "show", f"{ref}:{rel}"], capture_output=True,
+                                          check=True).stdout
     allm = {**MUTANTS, **CONTROLS}
     unknown = [n for n in a.only if n not in allm]
     if unknown:
@@ -188,9 +207,17 @@ def main(argv=None) -> int:
     chosen = {n: allm[n] for n in (a.only or allm)}
     with tempfile.TemporaryDirectory(prefix="fxm-") as tmp:
         root = Path(tmp)
-        arch = subprocess.run(["git", "-C", str(REPO), "archive", "--format=tar", head, "nd-unfolding"],
+        arch = subprocess.run(["git", "-C", str(REPO), "archive", "--format=tar", head, "nd-unfolding",
+                               "2d-unfolding/uq"],
                               capture_output=True, check=True).stdout
         subprocess.run(["tar", "-x", "-C", str(root)], input=arch, check=True)
+        for rel, blob in overlay.items():
+            if rel in (CORE, LL5D, IDEN) or not (root / rel).is_file():
+                print(f"OVERLAY {rel}: not a producer file of this copy")
+                return 2
+            (root / rel).write_bytes(blob)
+        if overlay:
+            print(f"OVERLAY {ref}: {sorted(overlay)}", flush=True)
         src = {f: (root / f).read_text() for f in {CORE, LL5D, IDEN}}
         for name, (f, old, new) in allm.items():
             if src[f].count(old) != 1:
@@ -199,7 +226,7 @@ def main(argv=None) -> int:
         print(f"HEAD {head}; {sum(n in MUTANTS for n in chosen)} of {len(MUTANTS)} mutants + "
               f"{sum(n in CONTROLS for n in chosen)} of {len(CONTROLS)} controls", flush=True)
         t0 = time.time()
-        ok, why = run_suites(root)
+        ok, why = run_suites(root, no_skips=bool(overlay))
         print(f"BASELINE {'PASS' if ok else 'FAIL ' + why} ({time.time() - t0:.0f}s)", flush=True)
         if not ok:
             return 1
@@ -207,7 +234,7 @@ def main(argv=None) -> int:
         for name, (f, old, new) in chosen.items():
             (root / f).write_text(src[f].replace(old, new))
             try:
-                ok, why = run_suites(root)
+                ok, why = run_suites(root, no_skips=bool(overlay))
             finally:
                 (root / f).write_text(src[f])
             control = name in CONTROLS
