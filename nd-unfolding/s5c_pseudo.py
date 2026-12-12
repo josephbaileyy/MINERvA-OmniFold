@@ -257,6 +257,7 @@ def run_bootstrap(a, inputs, bkg, npz_sha, bkg_sha) -> int:
         pm = rng_m.poisson(1.0, exp_inputs["w_truth"].shape[0]).astype(float)
         rep["w_truth"] = exp_inputs["w_truth"] * pm
         rep["w_reco"] = exp_inputs["w_reco"] * pm
+        s5c_unfold.mark_replica(rep, exp_inputs)   # KNOWN_ISSUES 113
         t1 = time.time()
         xs, _ = s5c_unfold.unfold(rep, a.config, a.estimator_seed, a.threads, a.iters)
         meta = {"schema": "s5c-pseudo-boot/1", "config": a.config, "truth": a.truth, "amplitude": a.amplitude,
