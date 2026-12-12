@@ -1917,7 +1917,8 @@ class CbindAllow(unittest.TestCase):
                "an absolute read": {"cbind_allow": [self.row(read={"path": str(self.w / self.read["path"]),
                                                                    "sha256": self.read["sha256"]})]}}
         for what, plan in bad.items():
-            with self.subTest(what), self.assertRaises(rl.Refused):
+            with self.subTest(what), self.assertRaisesRegex(rl.Refused, "UNBOUND" if what in ("absent", "empty", "not a list")
+                                                            else "cbind_allow"):
                 rl.cbind_gate(plan, self.w, self.cbind)
 
     def test_gates_checks_the_bound_plan_or_on_a_debug_pass_the_committed_plan(self):
