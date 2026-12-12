@@ -130,3 +130,23 @@ reference-free yet. The refree leg drove `ensemble_data`.
   <fixval JSON>`. `ens_ll5d_b.py`'s own reference-free path refuses that pair, as it should.
 - **`identity_check.py`** moves to `fixval/ens_identity.py`, byte-for-byte with its tests and mutants. This
   directory's copy is dropped in the re-pin PR, so one version remains.
+
+## The member-set split (built now; independent of M')
+
+`member-sets.tsv` is built by `split_sets.py --rev <main>` from the committed `ll5d-package` task tables. It gives
+every one of the 5,562 tasks exactly one set:
+
+| set | count | roles |
+|---|---|---|
+| `validation` | 3 | toy `ll5d_ar23_toy_all_4761060`, stat `ll5d_ar23_stat_1`, control `ll5d_data_control_setA_b1` (all reruns with a v1 reference) |
+| `refree` | 5,198 | stat 3,999 (99 reruns + 3,900 new), toy 1,199 |
+| `cbind` | 361 | block 350, central 2, seed 2, clipmean 4, controls MaRES_0 / Flux_0 / GEANT_Pion_0 |
+
+The 5,198 reference-free tasks plus the 3 validation members are the 5,201 affected tasks.
+
+Checks:
+- 10 tests (`test_split_sets.py`).
+- 9 in-memory mutants, all killed (`mutants-split-run1.txt`). In the first run two survived: their tests' edits were
+  refused earlier by the length check. Those tests now keep the table length.
+
+At M', the launch-table generator reads this file in place of its single `rerun`/`new` split.
