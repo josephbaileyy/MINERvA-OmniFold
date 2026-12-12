@@ -150,3 +150,22 @@ Checks:
   refused earlier by the length check. Those tests now keep the table length.
 
 At M', the launch-table generator reads this file in place of its single `rerun`/`new` split.
+
+## The restructured fix: a runtime swap (ibu-chi; the director's ruling b2)
+
+`s5e_trace.py`, `s5p_numerics.py`, `xsec_nd.py`, `s5p_stage1_inspect.py`, `ensemble_data.py` and
+`ensemble_common.py` stay byte-identical. ensemble_data's make-table hash-pins the first, third and fourth of these
+(`ensemble_data.py:546`, `:1297-1299`).
+
+How the fix works:
+- The completeness key is re-attached after `s5e_trace.unf_inputs` by `with s5c_unfold.completeness_forwarding():`.
+- A detector makes `s5c_unfold.unfold` refuse a registered replica `w_truth` that arrives without the key.
+
+For LL5D:
+- `ens_ll5d_b` runs `ll5d_b.main` in-process (`ens_ll5d_b.py:5`). The swap therefore wraps that call in tier3's
+  `fixval/ens_ll5d_fix.py`, for both the validation and the reference-free runs.
+- Without the swap, stat (`ll5d_b.py:257-258`) and control `setA_b1` (`:227`) refuse at M'.
+- The 361 C-BIND members run plain `ens_ll5d_b` without the swap. Re-smoke 5 tests this on central_T and clipmean.
+- OPEN (asked of ibu-chi):
+  - Is the swap a bit-identical no-op off replicas?
+  - Does the toy path (`_unfold` → `s5n_pseudo.unfold_negweight`) pass through `unf_inputs`?
