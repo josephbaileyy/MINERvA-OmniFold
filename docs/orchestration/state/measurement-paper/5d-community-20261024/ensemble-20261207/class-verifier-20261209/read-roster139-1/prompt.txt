@@ -1,0 +1,23 @@
+You are the second reader of a verifier change (read 1, first read: high effort). Read-only review; do not edit files.
+
+WHAT: pkg/class-verifier-20261209/class_verify_roster139.py is a NEW module: the class verifier's reference-free
+roster mode for 139 members that have no saved reference. It imports the unchanged release verifier
+pkg/class-verifier-20261209/ensemble_class_verify.py and reuses its member/witness/manifest checks. Its tests are
+pkg/class-verifier-20261209/test_class_verify_roster139.py (they reuse test_ensemble_class_verify.py's Fixture); the
+mutant runner change is ref/diff-mutants.txt; the README's last section "Reference-free rosters" documents it. The
+spec is ref/SPEC-ens-build.txt. ensemble_common's roster_row / check_tracked are in ref/ensemble_common-L440-566.py.txt;
+the writer of the run record is ref/ensemble_data-L1000-1060.py.txt. REAL records: ref/main-r3-run.json.txt,
+ref/repeat-r3-run.json.txt, ref/main-r3-ensemble_data.done.txt; the real roster ref/refree.tsv. The repository is not
+in the packet, so tests cannot run here; read the code.
+
+Find (BLOCKER / MAJOR / MINOR, file:line, concrete scenario, fix):
+1. Any way a member WITHOUT the right 139 evidence is counted verified (exit 0), or a class passes C-COMPLETE while a
+   roster member is missing or an extra member is present. Look especially at: the "-" -> NO_REFERENCE stand-in in
+   manifest_rows and the reference_sha256=None row trick against ensemble_class_verify.check_member's (A) binding;
+   roster_rows_139's selection loop that skips lines and defers form checks to roster_row; release_names; the
+   check_tracked call (realpath of the parent, symlink refusal); check_free's comparisons; the witness post-check and
+   the coverage recomputation in c_repeat; the duplicated one-run block.
+2. Any spec item (1-6) not met, or met only on synthetic fixtures (state which).
+3. Any way the release default ensemble_class_verify.py's behaviour changes because of this change.
+4. Tests that pass for the wrong reason, and checks with no killing test (name the mutant you would add).
+Do not raise style points. End with one line: VERDICT: READY or VERDICT: NOT-READY.

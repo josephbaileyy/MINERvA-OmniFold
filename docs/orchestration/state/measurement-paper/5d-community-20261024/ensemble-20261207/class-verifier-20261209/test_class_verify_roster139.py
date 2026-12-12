@@ -57,6 +57,22 @@ INPUTS_SHA = sha(committed(f"{LEG}/inputs/inputs-139.json"))
 REAL_STEM = REAL_RUN["stem"]
 
 
+def task_argv(stem):
+    """The real main/r3 task argv, its data pair set to the stem's (data_b<b>_j<j>)."""
+    b, j = re.fullmatch(r"data_b(\d+)_j(\d+)", stem).groups() if re.fullmatch(r"data_b\d+_j\d+", stem) else ("0", "0")
+    return [f"--pairs={b}:{j}" if a.startswith("--pairs=") else a for a in REAL_RUN["task_argv"]]
+
+
+def producer_argv(stem):
+    p = task_argv(stem)[[a.startswith("--pairs=") for a in REAL_RUN["task_argv"]].index(True)]
+    return [p if a.startswith("--pairs=") else a for a in REAL_RUN["producer_argv"]]
+
+
+def argv_sha(argv):
+    """The refree leg's argv file encoding (json indent 1, LF), measured on the real record."""
+    return sha((json.dumps(argv, indent=1) + "\n").encode())
+
+
 def pins(roster=REAL_ROSTER, definition="139", inputs=INPUTS_SHA):
     return argparse.Namespace(expect_roster_sha256=sha(roster), definition=definition,
                               expect_input_manifest_sha256=inputs)
@@ -70,8 +86,10 @@ class Fixture139(base.Fixture):
     """A 139 (A) class: members at main/task-<k>/<stem>, ensemble_data's layout, each with the REAL main/r3 record's
     fields; the 139 roster tracked in its own repository; a release roster that lists none of the members."""
 
-    def __init__(self, d, stems=("data_b51_j151", "data_b52_j152", "data_b53_j153"), roster=None, klass=KLASS):
+    def __init__(self, d, stems=("data_b51_j151", "data_b52_j152", "data_b53_j153"), roster=None, klass=KLASS,
+                 writers=None):
         self.d, self.klass, self.kind, self.mode = d, klass, "A", "reference-free"
+        self.writers = dict(writers or {})
         self.code = data.wrapper_code_digests()
         self.root = d / "root"
         self.root.mkdir()
@@ -99,11 +117,25 @@ class Fixture139(base.Fixture):
         self.inputs = INPUTS_SHA
         self.write()
 
+    def add_member(self, name, i, node="nid00100", attempt=None, job="1000", register=True, writer=None,
+                   per_run=True):
+        """The release fixture's member, its side file and column re-written with the 139 meta ensemble_data writes
+        (definition, input_manifest_sha256): deterministic, so a witness's are the member's bit for bit."""
+        got = super().add_member(name, i, node=node, attempt=attempt, job=job, register=register, writer=writer,
+                                 per_run=per_run)
+        stem = name[:-4]
+        out = self.root / (attempt or stem) / "product"
+        for p in (out / "ensemble-union" / f"{stem}.union.npz", out / "ensemble-columns" / f"{stem}.w.npz"):
+            arrays = common.read_npz_hashed(p)[1]
+            meta = dict(json.loads(str(arrays["meta"])), definition="139", input_manifest_sha256=INPUTS_SHA)
+            arrays["meta"] = data.meta_array(meta)
+            p.unlink()
+            common.write_npz_x(p, arrays)
+        return got
+
     def synthetic_roster(self, extra=()):
-        argv = dict(line.split("\t")[3:5] for line in REAL_ROSTER.decode().split("\n")[2:-1]
-                    if line.startswith("139\t"))
         lines = [f"# {common.SCHEMA_ROSTER}", "\t".join(common.ROSTER_COLUMNS)]
-        lines += [f"139\t{self.klass}\ts5p_numerics\t{s}\t{argv.get(s) or sha(('argv ' + s).encode())}"
+        lines += [f"139\t{self.klass}\t{self.writers.get(s, 's5p_numerics')}\t{s}\t{argv_sha(task_argv(s))}"
                   for s in self.stems]
         lines += [f"135\t{self.klass}\ts5p_numerics\t{self.stems[0]}\t{'b' * 64}", f"139\tC_seed\ts5p_numerics\tseed_x\t{'c' * 64}"]
         lines += list(extra)
@@ -123,7 +155,7 @@ class Fixture139(base.Fixture):
         out = self.root / attempt
         old = json.loads((out / "run.json").read_text())
         done = json.loads((out / data.DONE).read_text())
-        digests = {k: dg for k, dg in done["products"].items() if k != "run.json"}
+        digests = {k: sha((out / k).read_bytes()) for k in done["products"] if k != "run.json" and (out / k).exists()}
         stem = member_stem or old["stem"]
         old["stem"] = stem
         rec = copy.deepcopy(REAL_RUN)
@@ -132,8 +164,8 @@ class Fixture139(base.Fixture):
         row = self.roster_row(stem)
         rec.update(product_sha256=old["product_sha256"], product_identity_sha256=old["product_identity_sha256"],
                    stem=old["stem"], node=old["node"], hostname=old["node"], slurm_job=old["slurm_job"],
-                   roster_row=dict(row), task_argv_sha256=row["task_argv_sha256"],
-                   roster_sha256=sha(self.roster_raw))
+                   roster_row=dict(row), task_argv_sha256=row["task_argv_sha256"], writer=row["writer"],
+                   task_argv=task_argv(stem), producer_argv=producer_argv(stem), roster_sha256=sha(self.roster_raw))
         rec.pop("reference_sha256", None)
         rec.update(fields)
         for key in drop:
@@ -145,6 +177,8 @@ class Fixture139(base.Fixture):
         for mrow in self.rows:
             if mrow["attempt"] == attempt:
                 mrow["done_sha256"] = new
+                for key in ("side", "column"):
+                    mrow[f"{key}_sha256"] = digests[mrow[key][len(attempt) + 1:]]
         self.write()
         return new
 
@@ -153,6 +187,9 @@ class Fixture139(base.Fixture):
         attempt = f"repeat/task-{k}/{stem}"
         w = self.add_member(f"{stem}.npz", k, node=node, attempt=attempt, job="2000", register=False)
         w["done_sha256"] = self.publish(attempt, **fields)
+        prod = self.root / attempt / "product"
+        w["side_sha256"] = sha((prod / "ensemble-union" / f"{stem}.union.npz").read_bytes())
+        w["column_sha256"] = sha((prod / "ensemble-columns" / f"{stem}.w.npz").read_bytes())
         return w
 
     def run(self, report=None, manifest_sha=None, expect_code=None, repeats=None, repeats_sha=None, fresh=True,
@@ -193,6 +230,10 @@ class RealRecords(unittest.TestCase):
         for run in (REAL_RUN, REAL_REPEAT):
             r.check_free(run, members[f"{REAL_STEM}.npz"], pins())
         self.assertNotEqual(REAL_RUN["node"], REAL_REPEAT["node"])
+        # the digest is of the argv FILE's bytes (ensemble_data.producer_args); the leg wrote json indent 1 + LF
+        self.assertEqual(argv_sha(REAL_RUN["task_argv"]), REAL_RUN["task_argv_sha256"])
+        self.assertEqual(task_argv(REAL_STEM), REAL_RUN["task_argv"])
+        self.assertEqual(producer_argv(REAL_STEM), REAL_RUN["producer_argv"])
 
     def test_each_field_of_the_real_record_fails_alone(self):
         row = r.roster_rows_139(REAL_ROSTER, "139", KLASS)[f"{REAL_STEM}.npz"]
@@ -344,6 +385,18 @@ class Complete139(Base139):
         self.assertEqual(sorted(r.roster_rows_139(self.f.roster_raw, "135", KLASS)), ["data_b51_j151.npz"])
         self.assertEqual(sorted(r.roster_rows_139(self.f.roster_raw, "139", "C_seed")), ["seed_x.npz"])
 
+    def test_the_report_is_opened_exclusively(self):
+        """Read 1, MINOR: with the existence check passed (the file appears after it), the exclusive open refuses."""
+        report = self.d / "late.json"
+        report.write_text("{}")
+        p1, p2, p3 = self.patched()
+        real = os.path.lexists
+        with p1, p2, p3, base.mock.patch.object(r.os.path, "lexists",
+                                                 lambda q: False if str(q) == str(report) else real(q)):
+            rc = r.main(self.argv(report))
+        self.assertEqual(rc, 2)
+        self.assertEqual(report.read_text(), "{}")
+
     def test_the_report_is_exclusive(self):
         report = self.d / "report.json"
         report.write_text("{}")
@@ -423,6 +476,28 @@ class Member139(Base139):
         self.f.publish(attempt, member_stem="data_b52_j152")
         self.ok()
 
+    def remeta(self, stem, key, **changes):
+        sub = {"side": f"ensemble-union/{stem}.union.npz", "column": f"ensemble-columns/{stem}.w.npz"}[key]
+        path = self.f.root / self.f.attempts[stem] / "product" / sub
+        arrays = common.read_npz_hashed(path)[1]
+        arrays["meta"] = data.meta_array(dict(json.loads(str(arrays["meta"])), **changes))
+        path.unlink()
+        common.write_npz_x(path, arrays)
+        self.f.publish(self.f.attempts[stem], member_stem=stem)
+
+    def test_the_side_file_and_column_carry_the_runs_definition_and_input_pin(self):
+        """Read 1, MAJOR: ensemble_data writes definition and input_manifest_sha256 into both metas. A 135 side file
+        and column (agreeing with each other, so the release check passes) fail; so does either one's input pin."""
+        self.remeta("data_b52_j152", "side", definition="135")
+        self.remeta("data_b52_j152", "column", definition="135")
+        self.failed("the side's meta definition is '135'")
+        self.remeta("data_b52_j152", "side", definition="139")
+        self.remeta("data_b52_j152", "column", definition="139", input_manifest_sha256="7" * 64)
+        self.failed("the column's meta input_manifest_sha256 is")
+        self.remeta("data_b52_j152", "column", input_manifest_sha256=INPUTS_SHA)
+        self.remeta("data_b52_j152", "side", input_manifest_sha256="7" * 64)
+        self.failed("the side's meta input_manifest_sha256 is")
+
     def test_the_input_manifest_pin_binds_every_member(self):
         self.f.inputs = "6" * 64
         p, rep = self.f.run(repeats=self.reps)
@@ -443,7 +518,7 @@ class Member139(Base139):
 
     def test_the_one_run_check_covers_each_digest_and_the_identity(self):
         """A member whose row shares ONE digest (or only the identity) with another member's fails with it."""
-        for key in ("side_sha256", "column_sha256", "product_identity_sha256"):
+        for key in ("product_sha256", "side_sha256", "column_sha256", "product_identity_sha256"):
             with self.subTest(key=key):
                 report = {"members": {}, "failed": {}}
                 rows = {"a.npz": {"product_sha256": "1", "side_sha256": "2", "column_sha256": "3"},
@@ -507,6 +582,45 @@ class Member139(Base139):
 
 
 class Repeat139(Base139):
+    def test_a_witness_of_a_member_failing_the_one_run_check_does_not_count(self):
+        w = self.f.witness("data_b51_j151")
+        rows = [dict(row) for row in self.f.rows]
+        for k in ("done", "done_sha256", "product", "product_sha256", "side", "side_sha256", "column", "column_sha256",
+                  "attempt"):
+            rows[1][k] = rows[0][k]
+        self.f.write(rows=rows)
+        p, rep = self.f.run(repeats=self.f.write_repeats([w]))
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        self.assertEqual(rep["C-REPEAT"]["failed"],
+                         {"data_b51_j151.npz@repeat/task-0/data_b51_j151": "its member did not verify"})
+
+    def test_every_writer_needs_its_witness(self):
+        (self.d / "x").mkdir()
+        f = Fixture139(self.d / "x", writers={"data_b53_j153": "s5n_pseudo"})
+        p, rep = f.run(repeats=f.write_repeats([f.witness("data_b52_j152")]))
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        self.assertTrue(rep["C-COMPLETE"]["pass"])
+        self.assertEqual(rep["members"]["data_b53_j153.npz"]["writer"], "s5n_pseudo")
+        self.assertEqual((rep["C-REPEAT"]["missing_nodes"], rep["C-REPEAT"]["missing_writers"]), ([], ["s5n_pseudo"]))
+        self.assertEqual(rep["C-REPEAT"]["failed"], {})
+
+    def test_the_witness_marker_is_read_at_its_digest(self):
+        """Every open of the witness's marker after the release verifier's two sees other bytes (a harmless extra
+        key): the 139 post-check reads it at the repeats row's digest, so the witness fails."""
+        real, seen = v.read_inside, {}
+        rel = self.w["done"]
+
+        def read(root, path):
+            raw = real(root, path)
+            if path == rel:
+                seen[path] = seen.get(path, 0) + 1
+                if seen[path] > 2:
+                    return json.dumps(dict(json.loads(raw), extra=1)).encode()
+            return raw
+        rep = Refusals139.in_process(self, base.mock.patch.object(v, "read_inside", read))
+        self.assertEqual(seen[rel], 3)
+        self.assertIn("the witness's done marker", rep["C-REPEAT"]["failed"][f"{self.w['member']}@{self.w['attempt']}"])
+
     def test_a_witness_failing_a_139_check_covers_nothing(self):
         w = self.f.witness("data_b51_j151", roster_sha256="0" * 64)
         p, rep = self.f.run(repeats=self.f.write_repeats([w]))
@@ -596,25 +710,81 @@ class Refusals139(Base139):
 
     def test_the_roster_must_be_tracked_at_its_blob(self):
         git(self.f.repo, "rm", "-q", "--cached", "rosters/refree.tsv")
-        self.refused("is not a tracked file of")
+        self.refused("C-PINS: the 139 roster rosters/refree.tsv is not tracked in")
         git(self.f.repo, "add", "rosters/refree.tsv")
         self.f.roster139.write_bytes(self.f.roster_raw + b"139\tC_seed\ts5p_numerics\tseed_y\t" + b"d" * 64 + b"\n")
-        self.refused("is not a tracked file of", expect_roster_sha256=sha(self.f.roster139.read_bytes()))
+        self.refused("is not a regular file tracked in", expect_roster_sha256=sha(self.f.roster139.read_bytes()))
         self.f.set_roster(self.f.roster_raw)
         outside = self.d / "elsewhere.tsv"
         outside.write_bytes(self.f.roster_raw)
-        self.refused("is not a tracked file of", roster_139=str(outside))
+        self.refused("is not inside", roster_139=str(outside))
+        self.refused("is not a regular file", roster_139=str(self.f.roster139.parent))
 
     def test_a_symlinked_roster_is_refused(self):
         link = self.f.repo / "rosters" / "link.tsv"
         link.symlink_to(self.f.roster139)
         git(self.f.repo, "add", "rosters/link.tsv")
-        self.refused("is a symlink", roster_139=str(link))
+        self.refused("cannot be opened without following a link", roster_139=str(link))
+        # read 1: the index holds a REGULAR file, the working path is a symlink to identical bytes
+        copy_ = self.d / "same-bytes.tsv"
+        copy_.write_bytes(self.f.roster_raw)
+        self.f.roster139.unlink()
+        self.f.roster139.symlink_to(copy_)
+        self.refused("cannot be opened without following a link")
 
     def test_a_member_with_a_saved_reference_is_refused(self):
         self.f.roster_rows.append(dict(self.f.roster_rows[0], ensemble="C_seed", file_name="data_b52_j152.npz"))
         self.f.write()
-        self.refused("1 member(s) of the 139 roster have a saved reference in the release roster: ['data_b52_j152.npz']")
+        self.refused("1 row stem(s) of the 139 roster have a saved reference in the release roster: ['data_b52_j152.npz']")
+
+    def test_an_unselected_roster_row_with_a_saved_reference_is_refused(self):
+        """Read 1, MINOR: "any row of it" - the roster's 139 C_seed row (not a member of this class)."""
+        self.f.roster_rows.append(dict(self.f.roster_rows[0], ensemble="C_seed", file_name="seed_x.npz"))
+        self.f.write()
+        self.refused("1 row stem(s) of the 139 roster have a saved reference in the release roster: ['seed_x.npz']")
+
+    def in_process(self, *patches):
+        a = r.parse(["--class", KLASS, "--manifest", str(self.f.manifest), "--expect-manifest-sha256",
+                     sha(self.f.manifest.read_bytes()), "--root", str(self.f.root), "--report", str(self.d / "u.json"),
+                     "--roster-139", str(self.f.roster139), "--expect-roster-sha256", sha(self.f.roster_raw),
+                     "--definition", "139", "--expect-input-manifest-sha256", INPUTS_SHA, "--repeats", str(self.reps),
+                     "--expect-repeats-sha256", sha(self.reps.read_bytes())])
+        import contextlib
+        with contextlib.ExitStack() as st:
+            for pt in (base.mock.patch.object(v, "ROSTER", self.f.roster),
+                       base.mock.patch.object(v, "ROSTER_SHA", sha(self.f.roster.read_bytes())),
+                       base.mock.patch.object(r, "TRACKED_REPO", self.f.repo), *patches):
+                st.enter_context(pt)
+            return r.verify(a)
+
+    def test_read1_b1_the_roster_is_read_once_for_its_pin_and_its_blob(self):
+        """Read 1, BLOCKER 1, the reader's case: the index holds rows A, B, C; the working copy (at the caller's pin)
+        holds A, C; it is restored to A, B, C just before the blob check. The blob is of the bytes read: REFUSED."""
+        full = self.f.roster_raw
+        short = b"".join(line + b"\n" for line in full.split(b"\n")[:-1] if b"data_b53_j153" not in line)
+        self.f.set_roster(full)
+        self.f.roster139.write_bytes(short)
+        self.f.roster_raw = short
+        self.f.write(rows=[row for row in self.f.rows if row["member"] != "data_b53_j153.npz"])
+        real_run = subprocess.run
+
+        def restore_then_run(cmd, *a, **k):
+            if "ls-files" in cmd:
+                self.f.roster139.write_bytes(full)
+            return real_run(cmd, *a, **k)
+        with self.assertRaisesRegex(v.Refused, "is not a regular file tracked in .* at these bytes' blob"):
+            self.in_process(base.mock.patch.object(r.subprocess, "run", restore_then_run))
+
+    def test_an_index_entry_that_is_not_a_regular_file_is_refused(self):
+        real_run = subprocess.run
+        blob = hashlib.sha1(b"blob %d\0" % len(self.f.roster_raw) + self.f.roster_raw).hexdigest()
+
+        def as_symlink(cmd, *a, **k):
+            if "ls-files" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, f"120000 {blob} 0\trosters/refree.tsv\0".encode(), b"")
+            return real_run(cmd, *a, **k)
+        with self.assertRaisesRegex(v.Refused, "is not a regular file tracked in"):
+            self.in_process(base.mock.patch.object(r.subprocess, "run", as_symlink))
 
     def test_the_release_roster_form_is_checked(self):
         self.f.roster.write_text(self.f.roster.read_text().replace("\n", "\r\n"))
@@ -683,6 +853,30 @@ class Cli139(unittest.TestCase):
                 self.assertEqual(p.returncode, 2)
                 self.assertIn(f"the following arguments are required: {opt}", p.stderr)
 
+    def test_the_release_default_behaves_the_same_with_this_module_loaded(self):
+        """Read 1: the release CLI on a release fixture gives the same exit code, stdout, stderr and report bytes
+        whether or not class_verify_roster139 was imported first."""
+        d = Path(tempfile.mkdtemp(prefix="classver139-rel-"))
+        try:
+            f = base.Fixture(d, "laterals", 3, "A")
+            loaded = base.SHIM.replace("import ensemble_class_verify as v; ",
+                                       "import ensemble_class_verify as v; import class_verify_roster139; ")
+            self.assertNotEqual(loaded, base.SHIM)
+            outs = []
+            for shim in (base.SHIM, loaded):
+                report = d / "report.json"
+                if report.exists():
+                    report.unlink()
+                argv = ["--class", "laterals", "--manifest", str(f.manifest), "--expect-manifest-sha256",
+                        sha(f.manifest.read_bytes()), "--root", str(f.root), "--report", str(report)]
+                p = subprocess.run([sys.executable, "-I", "-B", "-c", shim, str(HERE), str(f.roster),
+                                    sha(f.roster.read_bytes()), *argv], capture_output=True, text=True, timeout=120)
+                outs.append((p.returncode, p.stdout, p.stderr, report.read_bytes()))
+            self.assertEqual(outs[0], outs[1])
+            self.assertEqual(outs[0][0], 0, outs[0][2])
+        finally:
+            shutil.rmtree(d)
+
     def test_the_release_verifier_is_unchanged(self):
         """The release default: ensemble_class_verify.py takes no roster option of this mode, importing this module
         rebinds none of its names, and its bytes are the blob the ACTIVE copy and verify-arrays logins pin."""
@@ -698,6 +892,8 @@ class Cli139(unittest.TestCase):
                  f"print([id(getattr(v, n)) for n in {names!r}] == before)")
         p = subprocess.run([sys.executable, "-I", "-B", "-c", probe, str(HERE)], capture_output=True, text=True)
         self.assertEqual(p.stdout.strip(), "True", p.stderr)
+        if os.environ.get("CLASSVER_MUTANT"):     # a mutant mirror changes the bytes on purpose (read 1, runner MAJOR)
+            return
         raw = (HERE / "ensemble_class_verify.py").read_bytes()
         rel = HERE.relative_to(base.REPO).as_posix() + "/ensemble_class_verify.py"
         for login in ("copy-20261209/copy_login.sh", "verify-arrays-20261211/login_verify.sh"):

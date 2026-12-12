@@ -12,13 +12,14 @@ ensemble_class_verify.py is unchanged: its roster stays the release roster, and 
 verifier's member, witness, manifest-form, repeats-form and rejected-attempt checks, and adds only what a 139 member
 without a saved reference needs:
 
-- THE ROSTER is --roster-139: a file tracked in this repository at its tracked blob (ensemble_common.check_tracked,
-  C-PINS), at --expect-roster-sha256, never a symlink. Its rows of (--definition, --class) are the class's members,
+- THE ROSTER is --roster-139, read ONCE (no symlink, a regular file): those bytes must be at --expect-roster-sha256
+  and at the file's tracked blob in this repository's index (C-PINS, ensemble_common.check_tracked's rule). Its rows of (--definition, --class) are the class's members,
   each named ``<stem>.npz``. ensemble_common.roster_row reads each selected row, so the form (the ``# ensemble-roster/1``
   line, the header, LF, five cells, no repeated line, a sha256 argv digest) and the one-row-per-(definition, writer,
   stem) rule are the wrapper's own. A stem listed twice in the class is refused.
-- REFUSED: a definition other than 139 (a 135 member's roster is the release roster), a (B) class, and any member
-  whose file name the release roster (RELEASE-MANIFEST.tsv at its pin) lists: that member has a saved reference.
+- REFUSED: a definition other than 139 (a 135 member's roster is the release roster), a (B) class, and any
+  roster row (of any definition or class) whose ``<stem>.npz`` the release roster (RELEASE-MANIFEST.tsv at its pin)
+  lists: that row has a saved reference.
 - THE MANIFEST is ``ensemble-class-manifest/2`` with every row's ``reference_sha256`` "-". After that is checked, the
   release verifier's manifest_rows reads the rows (each "-" stands in as NO_REFERENCE for its 64-hex form check), and
   every row then carries ``reference_sha256`` None. The verifier's (A) binding compares the run record's
@@ -27,6 +28,7 @@ without a saved reference needs:
   has mode ``reference-free``, no ``reference_sha256``, and definition, roster_sha256, roster_row, task_argv_sha256,
   writer and input_manifest_sha256 equal to the roster row's and the caller's pins. Its data_classes list holds the
   class. The record's stem is the member's (check_member's record check; the member is the row's stem + ".npz").
+  The side file's and the column's meta carry definition 139 and the input-manifest pin (ensemble_data writes both).
 - C-COMPLETE: every roster row of (definition, class) has exactly one manifest row, and the manifest has no other
   row. A missing member is INCOMPLETE (exit 3), never filled by substitution. A member outside the roster is REFUSED
   (exit 2).
@@ -42,6 +44,8 @@ import argparse
 import hashlib
 import json
 import os
+import stat
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -92,20 +96,53 @@ def release_names(raw):
     return {line.split("\t")[col] for line in lines[1:]}
 
 
-def roster_139(a, release):
-    """--roster-139: pinned, tracked at its blob, its (definition, class) rows, none with a saved reference."""
-    path = Path(a.roster_139)
-    if path.is_symlink():
-        raise Refused(f"--roster-139 {path} is a symlink")
-    raw = v.pinned(path, a.expect_roster_sha256, "the 139 roster")
+def roster_stems(raw):
+    """Every stem of the roster, of any definition or class (its form is roster_row's, checked first)."""
+    col = common.ROSTER_COLUMNS.index("stem")
+    return {line.split("\t")[col] for line in raw.decode("utf-8").split("\n")[2:-1]}
+
+
+def read_tracked(path, digest):
+    """--roster-139's bytes, read ONCE (O_NOFOLLOW: a symlink is refused, and a regular file only), then compared with
+    the pin and with the file's blob in TRACKED_REPO's index. This is ensemble_common.check_tracked's rule (git ls-files
+    -s, literal pathspecs, the blob's sha1), applied to the same bytes the roster is read from (read 1, BLOCKER 1)."""
+    repo = Path(TRACKED_REPO).resolve()
     try:
-        common.check_tracked([Path(os.path.realpath(path.parent)) / path.name], TRACKED_REPO)
-    except (common.Refused, ValueError) as exc:
-        raise Refused(f"the 139 roster {path} is not a tracked file of {TRACKED_REPO} at its blob: {exc}") from None
+        rel = (Path(os.path.realpath(path.parent)) / path.name).relative_to(repo).as_posix()
+    except ValueError:
+        raise Refused(f"the 139 roster {path} is not inside {repo}") from None
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError as exc:
+        raise Refused(f"--roster-139 {path} cannot be opened without following a link: {exc}") from None
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        raise Refused(f"--roster-139 {path} is not a regular file")
+    with os.fdopen(fd, "rb") as fh:
+        raw = fh.read()
+    got = hashlib.sha256(raw).hexdigest()
+    if got != digest:
+        raise Refused(f"the 139 roster {path} is {got}, not {digest}")
+    r = subprocess.run(["git", "-C", str(repo), "--literal-pathspecs", "ls-files", "-s", "-z", "--", rel],
+                       capture_output=True)
+    entries = [e for e in r.stdout.decode(errors="replace").split("\0") if e]
+    if r.returncode != 0 or len(entries) != 1:
+        raise Refused(f"C-PINS: the 139 roster {rel} is not tracked in {repo}")
+    fields = entries[0].partition("\t")[0].split()
+    blob = hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
+    if fields[0] not in ("100644", "100755") or fields[1] != blob:
+        raise Refused(f"C-PINS: the 139 roster {rel} is not a regular file tracked in {repo} at these bytes' blob")
+    return raw
+
+
+def roster_139(a, release):
+    """--roster-139: read once, at its pin and its tracked blob; its (definition, class) rows; no row of it (of any
+    definition or class) with a saved reference."""
+    raw = read_tracked(Path(a.roster_139), a.expect_roster_sha256)
     members = roster_rows_139(raw, a.definition, a.klass)
-    saved = sorted(set(members) & release_names(release))
+    saved = sorted({f"{stem}.npz" for stem in roster_stems(raw)} & release_names(release))
     if saved:
-        raise Refused(f"{len(saved)} member(s) of the 139 roster have a saved reference in the release roster: "
+        raise Refused(f"{len(saved)} row stem(s) of the 139 roster have a saved reference in the release roster: "
                       f"{saved[:5]}")
     return members
 
@@ -147,6 +184,18 @@ def check_free(run, roster_row, a, what="the run record"):
     classes = run.get("data_classes")
     if not isinstance(classes, list) or roster_row["class"] not in classes:
         raise Incomplete(f"{what}'s data_classes {classes!r} do not hold {roster_row['class']!r}")
+
+
+def check_artifacts(root, row, a):
+    """The member's side file and column carry the run's definition and input-manifest pin: ensemble_data writes
+    both into each meta (``column_meta(definition=record["definition"], **mode_meta(record))`` and the union meta;
+    ensemble_data.py at cbf4d99c, the real records' wrapper_code_sha256). Read from bytes at the manifest's digests."""
+    for key in ("side", "column"):
+        meta = v.meta_of(v.npz(v.load_hashed(root, row[key], row[f"{key}_sha256"], f"the {key}"), f"the {key}"),
+                         f"the {key}")
+        for field, want in (("definition", a.definition), ("input_manifest_sha256", a.expect_input_manifest_sha256)):
+            if meta.get(field) != want:
+                raise Incomplete(f"the {key}'s meta {field} is {meta.get(field)!r}, not the run's {want!r}")
 
 
 def record_of(root, attempt, digest, what):
@@ -231,6 +280,7 @@ def verify(a):
                 result = v.check_member(root, rows[name], kind, cache)
                 check_free(record_of(root, result["attempt"], result["run_record_sha256"], "the run record"),
                            members[name], a)
+                check_artifacts(root, rows[name], a)
                 result["roster_row"] = members[name]
                 result["rejected"] = {rel: v.check_rejected(root, rel, kind) for rel in rows[name]["rejected"]}
                 report["members"][name] = result

@@ -313,10 +313,11 @@ required. Refused (exit 2):
 - a definition other than 139: a 135 member's roster is the release roster;
 - a (B) class;
 - pins that are not 64 hex;
-- a roster that is a symlink, is not at its pin, or is not a file tracked in this checkout at its tracked blob
-  (`ensemble_common.check_tracked`, C-PINS);
-- any member whose file name the release roster (`c4b08f33…`, read at its pin, its form checked) lists, in any class.
-  That member has a saved reference.
+- a roster that is a symlink or not a regular file, is not at its pin, or is not tracked in this checkout at the blob
+  of the bytes read (C-PINS). The roster is read ONCE, and those bytes are compared with the pin and with the index
+  blob (`git ls-files -s`). That is `ensemble_common.check_tracked`'s rule, which re-opens the file (read 1, BLOCKER 1);
+- any row of the roster, of any definition or class, whose `<stem>.npz` the release roster (`c4b08f33…`, read at its
+  pin, its form checked) lists. That row has a saved reference.
 
 **The roster.** The roster's rows of (`--definition`, `--class`) are the class's members, each named `<stem>.npz`.
 `ensemble_common.roster_row` reads each selected row. So the form is the wrapper's own: the `# ensemble-roster/1` line,
@@ -339,7 +340,13 @@ done/product/side/column, attempt `main/task-<k>/<stem>`, `rejected_attempts` `-
   `task_argv_sha256`, `writer` and `input_manifest_sha256` equal to the roster row's and the caller's pins;
 - `data_classes`, a list holding the class.
 The record's `stem` is the member's through `check_member`'s own record check, since the member is the row's stem +
-`.npz`.
+`.npz`. The side file's and the column's meta, read at the manifest's digests, carry `definition` 139 and the input
+pin. ensemble_data writes both into each meta (`ensemble_data.py:785-787` and `:873`, at `cbf4d99c`, the real records'
+`wrapper_code_sha256`).
+
+`task_argv_sha256` is not recomputed. It is the digest of the argv FILE's bytes (`producer_args`), whose encoding is the
+arrays package's own: the leg's is json indent 1 + LF, and that is asserted on the real record. The writer checks it
+against the frozen row, and the verifier binds the record's value to the same row.
 
 **C-COMPLETE.** Every roster row of (definition, class) has exactly one manifest row, and the manifest has no other
 row. A missing member is INCOMPLETE (exit 3), never filled by substitution; a member outside the roster is REFUSED
@@ -364,11 +371,17 @@ and SHA256SUMS are cut out of `refree-leg-20261210/receipts/fetch-submit-2026121
   `peak_rss_kib` differ, and the test asserts exactly that set. That fixture, with the real roster and a witness on the
   real repeat node, passes (exit 0).
 
-**Not checked, recorded:** the side file's and column's own `definition` and `input_manifest_sha256` meta
-(ensemble_data's `mode_meta`). The verifier compares the column's `definition` with the side file's, but no fetched
-real side file is in the repository to show the 139 values. Adding that check waits for a real side file.
-
-**Tests:** `test_class_verify_roster139.py` has 39 tests, in RealRecords, Complete139, Member139, Repeat139,
+**Tests:** `test_class_verify_roster139.py` has 48 tests, in RealRecords, Complete139, Member139, Repeat139,
 Refusals139 and Cli139. Each failure test changes one property and asserts its reason.
-**Mutants:** `mutants_class_verify.py` now runs both test files per mutant and adds R1–R47, one per check of the new
-module.
+`test_the_release_default_behaves_the_same_with_this_module_loaded` runs the release CLI with and without this module
+imported, and compares the exit code, stdout, stderr and report bytes.
+
+**Mutants:** `mutants_class_verify.py` now runs both test files per mutant and adds R1–R63, one per check of the new
+module. Mutant runs set `CLASSVER_MUTANT=1`, the baseline never does, so the source-pin assertion cannot credit a V
+mutant (read 1).
+
+**Read 1** (codex-school2, gpt-6.2-sol, high, at `40fdac1f`; `read-roster139-1/`): NOT-READY, 2 BLOCKERs, 4 MAJORs and
+2 MINORs. `DISPOSITIONS.txt` answers each finding. Fixed: the roster read once for its pin and its blob; the artifacts'
+definition and input pin; the saved-reference refusal over the whole roster; the runner's pin credit; seven isolating
+tests. Not defects under the spec: per-task witnesses (item 6, "REPEATS UNCHANGED"), the attempt form (item 3's own
+example is `main/r3`), and an argv recompute (the file encoding is the arrays package's).
