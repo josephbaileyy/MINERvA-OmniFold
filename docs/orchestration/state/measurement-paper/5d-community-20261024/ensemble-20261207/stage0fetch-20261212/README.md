@@ -235,7 +235,7 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
   holds "verdict" (:31-32) and that line is a full-line match for PASS or PARTIAL (:33), so the PARTIAL check at :45
   sees only that line, and a substring match there equals the full-line one. s0f2-mut-2..5 ran at superseded heads and
   were stopped; s0f2-mut-6/7 had a BASELINE FAIL in the harness only (nohup/& left HUP/INT ignored; fixed by
-  default_signals at 06cf829c).
+  resetting HUP/INT/QUIT/TERM before the login, since 06cf829c; an exec trampoline since the guarded-run census).
 - Named residuals (cov2d's trial fence at b7ddf092, TRIAL CLEAR, notes not gates): A3_ROOT itself (the account's
   pscratch root) is opened without O_NOFOLLOW (closed by read 3 for the new head: see above); send_stage0.sh reads RECEIPT.json three times before tarring it (the
   receiver re-checks the bytes it receives); `a3_dir_real`'s realpath lstats the components below A3_ROOT (unprotected;

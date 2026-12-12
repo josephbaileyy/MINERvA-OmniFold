@@ -66,12 +66,15 @@ def make_tar(path, members, extra=(), fmt=tarfile.GNU_FORMAT):
     return path.read_bytes()
 
 
-def default_signals():
-    """preexec_fn: the login starts with HUP, INT, QUIT and TERM at their defaults, as under ssh. A VM campaign runs
-    under `nohup setsid ... &`, so it inherits HUP, INT and QUIT IGNORED, and a shell cannot trap a signal ignored on
-    entry (the s0f2-mut-6 and s0f2-mut-7 baselines)."""
-    for sig in (signal.SIGHUP, signal.SIGINT, signal.SIGQUIT, signal.SIGTERM):
-        signal.signal(sig, signal.SIG_DFL)
+# The login starts with HUP, INT, QUIT and TERM at their defaults, as under ssh. A VM campaign runs under
+# `nohup setsid ... &`, so it inherits HUP, INT and QUIT IGNORED, and a shell cannot trap a signal ignored on entry
+# (the s0f2-mut-6 and s0f2-mut-7 baselines). A small exec trampoline resets them: a default disposition survives exec.
+# (Not a child-side hook in subprocess: the repo's guarded-run census refuses that outside its reviewed list.)
+DEFAULT_SIGNALS = [sys.executable, "-I", "-c",
+                   "import os, signal, sys\n"
+                   "for s in (signal.SIGHUP, signal.SIGINT, signal.SIGQUIT, signal.SIGTERM):\n"
+                   "    signal.signal(s, signal.SIG_DFL)\n"
+                   "os.execvp(sys.argv[1], sys.argv[1:])\n"]
 
 
 def unlock(d):
@@ -1102,8 +1105,8 @@ esac''')
             shutil.rmtree(self.lock)
         e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", GIT_DIR="/nonexistent-inherited",
                  T_WK=str(self.top / "work"), **env)
-        r = subprocess.run(["bash", str(self.script), self.M, mode], capture_output=True, text=True, env=e,
-                           timeout=120, preexec_fn=default_signals)
+        r = subprocess.run([*DEFAULT_SIGNALS, "bash", str(self.script), self.M, mode], capture_output=True, text=True,
+                           env=e, timeout=120)
         self.handed = "lock: kept for job" in r.stdout
         return r
 
