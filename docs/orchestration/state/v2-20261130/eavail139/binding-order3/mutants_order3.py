@@ -186,8 +186,6 @@ M = [
     # --- the job connect (r2: the strict evidence, the remote re-hash, the verified SUBMITTED row)
     ("jobc", "STAGE_PASS_UNCHECKED", "printf 'STAGE PASS\\\\\\\\n' | cmp -s - $ROOT/STAGE-PASS.txt || exit 9;", "true;",
      "test_deploy_fragment_refuses_for_real"),
-    ("jobc", "SUBMITTED_ROW_OFF", """[ "$(printf '%s\\n' "$row" | grep -c .)" = 1 ] && printf '%s\\n' "$row" | cmp -s - "$OUT/squeue-submitted.txt" \\""",
-     "true \\", "test_submitted_row_must_verify"),
     ("jobc", "QOS_ANY", 'and rows[0][6] == "debug" and', "and", "test_wrong_qos_or_state"),
     ("jobc", "PASS_LINES_ANY", '[ "$(grep -c "$l" "$OUT/job.out")" = 1 ] || refuse 7', 'grep -q "$l" "$OUT/job.out" || refuse 7',
      "test_pass_lines_exactly_once"),
@@ -258,8 +256,6 @@ M = [
      "test_deploy_fragment_refuses_for_real"),
     ("jobc", "DEPLOY_RECORDS_OFF", "cnull verify-before.json verify-after.json order3-receipt.json $NAME.sbatch",
      "cnull $NAME.sbatch", "test_deploy_fragment_refuses_for_real"),
-    ("jobc", "SUBMITTED_STATE_ANY", '(PENDING|CONFIGURING|RUNNING|COMPLETING|COMPLETED)$" "$OUT/squeue-submitted.txt")',
-     '[A-Z]+$" "$OUT/squeue-submitted.txt")', "test_submitted_row_must_verify"),
     ("jobc", "STAT_TYPE_OFF", 'and g[0] == "regular file" and g[1] == "1"', 'and g[1] == "1"',
      "test_remote_stat_refuses_links_extra_links_and_sizes"),
     ("jobc", "STAT_LINKS_OFF", 'and g[0] == "regular file" and g[1] == "1"', 'and g[0] == "regular file"',
@@ -304,9 +300,10 @@ M = [
      "test_no_input_is_hashed_through_a_symlinked_staged_dir"),
     ("stagec", "ROW_ADJACENT_LOOSE", "hsi[dirs[0] + 1].split() == row[0]", "hsi[dirs[0] + 1].split()[-1:] == [name]",
      "test_the_archive_row_must_sit_under_its_directory"),
-    ("jobc", "SUBMITTED_FILE_LOOSE", """printf '%s\\n' "$row" | cmp -s - "$OUT/squeue-submitted.txt" \\""",
-     """[ "$(wc -l < "$OUT/squeue-submitted.txt")" -eq 1 ] \\""", "test_submitted_row_must_verify"),
     ("sbatch", "DRV_USER_SITE", 'DRV=(python3 -s -B "$T/', 'DRV=(python3 -B "$T/', "test_conda_on_checks_the_interpreter_it_runs"),
+    # --- r5: the template's reg_row (P rev 3) replaces the squeue row; one mutant on its row count
+    ("jobc", "REG_ROW_COUNT_OFF", '    [ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1', "    true || return 1",
+     "test_submitted_row_must_verify"),
 ]
 
 

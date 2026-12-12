@@ -1,4 +1,4 @@
-# EAVAIL139 order 3 binding (r4, 2026-12-12): the A9 generator grids at 139.57 MeV, from STAGED inputs
+# EAVAIL139 order 3 binding (r5, 2026-12-12): the A9 generator grids at 139.57 MeV, from STAGED inputs
 
 **By** the limitation-resolver lane (LR). The director moved order 3 and STEP 2k from ibu-chi to LR on 2026-12-11.
 **It authorizes nothing.** Two connects, two GOs (the director, 2026-12-12, condition (3)): the STAGE connect, then the
@@ -40,6 +40,14 @@ tries the next source. The job refuses existing record files and checks the inte
 staged input only if its own walk saw it as a regular file: a leaf behind a symlinked staged dir was hashed through the
 link before the STOP. The archive row must itself be the first line under its directory heading. The squeue file must
 be exactly the one row. The generator checks both connects before writing either. The driver runs with `-s`.
+
+**r5 changes r4** (main moved binding 3's template: cov2d's P rev 3, `dfc7d45a6` and `411b4f6e2`). Both connects are
+re-derived on the new template. Its ROOT anchor is now `-p3`, and every span pin was re-measured. The changed span
+shas are exactly the template's changed lines: the header comment, the ROOT line, and the stage body that holds the new
+block. Every other span only shifted by 1 or 14 lines with its sha unchanged. The job connect now keeps the template's
+`reg_row` (a sacct row naming id and name, for guard rev 13) verbatim, in place of r2-r4's own squeue row. The read-2/3
+fixes to that squeue row (§11 row 13, §12 row 8) are superseded by the reviewed template code. The stage connect is
+byte-identical to r4.
 
 **Governs:** `v1-declaration/EAVAIL139-V1-DECLARATION.md` §2, order 3 ("A9 generator grids, including NuWro
 re-flattened and the GENCMP arms"). Also `binding3/EAVAIL139-BINDING-3.md` §8, row 3 ("login builds: `gen_to_xsec5d.py`
@@ -146,9 +154,10 @@ wrapper of the other calls would hide it).
 **The JOB connect** (`eav139_order3_connect.sh submit OUT M` / `fetch JID OUT M`). It submits ONE `debug` job
 (`eav139_order3`, 1 node, 00:30:00). Binding 3's submit gates are kept: the squeue/sacct fence (twice), showquota,
 symlink-component and existence checks, the PURGE-AGE stat-only listing, `sbatch --test-only`, the remote sha256 of
-every pinned file, the CPU-balance gate, the log append, and (cov2d's rev 13 release) one `SUBMITTED-ROW` squeue line
-naming the job id and name, VERIFIED (read 1): exactly one `<jid>|eav139_order3|<STATE>` line, else refuse 7 with
-"SUBMITTED and LOGGED … do NOT resubmit". What order 3 changes:
+every pinned file, the CPU-balance gate, the log append, and the template's registration row (cov2d's P rev 3 for
+guard rev 13, kept verbatim since r5): one `sacct -X -n -P -j <jid> -o JobID,JobName,State` row naming the job id and
+name, read once more after 10 s if missing. It must be exactly one non-empty line matching `<jid>|eav139_order3|<STATE>`,
+else refuse 6 with "IS submitted and logged". What order 3 changes:
 - the checked paths are `NEW`, `NEW/STAGE-PASS.txt`, `NEW/staged` and A1; the purge-age set is A1 plus every staged
   copy (120 paths);
 - before the deploy clone, the remote requires `STAGE-PASS.txt` to be exactly `STAGE PASS`, `staged/` not a link, and

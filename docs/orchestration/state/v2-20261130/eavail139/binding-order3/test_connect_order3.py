@@ -118,6 +118,8 @@ STUB = textwrap.dedent(r'''
         out("\n".join(lines) + "\n")
     if "sbatch --parsable" in cmd:
         out(sc.get("jid", "12345") + "\n")
+    if re.search(r"-o JobID,JobName,State(?!,)", cmd):          # the template's reg_row (P rev 3, guard rev 13)
+        out(sc.get("reg_rows", "12345|" + sc["name"] + "|PENDING\n"), sc.get("reg_rc", 0))
     if "sacct -X -n -P -j" in cmd:
         out(sc.get("job_row", ""))
     if "sacct -n -P -j" in cmd:
@@ -248,7 +250,7 @@ class Rig:
         self.log.write_text("")
         self.scen = t / "scenario.json"
         base = {"showquota": quota("17.77"), "iris": IRIS_1205, "preflight": preflight(), "stage_out": GOOD_STAGE_OUT,
-                "refs": refs_json(), "squeue_j": f"12345|{NAME}|PENDING\n"}
+                "refs": refs_json(), "name": NAME}
         self.scen.write_text(json.dumps({**base, **(scenario or {})}))
         self.sublog = t / "EAV139_LOG"
         self.out = t / "OUT"
@@ -564,7 +566,7 @@ class TestSubmit(RigCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("submitted job 12345", out)
         self.assertEqual(r.sublog.read_text(), f"12345 1800 {NAME}\n")
-        self.assertIn(f"SUBMITTED-ROW 12345|{NAME}|PENDING", out)
+        self.assertIn(f"registered row: 12345|{NAME}|PENDING", out)
         sb = r.putfile(f"{ROOT}/{NAME}.sbatch").decode()
         self.assertEqual(sb, (HERE / "eav139_order3.sbatch").read_text().replace("__ROOT__", ROOT).replace("__M__", r.m)
                          .replace("__INPUTS_SHA__", fsha(HERE / "inputs.json")))
@@ -575,17 +577,18 @@ class TestSubmit(RigCase):
         self.assertIn(f"#SBATCH -J {NAME}", sb)
 
     def test_submitted_row_must_verify(self):
-        # read 1: the job is submitted and logged; a missing, foreign or doubled squeue row refuses 7, never a resubmit
-        for sq in ("", f"12345|other_job|PENDING\n", f"12345|{NAME}|PENDING\n12345|{NAME}|PENDING\n",
-                   f"12346|{NAME}|PENDING\n", f"12345|{NAME}|BOGUS\n", f"12345|{NAME}|PENDING\n\n",
-                   f"12345|{NAME}|PENDING\nsqueue: banner"):
-            with self.subTest(sq=sq):
-                r = self.make({"squeue_j": sq})
+        # r5: the template's reg_row (cov2d's P rev 3, for guard rev 13): one sacct row naming id AND name, read twice
+        # at most; a missing, foreign, doubled or bannered row refuses 6 with the job already submitted and logged
+        for sq, rc_ in (("", 0), (f"12345|other_job|PENDING\n", 0), (f"12345|{NAME}|PENDING\n12345|{NAME}|PENDING\n", 0),
+                        (f"12345|{NAME}|PENDING\nsacct: banner", 0), (f"12345|{NAME}|PENDING\n", 1)):
+            with self.subTest(sq=sq, rc=rc_):
+                r = self.make({"reg_rows": sq, "reg_rc": rc_})
                 rc, out = self.submit(r)
-                self.assertEqual(rc, 7, out)
-                self.assertIn("do NOT resubmit", out)
+                self.assertEqual(rc, 6, out)
+                self.assertIn(f"job 12345 IS submitted and logged, but no sacct row names 12345|{NAME}", out)
                 self.assertEqual(r.sublog.read_text(), f"12345 1800 {NAME}\n")
                 self.assertEqual(sum("sbatch --parsable" in x for x in r.calls()), 1)
+                self.assertEqual(sum(re.search(r"-o JobID,JobName,State(?!,)", x) is not None for x in r.calls()), 2)
 
     def test_call_order_and_scope(self):
         r = self.make()
@@ -594,7 +597,7 @@ class TestSubmit(RigCase):
         c = r.calls()
         order = ["squeue -h -u", "sacct -X -n -P -u", "showquota", "SYMLINK-COMPONENT", "stat -c", "sbatch --test-only",
                  "git clone", "cat > ", "cat > ", "cat > ", "sha256sum", "timeout 120 iris", "squeue -h -u",
-                 "sbatch --parsable", "squeue -h -j"]
+                 "sbatch --parsable", "-o JobID,JobName,State"]
         self.assertEqual([next(k for k in order if k in x) for x in c], order)
         for x in c:
             self.assertIn("saul.nersc.gov", x)
@@ -973,7 +976,7 @@ def load_generator():
 
 
 # the first template line of every replaced block, in template order (a new replacement must be added here)
-COMMON_PINS = ["B=docs/orchestration/state/v2-20261130/eavail139/binding3", "ROOT=/pscratch/sd/j/josephrb/eav139-b3-p2",
+COMMON_PINS = ["B=docs/orchestration/state/v2-20261130/eavail139/binding3", "ROOT=/pscratch/sd/j/josephrb/eav139-b3-p3",
                "NAME=__NAME__", 'CONFIGS="__CONFIGS__"', "# every binding file the job reads, with its sha256",
                'FILES_SHA="__FILES_SHA__"', "SBT=$R/$B/eavail139_b3p.sbatch.template"]
 PINNED_BLOCKS = {
@@ -982,7 +985,7 @@ PINNED_BLOCKS = {
           "  # the purge-age listing (binding 3 condition (b)): stat-only atimes of every REUSED input",
           '  sed -e "s|__FILES_LIST_SHA__|$FL_SHA|g"', "  EPS=$(cd \"$R\" && python3 -I -B -c '",
           "  CODE=$(cd \"$R\" && python3 -I -B -c '", '  ssh_live "$HOST" "${RB[*]} \\"set -e; cd $ROOT/deploy; sha256sum',
-          "  (cd \"$R\" && python3 -I -B -c '", '  echo "$jid" > "$OUT/jobid.txt"',
+          "  (cd \"$R\" && python3 -I -B -c '",
           "  # small files only: each family's out/ and stage/ regular files",
           '    and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][6] in ("regular", "regular_1")',
           "  for c in $CONFIGS; do"],
@@ -998,43 +1001,42 @@ PINNED_BLOCKS = {
 # make_connect_order3.py's build_one at r2 and checked against the reviewed template by TestDerivedDiffs.
 PINNED_SPANS = {
     JOB: [
-        (1, 16, 'e8028ab8ee246c6a2560eef3e22233459f344e1ea5a3391db186a6eca30b5e5f'),
-        (34, 34, '20b26af4633b930f2a68b1f0876ec3c192fa00523478675e751686a3b8ad7a6d'),
-        (35, 35, '5b26ef59543a941b011d59f2f7f4e18546673dec18255ed2446cf4e62dddec37'),
-        (36, 40, '968e623c94507a7e9a98ccdfecc72822156c275882f761f7f860b1b27703f495'),
-        (43, 43, '479cdefb241889ab55d782bb90cde978a9f8a5194611a57b3f0905ea523367dc'),
-        (44, 44, 'e0066e669fa0a8adb8eb6d50249cb2ca512111a0855e6fcd8a551522213a18c9'),
-        (45, 45, 'f22e24551f828e0f56030065fc24dbfbacf734e4fffea42405c8de7fc99fd69f'),
-        (50, 50, '611e943b3e7af3f04503210677c31fecb1a9c2b9839c50fa6c19302cf6b0d853'),
-        (86, 86, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
-        (201, 211, '2bbe068ee3937fc4873cf30bf9856808f8cf83c218a575eaa584a98fee5b43eb'),
-        (214, 220, '08ea6dce3843108fbcd0825f37db17318b4847603fe43169f16c01cf42ca89c3'),
-        (243, 245, 'f91fd45a839acee0a3f0a53d21999e1f6d7af5fac1923332b33952a6ad95c9b4'),
-        (250, 259, '0d81282af0d6bf376fc0e74a667688b9f9a53fc1bef09de7084b13a4751bf97c'),
-        (264, 269, '21774197566f9c28b1e2c5ca8d3facf2dfaf04f43afe7283300c1d65d2c200b0'),
-        (270, 270, '13be4359cd2dfa3a1ce8c3dd6cc477b7fe56edde1d1693c06c17db64106940c6'),
-        (272, 282, '625de1317dae09409c970b307112a911d22a21d224d6e011f669389be82ff4d4'),
-        (316, 316, '6d9800957fa4be534e97ebfe6da480a735d712cf60b44db52a525ffed2d9e75a'),
-        (331, 369, '3a7a4dd91ddf12dee38b0370c6c4ef25b4522e2f5216c8b6c8b3613d8e6bd20e'),
-        (378, 379, '54740e10799a5ebba939a5d92ece22e8485d76a1a3cd73977360ef1ec1ee5247'),
-        (380, 476, 'e5048f90696860735c96f2489b02d17cc766281dba2a602c0abcaacc1b79f77c'),
+        (1, 17, '5cad79efce146b52c53509216a486bde4793a3fe09ac719afff627855ece4c8e'),
+        (35, 35, '20b26af4633b930f2a68b1f0876ec3c192fa00523478675e751686a3b8ad7a6d'),
+        (36, 36, 'd17638e9df4d1432aa010599bf09e4b7065559aedfea98ef80b153ebd4d44578'),
+        (37, 41, '968e623c94507a7e9a98ccdfecc72822156c275882f761f7f860b1b27703f495'),
+        (44, 44, '479cdefb241889ab55d782bb90cde978a9f8a5194611a57b3f0905ea523367dc'),
+        (45, 45, 'e0066e669fa0a8adb8eb6d50249cb2ca512111a0855e6fcd8a551522213a18c9'),
+        (46, 46, 'f22e24551f828e0f56030065fc24dbfbacf734e4fffea42405c8de7fc99fd69f'),
+        (51, 51, '611e943b3e7af3f04503210677c31fecb1a9c2b9839c50fa6c19302cf6b0d853'),
+        (87, 87, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
+        (202, 212, '2bbe068ee3937fc4873cf30bf9856808f8cf83c218a575eaa584a98fee5b43eb'),
+        (215, 221, '08ea6dce3843108fbcd0825f37db17318b4847603fe43169f16c01cf42ca89c3'),
+        (244, 246, 'f91fd45a839acee0a3f0a53d21999e1f6d7af5fac1923332b33952a6ad95c9b4'),
+        (251, 260, '0d81282af0d6bf376fc0e74a667688b9f9a53fc1bef09de7084b13a4751bf97c'),
+        (265, 270, '21774197566f9c28b1e2c5ca8d3facf2dfaf04f43afe7283300c1d65d2c200b0'),
+        (271, 271, '13be4359cd2dfa3a1ce8c3dd6cc477b7fe56edde1d1693c06c17db64106940c6'),
+        (273, 283, '625de1317dae09409c970b307112a911d22a21d224d6e011f669389be82ff4d4'),
+        (345, 383, '3a7a4dd91ddf12dee38b0370c6c4ef25b4522e2f5216c8b6c8b3613d8e6bd20e'),
+        (392, 393, '54740e10799a5ebba939a5d92ece22e8485d76a1a3cd73977360ef1ec1ee5247'),
+        (394, 490, 'e5048f90696860735c96f2489b02d17cc766281dba2a602c0abcaacc1b79f77c'),
     ],
     STAGE: [
-        (1, 16, 'e8028ab8ee246c6a2560eef3e22233459f344e1ea5a3391db186a6eca30b5e5f'),
-        (20, 27, '288e56f59c931af64de33f860cdb346a144fa460a4a94735e32e2e0918986991'),
-        (34, 34, '20b26af4633b930f2a68b1f0876ec3c192fa00523478675e751686a3b8ad7a6d'),
-        (35, 35, '5b26ef59543a941b011d59f2f7f4e18546673dec18255ed2446cf4e62dddec37'),
-        (36, 40, '968e623c94507a7e9a98ccdfecc72822156c275882f761f7f860b1b27703f495'),
-        (43, 43, '479cdefb241889ab55d782bb90cde978a9f8a5194611a57b3f0905ea523367dc'),
-        (44, 44, 'e0066e669fa0a8adb8eb6d50249cb2ca512111a0855e6fcd8a551522213a18c9'),
-        (45, 45, 'f22e24551f828e0f56030065fc24dbfbacf734e4fffea42405c8de7fc99fd69f'),
-        (50, 50, '611e943b3e7af3f04503210677c31fecb1a9c2b9839c50fa6c19302cf6b0d853'),
-        (64, 64, '878a80153578f094c94a182bc47753641cad44cfe9a0457e6d89794f4c62a2b8'),
-        (70, 79, '51595ad1e4e171edc984bd85ec2ffc6d9cebc1ea54336636aef75bdc8e52d88e'),
-        (80, 85, 'cc9106d2ac13a3e07cda12c766a42761a0817df937744ffe2daf78ef1cc9696c'),
-        (86, 86, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
-        (121, 121, 'c2c8b9f988079ad390f9ef2b9fbabd83a4e41ae200e92251244ab0579ca10f9d'),
-        (146, 478, 'fee92d0a3d7dab99258e0ad3eb37d9a86051bfc83f4dc68af390f47e5bc8796b'),
+        (1, 17, '5cad79efce146b52c53509216a486bde4793a3fe09ac719afff627855ece4c8e'),
+        (21, 28, '288e56f59c931af64de33f860cdb346a144fa460a4a94735e32e2e0918986991'),
+        (35, 35, '20b26af4633b930f2a68b1f0876ec3c192fa00523478675e751686a3b8ad7a6d'),
+        (36, 36, 'd17638e9df4d1432aa010599bf09e4b7065559aedfea98ef80b153ebd4d44578'),
+        (37, 41, '968e623c94507a7e9a98ccdfecc72822156c275882f761f7f860b1b27703f495'),
+        (44, 44, '479cdefb241889ab55d782bb90cde978a9f8a5194611a57b3f0905ea523367dc'),
+        (45, 45, 'e0066e669fa0a8adb8eb6d50249cb2ca512111a0855e6fcd8a551522213a18c9'),
+        (46, 46, 'f22e24551f828e0f56030065fc24dbfbacf734e4fffea42405c8de7fc99fd69f'),
+        (51, 51, '611e943b3e7af3f04503210677c31fecb1a9c2b9839c50fa6c19302cf6b0d853'),
+        (65, 65, '878a80153578f094c94a182bc47753641cad44cfe9a0457e6d89794f4c62a2b8'),
+        (71, 80, '51595ad1e4e171edc984bd85ec2ffc6d9cebc1ea54336636aef75bdc8e52d88e'),
+        (81, 86, 'cc9106d2ac13a3e07cda12c766a42761a0817df937744ffe2daf78ef1cc9696c'),
+        (87, 87, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
+        (122, 122, 'c2c8b9f988079ad390f9ef2b9fbabd83a4e41ae200e92251244ab0579ca10f9d'),
+        (147, 492, 'e449bb254a40aa645ca5c47a50ad60c7231b638d1ac8c3d05bbebf5b70a96fe7'),
     ],
 }
 

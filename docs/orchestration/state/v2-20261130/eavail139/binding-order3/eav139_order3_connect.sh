@@ -326,14 +326,19 @@ sys.exit(0 if held <= left - 20 else "the job holds %.2f node-h > remaining %.1f
   echo "submitted job $jid"
   echo "$jid $LIMIT_S $NAME" >> "$LOG" || refuse 7 "job $jid is submitted but the log append failed: log it before any connect"
   echo "$jid" > "$OUT/jobid.txt"
-  # cov2d's rev 13 release (2026-12-12): one squeue line naming both the job id and its name
-  # (read 1: verified, not just printed; a failure here refuses 7 with the job already SUBMITTED and LOGGED: never resubmit)
-  ssh_live "$HOST" "${RB[*]} \"squeue -h -j $jid -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue-submitted.txt" 2>&1 \
-      || refuse 7 "job $jid is SUBMITTED and LOGGED, but squeue -j failed (squeue-submitted.txt): get its row, do NOT resubmit"
-  row=$(grep -E "^$jid\|$NAME\|(PENDING|CONFIGURING|RUNNING|COMPLETING|COMPLETED)$" "$OUT/squeue-submitted.txt")
-  [ "$(printf '%s\n' "$row" | grep -c .)" = 1 ] && printf '%s\n' "$row" | cmp -s - "$OUT/squeue-submitted.txt" \
-      || refuse 7 "job $jid is SUBMITTED and LOGGED, but squeue -j gave no single $jid|$NAME row: get its row, do NOT resubmit"
-  echo "SUBMITTED-ROW $row"
+  # cov2d's release (guard rev 13, 2026-12-11) registers a job only from a NERSC line naming BOTH its id and its name;
+  # sbatch --parsable prints the id alone. One sacct row read, a second after 10 s if the first has no such row. A miss
+  # is reported, never retried further: the job is already submitted and logged.
+  reg_row() {
+    ssh_live "$HOST" "${RB[*]} \"sacct -X -n -P -j $jid -o JobID,JobName,State\"" < /dev/null > "$OUT/submitted$1.txt" \
+        2> "$OUT/submitted$1.err" || return 1
+    # read p3-r1: exactly ONE non-empty row, and its state non-empty (an empty state or two rows never register)
+    [ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1
+    grep -x "$jid|$NAME|[A-Z_][A-Z_]*" "$OUT/submitted$1.txt"
+  }
+  row=$(reg_row "") || { sleep 10; row=$(reg_row -2); } \
+      || refuse 6 "job $jid IS submitted and logged, but no sacct row names $jid|$NAME (see submitted*.txt, submitted*.err)"
+  echo "registered row: $row"
   ;;
 fetch)
   ssh_live "$HOST" "${RB[*]} \"sacct -X -n -P -j $JID -o JobID,JobName,State,ExitCode,ElapsedRaw,AllocTRES,QOS,Account,MaxRSS\"" \
