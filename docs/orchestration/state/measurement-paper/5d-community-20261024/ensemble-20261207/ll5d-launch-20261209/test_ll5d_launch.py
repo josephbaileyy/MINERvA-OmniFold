@@ -90,7 +90,7 @@ class PilotPartGate(unittest.TestCase):
         """A fully bound plan set with a null ll5d_pilot_part refuses, for rerun as well as new."""
         basis = put(self.w, "basis.txt", b"basis\n")
         sset = {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1,
-                "reservation_node_h": 100.0, "first_time_limit": "00:30:00", "scratch_need_kib": 1, "run_tag": "t",
+                "reservation_node_h": 100.0, "first_time_limit": "00:30:00", "scratch_need_kib": 1, "scratch_need_inodes": 1, "run_tag": "t",
                 "basis": basis}
         table = {"members": [{"name": "x", "set": "rerun"}, {"name": "y", "set": "new"}],
                  "sources": {"a3": {"sha256": OLD}, "a2": {"sha256": OLD}}, "pins_pair": {"new": NEW},
@@ -586,7 +586,7 @@ class DebugPass(unittest.TestCase):
                 mock.patch.object(rl, "class_gate", lambda *a: {"pass": True}), \
                 mock.patch.object(rl, "debug_gate", lambda ref, *a, **k: seen.append((ref, k)) or {"pass": True}):
             sets = {k: {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1,
-                        "reservation_node_h": 9, "first_time_limit": "00:10:00", "scratch_need_kib": 1, "run_tag": "x",
+                        "reservation_node_h": 9, "first_time_limit": "00:10:00", "scratch_need_kib": 1, "scratch_need_inodes": 1, "run_tag": "x",
                         "basis": {"path": "b", "sha256": "a" * 64}} for k in ("rerun", "new")}
             plan = {"sets": sets, "gates": dict.fromkeys(rl.PLAN_GATES)}
             table = {"sources": {"a3": {"sha256": "x"}, "a2": {"sha256": "y"}}, "pins_pair": {"new": "n"},

@@ -124,7 +124,7 @@ DEBUG_MARKER = "ENS-DEBUG-PW.json"
 DEBUG_RECEIPT = "ensemble-ll5d-debug/1"
 DRY_STEPS = ("measured_side", "refine", "unfold", "omnifold_loop")   # ens-build's hook points, the first one reached
 SET_FIELDS = ("members_per_task", "time_limit", "array_max_concurrent", "reservation_node_h", "first_time_limit",
-              "scratch_need_kib", "run_tag", "basis")
+              "scratch_need_kib", "scratch_need_inodes", "run_tag", "basis")
 CODE_FILES = ("nd-unfolding/ensemble/ens_ll5d_b.py", "nd-unfolding/ensemble/ens_capture.py",
               "nd-unfolding/ensemble/ensemble_common.py", "nd-unfolding/ensemble/ensemble_data.py",
               f"{PKG}/run_ll5d_launch.py", f"{PKG}/ll5d_step.py", f"{PKG}/make_launch_tables.py",
@@ -209,6 +209,8 @@ def check_plan(plan: dict, which: str, table: dict, table_ref: dict, wrapper: Pa
             and isinstance(s["array_max_concurrent"], int) and s["array_max_concurrent"] >= 1
             and isinstance(s["reservation_node_h"], (int, float)) and s["reservation_node_h"] > 0
             and isinstance(s["scratch_need_kib"], int) and s["scratch_need_kib"] > 0
+            and isinstance(s["scratch_need_inodes"], int) and not isinstance(s["scratch_need_inodes"], bool)
+            and s["scratch_need_inodes"] > 0
             and re.fullmatch(r"[a-z0-9]{1,16}", str(s["run_tag"]))):
         raise Refused(f"plan set {which!r}: a field has the wrong type or form")
     committed(wrapper, s["basis"], f"plan set {which!r} basis")
@@ -893,7 +895,8 @@ def main(argv=None) -> int:
                               "reserved_node_h": g["plan"]["reserved_node_h"],
                               "time_limit": g["plan"]["time_limit"], "first_time_limit": g["plan"]["first_time_limit"],
                               "array_max_concurrent": g["plan"]["array_max_concurrent"],
-                              "scratch_need_kib": g["plan"]["scratch_need_kib"]}), flush=True)
+                              "scratch_need_kib": g["plan"]["scratch_need_kib"],
+                              "scratch_need_inodes": g["plan"]["scratch_need_inodes"]}), flush=True)
             return 0
         record["preflight"] = preflight_gate(a, g)     # every pass after the preflight: none runs without it, and
         if a.which == "first":                          # main and repeat take the SAME one (#1916 delta read, BLOCKER 3)

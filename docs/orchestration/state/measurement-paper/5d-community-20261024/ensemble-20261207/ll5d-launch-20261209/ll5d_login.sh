@@ -19,6 +19,8 @@
 #      receipt); it prints the plan's tasks, limits, concurrency, reservation and scratch need, which steps 7-8 use;
 #   7. iris: this submit's reservation (debug: 1 node x TL) is at most half the m3246_g balance;
 #      lfs quota: the pscratch headroom holds the need (debug: DEBUG_NEED_KIB; submit: the plan's scratch_need_kib);
+#      and the files used plus the inode need stay at or under 90% of the file quota (debug: DEBUG_NEED_INODES;
+#      submit: the plan's scratch_need_inodes; the director 2026-12-12: inodes were 88.5% used);
 #   8. the set's tape references (ll5d_refs.py: hsi get + Python tarfile, never htar), each by size and sha256;
 #   9. sbatch of a PRIVATE copy of the job script whose sha256 is the bound one. debug: ONE job, QOS debug, TL at
 #      most 30 min, pass debug. submit: the first job HELD, the main array after it (afterok), the repeat array after
@@ -44,6 +46,7 @@ COMMIT=bd11b5940010bf7bc1c9d5e40b4b389e8db229df      # the main whose files the 
 PRODUCER=a08982dab5109e8f8037c9dd3319235bf46a6f1c    # the class's deploy (README, "Deploy")
 DEBUG_TL=00:30:00; DEBUG_NODE_H=0.5         # rev 4.6 §6: the smoke's time limit is at most 30 min
 DEBUG_NEED_KIB=20971520                     # 20 GiB: the deploy, the regenerated table, the set's references
+DEBUG_NEED_INODES=120000                    # the deploy (2 checkouts of ~55.5k files+dirs at M'), table, references
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
 NAME_RE='^ensll5d(dbg_(rerun|new)|_(rerun|new)_(first|main|repeat))$'   # this package's job names, and only those
 cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
@@ -134,8 +137,8 @@ cat > "$PW/bound.sha256" <<'SUMS'
 264543b26be89f7fd834a8262d998e7cf9cd8d947cf48b0cde7b93cedda6749f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py
 d592e92f792134e8cca37a3bdee92509af8965b7ed9947d092195254e71d13ce  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
 c80e260d54968956d87744419f934423404cc196c645ca4be047ca9522836396  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py
-0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
-eacdd56e4393f91b9df6db06e307352837da5976433cc20dc06ddc99cf4d9c58  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
+d2ea1d0d95153d1c8f7d97a9add6107f5b748e2e833068d5fb75f02d8884d572  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
+33ec9f0763f86a97ce94b6fe3dbb159bd1316494562c82909a24ff7db4f9914e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
 863cfafe6fe4498047a4165bfe0de6df8932da01e9926191a701fb08f61c522a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
 23af60edc59561b7eba7e2ada12471ffbf71e638c8a57af35f11295a4507977d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS
 04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv
@@ -181,15 +184,15 @@ d = [json.loads(l) for l in sys.stdin if l.startswith("{\"preflight\"")]
 assert len(d) == 1 and d[0]["preflight"] == "PASS", d
 d = d[0]
 tl = re.compile(r"\d{1,2}:[0-5]\d:[0-5]\d")
-assert all(isinstance(d[k], int) and not isinstance(d[k], bool) and d[k] >= 1 for k in ("n_tasks", "array_max_concurrent", "scratch_need_kib"))
+assert all(isinstance(d[k], int) and not isinstance(d[k], bool) and d[k] >= 1 for k in ("n_tasks", "array_max_concurrent", "scratch_need_kib", "scratch_need_inodes"))
 assert tl.fullmatch(d["time_limit"]) and tl.fullmatch(d["first_time_limit"])
 assert isinstance(d["reserved_node_h"], (int, float)) and d["reserved_node_h"] > 0
-print(d["n_tasks"], d["time_limit"], d["first_time_limit"], d["array_max_concurrent"], d["reserved_node_h"], d["scratch_need_kib"])') \
+print(d["n_tasks"], d["time_limit"], d["first_time_limit"], d["array_max_concurrent"], d["reserved_node_h"], d["scratch_need_kib"], d["scratch_need_inodes"])') \
     || stop "could not read the preflight's plan values"
-  read -r NT TL FTL CONC THIS NEED_KIB <<< "$vals"
-  echo "plan: tasks=$NT tl=$TL first_tl=$FTL concurrent=$CONC reserved_node_h=$THIS scratch_need_kib=$NEED_KIB"
+  read -r NT TL FTL CONC THIS NEED_KIB NEED_INODES <<< "$vals"
+  echo "plan: tasks=$NT tl=$TL first_tl=$FTL concurrent=$CONC reserved_node_h=$THIS scratch_need_kib=$NEED_KIB scratch_need_inodes=$NEED_INODES"
 else
-  TL=$DEBUG_TL; THIS=$DEBUG_NODE_H; NEED_KIB=$DEBUG_NEED_KIB
+  TL=$DEBUG_TL; THIS=$DEBUG_NODE_H; NEED_KIB=$DEBUG_NEED_KIB; NEED_INODES=$DEBUG_NEED_INODES
 fi
 ir=$(iris 2>&1) || stop "iris failed"
 row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; echo "$row"
@@ -203,6 +206,14 @@ head=$(awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/)
   || stop "could not read the pscratch quota"
 [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
 [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+# inodes: files used ($6) and the file quota ($7); fail closed on no quota or an unreadable line
+ino=$(awk 'NR==1 && NF>=8 {f=$6; gsub(/\*/,"",f); if ($7 > 0 && f ~ /^[0-9]+$/ && $7 ~ /^[0-9]+$/) print f, $7}' <<< "$q") \
+  || stop "could not read the pscratch inode quota"
+read -r FILES FQUOTA <<< "$ino"
+[[ $FILES =~ ^[0-9]+$ && $FQUOTA =~ ^[0-9]+$ && $NEED_INODES =~ ^[0-9]+$ ]] || stop "could not read the pscratch inode quota"
+[ $(( 10 * (FILES + NEED_INODES) )) -le $(( 9 * FQUOTA )) ] \
+  || stop "pscratch inodes: $FILES used + $NEED_INODES needed is above 90% of the file quota $FQUOTA"
+echo "inodes: used=$FILES need=$NEED_INODES quota=$FQUOTA"
 (cd "$PW" && "$PYL" -I -B "$W/$HERE/ll5d_refs.py" --table "$TABLE" --set "$SET" --dest "$PW/refs" --work "$PW/refs-tar") \
   || stop "the tape references"
 JOB=$PW/job/sbatch_ll5d.sh

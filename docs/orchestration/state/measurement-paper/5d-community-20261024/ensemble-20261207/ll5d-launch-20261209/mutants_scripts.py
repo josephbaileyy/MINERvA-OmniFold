@@ -110,6 +110,13 @@ MUTANTS = {
  "L2-quota-rc-ignored": ("ll5d_login.sh", ' <<< "$q") \\\n  || stop "could not read the pscratch quota"', ' <<< "$q")', "Login"),
  "L2-iris-rc-ignored": ("ll5d_login.sh", '<<< "$ir") || stop "could not read iris\'s rows"', '<<< "$ir")', "Login"),
  "L2-balance-rc-ignored": ("ll5d_login.sh", '<<< "$row") || stop "could not read the m3246_g balance"', '<<< "$row")', "Login"),
+ # the inode gate (the director, 2026-12-12): each guard has a planted case in Login.test_gates_before_sbatch
+ "I1-inode-gate-gone": ("ll5d_login.sh", '[ $(( 10 * (FILES + NEED_INODES) )) -le $(( 9 * FQUOTA )) ]', 'true', "Login"),
+ "I2-inode-line-at-100": ("ll5d_login.sh", '-le $(( 9 * FQUOTA ))', '-le $(( 10 * FQUOTA ))', "Login"),
+ "I3-inode-need-dropped": ("ll5d_login.sh", '10 * (FILES + NEED_INODES)', '10 * (FILES)', "Login"),
+ "I4-no-quota-accepted": ("ll5d_login.sh", 'if ($7 > 0 && f', 'if ($7 >= 0 && f', "Login"),
+ "I5-inode-rc-ignored": ("ll5d_login.sh", ' <<< "$q") \\\n  || stop "could not read the pscratch inode quota"', ' <<< "$q")', "Login"),
+ "I6-plan-need-unchecked": ("ll5d_login.sh", '"scratch_need_kib", "scratch_need_inodes"))', '"scratch_need_kib"))', "Login"),
  # BLOCKER 1 (Launcher): the kill grace covers the cleanup
  "C2-kill-grace-short": ("connect_ll5d.sh", 'timeout -k 150 3000 nice -n 19 bash -s $M submit', 'timeout -k 10 3000 nice -n 19 bash -s $M submit', "Launcher"),
  # the pins (Pins)

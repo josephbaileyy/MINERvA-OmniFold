@@ -281,7 +281,8 @@ class Login(unittest.TestCase):
         shutil.rmtree(cls.tables)
 
     PF = {"preflight": "PASS", "n_tasks": 42, "reserved_node_h": 90.5, "time_limit": "01:00:00",
-          "first_time_limit": "00:20:00", "array_max_concurrent": 8, "scratch_need_kib": 1000}
+          "first_time_limit": "00:20:00", "array_max_concurrent": 8, "scratch_need_kib": 1000,
+          "scratch_need_inodes": 1000}
 
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="ll5d-login-")).resolve()
@@ -309,7 +310,9 @@ case "$*" in *--start*) echo "1 PENDING Priority 2026-12-10T00:00:00"; exit ${{T
 [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
         fake_bin(self.d, "iris", 'echo "m3246_g x y ${T_USED:-100} ${T_ALLOC:-1000}"')
-        fake_bin(self.d, "lfs", 'echo "/pscratch ${T_KB:-1000} ${T_QUOTA:-21474836480} 32212254720 - 1 0 0 -"')
+        # the inode columns as a real line has them (our receipts: files, 10,000,000 quota, 11,000,000 limit)
+        fake_bin(self.d, "lfs", 'echo "/pscratch ${T_KB:-1000} ${T_QUOTA:-21474836480} 32212254720 - '
+                                '${T_FILES:-7296795} ${T_FQUOTA:-10000000} 11000000 -"')
         # sbatch: the job's record (what scontrol shows) is built from its OWN arguments; T_SLOW=<id> sleeps before
         # answering (a TERM can arrive then), T_GARBLE=<id> accepts the job but prints no id (the id is lost)
         fake_bin(self.d, "sbatch", f'''echo "sbatch $*" >> {log}
@@ -339,7 +342,7 @@ exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SCANCEL_RC:-0}}')
         # T_AWKFAIL: that awk program fails; for the quota and iris parsers it prints its plausible value first
         fake_bin(self.d, "awk", "case \"${T_AWKFAIL:-}:$*\" in 'queue:'*'index($2, j)'*|'sacct:'*cov2d*|'cancel:$3 != \"CANCELLED\"'*) "
-                                "exit 2 ;; 'quota:'*gsub*|'iris:'*m3246_g*|'balance:'*printf*) /usr/bin/awk \"$@\"; exit 2 ;; esac\n"
+                                "exit 2 ;; 'quota:'*'$3-u'*|'inodes:'*'$7 > 0'*|'iris:'*m3246_g*|'balance:'*printf*) /usr/bin/awk \"$@\"; exit 2 ;; esac\n"
                                 'exec /usr/bin/awk "$@"')
         fake_bin(self.d, "cp", '/bin/cp "$@" || exit $?\n'
                                '[ -n "${T_CPTAMPER:-}" ] && [[ "${@: -1}" == */job/sbatch_ll5d.sh ]] && echo "# x" >> "${@: -1}"\n'
@@ -469,6 +472,15 @@ exec {sys.executable} "$@"''')
             "lfs": ('pscratch headroom', (M, "debug", "rerun"), {"T_KB": "21474836000"}),
             "the plan's scratch need": ('pscratch headroom', (M, "submit", "rerun", rec),
                                         {"T_PF": json.dumps({**self.PF, "scratch_need_kib": 21474836480})}),
+            "the inode headroom": ('above 90% of the file quota', (M, "debug", "rerun"), {"T_FILES": "8900001"}),
+            "the plan's inode need": ('above 90% of the file quota', (M, "submit", "rerun", rec),
+                                      {"T_PF": json.dumps({**self.PF, "scratch_need_inodes": 1703206})}),
+            "no file quota": ('could not read the pscratch inode quota', (M, "debug", "rerun"), {"T_FQUOTA": "0"}),
+            "no inode need in the plan": ("could not read the preflight's plan values", (M, "submit", "rerun", rec),
+                                          {"T_PF": json.dumps({k: v for k, v in self.PF.items()
+                                                               if k != "scratch_need_inodes"})}),
+            "a failed inode parser": ("STOP could not read the pscratch inode quota", (M, "debug", "rerun"),
+                                      {"T_AWKFAIL": "inodes"}),
             "the references": ('the tape references', (M, "debug", "rerun"), {"T_REFS": "2"}),
             # #1916 read 1: MAJOR 3 (Slurm input variables), MAJOR 4 (a gate's producer failed), Q6 (the job copy)
             "an SBATCH_ input variable": ("STOP Slurm input variables in the login environment: SBATCH_ARRAY_INX",
@@ -485,7 +497,7 @@ exec {sys.executable} "$@"''')
             "a changed job-script copy": ("STOP the job script copy is not the bound one", (M, "submit", "rerun", rec),
                                           {"T_CPTAMPER": "1"}),
         }
-        self.assertEqual(len(cases), 33)                         # every case names the STOP it must hit
+        self.assertEqual(len(cases), 38)                         # every case names the STOP it must hit
         for what, (why, args, env) in cases.items():
             with self.subTest(what=what):
                 self.clear()                                       # no earlier case's PW can collide by name
