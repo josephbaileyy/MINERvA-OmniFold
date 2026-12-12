@@ -1,0 +1,19 @@
+start 2026-12-12T08:23:04Z head 4e93138cd5d356088b6526b38076d6feee20c5e2 python Python 3.12.2
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_connect_b3p.py :: 62 passed in 178.90s (0:02:58)
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py :: 96 passed in 4.73s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_equiv.py :: 47 passed in 0.60s
+RC 1 docs/orchestration/state/v2-20261130/eavail139/binding3/test_equiv_source_path.py :: 2 errors in 0.12s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_fd_ct_check_v2.py :: 67 passed in 4.82s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_make_config_b3.py :: 10 passed in 0.10s
+RC 1 docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py :: 7 errors in 0.13s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_u1.py :: 24 passed in 95.90s (0:01:35)
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_ub.py :: 17 passed in 137.88s (0:02:17)
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_uc.py :: 29 passed in 165.53s (0:02:45)
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_eavail139_bkg_rebind.py :: 12 passed in 0.23s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_eavail139_u1_job.py :: 30 passed in 1.55s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_fill_connect_ub.py :: 13 passed in 1.29s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1.py :: 9 passed in 274.78s (0:04:34)
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1c.py :: 18 passed in 65.87s (0:01:05)
+SUITES bad=1 end 2026-12-12T08:38:46Z
+MUTANTS rc=0 end 2026-12-12T08:46:16Z
+TREE unchanged at 4e93138cd5d356088b6526b38076d6feee20c5e2

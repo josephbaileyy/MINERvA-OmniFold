@@ -1,0 +1,48 @@
+Read ub-r1 (codex-school2, gpt-6.2-sol, high; 08:23:59-08:29:19Z, rc 0): VERDICT REVISE, 2 MAJOR, 5 MINOR.
+Every finding is FIXED. Each fix has a test that fails without it and a mutant that removes it.
+
+M1 MAJOR: the registration pattern rejects "CANCELLED by <uid>". FIXED.
+  The template pattern is now [A-Z_][A-Z_]*\( by [0-9][0-9]*\)\{0,1\}: a state word with an optional " by <uid>".
+  Wrong IDs, wrong names, empty states and extra fields are still rejected (whole-line match).
+  test: test_fill_connect_ub test_read_ub_r1_a_cancellation_by_a_uid_is_a_state.
+  mutant: REG_CANCELLED_REFUSED (the old pattern restored).
+
+M2 MAJOR: the ssh stub did not check that the delivered sha command is the filled SHA_SH. FIXED.
+  test: test_connect_ub test_read_ub_r1_the_delivered_call_is_the_filled_sha_script. The submit-path sha call must
+  end with " /bin/bash --noprofile --norc -c " followed by bash's own printf %q of SHA_SH, taken from the filled
+  connect's lines. A "$SHA_SH; exit 1" change at the call site fails it.
+  mutant: SHA_CALL_SITE_ALTERED.
+
+m1 MINOR: the rc-1 mutant is separable (a full listing with remote rc 1). FIXED.
+  The stub knob sha_rc1 prints the full correct listing, then exits 1.
+  test: test_read_ub_r1_a_remote_rc_1_refuses_even_with_a_full_listing (rc 6).
+  mutant: SHA_RC_IGNORED (|| true). The runner's "inseparable" note is removed.
+
+m2 MINOR: the digest check permits duplicate or reordered rows. FIXED.
+  The check now receives the sent list ($OUT/sha-list.txt) and requires the reply's paths, one row per path, to
+  equal the sent list in order, before it compares digests. got = dict(...) is gone.
+  test: test_read_ub_r1_a_duplicated_or_reordered_row_refuses (dup_last, wrong_then_right_first, swap_first_two;
+  each gives rc 7).
+  mutant: SHA_ROWS_UNCHECKED.
+
+m3 MINOR: the charset admits a bare "-". FIXED.
+  A path may not start with "-": [A-Za-z0-9._/+=][A-Za-z0-9._/+=-]*. A path listed twice is also refused, which
+  closes the duplicate case at the request side.
+  test: the charset test adds "-" and "-x.py" ("starts with -") and "x/y.py" twice ("listed twice").
+  mutants: SHA_LEADING_DASH_OK, SHA_DUPLICATE_PATH_OK.
+
+m4 MINOR: the runner counts a test error as a kill, and sleep 10 is untested. FIXED.
+  KILLED now requires a FAIL line and no ERROR line. run_tests returns (rc, first, fails, errors), and anything
+  else is reported as a test error, not a kill.
+  The sleep stub records "slept $*", and the late-row test asserts "slept 10".
+  mutant: REG_NO_DELAY (sleep 0).
+
+m5 MINOR: the argv receipt names defe4ce5, not the head 4e93138c. FIXED.
+  argv-table.tsv is regenerated at the clean head that carries these fixes, and its provenance line names that head.
+
+Noted, no change (recorded as known limits in binding-U1 §12):
+  - The deploy argv has no general ceiling. About 75 more historical pins would push it past 5,691 B.
+    The D01 harness test measures every ssh argv of the filled connect against ARGV_BOUND, so any growth fails
+    that test before a connect can run; it cannot pass silently.
+  - --check-only runs a local `git fetch -q origin` (GitHub) before it exits. It makes no NERSC ssh call; the harness
+    asserts zero ssh calls.

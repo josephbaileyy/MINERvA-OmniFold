@@ -1,0 +1,53 @@
+Read ub-r2 (codex-school2, gpt-6.2-sol, high; 09:22:04-09:28:02Z, rc 0; a narrow delta read of ub-r1's fixes and the
+re-pin, at 7cf4cebb): VERDICT REVISE, 1 MAJOR, 5 MINOR. Five fixed in code, one fixed in the doc only (M4's PENDING_JUNK
+half is accepted as designed; see M2).
+
+M1 MAJOR: the delivered-call test checked only a suffix ("exit 1; " before RB passed). FIXED.
+  test_read_ub_r1_the_delivered_call_is_the_filled_sha_script now compares the WHOLE logged call with
+  "${SSH[*]:1} $HOST ${RB[*]} $(printf %q "$SHA_SH")", computed by bash from the filled SSH, HOST, RB, LIST_HEAD and
+  SHA_SH lines and a typed ROOT.
+  mutant: SHA_CALL_PREFIXED ("exit 1; " put before RB in remote_list).
+
+M2 MINOR: registration accepted " by <uid>" on any state, and any [A-Z_] word. FIXED for the suffix.
+  The pattern is grep -E -x "$jid[|]$NAME[|](CANCELLED by [0-9]+|[A-Z_]+)": only CANCELLED takes the suffix.
+  test: test_read_ub_r1_a_cancellation_by_a_uid_is_a_state also refuses "PENDING by 1001" and "RUNNING by 7".
+  mutant: REG_UID_ON_ANY_STATE (the ub-r1 pattern).
+  Not changed: the state word is not checked against a list (PENDING_JUNK registers). The row proves the job is
+  registered under its id and name. A list of Slurm states typed here could not be checked against NERSC's Slurm, and
+  refusing a real but unlisted state would refuse after the one submission. Recorded in binding-U1 §12.
+
+M3 MINOR: digest rows were normalized (CRLF, no final LF), and the sent list was re-read after RECEIVED. FIXED.
+  The reply is read with newline="" and must contain no CR and end with LF. The sent list's bytes must hash to the
+  RECEIVED line's sha256 before rows are compared, so a list changed locally after the remote received it refuses.
+  tests: test_read_ub_r2_a_reply_not_framed_by_lf_refuses (crlf, no_final_lf: rc 7),
+  test_read_ub_r2_a_list_changed_after_it_was_received_refuses (the stub reorders the local list after reading
+  stdin and answers in the new order: rc 7).
+  mutants: SHA_FRAMING_LOOSE, SHA_SENT_UNBOUND.
+
+M4 MINOR: an accepted path could name stdin (/dev/stdin). FIXED.
+  A path must be relative (to $ROOT/deploy) or under $ROOT (the job root, from the job script's path), with no
+  empty, . or .. component.
+  test: the charset test refuses /dev/stdin, /proc/self/fd/0, x/../y.py, x//y.py, ./x.py, x/, $ROOT/../z.py,
+  $ROOT/deploy/./a.py and ${ROOT}x/a.py.
+  mutant: SHA_PATH_SHAPE_OFF.
+
+M5 MINOR: the doc gave the wrong reason the re-pin leaves U-B unchanged. FIXED in the doc.
+  The reader was right: every s5p_numerics unfold runs from a historical-pin worktree (deploy-2c960659, lane 0;
+  deploy-4e4b4f56, lanes 1-7). Checked for this disposition:
+  - the four check steps put --nd-dir deploy-2c960659/nd-unfolding first on sys.path, and import fd_ct_period_inputs
+    and (in the truth subprocess) s5c_unfold from there;
+  - eavail139_bkg_rebind.py imports no unfolding module;
+  - the driver imports none of the three.
+  So no U-B step runs the deploy/ copies. They are pinned because make_config_u1.py pins fd_ct_check_v2's whole static
+  import closure, and the connect verifies every pin. The new module-level registry in s5c_unfold therefore never
+  runs in a U-B process.
+
+M6 MINOR: two doc claims went beyond the evidence. FIXED.
+  - --check-only: §12 now says it makes no call to NERSC. Its local git fetch reaches origin, which is https in this
+    checkout (an ssh-URL origin would reach GitHub, never NERSC).
+  - "Each fix has a test and a mutant": §12 now says each CODE fix does, and that ub-r1's receipt fix had neither until
+    now. test_every_ssh_argv_of_check_only_submit_and_fetch_is_within_the_bound, run without UB_ARGV_TABLE, requires
+    the committed argv-table.tsv to be exactly the measured rows and to name the committed filled connect's sha256.
+    A stale receipt fails it.
+  Also from "What checked out": the sleep assertion took any "slept 10..." substring. It now requires the exact line
+  "slept 10".

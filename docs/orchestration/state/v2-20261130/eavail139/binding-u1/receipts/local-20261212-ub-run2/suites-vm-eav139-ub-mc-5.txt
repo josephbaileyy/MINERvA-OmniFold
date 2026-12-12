@@ -1,0 +1,9 @@
+..................                                                       [100%]
+18 passed in 131.64s (0:02:11)
+end=2026-12-12T13:14:38Z secs=132 rc=0
+CMDRC=0
+VM-CAMPAIGN DRY PASS (eav139-ub-mc-5 at a23b3decdd03): the campaign runs on the VM
+STARTED pid=2112955 dir=/home/agent/campaigns/eav139-ub-mut-5
+VM-CAMPAIGN STARTED (eav139-ub-mut-5); poll: vm_campaign.sh status eav139-ub-mut-5
+
+[exited with code 0]
