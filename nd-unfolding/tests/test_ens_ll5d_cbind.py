@@ -694,6 +694,10 @@ class Check(Base):
         ap.write_text(json.dumps(doc))
         with self.assertRaisesRegex(ec.Refused, "no passing post-writer record"):
             self.check()
+        doc["loaded_delta_after"]["pass"], doc["pass"] = True, False     # and the top-level pass alone (cbind-r3)
+        ap.write_text(json.dumps(doc))
+        with self.assertRaisesRegex(ec.Refused, "no passing post-writer record"):
+            self.check()
 
     def test_write_after_marks_only_this_process_run(self):
         """delta read, MAJOR (:337): a concurrent invocation's done marker in the same directory gets nothing."""

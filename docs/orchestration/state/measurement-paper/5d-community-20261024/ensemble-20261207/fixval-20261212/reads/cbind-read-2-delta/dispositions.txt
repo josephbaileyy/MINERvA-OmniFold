@@ -49,3 +49,5 @@ Trust model (the same one the frozen ens_capture / ensemble_common consumers use
 Also from cbind-r2 (75/77 killed at 38a73d64): D-commit-unchecked survived. Without the cat-file `^{commit}` check, ls-tree accepts a bare tree id as M'^1. Test DeployDelta.test_m_prime_1_names_a_commit_not_a_tree now pins it.
 
 Recommendation to the director: bind. Every finding that a check can close in the operator's own account is closed. The two residues, BLOCKER 2 and a forged chain, are respectively the documented split between run and cbind-check, and the trust model every frozen ensemble consumer already has.
+
+After the fixes, cbind-r3 at 1b31b51a (84 mutants): 83/84 killed. The survivor E-after-pass dropped the sidecar's top-level pass check. write_after always sets the top-level pass equal to the nested one, so no fixture had them disagree. The Check test now also forges a sidecar with the top-level pass False and the nested pass True, and requires a refusal. Receipt: vm-mutants-cbind-1b31b51a.txt.
