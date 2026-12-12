@@ -1,12 +1,13 @@
 verify_hash_bindings.py receipt-binding inventory: 464 -> 467 (2026-12-12, the order 3 binding's inputs.json). PENDING the
 director at PR:head, as the earlier bumps were.
 
-Measured on this lane's working tree (main 0ccc77bde5565fd44b286af3f1d7a3ee2ec445ee merged in, plus the package's generated files), by
+Measured on this lane's tree at 1a0fa3015 (origin/main a2f7b0bb95580005d673eb352a07338d41f915d6 merged in; clean tree), by
 measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/binding_delta.py, unchanged:
 receipt_inventory() over every live receipt, with and without the package's JSON.
   without 464 0077cba68e225fb256cb3ae70da97413a206523c3a5aa6550564bd12e75b3abd
   with    467 914a3030ce5993c9a3d54e3337aa7b9a5a0016209e9e3802dfff4daf8833f398
-  constant 464 0077cba68e225fb256cb3ae70da97413a206523c3a5aa6550564bd12e75b3abd
+  constant 467 914a3030ce5993c9a3d54e3337aa7b9a5a0016209e9e3802dfff4daf8833f398
+(the constant is this branch's verify_hash_bindings.py, bumped 464 -> 467 in 636b2f79d; origin/main still holds 464)
   added 3 removed 0 repointed 0
     ADDED  3d-unfolding/genie/setup_nuwro.sh  15007d6f  OK
     ADDED  docs/orchestration/state/s5p/gen5d/gen5d-build.json  0652b2bc  OK
