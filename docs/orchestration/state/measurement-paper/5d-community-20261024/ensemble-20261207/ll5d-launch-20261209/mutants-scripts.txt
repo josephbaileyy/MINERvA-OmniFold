@@ -1,3 +1,12 @@
+# run 3 (the receipt for run 2's 3 survivors, change-only; laptop, ops slot GO at this exact sha, nice 19, BLAS=1)
+start=2026-12-12T11:19:34Z host=laptop sha=87b05ea665740e5ad4a79c1264da831ec4a8dc8b
+BASELINE PASS
+KILLED I6-plan-need-unchecked [ll5d_login.sh, Login]: FAIL: test_gates_before_sbatch (__main__.Login.test_gates_before_sbatch) (what='a zero inode need')
+KILLED R-validation-untaped-ok [ll5d_refs.py, Refs]: FAIL: test_the_validation_set_fetches_its_own_tape_references (__main__.Refs.test_the_validation_set_fetches_its_own_tape_references)
+KILLED C-new-accepted-debug [connect_ll5d.sh, Launcher]: FAIL: test_gates (__main__.Launcher.test_gates) (args=('debug', 'cccccccccccccccccccccccccccccccccccccccc', 'new'))
+killed 3 of 3
+end=2026-12-12T11:21:20Z rc=0
+
 # run 2 (the re-pin's change-only mutants, laptop: the suite is macOS-only; ops slot, nice 19, BLAS=1)
 # Measured head: 728ad63e (the ops GO named 9feb82d3; between them the scripts and test_ll5d_scripts.py are
 # byte-identical, and the per-mutant suite is test_ll5d_scripts.py ONLY: test_ll5d_launch.py, which changed, is

@@ -69,5 +69,6 @@ Mutant records (each after a passing baseline, on the hub VM in a fresh worktree
                        SURVIVED (ValidationGate.test_refusals accepted any Refused, so the new canonical-path check
                        hid the guards before it); 099fdf8a8 pins each case to its guard's message and adds two cases;
                        run 3 at 099fdf8a8: killed 6 of 6 (the three plus the purge gate's other three)
-  mutants-scripts.txt  laptop (macOS-only suite): 26 change-only, pending the ops slot
+  mutants-scripts.txt  laptop (macOS-only suite), ops slots: run 2 at 728ad63e1, 23 of 26; its 3 survivors
+                       cased in test_ll5d_scripts.py (87b05ea66); run 3 at 87b05ea66: killed 3 of 3
 A closure read (medium, codex-school2) follows the director's C-BIND ruling.
