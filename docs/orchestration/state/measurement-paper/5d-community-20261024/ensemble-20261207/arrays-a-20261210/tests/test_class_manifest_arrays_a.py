@@ -135,6 +135,19 @@ class Hook(unittest.TestCase):
             self.assertIn(contains, se)
         self.assertEqual(sorted(out.glob("*.tsv")) if out.exists() else [], [])
 
+    def test_a_preflight_that_is_a_symlink_or_not_an_object_refuses(self):
+        """load_hashed (read 3 of universes139): the preflight is read once, a regular JSON object"""
+        p = self.pw / "preflight" / "preflight.json"
+        real = self.t / "elsewhere-preflight.json"
+        real.write_bytes(p.read_bytes())
+        p.unlink()
+        p.symlink_to(real)
+        self.refused("is not a regular file")
+        p.unlink()
+        p.write_text(json.dumps([self.pre]))
+        self.sync_preflight()
+        self.refused("is not a JSON object")
+
     def parsed(self, out):
         rows = ecv.manifest_rows((out / "class-manifest.tsv").read_bytes(), "A")
         reps = ecv.repeats_rows((out / "class-repeats.tsv").read_bytes(), "A", rows)

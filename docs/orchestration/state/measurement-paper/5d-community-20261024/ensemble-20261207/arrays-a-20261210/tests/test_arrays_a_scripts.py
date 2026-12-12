@@ -297,6 +297,22 @@ exit ${{T_DRV:-0}}''')
                 [drv] = self.driver_calls()
                 self.assertIn(f"--pass {which} --class seeds --pw {prod} ", drv)
 
+    def test_the_universes139_class_runs_every_pass(self):
+        dbg = self.make_pw("ensemble-debug-arraysa-universes139-20261210T120000Z", marker=True)
+        prod = self.make_pw("ensemble-arraysa-universes139-20261210T120000Z")
+        r = self.go(dbg, M, "universes139", "debug", "T:" + "1" * 64)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        [drv] = self.driver_calls()
+        self.assertIn(f"--pass debug --class universes139 --pw {dbg} ", drv)
+        for which in ("first", "main", "repeat"):
+            with self.subTest(which=which):
+                self.log.unlink(missing_ok=True)
+                r = self.go(prod, M, "universes139", which, "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64,
+                            SLURM_ARRAY_TASK_ID="4")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                [drv] = self.driver_calls()
+                self.assertIn(f"--pass {which} --class universes139 --pw {prod} ", drv)
+
     def test_inherited_python_variables_are_cleared_before_the_setup(self):
         """97cc04d2 (read 1, #9): the six PYTHON* variables never reach the setup or a member from the submitter."""
         names = ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "PYTHONINSPECT", "PYTHONEXECUTABLE")

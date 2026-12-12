@@ -40,11 +40,15 @@ def opt_set(cmd, name, value):
 
 
 class CheckTable139(unittest.TestCase):
-    def refuses(self, edit):
+    def refuses(self, edit, says=None):
+        """check_table refuses the edited table; with ``says``, by THAT check's message (a weaker check that lets the
+        edit through to a later refusal must not pass the test)."""
         t = copy.deepcopy(TABLE)
         edit(t)
-        with self.assertRaises(ra.Refused):
+        with self.assertRaises(ra.Refused) as cm:
             ra.check_table(t, CLS, TOP)
+        if says is not None:
+            self.assertIn(says, str(cm.exception))
 
     def test_the_committed_table_passes(self):
         self.assertEqual(len(ra.check_table(copy.deepcopy(TABLE), CLS, TOP)), ra.CLASSES[CLS]["n_members"])
@@ -112,7 +116,8 @@ class CheckTable139(unittest.TestCase):
             t["members"][3]["writer"] = "s5p_numerics"
         for edit in (code_off, argv_off, read_relative, read_pin_not_hex, no_reads, producer_off, writer_off):
             with self.subTest(edit.__name__):
-                self.refuses(edit)
+                self.refuses(edit, "reads is not a map of absolute paths" if edit.__name__.startswith(("read", "no_reads"))
+                             else None)
 
     def test_anchors_off_the_roster_refuse(self):
         def sha_off(t):
@@ -135,9 +140,17 @@ class CheckTable139(unittest.TestCase):
             t["anchors"]["members"][3] = copy.deepcopy(t["anchors"]["members"][4])
         def roster_sha_off(t):
             t["anchors"]["roster"]["sha256"] = "0" * 64
-        for edit in (sha_off, six, not_pscratch, other_name, reference_free, cmd_ref_off, anchor_dup, roster_sha_off):
+        def sha_off_consistently(t):
+            """the anchor's reference digest AND its cmd's pin moved together: only the anchor roster refuses"""
+            a = t["anchors"]["members"][0]
+            a["reference_sha256"] = "0" * 64
+            opt_set(a["cmd"], "--expect-reference-sha256", "0" * 64)
+        for edit in (sha_off, six, not_pscratch, other_name, reference_free, cmd_ref_off, anchor_dup, roster_sha_off,
+                     sha_off_consistently):
             with self.subTest(edit.__name__):
-                self.refuses(edit)
+                self.refuses(edit, {"six": "the table's anchors are not",
+                                    "sha_off_consistently": "the anchors are not the anchor roster's U-A products"}
+                             .get(edit.__name__))
 
     def test_the_table_header_refuses(self):
         cases = {
@@ -323,6 +336,22 @@ def set_roots(m, roots):
     m["cmd"] = cmd[:i] + [x for r in roots for x in ("--input-root", r)] + rest
 
 
+def set_table_roots(t, roots):
+    cmd = t["table"]["cmd"]
+    kept = [x for k, x in enumerate(cmd) if not (x == "--input-root" or (k and cmd[k - 1] == "--input-root"))]
+    t["table"]["cmd"] = kept + [x for q in roots for x in ("--input-root", q)]
+
+
+def roots_everywhere(roots):
+    """the table's input_roots, every member's --input-root values and the table step's, all set to ``roots``"""
+    def edit(t):
+        t["input_roots"] = list(roots)
+        for m in t["members"]:
+            set_roots(m, roots)
+        set_table_roots(t, roots)
+    return edit
+
+
 class Read1Refusals(unittest.TestCase):
     """(e) read 1 of universes139's refusals (ibu-chi 8ec41bf1), each on the committed table with ONE edit: the
     validations set and its fields, the input roots, the reads against the argv's pins and the roots, the cmd's
@@ -333,41 +362,57 @@ class Read1Refusals(unittest.TestCase):
 
     def test_the_validations_set_and_fields_refuse(self):
         def field(k, v):
-            return lambda t: t["validations"]["plain"].update({k: v})
+            """the plain validation's field AND every plain member's copy of it (cmd pin or code set), so only the
+            validations check can refuse"""
+            def edit(t):
+                t["validations"]["plain"][k] = copy.deepcopy(v)
+                for m in t["members"]:
+                    if m["validation"] == "plain":
+                        if k == "done":
+                            opt_set(m["cmd"], "--validation", v)
+                        elif k == "sha256":
+                            opt_set(m["cmd"], "--expect-validation-sha256", v)
+                        else:
+                            m["code_sha256"] = copy.deepcopy(v)
+            return edit
+        pv = TABLE["validations"]["plain"]
+        ex = dict(pv["executed"])
+        ex[next(iter(ex))] = "q" * 64
         cases = {
             "an extra shape": lambda t: t["validations"].update(other=copy.deepcopy(t["validations"]["plain"])),
             "a done not under /pscratch": field("done", "/global/x/ensemble_data.done"),
-            "a done not the done marker": lambda t: t["validations"]["plain"].update(
-                done=t["validations"]["plain"]["done"].replace("ensemble_data.done", "ensemble_data.json")),
+            "a done not the done marker": field("done", pv["done"].replace("ensemble_data.done", "ensemble_data.json")),
             "a sha not hex": field("sha256", "z" * 64),
             "no executed set": field("executed", {}),
             "executed not a map": field("executed", ["a" * 64]),
-            "an executed digest not hex": lambda t: t["validations"]["plain"]["executed"].update(
-                {next(iter(t["validations"]["plain"]["executed"])): "q" * 64}),
+            "an executed digest not hex": field("executed", ex),
         }
         for what, edit in cases.items():
             with self.subTest(what):
-                self.refuses(edit)
+                self.refuses(edit, "the table's validations are not exactly")
+        # the helper re-pins consistently: the same values everywhere pass
+        t = copy.deepcopy(TABLE)
+        for k in ("done", "sha256", "executed"):
+            field(k, pv[k])(t)
+        self.assertEqual(len(ra.check_table(t, CLS, TOP)), 175)
 
     def test_the_input_roots_refuse(self):
-        def everywhere(roots):
-            def edit(t):
-                t["input_roots"] = roots
-                for m in t["members"]:
-                    set_roots(m, roots)
-            return edit
+        everywhere = roots_everywhere
         r = TABLE["input_roots"]
+        says = "input_roots are not a list of /pscratch directories"
         cases = {
-            "no roots": everywhere([]),
-            "roots not a list": lambda t: t.update(input_roots=r[0]),
-            "a root not under /pscratch": everywhere(["/global" + r[0][len("/pscratch"):], *r[1:]]),
-            "a root ending in /": everywhere([r[0] + "/", *r[1:]]),
-            "a root not a string": lambda t: t.update(input_roots=[5, *r[1:]]),
-            "roots no read lies under": everywhere(["/pscratch/sd/j/josephrb/elsewhere"]),
+            "no roots": (everywhere([]), says),
+            "roots not a list": (lambda t: t.update(input_roots=r[0]), says),
+            "a root not under /pscratch": (everywhere(["/global" + r[0][len("/pscratch"):], *r[1:]]), says),
+            "/pscratch itself (covers every read)": (everywhere(["/pscratch"]), says),
+            "a root ending in /": (everywhere([r[0] + "/", *r[1:]]), says),
+            "a root not a string": (lambda t: t.update(input_roots=[5, *r[1:]]), says),
+            "roots no read lies under": (everywhere(["/pscratch/sd/j/josephrb/elsewhere"]),
+                                         "a read is not a file under the table's input roots"),
         }
-        for what, edit in cases.items():
+        for what, (edit, msg) in cases.items():
             with self.subTest(what):
-                self.refuses(edit)
+                self.refuses(edit, msg)
         # the same roots, re-written everywhere, pass (the helper is not what refuses)
         self.assertEqual(len(ra.check_table(everywhere(list(r))(t := copy.deepcopy(TABLE)) or t, CLS, TOP)), 175)
 
@@ -377,7 +422,8 @@ class Read1Refusals(unittest.TestCase):
                  "one root another dir": [r[0] + "x", *r[1:]]}
         for what, roots in cases.items():
             with self.subTest(what):
-                self.refuses(lambda t: set_roots(t["members"][7], roots))
+                self.refuses(lambda t: set_roots(t["members"][7], roots),
+                             "its --input-root values are not the table's input_roots")
 
     def test_a_read_off_the_roots_or_a_root_itself_refuses(self):
         def move_extra(t):
@@ -392,14 +438,22 @@ class Read1Refusals(unittest.TestCase):
         def a_root_as_read_under_another(t):
             """roots nested: the read IS a root and lies under another (only `p in roots` refuses it)"""
             outer = t["input_roots"][0]
-            t["input_roots"] = [*t["input_roots"], outer + "/bank_v2"]
-            for m in t["members"]:
-                set_roots(m, t["input_roots"])
+            roots_everywhere([*t["input_roots"], outer + "/bank_v2"])(t)
             m = t["members"][4]
             m["reads"] = {**m["reads"], outer + "/bank_v2": "a" * 64}
-        for edit in (move_extra, a_root_as_read, a_root_as_read_under_another):
+        def a_read_beside_a_root(t):
+            """a read in a sibling directory whose name starts with a root's (only the "/" after the root refuses)"""
+            m = t["members"][4]
+            argv_pins = {option_once(m["producer_argv"], k) for k in ("--npz", "--bkg")}
+            p = next(p for p in m["reads"] if p not in argv_pins)
+            m["reads"] = {**{q: d for q, d in m["reads"].items() if q != p},
+                          t["input_roots"][0] + "x/" + Path(p).name: m["reads"][p]}
+        for edit in (move_extra, a_root_as_read, a_root_as_read_under_another, a_read_beside_a_root):
             with self.subTest(edit.__name__):
-                self.refuses(edit)
+                self.refuses(edit, "a read is not a file under the table's input roots")
+        t = copy.deepcopy(TABLE)                                        # nested roots alone pass
+        roots_everywhere([*t["input_roots"], t["input_roots"][0] + "/bank_v2"])(t)
+        self.assertEqual(len(ra.check_table(t, CLS, TOP)), 175)
 
     def test_the_reads_must_hold_the_argvs_pins(self):
         def pin_off(k):
@@ -415,7 +469,7 @@ class Read1Refusals(unittest.TestCase):
         for what, edit in (("--npz pin off", pin_off("--npz")), ("--bkg pin off", pin_off("--bkg")),
                            ("--npz dropped", npz_dropped)):
             with self.subTest(what):
-                self.refuses(edit)
+                self.refuses(edit, "its reads do not hold its argv's")
 
     def test_a_member_with_reference_fields_refuses(self):
         self.refuses(lambda t: t["members"][11].update(reference_sha256="a" * 64))
@@ -522,7 +576,11 @@ class Read2Refusals(unittest.TestCase):
             v = argv[i + 1]
             del argv[i:i + 2]
             argv.append("--bkg")
-        cases = {"no --bkg": drop("--bkg"), "no --npz": drop("--npz"), "no --expect-bkg-sha256": drop("--expect-bkg-sha256"),
+        def drop_both(argv):
+            drop("--bkg")(argv)
+            drop("--expect-bkg-sha256")(argv)
+        cases = {"no --bkg and no pin": drop_both,
+                 "no --bkg": drop("--bkg"), "no --npz": drop("--npz"), "no --expect-bkg-sha256": drop("--expect-bkg-sha256"),
                  "--npz twice (=form)": twice("--npz"), "--expect-npz-sha256 twice": twice("--expect-npz-sha256"),
                  "--bkg with no value": last_no_value}
         for what, edit in cases.items():
@@ -743,6 +801,43 @@ class Read3Refusals(unittest.TestCase):
             with mock.patch.object(ra, "validation_chains", side_effect=AssertionError("chains before the census")):
                 with self.assertRaises(ra.Refused):
                     ra.census_139(SimpleNamespace(which="preflight", cls=CLS, pw=d), members, [], None)
+
+
+class Read3Census(unittest.TestCase):
+    """(h) the census's regular-file checks where a weaker check would pass (a FIFO pinned at sha256 of empty; a
+    FIFO in place of a read whose census row names the FIFO's own size and mtime), and census_pins' anchors read
+    their producer argv in either form (read 3)."""
+
+    def test_a_fifo_pinned_at_the_empty_digest_refuses_at_the_preflight(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(os.path.realpath(d))
+            os.mkfifo(d / "r.npy")
+            m = {"name": "S1_X_0", "reads": {str(d / "r.npy"): sha(b"")}, "cmd": ["w", "--input-root", str(d)]}
+            with self.assertRaises(ra.Refused) as cm:
+                ra.census_139(SimpleNamespace(which="preflight", cls=CLS, pw=d), [m], [])
+            self.assertIn("not a regular file", str(cm.exception))
+
+    def test_a_fifo_with_the_census_rows_size_and_mtime_refuses_at_a_later_pass(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(os.path.realpath(d))
+            os.mkfifo(d / "r.npy")
+            st = os.lstat(d / "r.npy")
+            p = str(d / "r.npy")
+            (d / "preflight").mkdir()
+            (d / "preflight" / "preflight.json").write_text(json.dumps(
+                {"input_census": {p: {"sha256": sha(b""), "size": st.st_size, "mtime_ns": st.st_mtime_ns}}}))
+            m = {"name": "S1_X_0", "reads": {p: sha(b"")}, "cmd": ["w", "--input-root", str(d)]}
+            with self.assertRaises(ra.Refused):
+                ra.census_139(SimpleNamespace(which="main", cls=CLS, pw=d), [m], [])
+
+    def test_census_pins_reads_an_anchors_argv_in_either_form(self):
+        a = copy.deepcopy(TABLE["anchors"]["members"][0])
+        want = ra.census_pins([], [a])
+        argv = a["producer_argv"]
+        for opt in ("--npz", "--expect-npz-sha256", "--bkg", "--expect-bkg-sha256"):
+            i = argv.index(opt)
+            argv[i:i + 2] = [f"{opt}={argv[i + 1]}"]
+        self.assertEqual(ra.census_pins([], [a]), want)
 
 
 def option_once(argv, name):
