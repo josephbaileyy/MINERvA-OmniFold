@@ -1,0 +1,10 @@
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+read: 1
+argv: CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "$(cat <packet>/prompt.txt)" </dev/null
+started: 2026-12-12T00:03:30Z
+ended: 2026-12-12T00:06:34Z
+sandbox: read-only; run from a scratch dir of git-archive copies (not committed)
+route: codex-school weekly at 100% (openusage 00:02Z), so step 2 of the critical-read order
+rc: 0

@@ -5,6 +5,8 @@
         --stage-root P --stage STAGE \\
         --root ROOT --manifest M.tsv --expect-manifest-sha256 SHA --report R.json --expect-report-sha256 SHA \\
         [--repeats R.tsv --expect-repeats-sha256 SHA] --out LIST.tsv
+    python3 -I -B ensemble_copy_list.py --class K --layout files --specs /ABS/copy-specs.json \\
+        --expect-specs-sha256 SHA --stage-root P --stage STAGE --root STAGE --out LIST.tsv
 
 THE LAYOUT names the class root's shape:
 - `reruns`: ROOT is strictly under STAGE (STAGE/reruns/<class>) and holds only the class's attempts.
@@ -25,6 +27,16 @@ THE LAYOUT names the class root's shape:
   and read like a receipt (below), and the class row must agree with --layout, --stage, --root and every receipt path
   and sha256 given here. It is read before any receipt or marker.
 - arrays-a takes NO rejected attempts (universes has none): a class with rejections needs its own reviewed rule.
+- `files` (the 139 inputs that have no copy anywhere: bank_v2/cv.npz and the 8 recomputed denominators, the director
+  2026-12-11): no class verifier, so no manifest, report or repeats (giving one refuses). ROOT is STAGE, a directory of
+  ANOTHER lane's work (eav139's binding-1 out/), so there is NO census and NO write lock: the row's `context` pins each
+  file to take by exact path at {sha256, size}, and only those are listed, as `context` rows. The stage is fenced
+  LEXICALLY and its chain lstat'd (no link), so its realpath is itself; each pin is a clean relative path
+  (copy_spec), every directory to it is lstat'd BEFORE the file is looked up (nothing is resolved through a link, read
+  1 B1), and it must be a regular file of this uid with one link, of the pinned size, unchanged (ino, dev, size,
+  mtime, ctime) while it is hashed, at the pinned sha256 (context_sha). A pinned file that is absent, linked, resized
+  or at other bytes refuses. The list is then exactly the row's canonical list (copy_spec's files_list_sha256), which
+  the copy job requires of its GO (read 1 M1); the copy re-checks every digest against the list.
 
 It reads only what the class verifier already verified, and it runs where the verifier ran (on the class's stage, in a
 job). It writes an `ensemble-copy-list/1` TSV (ensemble_copy.LIST_COLUMNS) with paths relative to STAGE.
@@ -74,7 +86,9 @@ import ensemble_copy as ec  # noqa: E402
 import ensemble_class_verify as v  # noqa: E402
 
 REPORT_SCHEMA = "ensemble-class-verify/1"
-LAYOUTS = ("reruns", "arrays-a", "latredump")
+LAYOUTS = ("reruns", "arrays-a", "latredump", "files")
+RECEIPT_ARGS = ("manifest", "expect_manifest_sha256", "report", "expect_report_sha256", "repeats",
+                "expect_repeats_sha256")
 ATTEMPT_ARRAYS_A = re.compile(r"(main|repeat)/task-[0-9]+/[A-Za-z0-9_.+-]+")
 ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/[A-Za-z0-9_+-]+")     # run 3: <pass>/<endpoint>
 PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A, "latredump": ATTEMPT_LATREDUMP}   # ROOT is the PW: skip + context rows
@@ -292,8 +306,45 @@ def resolve_class(name):
     return hits[0]
 
 
+def build_files(a, protected):
+    """The `files` layout: exactly the row's pinned files, each at its pinned sha256 and size (no census)."""
+    a.skipped = []
+    if any(getattr(a, k) is not None for k in RECEIPT_ARGS):
+        raise Refused("the files layout takes no manifest, report or repeats")
+    if not copy_spec.CLASS.fullmatch(a.klass):
+        raise Refused("class %r is not a class name" % a.klass)
+    stage = plain(a.stage, "--stage")
+    if plain(a.root, "--root") != stage:
+        raise Refused("the files layout's --root is the stage itself, which must be --stage")
+    if (a.out + "/").startswith(stage + "/"):
+        raise Refused("--out %s lies inside --root" % a.out)
+    ec.fence(stage, protected, "--stage", resolve=False)  # lexically: no lookup before the chain is proven link-free
+    _, pins, _ = row_of(a, protected)               # copy_spec.row: a files row has no skip and no receipts
+    ec.lstat_dirs(stage, [], "--stage")              # no link anywhere on the stage's chain, so its realpath is itself
+    out = []
+    for rel in sorted(pins):                        # each a clean relative path (copy_spec): fenced with the stage
+        pin = pins[rel]
+        path = stage + "/" + rel
+        ec.lstat_dirs(stage, rel.split("/")[:-1], "the pinned file " + rel)   # no link: nothing resolved through one
+        try:
+            st = os.lstat(path)
+        except OSError as e:
+            raise Refused("the pinned file %s: %s" % (rel, e))
+        if not stat.S_ISREG(st.st_mode):
+            raise Refused("the pinned file %s is not a regular file (mode %o)" % (rel, st.st_mode))
+        if st.st_size != pin["size"]:
+            raise Refused("the pinned file %s is %d bytes, not the row's %d" % (rel, st.st_size, pin["size"]))
+        out.append(("context", rel, st.st_size, context_sha(stage, rel, st, pin["sha256"])))
+    return ec.list_text(out)
+
+
 def build(a, protected=None):
     protected = ec.protected_paths() if protected is None else protected
+    if a.layout == "files":
+        return build_files(a, protected)
+    for k in ("manifest", "expect_manifest_sha256", "report", "expect_report_sha256"):
+        if getattr(a, k) is None:
+            raise Refused("the %s layout needs --%s" % (a.layout, k.replace("_", "-")))
     a.klass = resolve_class(a.klass)
     if a.klass not in v.KIND:
         raise Refused("class %r is not one of the declaration's" % a.klass)
@@ -402,10 +453,10 @@ def parse(argv):
     ap.add_argument("--stage-root", required=True)
     ap.add_argument("--stage", required=True)
     ap.add_argument("--root", required=True)
-    ap.add_argument("--manifest", required=True)
-    ap.add_argument("--expect-manifest-sha256", required=True)
-    ap.add_argument("--report", required=True)
-    ap.add_argument("--expect-report-sha256", required=True)
+    ap.add_argument("--manifest")                     # these four: required by build() unless --layout files
+    ap.add_argument("--expect-manifest-sha256")
+    ap.add_argument("--report")
+    ap.add_argument("--expect-report-sha256")
     ap.add_argument("--repeats")
     ap.add_argument("--expect-repeats-sha256")
     ap.add_argument("--out", required=True)
