@@ -19,8 +19,8 @@
 # Every inherited SBATCH_*, SLURM_*, SQUEUE_*, SACCT_* and SCANCEL_* variable is cleared first: none can change the
 # request, hide a queued job or narrow a cancel. umask 077: TOP is created 0700, so no other account can write in it.
 # Writes only under TOP. Reads no HPSS (the job does). Not under set -u.
-# RUN 2 (`bash -s <M> submit2`): TOP is the run-2 TOP, the table is TABLE2, the bound rows are write_bound2's (the
-# stager, the job script, stage2.json) and the quota gate is NEED_KIB_SUBMIT2 (the pinned bytes plus the stager's
+# RUN 2 (`bash -s <M> submit2`): TOP is the run-2 TOP, the table is TABLE2 (both runs check the same ONE bound
+# block: the stager, the job script and both tables; check_login_pins refuses a path pinned twice) and the quota gate is NEED_KIB_SUBMIT2 (the pinned bytes plus the stager's
 # unpinned budget, x1.5). Everything else is the same.
 M=$1; MODE=$2
 TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
@@ -40,12 +40,6 @@ cat > "$1" <<'SUMS'
 18b525b2921616cf364af7a1c7622a8867b455a1c80763de25394bfcbe660d6d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
 b02c026085cf3e84043501efd011f07081ad2dd0e6da237a64b66a04e754c949  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json
-SUMS
-}
-write_bound2() {
-cat > "$1" <<'SUMS'
-18b525b2921616cf364af7a1c7622a8867b455a1c80763de25394bfcbe660d6d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
-b02c026085cf3e84043501efd011f07081ad2dd0e6da237a64b66a04e754c949  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json
 SUMS
 }
@@ -137,8 +131,8 @@ if [ "$MODE" = unlock ]; then
   echo "UNLOCKED $LOCK (epoch $EP)"; echo "end=$(date -u +%FT%TZ)"; exit 0
 fi
 case "$MODE" in
-  submit) NEED_KIB=$NEED_KIB_SUBMIT; TBL=$TABLE; TN=stage; WB=write_bound ;;
-  submit2) NEED_KIB=$NEED_KIB_SUBMIT2; TOP=$TOP2; TBL=$TABLE2; TN=stage2; WB=write_bound2 ;;
+  submit) NEED_KIB=$NEED_KIB_SUBMIT; TBL=$TABLE; TN=stage ;;
+  submit2) NEED_KIB=$NEED_KIB_SUBMIT2; TOP=$TOP2; TBL=$TABLE2; TN=stage2 ;;
   *) echo "STOP mode must be submit, submit2 or unlock"; exit 2 ;;
 esac
 WK=$TOP/work; DD=$WK/deploy; W=$DD/wrapper
@@ -200,8 +194,12 @@ bgit() { ( for v in $(compgen -e GIT_); do unset "$v"; done
 st=$(bgit -C "$W" status --porcelain --untracked-files=no) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-parse"
 echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
-"$WB" "$WK/bound.sha256" || stop "bound.sha256"
-(cd "$W" && sha256sum -c "$WK/bound.sha256") || stop "bound blobs differ"
+write_bound "$WK/bound.sha256" || stop "bound.sha256"
+(cd "$W" && sha256sum -c "$WK/bound.sha256") || stop "bound blobs differ"          # all 4 rows: both runs' tables
+# the job's bound.sha256 is exactly this run's rows (the stager, the job script, this run's table): drop the other table
+awk -v t="${TBL%:*}" 'index($2, "/tables/") == 0 || $2 == t' "$WK/bound.sha256" > "$WK/bound.run" \
+  && mv -f -- "$WK/bound.run" "$WK/bound.sha256" || stop "bound.sha256 (this run's rows)"
+[ "$(wc -l < "$WK/bound.sha256")" -eq 3 ] || stop "bound.sha256 does not hold exactly this run's 3 rows"
 [ "$(cd "$W" && sha256sum "${TBL%:*}" | cut -d' ' -f1)" = "${TBL##*:}" ] || stop "${TBL%:*} is not ${TBL##*:}"
 private() {   # private <file in the package> <mode>: a copy under WK whose sha256 is the bound one; prints the sha
   local want got

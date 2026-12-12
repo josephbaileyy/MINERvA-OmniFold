@@ -959,6 +959,28 @@ class Generator(unittest.TestCase):
         self.assertNotIn("NEED_KIB_CENTRAL", login)
         self.assertLess(sum(m["bytes"] for m in g["s0"]["members"]), g["s0"]["source"]["bytes"])
 
+    def test_the_login_has_one_sums_block_and_no_path_pinned_twice(self):
+        # check_login_pins (hosted record-checks) refuses a path pinned twice in one login; run 2's second block did
+        login = (HERE / "login_tapestage.sh").read_text()
+        blocks = re.findall(r"<<\s*'?SUMS'?\s*\n(.*?)\nSUMS\n", login, re.S)
+        self.assertEqual(len(blocks), 1, "one SUMS block for both runs")
+        paths = [l.split("  ", 1)[1] for b in blocks for l in b.splitlines()]
+        self.assertEqual(len(paths), len(set(paths)), "a path is pinned twice")
+        self.assertEqual(paths, [f"{REL}/{b}" for b in mk.BOUND])
+        self.assertNotIn("write_bound2", login)
+        conn = (HERE / "connect_tapestage.sh").read_text()
+        self.assertEqual(re.findall(r"BLOCK=\S+", conn), ["BLOCK=write_bound"])
+
+    def test_check_login_pins_passes_at_head(self):
+        # the director (2026-12-12): the repo's own gate on this package. --rev HEAD reads the committed blobs; a tree
+        # with no git (a mutant copy) skips, the one-block test above covers the rule there.
+        if subprocess.run(["git", "-C", str(REPO), "rev-parse", "--git-dir"], capture_output=True).returncode != 0:
+            self.skipTest("no git checkout")
+        r = subprocess.run([sys.executable, "-I", "-B", str(REPO / "docs/orchestration/check_login_pins.py"),
+                            "--rev", "HEAD"], capture_output=True, text=True, cwd=REPO, timeout=300)
+        self.assertNotIn(f"{REL}/", "".join(l for l in r.stdout.splitlines(True) if l.startswith("FAIL")), r.stdout)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_the_login_and_connect_pins(self):
         login = (HERE / "login_tapestage.sh").read_text()
         rows = sums_rows(login)
@@ -1328,7 +1350,8 @@ class Job(unittest.TestCase):
         self.job.write_text(src)
         self.jsha = sha(src.encode())                     # the test's copy is what Slurm runs, and the bound blob
         (self.w / REL / "sbatch_tapestage.sh").write_text(src)
-        rows = [(self.jsha if b.endswith("/sbatch_tapestage.sh") else a, b) for a, b in rows]
+        rows = [(self.jsha if b.endswith("/sbatch_tapestage.sh") else a, b) for a, b in rows
+                if not b.endswith("/tables/stage2.json")]          # the login leaves run 1's 3 rows for the job
         (self.top / "work/bound.sha256").write_text("".join(f"{a}  {b}\n" for a, b in rows))
         self.log = self.d / "calls.log"
         fake_bin(self.d, "git", f'''dir=$2; shift 2
@@ -1488,8 +1511,8 @@ esac''')
     def test_modes_pins_and_blinding(self):
         r = self.go("submit", self.M, "--check-only")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("blinding: 1 bound table files", r.stdout)
-        self.assertIn("pins: the 3 bound files are their blobs at M", r.stdout)
+        self.assertIn("blinding: 2 bound table files", r.stdout)
+        self.assertIn("pins: the 4 bound files are their blobs at M", r.stdout)
         r = self.go("fetch", "--check-only")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertNotIn("pins:", r.stdout)
@@ -2531,9 +2554,10 @@ class Generator2(unittest.TestCase):
         self.assertEqual(need, math.ceil(1.5 * (pinned + st.UNPINNED_BUDGET) / 1024))
         spec = re.search(r'^TABLE2="([^"]+)"$', login, re.M)[1]
         self.assertEqual(spec, f"{REL}/tables/stage2.json:{sha((HERE / 'tables/stage2.json').read_bytes())}")
-        block = re.search(r"^write_bound2\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n\}$", login, re.S | re.M)[1]
+        block = re.search(r"^write_bound\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n\}$", login, re.S | re.M)[1]
         self.assertEqual([l.split("  ")[1] for l in block.splitlines()],
-                         [f"{REL}/stage_tape.py", f"{REL}/sbatch_tapestage.sh", f"{REL}/tables/stage2.json"])
+                         [f"{REL}/stage_tape.py", f"{REL}/sbatch_tapestage.sh", f"{REL}/tables/stage.json",
+                          f"{REL}/tables/stage2.json"])
         conn = (HERE / "connect_tapestage.sh").read_text()
         self.assertIn(f'TABLE_SPEC2="{spec}"\n', conn)
 
@@ -2848,7 +2872,7 @@ class Login2(unittest.TestCase):
         self.top2 = self.d / "ps/ensemble-stage0fetch2-20261212"
         self.assertEqual(src.count(f"TOP2={TOP2_REAL}\n"), 1)
         self.script.write_text(src.replace(f"TOP2={TOP2_REAL}\n", f"TOP2={self.top2}\n", 1))
-        block = re.search(r"^write_bound2\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n", src, re.S | re.M)[1]
+        block = re.search(r"^write_bound\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n", src, re.S | re.M)[1]
         for line in block.splitlines():
             r = line.split("  ", 1)[1]
             (self.clone_src / r).parent.mkdir(parents=True, exist_ok=True)
@@ -2904,7 +2928,7 @@ class Job2(unittest.TestCase):
     def setUp(self):
         Job.setUp(self)
         login = (HERE / "login_tapestage.sh").read_text()
-        block = re.search(r"^write_bound2\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n", login, re.S | re.M)[1]
+        block = re.search(r"^write_bound\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n", login, re.S | re.M)[1]
         rows = [l.split("  ", 1) for l in block.splitlines()]
         for _, r in rows:
             (self.w / r).parent.mkdir(parents=True, exist_ok=True)
@@ -2920,7 +2944,8 @@ class Job2(unittest.TestCase):
         self.jsha = sha(src.encode())
         (self.w / REL / "sbatch_tapestage.sh").write_text(src)
         self.spec2 = re.search(r'^TABLE2="([^"]+)"$', login, re.M)[1]
-        rows = [(self.jsha if b.endswith("/sbatch_tapestage.sh") else a, b) for a, b in rows]
+        rows = [(self.jsha if b.endswith("/sbatch_tapestage.sh") else a, b) for a, b in rows
+                if not b.endswith("/tables/stage.json")]           # the login leaves run 2's 3 rows for the job
         (self.top / "work/bound.sha256").write_text("".join(f"{a}  {b}\n" for a, b in rows))
 
     def test_submit2_runs_the_stager_on_run2s_groups(self):
@@ -2970,16 +2995,19 @@ class Launcher2(unittest.TestCase):
     M = Launcher.M
     setUp, tearDown, go = Launcher.setUp, Launcher.tearDown, Launcher.go
 
-    def test_submit2_checks_only_run2s_bound_block(self):
+    def test_both_runs_check_the_one_bound_block(self):
         r = self.go("submit2", self.M, "--check-only")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("blinding: 1 bound table files", r.stdout)
-        self.assertIn("pins: the 3 bound files are their blobs at M", r.stdout)
+        self.assertIn("blinding: 2 bound table files", r.stdout)
+        self.assertIn("pins: the 4 bound files are their blobs at M", r.stdout)
         r = self.go("submit2", self.M, T_CHANGED=f"{REL}/tables/stage2.json")
         self.assertEqual(r.returncode, 7, r.stdout)                 # stage2.json at M is run 2's bound blob
         self.assertIn(f"pins: {REL}/tables/stage2.json at M is ", r.stdout)
         r = self.go("submit", self.M, T_CHANGED=f"{REL}/tables/stage2.json")
-        self.assertEqual(r.returncode, 0, r.stdout)                 # run 1 never reads run 2's block
+        self.assertEqual(r.returncode, 7, r.stdout)                 # ONE block: run 1 checks run 2's table too
+        self.assertIn(f"pins: {REL}/tables/stage2.json at M is ", r.stdout)
+        r = self.go("submit", self.M)
+        self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn(f"bash -s {self.M} submit\n", (self.d / "ssh.log").read_text() + "\n")
         r = self.go("submit2", self.M)
         self.assertEqual(r.returncode, 0, r.stdout)

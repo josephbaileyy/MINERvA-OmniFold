@@ -23,7 +23,7 @@
 # t.err, t-rc.txt, r.out, r.err, r-rc.txt, recv.json, remote-RECEIPT.json, remote-SHA256SUMS),
 # remote-commands.txt, window.txt, utc.txt. The OUT is committed before it is read.
 # RUN 2 (the director, 2026-12-12): modes submit2 and fetch2 do the same for groups rpd and rb. submit2 sends the
-# login as `bash -s <M> submit2` and checks write_bound2's rows (stage2.json); fetch2 sends `bash -s fetch2`, then
+# login as `bash -s <M> submit2` and checks the login's ONE bound block (both tables); fetch2 sends `bash -s fetch2`, then
 # `... bash -s send2` into the receiver with TABLE_SPEC2 and DEST_RPD, DEST_RB. Each mode reads only its own run's
 # bound block. The OUT is $OUTROOT/<mode>-<UTC>/ as above.
 #   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> submit2 <M> [--check-only]
@@ -61,7 +61,7 @@ SF=$HERE/fetch_tapestage.sh
 SS=$HERE/send_stage0.sh
 SR=$HERE/recv_stage0.py
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
-SL_SHA=509fa09987a1e614885767c61ca3eeca824839e0723e950d3b4b73e4399e918b
+SL_SHA=b68c7978ccdd7c4bc79df4904cc1f4d61cb11ab06f5b184ea296f8c82008b5f2
 SF_SHA=943b64d5555d638f84b67b1d4d3d4f7fe6c05740c9f1955a1e85da7e007b6e71
 SS_SHA=516b575c5c7541a79b86a63d29f2f9242e8bff8b64d3b8ff3cb9ad2114709884
 SR_SHA=86b530df0cb5c857bd6c0986c01a34d4582cca0bb865d0364ec77168c6eed58d
@@ -87,9 +87,10 @@ case "$MODE" in
           RCMD="exec timeout -k 10 300 nice -n 19 bash -s $M unlock $EP" ;;
   *) echo "REFUSED: usage: <sha> <token> submit <M> | fetch | submit2 <M> | fetch2 | unlock <M> <owner epoch> [--check-only]"; exit 2 ;;
 esac
-case "$MODE" in   # the run's bound block in the login, its table, its destinations and its send command
-  submit|fetch) BLOCK=write_bound; TSPEC=$TABLE_SPEC; DESTS=("$DEST_S0" "$DEST_A3"); RARGS=(--dest-s0 "$DEST_S0" --dest-a3 "$DEST_A3"); SEND=send ;;
-  *) BLOCK=write_bound2; TSPEC=$TABLE_SPEC2; DESTS=("$DEST_RPD" "$DEST_RB"); RARGS=(--dest-rpd "$DEST_RPD" --dest-rb "$DEST_RB"); SEND=send2 ;;
+BLOCK=write_bound   # the login's ONE bound block, both runs (check_login_pins: no path pinned twice)
+case "$MODE" in   # the run's table, its destinations and its send command
+  submit|fetch) TSPEC=$TABLE_SPEC; DESTS=("$DEST_S0" "$DEST_A3"); RARGS=(--dest-s0 "$DEST_S0" --dest-a3 "$DEST_A3"); SEND=send ;;
+  *) TSPEC=$TABLE_SPEC2; DESTS=("$DEST_RPD" "$DEST_RB"); RARGS=(--dest-rpd "$DEST_RPD" --dest-rb "$DEST_RB"); SEND=send2 ;;
 esac
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
 [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }

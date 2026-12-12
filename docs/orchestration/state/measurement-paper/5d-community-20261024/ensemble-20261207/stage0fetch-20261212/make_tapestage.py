@@ -60,7 +60,8 @@ BKG = "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz"
 A3_DIR = "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/"
 DEST_TOP = "/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212"
 QUOTA_FACTOR = 1.5
-BOUND = ("stage_tape.py", "sbatch_tapestage.sh", "tables/stage.json")
+# ONE SUMS block for both runs: check_login_pins refuses a path pinned twice in one login (two blocks did, 2026-12-12)
+BOUND = ("stage_tape.py", "sbatch_tapestage.sh", "tables/stage.json", "tables/stage2.json")
 # run 2
 RPD_TSV = f"{B}/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv"
 RPD_TSV_SHA = "bec325c8b088f66e992dede2d2e14803824223f0681b84d34da7e0a8c5a35d53"   # ibu-chi's TSV, 2026-12-12
@@ -71,7 +72,6 @@ RB_DECL = "docs/orchestration/state/oi160-reproduction-20261029/DECLARATION.md"
 RPD_DIR = "/pscratch/sd/j/josephrb/fd-rpd-20261103/"
 RB_DIR = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/"
 DEST_TOP2 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212"
-BOUND2 = ("stage_tape.py", "sbatch_tapestage.sh", "tables/stage2.json")
 
 
 def text(rel):
@@ -246,15 +246,16 @@ def generate():
     table, table2 = json.loads(tb), json.loads(tb2)
     out = {"tables/stage.json": tb.decode(), "tables/stage2.json": tb2.decode()}
 
-    def bound(rels, tname, tdata):
-        return "".join(f"{sha(tdata if rel == tname else (HERE / rel).read_bytes())}  {PKG}/{rel}\n" for rel in rels)
+    tabs = {"tables/stage.json": tb, "tables/stage2.json": tb2}
+
+    def bound(rels):
+        return "".join(f"{sha(tabs[rel] if rel in tabs else (HERE / rel).read_bytes())}  {PKG}/{rel}\n" for rel in rels)
 
     body = (f'TABLE="{PKG}/tables/stage.json:{sha(tb)}"\n'
             f'TABLE2="{PKG}/tables/stage2.json:{sha(tb2)}"\n'
             f"NEED_KIB_SUBMIT={need_kib(table)}\n"
             f"NEED_KIB_SUBMIT2={need_kib2(table2)}\n"
-            "write_bound() {\ncat > \"$1\" <<'SUMS'\n" + bound(BOUND, "tables/stage.json", tb) + "SUMS\n}\n"
-            "write_bound2() {\ncat > \"$1\" <<'SUMS'\n" + bound(BOUND2, "tables/stage2.json", tb2) + "SUMS\n}\n")
+            "write_bound() {\ncat > \"$1\" <<'SUMS'\n" + bound(BOUND) + "SUMS\n}\n")
     login = fill(HERE / "login_tapestage.sh", "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
                  "# --- end PINS", body)
     out["login_tapestage.sh"] = login
