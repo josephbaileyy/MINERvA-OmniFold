@@ -1,0 +1,116 @@
+EEEEEEE                                                                  [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of TestSupervisor.test_a_driver_killed_without_a_stop_line_gets_one _
+
+cls = <class 'test_sbatch_b3p.TestSupervisor'>
+
+    @classmethod
+    def setUpClass(cls):
+        # the supervisor needs bash >= 4 (arrays, ${!arr[@]}); macOS /bin/bash 3.2 cannot run it. Fail closed, never
+        # skip: run this file on Linux (python:3.11-slim-bookworm has bash 5.2).
+        v = subprocess.run(["bash", "-c", "echo ${BASH_VERSINFO[0]} ${BASH_VERSINFO[1]}"], capture_output=True,
+                           text=True).stdout.split()
+        if not (len(v) == 2 and int(v[0]) >= 4):
+>           raise AssertionError(f"bash {'.'.join(v)} is older than 4; run this test under bash >= 4 (Linux)")
+E           AssertionError: bash 3.2 is older than 4; run this test under bash >= 4 (Linux)
+
+docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py:63: AssertionError
+_ ERROR at setup of TestSupervisor.test_a_failed_drivers_stop_lines_print_before_its_peers_finish _
+
+cls = <class 'test_sbatch_b3p.TestSupervisor'>
+
+    @classmethod
+    def setUpClass(cls):
+        # the supervisor needs bash >= 4 (arrays, ${!arr[@]}); macOS /bin/bash 3.2 cannot run it. Fail closed, never
+        # skip: run this file on Linux (python:3.11-slim-bookworm has bash 5.2).
+        v = subprocess.run(["bash", "-c", "echo ${BASH_VERSINFO[0]} ${BASH_VERSINFO[1]}"], capture_output=True,
+                           text=True).stdout.split()
+        if not (len(v) == 2 and int(v[0]) >= 4):
+>           raise AssertionError(f"bash {'.'.join(v)} is older than 4; run this test under bash >= 4 (Linux)")
+E           AssertionError: bash 3.2 is older than 4; run this test under bash >= 4 (Linux)
+
+docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py:63: AssertionError
+____ ERROR at setup of TestSupervisor.test_a_failure_stops_further_launches ____
+
+cls = <class 'test_sbatch_b3p.TestSupervisor'>
+
+    @classmethod
+    def setUpClass(cls):
+        # the supervisor needs bash >= 4 (arrays, ${!arr[@]}); macOS /bin/bash 3.2 cannot run it. Fail closed, never
+        # skip: run this file on Linux (python:3.11-slim-bookworm has bash 5.2).
+        v = subprocess.run(["bash", "-c", "echo ${BASH_VERSINFO[0]} ${BASH_VERSINFO[1]}"], capture_output=True,
+                           text=True).stdout.split()
+        if not (len(v) == 2 and int(v[0]) >= 4):
+>           raise AssertionError(f"bash {'.'.join(v)} is older than 4; run this test under bash >= 4 (Linux)")
+E           AssertionError: bash 3.2 is older than 4; run this test under bash >= 4 (Linux)
+
+docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py:63: AssertionError
+_____ ERROR at setup of TestSupervisor.test_concurrency_never_exceeds_par ______
+
+cls = <class 'test_sbatch_b3p.TestSupervisor'>
+
+    @classmethod
+    def setUpClass(cls):
+        # the supervisor needs bash >= 4 (arrays, ${!arr[@]}); macOS /bin/bash 3.2 cannot run it. Fail closed, never
+        # skip: run this file on Linux (python:3.11-slim-bookworm has bash 5.2).
+        v = subprocess.run(["bash", "-c", "echo ${BASH_VERSINFO[0]} ${BASH_VERSINFO[1]}"], capture_output=True,
+                           text=True).stdout.split()
+        if not (len(v) == 2 and int(v[0]) >= 4):
+>           raise AssertionError(f"bash {'.'.join(v)} is older than 4; run this test under bash >= 4 (Linux)")
+E           AssertionError: bash 3.2 is older than 4; run this test under bash >= 4 (Linux)
+
+docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py:63: AssertionError
+____ ERROR at setup of TestSupervisor.test_every_launched_exit_is_reported _____
+
+cls = <class 'test_sbatch_b3p.TestSupervisor'>
+
+    @classmethod
+    def setUpClass(cls):
+        # the supervisor needs bash >= 4 (arrays, ${!arr[@]}); macOS /bin/bash 3.2 cannot run it. Fail closed, never
+        # skip: run this file on Linux (python:3.11-slim-bookworm has bash 5.2).
+        v = subprocess.run(["bash", "-c", "echo ${BASH_VERSINFO[0]} ${BASH_VERSINFO[1]}"], capture_output=True,
+                           text=True).stdout.split()
+        if not (len(v) == 2 and int(v[0]) >= 4):
+>           raise AssertionError(f"bash {'.'.join(v)} is older than 4; run this test under bash >= 4 (Linux)")
+E           AssertionError: bash 3.2 is older than 4; run this test under bash >= 4 (Linux)
+
+docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py:63: AssertionError
+__ ERROR at setup of TestSupervisor.test_reap_precedes_every_launch_decision ___
+
+cls = <class 'test_sbatch_b3p.TestSupervisor'>
+
+    @classmethod
+    def setUpClass(cls):
+        # the supervisor needs bash >= 4 (arrays, ${!arr[@]}); macOS /bin/bash 3.2 cannot run it. Fail closed, never
+        # skip: run this file on Linux (python:3.11-slim-bookworm has bash 5.2).
+        v = subprocess.run(["bash", "-c", "echo ${BASH_VERSINFO[0]} ${BASH_VERSINFO[1]}"], capture_output=True,
+                           text=True).stdout.split()
+        if not (len(v) == 2 and int(v[0]) >= 4):
+>           raise AssertionError(f"bash {'.'.join(v)} is older than 4; run this test under bash >= 4 (Linux)")
+E           AssertionError: bash 3.2 is older than 4; run this test under bash >= 4 (Linux)
+
+docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py:63: AssertionError
+_ ERROR at setup of TestSupervisor.test_success_with_more_endpoints_than_par_exits_0 _
+
+cls = <class 'test_sbatch_b3p.TestSupervisor'>
+
+    @classmethod
+    def setUpClass(cls):
+        # the supervisor needs bash >= 4 (arrays, ${!arr[@]}); macOS /bin/bash 3.2 cannot run it. Fail closed, never
+        # skip: run this file on Linux (python:3.11-slim-bookworm has bash 5.2).
+        v = subprocess.run(["bash", "-c", "echo ${BASH_VERSINFO[0]} ${BASH_VERSINFO[1]}"], capture_output=True,
+                           text=True).stdout.split()
+        if not (len(v) == 2 and int(v[0]) >= 4):
+>           raise AssertionError(f"bash {'.'.join(v)} is older than 4; run this test under bash >= 4 (Linux)")
+E           AssertionError: bash 3.2 is older than 4; run this test under bash >= 4 (Linux)
+
+docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py:63: AssertionError
+=========================== short test summary info ============================
+ERROR docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py::TestSupervisor::test_a_driver_killed_without_a_stop_line_gets_one
+ERROR docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py::TestSupervisor::test_a_failed_drivers_stop_lines_print_before_its_peers_finish
+ERROR docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py::TestSupervisor::test_a_failure_stops_further_launches
+ERROR docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py::TestSupervisor::test_concurrency_never_exceeds_par
+ERROR docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py::TestSupervisor::test_every_launched_exit_is_reported
+ERROR docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py::TestSupervisor::test_reap_precedes_every_launch_decision
+ERROR docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py::TestSupervisor::test_success_with_more_endpoints_than_par_exits_0
+7 errors in 0.11s
