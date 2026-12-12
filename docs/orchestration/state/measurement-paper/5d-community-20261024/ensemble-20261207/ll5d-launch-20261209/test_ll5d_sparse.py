@@ -11,7 +11,12 @@ this repository is not written. Then:
 * every ``sparse-required.txt`` file (the import closure, RS4's loaded modules, the repo files they name) and every
   ``nd-unfolding/*.py`` (the table's ``producer_code_sha256``: the code guard's whole import chain) is a regular file
   in the producer checkout;
-* ``sparse-required.txt`` is ``make_sparse_required.py``'s build at the PRODUCER (``--check``);
+* every file the driver's gates open from the WRAPPER (ll5d-repin-r1, BLOCKER: 18 were outside the set) is there:
+  ``run_ll5d_launch.check_sources`` itself passes on the wrapper checkout with the table built at the login's COMMIT
+  and PRODUCER, ``check_sparse`` passes on the two checkouts, and every ``{path, sha256}`` plan.json binds (walked
+  here, not read from ``sparse-wrapper.txt``) is a regular file in the wrapper checkout;
+* ``sparse-required.txt`` and ``sparse-wrapper.txt`` are ``make_sparse_required.py``'s build at the PRODUCER
+  (``--check``);
 * the checkout holds no file outside the set (a pattern that widened to the whole tree would pass the rest).
 """
 from __future__ import annotations
@@ -27,6 +32,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 sys.path.insert(0, str(HERE))
 import fill_ll5d_pins as fill  # noqa: E402
+import run_ll5d_launch as rl  # noqa: E402
 
 PKG = HERE.relative_to(REPO).as_posix()
 LOGIN = (HERE / "ll5d_login.sh").read_text()
@@ -43,7 +49,8 @@ def git(*args, cwd=None):
 
 def sparse_set() -> str:
     lines = [l for l in (HERE / "sparse-paths.txt").read_text().splitlines() if not l.startswith("#")]
-    lines += ["/" + l for l in (HERE / "sparse-required.txt").read_text().splitlines() if not l.startswith("#")]
+    for f in ("sparse-required.txt", "sparse-wrapper.txt"):
+        lines += ["/" + l for l in (HERE / f).read_text().splitlines() if not l.startswith("#")]
     return "".join(l + "\n" for l in lines)
 
 
@@ -99,6 +106,28 @@ class SparseCoverage(unittest.TestCase):
         r = subprocess.run([sys.executable, "-B", str(HERE / "make_sparse_required.py"), "--producer", PRODUCER,
                             "--check"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_the_drivers_own_gates_find_their_files_in_the_wrapper(self):
+        wrapper, producer = self.checkouts["wrapper"][0], self.checkouts["producer"][0]
+        commit = re.search(r"^COMMIT=([0-9a-f]{40})", LOGIN, re.M).group(1)
+        table = rl.mlt.build(REPO, commit, PRODUCER)[0]
+        rl.check_sources(table, wrapper)                  # raises Refused on any absent or changed source
+        self.assertGreater(rl.check_sparse(wrapper, producer), 150)
+        plan_paths = []
+
+        def walk(x):
+            if isinstance(x, dict):
+                if isinstance(x.get("path"), str) and isinstance(x.get("sha256"), str):
+                    plan_paths.append(x["path"])
+                for v in x.values():
+                    walk(v)
+            elif isinstance(x, list):
+                for v in x:
+                    walk(v)
+        walk(__import__("json").loads((HERE / "plan.json").read_text()))
+        self.assertGreater(len(plan_paths), 3)
+        self.assert_present("wrapper", plan_paths + [table["world"]["pins"], table["world"]["manifest"],
+                                                     table["rerun_manifest"], table["fix_files"]["path"]])
 
     def test_the_checkouts_are_sparse(self):
         for which, (_, have) in self.checkouts.items():

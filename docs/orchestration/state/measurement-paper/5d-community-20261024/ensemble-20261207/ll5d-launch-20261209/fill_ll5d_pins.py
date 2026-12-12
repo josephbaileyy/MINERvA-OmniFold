@@ -30,7 +30,8 @@ END = "SUMS\n# --- end BOUND\n"
 def bound_files() -> list[str]:
     own = [f"{PKG}/{f}" for f in ("sbatch_ll5d.sh", "run_ll5d_launch.py", "ll5d_step.py", "make_launch_tables.py",
                                   "ll5d_refs.py", "plan.json", "tables/SHA256SUMS", "tables/rerun-manifest.tsv",
-                                  "tables/fix-files.json", "sparse-paths.txt", "sparse-required.txt")]
+                                  "tables/fix-files.json", "sparse-paths.txt", "sparse-required.txt",
+                                  "sparse-wrapper.txt")]
     pilot = [f"{PILOT}/run_pilot.py", f"{PILOT}/pilot_refs.py"]
     wrappers = sorted(p.relative_to(REPO).as_posix() for p in (*(REPO / "nd-unfolding/ensemble").glob("*.py"),
                                                                *(REPO / "nd-unfolding/ensemble/fixval").glob("*.py"))

@@ -136,6 +136,8 @@ MUTANTS = {
  "F-validation-name-refused": ("ll5d_fetch.sh", "^ensemble-(debug-)?ll5d-(rerun|new|validation)-", "^ensemble-(debug-)?ll5d-(rerun|new)-", "Fetch"),
  "R-validation-refused": ("ll5d_refs.py", 'if which not in ("rerun", "new", "validation"):', 'if which not in ("rerun", "new"):', "Refs"),
  "R-validation-untaped-ok": ("ll5d_refs.py", 'if which in ("rerun", "validation"):', 'if which == "rerun":', "Refs"),
+ "L7-wrapper-list-not-in-set": ("ll5d_login.sh", ' && \\\n  git -C "$W" show "$M:$HERE/sparse-wrapper.txt" | grep -v \'^#\' | sed \'s#^#/#\'; } > "$SPARSE"',
+                               '; } > "$SPARSE"', "Login"),
 }
 
 

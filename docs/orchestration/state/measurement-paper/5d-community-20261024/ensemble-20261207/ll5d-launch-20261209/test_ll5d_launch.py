@@ -1359,20 +1359,26 @@ class ConcurrentChecks(unittest.TestCase):
 
 class Sparse(unittest.TestCase):
     """The director (2026-12-12, (d)): a launch on a sparse deploy refuses at the start of the pass if a file the job
-    opens at run time (sparse-required.txt) is missing."""
+    opens at run time is missing: a producer file (sparse-required.txt) from the PRODUCER worktree, or a wrapper file
+    the gates open (sparse-wrapper.txt; ll5d-repin-r1, BLOCKER) from the WRAPPER."""
 
     def setUp(self):
         self.t = Path(tempfile.mkdtemp())
         self.w, self.p = self.t / "w", self.t / "p"
         put(self.p, "nd-unfolding/a.py", b"x")
         put(self.p, "docs/b.json", b"{}")
+        put(self.w, "docs/src.md", b"s")
+        self.wrap("docs/src.md")
 
     def req(self, *lines):
         put(self.w, rl.SPARSE_REQUIRED, ("# generated\n" + "".join(f"{l}\n" for l in lines)).encode())
 
+    def wrap(self, *lines):
+        put(self.w, rl.SPARSE_WRAPPER, ("# generated\n" + "".join(f"{l}\n" for l in lines)).encode())
+
     def test_all_present_passes(self):
         self.req("nd-unfolding/a.py", "docs/b.json")
-        self.assertEqual(rl.check_sparse(self.w, self.p), 2)
+        self.assertEqual(rl.check_sparse(self.w, self.p), 3)
 
     def test_refusals(self):
         os.symlink(self.p / "docs/b.json", self.p / "docs/link.json")
@@ -1382,6 +1388,14 @@ class Sparse(unittest.TestCase):
                             "empty": ()}.items():
             with self.subTest(what), self.assertRaises(rl.Refused):
                 self.req(*lines)
+                rl.check_sparse(self.w, self.p)
+
+    def test_wrapper_files_are_checked_in_the_wrapper(self):
+        """A driver read present only in the producer (or absent) refuses; the wrapper list must not be empty."""
+        self.req("nd-unfolding/a.py")
+        for what, lines in {"in the producer only": ("docs/b.json",), "absent": ("docs/gone.md",), "empty": ()}.items():
+            with self.subTest(what), self.assertRaises(rl.Refused):
+                self.wrap(*lines)
                 rl.check_sparse(self.w, self.p)
 
     def test_the_committed_list_holds_the_writer(self):

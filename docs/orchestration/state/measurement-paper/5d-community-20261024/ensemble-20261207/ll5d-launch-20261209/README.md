@@ -13,6 +13,7 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `tables/SHA256SUMS` | the sha256 of the generated `ll5d-launch.json`, `rerun-manifest.tsv` and `fix-files.json` |
 | `tables/fix-files.json` | the KNOWN_ISSUES 113 fix's declared files (`ensemble-fix-files/1`), derived from #2116's merge; committed and bound |
 | `sparse-paths.txt` | the deploy's sparse set (non-cone patterns), for the wrapper clone and the producer worktree |
+| `sparse-wrapper.txt` | every wrapper file the driver's gates open (generated with `sparse-required.txt`) |
 | `sparse-required.txt`, `make_sparse_required.py` | every producer file a job opens at run time (import closure, RS4's loaded modules, the repo files they name); generated at the producer, `--check` fails on drift |
 | `tables/rerun-manifest.tsv` | C-RERUN's manifest (product, saved sha256), the generator's output, committed |
 | `run_ll5d_launch.py` | the job driver: passes `preflight`, `first`, `main`, `repeat`, `debug`; every gate in code |
@@ -95,15 +96,25 @@ parses refuse them (`ens_capture.split_run_args`). So this package passes neithe
 ## The sparse deploy (the director, 2026-12-12, (d))
 
 The login clones with `--filter=blob:none --no-checkout` (no `--depth`), and sets the sparse set (non-cone):
-`sparse-paths.txt`'s patterns plus every line of `sparse-required.txt` as an exact path. Then it checks out M. The
-producer worktree is added with `--no-checkout`, takes the same set, and is reset to PRODUCER. Both lists are BOUND;
-the login refuses if the set it used is not theirs. `test_ll5d_sparse.py` makes both checkouts and counts them.
+`sparse-paths.txt`'s patterns plus every line of `sparse-required.txt` and of `sparse-wrapper.txt` as an exact path.
+Then it checks out M. The producer worktree is added with `--no-checkout`, takes the same set, and is reset to
+PRODUCER. All three lists are BOUND; the login refuses if the set it used is not theirs. `test_ll5d_sparse.py` makes
+both checkouts, runs the driver's own `check_sources` and `check_sparse` on them, and counts them.
 
 - `sparse-required.txt` is the static import closure of `ll5d_b.py` and the fix's modules over the producer's import
   roots, every module re-smoke 4 loaded (its run record's `module_origins`), and every tracked repo path those
   loaded modules name in a string literal (145 files at M').
-- Every pass (`gates()`) refuses at its start if any listed file is not a regular file in the producer worktree
-  (`check_sparse`), so a missing file stops the pass before any member, never late inside one.
+- `sparse-wrapper.txt` is every file the driver's gates open from the WRAPPER: the launch table's 17 sources
+  (`check_sources`), its rerun manifest and fix files, the world's pins and manifest, and every `{path, sha256}`
+  `plan.json` binds (23 files). The HIGH read ll5d-repin-r1 found 18 of them outside the first sparse set (BLOCKER):
+  RS5 would have stopped at its first pass. Several exist only at the deploy commit, so they are checked in the
+  wrapper. A `plan.json` that binds a new file (the RS5 verdict) must regenerate it (`--check` fails until then).
+- Every pass (`gates()`) refuses at its start if any `sparse-required.txt` file is not a regular file in the producer
+  worktree, or any `sparse-wrapper.txt` file in the wrapper (`check_sparse`), so a missing file stops the pass before
+  any member, never late inside one.
+- Known limit (the same read, MAJOR): the producer list is a static closure plus RS4's observed imports. A lazy import
+  or a runtime-assembled path on a role RS4 never ran can still be missed; the debug smoke runs every route's real
+  entrypoint before any production submit.
 
 ## The debug pass
 
@@ -140,7 +151,7 @@ real argv on real inputs, and record rc 0 in a receipt.
 - Mutants: all killed after a passing baseline, each by the test meant for it: `mutants-debug.txt` 110 of 110 (the
   re-pin, on the hub VM at `84702612`; `run_ll5d_launch.py` and `ll5d_step.py` are byte-identical at this head, and
   the one later mutant, P-validation-job-unknown in `check_packing.py`, is in `mutants-verify.txt`'s run),
-  `mutants-verify.txt` (the verifier), `mutants-scripts.txt` 77 of 77 (before the re-pin; its re-pin mutants run on
+  `mutants-verify.txt` 23 of 23 (the verifier, VM at `d28d28c2`), `mutants-scripts.txt` 77 of 77 (before the re-pin; its re-pin mutants run on
   the laptop: the suite is macOS-only), `a3-comparator/mutants-a3.txt` 12 of 12.
 
 **Against the declaration's smoke (revision 4.6, §6):** "the real sbatch script with the real argv, running the

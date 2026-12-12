@@ -644,29 +644,34 @@ def check_producer(table: dict, producer: Path) -> None:
 
 
 SPARSE_REQUIRED = f"{PKG}/sparse-required.txt"
+SPARSE_WRAPPER = f"{PKG}/sparse-wrapper.txt"
 
 
 def check_sparse(wrapper: Path, producer: Path) -> int:
-    """The deploy is a sparse checkout (the director, 2026-12-12, (d)): every producer file a job opens at run time
-    (``sparse-required.txt``: the import closure and the repo files the loaded modules name, make_sparse_required.py)
-    must be a regular file in the producer worktree, so a missing one refuses here, at the start of every pass, never
-    late inside a member. Returns the count checked."""
-    lines = [l for l in (wrapper / SPARSE_REQUIRED).read_text().splitlines() if l and not l.startswith("#")]
-    if not lines:
-        raise Refused(f"{SPARSE_REQUIRED} lists no file")
-    missing = []
-    for rel in lines:
-        if rel.startswith("/") or ".." in Path(rel).parts:
-            raise Refused(f"{SPARSE_REQUIRED}: {rel!r} is not a repo-relative path")
-        try:
-            ok = stat.S_ISREG(os.lstat(producer / rel).st_mode)
-        except OSError:
-            ok = False
-        if not ok:
-            missing.append(rel)
+    """The deploy is a sparse checkout (the director, 2026-12-12, (d)). Every producer file a job opens at run time
+    (``sparse-required.txt``: the import closure and the repo files the loaded modules name) must be a regular file
+    in the PRODUCER worktree, and every wrapper file the gates open (``sparse-wrapper.txt``: the table's sources, the
+    rerun manifest and fix files, the world's pins and manifest, plan.json's bound files; ll5d-repin-r1, BLOCKER) a
+    regular file in the WRAPPER, so a missing one refuses here, at the start of every pass, never late inside a member.
+    make_sparse_required.py writes both lists. Returns the count checked."""
+    missing, n = [], 0
+    for listed, root in ((SPARSE_REQUIRED, producer), (SPARSE_WRAPPER, wrapper)):
+        lines = [l for l in (wrapper / listed).read_text().splitlines() if l and not l.startswith("#")]
+        if not lines:
+            raise Refused(f"{listed} lists no file")
+        for rel in lines:
+            if rel.startswith("/") or ".." in Path(rel).parts:
+                raise Refused(f"{listed}: {rel!r} is not a repo-relative path")
+            try:
+                ok = stat.S_ISREG(os.lstat(root / rel).st_mode)
+            except OSError:
+                ok = False
+            if not ok:
+                missing.append(rel)
+        n += len(lines)
     if missing:
         raise Refused(f"the sparse deploy lacks {len(missing)} required file(s), e.g. {missing[:3]}")
-    return len(lines)
+    return n
 
 
 def reads_of(table: dict) -> list[str]:

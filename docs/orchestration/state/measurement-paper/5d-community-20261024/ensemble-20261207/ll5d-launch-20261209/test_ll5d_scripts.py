@@ -764,8 +764,9 @@ exec {sys.executable} "$@"''')
         self.assertEqual(calls.count("sparse-checkout set --no-cone --stdin"), 2)
         self.assertIn("--no-checkout --detach", calls.split("worktree add", 1)[1].split("\n", 1)[0])
         used = next(self.d.glob("ps/ensemble-debug-ll5d-rerun-*/sparse-set.txt")).read_text().splitlines()
-        req = [l for l in (HERE / "sparse-required.txt").read_text().splitlines() if not l.startswith("#")]
-        self.assertTrue(set(f"/{l}" for l in req) <= set(used))
+        for f in ("sparse-required.txt", "sparse-wrapper.txt"):
+            req = [l for l in (HERE / f).read_text().splitlines() if not l.startswith("#")]
+            self.assertTrue(req and set(f"/{l}" for l in req) <= set(used), f)
         self.assertIn("/nd-unfolding/ensemble/", used)
 
     def test_the_validation_set_is_a_set_of_this_package(self):

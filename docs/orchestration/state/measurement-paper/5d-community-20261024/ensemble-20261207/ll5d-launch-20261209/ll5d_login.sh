@@ -129,12 +129,14 @@ if [ "$MODE" = debug ]; then
     "$SET" "$M" "$(date -u +%FT%TZ)" > "$PW/ENS-DEBUG-PW.json" || stop "the debug PW marker"
 fi
 # the SPARSE deploy (the director, 2026-12-12, (d)): a blob-less clone with no checkout, then the committed sparse set
-# at M (sparse-paths.txt's patterns, plus every file of sparse-required.txt as an exact path), then the checkout; the
-# producer worktree takes the same set. Both lists are BOUND below and compared with the copies used here.
+# at M (sparse-paths.txt's patterns, plus every file of sparse-required.txt (the producer's) and of sparse-wrapper.txt
+# (the driver's wrapper reads) as an exact path), then the checkout; the producer worktree takes the same set. All three
+# lists are BOUND below and compared with the copies used here.
 git clone --quiet --filter=blob:none --no-checkout "$URL" "$W" || stop clone
 SPARSE=$PW/sparse-set.txt
 { git -C "$W" show "$M:$HERE/sparse-paths.txt" | grep -v '^#' && \
-  git -C "$W" show "$M:$HERE/sparse-required.txt" | grep -v '^#' | sed 's#^#/#'; } > "$SPARSE" || stop "the sparse set at M"
+  git -C "$W" show "$M:$HERE/sparse-required.txt" | grep -v '^#' | sed 's#^#/#' && \
+  git -C "$W" show "$M:$HERE/sparse-wrapper.txt" | grep -v '^#' | sed 's#^#/#'; } > "$SPARSE" || stop "the sparse set at M"
 [ -s "$SPARSE" ] || stop "the sparse set at M is empty"
 git -C "$W" sparse-checkout set --no-cone --stdin < "$SPARSE" || stop "sparse-checkout (wrapper)"
 git -C "$W" checkout --quiet --detach "$M" || stop clone
@@ -147,10 +149,11 @@ cat > "$PW/bound.sha256" <<'SUMS'
 ee7060e3e1cc60508d462a14410d4cbcc3cbcfbd99ed57a53bcc3f92a82e914c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
 1df5292be7ca1fe9e75bc0266847fdd8a4738aebb7403cd58e3467face0041cd  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py
 3e31aa29b4d5b36431a3c5f519841a9f66092bb8556d4d50050d0d208570cf0a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
-5fb44a66efaa9252c6d9a970f6e09e5eef46b1715a2f1139115c5418ef641b74  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
+553f5662b321be943efb3abf7ff2e18a44905f15136575bba94d5f794cb84746  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
 f368c7bbb10d90ce82d79767658513610a6351dd6c0649f2fd4bfd87aa40e722  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
 1204ac8828c6d9bc8763676fe89ae696688ffd22f76bf8e77613d3a49c3cec1c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-paths.txt
 fcaf686cdf82544d1bcaa913e6fb54638da0d6e42c4b8864ff0da5bd2437b414  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-required.txt
+5a6915279c1405b044cf9099df1b292ef5153cae19449cff29247236ceefd802  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-wrapper.txt
 55d5d0357af399e7027f7627806d672773fc4d096fd4f6698619b2125a6a5f94  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS
 47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/fix-files.json
 04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv
@@ -172,8 +175,9 @@ SUMS
 # --- end BOUND
 (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
 PROD=$DD/producer-$PRODUCER
-{ grep -v '^#' "$W/$HERE/sparse-paths.txt" && grep -v '^#' "$W/$HERE/sparse-required.txt" | sed 's#^#/#'; } \
-  | cmp -s - "$SPARSE" || stop "the sparse set used is not the bound sparse-paths.txt + sparse-required.txt"
+{ grep -v '^#' "$W/$HERE/sparse-paths.txt" && grep -v '^#' "$W/$HERE/sparse-required.txt" | sed 's#^#/#' && \
+  grep -v '^#' "$W/$HERE/sparse-wrapper.txt" | sed 's#^#/#'; } \
+  | cmp -s - "$SPARSE" || stop "the sparse set used is not the bound sparse-paths.txt + sparse-required.txt + sparse-wrapper.txt"
 git -C "$W" worktree add --quiet --no-checkout --detach "$PROD" "$PRODUCER" || stop "worktree $PRODUCER"
 git -C "$PROD" sparse-checkout set --no-cone --stdin < "$SPARSE" || stop "sparse-checkout (producer)"
 git -C "$PROD" reset --quiet --hard "$PRODUCER" || stop "checkout $PRODUCER"

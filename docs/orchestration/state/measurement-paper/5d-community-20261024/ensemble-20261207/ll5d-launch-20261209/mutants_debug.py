@@ -117,7 +117,7 @@ MUTANTS = {
  # the KNOWN_ISSUES 113 re-pin (the director, 2026-12-12): sparse deploy, sets and routes, fixval-check, RS5's gates
  "Q-sparse-not-called": ('    check_sparse(wrapper, a.producer)\n', ''),
  "Q-sparse-missing-ok": ('    if missing:\n        raise Refused(f"the sparse deploy lacks', '    if False:\n        raise Refused(f"the sparse deploy lacks'),
- "Q-sparse-symlink-ok": ('ok = stat.S_ISREG(os.lstat(producer / rel).st_mode)', 'ok = (producer / rel).exists()'),
+ "Q-sparse-symlink-ok": ('ok = stat.S_ISREG(os.lstat(root / rel).st_mode)', 'ok = (root / rel).exists()'),
  "Q-sparse-abs-ok": ('        if rel.startswith("/") or ".." in Path(rel).parts:', '        if False:'),
  "S-new-runs": ('    if which == "new":      # the director', '    if False:      # the director'),
  "S-validation-any": ('    if which == "validation" and {m["product"]: m["route"] for m in out} != mlt.VALIDATION_SET:', '    if False:'),
@@ -141,6 +141,9 @@ MUTANTS = {
                      '            if False \\'),
  "T-step-any-wrapper": ('rest[0].endswith(("/ensemble/ens_ll5d_b.py", "/ensemble/fixval/ens_ll5d_fix.py"))', 'rest[0].endswith(".py")', "ll5d_step.py"),
  "P-validation-job-unknown": ('dbg_(?P<dset>rerun|new|validation)|_(?P<set>rerun|new|validation)_', 'dbg_(?P<dset>rerun|new)|_(?P<set>rerun|new)_', "check_packing.py"),
+ "Q-sparse-wrapper-unchecked": ("for listed, root in ((SPARSE_REQUIRED, producer), (SPARSE_WRAPPER, wrapper)):",
+                                 "for listed, root in ((SPARSE_REQUIRED, producer),):"),
+ "Q-sparse-wrapper-in-producer": ("(SPARSE_WRAPPER, wrapper)):", "(SPARSE_WRAPPER, producer)):"),
 }
 ONLY = set(sys.argv[2:])                                  # optional: run only these mutants (the baseline always runs)
 if ONLY - set(MUTANTS):
