@@ -1,4 +1,4 @@
-# EAVAIL139 order 3 binding (r3, 2026-12-12): the A9 generator grids at 139.57 MeV, from STAGED inputs
+# EAVAIL139 order 3 binding (r4, 2026-12-12): the A9 generator grids at 139.57 MeV, from STAGED inputs
 
 **By** the limitation-resolver lane (LR). The director moved order 3 and STEP 2k from ibu-chi to LR on 2026-12-11.
 **It authorizes nothing.** Two connects, two GOs (the director, 2026-12-12, condition (3)): the STAGE connect, then the
@@ -35,6 +35,11 @@ The PASS lines must be exact, and `STAGE PASS` is compared as bytes everywhere. 
 The generator enforces the pinned spans itself. Both C-EXACT walks check that the `staged/` top is a real directory,
 stop on walk errors, and check type and links before hashing. The stage's reference copy records an lstat error and
 tries the next source. The job refuses existing record files and checks the interpreter it runs.
+
+**r4 changes r3** (read 3, a delta read: codex-school2 NOT-READY 2 BLOCKER / 5 MAJOR / 3 MINOR; §12). `verify` hashes a
+staged input only if its own walk saw it as a regular file: a leaf behind a symlinked staged dir was hashed through the
+link before the STOP. The archive row must itself be the first line under its directory heading. The squeue file must
+be exactly the one row. The generator checks both connects before writing either. The driver runs with `-s`.
 
 **Governs:** `v1-declaration/EAVAIL139-V1-DECLARATION.md` §2, order 3 ("A9 generator grids, including NuWro
 re-flattened and the GENCMP arms"). Also `binding3/EAVAIL139-BINDING-3.md` §8, row 3 ("login builds: `gen_to_xsec5d.py`
@@ -280,15 +285,15 @@ records each source's atime. The 12-15T12:00Z milestone stands.
 | `eav139_order3_stage.sh` | the remote stage (§3) |
 | `eav139_order3.sbatch`, `eav139_order3_build.py` | the job and its driver (verify / build / exec, the guard, redirect) |
 | `make_connect_order3.py` → `eav139_order3_stage_connect.sh`, `eav139_order3_connect.sh` | the two connects, by counted anchored block replacements in `../binding3/eavail139_b3p_connect.template.sh`; `--check` |
-| `test_eav139_order3_build.py` → `tests-build.txt` | 61 tests (laptop or VM), incl. the label (AST) and `conda_on` run against a fake conda |
+| `test_eav139_order3_build.py` → `tests-build.txt` | 62 tests (laptop or VM), incl. the label (AST) and `conda_on` run against a fake conda |
 | `test_eav139_order3_stage.py` → `tests-stage.txt` | 27 tests on the VM (GNU tar/stat, O_NOATIME, /proc): a fake pscratch, shims for hostname and hsi, a recorder in front of the real tar (every hsi and tar call's stdin is measured), and C-EXACT run on built trees |
-| `test_connect_order3.py` → `tests-connect.txt` | 63 tests (laptop, macOS-only: caffeinate/pmset/ioreg): both connects run for real against a stub ssh; DerivedDiffs pins every replaced template span by first and last line and the sha256 of the lines it replaces |
-| `mutants_order3.py` → `mutants-*.json` | 118 mutants, named-target scoring: 63 on the VM (stage 23, build 25, label 1, sbatch 14) and 55 on the laptop (stagec 25, jobc 30) |
+| `test_connect_order3.py` → `tests-connect.txt` | 64 tests (laptop, macOS-only: caffeinate/pmset/ioreg): both connects run for real against a stub ssh; DerivedDiffs pins every replaced template span by first and last line and the sha256 of the lines it replaces |
+| `mutants_order3.py` → `mutants-*.json` | 122 mutants, named-target scoring: 65 on the VM (stage 23, build 26, label 1, sbatch 15) and 57 on the laptop (stagec 26, jobc 31) |
 | `binding-delta.txt` | the receipt-binding change 464 → 467 (3 files the connects pin), PENDING the director at PR:head |
 
-Runs at r3 (`ee6d364f`): build 61 OK, stage 27 OK (VM), and the VM mutants 63/63 (`lr-o3-mut3-dry2`). Connect 63 OK
-ran at `a289d944`; the connect files have not changed since. Still to come before PR:head: the 55 laptop mutants (an
-ops slot), the committed test and mutant records at the final head, and the binding delta re-measured from merged main.
+Runs at r4 (`7acb448a`): build 62 OK, connect 64 OK (laptop), stage 27 OK and the VM mutants 65/65
+(`lr-o3-mut4-dry`). Still to come before PR:head: the 57 laptop mutants (an ops slot), the committed test and mutant
+records at the final head, and the binding delta re-measured from merged main.
 
 ## 9. OPEN, and scope decisions
 
@@ -359,3 +364,27 @@ mutant; NO CHANGE and RESIDUAL as in §10.
 | 12 tests stub the remote gates; MKROOT_P by inspection; spans unenforced | FIXED: the deploy fragment runs for real (above); `test_call_order_and_environments` refuses any `mkdir -p`; the generator refuses unless its replaced spans equal `SPAN_PINS`, and a test holds that table equal to the harness's. RESIDUAL: the other remote commands run only on NERSC |
 | 13 FLATTEN/ORDER3 lines and the SUBMITTED row are loose | FIXED: both lines must match exactly with a UTC stamp; the SUBMITTED row must name a real state, and the file must hold exactly one line (EXACT_LINES_OFF, SUBMITTED_STATE_ANY, SUBMITTED_ROW_OFF) |
 | 14 a large `stage.log` can be dropped; §2 stale | FIXED: §2 corrected. NO CHANGE: `stage.log` and `refs.json` are fetched by the stage connect itself, which refuses a PASS without both; the job's top-level records are named, not size-filtered |
+
+## 12. Read 3 (r3 at `1dd0116f`, a delta read): findings and dispositions
+
+Report: `reads/read3-codex-school2.txt` (findings 1-10, and a verdict per read-2 finding). Run record:
+`reads/read3-codex-school2-run.txt` (codex-school2, gpt-6.2-sol, effort medium, as routed by ops). Read 3 found
+read-2 findings 5 and 10 CLOSED, and 4 and 14 DISPOSITION OK. Its other verdicts are answered by the rows below.
+
+| finding | disposition |
+|---|---|
+| 2 `verify` can hash through a linked staged dir | FIXED: a staged input is hashed only if the walk saw it as a regular file. A test replaces a staged dir with a link and asserts its leaf is never hashed and is named missing (HASH_THROUGH_LINK) |
+| 4 the adjacency check and the row can be two different lines | FIXED: the first line under the heading must equal the selected row (ROW_ADJACENT_LOOSE; the reader's case is in the test). NO CHANGE for the rest, as §11 row 6: the HSI listing is captured whole before it is tagged, and the stage runs in the environment the preflight checked |
+| 8 (part) an unterminated banner after the squeue row | FIXED: the file must equal the one row plus LF, by `cmp` (SUBMITTED_FILE_LOOSE). NO CHANGE: calendar validation of the UTC stamps. The pattern already pins the shape, and the stamps are the job's own `date -u` output |
+| 9 the generator could write one connect and then refuse the other | FIXED: both are built and span-checked first. A test refuses each output in turn and asserts nothing is written |
+| 10 (part) every real-shell deploy fixture expects refusal | FIXED: a clean root runs the same fragment to rc 0 and reaches git, so the refusals are not vacuous. NO CHANGE: the sbatch upload's first test, which is the template's line; `set -C` makes its `cat >` fail on an existing file |
+| 6 (part) user site; the probe's status | FIXED: the driver runs with `-s`. NO CHANGE: a `python3 -I -c` that prints the env's prefix and then exits nonzero is outside the accident model. Hooks running before TMPDIR is set write only the user's own temp files |
+| 7 (part) an empty stat list | FIXED: the stat check requires a nonempty list (a normal fetch always lists `phi_t.json`). NO CHANGE: the argument bound. 14 planned paths plus side products is orders of magnitude below ARG_MAX, and an overflow fails the ssh call, which refuses 6 |
+| 1 unlisted products; symlinked parents; grid content | NO CHANGE, as §11 row 1: the job creates `gen5d*/` and every subdir itself (fresh, refuse-if-exists), so a symlinked parent needs a foreign writer in a 0700 tree. Extras are listed and checked. Grid content is validated by the consumer (2k), and the evidence names the products it checked |
+| 3 the inherited fence | NO CHANGE, as §10 C7 and §11 row 11 |
+| 5 log, STOP scan, refs fields | NO CHANGE, as §11 row 7. `refs.json`'s required fields (the 8 rows, sha, source) are checked; its UTC and retention notes are informational |
+| read-2 9 (spawn path forms) | RESIDUAL, as §10 C11 |
+
+Recommendation recorded for the director: read 4 is not needed. Read 3's two new defects were fixed with tests and
+mutants. Its remaining items repeat dispositions already taken under the single-user accident model, or ask for
+attacker-grade checks.
