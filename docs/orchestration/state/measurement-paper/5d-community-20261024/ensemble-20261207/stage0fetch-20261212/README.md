@@ -131,6 +131,13 @@ same package and fence, with its own GO, after (a)+(b).
 - `tables/stage.json`: the generated table.
 - `test_tapestage.py`: 109 tests. Run it with `TMPDIR` under a private 0700 base.
 - `mutants_tapestage.py`: 180 mutants. They run on the VM (`vm_campaign.sh`).
+- `mutants-run1.txt`: the VM run s0f-mut-7 at b7ddf092 (2026-12-12T06:32:30Z-06:58:50Z): baseline PASS, 180 of 180
+  killed. Runs s0f-mut-1..6 were at superseded heads (s0f-mut-1 left R09/R11: a test defect, fixed; read-1/
+  DISPOSITIONS.txt); s0f-mut-2..6 were stopped (rc 143).
+- Named residuals (cov2d's trial fence at b7ddf092, TRIAL CLEAR, notes not gates): A3_ROOT itself (the account's
+  pscratch root) is opened without O_NOFOLLOW; send_stage0.sh reads RECEIPT.json three times before tarring it (the
+  receiver re-checks the bytes it receives); `a3_dir_real`'s realpath lstats the components below A3_ROOT (unprotected;
+  lstat lists nothing).
 - `read-1/`: the one scoped HIGH read (codex-school2, gpt-6.2-sol, high), NOT-READY with 2 BLOCKER, 8 MAJOR and 2
   MINOR; `DISPOSITIONS.txt` gives each one's fix, test and mutant.
 - `read-2/`: the director's scoped DELTA read of those fixes (codex-school2, high, at e44c32bb), NOT-READY with 2
