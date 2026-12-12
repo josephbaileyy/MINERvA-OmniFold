@@ -552,11 +552,12 @@ class Read2Refusals(unittest.TestCase):
                 with self.subTest(rel=rel):
                     with self.assertRaises((ra.Refused, OSError)) as cm:
                         ra.plain_committed(w, rel, sha(b"[1]"), "t")
-                    if rel in ("real/fifo.json", "/etc/hosts", "../x", "real/../real/sub/a.json", "", "file/a.json"):
+                    if rel in ("real/fifo.json", "/etc/hosts", "../x", "real/../real/sub/a.json", ""):
                         self.assertIsInstance(cm.exception, ra.Refused, rel)
             # cases a weaker check would PASS: the digest matches what an unchecked read returns
+            os.link(w / "real/sub/a.json", w / "real/hard.json")         # read 3: one link only
             for rel, digest in (("real/fifo.json", sha(b"")), (str(w / "real/sub/a.json"), sha(b"[1]")),
-                                ("real/../real/sub/a.json", sha(b"[1]"))):
+                                ("real/../real/sub/a.json", sha(b"[1]")), ("real/hard.json", sha(b"[1]"))):
                 with self.subTest(rel=rel, digest="matching"), self.assertRaises(ra.Refused):
                     ra.plain_committed(w, rel, digest, "t")
 
@@ -667,6 +668,81 @@ class Read2Refusals(unittest.TestCase):
             with mock.patch.object(ra, "hash_plain", side_effect=PermissionError(13, "denied")):
                 with self.assertRaises(ra.Refused):
                     ra.census_139(pre, self.census_world(d), [])
+
+
+class Read3Refusals(unittest.TestCase):
+    """(g) read 3 of universes139 (ibu-chi 9dd3e9bc): producer_option's empty and flag values, the table step's
+    --input-root values, validation_chains' canonical marker path and marker pin, read_plain_bytes' changed-while-read
+    check, and the chains running only after every census path re-hashed."""
+
+    refuses = CheckTable139.refuses
+
+    def test_producer_option_refuses_an_empty_or_flag_value(self):
+        self.assertEqual(ra.producer_option(["--npz", "/a"], "--npz"), "/a")
+        self.assertEqual(ra.producer_option(["--npz=/a"], "--npz"), "/a")
+        self.assertEqual(ra.producer_option(["--npz=--odd"], "--npz"), "--odd")     # an = value is whole
+        self.assertIsNone(ra.producer_option(["--npzx", "/a"], "--npz"))
+        for bad in (["--npz="], ["--npz", ""], ["--npz", "--bkg", "/b"], ["--npz"], ["--npz", "/a", "--npz", "/a"]):
+            with self.subTest(bad=bad), self.assertRaises(ra.Refused):
+                ra.producer_option(bad, "--npz")
+
+    def test_the_table_steps_input_roots_must_be_the_tables(self):
+        r = TABLE["input_roots"]
+
+        def roots(new):
+            def edit(t):
+                cmd = t["table"]["cmd"]
+                kept = [x for k, x in enumerate(cmd) if not (x == "--input-root" or (k and cmd[k - 1] == "--input-root"))]
+                t["table"]["cmd"] = kept + [x for q in new for x in ("--input-root", q)]
+            return edit
+        self.assertIn("--input-root", TABLE["table"]["cmd"])
+        for what, edit in {"one dropped": roots(r[:-1]), "swapped": roots(r[::-1]), "another": roots([r[0] + "x", *r[1:]]),
+                           "none": roots([]), "cmd not a list": lambda t: t["table"].update(cmd="x"),
+                           "no cmd": lambda t: t["table"].pop("cmd")}.items():
+            with self.subTest(what):
+                self.refuses(edit)
+
+    chain = Read2Refusals.chain
+
+    def test_validation_chains_need_a_canonical_marker_at_its_pin(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(os.path.realpath(d))
+            (d / "v").mkdir()
+            vals = self.chain(d / "v")
+            ra.validation_chains(vals)
+            (d / "alias").symlink_to(d / "v")
+            cases = {"a symlinked parent": {"plain": {**vals["plain"], "done": str(d / "alias" / "ensemble_data.done")}},
+                     "a dot segment": {"plain": {**vals["plain"], "done": f"{d}/v/../v/ensemble_data.done"}},
+                     "a relative path": {"plain": {**vals["plain"], "done": os.path.relpath(vals["plain"]["done"])}},
+                     "the marker off its pin": {"plain": {**vals["plain"], "sha256": "0" * 64}}}
+            for what, bad in cases.items():
+                with self.subTest(what), self.assertRaises(ra.Refused):
+                    ra.validation_chains(bad)
+
+    def test_read_plain_bytes_refuses_a_file_that_changed_while_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(os.path.realpath(d)) / "m.json"
+            p.write_bytes(b"{}")
+            self.assertEqual(ra.read_plain_bytes(str(p)), b"{}")
+            real, n = os.fstat, []
+
+            def fstat(fd):
+                st = real(fd)
+                n.append(1)
+                if len(n) == 2:
+                    return SimpleNamespace(st_mode=st.st_mode, st_size=st.st_size, st_mtime_ns=st.st_mtime_ns + 1)
+                return st
+            with mock.patch.object(ra.os, "fstat", fstat), self.assertRaises(ra.Refused):
+                ra.read_plain_bytes(str(p))
+
+    def test_the_chains_run_only_after_every_census_path_rehashed(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(os.path.realpath(d))
+            members = Read2Refusals.census_world(None, d)
+            members[1]["reads"] = {p: "0" * 64 for p in members[1]["reads"]}
+            with mock.patch.object(ra, "validation_chains", side_effect=AssertionError("chains before the census")):
+                with self.assertRaises(ra.Refused):
+                    ra.census_139(SimpleNamespace(which="preflight", cls=CLS, pw=d), members, [], None)
 
 
 def option_once(argv, name):

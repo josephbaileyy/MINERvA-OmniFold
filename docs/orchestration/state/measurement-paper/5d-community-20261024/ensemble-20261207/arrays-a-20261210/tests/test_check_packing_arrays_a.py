@@ -564,6 +564,14 @@ class U139Anchors(unittest.TestCase):
         with self.assertRaises(cp.Unreadable):
             self.check(w)
 
+    def test_a_preflight_table_that_is_not_an_object_is_unreadable(self):
+        for bad in ("x", ["0" * 64], 5, {}):
+            with self.subTest(table=bad):
+                w = self.world()
+                w.files["preflight/preflight.json"]["table"] = bad
+                with self.assertRaises(cp.Unreadable):
+                    self.check(w)
+
     def test_a_pending_first_job_with_a_stale_record_fails(self):
         """Read 3 of universes139: a present first record is checked even while its job pends."""
         w = self.world()
@@ -636,9 +644,7 @@ class U139Anchors(unittest.TestCase):
         self.assertFail(w)                                                      # no first job at all
         w = self.world()
         w.rows += job_rows("301", f"ensarra_first_{TAG}", self.anchors, table_step=True)
-        self.assertFail(w)                                                      # two first jobs
-        ok, lines, _ = self.check(w)
-        self.assertTrue(any("not exactly one" in x for x in lines), lines)
+        self.assertFail(w)                    # two first jobs (read 3: the record binds job 300, so 301 is unreadable)
         w = self.world()
         w.rows += [row("300.extern", "extern")]                                   # a job's step is not a second job
         self.assertPass(w)
