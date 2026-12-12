@@ -327,8 +327,9 @@ IN_PLACE = {f"{mpt.S}/inputs/of_inputs_5d.npz": V2 + "of_inputs_5d_v2.npz",
                 PS + "eav139-u1a/lane6/stage/flux_integral_universes_MEFHC.root"}
 IN_PLACE_DIRS = {f"{mpt.S}/bank": V2 + "bank_v2", f"{mpt.S}/bank_detector": V2 + "bank_detector_v2"}
 #: the plainly readable roots: A1's out dir (the npz and both banks), the designated dump's dir, the flux stage
-INPUT_ROOTS_139 = (V2 + "bank_v2", V2 + "bank_detector_v2", V2 + "of_inputs_5d_v2.npz",
-                   PS + "eav139-u1a/lane4/out/bkg", PS + "eav139-u1a/lane6/stage")
+#: the wrapper's --input-root values: each must be an existing DIRECTORY (ensemble_data.allowed_roots), so the signal
+#: npz and the two banks are read under their common directory binding 1's out/ (read 1 of universes139, BLOCKER)
+INPUT_ROOTS_139 = (V2.rstrip("/"), PS + "eav139-u1a/lane4/out/bkg", PS + "eav139-u1a/lane6/stage")
 PATH_OPTS = ("--npz", "--bkg", "--flux-universe-file")
 DIR_OPTS = ("--bank", "--weights-dir")
 #: D3 (the director, 2026-12-11): each member's C-SAMECODE validation is pilot-c's passing 135 member of its argv

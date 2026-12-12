@@ -62,16 +62,26 @@ inside a cov2d window.
   wrapper's committed `match_input`. The mapped set must equal what the wrapper's `weight_keys` will pin, emulated over
   binding 1's bank file lists. The 8 detector members read their 139 `*_denom_nd.npy`. The table holds 704 distinct
   reads.
-- **Census (D2):** the preflight and the debug pass hash every read and anchor file against its pin, and record size and
-  mtime (`input_census`). Main and repeat compare `lstat` with that census. A changed or replaced input stops the pass.
+- **Census (D2):** the preflight (on the login node, before any charge) hashes every member read, every anchor file and
+  each validation's `ensemble_data.done` against its pin, and records size and mtime (`input_census`). The debug pass
+  hashes only its four members' reads. Every `--input-root` must be an existing directory, and no path may have a
+  symlink on it (its realpath must be itself). First, main and repeat compare each file's `lstat` size and mtime with
+  the census. Main and repeat also bind the preflight record's bytes, by its sha256 in the first pass's record. The
+  census is a pass-entry check: a same-size replacement that keeps the mtime would pass it. The bytes a member uses
+  are bound by the wrapper's own C-INPUT pins, which re-hash each pinned file before and after use.
 - **Validations (D3):** each member names the pilot-c run that validated its argv shape. A Flux member names
   m3 (`Flux:0`), a member with `--weights-dir` names m4 (`MinosEfficiency:0`) and the rest name m2 (`2p2h:0`): 100 / 8 / 67 members. Each
   `ensemble_data.done` digest is parsed from pilot-c's committed submit fetch and must be a PASS reproduction of
   DEF 135, C-BIND pass, with data class `universes`, and its wrapper digests must equal the current `ensemble_data.py` and
   `ensemble_common.py` (the director: those two files stay byte-identical to main). A member's code set is the
   validation's executed set, and its 135 code must equal the validation's `reference_code_sha256`.
-- **The smoke's refusal:** for a reference-free member, `run.json`'s `reads` must EQUAL the table's reads, so a
-  member that opens or pins a file not in the manifest fails (`member_checks`).
+- **The smoke's refusal:** for a reference-free member, `run.json`'s `reads` (the files the wrapper PINNED, including
+  any extra `weight_keys` picked) must EQUAL the table's reads, so a member that pins a file the table does not list
+  fails (`member_checks`). This compares pins, not every `open`: the wrapper's own read guard keeps plain reads
+  inside the `--input-root` directories, and `match_input` refuses a pinned file that is not in the manifest.
+  `check_table_139` derives each member's validation shape from its committed argv bytes. It refuses a member that
+  carries a reference, reads that do not hold the argv's `--npz`/`--bkg` at their pins, a read outside the table's
+  input roots, and `--input-root` values that differ from the table's.
 - **Anchors (D1, a separate gate):** the 7 U-A universes (lane 6: Flux_0, Flux_99, 2p2h_0; lane 7: MaCCQE_1,
   FrAbs_pi_0, MinosEfficiency_0, GEANT_Neutron_1; CV is excluded) run as DEF 139 reproductions, C-BIND against their U-A
   products, each on its own lane's dump. Each argv is U-A's committed rerun argv (`config-ua-lane{6,7}.json`) with only
@@ -90,7 +100,8 @@ inside a cov2d window.
   argv, reads ↔ inputs-139, validations ↔ the fetch, anchors ↔ U-A's argv, job names, the driver's table, reads and
   census refusals).
 - **Recorded:** universes' plan `scratch_need_kib` 36,537,144 vs the formula's exact ceiling 36,537,145. One KiB, which is
-  immaterial: the headroom gate needs ≥ 1.5×. The committed universes table and plan ran as they are and are left unchanged.
+  immaterial against the 1.25× already in it (the login's headroom gate requires headroom ≥ `scratch_need_kib`). The
+  committed universes table and plan ran as they are and are left unchanged.
 
 ## Files
 
@@ -270,6 +281,15 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
    - the producer worktree at `4231b14d`;
    - the staged inputs `ensemble-stage-20261208/{inputs,bank,bank_detector,inputs-flux}`;
    - the flux ROOT file, through its addendum receipt.
+
+   That is the 135 classes' set (universes; seeds reads only `inputs/`). **universes139 reads none of the stage.** Its
+   read set is the table's `input_roots` in place:
+   - `eav139-b1-run2/out` (`of_inputs_5d_v2.npz`, `bank_v2/`, `bank_detector_v2/`);
+   - `eav139-u1a/lane4/out/bkg`;
+   - `eav139-u1a/lane6/stage` (the flux ROOT file);
+   - for the anchors, lanes 6 and 7's `out/bkg`, `stage` and `out/s1_pilot_<K>` (the U-A products);
+   - the three pilot-c validation attempts `ensemble-pilot-c-20261209/main/m{2,3,4}-float32/`;
+   - the committed inputs-139 manifest and the two rosters.
    Also tell cov2d about the new job family `ensarra*` and the PW prefixes `ensemble-debug-arraysa-` and
    `ensemble-arraysa-`.
 3. Debug smoke: `connect_arrays_a.sh <sha> <token> debug <M> <class>`. Commit the OUT unread.
@@ -279,6 +299,10 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
 6. Submit: `connect_arrays_a.sh <sha> <token> submit <M> <class> <debug PW>/debug/debug-run.json:<sha256>`.
 7. After the arrays, fetch each PW. Then `class_manifest_arrays_a.py --pw PW --class <class> --out DIR` (on NERSC,
    where the products are) and the printed `ensemble_class_verify.py` command. Both run under their own GO.
+   **universes139: class admission is PENDING.** The hook writes the roster-keyed rows and prints the roster, but no
+   verifier command: the DEF 139 class verdict waits on ens-build's verifier `--roster` mode. That mode must verify
+   class coverage against the roster, the witnesses, and the first job's 7 anchors' C-BIND PASS. Until it exists, no
+   universes139 product is admitted.
 
 ## Regenerating
 
@@ -286,7 +310,7 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
   then copy into `tables/` and append the sha256 line. universes at C = `c524ea25…` prints
   `0d4963ac…  members=175 files=450` (two runs byte-identical; re-checked after `--class`, 2026-12-11); seeds at
   C = `628df344…` prints `5a37ad59…  members=80 files=80` (after read 1 of the seeds widening); universes139 at
-  C = `316dbc3c…` prints `0b34eafd…  members=175 files=191` (two runs byte-identical). The generator refuses an out dir that already holds the
+  C = `316dbc3c…` prints `dca59e51…  members=175 files=191` (two runs byte-identical). The generator refuses an out dir that already holds the
   table or `attempts/`.
 - **Pins:** `python3 -B fill_arrays_a_pins.py`, then `--check`.
 - **Diff:** for each pair (connect_ll5d.sh, connect_arrays_a.sh), (ll5d_login.sh, login_arrays_a.sh),

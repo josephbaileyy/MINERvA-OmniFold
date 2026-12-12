@@ -275,6 +275,14 @@ def check(text):
                 else:
                     ok = False
                     lines.append(f"FAIL {kind} {a_id}_{k}: the plan's task is not in the accounting")
+    if isinstance(n_tasks, int) and bound_anchors(files):
+        # a class with anchors (universes139): its production fetch holds exactly ONE first job (read 1 of
+        # universes139, #6: a missing first job must not leave the anchors unchecked)
+        firsts = {r["JobID"] for r in rows if re.fullmatch(r"ensarra_first_[a-z0-9]{1,16}", r["JobName"])
+                  and re.fullmatch(r"\d+", r["JobID"])}
+        if len(firsts) != 1:
+            ok = False
+            lines.append(f"FAIL the first job (the anchors) is {sorted(firsts)} in the sacct block, not exactly one")
     if not jobs:
         return False, ["FAIL: no arrays-a member job (ensarradbg_*, ensarra_main_*, ensarra_rep_*) in the sacct block"], 0
     for job, (row, kind) in sorted(jobs.items()):
@@ -290,7 +298,12 @@ def check(text):
             if "gres/gpu" in r["AllocTRES"]:
                 ok = False
                 lines.append(f"FAIL {name} {job} step {r['JobID']} ({r['JobName']}) holds GPUs: {r['AllocTRES']}")
+        table_end = None
         if kind in ("debug", "first") and steps and steps[0]["JobName"] == TABLE_STEP:
+            try:                                            # wave 1 starts only after the table step ended (#6)
+                table_end = datetime.fromisoformat(steps[0]["End"])
+            except ValueError:
+                table_end = "unknown"
             steps = steps[1:]                               # the table step precedes the members' (anchors') waves
         elif kind in ("debug", "first") and state not in LIVE:
             ok = False
@@ -308,7 +321,7 @@ def check(text):
             ok = False
             lines.append(f"FAIL {name} {job}: {len(steps)} steps, {count} members")
         n_waves = -(-count // LANES) if count is not None else -(-len(steps) // LANES)
-        prev_end = None                                     # the previous complete wave's last End (F11)
+        prev_end = table_end                                # the previous complete wave's (or the table step's) End
         for w in range(n_waves):
             group = steps[w * LANES:(w + 1) * LANES]
             size = min(LANES, count - w * LANES) if count is not None else None
