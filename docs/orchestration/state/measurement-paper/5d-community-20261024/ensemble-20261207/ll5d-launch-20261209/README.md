@@ -158,11 +158,10 @@ real argv on real inputs, and record rc 0 in a receipt.
   the submit GO names its sha. The director ruled this on 2026-12-09, and the plan has no `debug_run` gate:
   `check_plan` refuses a plan whose gates are not exactly `ll5d_pilot_part`, `a3_binding`, `a2_binding`,
   `rerun_class_pass` and (the re-pin, RS5) `validation_pass`.
-- Mutants: all killed after a passing baseline, each by the test meant for it: `mutants-debug.txt` 110 of 110 (the
-  re-pin, on the hub VM at `84702612`; `run_ll5d_launch.py` and `ll5d_step.py` are byte-identical at this head, and
-  the one later mutant, P-validation-job-unknown in `check_packing.py`, is in `mutants-verify.txt`'s run),
-  `mutants-verify.txt` 23 of 23 (the verifier, VM at `d28d28c2`; the read's fixes add 7 and re-anchor 3, run
-  pending), `mutants-scripts.txt` 77 of 77 (before the re-pin; its re-pin mutants run on
+- Mutants: all killed after a passing baseline, each by the test meant for it: `mutants-debug.txt` 119 (the full
+  table on the hub VM at `9feb82d3`, after the read ll5d-repin-r1's fixes: 116 killed; its 3 survivors, which a
+  refusal test that took any Refused let through, killed in run 3 at `099fdf8a` with the purge gate's other mutants,
+  6 of 6), `mutants-verify.txt` 30 of 30 (the verifier, VM at `9feb82d3`), `mutants-scripts.txt` 77 of 77 (before the re-pin; its re-pin mutants run on
   the laptop: the suite is macOS-only), `a3-comparator/mutants-a3.txt` 12 of 12.
 
 **Against the declaration's smoke (revision 4.6, §6):** "the real sbatch script with the real argv, running the

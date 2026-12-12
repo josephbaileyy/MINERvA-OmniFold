@@ -1,3 +1,144 @@
+# run 3 (the receipt for the three run-2 survivors, change-only, plus the purge gate's other mutants): after
+# ValidationGate.test_refusals names the guard each case must hit (099fdf8a)
+start=2026-12-12T10:49:15Z host=omnifold-hub sha=099fdf8a8f395309183c2e4e36e2e0bf6d979d91
+BASELINE PASS
+KILLED V-products-any [run_ll5d_launch.py]: FAIL: test_refusals (__main__.ValidationGate.test_refusals) [a product short]
+KILLED V-records-any [run_ll5d_launch.py]: FAIL: test_refusals (__main__.ValidationGate.test_refusals) [a repeat missing]
+KILLED V-purge-hash-skip [run_ll5d_launch.py]: FAIL: test_the_purge_gate (__main__.ValidationGate.test_the_purge_gate)
+KILLED V-purge-any-dir [run_ll5d_launch.py]: FAIL: test_the_purge_gate (__main__.ValidationGate.test_the_purge_gate)
+KILLED G-validation-not-canonical [run_ll5d_launch.py]: FAIL: test_refusals (__main__.ValidationGate.test_refusals) [two members' products swapped]
+KILLED G-validation-any-pw [run_ll5d_launch.py]: FAIL: test_refusals (__main__.ValidationGate.test_refusals) [only the PW name changed]
+killed 6 of 6
+end=2026-12-12T10:50:02Z secs=47 rc=0
+rc=0
+
+# run 2 (full table, after the read ll5d-repin-r1's fixes): 116 of 119; the 3 SURVIVED are re-run in run 3
+start=2026-12-12T10:30:47Z host=omnifold-hub sha=9feb82d32e64ff272ea6d02306ba3314bade4b78
+BASELINE PASS
+KILLED G-table-unchecked [run_ll5d_launch.py]: FAIL: test_the_gate_refuses_every_other_receipt (__main__.DebugPass.test_the_gate_refuses_every_other_receipt) (check='table')
+KILLED G-producer-unchecked [run_ll5d_launch.py]: FAIL: test_the_gate_refuses_every_other_receipt (__main__.DebugPass.test_the_gate_refuses_every_other_receipt) (check='producer')
+KILLED G-code-unchecked [run_ll5d_launch.py]: FAIL: test_the_gate_refuses_every_other_receipt (__main__.DebugPass.test_the_gate_refuses_every_other_receipt) (check='code')
+KILLED G-deploy-unchecked [run_ll5d_launch.py]: FAIL: test_the_gate_refuses_every_other_receipt (__main__.DebugPass.test_the_gate_refuses_every_other_receipt) (check='deploy')
+KILLED H-dirty-deploy-ok [run_ll5d_launch.py]: FAIL: test_deploy_head_needs_a_clean_git_checkout (__main__.DebugPass.test_deploy_head_needs_a_clean_git_checkout)
+KILLED G-roles-unchecked [run_ll5d_launch.py]: FAIL: test_the_gate_refuses_every_other_receipt (__main__.DebugPass.test_the_gate_refuses_every_other_receipt) (check='roles')
+KILLED G-set-unchecked [run_ll5d_launch.py]: FAIL: test_the_gate_refuses_every_other_receipt (__main__.DebugPass.test_the_gate_refuses_every_other_receipt) (check='set')
+KILLED G-not-wired-in-plan [run_ll5d_launch.py]: FAIL: test_check_plan_applies_the_gate (__main__.DebugPass.test_check_plan_applies_the_gate)
+KILLED P-env-not-refused [run_ll5d_launch.py]: FAIL: test_production_refuses_the_switch_in_its_environment (__main__.DebugPass.test_production_refuses_the_switch_in_its_environment) (which='preflight', v='1')
+KILLED P-debug-pw-not-refused [run_ll5d_launch.py]: FAIL: test_production_refuses_a_debug_pw (__main__.DebugPass.test_production_refuses_a_debug_pw) (pw='ensemble-debug-x')
+KILLED D-name-only [run_ll5d_launch.py]: FAIL: test_the_debug_pass_needs_the_name_and_the_marker (__main__.DebugPass.test_the_debug_pass_needs_the_name_and_the_marker) (pw='ensemble-debug-nomarker')
+KILLED D-other-switch-ok [run_ll5d_launch.py]: FAIL: test_the_debug_pass_refuses_another_value_of_the_switch (__main__.DebugPass.test_the_debug_pass_refuses_another_value_of_the_switch) (v='0')
+KILLED R-env-not-set [run_ll5d_launch.py]: FAIL: test_a_dry_run_that_reached_the_estimator_and_wrote_nothing_passes (__main__.DebugPass.test_a_dry_run_that_reached_the_estimator_and_wrote_nothing_passes)
+KILLED R-written-ok [run_ll5d_launch.py]: FAIL: test_each_failure_shape_is_a_stop (__main__.DebugPass.test_each_failure_shape_is_a_stop) (what='a file written')
+KILLED R-rc-ignored [run_ll5d_launch.py]: FAIL: test_each_failure_shape_is_a_stop (__main__.DebugPass.test_each_failure_shape_is_a_stop) (what='nonzero rc')
+KILLED R-line-any [run_ll5d_launch.py]: FAIL: test_each_failure_shape_is_a_stop (__main__.DebugPass.test_each_failure_shape_is_a_stop) (what='wrong role')
+KILLED R-step-any [run_ll5d_launch.py]: FAIL: test_each_failure_shape_is_a_stop (__main__.DebugPass.test_each_failure_shape_is_a_stop) (what='unknown step')
+KILLED M-rerun-manifest-unchecked [run_ll5d_launch.py]: FAIL: test_a_changed_or_missing_manifest_refuses (__main__.RerunManifestPin.test_a_changed_or_missing_manifest_refuses)
+KILLED A-receipt-any-dir [run_ll5d_launch.py]: FAIL: test_the_receipt_must_be_debug_run_json_of_a_debug_pw (__main__.DebugPass.test_the_receipt_must_be_debug_run_json_of_a_debug_pw) (what='no marker')
+KILLED A-receipt-symlink-unresolved [run_ll5d_launch.py]: ERROR: test_the_receipt_must_be_debug_run_json_of_a_debug_pw (__main__.DebugPass.test_the_receipt_must_be_debug_run_json_of_a_debug_pw)
+KILLED A-receipt-not-rehashed [run_ll5d_launch.py]: FAIL: test_a_changed_receipt_file_is_refused (__main__.DebugPass.test_a_changed_receipt_file_is_refused)
+KILLED A-receipt-relative-ok [run_ll5d_launch.py]: ERROR: test_the_receipt_must_be_debug_run_json_of_a_debug_pw (__main__.DebugPass.test_the_receipt_must_be_debug_run_json_of_a_debug_pw) (spec='4c21ae84edd9112ec3bf')
+KILLED A-plan-gates-any [run_ll5d_launch.py]: FAIL: test_a_plan_with_other_gates_refuses (__main__.PilotPartGate.test_a_plan_with_other_gates_refuses) (gates=['a2_binding', 'a3_binding', 'debug_run', 'll5d_pilot_part', 'rerun_class_pass', 'validation_pass'])
+KILLED A-receipt-not-passed [run_ll5d_launch.py]: FAIL: test_gates_passes_the_argument_to_check_plan (__main__.DebugPass.test_gates_passes_the_argument_to_check_plan)
+KILLED A-receipt-optional [run_ll5d_launch.py]: FAIL: test_plan_on_debug_and_no_plan_elsewhere_are_usage_errors (__main__.DebugPass.test_plan_on_debug_and_no_plan_elsewhere_are_usage_errors) (argv=['--pass', 'debug', '--debug-receipt', '/r:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'])
+KILLED R-role-unchecked [run_ll5d_launch.py]: FAIL: test_each_failure_shape_is_a_stop (__main__.DebugPass.test_each_failure_shape_is_a_stop) (what='wrong role')
+KILLED B2-no-sacct [run_ll5d_launch.py]: FAIL: test_a_hand_written_passing_receipt_with_no_slurm_job_is_refused (__main__.DebugPass.test_a_hand_written_passing_receipt_with_no_slurm_job_is_refused)
+KILLED B2-sacct-at-no-pass [run_ll5d_launch.py]: FAIL: test_gates_passes_the_argument_to_check_plan (__main__.DebugPass.test_gates_passes_the_argument_to_check_plan)
+KILLED B2-rows-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke)
+KILLED B2-jobname-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (field='JobName')
+KILLED B2-account-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (field='Account')
+KILLED B2-qos-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (field='QOS')
+KILLED B2-tl-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (field='TimelimitRaw')
+KILLED B2-state-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (field='State')
+KILLED B2-exit-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (field='ExitCode')
+KILLED B2-node-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (field='NodeList')
+KILLED B2-jobid-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (field='JobID')
+KILLED B2-receipt-job-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (what='another job id in the receipt')
+KILLED B2-array-ok [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (what='an array element')
+KILLED B2-job-copy-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (what='another job-script copy')
+KILLED B2-sacct-rc-ignored [run_ll5d_launch.py]: FAIL: test_sacct_failing_refuses (__main__.DebugPass.test_sacct_failing_refuses)
+KILLED B2-first-no-preflight [run_ll5d_launch.py]: FAIL: test_main_and_repeat_need_the_same_preflight_as_the_records_before_them (__main__.DebugPass.test_main_and_repeat_need_the_same_preflight_as_the_records_before_them)
+KILLED B2-preflight-receipt-any [run_ll5d_launch.py]: FAIL: test_the_first_pass_needs_the_preflights_sacct_pass (__main__.DebugPass.test_the_first_pass_needs_the_preflights_sacct_pass) (what='another receipt')
+KILLED B2-preflight-job-any [run_ll5d_launch.py]: ERROR: test_the_first_pass_needs_the_preflights_sacct_pass (__main__.DebugPass.test_the_first_pass_needs_the_preflights_sacct_pass) (what='no sacct job')
+KILLED B2-preflight-pass-any [run_ll5d_launch.py]: FAIL: test_the_first_pass_needs_the_preflights_sacct_pass (__main__.DebugPass.test_the_first_pass_needs_the_preflights_sacct_pass) (what="another pass's record")
+KILLED Q3-symlink-ok [run_ll5d_launch.py]: FAIL: test_the_receipt_must_be_debug_run_json_of_a_debug_pw (__main__.DebugPass.test_the_receipt_must_be_debug_run_json_of_a_debug_pw)
+KILLED Q3-name-any [run_ll5d_launch.py]: FAIL: test_the_receipt_pw_is_this_sets_under_the_scratch_root (__main__.DebugPass.test_the_receipt_pw_is_this_sets_under_the_scratch_root)
+KILLED Q3-scratch-any [run_ll5d_launch.py]: FAIL: test_the_receipt_pw_is_this_sets_under_the_scratch_root (__main__.DebugPass.test_the_receipt_pw_is_this_sets_under_the_scratch_root)
+KILLED M5-step-flag-always-0 [run_ll5d_launch.py]: FAIL: test_the_step_flag_follows_the_pass (__main__.DebugPass.test_the_step_flag_follows_the_pass)
+KILLED M5-debug-step-not-dry [run_ll5d_launch.py]: FAIL: test_the_step_flag_follows_the_pass (__main__.DebugPass.test_the_step_flag_follows_the_pass)
+KILLED M6-witness-none-node [run_ll5d_launch.py]: FAIL: test_the_witness_needs_two_known_different_nodes (__main__.DebugPass.test_the_witness_needs_two_known_different_nodes) (main='nid1', node=None)
+KILLED M6-witness-not-called [run_ll5d_launch.py]: FAIL: test_the_repeat_pass_refuses_the_main_elements_node_before_running (__main__.DebugPass.test_the_repeat_pass_refuses_the_main_elements_node_before_running)
+KILLED M8-table-any [run_ll5d_launch.py]: FAIL: test_only_the_committed_table_is_used (__main__.DebugPass.test_only_the_committed_table_is_used)
+KILLED M8-table-not-called [run_ll5d_launch.py]: FAIL: test_gates_passes_the_argument_to_check_plan (__main__.DebugPass.test_gates_passes_the_argument_to_check_plan)
+KILLED D2-submitline-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (submit_line='another script')
+KILLED D2-submitline-tail-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (submit_line='another script')
+KILLED D2-submitline-qos-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (submit_line='another QOS')
+KILLED D2-submitline-name-any [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (submit_line='another job name')
+KILLED D2-submitline-not-sbatch [run_ll5d_launch.py]: FAIL: test_the_slurm_job_must_be_the_smoke (__main__.DebugPass.test_the_slurm_job_must_be_the_smoke) (submit_line='not sbatch')
+KILLED D2-sacct-split-any [run_ll5d_launch.py]: FAIL: test_sacct_failing_refuses (__main__.DebugPass.test_sacct_failing_refuses)
+KILLED D2-first-preflight-any [run_ll5d_launch.py]: FAIL: test_main_and_repeat_need_the_same_preflight_as_the_records_before_them (__main__.DebugPass.test_main_and_repeat_need_the_same_preflight_as_the_records_before_them) (what='main, first has none')
+KILLED D2-main-preflight-any [run_ll5d_launch.py]: FAIL: test_main_and_repeat_need_the_same_preflight_as_the_records_before_them (__main__.DebugPass.test_main_and_repeat_need_the_same_preflight_as_the_records_before_them) (what='repeat, main has none')
+KILLED D2-preflight-only-first [run_ll5d_launch.py]: FAIL: test_main_and_repeat_need_the_same_preflight_as_the_records_before_them (__main__.DebugPass.test_main_and_repeat_need_the_same_preflight_as_the_records_before_them) (what='main, no preflight now')
+KILLED S-env-unchecked [ll5d_step.py]: FAIL: test_the_step_refuses_an_env_that_is_not_its_pass (__main__.DebugPass.test_the_step_refuses_an_env_that_is_not_its_pass) (dry='0', env={'ENS_DRY_RUN': '1'})
+KILLED S-dry-env-any [ll5d_step.py]: FAIL: test_the_step_refuses_an_env_that_is_not_its_pass (__main__.DebugPass.test_the_step_refuses_an_env_that_is_not_its_pass) (dry='1', env={})
+KILLED S-flag-optional [ll5d_step.py]: ERROR: test_the_step_refuses_an_env_that_is_not_its_pass (__main__.DebugPass.test_the_step_refuses_an_env_that_is_not_its_pass)
+KILLED GN1-default-lacks-gres-none [run_ll5d_launch.py]: ERROR: test_a_dry_run_that_reached_the_estimator_and_wrote_nothing_passes (__main__.DebugPass.test_a_dry_run_that_reached_the_estimator_and_wrote_nothing_passes)
+KILLED GN2-launch-no-refusal [run_ll5d_launch.py]: ERROR: test_both_member_loops_launch_through_the_refusing_launch (__main__.GresNone.test_both_member_loops_launch_through_the_refusing_launch)
+KILLED GN3-parse-no-refusal [run_ll5d_launch.py]: FAIL: test_parse_refuses_a_launcher_without_gres_none (__main__.GresNone.test_parse_refuses_a_launcher_without_gres_none) (srun=[])
+KILLED GN4-members-bypass-launch [run_ll5d_launch.py]: ERROR: test_a_raising_check_is_its_members_failed_check_and_keeps_the_waves_rows (__main__.ConcurrentChecks.test_a_raising_check_is_its_members_failed_check_and_keeps_the_waves_rows) (conc=1)
+KILLED GN5-debug-bypasses-launch [run_ll5d_launch.py]: FAIL: test_both_member_loops_launch_through_the_refusing_launch (__main__.GresNone.test_both_member_loops_launch_through_the_refusing_launch)
+KILLED GN6-job-script-empties-the-launcher [sbatch_ll5d.sh]: FAIL: test_the_job_script_passes_no_launcher (__main__.GresNone.test_the_job_script_passes_no_launcher)
+KILLED PK1-gpu-step-passes [check_packing.py]: FAIL: test_a_step_holding_gpus_fails (__main__.Packing.test_a_step_holding_gpus_fails)
+KILLED PK2-tolerance-6 [check_packing.py]: FAIL: test_the_tolerance_is_five_seconds (__main__.Packing.test_the_tolerance_is_five_seconds) (skew=6)
+KILLED PK3-spread-strict [check_packing.py]: FAIL: test_the_tolerance_is_five_seconds (__main__.Packing.test_the_tolerance_is_five_seconds) (skew=5)
+KILLED PK4-partial-wave-passes [check_packing.py]: FAIL: test_a_serialized_live_task_fails_from_the_preflight_count (__main__.Packing.test_a_serialized_live_task_fails_from_the_preflight_count)
+KILLED PK5-ended-missing-wave-passes [check_packing.py]: FAIL: test_an_ended_job_needs_its_record_and_every_wave (__main__.Packing.test_an_ended_job_needs_its_record_and_every_wave)
+KILLED PK6-no-record-needed [check_packing.py]: FAIL: test_a_live_debug_job_without_its_record_leaves_its_short_wave_open (__main__.Packing.test_a_live_debug_job_without_its_record_leaves_its_short_wave_open)
+KILLED PK7-record-names-unchecked [check_packing.py]: FAIL: test_steps_must_be_the_records_waves (__main__.Packing.test_steps_must_be_the_records_waves)
+KILLED PK8-extra-steps-pass [check_packing.py]: FAIL: test_a_repeat_task_runs_its_one_witness (__main__.Packing.test_a_repeat_task_runs_its_one_witness)
+KILLED PK9-every-step-young [check_packing.py]: FAIL: test_a_serialized_live_task_fails_from_the_preflight_count (__main__.Packing.test_a_serialized_live_task_fails_from_the_preflight_count)
+KILLED PK10-failed-is-live [check_packing.py]: FAIL: test_a_wave_caught_starting_checks_nothing_but_not_in_an_ended_job (__main__.Packing.test_a_wave_caught_starting_checks_nothing_but_not_in_an_ended_job)
+KILLED PK11-nothing-checked-passes [check_packing.py]: FAIL: test_nothing_to_check_is_not_a_pass (__main__.Packing.test_nothing_to_check_is_not_a_pass) (text='== sacct x\nJobID|JobName|State|ExitCode|Start|End|ElapsedRaw')
+KILLED PK12-lanes-5 [check_packing.py]: FAIL: test_a_live_debug_job_without_its_record_leaves_its_short_wave_open (__main__.Packing.test_a_live_debug_job_without_its_record_leaves_its_short_wave_open)
+KILLED PK13-repeat-counts-as-main [check_packing.py]: FAIL: test_a_repeat_task_runs_its_one_witness (__main__.Packing.test_a_repeat_task_runs_its_one_witness)
+KILLED PK14-record-waves-unchecked [check_packing.py]: FAIL: test_steps_must_be_the_records_waves (__main__.Packing.test_steps_must_be_the_records_waves)
+KILLED PK15-young-in-ended-job [check_packing.py]: FAIL: test_a_wave_caught_starting_checks_nothing_but_not_in_an_ended_job (__main__.Packing.test_a_wave_caught_starting_checks_nothing_but_not_in_an_ended_job)
+KILLED C-rerun-whole-class-manifest [run_ll5d_launch.py]: FAIL: test_a_one_member_dir_passes_the_real_rerun_check (__main__.RealRerunCheck.test_a_one_member_dir_passes_the_real_rerun_check)
+KILLED C-rerun-row-count-any [run_ll5d_launch.py]: FAIL: test_a_member_without_exactly_one_manifest_row_is_a_stop (__main__.RealRerunCheck.test_a_member_without_exactly_one_manifest_row_is_a_stop) (rows=2)
+KILLED Q-sparse-not-called [run_ll5d_launch.py]: FAIL: test_gates_passes_the_argument_to_check_plan (__main__.DebugPass.test_gates_passes_the_argument_to_check_plan)
+KILLED Q-sparse-missing-ok [run_ll5d_launch.py]: FAIL: test_refusals (__main__.Sparse.test_refusals) [missing]
+KILLED Q-sparse-symlink-ok [run_ll5d_launch.py]: FAIL: test_refusals (__main__.Sparse.test_refusals) [symlink]
+KILLED Q-sparse-abs-ok [run_ll5d_launch.py]: FAIL: test_refusals (__main__.Sparse.test_refusals) [absolute]
+KILLED S-new-runs [run_ll5d_launch.py]: FAIL: test_set_new_refuses_in_this_package (__main__.Routes.test_set_new_refuses_in_this_package)
+KILLED S-validation-any [run_ll5d_launch.py]: FAIL: test_the_validation_set_is_exactly_rs5 (__main__.Routes.test_the_validation_set_is_exactly_rs5) [one short]
+KILLED S-route-any [run_ll5d_launch.py]: FAIL: test_a_route_outside_its_set_refuses (__main__.Routes.test_a_route_outside_its_set_refuses)
+KILLED S-unknown-route-ok [run_ll5d_launch.py]: FAIL: test_an_unknown_route_has_no_command (__main__.Routes.test_an_unknown_route_has_no_command)
+KILLED S-no-class [run_ll5d_launch.py]: ERROR: test_a_fix_route_runs_fix_validation_with_its_class (__main__.Routes.test_a_fix_route_runs_fix_validation_with_its_class) [fixval]
+KILLED S-fix-plain-wrapper [run_ll5d_launch.py]: FAIL: test_a_fix_route_runs_fix_validation_with_its_class (__main__.Routes.test_a_fix_route_runs_fix_validation_with_its_class) [fixval]
+KILLED C-fix-uses-rerun-check [run_ll5d_launch.py]: FAIL: test_a_fix_member_is_checked_by_fixval_check (__main__.Routes.test_a_fix_member_is_checked_by_fixval_check)
+KILLED C-fixval-wrong-npz-sha [run_ll5d_launch.py]: FAIL: test_a_fix_member_is_checked_by_fixval_check (__main__.Routes.test_a_fix_member_is_checked_by_fixval_check)
+KILLED C-checks-serial [run_ll5d_launch.py]: ERROR: test_at_lanes_a_waves_checks_run_at_once_and_fill_their_own_rows (__main__.ConcurrentChecks.test_at_lanes_a_waves_checks_run_at_once_and_fill_their_own_rows)
+KILLED V-not-wired [run_ll5d_launch.py]: ERROR: test_check_plan_applies_the_gate (__main__.DebugPass.test_check_plan_applies_the_gate)
+KILLED V-purge-never [run_ll5d_launch.py]: FAIL: test_check_plan_applies_the_gate (__main__.DebugPass.test_check_plan_applies_the_gate)
+KILLED V-set-any [run_ll5d_launch.py]: FAIL: test_refusals (__main__.ValidationGate.test_refusals) [set]
+SURVIVED V-products-any [run_ll5d_launch.py]: tests passed
+SURVIVED V-records-any [run_ll5d_launch.py]: tests passed
+KILLED V-purge-hash-skip [run_ll5d_launch.py]: FAIL: test_the_purge_gate (__main__.ValidationGate.test_the_purge_gate)
+KILLED V-purge-any-dir [run_ll5d_launch.py]: FAIL: test_the_purge_gate (__main__.ValidationGate.test_the_purge_gate)
+KILLED T-step-any-wrapper [ll5d_step.py]: FAIL: test_the_step_refuses_an_env_that_is_not_its_pass (__main__.DebugPass.test_the_step_refuses_an_env_that_is_not_its_pass) (wrapper='/w/nd-unfolding/ensemble/ens_other.py')
+KILLED P-validation-job-unknown [check_packing.py]: FAIL: test_every_set_names_a_member_job (__main__.Packing.test_every_set_names_a_member_job) (name='ensll5ddbg_validation')
+KILLED Q-sparse-wrapper-unchecked [run_ll5d_launch.py]: FAIL: test_all_present_passes (__main__.Sparse.test_all_present_passes)
+KILLED Q-sparse-wrapper-in-producer [run_ll5d_launch.py]: ERROR: test_all_present_passes (__main__.Sparse.test_all_present_passes)
+KILLED G-validation-not-canonical [run_ll5d_launch.py]: FAIL: test_refusals (__main__.ValidationGate.test_refusals) [two members' products swapped]
+SURVIVED G-validation-any-pw [run_ll5d_launch.py]: tests passed
+KILLED P-validation-dup-row [run_ll5d_launch.py]: FAIL: test_the_validation_set_is_exactly_rs5 (__main__.Routes.test_the_validation_set_is_exactly_rs5) [a row repeated (ll5d-repin-r1)]
+KILLED W-check-exception-escapes [run_ll5d_launch.py]: ERROR: test_a_raising_check_is_its_members_failed_check_and_keeps_the_waves_rows (__main__.ConcurrentChecks.test_a_raising_check_is_its_members_failed_check_and_keeps_the_waves_rows) (conc=1)
+KILLED W-check-concurrency-ignored [run_ll5d_launch.py]: FAIL: test_at_one_no_two_checks_overlap (__main__.ConcurrentChecks.test_at_one_no_two_checks_overlap)
+KILLED W-check-concurrency-unbounded [run_ll5d_launch.py]: ERROR: test_check_concurrency_is_a_bound_int_from_1_to_lanes (__main__.DebugPass.test_check_concurrency_is_a_bound_int_from_1_to_lanes) (bad=5)
+killed 116 of 119
+end=2026-12-12T10:44:43Z secs=836 rc=0
+rc=0
+
+# run 1 (full table at the re-pin, before the read)
 start=2026-12-12T09:24:59Z host=omnifold-hub sha=84702612fe38b90d5345c8816a8fe9dc7776c189
 BASELINE PASS
 KILLED G-table-unchecked [run_ll5d_launch.py]: FAIL: test_the_gate_refuses_every_other_receipt (__main__.DebugPass.test_the_gate_refuses_every_other_receipt) (check='table')
