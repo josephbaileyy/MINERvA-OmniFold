@@ -538,7 +538,7 @@ class Read2Refusals(unittest.TestCase):
 
     refuses = CheckTable139.refuses
 
-    def with_argv(self, k, edit):
+    def with_argv(self, k, edit, table_edit=None):
         """check_table_139 on the committed table, member k's committed argv bytes edited as plain_committed returns
         them (the pin check already passed on the real bytes)."""
         real, name = ra.plain_committed, TABLE["members"][k]["name"]
@@ -550,8 +550,11 @@ class Read2Refusals(unittest.TestCase):
                 edit(argv)
                 return json.dumps(argv).encode()
             return raw
+        t = copy.deepcopy(TABLE)
+        if table_edit:
+            table_edit(t)
         with mock.patch.object(ra, "plain_committed", fake):
-            return ra.check_table(copy.deepcopy(TABLE), CLS, TOP)
+            return ra.check_table(t, CLS, TOP)
 
     def test_producer_options_inside_check_table(self):
         def eq_form(opt):
@@ -850,6 +853,46 @@ class Read3Census(unittest.TestCase):
             i = argv.index(opt)
             argv[i:i + 2] = [f"{opt}={argv[i + 1]}"]
         self.assertEqual(ra.census_pins([], [a]), want)
+
+
+class Read4Refusals(unittest.TestCase):
+    """(i) read 4 of universes139 (ibu-chi 0d06daf8): cmd_roots' empty value, open_dir_nofollow's walk (a symlink as a
+    MIDDLE component), and the npz/bkg check's hex pin (a pinless --bkg whose read is also absent)."""
+
+    def test_cmd_roots_refuses_an_empty_value_in_either_form(self):
+        self.assertEqual(ra.cmd_roots(["w"]), [])
+        for bad in (["w", "--input-root", ""], ["w", "--input-root=", "--input-root", "/a"], ["w", "--input-root", "--x"]):
+            with self.subTest(bad=bad), self.assertRaises(ra.Refused):
+                ra.cmd_roots(bad)
+
+    def test_open_dir_nofollow_refuses_a_symlink_anywhere_on_the_path(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(os.path.realpath(d))
+            (d / "real" / "sub").mkdir(parents=True)
+            (d / "alias").symlink_to(d / "real")
+            fd = ra.open_dir_nofollow(d / "real" / "sub")
+            try:
+                self.assertEqual(os.fstat(fd).st_ino, os.stat(d / "real" / "sub").st_ino)
+            finally:
+                os.close(fd)
+            for p in (d / "alias", d / "alias" / "sub"):
+                with self.subTest(p=p.relative_to(d)), self.assertRaises(OSError):
+                    ra.open_dir_nofollow(p)
+
+    def test_a_pinless_bkg_with_no_bkg_read_refuses(self):
+        """without the hex check on the pin, a missing --expect-bkg-sha256 (None) would equal reads.get(bkg) (None)"""
+        m = TABLE["members"][9]
+        bkg = ra.option_once(m["producer_argv"], "--bkg")
+
+        def no_pin(argv):
+            i = argv.index("--expect-bkg-sha256")
+            del argv[i:i + 2]
+
+        def no_read(t):
+            t["members"][9]["reads"] = {p: d for p, d in t["members"][9]["reads"].items() if p != bkg}
+        with self.assertRaises(ra.Refused) as cm:
+            Read2Refusals.with_argv(self, 9, no_pin, no_read)
+        self.assertIn("its reads do not hold its argv's --bkg", str(cm.exception))
 
 
 def option_once(argv, name):
