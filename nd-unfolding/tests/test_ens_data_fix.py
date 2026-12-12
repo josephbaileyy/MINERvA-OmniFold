@@ -336,6 +336,27 @@ def central_only_rows(d):
     d["MCgen"] = gen
 
 
+def key_only_rows(d):
+    """d with COMP_KEY moved on the rows the mask drops: c (which weighs passing rows only) and c_b are unchanged, and
+    COMP_KEY is no longer the unresampled w_truth (edf-r5 survivor EDF-5-key-resampled-ok)."""
+    mask = np.asarray(d["pass_truth"], bool)
+    assert (~mask).any(), "the fixture has no row the mask drops"
+    key = np.array(d[KEY], float, copy=True)
+    key[~mask] += 1.0
+    d[KEY] = key
+
+
+def mask_only_rows(d):
+    """d with one dropped row marked passing and its MCgen moved off the grid: c and c_b are unchanged (the row lands
+    in no bin), and the mask is no longer the member's own (edf-r5 survivor EDF-5-mask-unchecked)."""
+    mask = np.array(d["pass_truth"], bool, copy=True)
+    row = int(np.flatnonzero(~mask)[0])
+    mask[row] = True
+    gen = np.array(d["MCgen"], float, copy=True)
+    gen[row] = [float(np.max(e)) + 1.0 for e in d["edges"]]
+    d["pass_truth"], d["MCgen"] = mask, gen
+
+
 class MemberC(Base):
     """Swap 5's completeness (the director's (d)): c and c_b from the captured unfold input, and again on CPU from the
     member's own MC (load_inputs, jittered at j; the MC stream at b); they must agree exactly."""
@@ -378,6 +399,9 @@ class MemberC(Base):
             "has no w_truth_comp": [dict(d_edit=lambda d: d.pop(KEY))],
             # c alone disagrees: rows only the central weighs moved off the grid
             "not the CPU recomputation ": [dict(d_edit=central_only_rows)],
+            # c and c_b agree; one input alone is not the member's
+            "not the CPU recomputation  ": [dict(d_edit=key_only_rows)],
+            "not the CPU recomputation   ": [dict(d_edit=mask_only_rows)],
             "no bootstrap seed": [dict(pairs=f"-:{self.J}")],
         }
         for needle, kws in cases.items():
@@ -387,10 +411,14 @@ class MemberC(Base):
                     with mock.patch.dict(sys.modules, mods), \
                             self.assertRaisesRegex(ed.common.Refused, needle.strip()) as cm:
                         sw.member_c(d)
-                    if needle.endswith(" "):          # only c disagrees
-                        self.assertIn("'c_equal': False", str(cm.exception))
-                        self.assertIn("'c_b_equal': True", str(cm.exception))
-                        self.assertIn("'comp_key_is_unresampled_w_truth': True", str(cm.exception))
+                    flags = {1: dict(comp_key_is_unresampled_w_truth=True, mask_equal=True, c_equal=False,
+                                     c_b_equal=True),
+                             2: dict(comp_key_is_unresampled_w_truth=False, mask_equal=True, c_equal=True,
+                                     c_b_equal=True),
+                             3: dict(comp_key_is_unresampled_w_truth=True, mask_equal=False, c_equal=True,
+                                     c_b_equal=True)}.get(len(needle) - len(needle.rstrip()), {})
+                    for k, v in flags.items():          # which single check disagrees
+                        self.assertIn(f"'{k}': {v}", str(cm.exception))
 
 
 class CheckBinding(MemberC):
