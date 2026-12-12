@@ -70,7 +70,8 @@ def run_suites(root: Path) -> tuple[bool, str]:
         p = subprocess.run([sys.executable, "-B", "-m", "unittest", Path(s).stem], cwd=str((root / s).parent), env=env,
                            capture_output=True, text=True, timeout=900)
         if p.returncode != 0:
-            tail = [x for x in p.stderr.splitlines() if x.startswith(("FAIL:", "ERROR:"))][:4]
+            tail = [x for x in p.stderr.splitlines() if x.startswith(("FAIL:", "ERROR:"))][:4] or \
+                (p.stderr + p.stdout).splitlines()[-12:]
             return False, f"{Path(s).name} rc={p.returncode} {tail}"
     return True, ""
 
@@ -89,7 +90,8 @@ def main(argv=None) -> int:
     chosen = {n: allm[n] for n in (a.only or allm)}
     with tempfile.TemporaryDirectory(prefix="k113m-") as tmp:
         root = Path(tmp)
-        arch = subprocess.run(["git", "-C", str(REPO), "archive", "--format=tar", head, "nd-unfolding"],
+        arch = subprocess.run(["git", "-C", str(REPO), "archive", "--format=tar", head, "nd-unfolding",
+                               "2d-unfolding/uq"],   # fd_1b_score loads 2d-unfolding/uq's scorer
                               capture_output=True, check=True).stdout
         subprocess.run(["tar", "-x", "-C", str(root)], input=arch, check=True)
         src = {f: (root / f).read_text() for f in {S5C, S5N, S5CP, S5E, XCOV}}
