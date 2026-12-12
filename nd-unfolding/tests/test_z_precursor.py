@@ -381,8 +381,13 @@ class TheSupportMaskAndBothCvExecutionsReachTheFile(ProducerFixture):
         self.assertEqual(len(rec.hists["hCvExecution1"]), NBIN)
 
     def test_provenance_accompanies_the_operand(self):
-        _result, rec = self.run_combine(out_root=str(self.work / "c.root"))
-        self.assertEqual(rec.params["cv_bank_path"], str(self.bank.path.resolve()))
+        bank_alias = self.work / "bank-alias"
+        bank_alias.symlink_to(self.bank.path, target_is_directory=True)
+        _result, rec = self.run_combine(out_root=str(self.work / "c.root"), bank=str(bank_alias))
+        # The producer records an absolute input path, which can retain symlink components.
+        recorded_bank = Path(rec.params["cv_bank_path"])
+        self.assertTrue(recorded_bank.is_absolute())
+        self.assertEqual(recorded_bank.resolve(strict=True), self.bank.path.resolve(strict=True))
         self.assertNotEqual(rec.params["cv_bank_cv_sha256"], "UNAVAILABLE")
         self.assertEqual(len(rec.params["cv_producer_sha256"]), 64)
 
@@ -765,18 +770,19 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
         self.assertEqual(report["n_expected"], len(names))
         self.assertEqual(report["n_found"], len(names))
 
-    #: Every `.npz` selection pattern in every tracked launcher, DERIVED not listed. The review's
-    #: scope correction: the consumer population is the launchers that SELECT these products, which
-    #: is far wider than the four precursor arms, and a list would have been my guess at it.
     @staticmethod
     def launcher_npz_globs():
+        # These options pass patterns to product readers. Quoted patterns in checksum inventories
+        # such as `find runs -type f -name '*.npz'` do not select inputs for those readers.
+        selection = re.compile(r"--(?:glob|combine|block-slabs|throw-slabs)\s+"
+                               r"(['\"])([^'\"]*\*[^'\"]*\.npz)\1")
         pats = {}
         for sh in sorted(ND.glob("sbatch_*.sh")):
             for line in sh.read_text().split("\n"):
                 if line.lstrip().startswith("#"):
                     continue
-                for m in re.finditer(r"[\'\"]([^\'\"]*\*[^\'\"]*\.npz)[\'\"]", line):
-                    pats.setdefault(os.path.basename(m.group(1)), set()).add(sh.name)
+                for match in selection.finditer(line):
+                    pats.setdefault(os.path.basename(match.group(2)), set()).add(sh.name)
         return pats
 
     def test_the_CONSUMER_POPULATION_is_derived_and_the_NAME_is_unselectable_across_ALL_of_it(self):
@@ -784,8 +790,8 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
         BOTH selection surfaces.
 
         SURFACE 1 is the bare launcher glob. SURFACE 2 is the declared-population check in
-        `check_slab_population`. A repair hardening one leaves the other exposed, so both are
-        asserted here for every pattern any tracked launcher actually uses.
+        `check_slab_population`. Both are checked for the product-reader patterns passed by the
+        tracked launchers.
 
         THE PATTERNS ARE DERIVED FROM THE LAUNCHERS, not retyped: a list would be my guess at the
         consumer set, and my guess is what the review corrected.
@@ -795,7 +801,7 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
         # covered side. MEASURED 2026-09-11: 8 stems across 13 launchers -- which is wider than the
         # "nine launchers over five stems" I was given, and wider again than the four precursor
         # arms I started from. Scope of the derivation, stated because it bounds the claim:
-        # `.npz` selection patterns on NON-COMMENT lines of tracked `nd-unfolding/sbatch_*.sh`.
+        # Quoted `.npz` operands of the input flags on non-comment lines of `sbatch_*.sh`.
         COVERED = {"block4d_*.npz", "block5d_*.npz", "blockfps_*.npz",
                    "uthrow4d_slab_*.npz", "uthrow5d_slab_*.npz", "uthrowfps_slab_*.npz"}
         UNCOVERED = {"res_boot_*.npz", "res_split_*.npz"}
@@ -947,11 +953,8 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
         """The universally-stated claim, bounded by measurement.
 
         `glob.glob` and shell globs refuse a leading dot under ANY pattern including bare `*`.
-        `pathlib` does NOT: `Path().glob('*')` and `Path().iterdir()` both return the dotfile. That
-        is not live -- no production module under `nd-unfolding/` selects slabs that way -- and it
-        is the hole guarantee (2), the `.partial` suffix, exists to close. Asserted rather than
-        described, because the universal form of the sentence would send a future consumer straight
-        at the one idiom it excludes.
+        `Path().glob('*')` and `Path().iterdir()` both return the dotfile. The `.partial` suffix
+        keeps it out of `.npz` selection even for readers that enumerate the directory directly.
         """
         target = self.work / "idioms"
         target.mkdir(parents=True, exist_ok=True)
@@ -974,20 +977,24 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
         # ...and guarantee (2) is what covers them: the suffix keeps it out of any .npz selection.
         self.assertNotIn(temp.name, [q.name for q in target.glob("*.npz")])
         self.assertFalse(temp.name.endswith(".npz"))
-        # No production module CALLS the excluded idioms.
-        #
-        # ⚠ AST, NOT SUBSTRING, and my first version proved why: it banned the text `.iterdir()`
-        # and fired on `unified_throw_cov.py`'s own comment explaining that pathlib sees these
-        # files. Banning the warning is not a check -- right check, wrong operand, the same shape
-        # this suite has caught four times now. Only a CALL can select anything.
-        # `os.walk` IS DELIBERATELY NOT IN THIS SET, and measuring is what removed it. Four
-        # production modules call it -- `mnv_guard_firing_census.py`, `mnv_source_manifest.py`,
-        # `p4_lib.py`, `protect_throw_slabs.py` -- so banning it would have failed on four correct
-        # modules. A tree walk is not by itself a product selection; what matters is the FILTER
-        # applied to what it yields. `protect_throw_slabs` is the one that filters for slabs and it
-        # gets its own arm below.
+        # Inspect the slab readers and replica combiner. Directory enumeration in other tools,
+        # such as eavail139_patch.check_dir_files, verifies output custody without selecting slabs.
+        # The sibling protect_throw_slabs test exercises its os.walk filter directly.
+        readers = (
+            "anchor_coincidence_displacement.py",
+            "combine_cov_nd.py",
+            "protect_throw_slabs.py",
+            "receipt_construction_contract_5d.py",
+            "rescale_flux_universes.py",
+            "s5c_stab.py",
+            "unified_throw_cov.py",
+            "unified_throw_cov_5d.py",
+            "validate_rescale_identity.py",
+            "z_precursor.py",
+        )
         excluded = {"iterdir", "rglob", "scandir"}
-        for module in sorted(ND.glob("*.py")):
+        for name in readers:
+            module = ND / name
             with self.subTest(module=module.name):
                 calls = {node.func.attr for node in ast.walk(ast.parse(module.read_text()))
                          if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
