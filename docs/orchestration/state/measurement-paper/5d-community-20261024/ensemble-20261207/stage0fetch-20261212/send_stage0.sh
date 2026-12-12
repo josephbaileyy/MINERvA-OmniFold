@@ -29,16 +29,23 @@ grep -q -F '\u' "$TOP/RECEIPT.json"; rc=$?
 cd "$TOP" || { echo "STOP cd $TOP" >&2; exit 2; }
 PTOP=$(pwd -P) || { echo "STOP pwd" >&2; exit 2; }
 sums=$(cat SHA256SUMS) || { echo "STOP cannot read SHA256SUMS" >&2; exit 2; }
-[ -n "$sums" ] || { echo "STOP SHA256SUMS is empty" >&2; exit 2; }
-printf '%s\n' "$sums" | grep -q -v -x -E "[0-9a-f]{64}  ($G1|$G2)/[A-Za-z0-9_+-][A-Za-z0-9_.+-]*(/[A-Za-z0-9_+-][A-Za-z0-9_.+-]*)*"; rc=$?
-[ "$rc" -eq 1 ] || { echo "STOP SHA256SUMS has a malformed row (grep rc $rc)" >&2; exit 2; }
-list=$(printf '%s\n' "$sums" | cut -c67-) || { echo "STOP cut" >&2; exit 2; }
 files=()
-while IFS= read -r f; do
-  [ -f "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a regular file, or is a link" >&2; exit 2; }
-  [ "$(cd "${f%/*}" && pwd -P)" = "$PTOP/${f%/*}" ] || { echo "STOP a link on the path of $f" >&2; exit 2; }
-  files+=("$f")
-done <<< "$list"
+if [ -z "$sums" ]; then
+  # read 3: a run that staged no file (every one unstaged) is a PARTIAL with an EMPTY SHA256SUMS (0 bytes): the
+  # receipt and the empty sums are sent, so the receiver records the PARTIAL. Under any other verdict, or with blank
+  # lines in it, an empty SHA256SUMS refuses.
+  [ ! -s SHA256SUMS ] || { echo "STOP SHA256SUMS holds only blank lines" >&2; exit 2; }
+  grep -q -x -E ' "verdict": "PARTIAL",?' RECEIPT.json || { echo "STOP SHA256SUMS is empty and the receipt is not PARTIAL" >&2; exit 2; }
+else
+  printf '%s\n' "$sums" | grep -q -v -x -E "[0-9a-f]{64}  ($G1|$G2)/[A-Za-z0-9_+-][A-Za-z0-9_.+-]*(/[A-Za-z0-9_+-][A-Za-z0-9_.+-]*)*"; rc=$?
+  [ "$rc" -eq 1 ] || { echo "STOP SHA256SUMS has a malformed row (grep rc $rc)" >&2; exit 2; }
+  list=$(printf '%s\n' "$sums" | cut -c67-) || { echo "STOP cut" >&2; exit 2; }
+  while IFS= read -r f; do
+    [ -f "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a regular file, or is a link" >&2; exit 2; }
+    [ "$(cd "${f%/*}" && pwd -P)" = "$PTOP/${f%/*}" ] || { echo "STOP a link on the path of $f" >&2; exit 2; }
+    files+=("$f")
+  done <<< "$list"
+fi
 echo "host=$(hostname) send start=$(date -u +%FT%TZ) files=${#files[@]}" >&2
 tar -cf - --format=pax RECEIPT.json SHA256SUMS "${files[@]}"
 rc=$?

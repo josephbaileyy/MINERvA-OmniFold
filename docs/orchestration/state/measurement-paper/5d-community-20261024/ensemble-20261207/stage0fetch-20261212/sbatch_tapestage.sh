@@ -35,7 +35,8 @@ done
 bgit() { ( for v in $(compgen -e GIT_); do unset "$v"; done
   HOME=/nonexistent-ensemble-git-home XDG_CONFIG_HOME=/nonexistent-ensemble-git-home GIT_CONFIG_NOSYSTEM=1 \
     GIT_CONFIG_GLOBAL=/dev/null git "$@" ); }
-h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(bgit -C "$W" status --porcelain) || stop "git status"
+# read 3 (cov2d's no-listing fence): tracked paths only, by name; no directory is read for untracked files
+h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(bgit -C "$W" status --porcelain --untracked-files=no) || stop "git status"
 echo "wrapper head=$h porcelain=[$st]"
 [ "$h" = "$M" ] && [ -z "$st" ] || stop "the wrapper is not clean at M"
 want=$(printf '%s  %s\n' "$SSHA" "$HC/stage_tape.py" "$JSHA" "$HC/sbatch_tapestage.sh" "${TS##*:}" "${TS%:*}")

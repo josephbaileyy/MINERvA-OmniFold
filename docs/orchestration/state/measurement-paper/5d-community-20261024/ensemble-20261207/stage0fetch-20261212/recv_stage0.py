@@ -31,7 +31,8 @@ on a STOP too.
 RUN 2 (a stage0fetch-run2/1 table; groups rpd and rb, destinations --dest-rpd and --dest-rb, checked as above): a pinned
 file is checked against its pin as above. An UNPINNED file (sha256 and bytes null in the table) is checked for transport
 only: its sha256 must be its row in the stream's SHA256SUMS and its size the stager's RECEIPT.json record of that dest
-(both must have arrived before it; the sender sends them first). It is recorded "pinned": false and never credited as
+(both must have arrived before it; the sender sends them first), and the receipt's sha256 for every dest in both must
+equal its SHA256SUMS row (read 3). It is recorded "pinned": false and never credited as
 a pin match. Both groups are like a3: PASS when every file arrived, PARTIAL when the files that did not are exactly each
 group's unstaged list in the stager's receipt, else STOP.
 """
@@ -151,7 +152,9 @@ def write_new(path, data):
 
 def stager_record(remote, cache):
     """Run 2: {dest: (sha256, bytes)} for the unpinned files, from the stream's SHA256SUMS (sha256) and RECEIPT.json
-    (bytes), parsed once both have arrived; refuses before then, on a malformed row, or on a dest listed twice."""
+    (bytes), parsed once both have arrived; refuses before then, on a malformed row, or on a dest listed twice. Read 3:
+    every dest in both must carry the SAME sha256 in each (the receipt's member record and the SHA256SUMS row): a sums
+    row rewritten for other bytes, with the stager's receipt left as it was, refuses."""
     if "rec" not in cache:
         if "SHA256SUMS" not in remote or "RECEIPT.json" not in remote:
             raise Refused("an unpinned file arrived before RECEIPT.json and SHA256SUMS")
@@ -161,12 +164,15 @@ def stager_record(remote, cache):
             if not m or m[2] in sums:
                 raise Refused(f"SHA256SUMS has a malformed or repeated row {line[:100]!r}")
             sums[m[2]] = m[1]
-        sizes = {}
+        sizes, digests = {}, {}
         for grp in json.loads(remote["RECEIPT.json"])["groups"].values():
             for x in grp["members"]:
                 if x["dest"] in sizes:
                     raise Refused(f"RECEIPT.json lists {x['dest']} twice")
-                sizes[x["dest"]] = x["bytes"]
+                sizes[x["dest"]], digests[x["dest"]] = x["bytes"], x.get("sha256")
+        for d in sorted(set(sums) & set(sizes)):
+            if digests[d] != sums[d]:
+                raise Refused(f"{d}: RECEIPT.json records sha256 {digests[d]!r}, SHA256SUMS {sums[d]}")
         cache["rec"] = {d: (sums[d], sizes[d]) for d in sums if d in sizes}
     return cache["rec"]
 

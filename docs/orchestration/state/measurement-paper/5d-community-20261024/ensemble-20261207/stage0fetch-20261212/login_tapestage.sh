@@ -10,8 +10,11 @@
 #      digest;
 #   5. sbatch of a PRIVATE copy of the job script whose sha256 is the bound one (the stager's private copy is checked
 #      the same way, and the job is handed its digest): HELD, its id written at once, its record read back (JobId,
-#      JobName, QOS xfer, TimeLimit, PENDING held, not an array), then released. Any failure after an id exists
-#      cancels it; a cluster-qualified id is cancelled on its cluster.
+#      JobName, QOS xfer, TimeLimit, PENDING held, not an array), then squeue is read AGAIN and no OTHER enss0_* job
+#      may be unended (read 3: submit and submit2 use different TOPs, so their mkdirs do not exclude each other; of two
+#      concurrent submits each held job is queued before its own re-check, so the later re-check sees the earlier job
+#      and neither can release a second live job), then released. Any failure after an id exists cancels it; a
+#      cluster-qualified id is cancelled on its cluster.
 # Every inherited SBATCH_*, SLURM_*, SQUEUE_*, SACCT_* and SCANCEL_* variable is cleared first: none can change the
 # request, hide a queued job or narrow a cancel. umask 077: TOP is created 0700, so no other account can write in it.
 # Writes only under TOP. Reads no HPSS (the job does). Not under set -u.
@@ -31,15 +34,15 @@ NEED_KIB_SUBMIT=4857249
 NEED_KIB_SUBMIT2=5414194
 write_bound() {
 cat > "$1" <<'SUMS'
-7fdfcc9f8bed05ec138ff785e8301213a2d7bb52a6c3cd62fc240fd074dbc0a1  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
-b2dc540d38b6e0e83e5e6e9b9c646e7ec8a5d7cc4956a0ca68bc51c593c0217e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
+d3a83e1551fa3c07996b969fcfd607198ecd1768726df77c55dbc724b5bdab7a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
+a0b30ca1c8cf17e6f2f59d1c5f9ebff0a2c195ac8e3d072d74d934b9af7e43f8  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json
 SUMS
 }
 write_bound2() {
 cat > "$1" <<'SUMS'
-7fdfcc9f8bed05ec138ff785e8301213a2d7bb52a6c3cd62fc240fd074dbc0a1  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
-b2dc540d38b6e0e83e5e6e9b9c646e7ec8a5d7cc4956a0ca68bc51c593c0217e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
+d3a83e1551fa3c07996b969fcfd607198ecd1768726df77c55dbc724b5bdab7a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
+a0b30ca1c8cf17e6f2f59d1c5f9ebff0a2c195ac8e3d072d74d934b9af7e43f8  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json
 SUMS
 }
@@ -65,7 +68,10 @@ echo "cleared:${cleared:- none}"
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE need_kib=$NEED_KIB"
 sq=$(squeue --me -h -t all -o '%i %T %j') || stop "squeue failed"      # the name last: it may hold spaces
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
-live=$(printf '%s\n' "$sq" | awk '{s = $2; n = $0; sub(/^[^ ]+ +[^ ]+ +/, "", n)} index(n, "enss0_") == 1 && s !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)$/')
+unended() {   # unended <squeue text> <job id to leave out, or ->: the enss0_* rows in any state but a terminal one
+  printf '%s\n' "$1" | awk -v me="$2" '{s = $2; n = $0; sub(/^[^ ]+ +[^ ]+ +/, "", n)} $1 != me && index(n, "enss0_") == 1 && s !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)$/'
+}
+live=$(unended "$sq" -)
 [ -z "$live" ] || stop "an enss0_* job is not ended (any state but a terminal one): $live"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
 echo "== lfs quota"; echo "$q"
@@ -90,7 +96,9 @@ bgit() { ( for v in $(compgen -e GIT_); do unset "$v"; done
 ( for g in $(compgen -e GIT_); do unset "$g"; done
   HOME=/nonexistent-ensemble-git-home XDG_CONFIG_HOME=/nonexistent-ensemble-git-home GIT_CONFIG_GLOBAL=/dev/null \
     git clone --quiet --template= "$URL" "$W" ) && bgit -C "$W" checkout --quiet --detach "$M" || stop clone
-st=$(bgit -C "$W" status --porcelain) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-parse"
+# read 3 (cov2d's no-listing fence): --untracked-files=no, so git stats the tracked paths by name and reads no
+# directory. An untracked file cannot act: TOP is 0700 and ours, and only private copies of the bound blobs run (-I).
+st=$(bgit -C "$W" status --porcelain --untracked-files=no) || stop "git status"; h=$(bgit -C "$W" rev-parse HEAD) || stop "git rev-parse"
 echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 "$WB" "$WK/bound.sha256" || stop "bound.sha256"
@@ -139,6 +147,10 @@ for k in StdOut:out StdErr:err; do                      # whether %x/%j print ex
     || stop "job $id's $k is not exactly one of $WK/logs/%x_%j.$e or $WK/logs/${J}_$id.$e"
 done
 printf '%s\n' "$sj" | grep -qE "(^|[[:space:]])Array(JobId|TaskId)=" && stop "job $id is an array job"
+sq=$(squeue --me -h -t all -o '%i %T %j') || stop "squeue (the re-check before release) failed"
+echo "squeue before release: [$(printf '%s' "$sq" | tr '\n' ';')]"
+live=$(unended "$sq" "$id")
+[ -z "$live" ] || stop "another enss0_* job is not ended at the re-check before release (a concurrent submit?): $live"
 scontrol release "$id" || stop "release $id"
 scontrol show job "$id" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|Licenses)=[^ ]*" | tr '\n' ' '; echo
 # ONE line exactly as NERSC prints it, naming the job id and its name: the cov2d guard's --register reads it (rev 13)

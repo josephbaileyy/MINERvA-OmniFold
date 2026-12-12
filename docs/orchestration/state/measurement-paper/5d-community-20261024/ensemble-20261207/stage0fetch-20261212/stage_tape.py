@@ -77,6 +77,9 @@ UNPINNED_GROUPS = ("rb", "rpd")                 # the only groups whose members 
 MAX_UNPINNED_FILE = 67108864                    # 64 MiB: an unpinned file larger than this is unstaged
 UNPINNED_BUDGET = 2147483648                    # 2 GiB in all; make_tapestage.py reads it for the run-2 quota gate
 A3_ROOT = "/pscratch/sd/j/josephrb/"     # a3 sources are opened by a no-link walk from here (cov2d; read 2)
+# read 3: what A3_ROOT may resolve to. /pscratch is a link to /global/pscratch on some NERSC nodes (dtn01, 2026-12-08:
+# staging-20261208/run-20261208T094415Z/a.out), real on the login nodes; the job's node records its own in the receipt.
+A3_ROOT_REAL = ("/pscratch/sd/j/josephrb", "/global/pscratch/sd/j/josephrb")
 TAR_PATH = re.compile(r"(/[A-Za-z0-9_.+-]+)+\.tar")   # absolute; no space, quote, ';' or other hsi syntax
 BLOCK = 1 << 20
 
@@ -297,13 +300,17 @@ def stage_files(group, grp, top, partials, errors, budget=None):
     be staged (missing, a link anywhere below A3_ROOT, not regular, the wrong size or digest, or any OS error while it
     is opened, read or copied) is listed with its reason and its .partial set aside as .REFUSED; it never stops the
     run, and never the s0 group. An unpinned file (run 2) is staged only if it is at most MAX_UNPINNED_FILE bytes and
-    fits what is left of budget["left"] (UNPINNED_BUDGET for the run); its digest is recorded, not checked."""
+    fits what is left of budget["left"] (UNPINNED_BUDGET for the run); its digest is recorded, not checked. No copy
+    is ever written past the size fstat reported (the check precedes each write), and the bytes of an unpinned copy
+    that is then refused are charged to the budget too (budget["refused"]): the unpinned bytes left on disk, staged or
+    .REFUSED, never exceed UNPINNED_BUDGET (read 3)."""
     staged, unstaged = [], []
     if budget is None:
-        budget = {"left": UNPINNED_BUDGET}
+        budget = {"left": UNPINNED_BUDGET, "refused": 0}
     for m in grp["members"]:
         pinned = m["sha256"] is not None
         part = os.path.join(top, m["dest"] + ".partial")
+        n = 0                                                 # bytes written to the .partial, staged or not
         try:
             try:
                 src = open_a3(m["member"])
@@ -331,11 +338,11 @@ def stage_files(group, grp, top, partials, errors, budget=None):
                 h, n = hashlib.sha256(), 0
                 with os.fdopen(fd, "wb") as out:
                     for block in iter(lambda: src.read(min(BLOCK, limit + 1 - n)), b""):
+                        if n + len(block) > limit:            # read 3: checked BEFORE the write; never past limit
+                            raise Refused(f"BAD: grew past its size {limit} while copied")
                         h.update(block)
                         n += len(block)
                         out.write(block)
-                        if n > limit:
-                            raise Refused(f"BAD: grew past its size {limit} while copied")
             r = hashlib.sha256()
             with open_nofollow(part) as f:
                 if os.fstat(f.fileno())[1:3] != ident:
@@ -351,6 +358,9 @@ def stage_files(group, grp, top, partials, errors, budget=None):
             if not isinstance(exc, Refused):
                 exc = Refused(f"UNREADABLE: {exc}")
             unstaged.append({"member": m["member"], "dest": m["dest"], "reason": str(exc)})
+            if not pinned:                                    # read 3: a refused copy's bytes stay on disk (as
+                budget["left"] -= n                           # .REFUSED), so they are charged to the budget too
+                budget["refused"] += n
             if part in partials:
                 partials.remove(part)
                 set_aside(part, part[: -len(".partial")] + ".REFUSED", errors)
@@ -370,24 +380,51 @@ def open_nofollow(path):
     return os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb")
 
 
+def open_root():
+    """A directory fd for A3_ROOT (read 3): its real path must be one of A3_ROOT_REAL, and that real path is walked
+    from / one component at a time, O_DIRECTORY|O_NOFOLLOW, so no link at or above A3_ROOT can lead anywhere else."""
+    real = os.path.realpath(A3_ROOT)
+    if real not in A3_ROOT_REAL:
+        raise Refused(f"BAD: {A3_ROOT} resolves to {real}, not one of {', '.join(A3_ROOT_REAL)}")
+    cur = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for part in real.strip("/").split("/"):
+            nxt = os.open(part, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY, dir_fd=cur)
+            os.close(cur)
+            cur = nxt
+    except BaseException:
+        os.close(cur)
+        raise
+    return cur
+
+
 def open_a3(path):
     """Opens an a3 source by walking from A3_ROOT (read 2): each directory below it is opened O_DIRECTORY|O_NOFOLLOW
     relative to its parent's fd, and the file O_NOFOLLOW relative to its directory's fd. A link anywhere below A3_ROOT
     refuses (ELOOP or ENOTDIR), and no rename or relink after one step can redirect the next. O_NONBLOCK: a fifo opens
     at once (and then fails the regular-file check) instead of blocking; it does not change reads of a regular file.
-    Overridable in tests."""
+    Read 3: A3_ROOT itself is reached by open_root (no link but a listed namespace alias), and a regular file with
+    more than one name (a hard link, which could be another directory's file) is refused from its lstat, BEFORE it is
+    opened; the opened file must be that same inode, still with one name. Overridable in tests."""
     if not path.startswith(A3_ROOT):                          # load_table: every member lies under A3_DIR, in A3_ROOT
         raise Refused(f"BAD: {path} is not under {A3_ROOT}")
     parts = path[len(A3_ROOT):].split("/")
-    cur = os.open(A3_ROOT, os.O_RDONLY | os.O_DIRECTORY)
+    cur = open_root()
     try:
         for part in parts[:-1]:
             nxt = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=cur)
             os.close(cur)
             cur = nxt
+        pre = os.stat(parts[-1], dir_fd=cur, follow_symlinks=False)
+        if stat.S_ISREG(pre.st_mode) and pre.st_nlink != 1:
+            raise Refused(f"BAD: a hard link ({pre.st_nlink} names): not opened")
         fd = os.open(parts[-1], os.O_NONBLOCK | os.O_RDONLY | os.O_NOFOLLOW, dir_fd=cur)
     finally:
         os.close(cur)
+    post = os.fstat(fd)
+    if (post.st_ino, post.st_dev) != (pre.st_ino, pre.st_dev) or (stat.S_ISREG(post.st_mode) and post.st_nlink != 1):
+        os.close(fd)
+        raise Refused("BAD: replaced or given another name between its lstat and its open")
     return os.fdopen(fd, "rb")
 
 
@@ -492,7 +529,7 @@ def main(argv=None):
         print(f"STOP: {exc}", file=sys.stderr)
         return 2
     try:
-        staged_all, budget = [], {"left": UNPINNED_BUDGET}
+        staged_all, budget = [], {"left": UNPINNED_BUDGET, "refused": 0}
         for g in run:
             if g not in groups:
                 continue
@@ -525,7 +562,9 @@ def main(argv=None):
             locked.append(os.path.join(top, g))
         unstaged = [u for g in receipt["groups"] for u in receipt["groups"][g].get("unstaged", [])]
         if "rpd" in receipt["groups"]:
-            receipt["unpinned_bytes"] = UNPINNED_BUDGET - budget["left"]
+            receipt["unpinned_bytes"] = UNPINNED_BUDGET - budget["left"] - budget["refused"]
+            receipt["unpinned_refused_bytes"] = budget["refused"]  # read 3: .REFUSED copies, charged to the budget
+            receipt["a3_root_real"] = os.path.realpath(A3_ROOT)   # read 3: the namespace this node walked
         receipt.update(verdict="PARTIAL" if unstaged else "PASS", files=len(staged_all),
                        bytes=sum(r["bytes"] for r in staged_all), unstaged=len(unstaged), end=utc())
         note = write_ro(os.path.join(top, "RECEIPT.json"), json.dumps(receipt, indent=1, sort_keys=True) + "\n")
