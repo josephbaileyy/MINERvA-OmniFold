@@ -118,7 +118,7 @@ STUB = textwrap.dedent(r'''
         out("\n".join(lines) + "\n")
     if "sbatch --parsable" in cmd:
         out(sc.get("jid", "12345") + "\n")
-    if re.search(r"-o JobID,JobName,State(?!,)", cmd):          # the template's reg_row (P rev 3, guard rev 13)
+    if re.search(r"sacct -X -n -P -j \d+ -o JobID,JobName,State(?!,)", cmd):          # the template's reg_row (P rev 3, guard rev 13)
         out(sc.get("reg_rows", "12345|" + sc["name"] + "|PENDING\n"), sc.get("reg_rc", 0))
     if "sacct -X -n -P -j" in cmd:
         out(sc.get("job_row", ""))
@@ -588,7 +588,7 @@ class TestSubmit(RigCase):
                 self.assertIn(f"job 12345 IS submitted and logged, but no sacct row names 12345|{NAME}", out)
                 self.assertEqual(r.sublog.read_text(), f"12345 1800 {NAME}\n")
                 self.assertEqual(sum("sbatch --parsable" in x for x in r.calls()), 1)
-                self.assertEqual(sum(re.search(r"-o JobID,JobName,State(?!,)", x) is not None for x in r.calls()), 2)
+                self.assertEqual(sum(re.search(r"sacct -X -n -P -j 12345 -o JobID,JobName,State(?!,)", x) is not None for x in r.calls()), 2)
 
     def test_call_order_and_scope(self):
         r = self.make()
