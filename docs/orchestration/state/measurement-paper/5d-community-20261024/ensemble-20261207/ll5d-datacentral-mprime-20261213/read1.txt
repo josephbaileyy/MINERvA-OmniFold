@@ -1,0 +1,86 @@
+# Read 1 of the LL5D data-central M' package (director condition (f): one HIGH independent read)
+# account: codex-school2 (CODEX_HOME=~/.codex-school2; codex-school was out of credits, per ops-director)
+# model: gpt-6.2-sol  reasoning effort: high  codex: OpenAI Codex v0.177.3
+# argv: codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message last.md "<prompt below>" </dev/null
+# packet: git archive of head b17479155f29523db686ea606265881d3b696a61 (the package, the pilot-part sources, run_pilot_c.py, ensemble_data/common, fixval_core, ens_ll5d_cbind) + RS4 s.out excerpts + s5p_numerics@M' excerpt
+# start 2026-12-12T22:50:31Z end 2026-12-12T22:54:41Z rc=0 report sha256 47d3a082ba035d21ba5e0c673f760b21fdff2ef4c931878e2ad69db885a6cd60 bytes 10139
+# ===== PROMPT
+You are an independent reviewer. Your working directory is a packet of copies from a physics-analysis repository.
+This is a static read: the packet is not a git repository, so the tests (which call `git show`) will not run here.
+Do not modify any file.
+
+SUBJECT: the package docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/
+(start with README.md, then ens_data_delta.py, make_dc.py, test_dc.py, mutants_dc.py and the generated scripts/tables).
+
+WHAT IT IS FOR. `nd-unfolding/ensemble/ensemble_data.py` (copied, NOT to be modified) re-runs a "data central" unfold in
+C-BIND mode against a saved reference product. It pins the producer modules to the reference's `meta.code_sha256`. The
+producer has moved from old commit abdc88c5 to M' a4fde1d9, and five modules changed. `ens_data_delta.py` wraps
+ensemble_data. It replaces only `code_pins`, `check_binding` and `publish_verdict`. The point is to show that the five
+module changes leave the unfolded arrays bit-identical to RS4's earlier run. RS4's identity lines are in
+rs4-sout-excerpts.txt; the meta that carries code digests is shown in s5p_numerics-mprime-excerpt.txt.
+
+THE BINDING CONDITIONS (set by the project director). Check each against the code:
+(a) ensemble_data.py is unmodified; only the code-pin step, the normalization and the verdict are replaced. All other
+    C-BIND checks run unchanged.
+(b) The 5 (path, old sha256, M' sha256) triples are computed by a committed script from `git show`, never typed. The
+    entrypoint must refuse: a 6th differing digest; a deployed file whose sha256 is not the M' sha; a missing file.
+(c) Tests and mutants cover a 6th changed module, a wrong M' sha, and an allow-list that skips a check, with 1-ULP and
+    1-byte variants.
+(e) The verdict has three lines per product (main AND repeat): (i) the identity of the non-meta arrays equals RS4's;
+    (ii) the identity after normalizing the 5 code digests equals 4c989589a5bb4e307f68bb2167163862b00969426d71da110459ee7c5d1db89d;
+    (iii) the raw identity is recorded (expected to differ). PASS = (i) AND (ii). The normalizer may change ONLY
+    meta.code_sha256's 5 delta keys. Each key must first be checked equal to its M' sha and is then replaced by its old
+    sha. The key set must equal RS4's, and any other meta difference must fail.
+
+YOUR TASK, in priority order:
+1. FALSE PASS: any path by which a run could report PASS (or exit 0, or publish a PASS record) when the arrays differ
+   from RS4's, the deployed code is not M', a sixth module changed, a non-code meta field changed, or the repeat
+   was not actually checked. Trace main and repeat separately, through ensemble_data's real control flow (run_member,
+   prepare_attempt, check_binding, publish_verdict, main) and through the pilot-c driver run_pilot_c.py.
+2. A condition (a)-(e) that is not actually enforced, or is enforced only in a test and not at run time.
+3. NEEDLESS STOP: a path that would stop or fail a correct run on the real inputs. Examples: argv parsing
+   (`--` handling), the input-roots rule in check_input_roots_dc.py, the HEAD check, monkeypatching order, the
+   generated scripts' gates vs the pilot-part originals (login_part.sh etc.).
+4. Tests or mutants that pass vacuously, or a mutant whose kill does not test what its label says.
+5. Generator/script derivation errors (make_dc.py substitutions vs make_pilot_part.py originals): a gate removed
+   that should stay, or a stale pilot-part value left behind (job name, PW, TL, tables, queue gate).
+
+OUTPUT: a numbered list of findings. For each give: severity (BLOCKER = false pass or a run that cannot succeed;
+MAJOR = an unenforced condition; MINOR; NIT), file:line, the concrete failure scenario (inputs/state leading to the
+wrong outcome), and a suggested fix. Then a short list of what you checked and found sound. Say "no findings" for a
+category if that is so. Do not speculate without a file:line.
+# ===== REPORT (last.md, verbatim)
+**The generated launch cannot get through pilot-c preflight.** It stages only the M′ producer, but the retained kinematics-table step names an RS4-era producer. Independently, the wrapper can print `DELTA-VERDICT PASS` for a product that C-BIND then rejects.
+
+## Findings
+
+1. **BLOCKER — Both passes can print a false product PASS.** `ens_data_delta.py:139–167,176–188`, `fixval_core.py:249–254`, `ensemble_data.py:1119–1121`. Give the remade product RS4-identical arrays and metadata except for one wrong M′ digest in `meta.code_sha256`. The helper records the wrong digest and still replaces it with the old digest. Both identity comparisons then pass, and the wrapper prints `DELTA-VERDICT PASS`. Only afterward does it fold the failed normalization into C-BIND, causing exit 8 and `STOP.json`. A one-ULP mismatch in the captured unfold with a matching on-disk product also prints PASS before the original capture check rejects it. This applies independently to main and repeat. **Fix:** validate each exact key before replacing it, and print a product PASS only after normalization and the original C-BIND checks succeed.
+
+2. **BLOCKER — The standalone entrypoint accepts a sixth changed digest and a caller-selected identity.** `ens_data_delta.py:64–85,112–127,209–248`, `make_dc.py:146–147,169–177`. Move an `unchanged` row into `files`, append one byte to that deployed module at M′, and pass the edited table’s SHA. `load_delta` accepts six rows, the wrapper pins and normalizes all six, and an otherwise identical product can publish PASS. Separately, `--expect-identity` is checked for hex syntax only. A caller can supply a different self-consistent C-BIND reference, roster, and expected identity without tying the result to RS4. The generated launch supplies the canonical pins. **Fix:** require exactly five delta rows at runtime, authenticate the table against the committed package, and bind the expected identity and reference to that authenticated RS4 record.
+
+3. **BLOCKER — The HEAD check can validate a different checkout from the one that executes.** `ens_data_delta.py:224–249`, `ensemble_data.py:1209–1220,1286–1292`. Supply `--producer-repo /clean-mprime --producer-repo=/other-checkout`. The wrapper counts one literal option and checks `/clean-mprime`. The inner parser uses the last value. A checkout at another commit with the same pinned module bytes can pass. Even with one option, HEAD alone leaves unpinned imports such as `s5p_truths.py` unchecked in a dirty standalone checkout, as `README.md:75–78` acknowledges. **Fix:** validate the effective producer path using the inner parser, reject duplicate spellings, and verify the deployed dependency bytes and import origins. Vet the path before invoking Git and use the bounded Git environment already provided by `ensemble_data.py:378–393`.
+
+4. **BLOCKER — C-REPEAT can pass on replacement files that neither product verdict covered.** `run_pilot_c.py:275–282,331–365,449–462`, `ensemble_data.py:1143–1158,1175–1182`. After each member completes, replace its published unfold NPZ with the same modified array in both roots, leaving the matching side files untouched. C-REPEAT discards the NPZ digests it computes and compares the replacements only to each other. Both cached member verdicts are still PASS, so the repeat driver can exit 0. **Fix:** verify both `ensemble_data.done` and `SHA256SUMS` chains, require each compared file to match its member’s published digest, and require both records to carry passing delta controls for the canonical RS4 identity.
+
+5. **BLOCKER — Pilot-c can report a vacuous repeat on a caller-supplied table.** `run_pilot_c.py:110–114,286–318,321–326,449–462`. A sole `data-central` row marked `deferred` with `gate: "flux-addendum"` passes table validation. With a successful table step and distinct nodes, both passes can exit 0 and `c-repeat.json` can say `"pass": true` with no attempts. The generated row does run. **Fix:** require one nondeferred `data-central` row at the DC launch boundary and require its explicit passing row in the campaign result.
+
+6. **MAJOR — The metadata contract needs to state the existing per-run exceptions.** `ensemble_common.py:42,410–435,616–633`, `s5p_numerics-mprime-excerpt.txt:19–20`. Both the identity and C-BIND ignore the values of `PER_RUN` fields when present on both sides. For example, a changed `seconds_unfold` value can coexist with a final PASS. Literal (e) would reject it, while a correct new Slurm run necessarily changes `slurm_job`. **Fix:** state that the five code digests are the only normalization changes and explicitly retain C-BIND’s existing per-run value exceptions and presence checks. If those values also need validation, specify that separately.
+
+7. **MAJOR — An early C-BIND STOP loses the required identity evidence.** `ens_data_delta.py:149–168,191–205`, `ensemble_data.py:1119–1121,1304–1312`. A one-ULP product failure leaves one stdout line with booleans and a STOP record with C-BIND diagnostics. It leaves no record of the actual raw, normalized, or arrays-only identity digests. Those fields are added only by `publish_verdict`, which this path never reaches. **Fix:** emit the three digest comparisons with a product or pass label, and retain them in the C-BIND result that reaches `STOP.json`.
+
+8. **MAJOR — The unmodified-wrapper test compares against a moving baseline.** `test_dc.py:543–545`, `make_dc.py:236–244`. Commit a change to `ensemble_data.py` and regenerate the package. The test compares the changed file to the same changed HEAD, and the generated login pins the changed bytes. **Fix:** compare against the frozen pilot-part digest or a frozen source commit. The packet’s copy does match the pilot-part pin at `login_part.sh:125`.
+
+9. **BLOCKER — The kinematics-table producer is missing from the deploy.** `make_dc.py:174–189`, `login_dc.sh:122–134`, `run_pilot_c.py:136–140,400–405`. The generator retargets the sole attempt to M′ and carries `pc["table"]` forward unchanged. Login builds worktrees only for attempt commits. Pilot-c resolves the table’s producer before returning from preflight, so it refuses the missing clone before either job is submitted. RS4’s deploy lists only `a08982da` and `abdc88c5` (`rs4-sout-excerpts.txt:26–27`), and its table step resolves the producer through that same lookup (`make_pilot_part.py:865–872`). **Fix:** include `table.producer_commit` in the worktree list and verify that every required producer will be available from the deploy clone.
+
+10. **MAJOR — The mutation suite misses the deployed-byte allow-list bypass, and the HEAD mutant can die in argument parsing.** `mutants_dc.py:26–38,71–77,183–187`, `test_dc.py:270–288,565–574`. The one-byte deployed-file tests call the real verifier, but `keyset` removes the reference-key check and `repin` leaves old digests in place. Neither mutant drops a deployed-file digest check while leaving valid pins otherwise intact. The HEAD test sends an incomplete inner command, so removing the HEAD guard reaches `argparse` and kills the mutant with `SystemExit` before a valid attempt can enter `ed.main`. **Fix:** add separate mutants that omit an unchanged-file pin and a delta-file pin, and require their corresponding one-byte rejection tests to kill them. For HEAD, use complete inner argv or a sentinel at the `ed.main` boundary and verify that the wrong HEAD never reaches it.
+
+11. **MAJOR — The launcher dropped the pilot-part pre-connect replay and narrowed the queue gate.** `connect_dc.sh:105–142`, `make_dc.py:444–457`, `make_pilot_part.py:1470–1489`, `login_dc.sh:52–57`. The new `--check` compares generated bytes and can pass with the missing table producer in finding 9. The old replay checked the rendered login’s table, input-root, producer, job-copy, and roster gates before connecting. Also, an active `enspilot*` job no longer blocks submission. The pilot-part source records that the same central reader moved shared-input atimes and failed guarded members (`make_pilot_part.py:278–279`). **Fix:** restore the DC equivalents of the committed-input replay checks and retain the `enspilot*` exclusion alongside `ensdcm*`.
+
+12. **NIT — Stale pilot-part names and values remain in generated output.** `login_dc.sh:27–34`, `sbatch_dc.sh:5–12,36,55`, `test_dc.py:461–471`. The old login commit and producer variables are unused, job comments still name `login_part.sh` and `run_pilot.py`, and the test named `test_line_i_alone_fails_the_verdict` actually exercises line (ii) alone. **Fix:** remove the unused assignments and update the generated comments and test name.
+
+## Checked and sound
+
+- On the canonical table, both attempts take the same C-BIND path. The wrapper installs exactly the three named replacements before `ed.main`. `prepare_attempt` checks the reference and deployed pins before capture, and `run_member` retains the original array, capture, side-file, and final pin checks. A failed delta verdict that reaches publication forces a nonzero member exit.
+- No findings in the generated separator rewrite or five-root construction. The checker unwraps the single separator and applies the inherited `{REF}` rule. The generator computes the ten recorded module digests from both commits, verifies the old values against RS4, and requires exactly five differences. The committed identity agrees with both supplied RS4 lines.
+- For the generated, nondeferred row, pilot-c requires a successful step and PASS record per attempt, distinct jobs and nodes, matching product names, and the repeat comparisons. Main success covers main only. The repeat result is the joint verdict.
+- The generated shell scripts passed syntax checks and matched the available template substitutions. The copied bound files matched their listed hashes. The job name, work directory, 45-minute limit, held-main submission, dependency, and time-limit readback are consistent. No files were modified. The Git-dependent suite and cluster launch were outside this static verification.
