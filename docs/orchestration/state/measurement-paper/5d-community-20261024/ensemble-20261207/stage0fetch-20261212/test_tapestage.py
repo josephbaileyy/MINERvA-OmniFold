@@ -3897,6 +3897,49 @@ class LoginD01(unittest.TestCase):
         self.assertIn("SUBMITTED mode=submit job=101", r.stdout)
         self.assertEqual(self.asides(), a)
 
+    def silent_sbatch(self, after_sbatch):   # sbatch rc 1 with nothing on stdout; squeue runs `after_sbatch` once it ran
+        sb = (self.d / "bin/sbatch").read_text()
+        self.assertEqual(sb.count('echo "${T_ID:-101}"'), 1)
+        (self.d / "bin/sbatch").write_text(sb.replace('echo "${T_ID:-101}"', 'printf %s "${T_ID-101}"', 1))
+        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; grep -q "^sbatch " {self.log} || exit 0; {after_sbatch}')
+        return self.go("submit", T_ID="", T_SB_RC="1")
+
+    def test_a_silent_sbatch_failure_with_a_held_job_by_name_keeps_top_and_the_lock(self):
+        # the director (2026-12-13): sbatch exits non-zero, prints nothing, yet squeue shows a held job by the name
+        r = self.silent_sbatch('echo "102 PENDING enss0_fetch"; exit 0')
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP sbatch rc 1, printed []", r.stdout)
+        self.assertIn("TOP NOT set aside, lock kept: sbatch ran and printed nothing, and squeue shows: 102 PENDING "
+                      "enss0_fetch", r.stdout)
+        self.assertTrue(self.top.is_dir() and not self.top.is_symlink())       # the held job's chdir is left in place
+        self.assertTrue((self.top / "work/logs").is_dir())
+        self.assertEqual(self.asides(), [])
+        self.assertTrue(self.lock.is_dir(), "a held job may remain: the lock stays")
+        self.assertNotIn("scancel", self.calls())                             # no id: nothing is cancelled by guess
+        sq = [l for l in self.calls().splitlines() if l.startswith("squeue ")]
+        self.assertEqual(len(sq), 2, sq)                                        # read again after sbatch
+
+    def test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top_and_the_lock(self):
+        r = self.silent_sbatch("exit 1")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("TOP NOT set aside, lock kept: sbatch ran and printed nothing, and squeue failed", r.stdout)
+        self.assertTrue(self.top.is_dir())
+        self.assertEqual(self.asides(), [])
+        self.assertTrue(self.lock.is_dir())
+
+    def test_a_silent_sbatch_failure_whose_named_job_ended_or_is_another_sets_top_aside(self):
+        for row in ("102 CANCELLED enss0_fetch", "103 PENDING other_job"):
+            with self.subTest(row=row):
+                self.setUp()
+                r = self.silent_sbatch(f'echo "{row}"; exit 0')
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn("TOP set aside (no job id)", r.stdout)
+                self.assertFalse(self.top.exists())
+                self.assertEqual(len(self.asides()), 1)
+                self.assertFalse(self.lock.exists())
+                self.tearDown()
+        self.setUp()
+
     def test_a_stop_before_sbatch_sets_top_aside(self):
         r = self.go("submit", T_DIRTY="1")
         self.assertEqual(r.returncode, 2, r.stdout)

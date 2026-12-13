@@ -340,6 +340,16 @@ MUTANTS = [
     ('D03 sbatch output does not keep TOP', L, '[ -z "$id" ] || TOPINO=', 'true'),
     ('D04 a STOP before TOP was made still sets one aside', L, '  [ -n "$TOPINO" ] || return 0\n', ''),
     ('D05 the aside deletes instead of renaming', L, 'mv -n -- "$TOP" "$aside"', 'rm -rf -- "$TOP" && mkdir "$aside"'),
+    ('D06 sbatch having run is not recorded (a silent failure skips the squeue look)', L,
+     "trap 'SIG=1' TERM HUP INT                             # read 6: a signal while sbatch runs waits until its job is registered\nSBRAN=1\n",
+     "trap 'SIG=1' TERM HUP INT                             # read 6: a signal while sbatch runs waits until its job is registered\n"),
+    ('D07 a held job seen after a silent sbatch failure still drops the lock', L,
+     '[ -z "$live" ] || { trap - EXIT; echo "TOP NOT set aside, lock kept:', '[ -z "$live" ] || { echo "TOP NOT set aside, lock kept:'),
+    ('D08 a held job seen after a silent sbatch failure does not keep TOP', L,
+     '    [ -z "$live" ] || {', '    [ -z "$live" ] || true || {'),
+    ('D09 a failed squeue after a silent sbatch failure is read as an empty queue', L,
+     '    sq=$(sqall) || { trap - EXIT; echo "TOP NOT set aside, lock kept: sbatch ran and printed nothing, and squeue failed"; return 0; }',
+     '    sq=$(sqall) || true'),
 ]
 
 

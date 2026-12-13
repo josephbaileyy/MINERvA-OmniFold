@@ -22,9 +22,11 @@
 # RUN 2 (`bash -s <M> submit2`): TOP is the run-2 TOP, the table is TABLE2 (both runs check the same ONE bound
 # block: the stager, the job script and both tables; check_login_pins refuses a path pinned twice) and the quota gate is NEED_KIB_SUBMIT2 (the pinned bytes plus the stager's
 # unpinned budget, x1.5). Everything else is the same.
-# D01 (the director, 2026-12-13): a STOP after this login made TOP and before sbatch printed anything (no job id can
-# exist) renames that TOP aside to <TOP>.stopped-<UTC>-<pid>, if it is still the directory this login made (the same
-# inode, not a link); nothing is deleted, and the aside keeps the attempt's logs. Once sbatch printed anything, TOP stays.
+# D01 (the director, 2026-12-13): a STOP after this login made TOP and before sbatch printed anything renames that TOP
+# aside to <TOP>.stopped-<UTC>-<pid>, if it is still the directory this login made (the same inode, not a link); nothing
+# is deleted, and the aside keeps the attempt's logs. Once sbatch printed anything, TOP stays. If sbatch ran and printed
+# nothing, a job it made may still exist with no id to cancel (its --chdir is TOP's work/): squeue is read again, and
+# unless it succeeds and shows no unended enss0_* job, TOP stays and so does the lock.
 # Before this, the 05:17Z submit2 (refused: no -C cron) left run 2's TOP behind and the 19:49Z retry STOPped on it.
 M=$1; MODE=$2
 TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
@@ -58,8 +60,15 @@ clear_slurm_env() {   # read 6 (D01): the package's ONE clearing of the Slurm cl
 clear_slurm_env
 JOBS=()
 TOPINO=                                                 # D01: TOP's inode once THIS login made it; cleared once sbatch printed
+SBRAN=                                                  # D01: set once sbatch was invoked (it may make a job and print nothing)
 setaside() {   # D01: rename the TOP this login made aside (never delete, never another's); only before any job id
   [ -n "$TOPINO" ] || return 0
+  if [ -n "$SBRAN" ]; then   # D01: sbatch ran and printed nothing; a held job it made would have TOP's work/ as its chdir
+    local sq live
+    sq=$(sqall) || { trap - EXIT; echo "TOP NOT set aside, lock kept: sbatch ran and printed nothing, and squeue failed"; return 0; }
+    live=$(unended "$sq" -)
+    [ -z "$live" ] || { trap - EXIT; echo "TOP NOT set aside, lock kept: sbatch ran and printed nothing, and squeue shows: $live"; return 0; }
+  fi
   local aside; aside="$TOP.stopped-$(date -u +%Y%m%dT%H%M%SZ)-$$"
   if [ -d "$TOP" ] && [ ! -L "$TOP" ] && [ "$(ls -di -- "$TOP" | awk 'NR == 1 {print $1}')" = "$TOPINO" ] \
      && [ ! -e "$aside" ] && [ ! -L "$aside" ] && mv -n -- "$TOP" "$aside" && [ ! -e "$TOP" ] && [ -d "$aside" ]; then
@@ -231,6 +240,7 @@ JSHA=$(private sbatch_tapestage.sh 0500) || stop "the job script copy is not the
 SSHA=$(private stage_tape.py 0400) || stop "the stager copy is not the bound one"
 SIG=
 trap 'SIG=1' TERM HUP INT                             # read 6: a signal while sbatch runs waits until its job is registered
+SBRAN=1
 id=$(sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t "$TL" -J "$J" --chdir "$WK" \
      -o "$WK/logs/%x_%j.out" -e "$WK/logs/%x_%j.err" "$JOB" "$TOP" "$M" "$MODE" "$TBL" "$SSHA" "$JSHA"); src=$?
 [ -z "$id" ] || TOPINO=                               # D01: sbatch printed something: a job may exist, TOP stays
