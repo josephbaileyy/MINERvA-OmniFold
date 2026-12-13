@@ -1,13 +1,13 @@
 """Mutation run for the stage0fetch package (cloned from tapestage-20261212's): every mutant must be killed by
 test_tapestage.py.
 
-    python3 -I -B mutants_tapestage.py [--only NAME_SUBSTRING] [--jobs N (3)]
+    python3 -I -B mutants_tapestage.py [--only NAME_SUBSTRING ...] [--jobs N (3)]
 
 Each mutant is applied to a COPY of the package, inside a temporary tree that mirrors the repo paths the tests and
 the generator read (the package and its committed records). After the edit, make_tapestage.py regenerates the pins
 in the copy, so the pin tests cannot kill a mutant: only a behavioural test can. A BASELINE (no edit) must pass first.
 Each mutation's old text must occur exactly once. Prints one line per mutant; exit 0 only if the baseline passes and
-every mutant is killed.
+every mutant is killed. --only may be given more than once: a mutant runs if its name holds any of them.
 """
 import argparse
 import concurrent.futures
@@ -116,16 +116,16 @@ MUTANTS = [
     ('F01 the deploy is listed', F, '-path "$WK/deploy" -prune -o ! -type d', '! -type d'),
     ('F02 the receipt is not printed', F, ' "$TOP"/RECEIPT.json ', ' '),
     ('G03 the quota factor is 1', G, 'QUOTA_FACTOR = 1.5', 'QUOTA_FACTOR = 1.0'),
-    ('S02 the stream md5 is not checked', S, '(reader.n, stream["md5"], stream["sha256"]) != (src["bytes"], src["md5"], src["sha256"])', '(reader.n, stream["sha256"]) != (src["bytes"], src["sha256"])'),
-    ('S03 the stream size is not checked', S, '(reader.n, stream["md5"], stream["sha256"]) != (src["bytes"], src["md5"], src["sha256"])', '(stream["md5"], stream["sha256"]) != (src["md5"], src["sha256"])'),
-    ('S04 the stream sha256 is not checked', S, '(reader.n, stream["md5"], stream["sha256"]) != (src["bytes"], src["md5"], src["sha256"])', '(reader.n, stream["md5"]) != (src["bytes"], src["md5"])'),
+    ('S02 the stream md5 is not checked', S, '(reader.n, stream["md5"] if src["md5"] is not None else None, stream["sha256"]) \\\n            != (src["bytes"], src["md5"], src["sha256"])', '(reader.n, stream["sha256"]) != (src["bytes"], src["sha256"])'),
+    ('S03 the stream size is not checked', S, '(reader.n, stream["md5"] if src["md5"] is not None else None, stream["sha256"]) \\\n            != (src["bytes"], src["md5"], src["sha256"])', '(stream["md5"] if src["md5"] is not None else None, stream["sha256"]) != (src["md5"], src["sha256"])'),
+    ('S04 the stream sha256 is not checked', S, '(reader.n, stream["md5"] if src["md5"] is not None else None, stream["sha256"]) \\\n            != (src["bytes"], src["md5"], src["sha256"])', '(reader.n, stream["md5"] if src["md5"] is not None else None) != (src["bytes"], src["md5"])'),
     ('S09 the member size is not checked', S, 'if not info.isfile() or (m["bytes"] is not None and info.size != m["bytes"]):', 'if not info.isfile():'),
     ('S10 the member pin is not checked', S, 'if s["sha256"] != m["sha256"] or h.hexdigest() != m["sha256"] \\\n                or (m["bytes"] is not None and s["bytes"] != m["bytes"]):', 'if False:'),
     ('S11 only the write-time hash is checked', S, 'if s["sha256"] != m["sha256"] or h.hexdigest() != m["sha256"] \\', 'if s["sha256"] != m["sha256"] \\'),
     ('S17 any groups subset passes', S, 'if sorted(groups) != sorted(run):', 'if not set(groups) <= set(run):'),
     ('S21 refused partials keep their name', S, '        for part in list(partials):\n            set_aside(', '        for part in list(partials):\n            pass  # set_aside('),
     ('S22 groups are promoted one by one', S, '                receipt["groups"][g] = {"source": stream, "members": staged}\n', '                receipt["groups"][g] = {"source": stream, "members": staged}\n                promote(top, staged, partials, created)\n'),
-    ('S30 the stage0 sha256 may be absent', S, 'and HEX32.fullmatch(str(src.get("md5"))) and HEX64.fullmatch(str(src.get("sha256")))):', 'and HEX32.fullmatch(str(src.get("md5")))):'),
+    ('S30 the stage0 sha256 may be absent', S, 'and md5_ok and HEX64.fullmatch(str(src.get("sha256")))):', 'and md5_ok):'),
     ('S41 a SHA256SUMS leftover is not listed', S, 'receipt["leftovers"] = ([note] if note else []) + errors', 'receipt["leftovers"] = [] + errors'),
     ('S46 a listed link member passes', S, '                    if m is not None:\n                        raise Refused(f"{group}: listed member', '                    if False:\n                        raise Refused(f"{group}: listed member'),
     ('S47 an unlisted link refuses', S, '                    links_skipped += 1', '                    raise Refused(f"{group}: link {info.name!r}")'),
@@ -135,8 +135,8 @@ MUTANTS = [
     ('S51 an a3 path outside A3_DIR passes', S, 'm["member"].startswith(gdir)', 'True'),
     ('S52 the a3 size is not checked', S, ' or st_.st_size != m["bytes"]', ''),
     ('S53 an a3 file link is followed', S, 'fd = os.open(parts[-1], os.O_NONBLOCK | os.O_RDONLY | os.O_NOFOLLOW, dir_fd=cur)', 'fd = os.open(parts[-1], os.O_NONBLOCK | os.O_RDONLY, dir_fd=cur)'),
-    ('S54 the a3 pin is not checked', S, 'if pinned and (h.hexdigest() != m["sha256"] or r.hexdigest() != m["sha256"] or n != m["bytes"]):', 'if False:'),
-    ('S55 the a3 copy is not re-read', S, 'if pinned and (h.hexdigest() != m["sha256"] or r.hexdigest() != m["sha256"] or n != m["bytes"]):', 'if pinned and (h.hexdigest() != m["sha256"] or n != m["bytes"]):'),
+    ('S54 the a3 pin is not checked', S, 'if pinned and (h.hexdigest() != m["sha256"] or r.hexdigest() != m["sha256"]\n                           or n != (m["bytes"] if sized else limit)):', 'if False:'),
+    ('S55 the a3 copy is not re-read', S, 'if pinned and (h.hexdigest() != m["sha256"] or r.hexdigest() != m["sha256"]\n                           or n != (m["bytes"] if sized else limit)):', 'if pinned and (h.hexdigest() != m["sha256"]\n                           or n != (m["bytes"] if sized else limit)):'),
     ('S56 an a3 failure stops the run', S, '            unstaged.append({"member": m["member"]', '            raise\n            unstaged.append({"member": m["member"]'),
     ('S57 a refused a3 copy keeps its name', S, '                partials.remove(part)\n                set_aside(', '                partials.remove(part)\n                pass  # set_aside('),
     ('S58 unstaged files still read PASS', S, 'verdict="PARTIAL" if unstaged else "PASS"', 'verdict="PASS"'),
@@ -156,14 +156,14 @@ MUTANTS = [
     ('R03 a writable destination passes', R, ' or st_.st_mode & 0o022', ''),
     ('R04 links are received', R, 'if not info.isfile():\n                raise Refused(f"{info.name!r} is a link', 'if False:\n                raise Refused(f"{info.name!r} is a link'),
     ('R05 unknown names are received', R, '            if name not in pins:\n', '            if False:\n'),
-    ('R06 the hash is not checked', R, 'ok = (h.hexdigest(), n) == (want, nbytes)', 'ok = True'),
+    ('R06 the hash is not checked', R, 'ok = h.hexdigest() == want and (nbytes is None or n == nbytes)', 'ok = True'),
     ('R07 received files stay writable', R, 'os.fchmod(fh.fileno(), 0o444)', 'os.fchmod(fh.fileno(), 0o644)'),
     ('R08 a missing s0 file passes', R, 'if strict_missing or bad:', 'if bad:'),
     ('R09 a file off its pin passes', R, 'if strict_missing or bad:', 'if strict_missing:'),
     ("R10 missing a3 files are not the stager's", R, '            if miss[g] != unstaged[g]:\n', '            if g != "a3" and miss[g] != unstaged[g]:\n'),
     ("R11 the stager's verdict is not compared", R, 'if r.get("verdict") != ("PARTIAL" if flat else "PASS"):', 'if False:'),
     ('R12 a dest twice passes the check', R, 'if name in got or any(b["dest"] == name for b in bad):', 'if False:'),
-    ('R13 one directory for both groups', R, 'if os.path.samestat(os.fstat(fds[groups[0]]), os.fstat(fds[groups[1]])):', 'if False:'),
+    ('R13 one directory for both groups', R, 'if len(groups) == 2 and os.path.samestat(os.fstat(fds[groups[0]]), os.fstat(fds[groups[1]])):', 'if False:'),
     ('R14 the receipt size is unbounded', R, ' or info.size > SMALL', ''),
     ('R15 a refused file keeps its name', R, '                        os.link(base + ".partial", base + ".REFUSED", src_dir_fd=dfd, dst_dir_fd=dfd,\n                                follow_symlinks=False)\n                        os.unlink(base + ".partial", dir_fd=dfd)\n', '                        pass\n'),
     ('R16 a stream without a receipt passes', R, '        if "RECEIPT.json" not in remote or "SHA256SUMS" not in remote:\n            raise Refused("no RECEIPT.json or no SHA256SUMS in the stream")\n', ''),
@@ -238,16 +238,16 @@ MUTANTS = [
     ('G33 run 2: res_boot_1 need not be the declaration\'s', G, 'if not m or not sha1.startswith(m[2]):', 'if not m:'),
     ('G34 run 2: every res_boot is pinned', G, '        pinned = i == 1\n', '        pinned = True\n'),
     ('G35 run 2: the need omits the unpinned budget', G, '(pinned + table["unpinned_budget"])', '(pinned)'),
-    ('G38 one block: the bound block drops run 2\'s table', G, '"tables/stage.json", "tables/stage2.json")', '"tables/stage.json")'),
+    ('G38 one block: the bound block drops run 2\'s table', G, '"tables/stage.json", "tables/stage2.json", "tables/stage3.json",', '"tables/stage.json", "tables/stage3.json",'),
     ('G37 run 2: the lat sizes are not the htar log\'s', G, 'sha_, nbytes, rec = pin, sizes[path],', 'sha_, nbytes, rec = pin, 1,'),
-    ('R30 run 2: an unpinned size is not checked', R, 'ok = (h.hexdigest(), n) == (want, nbytes)', 'ok = h.hexdigest() == want and (n == nbytes or not pinned)'),
+    ('R30 run 2: an unpinned size is not checked', R, 'ok = h.hexdigest() == want and (nbytes is None or n == nbytes)', 'ok = h.hexdigest() == want and (nbytes is None or n == nbytes or not pinned)'),
     ('R31 run 2: an unpinned file may precede the record', R, '        if "SHA256SUMS" not in remote or "RECEIPT.json" not in remote:\n            raise Refused("an unpinned file arrived before RECEIPT.json and SHA256SUMS")\n', ''),
     ('R32 run 2: an unpinned file outside the record passes', R, '                if name not in rec_:\n', '                if False:\n'),
     ('R33 run 2: the receipt size\'s type is not checked', R, 'if not (isinstance(nbytes, int) and not isinstance(nbytes, bool) and nbytes >= 0):', 'if False:'),
     ('R34 run 2: unpinned files are not marked', R, '                        got[name]["pinned"] = False\n', '                        pass\n'),
     ('R35 run 2: missing rpd/rb files need not be the stager\'s', R, '            if miss[g] != unstaged[g]:\n', '            if g == "a3" and miss[g] != unstaged[g]:\n'),
     ('R36 run 2: the destinations need not be the run\'s', R, '        if sorted(g for g, d in given.items() if d is not None) != sorted(groups):\n', '        if False:\n'),
-    ('R37 run 2: rpd/rb files are all required', R, 'STRICT = ("s0",)', 'STRICT = ("s0", "rpd", "rb")'),
+    ('R37 run 2: rpd/rb files are all required', R, 'STRICT = ("s0", "g5h")', 'STRICT = ("s0", "g5h", "rpd", "rb")'),
     ('X20 run 2: send2 sends run 1\'s groups', X, 'send2) TOP=$TOP2; G1=rpd; G2=rb ;;', 'send2) TOP=$TOP2; G1=s0; G2=a3 ;;'),
     ('X21 run 2: send2 sends run 1\'s TOP', X, 'send2) TOP=$TOP2; G1=rpd', 'send2) G1=rpd'),
     ('F20 run 2: fetch2 reads run 1\'s TOP', F, '  fetch2) TOP=$TOP2 ;;', '  fetch2) ;;'),
@@ -334,13 +334,41 @@ MUTANTS = [
     ('L80 read 6: the age gate is back to 1800 s', L, 'AGE_MIN=7200 ', 'AGE_MIN=1800 '),
     ('L81 read 6: INT is not ignored at the handoff', L, "trap '' TERM HUP INT ", "trap '' TERM HUP "),
     ('L82 read 6: INT is not trapped before the handoff', L, 'TERM HUP INT                  # a signal', 'TERM HUP                  # a signal'),
+    # RUN 3 (the director, 2026-12-13): g5 (pscratch, pinned by sha256 with no recorded size) and g5h (the A9 tar)
+    ('U01 run 3: a sizeless g5 file is not capped', S, 'if not stat.S_ISREG(st_.st_mode) or st_.st_size > MAX_UNPINNED_FILE:', 'if not stat.S_ISREG(st_.st_mode) or (st_.st_size > MAX_UNPINNED_FILE and not pinned):'),
+    ("U02 run 3: a sizeless pin's sha256 is not checked", S, 'if pinned and (h.hexdigest() != m["sha256"] or r.hexdigest() != m["sha256"]\n', 'if pinned and sized and (h.hexdigest() != m["sha256"] or r.hexdigest() != m["sha256"]\n'),
+    ('U03 run 3: a sizeless g5 file is not charged to the budget', S, '        if not sized:\n            budget["left"] -= n\n        staged.append(', '        if not pinned:\n            budget["left"] -= n\n        staged.append('),
+    ('U04 run 3: a sizeless pin passes in any group', S, 'elif g in SIZELESS_GROUPS and m.get("bytes") is None and HEX64', 'elif m.get("bytes") is None and HEX64'),
+    ("U05 run 3: run 1's s0 may omit its md5", S, '(g in MD5_UNRECORDED and src.get("md5") is None)', 'src.get("md5") is None'),
+    ('U06 run 3: a g5h member is not capped', S, 'if info.size > MAX_UNPINNED_FILE or info.size > budget["left"]:', 'if info.size > budget["left"]:'),
+    ('U07 run 3: a g5h member is not charged to the budget', S, '                    budget["left"] -= info.size\n', '                    pass\n'),
+    ("U08 run 3: g5h's exact names are not checked", S, 'if g in NAMES and not re.fullmatch(NAMES[g], m["member"]):', 'if False:'),
+    ('U09 run 3: any gen5d npz name passes', S, 'GEN5D = r"(gen5d/(genie_cv|genie_mec|gibuu_cv|nuwro_cv)_xsec5d\\.npz|', 'GEN5D = r"(gen5d/[a-z0-9_]+\\.npz|'),
+    ("U10 run 3: the receipt's budget fields are run 2's alone", S, 'if {"rpd", "g5", "g5h"} & set(receipt["groups"]):', 'if "rpd" in receipt["groups"]:'),
+    ('U11 run 3: g5h stages a g5 dest', S, '"stage0fetch-run3/1": ("g5",), "stage0fetch-run3h/1": ("g5h",)}', '"stage0fetch-run3/1": ("g5",), "stage0fetch-run3h/1": ("g5", "g5h")}'),
+    ('U12 run 3: the receiver passes a sizeless file of any sha256', R, 'ok = h.hexdigest() == want and (nbytes is None or n == nbytes)', 'ok = nbytes is None or (h.hexdigest(), n) == (want, nbytes)'),
+    ('U13 run 3: g5h files may be missing', R, 'STRICT = ("s0", "g5h")', 'STRICT = ("s0",)'),
+    ('U14 run 3: the receiver takes a sizeless pin in any group', R, 'or (g in SIZELESS_GROUPS and m["bytes"] is None)', 'or m["bytes"] is None'),
+    ("U15 run 3: the receipt/sums agreement is run 2's alone", R, 'if any(g in UNPINNED_GROUPS + SIZELESS_GROUPS for g in groups):', 'if any(g in UNPINNED_GROUPS for g in groups):'),
+    ('U16 run 3: send3 accepts g5h rows', X, 'send3) TOP=$TOP3; G1=g5; G2=g5 ;;', 'send3) TOP=$TOP3; G1=g5; G2=g5h ;;'),
+    ("U17 run 3: send3h sends run 3's TOP", X, 'send3h) TOP=$TOP3H;', 'send3h) TOP=$TOP3;'),
+    ("U18 run 3: fetch3h reads run 3's TOP", F, 'fetch3h) TOP=$TOP3H ;;', 'fetch3h) TOP=$TOP3 ;;'),
+    ('U19 run 3: submit3 stages g5h', J, 'submit3) GROUPS_ARG=g5; TN=stage3', 'submit3) GROUPS_ARG=g5h; TN=stage3'),
+    ("U20 run 3: submit3h's TOP is not checked", J, '[ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch3h-20261213 ] || stop', 'true || stop'),
+    ("U21 run 3: submit3 uses run 2's quota need", L, 'submit3) NEED_KIB=$NEED_KIB_SUBMIT3;', 'submit3) NEED_KIB=$NEED_KIB_SUBMIT2;'),
+    ("U22 run 3: submit3h uses run 3's TOP", L, 'submit3h) NEED_KIB=$NEED_KIB_SUBMIT3H; TOP=$TOP3H;', 'submit3h) NEED_KIB=$NEED_KIB_SUBMIT3H; TOP=$TOP3;'),
+    ("U23 run 3: fetch3 checks the fallback's destination", C, 'TSPEC=$TABLE_SPEC3; DESTS=("$DEST_G5");', 'TSPEC=$TABLE_SPEC3; DESTS=("$DEST_G5H");'),
+    ('U24 run 3: fetch3 runs send3h', C, 'RARGS=(--dest-g5 "$DEST_G5"); SEND=send3 ;;', 'RARGS=(--dest-g5 "$DEST_G5"); SEND=send3h ;;'),
+    ('U25 run 3: the A9 member cross-check is dropped', G, '        if got != digest:\n', '        if False:\n'),
+    ("U26 run 3: the A9 tar's stream/back rows are not compared", G, 'if [l for _, l in sec[s] if l.strip()] != [tar_sha]:', 'if False:'),
 ]
 
 
 def build_tree(root):
     """The package and every committed record the tests and the generator read, at their repo paths."""
     shutil.copytree(SNAP or HERE, root / REL, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt", "reads"))
-    recs = [mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS, mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL]
+    recs = [mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS, mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL,
+            mk.G5_BUILD, mk.G5_SUMS, mk.A9_OUT]
     for rel in recs:
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO / rel, root / rel)
@@ -381,7 +409,7 @@ def run_case(name, fname, old, new, tmpbase):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(allow_abbrev=False)
-    ap.add_argument("--only")
+    ap.add_argument("--only", action="append")
     ap.add_argument("--jobs", type=int, default=3)
     a = ap.parse_args(argv)
     global SNAP
@@ -395,7 +423,7 @@ def main(argv=None):
     print(f"BASELINE {'PASS' if verdict == 'SURVIVED' else 'FAIL ' + why}", flush=True)
     if verdict != "SURVIVED":
         return 1
-    todo = [m for m in MUTANTS if not a.only or a.only in m[0]]
+    todo = [m for m in MUTANTS if not a.only or any(o in m[0] for o in a.only)]
     bad = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as pool:
         futs = [pool.submit(run_case, *m, tmpbase) for m in todo]

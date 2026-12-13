@@ -99,7 +99,6 @@ esac
 BLOCK=write_bound   # the login's ONE bound block, every run (check_login_pins: no path pinned twice)
 case "$MODE" in   # the run's table, its destinations and its send command
   submit|fetch) TSPEC=$TABLE_SPEC; DESTS=("$DEST_S0" "$DEST_A3"); RARGS=(--dest-s0 "$DEST_S0" --dest-a3 "$DEST_A3"); SEND=send ;;
-  submit2|fetch2) TSPEC=$TABLE_SPEC2; DESTS=("$DEST_RPD" "$DEST_RB"); RARGS=(--dest-rpd "$DEST_RPD" --dest-rb "$DEST_RB"); SEND=send2 ;;
   submit3|fetch3) TSPEC=$TABLE_SPEC3; DESTS=("$DEST_G5"); RARGS=(--dest-g5 "$DEST_G5"); SEND=send3 ;;
   submit3h|fetch3h) TSPEC=$TABLE_SPEC3H; DESTS=("$DEST_G5H"); RARGS=(--dest-g5h "$DEST_G5H"); SEND=send3h ;;
   *) TSPEC=$TABLE_SPEC2; DESTS=("$DEST_RPD" "$DEST_RB"); RARGS=(--dest-rpd "$DEST_RPD" --dest-rb "$DEST_RB"); SEND=send2 ;;

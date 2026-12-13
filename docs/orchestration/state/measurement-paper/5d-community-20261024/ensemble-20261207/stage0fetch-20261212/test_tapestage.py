@@ -4253,6 +4253,16 @@ class Recv3(unittest.TestCase):
                 self.assertEqual(r.returncode, 2, r.stdout)
                 self.assertIn("needs exactly --dest-g5", rec["reason"])
 
+    def test_a_sizeless_pin_is_run_3s_alone(self):
+        t = {"schema": "stage0fetch-run2/1", "dest_top": "/x", "quota_factor": 1.5, "unpinned_budget": 1, "groups": {
+            "rpd": {"source": {}, "members": [{"member": "/s/a", "dest": "rpd/a", "sha256": None, "bytes": None}]},
+            "rb": {"source": {}, "members": [{"member": "/s/b", "dest": "rb/b", "sha256": "1" * 64, "bytes": None}]}}}
+        raw = (json.dumps(t) + "\n").encode()
+        (self.d / "t2.json").write_bytes(raw)
+        import recv_stage0 as rv
+        with self.assertRaisesRegex(rv.Refused, "a malformed or repeated dest 'rb/b'"):
+            rv.load_table(f"{self.d}/t2.json:{sha(raw)}")
+
     def test_the_receipt_and_sums_must_agree_on_a_run3_stream(self):
         make_stream3(self.stream, "g5", self.files)
         with tarfile.open(self.stream) as tf:
@@ -4444,6 +4454,10 @@ class Job3(unittest.TestCase):
         r = self.go(str(self.top), self.M, "submit3", self.specs["submit3h"], self.ssha, self.jsha)
         self.assertEqual(r.returncode, 2)
         self.assertIn("tables/stage3.json:<sha256>", r.stdout)
+        self.use("submit3h")
+        r = self.go(str(self.d / "elsewhere"), self.M, "submit3h", self.specs["submit3h"], self.ssha, self.jsha)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("TOP is not this package's run-3h TOP", r.stdout)
         self.assertEqual(self.py_calls(), [])
 
 
