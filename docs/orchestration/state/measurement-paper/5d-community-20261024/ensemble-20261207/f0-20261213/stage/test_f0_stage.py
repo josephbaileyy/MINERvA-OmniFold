@@ -851,6 +851,7 @@ class Launcher(unittest.TestCase):
             "only inside Key ID": head + '        Key ID: "Valid: from 2026-01-01T00:00:00 to %s"\n' % far,
             "inside Key ID and a real expired line": head + '        Key ID: "Valid: from 2026-01-01T00:00:00 to %s"\n'
                                                      "        Valid: from 1999-01-01T00:00:00 to %s\n" % (far, old),
+            "inside another field, unquoted": head + "        Critical Options: Valid: from 2026-01-01T00:00:00 to %s\n" % far,
             "zero": head + '        Key ID: "t"\n',
             "two": head + "        Valid: from 2026-01-01T00:00:00 to %s\n        Valid: from 1999-01-01T00:00:00 to %s\n"
                    % (far, old),

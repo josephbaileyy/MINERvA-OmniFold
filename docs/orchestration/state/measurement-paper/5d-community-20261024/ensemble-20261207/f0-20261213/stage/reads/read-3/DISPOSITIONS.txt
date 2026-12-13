@@ -10,9 +10,10 @@ gets a STOP test and a mutant that test kills; no further read.
   removed) is killed by it.
 2 MAJOR (the cert regex can bind a "Valid:" substring in another field)
   FIXED. The expiry is matched only on a line that starts (after spaces) "Valid: from ... to <date>", and "Valid:"
-  must occur exactly once in the listing. Test: test_cert_validity_bound_to_one_valid_line (only inside Key ID;
+  must occur exactly once in the listing. Test: test_cert_validity_bound_to_one_valid_line (only inside Key ID; inside another field, unquoted;
   inside Key ID plus a real expired line; zero; two; and a passing control). Mutants C9 (exactly-once removed: the
-  "two" case passes) and C10 (unanchored: the "only inside Key ID" case passes) are killed by it.
+  "two" case passes) and C10 (unanchored: the "inside another field, unquoted" case passes; the a7526cde run showed the quoted
+  Key ID case alone did not kill it, so that case was added) are killed by it.
 3 MAJOR (c's walk resolves pathnames afresh; a swap between lookups; a missing ancestor then a fresh leaf lookup)
   FIXED as far as lstat-only allows (cov2d's term 3 forbids opening directories for a dir_fd walk). After the leaf,
   each ancestor is lstat'ed again and must be the same directory (device, inode); otherwise "ancestor-changed" and
