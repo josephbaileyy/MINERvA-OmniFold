@@ -42,7 +42,7 @@ C-PINS. The director ruled design (1):
     value ensemble_data's own parser (`parse_cli`) gives, so a second spelling cannot move it. Every path read
     (the producer, its `.git`, the wrapper's `.git`, the git directory, `commondir`, `gitdir`, `HEAD`) is checked
     against ensemble_data's cov2d fence (as written and resolved, as `ensemble_data.main` does) and must not be a
-    symlink, before it is read. On any of these the entrypoint stops with rc 8 before installing anything or
+    symlink and have one link (lstat), before it is read; each link target is fence-checked before it is resolved. On any of these the entrypoint stops with rc 8 before installing anything or
     calling `ensemble_data.main`.
 
 ## Verdict (director's amended (e))
@@ -79,7 +79,10 @@ ids must be numeric and agree across the fetch's job lines, the job logs' names 
 c-repeat.json must be its MANIFEST row, pass with both steps PASS, and carry bitwise pairs equal to the members'
 published column and union digests; main's identities must equal repeat's. The fetch frames every tail by its byte
 count, so nothing a member printed is read as framing, and the reader refuses a truncated or ill-framed OUT. It
-reads only the table the entrypoint pins (`TABLE_SHA256`). It prints one row per check and `DC-VERDICT PASS|FAIL` (exit 0/1; 2 = refused). `publish_verdict` also records `controls["C-DELTA-VERDICT"]` and
+reads only the table the entrypoint pins (`TABLE_SHA256`). Read 4 added: sacct's allocation row `COMPLETED 0:0` and
+the job log's `run_pilot_c rc=0` for each job; run.json, ensemble_data.done, SHA256SUMS and c-repeat.json equal to
+the hash lines the jobs printed at job time; C-BIND's own pass and capture flags and RS4's reference and roster
+digests in each record; no framed record beyond the three per pass. It prints one row per check and `DC-VERDICT PASS|FAIL` (exit 0/1; 2 = refused). `publish_verdict` also records `controls["C-DELTA-VERDICT"]` and
 `record["code_delta"]`, and fails when the raw identity does not equal the record's `product_identity_sha256`.
 
 Per-run meta fields: the normalization adds no exception. ensemble_common's existing rules stay as they are:
@@ -105,7 +108,7 @@ RS4 chain: RS4's own C-BIND passed against this reference. Its main and repeat a
 - `make_dc.py --check` (run by `connect_dc.sh` before the run connect, on M's clean tree) checks that every
   committed file is this generation. It then replays the login's committed-file gates in bash: L1 constants; L2 the
   table stanza, the producer listing and `RT` (exactly `--tables <table>:<its sha256>`, read 2 finding 4), and
-  that the call sites use them: RT and TABLES are set nowhere else, the preflight is pilot-c's with `--producers
+  that the call sites use them: every line naming RT or TABLES is exactly the committed list (read 4 finding 3), the preflight is pilot-c's with `--producers
   "$DD"`, both sbatch lines pass `$TABLES` (read 3 finding 4); L3 the input roots; L4 the producers are in M's clone; L5 the job script's
   bound digest; L6 the roster; L7 the listed producers are exactly the set pilot-c's `load_tables` makes it resolve.
 - `check_input_roots_dc.py` is `check_input_roots_p.py` plus one rule: the command
@@ -119,7 +122,9 @@ RS4 chain: RS4's own C-BIND passed against this reference. Its main and repeat a
   876dfc37).
 - Read 3, a delta read of the read-2 fixes: codex-school2, gpt-6.2-sol, effort high (`read3.txt`, packet at head
   8cfb2493).
-- Dispositions of both: `DISPOSITIONS.md`. Mutant runs: `mutants-run1.txt` to `mutants-run5.txt`.
+- Read 4, a delta read of the read-3 fixes, its prompt stating the threat model: codex-school2, gpt-6.2-sol, effort
+  high (`read4.txt`, packet at head d6179f26).
+- Dispositions of both: `DISPOSITIONS.md`. Mutant runs: `mutants-run1.txt` to `mutants-run6.txt`.
 
 ## Files
 
@@ -175,3 +180,6 @@ Commands:
 - `s5p_truths.py` (above) and a dirty producer worktree: the login refuses a producer whose `git status
   --porcelain` is not empty, at its commit; a standalone run of the entrypoint outside the login has only the
   pins, which do not cover `s5p_truths.py` (read 3 finding 2).
+- The fetch's framed tails drop NUL bytes (bash command substitution). The tails are the members' text logs; a NUL
+  there loses that byte of a diagnostic only. Every record is a FILE block, framed and hashed by its bytes (read 4
+  finding 6).

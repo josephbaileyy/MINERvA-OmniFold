@@ -511,6 +511,22 @@ def table_producers(tables):
     return {a["producer_commit"] for a in attempts if not a.get("deferred")} | {spec["producer_commit"]}
 
 
+#: every login line that names RT or TABLES, in order (read 4 finding 3: an `unset "RT"` or a `TABLES+=` anywhere
+#: changes this list); the stanza, the preflight, the tape references and the two sbatch lines
+RT_TABLES_LINES = [
+    'FLUX_SCHEDULED=0; TABLES=',
+    'TABLES=$PW/tables/dc/dc-members.json:$msha',
+    'echo "tables $TABLES"',
+    'TF=(); RT=()',
+    'for t in $TABLES; do',
+    '  TF+=("${t%:*}"); RT+=(--tables "$t")',
+    '  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"',
+    '(cd "$PW" && "$PYL" -I -B "$W/$HERE/pilot_refs.py" "${RT[@]}" --dest "$PW/refs" --work "$PW/refs-tar") || stop "the tape references"',
+    'main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "$PW" "$M" main "$ROSTER" $TABLES) || stop "sbatch main"',
+    'rep=$(sbatch --parsable "${SB[@]}" --dependency="afterany:$main" -J "${J}_repeat" -o "$PW/logs/%x_%j.out" "$JOB" "$PW" "$M" repeat "$ROSTER" $TABLES) \\',
+]
+
+
 PREFLIGHT_LINES = ['(cd "$PW" && "$PYL" -I -B "$W/$HC/run_pilot_c.py" --pass preflight --wrapper "$W" --producers "$DD" '
                    '--roster "$ROSTER" \\', '  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"']
 
@@ -622,16 +638,15 @@ def login_gates(out):
         # and the call sites use what the replay checked (read 3 finding 4): RT is assigned only by the stanza, TABLES
         # only by its default and the stanza, the preflight is pilot-c's with the deploy's producers, both sbatch
         # lines pass $TABLES
-        rt_set = [l for l in lines if re.search(r"(^|[;\s])(unset\s+)?RT(\+?=|\b)", l) and "${RT[@]}" not in l]
-        tables_set = [l for l in lines if re.search(r"(^|[;\s])TABLES=", l)]
+        named = [l for l in lines if re.search(r"\b(RT|TABLES)\b", l)]
         pre = [i for i, l in enumerate(lines) if "run_pilot_c.py\" --pass preflight" in l]
         sb = [l for l in lines if re.match(r"(main|rep)=\$\(sbatch ", l)]
-        if (rt_set != ['TF=(); RT=()', '  TF+=("${t%:*}"); RT+=(--tables "$t")']
-                or [l.split("TABLES=", 1)[1] for l in tables_set] != ["", "$PW/tables/dc/dc-members.json:$msha"]
+        if (named != RT_TABLES_LINES
                 or len(pre) != 1 or lines[pre[0]:pre[0] + 2] != PREFLIGHT_LINES
                 or len(sb) != 2 or not all(re.search(r'"\$JOB" "\$PW" "\$M" (main|repeat) "\$ROSTER" \$TABLES\)( |$)', l)
                                            for l in sb)):
-            refuse(f"L2 the call sites: RT set by {rt_set}, TABLES by {tables_set}, preflight {pre}, sbatch {sb}")
+            refuse(f"L2 the call sites: the RT/TABLES lines {[l for l in named if l not in RT_TABLES_LINES]} (of "
+                   f"{len(named)}), preflight {pre}, sbatch {sb}")
         listed = producers[0].split()
         out_lines.append(f"login gate L2 the table stanza replayed (1 table, {len(listed)} producers) and its call "
                          "sites: PASS")

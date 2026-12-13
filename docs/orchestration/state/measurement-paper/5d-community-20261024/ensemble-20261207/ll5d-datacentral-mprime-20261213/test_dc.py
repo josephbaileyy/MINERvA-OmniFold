@@ -309,7 +309,10 @@ class Scripts(unittest.TestCase):
         for old, new in ((pre, "RT=()\n" + pre),
                          ('--producers "$DD"', '--producers "$PW"'),
                          ('main "$ROSTER" $TABLES)', 'main "$ROSTER")'),
-                         (pre, "TABLES=\n" + pre)):
+                         (pre, "TABLES=\n" + pre),
+                         (pre, 'unset "RT"\n' + pre),                                   # read 4 finding 3
+                         ('echo "repeat $rep (after $main)"\n',
+                          'echo "repeat $rep (after $main)"\nTABLES+=:bad\n')):
             self.assertEqual(base.count(old), 1, old)
             out = dict(build())
             out["login_dc.sh"] = base.replace(old, new).encode()
@@ -952,6 +955,40 @@ class Cli(unittest.TestCase):
             finally:
                 subprocess.run = real
 
+    def test_a_hard_linked_head_is_refused(self):
+        """read 4 finding 5: a metadata name hard-linked to another file (a fenced one, in the scenario)"""
+        with tempfile.TemporaryDirectory() as tmp:
+            prod = self.git_repo(tmp)
+            head = dd.link_target(Path(prod) / ".git", "gitdir: ", ()) / "HEAD"
+            os.link(head, Path(tmp) / "elsewhere")
+            self.assertIn("not a regular single-link file", self.head_err(prod))
+
+    def test_a_link_target_spelled_inside_the_fence_is_refused_before_it_is_resolved(self):
+        """read 4 finding 5: commondir names the wrapper through a path inside the fence"""
+        with tempfile.TemporaryDirectory() as tmp:
+            prod = self.git_repo(tmp)
+            fenced = Path(tmp) / "fenced"
+            fenced.mkdir()
+            (fenced / "w").symlink_to(Path(tmp) / "wrapper")
+            gitdir = dd.link_target(Path(prod) / ".git", "gitdir: ", ())
+            (gitdir / "commondir").write_text(str(fenced / "w" / ".git") + "\n")
+            self.assertEqual(self.head_err(prod) == subprocess.run(["git", "-C", prod, "rev-parse", "HEAD"],
+                             capture_output=True, text=True).stdout.strip(), True, "unfenced: the alias resolves")
+            self.assertIn("intersects a cov2d protected path", self.fenced_head(prod, fenced))
+
+    def m_prime_repo(self, tmp):
+        """a deploy-layout producer whose HEAD file names M' (deploy_head reads only that file)"""
+        prod = self.git_repo(tmp)
+        (dd.link_target(Path(prod) / ".git", "gitdir: ", ()) / "HEAD").write_text(DELTA["new_commit"] + "\n")
+        return prod
+
+    def test_a_producer_at_m_prime_reaches_ensemble_data(self):
+        """the positive control: the real argv with a producer at M' calls ensemble_data.main with that argv"""
+        with tempfile.TemporaryDirectory() as tmp:
+            argv = inner_argv(self.m_prime_repo(tmp))
+            rc, calls, err = self.run_main(self.BASE + argv)
+        self.assertEqual((rc, calls), (0, [argv]), err)
+
     def test_a_symlinked_dot_git_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             prod = Path(self.git_repo(tmp))
@@ -1010,7 +1047,7 @@ class Cli(unittest.TestCase):
         h = "a" * 64
         for a in (bad, argv + ["--roster", "/r.json", "--expect-roster-sha256", h]):
             with tempfile.TemporaryDirectory() as tmp:
-                prod = self.git_repo(tmp)
+                prod = self.m_prime_repo(tmp)     # past the HEAD gate: only the binding can stop it (read 4 finding 8)
                 a = [prod if x == "/pscratch/x/deploy/producer-p" else x for x in a]
                 rc, calls, err = self.run_main(self.BASE + a)
             self.assertEqual((rc, calls), (ed.RC_STOP, []))
@@ -1058,45 +1095,61 @@ def synth_out(edit=None):
                                "reference_holds_old": True, "all_delta_keys": True}}
         run = {"verdict": "PASS", "product_sha256": npz["product/data_b-_j-.npz"], "product_identity_sha256": raw_id,
                "slurm_job": str(700 + k), "node": f"nid00{k}",
-               "controls": {"C-DELTA-VERDICT": v},
+               "reference_sha256": DELTA["rs4"]["reference_sha256"], "roster_sha256": DELTA["rs4"]["roster_sha256"],
+               "controls": {"C-DELTA-VERDICT": v, "C-BIND": {"pass": True, "captured_equals_remade": True,
+                                                            "captured_shape_equals_remade": True,
+                                                            "meta_equal_minus_per_run": True}},
                "code_delta": {"mode": dd.MODE, "table": "t", "table_sha256": DELTA_SHA, "files": DELTA["files"],
                               "old_commit": DELTA["old_commit"], "new_commit": DELTA["new_commit"]}}
         parts[pas] = {"run": run, "npz": npz, "joblog": dict(npz), "manifest": dict(npz), "done": {}, "sums": None,
                       "tail": ["DELTA-PRODUCT PASS ...", None, '{"out": "data_b-_j-.npz", "rc": 0}'], "logextra": "",
-                      "sums_prefix": ""}
+                      "sums_prefix": "", "rc_line": "run_pilot_c rc=0", "log_records": {}}
     parts["c-repeat"] = {"pass": True, "schema": "ensemble-pilot-c-repeat/1", "attempts": {"data-central": {
         "pass": True, "jobs": ["700", "701"], "nodes": ["nid000", "nid001"], "steps": [[0, "PASS"], [0, "PASS"]],
-        "products": {"product/data_b-_j-.npz": {"pass": True, "members_equal": True}},
+        "products": {"product/data_b-_j-.npz": {"pass": True, "members_equal": True,
+                                                "meta_equal_minus_per_run": True}},
         "bitwise": {"product/ensemble-columns/data_b-_j-.w.npz": ["2" * 64, "2" * 64],
                     "product/ensemble-union/data_b-_j-.union.npz": ["3" * 64, "3" * 64]}}}}
     if edit:
         edit(parts)
-    head = f"host=x start=y\nmain job {parts['jobs'][0]}\nrepeat job {parts['jobs'][1]}\n"
+    j0, j1 = parts["jobs"]
+    head = (f"host=x start=y\nmain job {j0}\nrepeat job {j1}\n== sacct {j0},{j1}\n"
+            "JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES\n"
+            + "".join(f"{j}|{vd.JOB}_{pas}|{parts.get('state_' + pas, 'COMPLETED|0:0')}|s|e|1|nid|1|x\n"
+                      f"{j}.batch|batch|COMPLETED|0:0|s|e|1|nid|1|x\n" for j, pas in ((j0, "main"), (j1, "repeat"))))
     out, man = [(head + "".join(l + "\n" for l in parts["top"])).encode()], {}
 
     def put(path, raw):
         out.append(f"== FILE {path} sha256={sha(raw)} bytes={len(raw)}\n".encode() + raw + b"\n")
         man[path[len(vd.PW) + 1:]] = (sha(raw), len(raw))
 
-    for k, pas in enumerate(("main", "repeat")):
-        base = f"{vd.PW}/{pas}/data-central"
-        log = "".join(f"{d}  {base}/{rel}\n" for rel, d in parts[pas]["joblog"].items()).encode()
-        put(f"{vd.PW}/logs/{vd.JOB}_{pas}_{parts['jobs'][k]}.out",
-            b"host=x\nrun_pilot_c rc=0\n" + log + parts[pas]["logextra"].encode())
-    for path, raw in parts["extra_files"]:
-        put(path, raw)
-    put(f"{vd.PW}/repeat/c-repeat.json", json.dumps(parts["c-repeat"]).encode())
+    recs, rep_raw = {}, json.dumps(parts["c-repeat"]).encode()
     for pas in ("main", "repeat"):
-        base = f"{vd.PW}/{pas}/data-central"
         run_raw = json.dumps(parts[pas]["run"], indent=1).encode()
         prods = {**parts[pas]["npz"], "run.json": sha(run_raw)}
         sums_map = parts[pas]["sums"] or prods
         sums = (parts[pas]["sums_prefix"] + "".join(f"{d}  {rel}\n" for rel, d in sorted(sums_map.items()))).encode()
         done = {"products": prods, "schema": "ensemble-data/1", "sha256sums_sha256": sha(sums), "verdict": "PASS"}
         done.update(parts[pas]["done"])
-        put(f"{base}/run.json", run_raw)
-        put(f"{base}/ensemble_data.done", json.dumps(done, indent=1).encode())
-        put(f"{base}/SHA256SUMS", sums)
+        recs[pas] = {"run.json": run_raw, "ensemble_data.done": json.dumps(done, indent=1).encode(),
+                     "SHA256SUMS": sums}
+    for k, pas in enumerate(("main", "repeat")):
+        base = f"{vd.PW}/{pas}/data-central"
+        hashed = {f"{base}/{f}": sha(b) for f, b in recs[pas].items()}
+        if pas == "repeat":
+            hashed[f"{vd.PW}/repeat/c-repeat.json"] = sha(rep_raw)
+        hashed.update({f"{base}/{rel}": d for rel, d in parts[pas]["joblog"].items()})
+        hashed.update(parts[pas]["log_records"])
+        log = "".join(f"{d}  {path}\n" for path, d in hashed.items()).encode()
+        put(f"{vd.PW}/logs/{vd.JOB}_{pas}_{parts['jobs'][k]}.out",
+            f"host=x\n{parts[pas]['rc_line']}\n".encode() + log + parts[pas]["logextra"].encode())
+    for path, raw in parts["extra_files"]:
+        put(path, raw)
+    put(f"{vd.PW}/repeat/c-repeat.json", rep_raw)
+    for pas in ("main", "repeat"):
+        base = f"{vd.PW}/{pas}/data-central"
+        for f, b in recs[pas].items():
+            put(f"{base}/{f}", b)
         final = (f"DELTA-VERDICT PASS record=PASS rc=0 normalized={DELTA['rs4']['product_identity_sha256']} "
                  f"raw={parts[pas]['run']['product_identity_sha256']}")
         tail = [final if l is None else l for l in parts[pas]["tail"]]
@@ -1112,8 +1165,9 @@ def synth_out(edit=None):
 
 
 FETCH_ROW = "fetch complete: footer rc=0, no FETCH-ERROR, STOP, partial-submit or not-hashed line"
-C_REPEAT_ROW = ("c-repeat.json is its MANIFEST row; its data-central steps PASS, the unfold product equal, the two "
+C_REPEAT_ROW = ("c-repeat.json is its MANIFEST row and the repeat job log's line; its data-central steps PASS, the unfold product equal, the two "
                 "columns bitwise equal at the members' published digests")
+RECS_ROW = "the record blocks are their MANIFEST rows and the job log's lines, and no other record is printed"
 NORM_ROW = "normalization pass on the table's five files, reference at the old sha, remade at M'"
 
 
@@ -1131,7 +1185,7 @@ class Verdict(unittest.TestCase):
     def test_a_passing_out_passes(self):
         ok, rows = self.verdict()
         self.assertTrue(ok, [r for r in rows if not r[1]])
-        self.assertEqual(len(rows), 1 + 2 * 13 + 3)
+        self.assertEqual(len(rows), 1 + 2 * 15 + 3)
 
     def test_rs4s_real_fetch_parses_its_chain_and_fails_the_delta(self):
         ok, rows = vd.check(RS4.read_bytes(), DELTA_RAW, pw=RS4_PW, job="enspilotps", framed_tails=False)
@@ -1140,9 +1194,10 @@ class Verdict(unittest.TestCase):
         self.assertEqual(good, {f"{p} {n}" for p in ("main", "repeat") for n in (
             "run.json verdict PASS", "ensemble_data.done verdict PASS, run.json and SHA256SUMS are the blocks",
             "the products are the three npz, each the MANIFEST's and the job log's digest",
-            "the record blocks are their MANIFEST rows",
+            "the record blocks are their MANIFEST rows and the job log's lines, and no other record is printed",
             "the data central's directory holds exactly the three records and the three npz (fetch MANIFEST)",
-            "one numeric job: the fetch's job line, the job log's name and the record's slurm_job")}
+            "one numeric job: the fetch's job line, the job log's name and the record's slurm_job",
+            "C-BIND passed with the capture equal to the remade product, on RS4's reference and roster")}
             | {FETCH_ROW, C_REPEAT_ROW, "C-REPEAT pass, its data-central row on main's then repeat's job and node"})
 
     def test_a_normalized_identity_off_rs4s_fails(self):
@@ -1209,7 +1264,7 @@ class Verdict(unittest.TestCase):
     def test_a_record_block_off_its_manifest_row_fails(self):
         def e(p):
             p["manifest_edit"]["repeat/data-central/run.json"] = ("7" * 64, 10)
-        self.assertEqual(self.failing(e), {"repeat the record blocks are their MANIFEST rows"})
+        self.assertEqual(self.failing(e), {"repeat the record blocks are their MANIFEST rows and the job log's lines, and no other record is printed"})
 
     def test_done_and_sums_are_checked_separately(self):
         def done_run(p):
@@ -1264,7 +1319,7 @@ class Verdict(unittest.TestCase):
         stop = f"{vd.PW}/main/data-central/STOP.json"
         names = self.failing(lambda p: p["extra_files"].append((stop, b'{"stage": "C-BIND"}\n')))
         self.assertEqual(names, {"main the data central's directory holds exactly the three records and the three npz "
-                                 "(fetch MANIFEST)"})
+                                 "(fetch MANIFEST)", f"main {RECS_ROW}"})
 
     def test_job_ids_must_be_numeric_and_agree(self):
         name = "one numeric job: the fetch's job line, the job log's name and the record's slurm_job"
@@ -1294,6 +1349,54 @@ class Verdict(unittest.TestCase):
                                              "blocks"})
         self.assertEqual(self.failing(extra), {"main the data central's directory holds exactly the three records "
                                                "and the three npz (fetch MANIFEST)"})
+
+    def test_a_failed_or_unfinished_slurm_job_fails(self):
+        """read 4 finding 1: sacct's allocation row COMPLETED 0:0 and the job log's run_pilot_c rc=0"""
+        name = "sacct: the job's allocation COMPLETED with exit 0:0, and its log printed run_pilot_c rc=0 once"
+        for e, pas in ((lambda p: p.update(state_repeat="TIMEOUT|0:0"), "repeat"),
+                       (lambda p: p.update(state_main="CANCELLED by 1|0:15"), "main"),
+                       (lambda p: p.update(state_main="COMPLETED|1:0"), "main"),
+                       (lambda p: p["repeat"].update(rc_line="run_pilot_c rc=3"), "repeat"),
+                       (lambda p: p["main"].update(rc_line="run_pilot rc=0"), "main")):
+            self.assertEqual(self.failing(e), {f"{pas} {name}"})
+
+    def test_records_off_the_job_logs_hash_lines_fail(self):
+        """read 4 findings 2 and 4: each record and c-repeat.json equal to the line the job printed"""
+        base = f"{vd.PW}/main/data-central"
+        for f in ("run.json", "ensemble_data.done", "SHA256SUMS"):
+            self.assertEqual(self.failing(lambda p: p["main"]["log_records"].update({f"{base}/{f}": "0" * 64})),
+                             {f"main {RECS_ROW}"})
+        crep = f"{vd.PW}/repeat/c-repeat.json"
+        self.assertEqual(self.failing(lambda p: p["repeat"]["log_records"].update({crep: "0" * 64})), {C_REPEAT_ROW})
+        dc = lambda p: p["c-repeat"]["attempts"]["data-central"]
+        self.assertEqual(self.failing(lambda p: dc(p)["products"]["product/data_b-_j-.npz"].update(
+            {"meta_equal_minus_per_run": False})), {C_REPEAT_ROW})
+
+    def test_a_framed_stop_record_fails_without_a_manifest_row(self):
+        """read 4 finding 4: a member STOP.json printed by the fetch but absent from the manifest"""
+        stop = f"{vd.PW}/main/data-central/STOP.json"
+        raw = synth_out(lambda p: p["extra_files"].append((stop, b'{"stage": "C-BIND"}\n')))
+        raw = b"".join(l for l in raw.splitlines(keepends=True) if not l.endswith(b"\tmain/data-central/STOP.json\n"))
+        ok, rows = vd.check(raw, DELTA_RAW)
+        self.assertEqual({n for n, g, _ in rows if not g}, {f"main {RECS_ROW}"})
+
+    def test_a_contradictory_c_bind_record_fails(self):
+        """read 4 finding 4"""
+        name = "C-BIND passed with the capture equal to the remade product, on RS4's reference and roster"
+        cb = lambda p: p["repeat"]["run"]["controls"]["C-BIND"]
+        for e in (lambda p: cb(p).update({"pass": False}), lambda p: cb(p).update({"captured_equals_remade": False}),
+                  lambda p: cb(p).pop("captured_shape_equals_remade"),
+                  lambda p: cb(p).update({"meta_equal_minus_per_run": False}),
+                  lambda p: p["repeat"]["run"].update({"reference_sha256": flip(DELTA["rs4"]["reference_sha256"])}),
+                  lambda p: p["repeat"]["run"].update({"roster_sha256": "x"})):
+            self.assertEqual(self.failing(e), {f"repeat {name}"})
+
+    def test_an_empty_node_in_both_records_fails(self):
+        """read 4 finding 7: the node blanked consistently in run.json and c-repeat.json"""
+        def e(p):
+            p["repeat"]["run"]["node"] = ""
+            p["c-repeat"]["attempts"]["data-central"]["nodes"][1] = ""
+        self.assertEqual(self.failing(e), {"C-REPEAT pass, its data-central row on main's then repeat's job and node"})
 
     def test_a_table_other_than_the_entrypoints_pin_is_refused(self):
         with self.assertRaisesRegex(vd.Refused, "pinned table"):
@@ -1340,8 +1443,9 @@ class Verdict(unittest.TestCase):
 
     def test_a_tail_cannot_supply_the_manifest_and_footer(self):
         """read 3 finding 10: a member's stdout printing a manifest and a footer, the OUT cut right after them"""
-        fake = ["== MANIFEST (every file under PW except the deploy; a file with another name is listed, not hashed)",
-                "end=2026-12-13T12:00:00Z rc=0"]
+        good = synth_out()
+        rows = good[good.index(b"== MANIFEST"):].decode().splitlines()     # the real manifest: header, rows, footer
+        fake = rows
         raw = synth_out(lambda p: p["repeat"]["tail"].extend(fake + ["a later stdout line"]))
         ok, rows = vd.check(raw, DELTA_RAW)
         self.assertTrue(ok, [r for r in rows if not r[1]])

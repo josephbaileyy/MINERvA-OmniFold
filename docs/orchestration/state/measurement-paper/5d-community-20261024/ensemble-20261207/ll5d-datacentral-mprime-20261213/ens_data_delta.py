@@ -39,7 +39,9 @@ import argparse
 import copy
 import hashlib
 import json
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -99,18 +101,30 @@ def py_keys(code: dict) -> set:
     return {k for k in code if isinstance(k, str) and k.endswith(".py")}
 
 
+def metadata_text(path: Path, protected) -> str:
+    """a git metadata file's text: fence-checked, then lstat'ed (a regular file, not a symlink, ONE link, so a hard
+    link to a fenced file is refused: read 4 finding 5) before it is opened"""
+    ed.check_paths([path], protected)
+    try:
+        st = os.lstat(path)
+    except OSError as exc:
+        raise ed.Stop(f"C-DELTA: {path}: {exc}") from exc
+    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+        raise ed.Stop(f"C-DELTA: {path} is not a regular single-link file")
+    return path.read_text()
+
+
 def link_target(path: Path, prefix: str, protected) -> Path:
     """the directory a git link file names (``.git`` with its ``gitdir: `` prefix; ``commondir`` and a worktree's
     ``gitdir`` backlink without one), resolved against the file's directory. The file is fence-checked and must be a
     regular file, not a symlink, BEFORE it is read (read 3 finding 3)."""
-    ed.check_paths([path], protected)
-    if path.is_symlink() or not path.is_file():
-        raise ed.Stop(f"C-DELTA: {path} is not a regular git link file")
-    m = re.fullmatch(re.escape(prefix) + r"(\S[^\n]*)\n?", path.read_text())
+    m = re.fullmatch(re.escape(prefix) + r"(\S[^\n]*)\n?", metadata_text(path, protected))
     if not m:
         raise ed.Stop(f"C-DELTA: {path} is not a git link{' (' + prefix.strip() + ')' if prefix else ''}")
     target = Path(m[1])
-    return target if target.is_absolute() else path.parent / target
+    target = target if target.is_absolute() else path.parent / target
+    ed.check_paths([target], protected)   # as spelled AND resolved, before any caller resolves it (read 4 finding 5)
+    return target
 
 
 def deploy_head(repo) -> str:
@@ -143,11 +157,7 @@ def deploy_head(repo) -> str:
         raise ed.Stop(f"C-DELTA: {gitdir}'s common directory is not the deploy wrapper {wrapper_git}")
     if link_target(gitdir / "gitdir", "", protected).resolve() != dotgit.resolve():
         raise ed.Stop(f"C-DELTA: {gitdir} belongs to another worktree, not {repo}")
-    head = gitdir / "HEAD"
-    ed.check_paths([head], protected)
-    if head.is_symlink() or not head.is_file():
-        raise ed.Stop(f"C-DELTA: {head} is not a regular file")
-    m = re.fullmatch(r"([0-9a-f]{40})\n?", head.read_text())
+    m = re.fullmatch(r"([0-9a-f]{40})\n?", metadata_text(gitdir / "HEAD", protected))
     if not m:
         raise ed.Stop(f"C-DELTA: {repo}'s HEAD is not one detached commit")
     return m[1]

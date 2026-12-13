@@ -4,7 +4,7 @@
 
 OUT is what ``connect_dc.sh ... fetch run`` printed (fetch_dc.sh). It is parsed in order. A ``== FILE <path>
 sha256=<h> bytes=<n>`` header is followed by exactly n bytes, which must hash to h; parsing resumes after them, so
-text inside a file is never read as framing. A ``== TAIL <label>`` runs to the next header. ``== MANIFEST`` holds
+text inside a file is never read as framing; a ``== TAIL <label> bytes=<n>`` likewise. ``== MANIFEST`` holds
 fetch-time ``<sha256>\\t<bytes>\\t<path under PW>`` rows and ends at the footer ``end=<time> rc=<rc>``, which must
 be the last line, with rc 0 and no top-level FETCH-ERROR or STOP line (a truncated OUT has no footer).
 
@@ -18,9 +18,17 @@ PASS needs, for main AND repeat (the data central under PW/<pass>/data-central):
   products exactly the unfold, column and union npz, each equal to the fetch-time MANIFEST row AND to the
   ``<sha256>  <path>`` line the pass's job log printed; the record blocks equal to their MANIFEST rows;
 * the member's stdout tail: exactly one ``DELTA-VERDICT PASS record=PASS rc=0 normalized=<RS4's> raw=<the record's>``;
+* the records also equal the job log's job-time hash lines, and no other record of the data central is printed; the
+  data central's directory (fetch MANIFEST) holds exactly the three records and the three npz;
+* C-BIND's own pass and capture flags, and the record's reference and roster digests equal to RS4's (the table);
+* one numeric job per pass, the same in the fetch's job line, the job log's name and the record; sacct's allocation
+  row ``<job>_<pass>|COMPLETED|0:0``; the job log's ``run_pilot_c rc=0`` once;
 
-and pilot-c's c-repeat.json: pass, its data-central row passing, its jobs and nodes main's then repeat's (two
-different jobs and nodes); main's normalized and raw identities equal to repeat's.
+and pilot-c's c-repeat.json: equal to its MANIFEST row and to the repeat job log's line; pass, its data-central row
+passing with both steps PASS, the unfold product equal (meta equal minus per-run fields), the column and union
+bitwise pairs equal to the members' published digests, its jobs and nodes main's then repeat's (two different
+numeric jobs and non-empty nodes); main's normalized and raw identities equal to repeat's. The table read must be
+the one the entrypoint pins (TABLE_SHA256).
 Exit 0 PASS, 1 FAIL, 2 refused (an unreadable or ill-framed OUT, a record missing or twice).
 """
 import argparse
@@ -81,7 +89,7 @@ def parse(raw: bytes, framed_tails: bool = True) -> dict:
             continue
         m, t = HEAD.match(line), TAILH.match(line) if framed_tails else None
         if m or t:
-            path, n = (m or t)[1].decode(), int(t[2] if t else m[3])
+            path, n = (m or t)[1].decode("utf-8", "surrogateescape"), int(t[2] if t else m[3])
             body = raw[nxt:nxt + n]
             if len(body) != n or (m and hashlib.sha256(body).hexdigest() != m[2].decode()):
                 raise Refused(f"the block of {path} is not its header's size{' and sha256' if m else ''}")
@@ -226,8 +234,23 @@ def check(out_raw: bytes, table_raw: bytes, pw: str = PW, job: str = JOB, expect
             top_jobs.get(pas) == jid == [str(run.get("slurm_job"))] and len(jid) == 1 and jid[0].isdigit(),
             f"{top_jobs.get(pas)} {jid} {run.get('slurm_job')}")
         recs = {f: b for f, b in (("run.json", run_raw), ("ensemble_data.done", done_raw), ("SHA256SUMS", sums_raw))}
-        row(f"{pas} the record blocks are their MANIFEST rows",
-            all(man.get(f"{rel0}/{f}") == (hashlib.sha256(b).hexdigest(), len(b)) for f, b in recs.items()))
+        framed = sorted(p[len(base) + 1:] for p in files if p.startswith(f"{base}/"))
+        row(f"{pas} the record blocks are their MANIFEST rows and the job log's lines, and no other record is printed",
+            all(man.get(f"{rel0}/{f}") == (hashlib.sha256(b).hexdigest(), len(b))
+                and logs.get(f"{base}/{f}") == hashlib.sha256(b).hexdigest() for f, b in recs.items())
+            and framed == sorted(recs), " ".join(framed)[:200])
+        cb = (run.get("controls") or {}).get("C-BIND") or {}
+        row(f"{pas} C-BIND passed with the capture equal to the remade product, on RS4's reference and roster",
+            cb.get("pass") is True and cb.get("captured_equals_remade") is True
+            and cb.get("captured_shape_equals_remade") is True and cb.get("meta_equal_minus_per_run") is True
+            and run.get("reference_sha256") == table["rs4"].get("reference_sha256")
+            and run.get("roster_sha256") == table["rs4"].get("roster_sha256"),
+            f"C-BIND {cb.get('pass')} reference {run.get('reference_sha256')}")
+        log = files.get(f"{pw}/logs/{job}_{pas}_{jid[0]}.out", b"") if len(jid) == 1 else b""
+        acct = [l.split("|") for l in out["top"] if jid and l.startswith(f"{jid[0]}|")]
+        row(f"{pas} sacct: the job's allocation COMPLETED with exit 0:0, and its log printed run_pilot_c rc=0 once",
+            len(acct) == 1 and acct[0][1:4] == [f"{job}_{pas}", "COMPLETED", "0:0"]
+            and re.findall(rb"^run_pilot_c rc=(\S+)$", log, re.M) == [b"0"], json.dumps(acct)[:200])
         tail = out["tails"].get(f"{pas}/logs/data-central.out", [])
         final = [l for l in tail if l.startswith("DELTA-VERDICT ")]
         want = f"DELTA-VERDICT PASS record=PASS rc=0 normalized={rs4} raw={run.get('product_identity_sha256')}"
@@ -240,11 +263,13 @@ def check(out_raw: bytes, table_raw: bytes, pw: str = PW, job: str = JOB, expect
             for p in ("main", "repeat")}
     unfold = (dc.get("products") or {}).get(NPZ[0]) or {}
     want_bit = {n: [pubs["main"].get(n), pubs["repeat"].get(n)] for n in NPZ[1:]}
-    row("c-repeat.json is its MANIFEST row; its data-central steps PASS, the unfold product equal, the two columns "
+    row("c-repeat.json is its MANIFEST row and the repeat job log's line; its data-central steps PASS, the unfold product equal, the two columns "
         "bitwise equal at the members' published digests",
         man.get("repeat/c-repeat.json") == (hashlib.sha256(rep_raw).hexdigest(), len(rep_raw))
         and rep.get("schema") == "ensemble-pilot-c-repeat/1" and dc.get("steps") == [[0, "PASS"], [0, "PASS"]]
+        and job_log_hashes(files, pw, job, "repeat").get(f"{pw}/repeat/c-repeat.json") == hashlib.sha256(rep_raw).hexdigest()
         and unfold.get("pass") is True and unfold.get("members_equal") is True
+        and unfold.get("meta_equal_minus_per_run") is True
         and dc.get("bitwise") == want_bit and all(hexok(a) and a == b for a, b in want_bit.values()),
         json.dumps({"steps": dc.get("steps"), "bitwise": dc.get("bitwise")})[:200])
     jobs = [str(runs[p].get("slurm_job")) for p in ("main", "repeat")]
