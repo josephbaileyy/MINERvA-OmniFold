@@ -1,0 +1,2 @@
+stderr (attempt 2): sign-in expiry warning only, no limit error (180 bytes, not committed: names the account auth state)
+packet: SPEC.md sha256 776abd66adc151d4f1897f8baa35b28bd55c35647963876c3a2cf813f11f81b3 (hub draft, not tracked); diff.patch = git diff f67ff013..d4a6d76d, sha256 prefix 55f283e794b3

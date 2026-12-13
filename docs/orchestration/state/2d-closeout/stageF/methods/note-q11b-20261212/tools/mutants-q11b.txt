@@ -1,0 +1,27 @@
+Mutant: B1 remove the added-text assertion from check_q11b.compare
+Change: `if removed or added != expected:` becomes `if removed:`
+Killed: yes
+Test: CaptureAndCaps.test_unedited_fig4_and_fig5_fail_arm1_identity_and_overlap_gate
+Result: all three subtests failed because the mutant accepted an unchanged
+capture (Fig. 4 p_T, Fig. 4 p_parallel and Fig. 5).
+Also killed by: CaptureAndCaps.test_nonjoint_comparison_requires_exact_text_delta
+Result: six subtests failed because the mutant accepted missing or duplicate letters.
+
+The full offline suite ran on a TemporaryDirectory copy with only the stated
+comparison mutated. Exit status was 1 (21 tests, 9 subtest failures, 2 skips).
+
+Run-5 regression replay against d4a6d76d
+The current test harness ran in a separate TemporaryDirectory. The compared
+modules were extracted with git show d4a6d76d:<path>.
+- M1: test_pull_targets_histogram_even_when_colourbar_precedes_it failed because
+  (b) selected the colour bar instead of the histogram.
+- M2: test_missing_or_zero_cap_ratio_is_refused failed because null and zero
+  ratios passed. An omitted cap field raised KeyError.
+- M3: test_letter_that_clears_axes_but_hits_an_outward_tick_is_refused failed
+  because the outward tick collision was accepted.
+- M3: test_wide_rejects_letter_collision_before_saving failed because the
+  Fig. 7 letter collision was accepted.
+- B1: the stop test failed for both Fig. 4 panels and Fig. 5 because the
+  unedited captures were accepted.
+- B1: test_capture_hook_sees_only_the_post_resize_save failed because the
+  preliminary PDF was saved.
