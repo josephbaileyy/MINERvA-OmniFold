@@ -580,6 +580,17 @@ committed at `db0ffb72`) shows:
 **Mutants:** 13 new sbatch mutants (`SHIM_*`, `PROBE_*` in `mutants_order3.py`), each assigned to a test that
 kills it by behaviour where one exists.
 
+**Runs:**
+- `tests-build.txt`: 73 OK, verbose, on the laptop at `4857c1bd` (clean tree) with homebrew ROOT. The real-ROOT tests,
+  including `test_real_root_runs_the_probe_macro`, RAN and passed (0 skips).
+- `tests-connect.txt`: 65 OK at `d687d3fa`. `4857c1bd` changed only `test_eav139_order3_build.py`.
+- The VM campaigns at `13158b3a` (86/87) and `d687d3fa` (88/89) each marked `SHIM_SSL_OFF` INVALID: with the libssl
+  shim line gone, `str.index` raised in two tests, an ERROR the runner never counts as a kill. `4857c1bd` looks the
+  rev 7 anchors up through `SBatch.at()`, which asserts the anchor first, so a removed anchor is a FAIL.
+- `mutants-vm-r7.json`: 89/89 killed at `4857c1bd` (stage 23, build 26, label 1, sbatch 39), VM campaign
+  `order3r7-mut3`, 05:18:23Z to 05:28:34Z, rc 0, clone clean after; log `mutants-vm-r7-run.txt`. The controls were build 73
+  and stage 27, all OK.
+
 **Read 6** (`reads/read6-codex-school2.txt`, codex-school2, gpt-6.2-sol, effort high, read-only, at `9e0de522`;
 prompt `reads/read6-prompt.txt`, run record `reads/read6-codex-school2-run.txt`) returned RESULT: GO. Notes 1, 2 and 6
 confirm the fix, the fail-closed shim and the root references.

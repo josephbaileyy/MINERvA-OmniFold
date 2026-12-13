@@ -38846,6 +38846,8 @@ docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect-re
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect-rerun2.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-vm-r6.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-vm-r7-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-vm-r7.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-vm.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants_order3.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/reads/read1-agy-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
