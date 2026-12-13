@@ -1,4 +1,5 @@
-# glob sweep at origin/main 55b9cc33992d9ca45a4e73644e7af739ef821fb6 2026-12-13T14:37:54Z
+# glob sweep: A and C at origin/main 98d9f1cf4b687a2241e448a6e5212bb0be52ffb0; B at the trial merge 990a82b586cadeaf920852788e1866ec09c2edec of lane head 70afc7a6f4f1c11b4d8a87a5d3a5c3130938b329 with that main; 2026-12-13T14:53:43Z
+# (git grep <rev>; the rev prefix is stripped. The earlier sweep searched the lane working tree at base 97ea92a7, not main: superseded.)
 ## A. every .py/.sh glob of '*.py' (full list, then count)
 2d-unfolding/oofvc/oofvc_mutation.py:215:    rec = {"schema": "oofvc-mutation/1", "python": PY, "files": {p.name: sha(p) for p in sorted(HERE.glob("*.py"))
 docs/orchestration/measure_m1_m6.py:91:            out |= {f.stem for f in p.glob("*.py")}
@@ -41,8 +42,10 @@ nd-unfolding/tests/test_z_build_path.py:738:            for f in root.rglob("*.p
 nd-unfolding/tests/test_z_pilot_end_to_end.py:165:    unwritable = [str(q.relative_to(destination)) for q in destination.rglob("*.py")
 nd-unfolding/tests/test_z_precursor.py:990:        for module in sorted(ND.glob("*.py")):
 count:       40
-## B. any reference to binding-f0-ratios outside it (expect 0)
-count:        0
+## B. any reference to binding-f0-ratios outside it, at the trial merge, MANIFEST.tsv excluded (expect 0)
+count: 0
+## B'. MANIFEST.tsv rows naming it (generated; expect one per tracked file of the dir at the trial merge)
+manifest rows: 7; tracked files in the dir: 7; equal: True
 ## C. globs naming the eavail139 tree (expect none that would include a new binding dir's .py)
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy_launch.py:179:        steps = sorted((REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-u1/
 docs/orchestration/state/v2-20261130/eavail139/binding2/test_refill_b2.py:150:        recs = sorted((WT / "docs/orchestration/state/v2-20261130/eavail139/binding2/s8-records").glob("*.json"))

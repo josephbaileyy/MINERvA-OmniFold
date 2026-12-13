@@ -1,0 +1,245 @@
+{
+ "schema": "f0-ratio139-mutation/1",
+ "head": "70afc7a6f4f1c11b4d8a87a5d3a5c3130938b329",
+ "harness_sha256": "c10f0b195ea224bcc7718c8fa2b4968796ecde3c467130ac387eb49470c42c8f",
+ "files": {
+  "ratio_guard139.py": "c2d13b74d7d1b1325fd4532881a7de3aa24e357b8097a0d3f9ef7ee11d5b25d2",
+  "f0_ratio139.py": "eb1e43b6119afa2d23e898e95932ec5a5aed014c742a82761aced2c58c592aba",
+  "s5e_candidate139.py": "ed48bd95723bd2908e9af40dc388f9e5a61e455d986e6cfe9110abd52990438b",
+  "test_f0_ratio139.py": "26344dafda0d14fd25e3ad629b001672945398285f2ae4a7c34c95c4a42fe379"
+ },
+ "mutants": [
+  {
+   "name": "G_DEF_UNKNOWN",
+   "file": "ratio_guard139.py",
+   "test": "test_an_unknown_definition_is_refused",
+   "verdict": "killed",
+   "why": "test_an_unknown_definition_is_refused FAIL"
+  },
+  {
+   "name": "G_MARK_OFF",
+   "file": "ratio_guard139.py",
+   "test": "test_a_translation_fed_back_is_refused_under_every_definition",
+   "verdict": "killed",
+   "why": "test_a_translation_fed_back_is_refused_under_every_definition FAIL"
+  },
+  {
+   "name": "G_135_V2_OFF",
+   "file": "ratio_guard139.py",
+   "test": "test_135_refuses_a_def139_file",
+   "verdict": "killed",
+   "why": "test_135_refuses_a_def139_file FAIL"
+  },
+  {
+   "name": "G_135_DECL_OFF",
+   "file": "ratio_guard139.py",
+   "test": "test_135_refuses_a_def139_file",
+   "verdict": "killed",
+   "why": "test_135_refuses_a_def139_file FAIL"
+  },
+  {
+   "name": "G_139_SCHEMA_OFF",
+   "file": "ratio_guard139.py",
+   "test": "test_139_refuses_a_v1_file",
+   "verdict": "killed",
+   "why": "test_139_refuses_a_v1_file FAIL (+1 more)"
+  },
+  {
+   "name": "G_139_KEY_OFF",
+   "file": "ratio_guard139.py",
+   "test": "test_139_refuses_a_wrong_or_partial_file",
+   "verdict": "killed",
+   "why": "test_139_refuses_a_wrong_or_partial_file FAIL"
+  },
+  {
+   "name": "G_139_DECL_OFF",
+   "file": "ratio_guard139.py",
+   "test": "test_139_refuses_a_wrong_or_partial_file",
+   "verdict": "killed",
+   "why": "test_139_refuses_a_wrong_or_partial_file FAIL"
+  },
+  {
+   "name": "G_LABEL_OFF",
+   "file": "ratio_guard139.py",
+   "test": "test_139_refuses_a_wrong_or_partial_file",
+   "verdict": "killed",
+   "why": "test_139_refuses_a_wrong_or_partial_file FAIL"
+  },
+  {
+   "name": "G_LABEL_SUPERSET",
+   "file": "ratio_guard139.py",
+   "test": "test_139_refuses_a_wrong_or_partial_file",
+   "verdict": "killed",
+   "why": "test_139_refuses_a_wrong_or_partial_file FAIL"
+  },
+  {
+   "name": "G_RECEIPT_OFF",
+   "file": "ratio_guard139.py",
+   "test": "test_139_refuses_a_wrong_or_partial_file",
+   "verdict": "killed",
+   "why": "test_139_refuses_a_wrong_or_partial_file FAIL"
+  },
+  {
+   "name": "G_VALUES_DROPPED",
+   "file": "ratio_guard139.py",
+   "test": "test_the_guard_at_139_feeds_the_consumers_the_translated_values",
+   "verdict": "killed",
+   "why": "test_the_guard_at_139_feeds_the_consumers_the_translated_values FAIL"
+  },
+  {
+   "name": "G_SCHEMA_KEPT",
+   "file": "ratio_guard139.py",
+   "test": "test_a_translation_fed_back_is_refused_under_every_definition",
+   "verdict": "killed",
+   "why": "test_a_translation_fed_back_is_refused_under_every_definition FAIL"
+  },
+  {
+   "name": "G_MARK_UNSET",
+   "file": "ratio_guard139.py",
+   "test": "test_a_translation_fed_back_is_refused_under_every_definition",
+   "verdict": "killed",
+   "why": "test_a_translation_fed_back_is_refused_under_every_definition FAIL"
+  },
+  {
+   "name": "G_INSTALL_NOCHECK",
+   "file": "ratio_guard139.py",
+   "test": "test_the_139_entry_refuses_a_legacy_file_and_takes_a_def139_file",
+   "verdict": "killed",
+   "why": "test_the_139_entry_refuses_a_legacy_file_and_takes_a_def139_file FAIL"
+  },
+  {
+   "name": "G_INSTALL_REDEF",
+   "file": "ratio_guard139.py",
+   "test": "test_install_is_idempotent_and_refuses_a_second_definition",
+   "verdict": "killed",
+   "why": "test_install_is_idempotent_and_refuses_a_second_definition FAIL"
+  },
+  {
+   "name": "B_V2_SCHEMA_OFF",
+   "file": "f0_ratio139.py",
+   "test": "test_the_builder_writes_v2_at_139_and_v1_at_135",
+   "verdict": "killed",
+   "why": "test_the_builder_writes_v2_at_139_and_v1_at_135 FAIL"
+  },
+  {
+   "name": "B_V2_KEY_OFF",
+   "file": "f0_ratio139.py",
+   "test": "test_the_builder_writes_v2_at_139_and_v1_at_135",
+   "verdict": "killed",
+   "why": "test_the_builder_writes_v2_at_139_and_v1_at_135 FAIL"
+  },
+  {
+   "name": "B_LABEL_MASS_OFF",
+   "file": "f0_ratio139.py",
+   "test": "test_a_label_naming_the_other_mass_stops",
+   "verdict": "killed",
+   "why": "test_a_label_naming_the_other_mass_stops FAIL"
+  },
+  {
+   "name": "B_RECEIPT_MISSING_OFF",
+   "file": "f0_ratio139.py",
+   "test": "test_a_receipt_that_does_not_list_the_input_under_its_name_stops",
+   "verdict": "killed",
+   "why": "test_a_receipt_that_does_not_list_the_input_under_its_name_stops FAIL"
+  },
+  {
+   "name": "B_RECEIPT_NAME_OFF",
+   "file": "f0_ratio139.py",
+   "test": "test_a_receipt_that_does_not_list_the_input_under_its_name_stops",
+   "verdict": "killed",
+   "why": "test_a_receipt_that_does_not_list_the_input_under_its_name_stops FAIL"
+  },
+  {
+   "name": "B_IN135_OFF",
+   "file": "f0_ratio139.py",
+   "test": "test_a_135_input_that_is_not_the_recorded_file_stops",
+   "verdict": "killed",
+   "why": "test_a_135_input_that_is_not_the_recorded_file_stops FAIL"
+  },
+  {
+   "name": "B_PAIRING_OFF",
+   "file": "f0_ratio139.py",
+   "test": "test_def_135_takes_no_receipt",
+   "verdict": "killed",
+   "why": "test_def_135_takes_no_receipt FAIL"
+  },
+  {
+   "name": "B_NONPOS_OFF",
+   "file": "f0_ratio139.py",
+   "test": "test_a_non_positive_eavail_bin_stops_and_writes_nothing",
+   "verdict": "killed",
+   "why": "test_a_non_positive_eavail_bin_stops_and_writes_nothing FAIL"
+  },
+  {
+   "name": "B_KEEP_SWAPPED",
+   "file": "f0_ratio139.py",
+   "test": "test_the_references_are_at_their_recorded_sha",
+   "verdict": "killed",
+   "why": "test_the_references_are_at_their_recorded_sha FAIL (+1 more)"
+  },
+  {
+   "name": "B_GATE_OFF",
+   "file": "f0_ratio139.py",
+   "test": "test_a_reproduction_passes_and_one_past_the_gate_fails_with_its_report",
+   "verdict": "killed",
+   "why": "test_a_reproduction_passes_and_one_past_the_gate_fails_with_its_report FAIL"
+  },
+  {
+   "name": "B_COUNTS_OFF",
+   "file": "f0_ratio139.py",
+   "test": "test_w2_needs_equal_counts",
+   "verdict": "killed",
+   "why": "test_w2_needs_equal_counts FAIL"
+  },
+  {
+   "name": "B_REFSHA_OFF",
+   "file": "f0_ratio139.py",
+   "test": "test_a_reference_not_at_its_committed_sha_stops",
+   "verdict": "killed",
+   "why": "test_a_reference_not_at_its_committed_sha_stops FAIL"
+  },
+  {
+   "name": "B_W2_LOOSE",
+   "file": "f0_ratio139.py",
+   "test": "test_the_declared_gates",
+   "verdict": "killed",
+   "why": "test_the_declared_gates FAIL (+1 more)"
+  },
+  {
+   "name": "B_LINK_OUT",
+   "file": "f0_ratio139.py",
+   "test": "test_an_existing_or_linked_out_is_refused",
+   "verdict": "killed",
+   "why": "test_an_existing_or_linked_out_is_refused FAIL"
+  },
+  {
+   "name": "B_GRID_OFF",
+   "file": "f0_ratio139.py",
+   "test": "test_edges_that_differ_stop",
+   "verdict": "killed",
+   "why": "test_edges_that_differ_stop FAIL"
+  },
+  {
+   "name": "E_GUARD_DROPPED",
+   "file": "s5e_candidate139.py",
+   "test": "test_the_139_entry_refuses_a_legacy_file_and_takes_a_def139_file",
+   "verdict": "killed",
+   "why": "test_the_139_entry_refuses_a_legacy_file_and_takes_a_def139_file FAIL"
+  },
+  {
+   "name": "E_GUARD_135",
+   "file": "s5e_candidate139.py",
+   "test": "test_the_139_entry_refuses_a_legacy_file_and_takes_a_def139_file",
+   "verdict": "killed",
+   "why": "test_the_139_entry_refuses_a_legacy_file_and_takes_a_def139_file FAIL"
+  }
+ ],
+ "baseline": {
+  "rc": 0,
+  "tests": 41,
+  "not_ok": {}
+ },
+ "killed": 32,
+ "total": 32,
+ "clean_after": true
+}

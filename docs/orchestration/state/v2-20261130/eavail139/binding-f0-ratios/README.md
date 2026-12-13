@@ -16,6 +16,9 @@ here has run on a real input. Nothing here authorizes a 139 ratio.
 | `s5e_candidate139.py` | the F0-139 entry: `s5e_candidate.install`, then `ratio_guard139.install(s5n_pseudo, "139")`, then `s5n_pseudo.main` |
 | `test_f0_ratio139.py` | 41 tests (synthetic 5D predictions, the real committed ratios and records, the real unmodified loaders) |
 | `mutants_f0_ratio139.py` | 32 mutants (guard 15, builder 15, entry 2); VM only |
+| `receipts/mutants-vm.json`, `receipts/mutants-vm-run.txt` | VM campaign f0r139-mut3 at 70afc7a6: 32/32 killed, clean tree after |
+| `receipts/trial-merge.txt` | the lane head merged with main: `check_login_pins --rev` OK (10 active packages), `generate_manifest --check` OK |
+| `receipts/glob-sweep.txt` | the pin-glob census below |
 
 ## The construction
 
@@ -66,9 +69,9 @@ change their sets:
 - `nd-unfolding/ensemble/ens_capture.py:763`;
 - `docs/orchestration/measure_m1_m6.py:91`.
 
-The sweep at origin/main 55b9cc33 found 40 `glob("*.py")`/`rglob` sites (the full list with the count is in
-`receipts/glob-sweep.txt`). None of them covers this directory, and nothing outside it references `binding-f0-ratios`
-(count 0).
+The sweep at origin/main 98d9f1cf found 40 `glob("*.py")`/`rglob` sites (the full list with the count is in
+`receipts/glob-sweep.txt`). None of them covers this directory. At the trial merge, nothing outside it references
+`binding-f0-ratios` (count 0) except the 7 generated MANIFEST.tsv rows, one per tracked file of the directory.
 
 ## C-135 gates, declared before any run (`CONTROLS`)
 
@@ -92,5 +95,5 @@ The sweep at origin/main 55b9cc33 found 40 `glob("*.py")`/`rglob` sites (the ful
 
 ## Not yet done
 
-- VM mutants at the PR head; one HIGH read at PR:head (packet only).
+- One HIGH read at PR:head (packet only).
 - C-135 on the real 135 npz after stage0fetch run 3. The 139 build after order 3's fetch and the 139 npz fetch.
