@@ -285,7 +285,7 @@ echo
 echo "=== records section map vs both builds (main_records.tex 'Part~I follows the note' paragraph) ==="
 # #3 (director-note 2026-12-07): the paragraph's section numbers are \ref'd, and its map -- the note's Sections 1-6 and
 # appendix, the records' R1-R10 in Part I and the former note appendices in Part III -- is read from main_note.aux and
-# main_records.aux. Fails closed when either aux is missing. The self-test first proves six planted defects fail.
+# main_records.aux. Fails closed when either aux is missing. The self-test first proves seven planted defects fail.
 python3 check_note_records.py --self-test-records-map
 python3 check_note_records.py records-map --check-aux
 
