@@ -1920,6 +1920,18 @@ class CbindAllow(unittest.TestCase):
         self.assertIsNone(rl.cbind_gate({}, self.w, [{"name": "n", "route": "refree"}]))
         self.assertIsNone(rl.cbind_gate({}, self.w, []))
 
+    def test_the_committed_plan_admits_the_repositorys_module_by_its_own_row_only(self):
+        """The director's FOLD (2026-12-13): #2140's module (merged before this package) is admitted by its own row of
+        the COMMITTED plan.json, read against this repository; without that row the same plan refuses it."""
+        plan = json.loads((HERE / "plan.json").read_bytes())
+        digest = sha((REPO / rl.CBIND_WRAPPER).read_bytes())
+        own = [r for r in plan["cbind_allow"] if r["pr"] == 2140]
+        self.assertEqual([r["sha256"] for r in own], [digest])                # the row names exactly these bytes
+        self.assertEqual(rl.cbind_gate(plan, REPO, self.cbind), digest)
+        without = {**plan, "cbind_allow": [r for r in plan["cbind_allow"] if r["pr"] != 2140]}
+        with self.assertRaisesRegex(rl.Refused, "not a row of the plan's cbind_allow"):
+            rl.cbind_gate(without, REPO, self.cbind)
+
     def test_a_malformed_allow_list_refuses(self):
         bad = {"absent": {}, "empty": {"cbind_allow": []}, "not a list": {"cbind_allow": self.row()},
                "no pr": {"cbind_allow": [{k: v for k, v in self.row().items() if k != "pr"}]},

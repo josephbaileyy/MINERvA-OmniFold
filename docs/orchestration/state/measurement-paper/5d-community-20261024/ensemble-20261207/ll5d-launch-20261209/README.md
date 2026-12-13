@@ -88,9 +88,10 @@ The driver refuses a member whose route its set does not allow (`make_launch_tab
   isolated child python (`check_deploy_delta`; ll5d-repin-r2 MAJOR, parity: the assume-unchanged and allowance-file
   checks too), so the launch refuses before any member on whatever every cbind member's `run` would refuse on.
 - Route cbind's module is NOT a `CODE_FILES` digest (the director's ruling (B), 2026-12-12: tier3's control fix
-  changes it between RS5 and the rerun). Instead `plan.json`'s `cbind_allow` lists the allowed `ens_ll5d_cbind.py`
-  digests, each row with its PR, merge commit and read (a committed `{path, sha256}`): now #2131's `cd5ff629`, and
-  after it merges, tier3's control fix. A set with a cbind member refuses unless the deploy's copy is a row
+  changes it). Instead `plan.json`'s `cbind_allow` lists the allowed `ens_ll5d_cbind.py` digests, each row with its
+  PR, merge commit and read (a committed `{path, sha256}`): #2131's `cd5ff629` and tier3's control fix #2140's
+  `4b5dc7a6` (merge `acb34a82`, read `cbind-control-read-1`; folded into this package by the director, 2026-12-13,
+  because #2140 merged first, so RS5 runs on it). A set with a cbind member refuses unless the deploy's copy is a row
   (`cbind_gate`; the debug pass, which binds no plan, reads the deploy's committed `plan.json`). Each cbind attempt
   row records the digest re-hashed at its launch (`cbind_sha256`), and a member whose digest is not the gate's
   fails (`checks.cbind_sha256`). The verifier refuses a cbind member whose recorded digest is not a `cbind_allow`

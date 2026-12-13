@@ -2,7 +2,8 @@
  "schema": "ensemble-ll5d-plan/1",
  "note": "Every null is a BOUND PARAMETER, not a default: run_ll5d_launch.py refuses a set while any of its fields, or any gate it needs, is null. The job plan (packing, walls, concurrency, reservation) is fixed only after the pilot (ENSEMBLE §4); the gates are the bindings and receipts named in README.md, 'Still owed'. Filling a field is a commit with its basis, named in the GO. The debug pass's receipt is NOT a plan field: it is produced at the plan's own merge commit, so each production pass takes it as --debug-receipt PATH:SHA, named in the submit GO.",
  "cbind_allow": [
-  {"sha256": "cd5ff62993680b3f66e4741ba36d4ccc63c6fbe612e35493944974403bd19512", "pr": 2131, "merge_commit": "8eeeb62e53b4b399fd4b0422fb75b2ce40de07b9", "read": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-read-2-delta/dispositions.txt", "sha256": "e13b65aa1ad913a62aaefb079f98d2971daefad66125eabc334cf9c0b858b02e"}}
+  {"sha256": "cd5ff62993680b3f66e4741ba36d4ccc63c6fbe612e35493944974403bd19512", "pr": 2131, "merge_commit": "8eeeb62e53b4b399fd4b0422fb75b2ce40de07b9", "read": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-read-2-delta/dispositions.txt", "sha256": "e13b65aa1ad913a62aaefb079f98d2971daefad66125eabc334cf9c0b858b02e"}},
+  {"sha256": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613", "pr": 2140, "merge_commit": "acb34a82b38adb32594914d9f09914084a73e37d", "read": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-control-read-1/dispositions.txt", "sha256": "2a4d3683c53a61976c469df60812642fa8deb22a7c441f7c7da9e12769098660"}}
  ],
  "sets": {
   "rerun": {"members_per_task": null, "time_limit": null, "repeat_time_limit": null, "array_max_concurrent": null, "reservation_node_h": null,

@@ -252,6 +252,10 @@ MUTANTS = {
  "R3-deploy-recheck-any": ('    return record["deploy_commit_after"] == record.get("deploy_commit")', '    return True'),
  "R3-deploy-recheck-not-called-main": ('        ok &= deploy_unchanged(g, record)\n', ''),
  "R3-deploy-recheck-not-called-debug": ('            record["pass_all"] &= deploy_unchanged(g, record)\n', ''),
+ # the director's FOLD (2026-12-13): #2140's row in the committed plan.json
+ "FOLD-2140-digest-one-hex": ('"sha256": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613"',
+                              '"sha256": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf614"', "plan.json"),
+ "FOLD-2140-row-for-2131s": ('"pr": 2140, "merge_commit"', '"pr": 2131, "merge_commit"', "plan.json"),
 }
 ONLY = set(sys.argv[2:])                                  # optional: run only these mutants (the baseline always runs)
 if ONLY - set(MUTANTS):

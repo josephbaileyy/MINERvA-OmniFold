@@ -73,3 +73,20 @@ added 5 removed 0 repointed 0
 mismatches 0
 $ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
 rc=1 pinned_tracked=5 mismatch_from_package=5 missed=0 extra=0 mismatch_from_elsewhere=0
+
+# sixth section (ens-build, 2026-12-13): the director's FOLD; plan.json's cbind_allow gains #2140's row (4b5dc7a6, merge
+# acb34a82), its read cbind-control-read-1/dispositions.txt, on the working tree over 98afc838c2e41e24c1adf08e163b91c63eb30dce
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-20261209>
+without 470 378516f675f480243d7c54f00f53f9bc7f829d11ea6e63c8e10c66805c5a90b0
+with    476 e25c140b36a8989a982fdb0cfb05c31c3241a025ac85e105e25c9d8c513ebdcd
+constant 475 38c531f2541d0c855c1808af205e80115c410b18d76d105ceda5e25c02461aa0
+added 6 removed 0 repointed 0
+  ADDED  docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md  0e200e03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-control-read-1/dispositions.txt  2a4d3683  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-read-2-delta/dispositions.txt  e13b65aa  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md  bf437d79  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec  7b272f7d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec  d9e2a25d  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
+rc=1 pinned_tracked=6 mismatch_from_package=6 missed=0 extra=0 mismatch_from_elsewhere=0
