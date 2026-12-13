@@ -480,3 +480,124 @@ SQUEUE_FENCE_NO_ALL (jobc) drops `--all`. Its run at `aec6ee97` (laptop, ops slo
 (`mutants-connect-r6.json`, `mutants-connect-r6-run.txt`). The first attempt was INVALID: the call-order test raised
 StopIteration, an ERROR, so it now fails by assertion. The stage connect runs no squeue.
 
+
+## 14. Rev 7: job 63095589 failed at the C-NULL root call (no libssl.so.10 for the UPS ROOT)
+
+**What happened.** The rev 6 job (DIR-GO-ORDER3JOB-R6-20261212, submitted 2026-12-13T00:29Z) ended FAILED, ExitCode
+3:0, after 1:14. The diagnostic fetch (DIR-GO-ORDER3LOGS-R6-20261213; `receipts/diagfetch-r6-20261213T004424Z`,
+committed at `db0ffb72`) shows:
+- `job.out`: "VERIFY before OK n=123", then the STOP lines:
+  - `[STOP] root rc=1 on …/code/135/nuwro_to_flat_5d.C -> cnull_p1.root`;
+  - `[STOP] the UPS step (rc=4: …)`.
+  rev 6's `flat()` caught it on root's rc, as designed.
+- `out/cnull/cnull_p1.log`:
+  - "libssl.so.10: cannot open shared object file: No such file or directory";
+  - "Failed to load library …/root/v6_22_08d/Linux64bit+3.10-2.17-e20-p392-debug/lib/libTree.so";
+  - `TTree::TTree` unresolved.
+
+**Cause: a package defect.** The node and the inputs were fine.
+- The sbatch set `GENIE_COMPAT=$NEW/env/genie_compat`, a dir it had just made empty, and `setup_nuwro.sh` (:31-38)
+  adds only `libxxhash.so.0` there.
+- The SL6 shims the UPS ROOT needs, `libssl.so.10` and `libcrypto.so.10`, are made only by `setup_genie.sh` (:48-58,
+  from the MINERvA `sl6_fnal_python3` container). They live in `$HOME/.genie_compatlibs`, the default dir that MP-3b
+  and the September builds used.
+- The rev 6 test `test_home_and_conda_are_explicit_and_verified` asserted the `GENIE_COMPAT=$NEW/env/genie_compat`
+  string, so it locked the defect in (ops-director, 2026-12-13).
+- The laptop real-ROOT test runs homebrew ROOT, not the UPS ROOT, so it could not see this.
+
+**The fix** (the director's GO to build rev 7, 2026-12-13, conditions (1)-(5)):
+1. **The shim, in-job.** After the job dirs are made and before anything else, `shim()` links into
+   `env/genie_compat`:
+   - the two pinned real targets of `3d-unfolding/genie/pg_pins.json` `compat_libs`:
+     - `libssl.so.10` → `…/sl6_fnal_python3/usr/lib64/libssl.so.1.0.1e`, sha256 `09014658…`;
+     - `libcrypto.so.10` → `…/libcrypto.so.1.0.1e`, sha256 `e2d490bd…`;
+     each must be a regular, unlinked file at its sha, or the job stops with rc 2;
+   - `setup_genie.sh`'s four pcre names, each linked only where its target exists, as `setup_genie.sh` does (a
+     skipped name is logged).
+
+   A shim name that already exists is refused. `libxxhash.so.0` stays `setup_nuwro.sh`'s own link. The same three
+   pins (libssl, libcrypto, libxxhash) are the ones the nuwro17 n2 jobs check in `$HOME/.genie_compatlibs`
+   (`n2-job.sh:36`).
+2. **The real-env probe**, right after the shim and before the macro staging, verify-before and C-NULL:
+   - the probe's OWN copy of `setup_nuwro.sh` (`env/probe/`, as MP-3b gives each task one) is sourced with this
+     `GENIE_COMPAT`, so the UPS step's `env/nuwro/` copy and its `nuwro_home_dbg` links are still made once;
+   - root runs a macro that constructs a TTree, checks that `Branch()` returned a branch and that `Fill()` wrote
+     bytes, and checks one entry;
+   - the probe passes only if root's rc is 0, the scan for "cannot open shared object", "Failed to load library",
+     "unresolved while linking" or "Failed to call" is clean (grep rc 1 only; rc 2, an unreadable log, is not clean),
+     and the log has the exact marker line `PROBE TTREE OK`;
+   - otherwise `[STOP] the UPS ROOT env probe failed`, exit 3.
+
+   A repeat of this failure now costs about a minute of the job. The probe's logs (`env/probe/probe.log` and `env/probe/setup.log`) are among
+   the regular files the fetch brings back.
+3. **D01 sweep** of every `GENIE_COMPAT=` assignment in `*.sh`, `*.sbatch` and `*.py` on main (receipts excluded):
+
+   | file | sets GENIE_COMPAT to | verdict |
+   |---|---|---|
+   | `3d-unfolding/genie/setup_genie.sh:49` | `${GENIE_COMPAT:-$HOME/.genie_compatlibs}` | OK: it fills the dir it uses |
+   | `3d-unfolding/genie/setup_genie_v3.sh:37` | the same default | OK: it requires libssl/libcrypto present (:38) |
+   | `3d-unfolding/genie/setup_nuwro.sh:31` | the same default | OK on its default. It is this defect when the caller redirects it to an empty dir |
+   | `fd/fdbias-v2-20261130/nuwro17/n2/{n2,n2b,n2c}-job.sh`, `n2-job.template.sh`, `submit-remote{,-n2b,-n2c}.sh` | `$SHIM` = `$HOME/.genie_compatlibs`, sha-checked by `SHIM_PINS` | OK: the populated dir, pinned |
+   | `binding-order3/eav139_order3.sbatch` | `$NEW/env/genie_compat` | THE DEFECT; fixed here |
+
+   `measurement-paper/phase1/mp3b/mp3b_job.sh` sets no `GENIE_COMPAT` (the default). ops-director's own sweep
+   (2026-12-13) found the same: only this package has the defect.
+4. **Fresh job root** `eav139-order3-20261215`. `date -u` gave 20261213, but that root and `…-20261214` both exist
+   (revs 5 and 6), so the token is `date -u -v+2d`. The old root `/pscratch/sd/j/josephrb/eav139-order3-20261214` is left untouched.
+   Ops registered that root (`eav139-order3-20261214`) in the pscratch inventory (owner LR), purge-eligible after rev
+   7's fetch.
+5. **Re-pin + re-fence.** Both connects are regenerated: the `ROOT=` line, and the job connect's sbatch pin.
+   - No JSON changed and `inputs.json` is unchanged, so the hash-binding inventory is unchanged by rev 7.
+   - cov2d re-fences at the merged M before the STAGE GO.
+
+**Tests** (`test_eav139_order3_build.py`, 73):
+- **Pin checks:** the shim's pins equal `pg_pins.json` `compat_libs` (target path and sha), its container equals
+  `setup_genie.sh`'s `MINERVA_CONTAINER`, and its pcre names equal `setup_genie.sh`'s list.
+- **Ordering:** the shim and the probe come after the dir creation and before the macro staging, `# 1. C-INPUT`,
+  `# 2. UPS env` and the first C-NULL `flat`; `setup_nuwro.sh` is copied exactly once.
+- **Stub runs of the section, verbatim:** `MC` points at a fake container, the pins at its files, and a stub `root`
+  fails like the UPS ROOT unless `$GENIE_COMPAT/libssl.so.10` exists.
+  - A filled shim passes and leaves the four expected links.
+  - Each of these STOPs before any C-NULL root call:
+    - job 63095589's state (no shim lines: an empty shim dir), exit 3;
+    - only libssl missing, exit 3;
+    - a wrong libssl or libcrypto pin, exit 2;
+    - a missing target, exit 2;
+    - a linked target, exit 2;
+    - an existing shim link, exit 2;
+    - a probe log with "Failed to load library", exit 3;
+    - a silent root, exit 3;
+    - root rc 1 with the marker, exit 3;
+    - a prefixed marker (`XPROBE TTREE OK`), exit 3;
+    - an unreadable probe log, exit 3;
+    - a directory planted at a shim name, exit 2.
+
+  The stub run's `HOME` is an empty dir, so no `~/.genie_compatlibs` can stand in for the shim.
+- **Real-ROOT test:** the probe macro the sbatch writes, under the laptop's ROOT (skipped without ROOT, allowed as
+  `skipped_no_root` on the VM).
+- The root-routing test now counts two root invocations: `flat()`'s and the probe's.
+
+**Mutants:** 13 new sbatch mutants (`SHIM_*`, `PROBE_*` in `mutants_order3.py`), each assigned to a test that
+kills it by behaviour where one exists.
+
+**Runs:**
+- `tests-build.txt`: 73 OK, verbose, on the laptop at `4857c1bd` (clean tree) with homebrew ROOT. The real-ROOT tests,
+  including `test_real_root_runs_the_probe_macro`, RAN and passed (0 skips).
+- `tests-connect.txt`: 65 OK at `d687d3fa`. `4857c1bd` changed only `test_eav139_order3_build.py`.
+- The VM campaigns at `13158b3a` (86/87) and `d687d3fa` (88/89) each marked `SHIM_SSL_OFF` INVALID: with the libssl
+  shim line gone, `str.index` raised in two tests, an ERROR the runner never counts as a kill. `4857c1bd` looks the
+  rev 7 anchors up through `SBatch.at()`, which asserts the anchor first, so a removed anchor is a FAIL.
+- `mutants-vm-r7.json`: 89/89 killed at `4857c1bd` (stage 23, build 26, label 1, sbatch 39), VM campaign
+  `order3r7-mut3`, 05:18:23Z to 05:28:34Z, rc 0, clone clean after; log `mutants-vm-r7-run.txt`. The controls were build 73
+  and stage 27, all OK.
+
+**Read 6** (`reads/read6-codex-school2.txt`, codex-school2, gpt-6.2-sol, effort high, read-only, at `9e0de522`;
+prompt `reads/read6-prompt.txt`, run record `reads/read6-codex-school2-run.txt`) returned RESULT: GO. Notes 1, 2 and 6
+confirm the fix, the fail-closed shim and the root references.
+
+| finding | disposition |
+|---|---|
+| 3 the probe's error scan let grep rc 2 fall through; the macro did not check `Branch()` or `Fill()` | FIXED: only grep rc 1 passes; the macro exits 1 unless `Branch()` returns a branch and `Fill()` writes bytes. New cases: a prefixed marker and an unreadable log |
+| 4 a second source of `setup_nuwro.sh` re-runs `ln -sf` onto the `data` dir link (a write attempt into CVMFS) | FIXED without touching the pinned `setup_nuwro.sh`: the probe sources its own copy in `env/probe/`, so each copy is sourced once. The UPS step's copy line is rev 6's again |
+| 5 some mutant kills came from source text or the fixture, not behaviour | FIXED: `SHIM_SSL_OFF` and `PROBE_COMPAT_HOME` now target the filled-shim run (the stub's `HOME` is empty), `PROBE_RC_IGNORED` the STOP cases; a planted directory tests the overwrite guard; new `PROBE_MARKER_SUBSTRING` and `PROBE_SHARES_UPS_COPY` |
+| 6 (note) say which root the purge registration covers | FIXED: item 4 names it |

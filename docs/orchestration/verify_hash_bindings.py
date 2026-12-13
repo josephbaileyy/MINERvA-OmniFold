@@ -685,11 +685,29 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its
 #: 262 tracked paths (261 before) and on nothing else, rc 1. Delta and controls: .../arrays-a-20261210/binding-delta.txt
 #: (its seeds-fixval section).
-#: 474 -> 475, digest 69fdbb33 -> 1d37cc87 (2026-12-12, merging main a3fe66ce into arrays-a): the merged inventory less
-#: the arrays-a row is exactly main's 474 (digest 69fdbb33); 1 ADDED (fix-files-ki113.json 47e312ba), nothing removed
+#: 474 -> 474, digest 69fdbb33 -> bab81e50 (2026-12-12, ens-build: the director's set-new scope ruling adds plan.json's
+#: repeat_time_limit, so plan-basis-validation.md gains its row). Against 470 without, the same 4 ADDED, all OK;
+#: against the constant, one REPOINTED: plan-basis-validation.md b6a70219 -> f3843916. Power-tested: MISMATCH on each
+#: of its 4 tracked paths and on nothing else, rc 1 (binding-delta.txt, its third section).
+#: 474 -> 474, digest bab81e50 -> 13a1ca30 (2026-12-12, ens-build: route cbind's check is cbind-check, and the
+#: director's ruling records the m3246_g balance from cov2d's status pass in the plan basis). Against 470 without, the
+#: same 4 ADDED, all OK; against the constant, one REPOINTED: plan-basis-validation.md f3843916 -> bf437d79.
+#: Power-tested: MISMATCH on each of its 4 tracked paths and on nothing else, rc 1 (binding-delta.txt, its fourth
+#: section).
+#: 474 -> 475, digest 13a1ca30 -> 38c531f2 (2026-12-12, ens-build: the director's ruling (B) takes ens_ll5d_cbind.py
+#: out of CODE_FILES and binds its allowed digests in plan.json's cbind_allow, each row with its committed read).
+#: Against 470 without, 5 ADDED, all OK: the 4 above plus .../fixval-20261212/reads/cbind-read-2-delta/dispositions.txt
+#: e13b65aa (cbind_allow[0].read). Power-tested: MISMATCH on each of its 5 tracked paths and on nothing else, rc 1
+#: (binding-delta.txt, its fifth section).
+#: 475 -> 476, digest 38c531f2 -> e25c140b (2026-12-13, ens-build: the director's FOLD puts #2140's ens_ll5d_cbind.py
+#: digest 4b5dc7a6 into plan.json's cbind_allow, with its read). Against 470 without, 6 ADDED, all OK: the 5 above plus
+#: .../fixval-20261212/reads/cbind-control-read-1/dispositions.txt 2a4d3683 (cbind_allow[1].read). Power-tested:
+#: MISMATCH on each of its 6 tracked paths and on nothing else, rc 1 (binding-delta.txt, its sixth section).
+#: 476 -> 477, digest e25c140b -> ec238ee1 (2026-12-13, merging main 0f3aa74f into arrays-a): the merged inventory less
+#: the arrays-a row is exactly main's 476 (digest e25c140b); 1 ADDED (fix-files-ki113.json 47e312ba), nothing removed
 #: or repointed.
-RECEIPT_BINDING_COUNT = 475
-RECEIPT_BINDING_SHA256 = "1d37cc87702bec4b6ffcf86cd768fba333db99dcd8b9882419f706dfb3f1e637"
+RECEIPT_BINDING_COUNT = 477
+RECEIPT_BINDING_SHA256 = "ec238ee18cba14941b275c7bf1e643d6d80bfcae8d847e89a6fe60c76c791f4e"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

@@ -165,6 +165,11 @@ class FrozenNamespace(unittest.TestCase):
         f = ed.check_binding
         self.assertEqual(0, False)
         self.refuses("check_binding", types.FunctionType(f.__code__, vars(ed), "check_binding", (0,)))
+        # a NON-target function: only the namespace check sees it (edf-r9's survivor, EDF-ns-defaults-unchecked)
+        self.assertNotIn("main", edf.TARGETS)
+        m = ed.main
+        self.refuses("main", types.FunctionType(m.__code__, vars(ed), "main", (["--writer"],)))
+        self.refuses("main", types.FunctionType(m.__code__, vars(ed), "main", (0,)))
 
     def test_a_changed_computed_value_refuses(self):
         self.refuses("ROSTER", Path(tempfile.mkdtemp()) / ed.ROSTER.name)
@@ -830,6 +835,18 @@ class CommittedReference(unittest.TestCase):
         with mock.patch.object(ed, "REPO", Path(ed.REPO)), mock.patch.object(Path, "read_bytes", counting):
             edf.committed_reference({"reference": f"/x/{self.NAME}", "reference_sha256": self.sha})
         self.assertEqual([r for r in reads if r.endswith(self.NAME)], [str(Path(ed.REPO) / location)])
+
+    def test_other_bytes_at_the_release_location_refuse(self):
+        """edf-r9's survivor (EDF-6-release-bytes-unhashed): the checkout's file at the manifest location is hashed,
+        and bytes that are not the release's refuse (a scratch REPO holding a changed copy, never the tracked file)."""
+        location = self.location()
+        repo = Path(tempfile.mkdtemp())
+        (repo / location).parent.mkdir(parents=True)
+        raw = (Path(ed.REPO) / location).read_bytes()
+        (repo / location).write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))
+        with mock.patch.object(ed, "REPO", repo), \
+                self.assertRaisesRegex(ed.common.Refused, "is not the release's"):
+            edf.committed_reference({"reference": f"/x/{self.NAME}", "reference_sha256": self.sha})
 
     def location(self):
         raw = Path(fv.cap.RELEASE).read_text()

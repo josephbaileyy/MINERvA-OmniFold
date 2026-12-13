@@ -203,10 +203,11 @@ EDF_MUTANTS = {
                                "        if False and not (isinstance(f, types.FunctionType) and f.__module__ == ed.__name__"),
     # (no firstline or closure mutant: code == compiled[(name, line)] compares co_firstlineno, and a closure needs
     # co_freevars, which the compiled module-level code has none of: both were equivalent in edf-r7)
-    "EDF-code-object-unchecked": (EDF, "                and code == compiled.get((name, line)) and", "                and"),
-    "EDF-defaults-unchecked": (EDF, " and _typed_equal(f.__defaults__, DEFAULTS.get(name))\n", "\n"),
+    # (no code-object, defaults or globals mutant of the target loop: every target is also a top-level function of the
+    # pinned file, and _frozen_globals refuses the same three faults on it with the same message, so each was
+    # equivalent in edf-r9; the namespace check's own mutants EDF-ns-code-unchecked, EDF-ns-defaults-unchecked and
+    # EDF-ns-functions-unchecked carry them. __kwdefaults__ is the target loop's alone.)
     "EDF-kwdefaults-unchecked": (EDF, "                and f.__kwdefaults__ is None and", "                and"),
-    "EDF-globals-unchecked": (EDF, " and f.__globals__ is vars(ed)):", "):"),
     # gating (the director's (a)): 4 and 5 only under --fix-validation; 6 only under --reference-free
     "EDF-refree-gets-4-5": (EDF, '"reference-free": ("row_operands", "capture_unfold", "wrapper_code_digests", "validation_code")}',
                             '"reference-free": ("row_operands", "capture_unfold", "wrapper_code_digests", "validation_code", '

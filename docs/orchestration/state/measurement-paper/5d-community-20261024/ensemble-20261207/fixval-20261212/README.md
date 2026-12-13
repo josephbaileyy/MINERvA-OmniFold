@@ -137,10 +137,15 @@ The seeds class of `../arrays-a-20261210/` runs every member this way (`fix-file
 
 - `nd-unfolding/tests/test_ens_ll5d_fix.py`;
 - `nd-unfolding/tests/test_ens_identity.py`, ens-build's 7 tests;
-- `nd-unfolding/tests/test_ens_data_fix.py` (`ens_data_fix.py`, 56 tests);
-- `mutants_fixval.py` here: 199 mutants and 2 controls (ens_data_fix's are the EDF-*), run on the hub VM
+- `nd-unfolding/tests/test_ens_data_fix.py` (`ens_data_fix.py`, 57 tests);
+- `mutants_fixval.py` here: 196 mutants and 2 controls (ens_data_fix's are the EDF-*), run on the hub VM
   (`vm_campaign.sh`; with `--overlay-ref <head> --overlay` the four M' files). Receipts sit beside it:
   `vm-mutants-fixval-9a1a7240.txt` (147/150); its three EDF-5 survivors are killed at `a2613a11` (dry edf-r6b).
+  `vm-mutants-fixval-7d226338.txt` (edf-r9, 194/199 after the delta read's fixes). Three survivors were equivalent
+  and are dropped: the target loop's code-object, defaults and globals clauses, which `_frozen_globals` repeats for
+  every top-level function. Two were test gaps, now closed: wrong bytes at the release location, and a non-target
+  default (`main`). `vm-mutants-fixval-fbdf806a.txt` (edf-r10 at that head): 196/196 killed, both controls
+  survived.
 
 ## Reads
 
