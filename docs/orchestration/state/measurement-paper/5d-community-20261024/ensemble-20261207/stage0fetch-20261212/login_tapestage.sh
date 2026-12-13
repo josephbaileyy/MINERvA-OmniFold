@@ -213,7 +213,7 @@ JSHA=$(private sbatch_tapestage.sh 0500) || stop "the job script copy is not the
 SSHA=$(private stage_tape.py 0400) || stop "the stager copy is not the bound one"
 SIG=
 trap 'SIG=1' TERM HUP INT                             # read 6: a signal while sbatch runs waits until its job is registered
-id=$(sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t "$TL" -J "$J" --chdir "$WK" \
+id=$(sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t "$TL" -J "$J" --chdir "$WK" \
      -o "$WK/logs/%x_%j.out" -e "$WK/logs/%x_%j.err" "$JOB" "$TOP" "$M" "$MODE" "$TBL" "$SSHA" "$JSHA"); src=$?
 [[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")                # in memory first: a STOP cancels it even if the record fails
 trap 'stop "signal before the handoff"' TERM HUP INT

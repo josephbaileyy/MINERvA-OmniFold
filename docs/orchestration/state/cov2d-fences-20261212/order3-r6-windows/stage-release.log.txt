@@ -1,0 +1,8 @@
+token=ACK-COV2D-ORDER3STAGE-R6-20261212T135649Z
+lane=limitation-resolver
+issued_utc=2026-12-12T13:56:49Z
+launch_by_utc=2026-12-12T14:26:49Z
+reserve=cpu=0 gpu=0 pscratch=15 cfs=0
+fence=7b920f73bace5a788b3db57044795bd8e7c52abc121e6938fe5b70f270f1246d
+families=-
+RELEASED 2026-12-12T15:38:18Z: token ACK-COV2D-ORDER3STAGE-R6-20261212T135649Z

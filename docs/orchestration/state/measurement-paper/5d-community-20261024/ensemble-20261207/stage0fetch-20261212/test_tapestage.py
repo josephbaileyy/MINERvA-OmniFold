@@ -1089,7 +1089,7 @@ case "$1" in
 esac''')
         fake_bin(self.d, "squeue", f'echo "squeue $* SQUEUE_STATES=${{SQUEUE_STATES-unset}}" >> {log}; [ -n "${{T_QUEUED:-}}" ] && echo "1 ${{T_QSTATE:-RUNNING}} $T_QUEUED"; exit 0')
         fake_bin(self.d, "lfs", 'printf "%b\\n" "${T_LFS:-/pscratch 18980818016 21474836480 32212254720 - 8011188 10000000 11000000 -}"')
-        fake_bin(self.d, "sbatch", f'echo "sbatch $*" >> {log}; [ -n "${{T_JOBID_DIR:-}}" ] && mkdir "$T_WK/job.jobid"; env | grep -E "^(SBATCH|SLURM)_" | sed "s/^/sbatch-env /" >> {log}; echo "${{T_ID:-101}}"; exit ${{T_SB_RC:-0}}')
+        fake_bin(self.d, "sbatch", f'echo "sbatch $*" >> {log}; case " $* " in *" -q xfer "*) case " $* " in *" -C cron "*) ;; *) echo "sbatch: error: No architecture specified, cannot estimate job costs." >&2; echo "sbatch: error: Batch job submission failed: Unspecified error" >&2; exit 1;; esac;; esac; [ -n "${{T_JOBID_DIR:-}}" ] && mkdir "$T_WK/job.jobid"; env | grep -E "^(SBATCH|SLURM)_" | sed "s/^/sbatch-env /" >> {log}; echo "${{T_ID:-101}}"; exit ${{T_SB_RC:-0}}')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
 [ "$1" = show ] && echo "JobId=${{T_RECID:-${{@: -1}}}} ${{T_REC:-JobName=enss0_fetch QOS=xfer TimeLimit=01:00:00 JobState=PENDING Reason=JobHeldUser StdErr=$T_WK/logs/enss0_fetch_$3.err StdOut=$T_WK/logs/enss0_fetch_$3.out}}"; exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SC_RC:-0}}')
@@ -1130,7 +1130,7 @@ esac''')
         wk = self.top / "work"
         spec = re.search(r'^TABLE="([^"]+)"$', self.script.read_text(), re.M)[1]
         ssha = sha((HERE / "stage_tape.py").read_bytes())
-        self.assertEqual(sb, f"sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 01:00:00 "
+        self.assertEqual(sb, f"sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t 01:00:00 "
                              f"-J enss0_fetch --chdir {wk} -o {wk}/logs/%x_%j.out -e {wk}/logs/%x_%j.err "
                              f"{wk}/sbatch_tapestage.sh {self.top} {self.M} submit {spec} {ssha} "
                              f"{sha((HERE / 'sbatch_tapestage.sh').read_bytes())}")
@@ -1260,6 +1260,33 @@ esac''')
                f"   Power=")
         r = self.go("submit", T_REC=rec)
         self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_an_xfer_submit_without_the_cron_constraint_is_refused(self):
+        # submit2 at M 2b54c033 (2026-12-13, login35): NERSC refused the xfer sbatch with no -C ("No architecture
+        # specified, cannot estimate job costs"); run 1 (2026-12-12) had been routed to Partition=cron Features=cron.
+        # The fake sbatch refuses the same way, so the login must name -C cron on every xfer submit.
+        src = self.script.read_text()
+        calls = [l for l in src.splitlines() if re.search(r"(^|[^a-z_])sbatch --", l)]
+        self.assertTrue(calls, "the login submits with sbatch")
+        for l in calls:
+            self.assertIn(" -q xfer -C cron ", l, l)
+        r = self.go("submit")                                # one sbatch line serves both modes (submit2: Login2)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(" -q xfer -C cron ", self.sbatch_line())
+        self.assertNotIn("No architecture specified", r.stdout + r.stderr)
+        self.log.unlink()
+        broken = self.d / "login_nocron.sh"
+        broken.write_text(src.replace(" -q xfer -C cron ", " -q xfer "))
+        broken.chmod(0o700)
+        self.script, keep = broken, self.script
+        try:
+            shutil.rmtree(self.top, ignore_errors=True)
+            r = self.go("submit")
+        finally:
+            self.script = keep
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP sbatch rc 1, printed []", r.stdout)
+        self.assertNotIn("scontrol release", self.calls())
 
     def test_sbatch_failures(self):
         r = self.go("submit", T_SB_RC="1", T_ID="102")
@@ -2899,7 +2926,7 @@ class Login2(unittest.TestCase):
         wk = self.top2 / "work"
         spec = re.search(r'^TABLE2="([^"]+)"$', src, re.M)[1]
         self.assertEqual(self.sbatch_line(),
-                         f"sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 01:00:00 "
+                         f"sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t 01:00:00 "
                          f"-J enss0_fetch --chdir {wk} -o {wk}/logs/%x_%j.out -e {wk}/logs/%x_%j.err "
                          f"{wk}/sbatch_tapestage.sh {self.top2} {self.M} submit2 {spec} "
                          f"{sha((HERE / 'stage_tape.py').read_bytes())} {sha((HERE / 'sbatch_tapestage.sh').read_bytes())}")

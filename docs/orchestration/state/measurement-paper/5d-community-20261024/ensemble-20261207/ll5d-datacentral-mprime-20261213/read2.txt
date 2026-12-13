@@ -1,0 +1,89 @@
+# Read 2 of the LL5D data-central M' package (a DELTA read of the read-1 fixes; director condition (f))
+# account: codex-school2 (CODEX_HOME=~/.codex-school2; codex-school out of credits, per ops-director)
+# model: gpt-6.2-sol  reasoning effort: high  codex: OpenAI Codex v0.177.3
+# argv: codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message last.md "<prompt below>" </dev/null
+# packet: git archive of head 876dfc377fd08eb905bcc3b6bd1eb375f3ce91f6 (the package, the pilot-part sources, run_pilot_c.py, ensemble_data/common, fixval_core) + fixes.diff (git diff b17479155 876dfc377 over the package, without mutants-run1.txt and read1.txt) + read 1's report + RS4 s.out excerpts
+# start 2026-12-12T23:14:44Z end 2026-12-12T23:19:29Z rc=0 report sha256 e1fc997add28e4a4c713d9217f626664ab93c2ddfd2174ba413e5ec4cf02c6d6 bytes 11130
+# ===== PROMPT
+You are an independent reviewer doing a DELTA read. Your working directory is a packet of copies from a
+physics-analysis repository. This is a static read (not a git repository; the tests call `git show` and will not run
+here). Do not modify any file.
+
+CONTEXT. read1-report.md is a first independent read of the package
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/.
+fixes.diff is the package's diff since that read; the package directory holds the files after the fixes.
+DISPOSITIONS.md maps each read-1 finding to its fix, tests and mutants. README.md is the spec. The package re-runs a
+"data central" unfold through `ens_data_delta.py`, which wraps the unmodified `nd-unfolding/ensemble/ensemble_data.py`
+in C-BIND mode across a declared five-file producer code delta. Its verdict: per product (main AND repeat), (i) the
+arrays identity equal, (ii) the normalized identity equal to RS4's, (iii) the raw identity recorded; normalization of
+only the five code digests.
+
+YOUR TASK, in priority order:
+1. For each read-1 finding marked FIXED, is the fix correct and complete? Name any path by which the original
+   failure (or a close variant) still happens. Pay special attention to findings 1, 2, 3 and 9.
+2. Defects the fixes INTRODUCED. Examples: in `ens_data_delta.py` (calling `ensemble_data.parse_cli` early, the
+   table-path check, `deploy_head`'s fence/strict_path/bounded_git use, the `DELTA-PRODUCT`/`DELTA-VERDICT` lines); in
+   `make_dc.py` (the `PRODUCERS_PY` substitution inside a bash single-quoted python -c, `QUEUE_AWK`, `login_gates`
+   L1-L7 and whether they could pass vacuously or refuse a correct login, `table_producers`); in `verdict_dc.py`
+   (block parsing, a false PASS on a crafted or truncated OUT, a false FAIL on the real fetch format; rs4-sout-excerpts.txt
+   shows that format).
+3. A needless STOP: anything that would make the real launch or the real fetch reading fail on correct inputs.
+4. Tests or mutants that are vacuous or kill for the wrong reason.
+
+OUTPUT: a numbered list of findings. For each give: severity (BLOCKER = false pass or a run that cannot succeed;
+MAJOR; MINOR; NIT), file:line, the concrete failure scenario, and a suggested fix. Then a short list of the fixes you
+checked and found sound. Say "no findings" for a category if that is so. Do not speculate without a file:line.
+
+# ===== REPORT (last.md, verbatim)
+**The generated login now includes the table-step producer. The standalone entrypoint still accepts an unauthenticated table, and the fetch reader can report PASS for replaced products or a truncated OUT.**
+
+### Read‑1 fixes
+
+1. **BLOCKER — Finding 2. The standalone entrypoint checks the table’s location and trusts the caller’s digest.** `ens_data_delta.py:66–90,268–284`, `make_dc.py:164–178`. Replace `tables/code-delta.json` in a standalone checkout and supply its new SHA-256. The replacement can still have five rows and name a different producer commit whose checked module bytes are identical. An otherwise matching product can then print `DELTA-VERDICT PASS` for a producer other than M′. The same table can supply a different expected identity, while the inner CLI still accepts caller-selected reference and roster pins. Bind the table bytes to a digest from the trusted release, and bind the reference and roster to the authenticated RS4 record. The generated login already supplies the canonical pins.
+
+2. **BLOCKER — Finding 3. Git can validate a parent checkout while Python imports from a child directory.** `ens_data_delta.py:98–109,277–285`, `ensemble_data.py:1072–1076,1281–1297`. Put the pinned modules under a subdirectory of an M′ checkout and pass that subdirectory as `--producer-repo`. `git -C` can discover the parent’s M′ HEAD, while `ensemble_data` imports from the child. A modified `s5p_truths.py` in the child can execute and still yield identical products. The same unpinned dependency remains mutable in a standalone checkout at the correct HEAD. Require the effective path to equal Git’s worktree root, and verify the bytes and import origin of `s5p_truths.py` and any other producer dependencies outside the metadata map.
+
+3. **MAJOR — Finding 3. The new early Git call can read outside the fence.** `ens_data_delta.py:98–106`, `ensemble_data.py:396–447,1264–1285`. An ordinary-looking producer directory can contain a `.git` file pointing into a protected directory. The wrapper checks the producer path itself, then Git follows the pointer before the original wrapper installs its guards. `bounded_git()` removes inherited redirections, while the repository’s own metadata still controls discovery. Before the HEAD lookup, apply the original wrapper’s resolved fence and Git metadata validation, allowing the actual worktree’s shared Git directory under the wrapper deploy.
+
+4. **MAJOR — Finding 9’s producer list is fixed, but finding 11’s replay can pass with broken preflight arguments.** `make_dc.py:449–456,535–570,594–602`, `login_dc.sh:115–135`. If a regenerated login clears `RT` after the table loop, `TF` and the producer list still look correct. L3 finds the expected `${RT[@]}` text, and L7 reconstructs its own table specs and roster. All seven gates can pass, then the real preflight stops because `--tables` is missing. Capture and validate the actual preflight argv during replay, including its `--tables` specs, roster, and producer directory.
+
+5. **MAJOR — Finding 8. The frozen-wrapper check can still move with regeneration.** `test_dc.py:644–649`, `make_pilot_part.py:984–993`, `make_dc.py:237–245,632–645`. Change `ensemble_data.py` and regenerate both packages. The test reads the pilot-part login from the current tree, so it accepts the newly generated digest. Regenerating the DC package alone also lets `--check` accept the changed wrapper, since `--check` does not run that test. Use the digest from the archived RS4 launch or an immutable commit, and enforce it in `make_dc.py --check`.
+
+6. **MAJOR — Finding 11. The queue filter can fail open.** `login_dc.sh:51–53`, `make_dc.py:311–313`. The prefix expression correctly selects both job families. If `awk` fails without output, `wc -l` still returns zero and the login can submit while a gated job is active. This failure mode is inherited from the pilot-part pipeline. Check the filter’s exit status before treating an empty result as a clear queue.
+
+7. **MINOR — Finding 7. A C-BIND exception can still drop the digests from `STOP.json`.** `ens_data_delta.py:185–193`, `ensemble_data.py:555–563,926,1304–1312`. A standalone numerics run with a pinned relocation JSON containing an undeclared field can reach `DELTA-PRODUCT`, then raise in the original C-BIND before the wrapper attaches the digest result. Stdout keeps the evidence, but `STOP.json` does not. Attach the digest control before calling the original check and retain it if that call raises. The one-ULP failure from read 1 returns normally from C-BIND and is covered by the fix.
+
+### Fetch verdict defects
+
+8. **BLOCKER — The fetch reader can pass products replaced after the jobs hashed them.** `verdict_dc.py:30–31,61–69,114–117`, `sbatch_dc.sh:54–58`, `fetch_dc.sh:94–116`, `rs4-sout-excerpts.txt:11–13,67–69`. Replace both published NPZs after the jobs emit their hashes and before fetch. The old job-log hashes still match `ensemble_data.done`. Fetch computes the new hashes in its tab-separated `== MANIFEST`, which the reader ignores. No record needs to be rewritten. Require each published digest to match the fetch-time manifest, and use the job-log hashes as an additional cross-check.
+
+9. **BLOCKER — A truncated OUT can pass without either final verdict line.** `verdict_dc.py:78–123`, `fetch_dc.sh:65–82,94–117`, `README.md:53–63`. Fetch emits the job logs and `c-repeat.json` before the member records. Cut an otherwise passing OUT immediately after the repeat `SHA256SUMS` body. All the reader’s inputs are already present, so it can pass without the repeat stdout tail, manifest, or successful fetch footer. Require the complete fetch footer and both pass-specific `DELTA-VERDICT PASS` lines, and cross-check each line’s identities against its member record.
+
+10. **BLOCKER — Incomplete verdict records can satisfy every row.** `verdict_dc.py:93–122`, `test_dc.py:752–790`. A crafted OUT can supply `{"pass": true}` for line (i), with both digests absent, because `None == None`. It can also use the same non-hex string as both raw identities, list only one arbitrarily named NPZ whose hash appears in `run.json`, and supply `{"pass": true}` as the entire C-REPEAT record. Rehashing those blocks produces a passing chain. Require SHA-256-shaped identities, the exact unfold, column, and union paths, the five normalization rows with their expected digests, and an explicit passing `data-central` repeat row tied to two distinct jobs and nodes.
+
+11. **MAJOR — The block parser treats text inside a fetched file as fetch framing.** `verdict_dc.py:38–57,61–69`, `fetch_dc.sh:55–67`. A correctly hashed job log containing a header-shaped `== FILE` line is scanned again as if it were a top-level block. If its apparent payload does not match, the reader refuses the valid outer block. Likewise, a checksum-shaped diagnostic anywhere can conflict with a real NPZ hash. Consume each file block by its declared byte length, advance past its body, and parse hashes only from their designated sections.
+
+### Needless STOPs
+
+12. **MAJOR — A whitespace-containing laptop `TMPDIR` can block a correct login.** `make_dc.py:539–553`, `login_dc.sh:113–118`, `connect_dc.sh:139–141`. L2 substitutes a Python temporary directory for the real, whitespace-free `PW`. With a valid `TMPDIR` containing a space, `for t in $TABLES` splits the generated spec and the replay stops before connecting. Preserve the table spec as one shell argument in both the login and replay.
+
+13. **MAJOR — L4 can refuse a producer that the actual deploy clone will contain.** `make_dc.py:572–579`, `make_pilot_part.py:1448–1467`, `login_dc.sh:71,128–132`. A producer outside `M`’s history can be on a published branch while the laptop’s `origin/*` refs are stale. If its object is already local, generation can succeed, the fresh remote clone can contain it, and L4 still refuses. Verify reachability from the deploy source, or report the remote-ref result as advisory and retain the actual clone’s worktree check.
+
+No finding that the canonical launch fails on the supplied inputs. The RS4 excerpt’s exact block-header syntax and embedded absolute-path `sha256sum` lines match the current parser. The fetch-time manifest is the section the parser misses.
+
+### Tests and mutants
+
+14. **MAJOR — `vsums` has no test that isolates the check it removes.** `mutants_dc.py:151`, `test_dc.py:780–784,844–847`. The fixture derives `SHA256SUMS` and `done.products` from the same map. The test named for an incorrect done run digest only changes the verdict to `FAIL`, which still fails after `sums == prods` is removed. Add cases that independently alter `done.products["run.json"]` and make a sums entry disagree while keeping the sums-file hash and all block headers valid.
+
+15. **MINOR — `refree` is equivalent after early CLI parsing, and the alternate-mode tests mostly exercise `argparse`.** `mutants_dc.py:83–85`, `test_dc.py:681–688`, `ensemble_data.py:1221–1238`. Every valid `--reference-free` or `--make-table` invocation has `reference is None`, so the mutant rejects it too. Appending those flags to valid C-BIND argv supplies conflicting options and fails inside the inner parser. Test complete, valid argv for both modes and use a mutant that removes the wrapper’s mode gate entirely.
+
+16. **MINOR — The original captured-array false-PASS scenario has no direct regression test.** `test_dc.py:448–454,537–549,617–622`. The binding helper always derives the capture from the remade file. The final-line test passes an explicit `FAIL` to publication. Add a case with matching saved and remade products and a one-ULP change only in the capture. Assert that C-BIND stops and that no `DELTA-VERDICT PASS` is emitted.
+
+### Checked and sound
+
+- **Finding 1:** A wrong M′ metadata digest now fails the delta verdict even when normalization produces the expected identity. A capture mismatch can still print the explicitly provisional `DELTA-PRODUCT PASS`, then C-BIND stops before final publication.
+- **Findings 2 and 3, within the checked paths:** Four and six delta rows are rejected. Early `parse_cli` uses the same effective producer argument as `ensemble_data.main`, closing the literal-option bypass. The canonical inner argv is compatible with the early parse.
+- **Finding 9:** The Python substitution is correctly quoted inside Bash. It includes both the scheduled attempt’s producer and the retained table producer. `table_producers` obtains the expected set from pilot-c’s own loader.
+- **Findings 5, 6, 10, and 12:** The generated row is nondeferred, the `PER_RUN` exceptions are documented, the dropped-pin mutants have corresponding one-byte rejection tests, the HEAD test uses complete argv and an `ed.main` sentinel, and the listed stale names were removed.
+
+All four package shell scripts passed `bash -n`, and the copied `ensemble_data.py` matches the pilot-part digest. No files were modified. The Git-dependent suite and cluster launch were outside this static read.
