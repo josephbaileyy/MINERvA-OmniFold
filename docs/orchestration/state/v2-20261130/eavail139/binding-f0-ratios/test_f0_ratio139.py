@@ -1,0 +1,655 @@
+#!/usr/bin/env python3
+"""Tests for f0_ratio139.py on synthetic 5D predictions (no NERSC, no real npz), plus the committed-record checks.
+
+    python3 -I -B test_f0_ratio139.py [-v]
+"""
+import contextlib
+import hashlib
+import io
+import json
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[5]
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(REPO / "nd-unfolding"))
+import f0_ratio139 as F  # noqa: E402
+import s5e_deform  # noqa: E402
+
+EDGES = [np.array([0.0, 0.2, 0.5, 1.0]), np.array([1.5, 4.0, 10.0]), np.array([0.0, 0.1, 0.25, 0.5, 1.0]),
+         np.array([0.0, 0.4, 1.2]), np.array([0.0, 1.0, 1.6, 3.0])]
+SHAPE = tuple(len(e) - 1 for e in EDGES)
+LABEL = ("CVUniverse::GetEAvailableTrue (CVUniverse.h:361-374): gamma +E, pi+- +E-%r, pi0 +E, p +E-%r GeV over "
+         "final-state particles")
+
+
+def sha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def write_pred(path, x, mass=0.135, label=None, edges=EDGES, extra_meta=None):
+    meta = {"definitions": {"eavail": label if label is not None else LABEL % (mass, 0.93827)}, **(extra_meta or {})}
+    np.savez(path, xsec_flat=np.asarray(x, float).reshape(-1), sumw2_flat=np.zeros(np.size(x)),
+             **{f"edges_{a}": e for a, e in zip(F.AXES, edges)}, shape=np.asarray([len(e) - 1 for e in edges]),
+             meta_json=np.asarray(json.dumps(meta)))
+    return Path(path)
+
+
+def write_grid(path, edges=EDGES):
+    np.savez(path, nedges=np.int64(len(edges)), **{f"edges_{i}": e for i, e in enumerate(edges)})
+    return Path(path)
+
+
+def vol5():
+    v = np.ones(SHAPE)
+    for a in range(5):
+        v = v * np.diff(EDGES[a]).reshape([-1 if i == a else 1 for i in range(5)])
+    return v
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.d = Path(self.td.name)
+        rng = np.random.default_rng(7)
+        self.xn = rng.uniform(0.5, 2.0, SHAPE)
+        self.xd = rng.uniform(0.5, 2.0, SHAPE)
+        self.grid = write_grid(self.d / "grid.npz")
+        self._in135 = F.in135
+        self.fake135 = {}
+        F.in135 = lambda: dict(self.fake135)
+
+    def tearDown(self):
+        F.in135 = self._in135
+        self.td.cleanup()
+
+    def pair(self, row, mass=0.135, xn=None, xd=None, **kw):
+        n = write_pred(self.d / f"n{len(list(self.d.iterdir()))}.npz", self.xn if xn is None else xn, mass, **kw)
+        d = write_pred(self.d / f"d{len(list(self.d.iterdir()))}.npz", self.xd if xd is None else xd, mass, **kw)
+        self.fake135[F.ROWS[row]["num"]] = sha(n)
+        self.fake135[F.ROWS[row]["den"]] = sha(d)
+        return n, d
+
+    def run_main(self, argv):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = F.main(argv)
+        return rc, buf.getvalue()
+
+    def build(self, row, n, d, definition="135", receipt=None, out=None):
+        out = out or self.d / f"out-{row}-{len(list(self.d.iterdir()))}.json"
+        argv = ["build", "--row", row, "--definition", definition, "--numerator", str(n), "--denominator", str(d),
+                "--grid-npz", str(self.grid), "--out", str(out)]
+        if receipt is not None:
+            argv += ["--order3-receipt", str(receipt)]
+        rc, text = self.run_main(argv)
+        return rc, text, out
+
+    def receipt(self, rows, schema=F.RECEIPT_SCHEMA):
+        p = self.d / f"receipt{len(list(self.d.iterdir()))}.json"
+        p.write_text(json.dumps({"schema": schema, "tree": "/x/deploy",
+                                 "products": [{"path": f"/ps/NEW/{rel}", "sha256": s, "bytes": 1} for rel, s in rows]}))
+        return p
+
+
+class Build(Base):
+    def test_the_1d_kind_is_the_normalized_eavail_marginal_ratio(self):
+        n, d = self.pair("W1")
+        rc, text, out = self.build("W1", n, d)
+        self.assertEqual(rc, 0, text)
+        r = json.loads(out.read_text())
+        mn = (self.xn * vol5()).sum(axis=(0, 1, 3, 4))
+        md = (self.xd * vol5()).sum(axis=(0, 1, 3, 4))
+        np.testing.assert_allclose(r["frac_numerator"], mn / mn.sum(), rtol=1e-14)
+        np.testing.assert_allclose(r["shape_ratio"], (mn / mn.sum()) / (md / md.sum()), rtol=1e-14)
+        self.assertEqual(r["schema"], "s5n-eavail-ratio/1")
+        self.assertEqual(r["eavail_edges"], EDGES[2].tolist())
+        self.assertEqual(r["eavail_definition"], {"name": "135", "mass_pi_pm_gev": 0.135})
+        self.assertEqual((r["numerator"]["sha256"], r["denominator"]["sha256"]), (sha(n), sha(d)))
+        self.assertIsNone(r["order3_receipt"])
+        self.assertEqual(r["row"], "W1")
+
+    def test_the_nd_kinds_go_through_ratio_from_contents(self):
+        for row, keep in (("W2", (2, 4)), ("W3", (0, 1, 2))):
+            with self.subTest(row=row):
+                n, d = self.pair(row)
+                rc, text, out = self.build(row, n, d)
+                self.assertEqual(rc, 0, text)
+                r = json.loads(out.read_text())
+                other = tuple(a for a in range(5) if a not in keep)
+                mn, md = ((x * vol5()).sum(axis=other) for x in (self.xn, self.xd))
+                vk = np.ones(mn.shape)
+                for i, a in enumerate(keep):
+                    vk = vk * np.diff(EDGES[a]).reshape([-1 if j == i else 1 for j in range(len(keep))])
+                rho, stats = s5e_deform.ratio_from_contents(mn / vk, md / vk, vk)
+                np.testing.assert_allclose(r["shape_ratio"], rho.ravel(order="C"), rtol=1e-13)
+                self.assertEqual(r["stats"], stats)
+                self.assertEqual(r["axes"], list(keep))
+                self.assertEqual(r["kind"], F.ROWS[row]["kind"])
+                self.assertEqual([np.asarray(e) .tolist() for e in r["edges"]], [EDGES[a].tolist() for a in keep])
+
+    def test_a_proportional_pair_gives_ratio_one(self):
+        for row in ("W1", "W2", "W3", "GIBUU"):
+            with self.subTest(row=row):
+                n, d = self.pair(row, xn=3.0 * self.xd)
+                rc, text, out = self.build(row, n, d)
+                self.assertEqual(rc, 0, text)
+                np.testing.assert_allclose(json.loads(out.read_text())["shape_ratio"], 1.0, rtol=1e-13)
+
+    def test_the_consumers_read_the_output_unchanged(self):
+        import s5n_pseudo
+        gen = np.array([[0.1, 2.0, 0.05, 0.2, 0.5], [0.3, 5.0, 0.3, 1.0, 2.0], [0.9, 9.0, 0.7, 0.5, 1.2],
+                        [-9999.0, -9999.0, -9999.0, -9999.0, -9999.0]])
+        w = np.ones(len(gen))
+        n, d = self.pair("W1")
+        rc, text, out = self.build("W1", n, d)
+        self.assertEqual(rc, 0, text)
+        r = s5n_pseudo.eavail_ratio_weight(gen, EDGES, w, json.loads(out.read_text()), 1.0)
+        self.assertEqual(r[3], 1.0)
+        self.assertAlmostEqual(float((w[:3] * r[:3]).sum()), 3.0)
+        for row in ("W2", "W3"):
+            n, d = self.pair(row)
+            rc, text, out = self.build(row, n, d)
+            self.assertEqual(rc, 0, text)
+            r = s5e_deform.ratio_weight(gen, EDGES, w, json.loads(out.read_text()), 1.0)
+            self.assertEqual(r[3], 1.0)
+
+    def test_a_non_positive_eavail_bin_stops_and_writes_nothing(self):
+        for row in ("W1", "GIBUU"):
+            with self.subTest(row=row):
+                xd = self.xd.copy()
+                xd[:, :, 1, :, :] = 0.0
+                n, d = self.pair(row, xd=xd)
+                rc, text, out = self.build(row, n, d)
+                self.assertEqual(rc, 3, text)
+                self.assertIn("non-positive E_avail bin", text)
+                self.assertFalse(out.exists())
+
+    def test_nd_cells_without_shape_information_get_one_and_are_counted(self):
+        xn = self.xn.copy()
+        xn[:, :, 0, :, 0] = 0.0                 # (E_avail 0, W 0) is empty in the numerator
+        xd = self.xd.copy()
+        xd[:, :, 3, :, 2] *= 1e-3               # a denominator cell 1000x low: its ratio is far above the clip
+        n, d = self.pair("W2", xn=xn, xd=xd)
+        rc, text, out = self.build("W2", n, d)
+        self.assertEqual(rc, 0, text)
+        r = json.loads(out.read_text())
+        rho = np.asarray(r["shape_ratio"]).reshape(4, 3)
+        self.assertEqual(rho[0, 0], 1.0)
+        self.assertEqual(rho[3, 2], s5e_deform.CLIP[1])
+        self.assertEqual((r["stats"]["cells_without_shape_information"], r["stats"]["cells_clipped"]), (1, 1))
+
+    def test_edges_that_differ_stop(self):
+        moved = [e.copy() for e in EDGES]
+        moved[2] = np.array([0.0, 0.1, 0.3, 0.5, 1.0])
+        for which in ("den", "grid"):
+            with self.subTest(which=which):
+                n, d = self.pair("W1")
+                if which == "den":
+                    d = write_pred(self.d / "dmoved.npz", self.xd, edges=moved)
+                    self.fake135[F.ROWS["W1"]["den"]] = sha(d)
+                else:
+                    self.grid = write_grid(self.d / "gmoved.npz", moved)
+                rc, text, out = self.build("W1", n, d)
+                self.assertEqual(rc, 3, text)
+                self.assertIn("eavail edges differ", text)
+                self.grid = write_grid(self.d / f"g{len(list(self.d.iterdir()))}.npz")
+
+    def test_an_existing_or_linked_out_is_refused(self):
+        n, d = self.pair("W1")
+        out = self.d / "exists.json"
+        out.write_text("{}")
+        self.assertEqual(self.build("W1", n, d, out=out)[0], 3)
+        self.assertEqual(out.read_text(), "{}")
+        link = self.d / "link.json"
+        link.symlink_to(self.d / "nowhere.json")
+        self.assertEqual(self.build("W1", n, d, out=link)[0], 3)
+        self.assertFalse((self.d / "nowhere.json").exists())
+
+    def test_a_malformed_prediction_stops(self):
+        n, d = self.pair("W1")
+        bad = self.d / "bad.npz"
+        np.savez(bad, xsec_flat=np.ones(3))
+        self.fake135[F.ROWS["W1"]["num"]] = sha(bad)
+        rc, text, _ = self.build("W1", bad, d)
+        self.assertEqual(rc, 3, text)
+        self.assertIn("not a 5D prediction", text)
+        x = self.xn.copy()
+        x[0, 0, 0, 0, 0] = np.nan
+        n2 = write_pred(self.d / "nan.npz", x)
+        self.fake135[F.ROWS["W1"]["num"]] = sha(n2)
+        rc, text, _ = self.build("W1", n2, d)
+        self.assertEqual(rc, 3, text)
+        self.assertIn("not finite", text)
+
+
+class Definition(Base):
+    """C-DEF: the inputs' own pion mass, and at 139 order 3's receipt."""
+
+    def test_a_label_naming_the_other_mass_stops(self):
+        n, d = self.pair("W1", mass=0.13957)
+        rc, text, _ = self.build("W1", n, d, "135")
+        self.assertEqual(rc, 3, text)
+        self.assertIn("m_pi = 0.13957 GeV, not DEF 135", text)
+        n, d = self.pair("W1", mass=0.135)
+        rec = self.receipt([(F.ROWS["W1"]["num"], sha(n)), (F.ROWS["W1"]["den"], sha(d))])
+        rc, text, _ = self.build("W1", n, d, "139", rec)
+        self.assertEqual(rc, 3, text)
+        self.assertIn("m_pi = 0.135 GeV, not DEF 139", text)
+
+    def test_a_missing_or_ambiguous_label_stops(self):
+        for label in ("", "gamma +E, pi0 +E", LABEL % (0.135, 0.93827) + " or pi+- +E-0.13957, too"):
+            with self.subTest(label=label):
+                n, d = self.pair("W1", label=label)
+                rc, text, _ = self.build("W1", n, d)
+                self.assertEqual(rc, 3, text)
+                self.assertIn("pion masses", text)
+        n = write_pred(self.d / "nolabel.npz", self.xn, extra_meta={})
+        z = dict(np.load(n))
+        z["meta_json"] = np.asarray(json.dumps({"definitions": {}}))
+        np.savez(n, **z)
+        self.fake135[F.ROWS["W1"]["num"]] = sha(n)
+        rc, text, _ = self.build("W1", n, self.pair("W1")[1])
+        self.assertEqual(rc, 3, text)
+
+    def test_def_139_needs_the_receipt_and_135_takes_none(self):
+        n, d = self.pair("W1", mass=0.13957)
+        rc, text, _ = self.build("W1", n, d, "139")
+        self.assertEqual(rc, 3, text)
+        self.assertIn("needs --order3-receipt", text)
+        n, d = self.pair("W1")
+        rec = self.receipt([(F.ROWS["W1"]["num"], sha(n)), (F.ROWS["W1"]["den"], sha(d))])
+        rc, text, _ = self.build("W1", n, d, "135", rec)
+        self.assertEqual(rc, 3, text)
+
+    def test_def_139_passes_with_the_receipt_and_records_it(self):
+        n, d = self.pair("GIBUU", mass=0.13957)
+        rec = self.receipt([(F.ROWS["GIBUU"]["num"], sha(n)), (F.ROWS["GIBUU"]["den"], sha(d)), ("gen5d/x.npz", "f" * 64)])
+        self.fake135.clear()                     # 139 never consults the 135 table
+        rc, text, out = self.build("GIBUU", n, d, "139", rec)
+        self.assertEqual(rc, 0, text)
+        r = json.loads(out.read_text())
+        self.assertEqual(r["order3_receipt"], {"path": str(rec), "sha256": sha(rec)})
+        self.assertEqual(r["eavail_definition"], {"name": "139", "mass_pi_pm_gev": 0.13957})
+        self.assertIn("pi+- +E-0.13957,", r["numerator"]["eavail_label"])
+
+    def test_a_receipt_that_does_not_list_the_input_under_its_name_stops(self):
+        n, d = self.pair("GIBUU", mass=0.13957)
+        cases = (
+            ([(F.ROWS["GIBUU"]["num"], sha(n))], "not a product in order 3's receipt"),
+            ([(F.ROWS["GIBUU"]["num"], sha(n)), ("gen5d/genie_cv_xsec5d_full.npz", sha(d))],
+             "the receipt's gen5d/genie_cv_xsec5d_full.npz, not gen5d_fluxfix/genie_cv_xsec5d_full.npz"),
+            ([(F.ROWS["GIBUU"]["num"], sha(n)), (F.ROWS["GIBUU"]["den"], sha(d)), ("gen5d/y.npz", sha(d))],
+             "listed twice"),
+        )
+        for rows, msg in cases:
+            with self.subTest(msg=msg):
+                rc, text, _ = self.build("GIBUU", n, d, "139", self.receipt(rows))
+                self.assertEqual(rc, 3, text)
+                self.assertIn(msg, text)
+        rc, text, _ = self.build("GIBUU", n, d, "139", self.receipt([], schema="eav139-order3-receipt/1"))
+        self.assertEqual(rc, 3, text)
+        self.assertIn("schema", text)
+        junk = self.d / "junk.json"
+        junk.write_text("[1, 2]")
+        rc, text, _ = self.build("GIBUU", n, d, "139", junk)
+        self.assertEqual(rc, 3, text)
+        self.assertIn("not an order 3 receipt", text)
+
+    def test_a_135_input_that_is_not_the_recorded_file_stops(self):
+        n, d = self.pair("W2")
+        self.fake135[F.ROWS["W2"]["den"]] = "0" * 64
+        rc, text, _ = self.build("W2", n, d)
+        self.assertEqual(rc, 3, text)
+        self.assertIn("is not the 135 gen5d/genie_cv_xsec5d.npz", text)
+
+
+class Control(Base):
+    """C-135 by the gates declared in CONTROLS."""
+
+    def reference(self, row, built, perturb=None, stats=None):
+        ref = {k: v for k, v in built.items() if k in ("schema", "eavail_edges", "shape_ratio", "frac_numerator",
+                                                       "frac_denominator", "axes", "edges", "stats")}
+        if perturb is not None:
+            ref["shape_ratio"] = (np.asarray(ref["shape_ratio"]) * (1.0 + perturb)).tolist()
+        if stats is not None:
+            ref["stats"] = {**ref["stats"], **stats}
+        p = self.d / f"ref-{row}-{len(list(self.d.iterdir()))}.json"
+        p.write_text(json.dumps(ref))
+        self._rows = getattr(self, "_rows", None) or {k: dict(v) for k, v in F.ROWS.items()}
+        F.ROWS[row] = {**F.ROWS[row], "ref": str(p), "ref_sha256": sha(p)}
+        return p
+
+    def tearDown(self):
+        if getattr(self, "_rows", None):
+            F.ROWS.clear()
+            F.ROWS.update(self._rows)
+        super().tearDown()
+
+    def built(self, row):
+        n, d = self.pair(row)
+        rc, text, out = self.build(row, n, d)
+        self.assertEqual(rc, 0, text)
+        return out, json.loads(out.read_text())
+
+    def control(self, row, built_p):
+        out = self.d / f"ctl-{row}-{len(list(self.d.iterdir()))}.json"
+        rc, text = self.run_main(["control", "--row", row, "--built", str(built_p), "--out", str(out)])
+        return rc, text, out
+
+    def test_the_declared_gates(self):
+        self.assertEqual(F.CONTROLS, {"GIBUU": {"shape_ratio": 1e-12}, "W2": {"shape_ratio": 1e-12, "counts_equal": True},
+                                      "W1": {"shape_ratio": 0.02}, "W3": {}})
+
+    def test_a_reproduction_passes_and_one_past_the_gate_fails_with_its_report(self):
+        for row, inside, outside in (("GIBUU", 5e-13, 5e-12), ("W2", 5e-13, 5e-12), ("W1", 0.015, 0.025)):
+            with self.subTest(row=row):
+                bp, b = self.built(row)
+                self.reference(row, b, perturb=inside)
+                rc, text, out = self.control(row, bp)
+                self.assertEqual(rc, 0, text)
+                self.assertTrue(json.loads(out.read_text())["pass"])
+                self.reference(row, b, perturb=outside)
+                rc, text, out = self.control(row, bp)
+                self.assertEqual(rc, 3, text)
+                rep = json.loads(out.read_text())
+                self.assertFalse(rep["pass"])
+                self.assertGreater(rep["shape_ratio_max_abs_rel_dev"], F.CONTROLS[row]["shape_ratio"])
+
+    def test_w2_needs_equal_counts(self):
+        bp, b = self.built("W2")
+        self.reference("W2", b, stats={"cells_clipped": b["stats"]["cells_clipped"] + 1})
+        rc, text, out = self.control("W2", bp)
+        self.assertEqual(rc, 3, text)
+        self.assertFalse(json.loads(out.read_text())["pass"])
+
+    def test_w3_reports_and_does_not_gate(self):
+        bp, b = self.built("W3")
+        self.reference("W3", b, perturb=0.5)
+        rc, text, out = self.control("W3", bp)
+        self.assertEqual(rc, 0, text)
+        rep = json.loads(out.read_text())
+        self.assertIsNone(rep["pass"])
+        self.assertAlmostEqual(rep["shape_ratio_max_abs_rel_dev"], 1 / 3, places=12)
+        self.assertIn("counts", rep)
+
+    def test_a_reference_not_at_its_committed_sha_stops(self):
+        bp, b = self.built("GIBUU")
+        p = self.reference("GIBUU", b)
+        p.write_text(p.read_text() + " ")
+        rc, text, out = self.control("GIBUU", bp)
+        self.assertEqual(rc, 3, text)
+        self.assertIn("not the committed", text)
+        self.assertFalse(out.exists())
+
+    def test_only_a_135_build_of_the_same_row_is_controlled(self):
+        bp, b = self.built("W1")
+        self.reference("W1", b)
+        for change, msg in (({"row": "GIBUU"}, "row 'GIBUU'"), ({"eavail_definition": {"name": "139"}}, "DEF '139'")):
+            with self.subTest(msg=msg):
+                p = self.d / f"b{len(list(self.d.iterdir()))}.json"
+                p.write_text(json.dumps({**b, **change}))
+                rc, text, _ = self.control("W1", p)
+                self.assertEqual(rc, 3, text)
+                self.assertIn(msg, text)
+
+    def test_edges_or_cells_unlike_the_reference_stop(self):
+        bp, b = self.built("W2")
+        p = self.reference("W2", b)
+        ref = json.loads(p.read_text())
+        ref["edges"][0] = [0.0, 0.1, 0.3, 0.5, 1.0]
+        p.write_text(json.dumps(ref))
+        F.ROWS["W2"]["ref_sha256"] = sha(p)
+        rc, text, _ = self.control("W2", bp)
+        self.assertEqual(rc, 3, text)
+        self.assertIn("edges differ", text)
+
+
+class CommittedRecords(unittest.TestCase):
+    """The tables against the committed files (no network)."""
+
+    def test_the_references_are_at_their_recorded_sha(self):
+        for row, spec in F.ROWS.items():
+            with self.subTest(row=row):
+                self.assertEqual(sha(REPO / spec["ref"]), spec["ref_sha256"])
+                ref = json.loads((REPO / spec["ref"]).read_text())
+                self.assertEqual(ref["schema"], "s5n-eavail-ratio/1" if spec["kind"] == "eavail" else "s5e-shape-ratio/1")
+                if spec["kind"] != "eavail":
+                    self.assertEqual(ref["kind"], spec["kind"])
+                    self.assertEqual(tuple(ref["axes"]), spec["keep"])
+
+    def test_the_135_inputs_agree_with_the_a9_hpss_listing(self):
+        h = (REPO / "docs/orchestration/state/v2-20261130/eavail139/scoping-order3/hpss/receipts/hpss-20261206d/"
+                    "hpss-stdout.txt").read_text()
+        listed = dict((m.group(2), m.group(1)) for m in re.finditer(r"^([0-9a-f]{64})  s5p-20260926/(\S+\.npz)$", h, re.M))
+        got = F.in135()
+        for rel in sorted({spec[k] for spec in F.ROWS.values() for k in ("num", "den")}):
+            with self.subTest(rel=rel):
+                self.assertEqual(got[rel], listed[rel])
+
+    def test_the_rows_follow_d1(self):
+        # D1 default (the director, 2026-12-12): W1-W3 from the unrepaired gen5d/, GiBUU from Stage 0c's pair
+        for row in ("W1", "W2", "W3"):
+            self.assertTrue(F.ROWS[row]["num"].startswith("gen5d/") and F.ROWS[row]["den"].startswith("gen5d/"))
+        self.assertEqual((F.ROWS["GIBUU"]["num"], F.ROWS["GIBUU"]["den"]),
+                         ("gen5d/gibuu_cv_xsec5d.npz", "gen5d_fluxfix/genie_cv_xsec5d_full.npz"))
+        self.assertEqual(F.MASS, {"135": 0.135, "139": 0.13957})
+
+
+class LegacyBase(Base):
+    """Fixtures: the real s5n_pseudo / s5e_deform on the committed grids, restored after each test."""
+
+    def setUp(self):
+        super().setUp()
+        import s5n_pseudo
+        import ratio_guard139
+        self.sp, self.G = s5n_pseudo, ratio_guard139
+        self.saved = (s5n_pseudo.truth_weight, s5n_pseudo.TRUTHS, s5n_pseudo.code_digests, s5n_pseudo.refine_params)
+        w2 = json.loads((REPO / F.ROWS["W2"]["ref"]).read_text())
+        w3 = json.loads((REPO / F.ROWS["W3"]["ref"]).read_text())
+        self.edges = [np.asarray(w3["edges"][0]), np.asarray(w3["edges"][1]), np.asarray(w3["edges"][2]),
+                      np.array([0.0, 100.0]), np.asarray(w2["edges"][1])]
+        rng = np.random.default_rng(3)
+        self.gen = rng.uniform([e[0] for e in self.edges], [e[-1] for e in self.edges], (400, 5))
+        self.gen[:7] = -9999.0
+        self.inputs = {"MCgen": self.gen, "edges": self.edges, "w_truth": rng.uniform(0.5, 1.5, 400)}
+
+    def tearDown(self):
+        (self.sp.truth_weight, self.sp.TRUTHS, self.sp.code_digests, self.sp.refine_params) = self.saved
+        super().tearDown()
+
+    def committed(self, row):
+        return json.loads((REPO / F.ROWS[row]["ref"]).read_text())
+
+    def ratio139(self, row, fit=True):
+        """A DEF 139 file from the builder; fit=True re-grids it onto the real edges with a ratio from 0.8 to 1.3."""
+        n, d = self.pair(row, mass=0.13957)
+        rec = self.receipt([(F.ROWS[row]["num"], sha(n)), (F.ROWS[row]["den"], sha(d))])
+        rc, text, out = self.build(row, n, d, "139", rec)
+        self.assertEqual(rc, 0, text)
+        r = json.loads(out.read_text())
+        if fit:
+            if r["schema"] == "s5n-eavail-ratio/2":
+                r["eavail_edges"] = self.edges[2].tolist()
+                r[self.G.KEY2] = np.linspace(0.8, 1.3, len(self.edges[2]) - 1).tolist()
+            else:
+                r["edges"] = [self.edges[a].tolist() for a in r["axes"]]
+                r[self.G.KEY2] = np.linspace(0.8, 1.3, int(np.prod([len(self.edges[a]) - 1 for a in r["axes"]]))).tolist()
+        return r
+
+
+class Legacy(LegacyBase):
+    """Ruling (D) condition 1: the REAL, unmodified loaders refuse a DEF 139 file and are unchanged on a /1 file."""
+
+    def test_the_builder_writes_v2_at_139_and_v1_at_135(self):
+        r = self.ratio139("W1", fit=False)
+        self.assertEqual(r["schema"], "s5n-eavail-ratio/2")
+        self.assertIn("shape_ratio_def139", r)
+        self.assertNotIn("shape_ratio", r)
+        self.assertEqual(self.ratio139("W3", fit=False)["schema"], "s5e-shape-ratio/2")
+        n, d = self.pair("W2")
+        rc, text, out = self.build("W2", n, d)
+        self.assertEqual(json.loads(out.read_text())["schema"], "s5e-shape-ratio/1")
+
+    def test_legacy_dispatch_refuses_a_def139_file(self):
+        s5e_deform.install_ratio_truth(self.sp)            # the unmodified s5e_deform dispatch, no guard
+        got = None
+        with self.assertRaisesRegex(ValueError, "ratio_nd needs an s5e-shape-ratio/1 file"):
+            got = self.sp.truth_weight("ratio_nd", self.inputs, 1.0, self.ratio139("W2"))
+        self.assertIsNone(got)
+
+    def test_legacy_eavail_ratio_weight_refuses_a_def139_file(self):
+        got = None
+        with self.assertRaises(KeyError):
+            got = self.sp.eavail_ratio_weight(self.gen, self.edges, self.inputs["w_truth"], self.ratio139("W1"), 1.0)
+        self.assertIsNone(got)
+        s5e_deform.install_ratio_truth(self.sp)            # and through the dispatch's eavail_shape fallthrough
+        with self.assertRaises(KeyError):
+            got = self.sp.truth_weight("eavail_shape", self.inputs, 1.0, self.ratio139("W1"))
+        self.assertIsNone(got)
+
+    def test_legacy_v1_file_is_byte_identical_through_both(self):
+        w1, w2 = self.committed("W1"), self.committed("W2")
+        want1 = self.sp.eavail_ratio_weight(self.gen, self.edges, self.inputs["w_truth"], w1, 1.0)
+        want2 = s5e_deform.ratio_weight(self.gen, self.edges, self.inputs["w_truth"], w2, 1.0)
+        s5e_deform.install_ratio_truth(self.sp)
+        self.assertEqual(self.sp.truth_weight("eavail_shape", self.inputs, 1.0, w1).tobytes(), want1.tobytes())
+        self.assertEqual(self.sp.truth_weight("ratio_nd", self.inputs, 1.0, w2).tobytes(), want2.tobytes())
+        self.G.install(self.sp, "135")                     # the guard at 135 passes a /1 file through unchanged
+        self.assertEqual(self.sp.truth_weight("eavail_shape", self.inputs, 1.0, w1).tobytes(), want1.tobytes())
+        self.assertEqual(self.sp.truth_weight("ratio_nd", self.inputs, 1.0, w2).tobytes(), want2.tobytes())
+
+    def test_the_guard_at_139_feeds_the_consumers_the_translated_values(self):
+        r1, r2 = self.ratio139("W1"), self.ratio139("W2")
+        want1 = self.sp.eavail_ratio_weight(self.gen, self.edges, self.inputs["w_truth"],
+                                            {"eavail_edges": r1["eavail_edges"], "shape_ratio": r1[self.G.KEY2]}, 1.0)
+        want2 = s5e_deform.ratio_weight(self.gen, self.edges, self.inputs["w_truth"],
+                                        {"axes": r2["axes"], "edges": r2["edges"], "shape_ratio": r2[self.G.KEY2]}, 1.0)
+        s5e_deform.install_ratio_truth(self.sp)
+        self.G.install(self.sp, "139")
+        self.assertEqual(self.sp.truth_weight("eavail_shape", self.inputs, 1.0, r1).tobytes(), want1.tobytes())
+        self.assertEqual(self.sp.truth_weight("ratio_nd", self.inputs, 1.0, r2).tobytes(), want2.tobytes())
+        self.assertFalse(np.allclose(want1, 1.0))           # the values really moved the weights
+
+
+class Guard(LegacyBase):
+    """Ruling (D) condition 2: the guard's STOP cases."""
+
+    def refused(self, r, definition, msg=None):
+        with self.assertRaisesRegex(ValueError, msg or ""):
+            self.G.check_ratio_definition(r, definition)
+
+    def test_139_refuses_a_v1_file(self):
+        self.refused(self.committed("W1"), "139", "not a DEF 139 ratio")
+        self.refused(self.committed("W2"), "139", "not a DEF 139 ratio")
+
+    def test_139_refuses_a_wrong_or_partial_file(self):
+        good = self.ratio139("W1")
+        self.G.check_ratio_definition(good, "139")          # the control: the good file passes
+        K = self.G.KEY2
+        cases = {
+            "label not 0.13957": ({**good, "numerator": {**good["numerator"], "eavail_label": LABEL % (0.135, 0.93827)}}, "pion masses"),
+            "one label missing": ({**good, "denominator": {k: v for k, v in good["denominator"].items() if k != "eavail_label"}}, "pion masses"),
+            "two masses in a label": ({**good, "numerator": {**good["numerator"], "eavail_label": good["numerator"]["eavail_label"] + " pi+- +E-0.135, again"}}, "pion masses"),
+            "no order3_receipt": ({k: v for k, v in good.items() if k != "order3_receipt"}, "receipt"),
+            "a receipt with no sha256": ({**good, "order3_receipt": {"path": "/x"}}, "receipt"),
+            "a 135 declaration": ({**good, "eavail_definition": {"name": "135", "mass_pi_pm_gev": 0.135}}, "declares"),
+            "no declaration": ({k: v for k, v in good.items() if k != "eavail_definition"}, "declares"),
+            "both keys": ({**good, "shape_ratio": good[K]}, "only"),
+            "no values": ({k: v for k, v in good.items() if k != K}, "only"),
+        }
+        for name, (r, msg) in cases.items():
+            with self.subTest(name=name):
+                self.refused(r, "139", msg)
+
+    def test_an_unknown_definition_is_refused(self):
+        for bad in ("140", "", "DEF139", 139, None):
+            with self.subTest(bad=bad):
+                self.refused(self.committed("W1"), bad, "unknown E_avail definition")
+                with self.assertRaisesRegex(ValueError, "unknown E_avail definition"):
+                    self.G.install(self.sp, bad)
+
+    def test_135_refuses_a_def139_file(self):
+        self.refused(self.ratio139("W1"), "135", "in a DEF 135 run")
+        self.refused(self.ratio139("W2"), "135", "in a DEF 135 run")
+        self.refused({**self.committed("W1"), "eavail_definition": {"name": "139", "mass_pi_pm_gev": 0.13957}}, "135",
+                     "this run is DEF 135")
+
+    def test_a_translation_fed_back_is_refused_under_every_definition(self):
+        t = self.G.check_ratio_definition(self.ratio139("W1"), "139")
+        self.assertEqual(t["schema"], "s5n-eavail-ratio/1")
+        for definition in (None, "135", "139"):
+            with self.subTest(definition=definition):
+                self.refused(t, definition)
+
+    def test_install_is_idempotent_and_refuses_a_second_definition(self):
+        s5e_deform.install_ratio_truth(self.sp)
+        self.G.install(self.sp, "139")
+        once = self.sp.truth_weight
+        self.G.install(self.sp, "139")
+        self.assertIs(self.sp.truth_weight, once)
+        with self.assertRaisesRegex(ValueError, "installed for DEF 139"):
+            self.G.install(self.sp, "135")
+
+    def test_a_ratio_free_truth_is_untouched(self):
+        s5e_deform.install_ratio_truth(self.sp)
+        want = self.sp.truth_weight("nominal", self.inputs, 0.0, None)
+        self.G.install(self.sp, "139")
+        self.assertEqual(self.sp.truth_weight("nominal", self.inputs, 0.0, None).tobytes(), want.tobytes())
+
+
+class Entry139(LegacyBase):
+    """s5e_candidate139.py: the candidate install, then the guard at 139."""
+
+    def setUp(self):
+        super().setUp()
+        import s5e_candidate139
+        self.E = s5e_candidate139
+
+    def test_the_139_entry_refuses_a_legacy_file_and_takes_a_def139_file(self):
+        self.E.install("R")
+        with self.assertRaisesRegex(ValueError, "not a DEF 139 ratio"):
+            self.sp.truth_weight("eavail_shape", self.inputs, 1.0, self.committed("W1"))
+        with self.assertRaisesRegex(ValueError, "not a DEF 139 ratio"):
+            self.sp.truth_weight("ratio_nd", self.inputs, 1.0, self.committed("W2"))
+        self.sp.truth_weight("ratio_nd", self.inputs, 1.0, self.ratio139("W2"))
+        d = self.sp.code_digests()
+        self.assertEqual(d["eavail_definition"], "139")
+        self.assertEqual(d["ratio_guard139.py"], sha(HERE / "ratio_guard139.py"))
+        self.assertEqual(d["s5e_candidate139.py"], sha(HERE / "s5e_candidate139.py"))
+        self.assertEqual(d["candidate"], "R")
+
+    def test_the_argv(self):
+        calls = []
+        saved = (self.E.install, self.E.s5n_pseudo.main)
+        self.E.install = lambda c: calls.append(("install", c)) or {}
+        self.E.s5n_pseudo.main = lambda argv: calls.append(("main", list(argv))) or 0
+        try:
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(self.E.main(["--candidate", "B0", "--", "--npz", "x"]), 0)
+                self.assertEqual(calls, [("install", "B0"), ("main", ["--npz", "x"])])
+                calls.clear()
+                for bad in (["--candidate", "Q", "--", "x"], ["--candidate", "R", "x"], ["--candidate", "R"]):
+                    self.assertEqual(self.E.main(bad), 2)
+                self.assertEqual(calls, [])
+        finally:
+            self.E.install, self.E.s5n_pseudo.main = saved
+
+    def test_no_pinned_module_is_edited(self):
+        import subprocess
+        git = lambda *a: subprocess.run(["git", "-C", str(REPO), *a], capture_output=True, check=True).stdout  # noqa: E731
+        base = git("merge-base", "HEAD", "origin/main").decode().strip()      # this branch's base, not a moving main
+        for rel in ("nd-unfolding/s5e_deform.py", "nd-unfolding/s5e_candidate.py", "nd-unfolding/s5n_pseudo.py"):
+            with self.subTest(rel=rel):
+                head = git("show", f"{base}:{rel}")
+                self.assertEqual(hashlib.sha256(head).hexdigest(), sha(REPO / rel))
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Mutants for the F0 ratio139 package: the builder, the DEF 139 guard and its translation, and the 139 entry.
+
+    python3 -B mutants_f0_ratio139.py OUT.json      (on the VM only, in vm_campaign.sh's throwaway worktree)
+
+Each mutant replaces one anchor (it must occur exactly once) in one file of this directory, runs test_f0_ratio139.py,
+and restores the file. A mutant is KILLED only when its named test FAILs. An ERROR, a missing test, an anchor that
+does not occur exactly once, or a mutant that does not compile is INVALID, never a kill. The baseline (every test ok)
+runs first, and the tree must be clean (git status) before and after.
+"""
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+TEST = "test_f0_ratio139.py"
+G, B, E = "ratio_guard139.py", "f0_ratio139.py", "s5e_candidate139.py"
+# (name, file, old, new, the test that must FAIL)
+M = [
+    ("G_DEF_UNKNOWN", G, "    if not isinstance(definition, str) or definition not in MASS_PI_PM:\n        raise ValueError(f\"unknown E_avail definition {definition!r}\")\n    if not isinstance(ratio, dict):",
+     "    if False:\n        raise ValueError(f\"unknown E_avail definition {definition!r}\")\n    if not isinstance(ratio, dict):", "test_an_unknown_definition_is_refused"),
+    ("G_MARK_OFF", G, "    if MARK in ratio:", "    if False:", "test_a_translation_fed_back_is_refused_under_every_definition"),
+    ("G_135_V2_OFF", G, "        if schema in SCHEMA2 or KEY2 in ratio:", "        if False:", "test_135_refuses_a_def139_file"),
+    ("G_135_DECL_OFF", G, "        if decl is not None and decl != want:", "        if False:", "test_135_refuses_a_def139_file"),
+    ("G_139_SCHEMA_OFF", G, "    if schema not in SCHEMA2:", "    if False:", "test_139_refuses_a_v1_file"),
+    ("G_139_KEY_OFF", G, "    if KEY2 not in ratio or \"shape_ratio\" in ratio:", "    if False:", "test_139_refuses_a_wrong_or_partial_file"),
+    ("G_139_DECL_OFF", G, "    if decl != want:", "    if False:", "test_139_refuses_a_wrong_or_partial_file"),
+    ("G_LABEL_OFF", G, "        if masses != [repr(MASS_PI_PM[definition])]:", "        if False:", "test_139_refuses_a_wrong_or_partial_file"),
+    ("G_LABEL_SUPERSET", G, "        if masses != [repr(MASS_PI_PM[definition])]:", "        if repr(MASS_PI_PM[definition]) not in masses:",
+     "test_139_refuses_a_wrong_or_partial_file"),
+    ("G_RECEIPT_OFF", G, "    if not isinstance(rec, dict) or not re.fullmatch(r\"[0-9a-f]{64}\", str(rec.get(\"sha256\", \"\"))):",
+     "    if False:", "test_139_refuses_a_wrong_or_partial_file"),
+    ("G_VALUES_DROPPED", G, "    out[\"shape_ratio\"] = ratio[KEY2]", "    out[\"shape_ratio\"] = [1.0] * len(ratio[KEY2])",
+     "test_the_guard_at_139_feeds_the_consumers_the_translated_values"),
+    ("G_SCHEMA_KEPT", G, "    out[\"schema\"] = SCHEMA2[schema]", "    out[\"schema\"] = schema",
+     "test_a_translation_fed_back_is_refused_under_every_definition"),
+    ("G_MARK_UNSET", G, "    out[MARK] = {\"definition\": definition, \"schema\": schema}", "    pass",
+     "test_a_translation_fed_back_is_refused_under_every_definition"),
+    ("G_INSTALL_NOCHECK", G, "        if r is not None:\n            r = check_ratio_definition(r, definition)",
+     "        if False:\n            r = check_ratio_definition(r, definition)", "test_the_139_entry_refuses_a_legacy_file_and_takes_a_def139_file"),
+    ("G_INSTALL_REDEF", G, "        if have != definition:", "        if False:", "test_install_is_idempotent_and_refuses_a_second_definition"),
+    ("B_V2_SCHEMA_OFF", B, "        out[\"schema\"] = out[\"schema\"][:-2] + \"/2\"", "        pass", "test_the_builder_writes_v2_at_139_and_v1_at_135"),
+    ("B_V2_KEY_OFF", B, "        out[\"shape_ratio_def139\"] = out.pop(\"shape_ratio\")", "        pass", "test_the_builder_writes_v2_at_139_and_v1_at_135"),
+    ("B_LABEL_MASS_OFF", B, "    if pred[\"mass\"] != MASS[definition]:", "    if False:", "test_a_label_naming_the_other_mass_stops"),
+    ("B_RECEIPT_MISSING_OFF", B, "        if got is None:", "        if False:", "test_a_receipt_that_does_not_list_the_input_under_its_name_stops"),
+    ("B_RECEIPT_NAME_OFF", B, "        if got != want_rel:", "        if False:", "test_a_receipt_that_does_not_list_the_input_under_its_name_stops"),
+    ("B_IN135_OFF", B, "    elif in135().get(want_rel) != pred[\"sha256\"]:", "    elif False:", "test_a_135_input_that_is_not_the_recorded_file_stops"),
+    ("B_PAIRING_OFF", B, "    if (definition == \"139\") != (receipt_p is not None):", "    if False:", "test_def_139_needs_the_receipt_and_135_takes_none"),
+    ("B_NONPOS_OFF", B, "            if np.any(m <= 0):", "            if False:", "test_a_non_positive_eavail_bin_stops_and_writes_nothing"),
+    ("B_KEEP_SWAPPED", B, "\"keep\": (2, 4)", "\"keep\": (4, 2)", "test_the_references_are_at_their_recorded_sha"),
+    ("B_GATE_OFF", B, "        ok.append(rep[\"shape_ratio_max_abs_rel_dev\"] <= gates[\"shape_ratio\"])", "        ok.append(True)",
+     "test_a_reproduction_passes_and_one_past_the_gate_fails_with_its_report"),
+    ("B_COUNTS_OFF", B, "    if gates.get(\"counts_equal\"):", "    if False:", "test_w2_needs_equal_counts"),
+    ("B_REFSHA_OFF", B, "    if ref_sha != spec[\"ref_sha256\"]:", "    if False:", "test_a_reference_not_at_its_committed_sha_stops"),
+    ("B_W2_LOOSE", B, "\"W2\": {\"shape_ratio\": 1e-12, \"counts_equal\": True}", "\"W2\": {\"shape_ratio\": 1e-9, \"counts_equal\": True}",
+     "test_the_declared_gates"),
+    ("B_LINK_OUT", B, "    if a.out.exists() or a.out.is_symlink():", "    if a.out.exists():", "test_an_existing_or_linked_out_is_refused"),
+    ("B_GRID_OFF", B, "        if not (np.allclose(num[\"edges\"][a], den[\"edges\"][a]) and np.allclose(num[\"edges\"][a], grid[a])):",
+     "        if not np.allclose(num[\"edges\"][a], den[\"edges\"][a]):", "test_edges_that_differ_stop"),
+    ("E_GUARD_DROPPED", E, "    ratio_guard139.install(s5n_pseudo, \"139\")", "    pass", "test_the_139_entry_refuses_a_legacy_file_and_takes_a_def139_file"),
+    ("E_GUARD_135", E, "    ratio_guard139.install(s5n_pseudo, \"139\")", "    ratio_guard139.install(s5n_pseudo, \"135\")",
+     "test_the_139_entry_refuses_a_legacy_file_and_takes_a_def139_file"),
+]
+LINE = re.compile(r"^(test_\w+) \((?:__main__\.)?[\w.]+\) \.\.\. (ok|FAIL|ERROR|skipped.*)$", re.M)
+
+
+def run_tests():
+    p = subprocess.run([sys.executable, "-I", "-B", TEST, "-v"], cwd=HERE, capture_output=True, text=True)
+    res = {}
+    for name, verdict in LINE.findall(p.stderr):
+        res.setdefault(name, []).append(verdict)
+    return p.returncode, res
+
+
+def clean():
+    return subprocess.run(["git", "status", "--porcelain", "--", "."], cwd=HERE, capture_output=True, text=True).stdout == ""
+
+
+def main(out: str) -> int:
+    rec = {"schema": "f0-ratio139-mutation/1",
+           "head": subprocess.run(["git", "rev-parse", "HEAD"], cwd=HERE, capture_output=True, text=True).stdout.strip(),
+           "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+           "files": {f: hashlib.sha256((HERE / f).read_bytes()).hexdigest() for f in (G, B, E, TEST)}, "mutants": []}
+    if not clean():
+        print("STOP: the tree is not clean before the run")
+        return 2
+    rc, base = run_tests()
+    bad = {k: v for k, v in base.items() if v != ["ok"]}
+    rec["baseline"] = {"rc": rc, "tests": len(base), "not_ok": bad}
+    print(f"baseline: rc={rc} tests={len(base)} not_ok={bad}", flush=True)
+    if rc != 0 or bad or not base:
+        Path(out).write_text(json.dumps(rec, indent=1) + "\n")
+        return 2
+    killed = 0
+    for name, f, old, new, target in M:
+        src = HERE / f
+        text = src.read_text()
+        n = text.count(old)
+        if n != 1:
+            v, why = "INVALID", f"anchor occurs {n} times"
+        elif target not in base:
+            v, why = "INVALID", f"no test named {target}"
+        else:
+            mt = text.replace(old, new, 1)
+            try:
+                compile(mt, f, "exec")
+            except SyntaxError as e:
+                v, why = "INVALID", f"does not compile: {e}"
+            else:
+                try:
+                    src.write_text(mt)
+                    _, res = run_tests()
+                finally:
+                    src.write_text(text)
+                got = res.get(target, ["missing"])
+                errors = sorted(k for k, x in res.items() if "ERROR" in x)
+                fails = sorted(k for k, x in res.items() if "FAIL" in x)
+                if "FAIL" in got:
+                    v, why = "killed", f"{target} FAIL" + (f" (+{len(fails) - 1} more)" if len(fails) > 1 else "")
+                elif not fails and not errors:
+                    v, why = "SURVIVED", "every test passed"
+                else:
+                    v, why = "INVALID", f"{target} is {got}; FAIL {fails[:3]}, ERROR {errors[:3]}"
+        killed += v == "killed"
+        rec["mutants"].append({"name": name, "file": f, "test": target, "verdict": v, "why": why})
+        print(f"{name}: {v} ({why})", flush=True)
+    rec["killed"], rec["total"], rec["clean_after"] = killed, len(M), clean()
+    Path(out).write_text(json.dumps(rec, indent=1) + "\n")
+    print(f"mutants: {killed}/{len(M)} killed; clean after: {rec['clean_after']}")
+    return 0 if killed == len(M) and rec["clean_after"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1]) if len(sys.argv) == 2 else 2)
