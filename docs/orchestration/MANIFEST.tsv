@@ -802,6 +802,10 @@ docs/orchestration/dashboard_collector.py	tracked	MACHINE	script			generated		ex
 docs/orchestration/dashboard_serve.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/deploy_oi135_watcher_swap.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
 docs/orchestration/findings_row_lint.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/fleet-hosts.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/power_linux.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
+docs/orchestration/fleet-power/render_power.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/fleet-power/test_power_predicate.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/followup-agent-A-standard-05.md	tracked	ARCHIVAL	followup-prompt			terminal		exact-path-only	yes
 docs/orchestration/gate2_queue_hedge_controller.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
 docs/orchestration/generate_live_state.py	tracked	MACHINE	generator-script			generated		exact-path-only	no
