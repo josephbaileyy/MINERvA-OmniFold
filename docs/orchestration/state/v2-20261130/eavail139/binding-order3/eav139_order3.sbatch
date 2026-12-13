@@ -20,6 +20,7 @@
 # in a subshell; no set -u (it aborts the UPS and conda activations); then the conda root_6_28 env.
 # Steps, each a STOP on failure:
 #   0. the job root holds STAGE-PASS.txt, staged/, deploy/ and inputs.json, and no gen5d/ or gen5d_fluxfix/ yet;
+#   0b. rev 7: the SL6 compat shim in env/genie_compat, then the real-env probe (the UPS ROOT builds a TTree), ~1 min;
 #   1. conda: the driver's verify --tag before (C-INPUT, under the C-ORIGINALS guard); the C-NULL references come from inputs.json;
 #   2. UPS: C-NULL. The 135 macro (deploy's git blob at 2953727f^, sha 01e89fb2) on p1 and on the supplement must
 #      give the inputs.json cnull digests bitwise. Then the 139 macro (deploy's own) on p1..p8 and on the supplement;
@@ -60,7 +61,45 @@ for d in code env tmp gen5d gen5d_fluxfix cnull; do
   [ ! -e "$NEW/$d" ] && [ ! -L "$NEW/$d" ] || { echo "[STOP] $NEW/$d exists"; exit 2; }
   mkdir "$NEW/$d" || { echo "[STOP] mkdir $NEW/$d"; exit 2; }
 done
-mkdir "$NEW/code/135" "$NEW/gen5d/nuwro_flat5d" "$NEW/gen5d_fluxfix/supp" "$NEW/gen5d_fluxfix/supp/nuwro" "$NEW/env/nuwro" "$NEW/env/genie_compat" || exit 2
+mkdir "$NEW/code/135" "$NEW/gen5d/nuwro_flat5d" "$NEW/gen5d_fluxfix/supp" "$NEW/gen5d_fluxfix/supp/nuwro" "$NEW/env/nuwro" "$NEW/env/probe" "$NEW/env/genie_compat" || exit 2
+# rev 7 (job 63095589: "libssl.so.10: cannot open shared object file", so libTree failed to load). GENIE_COMPAT is this
+# job's own env/genie_compat, and setup_nuwro.sh adds only libxxhash.so.0 there; the SL6 shims come from setup_genie.sh
+# (:48-58), which wrote them into $HOME/.genie_compatlibs, the dir MP-3b and the September builds used. So the shim is
+# filled here: the pinned real targets of 3d-unfolding/genie/pg_pins.json compat_libs (regular files, sha-checked), and
+# setup_genie.sh's pcre links, each linked only if its target exists, as setup_genie.sh does.
+MC=/cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3
+shim() {   # shim NAME TARGET [SHA256]: one new link env/genie_compat/NAME -> TARGET
+  local got
+  if [ -n "${3:-}" ]; then
+    [ -f "$2" ] && [ ! -L "$2" ] || { echo "[STOP] shim target $2 is not a regular file"; return 1; }
+    got=$(sha256sum "$2" | cut -c1-64) && [ "$got" = "$3" ] || { echo "[STOP] shim target $2 is ${got:-unreadable}, not $3"; return 1; }
+  fi
+  [ ! -e "$NEW/env/genie_compat/$1" ] && [ ! -L "$NEW/env/genie_compat/$1" ] || { echo "[STOP] shim $1 exists"; return 1; }
+  ln -s "$2" "$NEW/env/genie_compat/$1" || { echo "[STOP] cannot link shim $1"; return 1; }
+}
+shim libssl.so.10 "$MC/usr/lib64/libssl.so.1.0.1e" 09014658ec1cf8732017a140682980df6c1b864000d03785d0190b9c159e36b8 || exit 2
+shim libcrypto.so.10 "$MC/usr/lib64/libcrypto.so.1.0.1e" e2d490bd55499035af622d53386ea8a45601f4d62747a495a2e657df6ca73c1b || exit 2
+for l in usr/lib64/libpcreposix.so.0 usr/lib64/libpcreposix.so.0.0.0 lib64/libpcre.so.0 lib64/libpcre.so.0.0.1; do
+  if [ -e "$MC/$l" ]; then shim "$(basename "$l")" "$MC/$l" || exit 2; else echo "shim: no $MC/$l (skipped, as setup_genie.sh does)"; fi
+done
+echo "shim: $(ls "$NEW/env/genie_compat" | tr '\n' ' ')"
+# rev 7: the real-env probe, before any staging work. The UPS ROOT must construct and fill a TTree under this shim, so an
+# environment failure costs about a minute, not a cycle (the laptop ROOT cannot stand in for it). The probe sources its
+# OWN copy of setup_nuwro.sh (env/probe), as MP-3b gives each task one, so the UPS step's env/nuwro copy and its
+# nuwro_home_dbg links are made once (read 6: a second source would re-run `ln -sf` onto the data dir link).
+cp "$T/3d-unfolding/genie/setup_nuwro.sh" "$NEW/env/probe/setup_nuwro.sh" || exit 2
+printf '%s\n' 'void probe_ttree() {' '  TTree t("t", "t"); int x = 1;' '  if (!t.Branch("x", &x)) gSystem->Exit(1);' \
+  '  if (t.Fill() <= 0 || t.GetEntries() != 1) gSystem->Exit(1);' '  printf("PROBE TTREE OK\n");' '}' > "$NEW/tmp/probe_ttree.C" || exit 2
+( export TMPDIR=$NEW/tmp GENIE_COMPAT=$NEW/env/genie_compat
+  source "$NEW/env/probe/setup_nuwro.sh" > "$NEW/env/probe/setup.log" 2>&1 || exit 1
+  command -v root > /dev/null || exit 1
+  cd "$NEW/tmp" || exit 1
+  root -n -l -b -q "$NEW/tmp/probe_ttree.C" > "$NEW/env/probe/probe.log" 2>&1 || exit 1
+  grep -q -E 'cannot open shared object|Failed to load library|unresolved while linking|Failed to call' "$NEW/env/probe/probe.log"
+  [ "$?" = 1 ] || exit 1      # read 6: only a clean scan (grep rc 1) passes; rc 2 (unreadable) is not clean
+  grep -qx 'PROBE TTREE OK' "$NEW/env/probe/probe.log" || exit 1
+) || { echo "[STOP] the UPS ROOT env probe failed (env/probe/probe.log, env/probe/setup.log)"; exit 3; }
+echo "ENV PROBE OK $(date -u +%FT%TZ)"
 git -C "$T" show 2953727fc^:3d-unfolding/genie/nuwro_to_flat_5d.C > "$FLAT135" || { echo "[STOP] cannot stage the 135 macro"; exit 2; }
 got135=$(sha256sum "$FLAT135" | cut -c1-64); got139=$(sha256sum "$FLAT139" | cut -c1-64)
 [ "$got135" = "$MACRO135_SHA" ] || { echo "[STOP] the 135 macro is $got135, not $MACRO135_SHA"; exit 2; }

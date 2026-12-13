@@ -1,0 +1,5 @@
+# VM campaign ll5d-r3-mut2 at 5247330e47f016086fe01a4e169afcc90906eef6 (dry PASS: launch suite); the two survivors of mutants-r3-79d27ae0.txt; end 2026-12-13T00:30:06Z secs=66 rc 0
+BASELINE PASS
+KILLED AL-check-not-failing [run_ll5d_launch.py]: FAIL: test_each_cbind_sample_alone_decides_the_member (__main__.RunPath.test_each_cbind_sample_alone_decides_the_member) [launch]
+KILLED R3-after-not-compared [run_ll5d_launch.py]: FAIL: test_each_cbind_sample_alone_decides_the_member (__main__.RunPath.test_each_cbind_sample_alone_decides_the_member) [after the step]
+killed 2 of 2
