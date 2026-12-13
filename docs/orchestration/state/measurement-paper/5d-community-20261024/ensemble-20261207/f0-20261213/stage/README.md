@@ -142,8 +142,9 @@ launcher's records). It is committed before it is read.
   STOPs before ssh).
 
 `mutants_f0_stage.py` holds 44 mutants of the new and changed logic. Each runs in a copy with its pins refilled and
-the behaviour suites only, after a baseline run. The launcher suites need macOS (BSD stat/date, pmset), so it runs
-on the laptop in an ops slot.
+the behaviour suites only, after a baseline run. The Launcher suite needs macOS (BSD stat/date, pmset), so the run is split (director, 12-13): the hub VM runs
+`--suites Tape,PutTable,Lstat,Generator` over the 33 T, P, L and G mutants (vm_campaign, dry first), and the laptop
+runs `--suites Launcher` over the 11 C mutants in an ops slot. Each C mutant edits only the launcher.
 
 ## Retention
 

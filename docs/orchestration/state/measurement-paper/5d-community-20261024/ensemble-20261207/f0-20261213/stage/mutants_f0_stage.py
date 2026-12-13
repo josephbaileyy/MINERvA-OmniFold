@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Mutants of the F0 stage package's new and changed logic (eav139, 2026-12-13).
 
-    python3 -I mutants_f0_stage.py [--only NAME[,NAME...]]     (from a checkout; F0_REPO is set to it)
+    python3 -I mutants_f0_stage.py [--only NAME[,NAME...]] [--suites SUITE[,SUITE...]]   (from a checkout; F0_REPO is set to it)
+
+--suites narrows the behaviour suites (default all five). The Launcher suite needs macOS (pmset, BSD date -j and
+stat, DARWIN_USER_TEMP_DIR), so the hub VM runs `--suites Tape,PutTable,Lstat,Generator --only <the T, P, L, G
+mutants>` and the laptop runs `--suites Launcher --only <the C mutants>` (each C mutant edits only the launcher, so
+only Launcher tests can kill it). The baseline runs the same suites.
 
 Each mutant is applied to a COPY of this directory (never the live tree). The copy's launcher pins are refilled
 (fill_embeds.py) so that a pin mismatch cannot be what kills it. Then the behaviour suites run: Tape, PutTable, Lstat,
@@ -19,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], check=True, stdout=subprocess.PIPE,
                       text=True).stdout.strip()
 SUITES = ["Tape", "PutTable", "Lstat", "Launcher", "Generator"]
+suites = list(SUITES)
 MUTANTS = [
     ("T1-both-absent-accepted", "stage_tape_f0.py",
      'if src.get("md5") is None and src.get("sha256") is None:', "if False:"),
@@ -122,7 +128,7 @@ def run_suites(d):
     try:
         subprocess.run([sys.executable, "-I", os.path.join(d, "fill_embeds.py")], check=True, cwd=d,
                        stdout=subprocess.DEVNULL, env=env)
-        r = subprocess.run([sys.executable, "-I", os.path.join(d, "test_f0_stage.py")] + SUITES, cwd=d,
+        r = subprocess.run([sys.executable, "-I", os.path.join(d, "test_f0_stage.py")] + list(suites), cwd=d,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, timeout=900)
         return r.returncode, r.stdout.strip().splitlines()[-1:]
     finally:
@@ -137,6 +143,12 @@ def copy_dir():
 
 
 def main(argv):
+    global suites
+    if "--suites" in argv:
+        suites = argv[argv.index("--suites") + 1].split(",")
+        if not suites or len(set(suites)) != len(suites) or not set(suites) <= set(SUITES):
+            print(f"--suites must be distinct names from {SUITES}")
+            return 2
     only = None
     if "--only" in argv:
         only = set(argv[argv.index("--only") + 1].split(","))
