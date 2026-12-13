@@ -134,11 +134,20 @@ inside a cov2d window.
 - **Jobs:** tag `cre` (`ensarradbg_cre`, `ensarra_{first,main,rep}_cre`). This is a NEW job-name family: every fence is told before its GO.
 - **The verdict:** `class_manifest_arrays_a.py --class cresp135` CERTIFIES it (`certify`; read-cresp-1 BLOCKER): the main
   attempt's and the witness's chains re-hashed, C-BIND and every other control passing, the witness on another node, no
-  member missing; then it prints `VALIDATION PASS`. It prints no verifier command, because the verifier's C-COMPLETE
+  member missing. Since read-cresp-2 (BLOCKERs) it also requires each run.json to be bound to its member (stem),
+  the member's reference, the product at the marker's digest and the node its pass record names, with a Slurm job.
+  The witness must be another Slurm job on another node, with the main attempt's writer, mode and product identity,
+  and its side file and column the main's bit for bit. SHA256SUMS must list exactly the marker's products. There may
+  be no link on any path from the PW down and no "." segment. Each file is read once and hashed and parsed from those
+  bytes. The table's members must be the class's fixed set (`VALIDATION_MEMBERS`: the one member at its reference's
+  digest). Then it prints `VALIDATION PASS`. It prints no verifier command, because the verifier's C-COMPLETE
   would count 1 of 11 rows. The verify package (`verify-arrays-20261211`) does not list the class for the same reason.
 - **The census set is the argv's:** `check_table` requires each member's `reads` to be exactly the `--npz` and `--bkg`
   of its pinned argv file at their `--expect-*-sha256`, that file to equal `producer_argv`, and the table step to read a
-  member's argv file with the members' `--input-root` set (read-cresp-1 MAJOR).
+  member's argv file with the members' `--input-root` set (read-cresp-1 MAJOR). Since read-cresp-2, each option
+  counts once in either spelling, the argv file opens only as a plain committed file under W at its pin, and an
+  option outside the MP-1 S1 set refuses.
+- **The last read was read-cresp-2** (register E06). Its two hypothetical gaps are KNOWN_ISSUES 119.
 - **Known limit (read-cresp-1 MAJOR, accepted):** the debug smoke hashes the two staged inputs on the compute node (the
   driver's debug census), not in the login before `sbatch`. A missing or changed input therefore costs one debug
   allocation before it refuses, and no member starts. universes139's debug pass has the same order.

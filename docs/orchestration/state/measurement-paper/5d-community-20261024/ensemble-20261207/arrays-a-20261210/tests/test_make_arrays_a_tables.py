@@ -590,6 +590,42 @@ class BuildCresp(unittest.TestCase):
                     self.assertRaisesRegex(mt.Refused, "central data unfold"):
                 self.build()
 
+    def test_the_reference_meta_of_read_cresp_2(self):
+        """read-cresp-2 (MINOR): every key of CRESP_META present, of its type, at the defaults the command uses"""
+        real_load = mt.np.load
+
+        def drop(k):
+            return lambda meta: meta.pop(k)
+
+        def put(k, v):
+            return lambda meta: meta.__setitem__(k, v)
+        for what, edit in (("no jitter_seed key", drop("jitter_seed")), ("no capacity key", drop("capacity")),
+                           ("estimator seed 7", put("estimator_seed", 7)), ("a capacity", put("capacity", "300,31")),
+                           ("amplitude 0.1", put("amplitude", 0.1)), ("amplitude an int 0", put("amplitude", 0)),
+                           ("iters True-ish float", put("iters", 5.0)), ("pseudo truth", put("truth", "pseudo"))):
+            def load(f, edit=edit, **k):
+                d = dict(real_load(f, **k))
+                meta = json.loads(str(d["meta"]))
+                edit(meta)
+                d["meta"] = json.dumps(meta)
+                return d
+            with self.subTest(what), mock.patch.object(mt.np, "load", load), \
+                    self.assertRaisesRegex(mt.Refused, "central data unfold"):
+                self.build()
+
+    def test_a_receipt_row_that_is_not_an_object_refuses(self):
+        """read-cresp-2 (MINOR): a refusal, not an AttributeError"""
+        def rows(doc):
+            doc["groups"]["cresp"]["members"][3] = "cresp/unf/x.npz"
+            return doc
+
+        def not_a_list(doc):
+            doc["groups"]["cresp"]["members"] = {"a": 1}
+            return doc
+        for what, edit in (("a string row", rows), ("members a map", not_a_list)):
+            with self.subTest(what), self.assertRaisesRegex(mt.Refused, "list of row objects"):
+                self.with_receipt(edit)
+
     def test_a_reference_not_a_central_data_unfold_refuses(self):
         real_load = mt.np.load
 

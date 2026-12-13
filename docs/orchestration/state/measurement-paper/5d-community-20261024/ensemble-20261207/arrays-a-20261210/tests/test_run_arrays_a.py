@@ -495,6 +495,37 @@ class CrespTable(Base):
                 self.refuses(ra.check_table, edit(f), "cresp135", REPO)
         self.assertEqual(len(ra.check_table(self.table, "cresp135", REPO)), 1)
 
+    def test_the_census_argv_refusals_of_read_2(self):
+        """read-cresp-2 (MAJOR): --argv-json counted in both spellings; the argv file opened only as a plain committed
+        file under W; only the MP-1 S1 options; malformed shapes refuse (never crash)"""
+        m0 = self.table["members"][0]
+        rel = m0["cmd"][m0["cmd"].index("--argv-json") + 1]
+
+        def edit(f):
+            t = copy.deepcopy(self.table)
+            f(t, t["members"][0])
+            return t
+        cases = {
+            "--argv-json split then =": lambda t, m: m["cmd"].extend([f"--argv-json={rel}"]),
+            "--argv-json = then split": lambda t, m: m["cmd"].__setitem__(m["cmd"].index("--argv-json"), f"--argv-json={rel}")
+            or m["cmd"].extend(["--argv-json", rel]),
+            "a traversal under {W}": lambda t, m: [m["cmd"].__setitem__(m["cmd"].index(rel), "{W}/../x/argv.json"),
+                                                   m["inputs_sha256"].__setitem__("../x/argv.json", "0" * 64)],
+            "inputs_sha256 not a map": lambda t, m: m.__setitem__("inputs_sha256", ["x"]),
+            "a table step cmd not a list": lambda t, m: t["table"].__setitem__("cmd", "x"),
+            "a table step --argv-json twice": lambda t, m: t["table"]["cmd"].extend([f"--argv-json={rel}"]),
+        }
+        for what, f in cases.items():
+            with self.subTest(what):
+                self.refuses(ra.check_table, edit(f), "cresp135", REPO)
+        # an argv with an extra input option (pinned and equal to producer_argv, so only the option check can refuse)
+        bad = m0["producer_argv"] + ["--eavail-ratio", "/pscratch/r.npz"]
+        t = edit(lambda t, m: m.__setitem__("producer_argv", bad))
+        with mock.patch.object(ra, "plain_committed", lambda *a: json.dumps(bad).encode()):
+            self.refuses(ra.check_table, t, "cresp135", REPO, contains="outside the census class's MP-1 S1 options")
+        with mock.patch.object(ra, "plain_committed", lambda *a: json.dumps(m0["producer_argv"]).encode()):
+            self.assertEqual(len(ra.check_table(self.table, "cresp135", REPO)), 1)       # the control
+
     def test_the_census_runs_for_the_class(self):
         """gates() calls census_139 for a census class: the debug pass re-hashes the member's two staged reads"""
         self.assertTrue(ra.census_class("cresp135"))
@@ -992,7 +1023,7 @@ class Plan(Base):
         """read-cresp-1 (MINOR): gates() itself calls census_139 for cresp135 (its debug, preflight and later passes) and
         adds its rows to n_reads; never for a receipted DEF 135 class"""
         for cls, want in (("cresp135", True), ("seeds", False), ("universes", False)):
-            for which in ("debug", "preflight", "main", "repeat"):
+            for which in ("debug", "preflight", "first", "main", "repeat"):
                 with self.subTest(cls=cls, which=which):
                     calls = []
                     call, seen = self.gates_world(cls=cls)

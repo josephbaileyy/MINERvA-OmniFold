@@ -30,6 +30,7 @@ sys.path.insert(0, str(cm.VERIFIER.parent))
 import ensemble_class_verify as ecv  # noqa: E402
 
 CLS = "universes"
+REAL_VALIDATION_MEMBERS = copy.deepcopy(cm.VALIDATION_MEMBERS)     # before any test patches it
 NAMES = [f"S1_Flux_{i}" for i in range(5)]           # 5 members, 2 per task -> tasks of 2, 2, 1
 
 
@@ -437,15 +438,29 @@ class CrespHook(Hook):
         self.addCleanup(p.stop)
         super().setUp()
 
-    def validated(self, out, name, node, controls=None, verdict="PASS"):
-        run = json.dumps({"verdict": verdict, "node": node, "controls": controls or self.CONTROLS}).encode()
-        write_member(out, {**member_files(name), "run.json": run}, run_verdict=None)
+    def validated(self, out, name, node, controls=None, verdict="PASS", **over):
+        """run.json as ensemble_data writes it, bound to the member (stem, reference), its product, its pass record's
+        node and a Slurm job of its own (read-cresp-2)"""
+        files = member_files(name)
+        refs = {m["name"]: m.get("reference_sha256") for m in self.table["members"]}
+        run = {"verdict": verdict, "node": node, "controls": controls or self.CONTROLS, "stem": name,
+               "reference_sha256": refs.get(name), "product_sha256": sha(files[f"product/{name}.npz"]),
+               "product_identity_sha256": sha(b"identity"), "slurm_job": f"9{node}", "writer": "s5p_numerics",
+               "mode": "reference", **over}
+        write_member(out, {**files, "run.json": json.dumps(run).encode()}, run_verdict=None)
+
+    def validation_members(self):
+        """the hook's fixed member set, patched to this fixture's table (the real one: CrespOneMember)"""
+        return {"cresp135": {m["name"]: m["reference_sha256"] for m in self.table["members"]}}
 
     def record(self, which, k, members, **over):
         """the driver's records carry the node each pass ran on (run_arrays_a.witness_gate)"""
         return super().record(which, k, members, **{"node": "nid2" if which == "repeat" else "nid1", **over})
 
     def build(self, tasks=None):
+        p = mock.patch.object(cm, "VALIDATION_MEMBERS", self.validation_members())
+        p.start()
+        self.addCleanup(p.stop)
         super().build(tasks)
         for k, ms in enumerate(self.tasks):
             for m in ms:
@@ -509,11 +524,11 @@ class CrespHook(Hook):
             "a missing main record": (no_main_record, "is missing"),
             "a failed main record": (main_failed, "not a passing main record"),
             "the witness on the main node": (same_node, "node other than"),
-            "a main record without its node": (no_node, "node other than"),
+            "a main record without its node": (no_node, "pass record's node"),
             "a product changed after its marker": (changed_product, "plain file at the done marker's digest"),
             "a witness file changed": (changed_witness, "plain file at the done marker's digest"),
             "SHA256SUMS not the marker's": (changed_sums, "SHA256SUMS"),
-            "a symlinked product": (symlinked_product, "plain file at the done marker's digest"),
+            "a symlinked product": (symlinked_product, "no link on its path"),
             "C-BIND failing": (lambda: self.validated(self.pw / f"main/task-0/{NAMES[0]}", NAMES[0], "nid1",
                                                       {**self.CONTROLS, "C-BIND": {"pass": False}}), "C-BIND"),
             "no C-BIND": (lambda: self.validated(self.pw / f"main/task-0/{NAMES[0]}", NAMES[0], "nid1",
@@ -531,6 +546,148 @@ class CrespHook(Hook):
                 self.setUp()
                 break_it()
                 self.refused(why)
+
+    def test_the_refusals_of_read_cresp_2(self):
+        """read-cresp-2's BLOCKERs: run.json bound to its member, product, record node and a Slurm job; the witness
+        another job on another node with the main attempt's identity, writer and bitwise side file and column;
+        SHA256SUMS listing exactly the products; no link from the PW down; no "." keys; the fixed member set"""
+        n0, n2 = NAMES[0], NAMES[2]
+        def main0():                                    # the paths of the CURRENT world (setUp makes a new one)
+            return self.pw / f"main/task-0/{n0}"
+
+        def wit1():
+            return self.pw / f"repeat/task-1/{n2}"
+
+        def substituted_witness():                      # its run.json names the main node and another reference
+            self.validated(wit1(), n2, "nid1", reference_sha256=sha(b"other"))
+
+        def witness_run_on_main_node():
+            self.validated(wit1(), n2, "nid1")
+
+        def same_job():
+            self.validated(wit1(), n2, "nid2", slurm_job="9nid1")
+
+        def no_job():
+            self.validated(main0(), n0, "nid1", slurm_job=None)
+
+        def other_stem():
+            self.validated(main0(), n0, "nid1", stem=NAMES[1])
+
+        def other_product_digest():
+            self.validated(main0(), n0, "nid1", product_sha256=sha(b"other"))
+
+        def other_identity():
+            self.validated(wit1(), n2, "nid2", product_identity_sha256=sha(b"other"))
+
+        def other_writer():
+            self.validated(wit1(), n2, "nid2", writer="s5c")
+
+        def witness_column_differs():                   # a consistent publication, but not the main's bytes
+            files = {**member_files(n2), "product/ensemble-columns/c.npz": b"col2"}
+            run = json.loads((wit1() / "run.json").read_text())
+            write_member(wit1(), {**files, "run.json": json.dumps(run).encode()}, run_verdict=None)
+
+        def sums_lists_more():                          # the marker pins a listing that is not its products
+            sums = wit1() / "SHA256SUMS"
+            raw = sums.read_bytes() + f"{sha(b'x')}  zz-extra\n".encode()
+            sums.write_bytes(raw)
+            d = json.loads((wit1() / cm.DONE).read_text())
+            d["sha256sums_sha256"] = sha(raw)
+            (wit1() / cm.DONE).write_text(json.dumps(d))
+
+        def dot_key():
+            files = {**member_files(n0), "./run.json": (main0() / "run.json").read_bytes()}
+            write_member(main0(), {**files, "run.json": (main0() / "run.json").read_bytes()}, run_verdict=None)
+
+        def linked_attempt():                           # the attempt directory itself is a link
+            real = self.t / "elsewhere-attempt"
+            wit1().rename(real)
+            wit1().symlink_to(real)
+
+        def marker_not_json():
+            (main0() / cm.DONE).write_text("{")
+
+        def no_members():
+            self.table["members"] = []
+            self.build(tasks=[])
+            cm.VALIDATION_MEMBERS = {"cresp135": {n: sha(n.encode()) for n in NAMES}}
+
+        def other_reference_in_table():
+            self.table["members"][0]["reference_sha256"] = sha(b"other")
+            self.build()
+            cm.VALIDATION_MEMBERS = {"cresp135": {n: sha(n.encode()) for n in NAMES}}
+
+        def duplicate_member():                         # the fixed set's map would hide a repeated row
+            self.table["members"].append(dict(self.table["members"][0]))
+            self.build()
+            cm.VALIDATION_MEMBERS = {"cresp135": {n: sha(n.encode()) for n in NAMES}}
+
+        def unsorted_sums():
+            sums = wit1() / "SHA256SUMS"
+            raw = "".join(reversed(sums.read_text().splitlines(keepends=True))).encode()
+            sums.write_bytes(raw)
+            d = json.loads((wit1() / cm.DONE).read_text())
+            d["sha256sums_sha256"] = sha(raw)
+            (wit1() / cm.DONE).write_text(json.dumps(d))
+
+        cases = {
+            "a table member twice": (duplicate_member, "fixed set"),
+            "SHA256SUMS not sorted": (unsorted_sums, "not sorted"),
+            "a substituted witness": (substituted_witness, "bound to member"),
+            "a witness run.json on the main node": (witness_run_on_main_node, "bound to member"),
+            "the witness the main attempt's Slurm job": (same_job, "own Slurm job or node"),
+            "no Slurm job": (no_job, "no Slurm job"),
+            "another stem": (other_stem, "['stem']"),
+            "run.json's product not the marker's": (other_product_digest, "['product_sha256']"),
+            "another product identity": (other_identity, "product_identity_sha256 is not"),
+            "another writer": (other_writer, "writer is not"),
+            "the witness's column not the main's": (witness_column_differs, "bit for bit"),
+            "SHA256SUMS listing more than the products": (sums_lists_more, "listing exactly its products"),
+            "a ./run.json key": (dot_key, "'./run.json'"),
+            "a linked attempt directory": (linked_attempt, "no link on its path"),
+            "a marker that is not JSON": (marker_not_json, "not JSON"),
+            "a table of no members": (no_members, "fixed set"),
+            "a table member at another reference": (other_reference_in_table, "fixed set"),
+        }
+        for what, (break_it, why) in cases.items():
+            with self.subTest(what):
+                self.tearDown()
+                self.setUp()
+                break_it()
+                self.refused(why)
+        self.tearDown()
+        self.setUp()
+        self.assertEqual(self.run_hook()[0], 0)          # the control: the same world unbroken passes
+
+    def test_the_validation_members_are_the_drivers(self):
+        """the hook's fixed set is run_arrays_a's roster, the committed table's one member, at the committed MP-1
+        reference's digest"""
+        want = REAL_VALIDATION_MEMBERS["cresp135"]
+        self.assertEqual(sorted(want), sorted(n[:-len(".npz")] for n in ra.CLASSES["cresp135"]["roster_members"]))
+        table = json.loads((PKG_DIR / "tables" / "arrays-a-cresp135.json").read_bytes())
+        self.assertEqual({m["name"]: m["reference_sha256"] for m in table["members"]}, want)
+        for name, digest in want.items():
+            ref = [m for m in table["members"] if m["name"] == name][0]["reference"]
+            self.assertEqual(sha((PKG_DIR.parents[6] / ref).read_bytes()), digest)
+
+    def test_one_real_member_end_to_end(self):
+        """read-cresp-2: the real one-member world (the class's member and reference, one task, its witness on another
+        node) passes against the hook's REAL fixed set; the same world with the witness's column changed refuses"""
+        name, digest = next(iter(REAL_VALIDATION_MEMBERS["cresp135"].items()))
+        self.table["members"] = [{"name": name, "reference": f"refs/{name}.npz", "reference_sha256": digest}]
+        self.plan["classes"]["cresp135"]["members_per_task"] = 1
+        self.validation_members = lambda: REAL_VALIDATION_MEMBERS
+        self.build(tasks=[[name]])
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        rows, reps = self.parsed(out)
+        self.assertEqual((sorted(rows), len(reps)), ([f"{name}.npz"], 1))
+        self.assertTrue(so.splitlines()[1].startswith("VALIDATION PASS: cresp135, 1 member(s) certified"), so)
+        wit = self.pw / f"repeat/task-0/{name}"
+        run = (wit / "run.json").read_bytes()
+        write_member(wit, {**member_files(name), "product/ensemble-columns/c.npz": b"col2", "run.json": run},
+                     run_verdict=None)
+        self.refused("bit for bit")
 
     def test_a_table_member_without_a_main_attempt_refuses(self):
         """the table names a member no task ran (a 6th name): the last task's record is not its roster slice, which

@@ -306,30 +306,48 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
     return members
 
 
+#: a census member's producer argv may hold only the MP-1 S1 unfold line's options (mp1_s1_tables.py:51-58), so no
+#: other input file (--eavail-ratio, ...) is opened outside the census (read-cresp-2, MAJOR)
+CENSUS_ARGV_OPTIONS = ("--npz", "--bkg", "--expect-npz-sha256", "--expect-bkg-sha256", "--config", "--iters",
+                       "--construction", "--pairs", "--tag", "--threads", "--out")
+
+
+def one_option(cmd: list, name: str, who: str) -> str:
+    """A wrapper cmd option given EXACTLY once, in either spelling counted together (``--x v`` / ``--x=v``)."""
+    hits = [t for t in cmd if t == name or t.startswith(name + "=")]
+    value = producer_option(cmd, name) if len(hits) == 1 else None
+    if not value:
+        raise Refused(f"{who}: {name} is not given exactly once with a value")
+    return value
+
+
 def census_reads_are_the_argv(table: dict, members: list[dict], wrapper: Path) -> None:
-    """A census class (read-cresp-1, MAJOR): each member's ``reads`` is EXACTLY the --npz and --bkg its pinned argv
+    """A census class (read-cresp-1/-2, MAJOR): each member's ``reads`` is EXACTLY the --npz and --bkg its pinned argv
     file names, at that file's --expect-*-sha256, so no input the producer opens escapes the census; the argv file is
-    the one its inputs_sha256 pins and equals the table's producer_argv. The table step reads a member's argv file
-    and exactly the members' --input-root set."""
+    opened only as a plain committed file under W at the pin its inputs_sha256 gives, holds only the MP-1 S1 line's
+    options, and equals the table's producer_argv. The table step reads a member's argv file and exactly the members'
+    --input-root set."""
     files = set()
     for m in members:
-        cmd = m["cmd"]
-        rel = cmd[cmd.index("--argv-json") + 1] if cmd.count("--argv-json") == 1 and cmd[-1] != "--argv-json" else ""
-        if not rel.startswith("{W}/") or rel[len("{W}/"):] not in obj(m.get("inputs_sha256")):
+        rel = one_option(m["cmd"], "--argv-json", m["name"])
+        pins = m.get("inputs_sha256")
+        if not (rel.startswith("{W}/") and isinstance(pins, dict) and rel[len("{W}/"):] in pins):
             raise Refused(f"{m['name']}: its --argv-json is not one pinned file in W")
-        raw = (wrapper / rel[len("{W}/"):]).read_bytes()
-        if hashlib.sha256(raw).hexdigest() != m["inputs_sha256"][rel[len("{W}/"):]]:
-            raise Refused(f"{m['name']}: {rel} is not its pin")
-        argv = json.loads(raw)
-        if argv != m.get("producer_argv"):
-            raise Refused(f"{m['name']}: {rel} is not the table's producer_argv")
+        argv = json.loads(plain_committed(wrapper, rel[len("{W}/"):], pins[rel[len("{W}/"):]], m["name"]))
+        if not (isinstance(argv, list) and all(isinstance(x, str) for x in argv)) or argv != m.get("producer_argv"):
+            raise Refused(f"{m['name']}: {rel} is not a list of strings equal to the table's producer_argv")
+        extra = sorted({x.split("=", 1)[0] for x in argv if x.startswith("-")} - set(CENSUS_ARGV_OPTIONS))
+        if extra:
+            raise Refused(f"{m['name']}: its argv gives {extra}, outside the census class's MP-1 S1 options")
         want = {producer_option(argv, "--npz"): producer_option(argv, "--expect-npz-sha256"),
                 producer_option(argv, "--bkg"): producer_option(argv, "--expect-bkg-sha256")}
         if None in want or None in want.values() or len(want) != 2 or want != m["reads"]:
             raise Refused(f"{m['name']}: its reads are not exactly the --npz and --bkg its argv reads, at their pins")
         files.add(rel)
-    tcmd = obj(table.get("table")).get("cmd") or []
-    targ = tcmd[tcmd.index("--argv-json") + 1] if tcmd.count("--argv-json") == 1 and tcmd[-1] != "--argv-json" else ""
+    tcmd = obj(table.get("table")).get("cmd")
+    if not (isinstance(tcmd, list) and all(isinstance(x, str) for x in tcmd)):
+        raise Refused("the table step's cmd is not a list of strings")
+    targ = one_option(tcmd, "--argv-json", "the table step")
     if targ not in files or {tuple(sorted(cmd_roots(tcmd)))} != {tuple(sorted(cmd_roots(m["cmd"]))) for m in members}:
         raise Refused("the table step does not read a member's argv file with exactly the members' --input-root set")
 

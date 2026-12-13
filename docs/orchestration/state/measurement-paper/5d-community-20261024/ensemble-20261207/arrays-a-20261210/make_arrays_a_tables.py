@@ -755,7 +755,10 @@ def cresp_receipt(repo, commit) -> dict[str, dict]:
     if (doc.get("schema"), doc.get("verdict"), doc.get("dest_top")) != ("tapestage-receipt/1", "PASS", CRESP_TOP):
         raise Refused(f"{CRESP_RECEIPT}: not a PASS tapestage-receipt/1 for {CRESP_TOP}")
     rows = {}
-    for r in obj(obj(doc.get("groups")).get("cresp")).get("members") or []:
+    members = obj(obj(doc.get("groups")).get("cresp")).get("members")
+    if not isinstance(members, list) or not all(isinstance(r, dict) for r in members):
+        raise Refused(f"{CRESP_RECEIPT}: its cresp members are not a list of row objects")   # read-cresp-2, MINOR
+    for r in members:
         path = f"{CRESP_TOP}/{r.get('dest')}"
         size = r.get("bytes")
         if path in rows or not mpt.HEX64.fullmatch(str(r.get("sha256"))) or not isinstance(size, int) \
@@ -786,6 +789,14 @@ def cresp_roster(repo, commit) -> dict[str, tuple[str, str]]:
     if len(out) != 11:
         raise Refused(f"the roster has {len(out)} C_resp fine-grid unfold rows, not 11")
     return out
+
+
+#: the reference's meta, key by key and of the same type, as the generated command makes it: its options, and
+#: s5p_numerics' defaults for the ones it leaves out (estimator seed 42, no capacity, amplitude 0.0, nominal truth;
+#: read-cresp-2, MINOR: an absent key or another seed refuses)
+CRESP_META = {"construction": "data", "config": "R", "iters": 5, "threads": 32, "estimator_seed": 42, "capacity": None,
+              "amplitude": 0.0, "truth": "nominal", "bootstrap_seed": None, "jitter_seed": None, "pseudo_seed": None,
+              "split_key": None, "fixed_split_seed": None, "eavail_ratio_sha256": None}
 
 
 def cresp_argv(variant: str, npz: str, bkg: str, npz_sha: str, bkg_sha: str) -> list[str]:
@@ -821,10 +832,10 @@ def build_cresp135(repo, commit, producer):
         if hashlib.sha256(raw).hexdigest() != ref_sha:
             raise Refused(f"{name}: {ref_path} is not the roster's {ref_sha}")
         meta = json.loads(str(np.load(io.BytesIO(raw), allow_pickle=False)["meta"]))
-        if (meta.get("construction"), meta.get("bootstrap_seed"), meta.get("iters"), meta.get("config"),
-                meta.get("threads"), meta.get("jitter_seed"), meta.get("eavail_ratio_sha256")) \
-                != ("data", None, 5, "R", 32, None, None):
-            raise Refused(f"{name}: the reference is not a central data unfold of the MP-1 S1 line (R, 5 iters, 32)")
+        bad = sorted(k for k, v in CRESP_META.items() if k not in meta or type(meta[k]) is not type(v) or meta[k] != v)
+        if bad:
+            raise Refused(f"{name}: the reference is not a central data unfold of the MP-1 S1 line at the defaults its "
+                          f"command uses (R, 5 iters, 32 threads, estimator seed 42): {bad}")
         npz, bkg = f"{CRESP_ROOT}/lat_{variant}.npz", f"{CRESP_ROOT}/lat_{variant}_bkg.npz"
         reads = {npz: meta["input_npz_sha256"], bkg: meta["bkg_dump_sha256"]}
         for p, digest in reads.items():

@@ -1,0 +1,23 @@
+You are the adversarial second reader, round 2 (scoped, and the LAST read of this PR), of the arrays-a class
+`cresp135` (C_resp's DEF 135 validation: one member, C-BIND at producer c1cba7bf). Round 1's report, the author's
+dispositions and the run record are in docs/.../arrays-a-20261210/read-cresp-1/. The fixes are in fixes.diff
+(8a9ba253 -> 8c78c9e2); the full files at 8c78c9e2 are under docs/... (the frozen wrapper under nd-unfolding/ensemble/,
+the class verifier under class-verifier-20261209/).
+
+1. For each round-1 item say CLOSED / PARTLY CLOSED / OPEN, checking the disposition against the code. For the one
+   ACCEPTED item (the debug census runs on the compute node), say whether the acceptance is sound.
+2. Regressions in the fix code:
+   - class_manifest_arrays_a.py certify() and build(): can a FAILED, partial, edited or substituted attempt still
+     produce "VALIDATION PASS"? (marker/run.json/SHA256SUMS consistency, path handling and symlinks under the attempt,
+     a products key that escapes the attempt, a missing "node", the coverage check). Did the change alter behaviour
+     for the universes, seeds or universes139 classes?
+   - run_arrays_a.py census_reads_are_the_argv(): does it refuse every way reads can differ from what the producer
+     opens (a background given as --bkg=..., a repeated option, --argv-json given twice, a {W} path that is not under
+     the deploy)? Can it crash instead of refusing on a malformed table? Is it called on every pass?
+   - make_arrays_a_tables.py: the receipt composition and the meta check: anything wrongly accepted or refused?
+3. Do the new tests and CR mutants really pin these behaviours (tests/test_class_manifest_arrays_a.py CrespHook,
+   tests/test_run_arrays_a.py CrespTable and the gates census test, tests/test_make_arrays_a_tables.py BuildCresp,
+   tests/mutants_arrays_a.py CR_MUTANTS and the retargeted patterns)?
+
+Report only BLOCKER / MAJOR / MINOR with file:line, scenario, fix (no NITs). Run tests if the sandbox allows. End with
+GO-READY or NOT GO-READY.
