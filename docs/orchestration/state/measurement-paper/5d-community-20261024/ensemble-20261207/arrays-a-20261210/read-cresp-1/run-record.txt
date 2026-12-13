@@ -1,0 +1,8 @@
+read: 1 (cresp135, first read of a launch package: HIGH, the director's floor)
+account: codex-school2
+model: gpt-6.2-sol
+effort: high (-c model_reasoning_effort=high)
+argv: CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "Read PROMPT.md in the current directory and do exactly what it says." </dev/null
+start=2026-12-12T23:09:36Z rc=0 end=2026-12-12T23:16:09Z; report 6,718 bytes; tokens used 202,089; codex.err has no limit error
+fallback: step 1 codex-school refused at 23:09:23Z ("Your workspace is out of credits", rc 1, empty report); ops told before the school2 run (lane C held, released 23:16Z)
+packet: git archive of 8a9ba2539c9b3ae2b31f731eff3a01a2f4d9f50e (the package files, tests/, the cresp135 table and attempts-cresp, the tape-stage receipt s.out, RELEASE-MANIFEST.tsv, mp1_s1_tables.py, ENSEMBLE-DECLARATION.md, pilot-20261208 generator and driver, the frozen ensemble_data.py and ensemble_common.py), delta.diff e4f9baf6..8a9ba253 without scripts-vs-ll5d.diff, and reference-meta.json (the reference npz's meta). Not committed (copies of tracked files).

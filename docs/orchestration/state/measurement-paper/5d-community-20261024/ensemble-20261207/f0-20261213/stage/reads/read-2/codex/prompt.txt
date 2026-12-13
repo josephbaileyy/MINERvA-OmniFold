@@ -1,0 +1,10 @@
+You are the second reader, round 2, of a NERSC staging package. Review ONLY the files in this directory (your working directory); no network.
+Read 1's report and the author's dispositions are in docs/.../f0-20261213/stage/reads/read-1/ (codex/report.txt, DISPOSITIONS.txt). delta-since-read1.diff is every code/doc change since read 1. originals/ holds the three files the package clones.
+The custodian's binding terms are unchanged (see read-1/codex/prompt.txt): term 1 forbids any logic change in the stage_tape clone beyond md5-optional and group names, so carried-code residuals can only be accepted and named, not fixed.
+
+Questions:
+A. For each read-1 finding: is the disposition correct (FIXED actually fixed by the delta; ACCEPTED justified; DEFERRED appropriate)? Say CLOSED, ACCEPTED-OK, or STILL-OPEN, with a reason.
+B. Do the fixes introduce new defects? In particular: the step order a, b1, c, b2 and rerun safety; the token re-check inside step(); put_table's 0444-at-create and rerun acceptance; lstat's realpath/symlink fields; the generator's new checks (could any pass vacuously or reject the real records?).
+C. Any remaining BLOCKER or MAJOR against the five terms.
+
+Output: findings tagged BLOCKER / MAJOR / MINOR / NOTE with file:line, then one line READY or NOT-READY.

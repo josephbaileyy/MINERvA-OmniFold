@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The class verifier hook: write a production PW's class manifest and repeats TSVs for ensemble_class_verify.py.
 
-    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|setA> --out DIR
+    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|cresp135|setA> --out DIR
 
 Reads ONLY the driver's records and the members' done markers in the PW; it neither searches for products nor judges
 them (that is ensemble_class_verify.py's job, which hashes every file the manifest names):
@@ -26,6 +26,13 @@ records and rules, but a member has no saved reference: its row is keyed by its 
 the attempt ``main/task-<k>/<stem>``. The first pass's record (which must PASS) includes the 7 C-ANCHOR
 reproductions; they are a gate, never rows. The class VERDICT waits on ens-build's verifier --roster mode: the hook
 prints the roster it would be checked against instead of a verifier command.
+
+cresp135 (C_resp's DEF 135 validation): the same records and rules, ONE member of C_resp's 11 roster rows. The verifier
+checks C-COMPLETE against all 11, so it would report the class INCOMPLETE by design: no verifier runs, and the hook
+CERTIFIES the validation itself (``certify``; read-cresp-1 BLOCKER), or refuses: every member of the table has a
+passing main record (none is left out), and its main attempt and its C-REPEAT witness (on another node) are each a
+PASS done marker whose SHA256SUMS, run.json and published files re-hash to it, with run.json's verdict PASS, every
+control passing and C-BIND among them. The class's C-COMPLETE comes with its DEF 139 array.
 """
 from __future__ import annotations
 
@@ -104,6 +111,107 @@ def files_of(pw: Path, attempt: str, reference_name: str | None) -> dict:
             "column": f"{attempt}/{column}", "column_sha256": column_sha, "attempt": attempt}
 
 
+#: classes whose verdict this hook certifies itself (no class verifier runs on them)
+VALIDATION_CLASSES = ("cresp135",)
+#: each validation class's fixed member set, name -> its committed reference's sha256 (read-cresp-2 BLOCKER: a table
+#: of no members, or of others, certified nothing); run_arrays_a.CLASSES[cls]["roster_members"] names the same set
+#: (test_the_validation_members_are_the_drivers)
+VALIDATION_MEMBERS = {"cresp135": {"mp1s1_zero_b-_j-": "f1d5178a86c1aa417d477d205669b642c66760b7e8e65f98b426e1d9d950d195"}}
+REL = re.compile(r"[A-Za-z0-9_.+-]+(?:/[A-Za-z0-9_.+-]+)*")
+
+
+def read_plain(pw: Path, f: Path) -> bytes:
+    """``f``'s bytes, read once, with no symlink at ``f`` or at any directory between it and the PW (read-cresp-2)."""
+    if pw not in f.parents or any(q.is_symlink() for q in (f, *f.parents) if pw in q.parents) or not f.is_file():
+        raise Refused(f"{f} is not a plain file under the PW with no link on its path")
+    return f.read_bytes()
+
+
+def parse_sums(raw: bytes, attempt: str) -> dict:
+    """SHA256SUMS exactly as ensemble_data writes it: sorted `<sha256>  <path>` LF lines, no repeats."""
+    try:
+        text = raw.decode("ascii")
+    except UnicodeDecodeError:
+        raise Refused(f"{attempt}: SHA256SUMS is not ASCII") from None
+    out = {}
+    if not text.endswith("\n") or "\r" in text:
+        raise Refused(f"{attempt}: SHA256SUMS is not LF-terminated")
+    for line in text[:-1].split("\n"):
+        digest, sep, path = line.partition("  ")
+        if not sep or not HEX.fullmatch(digest) or not path or path in out:
+            raise Refused(f"{attempt}: SHA256SUMS line {line!r} is malformed or repeated")
+        out[path] = digest
+    if list(out) != sorted(out):
+        raise Refused(f"{attempt}: SHA256SUMS is not sorted")
+    return out
+
+
+def certify(pw: Path, attempt: str, name: str, reference_sha256: str, node) -> dict:
+    """A validation attempt's chain, each file read ONCE and hashed and parsed from those bytes (read-cresp-2): a PASS
+    done marker; its SHA256SUMS at the marker's digest, listing exactly the marker's products; every product a plain
+    file (no link from the PW down, no "." or ".." segment) at its digest; run.json a PASS with every control passing,
+    C-BIND included, bound to THIS member (stem, reference), to the product at the marker's digest, and to the node
+    its pass record names, with a Slurm job. Returns the marker's digest and products and run.json."""
+    root = pw / attempt
+    raw = read_plain(pw, root / DONE)
+    try:
+        marker = json.loads(raw)
+    except ValueError:
+        raise Refused(f"{attempt}: the done marker is not JSON") from None
+    products = marker.get("products") if isinstance(marker, dict) else None
+    if not (isinstance(marker, dict) and marker.get("verdict") == "PASS" and isinstance(products, dict)
+            and "run.json" in products and all(isinstance(v, str) and HEX.fullmatch(v) for v in products.values())):
+        raise Refused(f"{attempt}: the done marker is not a PASS naming run.json")
+    done_sha = hashlib.sha256(raw).hexdigest()
+    sums = read_plain(pw, root / "SHA256SUMS")
+    if hashlib.sha256(sums).hexdigest() != marker.get("sha256sums_sha256") or parse_sums(sums, attempt) != products:
+        raise Refused(f"{attempt}: SHA256SUMS is not the done marker's, listing exactly its products")
+    body = {}
+    for rel, digest in sorted(products.items()):
+        if not (isinstance(rel, str) and REL.fullmatch(rel) and not {".", ".."} & set(rel.split("/"))):
+            raise Refused(f"{attempt}: {rel!r} is not a plain file at the done marker's digest")
+        got = read_plain(pw, root / rel)
+        if hashlib.sha256(got).hexdigest() != digest:
+            raise Refused(f"{attempt}: {rel!r} is not a plain file at the done marker's digest")
+        body[rel] = got
+    try:
+        run = json.loads(body["run.json"])
+    except ValueError:
+        raise Refused(f"{attempt}: run.json is not JSON") from None
+    controls = run.get("controls") if isinstance(run, dict) else None
+    if not (isinstance(run, dict) and run.get("verdict") == "PASS" and isinstance(controls, dict) and controls
+            and all(isinstance(c, dict) and c.get("pass") is True for c in controls.values())
+            and obj(controls.get("C-BIND")).get("pass") is True):
+        raise Refused(f"{attempt}: run.json is not a PASS with every control, C-BIND included, passing")
+    product = f"product/{name}.npz"
+    want = {"stem": name, "reference_sha256": reference_sha256, "product_sha256": products.get(product),
+            "node": node}
+    got = {k: run.get(k) for k in want}
+    if products.get(product) is None or not (isinstance(node, str) and node) or got != want:
+        bad = sorted(k for k in want if got[k] != want[k]) or ["product", "node"]
+        raise Refused(f"{attempt}: run.json is not bound to member {name}, its reference, its product and its pass "
+                      f"record's node: {bad}")
+    if not (isinstance(run.get("slurm_job"), str) and run["slurm_job"]
+            and HEX.fullmatch(str(run.get("product_identity_sha256")))):
+        raise Refused(f"{attempt}: run.json names no Slurm job or product identity")
+    return {"done_sha256": done_sha, "products": products, "run": run}
+
+
+def witness_matches(main: dict, wit: dict, attempt: str) -> None:
+    """C-REPEAT on the certified bytes (read-cresp-2 BLOCKER; the verifier's check_witness, without its numerics): the
+    witness ran as another Slurm job on another node, by the same writer in the same mode, to the same product
+    identity, and its side file and column are the main attempt's bit for bit."""
+    m, w = main["run"], wit["run"]
+    if w["slurm_job"] == m["slurm_job"] or w["node"] == m["node"]:
+        raise Refused(f"{attempt}: the witness is the main attempt's own Slurm job or node")
+    for key in ("writer", "mode", "product_identity_sha256"):
+        if w.get(key) != m.get(key):
+            raise Refused(f"{attempt}: the witness's {key} is not the main attempt's")
+    for pat in (r"product/ensemble-union/[^/]+\.npz", r"product/ensemble-columns/[^/]+\.npz"):
+        if one(wit["products"], pat, "files", attempt)[1] != one(main["products"], pat, "files", attempt)[1]:
+            raise Refused(f"{attempt}: the witness's side file or column is not the main attempt's bit for bit")
+
+
 def product_name(m: dict) -> str:
     """The member's product file name: its reference's (135), or ``<stem>.npz`` (DEF 139, reference-free)."""
     return Path(m["reference"]).name if "reference" in m else f"{m['name']}.npz"
@@ -145,6 +253,15 @@ def identity(rec: dict, want: dict) -> None:
         raise Refused(f"a {rec.get('pass')!r} record of task {rec.get('task')!r} differs from the PW's own {bad}")
 
 
+def bound_row(cert: dict, row: dict, attempt: str) -> dict:
+    """The TSV row's digests are the certified marker's: the same bytes (files_of reads the marker again)."""
+    p = cert["products"]
+    if (row["done_sha256"], row["product_sha256"], row["side_sha256"], row["column_sha256"]) != (
+            cert["done_sha256"], *(p.get(row[c][len(attempt) + 1:]) for c in ("product", "side", "column"))):
+        raise Refused(f"{attempt}: the row's digests are not the certified done marker's")
+    return cert
+
+
 def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
     pre, pre_sha = load_hashed(pw / "preflight" / "preflight.json")
     # the table and plan the preflight passed on, re-hashed here; the task count derived from THEM, never read from a
@@ -162,18 +279,28 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
     per = obj(obj(obj(plan).get("classes")).get(cls)).get("members_per_task")
     if not (isinstance(per, int) and not isinstance(per, bool) and per >= 1):
         raise Refused(f"the preflight's plan has no members_per_task for {cls}")
+    if cls in VALIDATION_CLASSES and {m.get("name"): m.get("reference_sha256") for m in table["members"]
+                                       if isinstance(m, dict)} != VALIDATION_MEMBERS[cls] \
+            or cls in VALIDATION_CLASSES and len(table["members"]) != len(VALIDATION_MEMBERS[cls]):
+        raise Refused(f"the table's members are not {cls}'s fixed set {sorted(VALIDATION_MEMBERS[cls])} at their "
+                      "references (read-cresp-2)")
     n_tasks = -(-len(table["members"]) // per)
     want = want_identity(pw, pre, cls, pre_sha)
     roster = [m["name"] for m in table["members"]]
     refs = {m["name"]: m for m in table["members"]}
-    rows, reps, seen = [], [], set()
+    rows, reps, seen, certs = [], [], set(), {}
     for k in range(n_tasks):
         rec_path = pw / "main" / f"task-{k}" / "arrays-run.json"
+        validation = cls in VALIDATION_CLASSES
         if not rec_path.exists():
+            if validation:                             # no verifier would report it INCOMPLETE: refused here
+                raise Refused(f"{rec_path} is missing: a validation class certifies every member")
             continue                                   # a missing task: its members are left out (INCOMPLETE)
         rec = load(rec_path)
         if rec.get("pass") != "main" or rec.get("task") != k:
             raise Refused(f"{rec_path} is not main task {k}")
+        if validation and rec.get("pass_all") is not True:
+            raise Refused(f"{rec_path} is not a passing main record")
         identity(rec, want)
         if rec.get("members") != roster[k * per:(k + 1) * per]:          # the committed slice (read 3, #6)
             raise Refused(f"{rec_path}: its members are not the roster's slice for task {k}")
@@ -181,7 +308,12 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
             if not (isinstance(name, str) and NAME.fullmatch(name)) or name in seen or name not in refs:
                 raise Refused(f"{rec_path}: member {name!r} is not a plain, unique roster name of the table")
             seen.add(name)
+            # a validation attempt is certified (each file read once) BEFORE files_of reads its marker for the row
+            cert = certify(pw, f"main/task-{k}/{name}", name, refs[name]["reference_sha256"], rec.get("node")) \
+                if validation else None
             row = files_of(pw, f"main/task-{k}/{name}", product_name(refs[name]))
+            if validation:
+                certs[name] = bound_row(cert, row, f"main/task-{k}/{name}")
             rows.append({"member": product_name(refs[name]), "reference_sha256": reference_sha(refs[name]), **row,
                          "rejected_attempts": "-", "rerun_sha256": "-"})
         # C-REPEAT is this package's own requirement (one witness per main task, run_arrays_a's repeat pass); the
@@ -198,9 +330,19 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
                 and rep.get("pass_all") is True and obj(rep.get("c_repeat")).get("pass") is True):
             raise Refused(f"{rep_path} is not a passing C-REPEAT of main task {k}'s first member {first!r} on the same "
                           "table, plan, preflight and kinematics table")
-        row = files_of(pw, f"repeat/task-{k}/{wit[0]}", product_name(refs[wit[0]]))
+        attempt = f"repeat/task-{k}/{wit[0]}"
+        if validation:
+            if not (isinstance(rec.get("node"), str) and isinstance(rep.get("node"), str) and rec["node"]
+                    and rep["node"] and rec["node"] != rep["node"]):
+                raise Refused(f"{rep_path}: the witness did not run on a node other than main task {k}'s")
+            cert = certify(pw, attempt, wit[0], refs[wit[0]]["reference_sha256"], rep.get("node"))
+        row = files_of(pw, attempt, product_name(refs[wit[0]]))
+        if validation:
+            witness_matches(certs[wit[0]], bound_row(cert, row, attempt), attempt)
         reps.append({"member": product_name(refs[wit[0]]),
                      **{c: row[c] for c in REPEATS_COLUMNS if c != "member"}})
+    if cls in VALIDATION_CLASSES and seen != set(roster):
+        raise Refused(f"the validation certified {sorted(seen)}, not the table's members {sorted(roster)}")
     return rows, reps
 
 
@@ -215,7 +357,7 @@ def tsv(schema, columns, rows) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--pw", type=Path, required=True)
-    ap.add_argument("--class", dest="cls", required=True, choices=("universes", "seeds", "universes139", "setA"))
+    ap.add_argument("--class", dest="cls", required=True, choices=("universes", "seeds", "universes139", "cresp135", "setA"))
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
@@ -237,6 +379,11 @@ def main(argv=None) -> int:
             roster = obj(json.loads(Path(pre["table"]["path"]).read_bytes())).get("roster")
             print(f"VERIFIER: waits on ens-build's --roster mode (ensemble_class_verify.py has none); roster "
                   f"{obj(roster).get('path')}:{obj(roster).get('sha256')}")
+            return 0
+        if a.cls in VALIDATION_CLASSES:
+            print(f"VALIDATION PASS: {a.cls}, {len(rows)} member(s) certified here (C-BIND in each main attempt, C-REPEAT "
+                  f"witnesses on other nodes, every chain re-hashed); no class verifier (C-COMPLETE comes with the DEF "
+                  f"139 array); repeats {rs}")
             return 0
         print(" ".join(["python3", "-I", "-B", str(VERIFIER), "--class", a.cls, "--manifest", str(man),
                         "--expect-manifest-sha256", ms, "--root", str(pw), "--repeats", str(rep),

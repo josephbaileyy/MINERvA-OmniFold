@@ -632,3 +632,15 @@ Further residuals from read 2, for the director (added to the table above in sub
 - universes (arrays-a): merged as #2044 (`b48ac6c1`). The L06 replay at that M passes 17/17
   (`pre/universes-list-b48ac6c1/`). Next: cov2d's fence at M, then the list GO. ens-build's parity review gates the
   COPY GO, not the list (the director, 2026-12-11). Each later phase reruns `gates_local.sh` at its own M.
+
+## The `-C cron` fix (2026-12-13)
+
+NERSC now refuses an xfer sbatch that names no constraint: "sbatch: error: No architecture specified, cannot estimate
+job costs." stage0fetch's run-2 submit hit this at 2026-12-13T05:19Z. cov2d's xferprobe (director GO, 05:26:25Z, out
+ebb32c22) confirmed it with two `sbatch --test-only` lines: with `-C cron` the job was accepted (partition cron); without
+it, rc 1. NERSC's xfer examples (docs.nersc.gov/jobs/examples/#xfer-qos) name `-C cron`. stage0fetch was fixed in #2150.
+This package gets the same token by the director's ruling (b), 2026-12-13.
+
+- `copy_login.sh`: `-C cron` on the xfer sbatch line; the connect's pins are regenerated (`fill_pins.py`).
+- `test_ensemble_copy_launch.py`: the fake sbatch refuses an xfer submit without `-C cron`, as NERSC does; the exact-argv tests name it.
+- `mutants_ensemble_copy.py`: G11c drops the token; G11 is re-anchored on the new text. It runs on the VM.

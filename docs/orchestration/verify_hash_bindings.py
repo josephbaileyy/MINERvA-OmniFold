@@ -706,8 +706,16 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: 476 -> 477, digest e25c140b -> ec238ee1 (2026-12-13, merging main 0f3aa74f into arrays-a): the merged inventory less
 #: the arrays-a row is exactly main's 476 (digest e25c140b); 1 ADDED (fix-files-ki113.json 47e312ba), nothing removed
 #: or repointed.
-RECEIPT_BINDING_COUNT = 477
-RECEIPT_BINDING_SHA256 = "ec238ee18cba14941b275c7bf1e643d6d80bfcae8d847e89a6fe60c76c791f4e"
+#: (superseded below) 475 -> 477, digest 1d37cc87 -> 90150b4d (2026-12-12, ibu-chi: the arrays-a cresp135 table, C_resp's DEF 135
+#: validation, stacked on the arrays-a fixval branch). The table pins 4 paths; 2 were already bound (the fence and
+#: RELEASE-MANIFEST.tsv), 2 are ADDED, nothing removed or repointed:
+#:   ADDED   phase1/mp1/s1-receipts/verify/mp1s1_zero_b-_j-.npz f1d5178a (the member's C-BIND reference)
+#:   ADDED   .../tapestage-20261212/receipts/fetch-20261212T042344Z/s.out b34842b7 (the staged dumps' receipt)
+#: 477 -> 479, digest ec238ee1 -> a25709ca (2026-12-13, ibu-chi: merging the arrays-a fixval tip 4db977fc into the
+#: cresp135 branch): the merged inventory less the 2 cresp135 rows above is exactly the fixval tip's 477 (digest
+#: ec238ee1); nothing removed or repointed.
+RECEIPT_BINDING_COUNT = 479
+RECEIPT_BINDING_SHA256 = "a25709ca01c44f284211b2d1ee79d71af37a9ee927f2b2b0e867ffdb43a3c197"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

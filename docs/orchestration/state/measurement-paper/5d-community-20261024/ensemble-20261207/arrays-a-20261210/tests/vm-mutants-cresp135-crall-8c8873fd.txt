@@ -1,0 +1,108 @@
+start=2026-12-13T09:38:49Z host=omnifold-hub sha=8c8873fdeb72470a9569f0f7bf3218272458c0ab
+rev 8c8873fdeb72470a9569f0f7bf3218272458c0ab
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 7 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 7 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 1 baseline FAIL/ERROR line(s)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_cresp135_pw_is_fetched (__main__.Fetch.test_a_cresp135_pw_is_fetched)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_pass_verdict_with_a_nonzero_rc_is_tailed (__main__.Fetch.test_a_pass_verdict_with_a_nonzero_rc_is_tailed)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_production_pw_tails_only_failed_members (__main__.Fetch.test_a_production_pw_tails_only_failed_members)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_seeds_pw_is_fetched (__main__.Fetch.test_a_seeds_pw_is_fetched)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_smoke_pw (__main__.Fetch.test_a_smoke_pw)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_universes139_first_job_tails_its_failed_anchors (__main__.Fetch.test_a_universes139_first_job_tails_its_failed_anchors)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_universes139_pw_is_fetched_and_a_near_name_is_not (__main__.Fetch.test_a_universes139_pw_is_fetched_and_a_near_name_is_not)
+  tests/test_arrays_a_scripts.py Launcher: ERROR: test_blinding (__main__.Launcher.test_blinding)
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_a_tape_line_in_a_bound_file_at_its_bound_sha_refuses (__main__.Launcher.test_a_tape_line_in_a_bound_file_at_its_bound_sha_refuses)
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_sends_the_pinned_scripts_with_the_pinned_commands (__main__.Launcher.test_sends_the_pinned_scripts_with_the_pinned_commands) (mode='debug')
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_sends_the_pinned_scripts_with_the_pinned_commands (__main__.Launcher.test_sends_the_pinned_scripts_with_the_pinned_commands) (mode='fetch')
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_sends_the_pinned_scripts_with_the_pinned_commands (__main__.Launcher.test_sends_the_pinned_scripts_with_the_pinned_commands) (mode='submit')
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_the_cert_reads_fail_closed (__main__.Launcher.test_the_cert_reads_fail_closed)
+  tests/test_arrays_a_scripts.py Pins: FAIL: test_the_diff_against_ll5d_is_the_committed_one (__main__.Pins.test_the_diff_against_ll5d_is_the_committed_one)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED CR-census-flag-off [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_a_census_member_needs_plain_reads (__main__.CrespTable.test_a_census_member_needs_plain_reads)
+KILLED CR-census-class-ignores-flag [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_gates_run_the_census_for_a_census_class_on_every_pass (__main__.Plan.test_gates_run_the_census_for_a_census_class_on_every_pass) (cls='cresp135', which='debug')
+KILLED CR-gates-census-139-only [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_gates_run_the_census_for_a_census_class_on_every_pass (__main__.Plan.test_gates_run_the_census_for_a_census_class_on_every_pass) (cls='cresp135', which='debug')
+KILLED CR-subset-unchecked [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_roster_subset_must_be_n_rows_of_the_roster (__main__.CrespTable.test_the_roster_subset_must_be_n_rows_of_the_roster) [a row not in the roster]
+KILLED CR-subset-len-unchecked [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_roster_subset_must_be_n_rows_of_the_roster (__main__.CrespTable.test_the_roster_subset_must_be_n_rows_of_the_roster) [two rows for one member]
+KILLED CR-subset-ignored [run_arrays_a.py]: tests/test_run_arrays_a.py: ERROR: test_the_reads_are_exactly_the_argv_inputs (__main__.CrespTable.test_the_reads_are_exactly_the_argv_inputs)
+KILLED CR-reads-unchecked [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_a_census_member_needs_plain_reads (__main__.CrespTable.test_a_census_member_needs_plain_reads)
+KILLED CR-reads-receipted-ok [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_a_census_member_needs_plain_reads (__main__.CrespTable.test_a_census_member_needs_plain_reads)
+KILLED CR-reads-relative-ok [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_a_census_member_needs_plain_reads (__main__.CrespTable.test_a_census_member_needs_plain_reads) [a relative path]
+KILLED CR-reads-empty-ok [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_a_census_member_needs_plain_reads (__main__.CrespTable.test_a_census_member_needs_plain_reads) [empty reads]
+KILLED CR-reads-digest-any [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_a_census_member_needs_plain_reads (__main__.CrespTable.test_a_census_member_needs_plain_reads) [a short digest]
+KILLED CR-gen-receipt-unpinned [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_an_unpinned_receipt_refuses (__main__.BuildCresp.test_an_unpinned_receipt_refuses)
+KILLED CR-gen-receipt-verdict-any [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_receipt_content_refusals (__main__.BuildCresp.test_receipt_content_refusals) [a FAIL verdict]
+KILLED CR-gen-receipt-count-any [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_receipt_content_refusals (__main__.BuildCresp.test_receipt_content_refusals) [32 rows]
+KILLED CR-gen-receipt-repeat-ok [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_receipt_content_refusals (__main__.BuildCresp.test_receipt_content_refusals) [a repeated row]
+KILLED CR-gen-receipt-bytes-any [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_receipt_content_refusals (__main__.BuildCresp.test_receipt_content_refusals) [a boolean size]
+KILLED CR-gen-receipt-bytes-bool-ok [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_receipt_content_refusals (__main__.BuildCresp.test_receipt_content_refusals) [a boolean size]
+KILLED CR-gen-receipt-composition-any [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_a_receipt_not_the_rosters_variants_refuses (__main__.BuildCresp.test_a_receipt_not_the_rosters_variants_refuses) [an unfold not at the roster's digest]
+KILLED CR-gen-receipt-unf-digest-any [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_a_receipt_not_the_rosters_variants_refuses (__main__.BuildCresp.test_a_receipt_not_the_rosters_variants_refuses) [an unfold not at the roster's digest]
+KILLED CR-gen-roster-unpinned [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_an_unpinned_roster_refuses (__main__.BuildCresp.test_an_unpinned_roster_refuses)
+KILLED CR-gen-roster-count-any [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_roster_refusals (__main__.BuildCresp.test_roster_refusals) [10 rows]
+KILLED CR-gen-roster-loc-any [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_roster_refusals (__main__.BuildCresp.test_roster_refusals) [a row not at repo:]
+KILLED CR-gen-member-any [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: ERROR: test_a_member_not_a_roster_row_refuses (__main__.BuildCresp.test_a_member_not_a_roster_row_refuses) [mp1s1_nope_b-_j-]
+KILLED CR-gen-ref-digest-unchecked [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_a_reference_not_at_the_rosters_digest_refuses (__main__.BuildCresp.test_a_reference_not_at_the_rosters_digest_refuses)
+KILLED CR-gen-read-pin-unchecked [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_receipt_content_refusals (__main__.BuildCresp.test_receipt_content_refusals) [a read not at the reference's pin]
+KILLED CR-gen-read-fence-unchecked [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_a_read_under_a_protected_path_refuses (__main__.BuildCresp.test_a_read_under_a_protected_path_refuses)
+KILLED CR-gen-code-set-unchecked [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_a_producer_whose_files_are_not_the_references_code_set_refuses (__main__.BuildCresp.test_a_producer_whose_files_are_not_the_references_code_set_refuses)
+KILLED CR-hook-verifier-printed [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.CrespHook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+KILLED CR-hook-missing-task-ok [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_a_missing_main_task_is_left_out (__main__.CrespHook.test_a_missing_main_task_is_left_out)
+KILLED CR-hook-main-fail-ok [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_certification_refusals (__main__.CrespHook.test_the_certification_refusals) [a failed main record]
+KILLED CR-hook-same-node-ok [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_certification_refusals (__main__.CrespHook.test_the_certification_refusals) [the witness on the main node]
+SURVIVED-EXPECTED CR-hook-coverage-unchecked [class_manifest_arrays_a.py]: equivalent (VM cresp135-mut-8c78c9e2): a validation class refuses a missing main record and a record that is not its exact roster slice, so every table member is seen before the coverage check; it is a second guard, never the first refusal
+KILLED CR-certify-bind-unchecked [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_certification_refusals (__main__.CrespHook.test_the_certification_refusals) [no C-BIND]
+KILLED CR-certify-controls-any [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_certification_refusals (__main__.CrespHook.test_the_certification_refusals) [another control failing]
+KILLED CR-census-argv-unchecked [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_census_argv_refusals_of_read_2 (__main__.CrespTable.test_the_census_argv_refusals_of_read_2)
+KILLED CR-census-argv-subset-ok [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_reads_are_exactly_the_argv_inputs (__main__.CrespTable.test_the_reads_are_exactly_the_argv_inputs) [the background left out of reads]
+KILLED CR-census-table-roots-any [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_reads_are_exactly_the_argv_inputs (__main__.CrespTable.test_the_reads_are_exactly_the_argv_inputs) [the table step on another root]
+KILLED CR-hook-row-unbound [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_row_is_the_certified_markers (__main__.CrespHook.test_the_row_is_the_certified_markers)
+KILLED CR-hook-witness-unmatched [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_one_real_member_end_to_end (__main__.CrespHook.test_one_real_member_end_to_end)
+KILLED CR-hook-members-fixed-any [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [a table member at another reference]
+KILLED CR-hook-members-len-any [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [a table member twice]
+KILLED CR-hook-members-real-changed [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_validation_members_are_the_drivers (__main__.CrespHook.test_the_validation_members_are_the_drivers)
+KILLED CR-certify-fail-marker-ok [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_certification_refusals (__main__.CrespHook.test_the_certification_refusals) [a FAIL done marker]
+KILLED CR-certify-sums-unchecked [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [the marker pinning other SHA256SUMS bytes]
+KILLED CR-certify-sums-listing-any [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [SHA256SUMS listing more than the products]
+KILLED CR-certify-sums-unsorted-ok [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [SHA256SUMS not sorted]
+KILLED CR-certify-file-digest-unchecked [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_certification_refusals (__main__.CrespHook.test_the_certification_refusals) [a product changed after its marker]
+KILLED CR-certify-symlink-ok [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_certification_refusals (__main__.CrespHook.test_the_certification_refusals) [a symlinked product]
+KILLED CR-certify-link-file-only [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [a linked attempt directory]
+KILLED CR-certify-dot-ok [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [a ./run.json key]
+KILLED CR-certify-run-verdict-any [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_certification_refusals (__main__.CrespHook.test_the_certification_refusals) [a FAIL run.json]
+KILLED CR-certify-stem-any [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [another stem]
+KILLED CR-certify-reference-any [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [run.json at another reference only]
+KILLED CR-certify-product-any [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [run.json's product not the marker's]
+KILLED CR-certify-node-any [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [a witness run.json on the main node]
+KILLED CR-certify-job-any [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [no Slurm job]
+KILLED CR-witness-job-ok [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [the witness the main attempt's Slurm job]
+KILLED CR-witness-identity-ok [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [another product identity]
+KILLED CR-witness-writer-ok [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_refusals_of_read_cresp_2 (__main__.CrespHook.test_the_refusals_of_read_cresp_2) [another writer]
+KILLED CR-witness-bitwise-ok [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_one_real_member_end_to_end (__main__.CrespHook.test_one_real_member_end_to_end)
+KILLED CR-census-argv-not-producer-ok [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_reads_are_exactly_the_argv_inputs (__main__.CrespTable.test_the_reads_are_exactly_the_argv_inputs) [a producer_argv not the argv file]
+KILLED CR-census-argv-pin-unchecked [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_census_argv_refusals_of_read_2 (__main__.CrespTable.test_the_census_argv_refusals_of_read_2)
+KILLED CR-census-one-option-split-only [run_arrays_a.py]: tests/test_run_arrays_a.py: ERROR: test_the_census_argv_refusals_of_read_2 (__main__.CrespTable.test_the_census_argv_refusals_of_read_2)
+KILLED CR-census-argv-extra-ok [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_census_argv_refusals_of_read_2 (__main__.CrespTable.test_the_census_argv_refusals_of_read_2)
+KILLED CR-census-argv-outside-w-ok [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_census_argv_refusals_of_read_2 (__main__.CrespTable.test_the_census_argv_refusals_of_read_2) [an --argv-json not under {W}]
+KILLED CR-census-table-cmd-shape-any [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_census_argv_refusals_of_read_2 (__main__.CrespTable.test_the_census_argv_refusals_of_read_2) [a table step cmd with a non-string]
+KILLED CR-gen-meta-any [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_a_reference_meta_with_a_jitter_or_eavail_refuses (__main__.BuildCresp.test_a_reference_meta_with_a_jitter_or_eavail_refuses) [eavail_ratio_sha256]
+KILLED CR-gen-meta-type-any [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_the_reference_meta_of_read_cresp_2 (__main__.BuildCresp.test_the_reference_meta_of_read_cresp_2) [amplitude an int 0]
+KILLED CR-gen-meta-absent-ok [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_the_reference_meta_of_read_cresp_2 (__main__.BuildCresp.test_the_reference_meta_of_read_cresp_2) [no capacity key]
+KILLED CR-gen-meta-seed-dropped [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_the_reference_meta_of_read_cresp_2 (__main__.BuildCresp.test_the_reference_meta_of_read_cresp_2) [estimator seed 7]
+KILLED CR-gen-receipt-row-shape-any [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: ERROR: test_a_receipt_row_that_is_not_an_object_refuses (__main__.BuildCresp.test_a_receipt_row_that_is_not_an_object_refuses) [a string row]
+KILLED CR-pack-tag-dropped [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: FAIL: test_the_checker_constants_are_the_drivers (__main__.Binding.test_the_checker_constants_are_the_drivers)
+KILLED CR-bound-no-table [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_fill_check_is_clean (__main__.Pins.test_fill_check_is_clean)
+KILLED CR-login-producer-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cresp135_class_debug_then_submit (__main__.Login.test_the_cresp135_class_debug_then_submit)
+KILLED CR-login-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cresp135_class_debug_then_submit (__main__.Login.test_the_cresp135_class_debug_then_submit)
+KILLED CR-login-namere-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cancel_names_reach_no_other_lanes_job (__main__.Login.test_the_cancel_names_reach_no_other_lanes_job)
+KILLED CR-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_cresp135_class_runs_every_pass (__main__.JobScript.test_the_cresp135_class_runs_every_pass)
+controls survived 3 of 3; killed 76 of 77; expected survivors 1
+end=2026-12-13T10:13:00Z secs=2051 rc=0
