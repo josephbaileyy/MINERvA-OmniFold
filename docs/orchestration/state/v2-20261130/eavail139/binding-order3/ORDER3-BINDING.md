@@ -642,3 +642,34 @@ once can refuse each other. A third fix, at the window level: **cov2d does not o
 submit window is OPEN, unless that window's ack lists the other's families as exempt**, which also needs the array
 grammar above. The grammar fix alone does not prevent the race, because our ack was written before RS5's window
 existed.
+
+## 16. Rev 8: exemptions by job or array BASE id (KNOWN_ISSUES 120)
+
+**The change** (agreed with cov2d, 2026-12-13; cov2d's registry and `release --register` record arrays by base id).
+`EAV139_EXEMPT_JOBS` accepts `BASE:name` only, where BASE is a job id or an array's base id. The fence maps an squeue
+row's id `BASE`, `BASE_N` or `BASE_[digits , % -]` to BASE and needs the name to match exactly. A row with any other id
+form, for example a heterogeneous component `BASE+0`, is never exempt. Two new generator blocks replace template
+spans 71–79 (the D2 grammar) and 156–162 (the fence matcher). Both are pinned in `SPAN_PINS` and the harness's
+`PINNED_SPANS`; the kept template lines go from 279 to 263. The stage connect is byte-identical (`8d6216aa…`). The
+job connect's sha256 is `01db69a8879984ca597106d03cbdcb4a609b410f97a6f6e2d343d24eae6cb8d9`.
+
+**Window level (cov2d, 2026-12-13).** cov2d no longer opens a second submit window while one is OPEN, unless each
+ack carries the other's families as exempt. In practice it serializes: the second ack is built from the registry
+after the first window's REGISTER.
+
+**Tests** (`test_connect_order3.py`, class `TestSubmit`):
+- `test_fence_exempts_a_pending_array_by_its_base_id`: r7's three RS5 rows replayed with the base-id ack; both
+  fences pass and exactly one `sbatch --parsable` runs.
+- `test_fence_exempts_running_tasks_by_base_id`.
+- `test_fence_base_id_refusals`, eight rows each refused 5 with no sbatch: unlisted; base matches but name differs;
+  a longer id that starts with the base; a shorter id the base starts with; `_x`; `_[a]`; `+0`; one listed array
+  beside an unlisted one.
+- `test_exempt_grammar_is_base_id_only`: task form, range form, empty name, empty id and an `eav139_` name each
+  refuse 3 before any call.
+
+**Mutants** (jobc): FENCE_EXACT_ONLY, FENCE_NAME_IGNORED, FENCE_ANY_SUFFIX, FENCE_BRACKET_ANY, GRAMMAR_TASK_OK,
+GRAMMAR_NAME_EMPTY. Run at `8e1dc17d` on the laptop (ops self-gated slot), 20:32:54Z to 20:48:06Z, rc 0: control 67 tests OK, **6/6 killed**, each by an assertion FAIL of its named test (`mutants-connect-ki120.json`, `mutants-connect-ki120-run.txt`, which records an overlap with fs4's mutants; no kill was by a timeout or timing assert).
+
+**Before the next order3 submit:** the director's sha GO for this connect; the r7 cleanup
+(`cleanup-r7/o3r7-cleanup.sh`) under its own GO; a fresh OUT; a new cov2d window whose ack lists any live foreign
+jobs as `BASE:name`.
