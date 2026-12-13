@@ -393,25 +393,36 @@ class ConnectGates(unittest.TestCase):
         self.assertIsNone(piped, piped and piped[0])
         self.assertEqual(self.src.count("ssh-keygen -L"), 1)                  # one cert read, the function's
 
+    @staticmethod
+    def expiry(days=30):
+        """An expiry ~30 days out: its seconds-left fits the callers' 9-digit integer, so a mutant that wrongly
+        accepts a line yields an integer the fail-closed test sees (an expiry decades out would not)."""
+        import datetime
+        return (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
+
     def test_certleft_prints_only_the_seconds_left(self):
-        out, err = self.certleft("cert.pub:\n        Type: x\n        Valid: from 2026-12-13T05:15:00 to 2099-01-01T00:00:00\n")
-        self.assertRegex(out, r"^[0-9]{1,10}\n$")
-        self.assertGreater(int(out), 10 ** 9)
+        end = self.expiry()
+        out, err = self.certleft(f"cert.pub:\n        Type: x\n        Valid: from 2026-12-13T05:15:00 to {end}\n")
+        self.assertRegex(out, r"^[0-9]{1,9}\n$")
+        self.assertTrue(29 * 86400 < int(out) <= 30 * 86400, out)
         self.assertEqual(err, "")
-        self.assertNotIn("2099", out)
+        self.assertNotIn(end[:10], out)
 
     def test_certleft_fails_closed(self):
-        valid = "        Valid: from 2026-12-13T05:15:00 to 2099-01-01T00:00:00\n"
+        end = self.expiry()
+        valid = f"        Valid: from 2026-12-13T05:15:00 to {end}\n"
+        out, _ = self.certleft(valid)
+        self.assertRegex(out, r"^[0-9]{1,9}\n$", "the positive control")
         for name, text, rc in (("ssh-keygen fails", valid, 1),
                                ("Valid twice", valid + valid, 0),
-                               ("Valid not on its own line", "x Valid: from a to 2099-01-01T00:00:00\n", 0),
+                               ("Valid not on its own line", f"x Valid: from 2026-12-13T05:15:00 to {end}\n", 0),
                                ("no Valid", "        Type: x\n", 0),
-                               ("a bad date", "        Valid: from a to 2099-13-45T99:00:00\n", 0),
-                               ("a from field not a date (C10)", "        Valid: from forever to 2099-01-01T00:00:00\n", 0)):
+                               ("a bad date", "        Valid: from 2026-12-13T05:15:00 to 2099-13-45T99:00:00\n", 0),
+                               ("a from field not a date (C10)", f"        Valid: from forever to {end}\n", 0)):
             with self.subTest(name):
                 out, err = self.certleft(text, rc)
                 self.assertFalse(re.fullmatch(r"[0-9]{1,9}\n", out), (name, out))
-                self.assertNotIn("2099", out + err)
+                self.assertNotIn(end[:10], out + err)
 
     def test_the_power_gate_is_ac_only(self):
         self.assertEqual(self.src.count(make_dc.POWER_NEW), 1)
