@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[1]
+REPO = HERE.parents[2]
 spec = importlib.util.spec_from_file_location("render_power", HERE / "render_power.py")
 rp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rp)
@@ -35,6 +35,20 @@ D_PCT = ('batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }\
          '  *) echo "REFUSED: the power source is unreadable"; exit 3 ;;\n'
          'esac\n')
 LAUNCHER = 'set -u\nset -o noclobber\nHERE=$(cd "$(dirname "$0")" && pwd -P) || exit 2\nPMSET=pmset\n'
+E_PKG = "docs/orchestration/state/v2-20261130/eavail139/binding-order3/"
+E_LAUNCHER = 'set -u\nset -C\nrefuse() { echo "REFUSED: $2"; exit "$1"; }\n'
+IOREG_OPEN = '    "AppleClamshellState" = No'
+
+
+def e_darwin(rel):
+    """the eavail139 gate exactly as committed in that script (rows 13-15)"""
+    text = (REPO / E_PKG / rel).read_text()
+    b0, b1 = rp._raw_span(text)
+    return text[b0:b1]
+
+
+def e_launcher(rel):
+    return E_LAUNCHER + "echo before\n" + e_darwin(rel) + 'echo "PASSED power=${power-unset} POWER=${POWER-unset}"\n'
 
 
 def row(mid, host="omni-fleet"):
@@ -103,7 +117,7 @@ class Predicate(unittest.TestCase):
         s = self.repo / "pkg" / "connect.sh"
         s.write_text(text)
         r = subprocess.run(["/bin/bash", str(s)], capture_output=True, text=True,
-                           env={"PATH": "/usr/bin:/bin", **getattr(self, "extra_env", {})})
+                           env={"PATH": "%s:/usr/bin:/bin" % self.bin, **getattr(self, "extra_env", {})})
         return r.returncode, r.stdout + r.stderr
 
     def assertRefused(self, res, why):
@@ -271,6 +285,33 @@ class Predicate(unittest.TestCase):
         self.os_name("Darwin")
         self.assertPassed(self.run_launcher(launcher(D_DC)), "AC")
 
+    # --- the eavail139 form (rows 13-15)
+    def test_e_forms_linux_pass_and_refuse(self):
+        for rel in ("eav139_order3_connect.sh", "eav139_order3_stage_connect.sh", "cleanup-r7/o3r7-cleanup.sh"):
+            with self.subTest(rel=rel):
+                self.hosts(row("0123456789abcdef0123456789abcdef"))
+                self.assertRefused(self.run_launcher(e_launcher(rel)), "listed 0 times")
+                self.hosts(row(MID))
+                out = self.run_launcher(e_launcher(rel))
+                want = "fleet omni-fleet POWER=power: fleet omni-fleet" if "IO=$(ioreg" in e_darwin(rel) else \
+                    "fleet omni-fleet POWER=unset"
+                self.assertPassed(out, want)
+                (self.psu / "BAT0").mkdir()
+                self.assertRefused(self.run_launcher(e_launcher(rel)), "battery")
+                (self.psu / "BAT0").rmdir()
+
+    def test_e_forms_darwin_unchanged(self):
+        self.os_name("Darwin")
+        self.fake("ioreg", IOREG_OPEN)
+        for rel in ("eav139_order3_connect.sh", "eav139_order3_stage_connect.sh", "cleanup-r7/o3r7-cleanup.sh"):
+            with self.subTest(rel=rel):
+                self.pmset(AC)
+                rc, out = self.run_launcher(e_launcher(rel))
+                self.assertEqual(rc, 0, out)
+                self.pmset("Now drawing from 'UPS Power'")
+                rc, out = self.run_launcher(e_launcher(rel))
+                self.assertEqual(rc, 3, out)
+
     def test_pass_darwin_multiline_form(self):
         self.os_name("Darwin")
         self.assertPassed(self.run_launcher(launcher(D_PCT)), "AC")
@@ -319,6 +360,15 @@ class Renderer(unittest.TestCase):
                 rp.apply(launcher())
         finally:
             rp.HELPER_SHA = old
+
+    def test_e_forms_render_idempotent_and_reversible(self):
+        for rel in ("eav139_order3_connect.sh", "eav139_order3_stage_connect.sh", "cleanup-r7/o3r7-cleanup.sh"):
+            text = (REPO / E_PKG / rel).read_text()
+            once = rp.apply(text)
+            self.assertEqual(rp.apply(once), once)
+            self.assertEqual(rp.unrender(once), text)
+            r = subprocess.run(["/bin/bash", "-n"], input=once, text=True, capture_output=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_bash_syntax(self):
         for d in (D_AC_ONLY, D_DC, D_PCT):
