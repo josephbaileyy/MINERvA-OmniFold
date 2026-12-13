@@ -611,8 +611,11 @@ class SBatch(unittest.TestCase):
         self.assertIn('[ "$(command -v python3)" = "$ENV_PREFIX/bin/python3" ] ||', self.SRC)
         self.assertEqual(self.SRC.count("( conda_on || exit 3\n"), 2)
         self.assertNotIn("$HOME/.conda", self.SRC)
-        self.assertIn("GENIE_COMPAT=$NEW/env/genie_compat", self.SRC)
+        # rev 7: the string alone locked in job 63095589's defect (an empty shim dir); the shim tests below check that
+        # the dir is filled with the pinned libraries before either source of setup_nuwro.sh
+        self.assertEqual(self.CODE.count("GENIE_COMPAT=$NEW/env/genie_compat"), 2)
         self.assertIn('source "$NEW/env/nuwro/setup_nuwro.sh" > "$NEW/env/nuwro/setup.log" 2>&1 || {', self.SRC)
+        self.assertLess(self.SRC.index("\nshim libssl.so.10 "), self.SRC.index('source "$NEW/env/nuwro/setup_nuwro.sh"'))
 
     def test_conda_on_fails_closed_on_a_wrong_env(self):
         import subprocess
@@ -809,9 +812,11 @@ class SBatch(unittest.TestCase):
 
     def test_every_root_call_goes_through_flat(self):
         import re
-        self.assertEqual(self.CODE.count("root -n -l -b -q"), 1)
-        # read 1 (finding 5): ANY root invocation, whatever its flags, sits in flat() only
-        self.assertEqual(len(re.findall(r"(?:^|[;&|(`]|\$\()\s*root\s+[-\"'$]", self.CODE, re.M)), 1)
+        # rev 7: two root invocations, flat()'s and the env probe's (judged by its own log checks)
+        self.assertEqual(self.CODE.count("root -n -l -b -q"), 2)
+        # read 1 (finding 5): ANY root invocation, whatever its flags, sits in flat() or the probe only
+        self.assertEqual(len(re.findall(r"(?:^|[;&|(`]|\$\()\s*root\s+[-\"'$]", self.CODE, re.M)), 2)
+        self.assertEqual(self.CODE.count('  root -n -l -b -q "$NEW/tmp/probe_ttree.C" > "$NEW/env/nuwro/probe.log" 2>&1 || exit 1\n'), 1)
         self.assertIn('  root -n -l -b -q "$1(\\"$2\\",\\"$3\\")" > "$4" 2>&1 ||', self.flat_fn())
         self.assertEqual(self.CODE.count('flat "$FLAT135" '), 2)
         self.assertEqual(self.CODE.count('flat "$FLAT139" '), 2)
@@ -872,6 +877,144 @@ class SBatch(unittest.TestCase):
                 self.assertEqual(p.returncode, rc, (name, p.stdout, log))
                 self.assertEqual("Failed to call" in log, rc == 1, log)
                 self.assertEqual(Path(d, "w", "out.root").exists(), rc == 0)
+
+    # ---- rev 7 (job 63095589): the SL6 compat shim and the real-env probe ----
+    def shim_section(self):
+        i = self.SRC.index("\nMC=/cvmfs/")
+        return self.SRC[i + 1:self.SRC.index("\n", self.SRC.index('echo "ENV PROBE OK')) + 1]
+
+    def test_shim_pins_are_pg_pins_compat_libs_and_setup_genies_pcre(self):
+        import re
+        pins = json.loads((GENIE / "pg_pins.json").read_text())["compat_libs"]["libs"]
+        sec = self.shim_section()
+        mc = re.search(r"^MC=(\S+)$", sec, re.M).group(1)
+        for name in ("libssl.so.10", "libcrypto.so.10"):
+            m = re.search(rf'^shim {re.escape(name)} "\$MC/(\S+)" ([0-9a-f]{{64}}) \|\| exit 2$', sec, re.M)
+            self.assertIsNotNone(m, name)
+            self.assertEqual(f"{mc}/{m.group(1)}", pins[name]["real"])
+            self.assertEqual(m.group(2), pins[name]["sha256"])
+        genie = (GENIE / "setup_genie.sh").read_text()
+        self.assertIn(f"MINERVA_CONTAINER={mc}\n", genie)
+        pcre = re.search(r"^for l in (usr/lib64/libpcreposix\S+ \S+) \\\n\s+(\S+ \S+) \\\n", genie, re.M)
+        self.assertIsNotNone(pcre)
+        self.assertIn("for l in " + pcre.group(1) + " " + pcre.group(2) + "; do\n", sec)
+        # libxxhash.so.0 is setup_nuwro.sh's own link (setup_nuwro.sh:33-34)
+        self.assertIn('ln -sf "$HOME/.conda/envs/root_6_28/lib/libxxhash.so.0" "$GENIE_COMPAT/libxxhash.so.0"',
+                      (GENIE / "setup_nuwro.sh").read_text())
+
+    def test_shim_and_probe_come_before_any_staging_work(self):
+        src = self.SRC
+        shim = src.index("\nshim libssl.so.10 ")
+        probe = src.index('  root -n -l -b -q "$NEW/tmp/probe_ttree.C"')
+        self.assertLess(src.index('mkdir "$NEW/code/135" '), shim)
+        self.assertLess(shim, src.index("\nshim libcrypto.so.10 "))
+        self.assertLess(src.index("\nshim libcrypto.so.10 "), probe)
+        for later in ('git -C "$T" show 2953727fc^:', "# 1. C-INPUT", "# 2. UPS env", 'flat "$FLAT135" '):
+            self.assertLess(probe, src.index(later), later)
+        self.assertIn(') || { echo "[STOP] the UPS ROOT env probe failed (env/nuwro/probe.log, probe-setup.log)"; exit 3; }\n', src)
+        self.assertEqual(self.CODE.count('cp "$T/3d-unfolding/genie/setup_nuwro.sh" "$NEW/env/nuwro/setup_nuwro.sh"'), 1)
+
+    def run_section(self, d, root_body, drop=(), sha=None, missing=()):
+        """The shim + probe section verbatim, with MC pointed at a fake container and the two pins at its files."""
+        import re
+        mc = Path(d, "mc")
+        for rel in ("usr/lib64/libssl.so.1.0.1e", "usr/lib64/libcrypto.so.1.0.1e", "usr/lib64/libpcreposix.so.0",
+                    "lib64/libpcre.so.0"):
+            if rel in missing:
+                continue
+            Path(mc, rel).parent.mkdir(parents=True, exist_ok=True)
+            Path(mc, rel).write_text(rel + "\n")
+        sec = self.shim_section()
+        sec = re.sub(r"^MC=\S+$", f"MC={mc}", sec, flags=re.M)
+        for name, rel in (("libssl.so.10", "usr/lib64/libssl.so.1.0.1e"), ("libcrypto.so.10", "usr/lib64/libcrypto.so.1.0.1e")):
+            want = (sha or {}).get(name) or (hashlib.sha256((rel + "\n").encode()).hexdigest())
+            sec = re.sub(rf"^(shim {re.escape(name)} \S+) [0-9a-f]{{64}}", rf"\1 {want}", sec, flags=re.M)
+        for prefix in drop:   # drop every line that starts with the prefix (after the pins are substituted)
+            kept = [ln for ln in sec.splitlines(keepends=True) if not ln.startswith(prefix)]
+            self.assertLess(len(kept), len(sec.splitlines(keepends=True)), prefix)
+            sec = "".join(kept)
+        new = Path(d, "new")
+        for sub in ("env/nuwro", "env/genie_compat", "tmp", "deploy/3d-unfolding/genie"):
+            Path(new, sub).mkdir(parents=True, exist_ok=True)
+        Path(new, "deploy/3d-unfolding/genie/setup_nuwro.sh").write_text("true\n")
+        stub = Path(d, "bin", "root")
+        stub.parent.mkdir(exist_ok=True)
+        stub.write_text("#!/bin/bash\n" + root_body)
+        stub.chmod(0o755)
+        p = subprocess.run(["bash", "-c", sec], capture_output=True, text=True,
+                           env={"PATH": f"{stub.parent}:{os.environ['PATH']}", "NEW": str(new), "T": str(new / "deploy")})
+        return p.returncode, p.stdout + p.stderr, new
+
+    # the stub root behaves like the UPS ROOT: it fails to load libTree unless the shim resolves libssl.so.10
+    ROOT_NEEDS_SHIM = ('[ -e "$GENIE_COMPAT/libssl.so.10" ] || { echo "cling::DynamicLibraryManager::loadLibrary(): '
+                       'libssl.so.10: cannot open shared object file: No such file or directory"; exit 1; }\n'
+                       'echo "PROBE TTREE OK"\n')
+
+    def test_shim_fills_the_dir_and_the_probe_passes(self):
+        rc, out, new = self.run_section(tempfile.mkdtemp(dir=self.tmp), self.ROOT_NEEDS_SHIM)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("ENV PROBE OK", out)
+        links = sorted(x.name for x in Path(new, "env/genie_compat").iterdir())
+        self.assertEqual(links, ["libcrypto.so.10", "libpcre.so.0", "libpcreposix.so.0", "libssl.so.10"])
+        self.assertTrue(all(Path(new, "env/genie_compat", n).is_symlink() for n in links))
+        self.assertIn("skipped, as setup_genie.sh does", out)   # the two absent pcre names
+
+    def test_an_empty_or_unpinned_shim_stops_before_the_c_null_root_call(self):
+        bad = "0" * 64
+        cases = (
+            # job 63095589 exactly: no shim lines, so the probe meets the empty dir
+            (dict(drop=("shim libssl.so.10 ", "shim libcrypto.so.10 "),
+                  missing=("usr/lib64/libpcreposix.so.0", "lib64/libpcre.so.0")), None, 3,
+             "[STOP] the UPS ROOT env probe failed"),
+            (dict(drop=("shim libssl.so.10 ",)), None, 3, "[STOP] the UPS ROOT env probe failed"),
+            (dict(sha={"libssl.so.10": bad}), None, 2, "[STOP] shim target "),
+            (dict(sha={"libcrypto.so.10": bad}), None, 2, "[STOP] shim target "),
+            (dict(missing=("usr/lib64/libssl.so.1.0.1e",)), None, 2, "is not a regular file"),
+            # the probe judges the log and its own marker, not root's rc
+            ({}, 'echo "Failed to load library /x/libTree.so"; echo "PROBE TTREE OK"\n', 3, "env probe failed"),
+            ({}, "exit 0\n", 3, "env probe failed"),
+            ({}, 'echo "PROBE TTREE OK"; exit 1\n', 3, "env probe failed"),
+        )
+        for kw, body, rc, msg in cases:
+            d = tempfile.mkdtemp(dir=self.tmp)
+            got, out, _ = self.run_section(d, body or self.ROOT_NEEDS_SHIM, **kw)
+            self.assertEqual(got, rc, (kw, body, out))
+            self.assertIn(msg, out, (kw, body))
+
+    def test_a_link_target_or_an_existing_shim_is_refused(self):
+        d = tempfile.mkdtemp(dir=self.tmp)
+        real = Path(d, "mc", "usr/lib64/real.so")
+        real.parent.mkdir(parents=True)
+        real.write_text("usr/lib64/libssl.so.1.0.1e\n")
+        Path(d, "mc", "usr/lib64/libssl.so.1.0.1e").symlink_to(real)
+        rc, out, _ = self.run_section(d, self.ROOT_NEEDS_SHIM)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("is not a regular file", out)
+        d = tempfile.mkdtemp(dir=self.tmp)
+        Path(d, "new", "env", "genie_compat").mkdir(parents=True)
+        Path(d, "new", "env", "genie_compat", "libssl.so.10").write_text("planted\n")
+        rc, out, _ = self.run_section(d, self.ROOT_NEEDS_SHIM)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("[STOP] shim libssl.so.10 exists", out)
+
+    @unittest.skipUnless(__import__("shutil").which("root"), "no ROOT on PATH")
+    def test_real_root_runs_the_probe_macro(self):
+        # the macro text the sbatch writes, under the laptop's ROOT (the node's UPS ROOT is what the probe itself checks)
+        import re
+        line = re.search(r"^printf '%s\\n' 'void probe_ttree\(\) \{'.*?probe_ttree\.C\" \|\| exit 2$", self.SRC, re.M | re.S).group(0)
+        d = tempfile.mkdtemp(dir=self.tmp)
+        Path(d, "tmp").mkdir()
+        p = subprocess.run(["bash", "-c", line.replace(" || exit 2", "") + '\ncd "$NEW/tmp" && root -n -l -b -q "$NEW/tmp/probe_ttree.C"'],
+                           capture_output=True, text=True, env={**os.environ, "NEW": d})
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("PROBE TTREE OK\n", p.stdout)
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.tmp = self._td.name
+
+    def tearDown(self):
+        self._td.cleanup()
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
