@@ -418,6 +418,16 @@ def copy(a, protected=None, hook=None):
     if a.record_dir is not None:
         fence(a.record_dir, protected, "--record-dir", resolve=False)
         lstat_dirs(a.record_dir, (), "--record-dir", rkeys)
+        rfd = open_dirs(a.record_dir, (), "--record-dir", rkeys)
+        try:                                      # refuse before anything is written, not after the copy
+            for x in ("COPY.SHA256SUMS", "COPY-RECORD.json"):
+                try:
+                    os.stat(x, dir_fd=rfd, follow_symlinks=False)
+                    end(9, "RECORD: %s/%s exists (the records go to NEW files)" % (a.record_dir, x))
+                except FileNotFoundError:
+                    pass
+        finally:
+            os.close(rfd)
     total = sum(r[2] for r in rows)
     if total > a.cap_bytes:
         end(9, "CAP: the list holds %d bytes, over --cap-bytes %d" % (total, a.cap_bytes))

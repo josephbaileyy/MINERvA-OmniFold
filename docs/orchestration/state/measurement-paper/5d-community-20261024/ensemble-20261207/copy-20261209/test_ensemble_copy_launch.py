@@ -1319,7 +1319,9 @@ class Read1Job(World):
         names = block.replace("\\\n", " ").replace("$HERE", here).split()
         self.assertEqual(sorted(names), sorted(fp.BOUND))
 
-    def test_f7_a_symlinked_record_on_cfs_is_not_exported(self):
+    def test_f7_the_job_never_reads_the_records_back_from_cfs(self):
+        """s7.3 read 1, BLOCKER 4: ensemble_copy.py writes the records into PW itself (--record-dir). A CFS record swapped
+        for a symlink after the copy ends is never read: the job passes, and PW holds the bytes the copy wrote."""
         rc, out, pw = self.job("list")
         lsha = sha((pw / "list.tsv").read_bytes())
         wrap = self.d / "py-wrap"
@@ -1334,9 +1336,10 @@ class Read1Job(World):
         e = self.env(REAL_PY=sys.executable, T_SWAP=str(self.cfs / "ens-copy-laterals"), SLURM_JOB_ID="4242")
         p = subprocess.run(["bash", str(job), str(cpw), M, CLASS, "copy", lsha], capture_output=True, text=True, env=e,
                            timeout=300)
-        self.assertEqual(p.returncode, 2, p.stdout)
-        self.assertIn("COPY-RECORD.json is a symlink", p.stdout)
-        self.assertFalse((cpw / "COPY-RECORD.json").exists())
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertFalse((cpw / "COPY-RECORD.json").is_symlink())
+        self.assertEqual((cpw / "COPY-RECORD.json").read_bytes(),
+                         (self.cfs / "ens-copy-laterals" / "rec.real").read_bytes())
 
     def test_f7_an_existing_record_file_in_pw_is_not_overwritten(self):
         rc, out, pw = self.job("list")
@@ -1344,9 +1347,10 @@ class Read1Job(World):
         cpw = self.deploy("copy")
         (cpw / "COPY.SHA256SUMS").write_text("planted\n")
         rc, out, _ = self.job("copy", lsha, deploy=False)
-        self.assertEqual(rc, 2, out)
-        self.assertIn("STOP copying the record files back to PW", out)
+        self.assertEqual(rc, 9, out)                       # ensemble_copy.py refuses before writing anything
+        self.assertIn("RECORD: ", out)
         self.assertEqual((cpw / "COPY.SHA256SUMS").read_text(), "planted\n")
+        self.assertFalse((self.cfs / "ens-copy-laterals").exists())
 
 
 class Read1Fetch(FetchWorld):

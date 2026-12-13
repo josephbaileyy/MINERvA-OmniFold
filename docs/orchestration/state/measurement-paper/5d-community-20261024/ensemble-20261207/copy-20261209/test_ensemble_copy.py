@@ -758,6 +758,15 @@ class Copy(Base):
         for x in ("COPY.SHA256SUMS", "COPY-RECORD.json"):
             self.assertEqual((rd / x).read_bytes(), (dest / x).read_bytes())
 
+    def test_b4_an_existing_record_in_the_record_dir_refuses_before_anything_is_written(self):
+        out = self.make_list()
+        rd = self.d / "pw"
+        rd.mkdir()
+        (rd / "COPY-RECORD.json").write_text("planted\n")
+        self.copy(out, 9, "RECORD: ", record_dir=rd)
+        self.assertEqual(list((self.d / "cfs").iterdir()), [])
+        self.assertEqual((rd / "COPY-RECORD.json").read_text(), "planted\n")
+
     def test_b4_a_record_dir_swapped_for_a_link_is_never_written_through(self):
         out = self.make_list()
         rd, outside = self.d / "pw", self.d / "outside"
