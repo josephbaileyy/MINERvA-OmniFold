@@ -54,6 +54,7 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -113,6 +114,7 @@ ROWS = {
 PRECEDENCE = ("s3v_f4", "s3v-f4-tasks.tsv:1: amendment 8 re-ran NuWro all 16 after the fine_weight zero-weight repair")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 PIECE = re.compile(r"[=,:;\s'\"]+")
+PRECEDENCE_MAY_DIFFER = {"--detector-dir"}   # the only option the NuWro re-run lines changed (s3v-f4 vs s3r-f4b)
 
 
 class Refused(Exception):
@@ -137,6 +139,18 @@ def under(p, q):
 
 def pieces(tok):
     return [x for x in PIECE.split(tok) if x]
+
+
+def normal(p):
+    """An absolute path with no `.`/`..`/empty component."""
+    return p.startswith("/") and posixpath.normpath(p) == p and not p.startswith("//")
+
+
+def odd_paths(argv):
+    """Pieces whose components a prefix test cannot see through: a non-normal absolute path, or {OUT}/.. forms."""
+    return sorted({x for t in argv for x in pieces(str(t))
+                   if (x.startswith("/") and not normal(x))
+                   or (x.startswith(OUT) and any(c in (".", "..") for c in x[len(OUT):].split("/")))})
 
 
 def fence(argv, prot):
@@ -243,6 +257,8 @@ def seed_lines(cls, spec, raw, ref):
              f"{cls} {name}: {len(hits)} task lines give it ({[(h[0], h[1]) for h in hits]}) and no rule picks one")
         i = keep[0]
         differ = sorted({o for o, _ in set(cut[0]) ^ set(cut[1])})
+        need(set(differ) <= PRECEDENCE_MAY_DIFFER and "nuwro" in name,
+             f"{cls} {name}: two task lines differ in {differ}; the precedence rule covers only NuWro's --detector-dir")
     else:
         i = 0
     pairs = cut[i]
@@ -290,7 +306,7 @@ def json_paths(x, key=""):
         return sorted({fp for k, v in x.items() for fp in json_paths(v, f"{key}.{k}" if key else k)})
     if isinstance(x, list):
         return sorted({fp for v in x for fp in json_paths(v, key)})
-    return [(key, x)] if isinstance(x, str) and x.startswith("/") and "\n" not in x and " " not in x else []
+    return [(key, x)] if isinstance(x, str) and x.startswith("/") else []
 
 
 def map_reads(pairs, ctx, where):
@@ -393,16 +409,22 @@ def build(repo, commit):
             pairs, reads = map_reads(pairs, ctx, f"{cls} {name}")
             for r in [r for r in reads if r["kind"] == "repo" and r["path"].endswith(".json")]:
                 for field, x in json_paths(json.loads(show(repo, commit, r["path"]))):
+                    need(normal(x), f"{cls} {name}: {r['path']} names a non-normal path {x!r}")
                     need(not any(under(x, q) for q in prot), f"{cls} {name}: {r['path']} names protected {x}")
                     opened = field.endswith(OPENED)
                     need(not opened or x in inplace, f"{cls} {name}: {r['path']} opens {x}, which is not in place")
-                    reads.append({"path": x, "kind": "indirect", "via": r["path"], "field": field, "opened": opened,
-                                  "in_place_listed": x in inplace})
+                    rec = {"path": x, "kind": "indirect", "via": r["path"], "field": field, "opened": opened,
+                           "in_place_listed": x in inplace}
+                    if opened:
+                        rec["sha256"] = inplace[x]                # preflight hashes it; the census holds it
+                    reads.append(rec)
             writer_argv = flat(pairs)
             if spec["writer"] == "s5n_pseudo":
                 writer_argv = ["--candidate", "R", "--"] + writer_argv
             argv = ["run", "--definition", "135", "--producer-repo", PRODUCER, "--class", F0_CLASS,
                     "--code-reference", ref["reference_at"], "--", *writer_argv]
+            odd = odd_paths(argv)
+            need(not odd, f"{cls} {name}: the argv has paths with . or .. components {odd[:3]}")
             hit = fence(argv, prot)
             need(not hit, f"{cls} {name}: the argv reaches protected paths {hit[:3]}")
             members.append({"name": name[:-4], "class": cls, "row": spec["row"], "writer": spec["writer"],
@@ -425,7 +447,7 @@ def build(repo, commit):
     members_text = json.dumps(doc, indent=1, sort_keys=True) + "\n"
     reads_text = "path\tkind\toriginal_or_via\tsha256_files_or_listing\n" + "".join(
         f"{r['path']}\t{r['kind']}\t{r.get('original', r.get('via'))}\t"
-        f"{r.get('sha256', r.get('files', ('opened:' if r.get('opened') else 'label:') + r.get('field', '')))}\n"
+        f"{r['sha256'] if r['kind'] != 'indirect' and 'sha256' in r else r.get('files', ('opened:' if r.get('opened') else 'label:') + r.get('field', ''))}\n"
         for _, r in sorted(reads.items()))
     files = {"f0-members.json": members_text, "f0-reads.tsv": reads_text}
     files["SHA256SUMS"] = "".join(f"{hashlib.sha256(t.encode()).hexdigest()}  {n}\n" for n, t in sorted(files.items()))
@@ -450,15 +472,15 @@ def main(argv=None):
         p = os.path.join(a.out, name)
         if a.check:
             try:
-                with open(p, encoding="utf-8") as fh:
-                    if fh.read() != text:
+                with open(p, "rb") as fh:                     # bytes: a CRLF or re-encoded copy differs
+                    if fh.read() != text.encode("utf-8"):
                         bad.append(name)
             except FileNotFoundError:
                 bad.append(name)
         else:
             os.makedirs(a.out, exist_ok=True)
-            with open(p, "w", encoding="utf-8") as fh:
-                fh.write(text)
+            with open(p, "wb") as fh:
+                fh.write(text.encode("utf-8"))
     if bad:
         print("DIFFERS: " + " ".join(bad), file=sys.stderr)
         return 1

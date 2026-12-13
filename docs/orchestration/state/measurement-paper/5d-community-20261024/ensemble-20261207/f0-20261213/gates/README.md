@@ -15,7 +15,8 @@ window. The stage package (`../stage/`, merged at `ed6396d5`) puts the inputs an
 | `tables/delete-receipt-1123db85.tsv` | ops' delete receipt, verbatim (sha256 `6cffc197…`; not on main, so the deploy carries this copy; a test compares it with `git show 1123db85:…` where that commit is present) |
 | `nersc-policy-excerpt.txt` | NERSC's "Queues and Charges" page, quoted (fetched 2026-12-13): charge factor 1 on CPU and GPU, separate pools that "cannot be exchanged", the debug QOS rows |
 | `binding-delta.txt` | the `verify_hash_bindings.py` inventory change this package makes (477 → 493, 16 ADDED, all OK; power test 23/23) |
-| `test_f0_gates.py` | 62 tests |
+| `test_f0_gates.py` | 67 tests |
+| `mutants_f0_gates.py` | 46 mutants, one anchored line each, on a copy at the same depth (prot.txt copied, sources read through `F0_REPO`); run on the hub VM; receipt in `mutant-runs/` |
 
 ## The members and their argv (`make_f0_tables.py`)
 
@@ -142,7 +143,7 @@ first), and the stage connect's window and cert gates. Rows 5–6 wait for the r
 
 ## Tests
 
-`python3 -I test_f0_gates.py` (62): the generator (byte-identical regeneration, counts, fence, threads, NuWro
+`F0_REPO=<checkout> python3 -I test_f0_gates.py` (67; `F0_REPO` defaults to this checkout): the generator (byte-identical regeneration, counts, fence and its plant forms, the four opened rho reads, threads, NuWro
 precedence, two lines refused, row 2's committed ratio and its pin, an unlisted read, a protected path in a JSON read,
 a pinned source changed, row 3's command); the member gate (class, the plants, the original bank, an unrecorded path,
 the wrapper head, the reference under ROOT/f0b); sbatch (accepted forms, eleven refusals, the scan, every package

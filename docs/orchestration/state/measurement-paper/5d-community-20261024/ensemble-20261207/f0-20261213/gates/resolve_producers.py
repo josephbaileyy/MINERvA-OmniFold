@@ -9,7 +9,8 @@ So this reads the code_sha256 that f0_gates.py postfetch printed for every stage
 unread first, then read), requires one code record per class (every member of a class must carry the same one),
 and finds the first-parent commits of --ref at which, for every 64-hex entry, exactly one tracked file has that
 basename (code_guard's rule) and its bytes hash to the digest. The answer is the EARLIEST such commit and the whole
-interval; an empty intersection is REFUSED (the row cannot reproduce from this history: the director first).
+contiguous run of commits from it that verify whole (n_nominated counts the intervals' candidates); an empty
+intersection is REFUSED (the row cannot reproduce from this history: the director first).
 The result goes into the table's producer_commit by a new generator run, which is a new M."""
 import argparse
 import hashlib
@@ -37,23 +38,24 @@ def git(repo, *a, binary=False):
 
 
 def class_records(lines):
-    """{class: code record} from postfetch JSON lines; every member of a class must carry the same record."""
-    recs, seen = {}, set()
-    for ln in lines:
-        if not ln.strip():
-            continue
-        row = json.loads(ln)
-        if "postfetch" in row:
-            need(row["postfetch"] == "PASS", f"the postfetch OUT is {row['postfetch']}, not PASS")
-            seen.add("verdict")
-            continue
+    """{class: file digests} from postfetch JSON lines. The LAST line is the PASS verdict and counts the rows; every
+    row passed; every member of a class carries the same WHOLE code record (non-digest entries included)."""
+    rows = [json.loads(ln) for ln in lines if ln.strip()]
+    need(rows and "postfetch" in rows[-1], "the postfetch OUT does not end with its verdict line")
+    v = rows.pop()
+    need(v["postfetch"] == "PASS", f"the postfetch OUT is {v['postfetch']}, not PASS")
+    need(rows and v.get("n") == len(rows) and v.get("failed") == 0, "the verdict line does not count these rows")
+    recs, whole = {}, {}
+    for row in rows:
+        need("postfetch" not in row, "two verdict lines")
+        need(row.get("pass") is True, f"{row.get('name')}: the row did not pass")
         cs = row.get("code_sha256")
         need(isinstance(cs, dict), f"{row.get('name')}: no code_sha256")
         files = {k: v for k, v in cs.items() if isinstance(v, str) and HEX64.fullmatch(v)}
         need(files, f"{row.get('name')}: code_sha256 holds no file digest")
-        prev = recs.setdefault(row["class"], files)
-        need(prev == files, f"{row['class']}: members carry different code records ({row['name']})")
-    need("verdict" in seen, "the postfetch OUT has no final verdict line")
+        prev = whole.setdefault(row["class"], cs)
+        need(prev == cs, f"{row['class']}: members carry different code records ({row['name']})")
+        recs[row["class"]] = files
     return recs
 
 
@@ -64,7 +66,7 @@ def history(repo, ref):
 def changes(repo, ref, base):
     """[(commit, path)] for every first-parent commit of ref that changed a file named base, newest first."""
     out, cur = [], None
-    for ln in git(repo, "log", "--first-parent", "-m", "--format=@%H", "--name-only", ref, "--",
+    for ln in git(repo, "log", "--first-parent", "-m", "--no-renames", "--format=@%H", "--name-only", ref, "--",
                   f"*/{base}", base).splitlines():
         if ln.startswith("@"):
             cur = ln[1:]
@@ -100,15 +102,28 @@ def resolve(repo, ref, files):
         need(s, f"{key}: no first-parent commit of {ref} has a file {base} at {want[:8]}")
         ok = s if ok is None else ok & s
         need(ok, f"no first-parent commit of {ref} has all the files at their digests (stopped at {key})")
-    for i in sorted(ok):                                  # code_guard: exactly one tracked file per basename
-        names = [n.rsplit("/", 1)[-1] for n in git(repo, "ls-tree", "-r", "--name-only", hist[i]).splitlines()]
-        if all(names.count(k.rsplit(":", 1)[-1].rsplit("/", 1)[-1]) == 1 for k in files):
-            first = hist[i]
+    for i in sorted(ok):                                  # the intervals only nominate; this commit is checked whole
+        if verify(repo, hist[i], files):
+            first = i
             break
     else:
-        raise Refused("every matching commit has two tracked files with one of the basenames")
-    return {"producer_commit": first, "interval": [hist[min(ok)], hist[max(ok)]], "n_commits": len(ok),
-            "files": files}
+        raise Refused("no nominated commit has exactly one tracked file per basename, each at its digest")
+    last = first
+    while last + 1 in ok and verify(repo, hist[last + 1], files):
+        last += 1
+    return {"producer_commit": hist[first], "interval": [hist[first], hist[last]], "n_commits": last - first + 1,
+            "n_nominated": len(ok), "files": files}
+
+
+def verify(repo, commit, files):
+    """code_guard at one commit: for every digest, exactly one tracked file has that basename and hashes to it."""
+    paths = git(repo, "ls-tree", "-r", "--name-only", commit).splitlines()
+    for key, want in files.items():
+        base = key.rsplit(":", 1)[-1].rsplit("/", 1)[-1]
+        hits = [p for p in paths if p.rsplit("/", 1)[-1] == base]
+        if len(hits) != 1 or hashlib.sha256(git(repo, "show", f"{commit}:{hits[0]}", binary=True)).hexdigest() != want:
+            return False
+    return True
 
 
 def main(argv=None):

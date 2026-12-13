@@ -42,6 +42,7 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
 import re
 import stat as st
 import struct
@@ -78,10 +79,16 @@ def need(cond, msg):
         raise Refused(msg)
 
 
-def sha256_file(path):
+def sha256_file(path, like=None):
+    """The file's sha256, read through O_NOFOLLOW. With `like` (an lstat result), the opened file must be that same
+    regular 0444 inode, so a swap between the lstat and the open is refused."""
     h = hashlib.sha256()
     fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     try:
+        if like is not None:
+            f = os.fstat(fd)
+            need(st.S_ISREG(f.st_mode) and st.S_IMODE(f.st_mode) == 0o444
+                 and (f.st_dev, f.st_ino) == (like.st_dev, like.st_ino), f"{path} changed between lstat and open")
         while True:
             b = os.read(fd, 1 << 20)
             if not b:
@@ -143,7 +150,7 @@ def check_member(table, name, cls, prot):
     need(m.get("writer") == spec["writer"] and m.get("wrapper") == spec["wrapper"], f"{name}: writer/wrapper differ")
     a = m.get("argv") or []
     ref = m["reference"]["staged"]
-    need(below(ref, ROOT + "/f0b"), f"{name}: the reference {ref} is not under ROOT/f0b")
+    need(normal(ref) and below(ref, ROOT + "/f0b"), f"{name}: the reference {ref} is not a normal path under ROOT/f0b")
     k = a.index("--") if "--" in a else -1
     need(a[:7] == ["run", "--definition", "135", "--producer-repo", "{PRODUCER}", "--class", F0_CLASS]
          and a[7:k] == ["--code-reference", ref], f"{name}: the wrapper head is not the reproduction head")
@@ -152,19 +159,25 @@ def check_member(table, name, cls, prot):
     for r in reads:
         if r["kind"] in ("staged", "staged-dir"):
             need(below(r["path"], ROOT), f"{name}: staged read {r['path']} is not under ROOT")
-    bad, hit = [], []
+    bad, hit, odd = [], [], []
     for tok in a:
         for x in pieces(tok):
             if x.startswith("/"):
-                if any(under(x, q) for q in prot):
+                if not normal(x):
+                    odd.append(x)
+                elif any(under(x, q) for q in prot):
                     hit.append(x)
                 elif x not in allowed:
                     bad.append(x)
-            elif x.startswith("{OUT}") or x == "{PRODUCER}":
-                continue
+            elif x.startswith("{OUT}"):
+                if any(c in (".", "..") for c in x[len("{OUT}"):].split("/")):
+                    odd.append(x)
     for r in reads:
-        if any(under(r["path"], q) for q in prot):
+        if r["path"].startswith("/") and not normal(r["path"]):
+            odd.append(r["path"])
+        elif any(under(r["path"], q) for q in prot):
             hit.append(r["path"])
+    need(not odd, f"{name}: paths with . or .. components {sorted(set(odd))[:3]}")
     need(not hit, f"{name}: reaches protected paths {sorted(set(hit))[:3]} (read-back fence)")
     need(not bad, f"{name}: absolute paths the table does not record as its reads: {sorted(set(bad))[:3]}")
     return m
@@ -176,6 +189,16 @@ def concrete_argv(m, out, producer):
     a = [t.replace("{OUT}", out) if t.startswith("{OUT}") else (producer if t == "{PRODUCER}" else t) for t in m["argv"]]
     need(not any("{OUT}" in t or "{PRODUCER}" in t for t in a), "a placeholder inside another token")
     return a
+
+
+def concrete_fence(argv, prot):
+    """The fence again on the argv the job will run (placeholders filled): every absolute piece normal, none protected."""
+    xs = [x for t in argv for x in pieces(t) if x.startswith("/")]
+    odd = sorted({x for x in xs if not normal(x)})
+    need(not odd, f"the concrete argv has paths with . or .. components {odd[:3]}")
+    hit = sorted({x for x in xs if any(under(x, q) for q in prot)})
+    need(not hit, f"the concrete argv reaches protected paths {hit[:3]}")
+    return len(xs)
 
 
 # ---------------------------------------------------------------- CREDIT (term 4, R1 condition a)
@@ -206,45 +229,68 @@ def bank_verdict_ok(text):
     return bool(lines) and BANK_VERDICT.fullmatch(lines[-1].strip()) is not None
 
 
+def normal(p):
+    """An absolute path with no `.`/`..`/empty component: what it names is what the prefix tests see."""
+    return p.startswith("/") and posixpath.normpath(p) == p and not p.startswith("//")
+
+
 def credit(path, sha, root, receipt=None, bank_verdict=None):
-    need(below(path, root) and path != root, f"{path} is not under {root}")
-    regular_0444(path)
+    need(normal(path) and below(path, root) and path != root, f"{path} is not a normal path under {root}")
     rel = path[len(root) + 1:]
+    need(os.path.realpath(path) == os.path.join(os.path.realpath(root), rel),
+         f"{path}: a component under {root} is a link")
+    s = regular_0444(path)
     if rel.startswith("bank/"):
         need(bank_verdict is not None and bank_verdict_ok(bank_verdict),
              f"{path}: step a's verdict is not `ENS-STAGE-A DONE files=701 ...`")
     else:
         listed = tape_receipt(root) if receipt is None else receipt
         need(listed.get(rel) == sha, f"{path}: RECEIPT.json does not list {rel} at {sha[:8]}")
-    got = sha256_file(path)
+    got = sha256_file(path, like=s)
     need(got == sha, f"{path} hashes to {got[:8]}, not {sha[:8]}")
     return True
 
 
 # ---------------------------------------------------------------- SBATCH (-C)
+SB_VALUE = {"-A": "--account", "-C": "--constraint", "-q": "--qos", "-t": "--time", "-N": "--nodes",
+            "-J": "--job-name", "-o": "--output", "-e": "--error"}       # the options F0's lines use, and only these
+SB_FLAG = ("--parsable", "--exclusive", "--no-requeue")
+SB_EQ = {"--gpus-per-node": re.compile(r"[1-4]")}
+
+
 def sbatch_ok(argv):
-    """Checks one sbatch argv (starting at `sbatch`); returns the pool."""
+    """Checks one sbatch argv (starting at `sbatch`); returns the pool. Every option before the job script must be
+    one this gate knows (SB_VALUE with its value, SB_FLAG, SB_EQ), so no unknown option can swallow or shift a token;
+    the first non-option word is the job script and must be there."""
     need(argv and os.path.basename(argv[0]) == "sbatch", "not an sbatch argv")
-    cons, acct, qos, tl = [], [], [], []
-    i = 1
+    got = {k: [] for k in SB_VALUE}
+    longs = {v: k for k, v in SB_VALUE.items()}
+    i, script = 1, None
     while i < len(argv):
         t = argv[i]
         if not t.startswith("-"):
-            break                                             # the job script; its own arguments follow
-        for short, long_, sink in (("-C", "--constraint", cons), ("-A", "--account", acct), ("-q", "--qos", qos),
-                                   ("-t", "--time", tl)):
-            if t in (short, long_):
-                need(i + 1 < len(argv), f"{t} without a value")
-                sink.append(argv[i + 1])
-                i += 1
-                break
-            if t.startswith(long_ + "="):
-                sink.append(t[len(long_) + 1:])
-                break
-            if t.startswith(short) and len(t) > 2 and not t.startswith("--"):
-                sink.append(t[2:])
-                break
+            script = t                                        # the job script; its own arguments follow
+            break
+        if t in SB_VALUE or t in longs:
+            need(i + 1 < len(argv) and not argv[i + 1].startswith("-"), f"{t} without a value")
+            got[longs.get(t, t)].append(argv[i + 1])
+            i += 2
+            continue
+        if t in SB_FLAG:
+            i += 1
+            continue
+        k, eq, v = t.partition("=")
+        if eq and k in longs:
+            got[longs[k]].append(v)
+        elif eq and k in SB_EQ:
+            need(SB_EQ[k].fullmatch(v) is not None, f"{t}: a value this gate does not allow")
+        elif not t.startswith("--") and t[:2] in SB_VALUE and len(t) > 2:
+            got[t[:2]].append(t[2:])
+        else:
+            raise Refused(f"sbatch option {t!r} is not one this gate knows")
         i += 1
+    need(script is not None, "sbatch line without a job script")
+    cons, acct, qos, tl = got["-C"], got["-A"], got["-q"], got["-t"]
     need(len(cons) == 1, f"sbatch needs exactly one explicit -C, has {cons}")
     need(not any("$" in v for v in cons + acct), f"-C/-A must be literal, not {cons + acct}")
     need(cons[0] in POOLS, f"-C {cons[0]!r} is not cpu or gpu")
@@ -267,18 +313,29 @@ def shell_words(line):
     return out
 
 
+SB_WORD = re.compile(r"sbatch(?![\w.-])")                   # `sbatch` as a word: not sbatch_f0_member.sh, not sbatch.x
+SB_CALL = re.compile(r"(?:^|[\s;&|(/])sbatch(?=\s|$)")
+
+
 def scan(text, name):
-    """Every line that runs sbatch must pass sbatch_ok. Flags from an array (${SB[@]}) end the option scan, so such
-    a line has no explicit -C and is refused: the constraint and account must be literal on the line."""
+    """Every line that runs sbatch must pass sbatch_ok. Flags from an array (${SB[@]}) are an unknown option, so such
+    a line is refused: the constraint and account must be literal on the line. Only whole-line comments are skipped;
+    every other occurrence of the word `sbatch` (quoted, escaped, after a `#` inside a line, ...) must be a readable
+    plain call, or the scan refuses it."""
     n = 0
     for k, line in enumerate(text.splitlines(), 1):
-        code = line.split(" #", 1)[0] if not line.lstrip().startswith("#") else ""
-        for hit in re.finditer(r"(?:^|[\s;&|(/])sbatch(?=\s|$)", code):
-            n += 1
-            try:
-                sbatch_ok(shell_words("sbatch" + code[hit.end():]))
-            except Refused as e:
-                raise Refused(f"{name}:{k}: {e}")
+        if line.lstrip().startswith("#"):
+            continue
+        words = list(SB_WORD.finditer(line))
+        calls = [h for h in SB_CALL.finditer(line)]
+        try:
+            need(len(words) == len(calls) and all(c.end() == w.end() for c, w in zip(calls, words)),
+                 f"the word sbatch appears in a form this scan cannot read: {line.strip()[:120]}")
+            for hit in calls:
+                n += 1
+                sbatch_ok(shell_words("sbatch" + line[hit.end():]))
+        except Refused as e:
+            raise Refused(f"{name}:{k}: {e}")
     return n
 
 
@@ -289,7 +346,7 @@ def npz_meta(path):
         names = [n for n in z.namelist() if n in ("meta.npy", "meta")]
         need(len(names) == 1, f"{path}: {len(names)} meta members")
         raw = z.read(names[0])
-    need(raw[:6] == b"\x93NUMPY", f"{path}: meta is not .npy")
+    need(len(raw) >= 12 and raw[:6] == b"\x93NUMPY", f"{path}: meta is not .npy")
     major = raw[6]
     if major == 1:
         hlen, off = struct.unpack("<H", raw[8:10])[0], 10
@@ -297,6 +354,7 @@ def npz_meta(path):
         hlen, off = struct.unpack("<I", raw[8:12])[0], 12
     else:
         raise Refused(f"{path}: .npy version {major}")
+    need(len(raw) >= off + hlen, f"{path}: meta header runs past the member")
     head = raw[off:off + hlen].decode("latin1")
     m = re.fullmatch(r"\{'descr': '<U(\d+)', 'fortran_order': False, 'shape': \(\), \}\s*", head)
     need(m is not None, f"{path}: meta is not a little-endian unicode scalar ({head.strip()[:80]})")
@@ -311,11 +369,11 @@ def json_paths(x):
         return sorted({p for v in x.values() for p in json_paths(v)})
     if isinstance(x, list):
         return sorted({p for v in x for p in json_paths(v)})
-    return [x] if isinstance(x, str) and x.startswith("/") and "\n" not in x and " " not in x else []
+    return [x] if isinstance(x, str) and x.startswith("/") else []
 
 
-def load_receipt(path, want):
-    raw = load_pinned(path, want).decode()
+def load_receipt(path):
+    raw = load_pinned(path, RECEIPT_SHA).decode()                 # ops' 1123db85 receipt, and no other
     lines = raw.splitlines()
     need(lines and lines[0].split("\t") == ["n", "path", "verdict", "reason", "inodes", "utc", "basis"],
          "the delete receipt's header changed")
@@ -329,6 +387,8 @@ def load_receipt(path, want):
 
 
 def path_verdict(p, gone):
+    if not normal(p):
+        return "not-normal"                                       # . / .. / // / a newline: the prefix test cannot see it
     parts = p.split("/")
     if any(x == "deploy" or x.startswith("deploy-") for x in parts):
         return "deploy-dir"
@@ -336,6 +396,11 @@ def path_verdict(p, gone):
         if below(p, root):
             return f"{why.lower()}:{root}"
     return "clear"
+
+
+def code_record_ok(cs):
+    """A non-empty code record with at least one 64-hex file digest (what resolve_producers.py and code_guard use)."""
+    return isinstance(cs, dict) and any(isinstance(v, str) and HEX64.fullmatch(v) for v in cs.values())
 
 
 def postfetch(table, root, gone, receipt=None):
@@ -352,10 +417,10 @@ def postfetch(table, root, gone, receipt=None):
             row["paths"] = [{"path": p, "verdict": path_verdict(p, gone), "blocking": p in blocking}
                             for p in sorted(blocking | labels)]
             cs = meta.get("code_sha256")
-            row["code_sha256"] = cs if isinstance(cs, dict) else None
+            row["code_sha256"] = cs if code_record_ok(cs) else None
             row["noted"] = [x for x in row["paths"] if not x["blocking"] and x["verdict"] != "clear"]
             row["pass"] = all(x["verdict"] == "clear" for x in row["paths"] if x["blocking"]) and row["code_sha256"] is not None
-        except (Refused, OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
+        except (Refused, OSError, ValueError, KeyError, IndexError, struct.error, zipfile.BadZipFile) as e:
             row.update(passed=False, why=str(e)[:300])
             row["pass"] = False
         ok &= row["pass"]
@@ -393,10 +458,33 @@ def read_set_rows(path, want):
     return rows
 
 
+def credit_member(m, rows, root, bank_verdict):
+    """Credit everything one member reads from ROOT: its staged files, every file of its staged dirs (which must list
+    exactly the read set's names), and its reference. Returns the number of files credited."""
+    listed = tape_receipt(root)
+    sha = {dest: s for _, dest, s, _ in rows}
+    n = 0
+    for r in m["reads"]:
+        if r["kind"] == "staged":
+            need(sha.get(r["path"]) == r["sha256"], f"{r['path']}: the table and the read set disagree")
+            credit(r["path"], r["sha256"], root, receipt=listed, bank_verdict=bank_verdict)
+            n += 1
+        elif r["kind"] == "staged-dir":
+            names = sorted(os.path.basename(p) for p in sha if os.path.dirname(p) == r["path"])
+            need(len(names) == r["files"] and sorted(os.listdir(r["path"])) == names,
+                 f"{r['path']} does not list exactly the read set's {r['files']} names")
+            for x in names:
+                p = os.path.join(r["path"], x)
+                credit(p, sha[p], root, receipt=listed, bank_verdict=bank_verdict)
+                n += 1
+    credit(m["reference"]["staged"], m["reference"]["sha256"], root, receipt=listed)
+    return n + 1
+
+
 def lstat_rec(path):
     s = os.lstat(path)
-    return {"size": s.st_size, "mtime_ns": s.st_mtime_ns, "ino": s.st_ino, "mode": st.S_IMODE(s.st_mode),
-            "regular": st.S_ISREG(s.st_mode)}
+    return {"size": s.st_size, "mtime_ns": s.st_mtime_ns, "ctime_ns": s.st_ctime_ns, "ino": s.st_ino,
+            "mode": st.S_IMODE(s.st_mode), "regular": st.S_ISREG(s.st_mode)}     # ctime: no user call can set it back
 
 
 def preflight(table, rows, root, bank_verdict):
@@ -413,7 +501,7 @@ def preflight(table, rows, root, bank_verdict):
             credit(ref["staged"], ref["sha256"], root, receipt=listed)
             files[ref["staged"]] = dict(lstat_rec(ref["staged"]), sha256=ref["sha256"])
         for r in m["reads"]:
-            if r["kind"] == "inplace" and r["path"] not in files:
+            if counted(r) and r["kind"] != "staged" and r["path"] not in files:
                 s = os.lstat(r["path"])
                 need(st.S_ISREG(s.st_mode), f"{r['path']} is not a regular file (or is a link)")
                 got = sha256_file(r["path"])
@@ -427,11 +515,17 @@ def preflight(table, rows, root, bank_verdict):
     return {"schema": "f0-census/1", "root": root, "files": files, "dirs": dirs}
 
 
+def counted(r):
+    """A read the job opens as a file: staged, in place, or a path a repo JSON gives to a field the writer opens."""
+    return r["kind"] in ("staged", "inplace") or (r["kind"] == "indirect" and r.get("opened") is True)
+
+
 def census_check(census, m, root):
-    """The member's reads as the census recorded them: same lstat, and the two staged dirs list the same names."""
+    """The member's reads as the census recorded them: same lstat (ctime included), and the two staged dirs list the
+    same names."""
     paths = [m["reference"]["staged"]]
     for r in m["reads"]:
-        if r["kind"] in ("staged", "inplace"):
+        if counted(r):
             paths.append(r["path"])
         elif r["kind"] == "staged-dir":
             need(sorted(os.listdir(r["path"])) == census["dirs"].get(r["path"]), f"{r['path']} lists other names")
@@ -443,37 +537,53 @@ def census_check(census, m, root):
     return len(paths)
 
 
-def job(table, census, m, pool, pw, wrapper_root, producer, run=None):
-    """One member on one pool: gates, the wrapper's run, the census again, then its rerun-check against f0b."""
+def git_head(repo):
+    """(HEAD, clean) of a checkout."""
+    import subprocess
+    h = subprocess.run(["git", "-C", repo, "rev-parse", "HEAD"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    c = subprocess.run(["git", "-C", repo, "status", "--porcelain", "--untracked-files=no"], stdout=subprocess.PIPE,
+                       stderr=subprocess.DEVNULL, text=True)
+    return (h.stdout.strip() if h.returncode == 0 else None), (c.returncode == 0 and c.stdout == "")
+
+
+def job(table, census, m, pool, pw, wrapper_root, producer, run=None, head=git_head):
+    """One member on one pool: gates, the wrapper's run, its rerun-check against f0b, then the census again."""
     import subprocess
     run = run or subprocess.run
     need(pool in POOLS, f"pool {pool!r}")
     pc = (table.get("producer_commit") or {}).get(m["class"])
-    need(pc is not None, f"{m['class']}: no producer commit in the table (resolve_producers.py after the postfetch)")
+    need(isinstance(pc, str) and re.fullmatch(r"[0-9a-f]{40}", pc) is not None,
+         f"{m['class']}: no producer commit in the table (resolve_producers.py after the postfetch)")
     need(os.path.basename(producer.rstrip("/")) == f"producer-{pc}", f"{producer} is not the table's producer-{pc}")
-    check_member(table, m["name"], m["class"], load_prot())
+    got_head, clean = head(producer)
+    need(got_head == pc and clean, f"{producer} is at {got_head} (clean={clean}), not a clean {pc}")
+    prot = load_prot()
+    check_member(table, m["name"], m["class"], prot)
     n = census_check(census, m, census["root"])
     for r in m["reads"]:
         if r["kind"] == "repo":
             got = sha256_file(os.path.join(wrapper_root, r["path"]))
             need(got == r["sha256"], f"{r['path']} at the deploy hashes to {got[:8]}, not {r['sha256'][:8]}")
     out = os.path.join(pw, f"out-{pool}-{m['name']}")
+    rr = os.path.join(pw, f"rerun-{pool}-{m['name']}.json")
+    need(not os.path.lexists(rr), f"{rr} exists before the run")          # the verdict can only be this run's
     os.mkdir(out, 0o750)                                        # fresh: refuses an existing directory
     argv = concrete_argv(m, out, producer)
+    concrete_fence(argv, prot)
     w = os.path.join(wrapper_root, m["wrapper"])
     rc = run([*SRUN, sys.executable, "-I", "-B", w, *argv], cwd=wrapper_root).returncode
-    census_check(census, m, census["root"])
     man = os.path.join(pw, f"manifest-{pool}-{m['name']}.tsv")
     with open(man, "x", encoding="utf-8") as fh:
         fh.write(f"{m['product']}\t{m['reference']['sha256']}\n")
-    rr = os.path.join(pw, f"rerun-{pool}-{m['name']}.json")
     rrc = run([sys.executable, "-I", "-B", w, "rerun-check", "--remade", out, "--saved",
                os.path.dirname(m["reference"]["staged"]), "--manifest", man, "--out", rr], cwd=wrapper_root).returncode
     verdict = None
     if rrc == 0 and os.path.isfile(rr):
         with open(rr, encoding="utf-8") as fh:
             doc = json.load(fh)
-        verdict = doc.get("schema") == "ensemble-rerun/1" and doc.get("pass") is True and doc.get("n_checked") == 1
+        verdict = (doc.get("schema") == "ensemble-rerun/1" and doc.get("pass") is True
+                   and type(doc.get("n_checked")) is int and doc.get("n_checked") == 1)
+    census_check(census, m, census["root"])                    # after the rerun-check too: its reads count
     return {"member": m["name"], "pool": pool, "census_files": n, "run_rc": rc, "rerun_rc": rrc,
             "rerun": "PASS" if (rc == 0 and verdict) else "FAIL", "out": out, "rerun_json": rr}
 
@@ -489,10 +599,11 @@ def main(argv=None):
     p = sub.add_parser("member"); tbl(p); p.add_argument("--name", required=True); p.add_argument("--class", dest="cls", required=True)
     p = sub.add_parser("credit"); tbl(p); p.add_argument("--name", required=True); p.add_argument("--root", default=ROOT)
     p.add_argument("--bank-verdict")
+    p.add_argument("--read-set", required=True); p.add_argument("--expect-read-set-sha256", required=True)
     p = sub.add_parser("sbatch"); p.add_argument("words", nargs=argparse.REMAINDER)
     p = sub.add_parser("scan"); p.add_argument("files", nargs="+")
     p = sub.add_parser("postfetch"); tbl(p); p.add_argument("--root", default=ROOT)
-    p.add_argument("--receipt", required=True); p.add_argument("--expect-receipt-sha256", required=True)
+    p.add_argument("--receipt", required=True)
     p = sub.add_parser("smoke"); tbl(p)
     p = sub.add_parser("preflight"); tbl(p); p.add_argument("--root", default=ROOT)
     p.add_argument("--read-set", required=True); p.add_argument("--expect-read-set-sha256", required=True)
@@ -523,14 +634,10 @@ def main(argv=None):
             if a.bank_verdict:
                 with open(a.bank_verdict, encoding="utf-8") as fh:
                     bv = fh.read()
-            listed = tape_receipt(a.root)
-            for r in m["reads"]:
-                if r["kind"] == "staged":
-                    credit(r["path"], r["sha256"], a.root, receipt=listed, bank_verdict=bv)
-            credit(m["reference"]["staged"], m["reference"]["sha256"], a.root, receipt=listed)
-            print(json.dumps({"credit": "OK", "name": a.name}))
+            n = credit_member(m, read_set_rows(a.read_set, a.expect_read_set_sha256), a.root, bv)
+            print(json.dumps({"credit": "OK", "name": a.name, "files": n}))
         elif a.cmd == "postfetch":
-            ok, rows = postfetch(t, a.root, load_receipt(a.receipt, a.expect_receipt_sha256))
+            ok, rows = postfetch(t, a.root, load_receipt(a.receipt))
             for r in rows:
                 print(json.dumps(r, sort_keys=True))
             print(json.dumps({"postfetch": "PASS" if ok else "FAIL", "n": len(rows),
