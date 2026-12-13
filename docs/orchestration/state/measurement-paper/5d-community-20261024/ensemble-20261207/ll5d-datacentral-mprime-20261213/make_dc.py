@@ -460,10 +460,54 @@ CONNECT_HEAD = """#!/bin/bash
 # run sends login_dc.sh as `bash -s <M> run` (the deploy at M, the gates, the two sbatch jobs); fetch sends
 # fetch_dc.sh as `bash -s fetch run` (read-only: records, logs, sacct, a manifest; no npz). Before a run connects, M
 # must be a commit and every bound row of the login snapshot must be M's blob in this checkout (exit 7). Both cert
-# gates pass only a whole number of at most 9 digits that is enough (exit 4). Power: AC, or battery at 25% or more
-# (exit 3). Each script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is
-# sent. ssh runs with NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha and that mode
-# (and, for run, M), inside cov2d's held window.
+# gates pass only a whole number of at most 9 digits that is enough (exit 4); certleft is the director's 2026-12-13
+# Option A form (unpiped). Power: AC only (exit 3). Each script goes on stdin as the private snapshot whose bytes
+# were hashed against its pin; nothing else is sent. ssh runs with NO config file (-F /dev/null). Runs only on the
+# director's GO for THIS file's sha and that mode (and, for run, M), inside cov2d's held window.
+"""
+
+#: the pilot part's power gate accepts battery at 25% or more; every launcher since 2026-12-13 is AC-only (cov2d's
+#: fence of this package, 2026-12-13)
+POWER_OLD = """case "$batt" in
+  "Now drawing from 'AC Power'"*) power=AC ;;
+  "Now drawing from 'Battery Power'"*)
+    pct=$(printf '%s\\n' "$batt" | /usr/bin/sed -n 's/.*[[:space:]]\\([0-9]\\{1,3\\}\\)%;.*/\\1/p' | /usr/bin/head -n 1)
+    { [[ $pct =~ ^[0-9]{1,3}$ ]] && [ "$pct" -ge 25 ] && [ "$pct" -le 100 ]; } || { echo "REFUSED: on battery at [$pct]%, not 25-100%"; exit 3; }
+    power="battery $pct%" ;;
+  *) echo "REFUSED: the power source is unreadable"; exit 3 ;;
+esac
+"""
+POWER_NEW = """case "$batt" in "Now drawing from 'AC Power'"*) power=AC ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
+"""
+#: the pilot part's certleft pipes ssh-keygen into sed, so ssh-keygen's own rc never gates. The director's 2026-12-13
+#: Option A form (eav139's connect_f0_stage.sh at a7526cde, its read-3 tightening): unpiped; "Valid:" exactly once,
+#: on its own line; only the seconds left leave the function; any failure prints -1 or nothing, and both callers
+#: accept only an integer
+CERT_OLD = """certleft() {
+  local end
+  end=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null | sed -n 's/^ *Valid: from [^ ]* to \\([0-9T:-]*\\)$/\\1/p')
+  [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || { echo -1; return; }
+  echo $(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
+}
+"""
+CERT_NEW = """certleft() {   # director 12-13 (Option A): unpiped, so ssh-keygen's rc gates; only the seconds left leave this function
+  # the expiry is taken only from a line that starts "Valid:", and "Valid:" must occur exactly once. A failure prints
+  # -1, or nothing (an arithmetic error, silenced); the callers accept only an integer, so either STOPs. No cert field
+  # reaches stdout or stderr.
+  local out
+  local end
+  local e
+  local n
+  local re
+  re=$'\\n''[ ]*Valid: from [^[:space:]]+ to ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\\n'
+  out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }
+  [[ "${out#*Valid:}" != "$out" && "${out#*Valid:*Valid:}" == "$out" ]] || { echo -1; return; }
+  [[ $'\\n'"$out"$'\\n' =~ $re ]] || { echo -1; return; }
+  end=${BASH_REMATCH[1]}
+  e=$(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s 2>/dev/null) || { echo -1; return; }
+  n=$(date -u +%s 2>/dev/null) || { echo -1; return; }
+  { echo $(( e - n )); } 2>/dev/null
+}
 """
 
 
@@ -496,6 +540,8 @@ def connect_src(login_sha, fetch_sha):
         ('|| g9 "make_pilot_part.py --check rc $rc:', '|| g9 "make_dc.py --check rc $rc:', 1),
         ('index($2, "/ll5d-pilot-part-20261210/tables/"))', f'index($2, "/ll5d-pilot-part-20261210/tables/") || index($2, "/{HERE.name}/tables/"))', 1),
         (smoke_pass, "", 1),
+        (POWER_OLD, POWER_NEW, 1),
+        (CERT_OLD, CERT_NEW, 1),
     ], "connect_part.sh")
 
 

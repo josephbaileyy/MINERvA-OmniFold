@@ -183,3 +183,17 @@ Commands:
 - The fetch's framed tails drop NUL bytes (bash command substitution). The tails are the members' text logs; a NUL
   there loses that byte of a diagnostic only. Every record is a FILE block, framed and hashed by its bytes (read 4
   finding 6).
+
+## Connect gates for cov2d's fence (2026-12-13, after #2151)
+
+cov2d's first diff of this package (a derivative fence of the pilot part's) found two gates that every launcher since
+2026-12-13 has tightened. `make_dc.py` now renders both into `connect_dc.sh`:
+
+- Power: AC only ("REFUSED: not on AC power", exit 3). The pilot part accepted battery at 25% or more.
+- `certleft`: the director's Option A form (2026-12-13), byte-identical from `local out` on to eav139's
+  `connect_f0_stage.sh` at a7526cde. ssh-keygen is not piped, so its own rc gates. "Valid:" must occur exactly once,
+  on its own line. Only the seconds left leave the function, and any failure prints -1 or nothing; both callers accept
+  only an integer.
+
+Tests: `ConnectGates` (4 tests, with a stand-in for BSD `date -j` so they run the same on the VM). Mutants: `acpower`,
+`certpipe`, `certonce`.
