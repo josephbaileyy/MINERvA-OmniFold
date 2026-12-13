@@ -184,7 +184,7 @@ class Generator(unittest.TestCase):
                       '--work "$PW/refs-tar") || stop "the tape references"', removed)
 
     def test_the_launcher_differs_only_in_names_out_root_and_blinding_dirs(self):
-        ours, theirs = (HERE / "connect_refree.sh").read_text(), (PC / "connect_c.sh").read_text()
+        ours, theirs = mrl.render_power.unrender((HERE / "connect_refree.sh").read_text()), (PC / "connect_c.sh").read_text()
         import difflib
         changed = [l for l in difflib.unified_diff(theirs.splitlines(), ours.splitlines(), lineterm="", n=0)
                    if l[:1] in "+-" and l[:3] not in ("+++", "---")]

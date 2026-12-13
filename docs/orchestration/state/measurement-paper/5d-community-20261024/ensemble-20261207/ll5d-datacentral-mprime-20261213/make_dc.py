@@ -75,6 +75,7 @@ def load(name, path):
 
 
 pp = load("make_pilot_part", PP / "make_pilot_part.py")
+render_power = load("render_power", REPO / "docs/orchestration/fleet-power/render_power.py")
 sha, subst, dump = pp.sha, pp.subst, pp.dump
 
 
@@ -520,7 +521,7 @@ def connect_src(login_sha, fetch_sha):
     src = (PP / "connect_part.sh").read_text()
     head = src[:src.index("# BLINDING (the director's binding rule, 2026-12-08)")]
     smoke_pass = src[src.index('if [ "$MODE" = submit ]; then\n'):src.index('echo "gates passed:')]
-    return subst(src, [
+    return render_power.apply(subst(src, [
         (head, CONNECT_HEAD, 1),
         ("OUTROOT=/Users/josephbailey/ens-build-data/ll5d-pilot-part\n", f"OUTROOT={OUTROOT}\n", 1),
         ("SL=$HERE/login_part.sh\nSF=$HERE/fetch_part.sh\n", "SL=$HERE/login_dc.sh\nSF=$HERE/fetch_dc.sh\n", 1),
@@ -547,7 +548,7 @@ def connect_src(login_sha, fetch_sha):
         (smoke_pass, "", 1),
         (POWER_OLD, POWER_NEW, 1),
         (CERT_OLD, CERT_NEW, 1),
-    ], "connect_part.sh")
+    ], "connect_part.sh"))
 
 
 # --------------------------------------------------------------------------------------------- the login gates
