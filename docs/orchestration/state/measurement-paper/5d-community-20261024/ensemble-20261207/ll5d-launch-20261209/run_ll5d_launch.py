@@ -50,8 +50,9 @@ A MEMBER is one srun step (``SRUN``: ``run_pilot.SRUN``'s 4 lanes x 32 CPUs plus
 ``run_pilot.LANES``; ``launch()`` refuses a step launcher without ``--gres=none``: a step with no GRES option takes all
 four of the job's GPUs, so srun runs a wave's steps one at a time, as in pilot-c's smoke 62927881 and §8's run 2,
 62951480; no member uses a GPU, ``gpu-free-ll5d.txt``) of
-``ll5d_step.py`` (cv.npz re-hashed, then exec of ``ens_ll5d_b.py run --definition 135 --producer-repo PROD
---code-reference <its reference> [--stat-reference-argv F] -- unfold <WORLD> --truth --role --items --out
+``ll5d_step.py`` (cv.npz re-hashed, then exec of the member's route: ``fixval/ens_ll5d_cbind.py run --definition 135
+--producer-repo PROD --class C --code-reference <its reference> -- unfold <WORLD>``, ``fixval/ens_ll5d_fix.py run
+--fix-validation ...`` or, set new, ``... --reference-free ...``; the writer argv ``unfold <WORLD> --truth --role --items --out
 --threads 32 [--clip-prep ...]``), into a new empty ``--out``. Truth, role and item are parsed from the product name.
 Its verdict is PASS only if ALL hold:
 * the wrapper's own rule (``run_pilot.read_record``, ``ens-stdout``): rc 0, last stdout line PASS, one run record;
@@ -59,7 +60,8 @@ Its verdict is PASS only if ALL hold:
 * the run record's side file entry for the product carries passing controls C-IDX, C-UNION (a), C-UNION (b) and
   C-LINK for the result, and for the truth where the product holds ``xtrue_flat`` (ENSEMBLE §5, §6: every member;
   C-UNION (b) on every side file). A missing control is a STOP;
-* set ``rerun``: ``ens_ll5d_b.py rerun-check`` (C-RERUN with A3 §6's pins pair and symmetric per-run keys) exits 0
+* sets ``rerun`` and ``validation``: route cbind's ``cbind-check`` or the fix routes' ``fixval-check`` (tier3; the
+  member's one release row, A3 §6's pins pair) exits 0
   with pass and exactly one product checked, and the product's zip member set equals its reference's;
 * set ``new``: the product's ``pins_sha256`` is the new pins' sha256 (A3 §6).
 A failed member is reported, never repaired or retried.
@@ -116,9 +118,15 @@ import make_launch_tables as mlt  # noqa: E402
 import run_pilot as rp  # noqa: E402
 
 PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209"
-WRAPPER = "nd-unfolding/ensemble/ens_ll5d_b.py"
 #: KNOWN_ISSUES 113 (the director, 2026-12-12): every member the fix reaches runs in tier3's fix-validation mode
 FIX_WRAPPER = "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py"
+#: C-BIND across the KNOWN_ISSUES 113 code delta (the director's option A, 2026-12-12): every cbind member runs in
+#: tier3's CBindMode at M' and is certified by its cbind-check (ens_ll5d_b.py rerun-check cannot pass the delta)
+CBIND_WRAPPER = "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py"
+#: ruling (B) (the director, 2026-12-12): CBIND_WRAPPER is NOT a CODE_FILES digest (tier3's control fix changes it
+#: between RS5 and the rerun). Every cbind member's attempt row records its sha256 instead, and that digest must be a
+#: row of the plan's ``cbind_allow``: {sha256, pr, merge_commit, read: a committed {path, sha256}}.
+CBIND_ALLOW = "cbind_allow"
 SETS = ("rerun", "new", "validation")
 DEFINITION = "135"                       # ENSEMBLE §0.1: the validation and every C-RERUN run on 135
 WRITER = "ll5d_b"
@@ -130,7 +138,8 @@ DEBUG_PW = re.compile(r"ensemble-debug-[A-Za-z0-9_.+-]+")
 DEBUG_MARKER = "ENS-DEBUG-PW.json"
 DEBUG_RECEIPT = "ensemble-ll5d-debug/1"
 DRY_STEPS = ("measured_side", "refine", "unfold", "omnifold_loop")   # ens-build's hook points, the first one reached
-SET_FIELDS = ("members_per_task", "time_limit", "array_max_concurrent", "reservation_node_h", "first_time_limit",
+SET_FIELDS = ("members_per_task", "time_limit", "repeat_time_limit", "array_max_concurrent", "reservation_node_h",
+              "first_time_limit",
               "scratch_need_kib", "scratch_need_inodes", "check_concurrency", "run_tag", "basis")
 CODE_FILES = ("nd-unfolding/ensemble/ens_ll5d_b.py", "nd-unfolding/ensemble/ens_capture.py",
               "nd-unfolding/ensemble/ensemble_common.py", "nd-unfolding/ensemble/ensemble_data.py",
@@ -143,6 +152,8 @@ HEX64 = re.compile(r"[0-9a-f]{64}")
 TL = re.compile(r"(\d{1,2}):([0-5]\d):([0-5]\d)")
 Refused = rp.Refused
 GRES_NONE = "--gres=none"
+CENSUS = "dir-census.json"               # set new's directory census, the array's first step (ens_capture.dir_census)
+DONE_MARKER = re.compile(r"RUN-[A-Za-z0-9_.+-]+\.done")
 #: the pilot's production packing (run_pilot.SRUN, which is FROZEN and lacks it) plus --gres=none (the director, 2026-12-10)
 SRUN = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G", GRES_NONE]
 
@@ -193,6 +204,57 @@ def code_digests(wrapper: Path) -> dict:
     return {rel: rp.sha256_file(wrapper / rel) for rel in CODE_FILES}
 
 
+def cbind_allow(plan: dict, wrapper: Path) -> set[str]:
+    """The plan's allowed ens_ll5d_cbind.py digests: each row names its sha256, its PR, the PR's merge commit and its
+    read (a committed {path, sha256}); an empty, malformed or duplicated list refuses."""
+    rows = plan.get(CBIND_ALLOW)
+    if not (isinstance(rows, list) and rows):
+        raise Refused(f"UNBOUND: plan {CBIND_ALLOW} (the allowed {CBIND_WRAPPER} digests) is empty")
+    out = set()
+    for r in rows:
+        if not (isinstance(r, dict) and HEX64.fullmatch(str(r.get("sha256")))
+                and isinstance(r.get("pr"), int) and not isinstance(r.get("pr"), bool) and r["pr"] > 0
+                and re.fullmatch(r"[0-9a-f]{40}", str(r.get("merge_commit")))):
+            raise Refused(f"plan {CBIND_ALLOW}: a row is not {{sha256, pr, merge_commit, read}}: {r!r:.200}")
+        committed(wrapper, r.get("read"), f"plan {CBIND_ALLOW} {r['sha256'][:12]} read")
+        out.add(r["sha256"])
+    if len(out) != len(rows):
+        raise Refused(f"plan {CBIND_ALLOW} names a digest twice")
+    return out
+
+
+def cbind_gate(plan: dict, wrapper: Path, members: list[dict]) -> str | None:
+    """The deploy's ens_ll5d_cbind.py digest, which must be one of the plan's ``cbind_allow`` when the set has a cbind
+    member (ruling (B)); None for a set with no cbind member."""
+    if not any(m["route"] == "cbind" for m in members):
+        return None
+    digest = rp.sha256_file(wrapper / CBIND_WRAPPER)
+    if digest not in cbind_allow(plan, wrapper):
+        raise Refused(f"{CBIND_WRAPPER} at the deploy is {digest}, not a row of the plan's {CBIND_ALLOW}")
+    return digest
+
+
+def cbind_digest(g: dict, m: dict) -> str | None:
+    """The deploy's ens_ll5d_cbind.py sha256 now, for a cbind member (None otherwise)."""
+    return rp.sha256_file(g["wrapper"] / CBIND_WRAPPER) if m["route"] == "cbind" else None
+
+
+def cbind_same(g: dict, *digests) -> bool:
+    """Every sampled digest is the one the gate allowed (ll5d-repin-r3 BLOCKER: the module is sampled before the
+    member's launch, after it ends and around its check, so a change at any handoff fails the member)."""
+    return bool(g.get("cbind_sha256")) and all(d == g["cbind_sha256"] for d in digests)
+
+
+def deploy_unchanged(g: dict, record: dict) -> bool:
+    """The deploy is still clean at the pass's deploy commit after its members ran (a tracked file changed during
+    the pass, e.g. the cbind module, fails it). Recorded as ``deploy_commit_after``."""
+    try:
+        record["deploy_commit_after"] = deploy_head(g["wrapper"])
+    except Refused as exc:
+        record["deploy_commit_after"] = f"REFUSED: {exc}"
+    return record["deploy_commit_after"] == record.get("deploy_commit")
+
+
 def tl_hours(s) -> float:
     m = TL.fullmatch(str(s))
     if not m:
@@ -227,10 +289,13 @@ def check_plan(plan: dict, which: str, table: dict, table_ref: dict, wrapper: Pa
     committed(wrapper, s["basis"], f"plan set {which!r} basis")
     members = set_members(table, which)
     n_tasks = math.ceil(len(members) / s["members_per_task"])
-    need = 2 * n_tasks * tl_hours(s["time_limit"]) + tl_hours(s["first_time_limit"])
+    # the repeat array runs ONE witness per task, so it is charged at its own limit (the director, 2026-12-12: a floor
+    # that charges every repeat at the main limit only refuses)
+    need = n_tasks * (tl_hours(s["time_limit"]) + tl_hours(s["repeat_time_limit"])) + tl_hours(s["first_time_limit"])
     if s["reservation_node_h"] + 1e-9 < need:
         raise Refused(f"plan set {which!r}: reservation {s['reservation_node_h']} node-h is under the arrays' "
-                      f"{need:.2f} (2 x {n_tasks} tasks x {s['time_limit']} + the first step)")
+                      f"{need:.2f} ({n_tasks} tasks x ({s['time_limit']} main + {s['repeat_time_limit']} repeat) "
+                      "+ the first step)")
     g = plan["gates"]
     out = {"ll5d_pilot_part": pilot_part_gate(g.get("ll5d_pilot_part") or {}, wrapper),
            "a3_binding": binding_gate(g.get("a3_binding"), wrapper, "a3_binding",
@@ -323,6 +388,21 @@ def validation_gate(ref, wrapper: Path, table: dict, table_ref: dict, *, scratch
     if {n: p["path"] for n, p in products.items()} != want_p or \
             {(r["member"], r["role"]): r["path"] for r in records} != want_r:
         raise Refused("validation_pass: a product or record is not at its canonical path in the verdict's PW")
+    # set new's C-SAMECODE (FixFreeMode): the stat-1 fix validation's done marker and its fixval-check record, each in
+    # the main pass of that member's task, named with the sha256 the fetch's MANIFEST printed
+    k, val_m = next(((k, m) for k, m in enumerate(ordered) if m["product"] == table["new_set"]["validation_product"]),
+                   (None, None))
+    fv = v.get("fix_validation") if isinstance(v.get("fix_validation"), dict) else {}
+    done, fixval = fv.get("done"), fv.get("fixval")
+    if val_m is None or fv.get("member") != val_m["name"] or not all(
+            isinstance(f, dict) and HEX64.fullmatch(str(f.get("sha256"))) for f in (done, fixval)):
+        raise Refused("validation_pass: no stat-1 fix validation (done marker + fixval-check record) for set new")
+    base = f"{pw}/main/task-{k}"
+    if not (str(done.get("path")).startswith(f"{base}/{val_m['name']}/")
+            and DONE_MARKER.fullmatch(str(done["path"])[len(f"{base}/{val_m['name']}/"):])
+            and fixval.get("path") == f"{base}/rerun/{val_m['name']}.json"):
+        raise Refused("validation_pass: the stat-1 done marker or fixval-check record is not at its canonical path")
+    files += [done, fixval]
     if scratch is not None:
         base = Path(scratch).resolve()
         for f in files:
@@ -338,6 +418,8 @@ def validation_gate(ref, wrapper: Path, table: dict, table_ref: dict, *, scratch
             if not regular or rp.sha256_file(path) != f["sha256"]:
                 raise Refused(f"purge gate: {path} is gone or not its recorded sha256 (an RS5 product was purged?)")
     return {"pass": True, "products": {k: p["sha256"] for k, p in sorted(products.items())},
+            "fix_validation": {"done": {"path": done["path"], "sha256": done["sha256"]},
+                               "fixval": {"path": fixval["path"], "sha256": fixval["sha256"]}},
             "purge_checked": scratch is not None}
 
 
@@ -449,6 +531,12 @@ def debug_gate(spec, wrapper: Path, which: str, table: dict, table_ref: dict, *,
               "deploy": d.get("deploy_commit") == deploy_head(wrapper),
               "roles": {r.get("role") for r in rows.values()} == roles and len(rows) == len(roles),
               "members": bool(rows) and all(r.get("rc") == 0 and r.get("verdict") == "PASS" for r in rows.values())}
+    # ll5d-repin-r3 BLOCKER: the smoke ran the cbind module this deploy has now (None for a set with no cbind member)
+    want = (rp.sha256_file(wrapper / CBIND_WRAPPER) if any(m["route"] == "cbind" for m in set_members(table, which))
+            else None)
+    checks["cbind"] = (d.get("cbind_sha256") == want
+                       and all(r.get("cbind_sha256") == want and r.get("cbind_sha256_after") == want
+                               and r.get("cbind_ok") is True for r in rows.values() if "cbind_sha256" in r))
     failed = [k for k, v in checks.items() if not v]
     if failed:
         raise Refused(f"debug_run.{which}: the receipt is not a PASS on this set, table, producer and code ({failed})")
@@ -524,17 +612,27 @@ def run_debug(g: dict, a, root: Path, record: dict) -> bool:
     ok = True
     mine = debug_members(g["members"])
     record["members"] = [m["name"] for m in mine]
+    if a.set == "new":          # the census the array's first step makes, made here for the debug pass's members
+        record["dir_census"] = run_census(g, root / CENSUS)
+        if not record["dir_census"]["pass"]:
+            print(f"debug: the directory census FAILED: {record['dir_census']['error']}", flush=True)
+            return False
+        g["free"] = {"census": {k: record["dir_census"][k] for k in ("path", "sha256")},
+                     "validation": g["new_validation"]["fix_validation"]}
     for w0 in range(0, len(mine), rp.LANES):
         running = []
         for m in mine[w0:w0 + rp.LANES]:
             out = root / m["name"]
             stat_ref = stat_reference(g["table"], g["wrapper"], m, root) if m["set"] == "new" else None
-            cmd = step_cmd(g["table"], g["wrapper"], a.producer, a.refs, m, out, stat_ref, dry=True)
+            cmd = step_cmd(g["table"], g["wrapper"], a.producer, a.refs, m, out, stat_ref, dry=True, free=g.get("free"))
             out.mkdir(mode=0o700)
+            before = cbind_digest(g, m)     # ruling (B), ll5d-repin-r3: the module each debug cbind member runs
             proc, argv, files = launch(cmd, logs / m["name"], a.srun, a.python, m["name"])
             record["attempts"][m["name"]] = {"member": m["name"], "wave": w0 // rp.LANES + 1, "argv": argv,
                                              "argv_sha256": hashlib.sha256(json.dumps(argv).encode()).hexdigest(),
                                              "start_utc": now()}
+            if before is not None:
+                record["attempts"][m["name"]]["cbind_sha256"] = before
             running.append((m, out, proc, files, time.monotonic()))
         for m, out, proc, files, started in running:
             code = proc.wait()
@@ -543,6 +641,11 @@ def run_debug(g: dict, a, root: Path, record: dict) -> bool:
             row = record["attempts"][m["name"]]
             row.update(seconds=round(time.monotonic() - started, 3), end_utc=now(),
                        **debug_checks(m, out, logs / m["name"], code))
+            if m["route"] == "cbind":
+                row["cbind_sha256_after"] = cbind_digest(g, m)
+                row["cbind_ok"] = cbind_same(g, row["cbind_sha256"], row["cbind_sha256_after"])
+                if not row["cbind_ok"]:
+                    row["verdict"] = "STOP"
             ok &= row["verdict"] == "PASS"
         print(f"debug wave {w0 // rp.LANES + 1}: " + " ".join(
             f"{m['name']}={record['attempts'][m['name']]['verdict']}" for m, *_ in running), flush=True)
@@ -554,9 +657,6 @@ def run_debug(g: dict, a, root: Path, record: dict) -> bool:
 def set_members(table: dict, which: str) -> list[dict]:
     if which not in SETS:
         raise Refused(f"unknown set {which!r}")
-    if which == "new":      # the director, 2026-12-12: FixFreeMode's roster + input manifest come in a follow-up PR
-        raise Refused("UNBOUND: set new runs on --reference-free (FixFreeMode), whose roster and input manifest are "
-                      "not in this package yet (the follow-up PR); this deploy cannot run it")
     out = [m for m in table["members"] if m["set"] == which]
     if which == "validation" and ({m["product"]: m["route"] for m in out} != mlt.VALIDATION_SET
                                   or len(out) != len(mlt.VALIDATION_SET)):     # a repeated row (ll5d-repin-r1)
@@ -572,43 +672,59 @@ def task_members(members: list[dict], n: int, k: int) -> list[dict]:
     return members[k * n:(k + 1) * n]
 
 
-def world_argv(table: dict, wrapper: Path) -> list[str]:
-    w, f = table["world"], table["world"]["files"]
-    return ["--npz", f["--npz"], "--bkg", f["--bkg"], "--bank", w["bank"], "--detector-dir", w["detector_dir"],
-            "--pins", str(wrapper / w["pins"]), "--expect-pins-sha256", table["pins_pair"]["new"],
-            "--flux-constraint", f["--flux-constraint"], "--flux-table", f["--flux-table"],
-            "--expect-flux-table-sha256", w["expect_flux_table_sha256"], "--prep", w["prep"],
-            "--manifest", str(wrapper / w["manifest"]), "--expect-manifest-sha256", table["manifest_new_sha256"]]
+def world_argv(table: dict, wrapper) -> list[str]:
+    """make_launch_tables.world_argv: ``wrapper`` None names the wrapper files repo-relative (set new)."""
+    return mlt.world_argv(table, wrapper)
 
 
-def writer_argv(table: dict, wrapper: Path, member: dict, out) -> list[str]:
-    truth, role, item = mlt.parse_product(member["product"])
-    argv = ["unfold", *world_argv(table, wrapper), "--truth", truth, "--role", role, "--items", item,
-            "--out", str(out), "--threads", str(table["world"]["threads"])]
-    if role == "clipmean":
-        cp = table["clip_prep"][truth]
-        argv += ["--clip-prep", cp["path"], "--expect-clip-prep-sha256", cp["sha256"]]
-    return argv
+def writer_argv(table: dict, wrapper, member: dict, out) -> list[str]:
+    """make_launch_tables.writer_argv, which the frozen roster's argv shas are computed from (set new: ``wrapper``
+    None; its step runs in the deploy root, ll5d_step.py)."""
+    return mlt.writer_argv(table, wrapper, member, out)
 
 
 def step_cmd(table: dict, wrapper: Path, producer: Path, refs: Path, member: dict, out, stat_ref,
-             dry: bool = False) -> list[str]:
+             dry: bool = False, free: dict | None = None) -> list[str]:
     """``dry``: the step's ``--dry-run`` (1 on the debug pass only); ll5d_step.py refuses an ENS_DRY_RUN that does not
-    match it, in the step's own environment (a TaskProlog's export included: #1916 read 1, MAJOR 5)."""
-    if member["route"] not in ("cbind", *mlt.FIXED_ROUTES):
+    match it, in the step's own environment (a TaskProlog's export included: #1916 read 1, MAJOR 5).
+    Route ``refree`` (set new; the director, 2026-12-12): tier3's ``ens_ll5d_fix.py run --reference-free``
+    (FixFreeMode), no --code-reference: the frozen roster and input manifest (the table's ``new_set``, committed beside
+    it), the array's directory census, and C-SAMECODE from RS5's stat-1 fix validation (its done marker and its
+    fixval-check record, from the validation_pass gate), all in ``free``; its writer argv names the wrapper files
+    repo-relative (the step runs in the deploy root)."""
+    if member["route"] not in ("cbind", "refree", *mlt.FIXED_ROUTES):
         raise Refused(f"{member['name']}: route {member['route']!r} has no step command in this package")
+    if (member["route"] == "refree") != (member["set"] == "new"):
+        raise Refused(f"{member['name']}: route refree is set new's, and set new's only route")
     fixed = member["route"] in mlt.FIXED_ROUTES
     cmd = [str(wrapper / PKG / "ll5d_step.py"), "--producer", str(producer), "--cv", table["cv"]["path"],
-           "--cv-sha256", table["cv"]["sha256"], "--dry-run", "1" if dry else "0", "--",
-           str(wrapper / (FIX_WRAPPER if fixed else WRAPPER)), "run", *(["--fix-validation"] if fixed else []),
-           "--definition", DEFINITION,
-           "--producer-repo", str(producer), "--code-reference", str(refs / member["code_reference"])]
-    if fixed:
+           "--cv-sha256", table["cv"]["sha256"], "--dry-run", "1" if dry else "0", "--"]
+    if member["route"] == "refree":
+        if not free or stat_ref is None:
+            raise Refused(f"{member['name']}: a reference-free member needs its census, validation and stat reference")
+        ns, val, census = table["new_set"], free["validation"], free["census"]
+        cmd += [str(wrapper / FIX_WRAPPER), "run", "--reference-free", "--definition", DEFINITION,
+                "--producer-repo", str(producer),
+                "--input-manifest", str(wrapper / ns["inputs"]["path"]),
+                "--expect-input-manifest-sha256", ns["inputs"]["sha256"],
+                "--validation", val["done"]["path"], "--expect-validation-sha256", val["done"]["sha256"],
+                "--validation-rerun", val["fixval"]["path"],
+                "--expect-validation-rerun-sha256", val["fixval"]["sha256"],
+                "--roster", str(wrapper / ns["roster"]["path"]), "--expect-roster-sha256", ns["roster"]["sha256"],
+                "--dir-census", census["path"], "--expect-dir-census-sha256", census["sha256"],
+                "--stat-reference-argv", str(stat_ref)]
+        return [*cmd, "--", *writer_argv(table, None, member, out)]
+    cmd += [str(wrapper / (FIX_WRAPPER if fixed else CBIND_WRAPPER)), "run", *(["--fix-validation"] if fixed else []),
+            "--definition", DEFINITION,
+            "--producer-repo", str(producer), "--code-reference", str(refs / member["code_reference"])]
+    if not fixed:       # route cbind: its release class (CBindMode checks the run's class against the product's)
+        if not member.get("klass"):
+            raise Refused(f"{member['name']}: a cbind member with no release class")
+        cmd += ["--class", member["klass"]]
+    else:
         ff = table["fix_files"]
         cmd += ["--class", member["klass"], "--fix-files", str(wrapper / ff["path"]),
                 "--expect-fix-files-sha256", ff["sha256"]]
-    if member["set"] == "new":
-        cmd += ["--stat-reference-argv", str(stat_ref)]
     return [*cmd, "--", *writer_argv(table, wrapper, member, out)]
 
 
@@ -627,7 +743,7 @@ def stat_reference(table: dict, wrapper: Path, member: dict, root: Path) -> Path
     if not path.exists():
         path.parent.mkdir(exist_ok=True)
         with open(path, "x") as fh:
-            json.dump(writer_argv(table, wrapper, ref, root / ref["name"]), fh)
+            json.dump(writer_argv(table, mlt.argv_root(member, wrapper), ref, root / ref["name"]), fh)
     return path
 
 
@@ -638,6 +754,9 @@ def check_sources(table: dict, wrapper: Path) -> None:
         committed(wrapper, src, f"table source {k}")
     # C-RERUN's manifest is the generator's output, committed beside it: its bytes must be the table's
     committed(wrapper, {"path": table["rerun_manifest"], "sha256": table["rerun_manifest_sha256"]}, "the rerun manifest")
+    ns = table["new_set"]                   # set new's frozen roster and input manifest, generated beside the table
+    committed(wrapper, ns["inputs"], "set new's input manifest")
+    committed(wrapper, ns["roster"], "set new's frozen roster")
     a3 = (wrapper / table["sources"]["a3"]["path"]).read_text()
     old = mlt.pins_old_from_a3(a3)
     if not (old == table["pins_pair"]["old"] == table["sources"]["pins_old"]["sha256"]):
@@ -656,6 +775,51 @@ def check_producer(table: dict, producer: Path) -> None:
     f1 = table["f1_prep_sums"]
     if rp.sha256_file(producer / f1["path"]) != f1["sha256"]:
         raise Refused("f1-prep-SHA256SUMS at the producer is not the committed one")
+
+
+def check_producer_commit(table: dict, producer: Path) -> None:
+    """Route cbind's deploy rule (tier3's CBindMode, cbind-read-1 BLOCKER 1): the producer worktree's HEAD is the
+    table's producer commit (M') exactly, no tracked file changed (``git status``, which reads no blob in the
+    blob-less sparse worktree), and its first parent (M'^1, whose tree the code delta is compared against) is in the
+    clone. Checked at every pass, so a wrong deploy refuses before any member, not inside each cbind member."""
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", "-C", str(producer), *args], stdin=subprocess.DEVNULL, capture_output=True,
+                              text=True)
+    head = git("rev-parse", "--verify", "HEAD^{commit}")
+    if head.returncode != 0 or head.stdout.strip() != table["producer_commit"]:
+        raise Refused(f"the producer's HEAD {head.stdout.strip() or head.stderr.strip()[:200]} is not "
+                      f"{table['producer_commit']}")
+    dirty = git("status", "--porcelain=v1", "--untracked-files=no", "--no-renames")
+    if dirty.returncode != 0 or dirty.stdout.strip():
+        raise Refused(f"the producer has changed tracked files (or git status failed): "
+                      f"{(dirty.stdout or dirty.stderr).strip()[:300]}")
+    if git("cat-file", "-e", f"{table['producer_commit']}^1^{{commit}}").returncode != 0:
+        raise Refused(f"the producer clone lacks {table['producer_commit']}^1 (M'^1: C-BIND's code-delta tree)")
+
+
+#: route cbind's own deploy rule, run from the deploy's copy of the module (ll5d-repin-r2 MAJOR: parity), in a child
+#: python so the launcher never imports the producer's modules: argv[1] is the module's directory, argv[2] the producer
+DEPLOY_DELTA = ("import json, sys; sys.path.insert(0, sys.argv[1]); import ens_ll5d_cbind as c; "
+                "print(json.dumps(c.deploy_delta(sys.argv[2])))")
+
+
+def check_deploy_delta(wrapper: Path, producer: Path, python: str, members: list[dict]) -> dict | None:
+    """For a set with a cbind member, the producer passes the deploy's ``ens_ll5d_cbind.deploy_delta`` itself (HEAD M',
+    M'^1, clean, no assume-unchanged entry, the three allowance files materialized at their M' blobs), so the launch
+    refuses before any member on exactly what every cbind member's ``run`` would refuse on (ll5d-repin-r2 MAJOR:
+    ``check_producer_commit`` alone is weaker). None for a set with no cbind member."""
+    if not any(m["route"] == "cbind" for m in members):
+        return None
+    r = subprocess.run([python, "-I", "-B", "-c", DEPLOY_DELTA, str((wrapper / CBIND_WRAPPER).parent), str(producer)],
+                       stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    try:
+        out = json.loads(r.stdout.strip().splitlines()[-1]) if r.returncode == 0 else None
+    except (ValueError, IndexError):
+        out = None
+    if not (isinstance(out, dict) and out.get("pass") is True):
+        last = (r.stderr.strip().splitlines() or r.stdout.strip().splitlines() or [""])[-1]   # the exception line
+        raise Refused(f"route cbind's deploy_delta refuses the producer (rc {r.returncode}): {last[-400:]}")
+    return out
 
 
 SPARSE_REQUIRED = f"{PKG}/sparse-required.txt"
@@ -700,8 +864,10 @@ def check_reads(table: dict, wrapper: Path, members: list[dict], producer: Path,
     for path in reads_of(table):
         if rp.fenced(path, roots) or any(r.startswith(path.rstrip("/") + "/") for r in roots):
             raise Refused(f"{path} lies under, at or above a cov2d protected path")
+    stand_in = {"path": "/ROOT/stand-in", "sha256": "0" * 64}     # set new's census and RS5 refs (blinding only)
+    free = {"census": stand_in, "validation": {"done": stand_in, "fixval": stand_in}}
     for m in members:
-        cmd = step_cmd(table, wrapper, producer, refs, m, "/OUT", "/ROOT/stat-reference.json")
+        cmd = step_cmd(table, wrapper, producer, refs, m, "/OUT", "/ROOT/stat-reference.json", free=free)
         rp.check_blinding(m["name"], cmd, [], wrapper)
     rp.check_blinding("reads", [], reads_of(table), wrapper)
     n = 0
@@ -779,16 +945,65 @@ def gates(a, out_reloc: Path) -> dict:
         plan, plan_ref = load_named(a.plan, "ensemble-ll5d-plan/1")
         plan_out = check_plan(plan, a.set, table, table_ref, wrapper, a.debug_receipt, scratch=a.pw.parent,
                               slurm=a.which == "preflight")
+    new_validation = None
+    if a.which == "debug" and a.set == "new":
+        # the debug pass binds no plan (the plan binds its receipt), but a dry reference-free member still runs
+        # C-SAMECODE: RS5's verdict comes from the deploy's own committed plan.json, purge-checked like a submit's
+        plan = json.loads((wrapper / PKG / "plan.json").read_bytes())
+        new_validation = validation_gate((plan.get("gates") or {}).get("validation_pass"), wrapper, table, table_ref,
+                                         scratch=a.pw.parent)
     check_producer(table, a.producer)
+    check_producer_commit(table, a.producer)
     check_sparse(wrapper, a.producer)
     members = set_members(table, a.set)
+    # the debug pass binds no plan: its allow-list is the deploy's own committed plan.json (clean at deploy_head).
+    # The allow-list is checked BEFORE deploy_delta's child imports the module (ll5d-repin-r3 MAJOR)
+    cbind_sha = cbind_gate(plan if plan_ref else json.loads((wrapper / PKG / "plan.json").read_bytes()), wrapper,
+                           members)
+    delta = check_deploy_delta(wrapper, a.producer, a.python, members)
     n_reads = check_reads(table, wrapper, members, a.producer, a.refs)
     verdict = relocation(table, table_ref, wrapper, a.python, out_reloc)
     return {"table": table, "table_ref": table_ref, "plan": plan_out, "plan_ref": plan_ref, "wrapper": wrapper,
-            "members": members, "n_reads": n_reads, "relocation_verdict": verdict}
+            "members": members, "n_reads": n_reads, "relocation_verdict": verdict, "new_validation": new_validation,
+            "cbind_sha256": cbind_sha, "deploy_delta": delta}
 
 
 # ---------------------------------------------------------------------------------------------- the passes
+
+def run_census(g: dict, out: Path) -> dict:
+    """Set new's array FIRST step for its directory inputs (ens_capture.dir_census, the wrapper's own function): every
+    file under --bank, --detector-dir and --prep hashed against set new's input manifest, written once to ``out``.
+    Every member then cites it (--dir-census) and checks only the file set and lstat. A refusal is a FAIL here."""
+    ns, w = g["table"]["new_set"], g["table"]["world"]
+    ens = str(g["wrapper"] / "nd-unfolding/ensemble")
+    if ens not in sys.path:
+        sys.path.insert(0, ens)
+    try:
+        import ens_capture as cap
+        sha = cap.dir_census(DEFINITION, g["wrapper"] / ns["inputs"]["path"], ns["inputs"]["sha256"],
+                             {w[key]: role for role, key in mlt.WORLD_DIRS.items()}, out)
+    except Exception as exc:                                    # noqa: BLE001 (recorded; the pass FAILs)
+        return {"pass": False, "path": str(out), "error": f"{type(exc).__name__}: {exc}"[:2000]}
+    return {"pass": True, "path": str(out), "sha256": sha}
+
+
+def first_census(a, first: dict) -> dict:
+    """main and repeat of set new: the first step's census, at its path in this PW and still its recorded bytes; a
+    missing, failed or changed census refuses the task before any member (the director's D03 (b)). ``first`` is the
+    first step's launch-run.json, which holds first_pass's record under "first" (HIGH read r2, BLOCKER)."""
+    c = (first.get("first") if isinstance(first.get("first"), dict) else {}).get("dir_census")
+    path = a.pw / "first" / CENSUS
+    if not (isinstance(c, dict) and c.get("pass") is True and c.get("path") == str(path)
+            and HEX64.fullmatch(str(c.get("sha256")))):
+        raise Refused("set new: the first step's record holds no passing directory census")
+    try:
+        got = rp.sha256_file(path) if stat.S_ISREG(os.lstat(path).st_mode) else None
+    except OSError:
+        got = None
+    if got != c["sha256"]:
+        raise Refused(f"set new: the directory census {path} is gone or not the first step's {c['sha256']}")
+    return {"path": str(path), "sha256": c["sha256"]}
+
 
 def first_pass(g: dict, a, root: Path) -> dict:
     table, wrapper = g["table"], g["wrapper"]
@@ -827,6 +1042,9 @@ def first_pass(g: dict, a, root: Path) -> dict:
         "load_world": True,
         "atime_unmoved": not rec["atime"]["moved"],
     }
+    if a.set == "new":
+        rec["dir_census"] = run_census(g, root / CENSUS)
+        rec["checks"]["dir_census"] = rec["dir_census"]["pass"]
     rec["pass_all"] = all(rec["checks"].values())
     return rec
 
@@ -867,7 +1085,8 @@ def member_checks(g: dict, a, member: dict, out: Path, root: Path) -> dict:
             one.write_text(rows[0] + "\n")
             pins = ["--pins-old", table["pins_pair"]["old"], "--pins-new", table["pins_pair"]["new"]]
             if member["route"] == "cbind":
-                check = [str(wrapper / WRAPPER), "rerun-check", "--remade", str(out), "--saved", str(saved),
+                pre = cbind_digest(g, member)
+                check = [str(wrapper / CBIND_WRAPPER), "cbind-check", "--remade", str(out), "--saved", str(saved),
                          "--manifest", str(one), "--out", str(o), *pins, "--relocation-verdict", g["relocation_verdict"]]
             else:   # KNOWN_ISSUES 113: the identity c_b/c and the power check against the member's own v1 product
                 src, files = table["sources"], table["world"]["files"]
@@ -882,6 +1101,8 @@ def member_checks(g: dict, a, member: dict, out: Path, root: Path) -> dict:
                          "--npz", files["--npz"], "--expect-npz-sha256", table["reads_receipted"][files["--npz"]]["sha256"],
                          "--bkg", files["--bkg"], "--expect-bkg-sha256", table["reads_receipted"][files["--bkg"]]["sha256"]]
             r = subprocess.run([a.python, "-B", *check], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+            if member["route"] == "cbind":  # the checker ran the allowed module: sampled before and after it
+                res["cbind_sha256_at_check"] = cbind_same(g, pre, cbind_digest(g, member))
             doc = json.loads(o.read_text()) if o.is_file() else {}
             res["rerun"] = {"rc": r.returncode, "n_checked": doc.get("n_checked"), "stdout": r.stdout.strip()[-300:],
                             "pass": r.returncode == 0 and doc.get("pass") is True and doc.get("n_checked") == 1}
@@ -911,11 +1132,14 @@ def run_members(g: dict, a, root: Path, members: list[dict], record: dict) -> bo
         for m in members[w0:w0 + rp.LANES]:
             out = root / m["name"]
             stat_ref = stat_reference(g["table"], g["wrapper"], m, root) if m["set"] == "new" else None
-            cmd = step_cmd(g["table"], g["wrapper"], a.producer, a.refs, m, out, stat_ref)
+            cmd = step_cmd(g["table"], g["wrapper"], a.producer, a.refs, m, out, stat_ref, free=g.get("free"))
             out.mkdir(mode=0o700)
+            before = cbind_digest(g, m)     # ruling (B): the module this member runs, sampled BEFORE its launch
             proc, argv, files = launch(cmd, logs / m["name"], a.srun, a.python, m["name"])
             record["attempts"][m["name"]] = {"member": m["name"], "wave": w0 // rp.LANES + 1, "argv": argv,
                                              "start_utc": now()}
+            if before is not None:
+                record["attempts"][m["name"]]["cbind_sha256"] = before
             running.append((m, out, proc, files, time.monotonic()))
         for m, out, proc, files, started in running:
             code = proc.wait()
@@ -924,6 +1148,8 @@ def run_members(g: dict, a, root: Path, members: list[dict], record: dict) -> bo
             row = record["attempts"][m["name"]]
             row.update(rc=code, seconds=round(time.monotonic() - started, 3), end_utc=now(),
                        **rp.read_record(out, attempt(m), logs / m["name"], code))
+            if m["route"] == "cbind":       # and again after its step ended
+                row["cbind_sha256_after"] = cbind_digest(g, m)
         # the wave's checks run up to the plan's check_concurrency at once, after its last member ends: a fix
         # member's fixval-check loads the writer's inputs (tier3), so serial checks hold the node longer (the
         # director's 10% node-h line, 2026-12-12), but concurrent ones hold several input loads in memory at once
@@ -940,6 +1166,10 @@ def run_members(g: dict, a, root: Path, members: list[dict], record: dict) -> bo
             checks = list(pool.map(one, running))
         for (m, *_), chk in zip(running, checks):
             row = record["attempts"][m["name"]]
+            if m["route"] == "cbind":       # the digest the gate allowed, or this member fails (ruling (B))
+                chk["cbind_sha256"] = (cbind_same(g, row.get("cbind_sha256"), row.get("cbind_sha256_after"))
+                                       and chk.get("cbind_sha256_at_check") is True)
+                chk["pass"] = chk.get("pass") is True and chk["cbind_sha256"]
             row["checks"] = chk
             if row["verdict"] == "PASS" and not chk["pass"]:
                 row["verdict"] = "STOP"
@@ -961,7 +1191,7 @@ def base_record(g: dict, a, which: str) -> dict:
     return {"schema": "ensemble-ll5d-run/1", "pass": which, "set": a.set, "task": a.task,
             "table": g["table_ref"], "plan": g["plan_ref"], "producer_commit": g["table"]["producer_commit"],
             "code": code_digests(g["wrapper"]), "deploy_commit": deploy_head(g["wrapper"]),
-            "relocation_verdict": g["relocation_verdict"],
+            "cbind_sha256": g.get("cbind_sha256"), "relocation_verdict": g["relocation_verdict"],
             "slurm_job": os.environ.get("SLURM_JOB_ID"), "array_job": os.environ.get("SLURM_ARRAY_JOB_ID"),
             "node": os.environ.get("SLURMD_NODENAME"), "hostname": socket.gethostname(),
             "python": sys.version.split()[0], "start_utc": now(), "attempts": {}}
@@ -1026,6 +1256,7 @@ def main(argv=None) -> int:
             record["schema"] = DEBUG_RECEIPT
             record["dry_run_env"] = "1"
             record["pass_all"] = run_debug(g, a, root, record)
+            record["pass_all"] &= deploy_unchanged(g, record)
             record["end_utc"] = now()
             write_json_x(root / "debug-run.json", record)
             print(f"ll5d debug: {'PASS' if record['pass_all'] else 'FAIL'}", flush=True)
@@ -1040,6 +1271,7 @@ def main(argv=None) -> int:
             print(json.dumps({"preflight": "PASS", "n_tasks": g["plan"]["n_tasks"],
                               "reserved_node_h": g["plan"]["reserved_node_h"],
                               "time_limit": g["plan"]["time_limit"], "first_time_limit": g["plan"]["first_time_limit"],
+                              "repeat_time_limit": g["plan"]["repeat_time_limit"],
                               "array_max_concurrent": g["plan"]["array_max_concurrent"],
                               "scratch_need_kib": g["plan"]["scratch_need_kib"],
                               "scratch_need_inodes": g["plan"]["scratch_need_inodes"]}), flush=True)
@@ -1056,6 +1288,8 @@ def main(argv=None) -> int:
                 and first.get("preflight") == record["preflight"]):
             raise Refused("the first step's record is not a PASS on this table, plan and preflight")
         mine = task_members(g["members"], n, a.task)
+        if a.set == "new":
+            g["free"] = {"census": first_census(a, first), "validation": g["plan"]["gates"]["validation_pass"]["fix_validation"]}
         if a.which == "main":
             record["members"] = [m["name"] for m in mine]
             ok = run_members(g, a, root, mine, record)
@@ -1076,6 +1310,7 @@ def main(argv=None) -> int:
             record["c_repeat"] = {"pass": rep_ok, "attempts": result}
             ok &= rep_ok
             print(f"C-REPEAT {'PASS' if rep_ok else 'FAIL'}", flush=True)
+        ok &= deploy_unchanged(g, record)
         record["pass_all"] = ok
         record["end_utc"] = now()
         write_json_x(root / "launch-run.json", record)
