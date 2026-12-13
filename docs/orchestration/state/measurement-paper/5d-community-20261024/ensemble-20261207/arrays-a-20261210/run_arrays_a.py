@@ -91,7 +91,8 @@ PLAN_SCHEMA = "ensemble-arrays-a-plan/1"
 RUN_SCHEMA = "ensemble-arrays-a-run/1"
 DEBUG_RECEIPT = "ensemble-arrays-a-debug/1"
 CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_ensemble": "universes"},
-           "seeds": {"n_members": 80, "writer": "s5p_numerics", "manifest_ensemble": "C_seed"},
+           # KI-113 (the director's ruling (5), 2026-12-12): every seeds member is a fix validation (fixval_route)
+           "seeds": {"n_members": 80, "writer": "s5p_numerics", "manifest_ensemble": "C_seed", "fixval": True},
            # DEF 139 production (make_arrays_a_tables.py build_universes_139): reference-free, the frozen
            # ensemble-roster/1, in place on eav139's inputs; its first pass also runs the 7 C-ANCHOR reproductions
            "universes139": {"n_members": 175, "writer": "s5p_universe", "roster_class": "universes",
@@ -222,8 +223,11 @@ def deploy_head(wrapper: Path) -> str:
 
 
 def code_files(wrapper: Path) -> list[str]:
-    """The code this driver and its members run from W: the data wrapper's package and this package's drivers."""
+    """The code this driver and its members run from W: the data wrapper's package (with the fix validation's,
+    ``fixval/``) and this package's drivers."""
     ens = sorted(str(p.relative_to(wrapper)) for p in (wrapper / "nd-unfolding" / "ensemble").glob("*.py"))
+    ens += sorted(str(p.relative_to(wrapper)) for p in (wrapper / "nd-unfolding" / "ensemble" / "fixval").glob("*.py")
+                  if not p.name.startswith("test_"))
     own = [f"{PKG}/run_arrays_a.py", f"{PKG}/cap_arrays_a.py", f"{PKG}/make_arrays_a_tables.py", PILOT_REL]
     return [*ens, *own]
 
@@ -270,9 +274,32 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
             raise Refused(f"{m['name']}: cmd must be a non-empty list of strings")
         if f"{m['name']}.npz" != Path(m["reference"]).name:
             raise Refused(f"{m['name']}: its reference is {m['reference']}")
+    if spec.get("fixval"):
+        fixval_route(table, members)
     if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
         raise Refused(f"the table step's path {obj(table.get('table')).get('path')!r} is not table/<file name>")
     return members
+
+
+FIXVAL = "nd-unfolding/ensemble/fixval/ens_data_fix.py"
+
+
+def fixval_route(table: dict, members: list[dict]) -> None:
+    """A fix-validated class (the KI-113 fix, the director's ruling (5)): every member runs ens_data_fix.py
+    --fix-validation on the table's committed fix record, which the member's inputs_sha256 pins (check_inputs re-hashes
+    it in W), then ensemble_data's own arguments; a member run by plain ensemble_data refuses here."""
+    fix = obj(table.get("fix"))
+    path, sha = fix.get("path"), fix.get("sha256")
+    if not (isinstance(path, str) and path.endswith(".json") and HEX64.fullmatch(str(sha))):
+        raise Refused("a fix-validated class table names no fix record (path, sha256)")
+    head = [f"{{W}}/{FIXVAL}", "--fix-validation", "--fix-files", f"{{W}}/{path}", "--expect-fix-files-sha256", sha,
+            "--"]
+    for m in members:
+        cmd = m["cmd"]
+        if cmd[:len(head)] != head or "--" in cmd[len(head):] or "--reference-free" in cmd \
+                or obj(m.get("inputs_sha256")).get(path) != sha:
+            raise Refused(f"{m['name']}: its cmd is not ens_data_fix.py --fix-validation on the table's fix record "
+                          f"{path} ({sha})")
 
 
 def roster_139(raw: bytes, writer: str, klass: str) -> dict:

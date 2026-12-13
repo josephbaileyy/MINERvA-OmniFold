@@ -48,8 +48,9 @@ SCRIPT_CLASSES = {SB: ("JobScript",), LG: ("Login",), CN: ("Launcher",), FT: ("F
 CK, CM = "check_packing_arrays_a.py", "class_manifest_arrays_a.py"
 #: the class-table generator: its tests read the REAL repository's history (git show), named by ARRAYSA_TABLES_REPO
 MT = "make_arrays_a_tables.py"
+FILL = "fill_arrays_a_pins.py"
 FILE_TESTS = {CK: [["tests/test_check_packing_arrays_a.py"]], CM: [["tests/test_class_manifest_arrays_a.py"]],
-              MT: [["tests/test_make_arrays_a_tables.py"]]}
+              MT: [["tests/test_make_arrays_a_tables.py"]], FILL: [[SCRIPTS, "Pins"]]}
 
 MUTANTS = {
     # --- the cap gate (eav139's file)
@@ -724,6 +725,36 @@ U139_MUTANTS = {
     "FT-u39-dropped": ('arraysa-(universes|seeds|universes139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name',
                        'arraysa-(universes|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
 }
+#: the KI-113 fix validation of the seeds (tier3-design 2026-12-12, the director's ruling (5))
+FV_MUTANTS = {
+    "FV-route-unchecked": ('    if spec.get("fixval"):\n        fixval_route(table, members)',
+                           '    if False:\n        fixval_route(table, members)', D),
+    "FV-route-prefix-unchecked": ("if cmd[:len(head)] != head or ", "if ", D),
+    "FV-route-pin-unchecked": (' \\\n                or obj(m.get("inputs_sha256")).get(path) != sha:', ":", D),
+    "FV-route-refree-ok": (' or "--reference-free" in cmd', "", D),
+    "FV-route-second-dash-ok": (' or "--" in cmd[len(head):]', "", D),
+    "FV-route-no-record-ok": ('    if not (isinstance(path, str) and path.endswith(".json") and HEX64.fullmatch(str(sha))):\n'
+                              '        raise Refused("a fix-validated class',
+                              '    if False:\n        raise Refused("a fix-validated class', D),
+    "FV-class-flag-off": ('"manifest_ensemble": "C_seed", "fixval": True}', '"manifest_ensemble": "C_seed", "fixval": False}', D),
+    "FV-code-files-no-fixval": ('(wrapper / "nd-unfolding" / "ensemble" / "fixval").glob("*.py")',
+                                '(wrapper / "nd-unfolding" / "ensemble" / "no-fixval").glob("*.py")', D),
+    "FV-gen-mprime-is-v1": ('    want = {k: fix["files"].get(k, v) for k, v in ref.items()}\n    if want == ref:',
+                            '    want = dict(ref)\n    if False:', MT),
+    "FV-gen-no-delta-ok": ("    if want == ref:\n", "    if False:\n", MT),
+    "FV-gen-cmd-plain": ('    return [f"{{W}}/{FIXVAL}", "--fix-validation"', '    return cmd\n    return [f"{{W}}/{FIXVAL}", "--fix-validation"', MT),
+    "FV-gen-cmd-any-script": ('    if not cmd or cmd[0] != f"{{W}}/{mpt.WRAPPER}":', "    if not cmd:", MT),
+    "FV-gen-record-extra-key": ('set(doc) != {"schema", "pr", "head", "files"} or doc["schema"] != FIX_SCHEMA',
+                                'doc["schema"] != FIX_SCHEMA', MT),
+    "FV-gen-record-not-pinned": ('                              FIX_FILES: fix_sha},', "},", MT),
+    "FV-bound-no-fixval": ('(REPO / "nd-unfolding/ensemble/fixval").glob("*.py")', '(REPO / "nd-unfolding/ensemble/no-fixval").glob("*.py")', FILL),
+    "FV-bound-no-record": ('    own.append(f"{PKG}/fix-files-ki113.json")\n', "", FILL),
+}
+MUTANTS.update(FV_MUTANTS)
+FV_SCRIPT_MUTANTS = {
+    "FV-login-seeds-producer-dropped": ('if [ "$CLS" = seeds ]; then PRODUCER=', 'if false; then PRODUCER=', LG),
+}
+SCRIPT_MUTANTS.update(FV_SCRIPT_MUTANTS)
 SCRIPT_MUTANTS.update({k: v for k, v in U139_MUTANTS.items() if v[2] in SCRIPT_CLASSES})
 MUTANTS.update({k: v for k, v in U139_MUTANTS.items() if v[2] not in SCRIPT_CLASSES})
 

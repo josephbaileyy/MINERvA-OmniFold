@@ -1,0 +1,35 @@
+You are a second reader. This is the review cap's ONE delta read of the arrays-a fix-validation wrapper
+(ens_data_fix.py). Work read-only from the files in this directory and do not write anything.
+
+Your earlier HIGH read at c9310456 (src/read1-report.txt) returned REVISE with three BLOCKERs and seven MAJORs.
+src/read1-dispositions.txt gives the author's disposition of every finding. Your job is to check those fixes, nothing
+broader.
+
+Files:
+- src/ens_data_fix.py: the whole wrapper after the fixes.
+- src/ens_data_fix.diff: the wrapper diff c9310456..HEAD.
+- src/test_ens_data_fix.py and src/test_ens_data_fix.diff: the tests now, and their diff.
+- src/mutants_fixval.diff: the mutant diff.
+- src/vm-receipt-tail.txt: the latest VM mutant result.
+- src/ensemble_data.py: the frozen ensemble_data (whole file). The wrapper swaps or calls producer_args,
+  check_paths, absent, the fence, check_binding, validation_code, code_pins, capture_unfold, row_operands,
+  wrapper_code_digests. It is byte-frozen and is context, not under review.
+- src/fixval_core.py (whole file): fix_code_guard, forwarding, completeness, replica_weights and the release reader that
+  committed_reference uses.
+- src/s5c_unfold.py: the fixed producer's s5c_unfold at M' a4fde1d9 (COMP_KEY, load_inputs, completeness_forwarding).
+
+Questions:
+1. Are BLOCKERs 1, 2 and 3 closed? For each, try a concrete bypass against the new code:
+   - B1: a task file or input replaced mid-run;
+   - B2: a replaced function, code object, defaults, globals or closure;
+   - B3: a self-consistent forged validation or reference map, or a duplicated or relocated release row.
+2. Are MAJORs 4–8 closed as dispositioned? Are the "by design" dispositions (M5's no-COMP_KEY fallback, M9) sound?
+3. Did any fix open a new hole or break a valid member? Consider:
+   - a central member under --fix-validation;
+   - a seeds member with one pair b:j;
+   - a reference-free member citing a passing validation;
+   - float32 columns.
+4. Do the new tests and mutants actually pin each fix?
+
+Report: a verdict line (PASS / PASS WITH NITS / REVISE). Then findings ranked BLOCKER / MAJOR / MINOR, each with
+file:line and a concrete failure scenario, and "none" where a severity has none. Be brief.
