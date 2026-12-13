@@ -352,6 +352,10 @@ QUEUE_OLD = ("[ \"$(printf '%s\\n' \"$sq\" | awk -v j=enspilot 'index($2, j) == 
              "|| stop \"an enspilot* job is queued or running\"\n")
 QUEUE_NEW = (f"qj=$(printf '%s\\n' \"$sq\" | {QUEUE_AWK}) || stop \"the queue filter failed\"\n"
              f"[ -z \"$qj\" ] || stop \"an {JOB}* or enspilot* job is queued or running: $qj\"\n")
+#: the queue read sees every partition (cov2d's fence, R4/R5 2026-12-12): without --all a job in a hidden partition
+#: is not listed, and the gate reads an empty queue
+SQ_OLD = "sq=$(squeue --me -h -o '%i %j %T %l %D') || stop \"squeue failed\"\n"
+SQ_NEW = "sq=$(squeue --all --me -h -o '%i %j %T %l %D') || stop \"squeue failed\"\n"
 #: the producer listing: every scheduled attempt's producer AND the table step's (run_pilot_c.py's preflight resolves
 #: producer-<table producer_commit> before it returns; read 1 finding 9)
 PRODUCERS_PY = ('d = [json.load(open(t)) for t in sys.argv[1:]]\n'
@@ -390,6 +394,7 @@ def login_src(generated):
         ("FLUX_SCHEDULED=0; SEALED=$PW.sealed; TABLES=\n", "FLUX_SCHEDULED=0; TABLES=\n", 1),
         ('[[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the table commits are not filled"; exit 2; }\n'
          '[ -e "$SEALED" ] && { echo "STOP $SEALED exists"; exit 2; }\n', "", 1),
+        (SQ_OLD, SQ_NEW, 1),
         (QUEUE_OLD, QUEUE_NEW, 1),
         (CV_OLD, CV_NEW, 1),
         ('c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(open(t))["attempts"] if not a.get("deferred")}\n',

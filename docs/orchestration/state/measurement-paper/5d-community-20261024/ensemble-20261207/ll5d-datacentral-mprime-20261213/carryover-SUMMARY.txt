@@ -6,7 +6,7 @@ apply exact-once substitutions to the pilot part's file; a substitution that doe
 
 file             lines  +new/changed  -removed  clone (unchanged pilot-part lines)
 connect_dc.sh    223    45            50        178   carryover-connect.diff
-login_dc.sh      170    60            112       110   carryover-login.diff
+login_dc.sh      170    61            113       109   carryover-login.diff
 fetch_dc.sh      122    16            15        106   carryover-fetch.diff
 sbatch_dc.sh     59     15            19        44    carryover-sbatch.diff
 (+ and - count changed lines, so a line changed in place counts on both sides.)
@@ -17,7 +17,7 @@ What is NEW (not clone), by file:
   tables/; the smoke-pass block removed (no submit mode); the power gate AC-only; certleft is the Option A form
   (byte-identical from 'local out' on to eav139's connect_f0_stage.sh at 6427c175, the C10 form).
 - login_dc.sh: the header; HDC; NEED_KIB; one mode run (J=ensdcm, PW, QOS regular, THIS 1.5, TL 00:45:00);
-  ROSTER=data-central; the queue gate (ensdcm* or enspilot*); the cov2d sacct filter; the bound rows (SUMS);
+  ROSTER=data-central; the queue read is squeue --all --me; the queue gate (ensdcm* or enspilot*); the cov2d sacct filter; the bound rows (SUMS);
   the table is REGENERATED (make_dc.py --out) and checked against tables/SHA256SUMS; TABLES is that one file;
   check_input_roots_dc.py --ref-root; the producer list computed from the tables; the preflight and the job driver
   are pilot-c's FROZEN run_pilot_c.py; the job script is sbatch_dc.sh. Removed: the class table, the endpoints, the

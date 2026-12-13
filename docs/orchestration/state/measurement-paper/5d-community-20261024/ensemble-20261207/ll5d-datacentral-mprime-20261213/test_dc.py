@@ -439,6 +439,37 @@ class ConnectGates(unittest.TestCase):
                 self.assertIn(want, r.stdout)
 
 
+class QueueRead(unittest.TestCase):
+    def test_the_queue_read_sees_every_partition(self):
+        """cov2d's fence (R4/R5, 2026-12-12): squeue without --all omits a hidden partition's job."""
+        src = (HERE / "login_dc.sh").read_text()
+        self.assertEqual(src.count(make_dc.SQ_NEW), 1)
+        self.assertNotIn(make_dc.SQ_OLD, src)
+        reads = [l for l in src.splitlines() if re.search(r"(^|[(\s])squeue ", l) and "--start" not in l]
+        self.assertEqual(reads, [make_dc.SQ_NEW.rstrip("\n")])
+
+    def test_a_job_in_a_hidden_partition_stops_the_login(self):
+        """The fake squeue lists the job only when --all is given (a hidden partition): the login's own queue lines,
+        as rendered, must STOP on it; without it the queue is empty and they pass."""
+        src = (HERE / "login_dc.sh").read_text()
+        gate = src[src.index("sq=$(squeue "):src.index("\n", src.index('[ -z "$qj" ] || stop')) + 1]
+        with tempfile.TemporaryDirectory() as tmp:
+            b = Path(tmp) / "bin"
+            b.mkdir()
+            (b / "squeue").write_text('#!/bin/bash\ncase " $* " in *" --all "*) echo "63100001 ensdcm_main PENDING 45:00 1" ;; esac\n'
+                                      '[ "${T_HIDDEN_ONLY:-}" = 0 ] && echo "63100002 other PENDING 1:00 1"\nexit 0\n')
+            (b / "squeue").chmod(0o700)
+            prog = 'stop() { echo "STOP $*"; exit 2; }\n' + gate + 'echo "queue clear"\n'
+            env = {"PATH": f"{b}:/usr/bin:/bin"}
+            r = subprocess.run(["bash", "-c", prog], capture_output=True, text=True, timeout=30, env=env)
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("STOP an ensdcm* or enspilot* job is queued or running: 63100001 ensdcm_main", r.stdout)
+            r = subprocess.run(["bash", "-c", prog.replace(" --all ", " ")], capture_output=True, text=True, timeout=30,
+                               env=env)
+            self.assertEqual(r.returncode, 0, "the control: without --all the hidden job is unseen")
+            self.assertIn("queue clear", r.stdout)
+
+
 class Roots(unittest.TestCase):
     def run_check(self, doc, ref="/pscratch/sd/j/josephrb/ensemble-ll5d-datacentral-mprime-20261213/refs"):
         with tempfile.TemporaryDirectory() as tmp:

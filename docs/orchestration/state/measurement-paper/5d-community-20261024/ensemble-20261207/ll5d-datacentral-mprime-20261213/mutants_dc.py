@@ -251,6 +251,8 @@ MUTANTS = [
      '''  [[ "${out#*Valid:}" != "$out" ]] || { echo -1; return; }'''),
     ("certfrom", G, "connect: certleft takes any from field (pre-C10)",
      "Valid: from [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2} to (", "Valid: from [^[:space:]]+ to ("),
+    ("sqall", G, "login: squeue without --all (a hidden partition's job unseen)",
+     "SQ_NEW = \"sq=$(squeue --all --me -h", "SQ_NEW = \"sq=$(squeue --me -h"),
     ("connectchk", G, "connect: the generator check is the pilot part's",
      "         '  gc=$(\"$PYC\" -I -B \"$HERE/make_dc.py\" --check 2>&1); rc=$?\\n', 1),",
      "         '  gc=$(\"$PYC\" -I -B \"$HERE/make_pilot_part.py\" --check 2>&1); rc=$?\\n', 1),"),

@@ -195,6 +195,12 @@ cov2d's first diff of this package (a derivative fence of the pilot part's) foun
   piped, so its own rc gates. "Valid:" must occur exactly once, on a whole line of that exact shape. Only the seconds left leave the function, and any failure prints -1 or nothing; both callers accept
   only an integer.
 
-Tests: `ConnectGates` (4 tests, with a stand-in for BSD `date -j` so they run the same on the VM). Mutants: `acpower`,
-`certpipe`, `certonce`, `certfrom`; `mutants-run7.txt` (two survivors, a fixture flaw) and `mutants-run8.txt`
-(108 of 108 killed).
+- The login's queue read is `squeue --all --me` (the director, 2026-12-13, on cov2d's fence; R4/R5): without
+  `--all` a job in a hidden partition is not listed and the gate reads an empty queue.
+- PYTHONPATH is NOT unset (the director, 2026-12-13: RS4 parity; the member steps inherit /opt/nersc/pymon through
+  the sbatch export, as pilot-c, the pilot part and RS4 did). cov2d gates it as a named exception.
+
+Tests: `ConnectGates` (4 tests, with a stand-in for BSD `date -j` so they run the same on the VM) and `QueueRead` (2:
+the rendered queue lines STOP on a job a fake squeue lists only under `--all`). Mutants: `acpower`,
+`certpipe`, `certonce`, `certfrom`; `sqall`; `mutants-run7.txt` (two survivors, a fixture flaw) and
+`mutants-run8.txt` (108 of 108 killed, before `sqall`).
