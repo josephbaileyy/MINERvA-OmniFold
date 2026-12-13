@@ -635,7 +635,8 @@ class Fixture(unittest.TestCase):
         for v in (None, "", "ENS-STAGE-A FAIL x\n", "ENS-STAGE-A DONE files=700 bytes=1 copied=1 resume_skips=0\n",
                   "ENS-STAGE-A DONE files=701 bytes=0 copied=0 resume_skips=0\n",
                   "ENS-STAGE-A DONE files=701 bytes=71581937610 copied=700 resume_skips=0\n",
-                  "ENS-STAGE-A DONE files=701 bytes=1 copied=1 resume_skips=0\nlater line\n"):
+                  "ENS-STAGE-A DONE files=701 bytes=71581937610 copied=700 resume_skips=1\nlater line\n",   # not LAST
+                  "ENS-STAGE-A DONE files=701 bytes=0 copied=700 resume_skips=1\n"):
             with self.assertRaisesRegex(g.Refused, "step a's verdict", msg=repr(v)):
                 g.credit(p, s, self.root, bank_verdict=v)
 
