@@ -1,0 +1,8 @@
+read: 2 (cresp135, the scoped HIGH read after read 1 found defects, and the LAST read under register E06)
+account: codex-school2
+model: gpt-6.2-sol
+effort: high (-c model_reasoning_effort=high)
+argv: cd <packet> && CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md 'Read PROMPT.md in the current directory and do exactly what it says.' </dev/null > <packet>/codex.out 2> <packet>/codex.err
+start=2026-12-12T23:39:09Z rc=0 end=2026-12-13T00:34:50Z; report 5,403 bytes; tokens used 159,506; no limit error in codex.err's tail
+fallback: codex-school out of credits (read 1's step 1, ruled skipped until 12-15); ops told before the school2 run and when it ended
+packet: the package files at 8c78c9e2 (with tests/, read-cresp-1/, the frozen wrapper under nd-unfolding/ensemble/, the class verifier), and fixes.diff 8a9ba253..8c78c9e2. Not committed (copies of tracked files).
