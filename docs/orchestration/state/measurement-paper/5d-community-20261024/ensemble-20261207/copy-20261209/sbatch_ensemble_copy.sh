@@ -84,25 +84,24 @@ case "$MODE" in
   copy)
     L=$CR/$C/list/list.tsv
     pdir "$CR/$C/list"; pfile "$L"
-    s=$(sha256sum < "$L") || stop "cannot hash $L"
-    [ "${s%% *}" = "$LSHA" ] || stop "$L is ${s%% *}, not the GO's $LSHA"
+    # the list's sha256 is checked by ensemble_copy.py (--expect-list-sha256 "$LSHA"), on the bytes it read through the
+    # list directory's descriptor; the shell no longer re-reads it by path first (s7.3 read 1, BLOCKER 4)
     # a files row's list is the row's canonical list: no other list may be copied, whatever the GO names (read 1 M1)
     [ "$S_layout" != files ] || [ "$LSHA" = "$S_files_list_sha256" ] \
       || stop "the GO's list $LSHA is not the files row's canonical list $S_files_list_sha256"
     # ensemble_copy.py makes DEST_PARENT when absent (one mkdir, never -p, through its parent's descriptor), then lstats
     # it and requires it to be its own realpath: no shell mkdir resolves its ancestors by path (read 1, BLOCKER 2)
     "$PY" -I -B -S "$W/$HERE/ensemble_copy.py" --stage "$S_stage" --list "$L" --expect-list-sha256 "$LSHA" \
-      --dest-parent "$DEST_PARENT" --dest-name "$S_dest_name" --cap-bytes "$S_cap_bytes" > "$out.out" 2> "$out.err"
+      --dest-parent "$DEST_PARENT" --dest-name "$S_dest_name" --cap-bytes "$S_cap_bytes" --record-dir "$PW" \
+      > "$out.out" 2> "$out.err"
     rc=$?
     last=$(tail -n 1 "$out.out")
     echo "copy rc=$rc: $last"
     if [ "$rc" -eq 0 ]; then
       [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=([0-9a-f]{64})\  ]] || stop "copy rc 0 without a DONE line"
       want=${BASH_REMATCH[1]}
-      D=$DEST_PARENT/$S_dest_name
-      for x in COPY.SHA256SUMS COPY-RECORD.json; do pfile "$D/$x"; done
-      cat -- "$D/COPY.SHA256SUMS" > "$PW/COPY.SHA256SUMS" && cat -- "$D/COPY-RECORD.json" > "$PW/COPY-RECORD.json" \
-        || stop "copying the record files back to PW"
+      # ensemble_copy.py wrote both records into PW itself (--record-dir): nothing is read back from CFS by path
+      for x in COPY.SHA256SUMS COPY-RECORD.json; do pfile "$PW/$x"; done
       s=$(sha256sum < "$PW/COPY.SHA256SUMS") || stop "cannot hash PW/COPY.SHA256SUMS"
       [ "${s%% *}" = "$want" ] || stop "PW/COPY.SHA256SUMS is ${s%% *}, not the DONE line's $want"
       sha256sum "$PW/COPY.SHA256SUMS" "$PW/COPY-RECORD.json"

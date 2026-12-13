@@ -648,9 +648,10 @@ class Job(World):
     def test_the_copy_refuses_a_list_not_at_the_gos_sha(self):
         rc, out, pw = self.job("list")
         self.assertEqual(rc, 0, out)
-        rc, out, pw = self.job("copy", "0" * 64)
-        self.assertEqual(rc, 2, out)
-        self.assertIn("not the GO's " + "0" * 64, out)
+        rc, out, pw = self.job("copy", "0" * 64)       # ensemble_copy.py's --expect-list-sha256 refuses (s7.3: the
+        self.assertEqual(rc, 9, out)                       # shell no longer pre-hashes the list by path)
+        self.assertIn("ENS-COPY FAIL LIST: ", out)
+        self.assertIn(", not " + "0" * 64, out)
         self.assertEqual(list(self.cfs.iterdir()), [])
 
     def test_a_failed_copy_leaves_no_record_on_pscratch(self):

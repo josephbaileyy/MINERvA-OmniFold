@@ -197,11 +197,11 @@ def fence(path, protected, what, resolve=True):
         check(os.path.realpath(path))
 
 
-def read_regular(path, what):
-    """The bytes of ``path``, opened O_NOFOLLOW relative to its directory's descriptor (``open_dirs``: no component
-    is followed, a symlinked final component refuses) and required regular."""
+def read_regular(path, what, keys=None):
+    """The bytes of ``path``, opened O_NOFOLLOW relative to its directory's descriptor (``open_dirs``, held to the
+    caller's lstat ``keys``: no component is followed, a symlinked final component refuses) and required regular."""
     head, name = os.path.split(path)
-    dfd = open_dirs(head, (), what)
+    dfd = open_dirs(head, (), what, keys)
     try:
         fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=dfd)
     except OSError as e:
@@ -286,7 +286,8 @@ def lstat_dirs(base, parts, what, keys=None):
         if not stat.S_ISDIR(s.st_mode):
             end(9, "PASS 1: %s is not a directory, or is a symlink (%s)" % (path, what))
         if keys is not None:
-            keys[path] = dkey(s)
+            if keys.setdefault(path, dkey(s)) != dkey(s):     # a re-observation must agree: never re-baseline
+                end(9, "PASS 1: %s changed while pass 1 ran (%s)" % (path, what))
     return path
 
 
@@ -349,6 +350,26 @@ def write_new(name, text, dir_fd):
         os.close(fd)
 
 
+def open_new_dir(name, pfd, uid, what):
+    """mkdir ``name`` (0o750) in the directory ``pfd`` and open it there (O_DIRECTORY | O_NOFOLLOW). POSIX has no mkdir
+    that returns a descriptor, so a process of this uid could swap another directory in between: the one opened must
+    be ours, empty and nlink 2, or the run refuses (CFS-copy s7.3 read 1, BLOCKER 1). Returns (fd, its (ino, dev)).
+    Residual (director, 2026-12-13): an EMPTY substitute directory of ours is indistinguishable; the copy then writes
+    into it, at this run's own destination path."""
+    os.mkdir(name, 0o750, dir_fd=pfd)
+    WROTE[0] = True
+    fd = os.open(name, DIRFLAGS, dir_fd=pfd)
+    try:
+        s = os.fstat(fd)
+        if s.st_uid != uid or s.st_nlink != 2 or os.listdir(fd):
+            end(1, "%s: the directory this run made was replaced before it was opened (uid %d, nlink %d)"
+                % (what, s.st_uid, s.st_nlink))
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd, dkey(s)
+
+
 def make_dest_parent(dest_parent, keys, hook=None):
     """Make ``dest_parent`` when absent: one mkdir (never -p; its parent must exist), relative to its parent's
     descriptor, which ``open_dirs`` reached without following a link and holds to pass 1's keys. No shell mkdir
@@ -361,9 +382,10 @@ def make_dest_parent(dest_parent, keys, hook=None):
             hook("before-dest-parent", dest_parent)
         try:
             os.stat(base, dir_fd=ufd, follow_symlinks=False)
-        except FileNotFoundError:
-            os.mkdir(base, 0o750, dir_fd=ufd)
-            WROTE[0] = True
+        except FileNotFoundError:            # made here: its key is bound from the descriptor that made it
+            fd, k = open_new_dir(base, ufd, os.getuid(), "--dest-parent " + dest_parent)
+            os.close(fd)
+            keys[dest_parent] = k
     finally:
         os.close(ufd)
 
@@ -373,8 +395,11 @@ def copy(a, protected=None, hook=None):
     uid = os.getuid()
     tag = "%s.%d" % (socket.gethostname(), os.getpid())
     fence(a.list, protected, "--list", resolve=False)          # lexically, then every directory lstat'd, then O_NOFOLLOW
-    lstat_dirs(os.path.dirname(a.list), (), "--list's directory")
-    raw = read_regular(a.list, "--list")
+    lkeys = {}
+    lstat_dirs(os.path.dirname(a.list), (), "--list's directory", lkeys)
+    if hook:
+        hook("before-list-read", a.list)
+    raw = read_regular(a.list, "--list", lkeys)
     got = hashlib.sha256(raw).hexdigest()
     if got != a.expect_list_sha256:
         end(9, "LIST: %s is %s, not %s" % (a.list, got, a.expect_list_sha256))
@@ -389,6 +414,10 @@ def copy(a, protected=None, hook=None):
     for kind, rel, size, digest in rows:
         fence(stage + "/" + rel, protected, "listed " + rel)
         fence(dest + "/" + rel, protected, "destination of " + rel)
+    rkeys = {}                                    # --record-dir (the job's PW): the records' second home, by descriptor
+    if a.record_dir is not None:
+        fence(a.record_dir, protected, "--record-dir", resolve=False)
+        lstat_dirs(a.record_dir, (), "--record-dir", rkeys)
     total = sum(r[2] for r in rows)
     if total > a.cap_bytes:
         end(9, "CAP: the list holds %d bytes, over --cap-bytes %d" % (total, a.cap_bytes))
@@ -412,13 +441,10 @@ def copy(a, protected=None, hook=None):
             end(9, "PASS 1: %s is not its own realpath" % p)
         before[rel] = s
     make_dest_parent(a.dest_parent, keys, hook)
-    try:
-        dp = os.lstat(a.dest_parent)
-    except OSError as e:
-        end(9, "DEST: lstat %s: %s" % (a.dest_parent, e))
-    if not stat.S_ISDIR(dp.st_mode) or os.path.realpath(a.dest_parent) != a.dest_parent:
-        end(9, "DEST: %s is not a directory that is its own realpath" % a.dest_parent)
-    lstat_dirs(a.dest_parent, (), "--dest-parent", keys)
+    if hook:
+        hook("after-dest-parent", a.dest_parent)
+    lstat_dirs(a.dest_parent, (), "--dest-parent", keys)    # every component a directory (no link: its own realpath),
+                                                            # each the one already observed (or made) above
     say(step="pass1", files=len(rows), bytes=total)
     # Every open, mkdir, link and unlink from here on is relative to a directory descriptor that open_dirs reached
     # without following a link and that is the directory pass 1 lstat'd (or this run made): a source or destination
@@ -432,11 +458,9 @@ def copy(a, protected=None, hook=None):
             end(9, "DEST: %s exists (the copy goes to a NEW directory)" % dest)
         except FileNotFoundError:
             pass
-        os.mkdir(a.dest_name, 0o750, dir_fd=dpfd)
-        WROTE[0] = True
-        dfd = os.open(a.dest_name, DIRFLAGS, dir_fd=dpfd)
+        dfd, k = open_new_dir(a.dest_name, dpfd, uid, "the destination " + dest)
         fds.append(dfd)
-        made = {(): dkey(os.fstat(dfd))}          # every destination directory this run made, by its parts
+        made = {(): k}                            # every destination directory this run made, by its parts
         chain.append(((), dfd))                   # the open destination directories along the current row's path
         sums = {}
         done_bytes, last = 0, 0
@@ -446,9 +470,7 @@ def copy(a, protected=None, hook=None):
                 os.close(chain.pop()[1])
             for i in range(len(chain[-1][0]), len(parts) - 1):    # the list is sorted: each directory is new here
                 sub, pfd = parts[:i + 1], chain[-1][1]
-                os.mkdir(parts[i], 0o750, dir_fd=pfd)
-                nfd = os.open(parts[i], DIRFLAGS, dir_fd=pfd)
-                made[sub] = dkey(os.fstat(nfd))
+                nfd, made[sub] = open_new_dir(parts[i], pfd, uid, "the destination directory " + "/".join(sub))
                 chain.append((sub, nfd))
             ofd = chain[-1][1]
             src, final = stage + "/" + rel, dest + "/" + rel
@@ -532,7 +554,17 @@ def copy(a, protected=None, hook=None):
                   "bytes": total, "sums_sha256": sums_sha, "atime_moved": ATIME_MOVED[0], "host": socket.gethostname(),
                   "slurm_job": os.environ.get("SLURM_JOB_ID"), "python": sys.version.split()[0],
                   "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-        write_new("COPY-RECORD.json", json.dumps(record, indent=1, sort_keys=True) + "\n", dfd)
+        record_text = json.dumps(record, indent=1, sort_keys=True) + "\n"
+        write_new("COPY-RECORD.json", record_text, dfd)
+        if a.record_dir is not None:              # the job reads the records here, never back from CFS by path
+            if hook:
+                hook("before-records", a.record_dir)
+            rfd = open_dirs(a.record_dir, (), "--record-dir", rkeys)
+            try:
+                write_new("COPY.SHA256SUMS", sums_text, rfd)
+                write_new("COPY-RECORD.json", record_text, rfd)
+            finally:
+                os.close(rfd)
     finally:
         for _, cfd in chain[1:]:
             os.close(cfd)
@@ -549,6 +581,8 @@ def parse(argv):
     ap.add_argument("--dest-parent", required=True)
     ap.add_argument("--dest-name", required=True)
     ap.add_argument("--cap-bytes", type=int, required=True)
+    ap.add_argument("--record-dir", help="an existing directory (the job's PW): COPY.SHA256SUMS and COPY-RECORD.json "
+                    "are also written there, through its descriptor, so the job never re-reads them from CFS by path")
     return ap.parse_args(argv)
 
 
