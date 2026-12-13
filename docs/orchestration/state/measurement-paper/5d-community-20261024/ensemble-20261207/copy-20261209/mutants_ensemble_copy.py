@@ -48,8 +48,8 @@ MUTANTS = [
     ("C8 the list's sha256 not checked", EC, '    if got != a.expect_list_sha256:\n        end(9, "LIST:',
      '    if False:\n        end(9, "LIST:'),
     ("C9 the CFS cap not checked", EC, "    if total > a.cap_bytes:", "    if False:"),
-    ("C10 an existing destination accepted", EC, '    if os.path.lexists(dest):\n        end(9, "DEST:',
-     '    if False:\n        end(9, "DEST:'),
+    ("C10 an existing destination accepted", EC, 'end(9, "DEST: %s exists (the copy goes to a NEW directory)" % dest)',
+     "pass"),
     ("C11 pass 1: nlink not checked", EC, "s.st_uid != uid or s.st_nlink != 1 or s.st_size != size:\n            end(9,",
      "s.st_uid != uid or s.st_size != size:\n            end(9,"),
     ("C12 pass 1: size not checked", EC, "s.st_uid != uid or s.st_nlink != 1 or s.st_size != size:\n            end(9,",
@@ -58,13 +58,13 @@ MUTANTS = [
     ("C14 the key at the open not checked", EC, "            if key(os.fstat(fd)) != key(before[rel]):",
      "            if False:"),
     ("C15 the key after the read not checked", EC, "        if key(after) != key(before[rel]):", "        if False:"),
-    ("C16 the copied size not checked", EC, "        if n != size:\n            end(1,", "        if False:\n            end(1,"),
+    ("C16 the copied size not checked", EC, "            if n != size:\n                end(1,",
+     "            if False:\n                end(1,"),
     ("C17 the copied sha256 not checked", EC, '        if digest != "-" and sha != digest:', "        if False:"),
     ("C18 the CFS re-read not compared", EC, "        if (back, back_n) != (sha, n):", "        if False:"),
-    ("C19 the last lstat not checked", EC, '        if key(os.lstat(stage + "/" + rel)) != key(before[rel]):',
-     "        if False:"),
-    ("C20 the source opened without O_NOFOLLOW", EC, "os.open(src, os.O_RDONLY | NOATIME | os.O_NOFOLLOW | os.O_NONBLOCK)",
-     "os.open(src, os.O_RDONLY | NOATIME | os.O_NONBLOCK)"),
+    ("C19 the last lstat not checked", EC, "            if key(s) != key(before[rel]):", "            if False:"),
+    ("C20 the source opened without O_NOFOLLOW", EC, "os.open(fname, os.O_RDONLY | NOATIME | os.O_NOFOLLOW | os.O_NONBLOCK,",
+     "os.open(fname, os.O_RDONLY | NOATIME | os.O_NONBLOCK,"),
     ("C21 an unsorted or repeated list accepted", EC,
      "    if not rows or paths != sorted(paths) or len(set(paths)) != len(paths):", "    if not rows:"),
     ("C22 '-' accepted for an evidence file", EC, 'if not (digest == "-" and kind == "rejected") and not',
@@ -127,7 +127,8 @@ MUTANTS = [
     ("A12 the PW lock not required under arrays-a", ECL, "skip, a.skipped, locked=arrays)", "skip, a.skipped)"),
     ("A13 the context kind not in the copy's kinds", EC,
      'KINDS = ("evidence", "rejected", "receipt", "context")', 'KINDS = ("evidence", "rejected", "receipt")'),
-    ("A14 any layout accepted by the row", S, 'LAYOUT = re.compile(r"^(reruns|arrays-a|files)$")', 'LAYOUT = re.compile(r"^.*$")'),
+    ("A14 any layout accepted by the row", S, 'LAYOUT = re.compile(r"^(reruns|arrays-a|latredump|files)$")',
+     'LAYOUT = re.compile(r"^.*$")'),
     ("A14b a row value matched with a trailing newline", S, "            if not isinstance(v, str) or not pat.fullmatch(v):",
      "            if not isinstance(v, str) or not pat.match(v):"),
     ("A14c a reruns row may pin skips or context", S, '    elif skip != [] or ctx != {}:', "    elif False:"),
@@ -139,7 +140,7 @@ MUTANTS = [
     ("A16 the row need not agree with the arguments", ECL,
      '    if (r["layout"], r["stage"], r["root"]) != (a.layout, a.stage, a.root):', "    if False:"),
     ("A17 --out inside the root accepted", ECL, '    if (a.out + "/").startswith(root_abs + "/"):', "    if False:"),
-    ("A18 an attempt of another shape accepted", ECL, "            if not ATTEMPT_ARRAYS_A.fullmatch(att):",
+    ("A18 an attempt of another shape accepted", ECL, "            if not PW_LAYOUTS[a.layout].fullmatch(att):",
      "            if False:"),
     ("A19 a rejected attempt accepted under arrays-a", ECL, "        if rej:\n", "        if False:\n"),
     ("A21 a context file of another uid read", ECL,
@@ -223,8 +224,8 @@ MUTANTS = [
     ("J1 the job's bound blobs not checked", J, '(cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop', "true || stop"),
     ("J2 the job's wrapper need not be clean", J, '[ "$h" = "$M" ] && [ -z "$st" ] || stop', "true || stop"),
     ("J3 the copy job's list need not be at the GO's sha", J,
-     '    [ "${s%% *}" = "$LSHA" ] || stop "$L is ${s%% *}, not the GO\'s $LSHA"\n    # one mkdir',
-     '    true\n    # one mkdir'),
+     '    [ "${s%% *}" = "$LSHA" ] || stop "$L is ${s%% *}, not the GO\'s $LSHA"\n    # a files row',
+     '    true\n    # a files row'),
     ("J4 the hpss job's sums need not be at the GO's sha", J,
      '    [ "${s%% *}" = "$SSHA" ] || stop "the copy phase\'s COPY.SHA256SUMS', '    true || stop "the copy phase\'s COPY.SHA256SUMS'),
     ("J5 the job runs outside Slurm", J, '[ -n "$SLURM_JOB_ID" ] || stop "not inside a Slurm job"', "true"),
@@ -462,9 +463,9 @@ MUTANTS = [
     ("X10 a files row has no canonical list sha", S, '        if out["layout"] == "files" else ""', '        if False else ""'),
     ("Z3 the copy takes any list the GO names", J, '    [ "$S_layout" != files ] || [ "$LSHA" = "$S_files_list_sha256" ]',
      '    true || [ "$LSHA" = "$S_files_list_sha256" ]'),
-    ("C26 the source open may block on a FIFO", EC, "| os.O_NOFOLLOW | os.O_NONBLOCK)   # a FIFO", "| os.O_NOFOLLOW)   # a FIFO"),
-    ("C27 a growing source streamed past its listed size", EC, "                    if n > size:                 # a growing",
-     "                    if False:                 # a growing"),
+    ("C26 the source open may block on a FIFO", EC, "| os.O_NOFOLLOW | os.O_NONBLOCK,   # a FIFO", "| os.O_NOFOLLOW,   # a FIFO"),
+    ("C27 a growing source streamed past its listed size", EC, "                            if n > size:         # a growing",
+     "                            if False:         # a growing"),
     # the latredump layout (ibu-chi's laterals branch; tier3 tests, 2026-12-12)
     ("LR1 a latredump attempt may nest", ECL, 'ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/[A-Za-z0-9_+-]+")',
      'ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/.+")'),
@@ -477,6 +478,37 @@ MUTANTS = [
      'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A}'),
     ("LR5 a latredump spec keeps no skip or context", S, 'if out["layout"] in ("arrays-a", "latredump"):',
      'if out["layout"] in ("arrays-a",):'),
+    # CFS-copy read 1 BLOCKER 2: every open/mkdir/link/unlink relative to a directory descriptor (s7.3, 2026-12-13)
+    ("B2a directories opened without O_NOFOLLOW", EC, "DIRFLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW",
+     "DIRFLAGS = os.O_RDONLY | os.O_DIRECTORY"),
+    ("B2b an opened directory need not be pass 1's", EC,
+     "            if keys is not None and dkey(os.fstat(fd)) != keys.get(path):", "            if False:"),
+    ("B2c the source opened by its full path", EC, "                fd = os.open(fname, os.O_RDONLY | NOATIME",
+     "                fd = os.open(src, os.O_RDONLY | NOATIME"),
+    ("B2d the source's directory reached without pass 1's keys", EC,
+     "            sfd = open_dirs(stage, parts[:-1], rel, keys)\n            try:\n                fd = os.open(",
+     "            sfd = open_dirs(stage, parts[:-1], rel)\n            try:\n                fd = os.open("),
+    ("B2e the after-read stat by the full path", EC, "                after = os.stat(fname, dir_fd=sfd, follow_symlinks=False)",
+     "                after = os.lstat(src)"),
+    ("B2f the partial created by its full path", EC,
+     "out = os.open(pname, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640, dir_fd=ofd)",
+     "out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)"),
+    ("B2g the partial re-read by its full path", EC, "back, back_n = hash_file(pname, ofd, part)",
+     "back, back_n = hash_file(part, None, part)"),
+    ("B2h the partial published by its full path", EC,
+     "os.link(pname, fname, src_dir_fd=ofd, dst_dir_fd=ofd, follow_symlinks=False)", "os.link(part, final)"),
+    ("B2i the partial removed by its full path", EC, "os.unlink(pname, dir_fd=ofd)", "os.unlink(part)"),
+    ("B2j the last lstat by the full path", EC, "                s = os.stat(parts[-1], dir_fd=sfd, follow_symlinks=False)",
+     '                s = os.lstat(stage + "/" + rel)'),
+    ("B2k the destination directories not re-reached at the end", EC,
+     '            os.close(open_dirs(dest, sub, "the destination", dkeys))', "            pass"),
+    ("B2l the list read by its full path", EC, "fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=dfd)",
+     "fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)"),
+    ("B2m the destination's parent reached without pass 1's keys", EC,
+     'dpfd = open_dirs(a.dest_parent, (), "--dest-parent", keys)', 'dpfd = open_dirs(a.dest_parent, (), "--dest-parent")'),
+    ("B2n a new destination directory opened by its full path, following links", EC,
+     "                nfd = os.open(parts[i], DIRFLAGS, dir_fd=pfd)",
+     '                nfd = os.open(dest + "".join("/" + q for q in sub), os.O_RDONLY | os.O_DIRECTORY)'),
 ]
 
 
@@ -496,10 +528,10 @@ def mirror(root):
     return dst / REL
 
 
-def run(pkg):
+def run(pkg, suites=SUITES):
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
     fails, tails, ok = [], [], True
-    for suite in SUITES:
+    for suite in suites:
         t = subprocess.run(["nice", "-n", "19", sys.executable, "-B", str(pkg / suite)], capture_output=True, text=True,
                            timeout=1800, env=env)
         ok = ok and t.returncode == 0
@@ -508,7 +540,7 @@ def run(pkg):
     return ok, "; ".join(fails + tails)
 
 
-def one(tmp, i, mutant):
+def one(tmp, i, mutant, suites=SUITES):
     name, rel, old, new = mutant
     pkg = mirror(tmp / ("m%d" % i))
     try:
@@ -520,7 +552,7 @@ def one(tmp, i, mutant):
         p = subprocess.run([sys.executable, "-B", str(pkg / "fill_pins.py")], capture_output=True, text=True)
         if p.returncode != 0:
             return name, None, "NOT APPLIED (fill_pins rc %d: %s)" % (p.returncode, p.stderr.strip()[-200:])
-        return (name,) + run(pkg)
+        return (name,) + run(pkg, suites)
     finally:
         shutil.rmtree(tmp / ("m%d" % i))
 
@@ -529,6 +561,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=HERE / "mutants-ensemble-copy.txt")
     ap.add_argument("--only", nargs="+", help="run only these mutants (their first token, e.g. C1)")
+    ap.add_argument("--suites", nargs="+", choices=SUITES, default=list(SUITES),
+                    help="run only these suites (the VM runs copy+hpss: the launch suite's safe_dir needs BSD stat)")
     a = ap.parse_args(argv)
     chosen = [m for m in MUTANTS if not a.only or m[0].split()[0] in a.only]
     if a.only and len(chosen) != len(set(a.only)):
@@ -537,17 +571,18 @@ def main(argv=None):
     st = subprocess.run(["git", "-C", str(HERE), "status", "--porcelain", "--", "."], capture_output=True, text=True,
                         check=True)
     only = " only=%s" % " ".join(a.only) if a.only else ""
+    only += " suites=%s" % " ".join(a.suites) if a.suites != list(SUITES) else ""
     lines, survived = ["HEAD %s package porcelain=[%s]%s" % (head.stdout.strip(), st.stdout.strip(), only)], 0
     with tempfile.TemporaryDirectory(prefix="enscopy-mut-") as tmp:
         tmp = Path(tmp)
-        ok, info = run(mirror(tmp / "base"))
+        ok, info = run(mirror(tmp / "base"), a.suites)
         lines.append("BASELINE %s  %s" % ("PASS" if ok else "FAIL", info))
         print(lines[-1], flush=True)
         if not ok:
             a.out.write_text("\n".join(lines) + "\n")
             return 2
         for i, m in enumerate(chosen):
-            name, ok, info = one(tmp, i, m)
+            name, ok, info = one(tmp, i, m, a.suites)
             survived += ok is not False
             lines.append("%s: %s  %s" % (name, "NOT APPLIED" if ok is None else "SURVIVED" if ok else "killed", info))
             print(lines[-1], flush=True)

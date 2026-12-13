@@ -23,19 +23,27 @@ listed file is a regular file owned by this uid, nlink 1, of the listed size, an
 must be <= --cap-bytes (the window's CFS reservation). DEST_PARENT is a directory and its own realpath, and DEST must
 NOT exist (a new directory, cov2d).
 
+DIRECTORY DESCRIPTORS (CFS-copy read 1, BLOCKER 2; the dirfd rewrite, s7.3): after pass 1 nothing is opened, made,
+linked or removed by a full path. Every directory is reached from "/" one component at a time, each opened
+O_DIRECTORY | O_NOFOLLOW relative to its parent's descriptor (``open_dirs``), and each must be the directory (ino,
+dev) that pass 1 lstat'd or that this run made. A source or destination directory replaced by a symlink after pass 1
+therefore refuses instead of redirecting a read or a write, and one replaced by another directory refuses as changed.
+
 THE COPY, per file in list order:
-1. mkdir the parent directories under DEST (each one new, 0o750).
-2. Open the source with O_RDONLY | O_NOATIME | O_NOFOLLOW | O_NONBLOCK (a FIFO swapped in cannot block); its fstat
-   must equal pass 1's key (ino, dev, size, mtime, ctime).
-3. Stream it into `<final>.partial.<host>.<pid>`, created O_CREAT | O_EXCL | O_NOFOLLOW, while hashing, stopping
-   (rc 1) before any byte past the list's size is written; then fsync.
+1. mkdir the parent directories under DEST relative to their parents' descriptors (each one new, 0o750), and hold
+   them open along the row's path.
+2. Open the source, relative to its directory's descriptor, with O_RDONLY | O_NOATIME | O_NOFOLLOW | O_NONBLOCK (a
+   FIFO swapped in cannot block); its fstat must equal pass 1's key (ino, dev, size, mtime, ctime).
+3. Stream it into `<final>.partial.<host>.<pid>`, created O_CREAT | O_EXCL | O_NOFOLLOW in the destination
+   directory's descriptor, while hashing, stopping (rc 1) before any byte past the list's size is written; then fsync.
 4. Check the source key unchanged (an atime move alone is recorded, not fatal: these are our own unprotected outputs),
    the size equal to the list's, and the sha256 equal to the list's where it has one.
-5. Re-read the partial, hash it, and require it equal to the source's.
-6. os.link the partial to the final name (never a rename, which would replace), then unlink the partial.
+5. Re-read the partial through the same descriptor, hash it, and require it equal to the source's.
+6. linkat the partial to the final name in that descriptor (never a rename, which would replace), then unlinkat it.
 
-THE END: a last lstat of every source (key unchanged); then DEST/COPY.SHA256SUMS (`<sha256>  <path>`, sorted, LF) and
-DEST/COPY-RECORD.json (`ensemble-copy-record/1`), both exclusive. The last stdout line is `ENS-COPY DONE files=N
+THE END: a last lstat of every source (key unchanged), reached the same way; every destination directory re-reached
+from "/" and still the one this run made; then DEST/COPY.SHA256SUMS (`<sha256>  <path>`, sorted, LF) and
+DEST/COPY-RECORD.json (`ensemble-copy-record/1`), both exclusive in DEST's descriptor. The last stdout line is `ENS-COPY DONE files=N
 bytes=B sums_sha256=S atime_moved=A`, or `ENS-COPY FAIL <reason>`.
 
 Exit 0 = done; 9 = stopped before writing anything (an uncaught OSError too); 1 = stopped after. There is no resume: a
@@ -188,11 +196,16 @@ def fence(path, protected, what, resolve=True):
 
 
 def read_regular(path, what):
-    """The bytes of ``path``, opened O_NOFOLLOW (a symlinked final component refuses) and required regular."""
+    """The bytes of ``path``, opened O_NOFOLLOW relative to its directory's descriptor (``open_dirs``: no component
+    is followed, a symlinked final component refuses) and required regular."""
+    head, name = os.path.split(path)
+    dfd = open_dirs(head, (), what)
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=dfd)
     except OSError as e:
         end(9, "%s %s: %s (a symlink refuses)" % (what, path, e))
+    finally:
+        os.close(dfd)
     with os.fdopen(fd, "rb") as fh:
         if not stat.S_ISREG(os.fstat(fh.fileno()).st_mode):
             end(9, "%s %s is not a regular file" % (what, path))
@@ -245,11 +258,24 @@ def key(s):
     return (s.st_ino, s.st_dev, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
 
 
-def lstat_dirs(base, parts, what):
+def dkey(s):
+    """A directory's identity: (ino, dev)."""
+    return (s.st_ino, s.st_dev)
+
+
+DIRFLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+
+
+def components(base, parts):
+    return [p for p in base.strip("/").split("/") if p] + list(parts)
+
+
+def lstat_dirs(base, parts, what, keys=None):
     """lstat every component of base/parts[0]/.../parts[-1] (base included, from the root): each a directory, no
-    symlink, none followed."""
+    symlink, none followed. With ``keys`` (a dict), each directory's (ino, dev) is recorded under its path, for
+    ``open_dirs`` to hold the later opens to the same directories."""
     path = ""
-    for part in base.strip("/").split("/") + list(parts):
+    for part in components(base, parts):
         path += "/" + part
         try:
             s = os.lstat(path)
@@ -257,7 +283,33 @@ def lstat_dirs(base, parts, what):
             end(9, "PASS 1: lstat %s: %s (%s)" % (path, e, what))
         if not stat.S_ISDIR(s.st_mode):
             end(9, "PASS 1: %s is not a directory, or is a symlink (%s)" % (path, what))
+        if keys is not None:
+            keys[path] = dkey(s)
     return path
+
+
+def open_dirs(base, parts, what, keys=None):
+    """A descriptor of base/parts[0]/.../parts[-1], opened one component at a time from "/", each relative to its
+    parent's descriptor with O_DIRECTORY | O_NOFOLLOW: a component replaced by a symlink after pass 1 refuses rather
+    than being followed (CFS-copy read 1, BLOCKER 2). With ``keys`` (from ``lstat_dirs``), each directory must be the
+    one pass 1 lstat'd. The caller closes the descriptor."""
+    fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+    path = ""
+    try:
+        for part in components(base, parts):
+            path += "/" + part
+            try:
+                nfd = os.open(part, DIRFLAGS, dir_fd=fd)
+            except OSError as e:
+                end(9, "%s: %s (a directory replaced after pass 1 refuses; %s)" % (path, e, what))
+            os.close(fd)
+            fd = nfd
+            if keys is not None and dkey(os.fstat(fd)) != keys.get(path):
+                end(9, "%s changed between pass 1 and the open (%s)" % (path, what))
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
 
 
 def write_all(fd, data):
@@ -266,13 +318,14 @@ def write_all(fd, data):
         view = view[os.write(fd, view):]
 
 
-def hash_file(path):
+def hash_file(name, dir_fd, shown):
+    """sha256 and size of ``name`` in the directory ``dir_fd``, opened O_NOFOLLOW and required regular."""
     h = hashlib.sha256()
     n = 0
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=dir_fd)
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
-            end(1, "%s is not a regular file" % path)
+            end(1, "%s is not a regular file" % shown)
         while True:
             b = os.read(fd, CHUNK)
             if not b:
@@ -284,8 +337,8 @@ def hash_file(path):
     return h.hexdigest(), n
 
 
-def write_new(path, text):
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)
+def write_new(name, text, dir_fd):
+    fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640, dir_fd=dir_fd)
     WROTE[0] = True
     try:
         write_all(fd, text.encode())
@@ -320,11 +373,12 @@ def copy(a, protected=None, hook=None):
         end(9, "CAP: the list holds %d bytes, over --cap-bytes %d" % (total, a.cap_bytes))
     say(step="start", host=socket.gethostname(), pid=os.getpid(), stage=stage, dest=dest, files=len(rows), bytes=total,
         list_sha256=got, python=sys.version.split()[0])
-    lstat_dirs(stage, (), "--stage")
+    keys = {}                                     # every directory pass 1 lstat'd: (ino, dev), held at each open
+    lstat_dirs(stage, (), "--stage", keys)
     before = {}
     for kind, rel, size, digest in rows:          # PASS 1: lstat only, nothing opened or written
         parts = rel.split("/")
-        lstat_dirs(stage, parts[:-1], rel)
+        lstat_dirs(stage, parts[:-1], rel, keys)
         p = stage + "/" + rel
         try:
             s = os.lstat(p)
@@ -342,86 +396,126 @@ def copy(a, protected=None, hook=None):
         end(9, "DEST: lstat %s: %s" % (a.dest_parent, e))
     if not stat.S_ISDIR(dp.st_mode) or os.path.realpath(a.dest_parent) != a.dest_parent:
         end(9, "DEST: %s is not a directory that is its own realpath" % a.dest_parent)
-    if os.path.lexists(dest):
-        end(9, "DEST: %s exists (the copy goes to a NEW directory)" % dest)
+    lstat_dirs(a.dest_parent, (), "--dest-parent", keys)
     say(step="pass1", files=len(rows), bytes=total)
-    os.mkdir(dest, 0o750)
-    WROTE[0] = True
-    made = {dest}
-    sums = {}
-    done_bytes, last = 0, 0
-    for kind, rel, size, digest in rows:
-        parts = rel.split("/")
-        d = dest
-        for part in parts[:-1]:
-            d += "/" + part
-            if d not in made:
-                os.mkdir(d, 0o750)
-                made.add(d)
-        src, final = stage + "/" + rel, dest + "/" + rel
-        part = final + ".partial." + tag
-        if hook:
-            hook("before-open", src)
-        fd = os.open(src, os.O_RDONLY | NOATIME | os.O_NOFOLLOW | os.O_NONBLOCK)   # a FIFO swapped in cannot block
+    # Every open, mkdir, link and unlink from here on is relative to a directory descriptor that open_dirs reached
+    # without following a link and that is the directory pass 1 lstat'd (or this run made): a source or destination
+    # directory replaced meanwhile refuses instead of redirecting a read or a write (CFS-copy read 1, BLOCKER 2).
+    dpfd = open_dirs(a.dest_parent, (), "--dest-parent", keys)
+    fds = [dpfd]                                  # closed at the end: the destination's parent and the destination
+    chain = []                                    # (parts, fd) of the open destination directories; chain[0] is in fds
+    try:
         try:
-            if key(os.fstat(fd)) != key(before[rel]):
-                end(1, "%s changed between pass 1 and the open" % src)
-            h = hashlib.sha256()
-            n = 0
-            out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)
+            os.stat(a.dest_name, dir_fd=dpfd, follow_symlinks=False)
+            end(9, "DEST: %s exists (the copy goes to a NEW directory)" % dest)
+        except FileNotFoundError:
+            pass
+        os.mkdir(a.dest_name, 0o750, dir_fd=dpfd)
+        WROTE[0] = True
+        dfd = os.open(a.dest_name, DIRFLAGS, dir_fd=dpfd)
+        fds.append(dfd)
+        made = {(): dkey(os.fstat(dfd))}          # every destination directory this run made, by its parts
+        chain.append(((), dfd))                   # the open destination directories along the current row's path
+        sums = {}
+        done_bytes, last = 0, 0
+        for kind, rel, size, digest in rows:
+            parts = tuple(rel.split("/"))
+            while chain[-1][0] != parts[:len(chain[-1][0])]:
+                os.close(chain.pop()[1])
+            for i in range(len(chain[-1][0]), len(parts) - 1):    # the list is sorted: each directory is new here
+                sub, pfd = parts[:i + 1], chain[-1][1]
+                os.mkdir(parts[i], 0o750, dir_fd=pfd)
+                nfd = os.open(parts[i], DIRFLAGS, dir_fd=pfd)
+                made[sub] = dkey(os.fstat(nfd))
+                chain.append((sub, nfd))
+            ofd = chain[-1][1]
+            src, final = stage + "/" + rel, dest + "/" + rel
+            fname, pname = parts[-1], parts[-1] + ".partial." + tag
+            part = final[:-len(fname)] + pname
+            if hook:
+                hook("before-open", src)
+            sfd = open_dirs(stage, parts[:-1], rel, keys)
             try:
-                while True:
-                    b = os.read(fd, CHUNK)
-                    if not b:
-                        break
-                    h.update(b)
-                    n += len(b)
-                    if n > size:                 # a growing source: stop before writing past the list's size
-                        end(1, "%s grew past the list's %d bytes while it was read" % (src, size))
-                    write_all(out, b)
-                os.fsync(out)
+                fd = os.open(fname, os.O_RDONLY | NOATIME | os.O_NOFOLLOW | os.O_NONBLOCK,   # a FIFO cannot block
+                             dir_fd=sfd)
+                try:
+                    if key(os.fstat(fd)) != key(before[rel]):
+                        end(1, "%s changed between pass 1 and the open" % src)
+                    h = hashlib.sha256()
+                    n = 0
+                    out = os.open(pname, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640, dir_fd=ofd)
+                    try:
+                        while True:
+                            b = os.read(fd, CHUNK)
+                            if not b:
+                                break
+                            h.update(b)
+                            n += len(b)
+                            if n > size:         # a growing source: stop before writing past the list's size
+                                end(1, "%s grew past the list's %d bytes while it was read" % (src, size))
+                            write_all(out, b)
+                        os.fsync(out)
+                    finally:
+                        os.close(out)
+                finally:
+                    os.close(fd)
+                if hook:
+                    hook("after-copy", src)
+                after = os.stat(fname, dir_fd=sfd, follow_symlinks=False)
             finally:
-                os.close(out)
-        finally:
-            os.close(fd)
-        if hook:
-            hook("after-copy", src)
-        after = os.lstat(src)
-        if key(after) != key(before[rel]):
-            end(1, "%s changed during the read" % src)
-        if after.st_atime_ns != before[rel].st_atime_ns:
-            ATIME_MOVED[0] += 1
-        sha = h.hexdigest()
-        if n != size:
-            end(1, "%s: copied %d bytes, the list says %d" % (src, n, size))
-        if digest != "-" and sha != digest:
-            end(1, "%s: sha256 %s, not the list's %s" % (src, sha, digest))
-        if hook:
-            hook("before-verify", part)
-        back, back_n = hash_file(part)
-        if (back, back_n) != (sha, n):
-            end(1, "%s: the CFS copy re-reads as %s (%d bytes), the source streamed %s" % (part, back, back_n, sha))
-        try:
-            os.link(part, final)
-        except FileExistsError:
-            end(1, "%s exists: another instance wrote it" % final)
-        os.unlink(part)
-        sums[rel] = sha
-        done_bytes += n
-        if done_bytes - last >= PROGRESS_EVERY:
-            say(step="progress", files=len(sums), bytes=done_bytes)
-            last = done_bytes
-    for kind, rel, size, digest in rows:          # the last lstat: every source unchanged
-        if key(os.lstat(stage + "/" + rel)) != key(before[rel]):
-            end(1, "%s changed after the copy" % rel)
-    sums_text = "".join("%s  %s\n" % (sums[rel], rel) for rel in sorted(sums))
-    write_new(dest + "/COPY.SHA256SUMS", sums_text)
-    sums_sha = hashlib.sha256(sums_text.encode()).hexdigest()
-    record = {"schema": RECORD_SCHEMA, "stage": stage, "dest": dest, "list_sha256": got, "files": len(rows),
-              "bytes": total, "sums_sha256": sums_sha, "atime_moved": ATIME_MOVED[0], "host": socket.gethostname(),
-              "slurm_job": os.environ.get("SLURM_JOB_ID"), "python": sys.version.split()[0],
-              "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-    write_new(dest + "/COPY-RECORD.json", json.dumps(record, indent=1, sort_keys=True) + "\n")
+                os.close(sfd)
+            if key(after) != key(before[rel]):
+                end(1, "%s changed during the read" % src)
+            if after.st_atime_ns != before[rel].st_atime_ns:
+                ATIME_MOVED[0] += 1
+            sha = h.hexdigest()
+            if n != size:
+                end(1, "%s: copied %d bytes, the list says %d" % (src, n, size))
+            if digest != "-" and sha != digest:
+                end(1, "%s: sha256 %s, not the list's %s" % (src, sha, digest))
+            if hook:
+                hook("before-verify", part)
+            back, back_n = hash_file(pname, ofd, part)
+            if (back, back_n) != (sha, n):
+                end(1, "%s: the CFS copy re-reads as %s (%d bytes), the source streamed %s" % (part, back, back_n, sha))
+            try:
+                os.link(pname, fname, src_dir_fd=ofd, dst_dir_fd=ofd, follow_symlinks=False)
+            except FileExistsError:
+                end(1, "%s exists: another instance wrote it" % final)
+            os.unlink(pname, dir_fd=ofd)
+            sums[rel] = sha
+            done_bytes += n
+            if done_bytes - last >= PROGRESS_EVERY:
+                say(step="progress", files=len(sums), bytes=done_bytes)
+                last = done_bytes
+        while len(chain) > 1:
+            os.close(chain.pop()[1])
+        for kind, rel, size, digest in rows:      # the last lstat: every source unchanged, reached the same way
+            parts = rel.split("/")
+            sfd = open_dirs(stage, parts[:-1], rel, keys)
+            try:
+                s = os.stat(parts[-1], dir_fd=sfd, follow_symlinks=False)
+            finally:
+                os.close(sfd)
+            if key(s) != key(before[rel]):
+                end(1, "%s changed after the copy" % rel)
+        dkeys = {dest + "".join("/" + p for p in sub): k for sub, k in made.items()}
+        dkeys.update(keys)
+        for sub in sorted(made):                  # every destination directory is still the one this run made
+            os.close(open_dirs(dest, sub, "the destination", dkeys))
+        sums_text = "".join("%s  %s\n" % (sums[rel], rel) for rel in sorted(sums))
+        write_new("COPY.SHA256SUMS", sums_text, dfd)
+        sums_sha = hashlib.sha256(sums_text.encode()).hexdigest()
+        record = {"schema": RECORD_SCHEMA, "stage": stage, "dest": dest, "list_sha256": got, "files": len(rows),
+                  "bytes": total, "sums_sha256": sums_sha, "atime_moved": ATIME_MOVED[0], "host": socket.gethostname(),
+                  "slurm_job": os.environ.get("SLURM_JOB_ID"), "python": sys.version.split()[0],
+                  "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        write_new("COPY-RECORD.json", json.dumps(record, indent=1, sort_keys=True) + "\n", dfd)
+    finally:
+        for _, cfd in chain[1:]:
+            os.close(cfd)
+        for cfd in fds:
+            os.close(cfd)
     end(0, "files=%d bytes=%d sums_sha256=%s atime_moved=%d" % (len(rows), total, sums_sha, ATIME_MOVED[0]))
 
 

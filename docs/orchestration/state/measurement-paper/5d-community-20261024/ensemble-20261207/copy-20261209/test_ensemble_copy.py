@@ -515,6 +515,95 @@ class Copy(Base):
         dest, log = self.copy(out, 1, "OSError", hook=hook)
         self.assertIn("Too many levels of symbolic links", log.strip().split("\n")[-1])
 
+    # CFS-copy read 1, BLOCKER 2 (s7.3, the dirfd rewrite): a DIRECTORY replaced between pass 1 and its use
+    def test_b2_a_source_directory_swapped_for_a_link_is_not_followed(self):
+        """The source's parent renamed away and a symlink to it put in its place: same file, same key, so only the
+        no-follow directory walk refuses it (a full-path open followed the link and copied)."""
+        out = self.make_list()
+
+        def hook(step, path):
+            if step == "before-open" and path.endswith("lat_E1_b-_j-/run.json"):
+                d = os.path.dirname(path)
+                os.rename(d, d + ".real")
+                os.symlink(d + ".real", d)
+        self.copy(out, 1, "a directory replaced after pass 1 refuses; root/lat_E1_b-_j-/run.json", hook=hook)
+
+    def test_b2_a_source_directory_replaced_by_another_directory_fails_at_the_directory(self):
+        out = self.make_list()
+
+        def hook(step, path):
+            if step == "before-open" and path.endswith("lat_E1_b-_j-/run.json"):
+                d = os.path.dirname(path)
+                os.rename(d, d + ".old")
+                os.mkdir(d)
+                shutil.copy2(d + ".old/run.json", path)
+        self.copy(out, 1, "lat_E1_b-_j- changed between pass 1 and the open", hook=hook)
+
+    def test_b2_a_destination_directory_swapped_for_a_link_is_never_written_through(self):
+        """This run's new destination directory renamed away and a symlink to elsewhere put in its place before the
+        partial is created: nothing lands in the link's target (a full-path create followed it), and the run fails
+        at the destination check."""
+        out = self.make_list()
+        outside = self.d / "outside"
+        outside.mkdir()
+
+        def hook(step, path):
+            if step == "before-open" and path.endswith("lat_E1_b-_j-/run.json"):
+                d = self.d / "cfs" / "ens-copy-test" / Path(path).relative_to(self.f.d).parent
+                os.rename(d, str(d) + ".moved")
+                os.symlink(outside, d)
+        self.copy(out, 1, "(a directory replaced after pass 1 refuses; the destination)", hook=hook)
+        self.assertEqual(list(outside.iterdir()), [])
+
+    def test_b2_a_destination_directory_replaced_by_another_directory_fails(self):
+        out = self.make_list()
+
+        def hook(step, path):
+            if step == "before-open" and path.endswith("lat_E1_b-_j-/run.json"):
+                d = self.d / "cfs" / "ens-copy-test" / Path(path).relative_to(self.f.d).parent
+                os.rename(d, str(d) + ".moved")
+                os.mkdir(d)
+        dest, _ = self.copy(out, 1, "changed between pass 1 and the open (the destination)", hook=hook)
+        self.assertFalse((dest / Path("root/lat_E1_b-_j-/run.json")).exists())
+
+    def test_b2_a_source_directory_swapped_for_a_link_after_its_copy_fails_at_the_last_lstat(self):
+        out = self.make_list()
+        first = self.f.root / "lat_E0_b-_j-"
+
+        def hook(step, path):
+            if step == "after-copy" and path.endswith("lat_E2_b-_j-/run.json"):
+                os.rename(first, str(first) + ".real")
+                os.symlink(str(first) + ".real", first)
+        self.copy(out, 1, "a directory replaced after pass 1 refuses; root/lat_E0_b-_j-/", hook=hook)
+
+    def test_b2_the_partial_is_verified_published_and_removed_through_its_directory(self):
+        """The destination directory swapped, before the verify, for a link to a directory holding an altered
+        partial: the verify, link and unlink act on the directory this run made (the copy is good), and the run
+        fails only at the destination check; nothing reads, links or removes through the link."""
+        out = self.make_list()
+        outside = self.d / "outside"
+
+        def hook(step, path):
+            if step == "before-verify" and "lat_E1_b-_j-/run.json.partial." in path:
+                d = Path(path).parent
+                os.rename(d, str(d) + ".moved")
+                outside.mkdir()
+                (outside / Path(path).name).write_bytes(b"altered")
+                os.symlink(outside, d)
+        self.copy(out, 1, "(a directory replaced after pass 1 refuses; the destination)", hook=hook)
+        self.assertEqual([p.read_bytes() for p in outside.iterdir()], [b"altered"])   # untouched: one file, as planted
+
+    def test_b2_the_list_is_read_through_its_directory_without_following(self):
+        linked = self.d / "linked-dir"
+        real = self.d / "real-dir"
+        real.mkdir()
+        (real / "list.tsv").write_text("x")
+        os.symlink(real, linked)
+        with self.assertRaises(ec.Stop) as cm:
+            ec.read_regular(str(linked / "list.tsv"), "--list")
+        self.assertIn("a directory replaced after pass 1 refuses", cm.exception.msg)
+        self.assertEqual(ec.read_regular(str(real / "list.tsv"), "--list"), b"x")
+
     def test_an_os_error_after_a_write_is_rc_1(self):
         out = self.make_list()
 

@@ -68,11 +68,15 @@ growing source refuses; read 1, M2), and writes a NEW CFS directory, `$DEST_PARE
 local gates take `-` for the fetch: `bash gates_local.sh <M> inputs139 -`.
 
 **Accepted residuals for this one copy (the director, 2026-12-11).**
-- B2: a same-uid directory swap between the lstat walk and the open is not closed (pre-existing in
-  `ensemble_copy.py`). It is accepted for this 2.17 GB copy only, on eav139's written confirmation that nothing of
-  theirs writes under `eav139-b1-run2/out` (reconfirmed before the copy connect if the copy has not ended by
-  2026-12-13T00:00Z). The dirfd-relative rewrite plus a full mutant rerun is a post-v2 cleanup item, and it GATES the
-  next reuse of `ensemble_copy.py` for any new class.
+- B2: a same-uid directory swap between the lstat walk and the open was not closed when inputs139 was copied. It
+  was accepted for that 2.17 GB copy only, on eav139's written confirmation that nothing of theirs writes under
+  `eav139-b1-run2/out`. CLOSED for every later copy by the dirfd-relative rewrite (s7.3, 2026-12-13; see the
+  "DIRECTORY DESCRIPTORS" section of `ensemble_copy.py`). Every source and destination directory is opened from `/`
+  one component at a time with O_DIRECTORY | O_NOFOLLOW, and must be the directory pass 1 lstat'd (or that this run
+  made). Every open, mkdir, link and unlink then goes through those descriptors, so a directory swapped for a link
+  refuses instead of being followed, and one swapped for another directory refuses at that directory. Tests:
+  `test_b2_*` in `test_ensemble_copy.py` (all 7 fail against the pre-rewrite code; four of them copied through the
+  swap with rc 0). Mutants: B2a-B2n, plus C10/C16/C19/C20/C26/C27 re-anchored on the new code.
 - B1 copy half (the copy resolves source and destination paths before its directory walk): covered by cov2d's fence
   for this copy, not by code here.
 - A failed copy leaves its NEW destination directory in place: files copied and verified before the failure keep
@@ -586,7 +590,7 @@ triage on 2026-12-09.
 
 | residual | why it is accepted | invariant | where the invariant is held |
 |---|---|---|---|
-| a concurrent writer swaps a source parent for a symlink after pass 1, or changes a partial before `link()` | only this lane writes these trees; dir-fd plumbing would be a redesign | the stage is frozen once the class verifier passes; the destination is a NEW directory the copy creates; one enscopy_ job at a time | the class verifier's report and manifest pins; `ensemble_copy.py` refuses an existing destination (C10); the login refuses while an enscopy_ job is queued (G4, `test_the_single_writer_invariant_a_queued_enscopy_job_stops_the_login`) |
+| a concurrent writer of this uid changes a partial's bytes, in place, between its re-read and `link()` (a source or destination directory swapped after pass 1 is no longer a residual: it refuses, B2 above) | only this lane writes these trees; the partial is a new O_EXCL file in a NEW directory this run holds open | the stage is frozen once the class verifier passes; the destination is a NEW directory the copy creates; one enscopy_ job at a time | the class verifier's report and manifest pins; `ensemble_copy.py` refuses an existing destination (C10); the login refuses while an enscopy_ job is queued (G4, `test_the_single_writer_invariant_a_queued_enscopy_job_stops_the_login`) |
 | `members.json` swapped between `check` and `stream` | it is written exclusively, in the job's own new lane directory, by the same job | one writer of `$LANE` | `ensemble_hpss.sh` refuses an existing `$LANE` (S3); one enscopy_ job at a time (G4) |
 | a second HPSS writer claims the part or final name, or replaces the part before `mv` | only enscopy_hpss writes `<hpss_dir>`, one job at a time | one enscopy_ job at a time; the names are absent when the job starts | G4 and its test; the before-listing refuses a held name (S5) |
 | the launcher's file replaced while bash reads it | the launcher runs from the lane's own checkout | the lane's checkout is not edited while a launch runs | the lane's rules (no edit during a run) |
