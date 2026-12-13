@@ -1709,6 +1709,10 @@ class Files(unittest.TestCase):
         real_read = os.read
         cv = self.stage / "bank_v2" / "cv.npz"
         hit = []
+        # backdate the mtime: on a coarse-clock filesystem (ext4 on the hub VM) an edit within the same tick as the
+        # file's creation leaves mtime/ctime unchanged, and this test flaked at main (3 of 8 full-suite runs, 12-13)
+        old = os.stat(cv).st_mtime_ns - 10 ** 10
+        os.utime(cv, ns=(old, old))
 
         def read(fd, n):
             b = real_read(fd, n)

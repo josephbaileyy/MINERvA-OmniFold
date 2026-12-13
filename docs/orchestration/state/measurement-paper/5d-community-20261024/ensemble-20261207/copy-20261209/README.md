@@ -567,6 +567,24 @@ Test: `test_nerscs_real_xfer_record_fields_pass`. Mutants W17–W20.
   a `JobId` value, and the CHECKED rule then requires exactly one `JobId` value. A second header therefore refuses
   with or without the count, and no input tells the two apart. The count stays as a guard of its own: it names the
   failure.
+- **Past-run coverage gap: A14, A18 and J3** (found 2026-12-13 by ens-build during s7.3; owner ens-build, D02). Run
+  10 at `f06a70b2` killed all three. Three later commits then changed the code under their anchors, and the anchors
+  stopped matching:
+  - A18, from `6e1a2bcf3` (latredump: the attempt check became `PW_LAYOUTS[a.layout]`);
+  - J3, from `36aa41522` (read-1 M1: a files-row line was inserted after the list-sha check);
+  - A14, from `a9636bac3` (the merge that put `latredump` and `files` together in `LAYOUT`).
+
+  No later campaign selected them. Runs 11, 12, 13, 14-c27 and 15-croncfix and the LR run were all `--only`
+  subsets, so none printed NOT APPLIED, and the three silently left coverage. From those commits until s7.3, no
+  mutant checked the latredump/files `LAYOUT` regex, the per-layout attempt shape, or the copy job's list-sha check.
+  Any copy launched from this package in that interval relied on the tests alone for those three checks.
+  s7.3 re-anchors them on the current code, and its full-table VM campaign runs them.
+- **A VM-only flake, fixed in s7.3.** `Files.test_a_pinned_file_edited_while_it_is_hashed_refuses` failed 3 of 8
+  full-suite runs on the hub VM at main `55b9cc33` (alone: 0 of 20). Its in-place edit lands on bytes already read,
+  so only mtime/ctime can show it. On ext4's coarse clock, an edit in the same tick as the file's creation moves
+  neither. The test now backdates the file's mtime first. The code's residual on a coarse-timestamp filesystem
+  stays: a same-tick in-place edit of a context file after its bytes were read is not seen by the list. The copy
+  phase still re-hashes every file that has a listed digest and checks it against that digest (C17).
 
 ## Read 1 and its triage (2026-12-09)
 
