@@ -853,7 +853,7 @@ case "$1" in
 esac''')
         fake_bin(self.d, "squeue", f'echo "squeue $* SQUEUE_STATES=${{SQUEUE_STATES-unset}}" >> {log}; [ -n "${{T_QUEUED:-}}" ] && echo "1 ${{T_QSTATE:-RUNNING}} $T_QUEUED"; exit 0')
         fake_bin(self.d, "lfs", 'printf "%b\\n" "${T_LFS:-/pscratch 18980818016 21474836480 32212254720 - 8011188 10000000 11000000 -}"')
-        fake_bin(self.d, "sbatch", f'echo "sbatch $*" >> {log}; [ -n "${{T_JOBID_DIR:-}}" ] && mkdir "$T_WK/job.jobid"; env | grep -E "^(SBATCH|SLURM)_" | sed "s/^/sbatch-env /" >> {log}; echo "${{T_ID:-101}}"; exit ${{T_SB_RC:-0}}')
+        fake_bin(self.d, "sbatch", f'echo "sbatch $*" >> {log}; case " $* " in *" -q xfer "*) case " $* " in *" -C cron "*) ;; *) echo "sbatch: error: No architecture specified, cannot estimate job costs." >&2; echo "sbatch: error: Batch job submission failed: Unspecified error" >&2; exit 1;; esac;; esac; [ -n "${{T_JOBID_DIR:-}}" ] && mkdir "$T_WK/job.jobid"; env | grep -E "^(SBATCH|SLURM)_" | sed "s/^/sbatch-env /" >> {log}; echo "${{T_ID:-101}}"; exit ${{T_SB_RC:-0}}')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
 [ "$1" = show ] && echo "JobId=${{T_RECID:-${{@: -1}}}} ${{T_REC:-JobName=enstape_stage QOS=xfer TimeLimit=01:00:00 JobState=PENDING Reason=JobHeldUser StdErr=$T_WK/logs/enstape_stage_$3.err StdOut=$T_WK/logs/enstape_stage_$3.out}}"; exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SC_RC:-0}}')
@@ -888,7 +888,7 @@ esac''')
         wk = self.top / "work"
         spec = re.search(r'^TABLE="([^"]+)"$', self.script.read_text(), re.M)[1]
         ssha = sha((HERE / "stage_tape.py").read_bytes())
-        self.assertEqual(sb, f"sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 01:00:00 "
+        self.assertEqual(sb, f"sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t 01:00:00 "
                              f"-J enstape_stage --chdir {wk} -o {wk}/logs/%x_%j.out -e {wk}/logs/%x_%j.err "
                              f"{wk}/sbatch_tapestage.sh {self.top} {self.M} submit {spec} {ssha} "
                              f"{sha((HERE / 'sbatch_tapestage.sh').read_bytes())}")
