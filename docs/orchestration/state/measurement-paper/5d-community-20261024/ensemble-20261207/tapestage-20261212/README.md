@@ -191,3 +191,18 @@ This package gets the same token by the director's ruling (b), 2026-12-13.
 - `login_tapestage.sh`: `-C cron` on the xfer sbatch line; the connect's pins are regenerated (`make_tapestage.py`).
 - `test_tapestage.py`: the fake sbatch refuses an xfer submit without `-C cron`, as NERSC does; the exact-argv tests name it.
 - `mutants_tapestage.py`: L37 drops the token. It runs on the VM.
+
+## D01: a STOP before sbatch no longer leaves TOP behind (2026-12-13)
+
+Found in stage0fetch-20261212, whose login is cloned from this one. Its 05:17Z submit2 made TOP, sbatch refused the
+submit, and the TOP blocked the 19:49Z retry ("TOP exists"). The director ruled the same fix for this package in its
+own PR (2026-12-13). The fix and its tests mirror stage0fetch's (PR #2163):
+- The login records TOP's inode right after `mkdir -m 0700 "$TOP"`.
+- Any STOP while that inode is recorded renames the TOP aside to `<TOP>.stopped-<UTC>-<pid>`, if it is still that
+  directory and not a link. Nothing is deleted.
+- The recorded inode is cleared once sbatch prints anything, so TOP stays whenever a job may exist.
+
+Tests: `LoginD01`, five cases (a failed sbatch that printed nothing: set aside, then the retry submits; a pre-sbatch
+STOP: set aside; any sbatch output: TOP stays; a STOP before TOP exists: nothing; a replaced TOP: not set aside). Two
+Login tests now assert the aside instead of removing TOP by hand. Mutants D01–D05. An aside directory is registered in
+the hub's pscratch inventory and never removed without a GO.

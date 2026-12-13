@@ -34,7 +34,21 @@ SUMS
 }
 # --- end PINS
 JOBS=()
-stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo "scancel ${JOBS[*]} rc=$?"; }; echo "end=$(date -u +%FT%TZ)"; exit 2; }
+# D01 (the director, 2026-12-13; found in stage0fetch, whose login is cloned from this one): a STOP after this login
+# made TOP and before sbatch printed anything renames that TOP aside to <TOP>.stopped-<UTC>-<pid> if it is still the
+# directory this login made (the same inode, not a link). Nothing is deleted; once sbatch printed anything, TOP stays.
+TOPINO=                                                 # TOP's inode once THIS login made it; cleared once sbatch printed
+setaside() {
+  [ -n "$TOPINO" ] || return 0
+  local aside; aside="$TOP.stopped-$(date -u +%Y%m%dT%H%M%SZ)-$$"
+  if [ -d "$TOP" ] && [ ! -L "$TOP" ] && [ "$(ls -di -- "$TOP" | awk 'NR == 1 {print $1}')" = "$TOPINO" ] \
+     && [ ! -e "$aside" ] && [ ! -L "$aside" ] && mv -n -- "$TOP" "$aside" && [ ! -e "$TOP" ] && [ -d "$aside" ]; then
+    echo "TOP set aside (no job id): $TOP -> $aside"
+  else
+    echo "TOP NOT set aside: $TOP is not the directory this login made, or the rename failed"
+  fi
+}
+stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo "scancel ${JOBS[*]} rc=$?"; }; setaside; echo "end=$(date -u +%FT%TZ)"; exit 2; }
 case "$MODE" in
   submit) NEED_KIB=$NEED_KIB_SUBMIT ;;
   submit-central) NEED_KIB=$NEED_KIB_CENTRAL ;;
@@ -66,6 +80,7 @@ echo "headroom_kib=$head need_kib=$NEED_KIB files_headroom=$fhead"
 [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB (1.5 x the staged bound)"
 [ "$fhead" -ge 1000 ] || stop "pscratch file headroom $fhead is under 1000"
 mkdir -m 0700 "$TOP" || stop "could not create $TOP (exists?)"
+TOPINO=$(ls -di -- "$TOP" | awk 'NR == 1 {print $1}')  # D01: made by this login (a failed ls leaves it unset: kept)
 mkdir "$WK" "$WK/logs" "$DD" || stop "mkdir under $WK"
 exec > >(tee -a "$WK/logs/login.log") 2>&1
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE pid=$$"
@@ -96,6 +111,7 @@ JSHA=$(private sbatch_tapestage.sh 0500) || stop "the job script copy is not the
 SSHA=$(private stage_tape.py 0400) || stop "the stager copy is not the bound one"
 id=$(sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t "$TL" -J "$J" --chdir "$WK" \
      -o "$WK/logs/%x_%j.out" -e "$WK/logs/%x_%j.err" "$JOB" "$TOP" "$M" "$MODE" "$TABLE" "$SSHA" "$JSHA"); src=$?
+[ -z "$id" ] || TOPINO=                               # D01: sbatch printed something: a job may exist, TOP stays
 [[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")                # in memory first: a STOP cancels it even if the record fails
 printf '%s\n' "$id" > "$WK/job.jobid"; jrc=$?          # as printed, before any check reads it
 if [[ $id =~ ^([0-9]+)\;([A-Za-z0-9_-]+)$ ]]; then

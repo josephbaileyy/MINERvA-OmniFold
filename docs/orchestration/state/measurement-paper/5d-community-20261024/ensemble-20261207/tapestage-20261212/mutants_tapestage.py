@@ -172,6 +172,12 @@ MUTANTS = [
     ("G06 the vf sha is not compared", G, 'if (r[col["pinned_sha256"]], r[col["found_sha256"]], r[col["status"]]) != (sha, sha, "EXISTS"):',
      "if False:"),
     ("G05 central members land in cstat", G, '"dest": f"{tar}/{r[col[\'file_name\']]}"', '"dest": f"cstat/{r[col[\'file_name\']]}"'),
+    # D01 (the director, 2026-12-13): a STOP before sbatch printed anything sets the TOP this login made aside
+    ("D01 no STOP sets TOP aside", L, 'setaside; echo "end=', 'echo "end='),
+    ("D02 the aside is not bound to TOP's inode", L, ' && [ "$(ls -di -- "$TOP" | awk \'NR == 1 {print $1}\')" = "$TOPINO" ] \\', ' \\'),
+    ("D03 sbatch output does not keep TOP", L, '[ -z "$id" ] || TOPINO=', 'true'),
+    ("D04 a STOP before TOP was made still sets one aside", L, '  [ -n "$TOPINO" ] || return 0\n', ''),
+    ("D05 the aside deletes instead of renaming", L, 'mv -n -- "$TOP" "$aside"', 'rm -rf -- "$TOP" && mkdir "$aside"'),
 ]
 
 
