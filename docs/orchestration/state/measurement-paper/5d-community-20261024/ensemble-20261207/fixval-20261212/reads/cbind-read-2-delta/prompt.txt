@@ -1,0 +1,34 @@
+You are a second reader doing a DELTA read of a code change. Read ONLY the files in this directory. Do not run anything
+that writes. Report in plain text: one verdict line per earlier BLOCKER (RESOLVED | NOT RESOLVED, with the reason),
+then any NEW findings, each tagged BLOCKER / MAJOR / MINOR with file:line and a concrete failure scenario. No style
+nits.
+
+## Context
+
+read-1-report.txt is the first read of src/ens_ll5d_cbind.py (C-BIND across a three-file producer code delta for the
+ll5d_b wrapper). It found 3 BLOCKERs and 7 MAJORs. read-1-dispositions.txt says how each was fixed. src/ now holds
+the fixed module, its tests and its mutant list, plus excerpts of the frozen modules it imports (never edited):
+ens_capture (code_guard, RunMode, module_origins, rerun_check, finish_run), ensemble_common (check_rerun, PER_RUN,
+done_chain), ens_ll5d_b (load_modules, preflight, run), ens_ll5d_fix (FIX_ROLES, read_manifest), and ll5d_b.py / ll5d.py
+at M' (what a product's meta records).
+
+The director's binding conditions: (1) the allowance is EXACTLY three (path, sha256 at M'^1 e58e6db7, sha256 at M'
+a4fde1d9) triples; refuse a 4th changed file, a wrong old blob or a wrong new blob; all other digests equal. (2) every
+array of every member BITWISE identical; no tolerance. (3) planted tests + killed mutants for a 4th file, an old-blob
+mismatch, a 1-ULP change, a missing member, use outside route cbind; plain ens_ll5d_b byte-unchanged. (4) the member's
+release class. Deployment: NERSC's producer is a worktree of a BLOB-LESS sparse clone; checks must compare trees /
+blob ids and never read a blob at M'^1.
+
+Note on condition (1): #2116 (M'^1 -> M') also changed nd-unfolding/fd_xcov.py, which is not among the three triples
+and which no cbind role loads. The fix pins the deploy to HEAD == M' (clean) and refuses fd_xcov only if a cbind run
+loads it. Judge whether that reading leaves any way for a changed file to affect a product that passes.
+
+## Spend your effort on
+
+A. BLOCKERs 1-3 of read 1: are they resolved by the code (not just by the dispositions' words)?
+B. The new run evidence in cbind-check (run_evidence, the .cbind-after.json record, the release binding): can a
+   remade product pass cbind-check without having been made by a passing cbind run at M' of its release class? Can a
+   failed post-writer check still yield a PASS?
+C. deploy_delta's clean-checkout test in a sparse, blob-less worktree: can it pass with a changed tracked file, or
+   fail spuriously on a correct one (skip-worktree entries, stat-dirty index)?
+D. Any new way the changes turn a refusal into rc 0 or a crash into a PASS.

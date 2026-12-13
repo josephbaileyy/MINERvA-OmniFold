@@ -1,0 +1,9 @@
+read: 5 (the director's narrow read of the B1 submit lock, ruled 2026-12-12T11:31Z: (i) job lifetime, (ii) owner + stale-lock removal, (iii) links)
+started=2026-12-12T11:49:19Z  rc=0; ended=2026-12-12T11:51:39Z; report non-empty (6442 B); no limit error in the err tail; tokens used 65,059
+header: model: gpt-6.2-sol; reasoning effort: high; sandbox: read-only
+packet: git archive at 44e905d5 of login_tapestage.sh, sbatch_tapestage.sh, connect_tapestage.sh, test_tapestage.py, README.md, read-4/report.txt, read-4/DISPOSITIONS.txt; lock.diff = git diff e13ed280 44e905d5 of login/sbatch/connect/stage_tape; tests.diff = the same for test_tapestage.py. Not committed (scratchpad).
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: /bin/bash -c 'CODEX_HOME=$HOME/.codex-school2 codex exec --skip-git-repo-check -C $R --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $R/last.md "$(cat $R/PROMPT.md)" </dev/null > $R/codex.out 2> $R/codex.err'
+($R = the lane's scratchpad read-s0f2-3/; prompt.txt is PROMPT.md, report.txt is last.md, both verbatim)

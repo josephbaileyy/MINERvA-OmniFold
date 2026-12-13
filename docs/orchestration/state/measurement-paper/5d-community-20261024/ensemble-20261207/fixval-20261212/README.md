@@ -13,7 +13,9 @@ therefore differs by c_b/c in each fine cell. The validation members fit neither
 ## The code
 
 All of it lives in `nd-unfolding/ensemble/fixval/`, a subdirectory, for two reasons:
-- the six ACTIVE logins pin `nd-unfolding/ensemble/*.py` through a non-recursive glob, so new files here re-pin nothing;
+- the six ACTIVE logins pin `nd-unfolding/ensemble/*.py` through a non-recursive glob, so new files here re-pin none
+  of them. The exception is ll5d-launch: since #2118, its `fill_ll5d_pins.py` also globs `fixval/*.py`, so a new
+  file here re-pins ll5d-launch;
 - `ens_capture.py`, `ens_ll5d_b.py`, `ensemble_data.py` and `ensemble_common.py` stay byte-identical. Their digests are
   the wrapper digests that every existing validation binds (the director, 2026-12-12).
 
@@ -23,6 +25,7 @@ All of it lives in `nd-unfolding/ensemble/fixval/`, a subdirectory, for two reas
 | `ens_ll5d_fix.py` | `ll5d_b`'s entrypoint: `run --fix-validation`, `run --reference-free` (citing a fix validation), and `fixval-check` |
 | `ens_data_fix.py` | ENSEMBLE (A)'s entrypoint at the fixed producer: `ensemble_data`, byte-identical, with six recorded swaps (`--fix-validation` or `--reference-free`; section below) |
 | `ens_identity.py` | ens-build's `identity_check.py`, byte for byte (sha256 equal to the file at `6c0205ed`) |
+| `ens_ll5d_cbind.py` | C-BIND across the fix's code delta for the roles the fix does not reach: `run` and `cbind-check` (section below) |
 
 `ens_ll5d_b.run` runs unchanged, through `RunMode` subclasses.
 
@@ -134,12 +137,76 @@ The seeds class of `../arrays-a-20261210/` runs every member this way (`fix-file
 
 - `nd-unfolding/tests/test_ens_ll5d_fix.py`;
 - `nd-unfolding/tests/test_ens_identity.py`, ens-build's 7 tests;
-- `nd-unfolding/tests/test_ens_data_fix.py` (`ens_data_fix.py`, 36 tests);
-- `mutants_fixval.py` here: 174 mutants and 2 controls (ens_data_fix's are the EDF-*), run on the hub VM
+- `nd-unfolding/tests/test_ens_data_fix.py` (`ens_data_fix.py`, 57 tests);
+- `mutants_fixval.py` here: 196 mutants and 2 controls (ens_data_fix's are the EDF-*), run on the hub VM
   (`vm_campaign.sh`; with `--overlay-ref <head> --overlay` the four M' files). Receipts sit beside it:
   `vm-mutants-fixval-9a1a7240.txt` (147/150); its three EDF-5 survivors are killed at `a2613a11` (dry edf-r6b).
+  `vm-mutants-fixval-7d226338.txt` (edf-r9, 194/199 after the delta read's fixes). Three survivors were equivalent
+  and are dropped: the target loop's code-object, defaults and globals clauses, which `_frozen_globals` repeats for
+  every top-level function. Two were test gaps, now closed: wrong bytes at the release location, and a non-target
+  default (`main`). The full run at the next head is edf-r10.
 
 ## Reads
 
 `reads/read1-arrays-a-fixval-*`: the HIGH read at `c9310456` (codex-school2, gpt-6.2-sol, high; REVISE). Its
 prompt, report, run record, packet sums and the dispositions of all eleven findings are in that directory.
+
+`reads/read2-arrays-a-delta-*`: the review cap's ONE delta read of read 1's BLOCKERs at `ddd7b13a` (codex-school2,
+gpt-6.2-sol, high; REVISE: B1, B2, B3, M7, M10 and a MINOR). The fixes and the dispositions follow the director's
+ruling (2): B1 is closed by the runner's recorded task digest (`after_run`, and swap 6's snapshot check); B2 by
+the namespace check (`_frozen_globals`); B3's two concrete bits are fixed and its re-pinned forged chain is
+dispositioned under ensemble_data's trust model; M10 is left to the first real member. No further read.
+
+## C-BIND across the code delta (`ens_ll5d_cbind.py`)
+
+The director ruled this on 2026-12-12 as option A. Every (role, item) the fix does not reach reruns at M' and must
+reproduce its v1 product **bit for bit**. `fix_reaches` says which: toy and stat on every item, control on `setA_b1`
+only (`FIX_ITEMS`, whose roles must be `ens_ll5d_fix.FIX_ROLES`). So the controls `MaRES_0`, `Flux_0` and
+`GEANT_Pion_0` take route cbind (ens-build's read r2, BLOCKER 1). A test pins it to `split_sets.py`'s committed
+`member-sets.tsv`: a product is cbind's exactly when the fix does not reach it. Three producer files changed between M'^1 `e58e6db7`
+and M' `a4fde1d9`. `CODE_DELTA` is exactly the ruled triples (path, M'^1 sha256, M' sha256). Each blob is also named
+by its git blob id, so the run never reads a blob at M'^1. That matters because NERSC's producer is a worktree of a
+blob-less, sparse clone, and only `git ls-tree` is safe there (ens-build).
+
+- **`run`** uses `ens_ll5d_b`'s reproduction argv under another script, with `--class` required. It refuses:
+  - DEF ≠ 135;
+  - a writer `--item` or an expected product the fix reaches, or a writer `--role` other than the mode's;
+  - a product or reference that is not a `--class` product of the 135 release manifest;
+  - a reference that is not the release's bytes.
+- `cbind_code_guard` checks the deploy first:
+  - it must be M' `a4fde1d9`, checked out clean (`git status`, no blob read), with no assume-unchanged entry and the
+    three allowance files materialized (`git ls-files -v` tag H);
+  - its three files must be the M' blobs (sha256 and blob id), tracked once each;
+  - M'^1's tree must name the M'^1 blobs there.
+  Every digest a reference records equals the deploy's, except the allowance basenames, which must be the M'^1 sha256.
+  Aliases (`x.py` and `prefix:x.py`) must agree.
+- `loaded_delta` runs after the producer import and again after the writer. Every loaded producer module must be M'^1's
+  blob at its path, except the three paths (at their M' blob), and none may be a symlink.
+  - #2116 also changed `nd-unfolding/fd_xcov.py`, which no cbind role loads. If a cbind run ever loads it, the run refuses.
+  - The post-writer verdict is written beside this process's own done marker (`<stem>.cbind-after.json`).
+- No completeness forwarding is installed. A cbind role registers no replica `w_truth`, and if one ever did, the fixed
+  unfold refuses.
+- `run` alone certifies nothing. **`cbind-check`** gives the C-BIND verdict. It takes rerun-check's flags and writes
+  `ensemble-cbind/1`:
+  - each manifest row must be the pinned release's own (name, sha256), of a (role, item) the fix does not reach;
+  - in `--remade`, passing cbind runs must have recorded each product's sha256, with their class among the product's
+    release classes and passing pre- and post-writer `loaded_delta` records. Each product must be one the run's own
+    writer argv names (truth, role, items), at the digest its done marker lists;
+  - every non-meta array is equal in dtype, shape and bytes (`ensemble_common.check_rerun`), with no tolerance;
+  - the meta is strict, except for PER_RUN, the A3 pins pair, and `code_sha256`, which may differ only on allowance
+    basenames (saved at M'^1, remade at M');
+  - the remade set must equal the manifest's;
+  - rc 0 PASS, 9 otherwise.
+- Read records: `reads/cbind-read-1/` (REVISE, 3 BLOCKER, 7 MAJOR at fb7b0845) and `reads/cbind-read-2-delta/` (the
+  review cap's one delta read at 38a73d64), each with the prompt, the report, the run record and the dispositions.
+  The delta read's two residues (`run`'s .done is not the verdict; a hand-forged done chain) are dispositioned there.
+  `reads/cbind-control-read-1/` is the narrow delta read of the control-items change (REVISE, one MAJOR: `cbind_row`
+  now requires the remade basename to be the saved one).
+- Tests are in `nd-unfolding/tests/test_ens_ll5d_cbind.py`:
+  - synthetic two-commit producers, including a blob-less sparse clone whose origin has been deleted;
+  - `RealConstant`, which checks the shipped triples against this repository's history;
+  - a check that `ens_ll5d_b.py`, `ens_capture.py`, `ens_ll5d_fix.py` and `fixval_core.py` are byte-unchanged;
+  - `FixReaches` (the predicate against `member-sets.tsv`) and `Check.test_every_role_one_ulp`: the three cbind
+    controls pass identical and fail one ULP; toy, stat and control `setA_b1` refuse with or without it.
+- Mutants are in `mutants_cbind.py` here, run on the hub VM. Receipts: `vm-mutants-cbind-<head>.txt`; the last,
+  at 0ea9aca1 (the control-items change), killed 95/95 with both controls surviving.
