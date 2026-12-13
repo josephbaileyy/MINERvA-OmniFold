@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Mutants of the F0 stage package's new and changed logic (eav139, 2026-12-13).
+
+    python3 -I mutants_f0_stage.py [--only NAME[,NAME...]]     (from a checkout; F0_REPO is set to it)
+
+Each mutant is applied to a COPY of this directory (never the live tree). The copy's launcher pins are refilled
+(fill_embeds.py) so that a pin mismatch cannot be what kills it. Then the behaviour suites run: Tape, PutTable, Lstat,
+Launcher and Generator. The static carryover and pin tests are left out on purpose, since they would kill every
+edit trivially. A BASELINE run of the unmutated copy must pass first. A mutant is KILLED when the suites fail.
+One line per mutant; the last line is `MUTANTS killed=<k>/<n> survivors=<names>`. Exit 0 only if the baseline
+passes and every mutant is killed."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], check=True, stdout=subprocess.PIPE,
+                      text=True).stdout.strip()
+SUITES = ["Tape", "PutTable", "Lstat", "Launcher", "Generator"]
+MUTANTS = [
+    ("T1-both-absent-accepted", "stage_tape_f0.py",
+     'if src.get("md5") is None and src.get("sha256") is None:', "if False:"),
+    ("T2-byte-count-unchecked", "stage_tape_f0.py",
+     'if reader.n != src["bytes"] or (src["md5"]', 'if (src["md5"]'),
+    ("T3-md5-unchecked", "stage_tape_f0.py",
+     '(src["md5"] is not None and stream["md5"] != src["md5"])', "False"),
+    ("T4-sha-required-empty", "stage_tape_f0.py",
+     'SHA_REQUIRED = {"bank_detector"}', "SHA_REQUIRED = set()"),
+    ("T5-groups-any-subset", "stage_tape_f0.py",
+     "                or set(groups) != set(GROUPS):", "                or False:"),
+    ("T6-md5-malformed-accepted", "stage_tape_f0.py",
+     '(src.get("md5") is None or HEX32.fullmatch(str(src.get("md5"))))', "True"),
+    ("P1-embed-sha-unchecked", "put_table_login.py",
+     "hashlib.sha256(data).hexdigest() != TABLE_SHA", "False"),
+    ("P2-existing-file-accepted", "put_table_login.py",
+     "and digest(path) == TABLE_SHA:", "and True:"),
+    ("P3-mode-0644", "put_table_login.py", "os.fchmod(fd, 0o444)", "os.fchmod(fd, 0o644)"),
+    ("P4-no-root-check", "put_table_login.py",
+     "    if r is None or not st.S_ISDIR(r.st_mode)", "    if r is not None and not st.S_ISDIR(r.st_mode)"),
+    ("L1-absent-uncounted", "lstat_inplace_login.py", "            absent += 1\n", ""),
+    ("C1-b2-snapshot-unchecked", "connect_f0_stage.sh",
+     'snapcheck "$SB2" "$SNAP_B2" "$SB2_SHA" || exit 3', 'cat -- "$SB2" > "$SNAP_B2"'),
+    ("C2-c-before-b2", "connect_f0_stage.sh",
+     'step b2 "$HOST_L" "$RCMD_B2" "$SNAP_B2" 5700 || exit $?\nstep c "$HOST_L" "$RCMD_C" "$SNAP_C" 600 || exit $?',
+     'step c "$HOST_L" "$RCMD_C" "$SNAP_C" 600 || exit $?\nstep b2 "$HOST_L" "$RCMD_B2" "$SNAP_B2" 5700 || exit $?'),
+    ("C3-cert-floor-1h", "connect_f0_stage.sh", '[ "$left" -ge 13200 ]', '[ "$left" -ge 3600 ]'),
+    ("C4-b2-failure-ignored", "connect_f0_stage.sh",
+     'step b2 "$HOST_L" "$RCMD_B2" "$SNAP_B2" 5700 || exit $?', 'step b2 "$HOST_L" "$RCMD_B2" "$SNAP_B2" 5700'),
+    ("C5-b1-not-env-i", "connect_f0_stage.sh",
+     'RCMD_B1="exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 $PY_L -I -B -S -"',
+     'RCMD_B1="exec timeout -k 10 300 nice -n 19 $PY_L -I -B -S -"'),
+    ("G1-cout-unchecked", "make_f0_stage_table.py",
+     'need(rec.get(OLD + "/bank/" + name) == (size, sha), f"bank {name}: the 12-08 c.out RECEIPT differs")', "pass"),
+    ("G2-inputs-unchecked", "make_f0_stage_table.py",
+     'need(HEX64.fullmatch(sha) and inv[orig]["sha256"] == sha, f"bank {name}: INPUTS sha256 differs")', "pass"),
+    ("G3-bprime-unchecked", "make_f0_stage_table.py",
+     "need(target == final == bp[\"hpss\"] and int(nbytes) == bp[\"size\"], \"B' record vs the 12-08 table\")",
+     "pass"),
+]
+
+
+def run_suites(d):
+    env = dict(os.environ, F0_REPO=REPO)
+    tmp = tempfile.mkdtemp(prefix="f0m-", dir=os.environ.get("TMPDIR"))
+    env["TMPDIR"] = tmp
+    try:
+        subprocess.run([sys.executable, "-I", os.path.join(d, "fill_embeds.py")], check=True, cwd=d,
+                       stdout=subprocess.DEVNULL, env=env)
+        r = subprocess.run([sys.executable, "-I", os.path.join(d, "test_f0_stage.py")] + SUITES, cwd=d,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, timeout=900)
+        return r.returncode, r.stdout.strip().splitlines()[-1:]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def copy_dir():
+    base = tempfile.mkdtemp(prefix="f0mc-", dir=os.environ.get("TMPDIR"))
+    d = os.path.join(base, "stage")
+    shutil.copytree(HERE, d, ignore=shutil.ignore_patterns("__pycache__"))
+    return base, d
+
+
+def main(argv):
+    only = None
+    if "--only" in argv:
+        only = set(argv[argv.index("--only") + 1].split(","))
+    base, d = copy_dir()
+    try:
+        rc, tail = run_suites(d)
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+    print(f"BASELINE rc={rc} {tail}", flush=True)
+    if rc != 0:
+        print("MUTANTS baseline failed; nothing run")
+        return 2
+    killed, surv, n = 0, [], 0
+    for name, f, old, new in MUTANTS:
+        if only and name not in only:
+            continue
+        n += 1
+        base, d = copy_dir()
+        try:
+            p = os.path.join(d, f)
+            src = open(p).read()
+            if src.count(old) != 1:
+                print(f"{name} ANCHOR-MISSING (count {src.count(old)})", flush=True)
+                surv.append(name)
+                continue
+            with open(p, "w") as fh:
+                fh.write(src.replace(old, new))
+            rc, tail = run_suites(d)
+        finally:
+            shutil.rmtree(base, ignore_errors=True)
+        state = "KILLED" if rc != 0 else "SURVIVED"
+        killed += rc != 0
+        if rc == 0:
+            surv.append(name)
+        print(f"{name} {state} rc={rc} {tail}", flush=True)
+    print(f"MUTANTS killed={killed}/{n} survivors={','.join(surv) or '-'}")
+    return 0 if killed == n else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

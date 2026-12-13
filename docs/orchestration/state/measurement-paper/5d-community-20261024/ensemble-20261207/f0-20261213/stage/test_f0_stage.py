@@ -30,8 +30,8 @@ import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], check=True, stdout=subprocess.PIPE,
-                      text=True).stdout.strip()
+REPO = os.environ.get("F0_REPO") or subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], check=True,
+                                                   stdout=subprocess.PIPE, text=True).stdout.strip()
 BASE = "acb34a82b38adb32594914d9f09914084a73e37d"      # origin/main when the package was built; the sources' commit
 ENS = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207"
 ORIG_BANK = ENS + "/staging-20261208/stage_bank_dtn.py"
@@ -55,6 +55,53 @@ def sha(b):
 
 def udiff(a, b, an, bn):
     return "".join(difflib.unified_diff(a.splitlines(True), b.splitlines(True), an, bn, n=1))
+
+
+def load_generator():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("mk", os.path.join(HERE, "make_f0_stage_table.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class Generator(unittest.TestCase):
+    """make_f0_stage_table.py refuses when a committed record disagrees (each cross-check bites)"""
+
+    def build_with(self, key, edit):
+        mk = load_generator()
+        real = mk.show
+
+        def show(repo, commit, path):
+            b = real(repo, commit, path)
+            return edit(b) if path == mk.R[key] else b
+        mk.show = show
+        with self.assertRaises(mk.Refused) as cm:
+            mk.build(REPO, BASE)
+        return str(cm.exception)
+
+    def test_cout_receipt_differs(self):
+        old = "b4bca3e0b5061dd752b41eef291dec2f476d36d9e174b7d8a7afb031c8ff7c03"
+        msg = self.build_with("c_out", lambda b: b.replace(("\t" + old).encode(), ("\t" + "0" * 64).encode(), 1))
+        self.assertIn("c.out RECEIPT differs", msg)
+
+    def test_inputs_sha_differs(self):
+        old = "b4bca3e0b5061dd752b41eef291dec2f476d36d9e174b7d8a7afb031c8ff7c03"
+        msg = self.build_with("inputs", lambda b: b.replace(old.encode(), ("1" * 64).encode()))
+        self.assertIn("INPUTS sha256 differs", msg)
+
+    def test_detector_receipt_differs(self):
+        old = "4f207f4600027a5878f43c8bcd88e13e0698c8fa45cb2435be23c0076f30f956"
+        msg = self.build_with("c_out", lambda b: b.replace(("\t" + old).encode(), ("\t" + "2" * 64).encode()))
+        self.assertIn("c.out RECEIPT differs", msg)
+
+    def test_bprime_stream_differs(self):
+        msg = self.build_with("bprime_out", lambda b: b.replace(b"4785049600 bytes", b"4785049601 bytes"))
+        self.assertIn("B' record vs the 12-08 table", msg)
+
+    def test_protected_set_changes(self):
+        msg = self.build_with("prot", lambda b: b + b"/pscratch/sd/j/josephrb/x\n")
+        self.assertIn("not the 36", msg)
 
 
 class Static(unittest.TestCase):
