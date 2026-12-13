@@ -284,7 +284,8 @@ def tar_bytes(members, extra=(), links=()):
 
 class Tape(unittest.TestCase):
     def setUp(self):
-        self.d = tempfile.mkdtemp(prefix="f0t-", dir=os.environ.get("TMPDIR"))
+        # realpath: macOS TMPDIR (/var/folders) is behind a symlink, and b1 refuses a ROOT whose realpath differs
+        self.d = os.path.realpath(tempfile.mkdtemp(prefix="f0t-", dir=os.environ.get("TMPDIR")))
         self.top = os.path.join(self.d, "top")
         os.mkdir(self.top)
         self.hp = os.path.join(self.d, "hpss")
