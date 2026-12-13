@@ -632,3 +632,13 @@ director sha GO, because the connect is a launch driver.
 `/pscratch/sd/j/josephrb/eav139-order3-20261215`, and the refused run left all three. A cleanup of exactly those three
 literal paths needs its own director GO. It must refuse if it would touch `staged/` or `STAGE-PASS.txt`, and it must
 not run inside an RS5 window. The stage stays valid (director, 2026-12-13).
+
+**Why RS5's jobs appeared: two overlapping cov2d windows.** cov2d's window ledger (`~/.cov2d/window-ledger.tsv`,
+lines 817–825 as of 19:52Z) shows `ACK-COV2D-ORDER3JOB-R7-20261213T193909Z` OPEN at 19:39:09Z (families
+`eav139_order3`). While that window was still open, cov2d opened `ACK-COV2D-RS5SUBMIT-20261213T194058Z` at 19:40:58Z
+for ens-build (families `ensll5d_validation_first,_main,_repeat`). RS5 registered 63124004, 63124005 and 63124007 at
+19:45:30Z, and our window was released at 19:46:53Z. Each connect fences on every job of ours, so two windows open at
+once can refuse each other. A third fix, at the window level: **cov2d does not open a submit window while another
+submit window is OPEN, unless that window's ack lists the other's families as exempt**, which also needs the array
+grammar above. The grammar fix alone does not prevent the race, because our ack was written before RS5's window
+existed.
