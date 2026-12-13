@@ -6,7 +6,7 @@ apply exact-once substitutions to the pilot part's file; a substitution that doe
 
 file             lines  +new/changed  -removed  clone (unchanged pilot-part lines)
 connect_dc.sh    223    45            50        178   carryover-connect.diff
-login_dc.sh      169    59            112       110   carryover-login.diff
+login_dc.sh      170    60            112       110   carryover-login.diff
 fetch_dc.sh      122    16            15        106   carryover-fetch.diff
 sbatch_dc.sh     59     15            19        44    carryover-sbatch.diff
 (+ and - count changed lines, so a line changed in place counts on both sides.)
