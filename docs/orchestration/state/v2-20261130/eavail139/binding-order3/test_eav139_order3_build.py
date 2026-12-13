@@ -615,7 +615,8 @@ class SBatch(unittest.TestCase):
         # the dir is filled with the pinned libraries before either source of setup_nuwro.sh
         self.assertEqual(self.CODE.count("GENIE_COMPAT=$NEW/env/genie_compat"), 2)
         self.assertIn('source "$NEW/env/nuwro/setup_nuwro.sh" > "$NEW/env/nuwro/setup.log" 2>&1 || {', self.SRC)
-        self.assertLess(self.SRC.index("\nshim libssl.so.10 "), self.SRC.index('source "$NEW/env/nuwro/setup_nuwro.sh"'))
+        for src in ('source "$NEW/env/probe/setup_nuwro.sh"', 'source "$NEW/env/nuwro/setup_nuwro.sh"'):
+            self.assertLess(self.SRC.index("\nshim libssl.so.10 "), self.SRC.index(src), src)
 
     def test_conda_on_fails_closed_on_a_wrong_env(self):
         import subprocess
@@ -816,7 +817,7 @@ class SBatch(unittest.TestCase):
         self.assertEqual(self.CODE.count("root -n -l -b -q"), 2)
         # read 1 (finding 5): ANY root invocation, whatever its flags, sits in flat() or the probe only
         self.assertEqual(len(re.findall(r"(?:^|[;&|(`]|\$\()\s*root\s+[-\"'$]", self.CODE, re.M)), 2)
-        self.assertEqual(self.CODE.count('  root -n -l -b -q "$NEW/tmp/probe_ttree.C" > "$NEW/env/nuwro/probe.log" 2>&1 || exit 1\n'), 1)
+        self.assertEqual(self.CODE.count('  root -n -l -b -q "$NEW/tmp/probe_ttree.C" > "$NEW/env/probe/probe.log" 2>&1 || exit 1\n'), 1)
         self.assertIn('  root -n -l -b -q "$1(\\"$2\\",\\"$3\\")" > "$4" 2>&1 ||', self.flat_fn())
         self.assertEqual(self.CODE.count('flat "$FLAT135" '), 2)
         self.assertEqual(self.CODE.count('flat "$FLAT139" '), 2)
@@ -911,8 +912,12 @@ class SBatch(unittest.TestCase):
         self.assertLess(src.index("\nshim libcrypto.so.10 "), probe)
         for later in ('git -C "$T" show 2953727fc^:', "# 1. C-INPUT", "# 2. UPS env", 'flat "$FLAT135" '):
             self.assertLess(probe, src.index(later), later)
-        self.assertIn(') || { echo "[STOP] the UPS ROOT env probe failed (env/nuwro/probe.log, probe-setup.log)"; exit 3; }\n', src)
+        self.assertIn(') || { echo "[STOP] the UPS ROOT env probe failed (env/probe/probe.log, env/probe/setup.log)"; exit 3; }\n', src)
+        # read 6: the probe sources its own copy (env/probe), so the UPS step's copy and its links are made once
         self.assertEqual(self.CODE.count('cp "$T/3d-unfolding/genie/setup_nuwro.sh" "$NEW/env/nuwro/setup_nuwro.sh"'), 1)
+        self.assertEqual(self.CODE.count('cp "$T/3d-unfolding/genie/setup_nuwro.sh" "$NEW/env/probe/setup_nuwro.sh"'), 1)
+        self.assertEqual(self.CODE.count('source "$NEW/env/nuwro/setup_nuwro.sh"'), 1)
+        self.assertEqual(self.CODE.count('source "$NEW/env/probe/setup_nuwro.sh"'), 1)
 
     def run_section(self, d, root_body, drop=(), sha=None, missing=()):
         """The shim + probe section verbatim, with MC pointed at a fake container and the two pins at its files."""
@@ -934,7 +939,7 @@ class SBatch(unittest.TestCase):
             self.assertLess(len(kept), len(sec.splitlines(keepends=True)), prefix)
             sec = "".join(kept)
         new = Path(d, "new")
-        for sub in ("env/nuwro", "env/genie_compat", "tmp", "deploy/3d-unfolding/genie"):
+        for sub in ("env/nuwro", "env/probe", "env/genie_compat", "tmp", "deploy/3d-unfolding/genie", "home"):
             Path(new, sub).mkdir(parents=True, exist_ok=True)
         Path(new, "deploy/3d-unfolding/genie/setup_nuwro.sh").write_text("true\n")
         stub = Path(d, "bin", "root")
@@ -942,7 +947,8 @@ class SBatch(unittest.TestCase):
         stub.write_text("#!/bin/bash\n" + root_body)
         stub.chmod(0o755)
         p = subprocess.run(["bash", "-c", sec], capture_output=True, text=True,
-                           env={"PATH": f"{stub.parent}:{os.environ['PATH']}", "NEW": str(new), "T": str(new / "deploy")})
+                           env={"PATH": f"{stub.parent}:{os.environ['PATH']}", "NEW": str(new), "T": str(new / "deploy"),
+                                "HOME": str(new / "home")})   # an empty home: no ~/.genie_compatlibs to fall back on
         return p.returncode, p.stdout + p.stderr, new
 
     # the stub root behaves like the UPS ROOT: it fails to load libTree unless the shim resolves libssl.so.10
@@ -974,6 +980,9 @@ class SBatch(unittest.TestCase):
             ({}, 'echo "Failed to load library /x/libTree.so"; echo "PROBE TTREE OK"\n', 3, "env probe failed"),
             ({}, "exit 0\n", 3, "env probe failed"),
             ({}, 'echo "PROBE TTREE OK"; exit 1\n', 3, "env probe failed"),
+            # read 6: the marker is an exact line, and an unreadable log is not a clean scan
+            ({}, 'echo "XPROBE TTREE OK"\n', 3, "env probe failed"),
+            ({}, 'echo "PROBE TTREE OK"; chmod 000 "$NEW/env/probe/probe.log"\n', 3, "env probe failed"),
         )
         for kw, body, rc, msg in cases:
             d = tempfile.mkdtemp(dir=self.tmp)
@@ -996,6 +1005,11 @@ class SBatch(unittest.TestCase):
         rc, out, _ = self.run_section(d, self.ROOT_NEEDS_SHIM)
         self.assertEqual(rc, 2, out)
         self.assertIn("[STOP] shim libssl.so.10 exists", out)
+        # read 6: a planted DIRECTORY at the shim name (ln -s would link inside it and succeed)
+        d = tempfile.mkdtemp(dir=self.tmp)
+        Path(d, "new", "env", "genie_compat", "libssl.so.10").mkdir(parents=True)
+        rc, out, _ = self.run_section(d, self.ROOT_NEEDS_SHIM)
+        self.assertEqual(rc, 2, out)
 
     @unittest.skipUnless(__import__("shutil").which("root"), "no ROOT on PATH")
     def test_real_root_runs_the_probe_macro(self):

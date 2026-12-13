@@ -519,13 +519,16 @@ committed at `db0ffb72`) shows:
    pins (libssl, libcrypto, libxxhash) are the ones the nuwro17 n2 jobs check in `$HOME/.genie_compatlibs`
    (`n2-job.sh:36`).
 2. **The real-env probe**, right after the shim and before the macro staging, verify-before and C-NULL:
-   - `setup_nuwro.sh` is sourced with this `GENIE_COMPAT`;
-   - root runs a macro that constructs and fills a TTree;
-   - the probe passes only if root's rc is 0, the log has none of "cannot open shared object", "Failed to load
-     library", "unresolved while linking" or "Failed to call", and the log has the exact marker line `PROBE TTREE OK`;
+   - the probe's OWN copy of `setup_nuwro.sh` (`env/probe/`, as MP-3b gives each task one) is sourced with this
+     `GENIE_COMPAT`, so the UPS step's `env/nuwro/` copy and its `nuwro_home_dbg` links are still made once;
+   - root runs a macro that constructs a TTree, checks that `Branch()` returned a branch and that `Fill()` wrote
+     bytes, and checks one entry;
+   - the probe passes only if root's rc is 0, the scan for "cannot open shared object", "Failed to load library",
+     "unresolved while linking" or "Failed to call" is clean (grep rc 1 only; rc 2, an unreadable log, is not clean),
+     and the log has the exact marker line `PROBE TTREE OK`;
    - otherwise `[STOP] the UPS ROOT env probe failed`, exit 3.
 
-   A repeat of this failure now costs about a minute of the job. The probe's logs (`env/nuwro/probe*.log`) are among
+   A repeat of this failure now costs about a minute of the job. The probe's logs (`env/probe/probe.log` and `env/probe/setup.log`) are among
    the regular files the fetch brings back.
 3. **D01 sweep** of every `GENIE_COMPAT=` assignment in `*.sh`, `*.sbatch` and `*.py` on main (receipts excluded):
 
@@ -540,8 +543,9 @@ committed at `db0ffb72`) shows:
    `measurement-paper/phase1/mp3b/mp3b_job.sh` sets no `GENIE_COMPAT` (the default). ops-director's own sweep
    (2026-12-13) found the same: only this package has the defect.
 4. **Fresh job root** `eav139-order3-20261215`. `date -u` gave 20261213, but that root and `…-20261214` both exist
-   (revs 5 and 6), so the token is `date -u -v+2d`. The old `eav139-order3-20261214` is left untouched. Ops registered
-   it in the pscratch inventory (owner LR), purge-eligible after rev 7's fetch.
+   (revs 5 and 6), so the token is `date -u -v+2d`. The old root `/pscratch/sd/j/josephrb/eav139-order3-20261214` is left untouched.
+   Ops registered that root (`eav139-order3-20261214`) in the pscratch inventory (owner LR), purge-eligible after rev
+   7's fetch.
 5. **Re-pin + re-fence.** Both connects are regenerated: the `ROOT=` line, and the job connect's sbatch pin.
    - No JSON changed and `inputs.json` is unchanged, so the hash-binding inventory is unchanged by rev 7.
    - cov2d re-fences at the merged M before the STAGE GO.
@@ -563,9 +567,26 @@ committed at `db0ffb72`) shows:
     - an existing shim link, exit 2;
     - a probe log with "Failed to load library", exit 3;
     - a silent root, exit 3;
-    - root rc 1 with the marker, exit 3.
+    - root rc 1 with the marker, exit 3;
+    - a prefixed marker (`XPROBE TTREE OK`), exit 3;
+    - an unreadable probe log, exit 3;
+    - a directory planted at a shim name, exit 2.
+
+  The stub run's `HOME` is an empty dir, so no `~/.genie_compatlibs` can stand in for the shim.
 - **Real-ROOT test:** the probe macro the sbatch writes, under the laptop's ROOT (skipped without ROOT, allowed as
   `skipped_no_root` on the VM).
 - The root-routing test now counts two root invocations: `flat()`'s and the probe's.
 
-**Mutants:** 11 new sbatch mutants (`SHIM_*`, `PROBE_*` in `mutants_order3.py`).
+**Mutants:** 13 new sbatch mutants (`SHIM_*`, `PROBE_*` in `mutants_order3.py`), each assigned to a test that
+kills it by behaviour where one exists.
+
+**Read 6** (`reads/read6-codex-school2.txt`, codex-school2, gpt-6.2-sol, effort high, read-only, at `9e0de522`;
+prompt `reads/read6-prompt.txt`, run record `reads/read6-codex-school2-run.txt`) returned RESULT: GO. Notes 1, 2 and 6
+confirm the fix, the fail-closed shim and the root references.
+
+| finding | disposition |
+|---|---|
+| 3 the probe's error scan let grep rc 2 fall through; the macro did not check `Branch()` or `Fill()` | FIXED: only grep rc 1 passes; the macro exits 1 unless `Branch()` returns a branch and `Fill()` writes bytes. New cases: a prefixed marker and an unreadable log |
+| 4 a second source of `setup_nuwro.sh` re-runs `ln -sf` onto the `data` dir link (a write attempt into CVMFS) | FIXED without touching the pinned `setup_nuwro.sh`: the probe sources its own copy in `env/probe/`, so each copy is sourced once. The UPS step's copy line is rev 6's again |
+| 5 some mutant kills came from source text or the fixture, not behaviour | FIXED: `SHIM_SSL_OFF` and `PROBE_COMPAT_HOME` now target the filled-shim run (the stub's `HOME` is empty), `PROBE_RC_IGNORED` the STOP cases; a planted directory tests the overwrite guard; new `PROBE_MARKER_SUBSTRING` and `PROBE_SHARES_UPS_COPY` |
+| 6 (note) say which root the purge registration covers | FIXED: item 4 names it |
