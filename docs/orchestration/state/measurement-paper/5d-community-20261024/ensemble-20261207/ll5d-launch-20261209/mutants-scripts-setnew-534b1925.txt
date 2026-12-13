@@ -1,0 +1,17 @@
+start=2026-12-12T13:57:24Z head=534b1925b10e071e2576fb64b8c4add0489ddaa0
+BASELINE PASS
+KILLED R-no-code-refs [ll5d_refs.py, Refs]: FAIL: test_refusals (__main__.Refs.test_refusals) (what='a code reference with no tape entry')
+KILLED J-validation-refused [sbatch_ll5d.sh, JobScript]: FAIL: test_the_deploy_gates (__main__.JobScript.test_the_deploy_gates)
+KILLED J-any-set [sbatch_ll5d.sh, JobScript]: FAIL: test_refusals (__main__.JobScript.test_refusals) (what='set')
+KILLED C-validation-debug-refused [connect_ll5d.sh, Launcher]: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED C-validation-submit-refused [connect_ll5d.sh, Launcher]: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED R-validation-refused [ll5d_refs.py, Refs]: FAIL: test_the_validation_set_fetches_its_own_tape_references (__main__.Refs.test_the_validation_set_fetches_its_own_tape_references)
+KILLED J-new-refused [sbatch_ll5d.sh, JobScript]: FAIL: test_the_validation_set_passes_the_set_check_and_others_do_not (__main__.JobScript.test_the_validation_set_passes_the_set_check_and_others_do_not) (which='new')
+KILLED C-new-refused-debug [connect_ll5d.sh, Launcher]: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED C-new-refused-submit [connect_ll5d.sh, Launcher]: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED L-new-refused [ll5d_login.sh, Login]: FAIL: test_the_new_set_is_a_set_of_this_package (__main__.Login.test_the_new_set_is_a_set_of_this_package)
+KILLED L-validation-refused [ll5d_login.sh, Login]: FAIL: test_a_failed_start_estimate_is_reported_not_a_stop (__main__.Login.test_a_failed_start_estimate_is_reported_not_a_stop)
+KILLED R-new-refused [ll5d_refs.py, Refs]: ERROR: test_set_new_needs_no_tape_reference (__main__.Refs.test_set_new_needs_no_tape_reference)
+KILLED R-new-reads-tapes [ll5d_refs.py, Refs]: FAIL: test_set_new_needs_no_tape_reference (__main__.Refs.test_set_new_needs_no_tape_reference)
+killed 13 of 13
+end=2026-12-12T14:00:55Z rc=0
