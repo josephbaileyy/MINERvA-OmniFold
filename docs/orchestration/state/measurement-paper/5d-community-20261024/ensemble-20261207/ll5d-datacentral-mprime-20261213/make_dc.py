@@ -480,7 +480,7 @@ esac
 POWER_NEW = """case "$batt" in "Now drawing from 'AC Power'"*) power=AC ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
 """
 #: the pilot part's certleft pipes ssh-keygen into sed, so ssh-keygen's own rc never gates. The director's 2026-12-13
-#: Option A form (eav139's connect_f0_stage.sh at a7526cde, its read-3 tightening): unpiped; "Valid:" exactly once,
+#: Option A form (eav139's connect_f0_stage.sh at 6427c175: its read-3 tightening and the C10 exact-shape from-date): unpiped; "Valid:" exactly once,
 #: on its own line; only the seconds left leave the function; any failure prints -1 or nothing, and both callers
 #: accept only an integer
 CERT_OLD = """certleft() {
@@ -491,15 +491,15 @@ CERT_OLD = """certleft() {
 }
 """
 CERT_NEW = """certleft() {   # director 12-13 (Option A): unpiped, so ssh-keygen's rc gates; only the seconds left leave this function
-  # the expiry is taken only from a line that starts "Valid:", and "Valid:" must occur exactly once. A failure prints
-  # -1, or nothing (an arithmetic error, silenced); the callers accept only an integer, so either STOPs. No cert field
-  # reaches stdout or stderr.
+  # (director 12-13 on C10) the expiry is taken only from a WHOLE line of the exact shape "<spaces>Valid: from <date>
+  # to <date>", and "Valid:" must occur exactly once. A failure prints -1, or nothing (an arithmetic error,
+  # silenced); the callers accept only an integer, so either STOPs. No cert field reaches stdout or stderr.
   local out
   local end
   local e
   local n
   local re
-  re=$'\\n''[ ]*Valid: from [^[:space:]]+ to ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\\n'
+  re=$'\\n''[ ]*Valid: from [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2} to ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\\n'
   out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }
   [[ "${out#*Valid:}" != "$out" && "${out#*Valid:*Valid:}" == "$out" ]] || { echo -1; return; }
   [[ $'\\n'"$out"$'\\n' =~ $re ]] || { echo -1; return; }

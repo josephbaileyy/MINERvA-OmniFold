@@ -191,9 +191,9 @@ cov2d's first diff of this package (a derivative fence of the pilot part's) foun
 
 - Power: AC only ("REFUSED: not on AC power", exit 3). The pilot part accepted battery at 25% or more.
 - `certleft`: the director's Option A form (2026-12-13), byte-identical from `local out` on to eav139's
-  `connect_f0_stage.sh` at a7526cde. ssh-keygen is not piped, so its own rc gates. "Valid:" must occur exactly once,
-  on its own line. Only the seconds left leave the function, and any failure prints -1 or nothing; both callers accept
+  `connect_f0_stage.sh` at 6427c175 (its C10 tightening: the from-date has the exact date shape). ssh-keygen is not
+  piped, so its own rc gates. "Valid:" must occur exactly once, on a whole line of that exact shape. Only the seconds left leave the function, and any failure prints -1 or nothing; both callers accept
   only an integer.
 
 Tests: `ConnectGates` (4 tests, with a stand-in for BSD `date -j` so they run the same on the VM). Mutants: `acpower`,
-`certpipe`, `certonce`.
+`certpipe`, `certonce`, `certfrom`.

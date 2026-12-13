@@ -1,6 +1,6 @@
 Carryover of the LL5D data-central package from ll5d-pilot-part-20261210 (for cov2d's derivative fence, 2026-12-13)
 
-Base: the pilot part at the same commit (its files are FROZEN: login-pins.txt). Rendered at 455a39c38a52c65f92562b7cb2bb9965b585d9cf.
+Base: the pilot part at the same commit (its files are FROZEN: login-pins.txt). Rendered from the package files committed with this file (the diffs are regenerated with them).
 Every changed line below comes from one generator, make_dc.py. connect_src(), the login rendering and fetch_src()
 apply exact-once substitutions to the pilot part's file; a substitution that does not match once refuses.
 
@@ -15,7 +15,7 @@ What is NEW (not clone), by file:
 - connect_dc.sh: the header; OUTROOT; SL/SF names and pins; one mode run (and fetch run), with the usage strings;
   the generator check is make_dc.py --check (was make_pilot_part.py); the blinding scan also covers this package's
   tables/; the smoke-pass block removed (no submit mode); the power gate AC-only; certleft is the Option A form
-  (byte-identical from 'local out' on to eav139's connect_f0_stage.sh at a7526cde).
+  (byte-identical from 'local out' on to eav139's connect_f0_stage.sh at 6427c175, the C10 form).
 - login_dc.sh: the header; HDC; NEED_KIB; one mode run (J=ensdcm, PW, QOS regular, THIS 1.5, TL 00:45:00);
   ROSTER=data-central; the queue gate (ensdcm* or enspilot*); the cov2d sacct filter; the bound rows (SUMS);
   the table is REGENERATED (make_dc.py --out) and checked against tables/SHA256SUMS; TABLES is that one file;

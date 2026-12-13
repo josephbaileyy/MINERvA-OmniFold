@@ -43,7 +43,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_dc.sh
 SF=$HERE/fetch_dc.sh
-SL_SHA=73a300667d9ead2658932346a003ee41a1fe90cdf6288d1600b16bfe473617f0
+SL_SHA=94fb8989032c699fc8ef859cf70e28a83cf0b34e776571a1c70ea7dbcfca2339
 SF_SHA=4c60d172bd603fd6623ef776425313930255c22cdc3d3d67edc22565d7ba7b00
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -137,15 +137,15 @@ fi
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
 certleft() {   # director 12-13 (Option A): unpiped, so ssh-keygen's rc gates; only the seconds left leave this function
-  # the expiry is taken only from a line that starts "Valid:", and "Valid:" must occur exactly once. A failure prints
-  # -1, or nothing (an arithmetic error, silenced); the callers accept only an integer, so either STOPs. No cert field
-  # reaches stdout or stderr.
+  # (director 12-13 on C10) the expiry is taken only from a WHOLE line of the exact shape "<spaces>Valid: from <date>
+  # to <date>", and "Valid:" must occur exactly once. A failure prints -1, or nothing (an arithmetic error,
+  # silenced); the callers accept only an integer, so either STOPs. No cert field reaches stdout or stderr.
   local out
   local end
   local e
   local n
   local re
-  re=$'\n''[ ]*Valid: from [^[:space:]]+ to ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\n'
+  re=$'\n''[ ]*Valid: from [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2} to ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\n'
   out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }
   [[ "${out#*Valid:}" != "$out" && "${out#*Valid:*Valid:}" == "$out" ]] || { echo -1; return; }
   [[ $'\n'"$out"$'\n' =~ $re ]] || { echo -1; return; }

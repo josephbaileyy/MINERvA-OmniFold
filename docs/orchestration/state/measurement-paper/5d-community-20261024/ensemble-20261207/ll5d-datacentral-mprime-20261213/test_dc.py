@@ -358,7 +358,7 @@ class Scripts(unittest.TestCase):
 
 class ConnectGates(unittest.TestCase):
     """cov2d's fence of this package (2026-12-13): the power gate is AC-only, and certleft is the director's Option A
-    form (eav139's connect_f0_stage.sh at a7526cde): unpiped, so ssh-keygen's own rc gates; "Valid:" exactly once,
+    form (eav139's connect_f0_stage.sh at 6427c175, the C10 exact-shape from-date): unpiped, so ssh-keygen's own rc gates; "Valid:" exactly once,
     on its own line; only the seconds left leave the function."""
 
     def setUp(self):
@@ -406,7 +406,8 @@ class ConnectGates(unittest.TestCase):
                                ("Valid twice", valid + valid, 0),
                                ("Valid not on its own line", "x Valid: from a to 2099-01-01T00:00:00\n", 0),
                                ("no Valid", "        Type: x\n", 0),
-                               ("a bad date", "        Valid: from a to 2099-13-45T99:00:00\n", 0)):
+                               ("a bad date", "        Valid: from a to 2099-13-45T99:00:00\n", 0),
+                               ("a from field not a date (C10)", "        Valid: from forever to 2099-01-01T00:00:00\n", 0)):
             with self.subTest(name):
                 out, err = self.certleft(text, rc)
                 self.assertFalse(re.fullmatch(r"[0-9]{1,9}\n", out), (name, out))
