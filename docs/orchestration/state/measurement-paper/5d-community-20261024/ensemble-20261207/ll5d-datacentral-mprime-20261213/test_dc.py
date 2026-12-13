@@ -835,6 +835,30 @@ class Cli(unittest.TestCase):
             (gitdir / "commondir").write_text(str(Path(tmp) / "other" / ".git") + "\n")
             self.assertIn("not a worktree of the deploy wrapper", self.head_err(prod))
 
+    def fenced_head(self, prod, fenced):
+        """deploy_head with ensemble_data's pinned cov2d list replaced by ``fenced`` (a temporary path, so no real
+        protected path is named or touched)"""
+        real = ed.pinned_bytes
+        ed.pinned_bytes = lambda path, digest: json.dumps({"cov2d_protected_paths": [str(fenced)]}).encode()
+        try:
+            return self.head_err(prod)
+        finally:
+            ed.pinned_bytes = real
+
+    def test_a_producer_under_a_protected_path_is_refused_before_git(self):
+        """a valid deploy layout, all of it inside the (substituted) fence: refused on the producer path itself"""
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp) / "fenced"
+            d.mkdir()
+            prod = self.git_repo(str(d))
+            self.assertRegex(self.fenced_head(prod, d), r"^STOP read or write intersects a cov2d protected path: "
+                                                        + re.escape(prod) + "$")
+
+    def test_a_wrapper_under_a_protected_path_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prod = self.git_repo(tmp)
+            self.assertIn("intersects a cov2d protected path", self.fenced_head(prod, Path(tmp) / "wrapper"))
+
     def test_a_symlinked_dot_git_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             prod = Path(self.git_repo(tmp))

@@ -26,7 +26,7 @@ no replica).
 # Read 2 dispositions (fs4-readout)
 
 Read 2 is `read2.txt` (codex-school2, gpt-6.2-sol, high, a delta read of the read-1 fixes, packet at 876dfc37).
-Each fix has a test that fails before the fix and a mutant the test must kill (`mutants-run3.txt`).
+Each fix has a test that fails before the fix and a mutant the test must kill (`mutants-run3.txt`, `mutants-run4.txt`).
 
 | # | reader's severity | disposition | change | tests / mutants |
 |---|---|---|---|---|
@@ -48,3 +48,7 @@ Each fix has a test that fails before the fix and a mutant the test must kill (`
 | 16 | MINOR: no direct test of a capture-only 1-ULP change | FIXED | saved and remade files equal (lines (i)–(iii) pass) and the in-memory capture one ULP off: C-BIND fails and no DELTA-VERDICT line is printed | `test_one_ulp_only_in_the_captured_array_fails_c_bind_with_no_final_pass`; mutant `capture` |
 
 Mutants run 2 (`mutants-run2.txt`, at 876dfc37): 57 killed, 2 survived (`refree`, `vsums`); both are addressed by #15 and #14.
+Mutants run 3 (`mutants-run3.txt`, at 2fe230c4): 71 killed, 1 survived (`fence`: no test covered the producer-path
+fence; run 2 killed the old `fence` mutant only because it also dropped `strict_path`). Added
+`test_a_producer_under_a_protected_path_is_refused_before_git` and `test_a_wrapper_under_a_protected_path_is_refused`
+(run 4).

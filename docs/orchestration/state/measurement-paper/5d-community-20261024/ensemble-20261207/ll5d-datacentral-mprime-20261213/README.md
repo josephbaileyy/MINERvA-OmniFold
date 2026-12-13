@@ -103,7 +103,7 @@ RS4 chain: RS4's own C-BIND passed against this reference. Its main and repeat a
 - Read 1: codex-school2, gpt-6.2-sol, effort high (`read1.txt`, packet at head b1747915).
 - Read 2, a delta read of the read-1 fixes: codex-school2, gpt-6.2-sol, effort high (`read2.txt`, packet at head
   876dfc37).
-- Dispositions of both: `DISPOSITIONS.md`. Mutant runs: `mutants-run1.txt`, `mutants-run2.txt`, `mutants-run3.txt`.
+- Dispositions of both: `DISPOSITIONS.md`. Mutant runs: `mutants-run1.txt` to `mutants-run4.txt`.
 
 ## Files
 
