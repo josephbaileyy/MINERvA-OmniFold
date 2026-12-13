@@ -279,6 +279,39 @@ class CommittedTable(Base):
         with mock.patch.dict(ra.CLASSES["setA"], roster_members=("data_b1_j101", "data_b1_j101")):
             self.refuses(ra.check_table, setA, "setA", REPO, contains="has not each of")
 
+    def test_the_cmd_runs_the_checked_reference_argv_and_producer(self):
+        """check_table binds each referenced member's cmd to what it checked (LANE 2 read 1, MAJOR): another
+        --reference, --expect-reference-sha256, --writer, --argv-json or --producer-repo, a second copy of one, or
+        --reference-free refuses, in every referenced class's committed table"""
+        for cls in ("universes", "seeds", "setA"):
+            table = json.loads((PKG_DIR / "tables" / f"arrays-a-{cls}.json").read_bytes())
+            self.assertEqual(len(ra.check_table(table, cls, REPO)), ra.CLASSES[cls]["n_members"])
+            cmd = table["members"][0]["cmd"]
+            argv = cmd[cmd.index("--argv-json") + 1]
+            moved = argv.replace("/argv.json", "/../argv.json")
+            subs = {"--reference": cmd[cmd.index("--reference") + 1].replace("s1_assembly/", "s1_assembly/x/"),
+                    "--expect-reference-sha256": "0" * 64, "--writer": "s5p_other", "--producer-repo": "/elsewhere",
+                    "--argv-json": moved}
+            for flag, value in subs.items():
+                bad = copy.deepcopy(table)
+                c = bad["members"][0]["cmd"]
+                c[c.index(flag) + 1] = value
+                self.refuses(ra.check_table, bad, cls, REPO, contains="cmd" if flag != "--argv-json" else "argv")
+                twice = copy.deepcopy(table)
+                twice["members"][0]["cmd"] += [flag, value]
+                self.refuses(ra.check_table, twice, cls, REPO, contains="times")
+            unpinned = copy.deepcopy(table)                              # the argv is not in the member's inputs
+            del unpinned["members"][0]["inputs_sha256"][argv[4:]]
+            self.refuses(ra.check_table, unpinned, cls, REPO, contains="argv")
+            other = copy.deepcopy(table)                                 # another member's pinned argv
+            o = other["members"][0]
+            o["cmd"][o["cmd"].index("--argv-json") + 1] = argv.replace(f"/{o['name']}/", "/other/")
+            o["inputs_sha256"][argv[4:].replace(f"/{o['name']}/", "/other/")] = "0" * 64
+            self.refuses(ra.check_table, other, cls, REPO, contains="argv")
+            free = copy.deepcopy(table)
+            free["members"][0]["cmd"].append("--reference-free")
+            self.refuses(ra.check_table, free, cls, REPO, contains="cmd")
+
     def test_the_fix_validations_code_is_the_drivers_code(self):
         """code_files (the run record's code, and the deploy check) holds every fixval/*.py the seeds run, the module
         the seeds' cmd names among them"""
@@ -596,9 +629,11 @@ class DebugPwIsolation(Base):
         self.assertEqual([s for s in json_strings(plan) if "ensemble-debug" in s or ra.DEBUG_PW.search(s)], [])
 
     def test_the_debug_pw_pattern(self):
-        ok = f"ensemble-debug-arraysa-universes-{self.STAMP}"
-        self.assertTrue(ra.DEBUG_PW.fullmatch(ok))
+        for cls in ra.CLASSES:                       # each class's login name, setA's capital included (LANE 2 read 1)
+            self.assertTrue(ra.DEBUG_PW.fullmatch(f"ensemble-debug-arraysa-{cls}-{self.STAMP}"), cls)
+        self.assertTrue(ra.DEBUG_PW.fullmatch(f"ensemble-debug-arraysa-setA-{self.STAMP}"))
         for bad in ("ensemble-debug-arraysa-universes-20261210T1200Z", "ensemble-debug-arraysa-Universes-" + self.STAMP,
+                    "ensemble-debug-arraysa-seta-" + self.STAMP, "ensemble-debug-arraysa-x-" + self.STAMP,
                     "ensemble-debug-ll5d-rerun-" + self.STAMP, "ensemble-arraysa-universes-" + self.STAMP):
             self.assertFalse(ra.DEBUG_PW.fullmatch(bad), bad)
 

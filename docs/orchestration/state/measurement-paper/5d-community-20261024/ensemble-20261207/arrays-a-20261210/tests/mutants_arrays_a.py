@@ -359,7 +359,7 @@ MUTANTS = {
     "SD-table-name-fixed": ('return f"arrays-a-{cls}.json"', 'return "arrays-a-universes.json"', D),
     "SD-seeds-n": ('"seeds": {"n_members": 80,', '"seeds": {"n_members": 81,', D),
     "SD-seeds-writer": ('"n_members": 80, "writer": "s5p_numerics"', '"n_members": 80, "writer": "s5p_universe"', D),
-    "SD-seeds-ensemble": ('"manifest_ensemble": "C_seed"}', '"manifest_ensemble": "universes"}', D),
+    "SD-seeds-ensemble": ('"manifest_ensemble": "C_seed", "fixval": True}', '"manifest_ensemble": "universes", "fixval": True}', D),
     "SD-debug-seeds-member": ('"S1seed54_b20_j120"),', '"S1seed54_b21_j121"),', D),
     "SD-sums-class-fixed": ("if m[2] == table_name(cls)]", 'if m[2] == table_name("universes")]', D),
     "SD-gates-tn-fixed": ("    tn = table_name(a.cls)\n", '    tn = table_name("universes")\n', D),
@@ -375,7 +375,7 @@ MUTANTS = {
     "CK-plan-names-fixed": ("n, names = bound_names(fetched_class(files))", 'n, names = bound_names("universes")', CK),
     "CK-slice-names-fixed": ("names = bound_names(fetched_class(files))[1]", 'names = bound_names("universes")[1]', CK),
     # --- the class-manifest hook
-    "CM-seeds-choice-dropped": ('choices=("universes", "seeds", "universes139")', 'choices=("universes", "universes139")', CM),
+    "CM-seeds-choice-dropped": ('choices=("universes", "seeds", "universes139", "setA")', 'choices=("universes", "universes139", "setA")', CM),
     # --- the table generator (seeds)
     "MT-one-pair-multi-ok": ('if len(hits) != 1 or "--pairs" in argv:', 'if not hits or "--pairs" in argv:', MT),
     "MT-one-pair-bare-ok": ('if len(hits) != 1 or "--pairs" in argv:', "if len(hits) != 1:", MT),
@@ -396,15 +396,15 @@ MUTANTS = {
                                '        if False:', MT),
     "MT-seed-fence-off": ('mpt.option(argv, "--bkg"): bkg_pin}\n        for p in [*reads, *(t for t in argv if t.startswith("/"))]:\n            if mpt.fenced(p, roots):', 'mpt.option(argv, "--bkg"): bkg_pin}\n        for p in [*reads, *(t for t in argv if t.startswith("/"))]:\n            if False:', MT),
     "MT-seed-receipt-off": ('raise Refused(f"{name}: {p} is not a staging RECEIPT row with sha256 {digest}")\n'
-                            '        code = mpt.code_set(repo, commit, producer, meta)\n        base = f"{HERE}/tables/attempts/{name}"\n'
+                            '        code = mprime_code(repo, commit, producer, meta, fix)\n        base = f"{HERE}/tables/attempts/{name}"\n'
                             '        inputs = {f"{base}/argv.json": argv}',
-                            'pass\n        code = mpt.code_set(repo, commit, producer, meta)\n        base = f"{HERE}/tables/attempts/{name}"\n'
+                            'pass\n        code = mprime_code(repo, commit, producer, meta, fix)\n        base = f"{HERE}/tables/attempts/{name}"\n'
                             '        inputs = {f"{base}/argv.json": argv}', MT),
     "MT-seed-roster-set-off": ("""    if sorted(f"{m['name']}.npz" for m in members) != sorted(roster):\n        raise Refused("the task lines' members""",
                                """    if False:\n        raise Refused("the task lines' members""", MT),
     "MT-seed-lines": ("SEED_LINES = range(2, 10)", "SEED_LINES = range(2, 9)", MT),
     "MT-seed-ensemble": ('"ensemble": "C_seed"}', '"ensemble": "universes"}', MT),
-    "MT-builders-seeds": ('BUILDERS = {"universes": build, "seeds": build_seeds, U139: build_universes_139}', 'BUILDERS = {"universes": build, "seeds": build, U139: build_universes_139}', MT),
+    "MT-builders-seeds": ('BUILDERS = {"universes": build, "seeds": build_seeds, U139: build_universes_139, "setA": build_setA}', 'BUILDERS = {"universes": build, "seeds": build, U139: build_universes_139, "setA": build_setA}', MT),
     # --- read 1 of the seeds widening (98b6082f/ae67c15c)
     "SD-sums-shape-ok": ("if not lines or not all(sums) or len(", "if not lines or len(", D),
     "SD-sums-dup-ok": (" or len({m[2] for m in sums}) != len(sums):", ":", D),
@@ -417,10 +417,10 @@ MUTANTS = {
     "CK-class-unknown-ok": ("if len(classes) > 1 or not classes <= set(CLASS_TAGS):", "if len(classes) > 1:", CK),
     "CK-tags-many-ok": ("if len(tags) > 1 or (want and tags - want):", "if want and tags - want:", CK),
     "CK-tags-want-off": ("if len(tags) > 1 or (want and tags - want):", "if len(tags) > 1:", CK),
-    "CK-class-tag-wrong": ('CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39"}', 'CLASS_TAGS = {"universes": "uni", "seeds": "sed", "universes139": "u39"}', CK),
+    "CK-class-tag-wrong": ('CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "setA": "set"}', 'CLASS_TAGS = {"universes": "uni", "seeds": "sed", "universes139": "u39", "setA": "set"}', CK),
     "CK-anyjob-no-dbg": ('ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)', 'ANY_JOB = re.compile(r"ensarra(?:_(?:first|main|rep)_)', CK),
-    "MT-seed-opts-repeat-ok": ('if "--" in opts or len(opts) != len(set(opts)):', 'if "--" in opts:', MT),
-    "MT-seed-dashdash-ok": ('if "--" in opts or len(opts) != len(set(opts)):', "if len(opts) != len(set(opts)):", MT),
+    "MT-seed-opts-repeat-ok": ('        if "--" in opts or len(opts) != len(set(opts)):\n            raise', '        if "--" in opts:\n            raise', MT),
+    "MT-seed-dashdash-ok": ('        if "--" in opts or len(opts) != len(set(opts)):\n            raise', "        if len(opts) != len(set(opts)):\n            raise", MT),
     "MT-seed-opt-eq-kept": ('opts = [t.partition("=")[0] for t in argv if t.startswith("--")]', 'opts = [t for t in argv if t.startswith("--")]', MT),
     "MT-seed-tag-seed-off": ("""        if tag != f"S1seed{mpt.option(argv, '--estimator-seed')}":""", "        if False:", MT),
     "MT-seed-input-roots": ('SEED_INPUT_ROOTS = (f"{mpt.S}/inputs",)', "SEED_INPUT_ROOTS = INPUT_ROOTS", MT),
@@ -480,7 +480,7 @@ SCRIPT_MUTANTS = {
     "LG-held-state-only": ('[[ $fk == *" JobState=PENDING "* && $fk =~ \\ Reason=Job(Held|HeldUser)\\  ]]', '[[ $fk == *" JobState=PENDING "* ]]', LG),
     "LG-no-hold": ("first=$(sbatch --parsable --hold ", "first=$(sbatch --parsable ", LG),
     "LG-main-afterany": ('--dependency="afterok:$first"', '--dependency="afterany:$first"', LG),
-    "LG-name-re-wide": ("NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39)$'", "NAME_RE='^ensarra'", LG),
+    "LG-name-re-wide": ("NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|set)$'", "NAME_RE='^ensarra'", LG),
     "LG-cancel-by-name-off": ('    timeout 20 scancel -u josephrb -n "$n" || rc=1\n', "", LG),
     # --- 97cc04d2 (read 2)
     "SB-pyvars-kept": ('  unset "$v"\n', "", SB),
@@ -533,23 +533,23 @@ SCRIPT_MUTANTS = {
     "FT-hash-form-ok": ('[[ $d =~ ^[0-9a-f]{64}$ ]] || {', 'true || {', FT),
     "FT-loop-rc-ignored": ('[ "${ps[2]}" = 0 ] || fail', 'true || fail', FT),
     # --- the seeds delta (976e58e0/e5b00ae7): the scripts
-    "SB-seeds-class-dropped": ('case "$CLS" in universes|seeds|universes139) ;; *) stop', 'case "$CLS" in universes|universes139) ;; *) stop', SB),
-    "LG-seeds-class-dropped": ('case "$CLS" in universes|seeds|universes139) ;; *) echo "STOP class', 'case "$CLS" in universes|universes139) ;; *) echo "STOP class', LG),
-    "LG-name-re-uni-only": ("_(uni|see|u39)$'", "_(uni|u39)$'", LG),
+    "SB-seeds-class-dropped": ('case "$CLS" in universes|seeds|universes139|setA) ;; *) stop', 'case "$CLS" in universes|universes139|setA) ;; *) stop', SB),
+    "LG-seeds-class-dropped": ('case "$CLS" in universes|seeds|universes139|setA) ;; *) echo "STOP class', 'case "$CLS" in universes|universes139|setA) ;; *) echo "STOP class', LG),
+    "LG-name-re-uni-only": ("_(uni|see|u39|set)$'", "_(uni|u39|set)$'", LG),
     "LG-sums-count-off": ("""[ "$(awk -v t="$TN" '$2 == t' "$SUMS" | wc -l)" -eq 1 ] || stop""", "true || stop", LG),
     "LG-sums-whole-file": ("""printf '%s  %s\\n' "$tsha" "$TN" | sha256sum -c -""", 'sha256sum -c "$W/$HERE/tables/SHA256SUMS"', LG),
     "LG-receipt-any-class": ("^$P/ensemble-debug-arraysa-$CLS-", "^$P/ensemble-debug-arraysa-[a-z]+-", LG),
-    "CN-debug-seeds-dropped": ('^(universes|seeds)$ ]] || { echo "REFUSED: class must be universes or seeds"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug',
-                               '^(universes)$ ]] || { echo "REFUSED: class must be universes or seeds"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', CN),
-    "CN-submit-seeds-dropped": ('^(universes|seeds)$ ]] || { echo "REFUSED: class must be universes or seeds"; exit 2; }\n          [[ "$REC"',
-                                '^(universes)$ ]] || { echo "REFUSED: class must be universes or seeds"; exit 2; }\n          [[ "$REC"', CN),
-    "CN-fetch-seeds-dropped": ('arraysa-(universes|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"',
-                               'arraysa-(universes)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
+    "CN-debug-seeds-dropped": ('^(universes|seeds|setA)$ ]] || { echo "REFUSED: class must be universes, seeds or setA"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug',
+                               '^(universes|setA)$ ]] || { echo "REFUSED: class must be universes, seeds or setA"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', CN),
+    "CN-submit-seeds-dropped": ('^(universes|seeds|setA)$ ]] || { echo "REFUSED: class must be universes, seeds or setA"; exit 2; }\n          [[ "$REC"',
+                                '^(universes|setA)$ ]] || { echo "REFUSED: class must be universes, seeds or setA"; exit 2; }\n          [[ "$REC"', CN),
+    "CN-fetch-seeds-dropped": ('arraysa-(universes|seeds|setA)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"',
+                               'arraysa-(universes|setA)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
     "CN-receipt-any-class": ("ensemble-debug-arraysa-$CLS-[0-9]{8}", "ensemble-debug-arraysa-[a-z]+-[0-9]{8}", CN),
     "LG-sums-shape-off": ("""[ -s "$SUMS" ] && ! grep -q -v -E -x '[0-9a-f]{64}  [A-Za-z0-9_.+-]+' "$SUMS" \\""", '[ -s "$SUMS" ] && true \\', LG),
     "LG-sums-dup-off": ("""&& [ -z "$(cut -c67- "$SUMS" | sort | uniq -d)" ] ||""", "&& true ||", LG),
     "LG-sums-unanchored": ("grep -q -v -E -x '[0-9a-f]{64}", "grep -q -v -E '[0-9a-f]{64}", LG),
-    "FT-seeds-dropped": ('arraysa-(universes|seeds|universes139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|universes139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+    "FT-seeds-dropped": ('arraysa-(universes|seeds|universes139|setA)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|universes139|setA)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
 }
 
 # equivalent mutants (VM run seeds-mut at fda47cdb, 2026-12-11): each survives because another check refuses the
@@ -719,11 +719,11 @@ U139_MUTANTS = {
     "CM-139-product-stem": ("""else f"{m['name']}.npz\"""", "else m['name']", CM),
     "CM-139-verifier-print": ('        if a.cls == "universes139":', "        if False:", CM),
     "LG-u39-tag-dropped": ('case "$CLS" in universes139) TAG=u39 ;; *) TAG=${CLS:0:3} ;; esac', "TAG=${CLS:0:3}", LG),
-    "LG-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139) ;; *) echo "STOP class must be',
-                             'case "$CLS" in universes|seeds) ;; *) echo "STOP class must be', LG),
-    "SB-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139) ;; *) stop', 'case "$CLS" in universes|seeds) ;; *) stop', SB),
-    "FT-u39-dropped": ('arraysa-(universes|seeds|universes139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name',
-                       'arraysa-(universes|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+    "LG-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|setA) ;; *) echo "STOP class must be',
+                             'case "$CLS" in universes|seeds|setA) ;; *) echo "STOP class must be', LG),
+    "SB-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|setA) ;; *) stop', 'case "$CLS" in universes|seeds|setA) ;; *) stop', SB),
+    "FT-u39-dropped": ('arraysa-(universes|seeds|universes139|setA)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name',
+                       'arraysa-(universes|seeds|setA)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
 }
 #: the KI-113 fix validation of the seeds (tier3-design 2026-12-12, the director's ruling (5))
 FV_MUTANTS = {
@@ -731,7 +731,7 @@ FV_MUTANTS = {
                            '    if False:\n        fixval_route(table, members)', D),
     "FV-route-prefix-unchecked": ("if cmd[:len(head)] != head or ", "if ", D),
     "FV-route-pin-unchecked": (' \\\n                or obj(m.get("inputs_sha256")).get(path) != sha:', ":", D),
-    "FV-route-refree-ok": (' or "--reference-free" in cmd', "", D),
+    "FV-route-refree-ok": (' or "--reference-free" in cmd \\\n', ' \\\n', D),
     "FV-route-second-dash-ok": (' or "--" in cmd[len(head):]', "", D),
     "FV-route-no-record-ok": ('    if not (isinstance(path, str) and path.endswith(".json") and HEX64.fullmatch(str(sha))):\n'
                               '        raise Refused("a fix-validated class',
@@ -751,10 +751,51 @@ FV_MUTANTS = {
     "FV-bound-no-record": ('    own.append(f"{PKG}/fix-files-ki113.json")\n', "", FILL),
 }
 MUTANTS.update(FV_MUTANTS)
+#: LANE 2's read 1 (tier3-design 2026-12-13): the setA debug PW name, and the cmd bound to what check_table checked
+L2_MUTANTS = {
+    "L2-debug-pw-lowercase-only": (r'r"ensemble-debug-arraysa-(?:" + "|".join(map(re.escape, CLASSES)) + r")-\d{8}T\d{6}Z"',
+                                   r'r"ensemble-debug-arraysa-[a-z0-9]+-\d{8}T\d{6}Z"', D),
+    "L2-cmd-writer-unbound": ('want = {"--writer": spec["writer"], "--reference"', 'want = {"--reference"', D),
+    "L2-cmd-reference-unbound": ('"--reference": f"{{W}}/{m[\'reference\']}",\n                "--expect-reference-sha256"',
+                                 '"--expect-reference-sha256"', D),
+    "L2-cmd-digest-unbound": ('"--expect-reference-sha256": m["reference_sha256"], "--producer-repo"', '"--producer-repo"', D),
+    "L2-cmd-producer-unbound": (', "--producer-repo": "{PROD}"}', "}", D),
+    "L2-cmd-refree-ok": (' != want or "--reference-free" in cmd:', " != want:", D),
+    "L2-argv-any-name": (' and argv_rel.endswith(f"/{m[\'name\']}/argv.json")', "", D),
+    "L2-argv-unpinned": ('\n                and HEX64.fullmatch(str(obj(m.get("inputs_sha256")).get(argv_rel[4:]))))', ")", D),
+    "L2-argv-not-in-W": ('if not (argv_rel.startswith("{W}/") and ', "if not (", D),
+}
+MUTANTS.update(L2_MUTANTS)
+L2_MUTANTS_SETA = {           # the setA class (83bcda64) in each gate: dropping it must break a test
+    "L2-run-setA-roster-gate-off": ('    if "roster_members" in spec:', '    if False:', D),
+    "L2-cm-setA-choice-dropped": ('choices=("universes", "seeds", "universes139", "setA")', 'choices=("universes", "seeds", "universes139")', CM),
+    "L2-mt-builders-setA": ('U139: build_universes_139, "setA": build_setA}', 'U139: build_universes_139, "setA": build_seeds}', MT),
+    "L2-ck-setA-tag-wrong": ('"universes139": "u39", "setA": "set"}', '"universes139": "u39", "setA": "seta"}', CK),
+}
+MUTANTS.update(L2_MUTANTS_SETA)
+L2_SCRIPT_MUTANTS = {
+    "L2-lg-setA-producer-dropped": ('if [ "$CLS" = setA ]; then PRODUCER=', 'if false; then PRODUCER=', LG),
+    "L2-lg-setA-tag-unchecked": ('[ "$tc" = "$PRODUCER" ] || stop "tag $PTAG is $tc', 'true || stop "tag $PTAG is $tc', LG),
+    "L2-lg-setA-tag-skipped": ('if [ -n "$PTAG" ]; then', 'if false; then', LG),
+    "L2-lg-setA-class-dropped": ('case "$CLS" in universes|seeds|universes139|setA) ;; *) echo "STOP class',
+                                 'case "$CLS" in universes|seeds|universes139) ;; *) echo "STOP class', LG),
+    "L2-lg-name-re-no-set": ("_(uni|see|u39|set)$'", "_(uni|see|u39)$'", LG),
+    "L2-sb-setA-class-dropped": ('case "$CLS" in universes|seeds|universes139|setA) ;; *) stop',
+                                 'case "$CLS" in universes|seeds|universes139) ;; *) stop', SB),
+    "L2-ft-setA-dropped": ('arraysa-(universes|seeds|universes139|setA)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name',
+                           'arraysa-(universes|seeds|universes139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+    "L2-cn-debug-setA-dropped": ('^(universes|seeds|setA)$ ]] || { echo "REFUSED: class must be universes, seeds or setA"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug',
+                                 '^(universes|seeds)$ ]] || { echo "REFUSED: class must be universes, seeds or setA"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', CN),
+    "L2-cn-submit-setA-dropped": ('^(universes|seeds|setA)$ ]] || { echo "REFUSED: class must be universes, seeds or setA"; exit 2; }\n          [[ "$REC"',
+                                  '^(universes|seeds)$ ]] || { echo "REFUSED: class must be universes, seeds or setA"; exit 2; }\n          [[ "$REC"', CN),
+    "L2-cn-fetch-setA-dropped": ('arraysa-(universes|seeds|setA)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"',
+                                 'arraysa-(universes|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
+}
 FV_SCRIPT_MUTANTS = {
     "FV-login-seeds-producer-dropped": ('if [ "$CLS" = seeds ]; then PRODUCER=', 'if false; then PRODUCER=', LG),
 }
 SCRIPT_MUTANTS.update(FV_SCRIPT_MUTANTS)
+SCRIPT_MUTANTS.update(L2_SCRIPT_MUTANTS)
 SCRIPT_MUTANTS.update({k: v for k, v in U139_MUTANTS.items() if v[2] in SCRIPT_CLASSES})
 MUTANTS.update({k: v for k, v in U139_MUTANTS.items() if v[2] not in SCRIPT_CLASSES})
 

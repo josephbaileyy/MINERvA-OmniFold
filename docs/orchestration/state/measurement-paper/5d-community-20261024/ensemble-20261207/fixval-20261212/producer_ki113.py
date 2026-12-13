@@ -49,9 +49,14 @@ MESSAGE = (f"[producer] P'': {BASE[:8]} with the KNOWN_ISSUES 113 fix's declared
            "blobs (LANE 2, the director's ruling (1) of 2026-12-12)\n")
 
 
+#: every object read here is the object itself: a local replace ref or graft could stand in for abdc88c5 and change
+#: what read-tree and the proof see alike (LANE 2 read 1, MINOR); a grafts file refuses outright
+NO_REPLACE = ("--no-replace-objects",)
+
+
 def git(*args: str, env: dict | None = None, data: bytes | None = None) -> str:
-    p = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, input=data,
-                       env=None if env is None else {**os.environ, **env})
+    p = subprocess.run(["git", *NO_REPLACE, "-C", str(REPO), *args], capture_output=True, input=data,
+                       env={**os.environ, "GIT_NO_REPLACE_OBJECTS": "1", **(env or {})})
     if p.returncode != 0:
         raise SystemExit(f"git {' '.join(args)}: rc {p.returncode}: {p.stderr.decode(errors='replace').strip()}")
     return p.stdout.decode()
@@ -118,8 +123,8 @@ def check(p: str) -> list[str]:
                        f"exception is exactly {sorted(ADDED_WHOLE)}")
         elif path in ADDED_WHOLE:
             module = Path(path).stem
-            g = subprocess.run(["git", "-C", str(REPO), "grep", "-l", "-w", module, BASE, "--", "."],
-                               capture_output=True, text=True)
+            g = subprocess.run(["git", *NO_REPLACE, "-C", str(REPO), "grep", "-l", "-w", module, BASE, "--", "."],
+                               capture_output=True, text=True, env={**os.environ, "GIT_NO_REPLACE_OBJECTS": "1"})
             if g.returncode not in (0, 1):                     # 1 = no match; anything else is no answer
                 raise SystemExit(f"git grep {module} {BASE}: rc {g.returncode}: {g.stderr.strip()}")
             hits = g.stdout.splitlines()
@@ -141,6 +146,9 @@ def main(argv=None) -> int:
     ap.add_argument("action", choices=("build", "check"))
     ap.add_argument("--expect")
     a = ap.parse_args(argv)
+    grafts = Path(git("rev-parse", "--git-path", "info/grafts").strip())
+    if (grafts if grafts.is_absolute() else REPO / grafts).exists():
+        raise SystemExit(f"REFUSED: {grafts} exists; a graft could stand in for {BASE[:8]}'s parents")
     p = build()
     if a.action == "build":
         print(p)

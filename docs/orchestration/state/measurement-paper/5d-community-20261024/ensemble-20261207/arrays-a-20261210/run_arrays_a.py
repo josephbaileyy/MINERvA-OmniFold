@@ -113,7 +113,8 @@ DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEffic
                  # its one member: the smoke runs the real member once before the arrays
                  "setA": ("data_b1_j101",)}
 DRY_ENV = "ENS_DRY_RUN"                  # never set by this driver; refused if inherited (no dry run exists here)
-DEBUG_PW = re.compile(r"ensemble-debug-arraysa-[a-z0-9]+-\d{8}T\d{6}Z")
+# exactly the classes login names its debug PW after (setA has a capital: read 1 of LANE 2, BLOCKER)
+DEBUG_PW = re.compile(r"ensemble-debug-arraysa-(?:" + "|".join(map(re.escape, CLASSES)) + r")-\d{8}T\d{6}Z")
 DEBUG_MARKER = "ENS-DEBUG-PW.json"
 DONE_MARKER = "ensemble_data.done"              # ensemble_data.DONE (its publish_verdict)
 DONE_SCHEMA = "ensemble-data/1"                 # ensemble_data.SCHEMA, the done marker's schema
@@ -286,6 +287,17 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
             raise Refused(f"{m['name']}: cmd must be a non-empty list of strings")
         if f"{m['name']}.npz" != Path(m["reference"]).name:
             raise Refused(f"{m['name']}: its reference is {m['reference']}")
+        # the cmd runs what was checked: its writer, reference, digest, producer and its own pinned argv (read 1 of
+        # LANE 2, MAJOR: a table could keep these fields and point the cmd elsewhere)
+        cmd = m["cmd"]
+        want = {"--writer": spec["writer"], "--reference": f"{{W}}/{m['reference']}",
+                "--expect-reference-sha256": m["reference_sha256"], "--producer-repo": "{PROD}"}
+        if {k: option_once(cmd, k) for k in want} != want or "--reference-free" in cmd:
+            raise Refused(f"{m['name']}: its cmd does not run the table's writer, reference, digest and producer")
+        argv_rel = option_once(cmd, "--argv-json") or ""
+        if not (argv_rel.startswith("{W}/") and argv_rel.endswith(f"/{m['name']}/argv.json")
+                and HEX64.fullmatch(str(obj(m.get("inputs_sha256")).get(argv_rel[4:])))):
+            raise Refused(f"{m['name']}: its --argv-json is not its own {m['name']}/argv.json pinned in inputs_sha256")
     if spec.get("fixval"):
         fixval_route(table, members)
     if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):

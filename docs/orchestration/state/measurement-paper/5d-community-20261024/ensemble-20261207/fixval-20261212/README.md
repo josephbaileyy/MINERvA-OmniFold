@@ -235,3 +235,11 @@ repo-local C_stat set A reference records, plus #2116's four declared files at t
 - **Known limit.** LANE 2 validates #2116 in isolation. M''s other code delta, 3669be38's `s5p_truths`
   (`s5p_numerics.py` 9d7c1232 → 7ad8ca0f at M'), is not on P''. For the data path it is covered by fs4-readout's
   data-central check at M' (normalized identity), which is cross-referenced here and not re-tested.
+- **`producer_ki113.py` ignores replace refs.** Every git call runs with `--no-replace-objects`, and a grafts file
+  refuses (read 3, MINOR).
+- **Read 3** (`reads/read3-setA-lane2-*`, codex-school2 gpt-6.2-sol high, on 83bcda64) returned REVISE: 1 BLOCKER,
+  1 MAJOR, 1 MINOR. All three were confirmed and fixed (`read3-setA-lane2-dispositions.txt`):
+  - BLOCKER: the setA debug PW name failed `DEBUG_PW`, which now lists the class names;
+  - MAJOR: `check_table` now binds each referenced member's cmd to the fields it checked;
+  - MINOR: the replace-ref fix above.
+  The mutants that 83bcda64's setA gates had made INVALID are re-targeted, and setA-dropped mutants are added.
