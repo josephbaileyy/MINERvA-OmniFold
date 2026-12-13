@@ -166,6 +166,29 @@ def half_of_cells():  # VL154 A4: cells whose model dependence is within the ado
     return receipt("s5e/cand/assess_receipt.json")["A4"]["n_useful_cells"] / 42.0
 
 
+# 2026-12-12 (Q12, note-exec; director-note's work order): Fig. bkg-residual-note's right-hand arm is the multidimensional
+# refined estimator's nominal closure, s5e candidate R on 40 fresh background-inclusive experiments (assess_receipt.json
+# points.nominal; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md :52, :79). Its rows read the receipt only at the
+# sha the figure was drawn from (note-q12-fig2-20261212, tools/make_fig2_final.py via m3_common.INPUTS); any other bytes
+# give -1, which no printed value matches.
+S5E_ASSESS_REL = "s5e/cand/assess_receipt.json"
+S5E_ASSESS_SHA = "84266e309d1aae0d2db1db315750b8164413a7d0125fcaa4a6c9b25834261a2c"
+
+
+def s5e_nominal(key: str) -> float:
+    raw = (STATE / S5E_ASSESS_REL).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != S5E_ASSESS_SHA:
+        return -1.0
+    return json.loads(raw)["points"]["nominal"][key]
+
+
+def _q12_final_meets(s: dict[str, str]) -> bool:  # no |t| > 3.6 for the final arm; the low-capacity arm has some, in J
+    d = dev()
+    pf, names = d["grid"]["C3_nominal"]["per_functional"], d["functional_names"]
+    lowcap_j = sum(1 for n, m, e in zip(names, pf["mean_rel"], pf["se_rel"]) if n.startswith("J") and abs(m / e) > 3.6)
+    return s5e_nominal("n_abs_t_gt_3.6") == 0 and s5e_nominal("n") == 40 and lowcap_j > 0
+
+
 # Option (i) (Joseph, 2026-11-24): our 2D grid stays the analysis grid, and every comparison with the published result is
 # made on the paper's pT edges (0.075/0.325/0.475). ibu-chi's regenA (PR #1322, merge 7c7a3cfb) regenerated those
 # comparisons as records; READINGS.md maps each value to where the note prints it. The checks below bind the printed
@@ -3370,7 +3393,7 @@ AUDIT5_CLAIMS = (
     ("#3 main_records: the Part I section map (numbers by \\ref; the map itself is checked against both builds by "
      "check_note_records.py records-map --check-aux in build_all.sh)",
      "main_records.tex",
-     "Part~I follows the note section by section: Sections~\\ref{recsec:intro}--\\ref{recsec:limitations} hold detail for the note's Sections~\\ref{sec:part-intro}--\\ref{sec:discussion-and-conclusions}, Section~\\ref{recsec:negweight} for its Section~\\ref{app:negative-weight-background}, and Section~\\ref{recsec:repro} for its Appendix~\\ref{app:reproducibility}. Sections~\\ref{recsec:methods} and~\\ref{recsec:supplementary} hold detail on the statistical methods and the detector response, and Part~III gives the note's former statistical-methods and supplementary appendices in full as Sections~\\ref{app:statistical-methods} and~\\ref{app:supplementary-results}.",
+     "Part~I follows the note section by section: Sections~\\ref{recsec:intro}--\\ref{recsec:limitations} hold detail for the note's Sections~\\ref{sec:part-intro}--\\ref{sec:discussion-and-conclusions}, Section~\\ref{recsec:negweight} for its Section~\\ref{app:negative-weight-background}, and Section~\\ref{recsec:repro} for its Appendix~\\ref{app:reproducibility}. The note's Appendix~\\ref{app:bkg-closure} has no section of its own here. Sections~\\ref{recsec:methods} and~\\ref{recsec:supplementary} hold detail on the statistical methods and the detector response, and Part~III gives the note's former statistical-methods and supplementary appendices in full as Sections~\\ref{app:statistical-methods} and~\\ref{app:supplementary-results}.",
      lambda d, s: not re.search(r"(?:Sections?|Appendix|Appendices)[~ ](?!\\ref)[0-9A-Z]",
                                 text("main_records.tex", s).split("Part~I follows the note", 1)[-1].split(". Part~II", 1)[0])),
 )
@@ -3968,6 +3991,14 @@ READABILITY_CLAIMS = [
      "0.5 sigma_rep (fived16_combined_values.json, as Sec. 5.4)", "main_note.tex",
      "All three hydrocarbon generator predictions lie below the unfolded integrals in every high-$p_T$ cell, in several by "
      "less than the reported uncertainty.", _highpt_margins),
+    ("Q12: Fig. bkg-residual-note's caption, no final-estimator cell beyond 3.6 standard errors (s5e assess_receipt "
+     "84266e30 points.nominal n_abs_t_gt_3.6 = 0, n = 40)", "sec3_strategy.tex",
+     "No cell in (b) differs from zero by more than 3.6 standard errors of its mean, the per-quantity threshold of "
+     "the nominal closure criterion.", _q12_final_meets),
+    ("Q12: the appendix, the low-capacity control beyond the threshold in some joint cells and the final estimator in "
+     "none (s5n C3_nominal, s5e assess_receipt 84266e30)", "app_bkg_closure.tex",
+     "but in some joint cells it leaves residuals beyond the closure threshold, while the \\estMultiD{} meets the "
+     "threshold in every cell.", _q12_final_meets),
 ]
 
 
@@ -4732,8 +4763,17 @@ CHECKS = [
     ("purity bias, highest-W cells (VL149)", "sec3_strategy.tex",
      r"the purity result is \$([0-9.]+)\\%\$ to \$([0-9.]+)\\%\$ low in most of the highest-\$W\$ column",
      purity_bias_range, "round"),
-    ("negative-weight residual, highest-W cells (VL151)", "sec3_strategy.tex",
-     r"brings those cells to within \$([0-9.]+)\\%\$--\$([0-9.]+)\\%\$", negweight_highw_range, "round"),
+    # Q12 (2026-12-12): Fig. bkg-residual-note shows the final estimator; the low-capacity control's highest-W range moved
+    # with its joint cells to the appendix figure (app_bkg_closure.tex), and Sec. 3.2 prints the final estimator's.
+    ("negative-weight residual, highest-W cells, low-capacity refinement control (VL151)", "app_bkg_closure.tex",
+     r"to within \$([0-9.]+)\\%\$--\$([0-9.]+)\\%\$", negweight_highw_range, "round"),
+    ("final estimator: largest (E_avail, W) residual (s5e assess_receipt 84266e30 points.nominal ew_max_abs_pct)",
+     "sec3_strategy.tex", r"comes within \$([0-9.]+)\\%\$ of the truth in every cell of the plane",
+     lambda: s5e_nominal("ew_max_abs_pct"), "round"),
+    ("final estimator: largest residual and |t| over the 153 quantities (s5e assess_receipt 84266e30 points.nominal "
+     "all_max_abs_pct, max_abs_t)", "sec3_strategy.tex",
+     r"is off by more than \$([0-9.]+)\\%\$ or by more than ([0-9.]+) standard errors of its mean",
+     lambda: (s5e_nominal("all_max_abs_pct"), s5e_nominal("max_abs_t")), "round"),
     ("negative-weight residual, other (E_avail, W) cells (VL151)", "records_r11_trim.tex",
      r"in that column and to at most \$([0-9.]+)\\%\$", negweight_other_ew_max, "round"),
     ("negative-weight residual, joint cells (VL151)", "sec3_strategy.tex",
@@ -6162,7 +6202,9 @@ def load() -> dict[str, str]:
                                                "records_r12_sec4.tex",
                                                # the Sec. 5 rewrite (2026-12-08): the earlier Sec. 5 and the
                                                # replaced statmethods paragraph, verbatim
-                                               "records_r13_sec5.tex")}
+                                               "records_r13_sec5.tex",
+                                               # Q12 (2026-12-12): the appendix figure of the joint cells
+                                               "app_bkg_closure.tex")}
     return {**fixed, **{n: (HERE / n).read_text() for n in absent_scope() if n not in fixed}}
 
 
@@ -8309,9 +8351,11 @@ def self_test() -> int:
         caught += 1; print("  caught      generator margins phrase changed")
     trial = dict(base)
     trial["main_note.tex"] = base["main_note.tex"].replace("in several by less than the reported", "in several by more than the reported")
-    if READABILITY_CLAIMS[-1][0] in BEN_DRAFT_WAIVED:
+    # Q12 (2026-12-12): the abstract margins row is READABILITY_CLAIMS[16] (a BEN-DRAFT row, BEN_DRAFT_ROWS); Q12's two
+    # caption/appendix rows follow it, so it is no longer the last ([-1]).
+    if READABILITY_CLAIMS[16][0] in BEN_DRAFT_WAIVED:
         waived += 1; print("  waived      abstract generator margins phrase changed (BEN-DRAFT)")
-    elif trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[-1][0]]:
+    elif trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[16][0]]:
         print("  NOT CAUGHT  abstract generator margins phrase changed"); ok = False
     else:
         caught += 1; print("  caught      abstract generator margins phrase changed")

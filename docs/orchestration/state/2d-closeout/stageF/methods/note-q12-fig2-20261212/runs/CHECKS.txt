@@ -1,0 +1,100 @@
+# run.sh (2026-12-12T23:16:16Z); worktree HEAD 87d9553d14476df72abe6457ff64da4f22353d54
+env figure: python 3.11.2 matplotlib 3.10.8 numpy 2.4.6 scipy 1.17.1
+env measure: python 3.12.16 pymupdf 2.2 fontTools 4.69.1
+poppler: pdftoppm version 22.12.0
+tools/make_fig2_final.py sha256 5567cb95d43455dd5e4a76d84e0354b8eae84fc8c1b3fb82ca07bd5b9206c437
+tools/checks_q12.py sha256 711183eb1d79160f84dcb91bd90a738d980fddbcf0668e8d550902f9b7a4f05e
+tools/run.sh sha256 e087ada9bb3c1b83391a04a7c30ee6a7b8417c0775496c4a4d4544aa62d19493
+docs/orchestration/state/2d-closeout/stageF/methods/note-figredraw-20261123/tools/fig_m3_background.py sha256 7429df692b29c6c27ebdf6469272f3ab7b1df8524e02bce17cb2388d22283c8f
+docs/orchestration/state/2d-closeout/stageF/methods/note-figredraw-20261123/tools/m3_common.py sha256 0146c62d9246029835f4e0c362c9cfbc48eafa92786c0d92f387b2f7a85d507c
+docs/orchestration/state/2d-closeout/stageF/methods/note-figredraw-20261123/tools/jgrid.py sha256 32da04363d6e7817dc3b721e487990283eeb3bf0c93c1117e965d30d8ffa5c38
+docs/orchestration/state/2d-closeout/stageF/methods/note-figstyle-20261117/tools/capture_palette.py sha256 a7c9fde8a3d06ff75fb60286ae1be6e0d452eb04e716a0abbda692a4480e0849
+docs/orchestration/state/2d-closeout/stageF/methods/note-fig910-20261211/tools/measure_caps.py sha256 6d83db43c96e9de3aee3a23002a3b175a26cfce0d02370b43a28d676ad37d1cc
+docs/orchestration/state/2d-closeout/stageF/methods/note-fig910-20261211/tools/measure_fig_text.py sha256 50cdc814794ed9bec56ad2c64f76e30be99ed0969f3f50428ad59c53b3ed0c06
+docs/orchestration/state/2d-closeout/stageF/methods/note-figlabels-20261129/figs/paper_fig_bkg_residual.pdf sha256 11ce6129dc20e8b4666e97a2ba1949c38f5461674aeb1451eab6cfc6d9f29f50
+docs/orchestration/state/s5c/d1/d1_summary.json sha256 f5c802e37bf196ed0c1ecbf2414decb7fa0f2bbc0459ca3422c191c26f4a3c44
+docs/orchestration/state/s5n/stage1/dev_receipt.json sha256 1ef4096c39e2cfb2ded7d7e70c649eebcea09fbd0b31dca97e7b9d16c9878526
+docs/orchestration/state/s5e/cand/assess_receipt.json sha256 84266e309d1aae0d2db1db315750b8164413a7d0125fcaa4a6c9b25834261a2c
+docs/orchestration/state/s5c/contract.json sha256 d54fd7c9641901736e58430e666db1ee782a54d9c95bf4439541872567c39c93
+== arm 0: the installed recipe
+  OK   arm 0 ran (log: [OK] refined: |t| > t_crit plotted (panel a + panel b) + unplotted equals the receipt's grid.C3_nominal.n_abs_t_gt_crit: {'panel_a_EW': [29, 42], 'panel_b_J_and_total': [60, 110], 'unplotted': {'EW_all_ones': False}, 'receipt_n_abs_t_gt_crit': 89})
+  OK   arm 0 renders pixel-identical (300 dpi) to the installed file (11ce6129)
+== arm 1: tools/make_fig2_final.py, twice
+  OK   arm 1 run 1 ({"final_ew_max_abs_pct": 0.0915, "final_highw_abs_pct": [0.0621, 0.0105, 0.0436, 0.0463, 0.044, 0.0408, 0.0915], "final_j_max_abs_pct": 0.0976, "final_total_pct": 0.0203, "final_n_abs_t_gt_crit": 0, "lowcap_j_max_abs_pct": 1.0044})
+  OK   arm 1 run 2
+  OK   Fig. 2 panel letters: (a) 0.040 in from its heatmap, 2.331 in from the nearest other axes; in its column; (b) 0.040 in from its heatmap, 0.193 in from the nearest other axes; in its column
+  OK   arm 1 fig2_heatmaps.pdf byte-equal across the two runs
+  OK   arm 1 fig2_cells.pdf byte-equal across the two runs
+  OK   arm 1 fig2_heatmaps_data.json byte-equal across the two runs
+  OK   arm 1 fig2_cells_data.json byte-equal across the two runs
+  OK   arm 1 fig2_numbers.json byte-equal across the two runs
+== values (tools/checks_q12.py values: the receipts re-read by separate code)
+  OK   docs/orchestration/state/s5c/d1/d1_summary.json: sha256 f5c802e37bf1 (pinned f5c802e37bf1)
+  OK   docs/orchestration/state/s5n/stage1/dev_receipt.json: sha256 1ef4096c39e2 (pinned 1ef4096c39e2)
+  OK   docs/orchestration/state/s5e/cand/assess_receipt.json: sha256 84266e309d1a (pinned 84266e309d1a)
+  OK   the three receipts list the same 153 functionals in one order
+  OK   ensemble sizes [9, 60, 40] = [9, 60, 40]
+  OK   heatmap purity: the 42 EW cells
+  OK   heatmap purity: every value and error equals the receipt's, bit for bit
+  OK   heatmap final: the 42 EW cells
+  OK   heatmap final: every value and error equals the receipt's, bit for bit
+  OK   heatmap final: bold cells [] are its |t| > 3.6 cells []
+  OK   heatmap purity: no bold cell (as installed)
+  OK   strip purity: the 109 J cells and the total, once each
+  OK   strip purity: every point and bar equals the receipt's, bit for bit
+  OK   strip lowcap: the 109 J cells and the total, once each
+  OK   strip lowcap: every point and bar equals the receipt's, bit for bit
+  OK   strip lowcap: filled exactly where |t| > 3.6 (60)
+  OK   strip final: the 109 J cells and the total, once each
+  OK   strip final: every point and bar equals the receipt's, bit for bit
+  OK   strip final: filled exactly where |t| > 3.6 (0)
+== text spans of the delivered PDFs
+  OK   fig2_heatmaps.pdf: 115 text spans, none intersecting another (0 allowed pairs; offending: [])
+  OK   fig2_cells.pdf: 51 text spans, none intersecting another (0 allowed pairs; offending: [])
+   fig2_heatmaps: capitals at 6.5 in (tools/measure_caps.py):
+   | natural 6.500 in, printed 6.50 in, scale 1.0000; spans 115 (115 main)
+   | min any  2.057 mm  8.00 pt  dejavuserif  '0'
+   | min main 2.057 mm  8.00 pt  dejavuserif  '0'
+   |   cap cmmi10 (0.683, 'fallback constant')
+   |   cap dejavuserif (0.729, 'fallback constant')
+   | spans under 2.0 mm (mm, text, font, script): 0
+   | CAPS-MAIN :: PASS 2.057 mm at 6.50 in
+  OK   fig2_heatmaps every span >= 2.0 mm at 6.5 in (2.057 mm)
+   fig2_heatmaps: capitals at 7.0 in (tools/measure_caps.py):
+   | natural 6.500 in, printed 7.00 in, scale 1.0769; spans 115 (115 main)
+   | min any  2.216 mm  8.62 pt  dejavuserif  '0'
+   | min main 2.216 mm  8.62 pt  dejavuserif  '0'
+   |   cap cmmi10 (0.683, 'fallback constant')
+   |   cap dejavuserif (0.729, 'fallback constant')
+   | spans under 2.0 mm (mm, text, font, script): 0
+   | CAPS-MAIN :: PASS 2.216 mm at 7.00 in
+  OK   fig2_heatmaps every span >= 2.0 mm at 7.0 in (2.216 mm)
+   fig2_cells: capitals at 6.5 in (tools/measure_caps.py):
+   | natural 6.500 in, printed 6.50 in, scale 1.0000; spans 49 (46 main)
+   | min any  2.024 mm  8.40 pt  cmmi10  'T'
+   | min main 2.057 mm  8.00 pt  dejavuserif  '1.5–3.5'
+   |   cap cmmi10 (0.683, 'fallback constant')
+   |   cap dejavuserif (0.729, 'fallback constant')
+   |   cap stixgeneral-regular (0.662, 'OS/2')
+   | spans under 2.0 mm (mm, text, font, script): 0
+   | CAPS-MAIN :: PASS 2.057 mm at 6.50 in
+  OK   fig2_cells every span >= 2.0 mm at 6.5 in (2.024 mm)
+   fig2_cells: capitals at 7.0 in (tools/measure_caps.py):
+   | natural 6.500 in, printed 7.00 in, scale 1.0769; spans 49 (46 main)
+   | min any  2.180 mm  9.05 pt  cmmi10  'T'
+   | min main 2.216 mm  8.62 pt  dejavuserif  '1.5–3.5'
+   |   cap cmmi10 (0.683, 'fallback constant')
+   |   cap dejavuserif (0.729, 'fallback constant')
+   |   cap stixgeneral-regular (0.662, 'OS/2')
+   | spans under 2.0 mm (mm, text, font, script): 0
+   | CAPS-MAIN :: PASS 2.216 mm at 7.00 in
+  OK   fig2_cells every span >= 2.0 mm at 7.0 in (2.180 mm)
+figs/paper_fig_bkg_residual.pdf 588a9eb2ee2a56429e767888b220042a7a23f2c1f7cf0ff815bbfba2763ca222
+figs/paper_fig_bkg_residual_cells.pdf b104a01ec335a143d0ddd87faa154dbab1399fb66a35b978365dac1770d517a9
+fig2_heatmaps_data.json c6b3fd5fc90a2e549dedc3bcfeb5390714076917e75635a9e12dba8b64b5d4ef
+fig2_cells_data.json 569e04957ab0487f1250a83e9576a94161d27c10c5c340eda37fe5665935f2a5
+fig2_numbers.json 41b35733e1672b07f76e930513b82ec893da130473010800a70d8485add57e08
+fig2_numbers.json: {"final_ew_max_abs_pct":0.0915,"final_highw_abs_pct":[0.0621,0.0105,0.0436,0.0463,0.044,0.0408,0.0915],"final_j_max_abs_pct":0.0976,"final_total_pct":0.0203,"final_n_abs_t_gt_crit":0,"lowcap_j_max_abs_pct":1.0044}
+docs/analysis-note/figures/paper_fig_bkg_residual.pdf is this record's
+docs/analysis-note/figures/paper_fig_bkg_residual_cells.pdf is this record's
+RUN :: PASS
