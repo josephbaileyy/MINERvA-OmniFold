@@ -40,9 +40,15 @@ E_LAUNCHER = 'set -u\nset -C\nrefuse() { echo "REFUSED: $2"; exit "$1"; }\n'
 IOREG_OPEN = '    "AppleClamshellState" = No'
 
 
+def e_raw(rel):
+    """the committed script with its power gate as the Darwin lines alone (unrendered if it is rendered)"""
+    text = (REPO / E_PKG / rel).read_text()
+    return rp.unrender(text) if rp.BEGIN_PREFIX in text else text
+
+
 def e_darwin(rel):
     """the eavail139 gate exactly as committed in that script (rows 13-15)"""
-    text = (REPO / E_PKG / rel).read_text()
+    text = e_raw(rel)
     b0, b1 = rp._raw_span(text)
     return text[b0:b1]
 
@@ -363,7 +369,7 @@ class Renderer(unittest.TestCase):
 
     def test_e_forms_render_idempotent_and_reversible(self):
         for rel in ("eav139_order3_connect.sh", "eav139_order3_stage_connect.sh", "cleanup-r7/o3r7-cleanup.sh"):
-            text = (REPO / E_PKG / rel).read_text()
+            text = e_raw(rel)
             once = rp.apply(text)
             self.assertEqual(rp.apply(once), once)
             self.assertEqual(rp.unrender(once), text)
