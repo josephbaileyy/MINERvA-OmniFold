@@ -55,7 +55,7 @@
 -SF_SHA=d5a3f62b74c701a01627dd3b4bbef9a80bd87b1ba0b81c6db04d05763c9194a6
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=f92dea1a18c7257ba1fb42e9a304327361ac022d09192b182bd662f39821fcb9
++SL_SHA=2da357c23a6ae5fceb28f999bbed53d5baff08f73dc0ce09316373a76b1049de
 +SF_SHA=f6ce49530ff30b67363b1497a8421cb3429fcbb1e2bf0ed9e9210bd4b814c5c6
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -361,7 +361,7 @@
  cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  nd-unfolding/ensemble/ensemble_data.py
 +579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad  nd-unfolding/ensemble/fixval/ens_data_fix.py
 +29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7  nd-unfolding/ensemble/fixval/ens_identity.py
-+cd5ff62993680b3f66e4741ba36d4ccc63c6fbe612e35493944974403bd19512  nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py
++4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613  nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py
 +f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074  nd-unfolding/ensemble/fixval/ens_ll5d_fix.py
 +0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8  nd-unfolding/ensemble/fixval/fixval_core.py
  5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c  nd-unfolding/ensemble/overlay_check.py

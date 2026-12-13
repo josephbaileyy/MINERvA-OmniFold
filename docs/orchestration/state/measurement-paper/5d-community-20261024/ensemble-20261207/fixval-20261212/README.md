@@ -155,15 +155,18 @@ dispositioned under ensemble_data's trust model; M10 is left to the first real m
 
 ## C-BIND across the code delta (`ens_ll5d_cbind.py`)
 
-The director ruled this on 2026-12-12 as option A. Every role the fix does not reach (all but toy, stat and control)
-reruns at M' and must reproduce its v1 product **bit for bit**. Three producer files changed between M'^1 `e58e6db7`
+The director ruled this on 2026-12-12 as option A. Every (role, item) the fix does not reach reruns at M' and must
+reproduce its v1 product **bit for bit**. `fix_reaches` says which: toy and stat on every item, control on `setA_b1`
+only (`FIX_ITEMS`, whose roles must be `ens_ll5d_fix.FIX_ROLES`). So the controls `MaRES_0`, `Flux_0` and
+`GEANT_Pion_0` take route cbind (ens-build's read r2, BLOCKER 1). A test pins it to `split_sets.py`'s committed
+`member-sets.tsv`: a product is cbind's exactly when the fix does not reach it. Three producer files changed between M'^1 `e58e6db7`
 and M' `a4fde1d9`. `CODE_DELTA` is exactly the ruled triples (path, M'^1 sha256, M' sha256). Each blob is also named
 by its git blob id, so the run never reads a blob at M'^1. That matters because NERSC's producer is a worktree of a
 blob-less, sparse clone, and only `git ls-tree` is safe there (ens-build).
 
 - **`run`** uses `ens_ll5d_b`'s reproduction argv under another script, with `--class` required. It refuses:
   - DEF ≠ 135;
-  - a fix role, or a writer `--role` other than the mode's;
+  - a writer `--item` or an expected product the fix reaches, or a writer `--role` other than the mode's;
   - a product or reference that is not a `--class` product of the 135 release manifest;
   - a reference that is not the release's bytes.
 - `cbind_code_guard` checks the deploy first:
@@ -181,7 +184,7 @@ blob-less, sparse clone, and only `git ls-tree` is safe there (ens-build).
   unfold refuses.
 - `run` alone certifies nothing. **`cbind-check`** gives the C-BIND verdict. It takes rerun-check's flags and writes
   `ensemble-cbind/1`:
-  - each manifest row must be the pinned release's own (name, sha256), of a cbind role;
+  - each manifest row must be the pinned release's own (name, sha256), of a (role, item) the fix does not reach;
   - in `--remade`, passing cbind runs must have recorded each product's sha256, with their class among the product's
     release classes and passing pre- and post-writer `loaded_delta` records. Each product must be one the run's own
     writer argv names (truth, role, items), at the digest its done marker lists;
@@ -193,9 +196,13 @@ blob-less, sparse clone, and only `git ls-tree` is safe there (ens-build).
 - Read records: `reads/cbind-read-1/` (REVISE, 3 BLOCKER, 7 MAJOR at fb7b0845) and `reads/cbind-read-2-delta/` (the
   review cap's one delta read at 38a73d64), each with the prompt, the report, the run record and the dispositions.
   The delta read's two residues (`run`'s .done is not the verdict; a hand-forged done chain) are dispositioned there.
+  `reads/cbind-control-read-1/` is the narrow delta read of the control-items change (REVISE, one MAJOR: `cbind_row`
+  now requires the remade basename to be the saved one).
 - Tests are in `nd-unfolding/tests/test_ens_ll5d_cbind.py`:
   - synthetic two-commit producers, including a blob-less sparse clone whose origin has been deleted;
   - `RealConstant`, which checks the shipped triples against this repository's history;
-  - a check that `ens_ll5d_b.py`, `ens_capture.py`, `ens_ll5d_fix.py` and `fixval_core.py` are byte-unchanged.
+  - a check that `ens_ll5d_b.py`, `ens_capture.py`, `ens_ll5d_fix.py` and `fixval_core.py` are byte-unchanged;
+  - `FixReaches` (the predicate against `member-sets.tsv`) and `Check.test_every_role_one_ulp`: the three cbind
+    controls pass identical and fail one ULP; toy, stat and control `setA_b1` refuse with or without it.
 - Mutants are in `mutants_cbind.py` here, run on the hub VM. Receipts: `vm-mutants-cbind-<head>.txt`; the last,
-  at 98742cf2, killed 84/84 with both controls surviving.
+  at 0ea9aca1 (the control-items change), killed 95/95 with both controls surviving.
