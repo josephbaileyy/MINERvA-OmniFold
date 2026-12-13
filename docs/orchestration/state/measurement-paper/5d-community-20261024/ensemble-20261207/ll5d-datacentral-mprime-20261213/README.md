@@ -124,7 +124,7 @@ RS4 chain: RS4's own C-BIND passed against this reference. Its main and repeat a
   8cfb2493).
 - Read 4, a delta read of the read-3 fixes, its prompt stating the threat model: codex-school2, gpt-6.2-sol, effort
   high (`read4.txt`, packet at head d6179f26).
-- Dispositions of both: `DISPOSITIONS.md`. Mutant runs: `mutants-run1.txt` to `mutants-run6.txt`.
+- Dispositions of both: `DISPOSITIONS.md`. Mutant runs: `mutants-run1.txt` to `mutants-run8.txt`.
 
 ## Files
 
@@ -196,4 +196,5 @@ cov2d's first diff of this package (a derivative fence of the pilot part's) foun
   only an integer.
 
 Tests: `ConnectGates` (4 tests, with a stand-in for BSD `date -j` so they run the same on the VM). Mutants: `acpower`,
-`certpipe`, `certonce`, `certfrom`.
+`certpipe`, `certonce`, `certfrom`; `mutants-run7.txt` (two survivors, a fixture flaw) and `mutants-run8.txt`
+(108 of 108 killed).
