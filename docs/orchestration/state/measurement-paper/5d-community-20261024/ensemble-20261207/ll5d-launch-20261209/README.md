@@ -328,3 +328,12 @@ A FAIL is a STOP to the director.
 - run 2: PK13 and PK8 both killed.
 
 **Re-pin.** `fill_ll5d_pins.py` re-pinned the login's BOUND block (which binds `run_ll5d_launch.py`) and the launcher's SL_SHA. `CODE_FILES` holds `run_ll5d_launch.py`, so a debug receipt made before this change no longer matches the code. The debug smoke runs after this PR.
+
+## Known deviation: PYTHONPATH=/opt/nersc/pymon is not cleared (the director, 2026-12-13)
+NERSC's login environment sets `PYTHONPATH=/opt/nersc/pymon`. The 12-11 rule says a launch clears it at login (never
+allowlists it). This package does not: `ll5d_login.sh` and `sbatch_ll5d.sh` leave it set, so pymon's sitecustomize runs
+in the member steps and checks (`run_ll5d_launch.py` runs them as `python -B`; the gates run `-I`). cov2d's RS5 debug
+fence (c5df9210) NOTED it. The director's ruling (2026-12-13): keep it as is for RS5, the rerun and set new, for
+environment parity with RS4, which ran with it and passed C-REPEAT bitwise; pymon is usage monitoring with no numeric
+role. A post-v2 item (hub/post-v2-cleanup.md, owner ens-build) clears it in every LL5D launcher together. New
+packages follow the 12-11 rule.
