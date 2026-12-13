@@ -576,6 +576,9 @@ EXPECTED_SURVIVORS = {
     "CR-hook-coverage-unchecked": "equivalent (VM cresp135-mut-8c78c9e2): a validation class refuses a missing main "
                                   "record and a record that is not its exact roster slice, so every table member is "
                                   "seen before the coverage check; it is a second guard, never the first refusal",
+    "CR-census-argv-outside-w-ok": "equivalent since the #2154 union (VM arraysa-l2-888a2c7c): check_table's LANE 2 "
+                                   "binding refuses every referenced member (cresp135 included) whose --argv-json, in "
+                                   "either spelling, is not exactly {W}/<its attempt argv>, before the census runs",
 }
 
 
