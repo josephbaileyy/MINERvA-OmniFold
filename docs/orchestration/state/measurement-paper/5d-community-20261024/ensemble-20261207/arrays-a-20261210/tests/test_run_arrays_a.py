@@ -152,7 +152,7 @@ class Layout(Base):
                 self.assertEqual(len(set(dbg)), want)
                 self.assertTrue(set(dbg) <= set(names), set(dbg) - set(names))
                 if "roster_members" in spec:
-                    self.assertEqual(sorted(names), sorted(spec["roster_members"]))
+                    self.assertEqual(sorted(f"{n}.npz" for n in names), sorted(spec["roster_members"]))
         # seeds: one debug member per estimator seed (tasks-seed.tsv: 4 seeds x 2 lines)
         seeds = [re.fullmatch(r"S1seed(\d+)_b\d+_j\d+", n).group(1) for n in ra.DEBUG_MEMBERS["seeds"]]
         self.assertEqual(sorted(seeds), ["45", "48", "51", "54"])
@@ -278,10 +278,10 @@ class CommittedTable(Base):
         plain = copy.deepcopy(setA)
         plain["members"][0]["cmd"] = [f"{{W}}/nd-unfolding/ensemble/ensemble_data.py", *plain["members"][0]["cmd"][7:]]
         self.refuses(ra.check_table, plain, "setA", REPO, contains="ens_data_fix.py --fix-validation")
-        with mock.patch.dict(ra.CLASSES["setA"], roster_members=("not_a_row",)):
-            self.refuses(ra.check_table, setA, "setA", REPO, contains="has not each of")
-        with mock.patch.dict(ra.CLASSES["setA"], roster_members=("data_b1_j101", "data_b1_j101")):
-            self.refuses(ra.check_table, setA, "setA", REPO, contains="has not each of")
+        with mock.patch.dict(ra.CLASSES["setA"], roster_members=("not_a_row.npz",)):
+            self.refuses(ra.check_table, setA, "setA", REPO, contains="are not 1 rows of the roster")
+        with mock.patch.dict(ra.CLASSES["setA"], roster_members=("data_b1_j101.npz", "data_b1_j101.npz")):
+            self.refuses(ra.check_table, setA, "setA", REPO, contains="are not 1 rows of the roster")
 
     def test_the_cmd_runs_the_checked_reference_argv_and_producer(self):
         """check_table binds each referenced member's cmd to what it checked (LANE 2 read 1, MAJOR): another
@@ -310,12 +310,17 @@ class CommittedTable(Base):
             a["cmd"][a["cmd"].index("--argv-json") + 1] = f"{{W}}/{alt}"
             a["inputs_sha256"][alt] = a["inputs_sha256"][argv[4:]]
             self.refuses(ra.check_table, alternate, cls, REPO, contains="argv")
-            for flag in subs:                                    # the --x=v form of each bound option
+            for flag, value in subs.items():     # the --x=v form: one option, as its parser reads it (read-cresp-2)
                 eq = copy.deepcopy(table)
                 c = eq["members"][0]["cmd"]
                 i = c.index(flag)
                 c[i:i + 2] = [f"{flag}={c[i + 1]}"]
-                self.refuses(ra.check_table, eq, cls, REPO, contains="--x=y")
+                self.assertEqual(len(ra.check_table(eq, cls, REPO)), ra.CLASSES[cls]["n_members"], flag)
+                c[i] = f"{flag}={value}"                         # bound in that spelling too
+                self.refuses(ra.check_table, eq, cls, REPO, contains="cmd" if flag != "--argv-json" else "argv")
+                both = copy.deepcopy(table)                      # the two spellings are counted together
+                both["members"][0]["cmd"] += [f"{flag}={both['members'][0]['cmd'][i + 1]}"]
+                self.refuses(ra.check_table, both, cls, REPO, contains="times")
             unpinned = copy.deepcopy(table)                              # the argv is not in the member's inputs
             del unpinned["members"][0]["inputs_sha256"][argv[4:]]
             self.refuses(ra.check_table, unpinned, cls, REPO, contains="argv")

@@ -299,15 +299,16 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
         if f"{m['name']}.npz" != Path(m["reference"]).name:
             raise Refused(f"{m['name']}: its reference is {m['reference']}")
         # the cmd runs what was checked: its writer, reference, digest, producer and its own pinned argv (read 1 of
-        # LANE 2, MAJOR: a table could keep these fields and point the cmd elsewhere)
+        # LANE 2, MAJOR: a table could keep these fields and point the cmd elsewhere). Each option is read in either
+        # spelling its parser accepts, counted together (read-cresp-2: --argv-json=<path> is one option)
         cmd = m["cmd"]
         want = {"--writer": spec["writer"], "--reference": f"{{W}}/{m['reference']}",
                 "--expect-reference-sha256": m["reference_sha256"], "--producer-repo": "{PROD}"}
-        if {k: option_once(cmd, k) for k in want} != want or "--reference-free" in cmd:
+        if {k: producer_option(cmd, k) for k in want} != want or "--reference-free" in cmd:
             raise Refused(f"{m['name']}: its cmd does not run the table's writer, reference, digest and producer")
         # exactly the generator's attempt file (delta read of LANE 2, MAJOR: a pinned alternate path passed)
         argv_want = f"{PKG}/tables/{spec.get('attempts', 'attempts')}/{m['name']}/argv.json"
-        if option_once(cmd, "--argv-json") != f"{{W}}/{argv_want}" \
+        if producer_option(cmd, "--argv-json") != f"{{W}}/{argv_want}" \
                 or not HEX64.fullmatch(str(obj(m.get("inputs_sha256")).get(argv_want))):
             raise Refused(f"{m['name']}: its --argv-json is not {argv_want} pinned in inputs_sha256")
         if spec.get("census") is True:           # the census re-hashes these; a receipt row would be read by lstat only
