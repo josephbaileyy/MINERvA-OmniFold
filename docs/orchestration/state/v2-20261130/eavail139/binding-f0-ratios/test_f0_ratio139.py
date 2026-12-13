@@ -574,7 +574,10 @@ class Guard(LegacyBase):
     def test_an_unknown_definition_is_refused(self):
         for bad in ("140", "", "DEF139", 139, None):
             with self.subTest(bad=bad):
-                self.refused(self.committed("W1"), bad, "unknown E_avail definition")
+                with self.assertRaises(Exception) as cm:          # any other exception type is a FAIL, not an ERROR
+                    self.G.check_ratio_definition(self.committed("W1"), bad)
+                self.assertIsInstance(cm.exception, ValueError)
+                self.assertIn("unknown E_avail definition", str(cm.exception))
                 with self.assertRaisesRegex(ValueError, "unknown E_avail definition"):
                     self.G.install(self.sp, bad)
 
@@ -590,6 +593,9 @@ class Guard(LegacyBase):
         for definition in (None, "135", "139"):
             with self.subTest(definition=definition):
                 self.refused(t, definition)
+        # only the guard's mark catches a translation stripped of its declaration and fed back at 135
+        stripped = {k: v for k, v in t.items() if k != "eavail_definition"}
+        self.refused(stripped, "135", "already translated")
 
     def test_install_is_idempotent_and_refuses_a_second_definition(self):
         s5e_deform.install_ratio_truth(self.sp)
