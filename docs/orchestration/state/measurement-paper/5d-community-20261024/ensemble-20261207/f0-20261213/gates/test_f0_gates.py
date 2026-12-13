@@ -200,6 +200,19 @@ class Generator(unittest.TestCase):
             with self.assertRaisesRegex(mk.Refused, "not an absolute normal path"):
                 mk.build(REPO, HEAD)
 
+    def test_non_normal_label_in_a_json_read_refused(self):
+        real = mk.show
+        lab = b"/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz"
+
+        def fake(repo, commit, path):
+            raw = real(repo, commit, path)
+            return raw.replace(lab, b"/pscratch/sd/j/josephrb/s5p-20260926/./gen5d/mnvtune_v1_xsec5d.npz") \
+                if path.endswith("null-genie_cv-F.json") else raw
+        self.assertIn(lab, real(REPO, HEAD, "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"))
+        with mock.patch.object(mk, "show", fake):
+            with self.assertRaisesRegex(mk.Refused, "non-normal path"):
+                mk.build(REPO, HEAD)
+
     def test_generator_refuses_an_odd_value_in_the_argv(self):
         real = mk.map_reads
 
@@ -1127,6 +1140,14 @@ class ProducersToyRepo(unittest.TestCase):
         self.commit({}, mv=("sub/foo.py", "sub/bar.py"))
         r = self.rp.resolve(self.d, "HEAD", {"foo.py": sha(b"X")})
         self.assertEqual((r["producer_commit"], r["interval"], r["n_commits"]), (self.c[0], [self.c[0], self.c[0]], 1))
+
+    def test_rename_ends_the_old_paths_interval(self):
+        self.commit({"a/foo.py": b"X"})
+        self.commit({}, mv=("a/foo.py", "b/foo.py"))           # still X, new path
+        self.commit({"b/foo.py": b"Y"})
+        r = self.rp.resolve(self.d, "HEAD", {"foo.py": sha(b"X")})
+        self.assertEqual((r["producer_commit"], r["interval"], r["n_commits"]), (self.c[0], self.c[:2], 2))
+        self.assertEqual(r["n_nominated"], 2)                  # with rename detection, a/foo.py's X would run on to C
 
     def test_gap_ends_the_interval(self):
         self.commit({"foo.py": b"X"})

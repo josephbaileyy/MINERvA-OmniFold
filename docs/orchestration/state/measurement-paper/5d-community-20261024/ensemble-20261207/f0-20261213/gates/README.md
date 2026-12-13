@@ -15,7 +15,7 @@ window. The stage package (`../stage/`, merged at `ed6396d5`) puts the inputs an
 | `tables/delete-receipt-1123db85.tsv` | ops' delete receipt, verbatim (sha256 `6cffc197…`; not on main, so the deploy carries this copy; a test compares it with `git show 1123db85:…` where that commit is present) |
 | `nersc-policy-excerpt.txt` | NERSC's "Queues and Charges" page, quoted (fetched 2026-12-13): charge factor 1 on CPU and GPU, separate pools that "cannot be exchanged", the debug QOS rows |
 | `binding-delta.txt` | the `verify_hash_bindings.py` inventory change this package makes (477 → 493, 16 ADDED, all OK; power test 23/23) |
-| `test_f0_gates.py` | 99 tests (about 11 s; `git show` is cached per process) |
+| `test_f0_gates.py` | 101 tests (about 12 s; `git show` is cached per process) |
 | `mutants_f0_gates.py` | 92 mutants, one anchored line each, on a copy at the same depth (prot.txt copied, sources read through `F0_REPO`); run on the hub VM; receipt in `mutant-runs/` |
 
 ## The members and their argv (`make_f0_tables.py`)
@@ -176,10 +176,10 @@ first), and the stage connect's window and cert gates. Rows 5–6 wait for the r
 
 ## Tests
 
-`F0_REPO=<checkout> python3 -I test_f0_gates.py` (99; `F0_REPO` defaults to this checkout): the generator
+`F0_REPO=<checkout> python3 -I test_f0_gates.py` (101; `F0_REPO` defaults to this checkout): the generator
 (byte-identical regeneration, `--check` on bytes (a CRLF copy fails), counts, fence and its plant forms, `.`/`..`
 forms, the four opened rho reads and their digests, threads, NuWro precedence and its limit to `--detector-dir`, two
-lines refused, row 2's committed ratio and its pin, an unlisted read, a protected path in a JSON read, a pinned
+lines refused, row 2's committed ratio and its pin, an unlisted read, a protected or non-normal path in a JSON read, a pinned
 source changed, row 3's command); the member gate (class, the plants, the original bank, an unrecorded path, the
 wrapper head, the reference under ROOT/f0b, `.`/`..` in argv, reference and reads, the concrete-argv fence); sbatch
 (accepted forms, seventeen refusals incl. `-N 1 -C gpu` and unknown options, the scan incl. quoted, escaped and
@@ -192,7 +192,7 @@ and its fixed pin, preflight and census (an extra bank name, a changed file, a n
 rewrite with mtime restored), `job` (PASS, six FAIL modes incl. `n_checked: true`, a non-fresh out, a stale rerun
 JSON, an input changed during the run and during the rerun-check, the pool, the producer binding, the checkout's HEAD
 and cleanliness); the resolver (row 1, a verdict line that does not count its rows, a failed row, records that
-differ outside the digests, and a toy history: a rename, a gap, a duplicated basename).
+differ outside the digests, and a toy history: a rename (incl. its nominee count), a gap, a duplicated basename).
 
 The second reader (codex-school2, gpt-6.2-sol, high; packet = `git archive ae350dff`) found 8 blocking, 7 should-fix
 and 1 nit; each has a fix and a test above, and a mutant in `mutants_f0_gates.py` (G11–G15, S6–S8, C9–C10, F8–F10,
