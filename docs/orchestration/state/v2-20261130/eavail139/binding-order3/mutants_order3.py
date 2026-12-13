@@ -369,6 +369,17 @@ M = [
     ("sbatch", "PROBE_SHARES_UPS_COPY", 'cp "$T/3d-unfolding/genie/setup_nuwro.sh" "$NEW/env/probe/setup_nuwro.sh" || exit 2',
      'cp "$T/3d-unfolding/genie/setup_nuwro.sh" "$NEW/env/nuwro/setup_nuwro.sh" || exit 2',
      "test_shim_and_probe_come_before_any_staging_work"),
+    # --- KI 120 (cov2d + the director, 2026-12-13): exemptions by job or array BASE id
+    ("jobc", "FENCE_EXACT_ONLY", 'left = [l for l in rows if key(l) not in ex]',
+     'left = [l for l in rows if tuple(l.split("|")[:2]) not in ex]', "test_fence_exempts_a_pending_array_by_its_base_id"),
+    ("jobc", "FENCE_NAME_IGNORED", "return (m.group(1), f[1]) if m and len(f) >= 2 else None",
+     "return (m.group(1), dict(ex).get(m.group(1))) if m and len(f) >= 2 else None", "test_fence_base_id_refusals"),
+    ("jobc", "FENCE_ANY_SUFFIX", r'm = re.fullmatch(r"([0-9]+)(?:_[0-9]+|_\[[0-9,%-]+\])?", f[0])',
+     r'm = re.match(r"([0-9]+)", f[0])', "test_fence_base_id_refusals"),
+    ("jobc", "FENCE_BRACKET_ANY", r"_\[[0-9,%-]+\]", r"_\[[^]]+\]", "test_fence_base_id_refusals"),
+    ("jobc", "GRAMMAR_TASK_OK", '[[ "$x" =~ ^[0-9]+:[A-Za-z0-9_.-]+$ ]]', '[[ "$x" =~ ^[0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+$ ]]',
+     "test_exempt_grammar_is_base_id_only"),
+    ("jobc", "GRAMMAR_NAME_EMPTY", "^[0-9]+:[A-Za-z0-9_.-]+$", "^[0-9]+:[A-Za-z0-9_.-]*$", "test_exempt_grammar_is_base_id_only"),
 ]
 
 

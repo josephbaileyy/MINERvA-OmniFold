@@ -267,6 +267,8 @@ class Rig:
                     "EAV139_LOG": str(self.sublog), "EAV139_COV2D_ACK": "TEST-NO-ACK", "EAV139_DIRECTOR_GO": "TEST-NO-GO",
                     "STUB_PMSET": str(self.t / "pmset.txt"), "STUB_IOREG": str(self.t / "ioreg.txt")})
         env.pop("EAV139_EXEMPT_JOBS", None)
+        if getattr(self, "exempt", None) is not None:     # KI 120 cases set the cov2d ack's exemption list
+            env["EAV139_EXEMPT_JOBS"] = self.exempt
         return env
 
     def cleanup(self):
@@ -703,6 +705,70 @@ class TestSubmit(RigCase):
         self.assertFalse(any("sbatch --parsable" in x for x in r.calls()))
         self.assertEqual(sum("squeue --all -h -u josephrb" in x for x in r.calls()), 1)
 
+    # KI 120 (cov2d + the director, 2026-12-13): the exemption list names a job or an array by its BASE id. r7's
+    # second fence saw RS5's pending arrays as one row each (`63124005_[0-4%5]`), which no id:name entry could name.
+    RS5_ROWS = ("63124007_[0-4%5]|ensll5d_validation_repeat|PENDING\n63124005_[0-4%5]|ensll5d_validation_main|PENDING\n"
+                "63124004|ensll5d_validation_first|PENDING\n")
+    RS5_EXEMPT = "63124004:ensll5d_validation_first 63124005:ensll5d_validation_main 63124007:ensll5d_validation_repeat"
+
+    def fenced(self, squeue2, exempt, squeue=""):
+        r = self.make({"squeue": squeue, "squeue2": squeue2})
+        r.exempt = exempt
+        rc, out = self.submit(r)
+        return r, rc, out
+
+    def test_fence_exempts_a_pending_array_by_its_base_id(self):
+        # r7's refusal, replayed with the base-id ack: both fences pass and the job is submitted
+        r, rc, out = self.fenced(self.RS5_ROWS, self.RS5_EXEMPT, squeue=self.RS5_ROWS)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(sum("sbatch --parsable" in x for x in r.calls()), 1)
+        fence = (r.out / "squeue-fence-2.txt").read_text()
+        for row in self.RS5_ROWS.split():
+            self.assertIn("exempt by the cov2d ack: " + row, fence)
+
+    def test_fence_exempts_running_tasks_by_base_id(self):
+        rows = "63124005_3|ensll5d_validation_main|RUNNING\n63124005_[4]|ensll5d_validation_main|PENDING\n"
+        r, rc, out = self.fenced(rows, "63124005:ensll5d_validation_main")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(sum("sbatch --parsable" in x for x in r.calls()), 1)
+
+    def test_fence_base_id_refusals(self):
+        """each row is listed with an ack that must NOT cover it: the second fence refuses 5 and nothing is submitted"""
+        cases = {
+            "an unlisted job": ("777|other_job|PENDING\n", self.RS5_EXEMPT),
+            "the base id matches but the name differs": ("63124005_[0-4%5]|ensll5d_other|PENDING\n",
+                                                         "63124005:ensll5d_validation_main"),
+            "a longer id that starts with the base": ("631240051_[0-4%5]|ensll5d_validation_main|PENDING\n",
+                                                      "63124005:ensll5d_validation_main"),
+            "a shorter id the base starts with": ("6312400_1|ensll5d_validation_main|RUNNING\n",
+                                                  "63124005:ensll5d_validation_main"),
+            "a task suffix that is not a number": ("63124005_x|ensll5d_validation_main|PENDING\n",
+                                                   "63124005:ensll5d_validation_main"),
+            "a bracket holding a non-range": ("63124005_[a]|ensll5d_validation_main|PENDING\n",
+                                              "63124005:ensll5d_validation_main"),
+            "a heterogeneous job component": ("63124005+0|ensll5d_validation_main|PENDING\n",
+                                              "63124005:ensll5d_validation_main"),
+            "one listed array beside an unlisted one": (self.RS5_ROWS, "63124005:ensll5d_validation_main"),
+        }
+        for why, (rows, exempt) in cases.items():
+            with self.subTest(why=why):
+                r, rc, out = self.fenced(rows, exempt)
+                self.assertEqual(rc, 5, (why, out))
+                self.assertIn("REFUSED: the fence: a job of ours is pending or running", out, why)
+                self.assertFalse(any("sbatch --parsable" in x for x in r.calls()), why)
+
+    def test_exempt_grammar_is_base_id_only(self):
+        """a task or array-range form in the ack itself refuses 3 before any call"""
+        for bad in ("63124005_3:ensll5d_validation_main", "63124005_[0-4%5]:ensll5d_validation_main",
+                    "63124005:", ":ensll5d_validation_main", "63124005:eav139_order3"):
+            with self.subTest(bad=bad):
+                r = self.make()
+                r.exempt = bad
+                rc, out = self.submit(r)
+                self.assertEqual(rc, 3, (bad, out))
+                self.assertIn("EAV139_EXEMPT_JOBS", out)
+                self.assertEqual(r.calls(), [], bad)
+
     def test_canonical_refuses(self):
         r = self.make({"canonical_out": f"MISSING {ROOT}/STAGE-PASS.txt\n", "canonical_rc": 1})
         rc, out = self.submit(r)
@@ -993,8 +1059,11 @@ COMMON_PINS = ["B=docs/orchestration/state/v2-20261130/eavail139/binding3", "ROO
                "NAME=__NAME__", 'CONFIGS="__CONFIGS__"', "# every binding file the job reads, with its sha256",
                'FILES_SHA="__FILES_SHA__"', "SBT=$R/$B/eavail139_b3p.sbatch.template"]
 PINNED_BLOCKS = {
-    JOB: ["#!/bin/bash", *COMMON_PINS, 'echo "local gates passed: P job',
+    JOB: ["#!/bin/bash", *COMMON_PINS,
+          "# D2 (the director's read of 863fc6ab, choice (b))",                # KI 120: BASE:name grammar
+          'echo "local gates passed: P job',
           '    ssh_live "$HOST" "${RB[*]} \\"squeue -h -u josephrb -o',          # rev 6: the fence's squeue gets --all
+          'ex = {tuple(x.split(":", 1)) for x in sys.argv[2].split()}',          # KI 120: the fence matches BASE ids
           "  # pscratch inputs only: every CFS source is excluded here and opened by literal path on compute (AMENDMENT 1)",
           "  # the purge-age listing (binding 3 condition (b)): stat-only atimes of every REUSED input",
           '  sed -e "s|__FILES_LIST_SHA__|$FL_SHA|g"', "  EPS=$(cd \"$R\" && python3 -I -B -c '",
@@ -1023,8 +1092,10 @@ PINNED_SPANS = {
         (45, 45, 'e0066e669fa0a8adb8eb6d50249cb2ca512111a0855e6fcd8a551522213a18c9'),
         (46, 46, 'f22e24551f828e0f56030065fc24dbfbacf734e4fffea42405c8de7fc99fd69f'),
         (51, 51, '611e943b3e7af3f04503210677c31fecb1a9c2b9839c50fa6c19302cf6b0d853'),
+        (71, 79, 'be0794dd8c67796ff025d1cb39108aeb92e96780e818ca59839e8c708e62a7d3'),
         (87, 87, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
         (152, 152, '5accf95e9beb58c54cfdae3c3a7bc7adbe2ecb62f4f526331e3639d693e274d9'),
+        (156, 162, 'daac179290877fd921b65a0a0cc2ec5ec8c6d5bf015bf9e23d45cb6c58b648aa'),
         (202, 212, '2bbe068ee3937fc4873cf30bf9856808f8cf83c218a575eaa584a98fee5b43eb'),
         (215, 221, '08ea6dce3843108fbcd0825f37db17318b4847603fe43169f16c01cf42ca89c3'),
         (244, 246, 'f91fd45a839acee0a3f0a53d21999e1f6d7af5fac1923332b33952a6ad95c9b4'),
@@ -1086,8 +1157,9 @@ class TestDerivedDiffs(unittest.TestCase):
             nkept = sum(len(s) for s in kept)
             # the reviewed template lines kept, pinned exactly (r2: the stage's exemption block went, 105 -> 95; r5: the
             # job keeps the template's jobid line and its 13-line reg_row block, 266 -> 280; rev 6: the fence's squeue line
-            # is replaced by its --all form, 280 -> 279)
-            self.assertEqual(nkept, {JOB: 279, STAGE: 95}[name], name)
+            # is replaced by its --all form, 280 -> 279; KI 120: the D2 grammar's 9 lines and the fence matcher's 7 are
+            # replaced, 279 -> 263)
+            self.assertEqual(nkept, {JOB: 263, STAGE: 95}[name], name)
 
     def test_blocks_are_the_pinned_list(self):
         for name, blocks in self.gen.OUTPUTS.items():
@@ -1142,10 +1214,12 @@ class TestDerivedDiffs(unittest.TestCase):
             self.assertGreater(q.count("\n"), 0, first)
             for name in (JOB, STAGE):
                 self.assertIn(q, (HERE / name).read_text(), (name, first))
-        # the exemption list (D2) is the job's verbatim; the stage, which runs no fence, refuses a set one instead
+        # the exemption list (D2): KI 120 replaced the job's exact id:name grammar by BASE:name (the generator's D2_BASE);
+        # the template's block is gone from the job; the stage, which runs no fence, refuses a set one instead
         d2 = self.gen.template_block("# D2 (the director's read of 863fc6ab, choice (b)): foreign jobs the submit fence may "
                                      "ignore, as exact id:name pairs", "done")
-        self.assertIn(d2, (HERE / JOB).read_text())
+        self.assertNotIn(d2, (HERE / JOB).read_text())
+        self.assertIn(self.gen.D2_BASE + "\ndone", (HERE / JOB).read_text())
         self.assertNotIn("EXEMPT=${EAV139_EXEMPT_JOBS-}", (HERE / STAGE).read_text())
 
     def test_the_stage_quota_block_is_verbatim(self):

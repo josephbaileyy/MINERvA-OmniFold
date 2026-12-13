@@ -377,6 +377,39 @@ SQUEUE_FENCE_LINE = ("""    ssh_live "$HOST" "${RB[*]} \\"squeue -h -u josephrb 
 """[:-1])
 
 
+# KI 120 (cov2d + the director, 2026-12-13): the exemption list names whole jobs by their BASE id, the way cov2d's
+# registry records them, so that a pending array (squeue prints one row, `ID_[0-4%5]`) can be exempted at all. The
+# grammar accepts BASE:name only; the fence maps a row's `BASE`, `BASE_N` or `BASE_[...]` id to BASE and requires the
+# name to match exactly. A row whose id has any other form is never exempt.
+D2_FIRST = ("# D2 (the director's read of 863fc6ab, choice (b)): foreign jobs the submit fence may ignore, as exact id:name "
+            "pairs")
+D2_LAST = '  [[ "${x#*:}" != eav139_* ]] || refuse 3 "EAV139_EXEMPT_JOBS may not exempt our own job \'$x\'"'
+D2_BASE = r"""# D2 (the director's read of 863fc6ab, choice (b); KI 120, 2026-12-13): foreign jobs the submit fence may ignore, as
+# BASE:name pairs copied from cov2d's ack for THIS connect (BASE = the job id, or an array's base id, which covers
+# every task row of that array); empty or unset = none. No eav139_ job is ever exempt.
+EXEMPT=${EAV139_EXEMPT_JOBS-}
+[[ "$EXEMPT" != *$'\n'* && "$EXEMPT" != *$'\t'* && "$EXEMPT" != *$'\r'* ]] \
+    || refuse 3 "EAV139_EXEMPT_JOBS holds a newline or tab: single-space-separated id:name pairs only"
+read -r -a XS <<< "$EXEMPT"                  # no glob expansion of the entries
+for x in "${XS[@]}"; do
+  [[ "$x" =~ ^[0-9]+:[A-Za-z0-9_.-]+$ ]] || refuse 3 "EAV139_EXEMPT_JOBS entry '$x' is not BASE:name (a job or array base id)"
+  [[ "${x#*:}" != eav139_* ]] || refuse 3 "EAV139_EXEMPT_JOBS may not exempt our own job '$x'""" + '"'
+FENCE_FIRST = 'ex = {tuple(x.split(":", 1)) for x in sys.argv[2].split()}'
+FENCE_LAST = ("""sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)' "$OUT/squeue$1.txt" "$EXEMPT" \\""")
+FENCE_BASE = r"""import re
+ex = {tuple(x.split(":", 1)) for x in sys.argv[2].split()}
+rows = [l for l in open(sys.argv[1]).read().splitlines() if l.strip()]
+def key(l):                  # KI 120: (BASE, name) for an id BASE, BASE_N or BASE_[...]; None for any other id form
+    f = l.split("|")
+    m = re.fullmatch(r"([0-9]+)(?:_[0-9]+|_\[[0-9,%-]+\])?", f[0])
+    return (m.group(1), f[1]) if m and len(f) >= 2 else None
+for l in rows:
+    if key(l) in ex:
+        print("exempt by the cov2d ack:", l, flush=True)   # before the refusal reason, which tail -1 reports
+left = [l for l in rows if key(l) not in ex]
+""" + FENCE_LAST
+
+
 def job_blocks():
     files = JOB_FILES + [f for f in gen_to_xsec5d_imports() if f not in JOB_FILES]
     return [
@@ -387,6 +420,9 @@ def job_blocks():
         ('FILES_SHA="__FILES_SHA__"', 'FILES_SHA="__FILES_SHA__"', f'FILES_SHA="{files_sha(files)}"'),
         # rev 6 (the acting director's D01, 12-12): the fence's squeue sees hidden partitions (the cron xfer partition)
         (SQUEUE_FENCE_LINE, SQUEUE_FENCE_LINE, SQUEUE_FENCE_LINE.replace("squeue -h -u josephrb", "squeue --all -h -u josephrb")),
+        # KI 120: exemptions by job or array BASE id (the grammar, then the fence's matcher)
+        (D2_FIRST, D2_LAST, D2_BASE),
+        (FENCE_FIRST, FENCE_LAST, FENCE_BASE),
         ("SBT=$R/$B/eavail139_b3p.sbatch.template", "SBT=$R/$B/eavail139_b3p.sbatch.template", "SBT=$R/$B/eav139_order3.sbatch"),
         ("""echo "local gates passed: P job, $(printf '%s\\n' "$FILES_SHA" | grep -c .) binding files at their shas, M $M, ack $ACK, GO $GO"
 """[:-1],
@@ -652,8 +688,10 @@ SPAN_PINS = {
         (45, 45, 'e0066e669fa0a8adb8eb6d50249cb2ca512111a0855e6fcd8a551522213a18c9'),
         (46, 46, 'f22e24551f828e0f56030065fc24dbfbacf734e4fffea42405c8de7fc99fd69f'),
         (51, 51, '611e943b3e7af3f04503210677c31fecb1a9c2b9839c50fa6c19302cf6b0d853'),
+        (71, 79, 'be0794dd8c67796ff025d1cb39108aeb92e96780e818ca59839e8c708e62a7d3'),
         (87, 87, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
         (152, 152, '5accf95e9beb58c54cfdae3c3a7bc7adbe2ecb62f4f526331e3639d693e274d9'),
+        (156, 162, 'daac179290877fd921b65a0a0cc2ec5ec8c6d5bf015bf9e23d45cb6c58b648aa'),
         (202, 212, '2bbe068ee3937fc4873cf30bf9856808f8cf83c218a575eaa584a98fee5b43eb'),
         (215, 221, '08ea6dce3843108fbcd0825f37db17318b4847603fe43169f16c01cf42ca89c3'),
         (244, 246, 'f91fd45a839acee0a3f0a53d21999e1f6d7af5fac1923332b33952a6ad95c9b4'),
