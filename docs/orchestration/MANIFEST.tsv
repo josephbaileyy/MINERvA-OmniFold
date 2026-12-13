@@ -39083,6 +39083,11 @@ docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/test_f0_ratio13
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/DESIGN-NOTES-20261211.md	tracked	MACHINE	state-artifact	v2-20261130	20261211	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/ORDER3-BINDING.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/binding-delta.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/cleanup-r7/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/cleanup-r7/o3r7-cleanup.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/cleanup-r7/plan.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/cleanup-r7/tests-local.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/cleanup-r7/tests-vm.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3.sbatch	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
