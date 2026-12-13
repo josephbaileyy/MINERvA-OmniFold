@@ -104,7 +104,7 @@ print("power: battery %s%%, lid open" % pct[0])' "$PM" "$IO" 2>&1) || refuse 3 "
 echo "$POWER"
 ;;
 Linux)
-PP_REPO=$(cd "$(dirname "$0")" && pwd -P) || PP_REPO=
+PP_REPO=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P) || PP_REPO=
 # power_linux.sh: the Linux arm of the fleet power predicate (the director's ruling, 2026-12-13).
 # PASS only if /etc/machine-id holds one machine-id that is listed exactly once in the COMMITTED allowlist
 # docs/orchestration/fleet-hosts.txt (read from HEAD's blob, never the working file) AND /sys/class/power_supply

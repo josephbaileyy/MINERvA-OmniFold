@@ -28,8 +28,20 @@ and replaces it with::
 HELPER_SHA, and a launcher in the ensemble form defines HERE. Changing the helper means changing HELPER_SHA here and re-running every
 generator: one PR, director-approved, like any pin.
 """
+import functools
 import hashlib
 from pathlib import Path
+
+
+def _diagnosed(f):
+    """malformed launcher text raises SystemExit with a render_power diagnostic, never a bare ValueError"""
+    @functools.wraps(f)
+    def g(text):
+        try:
+            return f(text)
+        except ValueError as e:
+            raise SystemExit(f"render_power: malformed launcher text ({e})")
+    return g
 
 HELPER = Path(__file__).resolve().parent / "power_linux.sh"
 HELPER_REL = "docs/orchestration/fleet-power/power_linux.sh"
@@ -41,7 +53,7 @@ MID = ";;\nLinux)\nPP_REPO=$HERE\n"
 #: the eavail139 form (rows 13-15 of the 2026-12-13 table): `PM=$(pmset -g batt)`, then either the ioreg + python parse
 #: that ends `echo "$POWER"`, or one `case "$PM" in ... esac` line. Its scripts have no HERE, so the arm finds its own dir.
 E_FIRST = 'PM=$(pmset -g batt) || refuse 3 "pmset -g batt failed"\n'
-E_MID = ';;\nLinux)\nPP_REPO=$(cd "$(dirname "$0")" && pwd -P) || PP_REPO=\n'
+E_MID = ';;\nLinux)\nPP_REPO=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P) || PP_REPO=\n'
 E_POWER = 'echo "$POWER"\n'
 FIRSTS = (DARWIN_FIRST, E_FIRST)
 
@@ -118,6 +130,7 @@ def _block(text):
     return b0, b1, darwin
 
 
+@_diagnosed
 def unrender(text):
     """The launcher with its rendered block put back to the Darwin lines it wraps, for tests that diff a launcher
     against its pre-predicate parent. SystemExit unless the block is exactly render() of those lines."""
@@ -130,6 +143,7 @@ def unrender(text):
     return text[:b0] + darwin + text[b1:]
 
 
+@_diagnosed
 def apply(text):
     b = _block(text)
     if b is not None:
@@ -140,8 +154,8 @@ def apply(text):
             raise SystemExit("render_power: no power gate (pmset line) found")
         b0, b1 = span
         darwin = text[b0:b1]
-    if darwin.startswith(DARWIN_FIRST) and "\nHERE=" not in text:
-        raise SystemExit("render_power: the launcher defines no HERE")
+    if darwin.startswith(DARWIN_FIRST) and "\nHERE=" not in text[:b0]:
+        raise SystemExit("render_power: the launcher sets no HERE before its power gate")
     return text[:b0] + render(darwin) + text[b1:]
 
 

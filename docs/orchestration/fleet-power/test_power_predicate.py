@@ -21,6 +21,8 @@ spec = importlib.util.spec_from_file_location("render_power", HERE / "render_pow
 rp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rp)
 
+#: fixture git runs without any inherited GIT_* variable, so the suite cannot write into the caller's repository
+CLEAN_ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 MID = "cec252af70444d91a2a52ec33b180a5b"
 OFF_BY_ONE = "cec252af70444d91a2a52ec33b180a5c"
 AC = "Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t100%; charged; 0:00 remaining present: true"
@@ -87,7 +89,7 @@ class Predicate(unittest.TestCase):
 
     def git(self, *a):
         subprocess.run(["git", "-C", str(self.repo), *a], check=True, capture_output=True,
-                       env={**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+                       env={**CLEAN_ENV, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
                             "GIT_COMMITTER_EMAIL": "t@t"})
 
     def commit(self):
@@ -189,10 +191,10 @@ class Predicate(unittest.TestCase):
         other = self.d / "other"
         (other / "docs/orchestration").mkdir(parents=True)
         (other / "docs/orchestration/fleet-hosts.txt").write_text(row(MID))
-        subprocess.run(["git", "init", "-q", str(other)], check=True)
-        subprocess.run(["git", "-C", str(other), "add", "-A"], check=True)
+        subprocess.run(["git", "init", "-q", str(other)], check=True, env=CLEAN_ENV)
+        subprocess.run(["git", "-C", str(other), "add", "-A"], check=True, env=CLEAN_ENV)
         subprocess.run(["git", "-C", str(other), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "c"],
-                       check=True)
+                       check=True, env=CLEAN_ENV)
         self.hosts(row("0123456789abcdef0123456789abcdef"))
         self.extra_env = {"GIT_DIR": str(other / ".git"), "GIT_WORK_TREE": str(other)}
         self.assertRefused(self.run_launcher(), "listed 0 times")
@@ -353,6 +355,16 @@ class Renderer(unittest.TestCase):
                 rp.unrender(once.replace("PP_HOSTS=docs", "PP_HOSTS=/tmp/docs", 1))
         with self.assertRaises(SystemExit):
             rp.unrender(launcher())
+
+    def test_refuses_here_after_the_gate_and_truncated_blocks(self):
+        late = LAUNCHER.replace('HERE=$(cd "$(dirname "$0")" && pwd -P) || exit 2\n', "") + D_AC_ONLY + "HERE=/x\n"
+        with self.assertRaises(SystemExit):
+            rp.apply(late)
+        once = rp.apply(launcher())
+        cut = once.replace("\n;;\nLinux)\n", "\n;;\nLinuxx)\n", 1)
+        for bad in (cut, once[:once.index(rp.END)] + rp.END.replace("<<<", ">>>")):
+            with self.assertRaises(SystemExit):
+                rp.apply(bad)
 
     def test_refuses_raw_gate_beside_rendered_block(self):
         with self.assertRaises(SystemExit):

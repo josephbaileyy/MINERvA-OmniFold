@@ -95,7 +95,7 @@ PM=$(pmset -g batt) || refuse 3 "pmset -g batt failed"
 case "$PM" in *"Now drawing from 'AC Power'"*) ;; *) refuse 3 "not on AC power (the director: no battery run)" ;; esac
 ;;
 Linux)
-PP_REPO=$(cd "$(dirname "$0")" && pwd -P) || PP_REPO=
+PP_REPO=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P) || PP_REPO=
 # power_linux.sh: the Linux arm of the fleet power predicate (the director's ruling, 2026-12-13).
 # PASS only if /etc/machine-id holds one machine-id that is listed exactly once in the COMMITTED allowlist
 # docs/orchestration/fleet-hosts.txt (read from HEAD's blob, never the working file) AND /sys/class/power_supply
