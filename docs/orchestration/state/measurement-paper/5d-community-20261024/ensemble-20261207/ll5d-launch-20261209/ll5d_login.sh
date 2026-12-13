@@ -20,7 +20,7 @@
 #   7. iris: this submit's reservation (debug: 1 node x TL) is at most half the m3246_g balance;
 #      lfs quota: the pscratch headroom holds the need (debug: DEBUG_NEED_KIB; submit: the plan's scratch_need_kib);
 #      and the files used plus the inode need stay at or under 90% of the file quota (debug: DEBUG_NEED_INODES;
-#      submit: the plan's scratch_need_inodes; the director 2026-12-12: inodes were 88.5% used);
+#      submit: the plan's scratch_need_inodes; 2026-12-12 showquota: inodes 76.8% used, space 88.5%);
 #   8. the set's tape references (ll5d_refs.py: hsi get + Python tarfile, never htar), each by size and sha256;
 #   9. sbatch of a PRIVATE copy of the job script whose sha256 is the bound one. debug: ONE job, QOS debug, TL at
 #      most 30 min, pass debug. submit: the first job HELD, the main array after it (afterok), the repeat array after
