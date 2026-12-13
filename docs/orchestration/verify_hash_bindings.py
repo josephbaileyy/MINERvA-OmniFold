@@ -677,6 +677,14 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: the same 4 ADDED, all OK; against the constant, one REPOINTED: plan-basis-validation.md 0179b53f -> b6a70219.
 #: Power-tested (binding_power.py): MISMATCH on each of its 4 tracked paths and on nothing else, rc 1. Delta and
 #: controls: .../ll5d-repin-fixed-20261212/binding-delta.txt (its second section).
+#: (on the arrays-a branch, against main's 470) 470 -> 471, digest 378516f6 -> cdc99f56 (2026-12-12, the (A) array package's seeds as KI-113 fix validations, the
+#: director's ruling (5); PENDING the director's ruling at its PR:head). The regenerated seeds table
+#: (.../arrays-a-20261210/tables/arrays-a-seeds.json) pins the committed fix record its members run on. The inventory
+#: less this row is exactly main's 470 (digest 378516f6): 1 ADDED, nothing removed or repointed, all OK:
+#:   ADDED   .../arrays-a-20261210/fix-files-ki113.json 47e312ba
+#: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its
+#: 262 tracked paths (261 before) and on nothing else, rc 1. Delta and controls: .../arrays-a-20261210/binding-delta.txt
+#: (its seeds-fixval section).
 #: 474 -> 474, digest 69fdbb33 -> bab81e50 (2026-12-12, ens-build: the director's set-new scope ruling adds plan.json's
 #: repeat_time_limit, so plan-basis-validation.md gains its row). Against 470 without, the same 4 ADDED, all OK;
 #: against the constant, one REPOINTED: plan-basis-validation.md b6a70219 -> f3843916. Power-tested: MISMATCH on each
@@ -695,8 +703,11 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: digest 4b5dc7a6 into plan.json's cbind_allow, with its read). Against 470 without, 6 ADDED, all OK: the 5 above plus
 #: .../fixval-20261212/reads/cbind-control-read-1/dispositions.txt 2a4d3683 (cbind_allow[1].read). Power-tested:
 #: MISMATCH on each of its 6 tracked paths and on nothing else, rc 1 (binding-delta.txt, its sixth section).
-RECEIPT_BINDING_COUNT = 476
-RECEIPT_BINDING_SHA256 = "e25c140b36a8989a982fdb0cfb05c31c3241a025ac85e105e25c9d8c513ebdcd"
+#: 476 -> 477, digest e25c140b -> ec238ee1 (2026-12-13, merging main 0f3aa74f into arrays-a): the merged inventory less
+#: the arrays-a row is exactly main's 476 (digest e25c140b); 1 ADDED (fix-files-ki113.json 47e312ba), nothing removed
+#: or repointed.
+RECEIPT_BINDING_COUNT = 477
+RECEIPT_BINDING_SHA256 = "ec238ee18cba14941b275c7bf1e643d6d80bfcae8d847e89a6fe60c76c791f4e"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

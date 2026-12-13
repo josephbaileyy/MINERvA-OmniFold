@@ -70,7 +70,9 @@ SEED_LINES = range(2, 10)                           # ENSEMBLE §1: `s1/tasks-se
 #: the director (2026-12-11): every class table states its DEF. The seeds run the wrapper's default 135 (no
 #: --definition in cmd): a REPRODUCTION, C-BIND against the stored S1 references; NOT the 139 production, whose seeds
 #: wait on S1 admission and step 2b (ENSEMBLE-DECLARATION.md:169)
-SEEDS_DEFINITION = {"def": "135", "run": "reproduction: C-BIND against the stored S1 references (not a v2 number)",
+SEEDS_DEFINITION = {"def": "135", "run": "KI-113 fix validation (the director, 2026-12-12): each member a fixed "
+                           "reproduction, bound to its stored S1 reference by the completeness identity through "
+                           "fixval/ens_data_fix.py (not a v2 number)",
                     "not_139_because": "ENSEMBLE-DECLARATION.md:169: the 139 seeds wait on S1 admission and step 2b"}
 #: ENSEMBLE §1: `s1/tasks-pilot.tsv:3-9`, `s1/tasks-prod.tsv:2-17` (line 2 of tasks-pilot is CV: not a universe)
 ROSTER_LINES = ((mpt.UNI_TASKS, range(3, 10)), (PROD_TASKS, range(2, 18)))
@@ -80,6 +82,47 @@ INPUT_ROOTS = tuple(f"{mpt.S}/{d}" for d in ("inputs", "bank", "bank_detector", 
 #: MAJOR 1: a universes-only root would make a seeds run depend on directories it never reads)
 SEED_INPUT_ROOTS = (f"{mpt.S}/inputs",)
 Refused = mpt.Refused
+#: the KI-113 fix validation (the director's ruling (5), 2026-12-12): a bootstrap member the fix reaches runs through
+#: fixval/ens_data_fix.py --fix-validation on a producer that carries the fix. Its code set is M': the reference's
+#: digests with the fix's declared files at their declared digests (every other file the reference's). The fix's
+#: declared files are the committed ensemble-fix-files/1 record FIX_FILES.
+FIXVAL = "nd-unfolding/ensemble/fixval/ens_data_fix.py"
+FIX_FILES = f"{HERE}/fix-files-ki113.json"
+FIX_SCHEMA = "ensemble-fix-files/1"
+
+
+def fix_record(repo, commit) -> tuple[dict, str]:
+    """The committed fix record at --commit and its sha256; anything but an exact ensemble-fix-files/1 refuses."""
+    raw = mpt.show(repo, commit, FIX_FILES, binary=True)
+    try:
+        doc = json.loads(raw)
+    except ValueError as exc:
+        raise Refused(f"{FIX_FILES}: {exc}") from None
+    if not isinstance(doc, dict) or set(doc) != {"schema", "pr", "head", "files"} or doc["schema"] != FIX_SCHEMA \
+            or not (type(doc["pr"]) is int and doc["pr"] > 0) or not re.fullmatch(r"[0-9a-f]{40}", str(doc["head"])) \
+            or not isinstance(doc["files"], dict) or not doc["files"] \
+            or not all(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.py", str(k)) and re.fullmatch(r"[0-9a-f]{64}", str(v))
+                       for k, v in doc["files"].items()):
+        raise Refused(f"{FIX_FILES} is not an exact {FIX_SCHEMA} record")
+    return doc, hashlib.sha256(raw).hexdigest()
+
+
+def mprime_code(repo, commit, producer, meta, fix: dict) -> dict:
+    """M' at --producer: the reference's .py digests with the fix's declared files at their declared digests; at least
+    one declared file is in the set and differs from the reference (else it is not a fix validation)."""
+    ref = {k: v for k, v in meta["code_sha256"].items() if k.endswith(".py")}
+    want = {k: fix["files"].get(k, v) for k, v in ref.items()}
+    if want == ref:
+        raise Refused("the fix's declared files change no file of the reference's code set")
+    return mpt.code_set(repo, commit, producer, {"code_sha256": want})
+
+
+def fixval_cmd(cmd: list[str], fix_sha: str) -> list[str]:
+    """An ensemble_data member cmd run through the fix validation: the same arguments after ``--``."""
+    if not cmd or cmd[0] != f"{{W}}/{mpt.WRAPPER}":
+        raise Refused(f"the member cmd does not run {mpt.WRAPPER}")
+    return [f"{{W}}/{FIXVAL}", "--fix-validation", "--fix-files", f"{{W}}/{FIX_FILES}",
+            "--expect-fix-files-sha256", fix_sha, "--", *cmd[1:]]
 
 
 def manifest_roster(repo, commit, ensemble=CLASS, n=N_MEMBERS) -> dict[str, str]:
@@ -248,6 +291,7 @@ def build_seeds(repo, commit, producer):
     roots = mpt.fence(repo, commit)
     roster = manifest_roster(repo, commit, SEEDS["ensemble"], SEEDS["n"])
     writer, members, files = SEEDS["writer"], [], {}
+    fix, fix_sha = fix_record(repo, commit)
     for path, line, name, pair, line_argv in roster_seeds(repo, commit):
         ref_path = f"{mpt.REFS}/{name}.npz"
         raw = mpt.show(repo, commit, ref_path, binary=True)
@@ -267,7 +311,7 @@ def build_seeds(repo, commit, producer):
             row = rows.get(p)
             if row is None or row["sha256"] != digest:
                 raise Refused(f"{name}: {p} is not a staging RECEIPT row with sha256 {digest}")
-        code = mpt.code_set(repo, commit, producer, meta)
+        code = mprime_code(repo, commit, producer, meta, fix)
         base = f"{HERE}/tables/attempts/{name}"
         inputs = {f"{base}/argv.json": argv}
         cmd = [f"{{W}}/{mpt.WRAPPER}", "--writer", writer, "--argv-json", f"{{W}}/{base}/argv.json",
@@ -275,13 +319,14 @@ def build_seeds(repo, commit, producer):
                "--table", "{TABLE}", "--dtype", DTYPE, "--out", "{OUT}", "--out-root", "{ROOT}"]
         for r in SEED_INPUT_ROOTS:
             cmd += ["--input-root", r]
-        cmd += ["--producer-repo", "{PROD}"]
+        cmd = fixval_cmd(cmd + ["--producer-repo", "{PROD}"], fix_sha)
         files.update({k: json.dumps(v, indent=1, sort_keys=True) + "\n" for k, v in inputs.items()})
         members.append({
             "name": name, "pair": pair, "task_line": f"{path}:{line}", "writer": writer, "dtype": DTYPE,
             "producer_commit": producer, "producer_argv": argv, "reference": ref_path, "reference_sha256": ref_sha,
             "relocation": {}, "read_pins": {}, "cmd": cmd,
-            "inputs_sha256": {k: hashlib.sha256(files[k].encode()).hexdigest() for k in sorted(inputs)},
+            "inputs_sha256": {**{k: hashlib.sha256(files[k].encode()).hexdigest() for k in sorted(inputs)},
+                              FIX_FILES: fix_sha},
             "reads_receipted": {p: rows[p] for p in sorted(reads)}, "code_sha256": code,
             "repeat": {"record": "run.json", "products": ["product/*.npz"],
                        "bitwise": ["product/ensemble-columns/*.npz", "product/ensemble-union/*.npz"]}})
@@ -299,6 +344,7 @@ def build_seeds(repo, commit, producer):
             "manifest": {"path": MANIFEST, "sha256": MANIFEST_SHA},
             "fence": {"path": mpt.FENCE, "sha256": mpt.FENCE_SHA},
             "definition": SEEDS_DEFINITION,
+            "fix": {"path": FIX_FILES, "sha256": fix_sha, "pr": fix["pr"], "head": fix["head"], "files": fix["files"]},
             "table": {"path": "table/of_inputs_5d.table.npz", "cmd": make_table},
             "members": members}, files
 
