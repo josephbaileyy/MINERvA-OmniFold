@@ -37,9 +37,22 @@ JOBS=()
 # D01 (the director, 2026-12-13; found in stage0fetch, whose login is cloned from this one): a STOP after this login
 # made TOP and before sbatch printed anything renames that TOP aside to <TOP>.stopped-<UTC>-<pid> if it is still the
 # directory this login made (the same inode, not a link). Nothing is deleted; once sbatch printed anything, TOP stays.
+# If sbatch ran and printed nothing, a held job it made may still exist with no id to cancel (its --chdir is TOP's
+# work/): squeue is read again, and unless it succeeds and shows no unended enstape_* job, TOP stays.
 TOPINO=                                                 # TOP's inode once THIS login made it; cleared once sbatch printed
+SBRAN=                                                  # set once sbatch was invoked (it may make a job and print nothing)
+sqtape() { squeue --me -h -t all -o '%i %T %j'; }       # the name last: it may hold spaces
+tapelive() {   # tapelive <squeue text>: the enstape_* rows in any state but a terminal one
+  printf '%s\n' "$1" | awk '{s = $2; n = $0; sub(/^[^ ]+ +[^ ]+ +/, "", n)} index(n, "enstape_") == 1 && s !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)$/'
+}
 setaside() {
   [ -n "$TOPINO" ] || return 0
+  if [ -n "$SBRAN" ]; then   # sbatch ran and printed nothing; a held job it made would have TOP's work/ as its chdir
+    local sq live
+    sq=$(sqtape) || { echo "TOP NOT set aside: sbatch ran and printed nothing, and squeue failed"; return 0; }
+    live=$(tapelive "$sq")
+    [ -z "$live" ] || { echo "TOP NOT set aside: sbatch ran and printed nothing, and squeue shows: $live"; return 0; }
+  fi
   local aside; aside="$TOP.stopped-$(date -u +%Y%m%dT%H%M%SZ)-$$"
   if [ -d "$TOP" ] && [ ! -L "$TOP" ] && [ "$(ls -di -- "$TOP" | awk 'NR == 1 {print $1}')" = "$TOPINO" ] \
      && [ ! -e "$aside" ] && [ ! -L "$aside" ] && mv -n -- "$TOP" "$aside" && [ ! -e "$TOP" ] && [ -d "$aside" ]; then
@@ -65,9 +78,9 @@ for v in $(compgen -e SBATCH_) $(compgen -e SLURM_) $(compgen -e SQUEUE_) $(comp
 done
 echo "cleared:${cleared:- none}"
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE need_kib=$NEED_KIB"
-sq=$(squeue --me -h -t all -o '%i %T %j') || stop "squeue failed"      # the name last: it may hold spaces
+sq=$(sqtape) || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
-live=$(printf '%s\n' "$sq" | awk '{s = $2; n = $0; sub(/^[^ ]+ +[^ ]+ +/, "", n)} index(n, "enstape_") == 1 && s !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)$/')
+live=$(tapelive "$sq")
 [ -z "$live" ] || stop "an enstape_* job is not ended (any state but a terminal one): $live"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
 echo "== lfs quota"; echo "$q"
@@ -109,6 +122,7 @@ private() {   # private <file in the package> <mode>: a copy under WK whose sha2
 JOB=$WK/sbatch_tapestage.sh
 JSHA=$(private sbatch_tapestage.sh 0500) || stop "the job script copy is not the bound one"
 SSHA=$(private stage_tape.py 0400) || stop "the stager copy is not the bound one"
+SBRAN=1
 id=$(sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t "$TL" -J "$J" --chdir "$WK" \
      -o "$WK/logs/%x_%j.out" -e "$WK/logs/%x_%j.err" "$JOB" "$TOP" "$M" "$MODE" "$TABLE" "$SSHA" "$JSHA"); src=$?
 [ -z "$id" ] || TOPINO=                               # D01: sbatch printed something: a job may exist, TOP stays

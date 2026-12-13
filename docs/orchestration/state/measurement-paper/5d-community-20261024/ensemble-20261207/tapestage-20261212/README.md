@@ -201,8 +201,23 @@ own PR (2026-12-13). The fix and its tests mirror stage0fetch's (PR #2163):
 - Any STOP while that inode is recorded renames the TOP aside to `<TOP>.stopped-<UTC>-<pid>`, if it is still that
   directory and not a link. Nothing is deleted.
 - The recorded inode is cleared once sbatch prints anything, so TOP stays whenever a job may exist.
+- The director's addition on #2163 (2026-12-13), carried here: sbatch may exit non-zero with EMPTY output and still
+  have registered a held job, which has no id to cancel. Once sbatch was invoked (`SBRAN`), the aside first reads
+  squeue again. If squeue fails, or shows an unended `enstape_*` job (the first squeue showed none), TOP stays. Nothing
+  is cancelled by guess; this package has no lock. The squeue call and its filter are now the functions `sqtape` and
+  `tapelive`, shared by the first check and the aside. The text is the same, so the existing mutants L04, L23, L24 and
+  L30 cover both uses.
 
-Tests: `LoginD01`, five cases (a failed sbatch that printed nothing: set aside, then the retry submits; a pre-sbatch
-STOP: set aside; any sbatch output: TOP stays; a STOP before TOP exists: nothing; a replaced TOP: not set aside). Two
-Login tests now assert the aside instead of removing TOP by hand. Mutants D01–D05. An aside directory is registered in
-the hub's pscratch inventory and never removed without a GO.
+Tests: `LoginD01`, eight cases:
+- a failed sbatch that printed nothing: set aside, then the retry submits;
+- the same while squeue shows a held `enstape_stage`: TOP stays, no scancel;
+- the same with squeue failing: TOP stays;
+- the same with only an ended job or another name: set aside;
+- a pre-sbatch STOP: set aside;
+- any sbatch output: TOP stays;
+- a STOP before TOP exists: nothing;
+- a replaced TOP: not set aside.
+
+Two Login tests now assert the aside instead of removing TOP by hand. Mutants D01–D08 (D06–D08: sbatch having run is
+not recorded; a held job does not keep TOP; a failed squeue is read as empty). An aside directory is registered in the
+hub's pscratch inventory and never removed without a GO.
