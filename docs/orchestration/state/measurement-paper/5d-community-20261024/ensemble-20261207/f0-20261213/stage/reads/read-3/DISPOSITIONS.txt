@@ -46,3 +46,28 @@ gets a STOP test and a mutant that test kills; no further read.
 
 Also in this M: cov2d's fence note 1 at 4f429807 (a permission error in c was a traceback, rc 1): now "lstat-error"
 with its errno and exit 3 (test_lstat_error_is_exit_3_not_a_traceback; mutant L7).
+
+After the a7526cde mutant run (40/41; C10, the unanchored Valid regex, survived), the director ruled (12-13): fix
+now, full-line exact-shape match, STOP fixtures, a same-pattern search (D01), mutants rerun.
+- Cert line: matched only as a whole line "<spaces>Valid: from <date> to <date>", both dates of the exact
+  YYYY-MM-DDTHH:MM:SS shape, nothing after the second date. test_cert_validity_bound_to_one_valid_line now holds
+  14 refusing fixtures plus a passing control: only inside Key ID; inside Key ID plus a real expired line; inside
+  another field, unquoted (mid-line; kills C10); "Not Valid"; "invalid"; empty date; garbled date shape
+  (20990101); impossible date (2099-13-45T99:99:99, refused by the date conversion); garbled from date (kills
+  C11); trailing text; zero; two (kills C9). OUT still carries only the seconds left.
+- D01, the whole package searched for pattern matches on command or record output (grep of re.search/match/
+  findall/finditer/fullmatch, =~, grep, case and [[ == ]] over the seven code files; line numbers at this commit):
+  * connect_f0_stage.sh:59, :60, :86, :132, :149: anchored ^...$ already. :108 `case "$batt" in "Now drawing
+    from 'AC Power'"*`: a prefix match on pmset's whole output (its first line), anchored at the start; kept.
+    :109/:145 `grep -qx`: whole line. :124-125: the cert gate (above).
+  * make_f0_stage_table.py:200-202, :211, :244, :268: ^...$ with exact fields already. :205 B' read-back was
+    `^read-back: .* stream sha256 <sha> EQUAL$` (any text mid-line): FIXED to `^read-back: (\d+) of \1 members
+    equal to the manifest; stream sha256 <sha> EQUAL$` (test_bprime_readback_counts_differ; mutant G12). :248 htar
+    verify was `^HTAR: v (\S+), (\d+) bytes, ` (open end): FIXED to `..., \d+ media blocks$`; all 8547 verify
+    lines in htar-f0b.log.txt have that shape (test_htar_verify_line_matched_whole; mutant G13). :90-97 the listing
+    parser (per-line fields, read 3 #6 above). Tab-split rows (:150, :180) unpack an exact field count.
+  * stage_tape_f0.py, stage_bank_dtn.py: carried code (term 1, and step a byte-identical); their patterns are
+    fullmatch or exact-component checks (HEX64/HEX32/COMPONENT/TAR_PATH fullmatch; the namespace fullmatch).
+  * lstat_inplace_login.py, put_table_login.py: no output parsing.
+- Mutants: C11, G12, G13 added (44). The diff touches the generator as well as the cert lines, so the full set
+  reruns, per the director.

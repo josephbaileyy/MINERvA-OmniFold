@@ -42,8 +42,9 @@ and the test recomputes it. Its gates are the original's:
 - the laptop is on AC;
 - the cert has at least 13,200 s left (the four walls plus margin), re-checked before each step. Per the director's
   12-13 ruling (Option A), `ssh-keygen -L` runs unpiped so its own rc gates, only a regex reads its output, and
-  only the seconds left reach the OUT. After read 3: the expiry is taken only from a line that starts `Valid:`, and
-  `Valid:` must occur exactly once (zero, two, or one inside another field: refused). Both the first gate and each
+  only the seconds left reach the OUT. After read 3: the expiry is taken only from a whole line of the exact shape
+  `<spaces>Valid: from <date> to <date>`, and `Valid:` must occur exactly once (zero, two, one inside another
+  field, "Not Valid"/"invalid", an empty, garbled or impossible date, or trailing text: refused). Both the first gate and each
   step's re-check accept only an integer, so a failed date conversion STOPs before ssh. It runs only inside a GO'd
   connect; the tests use certificates they make, or a fake ssh-keygen;
 - the window token is re-checked before each step (read 1).
@@ -116,7 +117,7 @@ launcher's records). It is committed before it is read.
 
 ## Tests and the carried code
 
-`python3 -I test_f0_stage.py` runs 61 tests:
+`python3 -I test_f0_stage.py` runs 63 tests:
 - regeneration and embed checks;
 - the carryover assertions;
 - the read-set check against the 36;
@@ -133,14 +134,14 @@ launcher's records). It is committed before it is read.
 - the generator refusing each altered record (c.out receipts, INPUTS sha256, B′ bytes, the protected set, a missing
   in-place row, the shared or f0b listing under another directory or at another size, SHA256SUMS.f0b or the
   declaration's row ranges changed, a manifest digest that is not archive.log.txt's, a range cited outside the
-  references cell), plus `f0b_clear` and the listing parser directly;
+  references cell, a read-back line with unequal counts, an htar verify line with trailing text), plus `f0b_clear` and the listing parser directly;
 - the launcher with a fake ssh/pmset and a test-made certificate: step order and the exact bytes sent, check-only,
   every gate, a failing step stopping the sequence, the window released mid-run, a short cert, and the cert gate
   (a failing ssh-keygen that still prints a far date is refused; no cert field but the seconds reaches the output;
   a Valid line inside another field, zero or two Valid lines, refused; a step-time answer that is not an integer
   STOPs before ssh).
 
-`mutants_f0_stage.py` holds 41 mutants of the new and changed logic. Each runs in a copy with its pins refilled and
+`mutants_f0_stage.py` holds 44 mutants of the new and changed logic. Each runs in a copy with its pins refilled and
 the behaviour suites only, after a baseline run. The launcher suites need macOS (BSD stat/date, pmset), so it runs
 on the laptop in an ops slot.
 

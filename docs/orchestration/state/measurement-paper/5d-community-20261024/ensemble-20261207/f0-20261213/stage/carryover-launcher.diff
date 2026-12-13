@@ -90,11 +90,12 @@
 +snapcheck "$SB1" "$SNAP_B1" "$SB1_SHA" || exit 3
 +snapcheck "$SB2" "$SNAP_B2" "$SB2_SHA" || exit 3
  snapcheck "$SC" "$SNAP_C" "$SC_SHA" || exit 3
-@@ -99,11 +111,23 @@
+@@ -99,11 +111,24 @@
  # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
 -certleft() {
 +certleft() {   # director 12-13 (Option A): unpiped, so ssh-keygen's rc gates; only the seconds left leave this function
-+  # (read 3) the expiry is taken only from a line that starts "Valid:", and "Valid:" must occur exactly once. A
++  # (read 3; director 12-13 on C10) the expiry is taken only from a WHOLE line of the exact shape
++  # "<spaces>Valid: from <date> to <date>", and "Valid:" must occur exactly once. A
 +  # failure prints -1, or nothing (an arithmetic error, silenced); the callers accept only an integer, so either
 +  # STOPs. No cert field reaches stdout or stderr.
 +  local out
@@ -105,7 +106,7 @@
 +  local e
 +  local n
 +  local re
-+  re=$'\n''[ ]*Valid: from [^[:space:]]+ to ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\n'
++  re=$'\n''[ ]*Valid: from [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2} to ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\n'
 +  out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }
 +  [[ "${out#*Valid:}" != "$out" && "${out#*Valid:*Valid:}" == "$out" ]] || { echo -1; return; }
 +  [[ $'\n'"$out"$'\n' =~ $re ]] || { echo -1; return; }
@@ -120,14 +121,14 @@
 +[[ "$left" =~ ^-?[0-9]+$ ]] && [ "$left" -ge 13200 ] || { echo "REFUSED: the NERSC cert has $left s left, under 13200 (the four walls plus margin)"; exit 4; }
 +echo "gates passed: launcher $GOSHA, scripts $SA_SHA $SB1_SHA $SB2_SHA $SC_SHA, table $TABLE_SHA, token $TOKEN, AC, cert ${left}s"
  [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
-@@ -112,4 +136,4 @@
+@@ -112,4 +137,4 @@
  echo "OUT=$OUT"
 -printf 'A %s %s\nB %s %s\nC %s %s\n' "$HOST_A" "$RCMD_A" "$HOST_L" "$RCMD_B" "$HOST_L" "$RCMD_C" > "$OUT/remote-commands.txt"
 -printf '%s  %s (sent as its verified snapshot)\n' "$SA_SHA" "$SA" "$SB_SHA" "$SB" "$SC_SHA" "$SC" > "$OUT/script-sha256.txt"
 +printf 'a %s %s\nb1 %s %s\nc %s %s\nb2 %s %s\n' "$HOST_A" "$RCMD_A" "$HOST_L" "$RCMD_B1" "$HOST_L" "$RCMD_C" "$HOST_L" "$RCMD_B2" > "$OUT/remote-commands.txt"
 +printf '%s  %s (sent as its verified snapshot)\n' "$SA_SHA" "$SA" "$SB1_SHA" "$SB1" "$SB2_SHA" "$SB2" "$SC_SHA" "$SC" > "$OUT/script-sha256.txt"
  printf '%s\n' "$l" > "$OUT/launcher-sha256.txt"
-@@ -119,4 +143,7 @@
+@@ -119,4 +144,7 @@
    local x=$1 host=$2 rcmd=$3 script=$4 wall=$5 rc lft
 +  if ! { [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK"; }; then
 +    echo 3 > "$OUT/$x-rc.txt"; echo "window $TOKEN no longer held" > "$OUT/$x-stop.txt"; echo "STOP before step $x: window not held"; return 3
@@ -136,7 +137,7 @@
 -  if [ "$lft" -lt $(( wall + 300 )) ]; then
 +  if ! [[ "$lft" =~ ^-?[0-9]+$ ]] || [ "$lft" -lt $(( wall + 300 )) ]; then
      echo 4 > "$OUT/$x-rc.txt"; echo "cert $lft s < $(( wall + 300 ))" > "$OUT/$x-stop.txt"; echo "STOP before step $x: cert ${lft}s"; return 4
-@@ -136,4 +163,5 @@
+@@ -136,4 +164,5 @@
  step a "$HOST_A" "$RCMD_A" "$SNAP_A" 5700 || exit $?
 -step b "$HOST_L" "$RCMD_B" "$SNAP_B" 5700 || exit $?
 -step c "$HOST_L" "$RCMD_C" "$SNAP_C" 3900 || exit $?

@@ -95,6 +95,17 @@ class Generator(unittest.TestCase):
         msg = self.build_with("c_out", lambda b: b.replace(("\t" + old).encode(), ("\t" + "2" * 64).encode()))
         self.assertIn("c.out RECEIPT differs", msg)
 
+    def test_bprime_readback_counts_differ(self):
+        # D01 (director 12-13): the read-back line is matched whole; unequal member counts refuse
+        msg = self.build_with("bprime_out", lambda b: b.replace(b"read-back: 8027 of 8027 members", b"read-back: 8027 of 8030 members"))
+        self.assertIn("B' read-back not EQUAL", msg)
+
+    def test_htar_verify_line_matched_whole(self):
+        # D01: an htar verify line with anything after "media blocks" is not a size record
+        old = b"HTAR: v pscratch/sd/j/josephrb/5d-stage0-20261023/runs/new_gibuu/eavail_shape_a1_s801000.npz, 183795 bytes, 360 media blocks\n"
+        msg = self.build_with("f0b_htar", lambda b: b.replace(old, old[:-1] + b" (REFUSED)\n"))
+        self.assertIn("no htar verify line", msg)
+
     def test_bprime_stream_differs(self):
         msg = self.build_with("bprime_out", lambda b: b.replace(b"4785049600 bytes", b"4785049601 bytes"))
         self.assertIn("B' record vs the 12-08 table", msg)
@@ -852,6 +863,13 @@ class Launcher(unittest.TestCase):
             "inside Key ID and a real expired line": head + '        Key ID: "Valid: from 2026-01-01T00:00:00 to %s"\n'
                                                      "        Valid: from 1999-01-01T00:00:00 to %s\n" % (far, old),
             "inside another field, unquoted": head + "        Critical Options: Valid: from 2026-01-01T00:00:00 to %s\n" % far,
+            "not valid": head + "        Not Valid: from 2026-01-01T00:00:00 to %s\n" % far,
+            "invalid": head + "        invalid: from 2026-01-01T00:00:00 to %s\n" % far,
+            "empty date": head + "        Valid: from 2026-01-01T00:00:00 to \n",
+            "garbled date shape": head + "        Valid: from 2026-01-01T00:00:00 to 20990101\n",
+            "impossible date": head + "        Valid: from 2026-01-01T00:00:00 to 2099-13-45T99:99:99\n",
+            "garbled from date": head + "        Valid: from forever to %s\n" % far,
+            "trailing text": head + "        Valid: from 2026-01-01T00:00:00 to %s extra\n" % far,
             "zero": head + '        Key ID: "t"\n',
             "two": head + "        Valid: from 2026-01-01T00:00:00 to %s\n        Valid: from 1999-01-01T00:00:00 to %s\n"
                    % (far, old),

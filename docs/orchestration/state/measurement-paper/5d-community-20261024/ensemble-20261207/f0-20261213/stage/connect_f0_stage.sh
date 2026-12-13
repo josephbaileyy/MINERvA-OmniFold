@@ -110,7 +110,8 @@ case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC p
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
 certleft() {   # director 12-13 (Option A): unpiped, so ssh-keygen's rc gates; only the seconds left leave this function
-  # (read 3) the expiry is taken only from a line that starts "Valid:", and "Valid:" must occur exactly once. A
+  # (read 3; director 12-13 on C10) the expiry is taken only from a WHOLE line of the exact shape
+  # "<spaces>Valid: from <date> to <date>", and "Valid:" must occur exactly once. A
   # failure prints -1, or nothing (an arithmetic error, silenced); the callers accept only an integer, so either
   # STOPs. No cert field reaches stdout or stderr.
   local out
@@ -118,7 +119,7 @@ certleft() {   # director 12-13 (Option A): unpiped, so ssh-keygen's rc gates; o
   local e
   local n
   local re
-  re=$'\n''[ ]*Valid: from [^[:space:]]+ to ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\n'
+  re=$'\n''[ ]*Valid: from [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2} to ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\n'
   out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }
   [[ "${out#*Valid:}" != "$out" && "${out#*Valid:*Valid:}" == "$out" ]] || { echo -1; return; }
   [[ $'\n'"$out"$'\n' =~ $re ]] || { echo -1; return; }

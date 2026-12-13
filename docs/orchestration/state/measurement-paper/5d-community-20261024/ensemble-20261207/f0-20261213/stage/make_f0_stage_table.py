@@ -202,7 +202,8 @@ def build(repo, commit):
     nbytes, ssha = one(re.findall(r"^stream: \d+ members, (\d+) bytes, sha256 ([0-9a-f]{64})$", out, re.M),
                        "B' stream line")
     need(target == final == bp["hpss"] and int(nbytes) == bp["size"], "B' record vs the 12-08 table")
-    need(re.search(rf"^read-back: .* stream sha256 {ssha} EQUAL$", out, re.M), "B' read-back not EQUAL")
+    need(re.search(rf"^read-back: (\d+) of \1 members equal to the manifest; stream sha256 {ssha} EQUAL$", out, re.M),
+         "B' read-back not EQUAL")
     sh = t["tars"]["shared"]
     ls = raw["shared_ls"].decode()
     need(hsi_ls_sizes(ls, sh["hpss"]) == [sh["size"]],
@@ -244,7 +245,7 @@ def build(repo, commit):
              "archive.log f0b manifest line") == (hashlib.sha256(raw["f0b_sums"]).hexdigest(), "8545"),
          "SHA256SUMS.f0b is not the manifest archive.log.txt recorded (sha256, 8545 lines)")
     htar = {}
-    for m_ in re.finditer(r"^HTAR: v (\S+), (\d+) bytes, ", raw["f0b_htar"].decode(), re.M):
+    for m_ in re.finditer(r"^HTAR: v (\S+), (\d+) bytes, \d+ media blocks$", raw["f0b_htar"].decode(), re.M):
         need(m_.group(1) not in htar, f"htar-f0b: {m_.group(1)} verified twice")
         htar[m_.group(1)] = int(m_.group(2))
     f0b = []
