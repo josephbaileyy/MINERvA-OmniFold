@@ -26,7 +26,12 @@ MUTANTS = {
     "V-producer-unchecked": ('rec.get("producer_commit") == table.get("producer_commit")', "True"),
     "V-plan-unchecked": ("== table_sha and rec.get(\"plan\") == plan\n", "== table_sha\n"),
     "V-members-unchecked": ('need(got == (want if role == "main" else want[:1]),', "need(True,"),
-    "V-rc-unchecked": ('need(row.get("rc") == 0 and', "need("),
+    "V-rc-unchecked": ('need(row.get("rc") == 0 and row.get("verdict") == "PASS" and chk.get("pass") is True\n                     and (chk', 'need(row.get("verdict") == "PASS" and chk.get("pass") is True\n                     and (chk'),
+    "V-new-rc-unchecked": ('need(row.get("rc") == 0 and row.get("verdict") == "PASS" and chk.get("pass") is True\n                         and chk.get("pins_sha256")', 'need(row.get("verdict") == "PASS" and chk.get("pass") is True\n                         and chk.get("pins_sha256")'),
+    "V-new-pins-unchecked": ('                         and chk.get("pins_sha256") is True and "rerun" not in chk,', '                         and "rerun" not in chk,'),
+    "V-fv-two-dones-ok": ('    ok = need(len(dones) == 1 and manifest.get(dones[0]) is not None,', '    ok = need(len(dones) >= 1 and manifest.get(dones[0]) is not None,'),
+    "V-fv-record-unchecked": ('    ok &= need(manifest.get(crel) is not None, f"{crel}: not in the fetch', '    ok &= need(True, f"{crel}: not in the fetch'),
+    "V-fv-product-any": ('    hits = [(k, m) for k, m in enumerate(members) if m["product"] == want]', '    hits = [(k, m) for k, m in enumerate(members)][:1]'),
     "V-n-checked-any": (' and (chk.get("rerun") or {}).get("n_checked") == 1,', ","),
     "V-c-repeat-unchecked": ('need(rep.get("pass") is True and', "need(True or"),
     "V-products-from-repeat": ('prel = f"main/task-{k}/', 'prel = f"repeat/task-{k}/'),
@@ -43,6 +48,14 @@ MUTANTS = {
  'V-remade-unbound': ('and rows[0].get("remade_sha256") == manifest.get(prel),', ','),
  'V-sacct-unchecked': ('need(sa.get("State", "").split()[:1] == ["COMPLETED"] and sa.get("ExitCode") == "0:0",', 'need(True,'),
  'V-first-any-table': ('need(bound(first, "first") and first.get("plan") == plan,', 'need(first.get("pass_all") is True and first.get("plan") == plan,'),
+    # ruling (B): each cbind member's ens_ll5d_cbind.py digest is a plan cbind_allow row; the plan is the run's
+    "V-cbind-unchecked": ('                if (by_name.get(n) or {}).get("route") == "cbind":\n                    need(', '                if (by_name.get(n) or {}).get("route") == "cbind":\n                    (lambda *x: None)('),
+    "V-cbind-any-digest": ('need(row.get("cbind_sha256") in allow and chk.get("cbind_sha256") is True,', 'need(chk.get("cbind_sha256") is True,'),
+    "V-cbind-check-ignored": ('need(row.get("cbind_sha256") in allow and chk.get("cbind_sha256") is True,', 'need(row.get("cbind_sha256") in allow,'),
+    "V-cbind-route-any": ('                if (by_name.get(n) or {}).get("route") == "cbind":', '                if (by_name.get(n) or {}).get("route") in ("cbind", "fixval", "validation"):'),
+    "V-plan-not-the-runs": ('    need(plan_sha is not None and isinstance(plan, dict) and plan.get("sha256") == plan_sha,', '    need(True,'),
+    "V-plan-schema-any": ('        if plan_doc.get("schema") != "ensemble-ll5d-plan/1":', '        if False:'),
+    "V-plan-not-rehashed": ('        _, praw, psha = read_spec(a.plan, "plan")', '        praw = Path(a.plan.rpartition(":")[0]).read_bytes(); psha = a.plan.rpartition(":")[2]'),
 }
 
 

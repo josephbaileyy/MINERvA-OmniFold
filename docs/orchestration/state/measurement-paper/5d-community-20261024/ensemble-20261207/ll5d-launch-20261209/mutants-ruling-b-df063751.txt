@@ -1,0 +1,42 @@
+# VM campaign ll5d-b-mut at df063751dd62ea259fefde596d0650295656afd6 (hub/vm_campaign.sh; dry PASS: launch + verify suites); start 2026-12-12T22:42:29Z end 23:00:58Z rc 0
+# survivors and dispositions: AL-debug-uses-no-plan -> fixture fixed at 11f52e4d0 (re-run pending); AL-empty-ok -> test asserts UNBOUND (re-run pending); AL-none-equals-none -> equivalent (removed)
+BASELINE PASS
+KILLED CE-census-failed-ok [run_ll5d_launch.py]: FAIL: test_D03b_a_missing_failed_or_changed_census_refuses (__main__.SetNew.test_D03b_a_missing_failed_or_changed_census_refuses) [a failed census]
+KILLED CE-census-other-path-ok [run_ll5d_launch.py]: FAIL: test_D03b_a_missing_failed_or_changed_census_refuses (__main__.SetNew.test_D03b_a_missing_failed_or_changed_census_refuses) [a census of another path]
+KILLED CE-census-bytes-unchecked [run_ll5d_launch.py]: FAIL: test_D03b_a_missing_failed_or_changed_census_refuses (__main__.SetNew.test_D03b_a_missing_failed_or_changed_census_refuses)
+KILLED CE-census-symlink-ok [run_ll5d_launch.py]: FAIL: test_D03b_a_missing_failed_or_changed_census_refuses (__main__.SetNew.test_D03b_a_missing_failed_or_changed_census_refuses)
+KILLED CE-census-not-in-pass-all [run_ll5d_launch.py]: ERROR: test_set_new_makes_the_census_here_and_it_decides_the_pass (__main__.FirstPassCensus.test_set_new_makes_the_census_here_and_it_decides_the_pass)
+KILLED CE-census-error-passes [run_ll5d_launch.py]: FAIL: test_the_census_is_the_wrappers_own_dir_census (__main__.SetNew.test_the_census_is_the_wrappers_own_dir_census)
+KILLED CE-census-top-level [run_ll5d_launch.py]: ERROR: test_D03b_a_missing_failed_or_changed_census_refuses (__main__.SetNew.test_D03b_a_missing_failed_or_changed_census_refuses)
+KILLED CE-census-either-level [run_ll5d_launch.py]: FAIL: test_D03b_a_missing_failed_or_changed_census_refuses (__main__.SetNew.test_D03b_a_missing_failed_or_changed_census_refuses) [a census at the top level only (r2 BLOCKER: the record nests it under first)]
+KILLED AL-module-in-code-files [run_ll5d_launch.py]: FAIL: test_the_cbind_module_is_not_a_code_files_digest (__main__.CbindAllow.test_the_cbind_module_is_not_a_code_files_digest)
+KILLED AL-gate-not-called [run_ll5d_launch.py]: FAIL: test_gates_checks_the_bound_plan_or_on_a_debug_pass_the_committed_plan (__main__.CbindAllow.test_gates_checks_the_bound_plan_or_on_a_debug_pass_the_committed_plan)
+SURVIVED AL-debug-uses-no-plan [run_ll5d_launch.py]: tests passed
+KILLED AL-any-digest [run_ll5d_launch.py]: FAIL: test_a_digest_not_allowed_refuses (__main__.CbindAllow.test_a_digest_not_allowed_refuses)
+KILLED AL-every-set [run_ll5d_launch.py]: ERROR: test_a_set_with_no_cbind_member_needs_no_allow_list (__main__.CbindAllow.test_a_set_with_no_cbind_member_needs_no_allow_list)
+SURVIVED AL-empty-ok [run_ll5d_launch.py]: tests passed
+KILLED AL-pr-bool-ok [run_ll5d_launch.py]: FAIL: test_a_malformed_allow_list_refuses (__main__.CbindAllow.test_a_malformed_allow_list_refuses) [pr a bool]
+KILLED AL-pr-unchecked [run_ll5d_launch.py]: FAIL: test_a_malformed_allow_list_refuses (__main__.CbindAllow.test_a_malformed_allow_list_refuses) [no pr]
+KILLED AL-merge-unchecked [run_ll5d_launch.py]: FAIL: test_a_malformed_allow_list_refuses (__main__.CbindAllow.test_a_malformed_allow_list_refuses) [short merge commit]
+KILLED AL-read-unchecked [run_ll5d_launch.py]: FAIL: test_a_malformed_allow_list_refuses (__main__.CbindAllow.test_a_malformed_allow_list_refuses) [no read]
+KILLED AL-duplicate-ok [run_ll5d_launch.py]: FAIL: test_a_malformed_allow_list_refuses (__main__.CbindAllow.test_a_malformed_allow_list_refuses) [a duplicate]
+KILLED AL-digest-not-recorded [run_ll5d_launch.py]: ERROR: test_a_cbind_member_records_the_module_digest_it_ran (__main__.RealCbindCheck.test_a_cbind_member_records_the_module_digest_it_ran)
+KILLED AL-recorded-from-gate [run_ll5d_launch.py]: ERROR: test_a_cbind_module_other_than_the_gates_is_a_stop (__main__.RunPath.test_a_cbind_module_other_than_the_gates_is_a_stop) (allowed=None)
+KILLED AL-check-not-failing [run_ll5d_launch.py]: ERROR: test_a_cbind_module_other_than_the_gates_is_a_stop (__main__.RunPath.test_a_cbind_module_other_than_the_gates_is_a_stop) (allowed=None)
+SURVIVED AL-none-equals-none [run_ll5d_launch.py]: tests passed
+KILLED DD-not-called [run_ll5d_launch.py]: FAIL: test_a_passing_deploy_delta_is_recorded_from_the_producer (__main__.DeployDeltaParity.test_a_passing_deploy_delta_is_recorded_from_the_producer)
+KILLED DD-every-set [run_ll5d_launch.py]: ERROR: test_gates_passes_the_argument_to_check_plan (__main__.DebugPass.test_gates_passes_the_argument_to_check_plan)
+KILLED DD-rc-ignored [run_ll5d_launch.py]: FAIL: test_anything_but_a_pass_refuses (__main__.DeployDeltaParity.test_anything_but_a_pass_refuses) [exit 0 with a pass printed by hand]
+KILLED DD-pass-truthy [run_ll5d_launch.py]: FAIL: test_anything_but_a_pass_refuses (__main__.DeployDeltaParity.test_anything_but_a_pass_refuses) [pass a string]
+KILLED DD-any-dict [run_ll5d_launch.py]: FAIL: test_anything_but_a_pass_refuses (__main__.DeployDeltaParity.test_anything_but_a_pass_refuses) [pass false]
+KILLED DD-on-the-wrapper [run_ll5d_launch.py]: FAIL: test_a_passing_deploy_delta_is_recorded_from_the_producer (__main__.DeployDeltaParity.test_a_passing_deploy_delta_is_recorded_from_the_producer)
+killed 26 of 29
+BASELINE PASS
+KILLED V-cbind-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a cbind digest not allowed]
+KILLED V-cbind-any-digest: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a cbind digest not allowed]
+KILLED V-cbind-check-ignored: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a cbind digest check failed]
+KILLED V-cbind-route-any: FAIL: test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check (__main__.Verify.test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check)
+KILLED V-plan-not-the-runs: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the run on another plan than --plan]
+KILLED V-plan-schema-any: FAIL: test_a_plan_that_does_not_rehash_or_is_not_a_plan_refuses (__main__.Verify.test_a_plan_that_does_not_rehash_or_is_not_a_plan_refuses)
+KILLED V-plan-not-rehashed: FAIL: test_a_plan_that_does_not_rehash_or_is_not_a_plan_refuses (__main__.Verify.test_a_plan_that_does_not_rehash_or_is_not_a_plan_refuses)
+killed 7 of 7
