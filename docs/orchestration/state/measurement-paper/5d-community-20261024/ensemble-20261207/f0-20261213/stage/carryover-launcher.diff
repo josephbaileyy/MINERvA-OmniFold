@@ -1,0 +1,111 @@
+--- docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/connect_ensemble_stage.sh
++++ connect_f0_stage.sh
+@@ -1,14 +1,17 @@
+ #!/bin/bash
+-# ENSEMBLE staging: three attached connects, in order, each stopping the sequence on a nonzero exit:
+-#   A  dtn01.nersc.gov  stage_bank_dtn.py      the 701 bank files, CFS set 3 -> $S/bank        (local wall 5700 s)
+-#   B  saul.nersc.gov   stage_tape_login.py    49 tape members + the flux text -> $S/...     (local wall 5700 s)
+-#   C  saul.nersc.gov   stage_receipt_login.py the receipt over the 751 staged files          (local wall 3900 s)
+-# Each script goes on stdin to the remote python, as the private snapshot whose bytes were hashed against the pin
+-# (cov2d); nothing else is sent. ssh runs with NO config file (-F /dev/null): the user, key and gated cert are
+-# given explicitly, IdentitiesOnly, no proxy, no agent forwarding, stdin not nulled (codex delta read 2026-12-08). A rerun of the same launcher resumes (finals
+-# that re-hash to the table are skipped; nothing is replaced or deleted). Runs only on the director's GO for THIS
+-# file's sha, inside cov2d's held window.
+-# usage: connect_ensemble_stage.sh <sha256 of this file named in the GO> <cov2d window token> [--check-only]
+-# OUT=/Users/josephbailey/lr-data/ensemble-stage/run-<UTC>/ gets, per step X in a b c: X.out (stdout), X.err,
+-# X-rc.txt; and script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt.
++# F0 stage (eav139, 2026-12-13): four attached connects, in order, each stopping the sequence on a nonzero exit:
++#   a   dtn01.nersc.gov  stage_bank_dtn.py        the 701 bank files, CFS set 3 -> $ROOT/bank      (local wall 5700 s)
++#   b1  saul.nersc.gov   put_table_login.py       stage_tape_f0.py's table -> $ROOT/<table>        (local wall 600 s)
++#   b2  saul.nersc.gov   stage_tape_f0.py         B' (24 bank_detector) + shared_inputs (2), streamed by hsi -> $ROOT
++#                                                 (local wall 5700 s)
++#   c   saul.nersc.gov   lstat_inplace_login.py   lstat-only purge ages of the 33 in-place inputs  (local wall 600 s)
++# Cloned from staging-20261208/connect_ensemble_stage.sh (carryover-launcher.diff). Each script goes on stdin to the
++# remote python, as the private snapshot whose bytes were hashed against the pin (cov2d); nothing else is sent. ssh
++# runs with NO config file (-F /dev/null): the user, key and gated cert are given explicitly, IdentitiesOnly, no
++# proxy, no agent forwarding, stdin not nulled. Runs only on the director's GO for THIS file's sha, inside cov2d's
++# held window (FAMILIES '-': nothing is submitted). Step a resumes on a rerun (finals that re-hash are skipped);
++# b1 accepts its own table already in place; b2 does not resume (its logs-stage is exclusive: a human looks).
++# usage: connect_f0_stage.sh <sha256 of this file named in the GO> <cov2d window token> [--check-only]
++# OUT=/Users/josephbailey/eavail139-draft/f0/stage/run-<UTC>/ gets, per step X: X.out (stdout), X.err, X-rc.txt;
++# and script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt.
+ # The OUT is committed before it is read.
+@@ -25,3 +28,3 @@
+ NUSER=josephrb
+-OUTROOT=/Users/josephbailey/lr-data/ensemble-stage
++OUTROOT=/Users/josephbailey/eavail139-draft/f0/stage
+ CAFF="/usr/bin/caffeinate -is"
+@@ -29,3 +32,3 @@
+ STAT=/usr/bin/stat
+-SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
++SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/f0-snap
+ HOST_A=dtn01.nersc.gov
+@@ -33,14 +36,19 @@
+ # --- end of the block
++ROOT=/pscratch/sd/j/josephrb/eav139-f0-stage-20261213
+ SA=$HERE/stage_bank_dtn.py
+-SB=$HERE/stage_tape_login.py
+-SC=$HERE/stage_receipt_login.py
+-SA_SHA=905fdf383338d0ed679da0bdf041eb47e36e8e38fd557d86c6df05456f94965f
+-SB_SHA=b7d47cb8378147cca5b9dd2869524811dced45e0d66a0bc63de677ae4805e2aa
+-SC_SHA=bdd3d1ccd64236a9b3e7d9b2fd724e33e1d4355c83f5241b760361ef9fcd3f2f
++SB1=$HERE/put_table_login.py
++SB2=$HERE/stage_tape_f0.py
++SC=$HERE/lstat_inplace_login.py
++SA_SHA=d5e1bd71ea67a40c33b8088f210c3c79175ae7d17e23aacabfb8943f20327900
++SB1_SHA=b659deb73c5c3328779610cb0f1ca94565f4238231889f78118a13ebb7189d16
++SB2_SHA=d94f10e2b98fc9778fd148b02d9459615f5a87afb4de13a150ea08290b8077d9
++SC_SHA=35e7dbd929523ec59000231e3f1e822d01079d9eb980cad9adcd74d965dab2f0
++TABLE_SHA=64de1f0fcfbe80191e88f5f96130800d84e5cbc706113e4782e64d8e70655f6a
+ PY_L=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+ RCMD_A='exec timeout -k 10 5400 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -'
+-# RCMD_B has no `env -i`, unlike A and C: hsi needs the login environment (HOME and its token, ~/.netrc). cov2d
+-# accepted that reason; the fence pins all three RCMD strings exactly.
+-RCMD_B="exec timeout -k 10 5400 nice -n 19 $PY_L -I -B -S -"
+-RCMD_C="exec timeout -k 10 3600 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 $PY_L -I -B -S -"
++RCMD_B1="exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 $PY_L -I -B -S -"
++# RCMD_B2 has no `env -i`, as the 12-08 connect B: hsi needs the login environment (HOME and its token). python -I
++# ignores PYTHONPATH (the login's /opt/nersc/pymon) and every other PYTHON* variable.
++RCMD_B2="exec timeout -k 10 5400 nice -n 19 $PY_L -I -B -S - --table $ROOT/f0-stage-table.json:$TABLE_SHA --groups inputs,bank_detector --dest-top $ROOT"
++RCMD_C="exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 $PY_L -I -B -S -"
+ [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
+@@ -62,3 +70,3 @@
+ SNAPDIR=
+-trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/a.py" "$SNAPDIR/b.py" "$SNAPDIR/c.py"; rmdir -- "$SNAPDIR"; }' EXIT
++trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/a.py" "$SNAPDIR/b1.py" "$SNAPDIR/b2.py" "$SNAPDIR/c.py"; rmdir -- "$SNAPDIR"; }' EXIT
+ trap 'exit 130' INT TERM HUP
+@@ -82,4 +90,4 @@
+ bad=$(safe_dir "$SNAPROOT") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
+-SNAPDIR=$(/usr/bin/mktemp -d "$SNAPROOT/ens.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }
+-SNAP_A=$SNAPDIR/a.py; SNAP_B=$SNAPDIR/b.py; SNAP_C=$SNAPDIR/c.py
++SNAPDIR=$(/usr/bin/mktemp -d "$SNAPROOT/f0.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }
++SNAP_A=$SNAPDIR/a.py; SNAP_B1=$SNAPDIR/b1.py; SNAP_B2=$SNAPDIR/b2.py; SNAP_C=$SNAPDIR/c.py
+ snapcheck() {   # snapcheck <script> <snapshot> <pinned sha256>: noclobber makes the copy an exclusive create
+@@ -91,3 +99,4 @@
+ snapcheck "$SA" "$SNAP_A" "$SA_SHA" || exit 3
+-snapcheck "$SB" "$SNAP_B" "$SB_SHA" || exit 3
++snapcheck "$SB1" "$SNAP_B1" "$SB1_SHA" || exit 3
++snapcheck "$SB2" "$SNAP_B2" "$SB2_SHA" || exit 3
+ snapcheck "$SC" "$SNAP_C" "$SC_SHA" || exit 3
+@@ -106,4 +115,4 @@
+ left=$(certleft)
+-[ "$left" -ge 15600 ] || { echo "REFUSED: the NERSC cert has $left s left, under 15600 (the three walls plus margin)"; exit 4; }
+-echo "gates passed: launcher $GOSHA, scripts $SA_SHA $SB_SHA $SC_SHA, token $TOKEN, AC, cert ${left}s"
++[ "$left" -ge 13200 ] || { echo "REFUSED: the NERSC cert has $left s left, under 13200 (the four walls plus margin)"; exit 4; }
++echo "gates passed: launcher $GOSHA, scripts $SA_SHA $SB1_SHA $SB2_SHA $SC_SHA, table $TABLE_SHA, token $TOKEN, AC, cert ${left}s"
+ [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
+@@ -112,4 +121,4 @@
+ echo "OUT=$OUT"
+-printf 'A %s %s\nB %s %s\nC %s %s\n' "$HOST_A" "$RCMD_A" "$HOST_L" "$RCMD_B" "$HOST_L" "$RCMD_C" > "$OUT/remote-commands.txt"
+-printf '%s  %s (sent as its verified snapshot)\n' "$SA_SHA" "$SA" "$SB_SHA" "$SB" "$SC_SHA" "$SC" > "$OUT/script-sha256.txt"
++printf 'a %s %s\nb1 %s %s\nb2 %s %s\nc %s %s\n' "$HOST_A" "$RCMD_A" "$HOST_L" "$RCMD_B1" "$HOST_L" "$RCMD_B2" "$HOST_L" "$RCMD_C" > "$OUT/remote-commands.txt"
++printf '%s  %s (sent as its verified snapshot)\n' "$SA_SHA" "$SA" "$SB1_SHA" "$SB1" "$SB2_SHA" "$SB2" "$SC_SHA" "$SC" > "$OUT/script-sha256.txt"
+ printf '%s\n' "$l" > "$OUT/launcher-sha256.txt"
+@@ -136,4 +145,5 @@
+ step a "$HOST_A" "$RCMD_A" "$SNAP_A" 5700 || exit $?
+-step b "$HOST_L" "$RCMD_B" "$SNAP_B" 5700 || exit $?
+-step c "$HOST_L" "$RCMD_C" "$SNAP_C" 3900 || exit $?
++step b1 "$HOST_L" "$RCMD_B1" "$SNAP_B1" 600 || exit $?
++step b2 "$HOST_L" "$RCMD_B2" "$SNAP_B2" 5700 || exit $?
++step c "$HOST_L" "$RCMD_C" "$SNAP_C" 600 || exit $?
+ echo "end $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
