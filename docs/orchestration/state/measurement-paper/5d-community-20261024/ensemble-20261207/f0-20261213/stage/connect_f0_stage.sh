@@ -5,6 +5,8 @@
 #   b2  saul.nersc.gov   stage_tape_f0.py         B' (24 bank_detector) + shared_inputs (2), streamed by hsi -> $ROOT
 #                                                 (local wall 5700 s)
 #   c   saul.nersc.gov   lstat_inplace_login.py   lstat-only purge ages of the 33 in-place inputs  (local wall 600 s)
+# Order a, b1, c, b2: every step before b2 is safe to rerun, and b2 (which does not resume) is last, so a dropped
+# connection after any earlier step is recovered by running the launcher again.
 # Cloned from staging-20261208/connect_ensemble_stage.sh (carryover-launcher.diff). Each script goes on stdin to the
 # remote python, as the private snapshot whose bytes were hashed against the pin (cov2d); nothing else is sent. ssh
 # runs with NO config file (-F /dev/null): the user, key and gated cert are given explicitly, IdentitiesOnly, no
@@ -40,9 +42,9 @@ SB1=$HERE/put_table_login.py
 SB2=$HERE/stage_tape_f0.py
 SC=$HERE/lstat_inplace_login.py
 SA_SHA=d5e1bd71ea67a40c33b8088f210c3c79175ae7d17e23aacabfb8943f20327900
-SB1_SHA=b659deb73c5c3328779610cb0f1ca94565f4238231889f78118a13ebb7189d16
+SB1_SHA=1c18ed8c4c50c7ef04ff46ffd58f257ff01f9b3b042c13c52f6693bfa9cf394e
 SB2_SHA=d94f10e2b98fc9778fd148b02d9459615f5a87afb4de13a150ea08290b8077d9
-SC_SHA=35e7dbd929523ec59000231e3f1e822d01079d9eb980cad9adcd74d965dab2f0
+SC_SHA=07efccebd819f142d288584dc51bd337dbd8072bea1883c05b761b4d2ac5d0c1
 TABLE_SHA=64de1f0fcfbe80191e88f5f96130800d84e5cbc706113e4782e64d8e70655f6a
 PY_L=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 RCMD_A='exec timeout -k 10 5400 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -'
@@ -119,13 +121,16 @@ echo "gates passed: launcher $GOSHA, scripts $SA_SHA $SB1_SHA $SB2_SHA $SC_SHA, 
 TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/run-$TS
 mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
 echo "OUT=$OUT"
-printf 'a %s %s\nb1 %s %s\nb2 %s %s\nc %s %s\n' "$HOST_A" "$RCMD_A" "$HOST_L" "$RCMD_B1" "$HOST_L" "$RCMD_B2" "$HOST_L" "$RCMD_C" > "$OUT/remote-commands.txt"
+printf 'a %s %s\nb1 %s %s\nc %s %s\nb2 %s %s\n' "$HOST_A" "$RCMD_A" "$HOST_L" "$RCMD_B1" "$HOST_L" "$RCMD_C" "$HOST_L" "$RCMD_B2" > "$OUT/remote-commands.txt"
 printf '%s  %s (sent as its verified snapshot)\n' "$SA_SHA" "$SA" "$SB1_SHA" "$SB1" "$SB2_SHA" "$SB2" "$SC_SHA" "$SC" > "$OUT/script-sha256.txt"
 printf '%s\n' "$l" > "$OUT/launcher-sha256.txt"
 echo "token $TOKEN" > "$OUT/window.txt"
 echo "start $(date -u +%FT%TZ)" > "$OUT/utc.txt"
 step() {   # step <x> <host> <remote command> <script> <local wall s>
   local x=$1 host=$2 rcmd=$3 script=$4 wall=$5 rc lft
+  if ! { [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK"; }; then
+    echo 3 > "$OUT/$x-rc.txt"; echo "window $TOKEN no longer held" > "$OUT/$x-stop.txt"; echo "STOP before step $x: window not held"; return 3
+  fi
   lft=$(certleft)
   if [ "$lft" -lt $(( wall + 300 )) ]; then
     echo 4 > "$OUT/$x-rc.txt"; echo "cert $lft s < $(( wall + 300 ))" > "$OUT/$x-stop.txt"; echo "STOP before step $x: cert ${lft}s"; return 4
@@ -144,7 +149,7 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
 }
 step a "$HOST_A" "$RCMD_A" "$SNAP_A" 5700 || exit $?
 step b1 "$HOST_L" "$RCMD_B1" "$SNAP_B1" 600 || exit $?
-step b2 "$HOST_L" "$RCMD_B2" "$SNAP_B2" 5700 || exit $?
 step c "$HOST_L" "$RCMD_C" "$SNAP_C" 600 || exit $?
+step b2 "$HOST_L" "$RCMD_B2" "$SNAP_B2" 5700 || exit $?
 echo "end $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
 exit 0

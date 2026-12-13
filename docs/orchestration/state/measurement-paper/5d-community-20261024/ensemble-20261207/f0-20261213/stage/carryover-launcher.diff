@@ -1,6 +1,6 @@
 --- docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/connect_ensemble_stage.sh
 +++ connect_f0_stage.sh
-@@ -1,14 +1,17 @@
+@@ -1,14 +1,19 @@
  #!/bin/bash
 -# ENSEMBLE staging: three attached connects, in order, each stopping the sequence on a nonzero exit:
 -#   A  dtn01.nersc.gov  stage_bank_dtn.py      the 701 bank files, CFS set 3 -> $S/bank        (local wall 5700 s)
@@ -20,6 +20,8 @@
 +#   b2  saul.nersc.gov   stage_tape_f0.py         B' (24 bank_detector) + shared_inputs (2), streamed by hsi -> $ROOT
 +#                                                 (local wall 5700 s)
 +#   c   saul.nersc.gov   lstat_inplace_login.py   lstat-only purge ages of the 33 in-place inputs  (local wall 600 s)
++# Order a, b1, c, b2: every step before b2 is safe to rerun, and b2 (which does not resume) is last, so a dropped
++# connection after any earlier step is recovered by running the launcher again.
 +# Cloned from staging-20261208/connect_ensemble_stage.sh (carryover-launcher.diff). Each script goes on stdin to the
 +# remote python, as the private snapshot whose bytes were hashed against the pin (cov2d); nothing else is sent. ssh
 +# runs with NO config file (-F /dev/null): the user, key and gated cert are given explicitly, IdentitiesOnly, no
@@ -30,17 +32,17 @@
 +# OUT=/Users/josephbailey/eavail139-draft/f0/stage/run-<UTC>/ gets, per step X: X.out (stdout), X.err, X-rc.txt;
 +# and script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt.
  # The OUT is committed before it is read.
-@@ -25,3 +28,3 @@
+@@ -25,3 +30,3 @@
  NUSER=josephrb
 -OUTROOT=/Users/josephbailey/lr-data/ensemble-stage
 +OUTROOT=/Users/josephbailey/eavail139-draft/f0/stage
  CAFF="/usr/bin/caffeinate -is"
-@@ -29,3 +32,3 @@
+@@ -29,3 +34,3 @@
  STAT=/usr/bin/stat
 -SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
 +SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/f0-snap
  HOST_A=dtn01.nersc.gov
-@@ -33,14 +36,19 @@
+@@ -33,14 +38,19 @@
  # --- end of the block
 +ROOT=/pscratch/sd/j/josephrb/eav139-f0-stage-20261213
  SA=$HERE/stage_bank_dtn.py
@@ -53,9 +55,9 @@
 +SB2=$HERE/stage_tape_f0.py
 +SC=$HERE/lstat_inplace_login.py
 +SA_SHA=d5e1bd71ea67a40c33b8088f210c3c79175ae7d17e23aacabfb8943f20327900
-+SB1_SHA=b659deb73c5c3328779610cb0f1ca94565f4238231889f78118a13ebb7189d16
++SB1_SHA=1c18ed8c4c50c7ef04ff46ffd58f257ff01f9b3b042c13c52f6693bfa9cf394e
 +SB2_SHA=d94f10e2b98fc9778fd148b02d9459615f5a87afb4de13a150ea08290b8077d9
-+SC_SHA=35e7dbd929523ec59000231e3f1e822d01079d9eb980cad9adcd74d965dab2f0
++SC_SHA=07efccebd819f142d288584dc51bd337dbd8072bea1883c05b761b4d2ac5d0c1
 +TABLE_SHA=64de1f0fcfbe80191e88f5f96130800d84e5cbc706113e4782e64d8e70655f6a
  PY_L=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
  RCMD_A='exec timeout -k 10 5400 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -'
@@ -69,43 +71,49 @@
 +RCMD_B2="exec timeout -k 10 5400 nice -n 19 $PY_L -I -B -S - --table $ROOT/f0-stage-table.json:$TABLE_SHA --groups inputs,bank_detector --dest-top $ROOT"
 +RCMD_C="exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 $PY_L -I -B -S -"
  [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
-@@ -62,3 +70,3 @@
+@@ -62,3 +72,3 @@
  SNAPDIR=
 -trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/a.py" "$SNAPDIR/b.py" "$SNAPDIR/c.py"; rmdir -- "$SNAPDIR"; }' EXIT
 +trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/a.py" "$SNAPDIR/b1.py" "$SNAPDIR/b2.py" "$SNAPDIR/c.py"; rmdir -- "$SNAPDIR"; }' EXIT
  trap 'exit 130' INT TERM HUP
-@@ -82,4 +90,4 @@
+@@ -82,4 +92,4 @@
  bad=$(safe_dir "$SNAPROOT") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
 -SNAPDIR=$(/usr/bin/mktemp -d "$SNAPROOT/ens.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }
 -SNAP_A=$SNAPDIR/a.py; SNAP_B=$SNAPDIR/b.py; SNAP_C=$SNAPDIR/c.py
 +SNAPDIR=$(/usr/bin/mktemp -d "$SNAPROOT/f0.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }
 +SNAP_A=$SNAPDIR/a.py; SNAP_B1=$SNAPDIR/b1.py; SNAP_B2=$SNAPDIR/b2.py; SNAP_C=$SNAPDIR/c.py
  snapcheck() {   # snapcheck <script> <snapshot> <pinned sha256>: noclobber makes the copy an exclusive create
-@@ -91,3 +99,4 @@
+@@ -91,3 +101,4 @@
  snapcheck "$SA" "$SNAP_A" "$SA_SHA" || exit 3
 -snapcheck "$SB" "$SNAP_B" "$SB_SHA" || exit 3
 +snapcheck "$SB1" "$SNAP_B1" "$SB1_SHA" || exit 3
 +snapcheck "$SB2" "$SNAP_B2" "$SB2_SHA" || exit 3
  snapcheck "$SC" "$SNAP_C" "$SC_SHA" || exit 3
-@@ -106,4 +115,4 @@
+@@ -106,4 +117,4 @@
  left=$(certleft)
 -[ "$left" -ge 15600 ] || { echo "REFUSED: the NERSC cert has $left s left, under 15600 (the three walls plus margin)"; exit 4; }
 -echo "gates passed: launcher $GOSHA, scripts $SA_SHA $SB_SHA $SC_SHA, token $TOKEN, AC, cert ${left}s"
 +[ "$left" -ge 13200 ] || { echo "REFUSED: the NERSC cert has $left s left, under 13200 (the four walls plus margin)"; exit 4; }
 +echo "gates passed: launcher $GOSHA, scripts $SA_SHA $SB1_SHA $SB2_SHA $SC_SHA, table $TABLE_SHA, token $TOKEN, AC, cert ${left}s"
  [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
-@@ -112,4 +121,4 @@
+@@ -112,4 +123,4 @@
  echo "OUT=$OUT"
 -printf 'A %s %s\nB %s %s\nC %s %s\n' "$HOST_A" "$RCMD_A" "$HOST_L" "$RCMD_B" "$HOST_L" "$RCMD_C" > "$OUT/remote-commands.txt"
 -printf '%s  %s (sent as its verified snapshot)\n' "$SA_SHA" "$SA" "$SB_SHA" "$SB" "$SC_SHA" "$SC" > "$OUT/script-sha256.txt"
-+printf 'a %s %s\nb1 %s %s\nb2 %s %s\nc %s %s\n' "$HOST_A" "$RCMD_A" "$HOST_L" "$RCMD_B1" "$HOST_L" "$RCMD_B2" "$HOST_L" "$RCMD_C" > "$OUT/remote-commands.txt"
++printf 'a %s %s\nb1 %s %s\nc %s %s\nb2 %s %s\n' "$HOST_A" "$RCMD_A" "$HOST_L" "$RCMD_B1" "$HOST_L" "$RCMD_C" "$HOST_L" "$RCMD_B2" > "$OUT/remote-commands.txt"
 +printf '%s  %s (sent as its verified snapshot)\n' "$SA_SHA" "$SA" "$SB1_SHA" "$SB1" "$SB2_SHA" "$SB2" "$SC_SHA" "$SC" > "$OUT/script-sha256.txt"
  printf '%s\n' "$l" > "$OUT/launcher-sha256.txt"
-@@ -136,4 +145,5 @@
+@@ -119,2 +130,5 @@
+   local x=$1 host=$2 rcmd=$3 script=$4 wall=$5 rc lft
++  if ! { [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK"; }; then
++    echo 3 > "$OUT/$x-rc.txt"; echo "window $TOKEN no longer held" > "$OUT/$x-stop.txt"; echo "STOP before step $x: window not held"; return 3
++  fi
+   lft=$(certleft)
+@@ -136,4 +150,5 @@
  step a "$HOST_A" "$RCMD_A" "$SNAP_A" 5700 || exit $?
 -step b "$HOST_L" "$RCMD_B" "$SNAP_B" 5700 || exit $?
 -step c "$HOST_L" "$RCMD_C" "$SNAP_C" 3900 || exit $?
 +step b1 "$HOST_L" "$RCMD_B1" "$SNAP_B1" 600 || exit $?
-+step b2 "$HOST_L" "$RCMD_B2" "$SNAP_B2" 5700 || exit $?
 +step c "$HOST_L" "$RCMD_C" "$SNAP_C" 600 || exit $?
++step b2 "$HOST_L" "$RCMD_B2" "$SNAP_B2" 5700 || exit $?
  echo "end $(date -u +%FT%TZ)" >> "$OUT/utc.txt"

@@ -2,9 +2,9 @@
 age (cov2d's term 3). Run by connect_f0_stage.sh as `env -i PATH=/usr/bin:/bin LC_ALL=C <root_6_28>/bin/python3 -I -B
 -S -` with this file on stdin. The list is embedded below (fill_embeds.py copies the paths of
 tables/f0-inplace.tsv; the test checks the copy). NO FILE IS OPENED, LISTED OR WRITTEN: os.lstat by exact path only.
-One JSON line per path: size, mode, uid, atime/mtime/ctime (ns) and the atime age in days at the lstat, or
-"absent". Exit 0 always after the list is walked (the readout judges); 9 if the embedded list is malformed.
-The last stdout line is `F0-STAGE-C DONE paths=<n> absent=<m> oldest_atime_days=<d>` or `F0-STAGE-C FAIL <reason>`."""
+One JSON line per path: size, mode, uid, atime/mtime/ctime (ns), the atime age in days at the lstat, whether the
+leaf is a symlink, and os.path.realpath (metadata only; it shows where an ancestor link leads), or "absent". Exit 0 always after the list is walked (the readout judges); 9 if the embedded list is malformed.
+The last stdout line is `F0-STAGE-C DONE paths=<n> absent=<m> symlinks=<l> oldest_atime_days=<d>` or `F0-STAGE-C FAIL <reason>`."""
 import json, os, stat as st, sys, time
 
 # --- TABLE (fill_embeds.py: the path column of tables/f0-inplace.tsv)
@@ -53,7 +53,7 @@ def main():
         print("F0-STAGE-C FAIL the embedded list is malformed", flush=True)
         return 9
     now = time.time()
-    absent, oldest = 0, 0.0
+    absent, links, oldest = 0, 0, 0.0
     for p in PATHS:
         try:
             s = os.lstat(p)
@@ -61,13 +61,17 @@ def main():
             absent += 1
             print(json.dumps({"path": p, "state": "absent"}, sort_keys=True), flush=True)
             continue
+        if st.S_ISLNK(s.st_mode):
+            links += 1                                 # the link's own times are not the file's: the readout judges
         age = (now - s.st_atime) / 86400.0
         oldest = max(oldest, age)
         print(json.dumps({"path": p, "state": "present", "regular": st.S_ISREG(s.st_mode), "size": s.st_size,
                           "mode": oct(s.st_mode), "uid": s.st_uid, "atime_ns": s.st_atime_ns,
-                          "mtime_ns": s.st_mtime_ns, "ctime_ns": s.st_ctime_ns, "atime_age_days": round(age, 3)},
+                          "mtime_ns": s.st_mtime_ns, "ctime_ns": s.st_ctime_ns, "atime_age_days": round(age, 3),
+                          "symlink": st.S_ISLNK(s.st_mode), "realpath": os.path.realpath(p)},
                          sort_keys=True), flush=True)
-    print("F0-STAGE-C DONE paths=%d absent=%d oldest_atime_days=%.3f" % (len(PATHS), absent, oldest), flush=True)
+    print("F0-STAGE-C DONE paths=%d absent=%d symlinks=%d oldest_atime_days=%.3f" % (len(PATHS), absent, links, oldest),
+          flush=True)
     return 0
 
 

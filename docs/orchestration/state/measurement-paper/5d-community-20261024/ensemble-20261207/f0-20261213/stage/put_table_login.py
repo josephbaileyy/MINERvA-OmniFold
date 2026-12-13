@@ -3,7 +3,8 @@ Run by connect_f0_stage.sh as `env -i PATH=/usr/bin:/bin LC_ALL=C <root_6_28>/bi
 on stdin, after step a made the root. The table is embedded below (fill_embeds.py copies tables/f0-stage-table.json
 between the markers; the test checks the copy). The file is created with O_EXCL|O_NOFOLLOW (never over a name),
 written in full, fsync'ed, re-read and hashed, and must hash to TABLE_SHA, which step b2 then names in --table.
-A rerun accepts an existing file only if it is a regular file of ours whose bytes hash to TABLE_SHA.
+A rerun accepts an existing file only if it is a regular file of ours, mode 0444, whose bytes hash to TABLE_SHA;
+anything else (a short file from an interrupted write included) is rc 9 and a human looks.
 NOTHING ELSE IS WRITTEN OR DELETED. Exit 0 = the table is in place; 9 = refused before writing; 1 = refused after.
 The last stdout line is `F0-STAGE-B1 DONE <sha256>` or `F0-STAGE-B1 FAIL <reason>`."""
 import hashlib, os, stat as st, sys
@@ -265,10 +266,11 @@ def main():
     path = ROOT + "/" + NAME
     if os.path.lexists(path):
         s = os.lstat(path)
-        if st.S_ISREG(s.st_mode) and s.st_uid == os.getuid() and digest(path) == TABLE_SHA:
+        if st.S_ISREG(s.st_mode) and s.st_uid == os.getuid() and st.S_IMODE(s.st_mode) == 0o444 \
+                and digest(path) == TABLE_SHA:
             return done(0, TABLE_SHA + " (already in place)")
         return done(9, "%s exists and is not the table (a human looks)" % path)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444)   # read-only from birth
     try:
         view = memoryview(data)
         while view:

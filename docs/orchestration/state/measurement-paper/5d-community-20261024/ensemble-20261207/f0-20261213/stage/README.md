@@ -28,16 +28,19 @@ and the test recomputes it. Its gates are the original's:
 - each script's private snapshot hashes to its pin, and the bytes sent are the hashed bytes;
 - the cov2d token is held in the window lock;
 - the laptop is on AC;
-- the cert has at least 13,200 s left (the four walls plus margin), re-checked before each step.
+- the cert has at least 13,200 s left (the four walls plus margin), re-checked before each step;
+- the window token is re-checked before each step (read 1).
 
 | step | host | script | remote command | wall |
 |---|---|---|---|---|
 | a | dtn01 | `stage_bank_dtn.py` | `env -i … /usr/bin/python3 -I -B -S -` (the 12-08 command) | 5700 s |
 | b1 | saul | `put_table_login.py` | `env -i … <root_6_28>/python3 -I -B -S -` | 600 s |
-| b2 | saul | `stage_tape_f0.py` | `<root_6_28>/python3 -I -B -S - --table ROOT/f0-stage-table.json:<sha> --groups inputs,bank_detector --dest-top ROOT` (no `env -i`: hsi needs HOME and its token; `-I` ignores PYTHONPATH) | 5700 s |
 | c | saul | `lstat_inplace_login.py` | `env -i … <root_6_28>/python3 -I -B -S -` | 600 s |
+| b2 | saul | `stage_tape_f0.py` | `<root_6_28>/python3 -I -B -S - --table ROOT/f0-stage-table.json:<sha> --groups inputs,bank_detector --dest-top ROOT` (no `env -i`: hsi needs HOME and its token; `-I` ignores PYTHONPATH) | 5700 s |
 
-A nonzero exit stops the sequence. The 12-08 run took 4 min for its step a and 31 s for its tape step.
+A nonzero exit stops the sequence. The order is a, b1, c, b2 (read 1): every step before b2 is safe to rerun, and b2,
+which does not resume, is last. A dropped connection after any earlier step is recovered by running the launcher
+again under the same GO and window. The 12-08 run took 4 min for its step a and 31 s for its tape step.
 
 - **a** is `staging-20261208/stage_bank_dtn.py`, byte-identical except four namespace lines (S, and the name pattern
   `eav139-f0-stage-<8 digits>` with its docstring and message). The test asserts exactly those four. Its read path
@@ -45,9 +48,10 @@ A nonzero exit stops the sequence. The 12-08 run took 4 min for its step a and 3
   unlink), behind the lift check (python 3.9.25 and the CFS mount gpfs).
   - It writes ROOT (0750), ROOT/bank and ROOT/.partial only.
   - A rerun skips finals that re-hash to the table.
-- **b1** writes the table, exclusively (O_EXCL|O_NOFOLLOW, 0444), and re-hashes it to the pin.
+- **b1** writes the table, exclusively (O_EXCL|O_NOFOLLOW, created 0444), and re-hashes it to the pin.
   - The table is embedded in the script; `fill_embeds.py` copies it and the test checks the copy.
-  - A rerun accepts only its own identical file.
+  - A rerun accepts only its own identical file at mode 0444. A short file left by an interrupted write is rc 9, and a
+    human looks.
 - **b2** is `tapestage-20261212/stage_tape.py` with cov2d's term 1: md5 is optional when the stream sha256 is pinned
   (B′'s record has no md5 value). It refuses when neither is pinned, and still checks byte count and stream sha256.
   The group names change with it. `carryover-stage_tape.diff` is the whole difference.
@@ -58,23 +62,30 @@ A nonzero exit stops the sequence. The 12-08 run took 4 min for its step a and 3
     verifies.
   - A refusal removes what this run promoted and renames partials `.REFUSED`.
   - b2 does not resume: its `logs-stage` is exclusive, so a human looks.
-- **c** is lstat only, by exact path: size, mode and times, and each in-place input's atime age at the lstat (cov2d's
-  term 3). Nothing is opened, listed or written.
+- **c** is lstat only, by exact path. It records size, mode, times, each in-place input's atime age at the lstat
+  (cov2d's term 3), whether the leaf is a symlink, and its realpath. Nothing is opened, listed or written.
 
 OUT goes to `~/eavail139-draft/f0/stage/run-<UTC>/` (per step: `X.out`, `X.err`, `X-rc.txt`, plus the
 launcher's records). It is committed before it is read.
 
 ## Tests and the carried code
 
-`python3 -I test_f0_stage.py` runs 30 tests:
+`python3 -I test_f0_stage.py` runs 38 tests:
 - regeneration and embed checks;
 - the carryover assertions;
 - the read-set check against the 36;
 - stage_tape_f0.py against a fake hsi streaming fixture tars (happy path, both-absent, wrong stream sha256, byte
   count ±1, wrong md5, member digest mismatch, missing member, symlink member, unlisted members never written);
 - put_table and lstat;
-- the launcher with a fake ssh/pmset and a test-made certificate (step order and the exact bytes sent, check-only,
-  every gate, a failing step stopping the sequence, a short cert).
+- the a→b1→b2 handoff in one root (a's files untouched; a second b2 refuses);
+- a table that is not its pin, refused;
+- the generator refusing each altered record (c.out receipts, INPUTS sha256, B′ bytes, the protected set);
+- the launcher with a fake ssh/pmset and a test-made certificate: step order and the exact bytes sent, check-only,
+  every gate, a failing step stopping the sequence, the window released mid-run, a short cert.
+
+`mutants_f0_stage.py` holds 22 mutants of the new and changed logic. Each runs in a copy with its pins refilled and
+the behaviour suites only, after a baseline run. The launcher suites need macOS (BSD stat/date, pmset), so it runs
+on the laptop in an ops slot.
 
 ## Retention
 

@@ -21,9 +21,10 @@ THE PINS, cross-checked (any disagreement refuses):
   pins.json, to INPUTS.tsv and to the c.out RECEIPT of the 12-08 copy.
 - inputs (2, tar shared_inputs): the 12-08 table's shared rows; each sha256 equal to INPUTS.tsv and to its c.out
   RECEIPT, and its size equal to the RECEIPT's.
-- the tars: B' path, bytes and stream sha256 from its protected-stream hpss-stdout.txt (and equal to the 12-08
-  table's record); shared_inputs path and bytes from the 12-08 table (hsi-ls-after.txt) and md5 from its
-  hashcreate log. B' has no md5 value on record, so its md5 is null (stage_tape_f0.py: md5 optional when the stream
+- the tars: B' path, bytes and stream sha256 from its protected-stream hpss-stdout.txt, whose read-back line must say
+  that sha256 EQUAL; its path and bytes equal the 12-08 table's record (which holds no sha256). shared_inputs: path
+  and bytes from the 12-08 table, which hsi-ls-after.txt must list at that size; md5 from its hashcreate log.
+- counts: 760 absolute F0 inputs, 727 protected, 33 in place; the 12-08 tape rows name each original once. B' has no md5 value on record, so its md5 is null (stage_tape_f0.py: md5 optional when the stream
   sha256 is pinned).
 
 OUTPUT (DIR, default tables/ next to this file): f0-stage-table.json (stage_tape_f0.py's table, tapestage/1),
@@ -61,6 +62,7 @@ R = {
     "sf1": "docs/orchestration/state/2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt",
     "bprime_out": "docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/protected-stream-20261206T181015Z/hpss-stdout.txt",
     "shared_md5": RET + "/hashcreate-shared_inputs.log.txt",
+    "shared_ls": RET + "/hsi-ls-after.txt",
 }
 HEX64 = re.compile(r"[0-9a-f]{64}")
 
@@ -121,6 +123,8 @@ def build(repo, commit):
          f"the protected F0 inputs are {len(bank_in)} bank / {len(det_in)} detector / {rest}, not 701 / 24 / "
          "of_inputs_5d + bkg_dump")
     inplace = [p for p in abs_paths if p not in protected]
+    need(len(abs_paths) == 760 and len(inplace) == 33, f"{len(abs_paths)} absolute F0 inputs, {len(inplace)} in place; "
+         "not 760 and 33 (the inventory changed: re-scope)")
 
     t = json.loads(raw["stage_table"])
     pins = json.loads(raw["pins"])["files"]
@@ -159,17 +163,23 @@ def build(repo, commit):
     need(target == final == bp["hpss"] and int(nbytes) == bp["size"], "B' record vs the 12-08 table")
     need(re.search(rf"^read-back: .* stream sha256 {ssha} EQUAL$", out, re.M), "B' read-back not EQUAL")
     sh = t["tars"]["shared"]
+    ls = raw["shared_ls"].decode()
+    need(re.search(rf"^-\S+\s+\d+\s+\S+\s+\S+\s+{sh['size']}\s.*\s{re.escape(os.path.basename(sh['hpss']))}$", ls, re.M),
+         "shared_inputs.tar: hsi-ls-after.txt does not list it at the 12-08 table's size")
     md5 = one(re.findall(rf"^([0-9a-f]{{32}}) \(md5\) {re.escape(sh['hpss'])}$", raw["shared_md5"].decode(), re.M),
               "shared_inputs md5")
 
     def members(tar, origs, group):
-        rows = {r["orig"]: r for r in t["tape"] if r["tar"] == tar}
+        tr = [r for r in t["tape"] if r["tar"] == tar]
+        rows = {r["orig"]: r for r in tr}
+        need(len(rows) == len(tr), f"{tar}: two 12-08 rows name the same original")
         out = []
         for orig in origs:
             r = rows.get(orig)
             need(r is not None, f"{orig}: no 12-08 {tar} row")
             name = os.path.basename(orig)
             need(inv[orig]["sha256"] == r["sha256"], f"{orig}: INPUTS sha256 differs from the 12-08 row")
+            need(inv[orig]["bytes"] in ("unrecorded", str(r["size"])), f"{orig}: INPUTS bytes differ from the 12-08 row")
             need(rec.get(r["dest"]) == (r["size"], r["sha256"]), f"{orig}: the 12-08 c.out RECEIPT differs")
             if group == "bank_detector":
                 need((pins[orig]["sha256"], pins[orig]["size"]) == (r["sha256"], r["size"]),

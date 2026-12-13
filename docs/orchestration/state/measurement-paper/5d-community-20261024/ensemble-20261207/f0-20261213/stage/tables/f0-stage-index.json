@@ -25,6 +25,7 @@
   "pins": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/stage2/pins.json",
   "prot": "docs/orchestration/state/pscratch-listing-20261212/package/prot.txt",
   "sf1": "docs/orchestration/state/2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt",
+  "shared_ls": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/hsi-ls-after.txt",
   "shared_md5": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/hashcreate-shared_inputs.log.txt",
   "stage_table": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/tables/stage-tables.json"
  }

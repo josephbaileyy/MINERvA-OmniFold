@@ -156,6 +156,8 @@ class Static(unittest.TestCase):
         prot = [x.strip() for x in show("docs/orchestration/state/pscratch-listing-20261212/package/prot.txt")
                 .decode().splitlines() if x.strip()]
         rows = read("tables/f0-read-set.tsv").splitlines()[1:]
+        self.assertEqual(len(rows), 727)
+        self.assertEqual(len(read("tables/f0-inplace.tsv").splitlines()[1:]), 33)
         root = "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/"
         for r in rows:
             orig, frm = r.split("\t")[:2]
@@ -320,6 +322,46 @@ class Tape(unittest.TestCase):
         self.assertNotIn("cov2d.npz", names)
         self.assertNotIn("other.npz", names)
 
+    def test_table_not_its_pin_refused(self):
+        raw = json.dumps(self.table()).encode()
+        p = os.path.join(self.d, "t.json")
+        with open(p, "wb") as fh:
+            fh.write(raw)
+        r = subprocess.run([PY, "-I", "-B", "-S", "-", "--table", f"{p}:{'0' * 64}", "--groups",
+                            "inputs,bank_detector", "--dest-top", self.top, "--hsi", self.hsi],
+                           input=read("stage_tape_f0.py", "rb"), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("is not", r.stderr.decode())
+        self.assertEqual(os.listdir(self.top), [])
+
+    def test_handoff_a_b1_b2(self):
+        # the real sequence in one root: step a's dirs exist, b1 writes the table (here a fixture table embedded the
+        # way fill_embeds embeds the real one), b2 reads it by its pin with --dest-top ROOT; a's files are untouched
+        os.makedirs(os.path.join(self.top, "bank"))
+        os.makedirs(os.path.join(self.top, ".partial"))
+        with open(os.path.join(self.top, "bank", "x.npy"), "wb") as fh:
+            fh.write(b"bank")
+        text = json.dumps(self.table(), indent=1, sort_keys=True) + "\n"
+        put = sub_root(read("put_table_login.py"), self.top)
+        i = put.index("\n", put.index("# --- TABLE")) + 1
+        j = put.index("# --- end of TABLE")
+        put = put[:i] + "TABLE = r'''" + text + "'''\nTABLE_SHA = \"" + sha(text.encode()) + "\"\n" + put[j:]
+        r1 = subprocess.run([PY, "-I", "-B", "-S", "-"], input=put.encode(), stdout=subprocess.PIPE)
+        self.assertEqual(r1.returncode, 0, r1.stdout)
+        tab = os.path.join(self.top, "f0-stage-table.json")
+        r2 = subprocess.run([PY, "-I", "-B", "-S", "-", "--table", f"{tab}:{sha(text.encode())}", "--groups",
+                             "inputs,bank_detector", "--dest-top", self.top, "--hsi", self.hsi],
+                            input=read("stage_tape_f0.py", "rb"), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(r2.returncode, 0, r2.stderr)
+        self.assertEqual(open(os.path.join(self.top, "bank", "x.npy"), "rb").read(), b"bank")
+        self.assertEqual(len(os.listdir(os.path.join(self.top, "bank_detector"))), 24)
+        # a second b2 refuses (logs-stage is exclusive) and changes nothing
+        r3 = subprocess.run([PY, "-I", "-B", "-S", "-", "--table", f"{tab}:{sha(text.encode())}", "--groups",
+                             "inputs,bank_detector", "--dest-top", self.top, "--hsi", self.hsi],
+                            input=read("stage_tape_f0.py", "rb"), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(r3.returncode, 2)
+        self.assertEqual(len(os.listdir(os.path.join(self.top, "bank_detector"))), 24)
+
     def test_groups_must_be_both(self):
         raw = json.dumps(self.table()).encode()
         p = os.path.join(self.d, "t.json")
@@ -393,7 +435,9 @@ class Lstat(unittest.TestCase):
             r = subprocess.run([PY, "-I", "-B", "-S", "-"], input=src.encode(), stdout=subprocess.PIPE)
             self.assertEqual(r.returncode, 0)
             lines = r.stdout.decode().splitlines()
-            self.assertTrue(lines[-1].startswith("F0-STAGE-C DONE paths=2 absent=1 oldest_atime_days="), lines[-1])
+            self.assertTrue(lines[-1].startswith("F0-STAGE-C DONE paths=2 absent=1 symlinks=0 oldest_atime_days="),
+                            lines[-1])
+            self.assertEqual(json.loads(lines[0])["realpath"], os.path.realpath(a))
             self.assertAlmostEqual(json.loads(lines[0])["atime_age_days"], 3.0, places=1)
             self.assertEqual(os.lstat(a).st_atime_ns, before)
         finally:
@@ -435,6 +479,7 @@ class Launcher(unittest.TestCase):
         self.cert = k + "-cert.pub"
         self.fake("ssh", "#!/bin/bash\nhost=\"${@: -2:1}\"; cmd=\"${@: -1}\"\n"
                          "s=$(shasum -a 256 | cut -d' ' -f1)\necho \"$host|$cmd|$s\" >> %s\n"
+                         "[ -n \"$DROPLOCK\" ] && rm -f \"$DROPLOCK\"\n"
                          "case \"$cmd\" in *\"$FAILON\"*) [ -n \"$FAILON\" ] && exit 7;; esac\nexit 0\n" % self.log)
         self.fake("pmset", "#!/bin/sh\necho \"Now drawing from '${POWER:-AC Power}'\"\n")
         self.snap = os.path.join(self.d, "snap")
@@ -475,16 +520,16 @@ class Launcher(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         c = [x.split("|") for x in self.calls()]
         self.assertEqual([x[0] for x in c], ["dtn01.nersc.gov"] + ["saul.nersc.gov"] * 3)
-        for (host, cmd, got), f in zip(c, ("stage_bank_dtn.py", "put_table_login.py", "stage_tape_f0.py",
-                                           "lstat_inplace_login.py")):
+        for (host, cmd, got), f in zip(c, ("stage_bank_dtn.py", "put_table_login.py", "lstat_inplace_login.py",
+                                           "stage_tape_f0.py")):
             self.assertEqual(got, sha(read(f, "rb")), f)
         self.assertIn("--table /pscratch/sd/j/josephrb/eav139-f0-stage-20261213/f0-stage-table.json:"
-                      + sha(read("tables/f0-stage-table.json", "rb")), c[2][1])
+                      + sha(read("tables/f0-stage-table.json", "rb")), c[3][1])
         self.assertIn("--groups inputs,bank_detector --dest-top /pscratch/sd/j/josephrb/eav139-f0-stage-20261213",
-                      c[2][1])
+                      c[3][1])
         self.assertTrue(c[1][1].startswith("exec timeout -k 10 300 env -i "))
-        self.assertTrue(c[3][1].startswith("exec timeout -k 10 300 env -i "))
-        self.assertNotIn("env -i", c[2][1])
+        self.assertTrue(c[2][1].startswith("exec timeout -k 10 300 env -i "))
+        self.assertNotIn("env -i", c[3][1])
 
     def test_check_only_connects_nothing(self):
         p, s = self.launcher()
@@ -511,9 +556,21 @@ class Launcher(unittest.TestCase):
 
     def test_failing_step_stops_the_sequence(self):
         p, s = self.launcher()
+        r = self.run_l(p, s, env={"FAILON": "env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3"})
+        self.assertEqual(r.returncode, 7)
+        self.assertEqual(len(self.calls()), 1)              # a failed: nothing after it
+        os.unlink(self.log)
+        shutil.rmtree(self.d + "/out")                     # the OUT name has one-second resolution
         r = self.run_l(p, s, env={"FAILON": "--groups inputs,bank_detector"})
         self.assertEqual(r.returncode, 7)
-        self.assertEqual(len(self.calls()), 3)
+        self.assertEqual(len(self.calls()), 4)              # b2 is last
+
+    def test_window_released_mid_run_stops(self):
+        p, s = self.launcher()
+        r = self.run_l(p, s, env={"DROPLOCK": self.lock})
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertEqual(len(self.calls()), 1)
+        self.assertIn("window not held", r.stdout)
 
     def test_short_cert_refused(self):
         k = os.path.join(self.d, "k2")
