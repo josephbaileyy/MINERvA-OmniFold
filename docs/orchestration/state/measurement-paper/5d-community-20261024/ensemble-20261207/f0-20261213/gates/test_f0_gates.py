@@ -70,8 +70,39 @@ class Generator(unittest.TestCase):
 
     def test_committed_tables_regenerate_byte_identical(self):
         for name, text in self.files.items():
-            with open(os.path.join(HERE, "tables", name), encoding="utf-8") as fh:
-                self.assertEqual(fh.read(), text, name)
+            with open(os.path.join(HERE, "tables", name), "rb") as fh:
+                self.assertEqual(fh.read(), text.encode("utf-8"), name)
+
+    def test_check_compares_bytes(self):
+        out = tmpdir("f0gk-")
+        try:
+            with mock.patch.object(mk, "build", lambda repo, commit: self.files):
+                self.assertEqual(mk.main(["--repo", REPO, "--commit", HEAD, "--out", out]), 0)
+                self.assertEqual(mk.main(["--repo", REPO, "--commit", HEAD, "--out", out, "--check"]), 0)
+                p = os.path.join(out, "f0-reads.tsv")
+                with open(p, "rb") as fh:
+                    raw = fh.read()
+                with open(p, "wb") as fh:
+                    fh.write(raw.replace(b"\n", b"\r\n"))
+                self.assertEqual(mk.main(["--repo", REPO, "--commit", HEAD, "--out", out, "--check"]), 1)
+        finally:
+            shutil.rmtree(out, ignore_errors=True)
+
+    def test_dot_paths_refused_by_the_generator(self):
+        self.assertEqual(mk.odd_paths(["--hypothesis", "{OUT}/../../cov2d-run-20261104/x.json"]),
+                         ["{OUT}/../../cov2d-run-20261104/x.json"])
+        self.assertEqual(mk.odd_paths(["--x=/pscratch/sd/j/josephrb/a/./b", "a,/p/q/../r"]),
+                         ["/p/q/../r", "/pscratch/sd/j/josephrb/a/./b"])
+        self.assertEqual(mk.odd_paths(["--out", "{OUT}/f.npz", "/pscratch/sd/j/josephrb/a/b"]), [])
+
+    def test_opened_reads_carry_the_inplace_digest(self):
+        n = 0
+        for m in self.doc["members"]:
+            for r in m["reads"]:
+                if r["kind"] == "indirect":
+                    self.assertEqual("sha256" in r, r["opened"], r)
+                    n += r["opened"]
+        self.assertEqual(n, 64)
 
     def test_counts_names_and_fence(self):
         ms = self.doc["members"]
@@ -135,6 +166,16 @@ class Generator(unittest.TestCase):
             self.assertNotIn("--detector-dir", m["argv"])
         others = [m for m in self.doc["members"] if m["source"]["also"]]
         self.assertEqual(sorted(m["name"] for m in others), sorted(m["name"] for m in nu))
+
+    def test_precedence_only_for_nuwro_detector_dir(self):
+        def tr(raw):                                                   # s3v gets a GENIE line that differs in --iters
+            line = SHOW(REPO, HEAD, mk.SRC["s3r_f4b"]).decode().splitlines()[1]
+            return raw.rstrip(b"\n") + b"\n" + line.replace("--iters\t5", "--iters\t6").encode() + b"\n"
+        line = SHOW(REPO, HEAD, mk.SRC["s3r_f4b"]).decode().splitlines()[1]
+        self.assertIn("genie", line)
+        self.assertIn("--iters\t5", line)
+        with self.assertRaisesRegex(mk.Refused, "precedence rule covers only"):
+            build_with("s3v_f4", tr)
 
     def test_two_lines_outside_row4_refused(self):
         def tr(raw):                                                   # line 3 (800005:800009) now also holds 800000-4
@@ -270,8 +311,25 @@ class Gates(unittest.TestCase):
         def fn(m):
             m["reference"]["staged"] = g.ROOT + "/inputs/x.npz"
         t, m = self.mutated("f4_genie_cv_half_s970000", fn)
-        with self.assertRaisesRegex(g.Refused, "not under ROOT/f0b"):
+        with self.assertRaisesRegex(g.Refused, "under ROOT/f0b"):
             g.check_member(t, m["name"], m["class"], PROT)
+
+    def test_dot_components_refused_by_the_member_gate(self):
+        for fn in (lambda m: m["argv"].__setitem__(m["argv"].index("--out") + 1,
+                                                  "{OUT}/../../cov2d-run-20261104/x.json"),
+                   lambda m: m["reference"].__setitem__("staged", g.ROOT + "/f0b/../../cov2d-run-20261104/x.npz"),
+                   lambda m: m["reads"].append({"path": g.ROOT + "/inputs/./of.npz", "kind": "inplace"})):
+            t, m = self.mutated("f4_genie_cv_half_s970000", fn)
+            with self.assertRaisesRegex(g.Refused, r"\. or \.\.|normal path"):
+                g.check_member(t, m["name"], m["class"], PROT)
+
+    def test_concrete_fence(self):
+        m = g.member(self.t, "f4_genie_cv_half_s970000")
+        self.assertGreater(g.concrete_fence(g.concrete_argv(m, "/pw/out", "/pw/prod"), PROT), 3)
+        with self.assertRaisesRegex(g.Refused, r"\. or \.\."):
+            g.concrete_fence(["--hypothesis", "/pw/out/../../x.json"], PROT)
+        with self.assertRaisesRegex(g.Refused, "protected"):
+            g.concrete_fence(["--hypothesis", PROT[0] + "/x.json"], PROT)
 
     def test_concrete_argv(self):
         m = g.member(self.t, "f4_genie_cv_half_s970000")
@@ -309,6 +367,13 @@ class Sbatch(unittest.TestCase):
             "variable": ["sbatch", "-A", "m3246", "-C", "$POOL", "-q", "debug", "-t", "1", "j.sh"],
             "after the script": ["sbatch", "-A", "m3246", "-q", "debug", "-t", "1", "j.sh", "-C", "cpu"],
             "no account": ["sbatch", "-C", "cpu", "-q", "debug", "-t", "1", "j.sh"],
+            "-N value hides a second -C": ["sbatch", "-A", "m3246", "-C", "cpu", "-q", "debug", "-t", "1", "-N", "1",
+                                           "-C", "gpu", "job.sh"],
+            "unknown option": ["sbatch", "-A", "m3246", "-C", "cpu", "-q", "debug", "-t", "1", "--wrap=x", "j.sh"],
+            "unknown flag swallows": ["sbatch", "-A", "m3246", "-C", "cpu", "-q", "debug", "-t", "1", "-x", "j.sh"],
+            "no script": ["sbatch", "-A", "m3246", "-C", "cpu", "-q", "debug", "-t", "1"],
+            "value is an option": ["sbatch", "-A", "-C", "cpu", "-q", "debug", "-t", "1", "j.sh"],
+            "gpus value": ["sbatch", "-A", "m3246_g", "-C", "gpu", "-q", "debug", "-t", "1", "--gpus-per-node=8", "j"],
         }
         for why, a in bad.items():
             with self.assertRaises(g.Refused, msg=why):
@@ -320,15 +385,23 @@ class Sbatch(unittest.TestCase):
         for text in ('sbatch "${SB[@]}" -q debug -t 1 j.sh\n',
                      "sbatch -A m3246 -q debug -t 1 j.sh\n",
                      "sbatch -A m3246 -C 'cpu' -q debug -t 1 j.sh\n",
-                     'sbatch -A m3246 -C cpu -q debug -t 1 j.sh\nsbatch -A m3246_g -q debug -t 1 j.sh\n'):
+                     'sbatch -A m3246 -C cpu -q debug -t 1 j.sh\nsbatch -A m3246_g -q debug -t 1 j.sh\n',
+                     '"sbatch" job.sh\n',
+                     "\\sbatch job.sh\n",
+                     'echo " #"; sbatch job.sh\n',
+                     "x=1 # then sbatch job.sh\n"):
             with self.assertRaises(g.Refused, msg=text):
                 g.scan(text, "bad")
 
     def test_package_shell_files_carry_explicit_C(self):
+        n = {}
         for f in sorted(os.listdir(HERE)):
             if f.endswith(".sh"):
                 with open(os.path.join(HERE, f), encoding="utf-8") as fh:
-                    g.scan(fh.read(), f)
+                    n[f] = g.scan(fh.read(), f)
+        self.assertEqual(n, {"sbatch_f0_member.sh": 0})        # the job submits nothing; the launcher is not here yet
+        two = "sbatch -A m3246 -C cpu -q debug -t 1 j.sh\nid=$(sbatch -A m3246_g -C gpu -q debug -t 1 j.sh)\n"
+        self.assertEqual(g.scan(two, "control"), 2)              # the same scan counts real calls
 
     def test_smoke_pair(self):
         s = g.smoke_lines(g.load_table(TABLE, table_sha()))
@@ -432,8 +505,28 @@ class Fixture(unittest.TestCase):
         os.chmod(self.path("inputs"), 0o700)
         os.rename(self.path("inputs/of.npz"), self.path("inputs/real.npz"))
         os.symlink(self.path("inputs/real.npz"), self.path("inputs/of.npz"))
-        with self.assertRaisesRegex(g.Refused, "not a regular file"):
+        with self.assertRaisesRegex(g.Refused, "is a link|not a regular file"):
             g.credit(self.path("inputs/of.npz"), self.files["inputs/of.npz"], self.root)
+
+    def test_credit_link_in_a_directory_component(self):
+        os.symlink(self.path("inputs"), self.path("in2"))
+        self.files["in2/of.npz"] = self.files["inputs/of.npz"]
+        self.write_receipt("PASS")
+        with self.assertRaisesRegex(g.Refused, "is a link"):
+            g.credit(self.path("in2/of.npz"), self.files["inputs/of.npz"], self.root)
+
+    def test_credit_dotdot_through_bank_refused(self):
+        with self.assertRaisesRegex(g.Refused, "normal path"):
+            g.credit(self.path("bank/../inputs/of.npz"), self.files["inputs/of.npz"], self.root,
+                     bank_verdict=self.verdict)
+
+    def test_hash_refuses_another_inode_than_the_lstat(self):
+        other = os.lstat(self.path("bank/a.npy"))
+        with self.assertRaisesRegex(g.Refused, "changed between lstat and open"):
+            g.sha256_file(self.path("inputs/of.npz"), like=other)
+        os.chmod(self.path("inputs/of.npz"), 0o644)
+        with self.assertRaisesRegex(g.Refused, "changed between lstat and open"):
+            g.sha256_file(self.path("inputs/of.npz"), like=os.lstat(self.path("inputs/of.npz")))
 
     def test_credit_wrong_digest(self):
         with self.assertRaisesRegex(g.Refused, "does not list|hashes to"):
@@ -471,7 +564,7 @@ class Fixture(unittest.TestCase):
                 g.credit(p, s, self.root, bank_verdict=v)
 
     def test_credit_outside_root(self):
-        with self.assertRaisesRegex(g.Refused, "is not under"):
+        with self.assertRaisesRegex(g.Refused, "under"):
             g.credit(self.d, "0" * 64, self.root)
 
     # ---- npz meta and postfetch
@@ -541,6 +634,38 @@ class Fixture(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIsNone(rows[0]["code_sha256"])
 
+    def rewrite_ref(self, meta=None, raw_meta=None):
+        os.chmod(self.ref, 0o600)
+        os.unlink(self.ref)
+        if raw_meta is None:
+            write_npz(self.ref, meta)
+        else:
+            with zipfile.ZipFile(self.ref, "w") as z:
+                z.writestr("meta.npy", raw_meta)
+        os.chmod(self.ref, 0o444)
+        with open(self.ref, "rb") as fh:
+            self.files["f0b/runs/f4_x_half_s970000.npz"] = sha(fh.read())
+        self.write_receipt("PASS")
+
+    def test_postfetch_dot_and_space_paths_under_a_deleted_root(self):
+        gone = [("/pscratch/sd/j/josephrb/5d-stage0-20261023/repo", "DELETED")]
+        self.assertEqual(g.path_verdict("/pscratch/sd/j/josephrb/5d-stage0-20261023/./repo/x.npz", gone), "not-normal")
+        for p in ("/pscratch/sd/j/josephrb/5d-stage0-20261023/./repo/x.npz",
+                  "/pscratch/sd/j/josephrb/5d-stage0-20261023/repo/x y.npz"):
+            self.rewrite_ref({"code_sha256": {"s5p_nullexp.py": "1" * 64}, "detector": p})
+            ok, rows = g.postfetch(self.fixture_table(), self.root, gone)
+            self.assertFalse(ok, p)
+
+    def test_postfetch_empty_code_record_and_short_meta(self):
+        self.rewrite_ref({"code_sha256": {}})
+        ok, rows = g.postfetch(self.fixture_table(), self.root, [])
+        self.assertFalse(ok)
+        self.assertIsNone(rows[0]["code_sha256"])
+        self.rewrite_ref(raw_meta=b"\x93NUMPY")
+        ok, rows = g.postfetch(self.fixture_table(), self.root, [])
+        self.assertFalse(ok)
+        self.assertIn("not .npy", rows[0]["why"])
+
     def test_postfetch_uncredited_reference(self):
         os.chmod(self.ref, 0o600)
         ok, rows = g.postfetch(self.fixture_table(), self.root, [])
@@ -548,7 +673,7 @@ class Fixture(unittest.TestCase):
         self.assertIn("not 0444", rows[0]["why"])
 
     def test_receipt_copy_and_load(self):
-        gone = g.load_receipt(RECEIPT, g.RECEIPT_SHA)
+        gone = g.load_receipt(RECEIPT)
         self.assertEqual(sorted({w for _, w in gone}), ["DELETED", "INCOMPLETE"])
         self.assertEqual(len(gone), 163)
         r = subprocess.run(["git", "-C", REPO, "cat-file", "-e", "1123db85e070c471f2c4968a6f728732b8f513d0"],
@@ -558,11 +683,14 @@ class Fixture(unittest.TestCase):
                        "20261212/delete-receipts/run-20261212T160424Z/delete/delete-receipt.tsv")
             with open(RECEIPT, "rb") as fh:
                 self.assertEqual(fh.read(), raw)
-        with self.assertRaisesRegex(g.Refused, "is not"):
-            g.load_receipt(RECEIPT, "0" * 64)
+        hdr = os.path.join(self.d, "header-only.tsv")
+        with open(RECEIPT, "rb") as fh, open(hdr, "wb") as out:
+            out.write(fh.read().split(b"\n", 1)[0] + b"\n")
+        with self.assertRaisesRegex(g.Refused, "is not 6cffc197"):
+            g.load_receipt(hdr)                                  # the pin is the constant: no caller can swap it
 
     def test_real_table_reads_clear_of_deleted_roots(self):
-        gone = g.load_receipt(RECEIPT, g.RECEIPT_SHA)
+        gone = g.load_receipt(RECEIPT)
         with open(TABLE, encoding="utf-8") as fh:
             t = json.load(fh)
         noted = set()
@@ -615,6 +743,42 @@ class Fixture(unittest.TestCase):
         with self.assertRaisesRegex(g.Refused, "changed since the census"):
             g.census_check(c, self.member(), self.root)
 
+    def with_opened(self):
+        os.makedirs(os.path.join(self.d, "inplace"))
+        rho = os.path.join(self.d, "inplace", "rho.npz")
+        with open(rho, "wb") as fh:
+            fh.write(b"rho")
+        os.chmod(rho, 0o444)
+        m = self.member()
+        m["reads"].append({"path": rho, "kind": "indirect", "via": "j", "field": "rho_npz.path", "opened": True,
+                           "sha256": sha(b"rho")})
+        m["reads"].append({"path": "/nowhere/label.npz", "kind": "indirect", "via": "j", "field": "x.path",
+                           "opened": False})
+        return m, rho
+
+    def test_census_covers_opened_indirect_reads(self):
+        m, rho = self.with_opened()
+        c = g.preflight({"members": [m]}, self.read_set(), self.root, self.verdict)
+        self.assertIn(rho, c["files"])
+        self.assertEqual(g.census_check(c, m, self.root), 5)
+        os.utime(rho, ns=(3, 3))
+        with self.assertRaisesRegex(g.Refused, "changed since the census"):
+            g.census_check(c, m, self.root)
+
+    def test_census_in_place_rewrite_with_mtime_restored(self):
+        c = self.census()
+        p = self.path("inputs/of.npz")
+        s = os.lstat(p)
+        os.chmod(p, 0o644)
+        with open(p, "r+b") as fh:
+            fh.write(b"OF")
+        os.chmod(p, 0o444)
+        os.utime(p, ns=(s.st_atime_ns, s.st_mtime_ns))
+        self.assertEqual((os.lstat(p).st_size, os.lstat(p).st_mtime_ns, os.lstat(p).st_ino),
+                         (s.st_size, s.st_mtime_ns, s.st_ino))
+        with self.assertRaisesRegex(g.Refused, "changed since the census"):
+            g.census_check(c, self.member(), self.root)
+
     def test_census_new_name_in_bank_detected(self):
         c = self.census()
         os.chmod(self.path("bank"), 0o700)
@@ -625,11 +789,29 @@ class Fixture(unittest.TestCase):
 
     PC = "a" * 40
 
-    def run_job(self, run, member=None, table_pc=PC, producer="/pw/producer-" + "a" * 40):
+    def run_job(self, run, member=None, table_pc=PC, producer="/pw/producer-" + "a" * 40, head=None):
         m = member or self.member()
+        head = head or (lambda repo: (table_pc, True))
         with mock.patch.object(g, "check_member", lambda *a, **k: m):
             return g.job({"members": [m], "producer_commit": {"f0r4": table_pc}}, self.census(), m, "cpu", self.d,
-                         self.d, producer, run=run)
+                         self.d, producer, run=run, head=head)
+
+    def test_job_producer_checkout_head_and_clean(self):
+        for h in (lambda r: ("b" * 40, True), lambda r: (self.PC, False), lambda r: (None, True)):
+            with self.assertRaisesRegex(g.Refused, "not a clean"):
+                self.run_job(self.fake_run(), head=h)
+
+    def test_job_stale_rerun_json_refused(self):
+        with open(os.path.join(self.d, "rerun-cpu-f4_x_half_s970000.json"), "w") as fh:
+            json.dump({"schema": "ensemble-rerun/1", "pass": True, "n_checked": 1}, fh)
+        with self.assertRaisesRegex(g.Refused, "exists before the run"):
+            self.run_job(self.fake_run())
+
+    def test_job_change_during_rerun_check_refused(self):
+        def touch():
+            os.utime(self.path("inputs/of.npz"), ns=(4, 4))
+        with self.assertRaisesRegex(g.Refused, "changed since the census"):
+            self.run_job(self.fake_run(touch_rerun=touch))
 
     def test_job_needs_the_tables_producer(self):
         with self.assertRaisesRegex(g.Refused, "no producer commit"):
@@ -637,12 +819,14 @@ class Fixture(unittest.TestCase):
         with self.assertRaisesRegex(g.Refused, "is not the table's"):
             self.run_job(self.fake_run(), producer="/pw/producer-" + "b" * 40)
 
-    def fake_run(self, rc=0, rerun_rc=0, passed=True, n=1, schema="ensemble-rerun/1", touch=None):
+    def fake_run(self, rc=0, rerun_rc=0, passed=True, n=1, schema="ensemble-rerun/1", touch=None, touch_rerun=None):
         calls = []
 
         def run(cmd, cwd=None):
             calls.append(cmd)
             if "rerun-check" in cmd:
+                if touch_rerun:
+                    touch_rerun()
                 out = cmd[cmd.index("--out") + 1]
                 with open(out, "w") as fh:
                     json.dump({"schema": schema, "pass": passed, "n_checked": n}, fh)
@@ -666,7 +850,7 @@ class Fixture(unittest.TestCase):
             self.assertEqual(fh.read(), f"f4_x_half_s970000.npz\t{self.files['f0b/runs/f4_x_half_s970000.npz']}\n")
 
     def test_job_fail_modes(self):
-        for kw in ({"rc": 1}, {"rerun_rc": 1}, {"passed": False}, {"n": 0}, {"schema": "other/1"}):
+        for kw in ({"rc": 1}, {"rerun_rc": 1}, {"passed": False}, {"n": 0}, {"n": True}, {"schema": "other/1"}):
             sub = tmpdir("f0gj-")
             self.d, keep = sub, self.d
             try:
@@ -701,8 +885,14 @@ class Producers(unittest.TestCase):
         cls.rp = rp
         with open(os.path.join(REPO, mk.THREADS_EVIDENCE), encoding="utf-8") as fh:
             d = json.load(fh)
-        cls.lines = [json.dumps({"name": k, "class": "f0r1", "code_sha256": json.loads(v["meta"])["code_sha256"]})
-                     for k, v in d.items()] + [json.dumps({"postfetch": "PASS"})]
+        cls.rows = [{"name": k, "class": "f0r1", "pass": True, "code_sha256": json.loads(v["meta"])["code_sha256"]}
+                    for k, v in d.items()]
+        cls.lines = cls.pf(cls.rows)
+
+    @staticmethod
+    def pf(rows, verdict="PASS"):
+        return [json.dumps(r) for r in rows] + [json.dumps({"postfetch": verdict, "n": len(rows),
+                                                              "failed": sum(not r.get("pass") for r in rows)})]
 
     def test_row1_resolves_and_every_file_matches(self):
         recs = self.rp.class_records(self.lines)
@@ -717,17 +907,76 @@ class Producers(unittest.TestCase):
         self.assertEqual(c, "700797e3623f85611975fe2e8981915ff22ddbf0")
 
     def test_refusals(self):
-        bad_pf = self.lines[:-1] + [json.dumps({"postfetch": "FAIL"})]
         with self.assertRaisesRegex(self.rp.Refused, "not PASS"):
-            self.rp.class_records(bad_pf)
-        with self.assertRaisesRegex(self.rp.Refused, "no final verdict"):
+            self.rp.class_records(self.pf(self.rows, "FAIL"))
+        with self.assertRaisesRegex(self.rp.Refused, "end with its verdict"):
             self.rp.class_records(self.lines[:-1])
-        two = json.loads(self.lines[0])
-        two["code_sha256"] = dict(two["code_sha256"], **{"s5n_pseudo.py": "0" * 64})
-        with self.assertRaisesRegex(self.rp.Refused, "different code records"):
-            self.rp.class_records([json.dumps(two)] + self.lines)
+        with self.assertRaisesRegex(self.rp.Refused, "does not count"):
+            self.rp.class_records([json.dumps({"postfetch": "PASS"})])
+        with self.assertRaisesRegex(self.rp.Refused, "does not count"):
+            self.rp.class_records(self.lines[1:])
+        failed = [dict(self.rows[0], **{"pass": False})] + self.rows[1:]
+        with self.assertRaisesRegex(self.rp.Refused, "did not pass"):
+            self.rp.class_records([json.dumps(r) for r in failed] + [json.dumps({"postfetch": "PASS", "n": len(failed),
+                                                                                  "failed": 0})])
+        for extra in ({"s5n_pseudo.py": "0" * 64}, {"note": "other"}):
+            two = dict(self.rows[0], code_sha256=dict(self.rows[0]["code_sha256"], **extra))
+            with self.assertRaisesRegex(self.rp.Refused, "different code records"):
+                self.rp.class_records(self.pf([two] + self.rows))
         with self.assertRaisesRegex(self.rp.Refused, "no first-parent commit"):
             self.rp.resolve(REPO, "HEAD", {"s5n_pseudo.py": "0" * 64})
+
+
+class ProducersToyRepo(unittest.TestCase):
+    """resolve() on a small first-parent history: a rename, a gap, and the earliest commit."""
+
+    def setUp(self):
+        import resolve_producers as rp
+        self.rp = rp
+        self.d = tmpdir("f0gr-")
+        self.c = []
+        self.git("init", "-q", "-b", "main")
+
+    def tearDown(self):
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def git(self, *a):
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+                   GIT_COMMITTER_EMAIL="t@t", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull)
+        return subprocess.run(["git", "-C", self.d, *a], check=True, capture_output=True, env=env).stdout.decode()
+
+    def commit(self, files, mv=None):
+        if mv:
+            os.makedirs(os.path.join(self.d, os.path.dirname(mv[1])), exist_ok=True)
+            self.git("mv", *mv)
+        for rel, data in files.items():
+            p = os.path.join(self.d, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "wb") as fh:
+                fh.write(data)
+            self.git("add", rel)
+        self.git("commit", "-q", "-m", str(len(self.c)))
+        self.c.append(self.git("rev-parse", "HEAD").strip())
+
+    def test_rename_does_not_carry_an_old_digest_forward(self):
+        self.commit({"a/foo.py": b"X", "bar.py": b"Z0"})
+        self.commit({}, mv=("a/foo.py", "b/foo.py"))
+        self.commit({"b/foo.py": b"Y", "bar.py": b"Z"})
+        with self.assertRaises(self.rp.Refused):
+            self.rp.resolve(self.d, "HEAD", {"foo.py": sha(b"X"), "bar.py": sha(b"Z")})
+
+    def test_gap_ends_the_interval(self):
+        self.commit({"foo.py": b"X"})
+        self.commit({"foo.py": b"Y"})
+        self.commit({"foo.py": b"X"})
+        r = self.rp.resolve(self.d, "HEAD", {"foo.py": sha(b"X")})
+        self.assertEqual((r["producer_commit"], r["interval"], r["n_commits"]), (self.c[0], [self.c[0], self.c[0]], 1))
+
+    def test_two_files_with_one_basename_skip_to_the_next_commit(self):
+        self.commit({"a/foo.py": b"X", "b/foo.py": b"X"})
+        self.commit({"bar.py": b"1"}, mv=("b/foo.py", "c/other.py"))
+        r = self.rp.resolve(self.d, "HEAD", {"foo.py": sha(b"X")})
+        self.assertEqual(r["producer_commit"], self.c[1])
 
 
 if __name__ == "__main__":

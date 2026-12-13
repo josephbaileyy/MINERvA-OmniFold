@@ -8,15 +8,15 @@ window. The stage package (`../stage/`, merged at `ed6396d5`) puts the inputs an
 
 | file | what |
 |---|---|
-| `make_f0_tables.py` | builds `tables/f0-members.json` (222 members) and `tables/f0-reads.tsv` from committed records, by `git show`; `--check` regenerates byte for byte |
+| `make_f0_tables.py` | builds `tables/f0-members.json` (222 members) and `tables/f0-reads.tsv` from committed records, by `git show`; `--check` regenerates and compares bytes |
 | `f0_gates.py` | the gates (standard library only; runs under `python3 -I -B -S` on login): `member`, `credit`, `sbatch`, `scan`, `postfetch`, `smoke`, `preflight`, `job` |
 | `sbatch_f0_member.sh` | the job: ONE member on ONE pool (`cpu` or `gpu`), arrays-a's environment hardening, then `f0_gates.py job` |
 | `resolve_producers.py` | the producer commit per class, from the references' own `code_sha256` (laptop, after the postfetch) |
 | `tables/delete-receipt-1123db85.tsv` | ops' delete receipt, verbatim (sha256 `6cffc197…`; not on main, so the deploy carries this copy; a test compares it with `git show 1123db85:…` where that commit is present) |
 | `nersc-policy-excerpt.txt` | NERSC's "Queues and Charges" page, quoted (fetched 2026-12-13): charge factor 1 on CPU and GPU, separate pools that "cannot be exchanged", the debug QOS rows |
 | `binding-delta.txt` | the `verify_hash_bindings.py` inventory change this package makes (477 → 493, 16 ADDED, all OK; power test 23/23) |
-| `test_f0_gates.py` | 67 tests |
-| `mutants_f0_gates.py` | 46 mutants, one anchored line each, on a copy at the same depth (prot.txt copied, sources read through `F0_REPO`); run on the hub VM; receipt in `mutant-runs/` |
+| `test_f0_gates.py` | 86 tests |
+| `mutants_f0_gates.py` | 76 mutants, one anchored line each, on a copy at the same depth (prot.txt copied, sources read through `F0_REPO`); run on the hub VM; receipt in `mutant-runs/` |
 
 ## The members and their argv (`make_f0_tables.py`)
 
@@ -69,22 +69,31 @@ otherwise (s5n_pseudo uses only `eavail_edges` and `shape_ratio`, `s5n_pseudo.py
 **The fence** (read 1 item 10; cov2d's read-back plant runs on this package): every piece of every argv token
 (split at `= , : ;`, whitespace and quotes) that is absolute must be one of the member's recorded reads, its staged
 reference, or under `{OUT}`; none may be, or lie under, one of cov2d's 36 protected paths (prot.txt `9de02274`). The
-generator applies it, and `f0_gates.py member` applies it again on the deploy (and `job` before running). A JSON read
-that names a protected path is refused at generation. Tests plant the forms `P`, `--x=P`, `a,P/sub`,
+generator applies it, and `f0_gates.py member` applies it again on the deploy (and `job` before running). Every
+absolute path (argv piece, read record, the reference) must be normal (no `.`, `..` or empty component) and an
+`{OUT}` value may not contain `.` or `..` components, so no prefix test can be stepped around; `job` runs the fence
+once more on the CONCRETE argv after `{OUT}` and `{PRODUCER}` are filled. A JSON read that names a protected or
+non-normal path is refused at generation. Tests plant the forms `P`, `--x=P`, `a,P/sub`,
 `d1=eavail_shape:1.0:P`, `'P'` and ` P`, the original bank in place of ROOT/bank, an unrecorded absolute path and a
 protected read record.
 
-**Credit** (cov2d's R1 condition a). A staged file is credited ONLY if lstat (no link followed) shows a regular file at
-mode 0444, it hashes to its pin, and its provenance is PASS: ROOT/bank files need step a's verdict line `ENS-STAGE-A
+**Credit** (cov2d's R1 condition a). A staged file is credited ONLY if its path is normal and under ROOT with no link
+in any component under ROOT (realpath), lstat shows a regular file at mode 0444, the file opened (O_NOFOLLOW) for
+hashing is that same 0444 inode (fstat: a swap after the lstat is refused), it hashes to its pin, and its provenance
+is PASS: ROOT/bank files need step a's verdict line `ENS-STAGE-A
 DONE files=701 …` as the LAST line of the committed a.out (given to `preflight` by path and sha256); every other
 group needs ROOT/RECEIPT.json (lstat regular, 0444), `tapestage-receipt/1`, verdict PASS, `dest_top` ROOT, listing the
 file's dest at the same sha256. A 0600 final, a STOP receipt, a missing or open receipt, or an unlisted file is
-never credited.
+never credited. `f0_gates.py credit` takes the read set (`--read-set`, pinned) and credits every file of the member's
+staged directories as well, after checking each directory lists exactly the read set's names.
 
 **Census.** `preflight` (login, before any charge) credits all 727 staged inputs and the 222 references, hashes the
-in-place reads, records each lstat, and requires ROOT/bank and ROOT/bank_detector to list exactly the read set's
-names (the writers glob the bank). `job` compares the member's reads with the census before and after the run, and
-the repo reads with their sha256 at the deploy.
+in-place reads and the four OPENED indirect reads (the rho files row 4's ratio JSONs name; the generator records
+their in-place digest), records each lstat (size, mtime, ctime, inode, mode), and requires ROOT/bank and
+ROOT/bank_detector to list exactly the read set's names (the writers glob the bank). ctime is in the record because
+no user call can set it back, so a rewrite that restores size and mtime still shows. `job` compares the member's
+reads with the census before the run and again after the rerun-check, and the repo reads with their sha256 at the
+deploy.
 
 ## Post-fetch: meta paths against the delete receipt, and the producer commits
 
@@ -92,29 +101,39 @@ the repo reads with their sha256 at the deploy.
 (the npz member `meta.npy`, a little-endian unicode scalar, read without numpy or pickle; anything else is refused)
 is parsed, and every absolute path in it, plus every OPENED indirect path, must not lie in a deploy directory (a
 component `deploy` or `deploy-*`) or under a DELETED or INCOMPLETE root of `1123db85`'s delete receipt (147 DELETED,
-16 INCOMPLETE). Labels are checked and reported as `noted`, not blocking. One JSON line per reference, with its
-`code_sha256`; exit 0 only if all 222 pass.
+16 INCOMPLETE). Every string that starts with `/` counts (spaces included); a path that is not normal gets the
+verdict `not-normal`, which blocks like a deleted root. Labels are checked and reported as `noted`, not blocking. A
+reference passes only with a code record holding at least one 64-hex digest. The receipt is pinned to `1123db85`'s
+sha256 in the code (`RECEIPT_SHA`); no flag can name another. One JSON line per reference, with its `code_sha256`;
+exit 0 only if all 222 pass.
 
 **Known before the fetch:** the table's own reads are all clear of the receipt (a test), except ONE label: row 2's
 ratio JSON names its control's source at `/pscratch/…/5d-stage0-20261023/repo/docs/…/eavail-ratio-gibuu-over-genie.json`,
 under the DELETED `5d-stage0-20261023/repo`. It is never opened, so it is noted, not a STOP.
 
 **Producer commits.** No committed record names the commit each row was produced at. `resolve_producers.py` reads the
-committed postfetch OUT, requires one code record per class, and finds the first-parent commits of main at which
-every file it names is the only tracked file of its basename and hashes to its digest; the earliest is the producer.
+committed postfetch OUT (its last line must be the PASS verdict counting every row, and every row must have
+passed), requires one WHOLE code record per class, and nominates first-parent commits of main from per-file intervals
+(`git log --no-renames`, so a rename ends an interval). The producer is the earliest nominee at which every file is
+the only tracked file of its basename and hashes to its digest, checked at that commit; the reported interval is the
+contiguous run of commits from it that pass the same check.
 Its output, committed as `tables/f0-producers.json`, fills `producer_commit` in the next generator run (a new M).
 Until then `producer_commit` is null and `job` refuses. **Row 1 already resolves** from its committed metas
 (`w_truth_meta.json`): `700797e3623f85611975fe2e8981915ff22ddbf0` (2026-09-25, "[s5e] Withheld multi-dimensional
-deformations and the candidate wrapper"), an interval of 156 first-parent commits; a test hashes all eight files there.
+deformations and the candidate wrapper"), a run of 156 first-parent commits that each verify whole (to 2fb6f035,
+2026-10-05); a test hashes all eight files there.
 
 ## The sbatch rule: an explicit `-C` on every line
 
-`f0_gates.py sbatch` requires exactly one constraint, literal `cpu` or `gpu` (`-C`, `-Cx`, `--constraint[=]`), the
-account that pool needs (cpu → `m3246`, gpu → `m3246_g`; NERSC: "Perlmutter GPU and CPU allocations are separate
+`f0_gates.py sbatch` reads options against a fixed list (`-A -C -q -t -N -J -o -e` with their values, short-attached
+or `--long=`, plus `--parsable --exclusive --no-requeue --gpus-per-node=1..4`); any other option is refused, so no
+unknown option can swallow or shift a token, and the job script must be present. It requires exactly one constraint,
+literal `cpu` or `gpu`, the account that pool needs (cpu → `m3246`, gpu → `m3246_g`; NERSC: "Perlmutter GPU and CPU allocations are separate
 pools that can be used only on the respective resource" and "cannot be exchanged"), one `-q` and one `-t`, all before
 the job script. `scan` applies it to every line of a shell script that runs sbatch (including `$(sbatch …)`); flags
-from an array (`"${SB[@]}"`) end the option scan, so such a line has no explicit `-C` and is refused. A test scans
-every `.sh` in this package. The job script records, but does not gate on, the job's constraint field: no committed
+from an array (`"${SB[@]}"`) are an unknown option, so such a line is refused. Only whole-line comments are skipped:
+any other occurrence of the word `sbatch` (quoted, escaped, after a `#` mid-line) must be a plain readable call, or
+the scan refuses it. A test scans every `.sh` in this package (the job script: 0 calls) and a two-call control (2). The job script records, but does not gate on, the job's constraint field: no committed
 receipt shows its form (verify-arrays-20261211 README:207-209); the pool is bound by the submit line and its
 SubmitLine read-back.
 
@@ -125,7 +144,9 @@ SubmitLine read-back.
 --gpus-per-node=4`, running `sbatch_f0_member.sh <PW> <M> <producer> <member> <pool>`. The GPU job charges at most
 1 node × 0.25 h = 0.25 GPU node-h. Each job runs the wrapper with the member's original argv and threads into a fresh
 `out-<pool>-<member>`, then the wrapper's `rerun-check --remade <out> --saved <ROOT/f0b dir> --manifest <name, sha256>`;
-PASS needs run rc 0, rerun-check rc 0 and an `ensemble-rerun/1` with `pass` true and `n_checked` 1. Rule (director,
+PASS needs run rc 0, rerun-check rc 0 and an `ensemble-rerun/1` with `pass` true and `n_checked` the integer 1, written
+by this run (a rerun JSON already there refuses the job). The producer checkout must be at the table's commit, clean,
+by `git rev-parse` in `job` itself as well as in the job script. Rule (director,
 2026-12-12): GPU fail + CPU pass → the GPU route is OUT; both fail → the director first; GPU bit-identical → rows
 1–4 also run on GPU nodes.
 
@@ -143,13 +164,24 @@ first), and the stage connect's window and cert gates. Rows 5–6 wait for the r
 
 ## Tests
 
-`F0_REPO=<checkout> python3 -I test_f0_gates.py` (67; `F0_REPO` defaults to this checkout): the generator (byte-identical regeneration, counts, fence and its plant forms, the four opened rho reads, threads, NuWro
-precedence, two lines refused, row 2's committed ratio and its pin, an unlisted read, a protected path in a JSON read,
-a pinned source changed, row 3's command); the member gate (class, the plants, the original bank, an unrecorded path,
-the wrapper head, the reference under ROOT/f0b); sbatch (accepted forms, eleven refusals, the scan, every package
-`.sh`, the smoke pair, the policy excerpt); a fixture ROOT for credit (mode, link, digest, receipt not PASS / open /
-missing / unlisted, the bank verdict, outside ROOT), the npz meta reader (object and doubled meta refused), path
-verdicts, postfetch (clear, deleted meta path, incomplete opened path, a label noted, an uncredited reference), the
-receipt copy, preflight and census (an extra bank name, a changed file, a new name), `job` (PASS, five FAIL modes, a
-non-fresh out, an input changed during the run, the pool, the producer binding); the resolver (row 1, and its
-refusals).
+`F0_REPO=<checkout> python3 -I test_f0_gates.py` (86; `F0_REPO` defaults to this checkout): the generator
+(byte-identical regeneration, `--check` on bytes (a CRLF copy fails), counts, fence and its plant forms, `.`/`..`
+forms, the four opened rho reads and their digests, threads, NuWro precedence and its limit to `--detector-dir`, two
+lines refused, row 2's committed ratio and its pin, an unlisted read, a protected path in a JSON read, a pinned
+source changed, row 3's command); the member gate (class, the plants, the original bank, an unrecorded path, the
+wrapper head, the reference under ROOT/f0b, `.`/`..` in argv, reference and reads, the concrete-argv fence); sbatch
+(accepted forms, seventeen refusals incl. `-N 1 -C gpu` and unknown options, the scan incl. quoted, escaped and
+mid-line-comment forms, every package `.sh` with a positive control, the smoke pair, the policy excerpt); a fixture
+ROOT for credit (mode, a leaf link, a directory link, `bank/../`, an inode swap after the lstat, digest, receipt not
+PASS / open / missing / unlisted, the bank verdict, outside ROOT), the npz meta reader (object, doubled and
+six-byte metas), path verdicts, postfetch (clear, deleted meta path, `.` and space forms under a deleted root,
+incomplete opened path, a label noted, empty and missing code records, an uncredited reference), the receipt copy
+and its fixed pin, preflight and census (an extra bank name, a changed file, a new name, an opened indirect read, a
+rewrite with mtime restored), `job` (PASS, six FAIL modes incl. `n_checked: true`, a non-fresh out, a stale rerun
+JSON, an input changed during the run and during the rerun-check, the pool, the producer binding, the checkout's HEAD
+and cleanliness); the resolver (row 1, a verdict line that does not count its rows, a failed row, records that
+differ outside the digests, and a toy history: a rename, a gap, a duplicated basename).
+
+The second reader (codex-school2, gpt-6.2-sol, high; packet = `git archive ae350dff`) found 8 blocking, 7 should-fix
+and 1 nit; each has a fix and a test above, and a mutant in `mutants_f0_gates.py` (G11–G15, S6–S8, C8–C10, F8–F10,
+P7–P10, J9–J14, R4–R9). Its G5 note (the mutant raised KeyError instead of keeping the read) is fixed in the mutant.
