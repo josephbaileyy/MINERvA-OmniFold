@@ -150,7 +150,7 @@ MUTANTS = [
      "        prev = whole.setdefault(row[\"class\"], files)\n        need(prev == files,"),
     ("R8-verdict-uncounted", RP, '''    need(rows and v.get("n") == len(rows) and v.get("failed") == 0, "the verdict line does not count these rows")''',
      "    pass"),
-    ("R9-run-spans-gap", RP, "    while last + 1 in ok and verify(repo, hist[last + 1], files):", "    while last + 1 in ok:"),
+    ("R9-run-spans-gap", RP, "        if not verify(repo, hist[b], files):", "        if False:"),
     # round 2 (codex-school2 re-read of 1712392c)
     ("S9-continuation-unjoined", FG, "    text = re.sub(r\"\\\\\\n\", \"\", text)", "    pass"),
     ("S10-quote-split-name-ok", FG, "            need(len(words) == len(calls) == len(SB_WORD.findall(flat))",

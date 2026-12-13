@@ -15,7 +15,7 @@ window. The stage package (`../stage/`, merged at `ed6396d5`) puts the inputs an
 | `tables/delete-receipt-1123db85.tsv` | ops' delete receipt, verbatim (sha256 `6cffc197…`; not on main, so the deploy carries this copy; a test compares it with `git show 1123db85:…` where that commit is present) |
 | `nersc-policy-excerpt.txt` | NERSC's "Queues and Charges" page, quoted (fetched 2026-12-13): charge factor 1 on CPU and GPU, separate pools that "cannot be exchanged", the debug QOS rows |
 | `binding-delta.txt` | the `verify_hash_bindings.py` inventory change this package makes (477 → 493, 16 ADDED, all OK; power test 23/23) |
-| `test_f0_gates.py` | 98 tests |
+| `test_f0_gates.py` | 99 tests (about 11 s; `git show` is cached per process) |
 | `mutants_f0_gates.py` | 92 mutants, one anchored line each, on a copy at the same depth (prot.txt copied, sources read through `F0_REPO`); run on the hub VM; receipt in `mutant-runs/` |
 
 ## The members and their argv (`make_f0_tables.py`)
@@ -120,7 +120,8 @@ committed postfetch OUT (its last line must be the PASS verdict counting every r
 member name appears once, and the rows per class are exactly 120/20/2/80), requires one WHOLE code record per class, and nominates first-parent commits of main from per-file intervals
 (`git log --no-renames`, so a rename ends an interval). The producer is the earliest nominee at which every file is
 the only tracked file of its basename and hashes to its digest, checked at that commit; the reported interval is the
-contiguous run of commits from it that pass the same check.
+contiguous run of commits from it that pass the same check (checked at each later commit that touches a file with
+one of the basenames, the only commits where the verdict can change).
 Its output, committed as `tables/f0-producers.json`, fills `producer_commit` in the next generator run (a new M).
 Until then `producer_commit` is null and `job` refuses. **Row 1 already resolves** from its committed metas
 (`w_truth_meta.json`): `700797e3623f85611975fe2e8981915ff22ddbf0` (2026-09-25, "[s5e] Withheld multi-dimensional
@@ -171,7 +172,7 @@ first), and the stage connect's window and cert gates. Rows 5–6 wait for the r
 
 ## Tests
 
-`F0_REPO=<checkout> python3 -I test_f0_gates.py` (98; `F0_REPO` defaults to this checkout): the generator
+`F0_REPO=<checkout> python3 -I test_f0_gates.py` (99; `F0_REPO` defaults to this checkout): the generator
 (byte-identical regeneration, `--check` on bytes (a CRLF copy fails), counts, fence and its plant forms, `.`/`..`
 forms, the four opened rho reads and their digests, threads, NuWro precedence and its limit to `--detector-dir`, two
 lines refused, row 2's committed ratio and its pin, an unlisted read, a protected path in a JSON read, a pinned
@@ -179,7 +180,7 @@ source changed, row 3's command); the member gate (class, the plants, the origin
 wrapper head, the reference under ROOT/f0b, `.`/`..` in argv, reference and reads, the concrete-argv fence); sbatch
 (accepted forms, seventeen refusals incl. `-N 1 -C gpu` and unknown options, the scan incl. quoted, escaped and
 mid-line-comment forms, every package `.sh` with a positive control, the smoke pair, the policy excerpt); a fixture
-ROOT for credit (mode, a leaf link, a directory link, `bank/../`, an inode swap after the lstat, digest, receipt not
+ROOT for credit (mode, a leaf link, a linked RECEIPT.json, a directory link, `bank/../`, an inode swap after the lstat, digest, receipt not
 PASS / open / missing / unlisted, the bank verdict, outside ROOT), the npz meta reader (object, doubled and
 six-byte metas), path verdicts, postfetch (clear, deleted meta path, `.` and space forms under a deleted root,
 incomplete opened path, a label noted, empty and missing code records, an uncredited reference), the receipt copy

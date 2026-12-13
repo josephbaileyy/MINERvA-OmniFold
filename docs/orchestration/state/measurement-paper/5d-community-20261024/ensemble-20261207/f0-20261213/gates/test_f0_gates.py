@@ -27,7 +27,18 @@ HEAD = subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], check=True, stdo
 TABLE = os.path.join(HERE, "tables", "f0-members.json")
 RECEIPT = os.path.join(HERE, "tables", "delete-receipt-1123db85.tsv")
 PROT = g.load_prot()
-SHOW = mk.show
+_REAL_SHOW, _SHOW_CACHE = mk.show, {}
+
+
+def SHOW(repo, commit, path):
+    """mk.show, cached for this process: the generator tests rebuild from the same commit many times."""
+    k = (repo, commit, path)
+    if k not in _SHOW_CACHE:
+        _SHOW_CACHE[k] = _REAL_SHOW(repo, commit, path)
+    return _SHOW_CACHE[k]
+
+
+mk.show = SHOW
 
 
 def sha(b):
@@ -589,6 +600,13 @@ class Fixture(unittest.TestCase):
             g.credit(self.path("inputs/of.npz"), self.files["inputs/of.npz"], self.root)
         os.unlink(self.path("RECEIPT.json"))
         with self.assertRaises(FileNotFoundError):
+            g.credit(self.path("inputs/of.npz"), self.files["inputs/of.npz"], self.root)
+
+    def test_credit_receipt_link_refused(self):
+        real = os.path.join(self.d, "receipt-elsewhere.json")
+        os.rename(self.path("RECEIPT.json"), real)
+        os.symlink(real, self.path("RECEIPT.json"))
+        with self.assertRaisesRegex(g.Refused, "not a regular file"):
             g.credit(self.path("inputs/of.npz"), self.files["inputs/of.npz"], self.root)
 
     def test_credit_not_listed(self):

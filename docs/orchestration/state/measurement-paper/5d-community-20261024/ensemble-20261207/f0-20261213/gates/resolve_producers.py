@@ -68,7 +68,17 @@ def history(repo, ref):
     return list(reversed(git(repo, "rev-list", "--first-parent", ref).split()))   # oldest first
 
 
+_CHANGES = {}
+
+
 def changes(repo, ref, base):
+    k = (repo, ref, base)
+    if k not in _CHANGES:
+        _CHANGES[k] = _changes(repo, ref, base)
+    return _CHANGES[k]
+
+
+def _changes(repo, ref, base):
     """[(commit, path)] for every first-parent commit of ref that changed a file named base, newest first."""
     out, cur = [], None
     for ln in git(repo, "log", "--first-parent", "-m", "--no-renames", "--format=@%H", "--name-only", ref, "--",
@@ -113,11 +123,21 @@ def resolve(repo, ref, files):
             break
     else:
         raise Refused("no nominated commit has exactly one tracked file per basename, each at its digest")
-    last = first
-    while last + 1 in ok and verify(repo, hist[last + 1], files):
-        last += 1
+    # verify()'s verdict can change only at a commit that touches a file with one of the basenames (git log
+    # --no-renames lists adds, deletes and edits), so the run from `first` ends just before the first such commit
+    # that fails whole.
+    brk = sorted({idx[c] for key in files for c, _ in changes(repo, ref, base_of(key)) if c in idx})
+    last = len(hist) - 1
+    for b in [b for b in brk if b > first]:
+        if not verify(repo, hist[b], files):
+            last = b - 1
+            break
     return {"producer_commit": hist[first], "interval": [hist[first], hist[last]], "n_commits": last - first + 1,
             "n_nominated": len(ok), "files": files}
+
+
+def base_of(key):
+    return key.rsplit(":", 1)[-1].rsplit("/", 1)[-1]
 
 
 def verify(repo, commit, files):
