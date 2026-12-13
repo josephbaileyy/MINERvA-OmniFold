@@ -516,7 +516,9 @@ class CrespTable(Base):
             "a table step --argv-json twice": lambda t, m: t["table"]["cmd"].extend([f"--argv-json={rel}"]),
             # the VM campaign cresp135-mut-fe574e67's survivors: a 4-character prefix that is not {W}/, and a table
             # cmd list holding a non-string
-            "an --argv-json not under {W}": lambda t, m: m["cmd"].__setitem__(m["cmd"].index(rel), "{X}/" + rel[4:]),
+            # member AND table step, so the table step's own check (targ in files) cannot be the one that refuses
+            "an --argv-json not under {W}": lambda t, m: [c.__setitem__(c.index(rel), "{X}/" + rel[4:])
+                                                         for c in (m["cmd"], t["table"]["cmd"])],
             "a table step cmd with a non-string": lambda t, m: t["table"]["cmd"].insert(0, 1),
         }
         for what, f in cases.items():
