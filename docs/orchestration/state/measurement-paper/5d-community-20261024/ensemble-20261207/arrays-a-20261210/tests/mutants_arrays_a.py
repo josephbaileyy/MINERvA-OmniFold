@@ -199,7 +199,7 @@ MUTANTS = {
     "D2-submitline-not-sbatch": ('toks[:1] == ["sbatch"] and ', "", D),
     # --- the PW kinds and the dry-run switch
     "M-env-not-refused": ("    if DRY_ENV in os.environ:\n        raise", "    if False:\n        raise", D),
-    "M-debug-pw-not-checked": ("        if not is_debug_pw(a.pw):", "        if False:", D),
+    "M-debug-pw-not-checked": ("        if not (is_debug_pw(a.pw) and a.pw.name", "        if not (True and a.pw.name", D),
     "M-production-takes-debug-pw": ('    if a.pw.name.startswith("ensemble-debug-") or (a.pw / DEBUG_MARKER).exists():', "    if False:", D),
     "M-production-name-only": (' or (a.pw / DEBUG_MARKER).exists():\n        raise Refused(f"{a.pw} is a debug PW', ':\n        raise Refused(f"{a.pw} is a debug PW', D),
     "M-production-marker-only": ('    if a.pw.name.startswith("ensemble-debug-") or (a.pw / DEBUG_MARKER).exists():',
@@ -761,9 +761,11 @@ L2_MUTANTS = {
     "L2-cmd-digest-unbound": ('"--expect-reference-sha256": m["reference_sha256"], "--producer-repo"', '"--producer-repo"', D),
     "L2-cmd-producer-unbound": (', "--producer-repo": "{PROD}"}', "}", D),
     "L2-cmd-refree-ok": (' != want or "--reference-free" in cmd:', " != want:", D),
-    "L2-argv-any-name": (' and argv_rel.endswith(f"/{m[\'name\']}/argv.json")', "", D),
-    "L2-argv-unpinned": ('\n                and HEX64.fullmatch(str(obj(m.get("inputs_sha256")).get(argv_rel[4:]))))', ")", D),
-    "L2-argv-not-in-W": ('if not (argv_rel.startswith("{W}/") and ', "if not (", D),
+    "L2-argv-suffix-only": ('if option_once(cmd, "--argv-json") != f"{{W}}/{argv_want}"',
+                            'if not (option_once(cmd, "--argv-json") or "").endswith(f"/{m[\'name\']}/argv.json")', D),
+    "L2-argv-unpinned": (' \\\n                or not HEX64.fullmatch(str(obj(m.get("inputs_sha256")).get(argv_want))):', ":", D),
+    "L2-argv-attempts-shared": ("spec.get('attempts', 'attempts')", "'attempts'", D),
+    "L2-debug-guard-any-class": (' and a.pw.name.startswith(f"ensemble-debug-arraysa-{a.cls}-")', "", D),
 }
 MUTANTS.update(L2_MUTANTS)
 L2_MUTANTS_SETA = {           # the setA class (83bcda64) in each gate: dropping it must break a test

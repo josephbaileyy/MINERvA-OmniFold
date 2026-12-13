@@ -101,7 +101,7 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
            # (pilot-c's m1) on P'' (abdc88c5 + the fix's declared files, tag producer-abdc88c5-ki113); its roster is
            # exactly ``roster_members`` of the C_stat set A rows, not all of them
            "setA": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_stat set A", "fixval": True,
-                    "roster_members": ("data_b1_j101",)}}
+                    "roster_members": ("data_b1_j101",), "attempts": "attempts-setA"}}
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
 #: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both
@@ -294,10 +294,11 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
                 "--expect-reference-sha256": m["reference_sha256"], "--producer-repo": "{PROD}"}
         if {k: option_once(cmd, k) for k in want} != want or "--reference-free" in cmd:
             raise Refused(f"{m['name']}: its cmd does not run the table's writer, reference, digest and producer")
-        argv_rel = option_once(cmd, "--argv-json") or ""
-        if not (argv_rel.startswith("{W}/") and argv_rel.endswith(f"/{m['name']}/argv.json")
-                and HEX64.fullmatch(str(obj(m.get("inputs_sha256")).get(argv_rel[4:])))):
-            raise Refused(f"{m['name']}: its --argv-json is not its own {m['name']}/argv.json pinned in inputs_sha256")
+        # exactly the generator's attempt file (delta read of LANE 2, MAJOR: a pinned alternate path passed)
+        argv_want = f"{PKG}/tables/{spec.get('attempts', 'attempts')}/{m['name']}/argv.json"
+        if option_once(cmd, "--argv-json") != f"{{W}}/{argv_want}" \
+                or not HEX64.fullmatch(str(obj(m.get("inputs_sha256")).get(argv_want))):
+            raise Refused(f"{m['name']}: its --argv-json is not {argv_want} pinned in inputs_sha256")
     if spec.get("fixval"):
         fixval_route(table, members)
     if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
@@ -1041,8 +1042,9 @@ def mode_guard(a) -> None:
     if DRY_ENV in os.environ:
         raise Refused(f"{DRY_ENV}={os.environ[DRY_ENV]!r} is set: the data wrapper has no dry run, refused")
     if a.which == "debug":
-        if not is_debug_pw(a.pw):
-            raise Refused(f"the debug pass runs only in a debug PW (ensemble-debug-arraysa-<class>-<UTC> holding "
+        # and this class's (delta read of LANE 2, MINOR: another class's debug PW passed a direct invocation)
+        if not (is_debug_pw(a.pw) and a.pw.name.startswith(f"ensemble-debug-arraysa-{a.cls}-")):
+            raise Refused(f"the debug pass runs only in a debug PW (ensemble-debug-arraysa-{a.cls}-<UTC> holding "
                           f"{DEBUG_MARKER}), not {a.pw}")
         return
     if a.pw.name.startswith("ensemble-debug-") or (a.pw / DEBUG_MARKER).exists():

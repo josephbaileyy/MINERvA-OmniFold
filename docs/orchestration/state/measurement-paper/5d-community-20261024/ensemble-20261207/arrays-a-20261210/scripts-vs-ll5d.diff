@@ -55,7 +55,7 @@
 -SF_SHA=d5a3f62b74c701a01627dd3b4bbef9a80bd87b1ba0b81c6db04d05763c9194a6
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=5c9e25f6cf196101d80f5b707187a50d1d8ea642d402f1de3e3b6f6aecc7e176
++SL_SHA=c5d8f790c702d80a70fce6f30cd20db3ebe7a9f8ae205bf4cfe8f843f1a2acb1
 +SF_SHA=ee6e4df3d4df48ff72cb5ac4a9fbfcf50a0d64137476ef047580f4aecbd1b317
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -351,7 +351,7 @@
 +47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
 +fd176f4746bb86e2272413e3bb56e5eac01d847a3664cefc445953092a6f2364  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 +70d064c639fe4b8bf2089390ace93e0e2e8a722fd683cd974c2f2f8eab77b850  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-+428341655ec329dace74027e889983bfa3fc76d0c72d3cd75ff45a1e5861c33e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
++b2e9d694dafafdf30a8dc15488183a42de25d176566657fa088646c1652f08d3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 +adb00a862026b7c760bf5ba052c6260d304da87882d2b63c419956053b3e08a6  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 +e424006e367cbe896573854fd880f28516a4d15f4a84266c0d114777ee43ccf3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 +601723daf962d7fe64f38cf0870d64df4b9a4d845b47da81e571071c0907401b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json

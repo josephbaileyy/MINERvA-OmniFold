@@ -131,7 +131,7 @@ class Layout(Base):
                                                        "job_tag": "u39", "n_anchors": 7},
                                       "setA": {"n_members": 1, "writer": "s5p_numerics",
                                                "manifest_ensemble": "C_stat set A", "fixval": True,
-                                               "roster_members": ("data_b1_j101",)}})
+                                               "roster_members": ("data_b1_j101",), "attempts": "attempts-setA"}})
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -300,6 +300,18 @@ class CommittedTable(Base):
                 twice = copy.deepcopy(table)
                 twice["members"][0]["cmd"] += [flag, value]
                 self.refuses(ra.check_table, twice, cls, REPO, contains="times")
+            alternate = copy.deepcopy(table)                     # another path to a same-named argv, pinned too
+            a = alternate["members"][0]
+            alt = f"alternate/{a['name']}/argv.json"
+            a["cmd"][a["cmd"].index("--argv-json") + 1] = f"{{W}}/{alt}"
+            a["inputs_sha256"][alt] = a["inputs_sha256"][argv[4:]]
+            self.refuses(ra.check_table, alternate, cls, REPO, contains="argv")
+            for flag in subs:                                    # the --x=v form of each bound option
+                eq = copy.deepcopy(table)
+                c = eq["members"][0]["cmd"]
+                i = c.index(flag)
+                c[i:i + 2] = [f"{flag}={c[i + 1]}"]
+                self.refuses(ra.check_table, eq, cls, REPO, contains="--x=y")
             unpinned = copy.deepcopy(table)                              # the argv is not in the member's inputs
             del unpinned["members"][0]["inputs_sha256"][argv[4:]]
             self.refuses(ra.check_table, unpinned, cls, REPO, contains="argv")
@@ -608,11 +620,11 @@ class DebugPwIsolation(Base):
                 (d / ra.DEBUG_MARKER).write_text(json.dumps({"schema": schema}))
         return d
 
-    def guard(self, which, pw, env=None):
+    def guard(self, which, pw, env=None, cls="universes"):
         with mock.patch.dict(os.environ, env or {}):
             if env is None:
                 os.environ.pop(ra.DRY_ENV, None)
-            ra.mode_guard(SimpleNamespace(which=which, pw=pw))
+            ra.mode_guard(SimpleNamespace(which=which, pw=pw, cls=cls))
 
     def test_the_committed_table_names_no_debug_pw(self):
         table, _ = real_table()
@@ -661,6 +673,15 @@ class DebugPwIsolation(Base):
                   self.pw("ensemble-debug-arraysa-universes-20261210T120004Z", link=True)):
             with self.subTest(pw=d.name):
                 self.refuses(self.guard, "debug", d)
+
+    def test_the_debug_pass_runs_only_in_its_own_classs_pw(self):
+        """a marked debug PW of another class refuses a direct --class X --pass debug (delta read of LANE 2, MINOR)"""
+        seta = self.pw(f"ensemble-debug-arraysa-setA-{self.STAMP}")
+        self.guard("debug", seta, cls="setA")
+        self.refuses(self.guard, "debug", seta, cls="universes", contains="ensemble-debug-arraysa-universes-<UTC>")
+        uni = self.pw(f"ensemble-debug-arraysa-universes-{self.STAMP[:-2]}9Z")
+        self.refuses(self.guard, "debug", uni, cls="setA", contains="ensemble-debug-arraysa-setA-<UTC>")
+        self.refuses(self.guard, "debug", uni, cls="universes139")      # a class whose name extends another's
 
     def test_an_inherited_dry_run_switch_refuses_every_pass(self):
         dbg = self.pw(f"ensemble-debug-arraysa-universes-{self.STAMP}")

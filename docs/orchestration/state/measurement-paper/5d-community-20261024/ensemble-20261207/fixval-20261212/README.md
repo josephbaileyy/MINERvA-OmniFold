@@ -243,3 +243,9 @@ repo-local C_stat set A reference records, plus #2116's four declared files at t
   - MAJOR: `check_table` now binds each referenced member's cmd to the fields it checked;
   - MINOR: the replace-ref fix above.
   The mutants that 83bcda64's setA gates had made INVALID are re-targeted, and setA-dropped mutants are added.
+- **Read 4** (`reads/read4-setA-lane2-delta-*`) was the review cap's one delta read. It returned REVISE with no
+  BLOCKER: read 3's BLOCKER is closed. It raised one MAJOR and two MINORs:
+  - MAJOR: an alternate pinned argv path. `--argv-json` must now be exactly the generator's attempt file.
+  - MINOR: the debug guard accepted another class's debug PW. It now requires this class's.
+  - MINOR: coverage. The `--x=v` forms are tested; the producer's git cases are recorded by demonstration.
+  No further read follows, per the review cap.
