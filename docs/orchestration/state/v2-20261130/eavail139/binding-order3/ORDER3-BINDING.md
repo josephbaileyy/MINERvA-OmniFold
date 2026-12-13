@@ -103,7 +103,9 @@ The other consumers named by the declaration are F1 (GENIE v3 at 139.57), RE-1 2
     supplement reads `gib3d.MASS_PI` (`gen5d_flux_supplement.py:465`).
 ## 3. The job root, and the two connects
 
-`NEW = /pscratch/sd/j/josephrb/eav139-order3-20261213` (a label fixed in `make_connect_order3.py`, not a date promise).
+`NEW = /pscratch/sd/j/josephrb/eav139-order3-20261214` (a label fixed in `make_connect_order3.py`, not a date promise).
+Rev 6 moved it from `eav139-order3-20261213`: job 63062532 failed there (section 13), and its dirs refuse reuse.
+That root is kept until the director gives a separate go to remove it.
 
 **The STAGE connect** (`eav139_order3_stage_connect.sh stage OUT M`). It submits no job. It runs on a Perlmutter
 LOGIN node through `saul.nersc.gov`, not on a DTN: the RSN kit's DTN probe (2026-11-12) found no `hsi` on dtn01, and
@@ -294,11 +296,11 @@ records each source's atime. The 12-15T12:00Z milestone stands.
 | `eav139_order3_stage.sh` | the remote stage (§3) |
 | `eav139_order3.sbatch`, `eav139_order3_build.py` | the job and its driver (verify / build / exec, the guard, redirect) |
 | `make_connect_order3.py` → `eav139_order3_stage_connect.sh`, `eav139_order3_connect.sh` | the two connects, by counted anchored block replacements in `../binding3/eavail139_b3p_connect.template.sh`; `--check` |
-| `test_eav139_order3_build.py` → `tests-build.txt` | 62 tests (laptop or VM), incl. the label (AST) and `conda_on` run against a fake conda |
+| `test_eav139_order3_build.py` → `tests-build.txt` | 67 tests (laptop or VM), incl. the label (AST), `conda_on` run against a fake conda, and rev 6's macro-name and `flat()` tests (one runs the real ROOT; skipped without it) |
 | `test_eav139_order3_stage.py` → `tests-stage.txt` | 27 tests on the VM (GNU tar/stat, O_NOATIME, /proc): a fake pscratch, shims for hostname and hsi, a recorder in front of the real tar (every hsi and tar call's stdin is measured), and C-EXACT run on built trees |
 | `test_connect_order3.py` → `tests-connect.txt` | 64 tests (laptop, macOS-only: caffeinate/pmset/ioreg): both connects run for real against a stub ssh; DerivedDiffs pins every replaced template span by first and last line and the sha256 of the lines it replaces |
-| `mutants_order3.py` → `mutants-*.json` | 119 mutants, named-target scoring: 65 on the VM (stage 23, build 26, label 1, sbatch 15) and 54 on the laptop (stagec 26, jobc 28); `--names` reruns named ones |
-| `binding-delta.txt` | the receipt-binding change 464 → 467 (3 files the connects pin), PENDING the director at PR:head |
+| `mutants_order3.py` → `mutants-*.json` | 131 mutants, named-target scoring: 76 on the VM (stage 23, build 26, label 1, sbatch 26, rev 6 added 11) and 55 on the laptop (stagec 26, jobc 29, rev 6 added 1); `--names` reruns named ones |
+| `binding-delta.txt` | the receipt-binding change 467 → 470 (the 3 `inputs.json` pins no other receipt held), measured on main after #2097; re-run unchanged at rev 6 |
 
 Runs: build 62 OK and stage 27 OK (VM) at `8e28d098`; the VM mutants 65/65 at `7acb448a` (`mutants-vm.json`). The
 build, stage and sbatch files are unchanged since then. Connect 64 OK at `72bd9138` (r5). The laptop connect mutants,
@@ -401,3 +403,80 @@ read-2 findings 5 and 10 CLOSED, and 4 and 14 DISPOSITION OK. Its other verdicts
 Recommendation recorded for the director: read 4 is not needed. Read 3's two new defects were fixed with tests and
 mutants. Its remaining items repeat dispositions already taken under the single-user accident model, or ask for
 attacker-grade checks.
+
+## 13. Rev 6: job 63062532 failed on the 135 macro's file name
+
+**What happened.** The job (submitted 2026-12-12 under DIR-GO-ORDER3JOB-20261212) ended FAILED, ExitCode 3, after
+54 s. The diagnostic fetch (`receipts/diagfetch-20261212T083439Z`, committed unread at `6546e74e`) shows
+`[STOP] C-NULL FAIL p1` and `sha256sum: cnull_p1.root: No such file or directory`. `cnull/cnull_p1.log` reads:
+"warning: Failed to call `nuwro_to_flat_5d_135(...)` to execute the macro. Add this function or rename the macro.
+Falling back to `.L`." `root -q 'X.C(args)'` calls the function named after the file. Rev 5 staged the 135 macro as
+`code/nuwro_to_flat_5d_135.C`, but its function is `nuwro_to_flat_5d`. ROOT only loaded it and exited 0, so
+`|| exit 4` never fired, and the C-NULL sha check stopped the job with rc 5. Reproduced on the laptop (homebrew ROOT
+6.36): the same function body under the renamed file gives rc 0, the same warning and no output; under its own name it
+writes the file. No rev-5 test ran ROOT, so nothing could see the dispatch rule.
+
+**The fix.**
+- The 135 macro is staged under its own name, `code/135/nuwro_to_flat_5d.C` (`code/135` is made fresh, no `-p`).
+- After staging, each macro must define `void <basename>(const char* fin, const char* fout) {`, or the job stops
+  with rc 2 before any root call.
+- Every root call goes through `flat()`. It stops in five cases, so root's rc alone decides nothing:
+  - the output already exists;
+  - root returns a nonzero rc;
+  - the call's log contains "Failed to call" (only grep rc 1, a clean scan, passes);
+  - the log is unreadable;
+  - the output is missing, empty, or not a regular file.
+
+  The calls keep their exit codes: 4 for C-NULL, 6 for the 139 flatten.
+
+**Tests (all 5 fail at rev 5; run on the laptop with homebrew ROOT 6.36 against main `6347f8b9`'s sbatch. On the VM,
+which has no ROOT, the real-ROOT test is skipped, and the mutant harness accepts that one SKIP only on a host without
+`root`, recording it as `skipped_no_root`):** the staged basenames against the real 135 blob
+(`2953727fc^`) and the 139 file; the guard loop run verbatim on a renamed copy; `flat()` run verbatim against a stub
+`root` (rc 0 with no output, an empty output, the warning with or without an output, rc 3 with an output, and a good
+call); every root call going through `flat()` with its exit code; and one real-ROOT test (`flat()` with a stand-in body
+under both names, skipped without ROOT; the NuWro macros need `event1.h` and NuWro's library).
+
+**The job root moved** to `eav139-order3-20261214`, so rev 6 needs a new STAGE run and a new JOB run, each under its
+own GO. `eav139-order3-20261213` (about 15 GB) holds dirs the job refuses to reuse. It is on ops' cleanup list as
+a candidate (owner LR) and is not removed without the director's separate go.
+
+**Bindings.** Both connects are regenerated (the job root, and the job connect's sbatch pin). No JSON changed: the
+binding delta is still 467 -> 470 with 3 added rows (`binding_delta.py` re-run at rev 6). No connect logic changed:
+`git diff` of each connect shows only the `ROOT=` line and, in the job connect, the sbatch's pin line. `make_connect_order3.py
+--check` gives `connects: OK`.
+
+**Read 5** (`reads/read5-codex-school2.txt`, codex-school2, gpt-6.2-sol, effort high, at `007ce626`) returned
+RESULT: GO. Notes 1, 2, 4 and 6 confirm the fix, the exit codes, the mutant targets and the root move.
+
+| finding | disposition |
+|---|---|
+| 3 `flat()` could pass a no-op root on a preexisting output, and took grep rc 2 as a clean log | FIXED: `flat()` refuses an existing output (or a link there), passes only grep rc 1, and requires a regular, nonempty, unlinked output. There are 3 new stub cases and 3 mutants (FLAT_PREEXISTING_OK, FLAT_GREP_ERROR_OK, FLAT_LINK_OK) |
+| 5 the routing test counted one exact flag spelling; the real-ROOT test put an unquoted path into the shell | FIXED: any `root` invocation in command position, whatever its flags, must occur exactly once (inside `flat()`). The macro path is passed as a quoted variable. NO CHANGE: the `[STOP]` texts in the stub cases. Every refusal returns 1, so the text is the only way to tell which guard fired |
+| 7 two binding-delta ranges | FIXED: the §8 row now gives the current range, 467 → 470 |
+| 4 (note) qualify the test claim | FIXED: the run conditions are stated above |
+
+**Rev 6 runs.**
+- `tests-build.txt`: 67 OK, verbose, on the laptop at `725c8282` with homebrew ROOT 6.36. The real-ROOT test RAN and passed.
+- `tests-realroot-r6.txt`, the director's condition:
+  - (A) that test passes at `725c8282`;
+  - (B) at rev 5 (main `6347f8b9` plus this test file) it errors, and the basename test fails;
+  - (C) rev 5's C-NULL line, run verbatim with real ROOT on rev 5's staging name, gives rc 0 with no output and the
+    "Failed to call" warning: job 63062532's failure;
+  - (D) rev 6's `flat()` refuses that file (rc 1) and passes the own-name copy.
+- `tests-connect.txt`: 65 OK at `a59c60c7`, the squeue `--all` fix included. The later `aec6ee97` changed only one
+  assertion of the call-order test.
+- VM (`vm_campaign.sh` at `0a235aec`): build 67 OK (1 skip, no ROOT there), stage 27 OK.
+- `mutants-vm-r6.json`: 76/76 killed (stage 23, build 26, label 1, sbatch 26), `skipped_no_root` = the real-ROOT test
+  only. The 54 laptop connect mutants were not re-run, because the connects changed only in their `ROOT=` and sbatch
+  pin lines.
+
+**The fence sees hidden partitions (the acting director's D01, 2026-12-12).** The job connect's squeue fence came
+verbatim from the binding-3 template: `squeue -h -u josephrb`, without `--all`, which hides jobs in hidden partitions
+such as the cron xfer one. Rev 6 replaces that one template line (span 152, pinned) with `squeue --all -h -u josephrb`,
+in both the first snapshot and the re-check before `sbatch`. The test stub lists a hidden-partition job only under
+`--all`, and `test_fence_sees_hidden_partition_jobs` requires refusal 5 with no `sbatch --parsable`. The mutant
+SQUEUE_FENCE_NO_ALL (jobc) drops `--all`. Its run at `aec6ee97` (laptop, ops slot) gives 1/1 killed
+(`mutants-connect-r6.json`, `mutants-connect-r6-run.txt`). The first attempt was INVALID: the call-order test raised
+StopIteration, an ERROR, so it now fails by assertion. The stage connect runs no squeue.
+

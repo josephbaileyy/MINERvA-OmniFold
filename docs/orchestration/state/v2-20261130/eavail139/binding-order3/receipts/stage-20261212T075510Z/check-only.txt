@@ -1,0 +1,5 @@
+local gates passed: order 3 stage, 5 pinned files at their shas, M 23d8c8cac8a8177a13158d09bc7c85528b7e197b, ack ACK-COV2D-ORDER3STAGE-20261212T075342Z, GO DIR-GO-ORDER3STAGE-20261212
+power: AC
+cert: 56939 s left
+check-only: every local gate passed; no connect made
+rc=0

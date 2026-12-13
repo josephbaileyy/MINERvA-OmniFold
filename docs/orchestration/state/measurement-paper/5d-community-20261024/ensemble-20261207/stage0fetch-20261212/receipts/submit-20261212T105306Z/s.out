@@ -1,0 +1,18 @@
+cleared: none
+host=login11 start=2026-12-12T10:53:08Z M=f67ff01319069adeae86eb2d6753c8bf4513c835 mode=submit need_kib=4857249
+squeue: []
+== lfs quota
+      /pscratch 19097093548  21474836480 32212254720       - 8905648  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+headroom_kib=2377742932 need_kib=4857249 files_headroom=1094352
+host=login11 start=2026-12-12T10:53:08Z M=f67ff01319069adeae86eb2d6753c8bf4513c835 mode=submit pid=295003
+PYTHONPATH removed at the login: [/opt/nersc/pymon]
+wrapper porcelain=[] head=f67ff01319069adeae86eb2d6753c8bf4513c835
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json: OK
+JobId=63068156 JobName=enss0_fetch Account=m3246 QOS=xfer JobState=PENDING Reason=None TimeLimit=01:00:00 Partition=cron NumNodes=1-1 Licenses=scratch:1,hpss:1 
+JobId=63068156 JobName=enss0_fetch UserId=josephrb(112498) GroupId=josephrb(112498) MCS_label=N/A Priority=1 Nice=0 Account=m3246 QOS=xfer JobState=PENDING Reason=None Dependency=(null) Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0 RunTime=00:00:00 TimeLimit=01:00:00 TimeMin=N/A SubmitTime=2026-12-12T02:54:26 EligibleTime=Unknown AccrueTime=Unknown StartTime=Unknown EndTime=Unknown Deadline=N/A SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-12T02:54:26 Scheduler=Main Partition=cron AllocNode:Sid=login11:294667 ReqNodeList=(null) ExcNodeList=(null) NodeList= StepMgrEnabled=Yes NumNodes=1-1 NumCPUs=1 NumTasks=1 CPUs/Task=1 ReqB:S:C:T=0:0:*:* ReqTRES=cpu=1,mem=2G,node=1,billing=1 AllocTRES=(null) Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=1 MinMemoryCPU=2G MinTmpDiskNode=0 Features=cron DelayBoot=00:00:00 OverSubscribe=YES Contiguous=0 Licenses=scratch:1,hpss:1 LicensesAlloc=(null) Network=(null) Command=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work/sbatch_tapestage.sh SubmitLine=sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 01:00:00 -J enss0_fetch --chdir /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work -o /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work/logs/%x_%j.out -e /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work/logs/%x_%j.err /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work/sbatch_tapestage.sh /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212 f67ff01319069adeae86eb2d6753c8bf4513c835 submit docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f 60fcba95a38b163c2930d4efd0127451e3b21430c9ade28501a0e81df2fccc00 cf0102724f72d4d52f0f27336f0b85ce3258fbef451e531d200dfc36b173a6a5 WorkDir=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work StdErr=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work/logs/enss0_fetch_63068156.err StdIn=/dev/null StdOut=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212/work/logs/enss0_fetch_63068156.out
+SUBMITTED mode=submit job=63068156
+end=2026-12-12T10:54:29Z

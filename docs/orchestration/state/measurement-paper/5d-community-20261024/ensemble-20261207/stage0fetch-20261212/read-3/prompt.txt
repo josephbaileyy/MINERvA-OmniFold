@@ -1,0 +1,50 @@
+You are the scoped HIGH DELTA reader of a launch package. Read-only. Do not run anything that writes outside this
+directory.
+
+## Context
+
+The package is at `docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/`
+(git archive at 5cb6b2dc). Read its README.md first, especially "## Run 2".
+
+The package's run 1 (groups s0 and a3; modes submit and fetch) was read twice (`read-1/`, `read-2/`, with
+DISPOSITIONS.txt each) and merged at f67ff013. This read covers ONLY run 2, added after that merge.
+
+`delta.diff` is every change to the package from f67ff013 to 5cb6b2dc, except the generated `tables/stage2.json`
+(which is in the archive). Run 2 adds:
+- modes submit2 / fetch2 in connect_tapestage.sh, login_tapestage.sh, sbatch_tapestage.sh, fetch_tapestage.sh, and
+  send2 in send_stage0.sh; its own TOP (/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212) and table;
+- two pscratch-file groups in stage_tape.py: rpd (396 files under /pscratch/sd/j/josephrb/fd-rpd-20261103/) and rb
+  (res_boot_1..100.npz under /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/);
+- UNPINNED members (sha256 and bytes null): hash-and-record, capped at 64 MiB each and 2 GiB in all, never credited
+  as pins; the receiver checks them for transport against the stream's SHA256SUMS and the stager's RECEIPT.json;
+- generator rows from the committed records included here: ibu-chi's TSV
+  (`setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv`), `SHA256SUMS.rpd_dumps` and `htar-rpd_dumps.log.txt`
+  (under `fd/retention-20261110/hpss-20261111/`), and oi160-reproduction's `stored.sha256` and DECLARATION.md:62;
+- a refactor of shared code so run 1 and run 2 use the same paths (run 1's 109 tests are unchanged and pass).
+
+Fence conditions from the protected-paths owner (binding): the job must open no sibling of `nd-unfolding/` (its
+siblings `of_inputs_5d.npz` and `bank_sweep_5d_bkgaware` are protected): no readdir or glob of any directory, exact
+names only; the playlist list (1A-1G, 1L-1P) fixed in code.
+
+## Questions (answer only these)
+
+1. Does run 2 change RUN 1's behaviour anywhere (stager, receiver, sender, login, job, launcher, generator), beyond
+   added keys in the receipt (`"pinned"`)? A change that could make a run-1 PASS/PARTIAL wrong, or a run-1 gate
+   weaker, is a BLOCKER. Give a concrete scenario.
+2. Unpinned files. Can an unpinned file reach a run-2 destination as verified with bytes other than the ones the
+   stager read and recorded? Can the stager stage more unpinned bytes than UNPINNED_BUDGET, or a file over
+   MAX_UNPINNED_FILE, or a non-regular file? Can a pinned file pass off its pin?
+3. Fence: can any path in the run-2 job (stager, login, job script) list a directory, glob, or open a path that is not
+   one of the exact table names (or a component on the way to one)? Can a table row name a path outside the two
+   directories or outside the fixed name patterns?
+4. Does the delta ADD any other defect? A defect is:
+   - wrong or unchecked bytes reaching a destination as verified;
+   - a write outside the run's directories;
+   - a fail-open gate;
+   - a PASS or PARTIAL verdict that is wrong;
+   - a table row whose pin or bytes do not come from the named committed record;
+   - a mode that reads the other run's bound block, table, TOP or destinations.
+
+For each finding give: severity (BLOCKER / MAJOR / MINOR, as in read 1), file and line, and a CONCRETE failure
+scenario. Test gaps are MINOR unless they hide a real fail-open. No style comments. Finish with READY or NOT-READY
+and one line why.

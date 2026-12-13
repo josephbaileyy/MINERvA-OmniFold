@@ -1,4 +1,5 @@
-"""Tests of eav139_order3_build.py and eav139_order3.sbatch (laptop; no ROOT, no pscratch).
+"""Tests of eav139_order3_build.py and eav139_order3.sbatch (laptop; no pscratch; ROOT only for the one test
+that needs it, skipped without it).
 
     python3 -I -B test_eav139_order3_build.py
 
@@ -33,7 +34,7 @@ def load(name, path):
 
 B = load("eav139_order3_build_under_test", HERE / "eav139_order3_build.py")
 MI = load("make_inputs_order3_under_test", HERE / "make_inputs_order3.py")
-NEW = "/pscratch/sd/j/josephrb/eav139-order3-20261213"
+NEW = "/pscratch/sd/j/josephrb/eav139-order3-20261214"
 TREE = f"{NEW}/deploy"
 ORIGINAL_ROOTS = ("/pscratch/sd/j/josephrb/MINERvA-OmniFold", "/pscratch/sd/j/josephrb/s5p-20260926",
                   "/pscratch/sd/j/josephrb/s5p-parallel-reproduction")
@@ -266,7 +267,7 @@ class Guard(unittest.TestCase):
 
     def world(self, d):
         pre = Path(d, "ps")
-        new = pre / "eav139-order3-20261213"
+        new = pre / "eav139-order3-20261214"
         orig = pre / "s5p-20260926/gen5d_fluxfix/phi_t.npz"
         a1 = pre / "eav139-b1-run2/out/of_inputs_5d_v2.npz"
         for p in (new / "staged/x.npz", orig, a1, Path(d, "outside.txt")):
@@ -538,7 +539,7 @@ class Main(unittest.TestCase):
         # a directory INSIDE an order 3 root is not one (existing dirs, so only the name rule can refuse)
         saved = B.P
         with tempfile.TemporaryDirectory() as d:
-            top = Path(d, "eav139-order3-20261213")
+            top = Path(d, "eav139-order3-20261214")
             (top / "sub").mkdir(parents=True)
             (Path(d) / "other").mkdir()
             try:
@@ -686,7 +687,7 @@ class SBatch(unittest.TestCase):
 
     def test_syntax(self):
         import subprocess
-        filled = self.SRC.replace("__ROOT__", "/pscratch/sd/j/josephrb/eav139-order3-20261213").replace(
+        filled = self.SRC.replace("__ROOT__", "/pscratch/sd/j/josephrb/eav139-order3-20261214").replace(
             "__M__", "a" * 40).replace("__INPUTS_SHA__", "b" * 64)
         self.assertNotIn("__", "".join(ln for ln in filled.splitlines() if not ln.startswith("#") or ln.startswith("#SBATCH")))
         self.assertEqual(subprocess.run(["bash", "-n"], input=filled.encode()).returncode, 0)
@@ -769,6 +770,108 @@ class SBatch(unittest.TestCase):
             if tgt in ("/dev/null", "&1", "&2") or tgt.startswith("&"):
                 continue
             self.assertTrue(tgt.startswith("$NEW") or "/" not in tgt, tgt)
+
+    # rev 6 (job 63062532): `root -q 'X.C(args)'` calls the function named X. The 135 macro was staged as
+    # nuwro_to_flat_5d_135.C, so ROOT warned "Failed to call", fell back to `.L`, exited 0 and wrote nothing.
+    def staged_basename(self, var):
+        import re
+        m = re.findall(rf"^{var}=(\S+)", self.SRC, re.M)
+        self.assertEqual(len(m), 1, var)
+        return m[0].rsplit("/", 1)[1][:-len(".C")]
+
+    def test_each_macro_is_staged_under_its_own_functions_name(self):
+        b135 = subprocess.run(["git", "-C", str(REPO), "show", "2953727fc^:3d-unfolding/genie/nuwro_to_flat_5d.C"],
+                              capture_output=True, text=True, check=True).stdout
+        b139 = (GENIE / "nuwro_to_flat_5d.C").read_text()
+        for var, src in (("FLAT135", b135), ("FLAT139", b139)):
+            fn = self.staged_basename(var)
+            self.assertIn(f"\nvoid {fn}(const char* fin, const char* fout) {{\n", src, var)
+
+    def test_the_basename_guard_refuses_a_renamed_macro(self):
+        code = self.sbatch_lines('for mac in "$FLAT135" "$FLAT139"; do', "done")
+        b135 = subprocess.run(["git", "-C", str(REPO), "show", "2953727fc^:3d-unfolding/genie/nuwro_to_flat_5d.C"],
+                              capture_output=True, check=True).stdout
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "135").mkdir()
+            good = Path(d, "135", "nuwro_to_flat_5d.C")
+            good.write_bytes(b135)
+            bad = Path(d, "nuwro_to_flat_5d_135.C")
+            bad.write_bytes(b135)
+            f139 = str(GENIE / "nuwro_to_flat_5d.C")
+            self.assertEqual(self.run_bash(code, {"FLAT135": str(good), "FLAT139": f139}), (0, ""))
+            rc, out = self.run_bash(code, {"FLAT135": str(bad), "FLAT139": f139})
+            self.assertEqual(rc, 2, out)
+            self.assertIn(f"[STOP] {bad} defines no nuwro_to_flat_5d_135(fin, fout)", out)
+
+    def flat_fn(self):
+        i = self.SRC.index("flat() {")
+        return self.SRC[i:self.SRC.index("\n}\n", i) + 3]
+
+    def test_every_root_call_goes_through_flat(self):
+        import re
+        self.assertEqual(self.CODE.count("root -n -l -b -q"), 1)
+        # read 1 (finding 5): ANY root invocation, whatever its flags, sits in flat() only
+        self.assertEqual(len(re.findall(r"(?:^|[;&|(`]|\$\()\s*root\s+[-\"'$]", self.CODE, re.M)), 1)
+        self.assertIn('  root -n -l -b -q "$1(\\"$2\\",\\"$3\\")" > "$4" 2>&1 ||', self.flat_fn())
+        self.assertEqual(self.CODE.count('flat "$FLAT135" '), 2)
+        self.assertEqual(self.CODE.count('flat "$FLAT139" '), 2)
+        calls = re.findall(r'^\s*flat "\$FLAT13([59])" .*\|\| exit ([0-9])$', self.CODE, re.M)
+        self.assertEqual(sorted(calls), [("5", "4"), ("5", "4"), ("9", "6"), ("9", "6")])
+        self.assertLess(self.SRC.index("flat() {"), self.SRC.index("# 2. UPS env"))
+
+    def run_flat(self, d, root_body):
+        stub = Path(d, "bin", "root")
+        stub.parent.mkdir(exist_ok=True)
+        stub.write_text("#!/bin/bash\n" + root_body)
+        stub.chmod(0o755)
+        code = self.flat_fn() + '\ncd "$W" && flat "$W/m/x.C" in.root out.root out.log\n'
+        Path(d, "w").mkdir(exist_ok=True)
+        p = subprocess.run(["bash", "-c", code], capture_output=True, text=True,
+                           env={"PATH": f"{stub.parent}:{os.environ['PATH']}", "W": str(Path(d, "w"))})
+        return p.returncode, p.stdout + p.stderr
+
+    def test_flat_decides_by_the_log_and_the_output_not_the_rc(self):
+        fail = "warning: Failed to call `x(\"in.root\",\"out.root\")` to execute the macro.\n" \
+               "Add this function or rename the macro. Falling back to `.L`.\n"
+        cases = (("echo ok > out.root\n", 0, None),
+                 ("exit 0\n", 1, "[STOP] root wrote no out.root"),
+                 (": > out.root\n", 1, "[STOP] root wrote no out.root"),
+                 (f"printf '%s' '{fail}'\n", 1, "[STOP] root did not call x in "),
+                 (f"printf '%s' '{fail}'; echo ok > out.root\n", 1, "[STOP] root did not call x in "),
+                 ("echo ok > out.root; exit 3\n", 1, "[STOP] root rc=3 on "),
+                 # read 1 (finding 3): a no-op root must not pass on an output that was already there, an unreadable log
+                 # is not a clean log, and a link is not an output
+                 ("exit 0\n", 1, "[STOP] out.root exists before root", "pre"),
+                 ("echo ok > out.root; chmod 000 out.log\n", 1, "grep rc=2"),
+                 ("echo ok > real.root; ln -s real.root out.root\n", 1, "[STOP] root wrote no out.root"))
+        for body, rc, msg, *pre in cases:
+            with tempfile.TemporaryDirectory() as d:
+                if pre:
+                    Path(d, "w").mkdir()
+                    Path(d, "w", "out.root").write_text("old\n")
+                got, out = self.run_flat(d, body)
+                self.assertEqual(got, rc, (body, out))
+                if msg:
+                    self.assertIn(msg, out, body)
+
+    @unittest.skipUnless(__import__("shutil").which("root"), "no ROOT on PATH")
+    def test_real_root_only_loads_a_renamed_macro_and_flat_refuses_it(self):
+        # the real ROOT dispatch rule, through flat() verbatim: the same function body, staged under its own name and
+        # under the rev-5 name (the NuWro macros need event1.h and NuWro's library, so a stand-in body is used here;
+        # the real macros' names are checked by test_each_macro_is_staged_under_its_own_functions_name)
+        body = 'void nuwro_to_flat_5d(const char* fin, const char* fout) { TFile o(fout, "RECREATE"); o.Close(); }\n'
+        for name, rc in (("nuwro_to_flat_5d", 0), ("nuwro_to_flat_5d_135", 1)):
+            with tempfile.TemporaryDirectory() as d:
+                Path(d, "w").mkdir()
+                mac = Path(d, f"{name}.C")
+                mac.write_text(body)
+                code = self.flat_fn() + '\ncd "$W" && flat "$MAC" in.root out.root out.log\n'
+                p = subprocess.run(["bash", "-c", code], capture_output=True, text=True,
+                                   env={**os.environ, "W": str(Path(d, "w")), "MAC": str(mac)})
+                log = Path(d, "w", "out.log").read_text()
+                self.assertEqual(p.returncode, rc, (name, p.stdout, log))
+                self.assertEqual("Failed to call" in log, rc == 1, log)
+                self.assertEqual(Path(d, "w", "out.root").exists(), rc == 0)
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

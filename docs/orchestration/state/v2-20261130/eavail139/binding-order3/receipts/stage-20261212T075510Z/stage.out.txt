@@ -1,0 +1,15 @@
+lists: 111 members, 8 references
+node login35 2026-12-12T07:55:44Z root /pscratch/sd/j/josephrb/eav139-order3-20261213 tar /home/j/josephrb/mnv-eav139-a9-hpss-20261206/eav139-a9-raw-20261206d.tar
+ref genie_cv_xsec3d.root: copied from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_cv_xsec3d.root (atime age 66.94 d)
+ref gibuu_cv_xsec_eavailW.root: copied from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/gibuu_cv_xsec_eavailW.root (atime age 26.4 d)
+ref genie_mec_cv_xsec3d.root: copied from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_cv_xsec3d.root (atime age 66.94 d)
+ref nuwro_cv_xsec_eavailW.root: copied from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/nuwro_cv_xsec_eavailW.root (atime age 26.4 d)
+ref genie_mec_xsec_eavailW.root: copied from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_xsec_eavailW.root (atime age 26.4 d)
+ref genie_cv_xsec_eavailW.root: copied from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_cv_xsec_eavailW.root (atime age 26.4 d)
+ref nuwro_cv_xsec3d.root: copied from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/nuwro_cv_xsec3d.root (atime age 66.93 d)
+ref gibuu_cv_xsec3d.root: copied from /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/gibuu_cv_xsec3d.root (atime age 66.93 d)
+RETENTION GAP: the 8 gen5d validation references are single-copy on scratch (no HPSS or CFS record)
+tar sha256 3352e242623695d8329300e313b89e74b4b3506e9e62795e4624bf71d3d9098a OK (7463485440 bytes)
+members: 111 named of 353 in the archive; no absolute, '..', link or special member
+staged: exactly 119 files (111 members + 8 references), each regular, single-link, at its committed sha256
+STAGE PASS 2026-12-12T07:57:47Z members=111 refs=8 tar=3352e242623695d8329300e313b89e74b4b3506e9e62795e4624bf71d3d9098a

@@ -56,7 +56,13 @@ SRC = {
     # A3 §6 "Where the verdict comes from": tier3's verifier and the verdict it checks (bound at A3's merge commit)
     "a3_checker": f"{B}/a3-relocation-20261209/a3_relocation_check.py",
     "a3_verdict": f"{B}/a3-relocation-20261209/run-20261209T031916Z/verdict.json",
+    # KNOWN_ISSUES 113's re-pin (the director, 2026-12-12): every task's member set, built by split_sets.py
+    "member_sets": f"{E}/ll5d-repin-fixed-20261212/member-sets.tsv",
+    # the 135 release manifest ens_capture pins (RELEASE/RELEASE_SHA): each fixed member's --class is its row's class
+    "release": f"{B}/release-finegrid-20261207/RELEASE-MANIFEST.tsv",
+    "ens_capture": "nd-unfolding/ensemble/ens_capture.py",
 }
+RELEASE_SHA = re.compile(r'^RELEASE_SHA = "([0-9a-f]{64})"$', re.M)
 F1_SUMS = f"{B}/fd/receipts-f1/run/cluster/f1b3/prep/f1-prep-SHA256SUMS"   # fd_1b_toys.py:75 at the producer
 STAGE = "/pscratch/sd/j/josephrb/ensemble-stage-20261208"
 REF_DIR = "pscratch/sd/j/josephrb/ll5d-unfolds-r2"           # every reference's directory inside its tar
@@ -71,6 +77,17 @@ PREP_N = 10
 CLIP = {"g18": "clipprep/gate-g18.clipprep.npz", "ar23": "clipprep/gate-ar23.clipprep.npz"}
 EXPECT = {"rerun": 1662, "new": 3900, "toys.tar": 1200, "null_roles.tar": 454, "extras.tar": 8, "receipt": 751,
           "pins": 701}
+#: KNOWN_ISSUES 113 (the director, 2026-12-12): re-smoke 5 is the third set, ``validation``, of exactly these five
+#: members (route ``validation`` for the fix's three, ``cbind`` for the two witnesses); production adopts their products
+VALIDATION_SET = {"ll5d_ar23_toy_all_4761060.npz": "validation", "ll5d_ar23_stat_1.npz": "validation",
+                  "ll5d_data_control_setA_b1.npz": "validation", "ll5d_ar23_central_T.npz": "cbind",
+                  "ll5d_ar23_clipmean_all.npz": "cbind"}
+ROUTES = ("validation", "cbind", "fixval", "refree")
+FIXED_ROUTES = ("validation", "fixval")          # run --fix-validation against the member's own v1 product
+SET_ROUTES = {"validation": {"validation", "cbind"}, "rerun": {"cbind", "fixval"}, "new": {"refree"}}
+EXPECT_SETS = {"validation": 5, "rerun": 1657, "new": 3900}
+FIX_SCHEMA = "ensemble-fix-files/1"
+MERGE_PR = re.compile(r"Merge pull request #([1-9][0-9]*) ")
 A3_SENTENCE = re.compile(r"`pins_sha256` may differ only as the exact pair old\s+`([0-9a-f]{64})`")
 HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -147,6 +164,72 @@ def newpins_run_stdout(text: str) -> dict:
     m = re.search(r"^rc=(\d+)$", text, re.M)
     out["rc"] = int(m.group(1)) if m else None
     return out
+
+
+def fix_files(repo: Path, producer: str) -> dict:
+    """The fix's declared files (``ensemble-fix-files/1``), derived from the producer commit itself: it must be the fix
+    PR's merge (two parents, subject "Merge pull request #N"), and the files are every non-test ``nd-unfolding``
+    ``.py`` the merge changes against its first parent, each with its sha256 at the producer. Nothing is typed."""
+    r = subprocess.run(["git", "-C", str(repo), "rev-list", "--parents", "-n", "1", producer], capture_output=True,
+                       text=True)
+    parents = r.stdout.split()[1:] if r.returncode == 0 else []
+    subj = subprocess.run(["git", "-C", str(repo), "log", "-1", "--format=%s", producer], capture_output=True,
+                          text=True)
+    m = MERGE_PR.match(subj.stdout) if subj.returncode == 0 else None
+    if len(parents) != 2 or not m:
+        raise Refused(f"the producer {producer} is not a PR merge commit (parents {len(parents)}, subject "
+                      f"{subj.stdout.strip()[:80]!r})")
+    d = subprocess.run(["git", "-C", str(repo), "diff", "--name-only", parents[0], producer, "--", "nd-unfolding/"],
+                       capture_output=True, text=True)
+    if d.returncode != 0:
+        raise Refused(f"git diff {parents[0]} {producer} rc={d.returncode}")
+    paths = sorted(x for x in d.stdout.split() if x.endswith(".py") and "/tests/" not in x)
+    names = [Path(x).name for x in paths]
+    if not paths or len(set(names)) != len(names):
+        raise Refused(f"the fix's changed producer files are empty or not unique by basename: {paths}")
+    return {"schema": FIX_SCHEMA, "pr": int(m.group(1)), "head": parents[1],
+            "files": {Path(x).name: sha(show(repo, producer, x)) for x in paths}}
+
+
+def release_classes(members: list[dict], raw_release: bytes, raw_capture: bytes) -> None:
+    """Each member on a fix-validation route (``FIXED_ROUTES``: a saved 135 product) gets ``klass``: its ONE class in the
+    release manifest ens_capture pins (fix validation's ``--class``, checked there against the same manifest)."""
+    pinned = RELEASE_SHA.findall(raw_capture.decode())
+    if pinned != [sha(raw_release)]:
+        raise Refused("the release manifest is not the one ens_capture.py pins (RELEASE_SHA)")
+    cls = {}
+    for r in tsv_rows(raw_release):
+        if r.get("content") == "fine-grid unfold":
+            cls.setdefault(r["file_name"], set()).add(r["ensemble"])
+    for m in members:
+        if m["route"] in FIXED_ROUTES:
+            got = cls.get(m["product"], set())
+            if len(got) != 1:
+                raise Refused(f"{m['product']}: {len(got)} classes in the release manifest, not one")
+            m["klass"] = got.pop()
+
+
+def route_members(members: list[dict], raw_sets: bytes) -> dict:
+    """Each member's route from member-sets.tsv, and the ``validation`` set's five; returns the per-set counts.
+    Refuses unless the file names exactly the table's products, every route is legal in its set, and the counts hold."""
+    rows = tsv_rows(raw_sets)
+    want = {m["product"] for m in members}
+    route = {r["product"]: r["set"] for r in rows}
+    if len(rows) != len(route) or set(route) != want or not set(route.values()) <= set(ROUTES):
+        raise Refused("member-sets.tsv does not name exactly the table's products, once each, with known routes")
+    for m in members:
+        m["route"] = route[m["product"]]
+        if m["product"] in VALIDATION_SET:
+            if m["set"] != "rerun" or m["route"] != VALIDATION_SET[m["product"]]:
+                raise Refused(f"{m['product']}: a validation-set member must be a rerun with route "
+                              f"{VALIDATION_SET[m['product']]}")
+            m["set"] = "validation"
+        if m["route"] not in SET_ROUTES[m["set"]]:
+            raise Refused(f"{m['product']}: route {m['route']} is not allowed in set {m['set']}")
+    counts = {k: sum(m["set"] == k for m in members) for k in EXPECT_SETS}
+    if counts != EXPECT_SETS:
+        raise Refused(f"set counts {counts}, not {EXPECT_SETS}")
+    return counts
 
 
 def build(repo: Path, commit: str, producer: str) -> tuple[dict, str]:
@@ -241,6 +324,11 @@ def build(repo: Path, commit: str, producer: str) -> tuple[dict, str]:
             raise Refused(f"{r['product']}: its reference is not the same tune's id-1 stat rerun")
         members.append({"name": r["product"][:-4], "set": "new", "product": r["product"], "stat_reference": ref["name"],
                         "code_reference": ref["reference_tape"]["member"]})
+    set_counts = route_members(members, raw["member_sets"])
+    release_classes(members, raw["release"], raw["ens_capture"])
+    fix = fix_files(repo, producer)
+    fix_bytes = (json.dumps(fix, indent=1, sort_keys=True) + "\n").encode()
+    checks["fix_files_at_producer"] = all(code.get(f"nd-unfolding/{n}") == h for n, h in fix["files"].items())
     names = [x["name"] for x in members]
     checks["unique_names"] = len(names) == len(set(names))
     checks["safe_names"] = all(re.fullmatch(r"[A-Za-z0-9_.+-]+", n) for n in names)
@@ -272,11 +360,12 @@ def build(repo: Path, commit: str, producer: str) -> tuple[dict, str]:
         "ref_dir": REF_DIR,
         "rerun_manifest": f"{HERE}/tables/rerun-manifest.tsv",
         "rerun_manifest_sha256": hashlib.sha256(manifest_text.encode()).hexdigest(),   # the driver checks the file
-        "counts": {"rerun": len(reruns), "new": len(news)},
+        "counts": {"rerun_rows": len(reruns), "new_rows": len(news), **set_counts},
+        "fix_files": {"path": f"{HERE}/tables/fix-files.json", "sha256": sha(fix_bytes), **fix},
         "checks": sorted(checks),
         "members": members,
     }
-    return table, manifest_text
+    return table, manifest_text, fix_bytes
 
 
 def main(argv=None) -> int:
@@ -289,14 +378,15 @@ def main(argv=None) -> int:
     try:
         if not HEX40.fullmatch(a.commit):
             raise Refused("--commit must be 40 hex")
-        table, manifest = build(a.repo, a.commit, a.producer)
-        targets = [a.out / "ll5d-launch.json", a.out / "rerun-manifest.tsv"]
+        table, manifest, fix_bytes = build(a.repo, a.commit, a.producer)
+        targets = [a.out / "ll5d-launch.json", a.out / "rerun-manifest.tsv", a.out / "fix-files.json"]
         for t in targets:
             if t.exists():
                 raise Refused(f"refusing to overwrite {t}")
         a.out.mkdir(parents=True, exist_ok=True)
         targets[0].write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
         targets[1].write_text(manifest)
+        targets[2].write_bytes(fix_bytes)
     except Refused as exc:
         print(f"STOP: {exc}", file=sys.stderr)
         return 2

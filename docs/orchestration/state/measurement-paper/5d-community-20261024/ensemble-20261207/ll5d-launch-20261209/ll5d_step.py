@@ -37,8 +37,9 @@ def parse(argv: list[str]) -> tuple[Path, Path, str, bool, list[str]]:
         raise ValueError("--dry-run must be 0 or 1")
     if not re.fullmatch(r"[0-9a-f]{64}", opts["--cv-sha256"]):
         raise ValueError("--cv-sha256 must be 64 hex")
-    if len(rest) < 2 or not rest[0].endswith("ens_ll5d_b.py") or rest[1] != "run":
-        raise ValueError("the command after -- must be <ens_ll5d_b.py> run ...")
+    if len(rest) < 2 or not rest[0].endswith(("/ensemble/ens_ll5d_b.py", "/ensemble/fixval/ens_ll5d_fix.py")) \
+            or rest[1] != "run":
+        raise ValueError("the command after -- must be <ens_ll5d_b.py> run ... or <fixval/ens_ll5d_fix.py> run ...")
     return Path(opts["--producer"]), Path(opts["--cv"]), opts["--cv-sha256"], opts["--dry-run"] == "1", rest
 
 

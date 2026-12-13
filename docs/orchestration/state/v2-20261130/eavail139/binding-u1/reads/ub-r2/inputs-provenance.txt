@@ -1,0 +1,12 @@
+Read ub-r2 packet (scratch; not committed), built 2026-12-12 ~09:19Z from lane/eav139-ub-20261211 at
+7cf4cebbbf7e82b515ee86d3b08c3a1217759102 (inputs/head.txt):
+- inputs/D1-fixes.diff: git diff 4e93138c bab8fb02 -- template, eavail139_u1_connect_ub.sh, test_connect_ub.py,
+  test_fill_connect_ub.py, mutants_ub.py (binding-u1): read ub-r1's fixes
+- inputs/D2-binding-doc.diff: git diff 4e93138c 7cf4cebb -- EAVAIL139-BINDING-U1.md
+- inputs/D3-repin.diff: git diff bab8fb02 7cf4cebb -- config-ub-lane0/1/5.json, eavail139_u1_connect_ub.sh
+- inputs/D4-main-ki113.diff: git diff 658a973b f22cefc2 -- nd-unfolding/s5c_unfold.py s5c_pseudo.py s5n_pseudo.py
+  (the branch's old merge-base with main, and origin/main at the merge)
+- inputs/docs/..., inputs/nd-unfolding/...: git archive 7cf4cebb of the template, the filled ub connect,
+  test_connect_ub.py, test_fill_connect_ub.py, mutants_ub.py, test_connect_uc.py, test_connect_u1.py,
+  binding3/test_connect_b3p.py, reads/ub-r1/, receipts/local-20261212-ub/argv-table.tsv, config-ub-lane0.json,
+  nd-unfolding/s5c_unfold.py, nd-unfolding/s5p_numerics.py

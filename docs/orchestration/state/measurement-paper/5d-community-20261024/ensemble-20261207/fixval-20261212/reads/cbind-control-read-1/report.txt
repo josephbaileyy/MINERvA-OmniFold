@@ -1,0 +1,13 @@
+**REVISE**
+
+**BLOCKER** — none.
+
+**MAJOR** — [src/ens_ll5d_cbind.py:416](/Users/josephbailey/second-reads/cbind-control-20261212/src/ens_ll5d_cbind.py:416). Standalone `cbind_row` classifies only the saved basename. Give it a valid saved `ll5d_data_control_MaRES_0.npz` and a bit-matching remade file named `ll5d_data_control_setA_b1.npz`, with the required pins and code digests. It returns `pass=True` for `setA_b1`. An in-memory probe reproduced this. `cbind-check` supplies the same pinned basename on both sides, which closes this path through the CLI.
+
+**MINOR** — none.
+
+`run` checks every parsed item and every expected product independently. `run_evidence` rejects a record/argv role mismatch or any reached argv item, and credits only exact argv-derived names. `PRODUCT` preserves underscores within the item, so `GEANT_Pion_0` and `setA_b1` parse unambiguously. The CLI’s exact release-name checks reject case variants and alternate spellings.
+
+All three canonical controls clear the new checks on the run and `cbind-check` paths. I found no regression for central, seed, block, or clipmean.
+
+The new tests fail on the old code and catch role-only regressions at all four checks. By inspection, all 15 new or re-anchored mutants have a killing assertion. I verified their anchors and syntax in memory. The full suite and real producer runs were outside this read-only verification.

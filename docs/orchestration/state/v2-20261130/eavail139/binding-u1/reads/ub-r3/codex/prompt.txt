@@ -1,0 +1,36 @@
+You are a second reader for a launch-critical shell connect. Read-only. Work only from the files under inputs/ in this
+directory. Paths below are relative to inputs/docs/orchestration/state/v2-20261130/eavail139/ unless stated.
+
+Context. A delta read (binding-u1/reads/ub-r2/codex/report.txt) of the U-B connect returned REVISE: 1 MAJOR and 5 MINOR.
+binding-u1/reads/ub-r2/DISPOSITIONS.txt says how each was handled. After that, the connect's squeue fence gained --all
+(the acting director's D01: squeue without --all hides jobs in hidden partitions). inputs/head.txt is 17e64e0c.
+inputs/D1-r2-fixes-and-squeue.diff is 7cf4cebb..17e64e0c (the head ub-r2 read) for the template, the filled ub
+connect, the two test files, the mutant runner and the argv receipt. inputs/D2-binding-doc.diff is the same range for
+binding-u1/EAVAIL139-BINDING-U1.md, which is included in full, as are the template, the filled connect,
+test_connect_ub.py, test_fill_connect_ub.py, mutants_ub.py, lane 0's config and the rig chain
+(binding3/test_connect_b3p.py -> binding-u1/test_connect_u1.py -> binding-u1/test_connect_uc.py -> test_connect_ub.py).
+
+This is a NARROW DELTA read. Decide whether each fix is correct and complete:
+1. Delivered call: does test_read_ub_r1_the_delivered_call_is_the_filled_sha_script now compare the WHOLE logged call?
+   Is the expected string computed independently of the call site? Does the mutant SHA_CALL_PREFIXED reach it?
+2. Registration: does grep -E -x "$jid[|]$NAME[|](CANCELLED by [0-9]+|[A-Z_]+)" accept "CANCELLED by 1001" and refuse
+   "PENDING by 1001", empty states, wrong ids/names, extra fields? Is it correct under the macOS grep that runs it?
+   Is the decision not to enumerate Slurm states sound as written in §12?
+3. Digest framing and binding: the reply is read with newline="", must have no CR and a final LF, and the sent list
+   must hash to the RECEIVED line's sha256. Can a reply or a changed local list still pass? Do the two new tests (crlf,
+   no_final_lf; swap_sent) really reach these checks, and would SHA_FRAMING_LOOSE and SHA_SENT_UNBOUND be killed?
+4. Path shape: can any path the shape rule accepts still name stdin, a device, or something outside $ROOT and the
+   deploy (for example through a symlink that is not the shape rule's job, or an absolute path equal to $ROOT)? Does
+   the rule refuse a real U-B config path? (Lane 0's config is included.)
+5. squeue --all: is it on both fence snapshots? Does the stub list the hidden job only under --all, and does the test
+   prove the refusal happens before any sbatch? Does SQUEUE_NO_ALL reach the test?
+6. The argv receipt check: does the every-argv test now fail on a stale receipt (rows or filled sha), and does the
+   receipt name the filled connect it measured?
+7. Doc: does §12 claim anything the code or the included evidence does not support (the re-pin reason, check-only,
+   the test/mutant claims)?
+Also: did these changes introduce any new defect, make an earlier test vacuous, or leave a mutant anchor that does
+not match exactly once in each file it names?
+
+Output: first line exactly "VERDICT: CLEAN" or "VERDICT: REVISE". Then findings, each tagged MAJOR or MINOR with file
+and line, a concrete failing input, and the consequence. Then a short "What checked out" list. You cannot run the
+clone-based harness; say what you verified statically and what you executed.

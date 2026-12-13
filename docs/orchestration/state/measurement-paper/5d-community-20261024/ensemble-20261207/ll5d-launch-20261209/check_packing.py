@@ -35,7 +35,7 @@ from pathlib import Path
 
 TOL_S = 5
 LANES = 4                                   # run_pilot.LANES (the test binds the two)
-JOB = re.compile(r"ensll5d(?:dbg_(?P<dset>rerun|new)|_(?P<set>rerun|new)_(?P<pass>main|repeat))")
+JOB = re.compile(r"ensll5d(?:dbg_(?P<dset>rerun|new|validation)|_(?P<set>rerun|new|validation)_(?P<pass>main|repeat))")
 LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
 
 

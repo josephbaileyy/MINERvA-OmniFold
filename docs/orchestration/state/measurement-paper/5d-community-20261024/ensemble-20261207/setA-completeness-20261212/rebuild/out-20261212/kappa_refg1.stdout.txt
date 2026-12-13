@@ -1,0 +1,17 @@
+{
+ "controls": {
+  "C-UNIT": {
+   "capture_index": 4,
+   "n_captured": 14
+  },
+  "C-REPRO": {
+   "max_rel": 2.97983859809392e-13
+  },
+  "C-COMP": "pass"
+ },
+ "max_kappa": 0.006450021970047819,
+ "argmax": "R05",
+ "diag_variance_growth_worst_coherent_max": 1.0129416467235097,
+ "diag_variance_growth_independent_max": 1.000041602783414,
+ "flip_threshold_s": 4.978521516576382
+}

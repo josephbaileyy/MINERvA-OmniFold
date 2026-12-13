@@ -141,8 +141,8 @@ two byte for byte. It skips, saying why, until the first head that holds both #1
   - On 135, `ensemble_data`'s C-NOREF runs an (A) member with a saved reference in the reproduction mode, and the
     verifier requires its record to carry the roster's reference.
   - The b51-b2000 replicas take their keys from the NEW frozen roster that ENSEMBLE §1:229 requires before their
-    array. Reading that roster is a follow-up for when it exists.
-  - Default: until then, only (B) members of the release roster can be reference-free here.
+    array. `class_verify_roster139.py` reads it: see "Reference-free rosters (`class_verify_roster139.py`)" below.
+  - In `ensemble_class_verify.py` itself, only (B) members of the release roster can be reference-free.
 - **Period truths' `meta_json`.** The C-LINK identity and `check_rerun` read `meta`. A period-truth product
   (`meta_field` `meta_json`, schema (5)) waits for #1907.
 
@@ -281,3 +281,129 @@ asserting its reason:
 - **One invocation per `--out`** (the director's ruling, 2026-12-09): `test_an_attempt_shared_by_two_invocations_is_refused`
   (79 tests). Mutants V93–V95, at `94c7a9e4` (`mutants-class-verify-run6-one-invocation.txt`, `--only V93 V94 V95`):
   baseline PASS (79 tests), 3 of 3 killed. V1–V92 are unchanged by this commit's checks, which only add refusals.
+
+## Reference-free rosters (`class_verify_roster139.py`, fs4-readout, 2026-12-12)
+
+ens-build's spec (2026-12-12; the director moved it to fs4-readout). C-COMPLETE for an (A) class's 139 members that
+have no saved reference, against the frozen `ensemble-roster/1` roster (`refree-leg-20261210/rosters/refree.tsv` is
+the leg's, `79d3eb2c…`).
+
+    python3 -I -B class_verify_roster139.py --class "C_stat set A" --manifest M.tsv --expect-manifest-sha256 <sha> \
+        --root <dir> --roster-139 <tracked roster.tsv> --expect-roster-sha256 <sha> --definition 139 \
+        --expect-input-manifest-sha256 <the class's inputs-139 sha> [--expect-code-sha256 CODE.json] \
+        [--repeats R.tsv --expect-repeats-sha256 <sha>] --report OUT.json
+    python3 -B test_class_verify_roster139.py
+
+**A separate module, so the release default is unchanged by construction.** `ensemble_class_verify.py` is
+byte-identical. Its sha `f30f857f…` is pinned by the ACTIVE `copy-20261209` and `verify-arrays-20261211` logins and by
+DECISION-20261210 (ll5d a3/a2), and an in-place edit would have re-pinned both packages (the director accepted this
+layout, 2026-12-12). Its CLI still takes no roster option (`test_the_cli_takes_no_roster` is unchanged).
+`test_the_release_verifier_is_unchanged` checks three things:
+- it refuses `--roster-139`;
+- importing this module rebinds none of its names;
+- its bytes are the blob both logins pin.
+
+The new module imports the release verifier and reuses `check_member`, `check_witness`, `c_repeat`, the manifest and
+repeats form checks, the rejected-attempt check and the one-invocation rule. Its `verify()` repeats the release
+verifier's orchestration (rejected attempts, one run one member, C-SAMECODE, the report, the exit codes), because that
+`verify()` reads the release roster.
+
+**Options.** `--roster-139`, `--expect-roster-sha256`, `--definition` and `--expect-input-manifest-sha256` are all
+required. Refused (exit 2):
+- a definition other than 139: a 135 member's roster is the release roster;
+- a (B) class;
+- pins that are not 64 hex;
+- a roster that is not at its pin, or is not tracked in this checkout at the blob of the bytes read (C-PINS). The
+  roster is read ONCE, walked down from the checkout's directory descriptor with O_NOFOLLOW at every component, and
+  it must be a regular file (`ensemble_class_verify.read_inside`). Those bytes are compared with the pin and with the
+  ONE stage-0 index entry of exactly that path (`git ls-files -s`). That is `ensemble_common.check_tracked`'s rule,
+  which re-opens the file (read 1, BLOCKER 1; read 2);
+- any row of the roster, of any definition or class, whose `<stem>.npz` the release roster (`c4b08f33…`, read at its
+  pin, its form checked) lists. That row has a saved reference.
+
+**The roster.** The roster's rows of (`--definition`, `--class`) are the class's members, each named `<stem>.npz`.
+`ensemble_common.roster_row` reads each selected row. So the form is the wrapper's own: the `# ensemble-roster/1` line,
+the header, LF line ends, five cells, no repeated line, a sha256 argv digest, and one row per (definition, writer, stem).
+A stem that is empty, holds `/` or starts with `.` is refused, and so is a stem listed twice in the class.
+
+**The manifest** is `ensemble-class-manifest/2`, unchanged. Every row's `reference_sha256` is `-`; a 64-hex value is
+refused. The release verifier's `manifest_rows` then reads the rows, with each `-` standing in as `NO_REFERENCE` (a
+named sha256 constant) for its 64-hex form check, and every row then carries `reference_sha256` None. ibu-chi's hook
+row form: member `<stem>.npz`, `reference_sha256` `-`, the attempt's `ensemble_data.done` listing for
+done/product/side/column, attempt `main/task-<k>/<stem>`, `rejected_attempts` `-`, `rerun_sha256` `-`.
+`test_the_real_manifest_row_reads` reads ens-build's example row, whose digests are the real main/r3 marker's.
+
+**Per member**, after `check_member`, the 139 checks run on the run record, parsed from bytes that hash to the digest
+`check_member` verified (`test_the_139_checks_read_the_run_record_at_its_verified_digest`). The record must have:
+- mode `reference-free`;
+- no `reference_sha256` key, not even a null one. The release (A) binding compares the record's `reference_sha256`
+  with the row's None, so that check passes only when the record carries none;
+- `definition`, `roster_sha256`, `roster_row` (the whole row: class, definition, stem, task_argv_sha256, writer),
+  `task_argv_sha256`, `writer` and `input_manifest_sha256` equal to the roster row's and the caller's pins;
+- `data_classes`, a list holding the class.
+The record's `stem` is the member's through `check_member`'s own record check, since the member is the row's stem +
+`.npz`. The side file's and the column's meta, read at the manifest's digests, carry `definition` 139 and the input
+pin. ensemble_data writes both into each meta (`ensemble_data.py:785-787` and `:873`, at `cbf4d99c`, the real records'
+`wrapper_code_sha256`).
+
+`task_argv_sha256` is not recomputed. It is the digest of the argv FILE's bytes (`producer_args`), whose encoding is the
+arrays package's own: the leg's is json indent 1 + LF, and that is asserted on the real record. The writer checks it
+against the frozen row, and the verifier binds the record's value to the same row.
+
+**C-COMPLETE.** Every roster row of (definition, class) has exactly one manifest row, and the manifest has no other
+row. A missing member is INCOMPLETE (exit 3), never filled by substitution; a member outside the roster is REFUSED
+(exit 2).
+
+**C-REPEAT** is the release verifier's `c_repeat`, with the same `ensemble-class-repeats/1` table and one witness per
+main task (attempt `repeat/task-<k>/<first stem>`). Each passing witness's run record must then pass the same 139 checks
+as its member's. A witness that fails them is failed, leaves `repeats`, and covers no node or writer.
+
+**Out of scope:** C-ANCHOR, the 7 U-A universes. It is a C-BIND gate against U-A references, which ibu-chi runs from
+its own package.
+
+**Evidence: the real records.** The refree leg's main/r3 and repeat/r3 `run.json` (`5181a749…`, 10,431 B), done markers
+and SHA256SUMS are cut out of `refree-leg-20261210/receipts/fetch-submit-20261211T182158Z/s.out` (read with
+`git show HEAD:`) at the digests the transcript records. `refree.tsv` is the records' `roster_sha256`, and
+`inputs/inputs-139.json` is their `input_manifest_sha256` (`b8b930dc…`). The production class's own inputs-139 pin
+(`inputs-139-20261211/inputs-139.json` is `527d9cd2…`) is whatever its package passes.
+- Both real records pass `check_free` unmodified, and each field changed or dropped alone fails it.
+- `data_b51_j151` has no row in the release roster.
+- End to end, a fixture member publishes synthetic product, side file and column through
+  `ensemble_data.publish_verdict` with the REAL record. Only the product digests, identity, node, hostname, job and
+  `peak_rss_kib` differ, and the test asserts exactly that set. That fixture, with the real roster and a witness on the
+  real repeat node, passes (exit 0).
+
+**Tests:** `test_class_verify_roster139.py` has 53 tests, in RealRecords, Complete139, Member139, Repeat139,
+Refusals139 and Cli139. Each failure test changes one property and asserts its reason.
+`test_the_release_default_behaves_the_same_with_this_module_loaded` runs the release CLI with and without this module
+imported, and compares the exit code, stdout, stderr and report bytes. `test_the_release_default_on_its_own_roster_behaves_the_same`
+does the same with the release CLI's own pinned roster (no shim).
+
+**Mutants:** `mutants_class_verify.py` now runs both test files per mutant and adds R1–R63, one per check of the new
+module (R52 and R53 retired at read 2). Mutant runs set `CLASSVER_MUTANT=1`, and the baseline never does, even when
+the flag is inherited. So the source-pin assertion cannot credit a V mutant (reads 1 and 2).
+
+**Read 1** (codex-school2, gpt-6.2-sol, high, at `40fdac1f`; `read-roster139-1/`): NOT-READY, 2 BLOCKERs, 4 MAJORs and
+2 MINORs. `DISPOSITIONS.txt` answers each finding. Fixed: the roster read once for its pin and its blob; the artifacts'
+definition and input pin; the saved-reference refusal over the whole roster; the runner's pin credit; seven isolating
+tests. Not defects under the spec: per-task witnesses (item 6, "REPEATS UNCHANGED"), the attempt form (item 3's own
+example is `main/r3`), and an argv recompute (the file encoding is the arrays package's).
+
+**Read 2** (codex-school2, gpt-6.2-sol, high, at `9d3b90a5`; `read-roster139-2/`) was the scoped HIGH read and the LAST
+read (E06). It returned NOT-READY. Fixed, each with a test and a killed mutant:
+- the index entry must be exactly this path at stage 0;
+- the roster is walked from the checkout's descriptor, so a parent swapped to a symlink is refused;
+- the baseline never inherits `CLASSVER_MUTANT`;
+- the witness run record is read at its digest;
+- the product-digest one-run mutant;
+- the default comparison on the built-in roster;
+- the fixture's `--out`.
+
+Read 2 disagreed with two spec readings: one witness per main task, and the attempt form with `rejected_attempts` "-".
+Both went to ens-build and ibu-chi on 2026-12-12. The default is the release C-REPEAT and manifest form, until an owner
+asks for the stricter rule.
+
+**Run 7** (the hub VM, `vm_campaign.sh run c3db721a… r139-mut-3`, `mutants_class_verify.py --jobs 4`, at `c3db721a`;
+`mutants-class-verify-run7.txt`): baseline PASS (79 + 53 tests; the one skip is the release-roster test, which skips in
+the mutant mirror both at baseline and per mutant), and 159 of 159 killed (V1–V95, and R1–R66 without the retired R52
+and R53). Runs r139-mut-1 and r139-mut-2 were stopped as superseded by read 2's fixes.
