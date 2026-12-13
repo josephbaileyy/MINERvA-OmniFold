@@ -10,6 +10,7 @@ Run: python3 -B test_ens_ll5d_cbind.py (its own process)."""
 from __future__ import annotations
 
 import contextlib
+import csv
 import hashlib
 import io
 import json
@@ -86,6 +87,11 @@ def release_with(test, saved: dict, klass: str = KLASS) -> None:
         test.addCleanup(p.stop)
 
 
+#: the controls on route cbind (ll5d-repin-fixed-20261212/member-sets.tsv; ens-build's read r2, BLOCKER 1)
+UNREACHED_CONTROLS = ("Flux_0", "GEANT_Pion_0", "MaRES_0")
+REACHED_PRODUCTS = ("ll5d_ar23_toy_all_1.npz", "ll5d_ar23_stat_1.npz", "ll5d_data_control_setA_b1.npz")
+
+
 def writer_argv(role="central", out="/x/out", items="T", truth="g18"):
     return ["unfold", "--npz", "/x/n.npz", "--truth", truth, "--role", role, "--items", items, "--out", str(out)]
 
@@ -138,6 +144,38 @@ class RealConstant(unittest.TestCase):
                     raw = subprocess.run(["git", "-C", str(repo), "cat-file", "blob", blob], check=True,
                                          capture_output=True).stdout
                     self.assertEqual(hashlib.sha256(raw).hexdigest(), sha)
+
+
+class FixReaches(unittest.TestCase):
+    """The (role, item)s the fix reaches (ens-build's read r2, BLOCKER 1): the committed split, row by row."""
+    SETS = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
+            "ll5d-repin-fixed-20261212/member-sets.tsv")
+
+    def test_the_predicate(self):
+        self.assertEqual(set(lc.FIX_ITEMS), set(lc.lf.FIX_ROLES))
+        for role, item, want in (("toy", "all_1", True), ("stat", "1", True), ("control", "setA_b1", True),
+                                 *(("control", it, False) for it in UNREACHED_CONTROLS),
+                                 ("central", "T", False), ("seed", "1", False), ("block", "2p2h_0", False),
+                                 ("clipmean", "all", False)):
+            with self.subTest(role=role, item=item):
+                self.assertIs(lc.fix_reaches(role, item), want)
+
+    def test_cbind_is_exactly_the_split_sets_cbind_set(self):
+        repo = Path(os.environ.get("ENS_HISTORY_REPO") or _ND.parent)
+        body = [ln for ln in (repo / self.SETS).read_text().splitlines() if not ln.startswith("#")]
+        rows = list(csv.DictReader(body, delimiter="\t"))
+        self.assertEqual(len(rows), 1662 + 3900)
+        controls = []
+        for r in rows:
+            m = lc.PRODUCT.fullmatch(r["product"])
+            self.assertIsNotNone(m, r["product"])
+            self.assertEqual(m.group(2), r["role"], r["product"])
+            if lc.fix_reaches(m.group(2), m.group(3)) != (r["set"] != "cbind"):
+                self.fail(f"{r['product']}: set {r['set']}, fix_reaches {lc.fix_reaches(m.group(2), m.group(3))}")
+            if r["role"] == "control" and r["set"] == "cbind":
+                controls.append(m.group(3))
+        self.assertEqual(sum(r["set"] == "cbind" for r in rows), 361)
+        self.assertEqual(sorted(controls), list(UNREACHED_CONTROLS))
 
 
 # ------------------------------------------------------------------------------------------------- the code delta
@@ -319,7 +357,7 @@ class Mode(Base):
         cases = [("on 139", dict(definition="139"), [NAME], writer_argv()),
                  ("one the fix reaches", dict(role="toy"), [NAME], writer_argv("toy")),
                  ("one the fix reaches", dict(role="stat"), [NAME], writer_argv("stat")),
-                 ("one the fix reaches", dict(role="control"), [NAME], writer_argv("control")),
+                 ("one the fix reaches", dict(role="control"), [NAME], writer_argv("control", items="setA_b1")),
                  ("no --code-reference", dict(refs=[]), [NAME], writer_argv()),
                  ("needs --class", dict(klass=None), [NAME], writer_argv()),
                  ("the writer's --role is not the mode's", {}, [NAME], writer_argv("seed")),       # read 1, MAJOR 7
@@ -336,6 +374,27 @@ class Mode(Base):
             self.assertEqual(len(called), 1)
         with self.assertRaisesRegex(ec.Refused, "is a reproduction"):
             self.mode(free=True)
+
+    def test_the_controls_the_fix_does_not_reach_take_cbind(self):
+        """ens-build's read r2, BLOCKER 1: the fix reaches control on setA_b1 only; the other controls run here."""
+        ref = self.ref()
+        names = [f"ll5d_data_control_{it}.npz" for it in UNREACHED_CONTROLS]
+        release_with(self, {NAME: ec.sha256_file(ref), **{n: "e" * 64 for n in names}})
+        called = []
+        with mock.patch.object(lc, "cbind_code_guard", lambda *a: called.append(a) or {"pass": True, "rows": []}):
+            for it, n in zip(UNREACHED_CONTROLS, names):
+                self.mode(role="control").guard(self.repo, {}, writer_argv("control", items=it, truth="data"), [n])
+            self.assertEqual(len(called), 3)
+            for items, expected in (("setA_b1", ["ll5d_data_control_setA_b1.npz"]),
+                                    ("MaRES_0,setA_b1", names[:1]),                  # an item the fix reaches
+                                    ("MaRES_0", ["ll5d_data_control_setA_b1.npz"])):  # an expected product it reaches
+                with self.subTest(items=items, expected=expected), \
+                        self.assertRaisesRegex(ec.Refused, "one the fix reaches"):
+                    self.mode(role="control").guard(self.repo, {}, writer_argv("control", items=items, truth="data"),
+                                                    expected)
+            with self.assertRaisesRegex(ec.Refused, "one the fix reaches"):
+                self.mode().guard(self.repo, {}, writer_argv(), ["ll5d_ar23_stat_1.npz"])
+            self.assertEqual(len(called), 3)
 
     def test_a_code_reference_that_is_not_the_releases_bytes(self):
         self.ref()
@@ -544,6 +603,58 @@ class Check(Base):
         def ulp32(meta, arr):
             arr["xtrue_flat"][3] = np.nextafter(arr["xtrue_flat"][3], np.float32(np.inf))
         self.assertFalse(first(self.failing(ulp32))["arrays"]["xtrue_flat"])
+
+    def test_every_role_one_ulp(self):
+        """The three controls on route cbind pass identical and fail one ULP; toy, stat and control setA_b1 refuse
+        with or without it (ens-build's read r2, BLOCKER 1; the director, 2026-12-12)."""
+        def ulp(meta, arr):
+            arr["xsec_flat"][17] = np.nextafter(arr["xsec_flat"][17], np.inf)
+        for it in UNREACHED_CONTROLS:
+            name = f"ll5d_data_control_{it}.npz"
+            with self.subTest(name):
+                self.fresh()
+                self.build(names=(name,))
+                doc = self.check()
+                self.assertTrue(doc["pass"], json.dumps(doc, default=str)[:1500])
+                self.assertEqual(doc["runs"][0]["role"], "control")
+                bad = self.failing(ulp, names=(name,))
+                self.assertEqual([(r["product"], r["pass"], r["arrays"]["xsec_flat"]) for r in bad["rows"]],
+                                 [(name, False, False)])
+        for name in REACHED_PRODUCTS:
+            for mutate in (None, ulp):
+                with self.subTest(name, ulp=mutate is not None):
+                    self.fresh()
+                    self.build(mutate, names=(name,))
+                    with self.assertRaisesRegex(ec.Refused, "not a cbind role's product"):
+                        self.check()
+
+    def test_a_reached_pair_is_not_a_cbind_row_or_run(self):
+        """cbind_row and run_evidence on their own: control setA_b1 is the fix's; MaRES_0 is cbind's."""
+        for name, ok in (("ll5d_data_control_MaRES_0.npz", True), ("ll5d_data_control_setA_b1.npz", False)):
+            with self.subTest(name):
+                self.fresh()
+                self.build(names=(name,))
+                sha = ec.sha256_file(self.root / "saved" / name)
+                args = (self.root / "remade" / name, self.root / "saved" / name, sha, (PINS_OLD, PINS_NEW), "PASS")
+                if ok:
+                    self.assertTrue(lc.cbind_row(*args)["pass"])
+                else:
+                    with self.assertRaisesRegex(ec.Refused, "is not a cbind role named by its file name"):
+                        lc.cbind_row(*args)
+        # a remade setA_b1 checked against a saved MaRES_0 (the cbind-control delta read, MAJOR)
+        self.fresh()
+        self.build(names=("ll5d_data_control_MaRES_0.npz",))
+        moved = self.root / "remade" / "ll5d_data_control_setA_b1.npz"
+        (self.root / "remade" / "ll5d_data_control_MaRES_0.npz").rename(moved)
+        saved = self.root / "saved" / "ll5d_data_control_MaRES_0.npz"
+        with self.assertRaisesRegex(ec.Refused, "the remade product is not the saved"):
+            lc.cbind_row(moved, saved, ec.sha256_file(saved), (PINS_OLD, PINS_NEW), "PASS")
+        for edit in (lambda r: r.update(writer_argv=writer_argv("control", items="MaRES_0,setA_b1", truth="data")),
+                     lambda r: r.update(role="central")):
+            self.fresh()
+            self.build(names=("ll5d_data_control_MaRES_0.npz",), run_edit=edit)
+            with self.assertRaisesRegex(ec.Refused, "not a passing cbind run"):
+                lc.run_evidence(self.root / "remade")
 
     def test_a_missing_or_extra_member_fails(self):
         doc = self.failing(lambda meta, arr: arr.pop("edges"))
