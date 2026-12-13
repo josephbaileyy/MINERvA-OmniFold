@@ -1,0 +1,169 @@
+#!/bin/bash
+# F0 stage (eav139, 2026-12-13): four attached connects, in order, each stopping the sequence on a nonzero exit:
+#   a   dtn01.nersc.gov  stage_bank_dtn.py        the 701 bank files, CFS set 3 -> $ROOT/bank      (local wall 5700 s)
+#   b1  saul.nersc.gov   put_table_login.py       stage_tape_f0.py's table -> $ROOT/<table>        (local wall 600 s)
+#   c   saul.nersc.gov   lstat_inplace_login.py   lstat-only purge ages of the 33 in-place inputs  (local wall 600 s)
+#   b2  saul.nersc.gov   stage_tape_f0.py         shared_inputs (2) + f0b (222) + B' (24), streamed by hsi -> $ROOT
+#                                                 (local wall 5700 s)
+# Order a, b1, c, b2 (cov2d's term 5 as amended 12-13); b2, which does not resume, is last. A rerun under the same GO
+# and window recovers a failed a or c, and a completed b1; an interrupted b1 or anything after b2 starts is manual
+# (README: removing anything under ROOT needs its own director GO).
+# Cloned from staging-20261208/connect_ensemble_stage.sh (carryover-launcher.diff). Each script goes on stdin to the
+# remote python, as the private snapshot whose bytes were hashed against the pin (cov2d); nothing else is sent. ssh
+# runs with NO config file (-F /dev/null): the user, key and gated cert are given explicitly, IdentitiesOnly, no
+# proxy, no agent forwarding, stdin not nulled. Runs only on the director's GO for THIS file's sha, inside cov2d's
+# held window (FAMILIES '-': nothing is submitted). Step a resumes on a rerun (finals that re-hash are skipped);
+# b1 accepts its own table already in place; b2 does not resume (its logs-stage is exclusive: a human looks).
+# usage: connect_f0_stage.sh <sha256 of this file named in the GO> <cov2d window token> [--check-only]
+# OUT=/Users/josephbailey/eavail139-draft/f0/stage/run-<UTC>/ gets, per step X: X.out (stdout), X.err, X-rc.txt;
+# and script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt.
+# The OUT is committed before it is read.
+set -u
+set -o noclobber
+HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
+SELF=$HERE/$(basename "$0")
+# --- environment-bound constants (the test rewrites only this block)
+SSH=/usr/bin/ssh
+PMSET=pmset
+LOCK=/Users/josephbailey/.cov2d/window.lock
+CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+KEY=/Users/josephbailey/.ssh/nersc
+NUSER=josephrb
+OUTROOT=/Users/josephbailey/eavail139-draft/f0/stage
+CAFF="/usr/bin/caffeinate -is"
+PERL=/usr/bin/perl
+STAT=/usr/bin/stat
+SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/f0-snap
+HOST_A=dtn01.nersc.gov
+HOST_L=saul.nersc.gov
+# --- end of the block
+ROOT=/pscratch/sd/j/josephrb/eav139-f0-stage-20261213
+SA=$HERE/stage_bank_dtn.py
+SB1=$HERE/put_table_login.py
+SB2=$HERE/stage_tape_f0.py
+SC=$HERE/lstat_inplace_login.py
+SA_SHA=d5e1bd71ea67a40c33b8088f210c3c79175ae7d17e23aacabfb8943f20327900
+SB1_SHA=f320956f2e13716881c8284d0c37b1429bbe572760242f40c4589243fc36bbc3
+SB2_SHA=f99b0dc15e45a6e6b0ad5f7cca2707cd3b292da06b7527620f4af7bf042496aa
+SC_SHA=e8c88b4e2b69f90f3c26307f513019be91ccae3265a57cf130ca2c65fba53e79
+TABLE_SHA=fca211005f73493748e809b14d51b0b5514d9db1a40fc0b3ce58376c9dd55703
+PY_L=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+RCMD_A='exec timeout -k 10 5400 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -'
+RCMD_B1="exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 $PY_L -I -B -S -"
+# RCMD_B2 has no `env -i`, as the 12-08 connect B: hsi needs the login environment (HOME and its token). python -I
+# ignores PYTHONPATH (the login's /opt/nersc/pymon) and every other PYTHON* variable.
+RCMD_B2="exec timeout -k 10 5400 nice -n 19 $PY_L -I -B -S - --table $ROOT/f0-stage-table.json:$TABLE_SHA --groups inputs,f0b,bank_detector --dest-top $ROOT"
+RCMD_C="exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 $PY_L -I -B -S -"
+[ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
+GOSHA=$1; TOKEN=$2; FLAG=${3:-}
+[[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
+[[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
+l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
+[ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
+# Send the hashed bytes (cov2d): each script is copied once into a PRIVATE directory (mktemp -d, mode 0700) inside
+# SNAPROOT, the COPY is hashed against its pin, and step() sends that copy, so no later change to the checkout reaches a
+# remote python. SNAPROOT is FIXED (never $TMPDIR; codex re-read 2026-12-08, B3): every component from / down must be a
+# plain directory, not a symlink, owned by root or by us, with no group/other write and no sticky exception, so only
+# root or we can rename anything on the path between the hash, ssh's open of the copy and the EXIT trap's unlinks.
+# It is this user's own temp dir (getconf DARWIN_USER_TEMP_DIR, resolved), not $HOME: /Users/josephbailey is mode
+# 0777 here (measured 2026-12-08), so no path under it can pass. The EXIT trap is set before the directory exists,
+# names fixed files inside it only when it is set, and also runs on INT, TERM and HUP. Not covered (codex MAJOR 1):
+# SIGKILL, or a signal inside mktemp before its name is returned, can leave one directory inside SNAPROOT (empty in
+# the second case); only root or we can write there.
+SNAPDIR=
+trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/a.py" "$SNAPDIR/b1.py" "$SNAPDIR/b2.py" "$SNAPDIR/c.py"; rmdir -- "$SNAPDIR"; }' EXIT
+trap 'exit 130' INT TERM HUP
+ME=$(/usr/bin/id -u) || { echo "REFUSED: id -u"; exit 3; }
+safe_dir() {   # safe_dir <absolute path>: prints the first component that fails; rc 1 then
+  local p=$1 cur=/ part st parts=()
+  [[ "$p" == /* ]] || { echo "$p"; return 1; }
+  IFS=/ read -r -a parts <<< "${p#/}"
+  for part in "" ${parts[@]+"${parts[@]}"}; do
+    case "$part" in .|..) echo "$p"; return 1 ;; esac
+    [ -n "$part" ] && cur=${cur%/}/$part
+    [ -d "$cur" ] && [ ! -L "$cur" ] || { echo "$cur"; return 1; }
+    st=$("$STAT" -f '%u %Mp%Lp' "$cur") || { echo "$cur"; return 1; }
+    [[ "$st" =~ ^([0-9]+)\ ([0-7]{3,4})$ ]] || { echo "$cur"; return 1; }
+    { [ "${BASH_REMATCH[1]}" = 0 ] || [ "${BASH_REMATCH[1]}" = "$ME" ]; } || { echo "$cur"; return 1; }
+    [ $(( 8#${BASH_REMATCH[2]} & 8#022 )) -eq 0 ] || { echo "$cur"; return 1; }
+  done
+}
+bad=$(safe_dir "${SNAPROOT%/*}") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
+[ -e "$SNAPROOT" ] || [ -L "$SNAPROOT" ] || /bin/mkdir -m 0700 "$SNAPROOT" || { echo "REFUSED: cannot create $SNAPROOT"; exit 3; }
+bad=$(safe_dir "$SNAPROOT") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
+SNAPDIR=$(/usr/bin/mktemp -d "$SNAPROOT/f0.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }
+SNAP_A=$SNAPDIR/a.py; SNAP_B1=$SNAPDIR/b1.py; SNAP_B2=$SNAPDIR/b2.py; SNAP_C=$SNAPDIR/c.py
+snapcheck() {   # snapcheck <script> <snapshot> <pinned sha256>: noclobber makes the copy an exclusive create
+  local s
+  cat -- "$1" > "$2" || { echo "REFUSED: cannot copy $1"; return 3; }
+  s=$(shasum -a 256 "$2") || { echo "REFUSED: cannot hash the snapshot of $1"; return 3; }
+  [ "${s%% *}" = "$3" ] || { echo "REFUSED: $1 is ${s%% *}, not the pinned $3"; return 3; }
+}
+snapcheck "$SA" "$SNAP_A" "$SA_SHA" || exit 3
+snapcheck "$SB1" "$SNAP_B1" "$SB1_SHA" || exit 3
+snapcheck "$SB2" "$SNAP_B2" "$SB2_SHA" || exit 3
+snapcheck "$SC" "$SNAP_C" "$SC_SHA" || exit 3
+[ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }
+batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }
+case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
+[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
+# The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
+# own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
+certleft() {   # director 12-13 (Option A): unpiped, so ssh-keygen's rc gates; only the seconds left leave this function
+  # (read 3; director 12-13 on C10) the expiry is taken only from a WHOLE line of the exact shape
+  # "<spaces>Valid: from <date> to <date>", and "Valid:" must occur exactly once. A
+  # failure prints -1, or nothing (an arithmetic error, silenced); the callers accept only an integer, so either
+  # STOPs. No cert field reaches stdout or stderr.
+  local out
+  local end
+  local e
+  local n
+  local re
+  re=$'\n''[ ]*Valid: from [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2} to ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\n'
+  out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }
+  [[ "${out#*Valid:}" != "$out" && "${out#*Valid:*Valid:}" == "$out" ]] || { echo -1; return; }
+  [[ $'\n'"$out"$'\n' =~ $re ]] || { echo -1; return; }
+  end=${BASH_REMATCH[1]}
+  e=$(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s 2>/dev/null) || { echo -1; return; }
+  n=$(date -u +%s 2>/dev/null) || { echo -1; return; }
+  { echo $(( e - n )); } 2>/dev/null
+}
+left=$(certleft)
+[[ "$left" =~ ^-?[0-9]+$ ]] && [ "$left" -ge 13200 ] || { echo "REFUSED: the NERSC cert has $left s left, under 13200 (the four walls plus margin)"; exit 4; }
+echo "gates passed: launcher $GOSHA, scripts $SA_SHA $SB1_SHA $SB2_SHA $SC_SHA, table $TABLE_SHA, token $TOKEN, AC, cert ${left}s"
+[ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
+TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/run-$TS
+mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
+echo "OUT=$OUT"
+printf 'a %s %s\nb1 %s %s\nc %s %s\nb2 %s %s\n' "$HOST_A" "$RCMD_A" "$HOST_L" "$RCMD_B1" "$HOST_L" "$RCMD_C" "$HOST_L" "$RCMD_B2" > "$OUT/remote-commands.txt"
+printf '%s  %s (sent as its verified snapshot)\n' "$SA_SHA" "$SA" "$SB1_SHA" "$SB1" "$SB2_SHA" "$SB2" "$SC_SHA" "$SC" > "$OUT/script-sha256.txt"
+printf '%s\n' "$l" > "$OUT/launcher-sha256.txt"
+echo "token $TOKEN" > "$OUT/window.txt"
+echo "start $(date -u +%FT%TZ)" > "$OUT/utc.txt"
+step() {   # step <x> <host> <remote command> <script> <local wall s>
+  local x=$1 host=$2 rcmd=$3 script=$4 wall=$5 rc lft
+  if ! { [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK"; }; then
+    echo 3 > "$OUT/$x-rc.txt"; echo "window $TOKEN no longer held" > "$OUT/$x-stop.txt"; echo "STOP before step $x: window not held"; return 3
+  fi
+  lft=$(certleft)
+  if ! [[ "$lft" =~ ^-?[0-9]+$ ]] || [ "$lft" -lt $(( wall + 300 )) ]; then
+    echo 4 > "$OUT/$x-rc.txt"; echo "cert $lft s < $(( wall + 300 ))" > "$OUT/$x-stop.txt"; echo "STOP before step $x: cert ${lft}s"; return 4
+  fi
+  echo "$x start $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
+  $CAFF "$PERL" -e 'alarm shift; exec @ARGV or exit 127' "$wall" "$SSH" -F /dev/null -T -o ControlPath=none -o BatchMode=yes \
+    -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR \
+    -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default \
+    -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$host" "$rcmd" \
+    < "$script" > "$OUT/$x.out" 2> "$OUT/$x.err"
+  rc=$?
+  echo "$rc" > "$OUT/$x-rc.txt"
+  echo "$x end $(date -u +%FT%TZ) rc=$rc" >> "$OUT/utc.txt"
+  echo "step $x ssh_rc=$rc (output not shown: commit OUT first)"
+  return "$rc"
+}
+step a "$HOST_A" "$RCMD_A" "$SNAP_A" 5700 || exit $?
+step b1 "$HOST_L" "$RCMD_B1" "$SNAP_B1" 600 || exit $?
+step c "$HOST_L" "$RCMD_C" "$SNAP_C" 600 || exit $?
+step b2 "$HOST_L" "$RCMD_B2" "$SNAP_B2" 5700 || exit $?
+echo "end $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
+exit 0

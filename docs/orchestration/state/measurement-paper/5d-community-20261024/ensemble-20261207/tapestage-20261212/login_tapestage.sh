@@ -94,7 +94,7 @@ private() {   # private <file in the package> <mode>: a copy under WK whose sha2
 JOB=$WK/sbatch_tapestage.sh
 JSHA=$(private sbatch_tapestage.sh 0500) || stop "the job script copy is not the bound one"
 SSHA=$(private stage_tape.py 0400) || stop "the stager copy is not the bound one"
-id=$(sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t "$TL" -J "$J" --chdir "$WK" \
+id=$(sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t "$TL" -J "$J" --chdir "$WK" \
      -o "$WK/logs/%x_%j.out" -e "$WK/logs/%x_%j.err" "$JOB" "$TOP" "$M" "$MODE" "$TABLE" "$SSHA" "$JSHA"); src=$?
 [[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")                # in memory first: a STOP cancels it even if the record fails
 printf '%s\n' "$id" > "$WK/job.jobid"; jrc=$?          # as printed, before any check reads it

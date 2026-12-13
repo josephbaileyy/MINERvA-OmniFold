@@ -1,0 +1,50 @@
+F0 stage package, read 2 (codex-school2, gpt-6.2-sol, high; the delta since read 1): NOT-READY. One line per finding,
+by read 1's numbering. Rulings are cov2d's (the custodian of the binding terms), 2026-12-13.
+
+#1 BLOCKER (link-then-0444 vs term 2's "rename")
+  RULED by cov2d (R1): link + inode check + unlink, then 0444, satisfies "rename"; nothing appears under a final name
+  unless its inode is the verified one, and nothing is clobbered. The residual (a 0600 final, no PASS receipt, a
+  refusing rerun) fails closed and is NOTED by the fence. Conditions met in this M: README states the manual recovery
+  (its own director GO); README states the downstream credit rule (0444 + pinned sha256 + PASS RECEIPT.json); the
+  gates package (1b) mirrors it in its read set.
+#2 NOTE  ACCEPTED-OK by the reader. No change.
+#3 NOTE  ACCEPTED-OK by the reader. No change.
+#4 MAJOR (root mode unverified on rerun; umask)
+  FIXED: put_table_login.py refuses (rc 9) a root that is group-writable or open to others, on every run, reruns
+  included (test_root_open_to_group_or_others_refused; mutant P6). The table is fchmod'ed 0444 before close, so umask
+  cannot widen or narrow it. The short-final rc 9 stays, with manual recovery stated (README, docstring).
+#5 BLOCKER (order a, b1, c, b2 vs term 5's literal a, b1, b2, c; the rerun claim)
+  RULED by cov2d (R2): term 5 is amended to a -> b1 -> c -> b2; the fence checks exactly that order and the token
+  re-check before every step. FIXED: the README's blanket rerun claim is replaced by a per-step list (an interrupted
+  b1 and anything after b2 starts are manual; removal needs its own director GO); the handoff test now reruns b1
+  before b2 (accepts its own table; b2 has not run).
+#6 MAJOR (ancestor links; realpath's extra lookups; a link leaf's age in oldest)
+  FIXED: lstat_inplace_login.py lstats each directory below the scratch prefix on the way to the path
+  ("ancestor-not-dir", the leaf untouched); realpath is gone; a link leaf's age is left out of oldest_atime_days;
+  any link exits 3 so the launcher stops before b2. Tests: test_ancestor_link_stops_and_leaf_untouched,
+  test_leaf_link_counted_and_left_out_of_oldest; mutants L2, L3, L4. The README states the term 3 readout rule.
+#7 MAJOR (token TOCTOU; the audit path chain under the 0777 home)
+  ACCEPTED as the carried 12-08 launcher's residual. The window lock is cov2d's; a release between the re-check and
+  ssh cannot be closed from the laptop side. A release is caught at the next step boundary
+  (test_window_released_mid_run_stops; mutant C6), so at most the step already started runs. The
+  OUT root is under Joseph's home, whose 0777 mode is his standing call (12-08); the launcher writes only into a
+  fresh run-<UTC> dir it creates with mkdir (refusing an existing name).
+#8 NOTE  CLOSED by the reader.
+#9 MINOR (hsi-ls regex: directory not bound; whitespace spanning lines)
+  FIXED: make_f0_stage_table.py parses the listing per line (hsi_ls_sizes): a file line under its directory header,
+  split on spaces and tabs only, exactly once. f0b.tar is checked in hsi-ls-after.txt AND archive.log.txt (line 130).
+  Tests: test_hsi_ls_sizes_binds_directory_and_line, test_shared_listed_under_another_directory,
+  test_f0b_listing_size_differs; mutants G7, G8.
+#10 MAJOR (no consumer binds the job's reads to ROOT)
+  DEFERRED to the gates package (1b, PR:head 13T23:00Z), as cov2d also notes; cov2d's read-back plant reruns there.
+#11 MINOR ACCEPTED-OK by the reader. No change.
+#12 MINOR ACCEPTED-OK by the reader. No change.
+#13 MINOR (interruption before b2 untested; P5/G4 fixtures)
+  FIXED: the handoff test covers a stop before b2; test_existing_right_bytes_wrong_mode_refused (P5),
+  test_existing_0444_other_bytes_refused (P2, which also survived the ebc2933f mutant run), test_inplace_row_missing
+  (G4). The ebc2933f run (19/22, survivors P2 P5 G4) is superseded by this M's run.
+#14 NOTE  CLOSED by the reader.
+
+Also in this M (not read-2 findings): the f0b group (director yes, cov2d roster amendment 24/2 -> 24/2/222), the
+cert gate unpiped per the director's Option A ruling (cov2d's fence STOP at ebc2933f, connect_f0_stage.sh:113), and a
+static check that the package submits no job (director's 12-13 heads-up on the xfer no-architecture filter).

@@ -712,7 +712,7 @@ esac''')
         fake_bin(self.d, "lfs", 'echo "/pscratch ${T_KB:-1000} ${T_QUOTA:-21474836480} 32212254720 - 1 0 0 -"')
         # sbatch: records the job name and --chdir; queues the job (T_SBQ=0: not queued); prints T_SBOUT (default the
         # id); exits T_SBRC
-        fake_bin(self.d, "sbatch", f'''echo "sbatch $*" >> {log}; [ -n "${{T_SBFAIL:-}}" ] && exit 1
+        fake_bin(self.d, "sbatch", f'''echo "sbatch $*" >> {log}; case " $* " in *" -q xfer "*) case " $* " in *" -C cron "*) ;; *) echo "sbatch: error: No architecture specified, cannot estimate job costs." >&2; echo "sbatch: error: Batch job submission failed: Unspecified error" >&2; exit 1;; esac;; esac; [ -n "${{T_SBFAIL:-}}" ] && exit 1
 k=; for a; do case "$k" in -J) echo "$a" > {self.d}/jobname ;; --chdir) echo "$a" > {self.d}/chdir ;; esac; k=$a; done
 [ "${{T_SBQ:-1}}" = 1 ] && echo "555|$(cat {self.d}/jobname)|PENDING|$(cat {self.d}/chdir)" >> {q}
 echo "${{T_SBOUT-555}}"; exit ${{T_SBRC:-0}}''')
@@ -776,7 +776,7 @@ class Login(LoginWorld):
         sb = self.sbatch_lines()
         self.assertEqual(len(sb), 1)
         pw = self.cr / CLASS / "list"
-        self.assertEqual(sb[0], "sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t 00:30:00 -J enscopy_list "
+        self.assertEqual(sb[0], "sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t 00:30:00 -J enscopy_list "
                                 "--chdir %s -o %s/logs/%%x_%%j.out %s/job/sbatch_ensemble_copy.sh %s %s %s list" % (pw, pw, pw, pw, M, CLASS))
         self.assertEqual((pw / "list.jobid").read_text(), "555\n")
         self.assertEqual((pw / "job/sbatch_ensemble_copy.sh").read_bytes(),
@@ -826,7 +826,7 @@ class Login(LoginWorld):
                 self.assertEqual(r.returncode, 2, r.stdout)
                 self.assertIn("STOP", r.stdout)
                 shutil.rmtree(self.cr / CLASS / "list", ignore_errors=True)
-        self.assertEqual([l for l in self.sbatch_lines()], ["sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH "
+        self.assertEqual([l for l in self.sbatch_lines()], ["sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH "
                           "--no-requeue -t 00:30:00 -J enscopy_list --chdir %s -o %s/logs/%%x_%%j.out %s/job/sbatch_ensemble_copy.sh "
                           "%s %s %s list" % ((self.cr / CLASS / "list",) * 4 + (M, CLASS))] * 2)
         self.assertIn("scancel 555", self.calls())                    # the time limit read back wrong: cancelled
