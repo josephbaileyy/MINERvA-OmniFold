@@ -6,7 +6,7 @@
 No committed record names the commit each F0 row was produced at, and the wrapper's code guard
 (ens_capture.code_guard) checks the producer checkout against the reference meta's code_sha256 before any unfold.
 So this reads the code_sha256 that f0_gates.py postfetch printed for every staged reference (the OUT is committed
-unread first, then read), requires one code record per class (every member of a class must carry the same one),
+unread first, then read), requires all 222 rows (EXPECTED per class, each name once), one code record per class (every member of a class must carry the same one),
 and finds the first-parent commits of --ref at which, for every 64-hex entry, exactly one tracked file has that
 basename (code_guard's rule) and its bytes hash to the digest. The answer is the EARLIEST such commit and the whole
 contiguous run of commits from it that verify whole (n_nominated counts the intervals' candidates); an empty
@@ -20,6 +20,7 @@ import subprocess
 import sys
 
 HEX64 = re.compile(r"[0-9a-f]{64}")
+EXPECTED = {"f0r1": 120, "f0r2": 20, "f0r3": 2, "f0r4": 80}      # the 222 references (f0_gates.CLASSES)
 
 
 class Refused(Exception):
@@ -37,7 +38,7 @@ def git(repo, *a, binary=False):
     return r.stdout if binary else r.stdout.decode()
 
 
-def class_records(lines):
+def class_records(lines, expected=EXPECTED):
     """{class: file digests} from postfetch JSON lines. The LAST line is the PASS verdict and counts the rows; every
     row passed; every member of a class carries the same WHOLE code record (non-digest entries included)."""
     rows = [json.loads(ln) for ln in lines if ln.strip()]
@@ -45,9 +46,11 @@ def class_records(lines):
     v = rows.pop()
     need(v["postfetch"] == "PASS", f"the postfetch OUT is {v['postfetch']}, not PASS")
     need(rows and v.get("n") == len(rows) and v.get("failed") == 0, "the verdict line does not count these rows")
-    recs, whole = {}, {}
+    recs, whole, names = {}, {}, set()
     for row in rows:
         need("postfetch" not in row, "two verdict lines")
+        need(row.get("name") not in names, f"{row.get('name')} appears twice")
+        names.add(row.get("name"))
         need(row.get("pass") is True, f"{row.get('name')}: the row did not pass")
         cs = row.get("code_sha256")
         need(isinstance(cs, dict), f"{row.get('name')}: no code_sha256")
@@ -56,6 +59,8 @@ def class_records(lines):
         prev = whole.setdefault(row["class"], cs)
         need(prev == cs, f"{row['class']}: members carry different code records ({row['name']})")
         recs[row["class"]] = files
+    count = {c: sum(r.get("class") == c for r in rows) for c in set(r.get("class") for r in rows)}
+    need(count == expected, f"the rows per class are {count}, not {expected}")
     return recs
 
 

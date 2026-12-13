@@ -60,8 +60,8 @@ MUTANTS = [
      '''    need(r.get("schema") == "tapestage-receipt/1" and r.get("dest_top") == root,'''),
     ("C4-receipt-mode-unchecked", FG, '''    p = os.path.join(root, "RECEIPT.json")\n    regular_0444(p)''',
      '''    p = os.path.join(root, "RECEIPT.json")'''),
-    ("C5-bank-verdict-any-line", FG, "    return bool(lines) and BANK_VERDICT.fullmatch(lines[-1].strip()) is not None",
-     "    return any(BANK_VERDICT.fullmatch(x.strip()) for x in lines)"),
+    ("C5-bank-verdict-any-line", FG, "    m = BANK_VERDICT.fullmatch(lines[-1].strip()) if lines else None",
+     "    m = next((BANK_VERDICT.fullmatch(x.strip()) for x in lines if BANK_VERDICT.fullmatch(x.strip())), None)"),
     ("C6-bytes-unhashed", FG, '''    got = sha256_file(path, like=s)\n    need(got == sha, f"{path} hashes to {got[:8]}, not {sha[:8]}")\n    return True''',
      "    return True"),
     ("C7-receipt-list-unchecked", FG, '''        need(listed.get(rel) == sha, f"{path}: RECEIPT.json does not list {rel} at {sha[:8]}")''', "        pass"),
@@ -106,8 +106,10 @@ MUTANTS = [
     ("R3-fail-verdict-ok", RP, '''    need(v["postfetch"] == "PASS", f"the postfetch OUT is {v['postfetch']}, not PASS")''', "    pass"),
     # second-reader fixes (codex-school2 read of ae350dff)
     ("G11-dot-paths-ok", MK, '            need(not odd, f"{cls} {name}: the argv has paths with . or .. components {odd[:3]}")', "            pass"),
-    ("G12-precedence-any-option", MK, "        need(set(differ) <= PRECEDENCE_MAY_DIFFER and \"nuwro\" in name,",
-     "        need(True,"),
+    ("G12-precedence-any-option", MK, "        need(set(differ) <= PRECEDENCE_MAY_DIFFER and name in PRECEDENCE_NAMES\n"
+     "             and [h[0] for j, h in enumerate(hits) if j != i] == [\"s3r_f4b\"],", "        need(True,"),
+    ("G17-precedence-any-name", MK, "        need(set(differ) <= PRECEDENCE_MAY_DIFFER and name in PRECEDENCE_NAMES\n",
+     "        need(set(differ) <= PRECEDENCE_MAY_DIFFER\n"),
     ("G13-check-text-mode", MK, '''                with open(p, "rb") as fh:                     # bytes: a CRLF or re-encoded copy differs
                     if fh.read() != text.encode("utf-8"):''',
      '''                with open(p, encoding="utf-8") as fh:
@@ -116,15 +118,13 @@ MUTANTS = [
      "                        pass"),
     ("G15-json-nonnormal-ok", MK, '''                    need(normal(x), f"{cls} {name}: {r['path']} names a non-normal path {x!r}")''', "                    pass"),
     ("S6-unknown-option-skipped", FG, '''            raise Refused(f"sbatch option {t!r} is not one this gate knows")''', "            pass"),
-    ("S7-scan-word-check-off", FG, '''            need(len(words) == len(calls) and all(c.end() == w.end() for c, w in zip(calls, words)),''',
-     '''            need(True or len(words) == len(calls),'''),
+    ("S7-scan-word-check-off", FG, "                 and all(c.end() == w.end() for c, w in zip(calls, words)),",
+     "                 or True,"),
     ("S8-no-script-ok", FG, '''    need(script is not None, "sbatch line without a job script")''', "    pass"),
-    ("C8-credit-dotdot", FG, '''    need(normal(path) and below(path, root) and path != root, f"{path} is not a normal path under {root}")''',
-     '''    need(below(path, root) and path != root, f"{path} is not a normal path under {root}")'''),
     ("C9-dir-link-ok", FG, '''    need(os.path.realpath(path) == os.path.join(os.path.realpath(root), rel),''', '''    need(True or os.path.realpath(path),'''),
     ("C10-fd-unchecked", FG, "        if like is not None:\n            f = os.fstat(fd)", "        if False:\n            f = os.fstat(fd)"),
     ("F8-member-dot-ok", FG, '''    need(not odd, f"{name}: paths with . or .. components {sorted(set(odd))[:3]}")''', "    pass"),
-    ("F9-no-concrete-fence", FG, "    concrete_fence(argv, prot)\n", ""),
+    ("F9-no-concrete-fence", FG, "    concrete_fence(argv + [pw, rr], prot)                       # before anything is written\n", ""),
     ("F10-concrete-protected-ok", FG, '''    need(not hit, f"the concrete argv reaches protected paths {hit[:3]}")''', "    pass"),
     ("P7-nonnormal-clear", FG, '''    if not normal(p):\n        return "not-normal"''', '''    if False:\n        return "not-normal"'''),
     ("P8-empty-record-ok", FG, "    return isinstance(cs, dict) and any(isinstance(v, str) and HEX64.fullmatch(v) for v in cs.values())",
@@ -151,6 +151,30 @@ MUTANTS = [
     ("R8-verdict-uncounted", RP, '''    need(rows and v.get("n") == len(rows) and v.get("failed") == 0, "the verdict line does not count these rows")''',
      "    pass"),
     ("R9-run-spans-gap", RP, "    while last + 1 in ok and verify(repo, hist[last + 1], files):", "    while last + 1 in ok:"),
+    # round 2 (codex-school2 re-read of 1712392c)
+    ("S9-continuation-unjoined", FG, "    text = re.sub(r\"\\\\\\n\", \"\", text)", "    pass"),
+    ("S10-quote-split-name-ok", FG, "            need(len(words) == len(calls) == len(SB_WORD.findall(flat))",
+     "            need(len(words) == len(calls)"),
+    ("S11-eval-ok", FG, "            need(not re.search(r\"(?:^|[\\s;&|(])eval(?=\\s|$)\", line),", "            need(True,"),
+    ("S12-expansion-ok", FG, "                need(not any(expands(w, q) for w, q in wq[1:si + 1]),", "                need(True,"),
+    ("C11-bank-total-free", FG, "files=701 bytes=71581937610 copied=", "files=701 bytes=\\d+ copied="),
+    ("C12-bank-sum-free", FG, "    return m is not None and int(m.group(1)) + int(m.group(2)) == 701", "    return m is not None"),
+    ("C13-cli-verdict-unpinned", FG, "                need(a.expect_bank_verdict_sha256, \"--bank-verdict needs --expect-bank-verdict-sha256\")\n"
+     "                bv = load_pinned(a.bank_verdict, a.expect_bank_verdict_sha256).decode()",
+     "                bv = open(a.bank_verdict, encoding=\"utf-8\").read()"),
+    ("F11-out-sibling-ok", FG, "    return x == \"{OUT}\" or (x.startswith(\"{OUT}/\") and all(",
+     "    return x.startswith(\"{OUT}\") or (x.startswith(\"{OUT}/\") and all("),
+    ("F12-fence-after-mkdir", FG, "    concrete_fence(argv + [pw, rr], prot)                       # before anything is written\n"
+     "    os.mkdir(out, 0o750)", "    os.mkdir(out, 0o750)\n    concrete_fence(argv + [pw, rr], prot)"),
+    ("J15-wrapper-rerun-json-ok", FG, "    need(not os.path.lexists(rr), f\"{rr} appeared during the wrapper's run\")\n", ""),
+    ("J16-hash-race-ok", FG, "                need(lstat_rec(r[\"path\"]) == rec, f\"{r['path']} changed while it was hashed\")\n", ""),
+    ("J17-credit-race-ok", FG, "        need(lstat_rec(dest) == rec, f\"{dest} changed while it was credited\")\n", ""),
+    ("G16-out-sibling-gen", MK, "    return x == OUT or (x.startswith(OUT + \"/\") and all(",
+     "    return x.startswith(OUT) or (x.startswith(OUT + \"/\") and all("),
+    ("G18-relative-opened-ok", MK, "                    need(isinstance(x, str) and normal(x), f\"{cls} {name}: {r['path']} {field} opens",
+     "                    need(True, f\"{cls} {name}: {r['path']} {field} opens"),
+    ("R10-counts-free", RP, "    need(count == expected, f\"the rows per class are {count}, not {expected}\")", "    pass"),
+    ("R11-duplicates-ok", RP, "        need(row.get(\"name\") not in names, f\"{row.get('name')} appears twice\")", "        pass"),
 ]
 
 

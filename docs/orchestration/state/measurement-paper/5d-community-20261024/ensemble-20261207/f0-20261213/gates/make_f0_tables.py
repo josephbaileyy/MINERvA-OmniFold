@@ -115,6 +115,7 @@ PRECEDENCE = ("s3v_f4", "s3v-f4-tasks.tsv:1: amendment 8 re-ran NuWro all 16 aft
 HEX64 = re.compile(r"[0-9a-f]{64}")
 PIECE = re.compile(r"[=,:;\s'\"]+")
 PRECEDENCE_MAY_DIFFER = {"--detector-dir"}   # the only option the NuWro re-run lines changed (s3v-f4 vs s3r-f4b)
+PRECEDENCE_NAMES = {f"f4_nuwro_cv_half_s{s}.npz" for s in range(970000, 970004)}   # the four seeds it covers
 
 
 class Refused(Exception):
@@ -149,8 +150,12 @@ def normal(p):
 def odd_paths(argv):
     """Pieces whose components a prefix test cannot see through: a non-normal absolute path, or {OUT}/.. forms."""
     return sorted({x for t in argv for x in pieces(str(t))
-                   if (x.startswith("/") and not normal(x))
-                   or (x.startswith(OUT) and any(c in (".", "..") for c in x[len(OUT):].split("/")))})
+                   if (x.startswith("/") and not normal(x)) or (OUT in x and not out_inside(x))})
+
+
+def out_inside(x):
+    """`{OUT}` itself, or a normal relative path under it (f0_gates.out_inside)."""
+    return x == OUT or (x.startswith(OUT + "/") and all(c not in (".", "..", "") for c in x[len(OUT) + 1:].split("/")))
 
 
 def fence(argv, prot):
@@ -257,7 +262,8 @@ def seed_lines(cls, spec, raw, ref):
              f"{cls} {name}: {len(hits)} task lines give it ({[(h[0], h[1]) for h in hits]}) and no rule picks one")
         i = keep[0]
         differ = sorted({o for o, _ in set(cut[0]) ^ set(cut[1])})
-        need(set(differ) <= PRECEDENCE_MAY_DIFFER and "nuwro" in name,
+        need(set(differ) <= PRECEDENCE_MAY_DIFFER and name in PRECEDENCE_NAMES
+             and [h[0] for j, h in enumerate(hits) if j != i] == ["s3r_f4b"],
              f"{cls} {name}: two task lines differ in {differ}; the precedence rule covers only NuWro's --detector-dir")
     else:
         i = 0
@@ -298,6 +304,15 @@ def pv_member(raw, ref):
 
 
 OPENED = ("rho_npz.path",)   # JSON fields a writer OPENS (ens_s5p_nullexp.py:22-25); every other path is a label
+
+
+def opened_values(x, key=""):
+    """[(field, value)] for every field a writer opens, WHATEVER its value (a relative path must not hide)."""
+    if isinstance(x, dict):
+        return [fv for k, v in x.items() for fv in opened_values(v, f"{key}.{k}" if key else k)]
+    if isinstance(x, list):
+        return [fv for v in x for fv in opened_values(v, key)]
+    return [(key, x)] if key.endswith(OPENED) else []
 
 
 def json_paths(x, key=""):
@@ -408,7 +423,11 @@ def build(repo, commit):
             names.add(name)
             pairs, reads = map_reads(pairs, ctx, f"{cls} {name}")
             for r in [r for r in reads if r["kind"] == "repo" and r["path"].endswith(".json")]:
-                for field, x in json_paths(json.loads(show(repo, commit, r["path"]))):
+                doc_j = json.loads(show(repo, commit, r["path"]))
+                for field, x in opened_values(doc_j):
+                    need(isinstance(x, str) and normal(x), f"{cls} {name}: {r['path']} {field} opens {x!r}, not an "
+                         "absolute normal path")
+                for field, x in json_paths(doc_j):
                     need(normal(x), f"{cls} {name}: {r['path']} names a non-normal path {x!r}")
                     need(not any(under(x, q) for q in prot), f"{cls} {name}: {r['path']} names protected {x}")
                     opened = field.endswith(OPENED)

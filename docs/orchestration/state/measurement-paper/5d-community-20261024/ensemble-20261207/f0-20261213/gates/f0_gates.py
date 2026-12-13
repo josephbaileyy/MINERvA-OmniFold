@@ -61,7 +61,7 @@ RECEIPT_GONE = ("DELETED", "INCOMPLETE")
 SMOKE_MEMBER = "f4_genie_cv_half_s970000"
 SMOKE_TL = "00:15:00"
 SMOKE_GPU_NODE_H = 0.25
-BANK_VERDICT = re.compile(r"ENS-STAGE-A DONE files=701 bytes=\d+ copied=\d+ resume_skips=\d+")
+BANK_VERDICT = re.compile(r"ENS-STAGE-A DONE files=701 bytes=71581937610 copied=(\d+) resume_skips=(\d+)")  # stage_bank_dtn.py:25
 PIECE = re.compile(r"[=,:;\s'\"]+")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 PROT_SHA = "9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847"
@@ -169,9 +169,8 @@ def check_member(table, name, cls, prot):
                     hit.append(x)
                 elif x not in allowed:
                     bad.append(x)
-            elif x.startswith("{OUT}"):
-                if any(c in (".", "..") for c in x[len("{OUT}"):].split("/")):
-                    odd.append(x)
+            elif "{OUT}" in x and not out_inside(x):
+                odd.append(x)                                    # {OUT}-x, a{OUT}, {OUT}/../.. : not inside OUT
     for r in reads:
         if r["path"].startswith("/") and not normal(r["path"]):
             odd.append(r["path"])
@@ -181,6 +180,11 @@ def check_member(table, name, cls, prot):
     need(not hit, f"{name}: reaches protected paths {sorted(set(hit))[:3]} (read-back fence)")
     need(not bad, f"{name}: absolute paths the table does not record as its reads: {sorted(set(bad))[:3]}")
     return m
+
+
+def out_inside(x):
+    """`{OUT}` itself, or a normal relative path under it."""
+    return x == "{OUT}" or (x.startswith("{OUT}/") and all(c not in (".", "..", "") for c in x[6:].split("/")))
 
 
 def concrete_argv(m, out, producer):
@@ -226,7 +230,8 @@ def tape_receipt(root):
 
 def bank_verdict_ok(text):
     lines = [ln for ln in text.splitlines() if ln.strip()]
-    return bool(lines) and BANK_VERDICT.fullmatch(lines[-1].strip()) is not None
+    m = BANK_VERDICT.fullmatch(lines[-1].strip()) if lines else None
+    return m is not None and int(m.group(1)) + int(m.group(2)) == 701
 
 
 def normal(p):
@@ -259,6 +264,10 @@ SB_EQ = {"--gpus-per-node": re.compile(r"[1-4]")}
 
 
 def sbatch_ok(argv):
+    return sbatch_parse(argv)[0]
+
+
+def sbatch_parse(argv):
     """Checks one sbatch argv (starting at `sbatch`); returns the pool. Every option before the job script must be
     one this gate knows (SB_VALUE with its value, SB_FLAG, SB_EQ), so no unknown option can swallow or shift a token;
     the first non-option word is the job script and must be there."""
@@ -296,21 +305,32 @@ def sbatch_ok(argv):
     need(cons[0] in POOLS, f"-C {cons[0]!r} is not cpu or gpu")
     need(acct == [POOLS[cons[0]]], f"-C {cons[0]} needs -A {POOLS[cons[0]]}, has {acct}")
     need(len(qos) == 1 and len(tl) == 1, f"sbatch needs one -q and one -t, has {qos} {tl}")
-    return cons[0]
+    return cons[0], i
 
 
 def shell_words(line):
-    """A plain word split for sbatch lines: double quotes around a whole word are dropped; single quotes, backquotes,
-    backslashes and a quote inside a word are refused (the line could then mean something this split misreads)."""
+    return [w for w, _ in shell_words_q(line)]
+
+
+def shell_words_q(line):
+    """A plain word split for sbatch lines, as (word, quoted): double quotes around a whole word are dropped; single
+    quotes, backquotes, backslashes and a quote inside a word are refused (the line could then mean something this
+    split misreads)."""
     need(not re.search(r"[`'\\]", line), f"cannot read this sbatch line exactly: {line.strip()[:120]}")
     out = []
     for w in line.split():
         w = w.rstrip(")")                                     # the end of a $(sbatch ...) substitution
-        if len(w) >= 2 and w[0] == w[-1] == '"':
+        q = len(w) >= 2 and w[0] == w[-1] == '"'
+        if q:
             w = w[1:-1]
         need('"' not in w, f"cannot read this sbatch line exactly: {line.strip()[:120]}")
-        out.append(w)
+        out.append((w, q))
     return out
+
+
+def expands(w, quoted):
+    """A word the shell may turn into several (or into options): an unquoted $-word, or any array / positional list."""
+    return (not quoted and "$" in w) or any(x in w for x in ("[@]", "[*]", "$@", "$*"))
 
 
 SB_WORD = re.compile(r"sbatch(?![\w.-])")                   # `sbatch` as a word: not sbatch_f0_member.sh, not sbatch.x
@@ -318,6 +338,7 @@ SB_CALL = re.compile(r"(?:^|[\s;&|(/])sbatch(?=\s|$)")
 
 
 def scan(text, name):
+    text = re.sub(r"\\\n", "", text)                          # the shell joins a backslash-newline first
     """Every line that runs sbatch must pass sbatch_ok. Flags from an array (${SB[@]}) are an unknown option, so such
     a line is refused: the constraint and account must be literal on the line. Only whole-line comments are skipped;
     every other occurrence of the word `sbatch` (quoted, escaped, after a `#` inside a line, ...) must be a readable
@@ -326,14 +347,20 @@ def scan(text, name):
     for k, line in enumerate(text.splitlines(), 1):
         if line.lstrip().startswith("#"):
             continue
+        flat = re.sub(r"[\"'\\$]", "", line)                     # s''batch, "sb"atch, \sbatch, $'sbatch' all read sbatch
         words = list(SB_WORD.finditer(line))
         calls = [h for h in SB_CALL.finditer(line)]
         try:
-            need(len(words) == len(calls) and all(c.end() == w.end() for c, w in zip(calls, words)),
+            need(len(words) == len(calls) == len(SB_WORD.findall(flat))
+                 and all(c.end() == w.end() for c, w in zip(calls, words)),
                  f"the word sbatch appears in a form this scan cannot read: {line.strip()[:120]}")
+            need(not re.search(r"(?:^|[\s;&|(])eval(?=\s|$)", line), f"eval on a scanned line: {line.strip()[:120]}")
             for hit in calls:
                 n += 1
-                sbatch_ok(shell_words("sbatch" + line[hit.end():]))
+                wq = shell_words_q("sbatch" + line[hit.end():])
+                _, si = sbatch_parse([w for w, _ in wq])
+                need(not any(expands(w, q) for w, q in wq[1:si + 1]),
+                     f"an option or the job script may expand into other words: {line.strip()[:120]}")
         except Refused as e:
             raise Refused(f"{name}:{k}: {e}")
     return n
@@ -492,21 +519,26 @@ def preflight(table, rows, root, bank_verdict):
     listed = tape_receipt(root)
     files = {}
     for _, dest, sha, nbytes in rows:
+        rec = lstat_rec(dest)
         credit(dest, sha, root, receipt=listed, bank_verdict=bank_verdict)
-        files[dest] = dict(lstat_rec(dest), sha256=sha)
+        need(lstat_rec(dest) == rec, f"{dest} changed while it was credited")
+        files[dest] = dict(rec, sha256=sha)
         need(files[dest]["size"] == int(nbytes), f"{dest} is {files[dest]['size']} bytes, not {nbytes}")
     for m in table["members"]:
         ref = m["reference"]
         if ref["staged"] not in files:
+            rec = lstat_rec(ref["staged"])
             credit(ref["staged"], ref["sha256"], root, receipt=listed)
-            files[ref["staged"]] = dict(lstat_rec(ref["staged"]), sha256=ref["sha256"])
+            need(lstat_rec(ref["staged"]) == rec, f"{ref['staged']} changed while it was credited")
+            files[ref["staged"]] = dict(rec, sha256=ref["sha256"])
         for r in m["reads"]:
             if counted(r) and r["kind"] != "staged" and r["path"] not in files:
-                s = os.lstat(r["path"])
-                need(st.S_ISREG(s.st_mode), f"{r['path']} is not a regular file (or is a link)")
+                rec = lstat_rec(r["path"])                      # the stat BEFORE the hash, and the same after it
+                need(rec["regular"], f"{r['path']} is not a regular file (or is a link)")
                 got = sha256_file(r["path"])
                 need(got == r["sha256"], f"{r['path']} hashes to {got[:8]}, not {r['sha256'][:8]}")
-                files[r["path"]] = dict(lstat_rec(r["path"]), sha256=got)
+                need(lstat_rec(r["path"]) == rec, f"{r['path']} changed while it was hashed")
+                files[r["path"]] = dict(rec, sha256=got)
     dirs = {}
     for d in (root + "/bank", root + "/bank_detector"):
         dirs[d] = sorted(os.listdir(d))
@@ -567,11 +599,12 @@ def job(table, census, m, pool, pw, wrapper_root, producer, run=None, head=git_h
     out = os.path.join(pw, f"out-{pool}-{m['name']}")
     rr = os.path.join(pw, f"rerun-{pool}-{m['name']}.json")
     need(not os.path.lexists(rr), f"{rr} exists before the run")          # the verdict can only be this run's
-    os.mkdir(out, 0o750)                                        # fresh: refuses an existing directory
     argv = concrete_argv(m, out, producer)
-    concrete_fence(argv, prot)
+    concrete_fence(argv + [pw, rr], prot)                       # before anything is written
+    os.mkdir(out, 0o750)                                        # fresh: refuses an existing directory
     w = os.path.join(wrapper_root, m["wrapper"])
     rc = run([*SRUN, sys.executable, "-I", "-B", w, *argv], cwd=wrapper_root).returncode
+    need(not os.path.lexists(rr), f"{rr} appeared during the wrapper's run")
     man = os.path.join(pw, f"manifest-{pool}-{m['name']}.tsv")
     with open(man, "x", encoding="utf-8") as fh:
         fh.write(f"{m['product']}\t{m['reference']['sha256']}\n")
@@ -598,7 +631,7 @@ def main(argv=None):
         p.add_argument("--expect-table-sha256", required=True)
     p = sub.add_parser("member"); tbl(p); p.add_argument("--name", required=True); p.add_argument("--class", dest="cls", required=True)
     p = sub.add_parser("credit"); tbl(p); p.add_argument("--name", required=True); p.add_argument("--root", default=ROOT)
-    p.add_argument("--bank-verdict")
+    p.add_argument("--bank-verdict"); p.add_argument("--expect-bank-verdict-sha256")
     p.add_argument("--read-set", required=True); p.add_argument("--expect-read-set-sha256", required=True)
     p = sub.add_parser("sbatch"); p.add_argument("words", nargs=argparse.REMAINDER)
     p = sub.add_parser("scan"); p.add_argument("files", nargs="+")
@@ -632,8 +665,8 @@ def main(argv=None):
             m = member(t, a.name)
             bv = None
             if a.bank_verdict:
-                with open(a.bank_verdict, encoding="utf-8") as fh:
-                    bv = fh.read()
+                need(a.expect_bank_verdict_sha256, "--bank-verdict needs --expect-bank-verdict-sha256")
+                bv = load_pinned(a.bank_verdict, a.expect_bank_verdict_sha256).decode()
             n = credit_member(m, read_set_rows(a.read_set, a.expect_read_set_sha256), a.root, bv)
             print(json.dumps({"credit": "OK", "name": a.name, "files": n}))
         elif a.cmd == "postfetch":
