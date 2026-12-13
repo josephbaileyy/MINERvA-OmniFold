@@ -36,6 +36,7 @@ M = "c" * 40
 CLS = "universes"
 TN = f"arrays-a-{CLS}.json"
 PRODUCER = json.loads((PKG_DIR / "tables" / TN).read_text())["producer_commit"]
+SETA_PRODUCER = json.loads((PKG_DIR / "tables" / "arrays-a-setA.json").read_text())["producer_commit"]
 TS_RE = r"[0-9]{8}T[0-9]{6}Z"
 _PLAN = json.loads((PKG_DIR / "plan.json").read_text())
 #: committed files the clone at M carries beyond the BOUND block that the login's debug_plan reads (basis, pilot verdict)
@@ -177,8 +178,12 @@ class Pins(unittest.TestCase):
         self.assertEqual(re.findall(r'^if \[ "\$CLS" = setA \]; then PRODUCER=([0-9a-f]{40}); PTAG=([a-z0-9-]+); fi$',
                                     text, flags=re.M), [(setA, "producer-abdc88c5-ki113")])
         self.assertIn('[ "$tc" = "$PRODUCER" ] || stop "tag $PTAG is $tc, not $PRODUCER"', text)
-        built = subprocess.run([sys.executable, "-B", str(PKG_DIR.parent / "fixval-20261212" / "producer_ki113.py"),
-                                "build"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        # P'' is built from git objects: in the mutant runner's copy (a fresh index, no history) from the REAL
+        # repository it names in ARRAYSA_TABLES_REPO, as test_make_arrays_a_tables does
+        real = Path(os.environ.get("ARRAYSA_TABLES_REPO") or REPO)
+        built = subprocess.run([sys.executable, "-B", str(real / PKG_DIR.parent.relative_to(REPO) / "fixval-20261212"
+                                                          / "producer_ki113.py"), "build"],
+                               capture_output=True, text=True, stdin=subprocess.DEVNULL)
         self.assertEqual((built.returncode, built.stdout.strip()), (0, setA))
 
     def test_the_diff_against_ll5d_is_the_committed_one(self):
@@ -321,6 +326,23 @@ exit ${{T_DRV:-0}}''')
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
                 [drv] = self.driver_calls()
                 self.assertIn(f"--pass {which} --class seeds --pw {prod} ", drv)
+
+    def test_the_setA_class_runs_every_pass(self):
+        """LANE 2: the job script admits setA in every pass (its class gate)"""
+        dbg = self.make_pw("ensemble-debug-arraysa-setA-20261210T120000Z", marker=True)
+        prod = self.make_pw("ensemble-arraysa-setA-20261210T120000Z")
+        r = self.go(dbg, M, "setA", "debug", "T:" + "1" * 64)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        [drv] = self.driver_calls()
+        self.assertIn(f"--pass debug --class setA --pw {dbg} ", drv)
+        for which in ("first", "main", "repeat"):
+            with self.subTest(which=which):
+                self.log.unlink(missing_ok=True)
+                r = self.go(prod, M, "setA", which, "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64,
+                            SLURM_ARRAY_TASK_ID="0")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                [drv] = self.driver_calls()
+                self.assertIn(f"--pass {which} --class setA --pw {prod} ", drv)
 
     def test_the_universes139_class_runs_every_pass(self):
         dbg = self.make_pw("ensemble-debug-arraysa-universes139-20261210T120000Z", marker=True)
@@ -533,7 +555,8 @@ if [ "$1" = clone ]; then mkdir -p "$4"; (cd {REPO} && tar cf - $(sed -n "s/^[0-
 dir=$2; shift 2
 case "$1" in
   checkout) echo "$4" > "$dir/.head" ;;
-  rev-parse) if [ -f "$dir/.head" ]; then cat "$dir/.head"; else basename "$dir" | sed s/producer-//; fi ;;
+  rev-parse) case "$*" in *refs/tags/*) [ -n "${{T_TAG_MISSING:-}}" ] && exit 1; echo "${{T_TAG:-{SETA_PRODUCER}}}"; exit 0 ;; esac
+    if [ -f "$dir/.head" ]; then cat "$dir/.head"; else basename "$dir" | sed s/producer-//; fi ;;
   status) ;;
   worktree) mkdir -p "$5" ;;
 esac''')
@@ -718,6 +741,50 @@ exec {sys.executable} "$@"''')
         r = self.go(M, "submit", "seeds", rec.replace("arraysa-seeds", "arraysa-universes"), T_PF=json.dumps(pf))
         self.assertEqual(r.returncode, 2, r.stdout[-400:])
         self.assertEqual(self.sbatches(), [])
+
+    def test_the_setA_class_debug_then_submit(self):
+        """LANE 2: setA deploys its producer P'' only through the protected tag (the clone's tag must be P''), then
+        submits ONE task with the _set job names; a moved or missing tag stops before any sbatch"""
+        cls, tag, tn = "setA", "set", "arrays-a-setA.json"
+        tsha = sha((PKG_DIR / "tables" / tn).read_bytes())
+        r = self.go(M, "debug", cls)
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        calls = self.calls().splitlines()
+        self.assertTrue(any("rev-parse --verify --quiet refs/tags/producer-abdc88c5-ki113^{commit}" in l for l in calls))
+        self.assertEqual([l.split()[-1] for l in calls if " worktree add " in l], [SETA_PRODUCER])
+        [pw] = self.pws(f"ensemble-debug-arraysa-{cls}-")
+        [sb] = self.sbatches()
+        self.assertIn(f"-q debug -t 00:30:00 -J ensarradbg_{tag}", sb)
+        self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{tsha}"), sb)
+        self.assertEqual(sorted(p.name for p in (pw / "tables").iterdir()), [tn])
+        self.assertTrue(ra.smoke_submit_line_ok(sb, pw, {"deploy_commit": M, "table": {"sha256": tsha}}, cls))
+        for env, want in (({"T_TAG": "e" * 40}, f"tag producer-abdc88c5-ki113 is {'e' * 40}, not {SETA_PRODUCER}"),
+                          ({"T_TAG_MISSING": "1"}, "the clone has no tag producer-abdc88c5-ki113")):
+            with self.subTest(env=env):
+                self.clear()
+                r = self.go(M, "debug", cls, **env)
+                self.assertEqual(r.returncode, 2, r.stdout[-600:])
+                self.assertIn(want, r.stdout)
+                self.assertEqual(self.sbatches(), [])
+                self.assertFalse([l for l in self.calls().splitlines() if " worktree add " in l])
+        self.clear()
+        plan = _PLAN["classes"][cls]
+        self.assertEqual(ra.CLASSES[cls]["n_members"], 1)
+        pf = {**self.PF, "n_tasks": 1, "held_node_h": 1.25, "time_limit": plan["time_limit"],
+              "repeat_time_limit": plan["repeat_time_limit"], "first_time_limit": plan["first_time_limit"],
+              "array_max_concurrent": plan["array_max_concurrent"]}
+        rec = f"{self.d}/ps/ensemble-debug-arraysa-{cls}-20261210T120000Z/debug/debug-run.json:{'4' * 64}"
+        r = self.go(M, "submit", cls, rec, T_PF=json.dumps(pf))
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        [pw] = self.pws(f"ensemble-arraysa-{cls}-")
+        sb = self.sbatches()
+        self.assertEqual(len(sb), 3)
+        self.assertIn(f"-t {plan['first_time_limit']} -J ensarra_first_{tag}", sb[0])
+        self.assertIn(f"-J ensarra_main_{tag}", sb[1])
+        self.assertIn(f"-J ensarra_rep_{tag}", sb[2])
+        for s_ in sb:
+            self.assertIn(f" {cls} ", s_)
+            self.assertIn(f" {pw}/tables/{tn}:{tsha} ", s_)
 
     def test_the_universes139_class_debug_then_submit(self):
         """ibu-chi 043728639b (universes139, job tag u39): the login's debug and submit forms for the DEF 139 class"""

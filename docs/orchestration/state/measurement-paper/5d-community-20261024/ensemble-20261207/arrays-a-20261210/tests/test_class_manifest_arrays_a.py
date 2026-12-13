@@ -425,6 +425,23 @@ class SeedsHook(Hook):
                          ("seeds", "ensemble-arraysa-seeds-20261211T010000Z", "seeds"))
 
 
+class EveryClass(unittest.TestCase):
+    def test_the_hook_accepts_every_driver_class(self):
+        """--class takes each of run_arrays_a.CLASSES (setA, LANE 2, included): a missing PW then refuses inside the
+        hook (an int rc), never at argparse (SystemExit 2)"""
+        with tempfile.TemporaryDirectory() as t:
+            for cls in ra.CLASSES:
+                with self.subTest(cls=cls), contextlib.redirect_stdout(io.StringIO()), \
+                        contextlib.redirect_stderr(io.StringIO()) as err:
+                    try:
+                        rc = cm.main(["--pw", f"{t}/ensemble-arraysa-{cls}-20261211T010000Z", "--class", cls,
+                                      "--out", f"{t}/out-{cls}"])
+                    except SystemExit as e:
+                        self.fail(f"argparse refused --class {cls}: {e.code} {err.getvalue()[-200:]}")
+                    self.assertIsInstance(rc, int)
+                    self.assertNotEqual(rc, 0)
+
+
 class U139Hook(Hook):
     """Every Hook test again, on a universes139 PW (DEF 139: reference-free members, roster-keyed rows)."""
     def setUp(self):

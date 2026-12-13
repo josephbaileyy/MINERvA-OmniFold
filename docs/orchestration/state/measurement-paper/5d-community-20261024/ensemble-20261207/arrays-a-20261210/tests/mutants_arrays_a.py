@@ -35,6 +35,8 @@ COPY_PATHS = [
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211",
     # the login's BOUND files outside the package (the script tests' fake clone copies them)
     "nd-unfolding/ensemble", "nd-unfolding/ess_e/ess_capture.py", "nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh",
+    # the one non-.sh file Pins.test_the_diff_against_ll5d_is_the_committed_one diffs (ll5d's .sh come with every .sh)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/check_packing.py",
 ]
 TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py", "tests/test_universes139_refusals.py",
          ["tests/test_universes139.py", "Driver"])          # (a list: a test file and the classes it runs)
@@ -559,6 +561,8 @@ EXPECTED_SURVIVORS = {
     "SD-sums-empty-ok": "equivalent: an empty SHA256SUMS has no line for the class, so the one-line want check refuses it",
     "CK-plan-class-fixed": "equivalent at the committed plan: universes and seeds both pack 16 members per task, the "
                            "one plan field bound_names reads",
+    "FV-route-refree-ok": "equivalent since LANE 2 read 3 (VM arraysa-l2-b067343a): check_table's cmd binding refuses "
+                          "--reference-free in every referenced member before fixval_route runs",
 }
 
 
@@ -773,6 +777,8 @@ L2_MUTANTS_SETA = {           # the setA class (83bcda64) in each gate: dropping
     "L2-cm-setA-choice-dropped": ('choices=("universes", "seeds", "universes139", "setA")', 'choices=("universes", "seeds", "universes139")', CM),
     "L2-mt-builders-setA": ('U139: build_universes_139, "setA": build_setA}', 'U139: build_universes_139, "setA": build_seeds}', MT),
     "L2-ck-setA-tag-wrong": ('"universes139": "u39", "setA": "set"}', '"universes139": "u39", "setA": "seta"}', CK),
+    "L2-fill-setA-table-unbound": ('CLASSES = ("universes", "seeds", "universes139", "setA")',
+                                   'CLASSES = ("universes", "seeds", "universes139")', FILL),
 }
 MUTANTS.update(L2_MUTANTS_SETA)
 L2_SCRIPT_MUTANTS = {
