@@ -616,7 +616,7 @@ class SBatch(unittest.TestCase):
         self.assertEqual(self.CODE.count("GENIE_COMPAT=$NEW/env/genie_compat"), 2)
         self.assertIn('source "$NEW/env/nuwro/setup_nuwro.sh" > "$NEW/env/nuwro/setup.log" 2>&1 || {', self.SRC)
         for src in ('source "$NEW/env/probe/setup_nuwro.sh"', 'source "$NEW/env/nuwro/setup_nuwro.sh"'):
-            self.assertLess(self.SRC.index("\nshim libssl.so.10 "), self.SRC.index(src), src)
+            self.assertLess(self.at(self.SRC, "\nshim libssl.so.10 "), self.at(self.SRC, src), src)
 
     def test_conda_on_fails_closed_on_a_wrong_env(self):
         import subprocess
@@ -880,9 +880,14 @@ class SBatch(unittest.TestCase):
                 self.assertEqual(Path(d, "w", "out.root").exists(), rc == 0)
 
     # ---- rev 7 (job 63095589): the SL6 compat shim and the real-env probe ----
+    def at(self, s, sub):
+        """s.index(sub), but a missing anchor is a FAIL, not an ERROR (a mutant that removes it is a kill)."""
+        self.assertIn(sub, s)
+        return s.index(sub)
+
     def shim_section(self):
-        i = self.SRC.index("\nMC=/cvmfs/")
-        return self.SRC[i + 1:self.SRC.index("\n", self.SRC.index('echo "ENV PROBE OK')) + 1]
+        i = self.at(self.SRC, "\nMC=/cvmfs/")
+        return self.SRC[i + 1:self.SRC.index("\n", self.at(self.SRC, 'echo "ENV PROBE OK')) + 1]
 
     def test_shim_pins_are_pg_pins_compat_libs_and_setup_genies_pcre(self):
         import re
@@ -905,13 +910,13 @@ class SBatch(unittest.TestCase):
 
     def test_shim_and_probe_come_before_any_staging_work(self):
         src = self.SRC
-        shim = src.index("\nshim libssl.so.10 ")
-        probe = src.index('  root -n -l -b -q "$NEW/tmp/probe_ttree.C"')
-        self.assertLess(src.index('mkdir "$NEW/code/135" '), shim)
-        self.assertLess(shim, src.index("\nshim libcrypto.so.10 "))
-        self.assertLess(src.index("\nshim libcrypto.so.10 "), probe)
+        shim = self.at(src, "\nshim libssl.so.10 ")
+        probe = self.at(src, '  root -n -l -b -q "$NEW/tmp/probe_ttree.C"')
+        self.assertLess(self.at(src, 'mkdir "$NEW/code/135" '), shim)
+        self.assertLess(shim, self.at(src, "\nshim libcrypto.so.10 "))
+        self.assertLess(self.at(src, "\nshim libcrypto.so.10 "), probe)
         for later in ('git -C "$T" show 2953727fc^:', "# 1. C-INPUT", "# 2. UPS env", 'flat "$FLAT135" '):
-            self.assertLess(probe, src.index(later), later)
+            self.assertLess(probe, self.at(src, later), later)
         self.assertIn(') || { echo "[STOP] the UPS ROOT env probe failed (env/probe/probe.log, env/probe/setup.log)"; exit 3; }\n', src)
         # read 6: the probe sources its own copy (env/probe), so the UPS step's copy and its links are made once
         self.assertEqual(self.CODE.count('cp "$T/3d-unfolding/genie/setup_nuwro.sh" "$NEW/env/nuwro/setup_nuwro.sh"'), 1)
