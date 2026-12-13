@@ -98,6 +98,10 @@ ROOT/bank_detector to list exactly the read set's names (the writers glob the ba
 no user call can set it back, so a rewrite that restores size and mtime still shows. `job` compares the member's
 reads with the census before the run and again after the rerun-check, and the repo reads with their sha256 at the
 deploy. A rerun JSON present before the run, or written during the wrapper's own run, refuses the job.
+Limit: the census sees a change only through size, inode, mode or a timestamp at the filesystem's tick (Lustre on
+pscratch: 1 s), so a same-size rewrite within the second of an lstat is not seen (the VM's ext4 showed the same within
+its few-ms tick). The inputs are 0444, so such a write needs a chmod first, and a changed input still fails the
+rerun-check unless it reproduces the reference bit for bit; re-hashing ~73 GB per member was judged too costly.
 
 ## Post-fetch: meta paths against the delete receipt, and the producer commits
 

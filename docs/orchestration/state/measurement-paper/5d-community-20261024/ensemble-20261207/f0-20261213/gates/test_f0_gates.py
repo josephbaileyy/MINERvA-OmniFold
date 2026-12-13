@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from unittest import mock
@@ -27,6 +28,8 @@ HEAD = subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], check=True, stdo
 TABLE = os.path.join(HERE, "tables", "f0-members.json")
 RECEIPT = os.path.join(HERE, "tables", "delete-receipt-1123db85.tsv")
 PROT = g.load_prot()
+TICK = 0.05   # s: ext4 stamps times from a coarse clock (a few ms); a rewrite inside one tick keeps every lstat field.
+              # Lustre's tick is 1 s. The census cannot see a same-size rewrite within one tick (README, Census).
 _REAL_SHOW, _SHOW_CACHE = mk.show, {}
 
 
@@ -857,6 +860,7 @@ class Fixture(unittest.TestCase):
         c = self.census()
         p = self.path("inputs/of.npz")
         s = os.lstat(p)
+        time.sleep(TICK)
         os.chmod(p, 0o644)
         with open(p, "r+b") as fh:
             fh.write(b"OF")
@@ -932,6 +936,7 @@ class Fixture(unittest.TestCase):
         def write(path, like=None):
             got = real(path, like)
             if path == target:
+                time.sleep(TICK)                                 # past the filesystem's timestamp tick (see TICK)
                 os.chmod(target, 0o644)
                 with open(target, "r+b") as fh:
                     fh.write(b"OF")
