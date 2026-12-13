@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Mutants of the F0 gates package (eav139, 2026-12-13).
+
+    python3 -I mutants_f0_gates.py [--only NAME[,NAME...]]        (from a checkout; F0_REPO is set to it)
+
+Each mutant edits ONE anchored line of a COPY of this directory, never the live tree. The copy sits at the same depth
+under a private temp root, with prot.txt at its real relative path (f0_gates.py finds the protected list there), and
+the tests read the committed sources through F0_REPO. A BASELINE run of the unmutated copy must pass first. A
+mutant is KILLED when test_f0_gates.py fails. One line per mutant; the last line is
+`MUTANTS killed=<k>/<n> survivors=<names>`. Exit 0 only if the baseline passes and every mutant is killed.
+Nothing here is macOS-only: the whole set runs on the hub VM."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], check=True, stdout=subprocess.PIPE,
+                      text=True).stdout.strip()
+REL = os.path.relpath(HERE, REPO)
+PROT_REL = "docs/orchestration/state/pscratch-listing-20261212/package/prot.txt"
+MK, FG, RP = "make_f0_tables.py", "f0_gates.py", "resolve_producers.py"
+
+MUTANTS = [
+    # generator
+    ("G1-seed-not-cut", MK, 'cut = [put(put(p, "--pseudo-seeds", f"{seed}:{seed}"), "--out", OUT)',
+     'cut = [put(p, "--out", OUT)'),
+    ("G2-no-precedence", MK, "        i = keep[0]\n        differ", "        i = 0\n        differ"),
+    ("G3-threads-not-added", MK, '        pairs = pairs + [("--threads", THREADS)]', "        pairs = pairs"),
+    ("G4-fence-blind", MK, "    return sorted({x for t in argv for x in pieces(str(t)) if x.startswith(\"/\") and any(under(x, q) for q in prot)})",
+     "    return []"),
+    ("G5-unlisted-read-kept", MK, '            need(v in ctx["inplace"], f"{where}: {o} {v} is an absolute read neither staged nor in place")',
+     "            pass"),
+    ("G6-fluxfix-pin-unchecked", MK, '            need(ctx["repo_sha"](FLUXFIX_REPO) == FLUXFIX_SHA, f"{FLUXFIX_REPO} is not {FLUXFIX_SHA[:8]}")',
+     "            pass"),
+    ("G7-pins-unchecked", MK, '        need(hashlib.sha256(raw[k]).hexdigest() == want, f"{SRC[k]} is not {want[:8]} (re-scope)")',
+     "        pass"),
+    ("G8-nothing-opened", MK, "                    opened = field.endswith(OPENED)", "                    opened = False"),
+    ("G9-two-lines-take-first", MK, "    if len(hits) > 1:\n        keep", "    if len(hits) > 2:\n        keep"),
+    ("G10-protected-json-ok", MK, '''                    need(not any(under(x, q) for q in prot), f"{cls} {name}: {r['path']} names protected {x}")''',
+     "                    pass"),
+    # member gate and fence
+    ("F1-colon-not-split", FG, '''PIECE = re.compile(r"[=,:;\\s'\\"]+")''', '''PIECE = re.compile(r"[=,;\\s'\\"]+")'''),
+    ("F2-under-one-way", FG, '''    return p == q or p.startswith(q.rstrip("/") + "/") or q.startswith(p.rstrip("/") + "/")''',
+     '''    return p == q or p.startswith(q.rstrip("/") + "/")'''),
+    ("F3-unrecorded-ok", FG, "                elif x not in allowed:\n                    bad.append(x)",
+     "                elif x not in allowed:\n                    pass"),
+    ("F4-read-records-unfenced", FG, '        if any(under(r["path"], q) for q in prot):\n            hit.append(r["path"])',
+     '        if False:\n            hit.append(r["path"])'),
+    ("F5-head-unbound", FG, '''         and a[7:k] == ["--code-reference", ref], f"{name}: the wrapper head is not the reproduction head")''',
+     '''         or True, f"{name}: the wrapper head is not the reproduction head")'''),
+    ("F6-class-unchecked", FG, '''    need(m.get("class") == cls, f"{name} is class {m.get('class')}, not {cls}")''', "    pass"),
+    ("F7-ref-anywhere", FG, '''    need(below(ref, ROOT + "/f0b"), f"{name}: the reference {ref} is not under ROOT/f0b")''', "    pass"),
+    # credit
+    ("C1-mode-unchecked", FG, '''    need(st.S_IMODE(s.st_mode) == 0o444, f"{path} is mode {st.S_IMODE(s.st_mode):o}, not 0444")''', "    pass"),
+    ("C2-link-followed", FG, "    s = os.lstat(path)\n    need(st.S_ISREG", "    s = os.stat(path)\n    need(st.S_ISREG"),
+    ("C3-receipt-verdict-unchecked", FG, '''    need(r.get("schema") == "tapestage-receipt/1" and r.get("verdict") == "PASS" and r.get("dest_top") == root,''',
+     '''    need(r.get("schema") == "tapestage-receipt/1" and r.get("dest_top") == root,'''),
+    ("C4-receipt-mode-unchecked", FG, '''    p = os.path.join(root, "RECEIPT.json")\n    regular_0444(p)''',
+     '''    p = os.path.join(root, "RECEIPT.json")'''),
+    ("C5-bank-verdict-any-line", FG, "    return bool(lines) and BANK_VERDICT.fullmatch(lines[-1].strip()) is not None",
+     "    return any(BANK_VERDICT.fullmatch(x.strip()) for x in lines)"),
+    ("C6-bytes-unhashed", FG, '''    got = sha256_file(path)\n    need(got == sha, f"{path} hashes to {got[:8]}, not {sha[:8]}")\n    return True''',
+     "    return True"),
+    ("C7-receipt-list-unchecked", FG, '''        need(listed.get(rel) == sha, f"{path}: RECEIPT.json does not list {rel} at {sha[:8]}")''', "        pass"),
+    # sbatch
+    ("S1-many-C", FG, '''    need(len(cons) == 1, f"sbatch needs exactly one explicit -C, has {cons}")''',
+     '''    need(len(cons) >= 1, f"sbatch needs exactly one explicit -C, has {cons}")'''),
+    ("S2-account-unchecked", FG, '''    need(acct == [POOLS[cons[0]]], f"-C {cons[0]} needs -A {POOLS[cons[0]]}, has {acct}")''', "    pass"),
+    ("S3-qos-time-unchecked", FG, '''    need(len(qos) == 1 and len(tl) == 1, f"sbatch needs one -q and one -t, has {qos} {tl}")''', "    pass"),
+    ("S4-scan-misses-substitution", FG, '''        for hit in re.finditer(r"(?:^|[\\s;&|(/])sbatch(?=\\s|$)", code):''',
+     '''        for hit in re.finditer(r"(?:^|[\\s;&|/])sbatch(?=\\s|$)", code):'''),
+    ("S5-options-after-script", FG, "        if not t.startswith(\"-\"):\n            break", "        if not t.startswith(\"-\"):\n            i += 1\n            continue"),
+    # postfetch
+    ("P1-object-meta", FG, '''    m = re.fullmatch(r"\\{'descr': '<U(\\d+)', 'fortran_order': False, 'shape': \\(\\), \\}\\s*", head)''',
+     '''    m = re.fullmatch(r"\\{'descr': '(?:<U|\\|O)(\\d*)', 'fortran_order': False, 'shape': \\((?:1,)?\\), \\}\\s*", head)'''),
+    ("P2-deploy-unchecked", FG, '''    if any(x == "deploy" or x.startswith("deploy-") for x in parts):''', "    if False:"),
+    ("P3-prefix-not-component", FG, '''    return p == q or p.startswith(q.rstrip("/") + "/")\n\n\ndef pieces''',
+     '''    return p.startswith(q.rstrip("/"))\n\n\ndef pieces'''),
+    ("P4-labels-block", FG, '''            row["pass"] = all(x["verdict"] == "clear" for x in row["paths"] if x["blocking"]) and row["code_sha256"] is not None''',
+     '''            row["pass"] = all(x["verdict"] == "clear" for x in row["paths"]) and row["code_sha256"] is not None'''),
+    ("P5-opened-not-blocking", FG, '''            blocking = set(json_paths(meta)) | {r["path"] for r in m["reads"] if r["kind"] == "indirect" and r.get("opened")}''',
+     '''            blocking = set(json_paths(meta))'''),
+    ("P6-code-record-optional", FG, '''            row["pass"] = all(x["verdict"] == "clear" for x in row["paths"] if x["blocking"]) and row["code_sha256"] is not None''',
+     '''            row["pass"] = all(x["verdict"] == "clear" for x in row["paths"] if x["blocking"])'''),
+    # census and job
+    ("J1-census-size-only", FG, '''        need(lstat_rec(p) == want, f"{p} changed since the census")''',
+     '''        need(lstat_rec(p)["size"] == want["size"], f"{p} changed since the census")'''),
+    ("J2-census-dir-listing-unchecked", FG, '''            need(sorted(os.listdir(r["path"])) == census["dirs"].get(r["path"]), f"{r['path']} lists other names")''',
+     "            pass"),
+    ("J3-preflight-dirs-unchecked", FG, '''        need(dirs[d] == sorted(os.path.basename(p) for p in files if os.path.dirname(p) == d),''',
+     '''        need(True or dirs[d] == sorted(os.path.basename(p) for p in files if os.path.dirname(p) == d),'''),
+    ("J4-no-post-run-census", FG, '''    rc = run([*SRUN, sys.executable, "-I", "-B", w, *argv], cwd=wrapper_root).returncode\n    census_check(census, m, census["root"])''',
+     '''    rc = run([*SRUN, sys.executable, "-I", "-B", w, *argv], cwd=wrapper_root).returncode'''),
+    ("J5-n-checked-free", FG, '''        verdict = doc.get("schema") == "ensemble-rerun/1" and doc.get("pass") is True and doc.get("n_checked") == 1''',
+     '''        verdict = doc.get("schema") == "ensemble-rerun/1" and doc.get("pass") is True'''),
+    ("J6-producer-unbound", FG, '''    need(os.path.basename(producer.rstrip("/")) == f"producer-{pc}", f"{producer} is not the table's producer-{pc}")''',
+     "    pass"),
+    ("J7-out-reused", FG, "    os.mkdir(out, 0o750)", "    os.makedirs(out, 0o750, exist_ok=True)"),
+    ("J8-run-rc-ignored", FG, '''            "rerun": "PASS" if (rc == 0 and verdict) else "FAIL", "out": out, "rerun_json": rr}''',
+     '''            "rerun": "PASS" if verdict else "FAIL", "out": out, "rerun_json": rr}'''),
+    # resolver
+    ("R1-records-may-differ", RP, '''        need(prev == files, f"{row['class']}: members carry different code records ({row['name']})")''', "        pass"),
+    ("R2-latest-not-earliest", RP, "    for i in sorted(ok):", "    for i in sorted(ok, reverse=True):"),
+    ("R3-fail-verdict-ok", RP, '''            need(row["postfetch"] == "PASS", f"the postfetch OUT is {row['postfetch']}, not PASS")''', "            pass"),
+]
+
+
+def run_tests(base, d):
+    env = dict(os.environ, F0_REPO=REPO)
+    tmp = tempfile.mkdtemp(prefix="f0gm-", dir=os.environ.get("TMPDIR"))
+    env["TMPDIR"] = tmp
+    try:
+        r = subprocess.run([sys.executable, "-I", os.path.join(d, "test_f0_gates.py")], cwd=d, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True, env=env, timeout=900)
+        return r.returncode, r.stdout.strip().splitlines()[-1:]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def copy_dir():
+    base = os.path.realpath(tempfile.mkdtemp(prefix="f0gmc-", dir=os.environ.get("TMPDIR")))
+    d = os.path.join(base, REL)
+    shutil.copytree(HERE, d, ignore=shutil.ignore_patterns("__pycache__", "mutant-runs"))
+    os.makedirs(os.path.dirname(os.path.join(base, PROT_REL)))
+    shutil.copy2(os.path.join(REPO, PROT_REL), os.path.join(base, PROT_REL))
+    return base, d
+
+
+def main(argv):
+    only = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
+    names = [m[0] for m in MUTANTS]
+    if len(set(names)) != len(names) or (only and not only <= set(names)):
+        print("--only names unknown mutants, or two mutants share a name")
+        return 2
+    base, d = copy_dir()
+    try:
+        rc, tail = run_tests(base, d)
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+    print(f"BASELINE rc={rc} {tail}", flush=True)
+    if rc != 0:
+        print("MUTANTS baseline failed; nothing run")
+        return 2
+    killed, surv, n = 0, [], 0
+    for name, f, old, new in MUTANTS:
+        if only and name not in only:
+            continue
+        n += 1
+        base, d = copy_dir()
+        try:
+            p = os.path.join(d, f)
+            src = open(p).read()
+            if src.count(old) != 1:
+                print(f"{name} ANCHOR-MISSING (count {src.count(old)})", flush=True)
+                surv.append(name)
+                continue
+            with open(p, "w") as fh:
+                fh.write(src.replace(old, new))
+            rc, tail = run_tests(base, d)
+        finally:
+            shutil.rmtree(base, ignore_errors=True)
+        state = "KILLED" if rc != 0 else "SURVIVED"
+        killed += rc != 0
+        if rc == 0:
+            surv.append(name)
+        print(f"{name} {state} rc={rc} {tail}", flush=True)
+    print(f"MUTANTS killed={killed}/{n} survivors={','.join(surv) or '-'}")
+    return 0 if killed == n else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -21,8 +21,8 @@ sys.path.insert(0, HERE)
 import f0_gates as g  # noqa: E402
 import make_f0_tables as mk  # noqa: E402
 
-REPO = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], check=True,
-                      stdout=subprocess.PIPE).stdout.decode().strip()
+REPO = os.environ.get("F0_REPO") or subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], check=True,
+                                                   stdout=subprocess.PIPE).stdout.decode().strip()   # a mutant copy sets it
 HEAD = subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], check=True, stdout=subprocess.PIPE).stdout.decode().strip()
 TABLE = os.path.join(HERE, "tables", "f0-members.json")
 RECEIPT = os.path.join(HERE, "tables", "delete-receipt-1123db85.tsv")
@@ -87,6 +87,20 @@ class Generator(unittest.TestCase):
                 a, b = m["argv"][k + 1].split(":")
                 self.assertEqual(a, b, m["name"])
                 self.assertTrue(m["product"].endswith(f"_s{a}.npz"), m["name"])
+
+    def test_generator_fence_catches_every_plant_form(self):
+        for form in PLANTS + ("{parent}",):
+            tok = form.format(p=PROT[0], parent=os.path.dirname(PROT[0]))
+            self.assertTrue(mk.fence(["--x", tok], PROT), form)
+        self.assertEqual(mk.fence(["--x", "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank"], PROT), [])
+
+    def test_opened_indirect_reads_are_the_four_rho(self):
+        op = {(r["field"], r["path"]) for m in self.doc["members"] for r in m["reads"]
+              if r["kind"] == "indirect" and r["opened"]}
+        self.assertEqual({f for f, _ in op}, {"rho_npz.path"})
+        self.assertEqual(len({p for _, p in op}), 4)
+        lab = {r["field"] for m in self.doc["members"] for r in m["reads"] if r["kind"] == "indirect" and not r["opened"]}
+        self.assertIn("control.s5n_ratio.path", lab)
 
     def test_every_member_passes_the_gate(self):
         t = g.load_table(TABLE, table_sha())
@@ -189,6 +203,10 @@ class Generator(unittest.TestCase):
 PLANTS = ("{p}", "--x={p}", "a,{p}/sub", "d1=eavail_shape:1.0:{p}", "'{p}'", " {p}")
 
 
+def parent_plant():
+    return os.path.dirname(PROT[0])
+
+
 class Gates(unittest.TestCase):
     def setUp(self):
         self.t = g.load_table(TABLE, table_sha())
@@ -214,6 +232,11 @@ class Gates(unittest.TestCase):
                                     lambda m: m["argv"].extend(["--extra", form.format(p=q)]))
                 with self.assertRaisesRegex(g.Refused, "read-back fence", msg=form):
                     g.check_member(t, m["name"], m["class"], PROT)
+
+    def test_parent_of_a_protected_path_refused(self):
+        t, m = self.mutated("f4_genie_cv_half_s970000", lambda m: m["argv"].extend(["--extra", parent_plant()]))
+        with self.assertRaisesRegex(g.Refused, "read-back fence"):
+            g.check_member(t, m["name"], m["class"], PROT)
 
     def test_original_bank_in_place_of_staged_refused(self):
         def fn(m):
@@ -416,6 +439,12 @@ class Fixture(unittest.TestCase):
         with self.assertRaisesRegex(g.Refused, "does not list|hashes to"):
             g.credit(self.path("inputs/of.npz"), "2" * 64, self.root)
 
+    def test_credit_bytes_differ_from_a_consistent_pin(self):
+        self.files["inputs/of.npz"] = "3" * 64                 # receipt and caller agree; the bytes do not
+        self.write_receipt("PASS")
+        with self.assertRaisesRegex(g.Refused, "hashes to"):
+            g.credit(self.path("inputs/of.npz"), "3" * 64, self.root)
+
     def test_credit_receipt_not_pass(self):
         self.write_receipt("STOP")
         with self.assertRaisesRegex(g.Refused, "not a PASS"):
@@ -499,6 +528,18 @@ class Fixture(unittest.TestCase):
     def test_postfetch_indirect_path_incomplete(self):
         ok, rows = g.postfetch(self.fixture_table(), self.root, [("/pscratch/sd/j/josephrb/gen5d", "INCOMPLETE")])
         self.assertFalse(ok)
+
+    def test_postfetch_meta_without_code_record(self):
+        os.chmod(self.ref, 0o600)
+        os.unlink(self.ref)
+        write_npz(self.ref, {"hypothesis": {"path": "docs/x.json"}})
+        os.chmod(self.ref, 0o444)
+        with open(self.ref, "rb") as fh:
+            self.files["f0b/runs/f4_x_half_s970000.npz"] = sha(fh.read())
+        self.write_receipt("PASS")
+        ok, rows = g.postfetch(self.fixture_table(), self.root, [])
+        self.assertFalse(ok)
+        self.assertIsNone(rows[0]["code_sha256"])
 
     def test_postfetch_uncredited_reference(self):
         os.chmod(self.ref, 0o600)
