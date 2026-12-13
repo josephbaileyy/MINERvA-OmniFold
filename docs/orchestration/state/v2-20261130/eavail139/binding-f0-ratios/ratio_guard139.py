@@ -32,8 +32,8 @@ KEY2 = "shape_ratio_def139"
 MARK = "eavail139_guard"
 MASS_PI_PM = {"135": 0.135, "139": 0.13957}
 MASS_TEXT = {d: repr(m) for d, m in MASS_PI_PM.items()}       # how g3d formats it in the label: "0.135", "0.13957"
-_CLAUSE = re.compile(r"pi\+-")
-_LABEL_MASS = re.compile(r"pi\+- \+E-([0-9.]+)(?=,|$)")
+_CLAUSE = re.compile(r"(?<![A-Za-z0-9_])pi\+-")
+_LABEL_MASS = re.compile(r"(?<![A-Za-z0-9_])pi\+- \+E-([0-9.]+),")
 
 
 def label_masses(label) -> list:

@@ -11,14 +11,15 @@ here has run on a real input. Nothing here authorizes a 139 ratio.
 
 | file | what |
 |---|---|
-| `f0_ratio139.py` | `build`: the four ratios (W1, W2, W3, Stage 0c GiBUU) from two 5D predictions; `control`: C-135 against the committed 135 ratio; `cdiff`: C-DIFF, the per-cell 139/135 ratio of one row's two builds |
+| `f0_ratio139.py` | `build`: the four ratios (W1, W2, W3, Stage 0c GiBUU) from two 5D predictions; `control`: C-135, which builds the row at 135 from the recorded inputs itself and compares that with the committed 135 ratio; `cdiff`: C-DIFF, the per-cell 139/135 ratio of one row's two builds |
 | `ratio_guard139.py` | the one reader of a DEF 139 ratio: checks the definition, then translates `/2` into the `/1`-shaped dict the consumers take; `install` wraps `s5n_pseudo.truth_weight` |
 | `s5e_candidate139.py` | the F0-139 entry: `s5e_candidate.install`, then `ratio_guard139.install(s5n_pseudo, "139")`, then `s5n_pseudo.main` |
-| `test_f0_ratio139.py` | 53 tests (synthetic 5D predictions, the real committed ratios and records, the real unmodified loaders) |
-| `mutants_f0_ratio139.py` | 57 mutants (guard 23, builder 32, entry 2); VM only |
+| `test_f0_ratio139.py` | 59 tests (synthetic 5D predictions, the real committed ratios and records, the real unmodified loaders) |
+| `mutants_f0_ratio139.py` | 69 mutants (guard 25, builder 42, entry 2); VM only |
 | `receipts/mutants-vm.json`, `receipts/mutants-vm-run.txt` | the VM mutant campaign: the head it ran at, every mutant's verdict, the tree clean after |
 | `receipts/trial-merge.txt` | the trial merge of the code head named in its first line with main: `check_login_pins --rev` OK (10 active packages), `generate_manifest --check` OK |
 | `receipts/read-1-school2.txt` | the HIGH read at a7450005 (FAIL) and the disposition of each finding |
+| `receipts/read-2-school2.txt` | the one delta read (HIGH, the director's cap) at 49ed7bed (FAIL) and the disposition of each finding |
 | `receipts/glob-sweep.txt` | the pin-glob census below |
 
 ## The construction
@@ -28,10 +29,12 @@ here has run on a real input. Nothing here authorizes a 139 ratio.
 - **nD (W2: E_avail, W; W3: pT, p‖, E_avail):** `s5e_deform.ratio_from_contents` on the marginal densities. That gives
   ratio 1 where either side is non-positive, then the [0.25, 4] clip, with the counts recorded.
 - **Every kind** records `shape_ratio_rel_err_stat`: the ratio's statistical relative error from both inputs'
-  `sumw2_flat` (first order; the normalization's covariance is neglected), null where a cell carries no shape
-  information. A non-finite marginal, variance or 1D ratio STOPs, and no output is written with a NaN or infinity.
-- **Inputs are parsed from the bytes that are hashed** (predictions, grid, receipt), so the recorded digest is the
-  digest of what was used. A receipt that names two products under the same last two path components STOPs.
+  `sumw2_flat`. It is first order, with the normalization held fixed (its covariance neglected), computed without
+  squaring a marginal, and null where a cell carries no shape information or was clipped. A non-finite marginal, variance or 1D ratio STOPs, and no output is written with a NaN or infinity.
+- **The predictions and the receipt are parsed from the bytes that are hashed**, so the recorded digest is the digest
+  of what was used. The grid (the analysis-inputs npz, possibly large; only its edges are read, lazily, as
+  `s5e_deform.build` does) is hashed before and after the read, and a change STOPs. A receipt's products must lie
+  under one NEW root, in `gen5d/` or `gen5d_fluxfix/`, with no two under the same name.
   `nd-unfolding/s5p_alt_ratios.py` already builds `s5e-shape-ratio/1` files from 5D marginals; this builder generalizes
   `stage0c_ratio.py` and writes the schemas the F0 consumers take.
 - **Inputs (D1 default):** W1–W3 use the unrepaired `gen5d/{nuwro_cv, genie_mec, genie_cv}`. GiBUU uses Stage 0c's pair,
@@ -97,8 +100,10 @@ The sweep at origin/main 98d9f1cf found 40 `glob("*.py")`/`rglob` sites (the ful
 | W1 | ≤ 0.02 per bin: the 135 denominator is the other GENIE sample (Stage 0c's precedent) |
 | W3 | REPORT only: GENIE CV 3D is the named exception (χ² 1785.5 / 1274). The report carries the scope's χ²-type agreement (`chi2_stat`, from the built ratio's `sumw2` error; the reference carries none) and the no-information and clip counts |
 
-The built file must name the recorded 135 inputs (`in135`) and carry no receipt, so a copied reference is not a
-control (`test_a_copied_reference_or_a_receipt_is_not_a_135_build`). C-DIFF (`cdiff`) reads each build through the
+`control` takes the inputs, not a built file: it builds the row at 135 itself (the inputs must be the recorded 135
+files, `in135`) and reports that build beside the comparison, so no file can stand in for the rebuild
+(`test_control_builds_from_the_recorded_135_inputs_only`). The W3 χ² is null, with the reason, when no cell carries
+an error or it is not finite. C-DIFF (`cdiff`) reads each build through the
 guard at its own definition and reports the per-cell 139/135 ratio, with no gate.
 
 ## D01: other readers of these ratio schemas
@@ -114,5 +119,5 @@ guard at its own definition and reports the per-cell 139/135 ratio, with no gate
 
 ## Not yet done
 
-- The one delta read (HIGH, the director's review cap) on the diffs since a7450005; after it, findings get fixes with tests and mutants, not another read.
+- (Reads are done: the director's cap was one delta read, `receipts/read-2-school2.txt`. Later findings get fixes with tests and mutants.)
 - C-135 on the real 135 npz after stage0fetch run 3. The 139 build after order 3's fetch and the 139 npz fetch.

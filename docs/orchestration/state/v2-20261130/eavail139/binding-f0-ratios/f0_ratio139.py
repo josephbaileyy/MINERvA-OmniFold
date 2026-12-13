@@ -5,7 +5,7 @@ Scope: ../scoping-f0-ratios/F0-RATIO139-SCOPE.md (the director's rulings of 2026
 
     python3 -I -B f0_ratio139.py build --row ROW --definition {135,139} --numerator NPZ --denominator NPZ
                                        --grid-npz NPZ [--order3-receipt JSON] --out JSON
-    python3 -I -B f0_ratio139.py control --row ROW --built JSON --out JSON
+    python3 -I -B f0_ratio139.py control --row ROW --numerator NPZ --denominator NPZ --grid-npz NPZ --out JSON
     python3 -I -B f0_ratio139.py cdiff --row ROW --built139 JSON --built135 JSON --out JSON
 
 ``build`` reads two 5D predictions (``gen_to_xsec5d.py``'s npz: ``xsec_flat`` on ``shape``, ``edges_<axis>``,
@@ -29,16 +29,18 @@ or the build STOPs. At 139 each input's sha256 must also be a product of order 3
 (``eav139-order3-receipt/2``), under the same directory and file name. At 135 no receipt is taken. Every ratio
 records ``eavail_definition``, both inputs' digests and labels, and the receipt's digest.
 
-``control`` is C-135 (the director's real-input rule): a 135 build of a row against that row's committed 135 ratio.
+``control`` is C-135 (the director's real-input rule): it BUILDS the row at 135 from the given inputs (which must be
+the recorded 135 files) and compares that build with the row's committed 135 ratio; it takes no built file.
 The gates are declared here, before any run (CONTROLS). W3's denominator at 135 is a different GENIE sample
 (gen5d-build.json: GENIE CV 3D is the named exception, chi2 1785.5 / 1274), so W3 reports and does not gate; its
-report carries the scope's chi2-type agreement from ``sumw2_flat`` and the no-information and clip counts. The built
-file must name the recorded 135 inputs (``in135``), so a copied reference is not a control.
+report carries the scope's chi2-type agreement from ``sumw2_flat`` and the no-information and clip counts.
 
 ``cdiff`` is the scope's C-DIFF: the per-cell 139/135 ratio of one row's two builds, for the readout. It reads each
 file through ``ratio_guard139.check_ratio_definition`` at its own definition.
 
-Every input (prediction, grid, receipt) is hashed from the same bytes it is parsed from.
+The predictions and the receipt are hashed from the same bytes they are parsed from. The grid (the analysis-inputs
+npz, possibly large; edges only, loaded lazily as s5e_deform does) is hashed before and after it is read, and the two
+must agree. A receipt's products must all lie under one NEW root, in gen5d/ or gen5d_fluxfix/.
 
 Exit codes: 0 OK (control: every gate passed); 2 usage; 3 STOP (a refused input, a definition or receipt mismatch, a
 non-positive or non-finite bin, a failed control gate); the output is not written on a STOP, except control's
@@ -172,8 +174,13 @@ def receipt_products(path: Path) -> tuple[dict, str]:
         if rec.get("schema") != RECEIPT_SCHEMA:
             raise Stop(f"{path}: schema {rec.get('schema')!r}, not {RECEIPT_SCHEMA}")
         out = {}
+        roots = {Path(r["path"]).parent.parent for r in rows}
+        if len(roots) != 1:
+            raise Stop(f"{path}: the products lie under {len(roots)} roots, not one NEW")
         for r in rows:
             p = Path(r["path"])
+            if p.parent.name not in ("gen5d", "gen5d_fluxfix"):
+                raise Stop(f"{path}: product {p} is not in gen5d/ or gen5d_fluxfix/")
             rel = f"{p.parent.name}/{p.name}"
             if r["sha256"] in out:
                 raise Stop(f"{path}: sha256 {r['sha256']} is listed twice")
@@ -200,12 +207,17 @@ def check_definition(pred: dict, path: Path, definition: str, want_rel: str, pro
 
 
 def grid_edges(path: Path) -> tuple[list, str]:
-    data, digest = read_bytes(path)
+    """The analysis-inputs npz's edges (lazy: only these arrays are read), with its sha256 taken before and after."""
     try:
-        z = np.load(io.BytesIO(data), allow_pickle=False)
-        return [np.asarray(z[f"edges_{i}"], float) for i in range(int(z["nedges"]))], digest
+        before = sha256(path)
+        with np.load(path, allow_pickle=True) as z:
+            edges = [np.asarray(z[f"edges_{i}"], float) for i in range(int(z["nedges"]))]
+        after = sha256(path)
     except (OSError, KeyError, ValueError) as e:
         raise Stop(f"{path}: not a grid npz ({e})")
+    if before != after:
+        raise Stop(f"{path}: changed while it was read")
+    return edges, before
 
 
 def marginal(pred: dict, keep: tuple) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -228,10 +240,11 @@ def marginal(pred: dict, keep: tuple) -> tuple[np.ndarray, np.ndarray, np.ndarra
 
 
 def rel_err(mn, vn, md, vd, ok) -> list:
-    """Per bin or cell: the statistical relative error of the ratio from the two marginals' sumw2 (first order, the
-    normalization's covariance neglected); None where the ratio carries no shape information."""
-    with np.errstate(divide="ignore", invalid="ignore"):
-        e = np.sqrt(vn / mn ** 2 + vd / md ** 2)
+    """Per bin or cell: the statistical relative error of the ratio from the two marginals' sumw2 -- first order, with
+    the normalization held fixed (its covariance neglected); None where the ratio carries no shape information or was
+    clipped. Computed as hypot(sqrt(v)/m) so that neither m**2 underflows nor overflows."""
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        e = np.hypot(np.sqrt(vn) / mn, np.sqrt(vd) / md)
     return [float(x) if k and np.isfinite(x) else None for x, k in zip(e.ravel(order="C"), ok.ravel(order="C"))]
 
 
@@ -268,7 +281,9 @@ def build(row: str, definition: str, num_p: Path, den_p: Path, grid_p: Path, rec
                "frac_numerator": fn.tolist(), "frac_denominator": fd.tolist(), "shape_ratio_rel_err_stat": err}
     else:
         rho, stats = s5e_deform.ratio_from_contents(mn / vol, md / vol, vol)   # finite marginals: finite, clipped
-        err = rel_err(mn, vn, md, vd, (mn > 0) & (md > 0))
+        raw_ok = (mn > 0) & (md > 0)
+        unclipped = (rho > s5e_deform.CLIP[0]) & (rho < s5e_deform.CLIP[1])
+        err = rel_err(mn, vn, md, vd, raw_ok & unclipped)
         out = {"schema": "s5e-shape-ratio/1", **out, "kind": spec["kind"], "histogram": None,
                "axes": list(spec["keep"]), "edges": [grid[a].tolist() for a in spec["keep"]],
                "definition": "shape_ratio = frac_num / frac_den per cell (C order), frac = the 5D prediction's marginal "
@@ -288,22 +303,15 @@ def build(row: str, definition: str, num_p: Path, den_p: Path, grid_p: Path, rec
     return out
 
 
-def control(row: str, built: dict) -> dict:
-    """C-135: a 135 build against the row's committed 135 ratio, by the gates declared in CONTROLS."""
+def control(row: str, num_p: Path, den_p: Path, grid_p: Path) -> dict:
+    """C-135: build the row at 135 from the recorded 135 inputs, then compare with the row's committed 135 ratio by
+    the gates declared in CONTROLS. The build is done here, so no file can stand in for it."""
     spec, gates = ROWS[row], CONTROLS[row]
     ref_p = REPO / spec["ref"]
     ref_sha = sha256(ref_p)
     if ref_sha != spec["ref_sha256"]:
         raise Stop(f"{spec['ref']}: sha256 {ref_sha}, not the committed {spec['ref_sha256']}")
-    if built.get("row") != row or (built.get("eavail_definition") or {}).get("name") != "135":
-        raise Stop(f"the built file is row {built.get('row')!r} at DEF {(built.get('eavail_definition') or {}).get('name')!r}, not {row} at 135")
-    rec135 = in135()
-    for side, rel in (("numerator", spec["num"]), ("denominator", spec["den"])):
-        got = (built.get(side) or {}).get("sha256")
-        if got is None or got != rec135.get(rel):
-            raise Stop(f"the built file's {side} sha256 {got} is not the recorded 135 {rel} ({rec135.get(rel)})")
-    if built.get("order3_receipt") is not None:
-        raise Stop("a 135 build carries no order 3 receipt")
+    built = build(row, "135", num_p, den_p, grid_p, None)
     ref = json.loads(ref_p.read_text())
     if ref.get("schema") != built.get("schema"):
         raise Stop(f"schema {built.get('schema')!r} differs from the reference's {ref.get('schema')!r}")
@@ -319,19 +327,23 @@ def control(row: str, built: dict) -> dict:
     if r.shape != r0.shape:
         raise Stop(f"{r.size} cells, the reference has {r0.size}")
     dev = np.abs(r / r0 - 1.0)
-    rep = {"row": row, "reference": {"path": spec["ref"], "sha256": ref_sha}, "gates": gates,
+    rep = {"row": row, "reference": {"path": spec["ref"], "sha256": ref_sha}, "gates": gates, "built": built,
            "shape_ratio_max_abs_rel_dev": float(dev.max()), "cells": int(r.size)}
     for k in ("frac_numerator", "frac_denominator"):
         if k in ref and k in built:
             rep[f"{k}_max_abs_rel_dev"] = float(np.max(np.abs(np.asarray(built[k], float) / np.asarray(ref[k], float) - 1.0)))
     if "stats" in ref:
         rep["counts"] = {k: [built["stats"][k], ref["stats"][k]] for k in ("cells_without_shape_information", "cells_clipped")}
-    err = built.get("shape_ratio_rel_err_stat")
-    if err is not None and len(err) == r.size:          # the scope's chi2-type agreement (W3), reported, never gated
-        e = np.array([np.nan if x is None else x for x in err], float)
-        use = np.isfinite(e) & (e > 0)
-        rep["chi2_stat"] = {"chi2": float(np.sum(((r[use] - r0[use]) / (r[use] * e[use])) ** 2)), "ndf": int(use.sum()),
-                            "error": "the built ratio's sumw2 relative error only (the reference carries none)"}
+    # the scope's chi2-type agreement (W3), reported and never gated: the built ratio's sumw2 relative error only (the
+    # reference carries none), over the cells with an error; None (with the reason) when no cell has one or it overflows
+    e = np.array([np.nan if x is None else x for x in built["shape_ratio_rel_err_stat"]], float)
+    use = np.isfinite(e) & (e > 0)
+    with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+        chi2 = float(np.sum(((r[use] - r0[use]) / (r[use] * e[use])) ** 2)) if use.any() else None
+    rep["chi2_stat"] = {"chi2": chi2 if chi2 is not None and math.isfinite(chi2) else None, "ndf": int(use.sum()),
+                        "error": "the built ratio's sumw2 relative error only (normalization fixed, clipped cells out)"}
+    if rep["chi2_stat"]["chi2"] is None:
+        rep["chi2_stat"]["why_none"] = "no cell carries an error" if not use.any() else "chi2 is not finite"
     ok = []
     if "shape_ratio" in gates:
         ok.append(rep["shape_ratio_max_abs_rel_dev"] <= gates["shape_ratio"])
@@ -359,9 +371,13 @@ def cdiff(row: str, r139: dict, r135: dict) -> dict:
     e135 = [t135["eavail_edges"]] if t135["schema"] == "s5n-eavail-ratio/1" else t135["edges"]
     if len(e139) != len(e135) or not all(np.shape(a) == np.shape(b) and np.allclose(a, b) for a, b in zip(e139, e135)):
         raise Stop("the two builds' edges differ")
+    if t139["schema"] == "s5e-shape-ratio/1" and list(t139["axes"]) != list(t135["axes"]):
+        raise Stop(f"axes differ: {t139['axes']} vs {t135['axes']}")
     a, b = np.asarray(t139["shape_ratio"], float), np.asarray(t135["shape_ratio"], float)
     if a.shape != b.shape:
         raise Stop(f"{a.size} cells vs {b.size}")
+    if not (np.all(np.isfinite(a)) and np.all(np.isfinite(b)) and np.all(a > 0) and np.all(b > 0)):
+        raise Stop("a ratio is not finite and positive in every cell")
     q = a / b
     return {"schema": "f0-ratio139-cdiff/1", "row": row, "per_cell_139_over_135": q.tolist(),
             "max_abs_dev_from_1": float(np.max(np.abs(q - 1.0))), "cells": int(q.size),
@@ -381,8 +397,8 @@ def main(argv=None) -> int:
     b.add_argument("--order3-receipt", type=Path, default=None)
     c = sub.add_parser("control")
     c.add_argument("--row", choices=sorted(ROWS), required=True)
-    c.add_argument("--built", type=Path, required=True)
-    c.add_argument("--out", type=Path, required=True)
+    for k in ("numerator", "denominator", "grid-npz", "out"):
+        c.add_argument(f"--{k}", type=Path, required=True)
     x = sub.add_parser("cdiff")
     x.add_argument("--row", choices=sorted(ROWS), required=True)
     for k in ("built139", "built135", "out"):
@@ -395,9 +411,12 @@ def main(argv=None) -> int:
         if a.mode == "build":
             res = build(a.row, a.definition, a.numerator, a.denominator, a.grid_npz, a.order3_receipt)
         elif a.mode == "control":
-            res = control(a.row, json.loads(a.built.read_text()))
+            res = control(a.row, a.numerator, a.denominator, a.grid_npz)
         else:
-            res = cdiff(a.row, json.loads(a.built139.read_text()), json.loads(a.built135.read_text()))
+            try:
+                res = cdiff(a.row, json.loads(a.built139.read_text()), json.loads(a.built135.read_text()))
+            except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+                raise Stop(f"a cdiff input is not a ratio file ({type(e).__name__}: {e})")
         try:
             text = json.dumps(res, indent=1, allow_nan=False) + "\n"
         except ValueError as e:
@@ -410,7 +429,7 @@ def main(argv=None) -> int:
         print("CDIFF", a.row, "max |139/135 - 1| =", res["max_abs_dev_from_1"])
         return 0
     if a.mode == "control":
-        print("CONTROL", a.row, json.dumps({k: v for k, v in res.items() if k != "reference"}))
+        print("CONTROL", a.row, json.dumps({k: v for k, v in res.items() if k not in ("reference", "built")}))
         return 0 if res["pass"] in (True, None) else 3
     print("WROTE", a.out, res["schema"], res["row"], "DEF", a.definition)
     return 0
