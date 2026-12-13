@@ -706,8 +706,15 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: 476 -> 477, digest e25c140b -> ec238ee1 (2026-12-13, merging main 0f3aa74f into arrays-a): the merged inventory less
 #: the arrays-a row is exactly main's 476 (digest e25c140b); 1 ADDED (fix-files-ki113.json 47e312ba), nothing removed
 #: or repointed.
-RECEIPT_BINDING_COUNT = 477
-RECEIPT_BINDING_SHA256 = "ec238ee18cba14941b275c7bf1e643d6d80bfcae8d847e89a6fe60c76c791f4e"
+#: 477 -> 493, digest ec238ee1 -> b2fa852e (2026-12-13, eav139: the F0 rows 1-4 gates package's member table,
+#: f0-20261213/gates/tables/f0-members.json, records each source it is generated from and each repo read by sha256).
+#: Against 477 without, 16 ADDED, all OK, nothing removed or repointed: the task tables (cand-assess, tasks-0c,
+#: pv-ladder tasks/config/prep-SHA256SUMS, s3r-f4, s3r-f4b, s3v-f4), the stage tables (f0-references, f0-read-set,
+#: f0-inplace), SHA256SUMS.f0b, prot.txt, the threads evidence w_truth_meta.json, and the reads
+#: eavail-ratio-gibuu-over-genie-fluxfix.json and null-mnvtune_v1-J.json. Power-tested: MISMATCH on each of the 23
+#: tracked paths the package pins and on nothing else, rc 1 (f0-20261213/gates/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 493
+RECEIPT_BINDING_SHA256 = "b2fa852e9550d567a10e2428184e3f53fe4845c8f29aab2adfa29ce2dd32421c"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
