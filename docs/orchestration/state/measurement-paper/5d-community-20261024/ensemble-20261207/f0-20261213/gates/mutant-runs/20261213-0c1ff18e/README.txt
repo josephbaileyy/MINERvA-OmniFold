@@ -1,4 +1,6 @@
-F0 gates mutant runs: all 92 mutants killed at the package's code as of 0c1ff18e767b51de5a1ee94ff6de25e5c60ffd37.
+F0 gates mutant runs, a composite across heads: 88/92 at 09aa791e; the 4 survivors killed at 0c1ff18e; no product
+file of this package changed since 09aa791e (diff below). The merge of main after 0c1ff18e brought other repo files,
+so the full set was also run at the PR head (its own receipt directory).
 
 All three ran on the hub VM through vm_campaign.sh, each after a dry PASS of the full suite at the same sha. Each file
 is copied verbatim from /home/agent/campaigns/<label>/out.txt.
@@ -22,3 +24,8 @@ re-run in eav139-f0gates6 and killed.
 Earlier runs, superseded (not committed): eav139-f0gates at ae350dff (46/46, before the second-reader fixes) and
 eav139-f0gates2 at 1712392c (70/76; its survivors C2, G11, F9, R9, G15 and R4 each got a test that reaches the guard).
 C8 was dropped from the set as equivalent to C9 (README, Tests).
+
+$ git diff --stat 09aa791e 0c1ff18e
+ .../ensemble-20261207/f0-20261213/gates/README.md  |  8 ++++----
+ .../f0-20261213/gates/test_f0_gates.py             | 24 +++++++++++++++++++++-
+ 2 files changed, 27 insertions(+), 5 deletions(-)
