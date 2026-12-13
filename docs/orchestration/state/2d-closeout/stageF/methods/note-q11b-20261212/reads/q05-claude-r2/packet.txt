@@ -1,0 +1,2 @@
+packet: delta.patch = git diff f302b84d..46cb693c (sha256 prefix f710959a7cc7); r1-report.txt = reads/q05-claude-r1/report.txt; SPEC.md sha256 776abd66 (hub draft, untracked)
+stderr: sign-in expiry warning only, no limit error

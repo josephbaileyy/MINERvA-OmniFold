@@ -1,0 +1,8 @@
+FULL PLANT RUN (--run): 537 plants
+JOBS-SNAPSHOT /Users/josephbailey/cov2d-ops/scratchpad-20261212/fence-stage0fetch2/proof-miss-20261213/status-SYNTHETIC-63052658-live.txt sha256 329f42b598afb61f959b984bad76dec1ffc150a99f50a5be89a01515af850fc3 captured ['2026-12-12T22:48:16Z'] (the live-job list of EVERY fence run below)
+baseline rc=1 ['RESULT: SNAPSHOT 329f42b598afb61f959b984bad76dec1ffc150a99f50a5be89a01515af850fc3 captured 2026-12-12T22:48:16Z STOP (100 gates)']
+OK   fail-closed: prot with 35 lines              rc=1
+TARGETED RERUN of 1 plant(s): ['live job reads bkg_dump while the BKG ITEM is broken']
+OK   live job reads bkg_dump while the BKG ITEM is broken rc=1 gates=135 | want 'BKG ITEM broken AND live job 63052658'
+plants: 1 (+1 fail-closed) | misses+baseline failures: 1
+RESULT: MISSES
