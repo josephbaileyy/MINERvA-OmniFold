@@ -533,11 +533,12 @@ class CrespHook(Hook):
                 self.refused(why)
 
     def test_a_table_member_without_a_main_attempt_refuses(self):
-        """the table names a member no task ran (a 6th name): certified != the table's members"""
+        """the table names a member no task ran (a 6th name): the last task's record is not its roster slice, which
+        refuses before the coverage check (that check is a second guard: CR-hook-coverage-unchecked is equivalent)"""
         self.table["members"].append({"name": "mp1s1_extra_b-_j-", "reference": "refs/x.npz",
                                       "reference_sha256": sha(b"x")})
         self.build(tasks=self.tasks)
-        self.refused()
+        self.refused("not the roster's slice")
 
 
 class U139Hook(Hook):

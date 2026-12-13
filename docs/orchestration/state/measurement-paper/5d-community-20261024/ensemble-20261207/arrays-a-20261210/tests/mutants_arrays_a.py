@@ -561,6 +561,9 @@ EXPECTED_SURVIVORS = {
     "SD-sums-empty-ok": "equivalent: an empty SHA256SUMS has no line for the class, so the one-line want check refuses it",
     "CK-plan-class-fixed": "equivalent at the committed plan: universes and seeds both pack 16 members per task, the "
                            "one plan field bound_names reads",
+    "CR-hook-coverage-unchecked": "equivalent (VM cresp135-mut-8c78c9e2): a validation class refuses a missing main "
+                                  "record and a record that is not its exact roster slice, so every table member is "
+                                  "seen before the coverage check; it is a second guard, never the first refusal",
 }
 
 
