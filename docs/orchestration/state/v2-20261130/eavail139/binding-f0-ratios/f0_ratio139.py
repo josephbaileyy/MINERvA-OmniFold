@@ -6,6 +6,7 @@ Scope: ../scoping-f0-ratios/F0-RATIO139-SCOPE.md (the director's rulings of 2026
     python3 -I -B f0_ratio139.py build --row ROW --definition {135,139} --numerator NPZ --denominator NPZ
                                        --grid-npz NPZ [--order3-receipt JSON] --out JSON
     python3 -I -B f0_ratio139.py control --row ROW --built JSON --out JSON
+    python3 -I -B f0_ratio139.py cdiff --row ROW --built139 JSON --built135 JSON --out JSON
 
 ``build`` reads two 5D predictions (``gen_to_xsec5d.py``'s npz: ``xsec_flat`` on ``shape``, ``edges_<axis>``,
 ``meta_json``) and writes the row's existing schema, so the consumers (``s5n_pseudo.eavail_ratio_weight``,
@@ -30,10 +31,18 @@ records ``eavail_definition``, both inputs' digests and labels, and the receipt'
 
 ``control`` is C-135 (the director's real-input rule): a 135 build of a row against that row's committed 135 ratio.
 The gates are declared here, before any run (CONTROLS). W3's denominator at 135 is a different GENIE sample
-(gen5d-build.json: GENIE CV 3D is the named exception, chi2 1785.5 / 1274), so W3 reports and does not gate.
+(gen5d-build.json: GENIE CV 3D is the named exception, chi2 1785.5 / 1274), so W3 reports and does not gate; its
+report carries the scope's chi2-type agreement from ``sumw2_flat`` and the no-information and clip counts. The built
+file must name the recorded 135 inputs (``in135``), so a copied reference is not a control.
+
+``cdiff`` is the scope's C-DIFF: the per-cell 139/135 ratio of one row's two builds, for the readout. It reads each
+file through ``ratio_guard139.check_ratio_definition`` at its own definition.
+
+Every input (prediction, grid, receipt) is hashed from the same bytes it is parsed from.
 
 Exit codes: 0 OK (control: every gate passed); 2 usage; 3 STOP (a refused input, a definition or receipt mismatch, a
-non-positive bin, a failed control gate); the output is not written on a STOP, except control's report.
+non-positive or non-finite bin, a failed control gate); the output is not written on a STOP, except control's
+report.
 
 MEASURES: shape ratios between fixed generator predictions. CANNOT AUTHORIZE: any statement about which generator
 describes nature, or a 139 ratio before C-135 passes on the real inputs.
@@ -42,6 +51,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import math
 import re
@@ -53,11 +63,13 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[5]
 sys.path.insert(0, str(REPO / "nd-unfolding"))
+sys.path.insert(0, str(HERE))
+import ratio_guard139  # noqa: E402
 import s5e_deform  # noqa: E402
 
 AXES = ("pt", "pz", "eavail", "q3", "W")
 MASS = {"135": 0.135, "139": 0.13957}           # GeV; v1 typed 0.135, g3d.MASS_PI_PM = 0.13957 (genie_to_xsec3d.py:42)
-LABEL_RE = re.compile(r"pi\+- \+E-([0-9.]+),")
+assert MASS == ratio_guard139.MASS_PI_PM
 RECEIPT_SCHEMA = "eav139-order3-receipt/2"
 STATE = "docs/orchestration/state"
 # each row: the kind, the axes it keeps, the 5D files (D1 default: each row's 135 flux treatment), the committed 135
@@ -117,49 +129,66 @@ def sha256(p: Path) -> str:
     return h.hexdigest()
 
 
-def read_prediction(path: Path) -> dict:
-    """One 5D prediction: its cross section on the 5D grid, its edges and its own E_avail pion mass."""
+def read_bytes(path: Path) -> tuple[bytes, str]:
+    """A file's bytes and their sha256: what is parsed is what is recorded."""
     try:
-        z = np.load(path, allow_pickle=False)
+        data = Path(path).read_bytes()
+    except OSError as e:
+        raise Stop(f"{path}: unreadable ({e})")
+    return data, hashlib.sha256(data).hexdigest()
+
+
+def read_prediction(path: Path) -> dict:
+    """One 5D prediction: its cross section and sumw2 on the 5D grid, its edges and its own E_avail pion mass."""
+    data, digest = read_bytes(path)
+    try:
+        z = np.load(io.BytesIO(data), allow_pickle=False)
         shape = tuple(int(v) for v in z["shape"])
         edges = [np.asarray(z[f"edges_{a}"], float) for a in AXES]
         x = np.asarray(z["xsec_flat"], float)
+        w2 = np.asarray(z["sumw2_flat"], float)
         meta = json.loads(str(z["meta_json"]))
     except (OSError, KeyError, ValueError) as e:
         raise Stop(f"{path}: not a 5D prediction ({e})")
-    if len(shape) != 5 or tuple(len(e) - 1 for e in edges) != shape or x.size != math.prod(shape):
-        raise Stop(f"{path}: shape {shape} does not match its edges or xsec_flat")
-    if not np.all(np.isfinite(x)):
-        raise Stop(f"{path}: xsec_flat is not finite")
+    if len(shape) != 5 or tuple(len(e) - 1 for e in edges) != shape or x.size != math.prod(shape) or w2.size != x.size:
+        raise Stop(f"{path}: shape {shape} does not match its edges, xsec_flat or sumw2_flat")
+    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(w2)) and np.all(w2 >= 0)):
+        raise Stop(f"{path}: xsec_flat or sumw2_flat is not finite (or sumw2 < 0)")
     label = (meta.get("definitions") or {}).get("eavail")
-    found = LABEL_RE.findall(label) if isinstance(label, str) else []
+    found = ratio_guard139.label_masses(label)
     if len(found) != 1:
-        raise Stop(f"{path}: the E_avail label names {len(found)} pion masses: {label!r}")
-    return {"x": x.reshape(shape, order="C"), "edges": edges, "label": label, "mass": float(found[0]),
-            "sha256": sha256(path)}
+        raise Stop(f"{path}: the E_avail label names pion masses {found}, not exactly one: {label!r}")
+    return {"x": x.reshape(shape, order="C"), "w2": w2.reshape(shape, order="C"), "edges": edges, "label": label,
+            "mass_text": found[0], "sha256": digest}
 
 
-def receipt_products(path: Path) -> dict:
-    """order 3's receipt: sha256 -> the product's path below NEW (its last two components)."""
+def receipt_products(path: Path) -> tuple[dict, str]:
+    """order 3's receipt: (sha256 -> the product's path below NEW (its last two components), the receipt's sha256).
+    Two products under the same last two components are refused: the name must pick one file."""
+    data, digest = read_bytes(path)
     try:
-        rec = json.loads(path.read_text())
+        rec = json.loads(data.decode())
         rows = rec["products"]
         if rec.get("schema") != RECEIPT_SCHEMA:
             raise Stop(f"{path}: schema {rec.get('schema')!r}, not {RECEIPT_SCHEMA}")
         out = {}
         for r in rows:
             p = Path(r["path"])
+            rel = f"{p.parent.name}/{p.name}"
             if r["sha256"] in out:
                 raise Stop(f"{path}: sha256 {r['sha256']} is listed twice")
-            out[r["sha256"]] = f"{p.parent.name}/{p.name}"
-    except (OSError, KeyError, TypeError, ValueError) as e:
+            if rel in out.values():
+                raise Stop(f"{path}: two products are named {rel}")
+            out[r["sha256"]] = rel
+    except (OSError, KeyError, TypeError, ValueError, UnicodeDecodeError) as e:
         raise Stop(f"{path}: not an order 3 receipt ({e})")
-    return out
+    return out, digest
 
 
 def check_definition(pred: dict, path: Path, definition: str, want_rel: str, products: dict | None) -> None:
-    if pred["mass"] != MASS[definition]:
-        raise Stop(f"{path}: its E_avail label names m_pi = {pred['mass']} GeV, not DEF {definition}'s {MASS[definition]}")
+    if pred["mass_text"] != ratio_guard139.MASS_TEXT[definition]:
+        raise Stop(f"{path}: its E_avail label names m_pi = {pred['mass_text']} GeV, not DEF {definition}'s "
+                   f"{ratio_guard139.MASS_TEXT[definition]}")
     if definition == "139":
         got = products.get(pred["sha256"])
         if got is None:
@@ -170,40 +199,58 @@ def check_definition(pred: dict, path: Path, definition: str, want_rel: str, pro
         raise Stop(f"{path}: sha256 {pred['sha256']} is not the 135 {want_rel} ({in135().get(want_rel)})")
 
 
-def grid_edges(path: Path) -> list:
-    z = np.load(path, allow_pickle=True)
-    return [np.asarray(z[f"edges_{i}"], float) for i in range(int(z["nedges"]))]
+def grid_edges(path: Path) -> tuple[list, str]:
+    data, digest = read_bytes(path)
+    try:
+        z = np.load(io.BytesIO(data), allow_pickle=False)
+        return [np.asarray(z[f"edges_{i}"], float) for i in range(int(z["nedges"]))], digest
+    except (OSError, KeyError, ValueError) as e:
+        raise Stop(f"{path}: not a grid npz ({e})")
 
 
-def marginal(pred: dict, keep: tuple) -> tuple[np.ndarray, np.ndarray]:
-    """(the summed content xsec x cell volume per kept cell, the kept cells' volume)."""
+def marginal(pred: dict, keep: tuple) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(the summed content xsec x cell volume per kept cell, its variance from sumw2 x volume^2, the kept cells'
+    volume). A non-finite content or variance STOPs."""
     w = [np.diff(e) for e in pred["edges"]]
     vol5 = np.ones(pred["x"].shape)
     for a in range(5):
         vol5 = vol5 * w[a].reshape([-1 if i == a else 1 for i in range(5)])
-    m = (pred["x"] * vol5).sum(axis=tuple(a for a in range(5) if a not in keep))
+    other = tuple(a for a in range(5) if a not in keep)
+    with np.errstate(over="ignore", invalid="ignore"):
+        m = (pred["x"] * vol5).sum(axis=other)
+        v = (pred["w2"] * vol5 ** 2).sum(axis=other)
+    if not (np.all(np.isfinite(m)) and np.all(np.isfinite(v)) and np.isfinite(m.sum())):
+        raise Stop("a marginal content or its variance is not finite")
     volk = np.ones(m.shape)
     for d, a in enumerate(keep):
         volk = volk * w[a].reshape([-1 if i == d else 1 for i in range(len(keep))])
-    return m, volk
+    return m, v, volk
+
+
+def rel_err(mn, vn, md, vd, ok) -> list:
+    """Per bin or cell: the statistical relative error of the ratio from the two marginals' sumw2 (first order, the
+    normalization's covariance neglected); None where the ratio carries no shape information."""
+    with np.errstate(divide="ignore", invalid="ignore"):
+        e = np.sqrt(vn / mn ** 2 + vd / md ** 2)
+    return [float(x) if k and np.isfinite(x) else None for x, k in zip(e.ravel(order="C"), ok.ravel(order="C"))]
 
 
 def build(row: str, definition: str, num_p: Path, den_p: Path, grid_p: Path, receipt_p: Path | None) -> dict:
     spec = ROWS[row]
     if (definition == "139") != (receipt_p is not None):
         raise Stop("DEF 139 needs --order3-receipt; DEF 135 takes none")
-    products = receipt_products(receipt_p) if receipt_p is not None else None
+    products, receipt_sha = receipt_products(receipt_p) if receipt_p is not None else (None, None)
     num, den = read_prediction(num_p), read_prediction(den_p)
     check_definition(num, num_p, definition, spec["num"], products)
     check_definition(den, den_p, definition, spec["den"], products)
-    grid = grid_edges(grid_p)
+    grid, grid_sha = grid_edges(grid_p)
     if len(grid) != 5:
         raise Stop(f"{grid_p}: {len(grid)} edge arrays, not 5")
     for a in range(5):
         if not (np.allclose(num["edges"][a], den["edges"][a]) and np.allclose(num["edges"][a], grid[a])):
             raise Stop(f"the {AXES[a]} edges differ between the predictions or from the grid")
-    mn, vol = marginal(num, spec["keep"])
-    md, _ = marginal(den, spec["keep"])
+    mn, vn, vol = marginal(num, spec["keep"])
+    md, vd, _ = marginal(den, spec["keep"])
     io = lambda p, pr: {"path": str(p), "sha256": pr["sha256"], "eavail_label": pr["label"]}  # noqa: E731
     out = {"label": spec["label"].format(d=definition)}
     if spec["kind"] == "eavail":
@@ -211,27 +258,31 @@ def build(row: str, definition: str, num_p: Path, den_p: Path, grid_p: Path, rec
             if np.any(m <= 0):
                 raise Stop(f"{p}: a non-positive E_avail bin {m.tolist()}")
         fn, fd = mn / mn.sum(), md / md.sum()
+        if not (np.all(np.isfinite(fn / fd)) and np.all(fn / fd > 0)):
+            raise Stop(f"the E_avail ratio is not finite and positive: {(fn / fd).tolist()}")
+        err = rel_err(mn, vn, md, vd, np.ones(mn.shape, bool))
         out = {"schema": "s5n-eavail-ratio/1", **out,
                "definition": "shape_ratio[k] = frac_numerator[k] / frac_denominator[k], frac = the 5D prediction's "
                              "E_avail marginal (xsec x cell volume summed over pt, pz, q3, W), normalized over the bins",
                "eavail_edges": grid[2].tolist(), "shape_ratio": (fn / fd).tolist(),
-               "frac_numerator": fn.tolist(), "frac_denominator": fd.tolist()}
+               "frac_numerator": fn.tolist(), "frac_denominator": fd.tolist(), "shape_ratio_rel_err_stat": err}
     else:
-        rho, stats = s5e_deform.ratio_from_contents(mn / vol, md / vol, vol)
+        rho, stats = s5e_deform.ratio_from_contents(mn / vol, md / vol, vol)   # finite marginals: finite, clipped
+        err = rel_err(mn, vn, md, vd, (mn > 0) & (md > 0))
         out = {"schema": "s5e-shape-ratio/1", **out, "kind": spec["kind"], "histogram": None,
                "axes": list(spec["keep"]), "edges": [grid[a].tolist() for a in spec["keep"]],
                "definition": "shape_ratio = frac_num / frac_den per cell (C order), frac = the 5D prediction's marginal "
                              "(xsec x cell volume summed over the other axes) normalized over cells with both positive; "
                              "ratio 1 where either is non-positive; clipped to [0.25, 4] (s5e_deform.ratio_from_contents)",
-               "shape_ratio": rho.ravel(order="C").tolist(), "stats": stats}
+               "shape_ratio": rho.ravel(order="C").tolist(), "stats": stats, "shape_ratio_rel_err_stat": err}
     if definition == "139":                       # ruling (D): legacy loaders must not be able to read it
         out["schema"] = out["schema"][:-2] + "/2"
         out["shape_ratio_def139"] = out.pop("shape_ratio")
     out.update({"row": row,
                 "eavail_definition": {"name": definition, "mass_pi_pm_gev": MASS[definition]},
                 "numerator": io(num_p, num), "denominator": io(den_p, den),
-                "order3_receipt": None if receipt_p is None else {"path": str(receipt_p), "sha256": sha256(receipt_p)},
-                "grid_npz": {"path": str(grid_p), "sha256": sha256(grid_p)},
+                "order3_receipt": None if receipt_p is None else {"path": str(receipt_p), "sha256": receipt_sha},
+                "grid_npz": {"path": str(grid_p), "sha256": grid_sha},
                 "code_sha256": {"f0_ratio139.py": sha256(Path(__file__).resolve()),
                                 "s5e_deform.py": sha256(REPO / "nd-unfolding/s5e_deform.py")}})
     return out
@@ -246,6 +297,13 @@ def control(row: str, built: dict) -> dict:
         raise Stop(f"{spec['ref']}: sha256 {ref_sha}, not the committed {spec['ref_sha256']}")
     if built.get("row") != row or (built.get("eavail_definition") or {}).get("name") != "135":
         raise Stop(f"the built file is row {built.get('row')!r} at DEF {(built.get('eavail_definition') or {}).get('name')!r}, not {row} at 135")
+    rec135 = in135()
+    for side, rel in (("numerator", spec["num"]), ("denominator", spec["den"])):
+        got = (built.get(side) or {}).get("sha256")
+        if got is None or got != rec135.get(rel):
+            raise Stop(f"the built file's {side} sha256 {got} is not the recorded 135 {rel} ({rec135.get(rel)})")
+    if built.get("order3_receipt") is not None:
+        raise Stop("a 135 build carries no order 3 receipt")
     ref = json.loads(ref_p.read_text())
     if ref.get("schema") != built.get("schema"):
         raise Stop(f"schema {built.get('schema')!r} differs from the reference's {ref.get('schema')!r}")
@@ -268,6 +326,12 @@ def control(row: str, built: dict) -> dict:
             rep[f"{k}_max_abs_rel_dev"] = float(np.max(np.abs(np.asarray(built[k], float) / np.asarray(ref[k], float) - 1.0)))
     if "stats" in ref:
         rep["counts"] = {k: [built["stats"][k], ref["stats"][k]] for k in ("cells_without_shape_information", "cells_clipped")}
+    err = built.get("shape_ratio_rel_err_stat")
+    if err is not None and len(err) == r.size:          # the scope's chi2-type agreement (W3), reported, never gated
+        e = np.array([np.nan if x is None else x for x in err], float)
+        use = np.isfinite(e) & (e > 0)
+        rep["chi2_stat"] = {"chi2": float(np.sum(((r[use] - r0[use]) / (r[use] * e[use])) ** 2)), "ndf": int(use.sum()),
+                            "error": "the built ratio's sumw2 relative error only (the reference carries none)"}
     ok = []
     if "shape_ratio" in gates:
         ok.append(rep["shape_ratio_max_abs_rel_dev"] <= gates["shape_ratio"])
@@ -275,6 +339,35 @@ def control(row: str, built: dict) -> dict:
         ok.append(all(a == b for a, b in rep["counts"].values()))
     rep["pass"] = all(ok) if ok else None          # None: report only (W3)
     return rep
+
+
+def cdiff(row: str, r139: dict, r135: dict) -> dict:
+    """C-DIFF: the per-cell 139/135 ratio of one row's two builds (a report for the readout, no gate)."""
+    for r, d in ((r139, "139"), (r135, "135")):
+        if r.get("row") != row:
+            raise Stop(f"a DEF {d} file is row {r.get('row')!r}, not {row}")
+    try:
+        t139 = ratio_guard139.check_ratio_definition(r139, "139")
+        t135 = ratio_guard139.check_ratio_definition(r135, "135")
+    except ValueError as e:
+        raise Stop(str(e))
+    if (r135.get("eavail_definition") or {}).get("name") != "135":
+        raise Stop("the DEF 135 file does not declare DEF 135")
+    if t139["schema"] != t135["schema"]:
+        raise Stop(f"schemas differ: {t139['schema']} vs {t135['schema']}")
+    e139 = [t139["eavail_edges"]] if t139["schema"] == "s5n-eavail-ratio/1" else t139["edges"]
+    e135 = [t135["eavail_edges"]] if t135["schema"] == "s5n-eavail-ratio/1" else t135["edges"]
+    if len(e139) != len(e135) or not all(np.shape(a) == np.shape(b) and np.allclose(a, b) for a, b in zip(e139, e135)):
+        raise Stop("the two builds' edges differ")
+    a, b = np.asarray(t139["shape_ratio"], float), np.asarray(t135["shape_ratio"], float)
+    if a.shape != b.shape:
+        raise Stop(f"{a.size} cells vs {b.size}")
+    q = a / b
+    return {"schema": "f0-ratio139-cdiff/1", "row": row, "per_cell_139_over_135": q.tolist(),
+            "max_abs_dev_from_1": float(np.max(np.abs(q - 1.0))), "cells": int(q.size),
+            "def139": {"numerator": r139["numerator"], "denominator": r139["denominator"],
+                       "order3_receipt": r139["order3_receipt"]},
+            "def135": {"numerator": r135["numerator"], "denominator": r135["denominator"]}}
 
 
 def main(argv=None) -> int:
@@ -290,6 +383,10 @@ def main(argv=None) -> int:
     c.add_argument("--row", choices=sorted(ROWS), required=True)
     c.add_argument("--built", type=Path, required=True)
     c.add_argument("--out", type=Path, required=True)
+    x = sub.add_parser("cdiff")
+    x.add_argument("--row", choices=sorted(ROWS), required=True)
+    for k in ("built139", "built135", "out"):
+        x.add_argument(f"--{k}", type=Path, required=True)
     a = ap.parse_args(argv)
     if a.out.exists() or a.out.is_symlink():
         print(f"STOP: refusing to overwrite {a.out}")
@@ -297,12 +394,21 @@ def main(argv=None) -> int:
     try:
         if a.mode == "build":
             res = build(a.row, a.definition, a.numerator, a.denominator, a.grid_npz, a.order3_receipt)
-        else:
+        elif a.mode == "control":
             res = control(a.row, json.loads(a.built.read_text()))
+        else:
+            res = cdiff(a.row, json.loads(a.built139.read_text()), json.loads(a.built135.read_text()))
+        try:
+            text = json.dumps(res, indent=1, allow_nan=False) + "\n"
+        except ValueError as e:
+            raise Stop(f"the result is not finite ({e})")
     except Stop as e:
         print(f"STOP: {e}")
         return 3
-    a.out.write_text(json.dumps(res, indent=1) + "\n")
+    a.out.write_text(text)
+    if a.mode == "cdiff":
+        print("CDIFF", a.row, "max |139/135 - 1| =", res["max_abs_dev_from_1"])
+        return 0
     if a.mode == "control":
         print("CONTROL", a.row, json.dumps({k: v for k, v in res.items() if k != "reference"}))
         return 0 if res["pass"] in (True, None) else 3
