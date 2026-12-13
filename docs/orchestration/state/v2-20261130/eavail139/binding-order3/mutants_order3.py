@@ -45,7 +45,7 @@ TARGETS = {"stage": ("eav139_order3_stage.sh", "test_eav139_order3_stage.py"),
            "label": ("../../../../../../3d-unfolding/genie/gen_to_xsec5d.py", "test_eav139_order3_build.py")}
 # rev 6: the one real-ROOT test skips where ROOT is absent (the VM). A control accepts that SKIP, and only that one,
 # only when this host has no `root`; it is recorded. No mutant names it, so no kill depends on it.
-ROOT_ONLY_TESTS = {"test_real_root_only_loads_a_renamed_macro_and_flat_refuses_it"}
+ROOT_ONLY_TESTS = {"test_real_root_only_loads_a_renamed_macro_and_flat_refuses_it", "test_real_root_runs_the_probe_macro"}
 GROUPS = {"stage": ["stage"], "build": ["build", "label"], "sbatch": ["sbatch"], "connect": ["stagec", "jobc"]}
 WRAPPER = r"""
 import json, sys, unittest
@@ -337,6 +337,33 @@ M = [
      "test_fence_sees_hidden_partition_jobs"),
     ("sbatch", "FLAT_GREP_ERROR_OK", '  [ "$g" = 1 ] || {', '  [ "$g" != 0 ] || {',
      "test_flat_decides_by_the_log_and_the_output_not_the_rc"),
+    # rev 7 (job 63095589): the SL6 compat shim and the real-env probe
+    ("sbatch", "SHIM_SSL_OFF", 'shim libssl.so.10 "$MC/usr/lib64/libssl.so.1.0.1e" 09014658', ': libssl.so.10 "$MC/usr/lib64/libssl.so.1.0.1e" 09014658',
+     "test_an_empty_or_unpinned_shim_stops_before_the_c_null_root_call"),
+    ("sbatch", "SHIM_SSL_WRONG_PIN", "libssl.so.1.0.1e\" 09014658ec1cf8732017a140682980df6c1b864000d03785d0190b9c159e36b8",
+     "libssl.so.1.0.1e\" e2d490bd55499035af622d53386ea8a45601f4d62747a495a2e657df6ca73c1b",
+     "test_shim_pins_are_pg_pins_compat_libs_and_setup_genies_pcre"),
+    ("sbatch", "SHIM_SHA_OFF", '[ "$got" = "$3" ] || { echo "[STOP] shim target', 'true || { echo "[STOP] shim target',
+     "test_an_empty_or_unpinned_shim_stops_before_the_c_null_root_call"),
+    ("sbatch", "SHIM_REGULAR_OFF", '    [ -f "$2" ] && [ ! -L "$2" ] || { echo "[STOP] shim target $2 is not a regular file"',
+     '    true || { echo "[STOP] shim target $2 is not a regular file"', "test_a_link_target_or_an_existing_shim_is_refused"),
+    ("sbatch", "SHIM_EXISTS_OFF", '  [ ! -e "$NEW/env/genie_compat/$1" ] && [ ! -L "$NEW/env/genie_compat/$1" ] || {', "  true || {",
+     "test_a_link_target_or_an_existing_shim_is_refused"),
+    ("sbatch", "SHIM_PCRE_DROPPED", "for l in usr/lib64/libpcreposix.so.0 usr/lib64/libpcreposix.so.0.0.0 lib64/libpcre.so.0 lib64/libpcre.so.0.0.1; do",
+     "for l in usr/lib64/libpcreposix.so.0 usr/lib64/libpcreposix.so.0.0.0; do",
+     "test_shim_pins_are_pg_pins_compat_libs_and_setup_genies_pcre"),
+    ("sbatch", "PROBE_STOP_OFF", ') || { echo "[STOP] the UPS ROOT env probe failed', ') || true || { echo "[STOP] the UPS ROOT env probe failed',
+     "test_an_empty_or_unpinned_shim_stops_before_the_c_null_root_call"),
+    ("sbatch", "PROBE_RC_IGNORED", '"$NEW/tmp/probe_ttree.C" > "$NEW/env/nuwro/probe.log" 2>&1 || exit 1',
+     '"$NEW/tmp/probe_ttree.C" > "$NEW/env/nuwro/probe.log" 2>&1; true', "test_every_root_call_goes_through_flat"),
+    ("sbatch", "PROBE_LOGGREP_OFF", "unresolved while linking|Failed to call' \"$NEW/env/nuwro/probe.log\" && exit 1",
+     "unresolved while linking|Failed to call' \"$NEW/env/nuwro/probe.log\" && true",
+     "test_an_empty_or_unpinned_shim_stops_before_the_c_null_root_call"),
+    ("sbatch", "PROBE_MARKER_OFF", "  grep -qx 'PROBE TTREE OK' \"$NEW/env/nuwro/probe.log\" || exit 1", "  true",
+     "test_an_empty_or_unpinned_shim_stops_before_the_c_null_root_call"),
+    ("sbatch", "PROBE_COMPAT_HOME", "( export TMPDIR=$NEW/tmp GENIE_COMPAT=$NEW/env/genie_compat\n  source \"$NEW/env/nuwro/setup_nuwro.sh\" > \"$NEW/env/nuwro/probe-setup.log\"",
+     "( export TMPDIR=$NEW/tmp GENIE_COMPAT=$HOME/.genie_compatlibs\n  source \"$NEW/env/nuwro/setup_nuwro.sh\" > \"$NEW/env/nuwro/probe-setup.log\"",
+     "test_home_and_conda_are_explicit_and_verified"),
 ]
 
 
