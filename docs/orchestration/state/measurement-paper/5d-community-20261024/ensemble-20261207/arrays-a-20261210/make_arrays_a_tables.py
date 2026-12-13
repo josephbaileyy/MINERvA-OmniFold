@@ -1,6 +1,6 @@
 """ENSEMBLE §7 item 1 (A), one class's member table, generated from committed records only.
 
-    python3 -I make_arrays_a_tables.py --class <universes|seeds> --repo <checkout> --commit <40-hex main commit> \
+    python3 -I make_arrays_a_tables.py --class <universes|seeds|universes139|cresp135> --repo <checkout> --commit <40-hex main commit> \
         --producer <40-hex code set> --out tables
 
 `seeds` (C_seed, 80 members) is built by `build_seeds` (below); everything in this docstring up to "seeds" describes
@@ -70,7 +70,9 @@ SEED_LINES = range(2, 10)                           # ENSEMBLE §1: `s1/tasks-se
 #: the director (2026-12-11): every class table states its DEF. The seeds run the wrapper's default 135 (no
 #: --definition in cmd): a REPRODUCTION, C-BIND against the stored S1 references; NOT the 139 production, whose seeds
 #: wait on S1 admission and step 2b (ENSEMBLE-DECLARATION.md:169)
-SEEDS_DEFINITION = {"def": "135", "run": "reproduction: C-BIND against the stored S1 references (not a v2 number)",
+SEEDS_DEFINITION = {"def": "135", "run": "KI-113 fix validation (the director, 2026-12-12): each member a fixed "
+                           "reproduction, bound to its stored S1 reference by the completeness identity through "
+                           "fixval/ens_data_fix.py (not a v2 number)",
                     "not_139_because": "ENSEMBLE-DECLARATION.md:169: the 139 seeds wait on S1 admission and step 2b"}
 #: ENSEMBLE §1: `s1/tasks-pilot.tsv:3-9`, `s1/tasks-prod.tsv:2-17` (line 2 of tasks-pilot is CV: not a universe)
 ROSTER_LINES = ((mpt.UNI_TASKS, range(3, 10)), (PROD_TASKS, range(2, 18)))
@@ -80,6 +82,47 @@ INPUT_ROOTS = tuple(f"{mpt.S}/{d}" for d in ("inputs", "bank", "bank_detector", 
 #: MAJOR 1: a universes-only root would make a seeds run depend on directories it never reads)
 SEED_INPUT_ROOTS = (f"{mpt.S}/inputs",)
 Refused = mpt.Refused
+#: the KI-113 fix validation (the director's ruling (5), 2026-12-12): a bootstrap member the fix reaches runs through
+#: fixval/ens_data_fix.py --fix-validation on a producer that carries the fix. Its code set is M': the reference's
+#: digests with the fix's declared files at their declared digests (every other file the reference's). The fix's
+#: declared files are the committed ensemble-fix-files/1 record FIX_FILES.
+FIXVAL = "nd-unfolding/ensemble/fixval/ens_data_fix.py"
+FIX_FILES = f"{HERE}/fix-files-ki113.json"
+FIX_SCHEMA = "ensemble-fix-files/1"
+
+
+def fix_record(repo, commit) -> tuple[dict, str]:
+    """The committed fix record at --commit and its sha256; anything but an exact ensemble-fix-files/1 refuses."""
+    raw = mpt.show(repo, commit, FIX_FILES, binary=True)
+    try:
+        doc = json.loads(raw)
+    except ValueError as exc:
+        raise Refused(f"{FIX_FILES}: {exc}") from None
+    if not isinstance(doc, dict) or set(doc) != {"schema", "pr", "head", "files"} or doc["schema"] != FIX_SCHEMA \
+            or not (type(doc["pr"]) is int and doc["pr"] > 0) or not re.fullmatch(r"[0-9a-f]{40}", str(doc["head"])) \
+            or not isinstance(doc["files"], dict) or not doc["files"] \
+            or not all(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.py", str(k)) and re.fullmatch(r"[0-9a-f]{64}", str(v))
+                       for k, v in doc["files"].items()):
+        raise Refused(f"{FIX_FILES} is not an exact {FIX_SCHEMA} record")
+    return doc, hashlib.sha256(raw).hexdigest()
+
+
+def mprime_code(repo, commit, producer, meta, fix: dict) -> dict:
+    """M' at --producer: the reference's .py digests with the fix's declared files at their declared digests; at least
+    one declared file is in the set and differs from the reference (else it is not a fix validation)."""
+    ref = {k: v for k, v in meta["code_sha256"].items() if k.endswith(".py")}
+    want = {k: fix["files"].get(k, v) for k, v in ref.items()}
+    if want == ref:
+        raise Refused("the fix's declared files change no file of the reference's code set")
+    return mpt.code_set(repo, commit, producer, {"code_sha256": want})
+
+
+def fixval_cmd(cmd: list[str], fix_sha: str) -> list[str]:
+    """An ensemble_data member cmd run through the fix validation: the same arguments after ``--``."""
+    if not cmd or cmd[0] != f"{{W}}/{mpt.WRAPPER}":
+        raise Refused(f"the member cmd does not run {mpt.WRAPPER}")
+    return [f"{{W}}/{FIXVAL}", "--fix-validation", "--fix-files", f"{{W}}/{FIX_FILES}",
+            "--expect-fix-files-sha256", fix_sha, "--", *cmd[1:]]
 
 
 def manifest_roster(repo, commit, ensemble=CLASS, n=N_MEMBERS) -> dict[str, str]:
@@ -248,6 +291,7 @@ def build_seeds(repo, commit, producer):
     roots = mpt.fence(repo, commit)
     roster = manifest_roster(repo, commit, SEEDS["ensemble"], SEEDS["n"])
     writer, members, files = SEEDS["writer"], [], {}
+    fix, fix_sha = fix_record(repo, commit)
     for path, line, name, pair, line_argv in roster_seeds(repo, commit):
         ref_path = f"{mpt.REFS}/{name}.npz"
         raw = mpt.show(repo, commit, ref_path, binary=True)
@@ -267,7 +311,7 @@ def build_seeds(repo, commit, producer):
             row = rows.get(p)
             if row is None or row["sha256"] != digest:
                 raise Refused(f"{name}: {p} is not a staging RECEIPT row with sha256 {digest}")
-        code = mpt.code_set(repo, commit, producer, meta)
+        code = mprime_code(repo, commit, producer, meta, fix)
         base = f"{HERE}/tables/attempts/{name}"
         inputs = {f"{base}/argv.json": argv}
         cmd = [f"{{W}}/{mpt.WRAPPER}", "--writer", writer, "--argv-json", f"{{W}}/{base}/argv.json",
@@ -275,13 +319,14 @@ def build_seeds(repo, commit, producer):
                "--table", "{TABLE}", "--dtype", DTYPE, "--out", "{OUT}", "--out-root", "{ROOT}"]
         for r in SEED_INPUT_ROOTS:
             cmd += ["--input-root", r]
-        cmd += ["--producer-repo", "{PROD}"]
+        cmd = fixval_cmd(cmd + ["--producer-repo", "{PROD}"], fix_sha)
         files.update({k: json.dumps(v, indent=1, sort_keys=True) + "\n" for k, v in inputs.items()})
         members.append({
             "name": name, "pair": pair, "task_line": f"{path}:{line}", "writer": writer, "dtype": DTYPE,
             "producer_commit": producer, "producer_argv": argv, "reference": ref_path, "reference_sha256": ref_sha,
             "relocation": {}, "read_pins": {}, "cmd": cmd,
-            "inputs_sha256": {k: hashlib.sha256(files[k].encode()).hexdigest() for k in sorted(inputs)},
+            "inputs_sha256": {**{k: hashlib.sha256(files[k].encode()).hexdigest() for k in sorted(inputs)},
+                              FIX_FILES: fix_sha},
             "reads_receipted": {p: rows[p] for p in sorted(reads)}, "code_sha256": code,
             "repeat": {"record": "run.json", "products": ["product/*.npz"],
                        "bitwise": ["product/ensemble-columns/*.npz", "product/ensemble-union/*.npz"]}})
@@ -299,6 +344,7 @@ def build_seeds(repo, commit, producer):
             "manifest": {"path": MANIFEST, "sha256": MANIFEST_SHA},
             "fence": {"path": mpt.FENCE, "sha256": mpt.FENCE_SHA},
             "definition": SEEDS_DEFINITION,
+            "fix": {"path": FIX_FILES, "sha256": fix_sha, "pr": fix["pr"], "head": fix["head"], "files": fix["files"]},
             "table": {"path": "table/of_inputs_5d.table.npz", "cmd": make_table},
             "members": members}, files
 
@@ -674,7 +720,161 @@ def build_universes_139(repo, commit, producer):
             "anchors": {"roster": {"path": ANCHOR_ROSTER, "sha256": aroster_sha}, "members": amembers}}, files
 
 
-BUILDERS = {"universes": build, "seeds": build_seeds, U139: build_universes_139}
+# ------------------------------------------------------------------------- C_resp, DEF 135 (the class's validation)
+#: C_resp's 135 validation (ENSEMBLE D:81-84: a class whose code set has no pilot member first runs ONE of its own
+#: members by C-BIND on 135, as a fenced validation step before its 139 array). The class's references are the 11
+#: committed MP-1 S1 unfolds (RELEASE-MANIFEST.tsv, ensemble C_resp, "fine-grid unfold"); each is a central DATA unfold
+#: (`--construction data --pairs=-:-`, mp1_s1_tables.py:51-58), so no KI-113 replica. Their recorded code set is the
+#: laterals' (s5p_numerics 7ad8ca0f, unfold_2d 8ebe0277, s5c_unfold 510d749a), which `code_set` re-derives at the
+#: producer. The member's argv is the MP-1 S1 unfold line (mp1_s1_tables.py:51-58; the literal unfold-all.tsv line is
+#: not committed, ENSEMBLE §1 table) on the tape-stage copies of its dumps (tapestage-20261212, cresp group), whose
+#: sha256 must equal the reference's own input pins. ONE member: the table step builds one table from ITS dump
+#: (ENSEMBLE §403, one table per dump), so the 11-table class is C_resp 139's design, not this one's.
+CRESP = {"class": "cresp135", "writer": "s5p_numerics", "ensemble": "C_resp", "members": ("mp1s1_zero_b-_j-",)}
+CRESP_TOP = "/pscratch/sd/j/josephrb/ensemble-tapestage-20261212"
+CRESP_ROOT = f"{CRESP_TOP}/cresp/lateral"
+CRESP_RECEIPT = f"{ENS}/tapestage-20261212/receipts/fetch-20261212T042344Z/s.out"
+CRESP_RECEIPT_SHA = "b34842b7102f20b93d7b4831c90172b297e829b05acae66a7b8f6e4247935a02"
+CRESP_DEFINITION = {"def": "135", "run": "C_resp's 135 validation: one member by C-BIND against its committed MP-1 S1 "
+                                         "reference (ENSEMBLE D:81-84); the class's 139 array waits on it"}
+CRESP_ATT = f"{HERE}/tables/attempts-cresp"
+
+
+def cresp_receipt(repo, commit) -> dict[str, dict]:
+    """{staged path: {sha256, bytes, pin}} of the tape-stage cresp group: the receipt JSON in the fetch OUT's s.out
+    (schema tapestage-receipt/1, verdict PASS, dest_top the stage top), each row once."""
+    raw = mpt.show(repo, commit, CRESP_RECEIPT, binary=True)
+    if hashlib.sha256(raw).hexdigest() != CRESP_RECEIPT_SHA:
+        raise Refused(f"{CRESP_RECEIPT} at {commit} is not the pinned tape-stage receipt")
+    lines = raw.decode().splitlines()
+    try:
+        i = lines.index("{")
+        doc = json.loads("\n".join(lines[i:lines.index("}", i) + 1]))
+    except ValueError as exc:
+        raise Refused(f"{CRESP_RECEIPT}: no receipt JSON ({exc})") from None
+    if (doc.get("schema"), doc.get("verdict"), doc.get("dest_top")) != ("tapestage-receipt/1", "PASS", CRESP_TOP):
+        raise Refused(f"{CRESP_RECEIPT}: not a PASS tapestage-receipt/1 for {CRESP_TOP}")
+    rows = {}
+    members = obj(obj(doc.get("groups")).get("cresp")).get("members")
+    if not isinstance(members, list) or not all(isinstance(r, dict) for r in members):
+        raise Refused(f"{CRESP_RECEIPT}: its cresp members are not a list of row objects")   # read-cresp-2, MINOR
+    for r in members:
+        path = f"{CRESP_TOP}/{r.get('dest')}"
+        size = r.get("bytes")
+        if path in rows or not mpt.HEX64.fullmatch(str(r.get("sha256"))) or not isinstance(size, int) \
+                or isinstance(size, bool) or size <= 0:
+            raise Refused(f"{CRESP_RECEIPT}: the row for {path} is repeated or malformed")
+        rows[path] = {"sha256": r["sha256"], "bytes": r["bytes"], "pin": r.get("pin")}
+    if len(rows) != 33:
+        raise Refused(f"{CRESP_RECEIPT}: {len(rows)} cresp rows, not 33 (22 dumps, 11 unfolds)")
+    return rows
+
+
+def cresp_roster(repo, commit) -> dict[str, tuple[str, str]]:
+    """{file name: (sha256, committed path)} of the C_resp fine-grid unfold rows of the frozen roster."""
+    raw = mpt.show(repo, commit, MANIFEST, binary=True)
+    if hashlib.sha256(raw).hexdigest() != MANIFEST_SHA:
+        raise Refused(f"{MANIFEST} at {commit} is not the frozen roster")
+    lines = raw.decode().splitlines()
+    head = lines[0].split("\t")
+    col = {k: head.index(k) for k in ("ensemble", "content", "file_name", "sha256", "location")}
+    out = {}
+    for line in lines[1:]:
+        f = line.split("\t")
+        if f[col["ensemble"]] == CRESP["ensemble"] and f[col["content"]] == "fine-grid unfold":
+            loc = f[col["location"]]
+            if not loc.startswith("repo:") or f[col["file_name"]] in out:
+                raise Refused(f"C_resp row {f[col['file_name']]}: repeated, or its location is not repo:")
+            out[f[col["file_name"]]] = (f[col["sha256"]], loc[len("repo:"):])
+    if len(out) != 11:
+        raise Refused(f"the roster has {len(out)} C_resp fine-grid unfold rows, not 11")
+    return out
+
+
+#: the reference's meta, key by key and of the same type, as the generated command makes it: its options, and
+#: s5p_numerics' defaults for the ones it leaves out (estimator seed 42, no capacity, amplitude 0.0, nominal truth;
+#: read-cresp-2, MINOR: an absent key or another seed refuses)
+CRESP_META = {"construction": "data", "config": "R", "iters": 5, "threads": 32, "estimator_seed": 42, "capacity": None,
+              "amplitude": 0.0, "truth": "nominal", "bootstrap_seed": None, "jitter_seed": None, "pseudo_seed": None,
+              "split_key": None, "fixed_split_seed": None, "eavail_ratio_sha256": None}
+
+
+def cresp_argv(variant: str, npz: str, bkg: str, npz_sha: str, bkg_sha: str) -> list[str]:
+    """The MP-1 S1 unfold line (mp1_s1_tables.py:51-58) on the staged dumps, its --out the wrapper's own subtree."""
+    return ["--npz", npz, "--bkg", bkg, "--expect-npz-sha256", npz_sha, "--expect-bkg-sha256", bkg_sha,
+            "--config", "R", "--iters", "5", "--construction", "data", "--pairs=-:-", "--tag", f"mp1s1_{variant}",
+            "--threads", "32", "--out", "$OUT/product"]
+
+
+def build_cresp135(repo, commit, producer):
+    """C_resp's 135 validation table: ONE member, C-BIND against its committed reference, at the producer whose files
+    hash to the reference's recorded code set."""
+    rows = cresp_receipt(repo, commit)
+    roots = mpt.fence(repo, commit)
+    roster = cresp_roster(repo, commit)
+    # the receipt's 33 rows are EXACTLY each roster variant's lateral dump, its background and its unfold, the unfold at
+    # the roster's digest (read-cresp-1, MINOR): a repinned receipt of another composition refuses
+    variants = [re.fullmatch(r"mp1s1_([a-z0-9_]+)_b-_j-\.npz", f) for f in sorted(roster)]
+    if None in variants:
+        raise Refused(f"a C_resp roster row is not mp1s1_<variant>_b-_j-.npz: {sorted(roster)}")
+    want = {f"{CRESP_TOP}/cresp/{d}" for v in variants for d in
+            (f"lateral/lat_{v.group(1)}.npz", f"lateral/lat_{v.group(1)}_bkg.npz", f"unf/{v.group(0)}")}
+    if set(rows) != want or any(rows[f"{CRESP_TOP}/cresp/unf/{f}"]["sha256"] != roster[f][0] for f in roster):
+        raise Refused(f"{CRESP_RECEIPT}: its rows are not the roster variants' dumps, backgrounds and unfolds")
+    writer, members, files = CRESP["writer"], [], {}
+    for name in CRESP["members"]:
+        m = re.fullmatch(r"mp1s1_([a-z0-9_]+)_b-_j-", name)
+        if m is None or f"{name}.npz" not in roster:
+            raise Refused(f"{name}: not a C_resp row of the frozen roster")
+        variant = m.group(1)
+        ref_sha, ref_path = roster[f"{name}.npz"]
+        raw = mpt.show(repo, commit, ref_path, binary=True)
+        if hashlib.sha256(raw).hexdigest() != ref_sha:
+            raise Refused(f"{name}: {ref_path} is not the roster's {ref_sha}")
+        meta = json.loads(str(np.load(io.BytesIO(raw), allow_pickle=False)["meta"]))
+        bad = sorted(k for k, v in CRESP_META.items() if k not in meta or type(meta[k]) is not type(v) or meta[k] != v)
+        if bad:
+            raise Refused(f"{name}: the reference is not a central data unfold of the MP-1 S1 line at the defaults its "
+                          f"command uses (R, 5 iters, 32 threads, estimator seed 42): {bad}")
+        npz, bkg = f"{CRESP_ROOT}/lat_{variant}.npz", f"{CRESP_ROOT}/lat_{variant}_bkg.npz"
+        reads = {npz: meta["input_npz_sha256"], bkg: meta["bkg_dump_sha256"]}
+        for p, digest in reads.items():
+            if obj(rows.get(p)).get("sha256") != digest:
+                raise Refused(f"{name}: {p} is not a tape-stage receipt row with the reference's pin {digest}")
+            if mpt.fenced(p, roots):
+                raise Refused(f"{name}: {p} lies under a cov2d protected path")
+        argv = cresp_argv(variant, npz, bkg, *reads.values())
+        code = mpt.code_set(repo, commit, producer, meta)
+        base = f"{CRESP_ATT}/{name}"
+        files[f"{base}/argv.json"] = json.dumps(argv, indent=1, sort_keys=True) + "\n"
+        cmd = [f"{{W}}/{mpt.WRAPPER}", "--writer", writer, "--argv-json", f"{{W}}/{base}/argv.json",
+               "--reference", f"{{W}}/{ref_path}", "--expect-reference-sha256", ref_sha,
+               "--table", "{TABLE}", "--dtype", DTYPE, "--out", "{OUT}", "--out-root", "{ROOT}",
+               "--input-root", CRESP_ROOT, "--producer-repo", "{PROD}"]
+        members.append({
+            "name": name, "pair": "-:-", "task_line": "measurement-paper/phase1/mp1/mp1_s1_tables.py:51-58",
+            "writer": writer, "dtype": DTYPE, "producer_commit": producer, "producer_argv": argv,
+            "reference": ref_path, "reference_sha256": ref_sha, "relocation": {}, "read_pins": {}, "cmd": cmd,
+            "inputs_sha256": {f"{base}/argv.json": hashlib.sha256(files[f"{base}/argv.json"].encode()).hexdigest()},
+            "reads": dict(sorted(reads.items())), "code_sha256": code,
+            "repeat": {"record": "run.json", "products": ["product/*.npz"],
+                       "bitwise": ["product/ensemble-columns/*.npz", "product/ensemble-union/*.npz"]}})
+    first = members[0]
+    make_table = [f"{{W}}/{mpt.WRAPPER}", "--writer", writer, "--argv-json", f"{{W}}/{CRESP_ATT}/{first['name']}/argv.json",
+                  "--table", "{TABLE}", "--make-table", "--out-root", "{ROOT}", "--input-root", CRESP_ROOT,
+                  "--producer-repo", "{PROD}"]
+    stem = Path(first["producer_argv"][1]).stem
+    return {"schema": SCHEMA, "class": CRESP["class"], "writer": writer, "dtype": DTYPE, "commit": commit,
+            "producer_commit": producer, "staging_root": CRESP_TOP, "input_roots": [CRESP_ROOT],
+            "receipt": {"path": CRESP_RECEIPT, "sha256": CRESP_RECEIPT_SHA}, "flux_receipt": None,
+            "manifest": {"path": MANIFEST, "sha256": MANIFEST_SHA},
+            "fence": {"path": mpt.FENCE, "sha256": mpt.FENCE_SHA},
+            "definition": CRESP_DEFINITION,
+            "table": {"path": f"table/{stem}.table.npz", "cmd": make_table},
+            "members": members}, files
+
+
+BUILDERS = {"universes": build, "seeds": build_seeds, U139: build_universes_139, CRESP["class"]: build_cresp135}
 
 
 def main(argv=None):
@@ -689,7 +889,8 @@ def main(argv=None):
         if not re.fullmatch(r"[0-9a-f]{40}", c):
             raise SystemExit(f"REFUSED: {c} is not a 40-hex commit")
     target = a.out / f"arrays-a-{a.cls}.json"
-    tops = {"universes": ("attempts",), "seeds": ("attempts",), U139: ("attempts-139", "rosters")}[a.cls]
+    tops = {"universes": ("attempts",), "seeds": ("attempts",), U139: ("attempts-139", "rosters"),
+            CRESP["class"]: ("attempts-cresp",)}[a.cls]
     if target.exists() or any((a.out / t).exists() for t in tops):
         raise SystemExit(f"REFUSED: {target} or one of {[str(a.out / t) for t in tops]} exists")
     try:

@@ -1,6 +1,7 @@
 """Stage the KI-113 exact-rebuild inputs to a NEW pscratch directory; the stage0fetch job's only step.
 
     python3 -I -B stage_tape.py --table T.json:SHA --groups s0,a3 --dest-top DIR [--hsi /usr/bin/hsi]
+    python3 -I -B stage_tape.py --table T2.json:SHA --groups rpd,rb --dest-top DIR2          (run 2)
 
 Cloned from tapestage-20261212/stage_tape.py (its stream, pins, promotion and rollback unchanged). Two groups:
 
@@ -23,6 +24,14 @@ The step refuses (exit 2, nothing promoted) unless, for s0:
 - every listed member was seen exactly once, as a regular file, of its recorded size where one is recorded;
 - each .partial's sha256 while written AND re-read from disk (opened without following links, and the same inode
   this run created) equals its pin, and its size is the pinned size where one is recorded.
+
+RUN 2 (the director, 2026-12-12; a table of schema stage0fetch-run2/1): groups rpd (Fig. 3's RPD inputs under RPD_DIR)
+and rb (res_boot_<i>.npz under RB_DIR), both staged as a3 is, with three differences. Every path must match its group's
+exact-name pattern (NAMES: the playlist list is fixed here, and no directory is ever listed; cov2d's fence, 2026-12-12).
+A member may be UNPINNED (sha256 and bytes both null): it is staged if it is a regular file of at most MAX_UNPINNED_FILE
+bytes, its copy and re-read agree, and the run's unpinned bytes stay within UNPINNED_BUDGET (which the login's quota gate
+covers); its sha256 and size are recorded (hash-and-record), never credited as a pin. Otherwise it is unstaged, as an
+a3 file is.
 
 Only then is each verified .partial (s0 and the staged a3 files) hard-linked to its final name (which must not exist;
 the link must be the verified inode) and unlinked, and set 0444; then SHA256SUMS (dest-relative paths), the group
@@ -53,8 +62,26 @@ HEX64 = re.compile(r"[0-9a-f]{64}")
 HEX32 = re.compile(r"[0-9a-f]{32}")
 COMPONENT = re.compile(r"[A-Za-z0-9_.+-]+")
 GROUPS = ("a3", "s0")                           # the staging order: the pscratch files first
+RUNS = {"stage0fetch/1": GROUPS, "stage0fetch-run2/1": ("rb", "rpd")}   # table schema -> its groups
 A3_DIR = "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/"   # every a3 path lies under it
+RPD_DIR = "/pscratch/sd/j/josephrb/fd-rpd-20261103/"
+RB_DIR = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/"
+PS_DIRS = {"rpd": RPD_DIR, "rb": RB_DIR}         # run 2's pscratch-file groups and their directories
+PLAYLISTS = "(1A|1B|1C|1D|1E|1F|1G|1L|1M|1N|1O|1P)"
+NAMES = {   # run 2: exact names below each group's directory (cov2d: no readdir or glob; the playlists fixed in code)
+    "rpd": rf"(dumps/lat_{PLAYLISTS}\.npz|truth/truth_{PLAYLISTS}\.npz"
+           rf"|unf/(?P<x>{PLAYLISTS})/rpd_(?P=x)_b(-|[0-9]{{4}})_j-\.npz)",
+    "rb": r"res_boot_([1-9][0-9]?|100)\.npz",
+}
+UNPINNED_GROUPS = ("rb", "rpd")                 # the only groups whose members may be unpinned
+MAX_UNPINNED_FILE = 67108864                    # 64 MiB: an unpinned file larger than this is unstaged
+UNPINNED_BUDGET = 2147483648                    # 2 GiB in all; make_tapestage.py reads it for the run-2 quota gate
 A3_ROOT = "/pscratch/sd/j/josephrb/"     # a3 sources are opened by a no-link walk from here (cov2d; read 2)
+# read 3: what A3_ROOT may resolve to. /pscratch is real on the login nodes (run 1's xfer job ran on login28); on dtn01
+# it is a link elsewhere (2026-12-08: staging-20261208/run-20261208T094415Z/a.out). Only the real path is accepted
+# (cov2d's D01 gate allows only this exact dir, 2026-12-12): a node where it resolves elsewhere STOPs, closed.
+# The job's node records its own in the receipt.
+A3_ROOT_REAL = ("/pscratch/sd/j/josephrb",)
 TAR_PATH = re.compile(r"(/[A-Za-z0-9_.+-]+)+\.tar")   # absolute; no space, quote, ';' or other hsi syntax
 BLOCK = 1 << 20
 
@@ -93,10 +120,12 @@ def load_table(spec):
     if not HEX64.fullmatch(digest) or hashlib.sha256(raw).hexdigest() != digest:
         raise Refused(f"{path} is not {digest}")
     table = json.loads(raw)
-    if table.get("schema") != "stage0fetch/1" or set(table.get("groups", {})) != set(GROUPS):
-        raise Refused(f"{path}: not a stage0fetch/1 table with groups {', '.join(GROUPS)}")
+    groups = RUNS.get(table.get("schema"))
+    if groups is None or set(table.get("groups", {})) != set(groups):
+        raise Refused(f"{path}: not a stage0fetch/1 table with groups {', '.join(GROUPS)}, nor a stage0fetch-run2/1 "
+                      f"table with groups {', '.join(RUNS['stage0fetch-run2/1'])}")
     dests = set()
-    for g in GROUPS:
+    for g in groups:
         grp = table["groups"][g]
         src = grp["source"]
         if g == "s0":
@@ -117,15 +146,21 @@ def load_table(spec):
                 if "bytes" not in m or not (m["bytes"] is None or positive(m["bytes"])):
                     raise Refused(f"{m['member']}: bytes must be a positive integer or null")
             else:
-                if not (isinstance(m["member"], str) and m["member"].startswith(A3_DIR)):
-                    raise Refused(f"{m['member']!r}: an a3 path must lie under {A3_DIR}")
-                no_tape(safe_rel(m["member"][1:], "a3 path"), "a3 path")
-                if not positive(m.get("bytes")):
+                gdir = A3_DIR if g == "a3" else PS_DIRS[g]
+                if not (isinstance(m["member"], str) and m["member"].startswith(gdir)):
+                    raise Refused(f"{m['member']!r}: an {g} path must lie under {gdir}")
+                no_tape(safe_rel(m["member"][1:], f"{g} path"), f"{g} path")
+                if g in NAMES and not re.fullmatch(re.escape(gdir) + NAMES[g], m["member"]):
+                    raise Refused(f"{m['member']!r}: not one of the {g} group's exact names")
+                if g in UNPINNED_GROUPS and m.get("sha256") is None and m.get("bytes") is None:
+                    pass                                      # unpinned: hash-and-record
+                elif not positive(m.get("bytes")):
                     raise Refused(f"{m['member']}: bytes must be a positive integer")
             dest = no_tape(safe_rel(m["dest"], "dest"), "dest")
             if dest.split("/")[0] != g or dest.endswith((".partial", ".REFUSED")):
                 raise Refused(f"{dest}: a dest must lie under {g}/ and not end .partial or .REFUSED")
-            if not HEX64.fullmatch(str(m.get("sha256"))):
+            if not HEX64.fullmatch(str(m.get("sha256"))) and not (g in UNPINNED_GROUPS and m.get("sha256") is None
+                                                                  and m.get("bytes") is None):
                 raise Refused(f"{m['member']}: no sha256 pin")
             if m["member"] in names or dest in dests or dest in ("SHA256SUMS", "RECEIPT.json"):
                 raise Refused(f"{m['member']} -> {dest}: listed twice")
@@ -262,14 +297,22 @@ def stage_group(group, grp, top, logdir, hsi, partials):
     return stream, out
 
 
-def stage_files(group, grp, top, partials, errors):
-    """a3: copies each pinned pscratch file to <dest>.partial, hashing; returns (staged, unstaged). A file that cannot
+def stage_files(group, grp, top, partials, errors, budget=None):
+    """a3, rpd, rb: copies each pscratch file to <dest>.partial, hashing; returns (staged, unstaged). A file that cannot
     be staged (missing, a link anywhere below A3_ROOT, not regular, the wrong size or digest, or any OS error while it
     is opened, read or copied) is listed with its reason and its .partial set aside as .REFUSED; it never stops the
-    run, and never the s0 group."""
+    run, and never the s0 group. An unpinned file (run 2) is staged only if it is at most MAX_UNPINNED_FILE bytes and
+    fits what is left of budget["left"] (UNPINNED_BUDGET for the run); its digest is recorded, not checked. No copy
+    is ever written past the size fstat reported (the check precedes each write), and the bytes of an unpinned copy
+    that is then refused are charged to the budget too (budget["refused"]): the unpinned bytes left on disk, staged or
+    .REFUSED, never exceed UNPINNED_BUDGET (read 3)."""
     staged, unstaged = [], []
+    if budget is None:
+        budget = {"left": UNPINNED_BUDGET, "refused": 0}
     for m in grp["members"]:
+        pinned = m["sha256"] is not None
         part = os.path.join(top, m["dest"] + ".partial")
+        n = 0                                                 # bytes written to the .partial, staged or not
         try:
             try:
                 src = open_a3(m["member"])
@@ -281,14 +324,24 @@ def stage_files(group, grp, top, partials, errors):
                 raise Refused(f"UNREADABLE: {exc}") from None
             with src:
                 st_ = os.fstat(src.fileno())
-                if not stat.S_ISREG(st_.st_mode) or st_.st_size != m["bytes"]:
+                if pinned and (not stat.S_ISREG(st_.st_mode) or st_.st_size != m["bytes"]):
                     raise Refused(f"BAD: not a regular file of {m['bytes']} bytes (size {st_.st_size})")
+                if not pinned:
+                    if not stat.S_ISREG(st_.st_mode) or st_.st_size > MAX_UNPINNED_FILE:
+                        raise Refused(f"BAD: unpinned, and not a regular file of at most {MAX_UNPINNED_FILE} bytes "
+                                      f"(size {st_.st_size})")
+                    if st_.st_size > budget["left"]:
+                        raise Refused(f"BAD: unpinned, and its {st_.st_size} bytes exceed the {budget['left']} left "
+                                      f"of the run's unpinned budget")
+                limit = st_.st_size                           # no more bytes are copied than fstat reported
                 fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
                 partials.append(part)
                 ident = os.fstat(fd)[1:3]
                 h, n = hashlib.sha256(), 0
                 with os.fdopen(fd, "wb") as out:
-                    for block in iter(lambda: src.read(BLOCK), b""):
+                    for block in iter(lambda: src.read(min(BLOCK, limit + 1 - n)), b""):
+                        if n + len(block) > limit:            # read 3: checked BEFORE the write; never past limit
+                            raise Refused(f"BAD: grew past its size {limit} while copied")
                         h.update(block)
                         n += len(block)
                         out.write(block)
@@ -298,19 +351,27 @@ def stage_files(group, grp, top, partials, errors):
                     raise Refused(f"BAD: {part} is not the file this run wrote")
                 for block in iter(lambda: f.read(BLOCK), b""):
                     r.update(block)
-            if h.hexdigest() != m["sha256"] or r.hexdigest() != m["sha256"] or n != m["bytes"]:
+            if pinned and (h.hexdigest() != m["sha256"] or r.hexdigest() != m["sha256"] or n != m["bytes"]):
                 raise Refused(f"BAD: hashes to {h.hexdigest()} (re-read {r.hexdigest()}), {n} bytes; not the pin")
+            if not pinned and (r.hexdigest() != h.hexdigest() or n != limit):
+                raise Refused(f"BAD: unpinned; the copy hashes to {h.hexdigest()} and re-reads to {r.hexdigest()}, "
+                              f"{n} of {limit} bytes")
         except (Refused, OSError) as exc:
             if not isinstance(exc, Refused):
                 exc = Refused(f"UNREADABLE: {exc}")
             unstaged.append({"member": m["member"], "dest": m["dest"], "reason": str(exc)})
+            if not pinned:                                    # read 3: a refused copy's bytes stay on disk (as
+                budget["left"] -= n                           # .REFUSED), so they are charged to the budget too
+                budget["refused"] += n
             if part in partials:
                 partials.remove(part)
                 set_aside(part, part[: -len(".partial")] + ".REFUSED", errors)
             print(f"{group}: not staged {m['member']}: {exc}", flush=True)
             continue
-        staged.append({"member": m["member"], "dest": m["dest"], "sha256": m["sha256"], "bytes": n,
-                       "bytes_pinned": m["bytes"], "pin": m.get("pin"), "ident": list(ident)})
+        if not pinned:
+            budget["left"] -= n
+        staged.append({"member": m["member"], "dest": m["dest"], "sha256": h.hexdigest(), "bytes": n,
+                       "bytes_pinned": m["bytes"], "pin": m.get("pin"), "pinned": pinned, "ident": list(ident)})
     print(f"{group}: staged {len(staged)} of {len(grp['members'])} files; unstaged {len(unstaged)}", flush=True)
     return staged, unstaged
 
@@ -321,24 +382,51 @@ def open_nofollow(path):
     return os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb")
 
 
+def open_root():
+    """A directory fd for A3_ROOT (read 3): its real path must be one of A3_ROOT_REAL, and that real path is walked
+    from / one component at a time, O_DIRECTORY|O_NOFOLLOW, so no link at or above A3_ROOT can lead anywhere else."""
+    real = os.path.realpath(A3_ROOT)
+    if real not in A3_ROOT_REAL:
+        raise Refused(f"BAD: {A3_ROOT} resolves to {real}, not one of {', '.join(A3_ROOT_REAL)}")
+    cur = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for part in real.strip("/").split("/"):
+            nxt = os.open(part, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY, dir_fd=cur)
+            os.close(cur)
+            cur = nxt
+    except BaseException:
+        os.close(cur)
+        raise
+    return cur
+
+
 def open_a3(path):
     """Opens an a3 source by walking from A3_ROOT (read 2): each directory below it is opened O_DIRECTORY|O_NOFOLLOW
     relative to its parent's fd, and the file O_NOFOLLOW relative to its directory's fd. A link anywhere below A3_ROOT
     refuses (ELOOP or ENOTDIR), and no rename or relink after one step can redirect the next. O_NONBLOCK: a fifo opens
     at once (and then fails the regular-file check) instead of blocking; it does not change reads of a regular file.
-    Overridable in tests."""
+    Read 3: A3_ROOT itself is reached by open_root (no link but a listed namespace alias), and a regular file with
+    more than one name (a hard link, which could be another directory's file) is refused from its lstat, BEFORE it is
+    opened; the opened file must be that same inode, still with one name. Overridable in tests."""
     if not path.startswith(A3_ROOT):                          # load_table: every member lies under A3_DIR, in A3_ROOT
         raise Refused(f"BAD: {path} is not under {A3_ROOT}")
     parts = path[len(A3_ROOT):].split("/")
-    cur = os.open(A3_ROOT, os.O_RDONLY | os.O_DIRECTORY)
+    cur = open_root()
     try:
         for part in parts[:-1]:
             nxt = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=cur)
             os.close(cur)
             cur = nxt
+        pre = os.stat(parts[-1], dir_fd=cur, follow_symlinks=False)
+        if stat.S_ISREG(pre.st_mode) and pre.st_nlink != 1:
+            raise Refused(f"BAD: a hard link ({pre.st_nlink} names): not opened")
         fd = os.open(parts[-1], os.O_NONBLOCK | os.O_RDONLY | os.O_NOFOLLOW, dir_fd=cur)
     finally:
         os.close(cur)
+    post = os.fstat(fd)
+    if (post.st_ino, post.st_dev) != (pre.st_ino, pre.st_dev) or (stat.S_ISREG(post.st_mode) and post.st_nlink != 1):
+        os.close(fd)
+        raise Refused("BAD: replaced or given another name between its lstat and its open")
     return os.fdopen(fd, "rb")
 
 
@@ -414,7 +502,19 @@ def write_ro(path, text, created=None):
     return None
 
 
+SLURM_ENV_PREFIXES = ("SBATCH_", "SLURM_", "SQUEUE_", "SACCT_", "SCANCEL_", "SCONTROL_")
+
+
+def clear_slurm_env():
+    """Read 6 (D01): the scripts' clear_slurm_env, in Python: no Slurm client variable reaches hsi or anything else."""
+    gone = sorted(k for k in os.environ if k.startswith(SLURM_ENV_PREFIXES))
+    for k in gone:
+        del os.environ[k]
+    return gone
+
+
 def main(argv=None):
+    clear_slurm_env()
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--table", required=True)
     ap.add_argument("--groups", required=True)
@@ -428,9 +528,10 @@ def main(argv=None):
     partials, created, locked, errors = [], [], [], []
     try:
         groups = a.groups.split(",")
-        if sorted(groups) != sorted(GROUPS):
-            raise Refused(f"--groups {a.groups!r}: exactly {','.join(GROUPS)}")
         table = load_table(a.table)
+        run = RUNS[table["schema"]]
+        if sorted(groups) != sorted(run):
+            raise Refused(f"--groups {a.groups!r}: exactly {','.join(run)} for a {table['schema']} table")
         if top != table["dest_top"]:
             raise Refused(f"--dest-top {top} is not the table's {table['dest_top']}")
         receipt["requested"] = groups
@@ -442,8 +543,8 @@ def main(argv=None):
         print(f"STOP: {exc}", file=sys.stderr)
         return 2
     try:
-        staged_all = []
-        for g in GROUPS:
+        staged_all, budget = [], {"left": UNPINNED_BUDGET, "refused": 0}
+        for g in run:
             if g not in groups:
                 continue
             if os.path.lexists(os.path.join(top, g)):
@@ -454,6 +555,10 @@ def main(argv=None):
                 staged, unstaged = stage_files(g, table["groups"][g], top, partials, errors)
                 receipt["groups"][g] = {"source": table["groups"][g]["source"], "members": staged,
                                         "unstaged": unstaged, "a3_dir_real": os.path.realpath(A3_DIR)}
+            elif g in PS_DIRS:
+                staged, unstaged = stage_files(g, table["groups"][g], top, partials, errors, budget)
+                receipt["groups"][g] = {"source": table["groups"][g]["source"], "members": staged,
+                                        "unstaged": unstaged}
             else:
                 stream, staged = stage_group(g, table["groups"][g], top, logdir, a.hsi, partials)
                 receipt["groups"][g] = {"source": stream, "members": staged}
@@ -469,7 +574,11 @@ def main(argv=None):
                 locked.append(os.path.join(top, d))
             os.chmod(os.path.join(top, g), 0o555)
             locked.append(os.path.join(top, g))
-        unstaged = receipt["groups"]["a3"]["unstaged"]
+        unstaged = [u for g in receipt["groups"] for u in receipt["groups"][g].get("unstaged", [])]
+        if "rpd" in receipt["groups"]:
+            receipt["unpinned_bytes"] = UNPINNED_BUDGET - budget["left"] - budget["refused"]
+            receipt["unpinned_refused_bytes"] = budget["refused"]  # read 3: .REFUSED copies, charged to the budget
+            receipt["a3_root_real"] = os.path.realpath(A3_ROOT)   # read 3: the namespace this node walked
         receipt.update(verdict="PARTIAL" if unstaged else "PASS", files=len(staged_all),
                        bytes=sum(r["bytes"] for r in staged_all), unstaged=len(unstaged), end=utc())
         note = write_ro(os.path.join(top, "RECEIPT.json"), json.dumps(receipt, indent=1, sort_keys=True) + "\n")
@@ -504,7 +613,7 @@ def main(argv=None):
         if note:                                              # after it rolls back or changes the exit code
             print(f"note: {note}", file=sys.stderr, flush=True)
         print(f"{receipt['verdict']} staged {len(staged_all)} files, {receipt['bytes']} bytes, under {top}; "
-              f"a3 unstaged {receipt['unstaged']}", flush=True)
+              f"{'a3 ' if 'a3' in receipt['groups'] else ''}unstaged {receipt['unstaged']}", flush=True)
     except (OSError, ValueError):
         pass
     return 0

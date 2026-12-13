@@ -30,7 +30,9 @@ import make_arrays_a_tables as mt  # noqa: E402
 import run_arrays_a as ra  # noqa: E402
 
 mpt = mt.mpt
-PRODUCER = "4231b14de5ea693e92cb31b1358a816b5c2f6625"      # login_arrays_a.sh PRODUCER (both classes)
+PRODUCER = "4231b14de5ea693e92cb31b1358a816b5c2f6625"      # login_arrays_a.sh PRODUCER (the universes classes)
+#: the seeds' producer: the KI-113 fix's merge (login_arrays_a.sh, the seeds line); every seeds member a fix validation
+PRODUCER_SEEDS = "a4fde1d9cae498d39161dd0478de95258db36c69"
 _ENV = os.environ.get("ARRAYSA_TABLES_REPO")
 REPO = Path(_ENV) if _ENV else Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=PKG_DIR,
                                                    capture_output=True, text=True).stdout.strip() or ".")
@@ -45,7 +47,7 @@ def has_commit(c):
 
 
 COMMITS = {c: table(c)["commit"] for c in ("universes", "seeds")}
-MISSING = [c for c in (*COMMITS.values(), PRODUCER) if not has_commit(c)]
+MISSING = [c for c in (*COMMITS.values(), PRODUCER, PRODUCER_SEEDS) if not has_commit(c)]
 
 
 def need_history(case):
@@ -78,7 +80,8 @@ class Identity(unittest.TestCase):
             self.assertEqual(sha(got), sums()[f"arrays-a-{cls}.json"])
             self.assertEqual(got, (PKG_DIR / "tables" / f"arrays-a-{cls}.json").read_bytes())
             made = sorted(p.relative_to(out).as_posix() for p in (out / "attempts").rglob("*") if p.is_file())
-            named = sorted(k.split("/tables/", 1)[1] for m in t["members"] for k in m["inputs_sha256"])
+            named = sorted({k.split("/tables/", 1)[1] for m in t["members"] for k in m["inputs_sha256"]
+                            if k != mt.FIX_FILES})
             self.assertEqual(made, named)
             for rel in made:
                 self.assertEqual((out / rel).read_bytes(), (PKG_DIR / "tables" / rel).read_bytes(), rel)
@@ -86,7 +89,7 @@ class Identity(unittest.TestCase):
 
     def test_the_seeds_table_regenerates_byte_for_byte(self):
         t = self.regenerate("seeds")
-        self.assertEqual((t["class"], len(t["members"]), t["producer_commit"]), ("seeds", 80, PRODUCER))
+        self.assertEqual((t["class"], len(t["members"]), t["producer_commit"]), ("seeds", 80, PRODUCER_SEEDS))
 
     def test_the_universes_table_regenerates_byte_for_byte(self):
         t = self.regenerate("universes")
@@ -108,6 +111,58 @@ class SeedsConstants(unittest.TestCase):
         self.assertEqual((t["class"], t["writer"], len(t["members"])), ("seeds", spec["writer"], spec["n_members"]))
         self.assertEqual(t["definition"]["def"], "135")
         self.assertTrue(set(ra.DEBUG_MEMBERS["seeds"]) <= {m["name"] for m in t["members"]})
+
+
+class SeedsFixValidation(unittest.TestCase):
+    """The KI-113 fix validation (the director's ruling (5), 2026-12-12): every seeds member runs ens_data_fix.py
+    --fix-validation on the committed fix record, its code set M' at the fix's merge."""
+
+    def test_every_member_is_routed_through_the_fix_validation_on_m_prime(self):
+        t = table("seeds")
+        raw = (REPO / mt.FIX_FILES).read_bytes()
+        fix = json.loads(raw)
+        self.assertEqual(t["fix"], {"path": mt.FIX_FILES, "sha256": sha(raw), "pr": fix["pr"], "head": fix["head"],
+                                    "files": fix["files"]})
+        ra.fixval_route(t, t["members"])
+        ref = table("universes")["members"][0]["code_sha256"]     # the v1 code set (one producer for the S1 runs)
+        for m in t["members"]:
+            self.assertEqual(m["cmd"][:7], [f"{{W}}/{mt.FIXVAL}", "--fix-validation", "--fix-files",
+                                            f"{{W}}/{mt.FIX_FILES}", "--expect-fix-files-sha256", sha(raw), "--"])
+            self.assertEqual(m["cmd"][7:9], ["--writer", "s5p_numerics"])
+            self.assertEqual(m["inputs_sha256"][mt.FIX_FILES], sha(raw))
+            delta = {k for k, v in m["code_sha256"].items() if ref.get(k) != v}
+            self.assertEqual(delta, {f"nd-unfolding/{n}" for n in fix["files"]} & set(m["code_sha256"]))
+            self.assertTrue(delta)
+            for k in delta:
+                self.assertEqual(m["code_sha256"][k], fix["files"][Path(k).name])
+
+    def test_a_plain_ensemble_data_member_or_another_record_refuses(self):
+        t = table("seeds")
+        plain = [dict(t["members"][0], cmd=[f"{{W}}/{mpt.WRAPPER}", *t["members"][0]["cmd"][7:]])]
+        unpinned = [dict(t["members"][0], inputs_sha256={})]
+        refree = [dict(t["members"][0], cmd=[*t["members"][0]["cmd"], "--reference-free"])]
+        other = dict(t, fix=dict(t["fix"], sha256="0" * 64))
+        dash = [dict(t["members"][0], cmd=[*t["members"][0]["cmd"], "--", "--x"])]
+        for tab, ms in ((t, plain), (t, unpinned), (t, refree), (t, dash), (other, t["members"][:1])):
+            with self.subTest(ms[0]["cmd"][-2:]), self.assertRaisesRegex(ra.Refused, "is not ens_data_fix.py --fix-valid"):
+                ra.fixval_route(tab, ms)
+        for fix in (None, dict(t["fix"], path=None), dict(t["fix"], sha256="x")):
+            with self.subTest(fix=fix), self.assertRaisesRegex(ra.Refused, "names no fix record"):
+                ra.fixval_route(dict(t, fix=fix), t["members"][:1])
+
+    def test_the_generator_refuses_a_fix_that_changes_nothing_or_a_bad_record(self):
+        meta = {"code_sha256": {"s5c_unfold.py": "1" * 64, "s5e_trace.py": "2" * 64}}
+        with self.assertRaisesRegex(mt.Refused, "change no file"):
+            mt.mprime_code(REPO, "c" * 40, "d" * 40, meta, {"files": {"fd_xcov.py": "3" * 64,
+                                                                     "s5c_unfold.py": "1" * 64}})
+        with self.assertRaisesRegex(mt.Refused, "does not run"):
+            mt.fixval_cmd(["{W}/other.py", "--writer"], "a" * 64)
+        good = json.loads((REPO / mt.FIX_FILES).read_bytes())
+        for bad in (dict(good, extra=1), dict(good, schema="x"), dict(good, files={}), dict(good, pr="2116"),
+                    dict(good, files={"../s5c_unfold.py": "1" * 64})):
+            with self.subTest(bad=sorted(bad)), mock.patch.object(mpt, "show", lambda *a, **k: json.dumps(bad).encode()), \
+                    self.assertRaisesRegex(mt.Refused, "not an exact"):
+                mt.fix_record(REPO, "c" * 40)
 
 
 class SeedsInputRoots(unittest.TestCase):
@@ -214,7 +269,7 @@ class BuildSeeds(unittest.TestCase):
         self.commit = COMMITS["seeds"]
         self.first = table("seeds")["members"][0]["name"]
 
-    def build(self, producer=PRODUCER):
+    def build(self, producer=PRODUCER_SEEDS):
         return mt.build_seeds(REPO, self.commit, producer)
 
     def test_a_reference_not_in_the_roster_refuses(self):
@@ -282,6 +337,11 @@ class BuildSeeds(unittest.TestCase):
         with self.assertRaises(mt.Refused):
             self.build(root)
 
+    def test_the_unfixed_v1_producer_refuses(self):
+        """the v1 code set is not M': a seeds table at the pre-fix producer cannot be generated"""
+        with self.assertRaisesRegex(mt.Refused, "not the reference's"):
+            self.build(PRODUCER)
+
 
 class Main(unittest.TestCase):
     def test_refusals_before_anything_is_read(self):
@@ -297,6 +357,296 @@ class Main(unittest.TestCase):
             with mock.patch.object(mt, "BUILDERS", {"seeds": mock.Mock(side_effect=AssertionError("built"))}), \
                     self.assertRaisesRegex(SystemExit, "REFUSED"):
                 mt.main(["--class", "seeds", *good])
+
+
+
+# ------------------------------------------------------------------------------------------------ cresp135
+#: C_resp's 135 validation producer: the commit whose files hash to its reference's recorded code set (login_arrays_a.sh)
+PRODUCER_CRESP = "c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+CRESP_MEMBER = "mp1s1_zero_b-_j-"
+
+
+def need_cresp(case):
+    need_history(case)
+    missing = [c for c in (table("cresp135")["commit"], PRODUCER_CRESP) if not has_commit(c)]
+    if missing and _ENV:
+        case.fail(f"ARRAYSA_TABLES_REPO={_ENV} lacks {missing}")
+    if missing:
+        case.skipTest(f"{REPO} lacks {missing}")
+
+
+class CrespIdentity(unittest.TestCase):
+    """The committed cresp135 table and its one attempts-cresp/ input regenerate byte for byte."""
+
+    def test_the_cresp135_table_regenerates_byte_for_byte(self):
+        need_cresp(self)
+        t = table("cresp135")
+        with tempfile.TemporaryDirectory(prefix="arraysa-gen-") as d:
+            out = Path(d) / "t"
+            with mock.patch("sys.stdout"):
+                mt.main(["--class", "cresp135", "--repo", str(REPO), "--commit", t["commit"], "--producer",
+                         t["producer_commit"], "--out", str(out)])
+            got = (out / "arrays-a-cresp135.json").read_bytes()
+            self.assertEqual(sha(got), sums()["arrays-a-cresp135.json"])
+            self.assertEqual(got, (PKG_DIR / "tables" / "arrays-a-cresp135.json").read_bytes())
+            made = sorted(p.relative_to(out).as_posix() for p in (out / "attempts-cresp").rglob("*") if p.is_file())
+            self.assertEqual(made, [f"attempts-cresp/{CRESP_MEMBER}/argv.json"])
+            self.assertEqual((out / made[0]).read_bytes(), (PKG_DIR / "tables" / made[0]).read_bytes())
+        self.assertEqual((t["class"], [m["name"] for m in t["members"]], t["producer_commit"], t["definition"]["def"]),
+                         ("cresp135", [CRESP_MEMBER], PRODUCER_CRESP, "135"))
+
+
+class CrespConstants(unittest.TestCase):
+    """The generator's cresp135 constants are the driver's CLASSES["cresp135"], from the committed table."""
+
+    def test_the_constants_are_the_drivers_class(self):
+        spec = ra.CLASSES["cresp135"]
+        self.assertEqual((mt.CRESP["writer"], mt.CRESP["ensemble"], len(mt.CRESP["members"])),
+                         (spec["writer"], spec["manifest_ensemble"], spec["n_members"]))
+        self.assertEqual(tuple(f"{n}.npz" for n in mt.CRESP["members"]), spec["roster_members"])
+        self.assertEqual(ra.DEBUG_MEMBERS["cresp135"], mt.CRESP["members"])
+        self.assertIs(mt.BUILDERS["cresp135"], mt.build_cresp135)
+        self.assertTrue(ra.census_class("cresp135"))
+        self.assertFalse(ra.reference_free("cresp135"))
+
+    def test_the_member_reads_the_stage_by_census_never_by_receipt(self):
+        [m] = table("cresp135")["members"]
+        self.assertNotIn("reads_receipted", m)
+        self.assertEqual(sorted(m["reads"]), [f"{mt.CRESP_ROOT}/lat_zero.npz", f"{mt.CRESP_ROOT}/lat_zero_bkg.npz"])
+        argv = m["producer_argv"]
+        self.assertEqual((mpt.option(argv, "--expect-npz-sha256"), mpt.option(argv, "--expect-bkg-sha256")),
+                         (m["reads"][f"{mt.CRESP_ROOT}/lat_zero.npz"], m["reads"][f"{mt.CRESP_ROOT}/lat_zero_bkg.npz"]))
+        self.assertEqual((mpt.option(argv, "--construction"), mpt.option(argv, "--tag")), ("data", "mp1s1_zero"))
+        self.assertIn("--pairs=-:-", argv)                        # a central unfold: KI-113 does not reach it
+        self.assertEqual(m["cmd"][m["cmd"].index("--input-root") + 1], mt.CRESP_ROOT)
+        self.assertEqual(m["cmd"].count("--input-root"), 1)
+
+
+class BuildCresp(unittest.TestCase):
+    """build_cresp135 refuses each corrupted real input."""
+
+    def setUp(self):
+        need_cresp(self)
+        self.commit = table("cresp135")["commit"]
+
+    def build(self):
+        return mt.build_cresp135(REPO, self.commit, PRODUCER_CRESP)
+
+    def receipt_doc(self):
+        raw = mpt.show(REPO, self.commit, mt.CRESP_RECEIPT, binary=True).decode()
+        lines = raw.splitlines()
+        i = lines.index("{")
+        j = lines.index("}", i)
+        return lines[:i], json.loads("\n".join(lines[i:j + 1])), lines[j + 1:]
+
+    def with_receipt(self, edit):
+        """build with the tape-stage receipt's JSON passed through edit, its pin moved to the edited bytes (so the
+        refusal tested is the content one, not the pin)."""
+        head, doc, tail = self.receipt_doc()
+        doc = edit(doc)
+        raw = ("\n".join([*head, json.dumps(doc, indent=1), *tail]) + "\n").encode()
+        real = mpt.show
+
+        def fake(repo, commit, path, binary=False):
+            if path == mt.CRESP_RECEIPT:
+                return raw if binary else raw.decode()
+            return real(repo, commit, path, binary=binary)
+        with mock.patch.object(mpt, "show", fake), mock.patch.object(mt, "CRESP_RECEIPT_SHA", sha(raw)):
+            return self.build()
+
+    def test_the_real_inputs_build(self):
+        t, files = self.build()
+        self.assertEqual([m["name"] for m in t["members"]], [CRESP_MEMBER])
+        self.assertEqual(len(files), 1)
+
+    def test_an_unpinned_receipt_refuses(self):
+        with mock.patch.object(mt, "CRESP_RECEIPT_SHA", "0" * 64), self.assertRaisesRegex(mt.Refused, "pinned"):
+            self.build()
+
+    def test_receipt_content_refusals(self):
+        def rows(doc):
+            return doc["groups"]["cresp"]["members"]
+
+        def drop_one(doc):
+            rows(doc).pop()
+            return doc
+
+        def repeat_one(doc):
+            rows(doc)[1] = dict(rows(doc)[0])
+            return doc
+
+        def bad_sha(doc):
+            rows(doc)[0]["sha256"] = "x" * 64
+            return doc
+
+        def str_bytes(doc):
+            rows(doc)[0]["bytes"] = str(rows(doc)[0]["bytes"])
+            return doc
+
+        def set_bytes(v):
+            def f(doc):
+                rows(doc)[0]["bytes"] = v
+                return doc
+            return f
+
+        def wrong_digest(doc):                   # the member's own read, at a digest that is not its reference's
+            for r in rows(doc):
+                if r["dest"].endswith("cresp/lateral/lat_zero.npz"):
+                    r["sha256"] = "0" * 64
+            return doc
+        cases = {"a FAIL verdict": (lambda d: {**d, "verdict": "FAIL"}, "PASS"),
+                 "another schema": (lambda d: {**d, "schema": "tapestage-receipt/2"}, "PASS"),
+                 "another stage top": (lambda d: {**d, "dest_top": mt.CRESP_TOP + "x"}, "PASS"),
+                 "32 rows": (drop_one, "not 33"),
+                 "a repeated row": (repeat_one, "repeated or malformed"),
+                 "a malformed digest": (bad_sha, "repeated or malformed"),
+                 "a size not an int": (str_bytes, "repeated or malformed"),
+                 "a boolean size": (set_bytes(True), "repeated or malformed"),
+                 "a zero size": (set_bytes(0), "repeated or malformed"),
+                 "a negative size": (set_bytes(-5), "repeated or malformed"),
+                 "a read not at the reference's pin": (wrong_digest, "reference's pin")}
+        for what, (edit, why) in cases.items():
+            with self.subTest(what), self.assertRaisesRegex(mt.Refused, why):
+                self.with_receipt(edit)
+
+    def test_the_real_receipt_has_the_members_reads(self):
+        _, doc, _ = self.receipt_doc()
+        dests = {r["dest"] for r in doc["groups"]["cresp"]["members"]}
+        self.assertTrue({"cresp/lateral/lat_zero.npz", "cresp/lateral/lat_zero_bkg.npz"} <= dests, dests)
+
+    def test_roster_refusals(self):
+        real = mpt.show
+
+        def with_manifest(edit):
+            def fake(repo, commit, path, binary=False):
+                raw = real(repo, commit, path, binary=binary)
+                if path != mt.MANIFEST:
+                    return raw
+                out = edit(raw.decode()).encode()
+                return out if binary else out.decode()
+            return fake
+
+        def relocate(text):                      # the member's row, at a location that is not repo:
+            return "\n".join(l.replace("\trepo:", "\thpss:") if f"\t{CRESP_MEMBER}.npz\t" in l
+                             else l for l in text.split("\n"))
+
+        def drop(text):
+            return "\n".join(l for l in text.split("\n") if f"\t{CRESP_MEMBER}.npz\t" not in l)
+        for what, edit, why in (("a row not at repo:", relocate, "not repo:"), ("10 rows", drop, "not 11")):
+            raw = real(REPO, self.commit, mt.MANIFEST, binary=True)
+            pinned = sha(edit(raw.decode()).encode())
+            with self.subTest(what), mock.patch.object(mpt, "show", with_manifest(edit)), \
+                    mock.patch.object(mt, "MANIFEST_SHA", pinned), self.assertRaisesRegex(mt.Refused, why):
+                self.build()
+
+    def test_an_unpinned_roster_refuses(self):
+        with mock.patch.object(mt, "MANIFEST_SHA", "0" * 64), self.assertRaisesRegex(mt.Refused, "frozen roster"):
+            self.build()
+
+    def test_a_member_not_a_roster_row_refuses(self):
+        for name in ("mp1s1_nope_b-_j-", "mp1s1_zero_b1_j101", "S1seed45_b1_j101"):
+            with self.subTest(name), mock.patch.dict(mt.CRESP, {"members": (name,)}), \
+                    self.assertRaisesRegex(mt.Refused, "not a C_resp row"):
+                self.build()
+
+    def test_a_reference_not_at_the_rosters_digest_refuses(self):
+        """the committed reference's bytes, changed (the roster and receipt unchanged)"""
+        real = mpt.show
+        ref = table("cresp135")["members"][0]["reference"]
+
+        def fake(repo, commit, path, binary=False):
+            raw = real(repo, commit, path, binary=binary)
+            return raw + (b"x" if binary else "x") if path == ref else raw
+        with mock.patch.object(mpt, "show", fake), self.assertRaisesRegex(mt.Refused, "is not the roster's"):
+            self.build()
+
+    def test_a_receipt_not_the_rosters_variants_refuses(self):
+        """read-cresp-1 (MINOR): 33 unique rows of another composition, or an unfold row not at the roster's digest"""
+        def rows(doc):
+            return doc["groups"]["cresp"]["members"]
+
+        def rename(doc):                         # still 33 unique destinations, one of them not a roster variant's
+            r = next(r for r in rows(doc) if r["dest"].endswith("lat_em_m1_bkg.npz"))
+            r["dest"] = r["dest"].replace("lat_em_m1_bkg", "lat_em_m9_bkg")
+            return doc
+
+        def unf_digest(doc):
+            next(r for r in rows(doc) if r["dest"].startswith("cresp/unf/"))["sha256"] = "0" * 64
+            return doc
+        for what, edit in (("another composition", rename), ("an unfold not at the roster's digest", unf_digest)):
+            with self.subTest(what), self.assertRaisesRegex(mt.Refused, "roster variants"):
+                self.with_receipt(edit)
+
+    def test_a_reference_meta_with_a_jitter_or_eavail_refuses(self):
+        real_load = mt.np.load
+        for field, value in (("jitter_seed", 7), ("eavail_ratio_sha256", "e" * 64)):
+            def load(f, **k):
+                d = dict(real_load(f, **k))
+                meta = json.loads(str(d["meta"]))
+                meta[field] = value
+                d["meta"] = json.dumps(meta)
+                return d
+            with self.subTest(field), mock.patch.object(mt.np, "load", load), \
+                    self.assertRaisesRegex(mt.Refused, "central data unfold"):
+                self.build()
+
+    def test_the_reference_meta_of_read_cresp_2(self):
+        """read-cresp-2 (MINOR): every key of CRESP_META present, of its type, at the defaults the command uses"""
+        real_load = mt.np.load
+
+        def drop(k):
+            return lambda meta: meta.pop(k)
+
+        def put(k, v):
+            return lambda meta: meta.__setitem__(k, v)
+        for what, edit in (("no jitter_seed key", drop("jitter_seed")), ("no capacity key", drop("capacity")),
+                           ("estimator seed 7", put("estimator_seed", 7)), ("a capacity", put("capacity", "300,31")),
+                           ("amplitude 0.1", put("amplitude", 0.1)), ("amplitude an int 0", put("amplitude", 0)),
+                           ("iters True-ish float", put("iters", 5.0)), ("pseudo truth", put("truth", "pseudo"))):
+            def load(f, edit=edit, **k):
+                d = dict(real_load(f, **k))
+                meta = json.loads(str(d["meta"]))
+                edit(meta)
+                d["meta"] = json.dumps(meta)
+                return d
+            with self.subTest(what), mock.patch.object(mt.np, "load", load), \
+                    self.assertRaisesRegex(mt.Refused, "central data unfold"):
+                self.build()
+
+    def test_a_receipt_row_that_is_not_an_object_refuses(self):
+        """read-cresp-2 (MINOR): a refusal, not an AttributeError"""
+        def rows(doc):
+            doc["groups"]["cresp"]["members"][3] = "cresp/unf/x.npz"
+            return doc
+
+        def not_a_list(doc):
+            doc["groups"]["cresp"]["members"] = {"a": 1}
+            return doc
+        for what, edit in (("a string row", rows), ("members a map", not_a_list)):
+            with self.subTest(what), self.assertRaisesRegex(mt.Refused, "list of row objects"):
+                self.with_receipt(edit)
+
+    def test_a_reference_not_a_central_data_unfold_refuses(self):
+        real_load = mt.np.load
+
+        def load(f, **k):
+            d = dict(real_load(f, **k))
+            meta = json.loads(str(d["meta"]))
+            meta["bootstrap_seed"] = 1
+            d["meta"] = json.dumps(meta)
+            return d
+        with mock.patch.object(mt.np, "load", load), self.assertRaisesRegex(mt.Refused, "central data unfold"):
+            self.build()
+
+    def test_a_read_under_a_protected_path_refuses(self):
+        real = mpt.fence
+        with mock.patch.object(mpt, "fence", lambda r, c: [*real(r, c), mt.CRESP_ROOT]), \
+                self.assertRaisesRegex(mt.Refused, "protected"):
+            self.build()
+
+    def test_a_producer_whose_files_are_not_the_references_code_set_refuses(self):
+        with self.assertRaises(mt.Refused):
+            mt.build_cresp135(REPO, self.commit, PRODUCER_SEEDS)
 
 
 if __name__ == "__main__":

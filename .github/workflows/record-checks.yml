@@ -328,6 +328,13 @@ jobs:
           MKL_NUM_THREADS: "1"
         run: python3 test_ll5d.py Seeds
 
+      # KNOWN_ISSUES 105 (director, 2026-12-12): the Arrays A and LL5D guards need setup_salloc_env.sh to export
+      # MINERVA_PREFIX before it sources the MINERvA101 setup. The file's own mutant tests check deletion, a dropped
+      # `export` and a reordering.
+      - name: "ratchets: setup_salloc_env.sh exports MINERVA_PREFIX (test_setup_salloc_env_prefix.py)"
+        if: ${{ !cancelled() }}
+        run: python3 -m pytest -q -p no:cacheprovider tests/test_setup_salloc_env_prefix.py
+
       - name: "ratchets: guarded run, including the preexec_fn census (test_mnv_guarded_run.py)"
         if: ${{ !cancelled() }}
         working-directory: nd-unfolding
