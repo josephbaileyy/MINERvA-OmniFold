@@ -448,6 +448,9 @@ def job(table, census, m, pool, pw, wrapper_root, producer, run=None):
     import subprocess
     run = run or subprocess.run
     need(pool in POOLS, f"pool {pool!r}")
+    pc = (table.get("producer_commit") or {}).get(m["class"])
+    need(pc is not None, f"{m['class']}: no producer commit in the table (resolve_producers.py after the postfetch)")
+    need(os.path.basename(producer.rstrip("/")) == f"producer-{pc}", f"{producer} is not the table's producer-{pc}")
     check_member(table, m["name"], m["class"], load_prot())
     n = census_check(census, m, census["root"])
     for r in m["reads"]:

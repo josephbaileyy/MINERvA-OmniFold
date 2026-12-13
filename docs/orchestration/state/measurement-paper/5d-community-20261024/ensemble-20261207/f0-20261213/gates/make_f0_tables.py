@@ -31,7 +31,8 @@ THE ARGV, per member:
   coverage (F0, 8,545)" --code-reference <the staged reference> -- <writer argv>` (ens_capture.split_run_args;
   its code guard checks the producer checkout against the reference meta's code_sha256 before any unfold). Rows 1-2
   put `--candidate R --` before the s5n_pseudo argv (ens_s5n_pseudo.py:30). The producer commit per row is NOT in
-  any committed record; the post-fetch gate dumps each reference's code_sha256 and resolve_producers.py binds it.
+  any committed record; the post-fetch gate dumps each reference's code_sha256, resolve_producers.py finds the
+  commit, and its committed output (tables/f0-producers.json) fills producer_commit here (null until then).
 
 THE READS (term 4: the read set is bound to ROOT). Every path in a writer argv is mapped, and nothing else is read:
 - a protected original (stage/tables/f0-read-set.tsv) -> its staged copy under ROOT;
@@ -72,6 +73,8 @@ THREADS = "32"
 THREADS_EVIDENCE = ("docs/orchestration/state/2d-closeout/stageF/methods/methods-short-20261109/pscr-20261112/members/"
                     "w_truth_meta.json")
 ST = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/tables/"
+PRODUCERS = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/"
+             "tables/f0-producers.json")       # resolve_producers.py's output, committed; absent until the postfetch
 SRC = {
     "references": ST + "f0-references.tsv",
     "read_set": ST + "f0-read-set.tsv",
@@ -324,6 +327,21 @@ def map_reads(pairs, ctx, where):
     return out, reads
 
 
+def producers(repo, commit):
+    """{class: commit or None}: from the committed f0-producers.json when it exists at --commit, else all None."""
+    r = subprocess.run(["git", "-C", repo, "cat-file", "-e", f"{commit}:{PRODUCERS}"], capture_output=True)
+    if r.returncode != 0:
+        return {c: None for c in ROWS}
+    doc = json.loads(show(repo, commit, PRODUCERS))
+    need(doc.get("schema") == "f0-producers/1", f"{PRODUCERS} is not f0-producers/1")
+    out = {}
+    for c in ROWS:
+        pc = (doc.get("classes", {}).get(c) or {}).get("producer_commit")
+        need(pc is None or re.fullmatch(r"[0-9a-f]{40}", pc), f"{PRODUCERS}: {c} producer is not 40 hex")
+        out[c] = pc
+    return out
+
+
 def build(repo, commit):
     raw = {k: show(repo, commit, v) for k, v in SRC.items()}
     for k, want in PINS.items():
@@ -402,7 +420,7 @@ def build(repo, commit):
            "classes": {c: {"row": s["row"], "n_members": s["n"], "writer": s["writer"], "wrapper": WRAPPER[s["writer"]],
                            "f0b_lines": list(s["f0b"])} for c, s in ROWS.items()},
            "precedence": {"table": SRC[PRECEDENCE[0]], "why": PRECEDENCE[1]},
-           "producer_commit": {c: None for c in ROWS},
+           "producer_commit": producers(repo, commit),
            "members": members}
     members_text = json.dumps(doc, indent=1, sort_keys=True) + "\n"
     reads_text = "path\tkind\toriginal_or_via\tsha256_files_or_listing\n" + "".join(

@@ -582,10 +582,19 @@ class Fixture(unittest.TestCase):
         with self.assertRaisesRegex(g.Refused, "lists other names"):
             g.census_check(c, self.member(), self.root)
 
-    def run_job(self, run, member=None):
+    PC = "a" * 40
+
+    def run_job(self, run, member=None, table_pc=PC, producer="/pw/producer-" + "a" * 40):
         m = member or self.member()
         with mock.patch.object(g, "check_member", lambda *a, **k: m):
-            return g.job({"members": [m]}, self.census(), m, "cpu", self.d, self.d, "/prod", run=run)
+            return g.job({"members": [m], "producer_commit": {"f0r4": table_pc}}, self.census(), m, "cpu", self.d,
+                         self.d, producer, run=run)
+
+    def test_job_needs_the_tables_producer(self):
+        with self.assertRaisesRegex(g.Refused, "no producer commit"):
+            self.run_job(self.fake_run(), table_pc=None)
+        with self.assertRaisesRegex(g.Refused, "is not the table's"):
+            self.run_job(self.fake_run(), producer="/pw/producer-" + "b" * 40)
 
     def fake_run(self, rc=0, rerun_rc=0, passed=True, n=1, schema="ensemble-rerun/1", touch=None):
         calls = []
@@ -609,7 +618,7 @@ class Fixture(unittest.TestCase):
         self.assertEqual(res["rerun"], "PASS")
         self.assertEqual(run.calls[0][:8], g.SRUN)
         self.assertIn(os.path.join(self.d, "out-cpu-f4_x_half_s970000"), run.calls[0])
-        self.assertIn("/prod", run.calls[0])
+        self.assertIn("/pw/producer-" + "a" * 40, run.calls[0])
         rc = run.calls[1]
         self.assertEqual(rc[rc.index("--saved") + 1], os.path.dirname(self.ref))
         with open(rc[rc.index("--manifest") + 1]) as fh:
@@ -640,6 +649,44 @@ class Fixture(unittest.TestCase):
         with mock.patch.object(g, "check_member", lambda *a, **k: None):
             with self.assertRaisesRegex(g.Refused, "pool"):
                 g.job({}, {}, self.member(), "knl", self.d, self.d, "/p", run=self.fake_run())
+
+
+class Producers(unittest.TestCase):
+    """resolve_producers.py on row 1's committed reference metas (w_truth_meta.json, job 58891652)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import resolve_producers as rp
+        cls.rp = rp
+        with open(os.path.join(REPO, mk.THREADS_EVIDENCE), encoding="utf-8") as fh:
+            d = json.load(fh)
+        cls.lines = [json.dumps({"name": k, "class": "f0r1", "code_sha256": json.loads(v["meta"])["code_sha256"]})
+                     for k, v in d.items()] + [json.dumps({"postfetch": "PASS"})]
+
+    def test_row1_resolves_and_every_file_matches(self):
+        recs = self.rp.class_records(self.lines)
+        r = self.rp.resolve(REPO, "HEAD", recs["f0r1"])
+        c = r["producer_commit"]
+        names = SHOW(REPO, c, "").decode() if False else subprocess.run(
+            ["git", "-C", REPO, "ls-tree", "-r", "--name-only", c], capture_output=True).stdout.decode().splitlines()
+        for key, want in recs["f0r1"].items():
+            hits = [n for n in names if n.rsplit("/", 1)[-1] == key]
+            self.assertEqual(len(hits), 1, key)
+            self.assertEqual(sha(SHOW(REPO, c, hits[0])), want, key)
+        self.assertEqual(c, "700797e3623f85611975fe2e8981915ff22ddbf0")
+
+    def test_refusals(self):
+        bad_pf = self.lines[:-1] + [json.dumps({"postfetch": "FAIL"})]
+        with self.assertRaisesRegex(self.rp.Refused, "not PASS"):
+            self.rp.class_records(bad_pf)
+        with self.assertRaisesRegex(self.rp.Refused, "no final verdict"):
+            self.rp.class_records(self.lines[:-1])
+        two = json.loads(self.lines[0])
+        two["code_sha256"] = dict(two["code_sha256"], **{"s5n_pseudo.py": "0" * 64})
+        with self.assertRaisesRegex(self.rp.Refused, "different code records"):
+            self.rp.class_records([json.dumps(two)] + self.lines)
+        with self.assertRaisesRegex(self.rp.Refused, "no first-parent commit"):
+            self.rp.resolve(REPO, "HEAD", {"s5n_pseudo.py": "0" * 64})
 
 
 if __name__ == "__main__":
