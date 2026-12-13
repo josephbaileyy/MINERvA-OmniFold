@@ -128,7 +128,10 @@ class Layout(Base):
                                                 "fixval": True},
                                       "universes139": {"n_members": 175, "writer": "s5p_universe",
                                                        "roster_class": "universes", "definition": "139",
-                                                       "job_tag": "u39", "n_anchors": 7}})
+                                                       "job_tag": "u39", "n_anchors": 7},
+                                      "setA": {"n_members": 1, "writer": "s5p_numerics",
+                                               "manifest_ensemble": "C_stat set A", "fixval": True,
+                                               "roster_members": ("data_b1_j101",)}})
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -141,9 +144,11 @@ class Layout(Base):
                 names = [m["name"] for m in table["members"]]
                 self.assertEqual((table["class"], len(names)), (cls, spec["n_members"]))
                 dbg = ra.DEBUG_MEMBERS[cls]
-                self.assertEqual(len(dbg), 4)
-                self.assertEqual(len(set(dbg)), 4)
+                want = 1 if cls == "setA" else 4                    # setA: its one member is the smoke
+                self.assertEqual((len(dbg), len(set(dbg))), (want, want))
                 self.assertTrue(set(dbg) <= set(names), set(dbg) - set(names))
+                if "roster_members" in spec:
+                    self.assertEqual(sorted(names), sorted(spec["roster_members"]))
         # seeds: one debug member per estimator seed (tasks-seed.tsv: 4 seeds x 2 lines)
         seeds = [re.fullmatch(r"S1seed(\d+)_b\d+_j\d+", n).group(1) for n in ra.DEBUG_MEMBERS["seeds"]]
         self.assertEqual(sorted(seeds), ["45", "48", "51", "54"])
@@ -246,6 +251,33 @@ class CommittedTable(Base):
         self.refuses(ra.check_inputs, bad["members"][:1], REPO, contains="is not")
         with mock.patch.dict(ra.CLASSES["seeds"], fixval=False):
             self.assertEqual(len(ra.check_table(plain, "seeds", REPO)), 80)      # the gate is the class's flag
+
+    def test_the_setA_table_is_its_roster_members_only(self):
+        """setA (LANE 2): ONE fix-validated member, exactly CLASSES["setA"]["roster_members"] of the C_stat set A rows
+        (not all 50), at the frozen roster's sha256, at P''; another set A row, a second member, a changed reference
+        digest or a plain ensemble_data cmd refuses"""
+        setA = json.loads((PKG_DIR / "tables" / "arrays-a-setA.json").read_bytes())
+        members = ra.check_table(setA, "setA", REPO)
+        self.assertEqual([m["name"] for m in members], ["data_b1_j101"])
+        self.assertEqual(setA["producer_commit"], "1a08792570e688c0ff428a5d0c57848559b49531")
+        ra.check_inputs(members, REPO)
+        other = copy.deepcopy(setA)                                   # another set A row of the roster
+        m = other["members"][0]
+        m["name"], m["reference"] = "data_b2_j102", m["reference"].replace("data_b1_j101", "data_b2_j102")
+        self.refuses(ra.check_table, other, "setA", REPO, contains="frozen roster")
+        two = copy.deepcopy(setA)
+        two["members"].append(copy.deepcopy(two["members"][0]))
+        self.refuses(ra.check_table, two, "setA", REPO, contains="members, not 1")
+        digest = copy.deepcopy(setA)
+        digest["members"][0]["reference_sha256"] = "0" * 64
+        self.refuses(ra.check_table, digest, "setA", REPO, contains="frozen roster")
+        plain = copy.deepcopy(setA)
+        plain["members"][0]["cmd"] = [f"{{W}}/nd-unfolding/ensemble/ensemble_data.py", *plain["members"][0]["cmd"][7:]]
+        self.refuses(ra.check_table, plain, "setA", REPO, contains="ens_data_fix.py --fix-validation")
+        with mock.patch.dict(ra.CLASSES["setA"], roster_members=("not_a_row",)):
+            self.refuses(ra.check_table, setA, "setA", REPO, contains="has not each of")
+        with mock.patch.dict(ra.CLASSES["setA"], roster_members=("data_b1_j101", "data_b1_j101")):
+            self.refuses(ra.check_table, setA, "setA", REPO, contains="has not each of")
 
     def test_the_fix_validations_code_is_the_drivers_code(self):
         """code_files (the run record's code, and the deploy check) holds every fixval/*.py the seeds run, the module

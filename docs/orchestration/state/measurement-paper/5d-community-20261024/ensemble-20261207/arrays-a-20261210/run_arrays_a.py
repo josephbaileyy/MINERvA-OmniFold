@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds): the array job driver. One class table, run as Slurm arrays of members
+"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds, universes139, setA): the array job driver. One class table, run as Slurm arrays of members
 under the bound plan, every gate checked in code. Built from ll5d-launch's driver (the passes, the plan, the debug
 receipt and its sacct gate, the witness rule) and pilot-c's runner (the data wrapper's members, their verdict rule,
 C-REPEAT), whose functions it imports (``run_pilot``, FROZEN) rather than copies.
@@ -96,7 +96,12 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
            # DEF 139 production (make_arrays_a_tables.py build_universes_139): reference-free, the frozen
            # ensemble-roster/1, in place on eav139's inputs; its first pass also runs the 7 C-ANCHOR reproductions
            "universes139": {"n_members": 175, "writer": "s5p_universe", "roster_class": "universes",
-                            "definition": "139", "job_tag": "u39", "n_anchors": 7}}
+                            "definition": "139", "job_tag": "u39", "n_anchors": 7},
+           # LANE 2 (the director's ruling (1), 2026-12-12): set A's C-SAMECODE validation, ONE fix-validated member
+           # (pilot-c's m1) on P'' (abdc88c5 + the fix's declared files, tag producer-abdc88c5-ki113); its roster is
+           # exactly ``roster_members`` of the C_stat set A rows, not all of them
+           "setA": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_stat set A", "fixval": True,
+                    "roster_members": ("data_b1_j101",)}}
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
 #: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both
@@ -104,7 +109,9 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
 DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"),
                  "seeds": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"),
                  # the same four argv shapes, each on its own D3 validation (Flux, --weights-dir x2, plain bank)
-                 "universes139": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0")}
+                 "universes139": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"),
+                 # its one member: the smoke runs the real member once before the arrays
+                 "setA": ("data_b1_j101",)}
 DRY_ENV = "ENS_DRY_RUN"                  # never set by this driver; refused if inherited (no dry run exists here)
 DEBUG_PW = re.compile(r"ensemble-debug-arraysa-[a-z0-9]+-\d{8}T\d{6}Z")
 DEBUG_MARKER = "ENS-DEBUG-PW.json"
@@ -262,6 +269,11 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
         f = line.split("\t")
         if f[col["ensemble"]] == spec["manifest_ensemble"] and f[col["content"]] == "fine-grid unfold":
             roster[f[col["file_name"]]] = f[col["sha256"]]
+    if "roster_members" in spec:                         # setA: exactly these rows of the class, each present once
+        want = {f"{n}.npz" for n in spec["roster_members"]}
+        if not want <= set(roster) or len(want) != len(spec["roster_members"]):
+            raise Refused(f"the frozen roster has not each of {sorted(want)} once as a {spec['manifest_ensemble']} row")
+        roster = {k: v for k, v in roster.items() if k in want}
     got = {Path(m["reference"]).name: m["reference_sha256"] for m in members}
     if got != roster:
         raise Refused(f"the table's {len(got)} members are not the frozen roster's {len(roster)} {cls} rows")

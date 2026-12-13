@@ -15,6 +15,21 @@
    "scratch_need_kib": 20243734,
    "time_limit": "01:15:00"
   },
+  "setA": {
+   "array_max_concurrent": 1,
+   "basis": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/submit-verdict-20261210.txt",
+    "sha256": "59a2479f2ee5c1c94666f5c831b1432a6c26f9e7eb298ee6f03a914bc9c03265"
+   },
+   "cap_node_h": 1.5,
+   "first_time_limit": "00:15:00",
+   "members_per_task": 1,
+   "repeat_time_limit": "00:30:00",
+   "reservation_node_h": 1.5,
+   "run_tag": "set",
+   "scratch_need_kib": 6854099,
+   "time_limit": "00:30:00"
+  },
   "universes": {
    "array_max_concurrent": 11,
    "basis": {

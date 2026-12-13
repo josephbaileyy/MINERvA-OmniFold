@@ -166,7 +166,19 @@ class Pins(unittest.TestCase):
         for cls in ("universes", "universes139"):
             self.assertEqual(json.loads((PKG_DIR / "tables" / f"arrays-a-{cls}.json").read_text())["producer_commit"],
                              PRODUCER)
-        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 2)
+        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 3)
+
+    def test_the_login_names_the_setA_tables_producer_and_its_tag(self):
+        """setA (LANE 2) runs at P'', its table's producer_commit, which only the protected tag reaches: the login names
+        both, and producer_ki113.py builds exactly that commit (the diff proof is its own check)"""
+        text = (PKG_DIR / "login_arrays_a.sh").read_text()
+        setA = json.loads((PKG_DIR / "tables" / "arrays-a-setA.json").read_text())["producer_commit"]
+        self.assertEqual(re.findall(r'^if \[ "\$CLS" = setA \]; then PRODUCER=([0-9a-f]{40}); PTAG=([a-z0-9-]+); fi$',
+                                    text, flags=re.M), [(setA, "producer-abdc88c5-ki113")])
+        self.assertIn('[ "$tc" = "$PRODUCER" ] || stop "tag $PTAG is $tc, not $PRODUCER"', text)
+        built = subprocess.run([sys.executable, "-B", str(PKG_DIR.parent / "fixval-20261212" / "producer_ki113.py"),
+                                "build"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        self.assertEqual((built.returncode, built.stdout.strip()), (0, setA))
 
     def test_the_diff_against_ll5d_is_the_committed_one(self):
         """scripts-vs-ll5d.diff (README "Regenerating") is regenerated here, whole files, and must be byte-equal."""
@@ -827,7 +839,7 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ("STOP M is not 40 hex", ("abc", "debug", CLS), {}),
             "mode": ("STOP mode must be debug or submit", (M, "fetch", CLS), {}),
-            "class": ("STOP class must be universes, seeds or universes139", (M, "debug", "spectators"), {}),
+            "class": ("STOP class must be universes, seeds, universes139 or setA", (M, "debug", "spectators"), {}),
             "debug with a receipt": ("STOP usage: <M> debug <class>", (M, "debug", CLS, rec), {}),
             "submit without one": ("STOP usage: <M> submit", (M, "submit", CLS), {}),
             "a receipt outside a debug PW": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("ensemble-debug-arraysa", "ensemble-arraysa")), {}),
@@ -1034,12 +1046,13 @@ exec {sys.executable} "$@"''')
         ours = {n for c in ra.CLASSES for n in ra.job_names(c).values()}
         self.assertEqual(ours, {"ensarradbg_uni", *NAMES, "ensarradbg_see", "ensarra_first_see", "ensarra_main_see",
                                 "ensarra_rep_see", "ensarradbg_u39", "ensarra_first_u39", "ensarra_main_u39",
-                                "ensarra_rep_u39"})
+                                "ensarra_rep_u39", "ensarradbg_set", "ensarra_first_set", "ensarra_main_set",
+                                "ensarra_rep_set"})
         self.assertEqual({n for n in ours if re.fullmatch(pat, n)}, ours)
         foreign = {"enspilot_main", "ensrepilot_main", "latredump", "cov2d", "cov2d_writer", "ensll5d_rerun_main",
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",
                    "ensarra_main_uni2", "xensarra_main_uni", "ensarradbg_spe", "ensarra_main_see2", "ensarra_rep_se",
-                   "ensarra_first_seeds", "fs4_t0_full"}
+                   "ensarra_first_seeds", "fs4_t0_full", "ensarra_main_seta", "ensarra_main_set2"}
         listed = subprocess.run(["git", "-C", str(REPO), "ls-files", "*.sh"], capture_output=True, text=True,
                                 check=True).stdout.split()
         for rel in listed:

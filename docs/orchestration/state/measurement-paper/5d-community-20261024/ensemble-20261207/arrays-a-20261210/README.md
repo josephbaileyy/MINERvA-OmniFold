@@ -114,6 +114,38 @@ inside a cov2d window.
   immaterial against the 1.25× already in it (the login's headroom gate requires headroom ≥ `scratch_need_kib`). The
   committed universes table and plan ran as they are and are left unchanged.
 
+## The class: setA (LANE 2, set A's C-SAMECODE validation; the director's ruling (1), 2026-12-12)
+
+- **What it is:** ONE fix-validated DEF 135 reproduction, not a v2 number. The member is pilot-c's m1,
+  `data_b1_j101`: `s5p/s2-num-tasks.tsv:6` cut to `--pairs=1:101`, writer `s5p_numerics`. It is bound to its stored
+  S1 reference `s1/readout/s1_assembly/data_b1_j101.npz` (sha256 `95a9f09c…`, a `C_stat set A` fine-grid row of the
+  frozen roster) through `fixval/ens_data_fix.py --fix-validation`.
+- **Producer P''** (`1a08792570e688c0ff428a5d0c57848559b49531`, the protected tag `producer-abdc88c5-ki113`):
+  abdc88c5 plus #2116's four declared files at their M' blobs, built and checked by `../fixval-20261212/producer_ki113.py`
+  (README there: the diff proof and the one stated exception, `fd_xcov.py` added whole). Every repo-local set A
+  reference records abdc88c5's code, and at M' `s5p_numerics.py` differs (3669be38's `s5p_truths`), so the member's
+  code set is the reference's digests with the declared files at M' (`mprime_code`), which P'' reproduces. The login
+  takes setA's producer from the tag and refuses unless the tag names exactly that commit.
+- **Known limit:** LANE 2 validates #2116 in isolation. M''s other delta (`s5p_truths`) is covered for the data path
+  by fs4-readout's data-central check at M', which is cross-referenced here and not re-tested.
+- **The checks (ibu-chi's spec):** all are already in the wrapper and the driver, and none is new code.
+  - The identity: `xs_new * c == xs_ref * c_b` at rtol 1e-12 (`ens_identity.TOLERANCE`, float64), with class counts
+    and max_rel in the C-BIND record.
+  - c and c_b are recomputed on CPU from the member's own MC (swap 5).
+  - The C-SAMECODE code delta is exactly the fix's declared files (`fix_code_guard`).
+  - The vacuity control: the runtime power check (`fixval_core.power`) requires the identity applied to the unfixed
+    numbers to fail on at least `POWER_MIN_FRAC` (0.5) of the class-(a) cells, or the member refuses.
+  - The repeat pass re-runs the member on another node, bit for bit (C-REPEAT).
+- **Table:** `tables/arrays-a-setA.json` (`4405971e…`, 1 member, 1 attempt file), generated with `--commit b7accade`
+  (the seeds' commit) and `--producer` P''. The driver's roster gate takes exactly `roster_members` of the class's rows
+  (`CLASSES["setA"]`), not all 50.
+- **Plan:** 1 task; first 0:15, main 0:30, repeat 0:30. The basis is pilot-c's real submit, whose m1 IS this member
+  (770 of 796 s), so main's 0:30 is 2.25 times it. Held 0.25 + 0.5 + 0.5 = 1.25 GPU node-h (`-A m3246_g -C gpu -N 1`;
+  no member uses a GPU), cap and reservation 1.5. The debug smoke is another 0.5 (debug QOS, TL 0:30). Scratch:
+  ceil(1.25 × (2 outputs × 132,154,086 + 1,215,420,643 + 4,135,148,544) / 1024) = 6,854,099 KiB.
+- **Jobs:** `ensarradbg_set`, `ensarra_first_set`, `ensarra_main_set`, `ensarra_rep_set`. PWs:
+  `ensemble-(debug-)arraysa-setA-<UTC>`. The debug member is the one member.
+
 ## Files
 
 | file | what |
@@ -172,7 +204,8 @@ a plan edit after the smoke is a new M and a new smoke. The smoke CONFIRMS the p
 | main | `ensarra_main_uni` | regular / 1:15, `--array=0-10%C`, afterok first | 16 members per element |
 | repeat | `ensarra_rep_uni` | regular / 0:30, `--array=0-10%C`, aftercorr main | C-REPEAT: main element K's FIRST member re-run on ANOTHER node |
 
-seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors.
+seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors. setA uses
+the tag `set` (main 0:30, one element).
 
 ## The debug smoke (the director's ruling, 2026-12-10)
 
