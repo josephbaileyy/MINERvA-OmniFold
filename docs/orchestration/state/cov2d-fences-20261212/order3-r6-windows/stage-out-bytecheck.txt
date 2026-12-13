@@ -1,0 +1,56 @@
+OK awake.txt -> awake.txt
+OK code.txt -> code.txt
+OK end_utc.txt -> end_utc.txt
+OK get-refs.json.err -> get-refs.json.err.txt
+OK get-refs.json.rc -> get-refs.json.rc.txt
+OK get-stage.log.err -> get-stage.log.err.txt
+OK get-stage.log.rc -> get-stage.log.rc.txt
+OK mkroot.txt -> mkroot.txt
+OK pass-check.err -> pass-check.err.txt
+OK preflight-check.txt -> preflight-check.txt
+OK preflight.err -> preflight.err.txt
+OK preflight.txt -> preflight.txt
+OK put-members.txt.txt -> put-members.txt.txt
+OK put-scratch.tsv.txt -> put-scratch.tsv.txt
+OK put-sums.sha256.txt -> put-sums.sha256.txt
+OK quota.txt -> quota.txt
+OK refs-check.txt -> refs-check.txt
+OK refs.json -> refs.json
+OK showquota.txt -> showquota.txt
+OK STAGE-PASS.txt -> STAGE-PASS.txt
+OK stage.err -> stage.err.txt
+OK stage.log -> stage.log.txt
+OK stage.out -> stage.out.txt
+OK start_utc.txt -> start_utc.txt
+OK STOP-LINES.txt -> STOP-LINES.txt
+SUMMARY ok=25 bad=0 of 25 (commit 98c0f2518ddbc00deda618f34d90a918b4134458, binding list ffce9c57)
+committed extra files:
+SHA256SUMS.txt
+STAGE-PASS.txt
+STOP-LINES.txt
+awake.txt
+check-only.txt
+code.txt
+connect-start.txt
+console.txt
+end_utc.txt
+get-refs.json.err.txt
+get-refs.json.rc.txt
+get-stage.log.err.txt
+get-stage.log.rc.txt
+mkroot.txt
+pass-check.err.txt
+preflight-check.txt
+preflight.err.txt
+preflight.txt
+put-members.txt.txt
+put-scratch.tsv.txt
+put-sums.sha256.txt
+quota.txt
+refs-check.txt
+refs.json
+showquota.txt
+stage.err.txt
+stage.log.txt
+stage.out.txt
+start_utc.txt

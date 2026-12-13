@@ -69,6 +69,7 @@ MUTANTS = [
     ("L05 the record's JobState is not read", L, ' "JobState=PENDING" "Reason', ' "Reason'),
     ("L06 the record's QOS is not read", L, ' "QOS=xfer" ', ' '),
     ('L07 the job is not xfer', L, '-A m3246 -q xfer ', '-A m3246 -q regular '),
+    ('L85 the xfer job names no constraint', L, '-q xfer -C cron ', '-q xfer '),
     ('L08 the job is not held', L, 'sbatch --parsable --hold ', 'sbatch --parsable '),
     ('L09 a STOP cancels nothing', L, 'scancel "${JOBS[@]}"', 'true'),
     ('L10 the bound blobs are not checked', L, '(cd "$W" && sha256sum -c "$WK/bound.sha256") || stop "bound blobs differ"', 'true'),

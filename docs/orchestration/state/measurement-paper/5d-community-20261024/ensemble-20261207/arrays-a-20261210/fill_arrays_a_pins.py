@@ -12,8 +12,8 @@ Built from ll5d-launch's fill_ll5d_pins.py. The chain, in order: the bound files
 deploy's blobs, checked by the login and by the job script) -> login_arrays_a.sh's and fetch_arrays_a.sh's sha256 in
 connect_arrays_a.sh -> the launcher's sha256 in the GO.
 BOUND: the job script, the driver, its cap gate, the table generator, the plan, the COMMITTED class table and its
-SHA256SUMS (the table pins every attempt file it names), the two pilot modules the driver and generator import, every
-``nd-unfolding/ensemble/*.py`` but its tests, ``ess_capture.py`` and ``evw5d.py`` (as ll5d-launch binds them), and
+SHA256SUMS (the table pins every attempt file it names), the KI-113 fix record, the two pilot modules the driver and
+generator import, every ``nd-unfolding/ensemble/*.py`` and ``nd-unfolding/ensemble/fixval/*.py`` but its tests, ``ess_capture.py`` and ``evw5d.py`` (as ll5d-launch binds them), and
 ``setup_salloc_env.sh``. Every digest is computed here from the bytes; none is typed.
 """
 from __future__ import annotations
@@ -40,6 +40,10 @@ def bound_files() -> list[str]:
     pilot = [f"{PILOT}/run_pilot.py", f"{PILOT}/make_pilot_tables.py"]
     wrappers = sorted(p.relative_to(REPO).as_posix() for p in (REPO / "nd-unfolding/ensemble").glob("*.py")
                       if not p.name.startswith("test_"))
+    # the KI-113 fix validation the seeds run through (the director's ruling (5), 2026-12-12) and its fix record
+    wrappers += sorted(p.relative_to(REPO).as_posix() for p in (REPO / "nd-unfolding/ensemble/fixval").glob("*.py")
+                       if not p.name.startswith("test_"))
+    own.append(f"{PKG}/fix-files-ki113.json")
     rest = ["nd-unfolding/ess_e/ess_capture.py", "nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh"]
     files = sorted({*own, *pilot, *wrappers, *rest})
     missing = [f for f in files if not (REPO / f).is_file()]

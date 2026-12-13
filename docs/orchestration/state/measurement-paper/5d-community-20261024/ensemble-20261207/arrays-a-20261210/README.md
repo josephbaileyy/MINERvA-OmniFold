@@ -34,11 +34,17 @@ inside a cov2d window.
   background dump (`2addac8f…`), each a staging RECEIPT row; no bank, relocation or read pins. Its only
   `--input-root` is the stage's `inputs/` (`SEED_INPUT_ROOTS`); the generator refuses a repeated option or a `--tag`
   that does not name its `--estimator-seed`.
-- **Producer:** `4231b14de5ea693e92cb31b1358a816b5c2f6625`, the universes' code set: the seed references' meta code
-  digests are reproduced there (`code_set` OK on S1seed45_b1_j101, S1seed48_b11_j111, S1seed54_b20_j120), and NOT at
-  pilot-c m1's `abdc88c5`. So the login's single `PRODUCER` pin holds both classes.
-- **Definition:** DEF 135 (the table's `definition` field), a **reproduction**: C-BIND against the stored S1
-  references, NOT a v2 number. The 139 seeds wait on S1 admission and step 2b (ENSEMBLE-DECLARATION.md:169).
+- **Producer (since 2026-12-12): M' `a4fde1d9cae498d39161dd0478de95258db36c69`**, the KNOWN_ISSUES 113 fix (#2116).
+  The seeds are MC-bootstrap replicas, which the fix reaches, so they no longer reproduce at the universes'
+  `4231b14d`. The table's `producer_commit` is per class, and the login's seeds producer is the table's.
+- **Each member is a KI-113 fix validation** (the director's ruling (5), 2026-12-12). The member's `cmd` runs
+  `fixval/ens_data_fix.py --fix-validation --fix-files fix-files-ki113.json --expect-fix-files-sha256 47e312ba…`
+  around the byte-identical `ensemble_data`, and binds to its stored S1 reference under C-BIND `kind: fix-validation`.
+  `fix-files-ki113.json` (`ensemble-fix-files/1`) declares #2116's four files at their M' digests, read from git.
+  `run_arrays_a.py`'s `fixval_route` refuses a seeds member run by plain `ensemble_data`, and `code_files` binds
+  `fixval/*.py`. See `../fixval-20261212/README.md` for the swaps and checks.
+- **Definition:** DEF 135 (the table's `definition` field), a fix validation against the stored S1 references, NOT a
+  v2 number. The 139 seeds (centralstat139's set A, `--reference-free` citing these validations) are ibu-chi's.
 - **Plan:** the universes' time limits and basis (pilot-c's data member m1 took 770/796 s, inside the 799 s basis);
   80 / 16 = 5 tasks; held 0.25 + 5 × 1.25 + 5 × 0.5 = 9.0 node-h (cap and reservation 9.5); scratch 1.25 × (85 outputs
   × 132,154,086 B + the table + the deploy). Jobs `ensarra*_see`; PWs `ensemble-(debug-)arraysa-seeds-<UTC>`.
@@ -314,7 +320,8 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
 - **Tables:** `python3 -I -B make_arrays_a_tables.py --class <universes|seeds> --repo <wt> --commit <C> --producer 4231b14de5ea693e92cb31b1358a816b5c2f6625 --out <empty dir>`,
   then copy into `tables/` and append the sha256 line. universes at C = `c524ea25…` prints
   `0d4963ac…  members=175 files=450` (two runs byte-identical; re-checked after `--class`, 2026-12-11); seeds at
-  C = `628df344…` prints `5a37ad59…  members=80 files=80` (after read 1 of the seeds widening); universes139 at
+  C = `b7accade…` with `--producer a4fde1d9cae498d39161dd0478de95258db36c69` prints `601723da…  members=80 files=80`
+  (the fix validations, 2026-12-12; two runs byte-identical; before the fix, `628df344…` printed `5a37ad59…`); universes139 at
   C = `316dbc3c…` prints `dca59e51…  members=175 files=191` (two runs byte-identical). The generator refuses an out dir that already holds the
   table or `attempts/`.
 - **Pins:** `python3 -B fill_arrays_a_pins.py`, then `--check`.
