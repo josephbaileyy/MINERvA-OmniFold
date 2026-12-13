@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""ENSEMBLE (B), ``ll5d_b``: C-BIND across the KNOWN_ISSUES 113 fix (the director's option A, 2026-12-12). The roles
-the fix does not reach (every role but toy, stat and control) rerun at M' and must reproduce their v1 products BIT
+"""ENSEMBLE (B), ``ll5d_b``: C-BIND across the KNOWN_ISSUES 113 fix (the director's option A, 2026-12-12). The
+(role, item)s the fix does not reach (``fix_reaches``: every role but toy and stat, and every control item but
+setA_b1) rerun at M' and must reproduce their v1 products BIT
 FOR BIT, although three producer files changed between M'^1 and M'. ``ens_ll5d_b.py``, ``ens_capture.py`` and
 ``ens_ll5d_fix.py`` are imported and never edited.
 
@@ -11,8 +12,9 @@ blob: ``git ls-tree`` at M'^1, never ``git show``). Nothing else may differ.
 Subcommands:
 
 * ``run --definition 135 --producer-repo M' --class C --code-reference F... [--stat-reference-argv F] -- unfold
-  <ll5d_b's argv>``: ``ens_ll5d_b.run`` unchanged, with ``CBindMode``. Before any producer import: DEF 135, a role
-  the fix does not reach (also the writer argv's --role), every expected product and every reference a ``C`` product
+  <ll5d_b's argv>``: ``ens_ll5d_b.run`` unchanged, with ``CBindMode``. Before any producer import: DEF 135, the
+  writer argv's --role the mode's and none of its --items, nor any expected product, one the fix reaches; every
+  expected product and every reference a ``C`` product
   of the pinned 135 release manifest, each reference the release's bytes, then ``cbind_code_guard``: the deploy is
   M' (``MPRIME``) checked out clean; its three files are the M' blobs and were the M'^1 blobs at M'^1, by tree; every
   digest a reference records is the deploy's except the allowance's basenames, which must be the M'^1 sha256 (aliases
@@ -64,6 +66,20 @@ MPRIME = "a4fde1d9cae498d39161dd0478de95258db36c69"
 AFTER_SCHEMA = "ensemble-cbind-after/1"
 #: ll5d_b.product_name: ll5d_<truth>_<role>_<item>.npz, any role
 PRODUCT = re.compile(r"ll5d_([a-z0-9]+)_([a-z]+)_([A-Za-z0-9_]+)\.npz")
+#: the items of each role the fix reaches (ens-build's read r2, BLOCKER 1; ll5d-repin-fixed-20261212/split_sets.py's
+#: ``affected`` and PLAN.md's table): toy and stat on every item (None), control only on setA_b1. The other controls
+#: (MaRES_0, Flux_0, GEANT_Pion_0) take route cbind. Its roles are ens_ll5d_fix's FIX_ROLES, exactly
+FIX_ITEMS = {"toy": None, "stat": None, "control": frozenset({"setA_b1"})}
+if set(FIX_ITEMS) != set(lf.FIX_ROLES):
+    raise ImportError(f"FIX_ITEMS {sorted(FIX_ITEMS)} is not ens_ll5d_fix.FIX_ROLES {lf.FIX_ROLES}")
+
+
+def fix_reaches(role, item) -> bool:
+    """True iff the KNOWN_ISSUES 113 fix reaches the member (role, item): its product goes to fixval, never cbind."""
+    if role not in FIX_ITEMS:
+        return False
+    items = FIX_ITEMS[role]
+    return items is None or item in items
 #: (path, M'^1 sha256, M' sha256, M'^1 git blob, M' git blob): the director's ruling, 2026-12-12, exactly
 CODE_DELTA = (
     ("nd-unfolding/s5c_unfold.py",
@@ -275,14 +291,18 @@ class CBindMode(cap.RunMode):
         cap.check_product_names(expected)
         if self.definition != "135":
             raise ec.Refused(f"C-BIND code delta on {self.definition}: a v1 reference exists on 135 only")
-        if self.role in lf.FIX_ROLES:
-            raise ec.Refused(f"C-BIND code delta: role {self.role!r} is one the fix reaches {lf.FIX_ROLES}: "
+        wa = eb.parse_writer_argv(writer_argv)
+        reached = sorted({f"{self.role}/{it}" for it in wa.item_list if fix_reaches(self.role, it)}
+                         | {n for n in expected if (m := PRODUCT.fullmatch(Path(n).name)) is None
+                            or fix_reaches(m.group(2), m.group(3))})
+        if reached:
+            raise ec.Refused(f"C-BIND code delta: {reached} is one the fix reaches {FIX_ITEMS}: "
                              "ens_ll5d_fix.py --fix-validation")
         if not self.refs:
             raise ec.Refused("C-BIND code delta: no --code-reference")
         if self.klass is None:
             raise ec.Refused("C-BIND code delta needs --class: the member's release class")
-        if eb.parse_writer_argv(writer_argv).role != self.role:
+        if wa.role != self.role:
             raise ec.Refused(f"C-BIND code delta: the writer's --role is not the mode's {self.role!r}")
         release, digests = cap.release_products(classes=True), cap.release_products()
         for n in sorted(set(expected) | {Path(r).name for r in self.refs}):
@@ -388,13 +408,15 @@ def cbind_row(remade: Path, saved: Path, saved_sha256: str, pins_pair, relocatio
     every non-meta array equal bit for bit, dtype and shape included (``ensemble_common.check_rerun``; no tolerance);
     the meta strict but for PER_RUN, the A3 pins pair (``ens_capture.rerun_check``'s rules) and ``code_sha256``,
     which ``code_delta_meta`` checks instead."""
+    if Path(remade).name != Path(saved).name:      # the product is the saved name on both sides (delta read 3, MAJOR)
+        raise ec.Refused(f"{Path(remade).name}: the remade product is not the saved {Path(saved).name}")
     s_sha, s_arr = ec.read_npz_hashed(saved)
     if s_sha != saved_sha256:
         raise ec.Refused(f"{Path(saved).name}: sha256 {s_sha} is not the manifest's {saved_sha256}")
     r_sha, r_arr = ec.read_npz_hashed(remade)
     r_meta, s_meta = json.loads(str(r_arr["meta"])), json.loads(str(s_arr["meta"]))
     m = PRODUCT.fullmatch(Path(saved).name)
-    if m is None or s_meta.get("role") != m.group(2) or s_meta.get("role") in lf.FIX_ROLES:
+    if m is None or s_meta.get("role") != m.group(2) or fix_reaches(m.group(2), m.group(3)):
         raise ec.Refused(f"{Path(saved).name}: its meta's role {s_meta.get('role')!r} is not a cbind role named by "
                          f"its file name")
     one_sided = [f for f in ec.PER_RUN if cap._has_dotted(r_meta, f) != cap._has_dotted(s_meta, f)]
@@ -428,7 +450,7 @@ def run_evidence(remade: Path) -> tuple[dict, list]:
         want = {"mode": MODE, "definition": "135", "code_delta": delta_record(), "mprime": MPRIME,
                 "mprime_1": MPRIME_1}
         bad = sorted(k for k, v in want.items() if run.get(k) != v)
-        if bad or run.get("role") in lf.FIX_ROLES or not (run.get("loaded_delta") or {}).get("pass") \
+        if bad or not (run.get("loaded_delta") or {}).get("pass") \
                 or (run.get("code_guard") or {}).get("mode") != MODE:
             raise ec.Refused(f"{done.name}: not a passing cbind run ({bad or 'role, loaded_delta or code guard'})")
         ap = after_path(done)
@@ -441,6 +463,8 @@ def run_evidence(remade: Path) -> tuple[dict, list]:
             a = eb.parse_writer_argv(run.get("writer_argv") or [])
         except (SystemExit, ec.Refused, TypeError):
             raise ec.Refused(f"{done.name}: its run record has no ll5d_b writer argv") from None
+        if a.role != run.get("role") or any(fix_reaches(a.role, it) for it in a.item_list):
+            raise ec.Refused(f"{done.name}: not a passing cbind run (its writer's role and items: one the fix reaches)")
         named = {f"ll5d_{a.truth}_{a.role}_{it}.npz" for it in a.item_list}
         for rec in run.get("side_files") or ():
             prod = rec.get("product")
@@ -462,8 +486,8 @@ def cbind_check_dir(remade: Path, saved: Path, manifest: Path, pins_pair, reloca
         if release.get(name) != sha:
             raise ec.Refused(f"{name}: not the pinned 135 release manifest's product at {sha}")
         m = PRODUCT.fullmatch(name)
-        if m is None or m.group(2) in lf.FIX_ROLES:
-            raise ec.Refused(f"{name}: not a cbind role's product (the fix's roles {lf.FIX_ROLES}: fixval-check)")
+        if m is None or fix_reaches(m.group(2), m.group(3)):
+            raise ec.Refused(f"{name}: not a cbind role's product (the fix reaches it {FIX_ITEMS}: fixval-check)")
     names, member_set = cap.rerun_member_set(remade, want, "ll5d_*.npz")
     made, runs = run_evidence(remade) if names else ({}, [])
     rows = []

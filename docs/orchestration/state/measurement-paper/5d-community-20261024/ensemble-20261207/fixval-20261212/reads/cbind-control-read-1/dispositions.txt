@@ -1,0 +1,16 @@
+The cbind control-items delta read (codex-school2, gpt-6.2-sol, high; head edaa32fa; verdict REVISE). This was the
+director's one narrow delta read of #2140.
+
+BLOCKER: none.
+
+MAJOR (cbind_row checks only the saved basename): FIXED.
+  The reader's case: a remade ll5d_data_control_setA_b1.npz checked against a saved ll5d_data_control_MaRES_0.npz.
+  cbind_row now refuses when the remade basename is not the saved one ("the remade product is not the saved"), before
+  either file is read. As the reader notes, cbind-check already passes the same pinned name on both sides; this closes
+  the standalone path.
+  Test: Check.test_a_reached_pair_is_not_a_cbind_row_or_run (the reader's case).
+  Mutant: C-row-names-differ-ok.
+
+MINOR: none.
+
+Under the review cap, a MAJOR gets its fix, test and mutant, and no further read.

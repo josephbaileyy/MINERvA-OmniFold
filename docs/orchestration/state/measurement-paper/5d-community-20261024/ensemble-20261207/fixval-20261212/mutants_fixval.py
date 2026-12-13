@@ -204,7 +204,7 @@ EDF_MUTANTS = {
     # (no firstline or closure mutant: code == compiled[(name, line)] compares co_firstlineno, and a closure needs
     # co_freevars, which the compiled module-level code has none of: both were equivalent in edf-r7)
     "EDF-code-object-unchecked": (EDF, "                and code == compiled.get((name, line)) and", "                and"),
-    "EDF-defaults-unchecked": (EDF, " and f.__defaults__ == DEFAULTS.get(name)\n", "\n"),
+    "EDF-defaults-unchecked": (EDF, " and _typed_equal(f.__defaults__, DEFAULTS.get(name))\n", "\n"),
     "EDF-kwdefaults-unchecked": (EDF, "                and f.__kwdefaults__ is None and", "                and"),
     "EDF-globals-unchecked": (EDF, " and f.__globals__ is vars(ed)):", "):"),
     # gating (the director's (a)): 4 and 5 only under --fix-validation; 6 only under --reference-free
@@ -274,25 +274,83 @@ EDF_MUTANTS = {
     "EDF-6-release-rows-not-one": (EDF, "    if len(rows) != 1:", "    if not rows:"),
     "EDF-6-release-sha-unchecked": (EDF, '    if val.get("reference_sha256") != sha or not location.startswith("repo:"):',
                                     '    if not location.startswith("repo:"):'),
-    "EDF-6-release-bytes-unhashed": (EDF, "    if hashlib.sha256(path.read_bytes()).hexdigest() != sha:\n        raise ec_refused(f\"C-SAMECODE: {path}",
+    "EDF-6-release-bytes-unhashed": (EDF, "    if hashlib.sha256(data).hexdigest() != sha:\n        raise ec_refused(f\"C-SAMECODE: {path}",
                                      "    if False:\n        raise ec_refused(f\"C-SAMECODE: {path}"),
     "EDF-6-kind-unchecked": (EDF, ' or bind.get("kind") != fv.MODE or', " or"),
     "EDF-6-fix-unchecked": (EDF, ' for k in ("sha256", "pr", "head", "files")):\n            raise ec_refused("C-SAMECODE: the validation is not',
                             ' for k in ()):\n            raise ec_refused("C-SAMECODE: the validation is not'),
     # main
     "EDF-fresh-out-unchecked": (EDF, "            ed.absent(a.out)\n", "            pass\n"),
-    "EDF-fence-unchecked": (EDF, '        ed.check_paths([Path(opts["--fix-files"]), *([Path(a.out)] if a.out is not None else [])], protected)\n', ""),
-    "EDF-fence-after-open": (EDF, '        ed.check_paths([Path(opts["--fix-files"]), *([Path(a.out)] if a.out is not None else [])], protected)\n'
+    "EDF-fence-unchecked": (EDF, '        ed.check_paths([Path(opts["--fix-files"]), *([Path(a.out)] if a.out is not None else []),\n'
+                             '                        *([Path(a.argv_json)] if a.argv_json is not None else [])], protected)\n', ""),
+    "EDF-fence-after-open": (EDF, '        ed.check_paths([Path(opts["--fix-files"]), *([Path(a.out)] if a.out is not None else []),\n'
+                             '                        *([Path(a.argv_json)] if a.argv_json is not None else [])], protected)\n'
                              '        if a.out is not None:\n            ed.absent(a.out)\n'
                              '        fix = fv.read_fix_files(opts["--fix-files"], opts["--expect-fix-files-sha256"])\n',
                              '        fix = fv.read_fix_files(opts["--fix-files"], opts["--expect-fix-files-sha256"])\n'
-                             '        ed.check_paths([Path(opts["--fix-files"]), *([Path(a.out)] if a.out is not None else [])], protected)\n'
+                             '        ed.check_paths([Path(opts["--fix-files"]), *([Path(a.out)] if a.out is not None else []),\n'
+                             '                        *([Path(a.argv_json)] if a.argv_json is not None else [])], protected)\n'
                              '        if a.out is not None:\n            ed.absent(a.out)\n'),
     "EDF-make-table-ok": (EDF, "        if a.make_table:\n            raise", "        if False:\n            raise"),
     "EDF-install-no-rollback": (EDF, "            self.restore()        # an interrupted install", "            pass        # an interrupted install"),
     "EDF-writer-any": (EDF, "        if a.writer != WRITER:", "        if False:"),
     "EDF-mode-mismatch-ok": (EDF, '        if bool(a.reference_free) != (kind == "reference-free"):', "        if False:"),
     "EDF-split-opts-optional": (EDF, '    if set(opts) != {"--fix-files", "--expect-fix-files-sha256"}:', "    if False:"),
+    # the delta read of arrays-a: B2 (the namespace), B1 (the snapshot is the task), M7, B3
+    'EDF-ns-not-called': (EDF, '    _frozen_globals(raw, path, compiled)\n',
+        ''),
+    'EDF-ns-try-skipped': (EDF, '            yield from _module_statements(node.body + node.orelse + node.finalbody)\n',
+        '            pass\n'),
+    'EDF-ns-functions-unchecked': (EDF, '            if not (isinstance(f, types.FunctionType) and code is not None and f.__globals__ is g\n',
+        '            if False and (isinstance(f, types.FunctionType) and code is not None and f.__globals__ is g\n'),
+    'EDF-ns-code-unchecked': (EDF, '                    and f.__closure__ is None and code == compiled.get((node.name, first))\n',
+        '                    and f.__closure__ is None\n'),
+    'EDF-ns-unwrap-skipped': (EDF, '                f = getattr(f, "__wrapped__", None)\n',
+        '                pass\n'),
+    'EDF-ns-defaults-unchecked': (EDF, '                    and (want is Ellipsis or _typed_equal(f.__defaults__, want))):\n',
+        '                    ):\n'),
+    'EDF-ns-imports-unchecked': (EDF, '                if g.get(name) is not sys.modules.get(module) or g.get(name) is None:\n',
+        '                if False:\n'),
+    'EDF-ns-from-unchecked': (EDF, '                if source is None or g.get(name, Ellipsis) is not getattr(source, alias.name, None):\n',
+        '                if False:\n'),
+    'EDF-ns-class-unchecked': (EDF, '            if not (isinstance(c, type) and c.__module__ == ed.__name__ and c.__qualname__ == node.name\n',
+        '            if False and (isinstance(c, type) and c.__module__ == ed.__name__ and c.__qualname__ == node.name\n'),
+    'EDF-ns-class-doc-unchecked': (EDF, '                    and c.__doc__ == ast.get_docstring(node, clean=False)\n',
+        ''),
+    'EDF-ns-class-bases-unchecked': (EDF, '                    and c.__bases__ == tuple(',
+        '                    and () == tuple('),
+    'EDF-ns-values-unchecked': (EDF, '                if name not in RUNTIME_NAMES and not _typed_equal(g.get(name, Ellipsis), want):\n',
+        '                if False:\n'),
+    'EDF-ns-untyped': (EDF, '    return type(have) is type(want) and have == want\n',
+        '    return have == want\n'),
+    'EDF-ns-tuple-untyped': (EDF, '        return type(have) is tuple and len(have)',
+        '        return len(have)'),
+    'EDF-ns-computed-skipped': (EDF, '                value = eval(compile(ast.Expression(node.value), str(path), "eval"), dict(g))\n',
+        '                continue\n'),
+    'EDF-ns-tuple-targets-skipped': (EDF, 'ast.Tuple)):\n            target = node.targets[0]\n',
+        'ast.Name)):\n            target = node.targets[0]\n'),
+    'EDF-ns-runtime-all': (EDF, 'RUNTIME_NAMES = frozenset({"_FENCE", "_previous_bytecode"})',
+        'RUNTIME_NAMES = frozenset({"_FENCE", "_previous_bytecode", "ROSTER", "RC_STOP", "COLUMNS"})'),
+    'EDF-6-snapshot-unchecked': (EDF, '        if not isinstance(cc, dict) or cc.get("argv_sha256") is None or cc.get("argv_sha256") != val.get("task_argv_sha256"):\n',
+        '        if False:\n'),
+    'EDF-6-snapshot-none-ok': (EDF, 'cc.get("argv_sha256") is None or ',
+        ''),
+    'EDF-after-run-skipped': (EDF, '    return after_run(sw, a, rc)\n',
+        '    return rc\n'),
+    'EDF-after-run-mismatch-ok': (EDF, '    if task != sw.argv_sha256:\n',
+        '    if False:\n'),
+    'EDF-after-run-no-record-ok': (EDF, '        if rc == 0:\n            print(json.dumps({"ens_data_fix": "STOP", "refused": "the runner returned 0',
+        '        if False:\n            print(json.dumps({"ens_data_fix": "STOP", "refused": "the runner returned 0'),
+    'EDF-fence-argv-unchecked': (EDF, '                        *([Path(a.argv_json)] if a.argv_json is not None else [])], protected)\n',
+        '                        ], protected)\n'),
+    'EDF-6-release-rows-set': (EDF, '    rows = [(r["sha256"], r["location"]) for r in csv.DictReader(io.StringIO(raw), delimiter="\\t")\n            if r.get("file_name") == name and r.get("content") == fv.cap.RELEASE_CONTENT]\n',
+        '    rows = {(r["sha256"], r["location"]) for r in csv.DictReader(io.StringIO(raw), delimiter="\\t")\n            if r.get("file_name") == name and r.get("content") == fv.cap.RELEASE_CONTENT}\n'),
+    'EDF-6-reference-reread': (EDF, '    copy.write_bytes(data)\n',
+        '    copy.write_bytes(path.read_bytes())\n'),
+    'EDF-6-reference-not-private': (EDF, '    copy.write_bytes(data)\n    return copy\n',
+        '    copy.write_bytes(data)\n    return path\n'),
+    'EDF-6-copy-not-removed': (EDF, '            shutil.rmtree(ref_path.parent, ignore_errors=True)\n',
+        '            pass\n'),
 }
 MUTANTS.update(EDF_MUTANTS)
 
