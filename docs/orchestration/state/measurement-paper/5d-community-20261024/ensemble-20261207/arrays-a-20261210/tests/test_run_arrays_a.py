@@ -514,6 +514,10 @@ class CrespTable(Base):
             "inputs_sha256 not a map": lambda t, m: m.__setitem__("inputs_sha256", ["x"]),
             "a table step cmd not a list": lambda t, m: t["table"].__setitem__("cmd", "x"),
             "a table step --argv-json twice": lambda t, m: t["table"]["cmd"].extend([f"--argv-json={rel}"]),
+            # the VM campaign cresp135-mut-fe574e67's survivors: a 4-character prefix that is not {W}/, and a table
+            # cmd list holding a non-string
+            "an --argv-json not under {W}": lambda t, m: m["cmd"].__setitem__(m["cmd"].index(rel), "{X}/" + rel[4:]),
+            "a table step cmd with a non-string": lambda t, m: t["table"]["cmd"].insert(0, 1),
         }
         for what, f in cases.items():
             with self.subTest(what):
@@ -525,6 +529,11 @@ class CrespTable(Base):
             self.refuses(ra.check_table, t, "cresp135", REPO, contains="outside the census class's MP-1 S1 options")
         with mock.patch.object(ra, "plain_committed", lambda *a: json.dumps(m0["producer_argv"]).encode()):
             self.assertEqual(len(ra.check_table(self.table, "cresp135", REPO)), 1)       # the control
+        # the --argv-json=<path> spelling alone is one option, as the wrapper's parser reads it (kills
+        # CR-census-one-option-split-only: counting only the split form would refuse it)
+        t = edit(lambda t, m: [m["cmd"].__setitem__(m["cmd"].index("--argv-json"), f"--argv-json={rel}"),
+                               m["cmd"].remove(rel)])
+        self.assertEqual(len(ra.check_table(t, "cresp135", REPO)), 1)
 
     def test_the_census_runs_for_the_class(self):
         """gates() calls census_139 for a census class: the debug pass re-hashes the member's two staged reads"""

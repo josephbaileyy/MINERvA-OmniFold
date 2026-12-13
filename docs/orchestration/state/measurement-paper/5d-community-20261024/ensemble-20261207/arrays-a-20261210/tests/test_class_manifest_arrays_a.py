@@ -630,7 +630,17 @@ class CrespHook(Hook):
             d["sha256sums_sha256"] = sha(raw)
             (wit1() / cm.DONE).write_text(json.dumps(d))
 
+        def sums_digest_not_the_markers():              # the listing is right, the marker pins other bytes
+            d = json.loads((wit1() / cm.DONE).read_text())
+            d["sha256sums_sha256"] = sha(b"other")
+            (wit1() / cm.DONE).write_text(json.dumps(d))
+
+        def other_reference_only():                     # node, job, product all right
+            self.validated(main0(), n0, "nid1", reference_sha256=sha(b"other"))
+
         cases = {
+            "the marker pinning other SHA256SUMS bytes": (sums_digest_not_the_markers, "SHA256SUMS is not the done"),
+            "run.json at another reference only": (other_reference_only, "['reference_sha256']"),
             "a table member twice": (duplicate_member, "fixed set"),
             "SHA256SUMS not sorted": (unsorted_sums, "not sorted"),
             "a substituted witness": (substituted_witness, "bound to member"),
@@ -658,6 +668,17 @@ class CrespHook(Hook):
         self.tearDown()
         self.setUp()
         self.assertEqual(self.run_hook()[0], 0)          # the control: the same world unbroken passes
+
+    def test_the_row_is_the_certified_markers(self):
+        """bound_row: a marker that differs between certify's read and files_of's (a swap between the two reads) refuses
+        (kills CR-hook-row-unbound, a VM survivor of cresp135-mut-fe574e67)"""
+        real = cm.files_of
+
+        def swapped(pw, attempt, ref):
+            row = real(pw, attempt, ref)
+            return {**row, "column_sha256": sha(b"swapped")} if attempt.startswith("repeat/") else row
+        with mock.patch.object(cm, "files_of", swapped):
+            self.refused("the row's digests are not the certified done marker's")
 
     def test_the_validation_members_are_the_drivers(self):
         """the hook's fixed set is run_arrays_a's roster, the committed table's one member, at the committed MP-1
