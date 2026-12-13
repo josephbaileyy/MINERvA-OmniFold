@@ -26,3 +26,11 @@ mismatches 0
 
 $ python3 binding_power.py <repo> docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates   (every 64-hex pin in the package's JSON flipped in memory; no file written)
 rc=1 pinned_tracked=23 mismatch_from_package=23 missed=0 extra=0 mismatch_from_elsewhere=0
+
+Merging main (2026-12-13T19:28:40Z, eav139): main moved the constant to 479 (a25709ca, ibu-chi's cresp135). At the merged tree:
+$ python3 binding_delta.py <repo> docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates
+without 479 a25709ca01c44f284211b2d1ee79d71af37a9ee927f2b2b0e867ffdb43a3c197
+with    495 74dfe4ac665569131b8a8a3656ee76f2ecd94adb4a374ba124e3ef3a9afe6695
+constant 479 a25709ca01c44f284211b2d1ee79d71af37a9ee927f2b2b0e867ffdb43a3c197
+added 16 removed 0 repointed 0
+  (the same 16 ADDED rows as above, all OK)

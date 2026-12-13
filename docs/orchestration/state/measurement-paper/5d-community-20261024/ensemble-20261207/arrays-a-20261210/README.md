@@ -114,6 +114,46 @@ inside a cov2d window.
   immaterial against the 1.25× already in it (the login's headroom gate requires headroom ≥ `scratch_need_kib`). The
   committed universes table and plan ran as they are and are left unchanged.
 
+## The class: cresp135 (C_resp's DEF 135 validation, 2026-12-12; ibu-chi)
+
+- **What it is:** ONE of C_resp's 11 frozen-roster rows, `mp1s1_zero_b-_j-`, re-run by C-BIND against its committed
+  MP-1 S1 reference. It is the class's DEF 135 validation, and its DEF 139 array waits on it (ENSEMBLE D:81-84). It is a central
+  data unfold (`--construction data --pairs=-:-`), so KNOWN_ISSUES 113 (bootstrap replicas only) does not reach it.
+- **Producer:** `c1cba7bf`. The reference's recorded code set hashes to that commit's files (it is the laterals' code set).
+  `login_arrays_a.sh` sets PRODUCER for the class on its own line, as it does for seeds.
+- **Inputs:** the tape-stage copies under `/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/cresp/lateral`
+  (`lat_zero.npz`, `lat_zero_bkg.npz`). The generator requires each to be a row of the tape-stage receipt
+  (`tapestage-20261212/receipts/fetch-20261212T042344Z/s.out`, pinned, 33 cresp rows) at the digest the reference's meta
+  records. No staging receipt with `mtime_ns` exists for them, so the class is a **census class**: the members carry
+  `reads` {path: sha256}, never `reads_receipted`, and `census_139` re-hashes them at preflight and debug and checks
+  size and `mtime_ns` on every later pass (`run_arrays_a.census_class`).
+  Search: `git grep -l ensemble-tapestage-20261212` (16 files), then `mtime_ns` in each: only `pscratch-listing-20261212/.../listing.json`, whose tape-stage rows are directories @ f50eb2cec3d00e160c2f602a5bc7f636d04cd1d9
+- **The roster:** `check_table` compares the table with the class's `roster_members` subset of the 11 rows. A subset
+  that is not exactly `n_members` roster rows refuses.
+- **Plan:** 1 member per task; first 0:12, main and repeat 0:21 (pilot-c basis); 0.9 node-h held; reservation and cap 1.0.
+- **Jobs:** tag `cre` (`ensarradbg_cre`, `ensarra_{first,main,rep}_cre`). This is a NEW job-name family: every fence is told before its GO.
+- **The verdict:** `class_manifest_arrays_a.py --class cresp135` CERTIFIES it (`certify`; read-cresp-1 BLOCKER): the main
+  attempt's and the witness's chains re-hashed, C-BIND and every other control passing, the witness on another node, no
+  member missing. Since read-cresp-2 (BLOCKERs) it also requires each run.json to be bound to its member (stem),
+  the member's reference, the product at the marker's digest and the node its pass record names, with a Slurm job.
+  The witness must be another Slurm job on another node, with the main attempt's writer, mode and product identity,
+  and its side file and column the main's bit for bit. SHA256SUMS must list exactly the marker's products. There may
+  be no link on any path from the PW down and no "." segment. Each file is read once and hashed and parsed from those
+  bytes. The table's members must be the class's fixed set (`VALIDATION_MEMBERS`: the one member at its reference's
+  digest). Then it prints `VALIDATION PASS`. It prints no verifier command, because the verifier's C-COMPLETE
+  would count 1 of 11 rows. The verify package (`verify-arrays-20261211`) does not list the class for the same reason.
+- **The census set is the argv's:** `check_table` requires each member's `reads` to be exactly the `--npz` and `--bkg`
+  of its pinned argv file at their `--expect-*-sha256`, that file to equal `producer_argv`, and the table step to read a
+  member's argv file with the members' `--input-root` set (read-cresp-1 MAJOR). Since read-cresp-2, each option
+  counts once in either spelling, the argv file opens only as a plain committed file under W at its pin, and an
+  option outside the MP-1 S1 set refuses.
+- **The last read was read-cresp-2** (register E06). Its two hypothetical gaps are KNOWN_ISSUES 119.
+- **Known limit (read-cresp-1 MAJOR, accepted):** the debug smoke hashes the two staged inputs on the compute node (the
+  driver's debug census), not in the login before `sbatch`. A missing or changed input therefore costs one debug
+  allocation before it refuses, and no member starts. universes139's debug pass has the same order.
+- **Tests:** `test_make_arrays_a_tables.py` (CrespIdentity, CrespConstants, BuildCresp: receipt, roster, reference,
+  fence and code-set refusals), `test_run_arrays_a.py` (CrespTable), `test_class_manifest_arrays_a.py` (CrespHook).
+
 ## Files
 
 | file | what |
@@ -172,7 +212,7 @@ a plan edit after the smoke is a new M and a new smoke. The smoke CONFIRMS the p
 | main | `ensarra_main_uni` | regular / 1:15, `--array=0-10%C`, afterok first | 16 members per element |
 | repeat | `ensarra_rep_uni` | regular / 0:30, `--array=0-10%C`, aftercorr main | C-REPEAT: main element K's FIRST member re-run on ANOTHER node |
 
-seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors.
+seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors. cresp135 uses the tag `cre`.
 
 ## The debug smoke (the director's ruling, 2026-12-10)
 
@@ -301,6 +341,13 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
    - for the anchors, lanes 6 and 7's `out/bkg`, `stage` and `out/s1_pilot_<K>` (the U-A products);
    - the three pilot-c validation attempts `ensemble-pilot-c-20261209/main/m{2,3,4}-float32/`;
    - the committed inputs-139 manifest and the two rosters.
+
+   **cresp135 reads none of the 12-08 stage either.** Its read set is:
+   - the producer worktree at `c1cba7bf` (not `4231b14d`);
+   - the tape-stage root `ensemble-tapestage-20261212/cresp/lateral`, of which it reads exactly `lat_zero.npz`
+     (`6ca02c3d…`) and `lat_zero_bkg.npz` (`f09727d0…`); the census re-hashes both before any charge in production;
+   - the committed MP-1 S1 reference `phase1/mp1/s1-receipts/verify/mp1s1_zero_b-_j-.npz` (`f1d5178a…`, in the deploy).
+   Its jobs are `ensarradbg_cre` and `ensarra_{first,main,rep}_cre`.
    Also tell cov2d about the new job family `ensarra*` and the PW prefixes `ensemble-debug-arraysa-` and
    `ensemble-arraysa-`.
 3. Debug smoke: `connect_arrays_a.sh <sha> <token> debug <M> <class>`. Commit the OUT unread.
@@ -314,6 +361,11 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
    verifier command: the DEF 139 class verdict waits on ens-build's verifier `--roster` mode. That mode must verify
    class coverage against the roster, the witnesses, and the first job's 7 anchors' C-BIND PASS. Until it exists, no
    universes139 product is admitted.
+   **cresp135: the validation verdict is the hook's own.** It prints `VALIDATION PASS` only after certifying the one
+   member: a passing main record, the main attempt's PASS done marker with SHA256SUMS, run.json and every published
+   file re-hashed, every control passing with C-BIND among them, and the C-REPEAT witness the same way on another node.
+   Anything else exits 2. That line, committed with the hook's TSVs, is the DEF 135 result C_resp's DEF 139 array
+   waits on; no class verifier runs on the class (it would count 1 of 11 rows).
 
 ## Regenerating
 

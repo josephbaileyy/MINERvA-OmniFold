@@ -8,10 +8,10 @@
 # run sends login_dc.sh as `bash -s <M> run` (the deploy at M, the gates, the two sbatch jobs); fetch sends
 # fetch_dc.sh as `bash -s fetch run` (read-only: records, logs, sacct, a manifest; no npz). Before a run connects, M
 # must be a commit and every bound row of the login snapshot must be M's blob in this checkout (exit 7). Both cert
-# gates pass only a whole number of at most 9 digits that is enough (exit 4). Power: AC, or battery at 25% or more
-# (exit 3). Each script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is
-# sent. ssh runs with NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha and that mode
-# (and, for run, M), inside cov2d's held window.
+# gates pass only a whole number of at most 9 digits that is enough (exit 4); certleft is the director's 2026-12-13
+# Option A form (unpiped). Power: AC only (exit 3). Each script goes on stdin as the private snapshot whose bytes
+# were hashed against its pin; nothing else is sent. ssh runs with NO config file (-F /dev/null). Runs only on the
+# director's GO for THIS file's sha and that mode (and, for run, M), inside cov2d's held window.
 # BLINDING (the director's binding rule, 2026-12-08): no pilot job may read anything under the staged root's .tape
 # (/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape: the stage-5 tar holds G2R and IBUCOV-F stage inputs). Before
 # a submit connects, every table file the login snapshot binds (bound.sha256 rows under tables/ and lr/) is hashed
@@ -43,7 +43,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_dc.sh
 SF=$HERE/fetch_dc.sh
-SL_SHA=f3e3609b4507a3baafb23724197bd2526e0a4686234243dad6dca386332fa639
+SL_SHA=65976d1efe4cb6c7cdf26ddb396d2c8554afcbb88a74828dd24311080614acab
 SF_SHA=4c60d172bd603fd6623ef776425313930255c22cdc3d3d67edc22565d7ba7b00
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -93,14 +93,7 @@ snapcheck() {   # snapcheck <script> <snapshot> <pinned sha256>: noclobber makes
 snapcheck "$SCRIPT" "$SNAP" "$PIN" || exit 3
 [ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }
 batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }
-case "$batt" in
-  "Now drawing from 'AC Power'"*) power=AC ;;
-  "Now drawing from 'Battery Power'"*)
-    pct=$(printf '%s\n' "$batt" | /usr/bin/sed -n 's/.*[[:space:]]\([0-9]\{1,3\}\)%;.*/\1/p' | /usr/bin/head -n 1)
-    { [[ $pct =~ ^[0-9]{1,3}$ ]] && [ "$pct" -ge 25 ] && [ "$pct" -le 100 ]; } || { echo "REFUSED: on battery at [$pct]%, not 25-100%"; exit 3; }
-    power="battery $pct%" ;;
-  *) echo "REFUSED: the power source is unreadable"; exit 3 ;;
-esac
+case "$batt" in "Now drawing from 'AC Power'"*) power=AC ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
 [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
 if [ "$MODE" = run ]; then
   # register L06 (the director, 2026-12-11): every login gate that depends only on committed files runs HERE, before a
@@ -143,11 +136,23 @@ if [ "$MODE" = run ]; then
 fi
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
-certleft() {
+certleft() {   # director 12-13 (Option A): unpiped, so ssh-keygen's rc gates; only the seconds left leave this function
+  # (director 12-13 on C10) the expiry is taken only from a WHOLE line of the exact shape "<spaces>Valid: from <date>
+  # to <date>", and "Valid:" must occur exactly once. A failure prints -1, or nothing (an arithmetic error,
+  # silenced); the callers accept only an integer, so either STOPs. No cert field reaches stdout or stderr.
+  local out
   local end
-  end=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null | sed -n 's/^ *Valid: from [^ ]* to \([0-9T:-]*\)$/\1/p')
-  [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || { echo -1; return; }
-  echo $(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
+  local e
+  local n
+  local re
+  re=$'\n''[ ]*Valid: from [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2} to ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\n'
+  out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }
+  [[ "${out#*Valid:}" != "$out" && "${out#*Valid:*Valid:}" == "$out" ]] || { echo -1; return; }
+  [[ $'\n'"$out"$'\n' =~ $re ]] || { echo -1; return; }
+  end=${BASH_REMATCH[1]}
+  e=$(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s 2>/dev/null) || { echo -1; return; }
+  n=$(date -u +%s 2>/dev/null) || { echo -1; return; }
+  { echo $(( e - n )); } 2>/dev/null
 }
 left=$(certleft)
 [[ $left =~ ^[0-9]{1,9}$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
