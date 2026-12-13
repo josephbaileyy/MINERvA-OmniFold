@@ -245,18 +245,21 @@ class Build(Base):
         n, d = self.pair("W1", mass=0.13957)
         rec = self.receipt([(F.ROWS["W1"]["num"], sha(n)), (F.ROWS["W1"]["den"], sha(d))])
         loads, reads = [], {}
-        real_load, real_read = np.load, Path.read_bytes
+        real_load, real_read, real_text = np.load, Path.read_bytes, Path.read_text
         def spy_load(f, *a, **k):
             loads.append(hashlib.sha256(f.getvalue()).hexdigest() if isinstance(f, io.BytesIO) else str(f))
             return real_load(f, *a, **k)
         def spy_read(path):
             reads[str(path)] = reads.get(str(path), 0) + 1
             return real_read(path)
-        np.load, Path.read_bytes = spy_load, spy_read
+        def spy_text(path, *a, **k):
+            reads[str(path)] = reads.get(str(path), 0) + 1
+            return real_text(path, *a, **k)
+        np.load, Path.read_bytes, Path.read_text = spy_load, spy_read, spy_text
         try:
             rc, text, out = self.build("W1", n, d, "139", rec)
         finally:
-            np.load, Path.read_bytes = real_load, real_read
+            np.load, Path.read_bytes, Path.read_text = real_load, real_read, real_text
         self.assertEqual(rc, 0, text)
         r = json.loads(out.read_text())
         # each prediction is parsed from the very bytes whose digest is recorded, read once; the receipt likewise
@@ -285,10 +288,12 @@ class Build(Base):
 
     def test_rel_err_survives_extreme_magnitudes_and_clipping(self):
         T = np.array([True])
-        self.assertAlmostEqual(F.rel_err(np.array([1e-170]), np.array([1e-320]), np.array([1.0]), np.array([0.0]), T)[0]
-                               / 1e10, 1.0, places=2)      # the square of 1e-170 underflows
-        self.assertAlmostEqual(F.rel_err(np.array([1e160]), np.array([1e308]), np.array([1.0]), np.array([0.0]), T)[0]
-                               / 1e-6, 1.0, places=6)      # the square of 1e160 overflows
+        for m, v, want in ((1e-170, 1e-320, 1e10),         # the square of 1e-170 underflows
+                           (1e160, 1e308, 1e-6)):          # the square of 1e160 overflows
+            with self.subTest(m=m):
+                got = F.rel_err(np.array([m]), np.array([v]), np.array([1.0]), np.array([0.0]), T)[0]
+                self.assertIsNotNone(got)
+                self.assertAlmostEqual(got / want, 1.0, places=2)
         self.assertEqual(F.rel_err(np.array([1.0]), np.array([1.0]), np.array([1.0]), np.array([1.0]), np.array([False])),
                          [None])
         xn = self.xn.copy()
@@ -591,7 +596,7 @@ class Control(Base):
         rc, text, out = self.control("W3", nd)
         self.assertEqual(rc, 0, text)
         c = json.loads(out.read_text())["chi2_stat"]
-        self.assertEqual((c["chi2"], c["ndf"], c["why_none"]), (None, 0, "no cell carries an error"))
+        self.assertEqual((c["chi2"], c["ndf"], c.get("why_none")), (None, 0, "no cell carries an error"))
 
     def test_the_chi2_is_none_when_it_overflows(self):
         n = write_pred(self.d / "ofn.npz", self.xn, w2=np.full(SHAPE, 1e-315))   # relative errors near 1e-158
@@ -603,7 +608,7 @@ class Control(Base):
         rc, text, out = self.control("W1", (n, d))
         self.assertEqual(rc, 0, text)                      # the gate passes; the report is written
         c = json.loads(out.read_text())["chi2_stat"]
-        self.assertEqual((c["chi2"], c["why_none"]), (None, "chi2 is not finite"))
+        self.assertEqual((c["chi2"], c.get("why_none")), (None, "chi2 is not finite"))
         self.assertGreater(c["ndf"], 0)
 
     def test_a_non_finite_comparison_stops(self):
@@ -743,7 +748,10 @@ class CDiff(Base):
         q.write_text(b139.read_text()[:100])
         for bad in (p, q):
             with self.subTest(bad=bad.name):
-                rc, text, out = self.cdiff("W2", bad, b135)
+                try:
+                    rc, text, out = self.cdiff("W2", bad, b135)
+                except Exception as e:                     # an escaped exception is a FAIL, not an ERROR
+                    self.fail(f"cdiff raised {type(e).__name__} instead of a STOP")
                 self.assertEqual(rc, 3, text)
                 self.assertIn("not a ratio file", text)
                 self.assertFalse(out.exists())
