@@ -32,7 +32,7 @@ from pathlib import Path
 
 HELPER = Path(__file__).resolve().parent / "power_linux.sh"
 HELPER_REL = "docs/orchestration/fleet-power/power_linux.sh"
-HELPER_SHA = "bb2d5d5c1cb1d8ae28df204254ffb81a14519e5e8bdf16955ffcf8b9ce8a7c7c"
+HELPER_SHA = "80966cfabac077300511384c3e11ea66407fcdbf87aab46c83560d7337c3c1e4"
 BEGIN_PREFIX = "# >>> fleet power predicate: rendered from " + HELPER_REL + " sha256 "
 END = "# <<< fleet power predicate\n"
 DARWIN_FIRST = 'batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }\n'
@@ -81,20 +81,41 @@ def _raw_span(text):
     return start, close + len("\nesac\n")
 
 
-def apply(text):
-    if "\nHERE=" not in text:
-        raise SystemExit("render_power: the launcher defines no HERE")
+def _block(text):
+    """(b0, b1, darwin) of the one rendered block, or None if there is none."""
     nb = text.count(BEGIN_PREFIX)
     if nb > 1 or text.count(END) != nb:
         raise SystemExit(f"render_power: {nb} BEGIN and {text.count(END)} END markers")
-    if nb == 1:
-        b0 = text.index(BEGIN_PREFIX)
-        b1 = text.index(END, b0) + len(END)
-        block = text[b0:b1]
-        head = block.index("\nDarwin)\n") + len("\nDarwin)\n")
-        darwin = block[head:block.index("\n" + MID, head) + 1]
-        if _raw_span(text[:b0] + text[b1:]) is not None:
-            raise SystemExit("render_power: a raw pmset gate sits outside the rendered block")
+    if nb == 0:
+        return None
+    b0 = text.index(BEGIN_PREFIX)
+    b1 = text.index(END, b0) + len(END)
+    block = text[b0:b1]
+    head = block.index("\nDarwin)\n") + len("\nDarwin)\n")
+    darwin = block[head:block.index("\n" + MID, head) + 1]
+    if _raw_span(text[:b0] + text[b1:]) is not None:
+        raise SystemExit("render_power: a raw pmset gate sits outside the rendered block")
+    return b0, b1, darwin
+
+
+def unrender(text):
+    """The launcher with its rendered block put back to the Darwin lines it wraps, for tests that diff a launcher
+    against its pre-predicate parent. SystemExit unless the block is exactly render() of those lines."""
+    b = _block(text)
+    if b is None:
+        raise SystemExit("render_power: no rendered block")
+    b0, b1, darwin = b
+    if text[b0:b1] != render(darwin):
+        raise SystemExit("render_power: the rendered block is not render() of its Darwin lines")
+    return text[:b0] + darwin + text[b1:]
+
+
+def apply(text):
+    if "\nHERE=" not in text:
+        raise SystemExit("render_power: the launcher defines no HERE")
+    b = _block(text)
+    if b is not None:
+        b0, b1, darwin = b
         return text[:b0] + render(darwin) + text[b1:]
     span = _raw_span(text)
     if span is None:

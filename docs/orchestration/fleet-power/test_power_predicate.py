@@ -102,7 +102,8 @@ class Predicate(unittest.TestCase):
         text = text.replace("\nPMSET=pmset\n", "\nPMSET=%s\n" % (self.bin / "pmset"), 1)
         s = self.repo / "pkg" / "connect.sh"
         s.write_text(text)
-        r = subprocess.run(["/bin/bash", str(s)], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
+        r = subprocess.run(["/bin/bash", str(s)], capture_output=True, text=True,
+                           env={"PATH": "/usr/bin:/bin", **getattr(self, "extra_env", {})})
         return r.returncode, r.stdout + r.stderr
 
     def assertRefused(self, res, why):
@@ -157,6 +158,24 @@ class Predicate(unittest.TestCase):
         self.hosts(row(MID))
         (self.psu / "BAT1").symlink_to(self.d / "nowhere")
         self.assertRefused(self.run_launcher(), "battery")
+
+    def test_r5c_battery_hidden_by_noglob(self):
+        self.hosts(row(MID))
+        (self.psu / "BAT0").mkdir()
+        self.assertRefused(self.run_launcher(LAUNCHER + "set -f\n" + D_AC_ONLY + 'echo "PASSED power=${power-unset}"\n'),
+                           "battery")
+
+    def test_inherited_git_dir_is_ignored(self):
+        other = self.d / "other"
+        (other / "docs/orchestration").mkdir(parents=True)
+        (other / "docs/orchestration/fleet-hosts.txt").write_text(row(MID))
+        subprocess.run(["git", "init", "-q", str(other)], check=True)
+        subprocess.run(["git", "-C", str(other), "add", "-A"], check=True)
+        subprocess.run(["git", "-C", str(other), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "c"],
+                       check=True)
+        self.hosts(row("0123456789abcdef0123456789abcdef"))
+        self.extra_env = {"GIT_DIR": str(other / ".git"), "GIT_WORK_TREE": str(other)}
+        self.assertRefused(self.run_launcher(), "listed 0 times")
 
     def test_r6_machine_id_off_by_one_character(self):
         self.hosts(row(OFF_BY_ONE))
@@ -278,6 +297,15 @@ class Renderer(unittest.TestCase):
             rp.apply(launcher(D_AC_ONLY + D_AC_ONLY))
         with self.assertRaises(SystemExit):
             rp.apply(launcher().replace("\nHERE=", "\nTHERE="))
+
+    def test_unrender_inverts_apply_and_refuses_an_edited_block(self):
+        for d in (D_AC_ONLY, D_DC, D_PCT):
+            once = rp.apply(launcher(d))
+            self.assertEqual(rp.unrender(once), launcher(d))
+            with self.assertRaises(SystemExit):
+                rp.unrender(once.replace("PP_HOSTS=docs", "PP_HOSTS=/tmp/docs", 1))
+        with self.assertRaises(SystemExit):
+            rp.unrender(launcher())
 
     def test_refuses_raw_gate_beside_rendered_block(self):
         with self.assertRaises(SystemExit):
