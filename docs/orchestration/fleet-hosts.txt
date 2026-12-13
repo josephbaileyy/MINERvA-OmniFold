@@ -1,0 +1,4 @@
+# Fleet hosts whose launchers may pass the Linux arm of the power predicate (the director's ruling, 2026-12-13).
+# docs/orchestration/fleet-power/power_linux.sh reads this file from HEAD's committed blob. A row is exactly four
+# TAB-separated columns:  machine-id (cat /etc/machine-id)  host  date (UTC, YYYY-MM-DD)  ruling id
+# Adding or changing a row is a PR the director approves, like any pin. Lines starting with '#' are comments.
