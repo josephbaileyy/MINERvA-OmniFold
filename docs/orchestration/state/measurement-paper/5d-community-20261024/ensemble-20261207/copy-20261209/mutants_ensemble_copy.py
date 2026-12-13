@@ -245,7 +245,8 @@ MUTANTS = [
     ("G9 the job script copy not checked", L,
      '[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d\' \' -f1)" = "$want" ] || stop', "true || stop"),
     ("G10 the time limit not read back", L, 'kv["TimeLimit"] == tl and ', ""),
-    ("G11 the job is not xfer", L, "-A m3246 -q xfer --licenses=SCRATCH", "-A m3246 -q regular --licenses=SCRATCH"),
+    ("G11 the job is not xfer", L, "-A m3246 -q xfer -C cron --licenses=SCRATCH", "-A m3246 -q regular -C cron --licenses=SCRATCH"),
+    ("G11c the xfer job names no constraint", L, "-q xfer -C cron --licenses=SCRATCH", "-q xfer --licenses=SCRATCH"),
     ("G12 a submitted job not cancelled on failure", L, '[[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")', '[[ $id =~ ^[0-9]+$ ]] && :'),
     # connect_ensemble_copy.sh
     ("K1 the GO sha not checked", C, '[ "${l%% *}" = "$GOSHA" ] || {', "true || {"),

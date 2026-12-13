@@ -179,3 +179,15 @@ path, or to use a new top name, which needs a new table and pins.
 - `test_tapestage.py`, `mutants_tapestage.py`: the tests and the mutant runner.
   - Run both with `TMPDIR` under a private 0700 base: the connect's `safe_dir` refuses a 1777 `/tmp`.
   - On macOS the fetch test uses stand-ins for GNU `stat -c` and `find -printf`. The login has GNU.
+
+## The `-C cron` fix (2026-12-13)
+
+NERSC now refuses an xfer sbatch that names no constraint: "sbatch: error: No architecture specified, cannot estimate
+job costs." stage0fetch's run-2 submit hit this at 2026-12-13T05:19Z. cov2d's xferprobe (director GO, 05:26:25Z, out
+ebb32c22) confirmed it with two `sbatch --test-only` lines: with `-C cron` the job was accepted (partition cron); without
+it, rc 1. NERSC's xfer examples (docs.nersc.gov/jobs/examples/#xfer-qos) name `-C cron`. stage0fetch was fixed in #2150.
+This package gets the same token by the director's ruling (b), 2026-12-13.
+
+- `login_tapestage.sh`: `-C cron` on the xfer sbatch line; the connect's pins are regenerated (`make_tapestage.py`).
+- `test_tapestage.py`: the fake sbatch refuses an xfer submit without `-C cron`, as NERSC does; the exact-argv tests name it.
+- `mutants_tapestage.py`: L37 drops the token. It runs on the VM.

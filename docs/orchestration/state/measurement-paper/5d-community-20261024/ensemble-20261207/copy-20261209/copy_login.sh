@@ -242,7 +242,7 @@ publish() {   # verify-arrays' publish: drain the tee, write SUBMITTED straight 
   DONE=1
   echo "$1" >> "$PW/logs/login.log" || echo "WARNING login.log append failed (this output is the receipt)"
 }
-out=$($TO 60 sbatch --parsable --hold -A m3246 -q xfer --licenses=SCRATCH --no-requeue -t "$tl" -J "${J}_$MODE" \
+out=$($TO 60 sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t "$tl" -J "${J}_$MODE" \
      --chdir "$PW" -o "$PW/logs/%x_%j.out" "$JOB" "${args[@]}"); src=$?
 id=$out
 [[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")              # armed before sbatch's rc is read (B3)
