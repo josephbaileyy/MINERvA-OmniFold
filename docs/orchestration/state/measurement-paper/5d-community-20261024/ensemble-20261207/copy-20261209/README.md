@@ -70,13 +70,27 @@ local gates take `-` for the fetch: `bash gates_local.sh <M> inputs139 -`.
 **Accepted residuals for this one copy (the director, 2026-12-11).**
 - B2: a same-uid directory swap between the lstat walk and the open was not closed when inputs139 was copied. It
   was accepted for that 2.17 GB copy only, on eav139's written confirmation that nothing of theirs writes under
-  `eav139-b1-run2/out`. CLOSED for every later copy by the dirfd-relative rewrite (s7.3, 2026-12-13; see the
-  "DIRECTORY DESCRIPTORS" section of `ensemble_copy.py`). Every source and destination directory is opened from `/`
-  one component at a time with O_DIRECTORY | O_NOFOLLOW, and must be the directory pass 1 lstat'd (or that this run
-  made). Every open, mkdir, link and unlink then goes through those descriptors, so a directory swapped for a link
-  refuses instead of being followed, and one swapped for another directory refuses at that directory. Tests:
-  `test_b2_*` in `test_ensemble_copy.py` (all 7 fail against the pre-rewrite code; four of them copied through the
-  swap with rc 0). Mutants: B2a-B2n, plus C10/C16/C19/C20/C26/C27 re-anchored on the new code.
+  `eav139-b1-run2/out`. The dirfd-relative rewrite (s7.3, 2026-12-13) closes all three places read 7 named, for
+  every later copy:
+  - `ensemble_copy.py` (see its "DIRECTORY DESCRIPTORS" section). Every source and destination directory is opened
+    from `/` one component at a time with O_DIRECTORY | O_NOFOLLOW, and must be the directory pass 1 lstat'd (or that
+    this run made). Every open, mkdir, link and unlink then goes through those descriptors. A directory swapped for a
+    link refuses instead of being followed; one swapped for another directory refuses at that directory.
+  - `ensemble_copy_list.py`. The receipts, the specs and each context file are opened through their directory's
+    descriptor, held to the lstat's keys. After the hash, a context file is reached afresh from `/` and must still be
+    the census's file. `--out` is created through its directory's descriptor.
+  - `sbatch_ensemble_copy.sh`. The job no longer mkdirs DEST_PARENT. `ensemble_copy.py` makes it (one mkdir, never
+    -p) after the fence and pass 1, through its parent's descriptor.
+
+  Tests: `test_b2_*` in `test_ensemble_copy.py`. The first 7 fail against the pre-rewrite code, and four of them
+  copied through the swap with rc 0. Mutants: B2a-B2t, and D5 (now the Python mkdir). C10/C16/C19/C20/C26/C27 and
+  A8c/A8e/A22/A24/A24b/A26/R1/R32 are re-anchored on the new code.
+
+  What stays path-based:
+  - The list's census walk (metadata only: MAJOR 4 above).
+  - Pass 1's lstats and realpath checks (metadata, held afterwards by the keys).
+  - The job's read-back of `COPY-RECORD.json` from CFS. `COPY.SHA256SUMS` is bound by the DONE line's sha256; the
+    record is not.
 - B1 copy half (the copy resolves source and destination paths before its directory walk): covered by cov2d's fence
   for this copy, not by code here.
 - A failed copy leaves its NEW destination directory in place: files copied and verified before the failure keep

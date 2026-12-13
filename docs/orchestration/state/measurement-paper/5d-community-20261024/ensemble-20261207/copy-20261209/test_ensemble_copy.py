@@ -122,10 +122,13 @@ class Base(unittest.TestCase):
         return ec.parse_list(out.read_bytes())
 
     # the copy
-    def copy(self, out, expect_rc=0, needle=None, hook=None, dest_name="ens-copy-test", cap=None, list_sha=None):
-        (self.d / "cfs").mkdir(exist_ok=True)
+    def copy(self, out, expect_rc=0, needle=None, hook=None, dest_name="ens-copy-test", cap=None, list_sha=None,
+             dest_parent=None):
+        if dest_parent is None:                                 # the usual parent exists; a given one is left as is
+            dest_parent = self.d / "cfs"
+            dest_parent.mkdir(exist_ok=True)
         argv = ["--stage", str(self.f.d), "--list", str(out), "--expect-list-sha256", list_sha or sha(out.read_bytes()),
-                "--dest-parent", str(self.d / "cfs"), "--dest-name", dest_name,
+                "--dest-parent", str(dest_parent), "--dest-name", dest_name,
                 "--cap-bytes", str(cap if cap is not None else 1 << 40)]
         with mock.patch("sys.stdout", new_callable=_Buf) as so:
             rc = ec.main(argv, protected=self.protected, hook=hook)
@@ -133,7 +136,7 @@ class Base(unittest.TestCase):
         self.assertEqual(rc, expect_rc, so.text)
         if needle:
             self.assertIn(needle, last)
-        return self.d / "cfs" / dest_name, so.text
+        return dest_parent / dest_name, so.text
 
 
 class _Buf:
@@ -554,6 +557,33 @@ class Copy(Base):
                 os.symlink(outside, d)
         self.copy(out, 1, "(a directory replaced after pass 1 refuses; the destination)", hook=hook)
         self.assertEqual(list(outside.iterdir()), [])
+
+    def test_b2_an_absent_dest_parent_is_made_by_the_copy_through_its_parent(self):
+        """The job no longer mkdirs DEST_PARENT: the copy makes it (one mkdir) relative to its parent's descriptor."""
+        out = self.make_list()
+        dest, _ = self.copy(out, dest_parent=self.d / "cfs-new")
+        self.assertTrue((dest / "COPY.SHA256SUMS").exists())
+
+    def test_b2_an_absent_dest_parent_needs_its_parent(self):
+        out = self.make_list()
+        self.copy(out, 9, "(--dest-parent's parent)", dest_parent=self.d / "absent" / "cfs")
+        self.assertFalse((self.d / "absent").exists())         # never -p
+
+    def test_b2_the_dest_parents_parent_swapped_for_a_link_is_never_written_through(self):
+        """DEST_PARENT's parent renamed away and a symlink to elsewhere put in its place after it was opened: the mkdir
+        goes through the held descriptor (a full-path mkdir would follow the link), and the run fails at the lstat."""
+        out = self.make_list()
+        (self.d / "cfsroot").mkdir()
+        outside = self.d / "outside"
+        outside.mkdir()
+
+        def hook(step, path):
+            if step == "before-dest-parent":
+                os.rename(self.d / "cfsroot", self.d / "cfsroot.moved")
+                os.symlink(outside, self.d / "cfsroot")
+        self.copy(out, 1, "DEST: lstat", hook=hook, dest_parent=self.d / "cfsroot" / "cfs")
+        self.assertEqual(list(outside.iterdir()), [])
+        self.assertTrue((self.d / "cfsroot.moved" / "cfs").is_dir())
 
     def test_b2_a_destination_directory_replaced_by_another_directory_fails(self):
         out = self.make_list()
@@ -1184,6 +1214,59 @@ class ArraysA(Base):
             p.write_bytes(p.read_bytes().upper())             # same size
             os.chmod(p, 0o444)
         self.make_aa_list(2, "the context file bound.sha256 changed while it was hashed", during=self.while_hashing(edit))
+
+    def swapped_after_open_dirs(self, what, d, elsewhere):
+        """mock.patch of the list's ec.open_dirs: once ``what``'s directory is opened, ``d`` is renamed away and a
+        symlink to ``elsewhere`` takes its name. Only a full-path open (not one relative to the descriptor) sees it."""
+        real, done = ec.open_dirs, []
+
+        def wrapped(base, parts, w, keys=None):
+            fd = real(base, parts, w, keys)
+            if w == what and not done:
+                done.append(1)
+                target = elsewhere() if callable(elsewhere) else elsewhere
+                os.chmod(d.parent, 0o755)
+                os.rename(d, str(d) + ".moved")
+                os.symlink(target, d)
+            return fd
+        return mock.patch.object(ecl.ec, "open_dirs", wrapped)
+
+    def test_b2_a_context_file_is_opened_through_its_directory_not_its_path(self):
+        """preflight/ swapped for a link to a directory holding a different preflight.json once the list has opened
+        preflight/: the leaf is opened through the descriptor (the census's own file), and the fresh re-reach from "/"
+        then refuses. A full-path open would read the link's file and refuse at the census identity instead."""
+        root, other = self.f.root, self.d / "other"
+        other.mkdir()
+        (other / "preflight.json").write_text("{}\n")
+        self.make_aa_list(2, "the context file preflight/preflight.json was replaced while it was hashed",
+                          during=self.swapped_after_open_dirs("the context file preflight/preflight.json",
+                                                              root / "preflight", other))
+
+    def test_b2_a_receipt_is_read_through_its_directory_not_its_path(self):
+        """The receipts' directory swapped for a link to a directory of planted receipts (each with a line appended)
+        once the manifest's directory is opened: the manifest is read through the descriptor (its pinned bytes), and the
+        next receipt's lstat refuses the link. A full-path open would read the planted manifest and refuse at its
+        sha256."""
+        out_dir, other = self.f.root / VD / "out", self.d / "other"
+
+        def plant():
+            other.mkdir()
+            for f in out_dir.iterdir():
+                (other / f.name).write_bytes(f.read_bytes() + b"# planted\n")
+            return other
+        self.make_aa_list(2, "is not a directory, or is a symlink",
+                          during=self.swapped_after_open_dirs("the manifest", out_dir, plant))
+
+    def test_b2_the_list_is_written_through_its_directory_not_its_path(self):
+        """--out's directory swapped for a link to elsewhere once it is opened for the write: the list lands in the
+        lstat'd directory (now renamed); nothing is written through the link."""
+        od, other = self.d / "outdir", self.d / "other"
+        od.mkdir()
+        other.mkdir()
+        self.make_aa_list(0, None, during=self.swapped_after_open_dirs("--out's directory", od, other),
+                          **{"--out": str(od / "list.tsv")})
+        self.assertEqual(list(other.iterdir()), [])
+        self.assertTrue((self.d / "outdir.moved" / "list.tsv").is_file())
 
     def test_a_context_file_replaced_while_it_is_hashed_refuses(self):
         root = self.f.root

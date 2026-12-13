@@ -99,13 +99,20 @@ class Refused(Exception):
     pass
 
 
-def read_own(path, what):
-    """The bytes of ``path``, opened O_NOFOLLOW and O_NONBLOCK (a FIFO cannot stall the list); BEFORE any byte is read
-    it must be a regular file of this uid with one link (a hard link to a protected inode is never read)."""
+def read_own(path, what, keys):
+    """The bytes of ``path``, opened O_NOFOLLOW and O_NONBLOCK (a FIFO cannot stall the list) relative to its
+    directory's descriptor: ``ec.open_dirs`` reaches that directory from "/" without following a link, and each
+    directory must be the one the caller's ``ec.lstat_dirs`` recorded in ``keys`` (CFS-copy read 1, BLOCKER 2: a
+    directory swapped after the lstat refuses). BEFORE any byte is read the file must be a regular file of this uid
+    with one link (a hard link to a protected inode is never read)."""
+    head, name = os.path.split(path)
+    dfd = ec.open_dirs(head, (), what, keys)
     try:
-        fd = os.open(path, ec.NOATIME | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_RDONLY)
+        fd = os.open(name, ec.NOATIME | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_RDONLY, dir_fd=dfd)
     except OSError as e:
         raise Refused("%s %s: the open refused: %s" % (what, path, e))
+    finally:
+        os.close(dfd)
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_uid != os.getuid():
@@ -123,8 +130,9 @@ def read_own(path, what):
 
 def pinned(stage, rel, digest, what):
     """STAGE/rel at its digest: every directory from the root to it lstat'd (no symlink), the file read by read_own."""
-    ec.lstat_dirs(stage, rel.split("/")[:-1], what)
-    raw = read_own(stage + "/" + rel, what)
+    keys = {}
+    ec.lstat_dirs(stage, rel.split("/")[:-1], what, keys)
+    raw = read_own(stage + "/" + rel, what, keys)
     got = hashlib.sha256(raw).hexdigest()
     path = stage + "/" + rel
     if got != digest:
@@ -232,13 +240,20 @@ def ident(s):
 
 
 def context_sha(root_abs, rel, census_st, pin):
-    """A pinned context file's sha256, streamed. Every directory to it is lstat'd; the leaf is opened O_NOFOLLOW and
-    O_NONBLOCK (a FIFO cannot stall the list) and, BEFORE any byte is read, must be a regular file of this uid with
-    one link and the census's identity. The identity is re-checked on the descriptor after the hash and on the path,
-    and the digest must equal the pin (a same-size edit during the read cannot pass)."""
-    ec.lstat_dirs(root_abs, rel.split("/")[:-1], "the context file " + rel)
-    path = root_abs + "/" + rel
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | ec.NOATIME)
+    """A pinned context file's sha256, streamed. Every directory to it is lstat'd (their keys recorded); the leaf is
+    opened O_NOFOLLOW and O_NONBLOCK (a FIFO cannot stall the list) relative to its directory's descriptor
+    (``ec.open_dirs``, held to the lstat's keys: a directory swapped after the lstat refuses, CFS-copy read 1, BLOCKER
+    2) and, BEFORE any byte is read, must be a regular file of this uid with one link and the census's identity. The
+    identity is re-checked on the descriptor after the hash, and again on the leaf reached afresh from "/" (each
+    directory still the lstat'd one), and the digest must equal the pin (a same-size edit during the read cannot
+    pass)."""
+    parts, what, keys = rel.split("/"), "the context file " + rel, {}
+    ec.lstat_dirs(root_abs, parts[:-1], what, keys)
+    dfd = ec.open_dirs(root_abs, parts[:-1], what, keys)
+    try:
+        fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | ec.NOATIME, dir_fd=dfd)
+    finally:
+        os.close(dfd)
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_nlink != 1:
@@ -256,7 +271,17 @@ def context_sha(root_abs, rel, census_st, pin):
             raise Refused("the context file %s changed while it was hashed" % rel)
     finally:
         os.close(fd)
-    if ident(os.lstat(path)) != ident(census_st):
+    try:                                          # the path still names the hashed file: reached afresh, no link
+        dfd = ec.open_dirs(root_abs, parts[:-1], what, keys)
+    except ec.Stop as exc:
+        raise Refused("the context file %s was replaced while it was hashed (%s)" % (rel, exc.msg))
+    try:
+        after = os.stat(parts[-1], dir_fd=dfd, follow_symlinks=False)
+    except OSError as e:
+        raise Refused("the context file %s was replaced while it was hashed (%s)" % (rel, e))
+    finally:
+        os.close(dfd)
+    if ident(after) != ident(census_st):
         raise Refused("the context file %s was replaced while it was hashed" % rel)
     got = h.hexdigest()
     if got != pin:
@@ -272,8 +297,9 @@ def row_of(a, protected):
     path = plain(a.specs, "--specs")
     ec.fence(path, protected, "--specs", resolve=False)          # lexical first: no lookup inside a protected tree
     parts = path.split("/")[1:-1]
-    ec.lstat_dirs("/" + parts[0], parts[1:], "--specs")           # no link on the way: the lexical fence is the real one
-    raw_specs = read_own(path, "--specs")
+    keys = {}
+    ec.lstat_dirs("/" + parts[0], parts[1:], "--specs", keys)     # no link on the way: the lexical fence is the real one
+    raw_specs = read_own(path, "--specs", keys)
     got = hashlib.sha256(raw_specs).hexdigest()
     if got != a.expect_specs_sha256:
         raise Refused("--specs %s is %s, not the bound %s" % (path, got, a.expect_specs_sha256))
@@ -467,19 +493,32 @@ ERRORS = (Refused, ec.Stop, v.Refused, v.Incomplete, OSError, ValueError, KeyErr
           UnicodeDecodeError)
 
 
+def write_out(path, text, keys):
+    """Create ``path`` (O_EXCL, O_NOFOLLOW) relative to its directory's descriptor, held to the lstat's ``keys``: a
+    directory swapped after the lstat refuses instead of redirecting the write (CFS-copy read 1, BLOCKER 2)."""
+    head, name = os.path.split(path)
+    dfd = ec.open_dirs(head, (), "--out's directory", keys)
+    try:
+        fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o666, dir_fd=dfd)
+    finally:
+        os.close(dfd)
+    with os.fdopen(fd, "w") as fh:
+        fh.write(text)
+
+
 def main(argv=None, protected=None):
     a = parse(argv)
     try:
         ec.require_noatime()
         protected = ec.protected_paths() if protected is None else protected
         ec.fence(plain(a.out, "--out"), protected, "--out", resolve=False)
-        ec.lstat_dirs(os.path.dirname(a.out), (), "--out's directory")     # no link followed, no realpath()
+        okeys = {}
+        ec.lstat_dirs(os.path.dirname(a.out), (), "--out's directory", okeys)    # no link followed, no realpath()
         if os.path.lexists(a.out):
             raise Refused("%s exists" % a.out)
         text = build(a, protected)
         ec.parse_list(text.encode())                  # the writer's output is the reader's format
-        with open(a.out, "x") as fh:
-            fh.write(text)
+        write_out(a.out, text, okeys)
     except ERRORS as exc:
         msg = exc.msg if isinstance(exc, ec.Stop) else str(exc)
         print("REFUSED: %s: %s" % (type(exc).__name__, msg), file=sys.stderr)

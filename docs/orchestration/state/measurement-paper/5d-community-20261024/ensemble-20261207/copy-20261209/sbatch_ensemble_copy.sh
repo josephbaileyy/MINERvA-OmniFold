@@ -89,8 +89,8 @@ case "$MODE" in
     # a files row's list is the row's canonical list: no other list may be copied, whatever the GO names (read 1 M1)
     [ "$S_layout" != files ] || [ "$LSHA" = "$S_files_list_sha256" ] \
       || stop "the GO's list $LSHA is not the files row's canonical list $S_files_list_sha256"
-    # one mkdir (never -p) when absent; ensemble_copy.py then lstats it and requires it to be its own realpath
-    if [ ! -e "$DEST_PARENT" ] && [ ! -L "$DEST_PARENT" ]; then mkdir "$DEST_PARENT" || stop "mkdir $DEST_PARENT"; fi
+    # ensemble_copy.py makes DEST_PARENT when absent (one mkdir, never -p, through its parent's descriptor), then lstats
+    # it and requires it to be its own realpath: no shell mkdir resolves its ancestors by path (read 1, BLOCKER 2)
     "$PY" -I -B -S "$W/$HERE/ensemble_copy.py" --stage "$S_stage" --list "$L" --expect-list-sha256 "$LSHA" \
       --dest-parent "$DEST_PARENT" --dest-name "$S_dest_name" --cap-bytes "$S_cap_bytes" > "$out.out" 2> "$out.err"
     rc=$?

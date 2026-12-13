@@ -28,6 +28,8 @@ linked or removed by a full path. Every directory is reached from "/" one compon
 O_DIRECTORY | O_NOFOLLOW relative to its parent's descriptor (``open_dirs``), and each must be the directory (ino,
 dev) that pass 1 lstat'd or that this run made. A source or destination directory replaced by a symlink after pass 1
 therefore refuses instead of redirecting a read or a write, and one replaced by another directory refuses as changed.
+An absent --dest-parent is made here (one mkdir, never -p, through its parent's descriptor: ``make_dest_parent``),
+after the fence and pass 1; the job no longer mkdirs it by path.
 
 THE COPY, per file in list order:
 1. mkdir the parent directories under DEST relative to their parents' descriptors (each one new, 0o750), and hold
@@ -347,6 +349,25 @@ def write_new(name, text, dir_fd):
         os.close(fd)
 
 
+def make_dest_parent(dest_parent, keys, hook=None):
+    """Make ``dest_parent`` when absent: one mkdir (never -p; its parent must exist), relative to its parent's
+    descriptor, which ``open_dirs`` reached without following a link and holds to pass 1's keys. No shell mkdir
+    resolves the destination's ancestors by path (CFS-copy read 1, BLOCKER 2). It runs after the fence and pass 1."""
+    up, base = os.path.split(dest_parent)
+    lstat_dirs(up, (), "--dest-parent's parent", keys)
+    ufd = open_dirs(up, (), "--dest-parent's parent", keys)
+    try:
+        if hook:
+            hook("before-dest-parent", dest_parent)
+        try:
+            os.stat(base, dir_fd=ufd, follow_symlinks=False)
+        except FileNotFoundError:
+            os.mkdir(base, 0o750, dir_fd=ufd)
+            WROTE[0] = True
+    finally:
+        os.close(ufd)
+
+
 def copy(a, protected=None, hook=None):
     protected = protected_paths() if protected is None else protected
     uid = os.getuid()
@@ -390,6 +411,7 @@ def copy(a, protected=None, hook=None):
         if os.path.realpath(p) != p:
             end(9, "PASS 1: %s is not its own realpath" % p)
         before[rel] = s
+    make_dest_parent(a.dest_parent, keys, hook)
     try:
         dp = os.lstat(a.dest_parent)
     except OSError as e:
