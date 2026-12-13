@@ -352,6 +352,10 @@ QUEUE_OLD = ("[ \"$(printf '%s\\n' \"$sq\" | awk -v j=enspilot 'index($2, j) == 
              "|| stop \"an enspilot* job is queued or running\"\n")
 QUEUE_NEW = (f"qj=$(printf '%s\\n' \"$sq\" | {QUEUE_AWK}) || stop \"the queue filter failed\"\n"
              f"[ -z \"$qj\" ] || stop \"an {JOB}* or enspilot* job is queued or running: $qj\"\n")
+#: the queue read sees every partition (cov2d's fence, R4/R5 2026-12-12): without --all a job in a hidden partition
+#: is not listed, and the gate reads an empty queue
+SQ_OLD = "sq=$(squeue --me -h -o '%i %j %T %l %D') || stop \"squeue failed\"\n"
+SQ_NEW = "sq=$(squeue --all --me -h -o '%i %j %T %l %D') || stop \"squeue failed\"\n"
 #: the producer listing: every scheduled attempt's producer AND the table step's (run_pilot_c.py's preflight resolves
 #: producer-<table producer_commit> before it returns; read 1 finding 9)
 PRODUCERS_PY = ('d = [json.load(open(t)) for t in sys.argv[1:]]\n'
@@ -390,6 +394,7 @@ def login_src(generated):
         ("FLUX_SCHEDULED=0; SEALED=$PW.sealed; TABLES=\n", "FLUX_SCHEDULED=0; TABLES=\n", 1),
         ('[[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the table commits are not filled"; exit 2; }\n'
          '[ -e "$SEALED" ] && { echo "STOP $SEALED exists"; exit 2; }\n', "", 1),
+        (SQ_OLD, SQ_NEW, 1),
         (QUEUE_OLD, QUEUE_NEW, 1),
         (CV_OLD, CV_NEW, 1),
         ('c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(open(t))["attempts"] if not a.get("deferred")}\n',
@@ -460,10 +465,54 @@ CONNECT_HEAD = """#!/bin/bash
 # run sends login_dc.sh as `bash -s <M> run` (the deploy at M, the gates, the two sbatch jobs); fetch sends
 # fetch_dc.sh as `bash -s fetch run` (read-only: records, logs, sacct, a manifest; no npz). Before a run connects, M
 # must be a commit and every bound row of the login snapshot must be M's blob in this checkout (exit 7). Both cert
-# gates pass only a whole number of at most 9 digits that is enough (exit 4). Power: AC, or battery at 25% or more
-# (exit 3). Each script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is
-# sent. ssh runs with NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha and that mode
-# (and, for run, M), inside cov2d's held window.
+# gates pass only a whole number of at most 9 digits that is enough (exit 4); certleft is the director's 2026-12-13
+# Option A form (unpiped). Power: AC only (exit 3). Each script goes on stdin as the private snapshot whose bytes
+# were hashed against its pin; nothing else is sent. ssh runs with NO config file (-F /dev/null). Runs only on the
+# director's GO for THIS file's sha and that mode (and, for run, M), inside cov2d's held window.
+"""
+
+#: the pilot part's power gate accepts battery at 25% or more; every launcher since 2026-12-13 is AC-only (cov2d's
+#: fence of this package, 2026-12-13)
+POWER_OLD = """case "$batt" in
+  "Now drawing from 'AC Power'"*) power=AC ;;
+  "Now drawing from 'Battery Power'"*)
+    pct=$(printf '%s\\n' "$batt" | /usr/bin/sed -n 's/.*[[:space:]]\\([0-9]\\{1,3\\}\\)%;.*/\\1/p' | /usr/bin/head -n 1)
+    { [[ $pct =~ ^[0-9]{1,3}$ ]] && [ "$pct" -ge 25 ] && [ "$pct" -le 100 ]; } || { echo "REFUSED: on battery at [$pct]%, not 25-100%"; exit 3; }
+    power="battery $pct%" ;;
+  *) echo "REFUSED: the power source is unreadable"; exit 3 ;;
+esac
+"""
+POWER_NEW = """case "$batt" in "Now drawing from 'AC Power'"*) power=AC ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
+"""
+#: the pilot part's certleft pipes ssh-keygen into sed, so ssh-keygen's own rc never gates. The director's 2026-12-13
+#: Option A form (eav139's connect_f0_stage.sh at 6427c175: its read-3 tightening and the C10 exact-shape from-date): unpiped; "Valid:" exactly once,
+#: on its own line; only the seconds left leave the function; any failure prints -1 or nothing, and both callers
+#: accept only an integer
+CERT_OLD = """certleft() {
+  local end
+  end=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null | sed -n 's/^ *Valid: from [^ ]* to \\([0-9T:-]*\\)$/\\1/p')
+  [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || { echo -1; return; }
+  echo $(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
+}
+"""
+CERT_NEW = """certleft() {   # director 12-13 (Option A): unpiped, so ssh-keygen's rc gates; only the seconds left leave this function
+  # (director 12-13 on C10) the expiry is taken only from a WHOLE line of the exact shape "<spaces>Valid: from <date>
+  # to <date>", and "Valid:" must occur exactly once. A failure prints -1, or nothing (an arithmetic error,
+  # silenced); the callers accept only an integer, so either STOPs. No cert field reaches stdout or stderr.
+  local out
+  local end
+  local e
+  local n
+  local re
+  re=$'\\n''[ ]*Valid: from [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2} to ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\\n'
+  out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }
+  [[ "${out#*Valid:}" != "$out" && "${out#*Valid:*Valid:}" == "$out" ]] || { echo -1; return; }
+  [[ $'\\n'"$out"$'\\n' =~ $re ]] || { echo -1; return; }
+  end=${BASH_REMATCH[1]}
+  e=$(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s 2>/dev/null) || { echo -1; return; }
+  n=$(date -u +%s 2>/dev/null) || { echo -1; return; }
+  { echo $(( e - n )); } 2>/dev/null
+}
 """
 
 
@@ -496,6 +545,8 @@ def connect_src(login_sha, fetch_sha):
         ('|| g9 "make_pilot_part.py --check rc $rc:', '|| g9 "make_dc.py --check rc $rc:', 1),
         ('index($2, "/ll5d-pilot-part-20261210/tables/"))', f'index($2, "/ll5d-pilot-part-20261210/tables/") || index($2, "/{HERE.name}/tables/"))', 1),
         (smoke_pass, "", 1),
+        (POWER_OLD, POWER_NEW, 1),
+        (CERT_OLD, CERT_NEW, 1),
     ], "connect_part.sh")
 
 

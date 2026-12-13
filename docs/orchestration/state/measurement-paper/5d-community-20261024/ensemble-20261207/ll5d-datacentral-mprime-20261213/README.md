@@ -124,7 +124,7 @@ RS4 chain: RS4's own C-BIND passed against this reference. Its main and repeat a
   8cfb2493).
 - Read 4, a delta read of the read-3 fixes, its prompt stating the threat model: codex-school2, gpt-6.2-sol, effort
   high (`read4.txt`, packet at head d6179f26).
-- Dispositions of both: `DISPOSITIONS.md`. Mutant runs: `mutants-run1.txt` to `mutants-run6.txt`.
+- Dispositions of both: `DISPOSITIONS.md`. Mutant runs: `mutants-run1.txt` to `mutants-run9.txt`.
 
 ## Files
 
@@ -183,3 +183,24 @@ Commands:
 - The fetch's framed tails drop NUL bytes (bash command substitution). The tails are the members' text logs; a NUL
   there loses that byte of a diagnostic only. Every record is a FILE block, framed and hashed by its bytes (read 4
   finding 6).
+
+## Connect gates for cov2d's fence (2026-12-13, after #2151)
+
+cov2d's first diff of this package (a derivative fence of the pilot part's) found two gates that every launcher since
+2026-12-13 has tightened. `make_dc.py` now renders both into `connect_dc.sh`:
+
+- Power: AC only ("REFUSED: not on AC power", exit 3). The pilot part accepted battery at 25% or more.
+- `certleft`: the director's Option A form (2026-12-13), byte-identical from `local out` on to eav139's
+  `connect_f0_stage.sh` at 6427c175 (its C10 tightening: the from-date has the exact date shape). ssh-keygen is not
+  piped, so its own rc gates. "Valid:" must occur exactly once, on a whole line of that exact shape. Only the seconds left leave the function, and any failure prints -1 or nothing; both callers accept
+  only an integer.
+
+- The login's queue read is `squeue --all --me` (the director, 2026-12-13, on cov2d's fence; R4/R5): without
+  `--all` a job in a hidden partition is not listed and the gate reads an empty queue.
+- PYTHONPATH is NOT unset (the director, 2026-12-13: RS4 parity; the member steps inherit /opt/nersc/pymon through
+  the sbatch export, as pilot-c, the pilot part and RS4 did). cov2d gates it as a named exception.
+
+Tests: `ConnectGates` (4 tests, with a stand-in for BSD `date -j` so they run the same on the VM) and `QueueRead` (2:
+the rendered queue lines STOP on a job a fake squeue lists only under `--all`). Mutants: `acpower`,
+`certpipe`, `certonce`, `certfrom`; `sqall`; `mutants-run7.txt` (two survivors, a fixture flaw) and
+`mutants-run8.txt` (108 of 108 killed, before `sqall`) and `mutants-run9.txt` (109 of 109).
